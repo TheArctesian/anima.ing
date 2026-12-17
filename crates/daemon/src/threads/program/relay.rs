@@ -167,7 +167,7 @@ impl Lease {
                         listener.certificate.path().display().to_string(),
                     ));
                 } else {
-                    env.retain(|(name, _)| !name.starts_with("OPENAI_") && name != "CODEX_API_KEY");
+                    local_codex_environment(&mut env);
                 }
                 // Before a thread exists, provider requests must not use the default vendor
                 // endpoint. Port zero cannot host a listener; this value contains no bearer.
@@ -217,6 +217,20 @@ pub async fn permitted(program: Program, start: &Start<'_>, local: bool) -> Resu
         Ok(Ok(true)) => Ok(()),
         _ => Err(Refusal::ProviderConflict),
     }
+}
+
+// The child sends a thread bearer to loopback. Never let login-shell proxies
+// or vendor credentials participate in that request.
+fn local_codex_environment(env: &mut Vec<(String, String)>) {
+    env.retain(|(name, _)| {
+        !name.starts_with("OPENAI_")
+            && !matches!(name.as_str(), "CODEX_API_KEY" | "CODEX_ACCESS_TOKEN")
+            && !matches!(
+                name.to_ascii_uppercase().as_str(),
+                "HTTP_PROXY" | "HTTPS_PROXY" | "ALL_PROXY" | "NO_PROXY"
+            )
+    });
+    env.push(("NO_PROXY".into(), "127.0.0.1,localhost".into()));
 }
 
 fn local_environment(env: &mut Vec<(String, String)>, secret: &str) {

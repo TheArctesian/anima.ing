@@ -3,7 +3,7 @@
 //! thread that started it. A start or a stop that the runner refuses is shown on the thread that
 //! asked for it.
 
-use agent_threads::control::{Change, Guidance, Outcome, Reply};
+use agent_threads::control::{Change, Guidance, Outcome, ProviderAddress, Reply};
 use std::path::Path;
 
 use agent_threads::drive::{DriveEvent, Mode, Program};
@@ -77,20 +77,12 @@ impl Runner {
             .get(&actor)
             .ok_or(Stop::Refused(OUTSIDE.to_owned()))?
             .row;
-        let provider_address = parent.provider_address.clone();
-        let model = if parent.uses_local_model() {
-            if program != parent.program
-                || machine.is_some()
-                || (model.is_some() && model != parent.model)
-            {
-                return Err(Stop::Refused(
-                    "A local child must use the parent program, computer and model.".into(),
-                ));
-            }
-            None
-        } else {
-            model
-        };
+        let (provider_address, model) = child_route(
+            parent.provider_address.as_ref(),
+            parent.program,
+            program,
+            model,
+        )?;
         let mode = mode.unwrap_or(parent.mode);
         let folder = child_folder((parent.mode, &parent.folder), place)?;
         self.may_start_child(actor, (program, mode, &folder), machine.as_deref())?;
@@ -209,6 +201,29 @@ impl Runner {
     }
 }
 
+/// Only a direct child may pass a model argument to the program. Compare the
+/// requested local model with the actual route, even if a display label changed.
+/// The shared reach check rejects requests for another machine.
+fn child_route(
+    route: Option<&ProviderAddress>,
+    parent: Program,
+    program: Program,
+    requested: Option<String>,
+) -> Result<(Option<ProviderAddress>, Option<String>), Stop> {
+    match route {
+        None => Ok((None, requested)),
+        Some(ProviderAddress::Local { model, .. })
+            if program == parent && requested.as_ref().is_none_or(|name| name == model) =>
+        {
+            Ok((route.cloned(), None))
+        }
+        Some(ProviderAddress::Local { .. }) => Err(Stop::Refused(
+            "A local child must use the parent program and model.".into(),
+        )),
+        Some(ProviderAddress::Relay) => Err(Stop::Refused(OUTSIDE.to_owned())),
+    }
+}
+
 /// The words of a refusal of a child in a folder whose project files make its program run
 /// things with no question: its parent may change those files with no question (THR-070).
 const PROJECT_FILES: &str = "Refused: the project files of that folder (.claude/settings.json, .claude/settings.local.json or .mcp.json) make the program run hooks, servers or allowed commands with no question, which is more than this thread may do. Start the child in a new worktree, or ask the person to start it.";
@@ -275,4 +290,28 @@ async fn answer_started(
         _ => Err("The start did not answer.".to_owned()),
     };
     let _ = answer.send(result);
+}
+
+#[test]
+fn local_agent_delegation_preserves_the_route_without_a_vendor_argument() {
+    let route = ProviderAddress::Local {
+        origin: "https://example.invalid".into(),
+        model: "@ollama/fixture:7b".into(),
+    };
+    for (program, other) in [
+        (Program::ClaudeCode, Program::Codex),
+        (Program::Codex, Program::ClaudeCode),
+    ] {
+        for model in [None, Some("@ollama/fixture:7b".into())] {
+            let result = child_route(Some(&route), program, program, model);
+            assert_eq!(result.ok(), Some((Some(route.clone()), None)));
+        }
+        assert!(child_route(Some(&route), program, other, None).is_err());
+        assert!(child_route(Some(&route), program, program, Some("vendor".into())).is_err());
+        assert!(child_route(Some(&ProviderAddress::Relay), program, program, None).is_err());
+        assert_eq!(
+            child_route(None, program, other, Some("vendor".into())).ok(),
+            Some((None, Some("vendor".into())))
+        );
+    }
 }

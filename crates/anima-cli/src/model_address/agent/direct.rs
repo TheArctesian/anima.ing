@@ -14,6 +14,9 @@ const STUDIO: u16 = 1234;
 #[must_use]
 pub fn target(id: &str) -> Option<(u16, &str)> {
     let (runtime, name) = id.split_once('/')?;
+    if name.trim().is_empty() || id.len() > 255 || id.chars().any(char::is_control) {
+        return None;
+    }
     Some((
         match runtime {
             "@ollama" => OLLAMA,
@@ -61,55 +64,105 @@ async fn query(port: u16, path: &str, data: Option<Value>) -> Option<Value> {
     serde_json::from_slice(&bytes).ok()
 }
 
-fn installed(model: &Value) -> bool {
-    model["remote_model"].is_null()
+fn local_metadata(model: &Value) -> bool {
+    model.is_object()
+        && model["remote_model"].is_null()
         && model["remote_host"].is_null()
-        && model["model"]
-            .as_str()
-            .is_some_and(|s| !s.contains(":cloud") && !s.ends_with("-cloud"))
+        && model["remote"] != true
+        && model["cloud"] != true
+}
+
+fn installed(model: &Value) -> bool {
+    local_metadata(model)
+        && model["model"].as_str().is_some_and(|s| {
+            let name = s.to_ascii_lowercase();
+            !name.contains(":cloud") && !name.ends_with("-cloud") && !name.contains("-cloud:")
+        })
+        && model["digest"].as_str().is_some_and(|s| !s.is_empty())
         && model["size"].as_u64().is_some_and(|s| s > 0)
 }
 
+async fn ollama_row(entry: &Value, current: &Value) -> Option<Value> {
+    let name = entry["model"].as_str()?;
+    let loaded = current["models"].as_array().and_then(|list| {
+        list.iter()
+            .find(|m| m["model"] == name && m["digest"] == entry["digest"])
+    });
+    let info = query(OLLAMA, "/api/show", Some(json!({"model":name}))).await?;
+    if !local_metadata(&info) {
+        return None;
+    }
+    let context = info["model_info"].as_object().and_then(|m| {
+        m.iter()
+            .find(|(k, _)| k.ends_with(".context_length"))
+            .map(|(_, v)| v)
+    });
+    Some(json!({
+        "id":format!("@ollama/{name}"), "runtime":"Ollama", "loaded":loaded.is_some(),
+        "bytes":entry["size"], "vram":loaded.map(|v|&v["size_vram"]),
+        "context":context, "capabilities":info["capabilities"]
+    }))
+}
+
 async fn ollama() -> Option<Vec<Value>> {
-    let tags = query(OLLAMA, "/api/tags", None).await?;
-    let current = query(OLLAMA, "/api/ps", None).await.unwrap_or_default();
-    let mut rows = vec![];
-    for entry in tags["models"]
+    use futures_util::StreamExt as _;
+    use tokio::time::{Instant, timeout_at};
+    // Keep completed rows when a slow model exhausts the discovery budget.
+    let deadline = Instant::now() + Duration::from_millis(4700);
+    let (tags, current) = tokio::join!(
+        query(OLLAMA, "/api/tags", None),
+        timeout(Duration::from_secs(1), query(OLLAMA, "/api/ps", None))
+    );
+    let tags = tags?;
+    let current = current.ok().flatten().unwrap_or_default();
+    let mut entries = tags["models"]
         .as_array()?
         .iter()
         .filter(|v| installed(v))
-        .take(128)
-    {
-        let Some(name) = entry["model"].as_str() else {
-            continue;
-        };
-        let loaded = current["models"]
-            .as_array()
-            .and_then(|list| list.iter().find(|m| m["model"] == name));
-        let info = query(OLLAMA, "/api/show", Some(json!({"model":name})))
-            .await
-            .unwrap_or_default();
-        if !info["remote_model"].is_null() || !info["remote_host"].is_null() {
-            continue;
-        }
-        let context = info["model_info"].as_object().and_then(|m| {
-            m.iter()
-                .find(|(k, _)| k.ends_with(".context_length"))
-                .map(|(_, v)| v)
-        });
-        rows.push(json!({"id":format!("@ollama/{name}"),"runtime":"Ollama","loaded":loaded.is_some(),
-            "bytes":entry["size"],"vram":loaded.map(|v|&v["size_vram"]),"context":context,"capabilities":info["capabilities"]}));
+        .take(128);
+    let mut jobs = futures_util::stream::FuturesUnordered::new();
+    for entry in entries.by_ref().take(4) {
+        jobs.push(ollama_row(entry, &current));
     }
+    let mut rows = vec![];
+    while let Ok(Some(row)) = timeout_at(deadline, jobs.next()).await {
+        rows.extend(row);
+        if let Some(entry) = entries.next() {
+            jobs.push(ollama_row(entry, &current));
+        }
+    }
+    rows.sort_unstable_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
     Some(rows)
+}
+
+fn studio_row(m: &Value) -> Option<Value> {
+    let id = m["id"].as_str()?;
+    if !local_metadata(m)
+        || !matches!(m["type"].as_str(), Some("llm" | "vlm"))
+        || !matches!(
+            m["state"].as_str(),
+            Some("loaded" | "not-loaded" | "unloaded")
+        )
+    {
+        return None;
+    }
+    Some(json!({
+        "id":format!("@lmstudio/{id}"),"runtime":"LM Studio",
+        "context":m["max_context_length"],"loaded":m["state"]=="loaded",
+        "capabilities":m["capabilities"]
+    }))
 }
 
 async fn studio() -> Option<Vec<Value>> {
     let list = query(STUDIO, "/api/v0/models", None).await?;
-    Some(list["data"].as_array()?.iter().filter_map(|m|{
-        let id=m["id"].as_str()?;
-        matches!(m["type"].as_str(),Some("llm"|"vlm")).then(||json!({"id":format!("@lmstudio/{id}"),"runtime":"LM Studio",
-        "context":m["max_context_length"],"loaded":m["state"]=="loaded","capabilities":m["capabilities"]}))
-    }).collect())
+    Some(
+        list["data"]
+            .as_array()?
+            .iter()
+            .filter_map(studio_row)
+            .take(128)
+            .collect(),
+    )
 }
 
 pub async fn inventory() -> Vec<Value> {
@@ -119,11 +172,7 @@ pub async fn inventory() -> Vec<Value> {
         .into_iter()
         .filter_map(|v| v.ok().flatten())
         .flatten()
-        .filter(|m| {
-            m["id"]
-                .as_str()
-                .is_some_and(|id| id.len() <= 255 && !id.chars().any(char::is_control))
-        })
+        .filter(|m| m["id"].as_str().is_some_and(|id| target(id).is_some()))
         .collect()
 }
 
@@ -170,7 +219,7 @@ async fn identity(port: u16, name: &str, id: &str) -> Option<(Uuid, Uuid)> {
             .iter()
             .find(|m| m["model"] == name && installed(m))?;
         let info = query(port, "/api/show", Some(json!({"model":name}))).await?;
-        if !info["remote_model"].is_null() || !info["remote_host"].is_null() {
+        if !local_metadata(&info) {
             return None;
         }
         model["digest"].as_str()?.to_owned()
@@ -183,4 +232,20 @@ async fn identity(port: u16, name: &str, id: &str) -> Option<(Uuid, Uuid)> {
         Uuid::from_slice(&hash[..16]).ok()?,
         Uuid::from_slice(&hash[16..]).ok()?,
     ))
+}
+
+#[test]
+fn local_agent_discovery_skips_cloud_and_non_chat_entries() {
+    let mut entry = json!({"model":"foo:7b","digest":"hash","size":12});
+    assert!(installed(&entry));
+    entry["remote_host"] = json!("https://example.invalid");
+    assert!(!installed(&entry));
+    assert!(!installed(
+        &json!({"model":"foo:7b-cloud","digest":"hash","size":12})
+    ));
+    let mut studio = json!({"id":"foo","type":"llm","state":"not-loaded"});
+    assert_eq!(studio_row(&studio).unwrap()["loaded"], false);
+    studio["type"] = json!("embeddings");
+    assert!(studio_row(&studio).is_none());
+    assert!(target("@ollama/").is_none());
 }

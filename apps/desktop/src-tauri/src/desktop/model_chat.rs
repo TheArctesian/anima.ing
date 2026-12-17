@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
+use std::time::Duration;
 
 use anima_cli::hub::{Hub, Origin, Token, TokenKind};
 use anima_cli::model_address::chat::{self, ChatMessage};
@@ -114,14 +115,24 @@ pub async fn model_chat_models<R: Runtime>(
             .map_err(|error| error.to_string())?;
         return Ok(serde_json::json!({"tools":true}));
     }
-    let registered = async {
+    // First registration may already have issued a credential. Let it finish
+    // writing to the system store even if the picker returns direct models first.
+    let registered = tokio::spawn(async move {
         ensure_registration(&origin).await?;
         chat::models(origin)
             .await
             .map_err(|error| error.to_string())
+    });
+    let mut rows = direct::inventory().await;
+    let hub = if rows.is_empty() {
+        registered.await
+    } else {
+        let Ok(answer) = tokio::time::timeout(Duration::from_secs(2), registered).await else {
+            return Ok(serde_json::json!({"data":rows}));
+        };
+        answer
     };
-    let (hub, mut rows) = tokio::join!(registered, direct::inventory());
-    match hub {
+    match hub.unwrap_or_else(|_| Err("The hub does not answer.".into())) {
         Ok(answer) => {
             if let Some(list) = answer["data"].as_array() {
                 rows.extend(

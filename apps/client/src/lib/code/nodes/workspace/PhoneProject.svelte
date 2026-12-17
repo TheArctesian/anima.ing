@@ -22,6 +22,8 @@
   const api = nodeCodeApi(hub);
   const stop = new AbortController();
   const { device, program } = untrack(() => target);
+  const model = untrack(() => preferredModel(scope, target));
+  const local = model.startsWith('@');
   let workspace = $state.raw<Workspace>();
   let status = $state('Connecting to your computer…');
   let error = $state('');
@@ -40,6 +42,7 @@
     error = '';
     status = 'Connecting to your computer…';
     try {
+      if (!validModel(model)) throw new Error('Enter a valid model ID before starting a session.');
       const project = target.project;
       const key = 'anima.phone.workspace:' + JSON.stringify([hub.address.http, scope.account, device, program, ...(target.source ? [target.source] : []), ...(project ? ['project', project] : [])]);
       setup = {
@@ -58,6 +61,13 @@
       if (stop.signal.aborted) return;
       if (!task.trim() && row.session) {
         open({ ...target, workspace: row.workspace, generation: row.generation }, false);
+        return;
+      }
+      if (local && task.trim() && row.session) {
+        throw new Error('This workspace already has a session. Open it without a prompt or choose a new project for this local model.');
+      }
+      if (local) {
+        await launch(row);
         return;
       }
       workspace = row;
@@ -88,23 +98,27 @@
     return session;
   }
 
+  async function checkWorkspace(row: Workspace): Promise<Workspace> {
+    const fresh = await current(setup, row.workspace, row.generation);
+    if (!fresh?.enabled || stop.signal.aborted) {
+      throw new Error('Workspace access changed. Check the node and try again.');
+    }
+    if (local && fresh.session) throw new Error('A session has started. Check its model before sending your prompt.');
+    return fresh;
+  }
+
   async function launch(row: Workspace) {
     if (sending || stop.signal.aborted) return;
     sending = true;
     status = 'Starting your project…';
     try {
-      const fresh = await current(setup, row.workspace, row.generation);
-      if (!fresh?.enabled || stop.signal.aborted) {
-        throw new Error('Workspace access changed. Check the node and try again.');
-      }
+      const fresh = await checkWorkspace(row);
       if (!task.trim()) {
-        open({ ...target, workspace: fresh.workspace, generation: fresh.generation }, false);
+        open({ ...target, model, workspace: fresh.workspace, generation: fresh.generation }, false);
         return;
       }
       const session = await authorizedSession();
       if (fresh.session?.pending) throw new Error('A session is already starting. Check its progress in Code.');
-      const model = preferredModel(scope, target);
-      if (!fresh.session && !validModel(model)) throw new Error('Enter a valid model ID before starting a session.');
       const upload = await attach(fresh);
       if (stop.signal.aborted) return;
       status = 'Sending your first prompt…';
@@ -126,7 +140,7 @@
       const draft = scope.conversations.forThread(device, row.workspace, row.generation, row.session?.request ?? null);
       draft.queued(intent.request, task, scope.files.files);
     }
-    open({ ...target, workspace: row.workspace, generation: row.generation }, accepted);
+    open({ ...target, model, workspace: row.workspace, generation: row.generation }, accepted);
   }
   onMount(() => {
     void connect();

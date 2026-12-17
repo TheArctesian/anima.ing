@@ -92,7 +92,7 @@ impl Runner {
         action: Action,
         back: super::super::socket::Caller,
     ) -> Option<Outcome> {
-        use agent_threads::control::{ProviderAddress, RunState};
+        use agent_threads::control::ProviderAddress;
         let Action::Set {
             thread: id,
             model: Some(name),
@@ -106,7 +106,7 @@ impl Runner {
             });
         };
         let row = &self.threads[&id].row;
-        if row.state != RunState::Idle
+        if !self.threads[&id].can_select_local()
             || matches!(&row.provider_address,Some(ProviderAddress::Local{origin,..}) if origin=="http://127.0.0.1:1" && anima_cli::model_address::agent::direct::target(&name).is_none())
             || name.trim().is_empty()
             || name.len() > 255
@@ -150,6 +150,11 @@ impl Runner {
         {
             model.clone_from(&name);
             thread.row.model = Some(name);
+            let change = agent_threads::control::Change::State {
+                state: thread.row.state,
+                row: Box::new(thread.row.clone()),
+            };
+            self.publish(id, change);
             self.note(Kind::Change, Some(id), "local model changed");
             self.save();
             Outcome::Ok

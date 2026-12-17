@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 pub(super) fn request() -> Value {
-    json!({"input":"Call record_number exactly once with the integer 7. Do not reply in words.","stream":false,"tools":[{"type":"function","name":"record_number","description":"Record an integer","parameters":{"type":"object","properties":{"value":{"type":"integer"}},"required":["value"]}}]})
+    json!({"temperature":0,"input":"Call record_number exactly once with the integer 7. Do not reply in words.","stream":false,"tools":[{"type":"function","name":"record_number","description":"Record an integer","parameters":{"type":"object","properties":{"value":{"type":"integer"}},"required":["value"]}}]})
 }
 pub(super) fn valid(reply: &Value) -> bool {
     let Some([call]) = reply["output"].as_array().map(Vec::as_slice) else {

@@ -34,11 +34,17 @@ impl Lease {
             }
             config.insert("model_provider".to_owned(), json!("anima_relay"));
             if matches!(self.relay, super::Destination::Local(_)) {
-                config.insert("model_providers.anima_relay".to_owned(),json!({
-                    "name":"Anima local","base_url":format!("{}/v1",self.address),
-                    "wire_api":"responses","requires_openai_auth":false,"supports_websockets":false,
-                    "http_headers":{"Authorization":format!("Bearer {}",self.secret)}
-                }));
+                config.insert(
+                    "model_providers.anima_relay".to_owned(),
+                    json!({
+                        "name": "Anima local",
+                        "base_url": format!("{}/v1", self.address),
+                        "wire_api": "responses",
+                        "requires_openai_auth": false,
+                        "supports_websockets": false,
+                        "http_headers": {"Authorization": format!("Bearer {}", self.secret)},
+                    }),
+                );
             } else {
                 config.insert(
                     "model_providers.anima_relay".to_owned(),
@@ -86,4 +92,29 @@ async fn local_agent_codex_overrides_remote_providers_on_every_open() {
     }
     assert!(lease.select("@ollama/another".into()));
     assert!(lease.input("{}\n{}".into()).is_err());
+}
+
+#[test]
+fn local_agent_codex_ignores_login_proxies_and_api_keys() {
+    let mut env = [
+        "OPENAI_API_KEY",
+        "OPENAI_BASE_URL",
+        "CODEX_API_KEY",
+        "CODEX_ACCESS_TOKEN",
+        "HTTP_PROXY",
+        "https_proxy",
+        "ALL_PROXY",
+        "no_proxy",
+        "PATH",
+    ]
+    .map(|key| (key.to_owned(), "old".to_owned()))
+    .to_vec();
+    super::local_codex_environment(&mut env);
+    assert_eq!(
+        env,
+        [
+            ("PATH".to_owned(), "old".to_owned()),
+            ("NO_PROXY".to_owned(), "127.0.0.1,localhost".to_owned()),
+        ]
+    );
 }

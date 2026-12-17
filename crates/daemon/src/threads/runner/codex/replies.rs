@@ -92,10 +92,11 @@ impl Codex {
         if self.resume.is_some() && self.keeps_anima() {
             return Err(super::ResumeRefused.to_string());
         }
-        let mcp = self
-            .thread_mcp
-            .take()
-            .filter(|_| result["animaInitializeVersion"] == super::TREE_MCP_VERSION);
+        let mcp = self.thread_mcp.take().filter(|_| {
+            result["animaInitializeVersion"]
+                .as_str()
+                .is_some_and(super::supports_tree_mcp)
+        });
         self.thread_mcp_sent = mcp.is_some();
         let id = self.call(Call::ThreadStart);
         let account = self.call(Call::Other);

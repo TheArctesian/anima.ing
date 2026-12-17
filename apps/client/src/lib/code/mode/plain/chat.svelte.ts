@@ -39,7 +39,13 @@ export class PlainConversation {
   models = $state.raw<readonly string[]>([]);
   model = $state('');
   listing = $state(false);
-  listProblem = $state('');
+  #catalogProblem = $state('');
+  #missing = $state(false);
+
+  get listProblem(): string {
+    if (this.#catalogProblem) return this.#catalogProblem;
+    return this.#missing && !this.model ? 'The selected local model is no longer available.' : '';
+  }
   messageProblem = $state('');
   progress = $state('');
   cancelling = $state(false);
@@ -109,15 +115,18 @@ export class PlainConversation {
   async loadModels(requested?: string): Promise<void> {
     if (requested !== undefined) this.#requested = requested;
     if (this.listing || this.pending || this.cancelling || this.#closed) return;
+    const selected = this.listProblem === '' && this.model !== '' ? this.model : undefined;
     this.listing = true;
-    this.listProblem = '';
+    this.#catalogProblem = '';
+    this.#missing = false;
     const { ids, problem } = await models(this.origin, this.discover);
     if (this.#closed) return;
     this.models = ids;
-    this.listProblem = problem;
-    if (this.#requested !== undefined) {
-      this.model = ids.includes(this.#requested) ? this.#requested : '';
-      if (!this.model && !problem) this.listProblem = 'The selected local model is no longer available.';
+    this.#catalogProblem = problem;
+    const wanted = this.#requested ?? selected;
+    if (wanted !== undefined) {
+      this.model = ids.includes(wanted) ? wanted : '';
+      this.#missing = !this.model;
       this.#requested = undefined;
     } else if (!ids.includes(this.model)) this.model = ids[0] ?? '';
     this.listing = false;
@@ -194,7 +203,10 @@ export class PlainConversation {
     } catch {
       if (!this.#closed) this.messageProblem = CANCEL_FAILED;
     } finally {
-      if (!this.#closed) this.cancelling = false;
+      if (!this.#closed) {
+        this.cancelling = false;
+        this.#resumeSelection();
+      }
     }
   }
 
@@ -209,5 +221,10 @@ export class PlainConversation {
     clearTimeout(this.#paint);
     this.#paint = undefined;
     this.pending = null;
+    this.#resumeSelection();
+  }
+
+  #resumeSelection(): void {
+    if (this.#requested !== undefined && !this.cancelling && !this.#closed) void this.loadModels();
   }
 }

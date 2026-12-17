@@ -7,7 +7,7 @@ pub(super) mod remote_code;
 
 /// The version of the protocol. A holder and a daemon of different versions say so and do not
 /// guess: the holder then takes no new start (THR-113).
-pub const VERSION: u32 = 3;
+pub const VERSION: u32 = 4;
 
 /// The build of the program file at `path` now: its size, its time of change and its inode, so
 /// that a holder of an older file says so after an update of the daemon (TH98).

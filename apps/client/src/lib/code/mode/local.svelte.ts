@@ -43,7 +43,9 @@ class LocalPicker {
 
   running(base: Catalogue): Catalogue {
     const rows = this.#rows;
-    return { ...base, models: [...rows, ...base.models.filter((m) => !rows.some(({ id }) => id === m.id))] };
+    const notice = this.#notice;
+    const providers = notice ? base.providers.map((provider) => ({ ...provider, notice })) : base.providers;
+    return { ...base, providers, models: [...rows, ...base.models.filter((m) => !rows.some(({ id }) => id === m.id))] };
   }
 
   extend(base: Catalogue): Catalogue {

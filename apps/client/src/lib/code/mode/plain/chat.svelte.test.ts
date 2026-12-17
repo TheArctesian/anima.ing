@@ -2,6 +2,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import Conversation from './Conversation.svelte';
+import { PlainConversation } from './chat.svelte';
 import { chatKey } from './record';
 
 interface Request {
@@ -223,4 +224,46 @@ it('opens the exact picker selection instead of the first available model', asyn
   type('local only');
   button('Send').click();
   expect(sending().input.model).toBe('second');
+});
+
+
+it.each(['completion', 'cancellation'])('applies the latest picker handoff after reply %s', async (finish) => {
+  const reply = Promise.withResolvers<unknown>();
+  const stopped = Promise.withResolvers<undefined>();
+  calls.listChatModels.mockResolvedValue({ data: [{ id: 'first' }, { id: 'second' }, { id: 'third' }] });
+  calls.sendChat.mockReturnValue(reply.promise);
+  calls.cancelChat.mockReturnValue(stopped.promise);
+  const chat = new PlainConversation(LOCAL, null);
+  await chat.loadModels();
+  chat.draft = 'Original question';
+  const sent = chat.ask();
+  sending().receive('Original reply');
+  await chat.loadModels('second');
+  const cancelling = finish === 'cancellation' ? chat.stop() : undefined;
+  await chat.loadModels('third');
+  expect(chat.model).toBe('first');
+  expect(calls.listChatModels).toHaveBeenCalledTimes(1);
+  reply.resolve(undefined);
+  await sent;
+  stopped.resolve(undefined);
+  await cancelling;
+  await vi.waitFor(() => expect(chat.model).toBe('third'));
+  expect(chat.turns.map((turn) => turn.model)).toEqual(cancelling ? [] : ['first']);
+  expect(chat.draft).toBe(cancelling ? 'Original question' : '');
+  expect(calls.listChatModels).toHaveBeenCalledTimes(2);
+  chat.close();
+});
+
+it('does not redirect existing history to a different runtime during a partial refresh', async () => {
+  calls.listChatModels.mockResolvedValueOnce({ data: [{ id: 'hosted' }] }).mockResolvedValue({ data: [{ id: '@ollama/local' }] });
+  const chat = new PlainConversation(LOCAL, null);
+  await chat.loadModels();
+  chat.draft = 'Keep this local';
+  await chat.loadModels();
+  expect(chat.model).toBe('');
+  expect(chat.canSend).toBe(false);
+  expect(chat.listProblem).toContain('no longer available');
+  chat.model = '@ollama/local';
+  expect(chat.canSend).toBe(true);
+  chat.close();
 });

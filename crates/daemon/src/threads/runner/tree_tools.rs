@@ -24,7 +24,7 @@ use uuid::Uuid;
 
 use super::{
     Runner,
-    codex::{Codex, TREE_MCP_VERSION},
+    codex::{Codex, supports_tree_mcp},
     log::Kind,
     start::NewThread,
     thread_mcp,
@@ -128,8 +128,8 @@ impl Default for Tree {
     }
 }
 
-/// Whether a thread gets the tools of its tree: a local start of Claude Code or Codex that is
-/// not a side chat and not on a route of a provider, while its program runs.
+/// Direct and local-model threads can delegate while running. Side chats and the
+/// vendor pass-through relay do not get tree tools.
 fn tree_capable(row: &ThreadRow) -> bool {
     matches!(row.program, Program::Codex | Program::ClaudeCode)
         && row.state != RunState::Stopped
@@ -162,7 +162,7 @@ impl Runner {
                 .silence
                 .version(path)
                 .and_then(|version| version.strip_prefix("codex-cli "))
-                == Some(TREE_MCP_VERSION)
+                .is_some_and(supports_tree_mcp)
         {
             self.prepare_tree_mcp(row, &mut codex);
         }

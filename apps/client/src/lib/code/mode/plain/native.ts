@@ -40,13 +40,26 @@ function explain(error: unknown): string {
   }
 }
 
+function capabilities(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((s): s is string => typeof s === 'string') : [];
+}
+
+function weights(sizes: number[]): string {
+  if (!sizes.length) return '';
+  const gib = (bytes: number) => (bytes / 2 ** 30).toFixed(1);
+  const min = gib(Math.min(...sizes)), max = gib(Math.max(...sizes));
+  return (min === max ? min : min + '–' + max) + ' GiB weights';
+}
+
 function hubDetails(anima: object): string {
   const meta = anima as { contextLength?: number; capabilities?: string[]; variants?: { sizeBytes?: string; copies?: { load?: string }[] }[] };
-  const variant = meta.variants?.[0];
-  const size = Number(variant?.sizeBytes);
+  const variants = Array.isArray(meta.variants) ? meta.variants : [];
+  const sizes = variants.map((v) => Number(v.sizeBytes)).filter((n) => Number.isFinite(n) && n > 0);
+  const loads = variants.flatMap((v) => v.copies?.map((c) => c.load) ?? []);
+  const loaded = loads.includes('ready') || loads.includes('active');
+  const status = loaded ? 'Loaded' : loads.includes('loading') ? 'Loading' : '';
   const context = meta.contextLength ? meta.contextLength.toLocaleString() + ' tokens' : '';
-  const weights = size > 0 ? (size / 2 ** 30).toFixed(1) + ' GiB weights' : '';
-  return ['Anima', context, weights, variant?.copies?.[0]?.load, ...(meta.capabilities ?? [])].filter(Boolean).join(' · ');
+  return ['Anima', status, context, weights(sizes), ...capabilities(meta.capabilities)].filter(Boolean).join(' · ');
 }
 
 function details(answer: unknown): Map<string, string> {
@@ -59,11 +72,11 @@ function details(answer: unknown): Map<string, string> {
       continue;
     }
     if (typeof item.runtime !== 'string') continue;
-    const info = [item.runtime, item.loaded ? 'Loaded' : 'Loads on request'];
+    const info = [item.runtime, item.loaded ? 'Loaded' : 'Not loaded'];
     if (typeof item.context === 'number') info.push(item.context.toLocaleString() + ' tokens');
-    if (typeof item.bytes === 'number') info.push((item.bytes / 2 ** 30).toFixed(1) + ' GiB weights');
+    if (typeof item.bytes === 'number' && item.bytes > 0) info.push(weights([item.bytes]));
     if (typeof item.vram === 'number') info.push((item.vram / 2 ** 30).toFixed(1) + ' GiB VRAM in use');
-    if (Array.isArray(item.capabilities)) info.push(...item.capabilities.filter((s): s is string => typeof s === 'string'));
+    info.push(...capabilities(item.capabilities));
     result.set(item.id, info.join(' · '));
   }
   return result;

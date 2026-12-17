@@ -7,6 +7,7 @@
   let panel: HTMLElement;
   let checking = $state(false);
   let failed = $state(false);
+  let api = $state('Messages');
   let active = true;
   onDestroy(() => { active = false; });
 
@@ -16,6 +17,7 @@
 
   async function code(codex = false): Promise<void> {
     if (checking) return;
+    api = codex ? 'Responses' : 'Messages';
     checking = true;
     failed = false;
     try {
@@ -33,7 +35,7 @@
 
 <section bind:this={panel} aria-label="Local model">
   <strong title={model.label}>{model.label}</strong>
-  <p>{model.subLabel}</p>
+  {#if model.subLabel}<p>{model.subLabel}</p>{/if}
   <FormButton size="sm" onclick={() => { close(); model.local?.chat(); }}>Open in Chat</FormButton>
   <p>Chat keeps your Code draft separate.</p>
   {#if !value.runningLocal || value.localRunner === 'claude_code'}
@@ -43,11 +45,11 @@
     <FormButton size="sm" disabled={checking} onclick={() => void code(true)}>Use in Codex</FormButton>
   {/if}
   {#if failed}
-    <p role="alert">Tool check failed. Check the runtime’s API and tool support, or use Chat.</p>
+    <p role="alert">Tool check failed. Check {api} API support or use Chat.</p>
   {:else if checking}
-    <p role="status">Loading the model and testing a tool call…</p>
+    <p role="status">Checking {api} tools. The model may need to load…</p>
   {:else}
-    <p>{value.runningLocal ? 'Switches the next turn and shares this history with the selected model.' : 'Tests tool calling first. Starts with supervised project tools.'}</p>
+    <p>{value.runningLocal ? 'Switches the next turn and shares this history with the selected model.' : 'Checks tools before starting a supervised session.'}</p>
   {/if}
   {#if value.localRunner !== 'codex'}<p>Anthropic doesn’t support local models in Claude Code. Updates may break this setup.</p>{/if}
 </section>
@@ -75,6 +77,7 @@
 
   p {
     margin: 0;
+    overflow-wrap: anywhere;
     color: var(--text-secondary);
     font-size: var(--code-text-meta);
   }
