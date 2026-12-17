@@ -12562,6 +12562,35 @@ This check covers the installed WebView, the enrolled device label and trackpad 
     Test worldwide detail through a signed-in browser. Reopen recent streets offline,
     switch the option off and verify the tile cache clears.
 
+## HT-442 — The thread rows of the hub follow the runner with no 5 s clock (FAS-008, TH20)
+
+State: Open. Related: FAS-008 of [the proposal faster and smaller](proposals/faster-and-smaller.md), branch `perf/machine-runner-watch`.
+
+Built: on Linux the daemon no longer asks the runner for its threads each 5 s. It keeps one watch open on `runner.sock`. A change
+that the runner says, a new watch, a change of `agent-usage.json`, `thread-sync.json`, `remote-code-settings.json` or `daemon.json`
+(inotify on the daemon home), or a publication request of a remote launch runs the publication. Two cycles are at least 5 s apart.
+With no change, it runs once a minute (a removed thread, a refused upload). On macOS nothing changes: the cycle runs each 5 s.
+Code: `crates/daemon/src/runtime/thread_sync/wakes.rs` and `wakes/`.
+
+Not covered by the tests: the real desktop application, a real agent thread, a real hub and macOS. The tests use a fake runner
+socket, a temporary home and paused time. The macOS build is compiled only by the native gates (R-438).
+
+Use a disposable hub. Do not use the hub of the operator.
+
+1. On a Linux machine with the desktop application and the daemon of this branch, sign in to the disposable hub. Open the
+   threads of this computer in a second client (the client on a different machine, or `anima` against the hub).
+2. Start an agent thread in a shared repository from the desktop application. Expected: the thread is in the hub list in 10 s
+   or less. Send it a prompt. Expected: its state (working, then idle or needs you) changes in the hub list in 10 s or less.
+3. Stop the thread. Expected: the hub list shows it stopped in 10 s or less. Remove the thread in the desktop application.
+   Expected: it leaves the hub list in 70 s or less.
+4. Turn sharing off in the settings of agent usage. Expected: the hub list of this computer is empty in 10 s or less.
+   Turn it on again. Expected: the threads come back in 10 s or less.
+5. With no thread and no change, leave the machine for 5 minutes. Run `ss -xp | grep runner.sock`. Expected: one connection of
+   the daemon to `runner.sock`, the same during the 5 minutes (not a new one each 5 s).
+6. On a Mac with the same build, repeat steps 2 and 4. Expected: the same results as before this branch (the cycle runs each 5 s).
+
+Result: Open.
+
 ## HT-439 — The daemon at rest on a laptop with batteries (MET-014, MET-032, FAS-008)
 
 Status: Open. Related: FAS-008 of [the proposal faster and smaller](proposals/faster-and-smaller.md).
