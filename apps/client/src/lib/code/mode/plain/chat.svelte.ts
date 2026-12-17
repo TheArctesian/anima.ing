@@ -1,5 +1,5 @@
 import { LIMITS } from '../../composer/attachments/attach';
-import { cancel, models, send, type Message } from './native';
+import { cancel, models, send, type Discover, type Message } from './native';
 
 import { fitsHistory, MAX_ANSWER, MAX_TURNS, readChat, writeChat, type StorageIssue, type Turn } from './record';
 
@@ -51,7 +51,7 @@ export class PlainConversation {
   #saved: string | null = null;
   #paint: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private readonly origin: string, private readonly key: string | null) {}
+  constructor(private readonly origin: string, private readonly key: string | null, private readonly discover?: Discover) {}
 
   restore(): void {
     if (this.key === null) return;
@@ -100,7 +100,7 @@ export class PlainConversation {
   }
 
   get canSend(): boolean {
-    return !this.listing && !this.historyBlocked && this.models.includes(this.model) && this.pending === null && !this.cancelling
+    return !this.listing && this.listProblem === '' && !this.historyBlocked && this.models.includes(this.model) && this.pending === null && !this.cancelling
       && this.draft.trim() !== '' && !this.draftTooLong;
   }
 
@@ -108,26 +108,19 @@ export class PlainConversation {
 
   async loadModels(requested?: string): Promise<void> {
     if (requested !== undefined) this.#requested = requested;
-    if (this.listing || this.#closed) return;
+    if (this.listing || this.pending || this.cancelling || this.#closed) return;
     this.listing = true;
     this.listProblem = '';
-    try {
-      const list = await models(this.origin);
-      if (this.#closed) return;
-      this.models = list;
-      if (this.#requested !== undefined) {
-        this.model = list.includes(this.#requested) ? this.#requested : '';
-        if (!this.model) this.listProblem = 'The selected local model is no longer available.';
-        this.#requested = undefined;
-      } else if (!list.includes(this.model)) this.model = list[0] ?? '';
-    } catch {
-      if (this.#closed) return;
-      this.models = [];
-      this.model = '';
-      this.listProblem = 'Could not load local models for this hub.';
-    } finally {
-      if (!this.#closed) this.listing = false;
-    }
+    const { ids, problem } = await models(this.origin, this.discover);
+    if (this.#closed) return;
+    this.models = ids;
+    this.listProblem = problem;
+    if (this.#requested !== undefined) {
+      this.model = ids.includes(this.#requested) ? this.#requested : '';
+      if (!this.model && !problem) this.listProblem = 'The selected local model is no longer available.';
+      this.#requested = undefined;
+    } else if (!ids.includes(this.model)) this.model = ids[0] ?? '';
+    this.listing = false;
   }
 
   async ask(): Promise<void> {

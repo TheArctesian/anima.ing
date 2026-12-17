@@ -4,7 +4,6 @@
   import { tick, untrack } from 'svelte';
   import type { ThreadsStore } from '$lib/agent-threads/store.svelte';
   import { isMac } from '$lib/platform/mac';
-  import EmptyState from '$lib/states/EmptyState.svelte';
   import CodePage from '../chat/CodePage.svelte';
   import IconButton from '../kit/IconButton.svelte';
   import Tooltip from '../kit/Tooltip.svelte';
@@ -15,7 +14,6 @@
 
   const { store, onnodes, enabled = true, localProject = false, active = true }: { enabled?: boolean; active?: boolean; localProject?: boolean; store: ThreadsStore; onnodes: () => void } = $props();
   const mac = isMac(navigator.userAgent);
-  const supported = mac || /\bLinux\b/.test(navigator.userAgent);
   const chord = parseChord(MODE_SHORTCUT);
   const shortcut = chord === null ? '' : chordText(chord, mac);
   const initialMode = untrack(() => !enabled || localProject ? 'code' : windowMode());
@@ -23,7 +21,7 @@
   let chatOpened = $state(initialMode === 'chat');
   let selection = $state<{ model: string }>();
   const visible = $derived(enabled || chatOpened);
-  if (supported) provideLocal(useHub().address.origin, (model) => {
+  provideLocal(useHub().address.origin, (model) => {
     selection = { model };
     void select('chat');
   });
@@ -74,11 +72,7 @@
       <TopBand clearsWindowControls>
         <h1>Chat</h1>
       </TopBand>
-      {#if supported}
-        <PlainChat {selection} />
-      {:else}
-        <EmptyState title="Local model chat is unavailable" line="The model address runs on macOS and Linux." />
-      {/if}
+      <PlainChat {selection} />
     </section>
   {/if}
 </div>

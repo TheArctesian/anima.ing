@@ -117,6 +117,12 @@ This file holds no secret, no token, no key and no example value of a secret.
   removed, and the operator can remove it. The model address keeps it in the token store of the `anima` program
   (the key store of the system, as the sign-in of `anima auth login`, in an entry of its own), and sends no model key,
   no server key and no part of a request to the hub.
+- **First use in desktop Chat (CH22).** The main view can request the list. The native shell checks the local
+  daemon enrolment for the selected hub. Only if the local credential is absent may it use the signed-in
+  operator to request `firstUse: true` for that device. The hub requires active enrolment and reserves the
+  first registration in the issue transaction. It refuses an existing or previous registration, including
+  revocation and uncertain audit history. Only an explicit registration may replace one. The shell saves
+  the new credential in the same system store as the command. It never returns either credential to Chat.
 - **The server key.** The model address reads it from the server list (Section 6), holds it in memory only, and
   sends it only to a server that passed the check of Section 8. It never sends it to a caller and never writes it.
 - **In memory.** The types that hold the model key, the server key and the credential of the hub have no `Debug` and

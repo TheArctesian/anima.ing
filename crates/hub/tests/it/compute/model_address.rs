@@ -11,6 +11,9 @@ use crate::{
 
 const ISSUE: &str =
     "mutation($device: ID!) { issueModelAddressCredential(device: $device) { device value } }";
+const FIRST: &str = "mutation($device:ID!){
+        issueModelAddressCredential(device:$device, firstUse:true){device value}
+    }";
 const REVOKE: &str = "mutation($device: ID!) { revokeModelAddressCredential(device: $device) }";
 const FETCH: &str = "{ modelAddressKey { version value previousEndsAt } }";
 const ROUTE: &str = "mutation($node: String) {
@@ -98,7 +101,7 @@ async fn rtr_004_listener_credentials_remain_bound_and_isolated_through_reissue_
     let api = api["data"]["createApiKey"]["secret"]
         .as_str()
         .expect("API key issued");
-    for query in [ISSUE, REVOKE] {
+    for query in [ISSUE, FIRST, REVOKE] {
         refused(
             &hub.graphql(Some(api), query, json!({"device": PVE_01}))
                 .await,
@@ -200,4 +203,65 @@ async fn rtr_037_usage_is_bound_atomic_idempotent_and_keeps_only_catalog_names(p
     .await
     .unwrap();
     assert_eq!(stored, [(PVE_01.to_owned(), "unknown".to_owned(), 120, 5)]);
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn ch22_first_use_requires_enrolment_and_never_replaces_or_restores_access(pool: PgPool) {
+    let hub = Daemons::served(&pool, start()).await;
+    let vars = json!({"device": PVE_01});
+    refused(&hub.operate(FIRST, vars.clone()).await, "CONFLICT");
+    hub.token_for(PVE_01).await;
+    let (one, two) = tokio::join!(
+        hub.operate(FIRST, vars.clone()),
+        hub.operate(FIRST, vars.clone())
+    );
+    let (accepted, blocked) = if one["errors"].is_null() {
+        (one, two)
+    } else {
+        (two, one)
+    };
+    refused(&blocked, "CONFLICT");
+    let issued = &accepted["data"]["issueModelAddressCredential"];
+    assert_eq!(issued["device"], PVE_01);
+    let key = issued["value"].as_str().expect("first registration");
+    refused(&hub.operate(FIRST, vars.clone()).await, "CONFLICT");
+    let catalog = hub
+        .graphql(Some(key), "{ modelAddressModels { id } }", json!({}))
+        .await;
+    assert_eq!(catalog["data"]["modelAddressModels"], json!([]));
+    let revoked = hub.operate(REVOKE, vars.clone()).await;
+    assert_eq!(revoked["data"]["revokeModelAddressCredential"], true);
+    refused(&hub.operate(FIRST, vars.clone()).await, "CONFLICT");
+    let explicit = hub.operate(ISSUE, vars.clone()).await;
+    assert!(explicit["data"]["issueModelAddressCredential"]["value"].is_string());
+    refused(&hub.operate(FIRST, vars).await, "CONFLICT");
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn ch22_upgrade_preserves_a_revocation_before_first_use_existed(pool: PgPool) {
+    let hub = Daemons::served(&pool, start()).await;
+    hub.token_for(PVE_01).await;
+    let vars = json!({"device": PVE_01});
+    issued(&hub).await;
+    let revoked = hub.operate(REVOKE, vars.clone()).await;
+    assert_eq!(revoked["data"]["revokeModelAddressCredential"], true);
+
+    // Rebuild only the new table from the existing device, audit and credential rows.
+    sqlx::query("DROP TABLE compute.model_address_registrations")
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::raw_sql(include_str!(
+        "../../../migrations/1047_model_address_registration.sql"
+    ))
+    .execute(&pool)
+    .await
+    .unwrap();
+    refused(&hub.operate(FIRST, vars).await, "CONFLICT");
 }

@@ -12622,6 +12622,22 @@ an installed daemon or inference on a real model.
    that the file has not changed. Approve a second edit and check the result.
 3. Try Use in Code with a text-only runtime that cannot call tools. Expect the tool check to
    fail. The previous Code choice must stay in place. Open in Chat must remain available.
+## HT-NEW-chatregister — First Chat registration on desktop (CH22)
+
+Status: Open. The hub tests use a temporary database. The desktop tests use a temporary
+daemon folder. They cannot check a real sign-in and OS key store together.
+
+1. Sign in to an updated test hub on a Mac or Linux computer newly enrolled with that
+   hub. Prepare a validated local model. Leave the model address unregistered.
+2. Open Chat in two windows. Allow the OS key store prompt if shown. Expect one
+   credential issue in the hub audit log. Refresh models in both windows and send a
+   short message. Expect a reply and no second issue.
+3. Reopen Chat after restarting the app. Expect the same model without another issue.
+4. On this disposable test device only, run `anima model address revoke --device <id>`
+   for that hub. Reopen Chat and refresh models. Expect no new issue and no ability to
+   send. A visible hub catalogue does not grant access.
+5. Open Chat on a different hub where the computer is not enrolled. Expect no issue
+   there and no change to the first hub.
 
 ## HT-441 — Additional local runners (C3-RUNNERS)
 
@@ -12652,3 +12668,19 @@ must never publish an address. A working explicit choice must stay in place.
 4. Interrupt a run during startup and again during generation. Confirm that the scope,
    worker and listener disappear, the input files retain their digests, and normal
    Anima chat still uses its original runtime. Remove the temporary files.
+
+## HT-NEW-chatopenui — Desktop Chat discovery and OpenUI (CH21)
+
+Status: Open. The client tests simulate the model address. They cannot check the
+system key store or how a real model follows the OpenUI instructions.
+
+1. Sign in to a test hub that has a validated model, on a Mac or Linux computer
+   that is not yet enrolled. Open Code and select Chat. Expect the switch without a
+   settings change, a hub model and an enrolment notice. Enter a draft. Send must
+   stay unavailable.
+2. Enrol this computer with the test hub and prepare a validated local copy. Select
+   Refresh models. Expect automatic first registration (CH22), the draft to remain
+   and Send to become available.
+3. Ask the model to return exactly `root = Card("Computer", [["Memory","16 GB"]])`.
+   Expect a card if the model follows the format. Check that a normal prose reply
+   stays readable. Reopen Chat and check both replies.

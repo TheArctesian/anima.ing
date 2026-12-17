@@ -7045,8 +7045,8 @@ type Mutation {
   rotateModelKey: ModelKey!
   "Ends the active version at once and makes a new value in one transaction; previousEndsAt is null. Login or browser token only (D-23, model-request Section 3.1)."
   revokeModelKey: ModelKey!
-  "Replaces the separate model-address credential for a device. Signed-in operator, never an API key."
-  issueModelAddressCredential(device: ID!): IssuedModelAddressCredential!
+  "Issues a device credential. firstUse requires active daemon enrolment and no previous registration. Only explicit registration can replace access. Signed-in operator only."
+  issueModelAddressCredential(device: ID!, firstUse: Boolean): IssuedModelAddressCredential!
   "Revokes this device's model-address credential. False when there is no credential. Signed-in operator, never an API key."
   revokeModelAddressCredential(device: ID!): Boolean!
 

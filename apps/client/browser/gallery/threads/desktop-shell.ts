@@ -69,7 +69,8 @@ function seedRunner(made: Scenario): void {
       const emit = onEvent === undefined ? undefined : handlers.get(onEvent.id);
       if (fixture === undefined || input?.origin !== origin || input.model !== fixture.model || emit === undefined) return false;
       const same = (wanted: { role: string; content: string | undefined }, message: (typeof input.messages)[number] | undefined): boolean =>
-        message?.role === wanted.role && message.content === wanted.content;
+        message?.role === wanted.role && (message.content === wanted.content
+          || (message.role === 'user' && message.content.startsWith('Answer in Markdown.') && message.content.endsWith('User request:\n' + wanted.content)));
       const followup = fixture.followup;
       const expected = [
         { role: 'user', content: fixture.prompt }, { role: 'assistant', content: fixture.reply }, { role: 'user', content: followup?.prompt },

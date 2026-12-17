@@ -407,7 +407,14 @@ The Chat page is later delivery (task L1-21). It is the Chat mode of the Code pa
 
 The two modes share one copy of each of these parts of the client (`apps/client/src/lib/code/`): the composer (the editor, the attachments, the mentions, the saved items and the picker), the thread view and its safe render, the list of conversations, the model picker and the approval cards. A part that Chat mode needs and Code does not have is added to that shared part, not copied. Chat mode adds only: the connection to the model address, the local store of conversations (CH1), edit and regenerate (CH3), and in stage 2 the retrieval (CH9) and the sealed store and shares (CH10, CH11).
 
+CH22 (operator, 2026-12-16). When the desktop first lists models, it can register the enrolled computer
+for the selected hub without a separate command. It uses the first-use rule of [the model request contract](../../contracts/compute/model-request.md#3-the-credentials-rtr-004).
+This applies to all validated models. It never replaces or restores access. The CLI option is
+`anima model address register --device <id> --first-use`. No MCP tool can issue credentials (CMD-030).
+
 The effect on the tasks of Section 12.5: CH1 to CH7 and CH12 change the shared parts of Code where these exist (see the column "Content" of each row), and CH12 compares against the mockup of the Code page. L1-21 is Chat mode, and it still waits for L1-11: a chat needs a model that answers.
+
+CH21 (operator, 2026-12-16). Always show the desktop mode switch. If the local model address fails, show the signed-in hub catalogue for reference. Only the model address can enable Send. For CHAT-028, each conversation offers the model a read-only OpenUI card or table by default. Render literal text in these components. Keep safe Markdown for other replies. This client change uses the existing model list and send operations (CMD-030).
 
 ### 8.1 Full chat page (approved, R-537)
 
@@ -870,9 +877,9 @@ These tasks serve Section 8.1. R-537 approves them (CH0). R-197 (OD-C13) decides
 | CH18 | 1 | Code execution in the sandbox | CHAT-042 | CH16 | Tests: no network, no machine, no file of the client unless granted; the limits stop a run | Not started | — |
 | CH19 | 1 | MCP and OpenAPI tools that the operator adds | CHAT-044 | CH16; the Secrets extension (EXT-010) for a server key | Tests: the key stays on the hub; the output of a tool is rendered as untrusted text | Not started | — |
 | CH20 | 2 | The grants of each member: a member grants their own tools; an owner or an admin can only make a tool unavailable for the hub | CHAT-040 (stage 2 part) | CH16; CH11 | Tests: a member cannot use the grant of a different member; an admin cannot grant a tool for a member | Not started | — |
-| CH23 | 1 | Offer desktop local Chat and a tool-checked Claude Code route from the new thread picker. Keep Chat separate and pin each agent to its model. | CHAT-013, R-385 | CH0 | Test selection, route isolation and a real tool call | Built on `code/local-picker`. Real model check open | [HT-NEW-localpicker](../need-human-testing.md) |
-| CH22 | 1 | On first desktop Chat use, register this enrolled computer automatically. Never replace or restore access automatically (operator, 2026-12-16). | CHAT-013, RTR-004 | CH0 | Check first use, concurrent opens, revocation and hub identity | Not started | — |
-| CH21 | 1 | Keep Chat available on desktop. Discover models for the selected hub and show registration failures. Render safe OpenUI replies by default (operator, 2026-12-16). | CHAT-013, CHAT-028 | CH0 | Test discovery, registration, rich replies and safe fallback | Not started | — |
+| CH21 | 1 | Keep Chat available on desktop. Discover models for the selected hub and show registration failures. Render safe OpenUI replies by default (operator, 2026-12-16). | CHAT-013, CHAT-028 | CH0 | Test discovery, registration, rich replies and safe fallback | Built, awaits HT-NEW-chatopenui | Client and browser tests |
+| CH22 | 1 | On first desktop Chat use, register this enrolled computer automatically. Never replace or restore access automatically (operator, 2026-12-16). | CHAT-013, RTR-004 | CH0 | Check first use, concurrent opens, revocation and hub identity | Built, awaits HT-NEW-chatregister | Hub and desktop tests |
+| CH23 | 1 | Extend local Chat and Code with runtime discovery, load feedback, Codex, delegated tools, in-thread selection and remote controls. | CHAT-013, R-385 | CH0 | Test selection, route isolation and a real tool call | In progress | [HT-NEW-localpicker](../need-human-testing.md) |
 
 Prompt for each task: "Follow AGENTS.md 'Start of a session'. Claim and build task CHn of docs/plans/compute-plan.md Section 12.5. Read Section 8 and 8.1 first. Build only what the row says, in the order of CMD-030. Run the check of the row, then bun run quality:documents and bun run gates."
 

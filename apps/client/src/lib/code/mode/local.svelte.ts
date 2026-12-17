@@ -26,12 +26,12 @@ class LocalPicker {
     this.#loading = true;
     this.#notice = { words: 'Loading local models…', failed: false };
     try {
-      const ids = await models(this.origin);
+      const { ids, problem } = await models(this.origin);
       this.#rows = ids.map((id) => ({
         id, label: id, provider: 'local', can: CAN, favourite: false, efforts: [], speeds: [], toggles: [],
         local: { chat: () => { this.chat(id); }, check: () => checkChatTools(this.origin, id) },
       }));
-      this.#notice = ids.length ? undefined : { words: 'Add a model in Hosting → Models, then retry.', failed: true };
+      this.#notice = ids.length ? undefined : { words: problem || 'Add a model in Hosting → Models, then retry.', failed: true };
     } catch {
       this.#rows = [];
       this.#notice = { words: 'Check the hub connection and register this computer for local models, then retry.', failed: true };
