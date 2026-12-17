@@ -1,0 +1,12 @@
+[Unit]
+Description=One disposable Anima desktop build VM
+StartLimitIntervalSec=300
+StartLimitBurst=4
+[Service]
+ExecStart=/usr/bin/python3 -I %h/.local/share/anima-build/host.py
+Restart=always
+RestartSec=30
+UMask=0077
+NoNewPrivileges=true
+[Install]
+WantedBy=default.target

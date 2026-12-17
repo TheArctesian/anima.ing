@@ -11167,8 +11167,15 @@ branch. Do not set the variable before step 3.
    `gh workflow run staging.yml --repo TheArctesian/anima.ing`. Expected: the job
    `nightly / build (darwin-universal, ...)` shows the runner name `anima-gate-...`, notarization is accepted, the
    jobs `nightly / sign` and `nightly / publish` pass, and `tart list` shows only `anima-gate-base` after the job.
-   The job `nightly / build (linux-x86_64, ...)` still runs on `ubuntu-22.04`.
+   With the Linux switch off, `nightly / build (linux-x86_64, ...)` still runs on `ubuntu-22.04`.
 10. Run `gh variable set ANIMA_MAC_NIGHTLY_RUNNER --body off --repo TheArctesian/anima.ing` if you do not keep it.
+11. For B8z (R-805, point 6), use the [builder guide](../deploy/gate-runner/README.md) to check both
+    Linux hosts. Observe the two jobs of Linux desktop builder check on distinct guests. Verify each
+    guest exits, its overlay disappears and GitHub lists a fresh runner in its place.
+12. On the next approved staging and stable runs with the desktop switches enabled, check that the
+    Linux AppImage starts, Apple accepts the notarization, and each build uses a different VM.
+    Confirm updater signing and publication still run on GitHub. Record run IDs and runner names only.
+    If a pool fails, disable its switches before the next run. Existing queued jobs keep their labels.
 
 Result: Open.
 
