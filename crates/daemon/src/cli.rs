@@ -73,6 +73,7 @@ pub enum Command {
     },
     KeyForget,
     Threads,
+    ProviderTools(String),
     /// The switch "Threads may start here" (TH33, off by default).
     ThreadsHere {
         on: bool,

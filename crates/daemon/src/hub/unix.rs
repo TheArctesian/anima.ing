@@ -66,14 +66,12 @@ impl Local {
 
     /// Whether a request may go to `peer`, as [`Self::connect`] checks it.
     async fn admits(&self, peer: Peer) -> bool {
-        if self.expected.admit(peer).await.is_err() {
-            return false;
-        }
+        let admitted = self.expected.admit(peer).await.is_ok();
         #[cfg(target_os = "linux")]
         if let Some(identity) = &self.identity {
-            return identity.admits(peer.process).await;
+            return admitted && identity.admits(peer.process).await;
         }
-        true
+        admitted
     }
 
     #[cfg(target_os = "linux")]

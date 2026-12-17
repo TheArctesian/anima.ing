@@ -113,7 +113,7 @@ pub fn set_folders_and_say(home: &Home, folders: &[PathBuf]) -> Result<(), Start
 mod workspace;
 pub use workspace::first_workspace;
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests;
 
 const CONSENT: &str = "remote-code-model-sharing";
@@ -144,6 +144,7 @@ pub fn share_models(home: &Home, on: bool) -> Result<(), StartHereError> {
     Ok(())
 }
 
+#[cfg(unix)]
 pub(super) fn shares_models(home: &Home, config: &crate::config::Config) -> bool {
     matches!(private_file::read(&home.dir().join(CONSENT)), Ok(Some(value)) if value.as_slice() == enrollment(config).as_bytes())
 }
