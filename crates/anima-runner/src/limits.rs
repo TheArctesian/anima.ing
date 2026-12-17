@@ -1,7 +1,8 @@
 //! The figures of `ready.limits` (K12 Section 5.3): the memory and processors of the control group
 //! of the runner, the memory and processors of the host, and the free space of its volume. The
-//! parsers are pure; [`read`] is the I/O edge. The figures name no path.
+//! parsers are pure; `read` is the I/O edge. The figures name no path.
 
+#[cfg(target_os = "linux")]
 use std::path::Path;
 
 use anima_runner_channel::message::Limits;
@@ -94,6 +95,7 @@ pub fn moved(old: &Limits, new: &Limits) -> bool {
 /// # Errors
 /// An I/O error of `/proc/meminfo` or of the volume. A missing control group file counts as
 /// no limit.
+#[cfg(target_os = "linux")]
 pub fn read(volume: &Path) -> std::io::Result<Limits> {
     let cgroup = |name: &str| std::fs::read_to_string(Path::new("/sys/fs/cgroup").join(name)).ok();
     let meminfo = std::fs::read_to_string("/proc/meminfo")?;
@@ -184,6 +186,7 @@ mod tests {
         ));
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn k12_5_3_this_host_gives_plausible_limits() {
         let limits = read(Path::new("/")).expect("the figures of this host");
