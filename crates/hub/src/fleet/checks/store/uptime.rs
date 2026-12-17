@@ -1,6 +1,6 @@
 //! Uptime sums, read from the aggregate tables only, never from raw heartbeats (CHK-011).
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, DurationRound as _, TimeDelta, Utc};
 use sqlx::PgPool;
 
 use crate::{
@@ -72,12 +72,54 @@ const fn tally_sql(resolution: Resolution) -> &'static str {
     }
 }
 
+/// A minute window read as minute edges around whole hour rows: each beat is counted once in
+/// each table at ingestion, so the sums are equal (CHK-011), from about a tenth of the rows.
+const SPLIT_TALLY_SQL: &str = "\
+    SELECT device_id, sum(up)::bigint, sum(down)::bigint, sum(degraded)::bigint FROM ( \
+        SELECT c.device_id, u.up_count AS up, u.down_count AS down, u.degraded_count AS degraded \
+        FROM checks.uptime_minute u JOIN checks.checks c ON c.id = u.check_id \
+        WHERE c.device_id = ANY($1) AND c.type <> 'group' AND u.bucket >= $2 AND u.bucket < $3 \
+        UNION ALL \
+        SELECT c.device_id, u.up_count, u.down_count, u.degraded_count \
+        FROM checks.uptime_hour u JOIN checks.checks c ON c.id = u.check_id \
+        WHERE c.device_id = ANY($1) AND c.type <> 'group' AND u.bucket >= $3 AND u.bucket < $4 \
+        UNION ALL \
+        SELECT c.device_id, u.up_count, u.down_count, u.degraded_count \
+        FROM checks.uptime_minute u JOIN checks.checks c ON c.id = u.check_id \
+        WHERE c.device_id = ANY($1) AND c.type <> 'group' AND u.bucket >= $4 AND u.bucket < $5 \
+    ) t GROUP BY device_id";
+
+/// The first and the last whole hour inside `[start, end)`, when there is one.
+fn whole_hours(start: DateTime<Utc>, end: DateTime<Utc>) -> Option<(DateTime<Utc>, DateTime<Utc>)> {
+    let hour = TimeDelta::hours(1);
+    let floor = start.duration_trunc(hour).ok()?;
+    let first = if floor < start { floor + hour } else { floor };
+    let last = end.duration_trunc(hour).ok()?;
+    (first < last).then_some((first, last))
+}
+
 pub(in crate::fleet::checks) async fn tallies(
     db: &PgPool,
     devices: &[DeviceId],
     resolution: Resolution,
     (start, end): (DateTime<Utc>, DateTime<Utc>),
 ) -> Result<Vec<(DeviceId, Tally)>, Error> {
+    if matches!(resolution, Resolution::Minute)
+        && let Some((first, last)) = whole_hours(start, end)
+    {
+        let rows: Vec<(DeviceId, i64, i64, i64)> = sqlx::query_as(SPLIT_TALLY_SQL)
+            .bind(devices)
+            .bind(start)
+            .bind(first)
+            .bind(last)
+            .bind(end)
+            .fetch_all(db)
+            .await?;
+        return Ok(rows
+            .into_iter()
+            .map(|(device, up, down, degraded)| (device, Tally { up, down, degraded }))
+            .collect());
+    }
     let rows: Vec<(DeviceId, i64, i64, i64)> = sqlx::query_as(tally_sql(resolution))
         .bind(devices)
         .bind(start)

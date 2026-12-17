@@ -297,6 +297,7 @@ version = "0.1.0"
 dependencies = [
  "agent-threads",
  "anima-applications-wire",
+ "anima-cli",
  "anima-daemon",
  "anima-jobs",
  "anima-location",
@@ -461,6 +462,7 @@ dependencies = [
  "proptest",
  "provider-dawarich",
  "provider-github",
+ "quick-xml",
  "rand 0.10.3",
  "rcgen",
  "rdp-test-device",

@@ -176,8 +176,9 @@ impl Runner {
         self.remote.threads = Some(switch);
         self.remote.due_claim = Some(now + cadence);
         tokio::spawn(async move {
-            let result = if let Some(delivery) = enrolled(home).await {
-                let advert = Advertised::new(&base, Switch::Off, switch, &targets);
+            let result = if let Some(delivery) = enrolled(home.clone()).await {
+                let mut advert = Advertised::new(&base, Switch::Off, switch, &targets);
+                advert.discover(&home, delivery.config()).await;
                 claimed(&delivery, delivery.claim(&advert).await)
             } else {
                 None
@@ -257,7 +258,7 @@ impl Runner {
         }
     }
 
-    fn remote_evidence(&mut self, request: crate::remote_code::wire::DispatchRequest) {
+    pub(super) fn remote_evidence(&mut self, request: crate::remote_code::wire::DispatchRequest) {
         let now = Instant::now();
         if self
             .remote
@@ -272,8 +273,15 @@ impl Runner {
             .insert(request.runner, now + std::time::Duration::from_secs(60));
         let home = self.remote_home();
         tokio::spawn(async move {
-            if let Some(delivery) = enrolled(home).await {
-                let _ = delivery.evidence(&request).await;
+            // Retry only the durable outcome, never the command or the provider start.
+            let Some(delivery) = enrolled(home.clone()).await else {
+                return;
+            };
+            if matches!(delivery.evidence(&request).await, Answer::Failed(_)) {
+                tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+                if delivery.remains_enrolled(&home).await {
+                    let _ = delivery.evidence(&request).await;
+                }
             }
         });
     }

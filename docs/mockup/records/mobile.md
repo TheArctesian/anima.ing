@@ -34,6 +34,19 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `f6c67b3d8` (2026-12-16). Storage adds measured folders to the allocation table, Logs counts the full interval and Projects uses daily totals with bounded file excerpts. Checked the existing desktop and phone layouts.
 - Compared: `6bad57c62` (2026-12-16). Storage keeps the capacity breakdown and adds an inline folder selection above it. Chromium and WebKit exercised selection, reload, pause, automatic restore and the narrow layout.
 - Compared: `14f800ca7` (2026-12-16, TH232). WebKit at 320 and 390 CSS pixels in light and dark showed the selected file and Start together. The compact composer keeps attachment and send controls on one line.
+
+- Compared: `da35a26eb` (2026-12-16, TH232). WebKit on 320 and 390 CSS pixel phones in both themes showed Reconnect, the draft and Start together. A single ready workspace opens with settings closed.
+
+- Compared: `e2a71661e` (2026-12-16, TH232). Checked the refusal and recovery screen on 320 and 390 CSS pixel phones at 150% type. Back, the full recovery message and Refresh list are visible together.
+- Compared: `dbaf217bd` (2026-12-16, CH23). Compared the project model disclosure by source. The runtime menu and model ID stay together for a managed workspace. A missing local ID displays a validation message.
+- Compared: `a6c5f01de` (2026-12-16, CH23). Checked the managed workspace handoff by source. Selecting an installed workspace model skips vendor sign-in and preserves the model on an empty first draft.
+- Compared: `18256db4f` (2026-12-16, CH23). Reviewed the runtime buttons and installed model field for shared computers. The mobile test blocks incomplete IDs and preserves the exact supervised route on retry.
+
+- Compared: `0e7fe7f03` (2026-12-16, TH232). Reviewed the start, saved project and reconnect flows in WebKit at 320 and 390 CSS pixels. Reuse skips the sign-in step when the same grant is current.
+
+- Compared: `8dd5ed77a` (2026-12-16, TH232). Checked the narrow enrollment card, the Manage enrollment destination and the daemon panel at 150% text.
+- Compared: `28b8dfcc1` (2026-12-16, CH23). Checked remote launch by source and component test, including switching computers while the list is loading and manual entry when sharing is off.
+
 - Compared: `7a101b1c2` (2026-12-16). Storage adds directory navigation inside Edit folders. Chromium and WebKit exercised a nested folder selection and the existing narrow layout.
 - Compared: `5078f5334` (2026-12-16). After merging dev, the overview refresh and mobile file controls match the upstream versions. The storage picker remains inside the existing capacity view.
 - Compared: `382b1911d` (2026-12-16). Folder controls keep the saved selection during pause. The Logs export follows filters and History checks all job pages. Chromium and WebKit exercised the workspace layouts.

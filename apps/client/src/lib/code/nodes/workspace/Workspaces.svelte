@@ -40,7 +40,7 @@
   let memoryGiB = $state(1);
   let cpu = $state(0.5);
   let stopping = $state<{ workspace: string; generation: number } | null>(null);
-  let removing = $state<{ workspace: string; generation: number } | null>(null);
+  let removing = $state<{ workspace: string; generation: number; request: string } | null>(null);
   let alive = false;
   let reading = false;
   const row = $derived(rows.find((item) => item.workspace === selected));
@@ -49,6 +49,8 @@
   const canMove = $derived(row?.state === 'completed'
     && (row.phase === 'running' || row.phase === 'stopped') && row.storageBytes !== null);
   const disabled = $derived(busy || !available || held !== null || waiting);
+  const unfinished = $derived(rows.filter((item) => item.phoneProject && item.state === 'completed'
+    && !item.failure && item.phase === 'prepared' && item.generation === 0 && !item.checkout));
   const canDelete = $derived(row?.state === 'completed' && (row.phase === 'prepared' || row.phase === 'stopped'));
   const preparation = $derived({ kind: 'prepare' as const, storage_bytes: storageGiB * 2 ** 30 });
   const launch = $derived({
@@ -60,7 +62,7 @@
     && (!awaitingPrivate || privateCheckout));
 
   $effect(() => {
-    if (removing && (row?.workspace !== removing.workspace || row.generation !== removing.generation || waiting)) removing = null;
+    if (removing && (row?.workspace !== removing.workspace || row.generation !== removing.generation || row.request !== removing.request || waiting)) removing = null;
     if (stopping && (row?.workspace !== stopping.workspace || row.generation !== stopping.generation || row.phase !== 'running')) stopping = null;
   });
 
@@ -194,8 +196,19 @@
       <button {@attach press()} class="node-secondary" type="submit" disabled={disabled || !fitsCapacity(capacity, preparation)}>Prepare workspace</button>
     </form>
   {/if}
+  {#if unfinished.length}
+    <details class="unfinished">
+      <summary>Never started ({unfinished.length})</summary>
+      <p class="node-muted">These projects reserved storage. Select one to finish setup or review it before deleting files.</p>
+      {#each unfinished as item (item.workspace)}
+        <button type="button" class="node-secondary" disabled={disabled} onclick={() => { selected = item.workspace; creating = false; removing = null; }}>
+          Review {item.phoneProject?.name} · {item.workspace.slice(0,8)}
+        </button>
+      {/each}
+    </details>
+  {/if}
   {#if rows.length > 0}
-    <label>Managed workspace<select bind:value={selected} onchange={() => (stopping = null)}>{#each rows as item (item.workspace)}<option value={item.workspace}>Workspace {item.workspace.slice(0,8)}</option>{/each}</select></label>
+    <label>Managed workspace<select bind:value={selected} onchange={() => (stopping = null)}>{#each rows as item (item.workspace)}<option value={item.workspace}>{item.phoneProject?.name ?? 'Workspace'} · {item.workspace.slice(0,8)}</option>{/each}</select></label>
   {:else if available && !creating}<p class="node-muted">Create a workspace to start coding on this node.</p>{/if}
   {#if row}
     <p class="workspace-status" role="status">{status(row, capacity)}</p>
@@ -222,14 +235,14 @@
         <button {@attach press()} class="node-secondary" type="button" disabled={disabled || !fitsCapacity(capacity, row.action)} onclick={() => { if (row?.action.kind === 'prepare') void request(row.workspace, row.action); }}>Retry preparation</button>
       {/if}
       {#if !waiting && row.generation !== null && (canDelete || (row.action.kind === 'delete' && row.phase !== 'deleted'))}
-        <Tooltip text="Delete workspace"><IconButton label="Delete workspace" icon="trash-2" disabled={disabled} onclick={() => { if (row && row.generation !== null) removing = { workspace: row.workspace, generation: row.generation }; }} /></Tooltip>
+        <Tooltip text="Delete workspace"><IconButton label="Delete workspace" icon="trash-2" disabled={disabled} onclick={() => { if (row && row.generation !== null) removing = { workspace: row.workspace, generation: row.generation, request: row.request }; }} /></Tooltip>
       {/if}
     </div>
     {#if canMove}
       {#key row.workspace}<MoveWorkspace {api} devices={destinations} {row} {disabled} onmove={(action) => { if (row) void request(row.workspace, action); }} />{/key}
     {/if}
     {#if removing}
-      <div transition:fade class="workspace-confirm"><p>Permanently delete this workspace and its files? Release its builds and captured source first.</p><div class="workspace-actions"><button {@attach press()} type="button" class="node-secondary" disabled={disabled} onclick={() => { if (removing) void request(removing.workspace, { kind: 'delete', generation: removing.generation, confirmed: true }); }}>Delete workspace</button><button {@attach press()} type="button" class="node-secondary" onclick={() => (removing = null)}>Cancel</button></div></div>
+      <div transition:fade class="workspace-confirm"><p>{#if row.phoneProject}<strong>{row.phoneProject.name} · {row.workspace.slice(0,8)}</strong><br />{/if}Permanently delete this workspace and its files? Release its builds and captured source first.</p><div class="workspace-actions"><button {@attach press()} type="button" class="node-secondary" disabled={disabled} onclick={() => { if (removing && row?.request === removing.request && row.generation === removing.generation && row.workspace === removing.workspace) void request(removing.workspace, { kind: 'delete', generation: removing.generation, confirmed: true }); }}>Delete workspace</button><button {@attach press()} type="button" class="node-secondary" onclick={() => (removing = null)}>Cancel</button></div></div>
     {/if}
     {#if stopping}
       <div transition:fade class="workspace-confirm"><p>Stop every session in this workspace? Files will be retained.</p><div class="workspace-actions"><button {@attach press()} type="button" class="node-secondary" disabled={disabled} onclick={() => { if (stopping) void request(stopping.workspace, { kind: 'stop', generation: stopping.generation }); }}>Stop workspace</button><button {@attach press()} type="button" class="node-secondary" onclick={() => (stopping = null)}>Cancel</button></div></div>
@@ -258,3 +271,8 @@
   <RetainedSources {api} {device} copies={retainedSources} onrefresh={refresh} />
   {#if problem}<p class="node-problem" role="alert">{problem}</p>{/if}
 </details>
+
+<style>
+  .unfinished { min-inline-size: 0; overflow-wrap: anywhere; }
+  .unfinished button { display: block; white-space: normal; overflow-wrap: anywhere; margin-block: var(--space-2); }
+</style>

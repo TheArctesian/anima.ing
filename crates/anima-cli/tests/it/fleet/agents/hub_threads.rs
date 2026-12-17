@@ -3,7 +3,6 @@
 
 use serde_json::{Value, json};
 
-use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, data};
 
 const TOKEN: &str = "login-token-for-hub-thread-tests";
@@ -29,12 +28,11 @@ async fn th185_the_list_of_a_device_shows_the_open_question_and_its_choices() {
         data(json!({ "agentThreads": {
             "nodes": [summary()], "pageInfo": { "hasNextPage": false, "endCursor": null } } })),
     );
-    let run = Anima::new()
-        .with("ANIMA_TOKEN", TOKEN)
-        .with("ANIMA_HUB", &hub.origin)
-        .run(&["agents", "threads", "--device", DEVICE])
+    let operator = hub.operator(TOKEN);
+    let run = operator
+        .run(&format!("agents threads --device {DEVICE}"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     let lines: Vec<&str> = run.stdout.lines().collect();
     assert!(lines[0].contains("QUESTION"), "{}", run.stdout);
     assert!(
@@ -47,22 +45,16 @@ async fn th185_the_list_of_a_device_shows_the_open_question_and_its_choices() {
         !run.stdout.contains('\u{1b}'),
         "a control character reached the terminal"
     );
-
-    let json = Anima::new()
-        .with("ANIMA_TOKEN", TOKEN)
-        .with("ANIMA_HUB", &hub.origin)
-        .run(&["agents", "threads", "--device", DEVICE, "--json"])
+    let json = operator
+        .run(&format!("agents threads --device {DEVICE} --json"))
         .await
         .json();
     assert_eq!(json["nodes"][0]["question"]["request"], REQUEST);
-
-    let shared = Anima::new()
-        .with("ANIMA_TOKEN", TOKEN)
-        .with("ANIMA_HUB", &hub.origin)
-        .run(&["agents", "threads", "--shared"])
-        .await;
-    assert_eq!(shared.code, 0, "{shared:?}");
-    assert!(shared.stdout.contains("Push only"), "{}", shared.stdout);
+    operator
+        .run("agents threads --shared")
+        .await
+        .succeeds()
+        .prints(&["Push only"]);
     assert_eq!(
         json["nodes"][0]["question"]["choices"],
         json!(["Push only", "Push and mark ready"])
@@ -79,12 +71,11 @@ async fn th185_a_hub_thread_shows_its_open_question_before_its_entries() {
             "entries": [{ "sequence": "1", "content": { "change": "prompt", "text": "fix it" } }],
             "lastSequence": "1" } })),
     );
-    let run = Anima::new()
-        .with("ANIMA_TOKEN", TOKEN)
-        .with("ANIMA_HUB", &hub.origin)
-        .run(&["agents", "hub-thread", THREAD])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("agents hub-thread {THREAD}"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     let lines: Vec<&str> = run.stdout.lines().collect();
     assert!(lines[1].starts_with("question"), "{}", run.stdout);
     assert!(

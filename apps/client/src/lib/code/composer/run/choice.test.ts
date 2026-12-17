@@ -89,3 +89,17 @@ it('TC12 offers runner speeds and returns to Standard when the next model has no
   expect(changeOf(faster, { ...choice, model: 'gpt-mini', speed: null })).toEqual({ model: 'gpt-mini', speed: 'default' });
   expect(catalogueOf(faster, false, listed).catalogue.models[0]?.speeds).toEqual([]);
 });
+
+it.each(['codex', 'claude_code'] as const)('keeps local %s switches separate from permission changes', (program) => {
+  const local = { ...row, localModel: true as const, program, model: '@ollama/gemma4:26b' };
+  const { choice } = catalogueOf(local, true);
+  expect(choice).toMatchObject({ runningLocal: true, provider: 'local', localRunner: program });
+  const next = { ...choice, model: '@lmstudio/org/model' };
+  expect(changeOf(local, next)).toEqual({ model: next.model });
+  expect(changeOf(local, { ...next, mode: 'full-access' })).toEqual({ mode: 'full_access' });
+  expect(changeOf(local, { ...choice, model: 'default' })).toEqual({ model: 'default' });
+  expect(changeOf(local, choice)).toBeNull();
+  const busy = catalogueOf({ ...local, state: 'working' }, true);
+  expect(busy.choice.runningLocal).toBe(false);
+  expect(busy.catalogue.providers[0]?.notice?.words).toContain('idle');
+});

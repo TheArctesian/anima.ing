@@ -1,5 +1,5 @@
 import { LIMITS } from '../../composer/attachments/attach';
-import { cancel, models, send, type Message } from './native';
+import { cancel, models, send, type Discover, type Message } from './native';
 
 import { fitsHistory, MAX_ANSWER, MAX_TURNS, readChat, writeChat, type StorageIssue, type Turn } from './record';
 
@@ -39,7 +39,13 @@ export class PlainConversation {
   models = $state.raw<readonly string[]>([]);
   model = $state('');
   listing = $state(false);
-  listProblem = $state('');
+  #catalogProblem = $state('');
+  #missing = $state(false);
+
+  get listProblem(): string {
+    if (this.#catalogProblem) return this.#catalogProblem;
+    return this.#missing && !this.model ? 'The selected local model is no longer available.' : '';
+  }
   messageProblem = $state('');
   progress = $state('');
   cancelling = $state(false);
@@ -51,7 +57,7 @@ export class PlainConversation {
   #saved: string | null = null;
   #paint: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private readonly origin: string, private readonly key: string | null) {}
+  constructor(private readonly origin: string, private readonly key: string | null, private readonly discover?: Discover) {}
 
   restore(): void {
     if (this.key === null) return;
@@ -100,27 +106,30 @@ export class PlainConversation {
   }
 
   get canSend(): boolean {
-    return !this.historyBlocked && this.models.includes(this.model) && this.pending === null && !this.cancelling
+    return !this.listing && this.listProblem === '' && !this.historyBlocked && this.models.includes(this.model) && this.pending === null && !this.cancelling
       && this.draft.trim() !== '' && !this.draftTooLong;
   }
 
-  async loadModels(): Promise<void> {
-    if (this.listing || this.#closed) return;
+  #requested: string | undefined;
+
+  async loadModels(requested?: string): Promise<void> {
+    if (requested !== undefined) this.#requested = requested;
+    if (this.listing || this.pending || this.cancelling || this.#closed) return;
+    const selected = this.listProblem === '' && this.model !== '' ? this.model : undefined;
     this.listing = true;
-    this.listProblem = '';
-    try {
-      const list = await models(this.origin);
-      if (this.#closed) return;
-      this.models = list;
-      if (!list.includes(this.model)) this.model = list[0] ?? '';
-    } catch {
-      if (this.#closed) return;
-      this.models = [];
-      this.model = '';
-      this.listProblem = 'Could not load local models for this hub.';
-    } finally {
-      if (!this.#closed) this.listing = false;
-    }
+    this.#catalogProblem = '';
+    this.#missing = false;
+    const { ids, problem } = await models(this.origin, this.discover);
+    if (this.#closed) return;
+    this.models = ids;
+    this.#catalogProblem = problem;
+    const wanted = this.#requested ?? selected;
+    if (wanted !== undefined) {
+      this.model = ids.includes(wanted) ? wanted : '';
+      this.#missing = !this.model;
+      this.#requested = undefined;
+    } else if (!ids.includes(this.model)) this.model = ids[0] ?? '';
+    this.listing = false;
   }
 
   async ask(): Promise<void> {
@@ -194,7 +203,10 @@ export class PlainConversation {
     } catch {
       if (!this.#closed) this.messageProblem = CANCEL_FAILED;
     } finally {
-      if (!this.#closed) this.cancelling = false;
+      if (!this.#closed) {
+        this.cancelling = false;
+        this.#resumeSelection();
+      }
     }
   }
 
@@ -209,5 +221,10 @@ export class PlainConversation {
     clearTimeout(this.#paint);
     this.#paint = undefined;
     this.pending = null;
+    this.#resumeSelection();
+  }
+
+  #resumeSelection(): void {
+    if (this.#requested !== undefined && !this.cancelling && !this.#closed) void this.loadModels();
   }
 }

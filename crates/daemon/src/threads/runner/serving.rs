@@ -121,6 +121,8 @@ impl Runner {
     /// an older holder, and the records of the Git engine.
     async fn look_around(&mut self) {
         self.end_the_silent().await;
+        #[cfg(target_os = "linux")]
+        crate::workspace_auth::expire();
         self.attached.expire(std::time::Instant::now());
         super::record::transcript::prune(&self.dir, &mut self.threads);
         self.replace_older_holder().await;

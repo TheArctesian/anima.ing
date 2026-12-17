@@ -10,6 +10,7 @@ pub(super) struct Reference {
     pub device_id: DeviceId,
     pub program: String,
     pub session_id: String,
+    pub local_model: Option<String>,
     pub repository: Option<String>,
     pub title: String,
     pub started_at: DateTime<Utc>,

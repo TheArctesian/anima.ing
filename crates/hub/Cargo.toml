@@ -9,6 +9,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+quick-xml = { version = "0.42", features = ["serialize"] }
 agent-threads = { path = "../agent-threads" }
 # `events/process_log/echoes.rs` matches async-graphql 7.2's message prefixes (syntax,
 # argument value, coercion, unknown operation); its tests pin them and fail on drift.

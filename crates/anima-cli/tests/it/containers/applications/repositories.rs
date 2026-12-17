@@ -36,21 +36,11 @@ fn seed_repository_choices(hub: &FakeHub) {
 async fn h86_agent_and_cli_share_ready_choices_and_exact_branch_evidence() {
     let hub = hub().await;
     seed_repository_choices(&hub);
-    let desk = Desk::new();
-    let (exit, listing, err) = desk
-        .run(
-            API_KEY,
-            &[
-                "application",
-                "repositories",
-                "--json",
-                "--hub",
-                &hub.origin,
-            ],
-        )
+    let listing = hub
+        .operator(API_KEY)
+        .run("application repositories --json")
         .await;
-    assert_eq!(exit, 0, "{err}");
-    let choices = serde_json::from_str::<serde_json::Value>(&listing).unwrap();
+    let choices = listing.succeeds().json();
     assert_eq!(
         choices,
         json!({
@@ -59,22 +49,20 @@ async fn h86_agent_and_cli_share_ready_choices_and_exact_branch_evidence() {
         })
     );
 
-    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
-    let mcp = session.call(TOOL, json!({})).await;
-    assert_eq!(mcp["structuredContent"]["choices"], choices);
-    let mcp = session.call(TOOL, json!({ "repository": REPO })).await;
-    let page = &mcp["structuredContent"]["branchPage"];
+    let mut session = Desk::new().open(&hub, API_KEY, &[]).await;
+    assert_eq!(session.tool(TOOL, json!({})).await["choices"], choices);
+    let mcp = session.tool(TOOL, json!({ "repository": REPO })).await;
+    let page = &mcp["branchPage"];
     assert_eq!(page["repositoryId"], REPO);
     assert_eq!(page["branches"][0], json!({ "name": "main", "sha": SHA }));
     assert_eq!(page["read"]["stale"], false);
-    let bad = session
-        .call(
+    session
+        .refused(
             TOOL,
             json!({ "repository": "test/available", "file": "compose.yaml" }),
         )
         .await;
-    assert_eq!(bad["isError"], true);
-    session.finish().await;
+    session.end(API_KEY).await;
     let operations: Vec<_> = hub.seen().into_iter().map(|read| read.operation).collect();
     assert_eq!(
         operations,

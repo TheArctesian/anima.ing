@@ -103,11 +103,13 @@ impl ModelUseInput {
 
     fn check(&self) -> Result<(), Error> {
         let duration = 0..=self.duration_ms;
-        if !matches!(self.endpoint.as_str(), "chat_completions" | "messages")
-            || self
-                .choice
-                .as_deref()
-                .is_some_and(|choice| !matches!(choice, "named" | "loaded" | "most_free_memory"))
+        if !matches!(
+            self.endpoint.as_str(),
+            "chat_completions" | "messages" | "responses"
+        ) || self
+            .choice
+            .as_deref()
+            .is_some_and(|choice| !matches!(choice, "named" | "loaded" | "most_free_memory"))
             || !valid_outcome(&self.outcome)
             || !duration.contains(&self.waited_ms)
             || self

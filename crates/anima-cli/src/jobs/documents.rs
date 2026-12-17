@@ -18,6 +18,7 @@ macro_rules! documents {
 documents!(
     JobList,
     JobDetail,
+    JobProgress,
     ProjectBuildQueue,
     JobStop,
     JobDeviceWork,

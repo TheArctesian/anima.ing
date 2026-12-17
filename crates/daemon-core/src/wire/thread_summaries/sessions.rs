@@ -37,6 +37,8 @@ pub struct SessionReferences {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionReference {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_model: Option<String>,
     pub program: String,
     /// The identifier of the session in its program.
     pub id: String,
@@ -112,9 +114,29 @@ impl SessionReferences {
 }
 
 impl SessionReference {
+    /// Direct runtime identifiers accepted for remote resumes.
+    #[must_use]
+    pub fn valid_local_model(id: &str) -> bool {
+        id.len() <= 255
+            && id.split_once('/').is_some_and(|(runtime, name)| {
+                matches!(runtime, "@ollama" | "@lmstudio")
+                    && name
+                        .as_bytes()
+                        .first()
+                        .is_some_and(u8::is_ascii_alphanumeric)
+                    && name
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"._:/-".contains(&b))
+            })
+    }
+
     fn fits(&self) -> bool {
         Source::parse(&self.program).is_some()
             && is_session_id(&self.id)
+            && self
+                .local_model
+                .as_deref()
+                .is_none_or(Self::valid_local_model)
             && self.repository.as_deref().is_none_or(is_repository)
             && self.title.chars().count() <= MAX_TITLE_CHARS
             && !self.title.chars().any(char::is_control)

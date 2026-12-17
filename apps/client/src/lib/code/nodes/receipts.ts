@@ -17,7 +17,23 @@ function session(value: unknown): Session | null {
   return { request: row.request, program: row.program, pending: row.pending };
 }
 
-export interface Workspace { session?: Session | null; workspace: string; generation: number; enabled: boolean; ready: boolean; listeningPorts?: number[]; continuation?: Continuation }
+export interface SharedAccess { source: string; expiresAt: string; available: boolean }
+type Sharing = Partial<Record<'codex' | 'claude_code', SharedAccess>>;
+
+function sharing(value: unknown): Sharing {
+  const grants = object(value);
+  const result: Sharing = {};
+  for (const program of ['codex', 'claude_code'] as const) {
+    const grant = object(grants?.[program]);
+    if (grant && typeof grant.source === 'string' && typeof grant.expiresAt === 'string'
+      && Number.isFinite(Date.parse(grant.expiresAt)) && typeof grant.available === 'boolean') {
+      result[program] = { source: grant.source, expiresAt: grant.expiresAt, available: grant.available };
+    }
+  }
+  return result;
+}
+
+export interface Workspace { sharing?: Sharing; session?: Session | null; workspace: string; generation: number; enabled: boolean; ready: boolean; listeningPorts?: number[]; continuation?: Continuation }
 export interface Intent { request: string; device: string; workspace: string; generation: number; kind: string; thread?: string }
 export interface Receipt { state: string; result: Outcome | null; hubThread?: string }
 export function object(value: unknown): Record<string, unknown> | null {
@@ -56,7 +72,7 @@ export function workspaces(value: unknown): Workspace[] | null {
   for (const valueRow of value) {
     const row = object(valueRow);
     if (!row || typeof row.workspace !== 'string' || !Number.isSafeInteger(row.generation) || Number(row.generation) < 1 || typeof row.enabled !== 'boolean' || typeof row.ready !== 'boolean') return null;
-    rows.push({ ...('session' in row ? { session: session(row.session) } : {}), workspace: row.workspace, generation: Number(row.generation), enabled: row.enabled, ready: row.ready, listeningPorts: listeningPorts(row.listeningPorts), continuation: continuation(row.continuation) });
+    rows.push({ ...(row.sharing ? { sharing: sharing(row.sharing) } : {}), ...('session' in row ? { session: session(row.session) } : {}), workspace: row.workspace, generation: Number(row.generation), enabled: row.enabled, ready: row.ready, listeningPorts: listeningPorts(row.listeningPorts), continuation: continuation(row.continuation) });
   }
   return rows;
 }

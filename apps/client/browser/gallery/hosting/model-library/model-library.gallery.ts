@@ -11,7 +11,7 @@ import { EVERY_STATE } from '../../threads/scenario';
 
 const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/code-shell/', import.meta.url));
 
-for (const chosen of MODES.filter((mode) => !mode.dyslexic && [430, 800, 1280].includes(mode.width))) {
+for (const chosen of MODES.filter((mode) => !mode.dyslexic && [430, 800, 1280, 1600].includes(mode.width))) {
   test.describe(`model-library-${chosen.folder}`, () => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'The Hosting pictures are made only when asked.');
     test.use({ viewport: { width: chosen.width, height: HEIGHT }, colorScheme: chosen.theme });
@@ -37,6 +37,8 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && [430, 800, 1280].i
       await page.goto(`${HUB_ORIGIN}/hosting/library`);
       await expect(page.getByRole('navigation', { name: 'Hosting sections' })).toBeVisible();
       const list = page.getByRole('region', { name: 'The models of the library' });
+      await expect(list.getByRole('button', { name: /qwen3/u })).toBeVisible();
+      await page.screenshot({ animations: 'disabled', path: `${FOLDER}${chosen.folder}/hosting-model-library-list.png` });
       await list.getByRole('button', { name: /qwen3/u }).press('Enter');
 
       const detail = page.getByRole('group', { name: 'qwen3 details' });
@@ -44,7 +46,7 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && [430, 800, 1280].i
       await expect(detail.getByText('Apache-2.0', { exact: false })).toBeVisible();
       const [listBox, detailBox] = await Promise.all([list.boundingBox(), detail.boundingBox()]);
       if (listBox === null || detailBox === null) throw new Error('The library and selected model are visible');
-      if (chosen.width <= 800) expect(detailBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height);
+      if (await page.locator('[data-hosting-sheet]').isVisible()) await expect(page.getByRole('dialog')).toBeVisible();
       else expect(detailBox.x).toBeGreaterThanOrEqual(listBox.x + listBox.width);
 
       const pull = detail.getByRole('button', { name: 'Pull to pop-os' });
@@ -54,10 +56,14 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && [430, 800, 1280].i
       await expect(files.getByText('2'.repeat(64), { exact: true })).toBeVisible();
       expect(await detail.evaluate((pane) => pane.scrollWidth - pane.clientWidth)).toBe(0);
       await page.evaluate(() => document.fonts.ready);
-      await page.screenshot({ path: `${FOLDER}${chosen.folder}/hosting-model-library.png` });
+      await page.screenshot({ animations: 'disabled', path: `${FOLDER}${chosen.folder}/hosting-model-library.png` });
       await files.scrollIntoViewIfNeeded();
-      await page.screenshot({ path: `${FOLDER}${chosen.folder}/hosting-model-library-files.png` });
+      await page.screenshot({ animations: 'disabled', path: `${FOLDER}${chosen.folder}/hosting-model-library-files.png` });
 
+      await page.getByRole('button', { name: 'Full details' }).press('Enter');
+      await expect(page.locator('[data-hosting-sheet]')).toHaveCount(0);
+      await expect(files).toBeVisible();
+      await page.screenshot({ animations: 'disabled', path: `${FOLDER}${chosen.folder}/hosting-model-library-full.png` });
       const selected = detail.getByRole('radio', { name: /^8b-q4_k_m/u });
       await selected.press('ArrowLeft');
       const larger = detail.getByRole('radio', { name: /^8b-q8_0/u });

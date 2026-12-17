@@ -1,10 +1,12 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
-  import type { readiness } from '$lib/code/mobile/setup/readiness';
+  import { runnerStatus, type readiness } from '$lib/code/mobile/setup/readiness';
 
-  const { read, offline, daemon, stale, sample, manage }: {
+  const { read, offline, daemon, stale, sample, manage, windows, updating }: {
     read: () => ReturnType<typeof readiness>;
     offline: boolean;
+    windows: boolean;
+    updating: boolean;
     daemon: boolean;
     stale: boolean;
     sample: string | undefined;
@@ -16,9 +18,11 @@
     const refresh = () => { if (!document.hidden) result = read(); };
     const timer = setInterval(refresh, 60000);
     document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('online', refresh);
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('online', refresh);
     };
   });
 </script>
@@ -39,7 +43,8 @@
     {#await result}
       <p role="status">Checking projects and sign-ins…</p>
     {:then state}
-      <p role="status">{state.ready ? 'Runner available' : state.managed ? 'Connected. Check workspace capacity and permissions.' : state.unknown ? 'Could not verify access. Check your Anima sign-in.' : 'No runner available. Check remote Code access and the installed app version.'}</p>
+      <p role="status">{runnerStatus(state, { offline, daemon, stale, windows, updating })}</p>
+      {#if state.renewals}<p>Shared access needs renewal in {state.renewals} {state.renewals === 1 ? 'session' : 'sessions'}. Open the project in Code to reconnect.</p>{/if}
       {#if state.channel}
         <p>{state.channel.fresh ? 'Code connected' : 'Code check-in overdue'} ·
           <time datetime={state.channel.lastPollAt}>{new Date(state.channel.lastPollAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</time>

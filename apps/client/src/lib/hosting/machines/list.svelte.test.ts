@@ -90,7 +90,7 @@ it('HSE-016: a failed read gives the words of the hub and a retry', async () => 
 
 it('HSE-021: the toolbar counts the machines that need you, finds a machine by name and sorts by processor, and the sort stays', async () => {
   const store = await open();
-  expect([...document.querySelectorAll('[role="radio"]')].map((pill) => pill.textContent.replace(/\s+/g, ' ').trim())).toEqual(['All3', 'Needs you1']);
+  expect([...document.querySelectorAll('[role="radio"]')].map((pill) => pill.textContent.replace(/\s+/g, ' ').trim())).toEqual(['All3', 'Needs you1', 'Docker readable2']);
   store.sort.value = 'processor';
   flushSync();
   expect([0, 1, 2].map((row) => words(row)[0])).toEqual(['pop-os', 'nas', 'mini']);
@@ -206,4 +206,20 @@ it('H145 restores the fleet after an empty filtered view without losing the oper
   expect(document.querySelectorAll('tbody tr')).toHaveLength(3);
   expect(store.sort.value).toBe('processor');
   expect(document.body.textContent).not.toContain('No machines match these filters.');
+});
+
+it('H162 keeps the inspector tied to a visible machine and filters by observed Docker access', async () => {
+  const store = await open();
+  const inspect = document.querySelector<HTMLButtonElement>('button[aria-label="Inspect nas"]');
+  inspect?.click();
+  flushSync();
+  expect(inspect?.getAttribute('aria-pressed')).toBe('true');
+  expect(document.querySelector('aside')?.textContent).toContain('Docker readable');
+  expect(document.querySelector('aside a[href$="/devices/m-nas"]')).not.toBeNull();
+  store.show = 'readable';
+  flushSync();
+  expect([words(0)[0], words(1)[0]]).toEqual(['nas', 'pop-os']);
+  store.search = 'pop-os';
+  flushSync();
+  expect(document.querySelector('aside')).toBeNull();
 });

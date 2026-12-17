@@ -48,6 +48,7 @@ async fn replace(
 ) -> Result<(), sqlx::Error> {
     let rows = &list.sessions;
     let programs: Vec<&str> = rows.iter().map(|row| row.program.as_str()).collect();
+    let models: Vec<_> = rows.iter().map(|row| row.local_model.as_deref()).collect();
     let ids: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
     let repositories: Vec<Option<&str>> =
         rows.iter().map(|row| row.repository.as_deref()).collect();
@@ -76,12 +77,12 @@ async fn replace(
     .await?;
     sqlx::query(
         "INSERT INTO agent_threads.session_references AS old
-            (id, device_id, program, session_id, repository, title, started_at, activity_at)
-         SELECT gen_random_uuid(), $1, program, session_id, repository, title, started_at, activity_at
-         FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::timestamptz[], $7::timestamptz[])
-            AS listed (program, session_id, repository, title, started_at, activity_at)
+            (id, device_id, program, session_id, repository, title, started_at, activity_at, local_model)
+         SELECT gen_random_uuid(), $1, program, session_id, repository, title, started_at, activity_at, local_model
+         FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::timestamptz[], $7::timestamptz[], $8::text[])
+            AS listed (program, session_id, repository, title, started_at, activity_at, local_model)
          ON CONFLICT (device_id, program, session_id) DO UPDATE SET
-            repository = EXCLUDED.repository, title = EXCLUDED.title,
+            local_model = COALESCE(EXCLUDED.local_model, old.local_model), repository = EXCLUDED.repository, title = EXCLUDED.title,
             started_at = EXCLUDED.started_at, activity_at = EXCLUDED.activity_at, listed = true",
     )
     .bind(device)
@@ -91,6 +92,7 @@ async fn replace(
     .bind(&titles)
     .bind(&started)
     .bind(&active)
+    .bind(&models)
     .execute(&mut *tx)
     .await?;
     Ok(())
@@ -104,7 +106,7 @@ pub(super) async fn list(
     let (at, id) = filter.after.unzip();
     sqlx::query_as(
         "SELECT id, device_id, program, session_id, repository, title, started_at, activity_at,
-                imported_at, listed
+                imported_at, listed, local_model
          FROM agent_threads.session_references
          WHERE ($1::uuid IS NULL OR device_id = $1)
            AND ($2::text IS NULL OR program = $2)
@@ -130,7 +132,7 @@ pub(super) async fn reference(
 ) -> Result<Option<Reference>, sqlx::Error> {
     sqlx::query_as(
         "SELECT id, device_id, program, session_id, repository, title, started_at, activity_at,
-                imported_at, listed
+                imported_at, listed, local_model
          FROM agent_threads.session_references WHERE id = $1",
     )
     .bind(id)
@@ -142,7 +144,7 @@ pub(super) async fn reference(
 async fn locked(tx: &mut PgConnection, id: Uuid) -> Result<Option<Reference>, sqlx::Error> {
     sqlx::query_as(
         "SELECT id, device_id, program, session_id, repository, title, started_at, activity_at,
-                imported_at, listed
+                imported_at, listed, local_model
          FROM agent_threads.session_references WHERE id = $1 FOR UPDATE",
     )
     .bind(id)

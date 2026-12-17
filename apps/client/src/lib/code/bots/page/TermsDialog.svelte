@@ -34,7 +34,11 @@
 -->
 <Modal {open} title="Confirm the bot {bot.name}" {onClose} preset="md">
   <div class="terms">
-    <p>The bot <strong>{bot.name}</strong> runs <strong>{programName(bot.program)}</strong> on <strong>{place}</strong> with full access, with no person at the machine, each time a trigger starts it.</p>
+    {#if bot.localModel}
+      <p>Each trigger starts <strong>{bot.name}</strong> with {programName(bot.program)} and <strong>{bot.localModel}</strong> on <strong>{place}</strong>. Tools that require approval wait for you.</p>
+    {:else}
+      <p>The bot <strong>{bot.name}</strong> runs <strong>{programName(bot.program)}</strong> on <strong>{place}</strong> with full access, with no person at the machine, each time a trigger starts it.</p>
+    {/if}
     <p class="copy">{TERMS_COPY[bot.program]}</p>
     {#if bot.hubLoadWarning}
       <label class="load">

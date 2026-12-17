@@ -11,6 +11,11 @@ export function listChatModels(origin: string): Promise<unknown> {
   return invoke('model_chat_models', { origin });
 }
 
+export async function checkChatTools(origin: string, checkModel: string, codex = false): Promise<boolean> {
+  const result: unknown = await invoke('model_chat_models', { origin, checkModel, codex });
+  return typeof result === 'object' && result !== null && 'tools' in result && result.tools === true;
+}
+
 export function sendChat(input: ChatInput, onText: (text: string) => void, onProgress: (stage: string) => void): Promise<void> {
   const onEvent = new Channel<unknown>();
   onEvent.onmessage = (event) => {
@@ -23,4 +28,21 @@ export function sendChat(input: ChatInput, onText: (text: string) => void, onPro
 
 export function cancelChat(requestId: string): Promise<void> {
   return invoke('model_chat_cancel', { requestId });
+}
+
+export type ModelAction = 'download' | 'load' | 'unload';
+
+interface ModelChange {
+  readonly origin: string;
+  readonly requestId: string;
+  readonly action: ModelAction;
+  readonly model: string;
+  readonly confirmed: boolean;
+}
+
+/** False means the desktop cancelled this request. */
+export function changeModel(input: ModelChange, progress: (percent: number) => void): Promise<boolean> {
+  const onEvent = new Channel<number>();
+  onEvent.onmessage = progress;
+  return invoke('model_chat_manage', { input, onEvent });
 }

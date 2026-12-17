@@ -144,6 +144,11 @@ impl Runner {
         if new.speed.is_some() && new.program != Program::Codex {
             return Err(Refusal::BadValue);
         }
+        if let Some(agent_threads::control::ProviderAddress::Local { origin, model }) =
+            &new.provider_address
+        {
+            return new.validate_local(origin, model);
+        }
         let asked = Asked {
             model: new.model.as_deref(),
             effort: new.effort,

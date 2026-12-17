@@ -1,0 +1,79 @@
+.development {
+  min-inline-size: 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.development .tools, .development .segments {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.development .tools { margin-block-end: var(--space-4); }
+.development .push { margin-inline-start: auto; }
+.development .segments, .development :is(input, select) {
+  border-radius: var(--radius-md);
+  border: var(--border-thin) solid var(--border-subtle);
+  background: var(--surface-raised);
+  padding: var(--space-1);
+  font: inherit;
+  max-inline-size: 100%;
+  color: inherit;
+}
+.development :is(input, select) { padding: var(--space-2); }
+.development :is(.segments button, button.columns) {
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  border: none;
+}
+.development .segments button { padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); }
+.development :is(button, div).columns {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+  inline-size: 100%;
+  align-items: center;
+  padding: var(--space-4) var(--space-3);
+  gap: var(--space-3);
+  border-block-end: var(--border-thin) solid var(--border-subtle);
+}
+.development div.columns, .development p, .development dt, .development small {
+  color: var(--text-secondary);
+}
+.development small { display: block; margin-block-start: var(--space-1); }
+.development :is(.segments button, button.columns):hover { background: var(--surface-hover); }
+.development :is(.segments button, button.columns)[aria-pressed='true'] { background: var(--accent-tint); }
+.development button.columns[aria-pressed='true'] { box-shadow: inset var(--border-focus) 0 var(--accent); }
+.development :is(button, a, input, select):focus-visible {
+  outline: var(--border-focus) solid var(--focus-ring);
+  outline-offset: calc(var(--border-focus) * -1);
+}
+.development .segments button[aria-pressed='true'], .development a { color: var(--accent); }
+.development a { display: inline-block; padding-block: var(--space-2); }
+.development [data-tone]::before { content: '● '; }
+.development [data-tone='up'] { color: var(--status-up-text); }
+.development [data-tone='down'] { color: var(--status-down-text); }
+.development [data-tone='warning'] { color: var(--status-warning-text); }
+.development.facts.full {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-6);
+}
+.development h3 {
+  font-size: var(--text-md);
+  padding-block-start: var(--space-4);
+  border-block-start: var(--border-thin) solid var(--border-subtle);
+  margin: var(--space-4) 0 var(--space-3);
+}
+.development dl { display: grid; gap: var(--space-3); grid-template-columns: 2fr 3fr; }
+.development dd { margin: 0; text-align: end; }
+.development pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+@container (width < 33rem) {
+  .development :is(button, div).columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .development div.columns { display: none; }
+  .development .tools input { inline-size: 100%; }
+}

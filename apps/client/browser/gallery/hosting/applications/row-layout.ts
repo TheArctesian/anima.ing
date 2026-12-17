@@ -1,8 +1,8 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 export async function checkManagedLayout(page: Page): Promise<void> {
-  const expanded = page.locator('tr.details').filter({ has: page.locator('tr.run-summary') });
-  await expect(expanded.locator('.context')).toContainText('atlas');
+  const expanded = page.locator('table[aria-label^="Details for"]').filter({ has: page.locator('tr.run-summary') });
+  await expect(expanded.locator('..').getByRole('link', { name: /atlas/ }).first()).toContainText('atlas');
   await expect(expanded.locator('tr.run-summary')).toHaveCount(1);
   await expect(expanded.getByRole('button', { name: 'mosaic on atlas', exact: true })).toHaveCount(0);
 }

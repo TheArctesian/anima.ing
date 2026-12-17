@@ -112,18 +112,27 @@ impl Kit {
 
     pub(super) async fn client(&self) -> Client {
         let socket = self.threads().join(SOCKET);
+        let mut last_error = None;
         for _ in 0..200 {
-            if let Ok(stream) = UnixStream::connect(&socket).await {
-                let (read, write) = stream.into_split();
-                return Client {
-                    lines: BufReader::new(read).lines(),
-                    write,
-                    next: 0,
-                };
+            match UnixStream::connect(&socket).await {
+                Ok(stream) => {
+                    let (read, write) = stream.into_split();
+                    return Client {
+                        lines: BufReader::new(read).lines(),
+                        write,
+                        next: 0,
+                    };
+                }
+                Err(error) => last_error = Some(error),
             }
             tokio::time::sleep(Duration::from_millis(50)).await;
         }
-        panic!("the runner did not listen");
+        panic!(
+            "the runner did not listen (socket exists={}, path length={} bytes): {}",
+            socket.exists(),
+            socket.as_os_str().len(),
+            last_error.expect("attempted connection"),
+        );
     }
 }
 

@@ -8,7 +8,7 @@ use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader, Lines};
 use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 
 use crate::kit::Anima;
-use crate::kit::fake_hub::{FakeHub, data};
+use crate::kit::fake_hub::{FakeHub, Seen, data};
 
 pub const LOGIN_TOKEN: &str = "login-token-for-mcp-tests";
 pub const API_KEY: &str = "anima_mcpTestKeyAbcdefghijklmnopqrstuvwxyz0123456";
@@ -54,6 +54,16 @@ pub async fn hub_holding(permissions: serde_json::Value) -> FakeHub {
         data(json!({ "keyPermissions": permissions })),
     );
     hub
+}
+
+/// What `hub` was asked besides the `Me` and `KeyPermissions` reads that an `anima mcp` session
+/// makes when it starts.
+pub fn after_sign_in(hub: &FakeHub) -> Vec<Seen> {
+    let signing_in = |seen: &Seen| matches!(seen.operation.as_str(), "Me" | "KeyPermissions");
+    hub.seen()
+        .into_iter()
+        .filter(|seen| !signing_in(seen))
+        .collect()
 }
 
 impl Desk {
@@ -124,6 +134,12 @@ impl Desk {
     /// Starts `anima mcp <args> --hub <hub>` and initialises the session.
     pub async fn start(&self, hub: &FakeHub, token: &str, args: &[&str]) -> (Session, Value) {
         self.start_at(&hub.origin, token, args).await
+    }
+
+    /// Starts `anima mcp <args>` against `hub` and returns the session, with the `initialize`
+    /// answer dropped.
+    pub async fn open(&self, hub: &FakeHub, token: &str, args: &[&str]) -> Session {
+        self.start(hub, token, args).await.0
     }
 
     pub async fn start_at(&self, origin: &str, token: &str, args: &[&str]) -> (Session, Value) {
@@ -212,6 +228,26 @@ impl Session {
             json!({ "name": name, "arguments": arguments }),
         )
         .await
+    }
+
+    /// Calls `name`, requires that the tool succeeded and returns its `structuredContent`.
+    pub async fn tool(&mut self, name: &str, arguments: Value) -> Value {
+        let answer = self.call(name, arguments).await;
+        assert_eq!(answer["isError"], false, "{answer}");
+        answer["structuredContent"].clone()
+    }
+
+    /// Calls `name`, requires that the tool refused and returns the whole answer.
+    pub async fn refused(&mut self, name: &str, arguments: Value) -> Value {
+        let answer = self.call(name, arguments).await;
+        assert_eq!(answer["isError"], true, "{answer}");
+        answer
+    }
+
+    /// Closes the session and requires that only JSON-RPC came out and never `token`.
+    pub async fn end(self, token: &str) {
+        let (printed, stderr) = self.finish().await;
+        assert_protocol_only(&printed, &stderr, token);
     }
 
     /// Closes standard input and returns what the server printed on standard error.

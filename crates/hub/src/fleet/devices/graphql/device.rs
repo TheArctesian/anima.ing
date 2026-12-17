@@ -21,7 +21,10 @@ use crate::{
     api_errors::{internal, schema_dependency},
     clock::Clock,
     fleet::{
-        checks::{Check, UptimeWindow},
+        checks::{
+            Check, UptimeWindow,
+            graphql::{RecentBeat, recent_beats},
+        },
         devices::{
             DeviceWork, Distribution, Error, MetricsSource, Missing, OperatingSystem,
             ScreenSharingSetup, SitesById, TransferPolicy,
@@ -108,6 +111,15 @@ impl Device {
             .await?
             .map_err(internal)?;
         Ok(checks.unwrap_or_default())
+    }
+
+    /// The newest `first` beats over all the device's checks, newest first: its bar (DEV-030).
+    async fn recent_beats(
+        &self,
+        ctx: &Context<'_>,
+        #[graphql(default_with = "Some(50)")] first: Option<i32>,
+    ) -> Result<Vec<RecentBeat>> {
+        recent_beats(ctx, self.id, first.unwrap_or(50)).await
     }
 
     /// The device's web interfaces in creation order (WEB-001).

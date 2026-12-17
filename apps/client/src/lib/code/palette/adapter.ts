@@ -114,7 +114,7 @@ const NOT_BUILT: Readonly<Record<PaletteAction, string>> = {
   'issues.open': 'Comes with Git (TC7)',
   'usage.open': 'This page does not open agent usage',
   'settings.open': 'This page does not open settings',
-  'mode.toggle': 'Chat mode is off',
+  'mode.toggle': 'Open Code on this computer',
   'keys.open': 'The keys are listed in Settings',
   'workspace.focusNext': 'Comes with the shell (TC2)',
   'workspace.focusPrevious': 'Comes with the shell (TC2)',

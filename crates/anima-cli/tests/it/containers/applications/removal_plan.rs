@@ -1,8 +1,8 @@
 //! H88 removal review through the actual CLI and read-only MCP transport.
 
-use super::super::{API_KEY, Anima, DEVICE, Desk, TOKEN, assert_protocol_only, data, hub, refusal};
+use super::super::{API_KEY, DEVICE, Desk, TOKEN, data, hub, refusal, selection};
 use crate::kit::{Outcome, fake_hub::FakeHub};
-use graphql_parser::query::{Definition, OperationDefinition, Selection, Value as Input};
+use crate::mcp::session::after_sign_in;
 use serde_json::{Value, json};
 
 const APP: &str = "0190a000-0000-7000-8400-000000000088";
@@ -19,19 +19,8 @@ fn members() -> Value {
 }
 
 async fn cli(hub: &FakeHub, application: &str) -> Outcome {
-    Anima::new()
-        .with("ANIMA_TOKEN", TOKEN)
-        .run(&[
-            "application",
-            "remove-plan",
-            application,
-            "--device",
-            DEVICE,
-            "--hub",
-            &hub.origin,
-            "--json",
-        ])
-        .await
+    let line = format!("application remove-plan {application} --device {DEVICE} --json");
+    hub.operator(TOKEN).run(&line).await
 }
 
 fn seed_removal_plan(hub: &FakeHub) {
@@ -47,7 +36,7 @@ async fn h88_cli_and_read_only_mcp_only_report_exact_scoped_removal_evidence() {
     let hub = hub().await;
     seed_removal_plan(&hub);
     let cli = cli(&hub, APP).await;
-    assert_eq!(cli.code, 0, "{cli:?}");
+    cli.succeeds();
     assert!(!cli.stdout.contains(CANARY));
     let expected = cli.json();
     assert_eq!(
@@ -68,79 +57,39 @@ async fn h88_cli_and_read_only_mcp_only_report_exact_scoped_removal_evidence() {
         assert_eq!(expected[unknown], "unknown");
     }
 
-    let (mut session, _) = Desk::new().start(&hub, API_KEY, &[]).await;
+    let mut session = Desk::new().open(&hub, API_KEY, &[]).await;
     let answer = session
-        .call(
+        .tool(
             "anima_application_remove_plan",
             json!({ "applicationId": APP, "deviceId": DEVICE }),
         )
         .await;
-    assert_eq!(answer["structuredContent"], expected, "{answer}");
+    assert_eq!(answer, expected);
     let names = session.tool_names().await;
     assert!(!names.iter().any(|name| name == "anima_application_remove"));
-    let (printed, stderr) = session.finish().await;
-    assert_protocol_only(&printed, &stderr, API_KEY);
+    session.end(API_KEY).await;
 
-    for request in hub.seen() {
+    for request in after_sign_in(&hub) {
         match request.operation.as_str() {
-            "Me" | "KeyPermissions" => {}
             "RemovalPlanMembers" => {
                 assert_eq!(request.variables, json!({ "deviceId": DEVICE }));
-                assert_selection(
-                    &request.query,
-                    (&request.operation, "containers", "deviceId"),
-                    &["id", "name", "image", "managedApplicationId"],
+                let root = selection::root(&request.query, "containers", &["deviceId"]);
+                assert_eq!(
+                    selection::children(&root),
+                    ["id", "name", "image", "managedApplicationId"]
                 );
             }
             "RemovalPlanRoutes" => {
                 assert_eq!(request.variables, json!({ "applicationId": APP }));
-                assert_selection(
-                    &request.query,
-                    (&request.operation, "applicationRoutes", "applicationId"),
-                    &["id", "name", "applicationId", "deviceId"],
+                let root = selection::root(&request.query, "applicationRoutes", &["applicationId"]);
+                assert_eq!(
+                    selection::children(&root),
+                    ["id", "name", "applicationId", "deviceId"]
                 );
             }
             other => panic!("unexpected Hub operation {other}"),
         }
     }
-}
-
-fn assert_selection(
-    source: &str,
-    (operation, root, variable): (&str, &str, &str),
-    fields: &[&str],
-) {
-    let document = graphql_parser::parse_query::<String>(source).expect("GraphQL");
-    let selected = document
-        .definitions
-        .iter()
-        .find_map(|definition| match definition {
-            Definition::Operation(OperationDefinition::Query(query))
-                if query.name.as_deref() == Some(operation) =>
-            {
-                Some(query)
-            }
-            _ => None,
-        })
-        .expect("expected read operation");
-    let [Selection::Field(field)] = selected.selection_set.items.as_slice() else {
-        panic!("one root");
-    };
-    assert_eq!(field.name, root);
-    assert_eq!(
-        field.arguments,
-        [(variable.to_owned(), Input::Variable(variable.to_owned()))]
-    );
-    let selected: Vec<_> = field
-        .selection_set
-        .items
-        .iter()
-        .map(|selection| match selection {
-            Selection::Field(child) => child.name.as_str(),
-            _ => panic!("only explicit metadata fields"),
-        })
-        .collect();
-    assert_eq!(selected, fields);
 }
 
 #[tokio::test]
@@ -152,14 +101,14 @@ async fn h88_unread_routes_stay_unknown_and_unmatched_application_reads_no_route
         refusal("UNAVAILABLE", "No route evidence."),
     );
     let unmatched = cli(&hub, OTHER).await;
-    assert_eq!(unmatched.code, 3, "{unmatched:?}");
+    unmatched.exits(3);
     assert!(
         hub.seen()
             .iter()
             .all(|request| request.operation != "RemovalPlanRoutes")
     );
     let selected = cli(&hub, APP).await;
-    assert_eq!(selected.code, 0, "{selected:?}");
+    selected.succeeds();
     assert_eq!(selected.json()["routeRead"], "unavailable");
     assert_eq!(selected.json()["routeReferences"], Value::Array(vec![]));
 }
@@ -180,9 +129,10 @@ async fn h107_removal_status_distinguishes_unavailable_from_a_reported_zero() {
             "ApplicationRemoveStatus",
             data(json!({"applicationRemove":receipt})),
         );
-        let args = ["containers", "remove-status", RECEIPT, "--hub", &hub.origin];
-        let human = Anima::new().with("ANIMA_TOKEN", API_KEY).run(&args).await;
-        assert_eq!(human.code, 0, "{human:?}");
+        let operator = hub.operator(API_KEY);
+        let line = format!("containers remove-status {RECEIPT}");
+        let human = operator.run(&line).await;
+        human.succeeds();
         let reported = human
             .stdout
             .lines()
@@ -193,23 +143,15 @@ async fn h107_removal_status_distinguishes_unavailable_from_a_reported_zero() {
             "{human:?}"
         );
 
-        let cli = Anima::new()
-            .with("ANIMA_TOKEN", API_KEY)
-            .run(&[args.as_slice(), &["--json"]].concat())
-            .await;
-        assert_eq!(cli.code, 0, "{cli:?}");
-        assert_eq!(cli.json(), receipt);
-        let (mut session, _) = Desk::new().start(&hub, API_KEY, &[]).await;
+        let cli = operator.run(&format!("{line} --json")).await;
+        assert_eq!(cli.succeeds().json(), receipt);
+        let mut session = Desk::new().open(&hub, API_KEY, &[]).await;
         let mcp = session
-            .call("anima_application_remove_status", json!({"id":RECEIPT}))
+            .tool("anima_application_remove_status", json!({"id":RECEIPT}))
             .await;
-        assert_eq!(mcp["structuredContent"]["removal"], receipt, "{mcp}");
-        session.finish().await;
-        let reads: Vec<_> = hub
-            .seen()
-            .into_iter()
-            .filter(|call| !matches!(call.operation.as_str(), "Me" | "KeyPermissions"))
-            .collect();
+        assert_eq!(mcp["removal"], receipt);
+        session.end(API_KEY).await;
+        let reads = after_sign_in(&hub);
         assert_eq!(reads.len(), 3);
         assert!(
             reads

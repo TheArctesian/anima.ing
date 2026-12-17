@@ -1,3 +1,4 @@
+import { visit, type DocumentNode } from 'graphql';
 import { graphql } from '$lib/hub/generated';
 import type { AgentSessionStartInput, CodeSessionFieldsFragment, CodeSessionContentQuery, CodeSessionStartChoicesQuery } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
@@ -10,6 +11,7 @@ graphql(`
     deviceId
     program
     sessionId
+    localModel
     repository
     title
     startedAt
@@ -80,12 +82,29 @@ export interface ReferencePage {
   readonly after: string | null;
 }
 
+// Probe on the read path only. Never retry a mutation or remove its input model.
+function legacyFields<T extends DocumentNode>(document: T): T {
+  return visit(document, {
+    Field: (field) => field.name.value === 'localModel' ? null : undefined,
+    Name: (name) => name.value === 'CodeSessionReferences' ? { ...name, value: 'CodeLegacySessionReferences' } : undefined,
+  });
+}
+
 /** What the screens of sessions ask of the hub. Each call answers with the hub's words on a refusal; none logs. */
 export function sessionsApi(hub: Pick<Hub, 'request'>) {
+  let legacy = false;
+  function select<T extends DocumentNode>(document: T): T {
+    return legacy ? legacyFields(document) : document;
+  }
   return {
     /** `imported` true: the sessions of the inbox; false: the others, to import; at most 200 in one page. */
     references: async (imported: boolean, after: string | null = null): Promise<HubResult<ReferencePage>> => {
-      const result = await hub.request(References, { imported, first: 200, after });
+      const variables = { imported, first: 200, after };
+      let result = await hub.request(select(References), variables);
+      if (!legacy && !result.ok && result.error.code === 'unserved') {
+        result = await hub.request(legacyFields(References), variables);
+        if (result.ok) legacy = true;
+      }
       if (!result.ok) return result;
       const page = result.value.agentSessionReferences;
       const nodes = new Map(result.value.devices.edges.map(({ node }) => [node.id, node.name]));
@@ -93,7 +112,7 @@ export function sessionsApi(hub: Pick<Hub, 'request'>) {
     },
     /** Person only (THR-288): the content passes through the hub from the node; the hub keeps none of it. */
     content: async (id: string, after: string | null = null): Promise<HubResult<SessionContent | null>> => {
-      const result = await hub.request(Content, { id, after });
+      const result = await hub.request(select(Content), { id, after });
       return result.ok ? { ok: true, value: result.value.agentSessionContent } : result;
     },
     choices: async (): Promise<HubResult<StartChoices>> => {
@@ -106,7 +125,7 @@ export function sessionsApi(hub: Pick<Hub, 'request'>) {
       return { ok: true, value: { targets: result.value.agentThreadStartTargets, hubProjects, projects, devices } };
     },
     import: async (reference: string): Promise<HubResult<SessionReference>> => {
-      const result = await hub.request(Import, { reference });
+      const result = await hub.request(select(Import), { reference });
       return result.ok ? { ok: true, value: result.value.importAgentSession } : result;
     },
     forget: async (reference: string): Promise<HubResult<boolean>> => {

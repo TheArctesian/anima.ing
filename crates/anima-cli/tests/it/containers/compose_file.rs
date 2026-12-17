@@ -1,11 +1,11 @@
 //! The compose commands and MCP tools against the scripted hub (HOST-022, CMD-030, MCP-004).
 
-use graphql_parser::query::{Definition, OperationDefinition, Selection, Value as GraphqlValue};
 use serde_json::{Value, json};
 
+use super::selection;
 use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, data};
-use crate::mcp::session::{API_KEY, Desk, assert_protocol_only, hub};
+use crate::mcp::session::{API_KEY, Desk, hub};
 
 const TOKEN: &str = "login-token-for-compose-tests";
 const FILE: &str = "version: '3'\nservices:\n  web:\n    ports: 80\n";
@@ -65,7 +65,7 @@ async fn host_022_check_file_shows_each_problem_and_ends_with_1_on_an_error() {
         .answer("ComposeFileCheckRun", data(clean()))
         .answer("ComposeFileCheckRun", data(found()));
     let run = anima(&hub, &["containers", "check-file", "-"], FILE).await;
-    assert_eq!(run.code, 1, "{run:?}");
+    run.exits(1);
     assert_eq!(sent(&hub, "ComposeFileCheckRun"), json!({ "file": FILE }));
     let lines: Vec<&str> = run.stdout.lines().collect();
     assert!(lines[0].starts_with("LINE"), "{}", run.stdout);
@@ -75,16 +75,13 @@ async fn host_022_check_file_shows_each_problem_and_ends_with_1_on_an_error() {
         "{}",
         run.stdout
     );
-    assert!(run.stderr.contains("syntax only"), "{}", run.stderr);
-    assert!(run.stderr.contains("errors of syntax: 2"), "{}", run.stderr);
+    run.says("syntax only").says("errors of syntax: 2");
 
     let run = anima(&hub, &["containers", "check-file", "-"], COMPOSE).await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert_eq!(run.stdout, "No problem found.\n");
+    assert_eq!(run.succeeds().stdout, "No problem found.\n");
 
     let run = anima(&hub, &["containers", "check-file", "-", "--json"], FILE).await;
-    assert_eq!(run.code, 1, "{run:?}");
-    assert_eq!(run.json(), found()["composeFileCheck"]);
+    assert_eq!(run.exits(1).json(), found()["composeFileCheck"]);
 }
 
 #[tokio::test]
@@ -111,20 +108,19 @@ async fn host_022_from_run_prints_the_file_and_the_notes_on_standard_error() {
         "nginx",
     ];
     let run = anima(&hub, &words, "").await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert_eq!(run.stdout, COMPOSE);
+    assert_eq!(run.succeeds().stdout, COMPOSE);
     // The shell already read each word: each goes to the hub in single quotes.
     let command = r"'docker' 'run' '-e' 'A=it'\''s $5' 'nginx'";
     assert_eq!(
         sent(&hub, "ComposeFromDockerRunRead"),
         json!({ "command": command })
     );
-    assert!(run.stderr.contains("`-d` is left out"), "{}", run.stderr);
-    assert!(run.stderr.contains("--cidfile"), "{}", run.stderr);
+    run.says("`-d` is left out").says("--cidfile");
 
     let line = "docker run -d \\\n  nginx\n";
-    let run = anima(&hub, &["containers", "from-run"], line).await;
-    assert_eq!(run.code, 0, "{run:?}");
+    anima(&hub, &["containers", "from-run"], line)
+        .await
+        .succeeds();
     assert_eq!(
         sent(&hub, "ComposeFromDockerRunRead"),
         json!({ "command": line })
@@ -138,13 +134,8 @@ async fn host_022_from_run_says_why_a_command_was_not_converted() {
         .answer("ComposeFromDockerRunRead", data(refused_at(25)));
     let line = "docker run nginx | tee out";
     let run = anima(&hub, &["containers", "from-run"], line).await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert_eq!(run.stdout, "");
-    assert!(
-        run.stderr.contains("The command has a pipe.") && run.stderr.contains("character 24"),
-        "{}",
-        run.stderr
-    );
+    assert_eq!(run.exits(2).stdout, "");
+    run.says("The command has a pipe.").says("character 24");
     // The words after `--` went to the hub in quotes: the place is in the words as typed.
     let words = [
         "containers",
@@ -157,12 +148,7 @@ async fn host_022_from_run_says_why_a_command_was_not_converted() {
         "nginx",
     ];
     let run = anima(&hub, &words, "").await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert!(
-        run.stderr.contains("(word 4, character 4)"),
-        "{}",
-        run.stderr
-    );
+    run.exits(2).says("(word 4, character 4)");
 }
 
 #[tokio::test]
@@ -170,32 +156,26 @@ async fn host_022_the_compose_tools_give_the_problems_and_the_file() {
     let hub = hub().await;
     hub.answer("ComposeFileCheckRun", data(found()));
     hub.answer("ComposeFromDockerRunRead", data(converted()));
-    let desk = Desk::new();
-    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
-    let called = session
-        .call("anima_compose_check", json!({ "file": FILE }))
+    let mut session = Desk::new().open(&hub, API_KEY, &[]).await;
+    let check = session
+        .tool("anima_compose_check", json!({ "file": FILE }))
         .await;
-    assert_eq!(called["isError"], false, "{called}");
-    let check = &called["structuredContent"];
     assert_eq!(check["syntaxValid"], false);
     assert_eq!(check["errors"], 2);
     assert_eq!(check["problems"][2]["key"], "ports");
-    let called = session
-        .call(
+    let file = session
+        .tool(
             "anima_compose_from_run",
             json!({ "command": "docker run -d nginx" }),
         )
         .await;
-    assert_eq!(called["isError"], false, "{called}");
-    let file = &called["structuredContent"];
     // The tool cuts the last line break, as it does for each text with lines.
     assert_eq!(file["composeFile"], COMPOSE.trim_end());
     assert_eq!(file["fileLength"], COMPOSE.chars().count());
     assert_eq!(file["withheld"], Value::Null);
     assert_eq!(file["notes"][0]["code"], "DETACH_NOT_NEEDED");
     assert_eq!(file["notConverted"], json!(["--cidfile"]));
-    let (printed, stderr) = session.finish().await;
-    assert_protocol_only(&printed, &stderr, API_KEY);
+    session.end(API_KEY).await;
 }
 
 #[tokio::test]
@@ -204,22 +184,19 @@ async fn h84_diagnostics_keep_exact_positions_without_echoing_the_compose_input(
     let file = "version: '3'\nservices:\n  web:\n    ports: SITE_LABEL=nonsecret-demo\n";
     hub.answer("ComposeFileCheckRun", data(found()));
     let cli = anima(&hub, &["containers", "check-file", "-", "--json"], file).await;
-    assert_eq!(cli.code, 1, "{cli:?}");
-    let desk = Desk::new();
-    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
-    let response = session
-        .call("anima_compose_check", json!({"file": file}))
+    cli.exits(1);
+    let mut session = Desk::new().open(&hub, API_KEY, &[]).await;
+    let mcp = session
+        .tool("anima_compose_check", json!({"file": file}))
         .await;
-    assert_eq!(response["isError"], false, "{response}");
-    let mcp = &response["structuredContent"];
     for field in ["syntaxValid", "problems", "cut"] {
         assert_eq!(mcp[field], cli.json()[field]);
     }
     assert_eq!(mcp["problems"][2]["line"], 4);
     assert_eq!(mcp["problems"][2]["column"], 5);
-    assert!(!response.to_string().contains("nonsecret-demo"));
+    assert!(!mcp.to_string().contains("nonsecret-demo"));
     cli.assert_never_shows("nonsecret-demo");
-    session.finish().await;
+    session.end(API_KEY).await;
     assert_reads(&hub, "ComposeFileCheckRun", &json!({"file": file}));
 }
 
@@ -235,24 +212,21 @@ async fn h84_withheld_conversion_preserves_diagnostics_without_returning_a_parti
     conversion["composeFromDockerRun"]["composeFile"] = json!(large_file);
     hub.answer("ComposeFromDockerRunRead", data(conversion));
     let cli = anima(&hub, &["containers", "from-run", "--json"], command).await;
-    assert_eq!(cli.code, 0, "{cli:?}");
+    cli.succeeds();
     assert_eq!(
         cli.json()["composeFile"].as_str().map(str::len),
         Some(large_file.len())
     );
-    let desk = Desk::new();
-    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
-    let response = session
-        .call("anima_compose_from_run", json!({"command": command}))
+    let mut session = Desk::new().open(&hub, API_KEY, &[]).await;
+    let mcp = session
+        .tool("anima_compose_from_run", json!({"command": command}))
         .await;
-    assert_eq!(response["isError"], false, "{response}");
-    let mcp = &response["structuredContent"];
     assert_eq!(mcp["composeFile"], Value::Null);
     assert_eq!(mcp["fileLength"], large_file.chars().count());
     assert_eq!(mcp["withheld"], "The file is longer than 4,000 characters.");
     assert_eq!(mcp["notConverted"], cli.json()["notConverted"]);
-    assert!(!response.to_string().contains("NonsecretDemo"));
-    session.finish().await;
+    assert!(!mcp.to_string().contains("NonsecretDemo"));
+    session.end(API_KEY).await;
     assert_reads(
         &hub,
         "ComposeFromDockerRunRead",
@@ -276,22 +250,6 @@ fn assert_reads(hub: &FakeHub, operation: &str, variables: &Value) {
     };
     for read in [&reads[0], &reads[3]] {
         assert_eq!(&read.variables, variables);
-        let document = graphql_parser::parse_query::<String>(&read.query).expect("a GraphQL query");
-        let [Definition::Operation(OperationDefinition::Query(query))] =
-            document.definitions.as_slice()
-        else {
-            panic!("one read operation");
-        };
-        let [Selection::Field(root)] = query.selection_set.items.as_slice() else {
-            panic!("one diagnostics root");
-        };
-        assert_eq!(root.name, name);
-        assert_eq!(
-            root.arguments,
-            [(
-                argument.to_owned(),
-                GraphqlValue::Variable(argument.to_owned())
-            )]
-        );
+        selection::root(&read.query, name, &[argument]);
     }
 }

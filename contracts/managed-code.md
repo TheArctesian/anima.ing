@@ -765,6 +765,15 @@ unlabelled. The active binding is unique per principal, node and label. A new
 phone reads this label in `managedNodeWorkspaces`. Neither a label nor a
 workspace ID grants access. The label never carries a provider profile or prompt.
 
+Migration 2232 frees an inventory slot 24 hours after the last expiry when
+every request for a labelled workspace expired in the queue, every action
+was a prepare without checkout or receipt, and no runtime row exists.
+The owner retains the label, identity and request history. No files are
+removed. The optional `archived` array on the owner's inventory contains
+only workspace and latest request UUIDs. Opening the same project uses
+the usual expiry retry identity and checks capacity again. This does not
+change the per-device request archive limit.
+
 Migration 2229 shares the active session view between recovery and launch.
 Under the workspace lock, a retry keeps the original request while a different
 start waits for the existing session to stop or fail before it can be admitted.
@@ -917,3 +926,56 @@ by the owner. Native threads use the account-scoped upload and command receipt
 in [K10](work-route.md#native-prompt-files-and-code-check-in-th232). A device
 may have capacity for managed work while its native command poll is overdue.
 The two targets have independent readiness checks and upload identifiers.
+
+### Shared workspace access and reconnection (TH232)
+
+Migration 2231 records metadata for each new managed sign-in transfer. The hub
+reserves access before writing a profile and confirms it only after the worker
+reports acceptance. A reservation left without confirmation blocks commands.
+A new transfer can replace an abandoned reservation after a minute. The source
+and owner stay fixed for this program and workspace generation. Choose another
+source in a separate project or restart the workspace to change the binding.
+
+A grant lasts eight hours and requires both original daemon enrollments to
+remain current. A newer report that omits the program, withdraws sharing or
+loses the confirmed sign-in invalidates the grant. Re-enabling sharing alone
+does not restore it. Each new start, message and approval is checked at the
+queue and again at delivery. Queued work becomes revoked and already offered
+work becomes unresolved if permission is lost. Stop, interrupt and removal of
+staged files remain available under the normal workspace controls.
+
+The signed-in owner sees source device ID, expiry and availability by program
+under `sharing` in the workspace list. Reconnect requests a fresh transfer
+and never repeats a previous prompt. Existing local workspaces have no grant.
+Profiles delivered before this migration have no binding until a new shared
+login. The grant limits hub commands. A process that already has a provider
+session can keep using it until it exits or the provider ends the session.
+The app does not overwrite the source with a refreshed workspace profile.
+
+Only interrupted provisioning can resume when the app reconnects or returns
+to the foreground. It checks the owner and reads the existing project before
+requesting more work. Login failures, denied permissions and uncertain prompt
+delivery require explicit review.
+
+### Provider reuse and delivery recovery (TH232)
+
+The phone reuses a confirmed grant with more than one minute remaining
+when the source, workspace generation and provider match. It checks the
+current conversation and provider again before sending and after an upload.
+If the destination changes, the user keeps the draft for review.
+
+A managed Linux login checks the candidate with the provider in a temporary
+directory on the dedicated private tmpfs. Only a successful status check
+allows the worker to replace the profile. The runner checks the lease at
+startup of each provider and during its ten-second housekeeping cycle.
+Eight hours after installation it removes the fixed credential file and
+keeps a marker to prevent local fallback. A marker is a local cleanup aid.
+The hub remains responsible for authorization and can deny commands earlier.
+Expiry cannot end a session held in provider memory or invalidate a token
+at its issuer. Unmarked copies from an older image need a fresh transfer.
+
+A new managed command rejected before commit releases its pending entry.
+An unknown delivery, transport failure or unexpected acknowledgement
+keeps the original request. A receipt must match the device, workspace,
+generation and request before it can complete delivery. Refreshing after a
+disconnect reads inventory and receipts without submitting another command.

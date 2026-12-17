@@ -90,8 +90,8 @@ export async function largeProject(page: Page): Promise<void> {
   await expect(page.getByLabel('First prompt')).toHaveValue('Build a timer');
 }
 
-async function checkWidth(page: Page) {
-  const form = page.locator('.new-conversation');
+async function checkWidth(page: Page, selector = '.new-conversation') {
+  const form = page.locator(selector);
   expect(await form.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   const controls = form.locator('input, select, textarea, button');
   const small = await controls.evaluateAll((items) => items.filter((item) => {
@@ -101,7 +101,7 @@ async function checkWidth(page: Page) {
   expect(small).toEqual([]);
 }
 
-export async function customLocation(page: Page): Promise<void> {
+export async function customLocation(page: Page, refusal = false): Promise<void> {
   const root = { device: 'dev-1', project: 'p2', folder: '/Users/you/Anima-Workspaces-501', program: 'codex', expiresAt: '2099-01-01T00:00:00Z' };
   const child = { ...root, folder: root.folder + '/Design/Deep' };
   await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
@@ -134,11 +134,25 @@ export async function customLocation(page: Page): Promise<void> {
       return route.fulfill({ json: { data: { uploadAgentThreadPart: true } } });
     }
     if (!route.request().postData()?.includes('MobileRemoteStart')) return route.fallback();
-    await route.fulfill({ json: { errors: [{ message: 'Test refusal', extensions: { code: 'VALIDATION' } }] } });
+    await route.fulfill({ json: { errors: [{ message: 'Test refusal', extensions: { code: 'target_unavailable' } }] } });
   });
+  if (refusal) await page.addStyleTag({ content: 'html { font-size: 150% !important; }' });
   const launch = page.waitForRequest((request) => request.postData()?.includes('MobileRemoteStart') === true);
   await start.click();
   expect((await launch).postDataJSON()).toMatchObject({ variables: { input: { folder: child.folder + '/Clock', access: 'ask', files: batch } } });
+  const guidance = page.getByText(/Refresh the computer and folder list/);
+  await expect(guidance).toBeVisible();
+  if (refusal) {
+    await expect(page.getByRole('button', { name: 'Refresh list' })).toBeInViewport({ ratio: 0.99 });
+    await expect(guidance).toBeInViewport({ ratio: 0.99 });
+    await expect(page.getByRole('button', { name: 'Back to Code' })).toBeInViewport();
+    await checkWidth(page);
+    return;
+  }
+  await page.getByRole('button', { name: 'Refresh list' }).click();
+  await expect(guidance).toHaveCount(0);
+  await expect(start).toBeEnabled();
+  await expect(page.getByLabel('Remove notes.txt')).toBeVisible();
   await page.getByRole('button', { name: 'Back to Code' }).click();
   await page.getByRole('button', { name: 'New project' }).click();
   await expect(page.getByLabel('Remove notes.txt')).toBeVisible();
@@ -185,4 +199,21 @@ export async function savedProject(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Open project' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Open project' })).toBeInViewport({ ratio: 0.99 });
   await checkWidth(page);
+}
+
+export async function reconnect(page: Page): Promise<void> {
+  const sharing = { codex: { source: 'dev-2', available: false, expiresAt: '2026-11-01T00:00:00Z' } };
+  const row = { workspace: '0190a000-0000-7000-8002-000000000003', generation: 1, ready: true, enabled: true, sharing };
+  await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
+    if (route.request().postData()?.includes('CodeNodeWorkspaces')) {
+      await route.fulfill({ json: { data: { managedCodeWorkspaces: [row] } } });
+    } else await route.fallback();
+  });
+  await page.getByRole('button', { name: 'Code on a node' }).click();
+  const renew = page.getByRole('button', { name: 'Reconnect Codex' });
+  await expect(renew).toBeInViewport({ ratio: 0.99 });
+  await page.getByLabel('Describe the coding task').fill('Check the checkout screen');
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeInViewport({ ratio: 0.99 });
+  await checkWidth(page, '.node-conversation');
 }

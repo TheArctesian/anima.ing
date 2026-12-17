@@ -1,0 +1,1 @@
+mutation LibraryScan($model: String!, $kind: String!, $image: String!) { scanLibrary(model: $model, kind: $kind, image: $image) { proposalId bounds fields { name value confidence } } }

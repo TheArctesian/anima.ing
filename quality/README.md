@@ -6,6 +6,7 @@ Repository checks that Clippy and ESLint do not cover. Run with bun from `qualit
 |---|---|---|
 | `bun run limits` | CQ-010, REPO-005 | Code lines per file (300) and measured files per folder (12) |
 | `bun run baseline -- --base <ref>` | CQ-011 | `baseline.json` has no new path, new signal or larger value than at `<ref>` (default `origin/dev`) |
+| `bun run clones -- --base <ref>` | FAS-014 | No lane holds more clone pairs among the files that the branch changed than at its merge base with `<ref>`; `--counts` prints the pairs of the whole tree for each lane, `--update` lowers `clones.json` |
 | `bun run names` | CQ-030 | Banned words in file, folder and type names |
 | `bun run imports` | REPO-004 | No hub domain uses another domain's `store`; no domain cycle |
 | `bun run documents` | PLN-014, PLN-016, PLN-017, PLN-019 to PLN-023 | Document links resolve; each plan is in the register, each work item in its index and each mockup in its index (PLN-019); each plan gives its kind and state in its header and the register agrees (PLN-020; `bun run register` writes it); a number of the rulings log names one ruling (PLN-021); a claim is complete and one claim holds a task (PLN-022; `claim-not-complete`, `task-claimed-twice`); a mockup in state Built names the commit it was compared at in its record, and no layout file of its screens has a later commit; the table of the index is the one the records give (PLN-019; `mockup-not-compared`, `mockup-commit-not-found`, `mockup-without-screens`, `screen-changed-after-mockup`, `mockup-table-stale`, `mockup-table-not-generated`, `mockup-record-without-mockup`); the operator queue agrees with the documents and a task for an agent links to a document whose state permits a build (PLN-023, PLN-007; `queue-out-of-date`, `queue-without-list`, `agent-task-without-link`, `agent-task-in-unapproved-document`); the queue lists each human check whose state is Open: the state line of the entry wins, then its row in the table "Open", and an entry with neither is Open; the states are Open, Passed, Failed, Deferred and Closed (closed by the operator with no run, not Passed); the section that holds an entry does not decide its state; the table "Open" has no row of a Passed, Deferred or Closed entry, and a state line and its row agree (PLN-014; `human-check-row-not-open`, `human-check-state-differs`); the register has its generated list and each plan has evidence (`register-without-list`, `plan-without-evidence`); a known duplicate still has two owners (`known-duplicate-has-one-owner`); one document defines each requirement identifier (`duplicate-identifiers.txt` is the shrink-only list of the known ones) |
@@ -379,6 +380,29 @@ Files come from `git ls-files --cached --others --exclude-standard`, minus the g
 Key: repo-relative file path (`file-lines`) or folder path (`folder-files`). Value: the measured number.
 A file or folder over its limit passes only when its entry is at least the measured number.
 Entries only shrink. Never add one by hand.
+
+## clones (FAS-014)
+
+Report command until its false rate is measured below 1 merge in 20: no gate list runs it (`gates`, `gates:fast`, `gates:changed`, the GitHub job); run `bun run quality:clones -- --base <ref>` by hand. A replay over merges of `dev` failed 4 of 8, each on pairs of shape or idiom.
+
+A clone pair is two source files (`.rs`, `.ts`, `.js`, `.svelte`, `.go`; no build output, no migration) that share
+at least 20 fingerprints and at least 0.30 of the fingerprints of the smaller file. The method is the one of
+`dedup.py` of the skill `unix-modularity-standardiser`: comments removed, import lines of scripts removed (a list of imports names what a file uses, not what it does), names to `N`, literals to `L`, grams of 12
+tokens, winnowing with a window of 8. The hash is FNV-1a, so the count is the same in each process. The tokenizer is
+not Pygments, so the counts differ from that script (a Rust doc line is a string and an attribute is a comment, as
+in Pygments; Pygments splits a string into several literal tokens, here it is one).
+A pair belongs to the lane of the path that sorts first (`hub`, `client`, `cli`, `machine`, `workspace`, the lanes of
+the run "faster and smaller"). The folders of a lane are owned by `src/bench/count/counter.ts`; its `harness` folder is
+the `workspace` lane here. A base that does not exist exits 2 and says to run `git fetch origin`.
+
+The gate reads the tree and the tree at `git merge-base HEAD <ref>`. It looks only at the pairs that hold a file that
+the branch changed, because a pair of two unchanged files is the same in both trees. A lane that holds more of these
+pairs than at the base fails, and the message names each new pair: `<file> copies <other file> (...): give the
+behaviour one owner`. A branch that removes or renames a copy passes, and a branch that does not touch a clone passes
+whatever `dev` holds, so the gate fails a branch only for what it adds. It takes about 3 s.
+`clones.json` holds the count of each lane for the whole tree. It only shrinks: the gate fails when the file is larger
+than at `<ref>`, and `bun run clones -- --update` writes it only when no lane went up and one went down (it writes
+the first record when the file is absent). Never write the file by hand.
 
 ## hub-modules.json (REPO-004, hub-domains contract)
 

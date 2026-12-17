@@ -12,6 +12,19 @@ Generated from `design/tokens/*.tokens.json` (TOK-001). Names follow contract K5
 - `threshold-*` never change under reduced motion (MOT-021).
 - Reduce motion in Settings sets `data-motion` on `<html>`: `reduce` takes the reduced values whatever the OS says, `full` keeps the full values; no attribute follows the OS (MOT-043).
 
+## color.book
+
+| Token | CSS value | Use |
+| --- | --- | --- |
+| `book-ochre` | `--book-ochre: #DAAA66` | Ochre book cloth. |
+| `book-pine` | `--book-pine: #284E50` | Pine book cloth. |
+| `book-rust` | `--book-rust: #BD4935` | Rust book cloth. |
+| `book-linen` | `--book-linen: #D8CFAF` | Linen book cloth. |
+| `book-indigo` | `--book-indigo: #36446A` | Indigo book cloth. |
+| `book-mist` | `--book-mist: #8BAFAA` | Mist book cloth. |
+| `book-ink` | `--book-ink: #262323` | Dark title ink for light book cloth. |
+| `book-paper` | `--book-paper: #FFF0D3` | Light title ink for dark book cloth. |
+
 ## color.role.nord
 
 | Token | CSS value | Use |
@@ -457,6 +470,7 @@ Generated from `design/tokens/*.tokens.json` (TOK-001). Names follow contract K5
 | Token | CSS value | Use |
 | --- | --- | --- |
 | `font-ui` | `--font-ui: "IBM Plex Sans", system-ui, -apple-system, sans-serif` | Interface text, the default typeface (UI-010, operator change 2026-11-12); the system font is the fallback (UI-021) |
+| `font-book` | `--font-book: Georgia, "Noto Serif", "Times New Roman", serif` | Library jacket lettering and book titles (XP-13) |
 | `font-mono` | `--font-mono: "IBM Plex Mono", "Symbols Nerd Font", ui-monospace, monospace` | IP addresses, host names, code and remote shells: IBM Plex Mono, one family with the interface face; the Nerd Font symbols face draws shell prompt glyphs (UI-011, UR-7 D2) |
 | `font-ui-opendyslexic` | `--font-ui-opendyslexic: "OpenDyslexic Nerd Font Propo", system-ui, -apple-system, sans-serif` | Interface text when the operator chooses OpenDyslexic (UI-020) |
 | `font-mono-opendyslexic` | `--font-mono-opendyslexic: "OpenDyslexicM Nerd Font Mono", ui-monospace, monospace` | IP addresses, host names, code when the operator chooses OpenDyslexic (UI-020) |

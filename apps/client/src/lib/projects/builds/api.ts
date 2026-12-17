@@ -44,14 +44,14 @@ const LIST = graphql(`
   query ProjectBuildList($project: ID!, $first: Int!, $after: String) {
     jobs(projectId: $project, first: $first, after: $after) {
       pageInfo { hasNextPage endCursor }
-      nodes { id projectId repository type state attempt deviceId placement reason createdAt build { recipe commit target version } }
+      nodes { id projectId repository type state attempt deviceId placement reason createdAt claimedAt endedAt build { recipe commit target version } }
     }
   }
 `);
 
 const LOG = graphql(`
   query ProjectBuildLog($id: ID!) {
-    job(id: $id) { job { id } log }
+    job(id: $id) { job { id projectId type attempt } log }
   }
 `);
 

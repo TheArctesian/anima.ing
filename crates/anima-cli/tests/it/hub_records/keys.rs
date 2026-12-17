@@ -4,7 +4,6 @@ mod permissions;
 
 use serde_json::{Value, json};
 
-use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, data, refusal};
 
 const TOKEN: &str = "login-token-for-key-tests";
@@ -16,18 +15,12 @@ fn keys() -> Vec<Value> {
     fixtures["apiKeys"].as_array().expect("apiKeys").clone()
 }
 
-fn signed_in() -> Anima {
-    Anima::new().with("ANIMA_TOKEN", TOKEN)
-}
-
 #[tokio::test]
 async fn int_003_key_list_shows_prefix_and_expiry_and_never_a_secret() {
     let hub = FakeHub::start().await;
     hub.answer("KeyList", data(json!({ "apiKeys": keys() })));
-    let run = signed_in()
-        .run(&["key", "list", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = hub.operator(TOKEN).run("key list").await;
+    run.succeeds();
     let row = run
         .stdout
         .lines()
@@ -50,9 +43,7 @@ async fn int_003_key_list_shows_prefix_and_expiry_and_never_a_secret() {
         "{unused}"
     );
 
-    let run = signed_in()
-        .run(&["key", "list", "--json", "--hub", &hub.origin])
-        .await;
+    let run = hub.operator(TOKEN).run("key list --json").await;
     assert_eq!(run.json()[1]["scope"], "WRITE");
 }
 
@@ -66,29 +57,17 @@ async fn int_003_key_create_prints_the_secret_once_with_a_note_on_standard_error
     let mut key = keys()[0].clone();
     key["name"] = json!("ci");
     hub.answer("KeyCreate", created(&key));
-    let run = signed_in()
-        .run(&[
-            "key",
-            "create",
-            "--name",
-            "ci",
-            "--for",
-            "user",
-            "--scope",
-            "write",
-            "--expires",
-            "90d",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run("key create --name ci --for user --scope write --expires 90d")
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(
         run.stdout,
         format!("{SECRET}\n"),
         "the secret alone on stdout"
     );
-    assert!(run.stderr.contains("shown one time"), "{}", run.stderr);
+    run.says("shown one time");
     assert!(!run.stderr.contains(SECRET));
     run.assert_never_shows(TOKEN);
     let input = &hub.seen()[0].variables["input"];
@@ -99,18 +78,9 @@ async fn int_003_key_create_prints_the_secret_once_with_a_note_on_standard_error
     let expires = input["expiresAt"].as_str().expect("a time");
     assert!(expires.ends_with('Z') && expires.len() == 20, "{expires}");
 
-    let json_run = [
-        "key",
-        "create",
-        "--name",
-        "ci",
-        "--for",
-        "user",
-        "--expires",
-        "30d",
-    ];
-    let run = signed_in()
-        .run(&[&json_run[..], &["--json", "--hub", &hub.origin]].concat())
+    let run = hub
+        .operator(TOKEN)
+        .run("key create --name ci --for user --expires 30d --json")
         .await;
     let json = run.json();
     assert_eq!(
@@ -127,79 +97,42 @@ async fn int_003_key_create_prints_the_secret_once_with_a_note_on_standard_error
 #[tokio::test]
 async fn int_003_key_create_needs_an_expiry_of_at_most_a_year() {
     let hub = FakeHub::start().await;
-    let run = signed_in()
-        .run(&[
-            "key",
-            "create",
-            "--name",
-            "ci",
-            "--for",
-            "user",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run("key create --name ci --for user")
         .await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert!(run.stderr.contains("--expires"), "{}", run.stderr);
-    let run = signed_in()
-        .run(&[
-            "key",
-            "create",
-            "--name",
-            "ci",
-            "--for",
-            "user",
-            "--expires",
-            "400d",
-            "--hub",
-            &hub.origin,
-        ])
+    run.exits(2);
+    run.says("--expires");
+    let run = hub
+        .operator(TOKEN)
+        .run("key create --name ci --for user --expires 400d")
         .await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert!(run.stderr.contains("at most one year"), "{}", run.stderr);
+    run.exits(2);
+    run.says("at most one year");
     assert!(hub.seen().is_empty(), "nothing was sent");
 }
 
 #[tokio::test]
 async fn log_015_key_create_needs_for_and_sends_it() {
     let hub = FakeHub::start().await;
-    let missing = signed_in()
-        .run(&[
-            "key",
-            "create",
-            "--name",
-            "ci",
-            "--expires",
-            "30d",
-            "--no-input",
-            "--hub",
-            &hub.origin,
-        ])
+    let missing = hub
+        .operator(TOKEN)
+        .run("key create --name ci --expires 30d --no-input")
         .await;
-    assert_eq!(missing.code, 2, "{missing:?}");
-    assert!(missing.stderr.contains("--for"), "{}", missing.stderr);
+    missing.exits(2);
+    missing.says("--for");
     assert!(hub.seen().is_empty(), "nothing was sent");
 
     let mut key = keys()[1].clone();
     key["name"] = json!("claude");
     hub.answer("KeyCreate", created(&key));
-    let run = signed_in()
-        .run(&[
-            "key",
-            "create",
-            "--name",
-            "claude",
-            "--for",
-            "agent",
-            "--expires",
-            "30d",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run("key create --name claude --for agent --expires 30d")
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(hub.seen()[0].variables["input"]["madeFor"], "AGENT");
-    assert!(run.stderr.contains("for AGENT"), "{}", run.stderr);
+    run.says("for AGENT");
     assert!(
         hub.seen()[0].actor.is_none(),
         "the command line declares nothing"
@@ -213,21 +146,11 @@ async fn int_003_key_create_with_an_api_key_is_forbidden_with_exit_5() {
         "KeyCreate",
         refusal("FORBIDDEN", "An API key cannot make API keys."),
     );
-    let run = signed_in()
-        .run(&[
-            "key",
-            "create",
-            "--name",
-            "ci",
-            "--for",
-            "user",
-            "--expires",
-            "30d",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run("key create --name ci --for user --expires 30d")
         .await;
-    assert_eq!(run.code, 5, "{run:?}");
+    run.exits(5);
 }
 
 #[tokio::test]
@@ -236,24 +159,16 @@ async fn cmd_024_key_revoke_confirms_and_finds_a_key_by_its_name() {
     let id = keys()[1]["id"].as_str().expect("id").to_owned();
     hub.answer("KeyList", data(json!({ "apiKeys": keys() })))
         .answer("KeyRevoke", data(json!({ "revokeApiKey": id })));
-    let refused = signed_in()
-        .run(&[
-            "key",
-            "revoke",
-            "old-script",
-            "--no-input",
-            "--hub",
-            &hub.origin,
-        ])
+    let refused = hub
+        .operator(TOKEN)
+        .run("key revoke old-script --no-input")
         .await;
-    assert_eq!(refused.code, 2, "{refused:?}");
-    assert!(refused.stderr.contains("--yes"), "{}", refused.stderr);
+    refused.exits(2);
+    refused.says("--yes");
     assert!(hub.seen().iter().all(|seen| seen.operation != "KeyRevoke"));
 
-    let run = signed_in()
-        .run(&["key", "revoke", "old-script", "--yes", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = hub.operator(TOKEN).run("key revoke old-script --yes").await;
+    run.succeeds();
     assert!(run.stdout.contains(&id), "{}", run.stdout);
     let revoke = hub
         .seen()
@@ -262,17 +177,11 @@ async fn cmd_024_key_revoke_confirms_and_finds_a_key_by_its_name() {
         .expect("a revoke");
     assert_eq!(revoke.variables["id"], json!(id));
 
-    let missing = signed_in()
-        .run(&[
-            "key",
-            "revoke",
-            "no-such-key",
-            "--yes",
-            "--hub",
-            &hub.origin,
-        ])
+    let missing = hub
+        .operator(TOKEN)
+        .run("key revoke no-such-key --yes")
         .await;
-    assert_eq!(missing.code, 3, "{missing:?}");
+    missing.exits(3);
 }
 
 #[tokio::test]
@@ -280,8 +189,9 @@ async fn cmd_020_c7_a_revoke_prints_the_bare_id_with_json() {
     let hub = FakeHub::start().await;
     let id = "0190a000-0000-7000-8020-000000000001";
     hub.answer("KeyRevoke", data(json!({ "revokeApiKey": id })));
-    let run = signed_in()
-        .run(&["key", "revoke", id, "--yes", "--json", "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("key revoke {id} --yes --json"))
         .await;
     assert_eq!(run.json(), json!(id));
 }

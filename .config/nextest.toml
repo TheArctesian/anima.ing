@@ -41,3 +41,11 @@ threads-required = "num-cpus"
 # below it, also those of a different test. So these tests run one at a time (HT-119).
 filter = "package(anima-daemon) & binary(it) & test(/^model_work::(files|servers|tree)::/)"
 test-group = "model-cgroups"
+
+# First launch verifies live signatures on macOS. Two simultaneous starts still
+# missed socket readiness alongside database setup (run 49996114803). Reserve
+# all slots during these tests without changing deadlines or signature checks.
+[[profile.default.overrides]]
+platform = 'cfg(target_os = "macos")'
+filter = "package(anima-daemon) & binary(it) & test(/^threads::/)"
+threads-required = "num-cpus"

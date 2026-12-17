@@ -2,7 +2,6 @@
 
 use serde_json::{Value, json};
 
-use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, data, refusal};
 
 const TOKEN: &str = "login-token-for-web-tests";
@@ -10,24 +9,12 @@ const DEVICE: &str = "0190a000-0000-7000-8002-000000000001";
 const WEB: &str = "0190a000-0000-7000-8009-000000000001";
 const CHECK: &str = "0190a000-0000-7000-8003-000000000001";
 
-fn signed_in() -> Anima {
-    Anima::new().with("ANIMA_TOKEN", TOKEN)
-}
-
 fn web(pinned: Option<&str>) -> Value {
     json!({
         "id": WEB, "deviceId": DEVICE, "label": "Admin", "url": "https://nas.lan:8443/",
         "openIn": "ANIMA_TAB", "pinnedFingerprintSha256": pinned,
         "pinnedAt": pinned.map(|_| "2026-11-13T09:00:00+00:00"),
     })
-}
-
-fn variables(hub: &FakeHub, operation: &str) -> Value {
-    hub.seen()
-        .into_iter()
-        .find(|seen| seen.operation == operation)
-        .unwrap_or_else(|| panic!("no {operation} request"))
-        .variables
 }
 
 #[tokio::test]
@@ -40,10 +27,8 @@ async fn cmd_020_web_list_prints_the_interfaces_and_names_the_suggestions() {
             "webInterfaceSuggestions": [{ "checkId": CHECK, "url": "http://nas.lan/", "label": "nas.lan" }],
         }})),
     );
-    let run = signed_in()
-        .run(&["web", "list", DEVICE, "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = hub.operator(TOKEN).run(&format!("web list {DEVICE}")).await;
+    run.succeeds();
     let row = run
         .stdout
         .lines()
@@ -59,10 +44,11 @@ async fn cmd_020_web_list_prints_the_interfaces_and_names_the_suggestions() {
         "{}",
         run.stderr
     );
-    assert_eq!(variables(&hub, "WebList")["id"], DEVICE);
+    assert_eq!(hub.sent("WebList")["id"], DEVICE);
 
-    let run = signed_in()
-        .run(&["web", "list", DEVICE, "--json", "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("web list {DEVICE} --json"))
         .await;
     assert_eq!(run.json()["webInterfaceSuggestions"][0]["checkId"], CHECK);
     assert_eq!(run.stderr, "");
@@ -80,43 +66,27 @@ async fn cmd_020_web_create_and_update_send_the_input_flags() {
         data(json!({ "updateWebInterface": web(None) })),
     )
     .answer("WebCurrent", current_page());
-    let run = signed_in()
-        .run(&[
-            "web",
-            "create",
-            DEVICE,
-            "--url",
-            "https://nas.lan:8443/",
-            "--label",
-            "Admin",
-            "--open-in",
-            "system-browser",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!(
+            "web create {DEVICE} --url https://nas.lan:8443/ --label Admin --open-in system-browser"
+        ))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(
-        variables(&hub, "WebCreate"),
+        hub.sent("WebCreate"),
         json!({ "deviceId": DEVICE, "input": {
             "url": "https://nas.lan:8443/", "label": "Admin", "openIn": "SYSTEM_BROWSER" } })
     );
     assert!(run.stdout.contains(WEB));
 
-    let run = signed_in()
-        .run(&[
-            "web",
-            "update",
-            WEB,
-            "--url",
-            "https://nas.lan/",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("web update {WEB} --url https://nas.lan/"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(
-        variables(&hub, "WebUpdate"),
+        hub.sent("WebUpdate"),
         json!({ "id": WEB, "input": {
             "url": "https://nas.lan/", "label": "Admin", "openIn": "ANIMA_TAB" } }),
         "the flags are laid over the current label and place to open"
@@ -137,26 +107,17 @@ async fn cmd_020_web_update_keeps_the_url_when_only_the_label_changes() {
         "WebUpdate",
         data(json!({ "updateWebInterface": web(None) })),
     );
-    let run = signed_in()
-        .run(&[
-            "web",
-            "update",
-            WEB,
-            "--label",
-            "Console",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("web update {WEB} --label Console"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(
-        variables(&hub, "WebUpdate")["input"],
+        hub.sent("WebUpdate")["input"],
         json!({ "url": "https://nas.lan:8443/", "label": "Console", "openIn": "ANIMA_TAB" })
     );
 
-    let run = signed_in()
-        .run(&["web", "update", WEB, "--hub", &hub.origin])
-        .await;
+    let run = hub.operator(TOKEN).run(&format!("web update {WEB}")).await;
     assert_eq!(run.code, 2, "no flag is a usage error: {run:?}");
 }
 
@@ -164,16 +125,15 @@ async fn cmd_020_web_update_keeps_the_url_when_only_the_label_changes() {
 async fn cmd_024_web_delete_needs_yes() {
     let hub = FakeHub::start().await;
     hub.answer("WebDelete", data(json!({ "deleteWebInterface": WEB })));
-    let run = signed_in()
-        .run(&["web", "delete", WEB, "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert!(hub.seen().is_empty());
+    let run = hub.operator(TOKEN).run(&format!("web delete {WEB}")).await;
+    run.exits(2);
+    assert_eq!(hub.operations(), Vec::<String>::new());
 
-    let run = signed_in()
-        .run(&["web", "delete", WEB, "--yes", "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("web delete {WEB} --yes"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert!(run.stdout.contains(WEB), "{}", run.stdout);
 }
 
@@ -188,17 +148,19 @@ async fn cmd_020_a_suggestion_is_accepted_or_dismissed_by_its_check() {
         "WebSuggestionDismiss",
         data(json!({ "dismissWebInterfaceSuggestion": CHECK })),
     );
-    let run = signed_in()
-        .run(&["web", "suggestion", "accept", CHECK, "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("web suggestion accept {CHECK}"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert_eq!(variables(&hub, "WebSuggestionAccept")["checkId"], CHECK);
-    assert!(run.stdout.contains("https://nas.lan:8443/"));
+    run.succeeds();
+    assert_eq!(hub.sent("WebSuggestionAccept")["checkId"], CHECK);
+    run.prints(&["https://nas.lan:8443/"]);
 
-    let run = signed_in()
-        .run(&["web", "suggestion", "dismiss", CHECK, "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("web suggestion dismiss {CHECK}"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert!(run.stdout.contains(CHECK), "{}", run.stdout);
 }
 
@@ -209,20 +171,14 @@ async fn wb_008_accept_certificate_pins_the_given_fingerprint_and_a_mismatch_is_
         "WebCertificateAccept",
         data(json!({ "acceptWebCertificate": web(Some("SHA256:pin")) })),
     );
-    let run = signed_in()
-        .run(&[
-            "web",
-            "accept-certificate",
-            WEB,
-            "SHA256:pin",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("web accept-certificate {WEB} SHA256:pin"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains("SHA256:pin"), "{}", run.stdout);
+    run.succeeds();
+    run.prints(&["SHA256:pin"]);
     assert_eq!(
-        variables(&hub, "WebCertificateAccept"),
+        hub.sent("WebCertificateAccept"),
         json!({ "id": WEB, "fingerprintSha256": "SHA256:pin" })
     );
 
@@ -231,20 +187,15 @@ async fn wb_008_accept_certificate_pins_the_given_fingerprint_and_a_mismatch_is_
         "WebCertificateAccept",
         refusal("CONFLICT", "The certificate changed."),
     );
-    let run = signed_in()
-        .run(&[
-            "web",
-            "accept-certificate",
-            WEB,
-            "SHA256:old",
-            "--hub",
-            &refusing.origin,
-        ])
+    let run = refusing
+        .operator(TOKEN)
+        .run(&format!("web accept-certificate {WEB} SHA256:old"))
         .await;
-    assert_eq!(run.code, 6, "{run:?}");
+    run.exits(6);
 
-    let run = signed_in()
-        .run(&["web", "accept-certificate", WEB, "--hub", &refusing.origin])
+    let run = refusing
+        .operator(TOKEN)
+        .run(&format!("web accept-certificate {WEB}"))
         .await;
     assert_eq!(run.code, 2, "no fingerprint, no pin: {run:?}");
 }

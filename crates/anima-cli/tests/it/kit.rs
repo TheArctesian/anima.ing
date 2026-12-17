@@ -3,6 +3,7 @@ pub mod fake_hub;
 pub mod file_access;
 pub mod forge;
 pub mod github;
+pub mod operator;
 pub mod real_hub;
 pub mod subscription_hub;
 #[cfg_attr(windows, path = "kit/terminal/windows.rs")]
@@ -110,6 +111,30 @@ impl Outcome {
         let value: serde_json::Value =
             serde_json::from_str(self.stderr.trim()).expect("standard error is JSON");
         value["error"].clone()
+    }
+
+    /// Fails, printing the whole run, unless it ended with `code`.
+    pub fn exits(&self, code: i32) -> &Self {
+        assert_eq!(self.code, code, "{self:?}");
+        self
+    }
+
+    pub fn succeeds(&self) -> &Self {
+        self.exits(0)
+    }
+
+    /// Fails, printing the whole run, unless each text is on standard output.
+    pub fn prints(&self, texts: &[&str]) -> &Self {
+        for text in texts {
+            assert!(self.stdout.contains(text), "{text} not printed: {self:?}");
+        }
+        self
+    }
+
+    /// Fails, printing the whole run, unless `text` is on standard error.
+    pub fn says(&self, text: &str) -> &Self {
+        assert!(self.stderr.contains(text), "{text} not said: {self:?}");
+        self
     }
 
     /// Fails when `secret` is anywhere in what the run printed (CMD-014).

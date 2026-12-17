@@ -1,5 +1,6 @@
 //! The macOS and Linux local model address.
 
+pub mod agent;
 pub mod chat;
 mod command;
 mod documents;

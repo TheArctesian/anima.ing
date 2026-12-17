@@ -119,10 +119,37 @@ enum IssueError {
     Database(#[from] sqlx::Error),
 }
 
+// The unique insert serializes first use with both manual rotation and other windows.
+// Keep this marker when the credential is revoked, even after audit retention expires.
+async fn reserve_registration(
+    conn: &mut PgConnection,
+    device: DeviceId,
+    now: DateTime<Utc>,
+    first: bool,
+) -> Result<bool, sqlx::Error> {
+    let inserted = sqlx::query(
+        "INSERT INTO compute.model_address_registrations (device_id)
+         SELECT d.id FROM devices.devices d WHERE d.id = $1
+           AND (NOT $2 OR EXISTS (
+               SELECT 1 FROM metrics.daemons m
+               WHERE m.device_id = d.id AND m.expires_at > $3
+               FOR SHARE
+           ))
+         ON CONFLICT DO NOTHING",
+    )
+    .bind(Uuid::from(device))
+    .bind(first)
+    .bind(now)
+    .execute(conn)
+    .await?;
+    Ok(inserted.rows_affected() == 1)
+}
+
 async fn issue(
     conn: &mut PgConnection,
     device: DeviceId,
     now: DateTime<Utc>,
+    first: bool,
 ) -> Result<Option<Secret>, IssueError> {
     let mut bytes = Zeroizing::new([0u8; RANDOM_BYTES]);
     getrandom::fill(bytes.as_mut())?;
@@ -131,11 +158,12 @@ async fn issue(
         "INSERT INTO compute.model_address_credentials (device_id, token_hash, issued_at)
          SELECT id, $2, $3 FROM devices.devices WHERE id = $1
          ON CONFLICT (device_id) DO UPDATE SET token_hash = EXCLUDED.token_hash,
-            issued_at = EXCLUDED.issued_at, fetched_version = NULL, fetched_at = NULL",
+            issued_at = EXCLUDED.issued_at, fetched_version = NULL, fetched_at = NULL WHERE NOT $4",
     )
     .bind(Uuid::from(device))
     .bind(hash.as_slice())
     .bind(now)
+    .bind(first)
     .execute(conn)
     .await?;
     if inserted.rows_affected() == 0 {

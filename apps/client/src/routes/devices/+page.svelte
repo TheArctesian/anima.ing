@@ -11,7 +11,7 @@
   import DeviceScreen from '$lib/devices/screen/DeviceScreen.svelte';
   import { readCloudDevice } from '$lib/desktop/cloud/device';
   import { hubIsHosted } from '$lib/hosted/mark';
-  import { automatic, setAutomatic } from '$lib/devices/enrollment/automatic';
+  import { automatic, setAutomatic, watchAutomatic } from '$lib/devices/enrollment/automatic';
   import { enrolAtAddress, type DeviceEnrolment } from '$lib/hosted/this-computer';
   import { enrolLinkedDevice } from '$lib/devices/enrollment/enrol-linked-device';
   import { enableMobileMetrics } from '$lib/metrics/mobile/report';
@@ -50,10 +50,11 @@
   const canEnrolHere = platform.thisMachine || platform.deviceLink;
   const inventory = { hosts: devices.hosts, sites: devices.sites, createSite: devices.createSite, createDevice: devices.create };
   let enabled = $state(automatic(hub.address.origin));
+  $effect(() => watchAutomatic(hub.address.origin, (value) => { enabled = value; }));
   function toggleEnrollment(): void {
     try {
       setAutomatic(hub.address.origin, !enabled);
-      enabled = !enabled;
+      enabled = automatic(hub.address.origin);
     } catch { result = 'failed'; }
   }
   const android = platform.deviceLink && isAndroid(navigator);

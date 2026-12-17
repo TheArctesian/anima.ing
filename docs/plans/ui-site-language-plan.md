@@ -176,6 +176,7 @@ The record is `docs/research/motion/client-2026-11-23.md`. Each task obeys reduc
 | MA-5 | Hosting overview: a block moves 20 to 39 px when its data comes. Owner: the Hosting screens (serveros-hosting-ui session); not built by this plan | The owner of Hosting | Not started |
 | MA-6 | Code: `ChatHeader` and `ChatColumn` animate `padding-inline-*` with a spring (layout on each frame); use a transform or no animation. Owner: [agent-threads.md](../proposals/agent-threads.md) (the Threads session); not built by this plan | The owner of Code | Not started |
 | MA-7 | Apply the answer to OD-MOT-1 | OD-MOT-1 | Not started |
+| MA-8 | Roll changed digits in live readings and counts (MOT-008). Keep signed-in pages mounted across navigation, preserve controls and scroll position, and reconcile changed rows (DEV-002, DEV-003, SET-004, HSE-016, PRO-001). | Nothing | In progress on `ux/odometer` |
 
 | Decision | Question | Recommendation |
 | --- | --- | --- |
@@ -287,12 +288,12 @@ in a test. Release it only with its real data source and the stated fallback.
 | WS-01 | Record the four reference screens and navigation paths. Test the existing shell at desktop and narrow widths. | Layout review | Client built | `c456cdc20` |
 | WS-02 | Device Overview with aligned charts, health, check history and interval selection. | WS-01 | Client built | `c456cdc20` |
 | WS-03 | Storage by drive and mount, with a treemap, accessible table and Docker breakdown. | WS-02 | Client built | `c456cdc20` |
-| WS-04 | Attribute usage to specific folders and to Docker on a particular mount. | WS-03, MET-037 prerequisites and verified mount evidence | Reads wired | `f6c67b3d8` |
-| WS-05 | Full Logs view with filters, timeline, event details, live follow and export of the selection. | WS-01 | Loaded rows only | `c456cdc20` |
+| WS-04 | Attribute usage to specific folders and to Docker on a particular mount. | WS-03, MET-037 prerequisites and verified mount evidence | Built | `382b1911d` |
+| WS-05 | Full Logs view with filters, timeline, event details, live follow and export of the selection. | WS-01 | Filtered export built | `382b1911d` |
 | WS-06 | Complete interval counts, incident drill-down from device charts and return to the original selection. | WS-02, WS-05, interval reads | Reads wired | `f6c67b3d8` |
-| WS-07 | Project activity counts and grid-first browsing with restore on return. | WS-01, daily counts | Reads wired | `f6c67b3d8` |
+| WS-07 | Project activity counts and grid-first browsing with restore on return. | WS-01, daily counts | Built | `382b1911d` |
 | WS-08 | Open a project's full Git history from its card. Draw the parent graph and preserve the other project tabs. | WS-07 | Client built | `c456cdc20` |
-| WS-09 | Inspect changed files and bounded diffs. Link commits to verified build records. | WS-08, commit detail and build identity reads | Reads wired | `f6c67b3d8` |
+| WS-09 | Inspect changed files and bounded diffs. Link commits to verified build records. | WS-08, commit detail and build identity reads | Built | `382b1911d` |
 | WS-10 | Release list, platform stages and selected job output. Share applicable parts with project builds. | WS-01, check A4 before implementation | Client built | `c456cdc20` |
 | WS-11 | Join both navigation paths and qualify the four screens together. | WS-02 through WS-10, or record each outstanding dependency explicitly | Nightly pending | `c456cdc20` |
 

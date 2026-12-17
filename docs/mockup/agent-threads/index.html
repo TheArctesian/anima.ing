@@ -1400,10 +1400,42 @@ await continueButton.click();</code></pre>
   </section>
 </div>
 <div class="v2 side-fork" data-theme="dark">
+  <section id="local-model-picker" class="fork-frame" aria-label="Local model picker">
+    <header class="fork-band"><h2>Local</h2></header>
+    <div class="fork-conversation" style="display:flex;gap:var(--space-4);padding:var(--space-4)">
+      <div><input aria-label="Search models" placeholder="Search models…"><p>@ollama/lab/qwen:7b</p>
+        <button class="btn sm">Load for 5 min</button> <button class="btn sm">Unload</button>
+        <p><label>Ollama model <input placeholder="llama3.2:3b"></label> <button class="btn sm">Download…</button></p>
+      </div>
+      <div>
+        <strong>@ollama/lab/qwen:7b</strong>
+        <p>Ollama · Loaded · 32,768 tokens · 4.0 GiB weights · Estimated 8.3 GiB RAM (CPU) or 8.8 GiB VRAM (full GPU) at 32,768 tokens (128 KiB/token plus 256/768 MiB overhead) · tools</p>
+        <p><button type="button" class="btn sm">Open in Chat</button></p>
+        <p>Chat keeps your Code draft separate.</p>
+        <button type="button" class="btn sm">Use in Claude Code</button>
+        <button type="button" class="btn sm">Use in Codex</button>
+        <p>Checks tools before starting a supervised session.</p>
+        <p>Anthropic doesn’t support local models in Claude Code. Updates may break this setup.</p>
+      </div>
+    </div>
+  </section>
+  <section class="fork-frame" aria-label="Idle local Claude Code thread">
+    <header class="fork-band"><h2>Local</h2></header>
+    <div class="fork-conversation" style="padding:var(--space-4)">
+      <button class="btn sm">Use in Claude Code</button>
+      <button class="btn sm">Continue in Codex…</button>
+      <p>Opens a new supervised draft with recent messages for review. Nothing is sent until you submit.</p>
+    </div>
+  </section>
   <section id="plain-chat-conversation" class="fork-frame" aria-label="Plain model Chat">
     <header class="fork-band"><h2>Chat</h2></header>
     <div class="fork-conversation" style="padding:var(--space-4)">
-      <div class="reply">A saved model reply.</div>
+      <div class="reply" style="background:var(--surface-raised);border:var(--border-thin) solid var(--border-subtle);border-radius:var(--radius-lg)">
+        <h3 style="margin:0;padding:var(--space-3)">Computer</h3>
+        <dl style="display:grid;grid-template-columns:1fr 2fr;margin:0;padding:var(--space-2) var(--space-3);border-block-start:var(--border-thin) solid var(--border-subtle)">
+          <dt style="color:var(--text-secondary)">Memory</dt><dd style="margin:0">16 GB</dd>
+        </dl>
+      </div>
       <p role="status">Preparing the model. The first start can take several minutes.</p>
       <form aria-label="Chat composer" style="display:grid; gap:var(--space-2); margin-block-start:var(--space-4)">
         <div style="display:flex; flex-wrap:wrap; gap:var(--space-2); align-items:center">
@@ -1418,7 +1450,7 @@ await continueButton.click();</code></pre>
     </div>
   </section>
 </div>
-<figcaption>The opt-in desktop top band places Chat on the left and Code on the right in one group. The filled segment marks the current mode. See Section 6.0.5 of the Code proposal.</figcaption>
+<figcaption>The permanent desktop top band places Chat on the left and Code on the right in one group. The filled segment marks the current mode. Chat automatically registers an enrolled computer on first use. The connection details explain how to recover when setup fails. See Section 6.0.5 of the Code proposal.</figcaption>
 </figure>
 <figure id="composer-context">
 <div class="v2 w4" data-theme="dark">

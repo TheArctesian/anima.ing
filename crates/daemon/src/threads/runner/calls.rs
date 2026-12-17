@@ -91,7 +91,7 @@ impl Runner {
                 queued @ (Action::Queue { .. }
                 | Action::Requeue { .. }
                 | Action::Unqueue { .. }) => self.queue_call(queued).await,
-                set @ Action::Set { .. } => self.set(set).await,
+                set @ Action::Set { .. } => return self.set_call(set, back).await,
                 listed @ Action::Commands { .. } => self.commands_call(listed).await,
                 Action::Compact { thread } => self.compact(thread).await,
                 attach @ (Action::Attach { .. }

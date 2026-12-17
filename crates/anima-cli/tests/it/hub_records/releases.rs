@@ -2,16 +2,11 @@
 
 use serde_json::{Value, json};
 
-use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, data, refusal};
 
 const TOKEN: &str = "login-token-for-release-tests";
 const JOB: &str = "0190a000-0000-7000-9002-000000000001";
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
-
-fn signed_in() -> Anima {
-    Anima::new().with("ANIMA_TOKEN", TOKEN)
-}
 
 fn release(version: &str) -> Value {
     json!({
@@ -36,10 +31,8 @@ fn releases_page(next: Option<&str>) -> Value {
 async fn cmd_026_release_list_prints_jobs_and_names_the_next_page() {
     let hub = FakeHub::start().await;
     hub.answer("ReleaseList", releases_page(Some("r1")));
-    let run = signed_in()
-        .run(&["release", "list", "--limit", "5", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = hub.operator(TOKEN).run("release list --limit 5").await;
+    run.succeeds();
     let row = run.stdout.lines().nth(1).expect("a row");
     assert!(
         row.starts_with("0.4.0") && row.contains("0123456789ab"),
@@ -49,12 +42,10 @@ async fn cmd_026_release_list_prints_jobs_and_names_the_next_page() {
         row.contains("LINUX_X86_64 PUBLISHED, DARWIN_UNIVERSAL FAILED"),
         "{row}"
     );
-    assert!(run.stderr.contains("--after r1"), "{}", run.stderr);
+    run.says("--after r1");
     assert_eq!(hub.seen()[0].variables["first"], 5);
 
-    let run = signed_in()
-        .run(&["release", "list", "--json", "--hub", &hub.origin])
-        .await;
+    let run = hub.operator(TOKEN).run("release list --json").await;
     assert_eq!(
         run.json()["edges"][0]["node"]["jobs"][1]["failureReason"],
         "xcode"
@@ -66,10 +57,8 @@ async fn cmd_026_release_list_all_follows_the_cursor() {
     let hub = FakeHub::start().await;
     hub.answer("ReleaseList", releases_page(Some("r1")))
         .answer("ReleaseList", releases_page(None));
-    let run = signed_in()
-        .run(&["release", "list", "--all", "--json", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = hub.operator(TOKEN).run("release list --all --json").await;
+    run.succeeds();
     assert_eq!(run.json()["edges"].as_array().expect("edges").len(), 2);
     assert_eq!(hub.seen()[1].variables["after"], "r1");
 }
@@ -81,18 +70,14 @@ async fn release_next_version_prints_the_version_or_a_dash() {
         "ReleaseNextVersion",
         data(json!({ "nextReleaseVersion": "0.4.1" })),
     );
-    let run = signed_in()
-        .run(&["release", "next-version", "--hub", &hub.origin])
-        .await;
+    let run = hub.operator(TOKEN).run("release next-version").await;
     assert!(run.stdout.contains("0.4.1"), "{run:?}");
     let hub = FakeHub::start().await;
     hub.answer(
         "ReleaseNextVersion",
         data(json!({ "nextReleaseVersion": null })),
     );
-    let run = signed_in()
-        .run(&["release", "next-version", "--hub", &hub.origin])
-        .await;
+    let run = hub.operator(TOKEN).run("release next-version").await;
     assert!(run.stdout.trim_end().ends_with('-'), "{run:?}");
 }
 
@@ -104,10 +89,8 @@ async fn pro_037_release_publishing_says_on_or_off() {
             "ReleasePublishing",
             data(json!({ "releasePublishing": value })),
         );
-        let run = signed_in()
-            .run(&["release", "publishing", "--hub", &hub.origin])
-            .await;
-        assert_eq!(run.code, 0, "{run:?}");
+        let run = hub.operator(TOKEN).run("release publishing").await;
+        run.succeeds();
         assert!(run.stdout.trim_end().ends_with(word), "{run:?}");
     }
 }
@@ -119,26 +102,9 @@ async fn bld_001_release_create_sends_one_target_for_each_flag() {
         "ReleaseCreate",
         data(json!({ "createRelease": release("0.5.0") })),
     );
-    let run = signed_in()
-        .run(&[
-            "release",
-            "create",
-            "--version",
-            "0.5.0",
-            "--commit",
-            COMMIT,
-            "--target",
-            "linux-x86-64",
-            "--target",
-            "darwin-universal",
-            "--target",
-            "windows-x86-64",
-            "--hub",
-            &hub.origin,
-        ])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains("0.5.0"), "{}", run.stdout);
+    let run = hub.operator(TOKEN).run(&format!("release create --version 0.5.0 --commit {COMMIT} --target linux-x86-64 --target darwin-universal --target windows-x86-64")).await;
+    run.succeeds();
+    run.prints(&["0.5.0"]);
     let sent = &hub.seen()[0].variables;
     assert_eq!(
         sent["targets"],
@@ -157,21 +123,13 @@ async fn release_create_refused_exits_5() {
         "ReleaseCreate",
         refusal("FORBIDDEN", "Login or browser token only."),
     );
-    let run = signed_in()
-        .run(&[
-            "release",
-            "create",
-            "--version",
-            "0.5.0",
-            "--commit",
-            COMMIT,
-            "--target",
-            "linux-x86-64",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!(
+            "release create --version 0.5.0 --commit {COMMIT} --target linux-x86-64"
+        ))
         .await;
-    assert_eq!(run.code, 5, "{run:?}");
+    run.exits(5);
 }
 
 #[tokio::test]
@@ -183,16 +141,18 @@ async fn cmd_024_release_cancel_needs_yes() {
         "stateChangedAt": "2026-11-10T10:00:00+00:00",
     });
     hub.answer("ReleaseCancel", data(json!({ "cancelBuildJob": job })));
-    let refused = signed_in()
-        .run(&["release", "cancel", JOB, "--hub", &hub.origin])
+    let refused = hub
+        .operator(TOKEN)
+        .run(&format!("release cancel {JOB}"))
         .await;
-    assert_eq!(refused.code, 2, "{refused:?}");
+    refused.exits(2);
     assert!(hub.seen().is_empty());
-    let run = signed_in()
-        .run(&["release", "cancel", JOB, "--yes", "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("release cancel {JOB} --yes"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains("CANCELLED"), "{}", run.stdout);
+    run.succeeds();
+    run.prints(&["CANCELLED"]);
     assert_eq!(hub.seen()[0].variables["id"], JOB);
 }
 
@@ -207,10 +167,8 @@ fn log_lines(from: i64, to: i64) -> Value {
 async fn bld_048_release_log_prints_clean_lines_and_all_follows_the_sequence() {
     let hub = FakeHub::start().await;
     hub.answer("BuildJobLog", log_lines(1, 3));
-    let run = signed_in()
-        .run(&["release", "log", JOB, "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = hub.operator(TOKEN).run(&format!("release log {JOB}")).await;
+    run.succeeds();
     assert_eq!(run.stdout.lines().next(), Some("line 1 [31m"));
     assert_eq!(run.stdout.lines().count(), 3);
     assert!(!run.stdout.contains('\u{1b}'));
@@ -218,10 +176,11 @@ async fn bld_048_release_log_prints_clean_lines_and_all_follows_the_sequence() {
     let hub = FakeHub::start().await;
     hub.answer("BuildJobLog", log_lines(1, 1000))
         .answer("BuildJobLog", log_lines(1001, 1003));
-    let run = signed_in()
-        .run(&["release", "log", JOB, "--all", "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("release log {JOB} --all"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(run.stdout.lines().count(), 1003);
     let seen = hub.seen();
     assert_eq!(
@@ -237,27 +196,24 @@ async fn bld_048_release_log_prints_clean_lines_and_all_follows_the_sequence() {
 async fn release_log_of_an_unknown_job_exits_3() {
     let hub = FakeHub::start().await;
     hub.answer("BuildJobLog", refusal("NOT_FOUND", "No such job."));
-    let run = signed_in()
-        .run(&["release", "log", JOB, "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 3, "{run:?}");
+    let run = hub.operator(TOKEN).run(&format!("release log {JOB}")).await;
+    run.exits(3);
 }
 
 #[tokio::test]
 async fn cmd_026_s4_release_list_and_log_stop_on_a_hub_that_never_ends() {
     let hub = FakeHub::start().await;
     hub.answer("ReleaseList", releases_page(Some("r1")));
-    let run = signed_in()
-        .run(&["release", "list", "--all", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 1, "{run:?}");
-    assert!(run.stderr.contains("Stopped paging"), "{}", run.stderr);
+    let run = hub.operator(TOKEN).run("release list --all").await;
+    run.exits(1);
+    run.says("Stopped paging");
 
     let hub = FakeHub::start().await;
     hub.answer("BuildJobLog", log_lines(1, 1000));
-    let run = signed_in()
-        .run(&["release", "log", JOB, "--all", "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("release log {JOB} --all"))
         .await;
-    assert_eq!(run.code, 1, "{run:?}");
-    assert!(run.stderr.contains("Stopped paging"), "{}", run.stderr);
+    run.exits(1);
+    run.says("Stopped paging");
 }

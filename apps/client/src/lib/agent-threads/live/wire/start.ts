@@ -5,6 +5,7 @@ import type { Effort, Mode } from '../run';
 export interface StartAction {
   readonly call: 'start';
   readonly program: Program;
+  readonly provider_address?: { readonly local: { readonly origin: string; readonly model: string } };
   readonly folder: string;
   readonly mode: Mode;
   readonly model: string | null;

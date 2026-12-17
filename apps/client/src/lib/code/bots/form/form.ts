@@ -3,6 +3,7 @@
  * `BotInput` that `makeBot` and `changeBot` take. Pure: the time zone comes in as a parameter.
  */
 import type { BotEventKind, BotWeekday } from '$lib/hub/generated/graphql';
+import { validModel } from '../../nodes/workspace/preference/model';
 import { ANY_DEVICE, placeEntries, THE_HUB, type NodeFolder, type PlaceEntry } from '../../pickers/places';
 import type { AgentThreadLaunchProgram, Bot, BotChoices, BotImportDraft, BotInput } from '../api';
 import { WEEKDAYS } from '../words';
@@ -12,6 +13,7 @@ export type ScheduleMode = 'none' | 'time' | 'every';
 export interface BotDraft {
   name: string;
   program: AgentThreadLaunchProgram;
+  localModel: string;
   projectId: string;
   repositoryId: string;
   /** `hub`, `any` (any device, THR-291) or the device ID of a node. */
@@ -27,7 +29,7 @@ export interface BotDraft {
   workers: number;
 }
 
-export type DraftField = 'name' | 'project' | 'repository' | 'place' | 'instructions' | 'schedule' | 'workers';
+export type DraftField = 'name' | 'project' | 'repository' | 'place' | 'localModel' | 'instructions' | 'schedule' | 'workers';
 export type DraftRead = { readonly ok: true; readonly input: BotInput } | { readonly ok: false; readonly errors: Partial<Record<DraftField, string>> };
 
 const NAME = /^[a-z][a-z0-9-]{0,31}$/;
@@ -39,7 +41,7 @@ const CONTROL = /[\u0000-\u0008\u000B-\u001F\u007F]/;
 
 /** A new bot runs on the hub (THR-264) when it is mentioned; a schedule is one toggle away. */
 export function emptyDraft(zone: string): BotDraft {
-  return { name: '', program: 'claude_code', projectId: '', repositoryId: '', place: THE_HUB, folder: '', instructions: '', mode: 'none', time: '09:00', days: [...WEEKDAYS.slice(0, 5)], everyHours: 6, timeZone: zone, events: ['MENTION'], workers: 2 };
+  return { name: '', localModel: '', program: 'claude_code', projectId: '', repositoryId: '', place: THE_HUB, folder: '', instructions: '', mode: 'none', time: '09:00', days: [...WEEKDAYS.slice(0, 5)], everyHours: 6, timeZone: zone, events: ['MENTION'], workers: 2 };
 }
 
 type ScheduleFields = Pick<BotDraft, 'mode' | 'time' | 'days' | 'everyHours' | 'timeZone'>;
@@ -61,7 +63,7 @@ export function placeOf(place: Bot['place']): string {
 
 export function draftOf(bot: Bot, zone: string): BotDraft {
   return {
-    name: bot.name, program: bot.program, projectId: bot.projectId, repositoryId: bot.repositoryId,
+    name: bot.name, localModel: bot.localModel ?? '', program: bot.program, projectId: bot.projectId, repositoryId: bot.repositoryId,
     place: placeOf(bot.place), folder: bot.place.folder ?? '', instructions: bot.instructions,
     ...scheduleFieldsOf(bot.schedule, zone), events: [...bot.events], workers: bot.workers,
   };
@@ -92,12 +94,23 @@ function instructionsError(text: string): string | undefined {
   return CONTROL.test(text) ? 'Remove the control characters: only line ends and tabs may stay.' : undefined;
 }
 
+export function pinned(place: string): boolean {
+  return place !== THE_HUB && place !== ANY_DEVICE;
+}
+
+function modelError(draft: BotDraft): string | undefined {
+  if (!draft.localModel) return undefined;
+  if (!pinned(draft.place)) return 'Choose a specific node or clear the local model.';
+  return draft.localModel.startsWith('@') && validModel(draft.localModel) ? undefined : 'Choose a local model on this node.';
+}
+
 function errorsOf(draft: BotDraft): Partial<Record<DraftField, string>> {
   const errors: Partial<Record<DraftField, string | undefined>> = {
     name: NAME.test(draft.name) ? undefined : '1 to 32 lower-case letters, digits and hyphens, with a letter first.',
     project: draft.projectId === '' ? 'Choose a repository.' : undefined,
     repository: draft.repositoryId === '' ? 'Choose a repository.' : undefined,
-    place: draft.place !== THE_HUB && draft.place !== ANY_DEVICE && draft.folder === '' ? 'Choose a folder that the node offers for this program and repository.' : undefined,
+    localModel: modelError(draft),
+    place: pinned(draft.place) && draft.folder === '' ? 'Choose a folder that the node offers for this program and repository.' : undefined,
     instructions: instructionsError(draft.instructions),
     schedule: scheduleError(draft),
     workers: Number.isInteger(draft.workers) && draft.workers >= 0 ? undefined : 'Give 0 or more workers.',
@@ -116,6 +129,7 @@ export function inputOf(draft: BotDraft): DraftRead {
     input: {
       name: draft.name, program: draft.program, projectId: draft.projectId, repositoryId: draft.repositoryId,
       place: draft.place === THE_HUB || draft.place === ANY_DEVICE ? null : { deviceId: draft.place, folder: draft.folder },
+      ...(draft.localModel && { localModel: draft.localModel }),
       anyDevice: draft.place === ANY_DEVICE,
       instructions: draft.instructions, schedule, events: [...draft.events], workers: draft.workers,
     },

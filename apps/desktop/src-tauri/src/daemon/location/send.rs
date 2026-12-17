@@ -27,9 +27,20 @@ pub async fn daemon_location<R: Runtime>(
 ) -> Result<bool, DaemonError> {
     from_main(webview.label())?;
     let home = crate::link::daemon_home().ok_or(DaemonError::NoHome)?;
-    let folder = std::fs::symlink_metadata(&home).map_err(|_| DaemonError::Unavailable)?;
+    if enrolled_device(&home, &origin)? != device {
+        return Err(DaemonError::Origin);
+    }
+    if let Some(Update::Report(report)) = update {
+        send(&home, device, report)?;
+    }
+    Ok(true)
+}
+
+/// Only the daemon of this OS user and the selected hub can identify the computer.
+pub(crate) fn enrolled_device(home: &std::path::Path, origin: &str) -> Result<Uuid, DaemonError> {
+    let folder = std::fs::symlink_metadata(home).map_err(|_| DaemonError::Unavailable)?;
     #[cfg(windows)]
-    if !folder.is_dir() || !anima_windows::files::secure(&home, true).unwrap_or(false) {
+    if !folder.is_dir() || !anima_windows::files::secure(home, true).unwrap_or(false) {
         return Err(DaemonError::Unavailable);
     }
     #[cfg(unix)]
@@ -39,17 +50,23 @@ pub async fn daemon_location<R: Runtime>(
     {
         return Err(DaemonError::Unavailable);
     }
-    let expected = hub_origin(&origin).ok_or(DaemonError::Origin)?;
-    let config = std::fs::read(home.join("daemon.json")).map_err(|_| DaemonError::Unavailable)?;
+    let expected = hub_origin(origin).ok_or(DaemonError::Origin)?;
+    let path = home.join("daemon.json");
+    let file = std::fs::symlink_metadata(&path).map_err(|_| DaemonError::Unavailable)?;
+    if !file.is_file() || file.len() > 65536 {
+        return Err(DaemonError::Unavailable);
+    }
+    #[cfg(unix)]
+    if file.uid() != folder.uid() || file.mode() & 0o022 != 0 {
+        return Err(DaemonError::Unavailable);
+    }
+    let config = std::fs::read(path).map_err(|_| DaemonError::Unavailable)?;
     let enrolled: Enrollment =
         serde_json::from_slice(&config).map_err(|_| DaemonError::Unavailable)?;
-    if enrolled.device != device || enrolled.hub != expected.as_str() {
+    if enrolled.hub != expected.as_str() {
         return Err(DaemonError::Origin);
     }
-    if let Some(Update::Report(report)) = update {
-        send(&home, device, report)?;
-    }
-    Ok(true)
+    Ok(enrolled.device)
 }
 
 #[cfg(windows)]

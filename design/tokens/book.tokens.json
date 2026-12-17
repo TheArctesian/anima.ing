@@ -1,0 +1,15 @@
+{
+  "color": {
+    "$type": "color",
+    "book": {
+      "ochre": { "$value": "#DAAA66", "$description": "Ochre book cloth." },
+      "pine": { "$value": "#284E50", "$description": "Pine book cloth." },
+      "rust": { "$value": "#BD4935", "$description": "Rust book cloth." },
+      "linen": { "$value": "#D8CFAF", "$description": "Linen book cloth." },
+      "indigo": { "$value": "#36446A", "$description": "Indigo book cloth." },
+      "mist": { "$value": "#8BAFAA", "$description": "Mist book cloth." },
+      "ink": { "$value": "#262323", "$description": "Dark title ink for light book cloth." },
+      "paper": { "$value": "#FFF0D3", "$description": "Light title ink for dark book cloth." }
+    }
+  }
+}

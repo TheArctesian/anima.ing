@@ -96,10 +96,6 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         println!("{}", cli::version_line());
         return ExitCode::SUCCESS;
     }
-    dispatch(command).await
-}
-
-async fn dispatch(command: Command) -> ExitCode {
     let home = match Home::locate(
         |name| std::env::var(name).ok(),
         Platform::current() == Platform::Macos,
@@ -107,6 +103,10 @@ async fn dispatch(command: Command) -> ExitCode {
         Ok(home) => home,
         Err(error) => return failure(&error),
     };
+    dispatch(command, home).await
+}
+
+async fn dispatch(command: Command, home: Home) -> ExitCode {
     match command {
         Command::Run { hosted_hub } => run(&home, hosted_hub).await,
         Command::Threads => Box::pin(threads(home.dir().to_owned())).await,
@@ -125,6 +125,8 @@ async fn dispatch(command: Command) -> ExitCode {
         Command::Work { on } => done(work_switch::turn_and_say(&home, on)),
         Command::WorkRepositories(entries) => work_switch::set_repositories(&home, &entries),
         #[cfg(unix)]
+        Command::ShareModels(on) => done(start_here::share_models(&home, on)),
+        #[cfg(unix)]
         Command::ThreadsHere { on } => done(start_here::turn_and_say(&home, on)),
         #[cfg(unix)]
         Command::ThreadsFolders(folders) => done(start_here::set_folders_and_say(&home, &folders)),
@@ -134,7 +136,8 @@ async fn dispatch(command: Command) -> ExitCode {
         #[cfg(unix)]
         Command::Applications(ask) => units::turn_applications(ask),
         #[cfg(windows)]
-        Command::ThreadsHere { .. }
+        Command::ShareModels(_)
+        | Command::ThreadsHere { .. }
         | Command::ThreadsFolders(_)
         | Command::Jobs { .. }
         | Command::Applications(_) => {

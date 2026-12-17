@@ -92,7 +92,7 @@ fn invalid(field: &'static str, message: &'static str) -> Error {
 }
 
 /// The row of the place is locked.
-async fn live(conn: &mut PgConnection, id: PlaceId) -> Result<Place, Error> {
+pub(crate) async fn live(conn: &mut PgConnection, id: PlaceId) -> Result<Place, Error> {
     let place = store::get(conn, id, true).await?.ok_or(Error::NotFound)?;
     if place.merged_into.is_some() {
         Err(Error::Merged)

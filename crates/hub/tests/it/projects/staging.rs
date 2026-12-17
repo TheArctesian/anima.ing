@@ -1,5 +1,6 @@
-//! A2u. The issuer's connection holds the synthetic recovery witness outside
-//! the restored fixture tables. A separate owner connection changes the source.
+//! A2u. Each issuer connection sees a shared synthetic recovery witness through
+//! a temporary view. Only the other fixture tables participate in restore tests.
+//! A separate owner connection changes the source.
 //! This does not model a durable external witness or browser transport.
 use sqlx::{Acquire as _, PgConnection, PgPool, Postgres, Transaction, pool::PoolConnection};
 use std::time::Duration;
@@ -130,4 +131,15 @@ async fn a2u_issuer_first_preserves_receipt_but_rechecks_inspection(pool: PgPool
     .await
     .unwrap();
     assert_eq!(observed, (1, false));
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn a2h_known_restores_retire_staging_reviews_and_require_current_sources(pool: PgPool) {
+    let mut db = fixture(&pool).await;
+    for script in [
+        include_str!("../../fixtures/staging_fence.sql"),
+        include_str!("../../fixtures/staging_restore.sql"),
+    ] {
+        sqlx::raw_sql(script).execute(&mut *db).await.unwrap();
+    }
 }

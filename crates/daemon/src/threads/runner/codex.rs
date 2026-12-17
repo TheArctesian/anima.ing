@@ -15,8 +15,11 @@ use agent_threads::drive::{
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// The stable build verified to isolate and merge per-thread MCP registration.
-pub(super) const TREE_MCP_VERSION: &str = "0.174.0";
+/// Stable builds verified to merge per-thread MCP registration without sharing
+/// a server between threads. Check both the executable and initialize reply.
+pub(super) fn supports_tree_mcp(version: &str) -> bool {
+    matches!(version, "0.174.0" | "0.177.4")
+}
 
 /// What a call of the runner was, so that its answer can be read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -343,4 +346,13 @@ impl Codex {
             },
         ))
     }
+}
+
+#[test]
+fn local_agent_tree_mcp_needs_a_verified_build() {
+    assert!(supports_tree_mcp("0.174.0"));
+    assert!(supports_tree_mcp("0.177.4"));
+    assert!(!supports_tree_mcp("0.177.4-dev"));
+    assert!(!supports_tree_mcp("0.177.5"));
+    assert!(!supports_tree_mcp(""));
 }

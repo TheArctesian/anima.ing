@@ -26,7 +26,7 @@
       <li class="tile">
         <span class="title">{tile.title}</span>
         {#if tile.chart.series.length === 1}<b>{tile.now ?? 'No sample'}</b>{/if}
-        <LineChart quiet={tile.chart.series.length === 1} timeAxis={store.metricsRange !== 'HOUR'} title={`${tile.title}, ${phrase}`} gap={rangeGap(store.metricsRange)} series={tile.chart.series} span={store.span} axis={tile.chart.axis} format={tile.chart.format} threshold={tile.chart.threshold} />
+        <LineChart quiet={tile.chart.series.length === 1} timeAxis title={`${tile.title}, ${phrase}`} gap={rangeGap(store.metricsRange)} series={tile.chart.series} span={store.span} axis={tile.chart.axis} format={tile.chart.format} threshold={tile.chart.threshold} />
         {#if tile.chart.series.length === 1}
           <span class="peak">{tile.peak === null ? `No sample in the ${phrase}` : `Peak in the ${phrase} · ${tile.peak}`}</span>
         {/if}
@@ -116,7 +116,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    --chart-plot-height: var(--space-12);
+    --chart-plot-height: calc(var(--space-16) * 1.5);
   }
 
   .tiles.history {
@@ -127,10 +127,8 @@
     display: grid;
     gap: var(--space-1);
     min-inline-size: 0;
-    padding: var(--space-3) var(--space-4);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    background: var(--surface-raised);
+    padding-block: var(--space-3);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
     font-size: var(--text-sm);
   }
 

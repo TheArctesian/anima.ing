@@ -51,3 +51,22 @@ fn a_bot_on_any_device_needs_no_copy_of_the_sign_in_on_the_hub() {
         (State::Waiting, Some(Reason::TermsNotConfirmed))
     );
 }
+
+#[test]
+fn local_model_requires_a_specific_node_and_a_runtime_address() {
+    let mut local = Draft {
+        local_model: Some("@ollama/demo:7b".to_owned()),
+        ..draft()
+    };
+    assert_eq!(refused_fields(local.clone()), vec!["localModel"]);
+    local.any_device = true;
+    assert_eq!(refused_fields(local.clone()), vec!["localModel"]);
+    local.any_device = false;
+    local.place = Some((Uuid::now_v7().to_string(), "/work/repo".to_owned()));
+    assert_eq!(
+        definition::check(local.clone()).unwrap().local_model,
+        local.local_model
+    );
+    local.local_model = Some("https://vendor.invalid".to_owned());
+    assert_eq!(refused_fields(local), vec!["localModel"]);
+}

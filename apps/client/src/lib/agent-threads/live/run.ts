@@ -2,7 +2,7 @@
 
 import { attachedFrom, promptFilesFrom, type AttachAction, type Attached, type PromptFiles } from './attachments';
 import { projectsFrom, type ProjectAction, type ProjectsOutcome } from '../projects/projects';
-import { lineageFrom, treeOf, usageFrom, workspaceFrom, type RunLineage, type RunUsage, type RunWorkspace, type TreeLimit } from './details';
+import { rowCapabilities, lineageFrom, treeOf, usageFrom, workspaceFrom, type RunLineage, type RunUsage, type RunWorkspace, type TreeLimit } from './details';
 import { folderOutcomeFrom, workspaceFileFrom, type FolderOutcome, type WorkspaceFileAction, type WorkspaceFileOutcome } from './files';
 import { modelListsFrom, modelStatusesFrom, type ModelLists, type ModelStatuses } from './models';
 import { listingsFrom, type Listing, type ListingChange } from '../listing/listing';
@@ -30,6 +30,7 @@ export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'ultra';
 export type RequestKind = 'command' | 'file_change' | 'tool' | 'question';
 
 export interface RunRow {
+  readonly localModel?: true;
   readonly previewFiles?: true;
   readonly id: string;
   readonly lineage?: RunLineage | null;
@@ -205,14 +206,6 @@ function oneOf<T extends string>(value: unknown, list: readonly string[]): T | n
 
 function strings(value: unknown): readonly string[] | null {
   return Array.isArray(value) && value.every((each) => typeof each === 'string') ? (value as string[]) : null;
-}
-
-function rowCapabilities(value: Fields, root: boolean): Pick<RunRow, 'previewFiles' | 'sideChatCapable' | 'localTerminalCapable'> {
-  return {
-    ...(root && value.preview_files === true ? { previewFiles: true as const } : {}),
-    sideChatCapable: value.side_chat_capable === true,
-    localTerminalCapable: root && value.local_terminal_capable === true,
-  };
 }
 
 export function runRowFrom(value: unknown): RunRow | null {

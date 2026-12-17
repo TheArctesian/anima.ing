@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import Input from '$lib/forms/input/Input.svelte';
   import { formatSpeed } from '$lib/metrics/units';
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
@@ -12,19 +13,19 @@
    * publisher, the name, the parameters and the context, the capability tags (LIBM-008), and the best fit of any variant
    * on any machine (FIT-005). Frame 9 of the hosting mockup.
    */
-  const { store, onopen }: { store: LibraryStore; onopen: (name: string) => void } = $props();
+  const { store, onopen, opened }: { opened: boolean; store: LibraryStore; onopen: (name: string) => void } = $props();
   const fitting = $derived(store.models.filter((model) => store.fitsOf(model.name).some(runs)).length);
-  let query = $state('');
-  const search = $derived(query.trim().toLowerCase());
-  const results = $derived(store.shown.filter((model) =>
-    [model.name, ...model.aliases, ...model.variants.map((variant) => variant.tag)]
-      .some((word) => word.toLowerCase().includes(search))));
   let filter = $state<'all' | 'fits'>('all');
 </script>
 
 <section class="pane" aria-label="The models of the library">
+  <div class="summary">
+    <span><b>{store.models.length}</b> models</span>
+    <span><b>{fitting}</b> with a fitting variant</span>
+    <a href={resolve('/hosting/hugging-face')}>Hugging Face →</a>
+  </div>
   <div class="tools">
-    <Input type="search" icon="carbon:search" placeholder="Find a model or variant" aria-label="Search library" bind:value={query} />
+    <Input type="search" icon="carbon:search" placeholder="Find a model or variant" aria-label="Search library" bind:value={store.query} />
     <Segmented
       label="Show"
       size="sm"
@@ -33,14 +34,16 @@
       onchange={(value) => { store.onlyFitting = value === 'fits'; }}
     />
   </div>
+  <div class="columns" aria-hidden="true"><span>Model</span><span>Variants</span><span>Best fit</span></div>
   <ul>
-    {#each results as model (model.name)}
+    {#each store.results as model (model.name)}
       {@const best = store.best(model.name)}
       {@const speed = best?.speed ?? model.variants[0]?.referenceSpeed}
       <li>
-        <button type="button" class:on={model.name === store.selected} aria-current={model.name === store.selected || undefined} onclick={() => { onopen(model.name); }}>
+        <button type="button" class:on={opened && model.name === store.selected} aria-current={opened && model.name === store.selected || undefined} onclick={() => { onopen(model.name); }}>
           <span class="mark" aria-hidden="true"><PublisherMark {model} /></span>
           <span class="name">{model.name}</span>
+          <span class="variants-count">{model.variants.length}</span>
           <span class="estimate"><FitBadge fit={best} /></span>
           <span class="facts" title={speed?.basis}>{factsLine(model)}{#if speed} · {formatSpeed(speed)}{#if best?.speed} on {best.place.name}{/if}{/if}</span>
           {#if model.capabilities.length > 0}
@@ -49,7 +52,7 @@
         </button>
       </li>
     {:else}
-      <li class="empty" role="status">{search ? 'No models match this search and filter.' : 'No matching fit estimates.'}</li>
+      <li class="empty" role="status">{store.query.trim() ? 'No models match this search and filter.' : 'No matching fit estimates.'}</li>
     {/each}
   </ul>
 </section>
@@ -60,23 +63,24 @@
     flex-direction: column;
     min-block-size: 0;
     overflow: hidden;
-    border-radius: var(--radius-lg);
-    background: var(--surface-raised);
+    container-type: inline-size;
   }
 
+  .summary { display: flex; flex-wrap: wrap; gap: var(--space-3); color: var(--text-secondary); font-size: var(--text-sm); }
+  b { color: var(--text); font-size: var(--text-md); }
+  a { margin-inline-start: auto; color: var(--accent); text-underline-offset: var(--space-1); }
   .empty { padding: var(--space-4); font-size: var(--text-sm); color: var(--text-secondary); }
   .tools {
     display: grid;
     gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
+    padding-block: var(--space-3);
   }
 
   ul {
     margin: 0;
     padding: 0;
     list-style: none;
-    overflow-y: auto;
-    max-block-size: 55vh;
+
   }
 
   button {
@@ -149,5 +153,25 @@
     background: var(--surface-base);
     color: var(--text-secondary);
     font-size: var(--text-xs);
+  }
+  button:focus-visible { outline: var(--border-focus) solid var(--focus-ring); outline-offset: calc(-1 * var(--border-focus)); }
+  .columns, .variants-count { display: none; }
+  @container (min-width: 37rem) {
+    .tools { grid-template-columns: 1fr minmax(12rem, 17rem); align-items: center; }
+    .tools :global(.segmented) { grid-column: 1; grid-row: 1; justify-self: start; }
+    .columns {
+      display: grid;
+      align-items: center;
+      grid-template-columns: minmax(0, 1fr) 4rem 8rem;
+      gap: var(--space-3);
+      padding: var(--space-2) var(--space-4);
+      color: var(--text-secondary);
+      font-size: var(--text-sm);
+    }
+    button { grid-template-columns: var(--control-md) minmax(0, 1fr) 4rem 8rem; }
+    .name, .facts, .chips { grid-column: 2; }
+    .variants-count { display: block; grid-column: 3; grid-row: 1 / 4; }
+    .estimate { grid-column: 4; justify-self: start; grid-row: 1 / 4; }
+    .mark { align-self: center; }
   }
 </style>

@@ -7,7 +7,6 @@ mod session_changes;
 
 use serde_json::{Value, json};
 
-use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, data};
 
 const TOKEN: &str = "login-token-for-agent-usage-tests";
@@ -57,11 +56,8 @@ pub fn usage() -> Value {
 async fn ais_020_agents_usage_shows_each_group_the_total_and_what_the_estimate_is() {
     let hub = FakeHub::start().await;
     hub.answer("AgentUsage", data(usage()));
-    let run = Anima::new()
-        .with("ANIMA_TOKEN", TOKEN)
-        .run(&["agents", "usage", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = hub.operator(TOKEN).run("agents usage").await;
+    run.succeeds();
     let lines: Vec<&str> = run.stdout.lines().collect();
     assert!(lines[0].starts_with("DEVICE"), "{}", run.stdout);
     assert!(
@@ -102,10 +98,10 @@ async fn ais_020_agents_usage_shows_each_group_the_total_and_what_the_estimate_i
              resets 2026-11-17T12:00:00Z; weekly reached.",
         ]
     );
-    let sent = hub.seen().pop().expect("a request");
-    assert_eq!(sent.variables["by"], json!(["DEVICE", "SOURCE"]));
+    let sent = hub.sent("AgentUsage");
+    assert_eq!(sent["by"], json!(["DEVICE", "SOURCE"]));
     assert_eq!(
-        sent.variables["filter"],
+        sent["filter"],
         json!({ "deviceId": null, "source": null, "repository": null, "firstDay": null,
                 "lastDay": null })
     );
@@ -115,37 +111,20 @@ async fn ais_020_agents_usage_shows_each_group_the_total_and_what_the_estimate_i
 async fn ais_020_agents_usage_sends_the_filter_and_days_and_prints_k1_json() {
     let hub = FakeHub::start().await;
     hub.answer("AgentUsage", data(usage()));
-    let run = Anima::new()
-        .with("ANIMA_TOKEN", TOKEN)
-        .run(&[
-            "agents",
-            "usage",
-            "--device",
-            MAC,
-            "--source",
-            "codex",
-            "--repository",
-            "github.com/example/anima",
-            "--days",
-            "7",
-            "--until",
-            "2026-11-17",
-            "--by",
-            "model,day",
-            "--by",
-            "model",
-            "--json",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!(
+            "agents usage --device {MAC} --source codex --repository github.com/example/anima \
+             --days 7 --until 2026-11-17 --by model,day --by model --json"
+        ))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(run.json(), usage()["agentUsage"]);
     assert_eq!(run.stderr, "", "no note with --json");
-    let sent = hub.seen().pop().expect("a request");
-    assert_eq!(sent.variables["by"], json!(["MODEL", "DAY"]), "each once");
+    let sent = hub.sent("AgentUsage");
+    assert_eq!(sent["by"], json!(["MODEL", "DAY"]), "each once");
     assert_eq!(
-        sent.variables["filter"],
+        sent["filter"],
         json!({ "deviceId": MAC, "source": "CODEX", "repository": "github.com/example/anima",
                 "firstDay": "2026-11-11", "lastDay": "2026-11-17" })
     );
@@ -154,17 +133,17 @@ async fn ais_020_agents_usage_sends_the_filter_and_days_and_prints_k1_json() {
 #[tokio::test]
 async fn ais_020_agents_usage_refuses_days_with_since_or_a_bad_until() {
     let hub = FakeHub::start().await;
-    for arguments in [
-        ["--days", "3", "--since", "2026-11-01"],
-        ["--days", "3", "--until", "17.11.2026"],
-        ["--days", "0", "--until", "2026-11-17"],
+    for flags in [
+        "--days 3 --since 2026-11-01",
+        "--days 3 --until 17.11.2026",
+        "--days 0 --until 2026-11-17",
     ] {
-        let mut command = vec!["agents", "usage", "--hub", &hub.origin];
-        command.extend(arguments);
-        let run = Anima::new().with("ANIMA_TOKEN", TOKEN).run(&command).await;
-        assert_eq!(run.code, 2, "{arguments:?}: {run:?}");
+        hub.operator(TOKEN)
+            .run(&format!("agents usage {flags}"))
+            .await
+            .exits(2);
     }
-    assert!(hub.seen().is_empty(), "nothing was asked of the hub");
+    assert!(hub.operations().is_empty(), "nothing was asked of the hub");
 }
 
 fn sessions() -> Value {
@@ -191,20 +170,14 @@ fn sessions() -> Value {
 async fn ais_025_agents_sessions_lists_each_session_and_never_says_one_runs_now() {
     let hub = FakeHub::start().await;
     hub.answer("AgentSessions", data(sessions()));
-    let run = Anima::new()
-        .with("ANIMA_TOKEN", TOKEN)
-        .run(&[
-            "agents",
-            "sessions",
-            "--source",
-            "codex",
-            "--limit",
-            "20",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run("agents sessions --source codex --limit 20")
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds().prints(&[
+        "2 more sessions are not shown",
+        "does not say that a session runs now",
+    ]);
     let lines: Vec<&str> = run.stdout.lines().collect();
     assert!(lines[0].starts_with("LAST USE"), "{}", run.stdout);
     assert!(
@@ -218,33 +191,16 @@ async fn ais_025_agents_sessions_lists_each_session_and_never_says_one_runs_now(
         run.stdout
     );
     assert!(!lines[2].contains("(recent)"), "{}", run.stdout);
-    assert!(
-        run.stdout.contains("2 more sessions are not shown"),
-        "{}",
-        run.stdout
-    );
-    assert!(
-        run.stdout.contains("does not say that a session runs now"),
-        "{}",
-        run.stdout
-    );
-    let sent = hub.seen().pop().expect("a request");
-    assert_eq!(sent.variables["first"], json!(20));
-    assert_eq!(sent.variables["filter"]["source"], json!("CODEX"));
+    let sent = hub.sent("AgentSessions");
+    assert_eq!(sent["first"], json!(20));
+    assert_eq!(sent["filter"]["source"], json!("CODEX"));
 }
 
 #[tokio::test]
 async fn ais_025_agents_sessions_prints_k1_json() {
     let hub = FakeHub::start().await;
     hub.answer("AgentSessions", data(sessions()));
-    let run = Anima::new()
-        .with("ANIMA_TOKEN", TOKEN)
-        .run(&["agents", "sessions", "--json", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert_eq!(run.json(), sessions()["agentSessions"]);
-    assert_eq!(
-        hub.seen().pop().expect("a request").variables["first"],
-        json!(50)
-    );
+    let run = hub.operator(TOKEN).run("agents sessions --json").await;
+    assert_eq!(run.succeeds().json(), sessions()["agentSessions"]);
+    assert_eq!(hub.sent("AgentSessions")["first"], json!(50));
 }

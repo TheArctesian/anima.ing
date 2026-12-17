@@ -80,3 +80,13 @@ it('THR-291: "Runs on" offers any device and the hub, and greys a node that is d
   expect(places.entries.map((entry) => [entry.id, entry.choosable])).toEqual([['any', true], ['hub', true], ['dev-1', true], ['dev-3', false], ['dev-2', false]]);
   expect(places.folders('dev-1')).toEqual([{ path: '/w/web' }, { path: '/w/web-2' }]);
 });
+
+it('keeps a local model on edits and requires a specific node and complete runtime ID', () => {
+  const localModel = '@ollama/demo:7b';
+  const draft = draftOf(aBot({ localModel }), 'UTC');
+  expect(inputOf(draft)).toMatchObject({ ok: true, input: { localModel, place: { deviceId: 'dev-1' } } });
+  for (const place of ['hub', 'any']) expect(inputOf({ ...draft, place }).ok).toBe(false);
+  for (const invalid of ['@ollama/', 'vendor', 'https://example.org']) {
+    expect(inputOf({ ...draft, localModel: invalid }).ok).toBe(false);
+  }
+});

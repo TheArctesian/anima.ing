@@ -98,7 +98,7 @@ pub(super) fn archive_deleted(archive: &Archive, removed: &Removed) -> TrailEntr
     )
 }
 
-pub(super) fn proposal(proposal: &Proposal) -> TrailEntry {
+pub(crate) fn proposal(proposal: &Proposal) -> TrailEntry {
     let (action, verb) = match proposal.state {
         ProposalState::Proposed => (AuditAction::Create, "proposed"),
         ProposalState::Confirmed => (AuditAction::Accept, "confirmed"),

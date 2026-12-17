@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Workspace from '$lib/hosting/workspace/Workspace.svelte';
   import EmptyState from '$lib/states/EmptyState.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
@@ -10,15 +11,21 @@
   import { RouteAdding } from './adding/store.svelte';
   import RouteDetails from './RouteDetails.svelte';
   import RouteList from './RouteList.svelte';
-  import { NOT_LINUX } from './route';
+  import { NOT_LINUX, certificateGroups, kindAndAccess } from './route';
   import type { RoutesStore } from './store.svelte';
 
   /**
    * Task H21: the body of the section Routes of Hosting (mockup routes, Frames 1, 1b and 3). The hub is the proxy; each
    * route sends a name to one application on one machine. Add a route is the main action of the toolbar of the list (HSE-021), and of the empty list.
    */
-  const { store, adder, now }: { store: RoutesStore; adder: AddCalls; now?: () => Date } = $props();
+  const { store, adder, now, embedded = false }: { embedded?: boolean;  store: RoutesStore; adder: AddCalls; now?: () => Date } = $props();
   const shown = $derived(store.shown);
+  const visible = $derived(store.view === 'certificates'
+    ? certificateGroups(store.visible, now?.() ?? new Date()).flatMap((group) => group.routes) : store.visible);
+  const index = $derived(visible.findIndex((route) => route.id === store.selected));
+  function step(offset: number): void {
+    store.select(visible[index + offset]?.id ?? null);
+  }
   // A new draft each time Add a route opens.
   const adding = $derived(store.adding ? new RouteAdding(adder, store.hosted, (added) => { store.added(added); }) : null);
   $effect(() => {
@@ -36,9 +43,7 @@
     <LoadingState label="Loading the routes" />
   {:else if adding !== null}
     <AddRouteForm {adding} oncancel={() => { store.adding = false; }} />
-  {:else if shown !== null}
-    <RouteDetails {store} route={shown} {now} />
-  {:else if store.selected !== null}
+  {:else if shown === null && store.selected !== null}
     <EmptyState title="Route unavailable" line="Open another route from the inventory for this sign-in.">
       {#snippet action()}<FormButton onclick={() => { store.select(null); }}>Back to routes</FormButton>{/snippet}
     </EmptyState>
@@ -51,15 +56,36 @@
     </EmptyState>
     <p class="note">Adding a route does not verify domain ownership or approve public access.</p>
   {:else}
-    <p class="note">Review where each name points and what the Hub still needs to serve traffic.</p>
-    <RouteList {store} {now} />
-    {#if store.hosted}
-      <p class="note">Streams of TCP and UDP need a hub that you host: this hub is hosted by Anima.ing, and its front door has no address of its own for this hub yet.</p>
+    {#if embedded}
+      {#if shown}
+        {#key shown.id}<RouteDetails {store} route={shown} {now} embedded full />{/key}
+      {:else}
+        <RouteList {store} {now} />
+      {/if}
+    {:else}
+    <Workspace title={shown?.name ?? ''} identity={shown?.id} open={shown !== null}
+      subtitle={shown ? kindAndAccess(shown) : undefined} onclose={() => store.select(null)}
+      previous={index > 0 ? () => step(-1) : undefined}
+      next={index >= 0 && index + 1 < visible.length ? () => step(1) : undefined}>
+      <div class="list">
+        <RouteList {store} {now} />
+        {#if store.hosted}
+          <p class="note">Streams of TCP and UDP need a hub that you host: this hub is hosted by Anima.ing, and its front door has no address of its own for this hub yet.</p>
+        {/if}
+      </div>
+      {#snippet inspector(full: boolean)}
+        {#if shown}
+          {#if index < 0}<p class="note" role="status">This route is outside the current list filters.</p>{/if}
+          {#key shown.id}<RouteDetails {store} route={shown} {now} {full} />{/key}
+        {/if}
+      {/snippet}
+    </Workspace>
     {/if}
   {/if}
 </div>
 
 <style>
+  .list,
   .routes {
     display: flex;
     flex-direction: column;

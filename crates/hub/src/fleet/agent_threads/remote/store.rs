@@ -282,3 +282,24 @@ pub(in crate::fleet) async fn launch_place(
     .await?;
     Ok(row.map(|(device, folder)| device.map(|device| (device, folder))))
 }
+
+pub(in crate::fleet) async fn local_models(
+    db: &PgPool,
+    owner: Owner,
+) -> Result<Vec<String>, Error> {
+    let ids = sqlx::query_scalar(
+        "SELECT offers.local_models FROM agent_threads.start_offers offers
+         JOIN devices.devices device ON device.id = offers.device_id AND device.metrics_source = 'daemon'
+         JOIN metrics.daemons enrolled ON enrolled.device_id = device.id
+         LEFT JOIN jobs.machines work ON work.device_id = device.id
+         CROSS JOIN (SELECT clock_timestamp() AS at) clock
+         WHERE offers.account_id = $1 AND offers.device_id = $2 AND offers.enabled
+           AND offers.expires_at > clock.at AND enrolled.expires_at > clock.at
+           AND NOT COALESCE(work.off_by_operator OR work.off_until > clock.at, false)",
+    )
+    .bind(owner.account)
+    .bind(owner.device)
+    .fetch_optional(db)
+    .await?;
+    Ok(ids.unwrap_or_default())
+}

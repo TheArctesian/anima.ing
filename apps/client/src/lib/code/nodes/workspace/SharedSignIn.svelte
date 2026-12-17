@@ -73,7 +73,7 @@
     </span>
   </label>
   {#if chosen && !error}
-    <small>Programs here can use this sign-in until the workspace stops.</small>
+    <small>Renew access after 8 hours. Programs can use this sign-in until the workspace stops.</small>
   {/if}
 {:else if busy}
   <small>Checking shared sign-ins…</small>
