@@ -147,11 +147,7 @@ impl JobCommand {
     }
 }
 
-/// One page of work, of one project when `project` is set (R-809).
-///
-/// # Errors
-/// If the hub request or output fails.
-pub(crate) async fn get(
+async fn get(
     invocation: &Invocation,
     hub: &crate::hub::Hub,
     id: String,
@@ -166,7 +162,11 @@ pub(crate) async fn get(
     }
 }
 
-async fn list(
+/// One page of work, of one project when `project` is set (R-809).
+///
+/// # Errors
+/// If the hub request or output fails.
+pub(crate) async fn list(
     invocation: &Invocation,
     hub: &crate::hub::Hub,
     (first, after, state): (i64, Option<String>, Option<State>),
