@@ -59,3 +59,20 @@ describe('Android node enrollment', () => {
     expect(enableMetrics).toHaveBeenCalledExactlyOnceWith(host);
   });
 });
+
+it('checks the invitation before sharing a concurrent enrollment result', async () => {
+  const parts = setup();
+  const first = enrolLinkedDevice(origin, parts, ipad);
+  const wrong = enrolLinkedDevice(origin, parts, { ...ipad, invitedKey: 'nodekey:elsewhere' });
+  expect(await Promise.all([first, wrong])).toEqual(['added', 'not-linked']);
+  expect(parts.createDevice).toHaveBeenCalledOnce();
+});
+
+it.each([
+  { key: 'nodekey:own', address: 'fd41:4e49:4d41::8' },
+  { key: 'nodekey:another', address: 'FD41:4E49:4D41:0:0:0:0:7' },
+])('refuses ambiguous Link records (%s)', async (extra) => {
+  const parts = { ...setup(), linkDevices: async () => ok([{ key: 'nodekey:own', address: host }, extra]) };
+  expect(await enrolLinkedDevice(origin, parts, ipad)).toBe('not-linked');
+  expect(parts.createDevice).not.toHaveBeenCalled();
+});
