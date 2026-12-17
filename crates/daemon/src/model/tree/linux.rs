@@ -19,9 +19,8 @@ pub const PIDS_MAX: u32 = 512;
 /// Field 22 of `/proc/<pid>/stat`, in clock ticks.
 #[must_use]
 pub fn start_of(pid: i32) -> Option<String> {
-    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
-    let after = stat.rsplit_once(')')?.1;
-    after.split_whitespace().nth(19).map(str::to_owned)
+    let stat = crate::threads::tree::stat(u32::try_from(pid).ok()?)?;
+    crate::threads::tree::stat_field(&stat, 22).map(str::to_owned)
 }
 
 #[must_use]

@@ -32,9 +32,11 @@
 #[cfg(all(feature = "test-person", not(debug_assertions)))]
 compile_error!("the feature test-person is for the tests of the daemon, never for a release build");
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::Duration;
+
+use crate::threads::tree::Commands;
 
 /// The longest wait for the group of one process.
 const ORIGIN_WAIT: Duration = Duration::from_secs(2);
@@ -59,7 +61,8 @@ pub async fn of_an_agent(pid: Option<i32>, holder_dir: &Path) -> bool {
     if mark == Some(true) || (mark.is_none() && !above_the_runner(pid).await) {
         return true;
     }
-    let Some(table) = commands().await else {
+    let me = std::process::id();
+    let Some(table) = commands(&[pid, me]).await else {
         return true;
     };
     if !table.contains_key(&pid) || below_the_holder(&table, pid, &holder_mark(holder_dir)) {
@@ -68,7 +71,6 @@ pub async fn of_an_agent(pid: Option<i32>, holder_dir: &Path) -> bool {
     if !GROUPS_KNOWN {
         return false;
     }
-    let me = std::process::id();
     let Ok(mine) = RUNNER
         .get_or_try_init(|| async { origin(me).await.ok_or(()) })
         .await
@@ -123,7 +125,7 @@ fn supervised_agent(table: &Commands, pid: u32, me: u32, same_group: bool) -> bo
 /// read (the mark of a thread, a place below the holder).
 #[cfg(all(feature = "test-person", unix))]
 async fn started_the_runner(pid: u32, mark: Option<bool>, holder_dir: &Path) -> bool {
-    let below = commands()
+    let below = commands(&[pid])
         .await
         .is_some_and(|table| below_the_holder(&table, pid, &holder_mark(holder_dir)));
     mark == Some(true) || below
@@ -254,12 +256,25 @@ fn holder_mark(holder_dir: &Path) -> String {
     format!(" holder {}", holder_dir.display())
 }
 
-/// Each process with its parent and its command.
-type Commands = BTreeMap<u32, (u32, String)>;
-
-async fn commands() -> Option<Commands> {
-    let output = crate::threads::tree::ps_output(&["-axww", "-o", "pid=,ppid=,command="]).await?;
-    Some(table(&String::from_utf8_lossy(&output)))
+/// The rows of `pids` and of their parents: all that the checks of a client read. On Linux they
+/// are read one process at a time from `/proc` (no `ps` starts for each client); elsewhere from
+/// the whole table of `ps`. `None` when the read did not end in time: the client is an agent.
+async fn commands(pids: &[u32]) -> Option<Commands> {
+    #[cfg(target_os = "linux")]
+    {
+        let pids = pids.to_vec();
+        let walk = tokio::task::spawn_blocking(move || {
+            crate::threads::tree::lines(&pids, crate::threads::tree::parent_and_command)
+        });
+        tokio::time::timeout(ORIGIN_WAIT, walk).await.ok()?.ok()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = pids;
+        let output =
+            crate::threads::tree::ps_output(&["-axww", "-o", "pid=,ppid=,command="]).await?;
+        Some(table(&String::from_utf8_lossy(&output)))
+    }
 }
 
 /// The rows of `ps -axww -o pid=,ppid=,command=`; a line that does not read is left out.

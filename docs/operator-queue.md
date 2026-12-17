@@ -229,7 +229,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (411)
+## 4. Checks that only the operator can do (412)
 
 | Check | What |
 | --- | --- |
@@ -605,6 +605,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-433 | The cost of the macOS keychain for one `anima` command (FAS-006, CMD-012) |
 | HT-435 | The Devices map in the installed desktop client (D18-ATLAS) |
 | HT-442 | The thread rows of the hub follow the runner with no 5 s clock (FAS-008, TH20) |
+| HT-443 | The guard of the runner on a Mac after the process lines (THR-049, R-315, FAS-008) |
 | HT-439 | The daemon at rest on a laptop with batteries (MET-014, MET-032, FAS-008) |
 | HT-440 | Start Code from a phone on an enrolled computer (TH232) |
 | HT-441 | Additional local runners (C3-RUNNERS) |
