@@ -12609,8 +12609,10 @@ separately. Inspect large text, the safe area and Start with the keyboard open.
 
 ## HT-NEW-localpicker — Local Chat and Code in the desktop model picker (CH23)
 
-Status: Open. The browser tests use a synthetic desktop. They do not exercise the OS key store,
-an installed daemon or inference on a real model.
+Status: Open. Chromium exercised a synthetic desktop. In a disposable project,
+Claude Code and Codex each edited a file through Anima’s private connection to
+Ollama with Gemma 4. The LM Studio check used a simulated service. Verify the
+installed desktop, system key store, approvals and remote handoff together.
 
 1. On a registered desktop, load a local model with Messages tool support. Open a new Code
    thread in a disposable project with a text file. Type a draft. In the model picker, select
@@ -12629,7 +12631,6 @@ an installed daemon or inference on a real model.
 6. Check Ollama and LM Studio with loaded and unloaded models. Compare reported context,
    weights and capabilities. On a managed phone project, use an installed workspace model
    such as `@ollama/gemma4:26b`. Check failure when only the host has the model.
-
 7. On a phone, select a shared computer and Supervised access. Select Ollama or LM Studio
    and enter an installed model ID. Confirm the project runs on that computer. Repeat
    against an older hub or daemon and verify the launch fails without a vendor request.

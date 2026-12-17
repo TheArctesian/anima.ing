@@ -54,8 +54,7 @@ impl Agent {
         origin: Origin,
         model: watch::Receiver<String>,
         responses: bool,
-        port: u16,
-        token: String,
+        (port, token): (u16, String),
     ) -> Self {
         Self {
             origin,
@@ -243,8 +242,7 @@ pub async fn check(origin: Origin, model: String, responses: bool) -> Result<(),
         origin,
         watch::channel(model.clone()).1,
         responses,
-        7342,
-        String::new(),
+        (7342, String::new()),
     )
     .probe(&model)
     .await?;
@@ -268,7 +266,7 @@ impl LocalAgent {
             .map_err(|_| Refusal::NODE)?;
         let port = listener.local_addr().map_err(|_| Refusal::NODE)?.port();
         let (tx, rx) = watch::channel(model);
-        let agent = Agent::new(origin, rx, responses, port, token);
+        let agent = Agent::new(origin, rx, responses, (port, token));
         Ok((Self(tokio::spawn(agent.listen(listener)), tx), port))
     }
     #[must_use]

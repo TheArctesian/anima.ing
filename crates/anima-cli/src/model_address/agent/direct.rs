@@ -48,7 +48,7 @@ async fn request(
         .header("host", format!("127.0.0.1:{port}"))
         .header("content-type", "application/json")
         .body(Full::new(Bytes::from(
-            data.map(|v| v.to_string()).unwrap_or_default(),
+            data.map_or_else(String::new, |v| v.to_string()),
         )))
         .map_err(|_| Refusal::BODY_INVALID)?;
     let reply = client.send_request(req).await.map_err(|_| Refusal::NODE)?;
@@ -192,7 +192,7 @@ pub(in crate::model_address) async fn infer(
         return Err(Refusal::NODE);
     }
     body["model"] = json!(name);
-    let reply = timeout(Duration::from_secs(900), request(port, path, Some(body)))
+    let reply = timeout(Duration::from_mins(15), request(port, path, Some(body)))
         .await
         .map_err(|_| Refusal::NODE)??;
     let mut response = Response::builder().extension(identity);
