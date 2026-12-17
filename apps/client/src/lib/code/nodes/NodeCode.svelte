@@ -179,24 +179,40 @@
   async function control(call: 'interrupt' | 'stop'): Promise<void> {
     if (workspace && thread) await session.send(device, workspace, { call, thread });
   }
-  onMount(() => {
-    let alive = true;
-    void devicesApi(hub).deviceHosts().then((result) => {
-      if (!alive) return;
+  function selectDevice() {
+    const recovering = machines.find(({ id }) => {
+      const pending = readIntent(storage, workspaceRequestKey(hub.address.origin, id), id);
+      return pending !== null && isMove(pending.action);
+    });
+    device = projectNode?.device ?? recovering?.id ?? machines.find(({ id }) => id === startOn)?.id ?? machines[0]?.id ?? '';
+  }
+  async function reconnect() {
+    if (document.hidden || stop.signal.aborted || loading) return;
+    if (!device) {
+      loading = true;
+      const result = await devicesApi(hub).deviceHosts();
+      loading = false;
+      if (stop.signal.aborted) return;
       if (!result.ok) { problem = result.error.message; return; }
       machines = result.value.map(({id,name}) => ({id,name}));
-      const recovering = machines.find(({ id }) => {
-        const pending = readIntent(storage, workspaceRequestKey(hub.address.origin, id), id);
-        return pending !== null && isMove(pending.action);
-      });
-      device = projectNode?.device ?? recovering?.id ?? machines.find(({ id }) => id === startOn)?.id ?? machines[0]?.id ?? '';
-      void refresh();
-    });
-    const timer = setInterval(() => {
-      if (!document.hidden) { void refresh(); void session.refresh(observed); }
-    }, 3000);
+      selectDevice();
+      if (!device) { problem = 'No enrolled computers found. Check Devices and refresh.'; return; }
+    }
+    await refresh();
+  }
+  onMount(() => {
+    const retry = () => { void reconnect(); };
+    window.addEventListener('online', retry);
+    document.addEventListener('visibilitychange', retry);
+    const timer = setInterval(retry, 3000);
+    retry();
     void session.refresh();
-    return () => { alive = false; stop.abort(); clearInterval(timer); };
+    return () => {
+      stop.abort();
+      clearInterval(timer);
+      window.removeEventListener('online', retry);
+      document.removeEventListener('visibilitychange', retry);
+    };
   });
 </script>
 
@@ -211,7 +227,7 @@
         {showSettings ? 'Close settings' : machineNames.get(device) ?? 'Node settings'} <span aria-hidden="true">{showSettings ? '▴' : '▾'}</span>
       </button>
     {:else}<span>Code · Nodes</span>{/if}
-    {#snippet end()}<Tooltip text="Refresh nodes" side="below"><IconButton label="Refresh nodes" icon="refresh-cw" disabled={loading} onclick={() => { void refresh(); void session.refresh(); }} /></Tooltip>{/snippet}
+    {#snippet end()}<Tooltip text="Refresh nodes" side="below"><IconButton label="Refresh nodes" icon="refresh-cw" disabled={loading} onclick={() => void reconnect()} /></Tooltip>{/snippet}
   </TopBand>
   <div class="node-layout" class:phone>
     {#if showSettings}

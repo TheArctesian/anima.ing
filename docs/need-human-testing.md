@@ -12605,6 +12605,12 @@ file before starting and during a conversation. Check the provider can describe
 a unique detail. Disconnect during setup and confirm a single session on another
 phone. Test a revoked device, an expired enrollment and a pending renewal
 separately. Inspect large text, the safe area and Start with the keyboard open.
+On a disposable managed image, reopen a shared project from a second phone.
+Verify a current grant opens without another transfer. An invalid candidate
+must leave the existing file intact. After local expiry verify file absence,
+denied startup and explicit renewal without inspecting credential contents.
+Disconnect before the computer list loads, return to the app and confirm
+the original device and draft are recovered without another prompt.
 
 ## HT-441 — Additional local runners (C3-RUNNERS)
 

@@ -188,7 +188,11 @@ impl Delivery {
     }
 
     pub async fn evidence(&self, request: &DispatchRequest) -> Answer<LaunchReceipt> {
-        let Some(evidence) = self.reservation(request).and_then(|saved| saved.evidence()) else {
+        let Some(evidence) = retry_lock(|| self.checked_reservation(request))
+            .await
+            .ok()
+            .and_then(|saved| saved.evidence())
+        else {
             return Answer::Failed(Cause::Unreadable);
         };
         self.observed(

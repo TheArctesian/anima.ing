@@ -19,3 +19,5 @@
 - Compared: `14f800ca7` (2026-12-16, TH232). Compared the Remote Code status and refresh controls. The live page also shows when the enrolled runner needs an update for attachments.
 
 - Compared: `da35a26eb` (2026-12-16, TH232). The Code status shows how many open sessions need shared access renewed. The active update indicator comes from the same OS update panel.
+
+- Compared: `8dd5ed77a` (2026-12-16, TH232). Reviewed the enrollment panel on the device detail page. Remote devices retain Revoke daemon and the local action identifies this computer.

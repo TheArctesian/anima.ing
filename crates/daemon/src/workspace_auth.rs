@@ -1,7 +1,7 @@
 //! Transient provider login worker inside a managed container. Manual login and explicit managed sharing.
 mod challenge;
 mod shared;
-pub(crate) use shared::bind;
+pub(crate) use shared::{bind, expire};
 mod claude;
 use rustix::process::{Pid, Signal, kill_process_group};
 use serde::Serialize;

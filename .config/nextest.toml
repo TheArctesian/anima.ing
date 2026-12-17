@@ -13,6 +13,7 @@ fail-fast = true
 # System V shared-memory segments for the whole computer and each server takes one, so with
 # every test at once `initdb` and `postgres` fail with "No space left on device".
 [test-groups]
+mac-holder = { max-threads = 2 }
 bundled-postgres = { max-threads = 4 }
 model-cgroups = { max-threads = 1 }
 
@@ -41,3 +42,10 @@ threads-required = "num-cpus"
 # below it, also those of a different test. So these tests run one at a time (HT-119).
 filter = "package(anima-daemon) & binary(it) & test(/^model_work::(files|servers|tree)::/)"
 test-group = "model-cgroups"
+
+# Each runner starts an independent holder. On macOS these concurrently verify
+# live signatures through codesign. Keep the real verification and deadlines.
+[[profile.default.overrides]]
+platform = 'cfg(target_os = "macos")'
+filter = "package(anima-daemon) & binary(it) & test(/^threads::/)"
+test-group = "mac-holder"
