@@ -7,6 +7,9 @@
 mod agent_runner;
 #[cfg(desktop)]
 mod agent_threads;
+#[cfg(all(desktop, test))]
+#[path = "mobile/metrics/announcement.rs"]
+mod announcement;
 #[cfg(desktop)]
 mod builder;
 #[cfg(desktop)]
