@@ -11,11 +11,11 @@ use uuid::Uuid;
 
 pub(super) fn prepare(
     folder: &Path,
-    text: String,
+    text: &str,
     files: Option<Uuid>,
     parts: &[Part],
 ) -> Option<Prompt> {
-    let mut prompt = Prompt::plain(&text);
+    let mut prompt = Prompt::plain(text);
     if files.is_none() {
         return parts.is_empty().then_some(prompt);
     }

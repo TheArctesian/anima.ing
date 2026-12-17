@@ -14,7 +14,7 @@ use uuid::Uuid;
 
 pub(super) struct Provider {
     _job: Job,
-    _child: Child,
+    child: Child,
     input: ChildStdin,
     pub events: mpsc::Receiver<DriveEvent>,
     program: Program,
@@ -68,7 +68,19 @@ impl Provider {
         let mut child = cmd.spawn().ok()?;
         let job = Job::start(child.id()?).ok()?;
         let input = child.stdin.take()?;
-        let mut out = BufReader::new(child.stdout.take()?);
+        let events = Self::events(child.stdout.take()?, program);
+        Some(Self {
+            _job: job,
+            child,
+            input,
+            events,
+            program,
+            folder,
+            session: None,
+        })
+    }
+    fn events(stdout: tokio::process::ChildStdout, program: Program) -> mpsc::Receiver<DriveEvent> {
+        let mut out = BufReader::new(stdout);
         let (tx, events) = mpsc::channel(32);
         tokio::spawn(async move {
             let mut claude = ClaudeDecoder::new();
@@ -91,21 +103,15 @@ impl Provider {
                     claude.read(&line)
                 };
                 for event in parsed {
-                    if tx.send(event).await.is_err() {
-                        return;
-                    }
+                    tx.send(event).await.ok()?;
                 }
             }
+            Some(())
         });
-        Some(Self {
-            _job: job,
-            _child: child,
-            input,
-            events,
-            program,
-            folder,
-            session: None,
-        })
+        events
+    }
+    pub fn stop(&mut self) {
+        let _ = self.child.start_kill();
     }
     async fn send(&mut self, line: String) -> Option<()> {
         tokio::time::timeout(Duration::from_secs(10), async {
@@ -220,7 +226,7 @@ fn main(){
             .unwrap()
             .unwrap();
         assert_eq!(provider.session.as_deref(), Some("fixture"));
-        let pid = provider._child.id().unwrap();
+        let pid = provider.child.id().unwrap();
         drop(provider);
         for _ in 0..50 {
             if !anima_windows::process::running(pid).unwrap_or(false) {

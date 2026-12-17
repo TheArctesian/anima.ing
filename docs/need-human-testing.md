@@ -12642,6 +12642,15 @@ Result: Open.
 
 ## HT-440 — Start Code from a phone on an enrolled computer (TH232)
 
+On a disposable Windows user profile, review each missing provider under
+Device settings → Code tools. Confirm the package address, version and digest.
+Check that only the selected package appears, an existing CLI still wins,
+and disabling repair keeps the installed copy usable. Repeat on macOS and Linux.
+Check provider sign-in using the official client. From a phone, start one new
+Ask project, send text and an image, answer a permission request and stop it.
+Verify the Windows job and descendants end. Attempt a reserved device name
+and a junction in place of the workspace and confirm that both are refused.
+
 Use a disposable owner and signed compatible hub, Link, daemon and AnimaOS images.
 Confirm enrollment on sign-in and that an explicit opt-out survives restart and sign-in.
 Verify project creation and reopening on a second phone. Check the keyboard and

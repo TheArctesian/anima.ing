@@ -4,6 +4,7 @@
   import type { ThisComputerShell } from '$lib/desktop/daemon/shell';
   import Field from '$lib/devices/form/form/Field.svelte';
   import { contextHubIsHosted } from '$lib/hosted/context';
+  import ProviderTools from './tools/ProviderTools.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import type { MetricsSource } from '$lib/hub/generated/graphql';
@@ -219,6 +220,9 @@
         {@render code(install.code)}
       {:else if view === 'daemon'}
         {@render daemonState()}
+        {#if here.offered && shell}
+          <ProviderTools owns={() => shell?.ownsHost(host) ?? Promise.resolve(false)} />
+        {/if}
       {:else}
         {@render starter('Install daemon')}
       {/if}

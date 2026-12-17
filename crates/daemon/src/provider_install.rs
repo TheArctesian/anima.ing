@@ -36,8 +36,11 @@ fn package(name: &str) -> Option<&'static Package> {
     CATALOG.get(&format!("{name}-{os}-{arch}"))
 }
 
-fn root(dir: &Path, pkg: &Package) -> PathBuf {
-    dir.join(format!("provider-{}", pkg.sha256))
+fn current(name: &str) -> String {
+    format!("installed-{name}")
+}
+fn root(dir: &Path, id: uuid::Uuid) -> PathBuf {
+    dir.join(format!("provider-{id}"))
 }
 fn executable(name: &str) -> String {
     format!("{name}{}", std::env::consts::EXE_SUFFIX)
@@ -66,7 +69,8 @@ fn approved(home: &Home, name: &str, pkg: &Package) -> bool {
 
 pub(crate) fn provider(home: &Home, name: &str) -> Option<PathBuf> {
     let pkg = package(name)?;
-    let base = root(home.dir(), pkg);
+    let bytes = private_file::read(&home.dir().join(current(name))).ok()??;
+    let base = root(home.dir(), uuid::Uuid::from_slice(&bytes).ok()?);
     if !private_file::folder_private(&base).unwrap_or(false)
         || permission(home, pkg)? != *private_file::read(&base.join("installed.json")).ok()??
     {
@@ -121,7 +125,8 @@ fn existing(name: &str) -> bool {
 }
 
 async fn supply(home: &Home, name: &str, pkg: &'static Package) -> Option<()> {
-    let dest = root(home.dir(), pkg);
+    let id = uuid::Uuid::now_v7();
+    let dest = root(home.dir(), id);
     if provider(home, name).is_some() || existing(name) {
         return Some(());
     }
@@ -148,6 +153,10 @@ async fn supply(home: &Home, name: &str, pkg: &'static Package) -> Option<()> {
     }
     private_file::write(stage.path(), "installed.json", &permission(home, pkg)?).ok()?;
     std::fs::rename(stage.path(), dest).ok()?;
+    if !approved(home, name, pkg) {
+        return None;
+    }
+    private_file::write(home.dir(), &current(name), id.as_bytes()).ok()?;
     provider(home, name).map(|_| ())
 }
 
@@ -199,74 +208,4 @@ pub async fn reconcile(home: &Home, request: Option<&str>) -> Result<(), std::io
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{CATALOG, archive};
-    use std::{fs::File, io::Write as _};
-    #[test]
-    fn approved_catalog_has_complete_native_pairs_and_no_dynamic_paths() {
-        assert_eq!(CATALOG.len(), 12);
-        for os in ["linux", "darwin", "win32"] {
-            for arch in ["x64", "arm64"] {
-                for name in ["codex", "claude"] {
-                    check_pin(os, arch, name);
-                }
-            }
-        }
-    }
-
-    fn check_pin(os: &str, arch: &str, name: &str) {
-        let item = &CATALOG[&format!("{name}-{os}-{arch}")];
-        let vendor = if name == "codex" {
-            "@openai/codex/"
-        } else {
-            "@anthropic-ai/claude-code-"
-        };
-        assert!(
-            item.source
-                .starts_with(&format!("https://registry.npmjs.org/{vendor}"))
-        );
-        assert!(item.source.contains(&item.version));
-        let main = if os == "win32" {
-            format!("/{name}.exe")
-        } else {
-            format!("/{name}")
-        };
-        assert!(item.files.iter().any(|(path, _)| path.ends_with(&main)));
-        for (path, hash) in &item.files {
-            assert!(
-                path.starts_with("package/") && !path.contains([':', '\\']) && !path.contains("..")
-            );
-            for pin in [hash, &item.sha256] {
-                assert_eq!(pin.len(), 64);
-                assert!(pin.bytes().all(|b| b.is_ascii_hexdigit()));
-            }
-        }
-    }
-
-    #[test]
-    fn rejected_archive_never_publishes_unverified_program() {
-        let stage = tempfile::tempdir().unwrap();
-        let path = stage.path().join("bad.tgz");
-        File::create(&path)
-            .unwrap()
-            .write_all(b"not a package")
-            .unwrap();
-        let pkg = &CATALOG["claude-darwin-arm64"];
-        assert!(archive::unpack(pkg, File::open(path).unwrap(), stage.path()).is_err());
-        assert!(!stage.path().join("claude").exists());
-    }
-    #[test]
-    #[ignore = "requires local npm archives from the signed catalog"]
-    fn verify_native_archives() {
-        let dir = std::path::PathBuf::from(std::env::var_os("ANIMA_TEST_ARCHIVES").unwrap());
-        for (key, pkg) in &*CATALOG {
-            let stage = tempfile::tempdir().unwrap();
-            let path = dir.join(format!("{key}.tgz"));
-            assert_eq!(
-                archive::digest(File::open(&path).unwrap()).unwrap(),
-                pkg.sha256
-            );
-            archive::unpack(pkg, File::open(path).unwrap(), stage.path()).unwrap();
-        }
-    }
-}
+mod tests;

@@ -31,6 +31,7 @@
     "allow-sharing-settings-open",
     "allow-this-machine-read",
     "allow-daemon-bundled",
+    "allow-daemon-tools",
     "allow-daemon-install",
     "allow-daemon-location",
     "allow-daemon-precedence",

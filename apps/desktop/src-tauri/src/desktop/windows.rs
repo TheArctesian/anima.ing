@@ -93,6 +93,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         stay_awake::stay_awake_lid_set_up,
         stay_awake::stay_awake_lid_remove,
         daemon::daemon_bundled,
+        daemon::tools::daemon_tools,
         daemon::daemon_install,
         daemon::location::daemon_location,
         daemon::daemon_precedence,

@@ -2040,3 +2040,15 @@ the published image by digest.
 The hub copies only the selected manifest or index and its dependencies, with their original bytes and digests. It writes dependencies first and reads the manifest bytes back by digest before confirming success. The writer accepts indexed BuildKit attachments. It refuses a selected graph with an OCI `subject` reference, which can require maintaining a referrers tag. HTTP 200 returns the job, attempt, receipt, image digest and repository reference by digest. The result is private and non-cacheable. The hub audits verified publication separately from the request.
 
 The operator can put that reference in a Compose `image` field and submit an apply through Hosting. The target device must already have pull access to that registry. The hub's write credential stays with the hub. The applications service still authorizes and checks the apply according to Section 6.4.
+
+### TH232 personal Windows claims
+
+A Windows personal daemon sends `os: "windows"` on a thread-only claim.
+It offers the virtual folder `/Anima-Workspaces` for installed native programs.
+The device maps it to the private directory of its enrolled interactive user.
+A new supervised start must name one unused direct child. The device rejects
+drive paths, streams, reserved names, folder reuse, existing session IDs,
+unattended work, model overrides and modes other than Ask. A waiting launch
+receipt permits publication. The public thread ID is assigned by the hub
+after the summary arrives. Commands continue to use the runner ID.
+A Windows claim does not advertise model, container or application work.

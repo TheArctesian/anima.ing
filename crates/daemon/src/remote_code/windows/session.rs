@@ -2,18 +2,19 @@
 use super::{
     Answer, ClaimedLaunch, DispatchRequest, Duration, Program, Runner, Utc, Uuid, process::Provider,
 };
-use crate::remote_code::{
-    command::{self, Action, Cause, Delivered, Offer, Payload, Receipt, ReceiptOutcome, Target},
-    wire::ControlUpload,
+use crate::remote_code::command::{
+    self, Cause, Delivered, Payload, Receipt, ReceiptOutcome, Target,
 };
 use agent_threads::{
     control::Change,
     drive::{DriveEvent, Request},
 };
-use daemon_core::wire::{ThreadEntry, ThreadSummary, ThreadUpload};
+use daemon_core::wire::ThreadSummary;
 use std::collections::BTreeMap;
 mod files;
+mod publication;
 struct Session {
+    account: Uuid,
     process: Provider,
     summary: ThreadSummary,
     open: BTreeMap<Uuid, Request>,
@@ -23,88 +24,13 @@ struct Session {
     folder: std::path::PathBuf,
 }
 impl Session {
-    fn offer(&self) -> Offer {
-        let process = self.summary.runner_id.to_string();
-        let mut actions = vec![Action::Stop];
-        if !self.busy && self.open.is_empty() {
-            actions.push(Action::Prompt);
-        }
-        let requests: Vec<_> = self
-            .open
-            .iter()
-            .filter_map(|(id, r)| command::provider::request(*id, r))
-            .collect();
-        if !requests.is_empty() {
-            actions.push(Action::Answer);
-        }
-        Offer {
-            process: process.clone(),
-            revision: self.summary.revision.unsigned_abs(),
-            actions,
-            stop_targets: vec![Target::End { process }],
-            requests,
-        }
-    }
-    async fn publish(&mut self, r: &Runner, d: &DispatchRequest, change: Change) -> Option<()> {
-        let Some(content) = crate::runtime::thread_content::content(change) else {
-            return Some(());
-        };
-        self.seq += 1;
-        self.summary.revision += 1;
-        self.summary.activity_at = Utc::now();
-        if self.summary.state != "stopped" {
-            self.summary.state = if !self.open.is_empty() {
-                "needs_you"
-            } else if self.busy {
-                "working"
-            } else {
-                "idle"
-            }
-            .into();
-        }
-        let upload = ThreadUpload {
-            device: d.device,
-            summary: self.summary.clone(),
-            entries: vec![ThreadEntry {
-                sequence: self.seq,
-                content,
-            }],
-        };
-        for delay in [0, 1, 3] {
-            tokio::time::sleep(Duration::from_secs(delay)).await;
-            if let Answer::Accepted(receipt) =
-                r.hub.upload_thread(&r.credential.token, &upload).await
-                && receipt.last_sequence >= self.seq
-            {
-                if self.summary.state == "stopped" {
-                    return Some(());
-                }
-                let offer = self.offer();
-                let control = ControlUpload {
-                    device: d.device,
-                    launch: d.launch,
-                    runner: d.runner,
-                    offer: &offer,
-                };
-                if matches!(
-                    r.hub
-                        .upload_thread_control(&r.credential.token, &control)
-                        .await,
-                    Answer::Accepted(())
-                ) {
-                    return Some(());
-                }
-            }
-        }
-        None
-    }
     async fn apply(&mut self, c: Delivered) -> Result<Option<Change>, Cause> {
         match c.payload {
             Payload::Prompt { prompt, files } => {
                 if self.busy || !self.open.is_empty() {
                     return Err(Cause::Busy);
                 }
-                let value = files::prepare(&self.folder, prompt, files, &c.parts)
+                let value = files::prepare(&self.folder, &prompt, files, &c.parts)
                     .ok_or(Cause::FilesUnavailable)?;
                 self.process
                     .prompt(&value, self.seq + 10)
@@ -143,21 +69,16 @@ impl Session {
             Payload::Stop {
                 target: Target::End { process },
             } if process == self.summary.runner_id.to_string() => {
+                self.process.stop();
                 self.summary.state = "stopped".into();
                 Ok(None)
             }
             Payload::Stop { .. } => Err(Cause::TargetStale),
         }
     }
-    async fn command(
-        &mut self,
-        r: &Runner,
-        w: &ClaimedLaunch,
-        d: &DispatchRequest,
-        c: Delivered,
-    ) -> Option<()> {
+    async fn command(&mut self, r: &Runner, d: &DispatchRequest, c: Delivered) -> Option<()> {
         if c.owner.device != d.device
-            || c.owner.account != w.parameters.account
+            || c.owner.account != self.account
             || c.thread != d.runner
             || c.launch != d.launch
         {
@@ -226,6 +147,7 @@ pub(super) async fn serve(
         .ok()??;
     let mut s = Session {
         folder: provider.folder.clone(),
+        account: w.parameters.account,
         process: provider,
         summary,
         open: BTreeMap::new(),
@@ -238,42 +160,73 @@ pub(super) async fn serve(
     };
     s.publish(r, &d, state(agent_threads::drive::ProgramState::Idle))
         .await?;
-    let poll = || r.hub.poll_thread_commands(&r.credential.token, d.device);
-    let mut next = Box::pin(poll());
-    let mut check = tokio::time::interval(Duration::from_secs(3));
-    loop {
-        tokio::select! {
-            _=check.tick()=>if !r.permits(w){return None;},
-            batch=&mut next=>{
-                if let Answer::Accepted(commands)=batch{
-                    for c in commands{
-                        if !r.permits(w){return None;}
-                        if s.command(r,w,&d,c).await.is_none(){return s.end(r,&d).await;}
+    s.listen(r, w, &d).await
+}
+impl Session {
+    fn change(&mut self, event: DriveEvent) -> Option<Change> {
+        match event {
+            DriveEvent::Request(detail) => {
+                if self.open.len() >= 16 {
+                    return None;
+                }
+                let request = Uuid::now_v7();
+                self.open.insert(request, detail.clone());
+                return Some(Change::Asked { request, detail });
+            }
+            DriveEvent::RequestClosed { ref id } => {
+                if let Some((&request, _)) = self.open.iter().find(|(_, req)| req.id == *id) {
+                    self.open.remove(&request);
+                    return Some(Change::Closed {
+                        request,
+                        why: "closed".into(),
+                    });
+                }
+            }
+            DriveEvent::TurnEnded { .. } => {
+                self.open.clear();
+                self.busy = false;
+            }
+            DriveEvent::TurnStarted { .. } => self.busy = true,
+            _ => {}
+        }
+        Some(Change::Said { event })
+    }
+    async fn batch(
+        &mut self,
+        r: &Runner,
+        d: &DispatchRequest,
+        commands: Vec<Delivered>,
+    ) -> Option<()> {
+        for c in commands {
+            self.command(r, d, c).await?;
+        }
+        Some(())
+    }
+    async fn listen(&mut self, r: &Runner, w: &ClaimedLaunch, d: &DispatchRequest) -> Option<()> {
+        let poll = || r.hub.poll_thread_commands(&r.credential.token, d.device);
+        let mut next = Box::pin(poll());
+        let mut check = tokio::time::interval(Duration::from_secs(3));
+        loop {
+            tokio::select! {
+                _ = check.tick() => if !r.permits(w) {return None;},
+                batch = &mut next => {
+                    if !r.permits(w){return None;}
+                    match batch {
+                        Answer::Accepted(commands) => if self.batch(r,d,commands).await.is_none() { break; },
+                        Answer::Refused(_) => return None,
+                        Answer::Failed(_) => tokio::time::sleep(Duration::from_secs(2)).await,
                     }
-                }else{tokio::time::sleep(Duration::from_secs(2)).await;}
-                next=Box::pin(poll());
-            },
-            message=s.process.events.recv()=>{
-                let Some(event)=message else{break;};
-                if !r.permits(w){return None;}
-                if let DriveEvent::Request(detail)=event {
-                    if s.open.len()>=16{return None;}
-                    let request=Uuid::now_v7();
-                    s.open.insert(request,detail.clone());
-                    s.publish(r,&d,Change::Asked{request,detail}).await?;
-                    continue;
+                    next=Box::pin(poll());
+                },
+                message = self.process.events.recv() => {
+                    let Some(event)=message else {break;};
+                    let change=self.change(event)?;
+                    self.publish(r,d,change).await?;
                 }
-                match &event{
-                    DriveEvent::RequestClosed{id}=>s.open.retain(|_,req|req.id!=*id),
-                    DriveEvent::TurnEnded{..}=>{s.open.clear();s.busy=false;}
-                    DriveEvent::TurnStarted{..}=>s.busy=true,
-                    _=>{}
-                }
-                s.publish(r,&d,Change::Said{event}).await?;
             }
         }
+        self.end(r, d).await
     }
-    s.end(r, &d).await
 }
 impl Session {
     async fn end(&mut self, r: &Runner, d: &DispatchRequest) -> Option<()> {
