@@ -15,6 +15,7 @@ use crate::fleet::{
     events::Bus,
 };
 
+mod admission;
 mod approval;
 
 const FIRST: i32 = 1_111_111_109;
