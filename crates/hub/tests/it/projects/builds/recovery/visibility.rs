@@ -11,6 +11,7 @@ const DETAIL: &str = "query($id:ID!){job(id:$id){job{id} log} sourceBuild(id:$id
 const STOP: &str = "mutation($id:ID!){stopJob(id:$id)}";
 
 async fn fixture(pool: &PgPool) {
+    crate::projects::set_projects(pool, true).await;
     sqlx::raw_sql(include_str!("../../../../fixtures/build_visibility.sql"))
         .execute(pool)
         .await

@@ -117,3 +117,29 @@ async fn a2f_invalid_limits_make_no_reads_and_terminal_failures_stop() {
     }
     assert_eq!(hub.seen().len(), 6);
 }
+
+/// The operator keeps the file. A read-only MCP session needs only the public job ID.
+pub(super) async fn by_id(hub: &crate::kit::real_hub::RealHub, token: &str, saved: Value) {
+    let id = saved["id"].as_str().unwrap();
+    let cli = hub.anima().with("ANIMA_TOKEN", token);
+    let result = cli
+        .run(&["job", "get", id, "--checks", "1", "--json"])
+        .await;
+    assert_eq!(result.code, 0, "{result:?}");
+    let expected = json!({"job":{"id":id,"state":"QUEUED","attempt":saved["attempt"]}});
+    assert_eq!(result.json(), expected);
+    let desk = crate::mcp::session::Desk::on(hub.anima());
+    let (mut session, _) = desk
+        .start_at(
+            &hub.origin,
+            token,
+            &["--read-only", "--toolsets", "projects"],
+        )
+        .await;
+    let answer = session
+        .call("anima_job_get", json!({"id":id,"checks":1}))
+        .await;
+    assert_eq!(answer["isError"], false, "{answer}");
+    assert_eq!(answer["structuredContent"], json!({"job":expected}));
+    session.finish().await;
+}

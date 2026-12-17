@@ -91,7 +91,7 @@ async fn r_270_list_cursor_and_stop_preserve_job_identity(pool: PgPool) {
 )]
 async fn a2j_job_progress_does_not_depend_on_the_log_store(pool: PgPool) {
     let work = Work::new(&pool).await;
-    let id = work.queue(build()).await.id.to_string();
+    let id = work.enqueue(build()).await.id.to_string();
     let input = json!({"id":id});
     // This schema belongs only to this test. An attempted log read must fail here.
     sqlx::query("ALTER TABLE jobs.log_parts RENAME TO unavailable_log_parts")
