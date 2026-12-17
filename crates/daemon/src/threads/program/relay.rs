@@ -153,7 +153,7 @@ impl Lease {
                         listener.certificate.path().display().to_string(),
                     )),
                     Destination::Local(_) => {
-                        local_environment(&mut env, &self.secret, self.context)
+                        local_environment(&mut env, &self.secret, self.context);
                     }
                 }
                 env.push(("ANTHROPIC_BASE_URL".to_owned(), self.address.clone()));
