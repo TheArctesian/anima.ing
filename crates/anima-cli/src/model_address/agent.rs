@@ -1,4 +1,4 @@
-//! Thread-private Messages adapter. Only the synthetic check may run before a
+//! Thread-private Messages and Responses adapter. Only the synthetic check may run before a
 //! specific copy and server have demonstrated a structured tool call.
 use super::{
     chat,
@@ -9,13 +9,16 @@ use super::{
     upstream::Body,
     usage,
 };
-use crate::hub::{Hub, Origin};
+use crate::hub::Origin;
+pub mod direct;
+mod probe;
 use http_body_util::BodyExt as _;
 use hyper::{Method, Request, Response, body::Incoming, server::conn::http1, service::service_fn};
 use hyper_util::rt::{TokioIo, TokioTimer};
 use serde_json::{Value, json};
 use std::{convert::Infallible, net::Ipv4Addr, sync::Arc, time::Duration};
 use subtle::ConstantTimeEq as _;
+use tokio::sync::watch;
 use tokio::{
     net::TcpListener,
     sync::{Mutex, Semaphore},
@@ -25,9 +28,10 @@ use tokio::{
 use uuid::Uuid;
 
 struct Agent {
-    hub: Arc<Hub>,
-    model: String,
-    pinned: Mutex<Option<(Uuid, Uuid)>>,
+    origin: Origin,
+    model: watch::Receiver<String>,
+    responses: bool,
+    pinned: Mutex<Option<(String, (Uuid, Uuid))>>,
     requests: listener::requests::Requests,
     budget: Semaphore,
     port: u16,
@@ -46,29 +50,48 @@ fn tool_answer(reply: &Value) -> bool {
 }
 
 impl Agent {
-    async fn new(
+    fn new(
         origin: Origin,
-        model: String,
+        model: watch::Receiver<String>,
+        responses: bool,
         port: u16,
         token: String,
-    ) -> Result<Self, chat::ChatError> {
-        Ok(Self {
-            hub: Arc::new(chat::open(origin).await?),
+    ) -> Self {
+        Self {
+            origin,
+            responses,
             model,
             port,
             token,
             pinned: Mutex::new(None),
             requests: listener::requests::Requests::default(),
             budget: Semaphore::new(32 << 20),
-        })
+        }
+    }
+
+    fn path(&self) -> &'static str {
+        if self.responses {
+            "/v1/responses"
+        } else {
+            "/v1/messages"
+        }
     }
 
     async fn send(
         &self,
+        model: &str,
         mut body: Value,
         pinned: Option<(Uuid, Uuid)>,
     ) -> Result<Response<Body>, Refusal> {
-        body["model"] = json!(self.model);
+        if direct::target(model).is_some() {
+            return direct::infer(model, self.path(), body, pinned).await;
+        }
+        let hub = Arc::new(
+            chat::open(self.origin.clone())
+                .await
+                .map_err(|_| Refusal::NODE)?,
+        );
+        body["model"] = json!(model);
         let Value::Object(body) = body else {
             return Err(Refusal::BODY_INVALID);
         };
@@ -80,28 +103,32 @@ impl Agent {
         );
         route::submit(
             route::Source {
-                hub: &self.hub,
+                hub: &hub,
                 requests: &self.requests,
                 pinned,
                 progress: &|_| {},
                 port: self.port,
                 directory: &directory,
-                usage: usage::Sink::Native(Arc::clone(&self.hub)),
+                usage: usage::Sink::Native(Arc::clone(&hub)),
             },
-            Endpoint::Messages,
+            if self.responses {
+                Endpoint::Responses
+            } else {
+                Endpoint::Messages
+            },
             &headers,
             body,
         )
         .await
     }
 
-    async fn probe(&self) -> Result<(Uuid, Uuid), Refusal> {
-        let reply=self.send(json!({
+    async fn probe(&self, model: &str) -> Result<(Uuid, Uuid), Refusal> {
+        let reply=self.send(model,if self.responses{probe::request()}else{json!({
             "max_tokens":256,"stream":false,"temperature":0,
             "messages":[{"role":"user","content":"Call record_number exactly once with the integer 7. Do not reply in words."}],
             "tool_choice":{"type":"tool","name":"record_number"},
             "tools":[{"name":"record_number","description":"Record an integer","input_schema":{"type":"object","properties":{"value":{"type":"integer"}},"required":["value"]}}]
-        }),None).await?;
+        })},None).await?;
         if !reply.status().is_success() {
             return Err(Refusal::UNSUPPORTED);
         }
@@ -120,14 +147,18 @@ impl Agent {
             }
         }
         let answer = serde_json::from_slice(&bytes).map_err(|_| Refusal::NODE)?;
-        tool_answer(&answer)
-            .then_some(pin)
-            .ok_or(Refusal::UNSUPPORTED)
+        (if self.responses {
+            probe::valid(&answer)
+        } else {
+            tool_answer(&answer)
+        })
+        .then_some(pin)
+        .ok_or(Refusal::UNSUPPORTED)
     }
 
     async fn request(&self, request: Request<Incoming>) -> Result<Response<Body>, Refusal> {
         if request.method() != Method::POST
-            || request.uri().path() != "/v1/messages"
+            || request.uri().path() != self.path()
             || request.uri().authority().is_some()
         {
             return Err(Refusal::UNKNOWN);
@@ -143,14 +174,15 @@ impl Agent {
         )
         .await
         .map_err(|_| Refusal::BODY_TIMEOUT)??;
+        let model = self.model.borrow().clone();
         let pinned = {
             let mut pin = self.pinned.lock().await;
-            if pin.is_none() {
-                *pin = Some(self.probe().await?);
+            if pin.as_ref().is_none_or(|(id, _)| id != &model) {
+                *pin = Some((model.clone(), self.probe(&model).await?));
             }
-            *pin
+            pin.as_ref().map(|(_, v)| *v)
         };
-        let mut reply = self.send(Value::Object(body), pinned).await?;
+        let mut reply = self.send(&model, Value::Object(body), pinned).await?;
         for name in [
             "anima-copy",
             "anima-node",
@@ -203,34 +235,45 @@ impl Agent {
     }
 }
 
-/// Test Messages tool support without sending project content.
+/// Test structured tool support without sending project content.
 /// # Errors
 /// The model is unavailable or did not return the required tool call.
-pub async fn check(origin: Origin, model: String) -> Result<(), chat::ChatError> {
-    Agent::new(origin, model, 7342, String::new())
-        .await?
-        .probe()
-        .await?;
+pub async fn check(origin: Origin, model: String, responses: bool) -> Result<(), chat::ChatError> {
+    Agent::new(
+        origin,
+        watch::channel(model.clone()).1,
+        responses,
+        7342,
+        String::new(),
+    )
+    .probe(&model)
+    .await?;
     Ok(())
 }
 
 /// Owns the private loopback socket and all its connections.
-pub struct LocalAgent(tokio::task::JoinHandle<()>);
+pub struct LocalAgent(tokio::task::JoinHandle<()>, watch::Sender<String>);
 impl LocalAgent {
-    /// Bind a fresh loopback socket for one Claude Code process.
+    /// Bind a fresh loopback socket for one agent process.
     /// # Errors
     /// The registered hub or a private listener is unavailable.
     pub async fn bind(
         origin: Origin,
         model: String,
         token: String,
+        responses: bool,
     ) -> Result<(Self, u16), chat::ChatError> {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
             .await
             .map_err(|_| Refusal::NODE)?;
         let port = listener.local_addr().map_err(|_| Refusal::NODE)?.port();
-        let agent = Agent::new(origin, model, port, token).await?;
-        Ok((Self(tokio::spawn(agent.listen(listener))), port))
+        let (tx, rx) = watch::channel(model);
+        let agent = Agent::new(origin, rx, responses, port, token);
+        Ok((Self(tokio::spawn(agent.listen(listener)), tx), port))
+    }
+    #[must_use]
+    pub fn select(&self, model: String) -> bool {
+        self.1.send(model).is_ok()
     }
     pub fn close(&self) {
         self.0.abort();
@@ -242,51 +285,5 @@ impl Drop for LocalAgent {
     }
 }
 
-#[test]
-fn local_agent_requires_the_exact_structured_tool_call() {
-    let mut reply = json!({"stop_reason":"tool_use","content":[{"id":"a","type":"tool_use","name":"record_number","input":{"value":7}}]});
-    assert!(tool_answer(&reply));
-    reply["content"][0]["input"]["value"] = json!("7");
-    assert!(!tool_answer(&reply));
-    assert!(!tool_answer(&json!({"content":"record_number(7)"})));
-}
-
-#[tokio::test]
-async fn local_agent_rejects_a_foreign_thread_before_inference() {
-    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
-    let port = listener.local_addr().unwrap().port();
-    let origin = Origin::parse("http://127.0.0.1:1").unwrap();
-    let agent = Agent {
-        hub: Arc::new(Hub::new(origin, None).unwrap()),
-        model: "fixture".to_owned(),
-        pinned: Mutex::new(None),
-        requests: listener::requests::Requests::default(),
-        budget: Semaphore::new(1024),
-        port,
-        token: "first-thread".to_owned(),
-    };
-    let lease = LocalAgent(tokio::spawn(agent.listen(listener)));
-    let client = reqwest::Client::builder()
-        .no_proxy()
-        .timeout(Duration::from_secs(8))
-        .build()
-        .unwrap();
-    let request = || client.post(format!("http://127.0.0.1:{port}/v1/messages?beta=true"));
-    let foreign = request().bearer_auth("other-thread").send().await.unwrap();
-    assert_eq!(foreign.status(), hyper::StatusCode::UNAUTHORIZED);
-    let web = request()
-        .bearer_auth("first-thread")
-        .header("origin", "https://example.invalid")
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(web.status(), hyper::StatusCode::FORBIDDEN);
-    let invalid = request()
-        .bearer_auth("first-thread")
-        .body("bad")
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(invalid.status(), hyper::StatusCode::BAD_REQUEST);
-    lease.close();
-}
+#[cfg(test)]
+mod tests;

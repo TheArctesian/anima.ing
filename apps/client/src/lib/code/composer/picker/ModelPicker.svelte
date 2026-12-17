@@ -228,9 +228,9 @@
         </div>
         {#if local}
           {#key local.id}
-            <LocalActions model={local} bind:this={actions} {close} onCode={() => {
+            <LocalActions model={local} bind:this={actions} {close} {value} onCode={(localRunner) => {
               if (open && local) {
-                onChange(pickModel(value, local));
+                onChange({ ...pickModel(value, local), localRunner });
                 close();
               }
             }} />

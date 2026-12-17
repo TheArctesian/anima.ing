@@ -40,9 +40,39 @@ function explain(error: unknown): string {
   }
 }
 
-export async function models(origin: string, discover?: Discover): Promise<{ ids: string[]; problem: string }> {
+function hubDetails(anima: object): string {
+  const meta = anima as { contextLength?: number; capabilities?: string[]; variants?: { sizeBytes?: string; copies?: { load?: string }[] }[] };
+  const variant = meta.variants?.[0];
+  const size = Number(variant?.sizeBytes);
+  const context = meta.contextLength ? meta.contextLength.toLocaleString() + ' tokens' : '';
+  const weights = size > 0 ? (size / 2 ** 30).toFixed(1) + ' GiB weights' : '';
+  return ['Anima', context, weights, variant?.copies?.[0]?.load, ...(meta.capabilities ?? [])].filter(Boolean).join(' · ');
+}
+
+function details(answer: unknown): Map<string, string> {
+  const result = new Map<string, string>();
+  if (!answer || typeof answer !== 'object' || !('data' in answer) || !Array.isArray(answer.data)) return result;
+  for (const item of answer.data as Record<string, unknown>[]) {
+    if (typeof item.id !== 'string') continue;
+    if (item.anima && typeof item.anima === 'object') {
+      result.set(item.id, hubDetails(item.anima));
+      continue;
+    }
+    if (typeof item.runtime !== 'string') continue;
+    const info = [item.runtime, item.loaded ? 'Loaded' : 'Loads on request'];
+    if (typeof item.context === 'number') info.push(item.context.toLocaleString() + ' tokens');
+    if (typeof item.bytes === 'number') info.push((item.bytes / 2 ** 30).toFixed(1) + ' GiB weights');
+    if (typeof item.vram === 'number') info.push((item.vram / 2 ** 30).toFixed(1) + ' GiB VRAM in use');
+    if (Array.isArray(item.capabilities)) info.push(...item.capabilities.filter((s): s is string => typeof s === 'string'));
+    result.set(item.id, info.join(' · '));
+  }
+  return result;
+}
+
+export async function models(origin: string, discover?: Discover): Promise<{ ids: string[]; problem: string; info?: Map<string, string> }> {
   try {
-    return { ids: modelIds(await listChatModels(origin)), problem: '' };
+    const answer = await listChatModels(origin);
+    return { ids: modelIds(answer), problem: '', info: details(answer) };
   } catch (error) {
     const problem = explain(error);
     if (!discover) return { ids: [], problem };

@@ -133,7 +133,7 @@ export function catalogueOf(row: Row, changes: boolean, listed: readonly Program
     const model = { provider: 'local', id: row.model, label: row.model, can: CAN, efforts: [], speeds: [], toggles: [], favourite: false };
     return {
       catalogue: { providers: [{ id: 'local', name: 'Local', icon: 'laptop', can: CAN }], models: [model], modes: modesOf(row, changes) },
-      choice: { provider: 'local', model: row.model, effort: null, speed: null, toggles: [], mode: MODE_IDS[row.mode] },
+      choice: { runningLocal: true, localRunner: row.program === 'codex' ? 'codex' : 'claude_code', provider: 'local', model: row.model, effort: null, speed: null, toggles: [], mode: MODE_IDS[row.mode] },
     };
   }
   const models = modelsOf(row, changes, listed);

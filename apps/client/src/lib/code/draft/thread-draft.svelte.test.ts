@@ -197,3 +197,15 @@ it('keeps the local model out of vendor arguments and starts supervised in the s
   await selected.choose(engine.choice);
   expect(draft.choice.localOrigin).toBeUndefined();
 });
+
+it('keeps a local Codex route through permission changes', async () => {
+  const draft = new ThreadDraft('/work/local');
+  draft.localOrigin = 'https://hub.example.test';
+  const { calls, call } = runner(NOTHING, STARTED);
+  const engine = () => draft.engine(call, () => undefined, MODELS_WAITING);
+  const model = '@ollama/gemma4:26b';
+  await engine().choose({ ...engine().choice, provider: 'local', localRunner: 'codex', model });
+  await engine().choose({ ...engine().choice, mode: 'approval-required' });
+  await engine().send(MESSAGE);
+  expect(calls.at(-1)).toMatchObject({ program: 'codex', model: null, mode: 'ask', provider_address: { local: { model } } });
+});

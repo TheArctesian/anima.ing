@@ -8,7 +8,7 @@
   import { HISTORY_FULL, PlainConversation } from './chat.svelte';
 
   const { origin, key, selection, discover }: { selection?: { model: string } | undefined; discover?: Discover; origin: string; key: string | null } = $props();
-  const chat = untrack(() => new PlainConversation(origin, key, selection, discover));
+  const chat = untrack(() => new PlainConversation(origin, key, discover));
   const id = $props.id();
   let scroller = $state<HTMLElement>();
   let following = true;

@@ -57,6 +57,18 @@ async fn act(
         Action::Hello { version, git_reads } => hello(shared, version, git_reads),
         action @ Action::Start { .. } => start::run(shared, action).await,
         Action::RemoteCode { .. } => refused(Refusal::BadStart),
+        Action::SelectLocal { thread, model } => {
+            if locked(shared)
+                .threads
+                .get(&thread)
+                .and_then(|slot| slot.relay.as_ref())
+                .is_some_and(|r| r.select(model))
+            {
+                Outcome::Ok
+            } else {
+                refused(Refusal::RelayFailed)
+            }
+        }
         Action::Write { thread, line } => write(shared, &thread, line),
         Action::CloseInput { thread } => {
             if close_input(shared, &thread) {

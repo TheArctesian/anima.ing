@@ -12617,11 +12617,19 @@ an installed daemon or inference on a real model.
    Local, the model and Open in Chat. The Chat composer shows the selected model. Send a
    question. Expect a streamed reply and no project tools.
 2. Return to Code. The original draft must still be there. Choose the same model and Use in
-   Code. After the tool check, expect the model name and Supervised. Ask for a summary of the
+   Claude Code. After the tool check, expect the model name and Supervised. Ask for a summary of the
    text file and a small edit. Confirm local inference in Hosting. Decline the edit and check
    that the file has not changed. Approve a second edit and check the result.
-3. Try Use in Code with a text-only runtime that cannot call tools. Expect the tool check to
+3. Try Use in Claude Code with a text-only runtime that cannot call tools. Expect the tool check to
    fail. The previous Code choice must stay in place. Open in Chat must remain available.
+4. Repeat with Use in Codex. Verify the Responses tool check, a declined edit and an
+   accepted one. Try a child task. Confirm the child uses the same local runner and model.
+5. Switch models while idle. Confirm that the next turn uses the new model with the
+   existing history. Stop the runtime and verify that no vendor receives the prompt.
+6. Check Ollama and LM Studio with loaded and unloaded models. Compare reported context,
+   weights and capabilities. On a managed phone project, use an installed workspace model
+   such as `@ollama/gemma4:26b`. Check failure when only the host has the model.
+
 ## HT-NEW-chatregister — First Chat registration on desktop (CH22)
 
 Status: Open. The hub tests use a temporary database. The desktop tests use a temporary

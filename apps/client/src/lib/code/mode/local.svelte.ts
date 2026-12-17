@@ -26,18 +26,24 @@ class LocalPicker {
     this.#loading = true;
     this.#notice = { words: 'Loading local models…', failed: false };
     try {
-      const { ids, problem } = await models(this.origin);
+      const { ids, problem, info } = await models(this.origin);
       this.#rows = ids.map((id) => ({
         id, label: id, provider: 'local', can: CAN, favourite: false, efforts: [], speeds: [], toggles: [],
-        local: { chat: () => { this.chat(id); }, check: () => checkChatTools(this.origin, id) },
+        subLabel: info?.get(id) ?? 'Anima',
+        local: { chat: () => { this.chat(id); }, check: (codex) => checkChatTools(this.origin, id, codex) },
       }));
-      this.#notice = ids.length ? undefined : { words: problem || 'Add a model in Hosting → Models, then retry.', failed: true };
+      this.#notice = ids.length ? undefined : { words: problem || 'Start Ollama or LM Studio, or add a model in Hosting → Models.', failed: true };
     } catch {
       this.#rows = [];
       this.#notice = { words: 'Check the hub connection and register this computer for local models, then retry.', failed: true };
     } finally {
       this.#loading = false;
     }
+  }
+
+  running(base: Catalogue): Catalogue {
+    const rows = this.#rows;
+    return { ...base, models: [...rows, ...base.models.filter((m) => !rows.some(({ id }) => id === m.id))] };
   }
 
   extend(base: Catalogue): Catalogue {

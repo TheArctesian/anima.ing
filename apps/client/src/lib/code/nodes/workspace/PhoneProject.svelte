@@ -7,7 +7,7 @@
   import { NodeSession } from '../session.svelte';
   import ProviderLogin from '../ProviderLogin.svelte';
   import type { Workspace } from '../receipts';
-  import { preferredModel } from './preference/model';
+  import { preferredModel, validModel } from './preference/model';
   import { current, prepare, projectId, SetupDisconnected, type Destination, type OpenNode, type Setup } from './phone';
   import '../nodes.css';
 
@@ -103,6 +103,8 @@
       }
       const session = await authorizedSession();
       if (fresh.session?.pending) throw new Error('A session is already starting. Check its progress in Code.');
+      const model = preferredModel(scope, target);
+      if (!fresh.session && !validModel(model)) throw new Error('Enter a valid model ID before starting a session.');
       const upload = await attach(fresh);
       if (stop.signal.aborted) return;
       status = 'Sending your first prompt…';
@@ -111,7 +113,7 @@
       } : {
         ...upload,
         call: 'start', program, folder: '/home/agent/workspace', mode: 'ask',
-        model: preferredModel(scope, target) || null, effort: null, prompt: task, worktree: false,
+        model: model || null, effort: null, prompt: task, worktree: false,
       });
       if (!stop.signal.aborted) finish(session, fresh, accepted);
     } catch (cause) {

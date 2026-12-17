@@ -77,19 +77,35 @@ impl Relays {
 }
 
 impl Lease {
-    pub async fn local(thread: &str, origin: &str, model: String) -> Result<Self, Refusal> {
+    pub fn select(&self, model: String) -> bool {
+        matches!(&self.relay,Destination::Local(agent) if agent.select(model))
+    }
+    pub async fn local(
+        thread: &str,
+        origin: &str,
+        model: String,
+        program: Program,
+    ) -> Result<Self, Refusal> {
         let origin = anima_cli::hub::Origin::parse(origin).map_err(|_| Refusal::RelayFailed)?;
         let secret = uuid::Uuid::new_v4().simple().to_string();
-        let (agent, port) =
-            anima_cli::model_address::agent::LocalAgent::bind(origin, model, secret.clone())
-                .await
-                .map_err(|_| Refusal::RelayFailed)?;
+        let (agent, port) = anima_cli::model_address::agent::LocalAgent::bind(
+            origin,
+            model,
+            secret.clone(),
+            program == Program::Codex,
+        )
+        .await
+        .map_err(|_| Refusal::RelayFailed)?;
         Ok(Self {
             relay: Destination::Local(agent),
             thread: thread.to_owned(),
             secret,
             address: format!("http://127.0.0.1:{port}"),
-            program: upstream::Program::ClaudeCode,
+            program: if program == Program::Codex {
+                upstream::Program::Codex
+            } else {
+                upstream::Program::ClaudeCode
+            },
         })
     }
 
@@ -144,14 +160,15 @@ impl Lease {
                 env.push(("ANTHROPIC_BASE_URL".to_owned(), self.address.clone()));
             }
             Program::Codex => {
-                let Destination::Vendor(listener) = &self.relay else {
-                    return Err(std::io::ErrorKind::Unsupported.into());
-                };
                 env.retain(|(name, _)| name != "CODEX_CA_CERTIFICATE");
-                env.push((
-                    "CODEX_CA_CERTIFICATE".to_owned(),
-                    listener.certificate.path().display().to_string(),
-                ));
+                if let Destination::Vendor(listener) = &self.relay {
+                    env.push((
+                        "CODEX_CA_CERTIFICATE".to_owned(),
+                        listener.certificate.path().display().to_string(),
+                    ));
+                } else {
+                    env.retain(|(name, _)| !name.starts_with("OPENAI_") && name != "CODEX_API_KEY");
+                }
                 // Before a thread exists, provider requests must not use the default vendor
                 // endpoint. Port zero cannot host a listener; this value contains no bearer.
                 args.extend([

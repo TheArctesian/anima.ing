@@ -33,20 +33,57 @@ impl Lease {
                 providers.remove("anima_relay");
             }
             config.insert("model_provider".to_owned(), json!("anima_relay"));
-            config.insert(
-                "model_providers.anima_relay".to_owned(),
-                json!({
-                    "name": "Anima relay",
-                    "base_url": self.address,
-                    "wire_api": "responses",
-                    "requires_openai_auth": true,
-                    "supports_websockets": true,
-                    "http_headers": {"x-anima-relay": self.secret},
-                }),
-            );
+            if matches!(self.relay, super::Destination::Local(_)) {
+                config.insert("model_providers.anima_relay".to_owned(),json!({
+                    "name":"Anima local","base_url":format!("{}/v1",self.address),
+                    "wire_api":"responses","requires_openai_auth":false,"supports_websockets":false,
+                    "http_headers":{"Authorization":format!("Bearer {}",self.secret)}
+                }));
+            } else {
+                config.insert(
+                    "model_providers.anima_relay".to_owned(),
+                    json!({
+                        "name": "Anima relay",
+                        "base_url": self.address,
+                        "wire_api": "responses",
+                        "requires_openai_auth": true,
+                        "supports_websockets": true,
+                        "http_headers": {"x-anima-relay": self.secret},
+                    }),
+                );
+            }
         }
         let mut line = serde_json::to_string(frame).map_err(|_| Refusal::BadInput)?;
         line.push('\n');
         Ok(line)
     }
+}
+
+#[tokio::test]
+async fn local_agent_codex_overrides_remote_providers_on_every_open() {
+    let lease = Lease::local(
+        "fixture",
+        "http://127.0.0.1:1",
+        "@ollama/fixture".into(),
+        agent_threads::drive::Program::Codex,
+    )
+    .await
+    .unwrap();
+    for method in ["thread/start", "thread/resume", "thread/fork"] {
+        let frame = json!({"method":method,"params":{"modelProvider":"openai","config":{
+            "model_providers.anima_relay.base_url":"https://example.invalid"
+        }}});
+        let line = lease.input(frame.to_string()).unwrap();
+        let result: Value = serde_json::from_str(&line).unwrap();
+        let params = &result["params"];
+        assert_eq!(params["modelProvider"], "anima_relay");
+        let provider = &params["config"]["model_providers.anima_relay"];
+        assert_eq!(provider["base_url"], format!("{}/v1", lease.address));
+        assert_eq!(provider["supports_websockets"], false);
+        assert_eq!(provider["requires_openai_auth"], false);
+        assert!(!line.contains("example.invalid"));
+        assert!(!lease.redact(&line).contains(&lease.secret));
+    }
+    assert!(lease.select("@ollama/another".into()));
+    assert!(lease.input("{}\n{}".into()).is_err());
 }

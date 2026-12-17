@@ -199,7 +199,7 @@ test('the Local picker keeps a Code draft while opening Chat and selecting a sup
   await page.getByRole('button', { name: 'Code mode' }).click();
   await expect(draft).toHaveText('Keep this draft');
   await local();
-  await page.getByRole('button', { name: 'Use in Code' }).click();
+  await page.getByRole('button', { name: 'Use in Claude Code' }).click();
   await expect(page.getByRole('button', { name: fixture.model })).toBeVisible();
   await expect(draft).toHaveText('Keep this draft');
 });

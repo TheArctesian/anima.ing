@@ -59,7 +59,7 @@ async fn start_thread(
         use crate::threads::wire::Route;
         let program = match &route {
             Route::Vendor(program) => *program,
-            Route::Local { .. } => agent_threads::drive::Program::ClaudeCode,
+            Route::Local { program, .. } => *program,
         };
 
         if let Err(why) =
@@ -70,8 +70,8 @@ async fn start_thread(
         let relays = Arc::clone(&locked(shared).relays);
         let opened = match route {
             Route::Vendor(_) => relays.open(&thread, program).await,
-            Route::Local { origin, model } => {
-                program::relay::Lease::local(&thread, &origin, model).await
+            Route::Local { origin, model, .. } => {
+                program::relay::Lease::local(&thread, &origin, model, program).await
             }
         };
         match opened {

@@ -48,7 +48,9 @@ pub(super) async fn submit(
     let wait = seconds(headers)?;
     let ticket = source.requests.begin(requested(headers)?, wait)?;
     let openai = matches!(endpoint, Endpoint::Chat);
-    let endpoint_name = if openai {
+    let endpoint_name = if matches!(endpoint, Endpoint::Responses) {
+        "responses"
+    } else if openai {
         "chat_completions"
     } else {
         "messages"

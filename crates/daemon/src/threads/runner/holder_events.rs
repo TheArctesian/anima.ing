@@ -280,6 +280,18 @@ impl Runner {
                 };
                 (Some(back), Some(thread), result)
             }
+            Waits::Local {
+                thread,
+                back,
+                model,
+            } => {
+                let result = if outcome == HolderOutcome::Ok {
+                    self.selected_local(thread, model)
+                } else {
+                    refused(Refusal::Holder)
+                };
+                (Some(back), Some(thread), result)
+            }
             Waits::Stop { back } => {
                 let result = match outcome {
                     HolderOutcome::Stopped { all_ended, .. } => Outcome::Stopped { all_ended },
@@ -298,32 +310,6 @@ impl Runner {
             }
         };
         self.answer_late(back.as_ref(), thread, result);
-    }
-
-    /// Answers a call that waited for the holder; a refusal goes to the log first (THR-044), as
-    /// the refusal of a call that did not wait does.
-    fn answer_late(&mut self, back: Option<&Caller>, thread: Option<Uuid>, result: Outcome) {
-        if let Outcome::Refused { why } = &result {
-            self.note(Kind::Refusal, thread, super::calls::refusal_word(why));
-        }
-        if let Some(back) = back {
-            back.answer(result);
-        }
-    }
-
-    async fn answered(&mut self, pending: &Pending, outcome: &HolderOutcome) -> Outcome {
-        let Some(thread) = self.threads.get_mut(&pending.thread) else {
-            return refused(Refusal::UnknownThread);
-        };
-        if let Some(why) = taken(outcome) {
-            thread.answer_failed(pending.request);
-            return refused(why);
-        }
-        let steps = thread.answered(pending.request);
-        self.note(Kind::Answer, Some(pending.thread), pending.word);
-        let _ = self.apply(pending.thread, steps).await;
-        self.save();
-        Outcome::Ok
     }
 }
 

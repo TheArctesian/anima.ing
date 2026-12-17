@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import type { Model } from '../catalogue';
+  import type { Choice, Model } from '../catalogue';
 
-  const { model, onCode, close }: { model: Model; onCode: () => void; close: () => void } = $props();
+  const { model, value, onCode, close }: { model: Model; value: Choice; onCode: (runner: 'codex' | 'claude_code') => void; close: () => void } = $props();
   let panel: HTMLElement;
   let checking = $state(false);
   let failed = $state(false);
@@ -14,14 +14,14 @@
     panel.querySelector('button')?.focus();
   }
 
-  async function code(): Promise<void> {
+  async function code(codex = false): Promise<void> {
     if (checking) return;
     checking = true;
     failed = false;
     try {
-      const supported = await model.local?.check();
+      const supported = await model.local?.check(codex);
       if (!active) return;
-      if (supported) onCode();
+      if (supported) onCode(codex ? 'codex' : 'claude_code');
       else failed = true;
     } catch {
       failed = true;
@@ -33,17 +33,23 @@
 
 <section bind:this={panel} aria-label="Local model">
   <strong title={model.label}>{model.label}</strong>
+  <p>{model.subLabel}</p>
   <FormButton size="sm" onclick={() => { close(); model.local?.chat(); }}>Open in Chat</FormButton>
   <p>Chat keeps your Code draft separate.</p>
-  <FormButton size="sm" tone="primary" disabled={checking} onclick={() => void code()}>{checking ? 'Checking tools…' : 'Use in Code'}</FormButton>
+  {#if !value.runningLocal || value.localRunner === 'claude_code'}
+    <FormButton size="sm" tone="primary" disabled={checking} onclick={() => void code()}>Use in Claude Code</FormButton>
+  {/if}
+  {#if !value.runningLocal || value.localRunner === 'codex'}
+    <FormButton size="sm" disabled={checking} onclick={() => void code(true)}>Use in Codex</FormButton>
+  {/if}
   {#if failed}
-    <p role="alert">Tool check failed. Check the runtime’s Messages API and tool support, or use Chat.</p>
+    <p role="alert">Tool check failed. Check the runtime’s API and tool support, or use Chat.</p>
   {:else if checking}
     <p role="status">Loading the model and testing a tool call…</p>
   {:else}
-    <p>Tests tool calling first. Starts with supervised project tools.</p>
+    <p>{value.runningLocal ? 'Switches the next turn and shares this history with the selected model.' : 'Tests tool calling first. Starts with supervised project tools.'}</p>
   {/if}
-  <p>Anthropic doesn’t support local models in Claude Code. Updates may break this setup.</p>
+  {#if value.localRunner !== 'codex'}<p>Anthropic doesn’t support local models in Claude Code. Updates may break this setup.</p>{/if}
 </section>
 
 <style>

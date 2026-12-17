@@ -90,6 +90,7 @@ impl NewThread {
             agent_threads::control::ProviderAddress::Relay => wire::Route::Vendor(self.program),
             agent_threads::control::ProviderAddress::Local { origin, model } => {
                 wire::Route::Local {
+                    program: self.program,
                     origin: origin.clone(),
                     model: model.clone(),
                 }
@@ -98,9 +99,12 @@ impl NewThread {
     }
 
     pub(super) fn validate_local(&self, origin: &str, model: &str) -> Result<(), Refusal> {
-        (self.program == Program::ClaudeCode
-            && self.managed_id.is_none()
-            && self.tree.parent.is_none()
+        (matches!(self.program, Program::ClaudeCode | Program::Codex)
+            && (self.managed_id.is_none()
+                || (self.mode == Mode::Ask
+                    && origin == "http://127.0.0.1:1"
+                    && anima_cli::model_address::agent::direct::target(model).is_some()))
+            && self.speed.is_none()
             && self.effort.is_none()
             && self.model.is_none()
             && self.side_chat.is_none()
@@ -160,27 +164,46 @@ impl NewThread {
                 worktree,
                 base,
                 profile,
-            } if !(program == Program::Codex && mode == Mode::Plan) => Some(Self {
-                managed_id,
-                side_chat: None,
-                tree: TreeStart::default(),
-                side_chat_capable: managed_id.is_none()
-                    && program == Program::Codex
-                    && provider_address.is_none(),
-                program,
-                provider_address,
-                folder,
-                mode,
-                model,
-                effort,
-                speed,
-                prompt,
-                program_path,
-                draft,
-                attachments,
-                worktree: worktree.then_some(NewWorktree { base }),
-                profile,
-            }),
+            } if !(program == Program::Codex && mode == Mode::Plan) => {
+                // Managed callers may select a runtime inside their own workspace only.
+                // The origin is never read on a direct route.
+                let (provider_address, model) = if managed_id.is_some()
+                    && provider_address.is_none()
+                    && model.as_deref().is_some_and(|id| {
+                        anima_cli::model_address::agent::direct::target(id).is_some()
+                    }) {
+                    (
+                        model.map(|model| agent_threads::control::ProviderAddress::Local {
+                            origin: "http://127.0.0.1:1".into(),
+                            model,
+                        }),
+                        None,
+                    )
+                } else {
+                    (provider_address, model)
+                };
+                Some(Self {
+                    managed_id,
+                    side_chat: None,
+                    tree: TreeStart::default(),
+                    side_chat_capable: managed_id.is_none()
+                        && program == Program::Codex
+                        && provider_address.is_none(),
+                    program,
+                    provider_address,
+                    folder,
+                    mode,
+                    model,
+                    effort,
+                    speed,
+                    prompt,
+                    program_path,
+                    draft,
+                    attachments,
+                    worktree: worktree.then_some(NewWorktree { base }),
+                    profile,
+                })
+            }
             _ => None,
         }
     }
@@ -282,3 +305,6 @@ impl Runner {
         Ok(env)
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -131,6 +131,7 @@ impl ModelAddress {
                     .ok_or(Refusal::MODEL_UNKNOWN)?;
                 answer(StatusCode::OK, &model)
             }
+            Endpoint::Responses => return Err(Refusal::UNKNOWN),
             Endpoint::Chat | Endpoint::Messages => self.generate(endpoint, request).await?,
         };
         if let Verdict::Old { ends } = verdict

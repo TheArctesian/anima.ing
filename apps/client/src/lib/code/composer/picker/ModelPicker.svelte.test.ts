@@ -248,7 +248,7 @@ it('offers separate Chat and Code actions and requires a successful tool check f
   await settle();
   expect(one('[role="option"]').textContent).toContain(model.id);
   const action = (label: string) => [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === label) ?? expect.fail(label);
-  action('Use in Code').click();
+  action('Use in Claude Code').click();
   await settle();
   expect(one('[role="alert"]').textContent).toContain('Tool check failed');
   expect(picks).toEqual([]);
@@ -261,7 +261,7 @@ it('offers separate Chat and Code actions and requires a successful tool check f
   one('[aria-label="Local"]').click();
   await settle();
   tools = true;
-  action('Use in Code').click();
+  action('Use in Codex').click();
   await settle();
-  expect(picks).toMatchObject([{ provider: 'local', model: model.id, effort: null }]);
+  expect(picks).toMatchObject([{ provider: 'local', localRunner: 'codex', model: model.id, effort: null }]);
 });

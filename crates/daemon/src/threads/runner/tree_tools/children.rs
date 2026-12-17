@@ -77,6 +77,20 @@ impl Runner {
             .get(&actor)
             .ok_or(Stop::Refused(OUTSIDE.to_owned()))?
             .row;
+        let provider_address = parent.provider_address.clone();
+        let model = if parent.uses_local_model() {
+            if program != parent.program
+                || machine.is_some()
+                || (model.is_some() && model != parent.model)
+            {
+                return Err(Stop::Refused(
+                    "A local child must use the parent program, computer and model.".into(),
+                ));
+            }
+            None
+        } else {
+            model
+        };
         let mode = mode.unwrap_or(parent.mode);
         let folder = child_folder((parent.mode, &parent.folder), place)?;
         self.may_start_child(actor, (program, mode, &folder), machine.as_deref())?;
@@ -103,7 +117,7 @@ impl Runner {
                 done: done.clone(),
             },
             program,
-            provider_address: None,
+            provider_address,
             folder,
             mode,
             model,

@@ -132,12 +132,17 @@ export function draftCatalogue(choice: DraftChoice, models: DraftModels): { cata
   };
 }
 
+function localChoice(current: DraftChoice, next: Choice, origin: string, mode: Mode): DraftChoice {
+  const runner = next.localRunner ?? (current.localOrigin && current.program === 'codex' ? 'codex' : 'claude_code');
+  return { program: runner, localOrigin: origin, model: next.model, effort: null, mode: current.localOrigin === undefined || current.program !== runner ? 'ask' : mode };
+}
+
 /** The draft's choice after the person picked `next` in the composer; a part the runner has no word for stays. */
 export function chosen(current: DraftChoice, next: Choice, origin?: string): DraftChoice {
   const program = PROGRAMS.find((each) => each === next.provider) ?? current.program;
   const mode = (Object.keys(MODE_IDS) as Mode[]).find((each) => MODE_IDS[each] === next.mode) ?? current.mode;
   if (next.provider === 'local' && origin !== undefined) {
-    return { program: 'claude_code', localOrigin: origin, model: next.model, effort: null, mode: current.localOrigin === undefined ? 'ask' : mode };
+    return localChoice(current, next, origin, mode);
   }
   return {
     program,

@@ -118,6 +118,17 @@ pub async fn send_with_progress(
     {
         return Err(Refusal::BODY_INVALID.into());
     }
+    if let Some((_, name)) = super::agent::direct::target(&model) {
+        progress("load");
+        let reply = super::agent::direct::infer(
+            &model,
+            "/v1/chat/completions",
+            json!({"messages":messages,"stream":true}),
+            None,
+        )
+        .await?;
+        return read_text(reply.into_body(), name.to_owned(), emit).await;
+    }
     let hub = Arc::new(open(origin).await?);
     let directory = inventory_directory(None)
         .ok_or_else(|| ChatError("The model daemon runtime directory is unavailable.".into()))?;

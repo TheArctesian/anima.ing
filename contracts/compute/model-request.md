@@ -608,3 +608,19 @@ matches. A missing header gives no evidence about layer placement.
 The Hub checks the bound node, exact pending automatic job, pin and remaining
 waiters. Missing or stale ownership cannot cancel a newer load. These fields
 are optional on the wire for compatibility. They contain no caller input.
+
+### Local Code and Chat picker (CH23)
+
+The desktop combines the registered catalogue with models installed in
+Ollama and LM Studio. The reserved prefixes `@ollama/` and `@lmstudio/`
+address only the IPv4 loopback services on ports 11434 and 1234. A managed
+workspace resolves these names inside its own network namespace. A missing
+model must fail locally. Never substitute a vendor model.
+
+Chat uses the streaming chat completions endpoint. Code first tests a
+synthetic structured call through Messages for Claude Code or Responses
+for Codex. The holder repeats the check on its private listener before
+sending project data. Responses is private to the holder. Record registered
+Responses usage under `responses`. Each child inherits the local route.
+An idle thread may change its model within the same program. Its next turn
+includes prior conversation history.

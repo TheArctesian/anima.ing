@@ -134,7 +134,7 @@ fn tree_capable(row: &ThreadRow) -> bool {
     matches!(row.program, Program::Codex | Program::ClaudeCode)
         && row.state != RunState::Stopped
         && row.lineage.is_none()
-        && row.provider_address.is_none()
+        && (row.provider_address.is_none() || row.uses_local_model())
 }
 
 impl Runner {
@@ -202,7 +202,7 @@ impl Runner {
         let eligible = new.program == Program::ClaudeCode
             && new.managed_id.is_none()
             && new.side_chat.is_none()
-            && new.provider_address.is_none()
+            && new.provider_address != Some(agent_threads::control::ProviderAddress::Relay)
             && self.program.is_absolute();
         if !eligible {
             return None;

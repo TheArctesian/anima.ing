@@ -100,19 +100,45 @@ pub async fn model_chat_models<R: Runtime>(
     webview: Webview<R>,
     origin: String,
     check_model: Option<String>,
+    codex: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     main_view(&webview)?;
     let origin = selected_origin(&origin)?;
-    ensure_registration(&origin).await?;
+    use anima_cli::model_address::agent::direct;
     if let Some(model) = check_model {
-        anima_cli::model_address::agent::check(origin, model)
+        if direct::target(&model).is_none() {
+            ensure_registration(&origin).await?;
+        }
+        anima_cli::model_address::agent::check(origin, model, codex.unwrap_or_default())
             .await
             .map_err(|error| error.to_string())?;
         return Ok(serde_json::json!({"tools":true}));
     }
-    chat::models(origin)
-        .await
-        .map_err(|error| error.to_string())
+    let registered = async {
+        ensure_registration(&origin).await?;
+        chat::models(origin)
+            .await
+            .map_err(|error| error.to_string())
+    };
+    let (hub, mut rows) = tokio::join!(registered, direct::inventory());
+    match hub {
+        Ok(answer) => {
+            if let Some(list) = answer["data"].as_array() {
+                rows.extend(
+                    list.iter()
+                        .filter(|v| {
+                            v["id"]
+                                .as_str()
+                                .is_some_and(|id| direct::target(id).is_none())
+                        })
+                        .cloned(),
+                );
+            }
+        }
+        Err(error) if rows.is_empty() => return Err(error),
+        Err(_) => {}
+    }
+    Ok(serde_json::json!({"data":rows}))
 }
 
 #[tauri::command]

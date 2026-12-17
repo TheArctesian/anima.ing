@@ -66,6 +66,11 @@ pub enum RunnerError {
 /// What a command to the holder was for, so that its answer goes to the right place.
 #[derive(Debug)]
 enum Waits {
+    Local {
+        thread: Uuid,
+        model: String,
+        back: Caller,
+    },
     Start {
         thread: Uuid,
         back: Caller,
@@ -349,6 +354,7 @@ impl Runner {
         let kept = matches!(
             action,
             Action::Write { .. }
+                | Action::SelectLocal { .. }
                 | Action::Stop { .. }
                 | Action::EndChildren { .. }
                 | Action::Mark { .. }

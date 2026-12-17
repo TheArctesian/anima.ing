@@ -28,9 +28,10 @@ impl Runner {
         let steps = thread.begin_with(&prompt);
         let folder = thread.row.folder.clone();
         if thread.row.uses_local_model() {
+            let codex = thread.row.program == agent_threads::drive::Program::Codex;
             self.publish(id, agent_threads::control::Change::Said {
                 event: agent_threads::drive::DriveEvent::Notice {
-                    text: "Local model via Claude Code. Anthropic does not support this configuration. Updates may break it.".to_owned(),
+                    text: if codex {"Local model via Codex. The runtime must support Responses tool calls."}else{"Local model via Claude Code. Anthropic does not support this configuration. Updates may break it."}.to_owned(),
                 },
             });
         } else if thread.row.provider_address.is_some() {

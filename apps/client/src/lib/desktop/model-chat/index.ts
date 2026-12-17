@@ -11,8 +11,8 @@ export function listChatModels(origin: string): Promise<unknown> {
   return invoke('model_chat_models', { origin });
 }
 
-export async function checkChatTools(origin: string, checkModel: string): Promise<boolean> {
-  const result: unknown = await invoke('model_chat_models', { origin, checkModel });
+export async function checkChatTools(origin: string, checkModel: string, codex = false): Promise<boolean> {
+  const result: unknown = await invoke('model_chat_models', { origin, checkModel, codex });
   return typeof result === 'object' && result !== null && 'tools' in result && result.tools === true;
 }
 

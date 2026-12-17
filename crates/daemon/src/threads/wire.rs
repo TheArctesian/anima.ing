@@ -40,7 +40,11 @@ pub type ThreadKey = String;
 #[serde(untagged)]
 pub enum Route {
     Vendor(agent_threads::drive::Program),
-    Local { origin: String, model: String },
+    Local {
+        program: agent_threads::drive::Program,
+        origin: String,
+        model: String,
+    },
 }
 
 /// A command of the daemon to the holder. Each has an ID, and the holder does it one time: a
@@ -72,6 +76,10 @@ pub enum Action {
         args: Vec<String>,
         env: Vec<(String, String)>,
         folder: String,
+    },
+    SelectLocal {
+        thread: ThreadKey,
+        model: String,
     },
     RemoteCode {
         frame: String,
