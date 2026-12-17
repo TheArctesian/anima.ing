@@ -21,3 +21,5 @@
 - Compared: `da35a26eb` (2026-12-16, TH232). The Code status shows how many open sessions need shared access renewed. The active update indicator comes from the same OS update panel.
 
 - Compared: `8dd5ed77a` (2026-12-16, TH232). Reviewed the enrollment panel on the device detail page. Remote devices retain Revoke daemon and the local action identifies this computer.
+
+- Compared: `d3e3d9917` (2026-12-17, TH232). Manage enrollment still opens the device settings panel. Package review appears inside the local panel only. No new controls on the overview itself. Verified wrapping and the install action at enlarged text in WebKit.

@@ -23,3 +23,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `da35a26eb` (2026-12-16, TH232). Compared the Code card and update status. The card distinguishes software updates, an unavailable computer, an unsupported platform and a missing project offer.
 
 - Compared: `8dd5ed77a` (2026-12-16, TH232). Compared Manage enrollment, the local Unenroll action and confirmation. The computer identity is checked again before revocation.
+- Compared: `d3e3d9917` (2026-12-17, TH232). Code tools is under the local device enrollment controls. Checked the actual panel in WebKit with an isolated package response at 320, 390 and 780 CSS pixels, 150% text. The first opening initially showed an empty panel. The revised toggle reads the native open state and loads the review on the first click. The URL and SHA-256 wrap and the approval button remains inside the panel.

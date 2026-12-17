@@ -82,6 +82,7 @@ async fn restore_missing_program_and_keep_disabled_copy() {
         hub: Origin::default_hub(),
     };
     home.write_config(&config).unwrap();
+    let mut checked = 0;
     for name in ["claude", "codex"] {
         if super::existing(name) {
             continue;
@@ -102,5 +103,15 @@ async fn restore_missing_program_and_keep_disabled_copy() {
             .unwrap();
         assert!(!approved(&home, name, pkg));
         assert_eq!(provider(&home, name), Some(restored));
+        checked += 1;
     }
+    assert!(
+        checked > 0,
+        "requires a profile missing at least one native CLI"
+    );
+    #[cfg(windows)]
+    assert_eq!(
+        checked, 2,
+        "the isolated Windows runner should exercise both providers"
+    );
 }
