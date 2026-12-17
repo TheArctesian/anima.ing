@@ -19,8 +19,9 @@ FROM staging_lab.records records CROSS JOIN staging_lab.identity identity;
 -- The synthetic browser UUID comes from outside the snapshot. Session numbers
 -- only index the fixture rows. Sequence allocation survives savepoint rollback.
 CREATE TEMP SEQUENCE browser_slot AS int START 100;
-ALTER TABLE pg_temp.recovery ADD COLUMN browser uuid, ADD COLUMN session_id int,
+ALTER TABLE staging_lab.witness ADD COLUMN browser uuid, ADD COLUMN session_id int,
     ADD COLUMN proposal uuid, ADD COLUMN issued int;
+CREATE OR REPLACE TEMP VIEW recovery AS SELECT * FROM staging_lab.witness;
 UPDATE pg_temp.recovery SET stamp=(SELECT fingerprint FROM staging_lab.seal);
 
 CREATE FUNCTION pg_temp.retire(fresh_browser uuid, tick int)
