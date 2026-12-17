@@ -36,3 +36,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `e2a71661e` (2026-12-16, TH232). Checked the refusal and recovery screen on 320 and 390 CSS pixel phones at 150% type. Back, the full recovery message and Refresh list are visible together.
 - Compared: `dbaf217bd` (2026-12-16, CH23). Compared the project model disclosure by source. The runtime menu and model ID stay together for a managed workspace. A missing local ID displays a validation message.
 - Compared: `a6c5f01de` (2026-12-16, CH23). Checked the managed workspace handoff by source. Selecting an installed workspace model skips vendor sign-in and preserves the model on an empty first draft.
+- Compared: `18256db4f` (2026-12-16, CH23). Reviewed the runtime buttons and installed model field for shared computers. The mobile test blocks incomplete IDs and preserves the exact supervised route on retry.
