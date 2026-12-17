@@ -338,8 +338,8 @@ type Documents = {
     "\n  query ProjectBuildPlacement($project: ID!) {\n    projectBuildPlacement(project: $project) {\n      pinned { id name target privateCheckout }\n      candidates { id name target privateCheckout }\n    }\n  }\n": typeof types.ProjectBuildPlacementDocument,
     "\n  mutation SetProjectBuildPin($project: ID!, $device: ID) {\n    setProjectBuildPin(project: $project, device: $device) {\n      pinned { id name target privateCheckout }\n      candidates { id name target privateCheckout }\n    }\n  }\n": typeof types.SetProjectBuildPinDocument,
     "\n  mutation QueueProjectDesktopBuild($input: ProjectRecipeBuildInput!) {\n    queueProjectBuild(input: $input) { id state attempt deviceId placement reason createdAt build { recipe commit target version } }\n  }\n": typeof types.QueueProjectDesktopBuildDocument,
-    "\n  query ProjectBuildList($project: ID!, $first: Int!) {\n    jobs(projectId: $project, first: $first) {\n      nodes { id type state attempt deviceId placement reason createdAt build { recipe commit target version } }\n    }\n  }\n": typeof types.ProjectBuildListDocument,
-    "\n  query ProjectBuildLog($id: ID!) {\n    job(id: $id) { job { id } log }\n  }\n": typeof types.ProjectBuildLogDocument,
+    "\n  query ProjectBuildList($project: ID!, $first: Int!) {\n    jobs(projectId: $project, first: $first) {\n      nodes { id type state attempt deviceId placement reason createdAt claimedAt endedAt build { recipe commit target version } }\n    }\n  }\n": typeof types.ProjectBuildListDocument,
+    "\n  query ProjectBuildLog($id: ID!) {\n    job(id: $id) { job { id projectId type attempt } log }\n  }\n": typeof types.ProjectBuildLogDocument,
     "\n  query ForgeCodeDirectory($repository: ID!, $ref: String, $path: String, $fresh: Boolean) {\n    codeDirectory(repository: $repository, ref: $ref, path: $path, fresh: $fresh) {\n      ref\n      path\n      entries {\n        name\n        path\n        kind\n        size\n      }\n      partial\n      read {\n        ...ForgeReadFields\n      }\n    }\n  }\n": typeof types.ForgeCodeDirectoryDocument,
     "\n  query ForgeCodeFile($repository: ID!, $ref: String, $path: String!) {\n    codeFile(repository: $repository, ref: $ref, path: $path) {\n      path\n      name\n      size\n      content\n      text\n      url\n    }\n  }\n": typeof types.ForgeCodeFileDocument,
     "\n  fragment ForgeReadFields on ForgeRead {\n    at\n    stale\n    problem\n  }\n": typeof types.ForgeReadFieldsFragmentDoc,
@@ -749,8 +749,8 @@ const documents: Documents = {
     "\n  query ProjectBuildPlacement($project: ID!) {\n    projectBuildPlacement(project: $project) {\n      pinned { id name target privateCheckout }\n      candidates { id name target privateCheckout }\n    }\n  }\n": types.ProjectBuildPlacementDocument,
     "\n  mutation SetProjectBuildPin($project: ID!, $device: ID) {\n    setProjectBuildPin(project: $project, device: $device) {\n      pinned { id name target privateCheckout }\n      candidates { id name target privateCheckout }\n    }\n  }\n": types.SetProjectBuildPinDocument,
     "\n  mutation QueueProjectDesktopBuild($input: ProjectRecipeBuildInput!) {\n    queueProjectBuild(input: $input) { id state attempt deviceId placement reason createdAt build { recipe commit target version } }\n  }\n": types.QueueProjectDesktopBuildDocument,
-    "\n  query ProjectBuildList($project: ID!, $first: Int!) {\n    jobs(projectId: $project, first: $first) {\n      nodes { id type state attempt deviceId placement reason createdAt build { recipe commit target version } }\n    }\n  }\n": types.ProjectBuildListDocument,
-    "\n  query ProjectBuildLog($id: ID!) {\n    job(id: $id) { job { id } log }\n  }\n": types.ProjectBuildLogDocument,
+    "\n  query ProjectBuildList($project: ID!, $first: Int!) {\n    jobs(projectId: $project, first: $first) {\n      nodes { id type state attempt deviceId placement reason createdAt claimedAt endedAt build { recipe commit target version } }\n    }\n  }\n": types.ProjectBuildListDocument,
+    "\n  query ProjectBuildLog($id: ID!) {\n    job(id: $id) { job { id projectId type attempt } log }\n  }\n": types.ProjectBuildLogDocument,
     "\n  query ForgeCodeDirectory($repository: ID!, $ref: String, $path: String, $fresh: Boolean) {\n    codeDirectory(repository: $repository, ref: $ref, path: $path, fresh: $fresh) {\n      ref\n      path\n      entries {\n        name\n        path\n        kind\n        size\n      }\n      partial\n      read {\n        ...ForgeReadFields\n      }\n    }\n  }\n": types.ForgeCodeDirectoryDocument,
     "\n  query ForgeCodeFile($repository: ID!, $ref: String, $path: String!) {\n    codeFile(repository: $repository, ref: $ref, path: $path) {\n      path\n      name\n      size\n      content\n      text\n      url\n    }\n  }\n": types.ForgeCodeFileDocument,
     "\n  fragment ForgeReadFields on ForgeRead {\n    at\n    stale\n    problem\n  }\n": types.ForgeReadFieldsFragmentDoc,
@@ -2149,11 +2149,11 @@ export function graphql(source: "\n  mutation QueueProjectDesktopBuild($input: P
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query ProjectBuildList($project: ID!, $first: Int!) {\n    jobs(projectId: $project, first: $first) {\n      nodes { id type state attempt deviceId placement reason createdAt build { recipe commit target version } }\n    }\n  }\n"): (typeof documents)["\n  query ProjectBuildList($project: ID!, $first: Int!) {\n    jobs(projectId: $project, first: $first) {\n      nodes { id type state attempt deviceId placement reason createdAt build { recipe commit target version } }\n    }\n  }\n"];
+export function graphql(source: "\n  query ProjectBuildList($project: ID!, $first: Int!) {\n    jobs(projectId: $project, first: $first) {\n      nodes { id type state attempt deviceId placement reason createdAt claimedAt endedAt build { recipe commit target version } }\n    }\n  }\n"): (typeof documents)["\n  query ProjectBuildList($project: ID!, $first: Int!) {\n    jobs(projectId: $project, first: $first) {\n      nodes { id type state attempt deviceId placement reason createdAt claimedAt endedAt build { recipe commit target version } }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query ProjectBuildLog($id: ID!) {\n    job(id: $id) { job { id } log }\n  }\n"): (typeof documents)["\n  query ProjectBuildLog($id: ID!) {\n    job(id: $id) { job { id } log }\n  }\n"];
+export function graphql(source: "\n  query ProjectBuildLog($id: ID!) {\n    job(id: $id) { job { id projectId type attempt } log }\n  }\n"): (typeof documents)["\n  query ProjectBuildLog($id: ID!) {\n    job(id: $id) { job { id projectId type attempt } log }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

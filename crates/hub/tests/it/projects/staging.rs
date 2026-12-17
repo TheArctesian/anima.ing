@@ -1,5 +1,6 @@
-//! A2u. The issuer's connection holds the synthetic recovery witness outside
-//! the restored fixture tables. A separate owner connection changes the source.
+//! A2u. Each issuer connection sees a shared synthetic recovery witness through
+//! a temporary view. Only the other fixture tables participate in restore tests.
+//! A separate owner connection changes the source.
 //! This does not model a durable external witness or browser transport.
 use sqlx::{Acquire as _, PgConnection, PgPool, Postgres, Transaction, pool::PoolConnection};
 use std::time::Duration;

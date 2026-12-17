@@ -1,4 +1,4 @@
-//! A2u. Real Access functions, synthetic identities and a single connection to a disposable DB.
+//! A2u. Real Access functions, synthetic identities and a disposable DB.
 //! No registered operation or traffic. The test supplies same-origin evidence and server time.
 use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::{Acquire as _, PgPool, Postgres, pool::PoolConnection};
@@ -17,6 +17,9 @@ use crate::fleet::{
 
 mod admission;
 mod approval;
+mod replay;
+
+const RECOVERY: &str = include_str!("../../../../tests/fixtures/staging_recovery.sql");
 
 const FIRST: i32 = 1_111_111_109;
 
@@ -38,7 +41,7 @@ impl Lab {
         for script in [
             include_str!("../../../../tests/fixtures/staging_source.sql"),
             include_str!("../../../../tests/fixtures/staging_confirmation.sql"),
-            include_str!("../../../../tests/fixtures/staging_recovery.sql"),
+            RECOVERY,
             include_str!("../../../../tests/fixtures/staging_setup.sql"),
         ] {
             sqlx::raw_sql(script).execute(&mut *db).await.unwrap();
