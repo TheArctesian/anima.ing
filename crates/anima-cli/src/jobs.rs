@@ -103,17 +103,7 @@ impl JobCommand {
                 state,
                 project,
             } => list(invocation, &hub, (first, after, state), project).await,
-            Self::Get {
-                id,
-                checks: Some(checks),
-            } => {
-                let result = progress::read(&hub, id, checks).await?;
-                print(invocation, &result.job)
-            }
-            Self::Get { id, checks: None } => {
-                let result = hub.run::<JobDetail>(job_detail::Variables { id }).await?;
-                print(invocation, &result.job)
-            }
+            Self::Get { id, checks } => get(invocation, &hub, id, checks).await,
             Self::Stop { id } => {
                 let result = hub.run::<JobStop>(job_stop::Variables { id }).await?;
                 print(invocation, &result)
@@ -161,7 +151,22 @@ impl JobCommand {
 ///
 /// # Errors
 /// If the hub request or output fails.
-pub(crate) async fn list(
+pub(crate) async fn get(
+    invocation: &Invocation,
+    hub: &crate::hub::Hub,
+    id: String,
+    checks: Option<u16>,
+) -> Result<(), Failure> {
+    if let Some(limit) = checks {
+        let result = progress::read(hub, id, limit).await?;
+        print(invocation, &result.job)
+    } else {
+        let result = hub.run::<JobDetail>(job_detail::Variables { id }).await?;
+        print(invocation, &result.job)
+    }
+}
+
+async fn list(
     invocation: &Invocation,
     hub: &crate::hub::Hub,
     (first, after, state): (i64, Option<String>, Option<State>),
