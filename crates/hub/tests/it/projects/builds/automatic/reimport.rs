@@ -20,6 +20,9 @@ async fn a5b_reimport_cannot_read_a_prior_receipt_or_reopen_a_tombstone(pool: Pg
     assert!(decide(&mut retention, &old, Signal::Poll).await.is_none());
     retention.rollback().await.unwrap();
 
+    // Match the first installation. The helper restores Projects after connecting.
+    // A background sync must not race the explicit replacement below.
+    crate::projects::set_projects(&pool, false).await;
     let account = kit.connect_installation("78").await;
     let mut next = Candidate {
         repository: Uuid::now_v7(),
