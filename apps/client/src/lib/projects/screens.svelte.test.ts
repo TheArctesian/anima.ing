@@ -251,3 +251,19 @@ it('PRJ-012: the project controls use the hub order and send server filters', as
   expect(text()).toContain('acme/notes');
   expect(text()).not.toContain('acme/acme-site');
 });
+
+it('PRO-001: edits in the detail update only the affected project in the retained desk', async () => {
+  const detail = new ProjectsStore(projectsApi(hub));
+  const closeList = store.connect(hub);
+  const closeDetail = detail.connect(hub);
+  await store.load();
+  await detail.open('acme-site');
+  const other = store.main.find((row) => row.id === 'p2');
+  await detail.leaveOut('r1');
+  expect(store.leftOut.some((row) => row.id === 'p1')).toBe(true);
+  expect(store.main.find((row) => row.id === 'p2')).toBe(other);
+  await store.restore('r1');
+  expect(detail.current?.repositories[0]?.leftOut).toBe(false);
+  closeList();
+  closeDetail();
+});

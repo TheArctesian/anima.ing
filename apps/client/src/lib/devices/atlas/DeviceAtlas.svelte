@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { onMount } from 'svelte';
   import { capabilities } from '$lib/platform/platform';
   import { useHub } from '$lib/hub/context';
@@ -24,18 +25,19 @@
     readonly devices: readonly CardDevice[];
     readonly currentId: string | null;
     readonly hubOrigin: string;
+    readonly active?: boolean;
     readonly scoped: boolean;
     readonly onScope: (ids: readonly string[] | null) => void;
   }
 
-  let { devices, currentId, hubOrigin, scoped, onScope }: Props = $props();
+  let { devices, currentId, hubOrigin, active = true, scoped, onScope }: Props = $props();
   const storageKey = $derived(`anima.device-placements.${hubOrigin}`);
   const sites = new SiteLocations(useHub());
 
   const shared = new SharedMap(useHub());
   const overrides = $derived(shared.overrides);
   let category = $state('');
-  onMount(() => shared.watch());
+  onMount(() => shared.watch(() => active));
   const desktop = capabilities().thisMachine;
   let online = $state(false);
   let tileError = $state(false);
@@ -73,7 +75,7 @@
   onMount(() => {
     void sites.refresh();
     try { online = localStorage.getItem(storageKey + '.online') === 'true'; } catch { /* Offline. */ }
-    const refresh = (): void => { void sites.refresh(); };
+    const refresh = (): void => { if (active) void sites.refresh(); };
     const missing = (): void => { if (online) tileError = true; };
     window.addEventListener('anima-tile-missing', missing);
     window.addEventListener('focus', refresh);
@@ -178,7 +180,7 @@
   <div class="atlas-toolbar">
     <div class="atlas-caption">
       <h2>{district?.name ?? 'Device map'}</h2>
-      <span>{mapped.length} of {devices.length} mapped</span>
+      <span><Odometer value={mapped.length} /> of <Odometer value={devices.length} /> mapped</span>
     </div>
     <div class="atlas-controls" role="group" aria-label="Map controls">
       {#if here !== undefined}
@@ -213,7 +215,7 @@
       <FormButton size="sm" tone="ghost" onclick={() => { onScope(null); }}>Show all devices</FormButton>
     {:else if selection !== null}
       <FormButton size="sm" tone="ghost" onclick={() => { if (selection !== null) onScope(selection.ids); }}>
-        Show {selection.ids.length} {selection.ids.length === 1 ? 'device' : 'devices'} here
+        Show <Odometer value={selection.ids.length} /> {selection.ids.length === 1 ? 'device' : 'devices'} here
       </FormButton>
     {:else if mapped.length === 0}
       <span>Set a location to place a device on the map.</span>

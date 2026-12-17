@@ -142,7 +142,7 @@ select {
   --titlebar-block-size: var(--control-md);
 }
 
-:root[data-titlebar="frameless"]:has([data-code-band]) {
+:root[data-titlebar="frameless"]:has([data-code-band]:not([data-workspace][hidden] *)) {
   --titlebar-block-size: 0px;
 }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { resolve } from '$app/paths';
   import type { RoutesStore } from '$lib/application-routes/store.svelte';
   import type { HostingStore } from '../store.svelte';
@@ -32,7 +33,7 @@
         <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- each path comes from resolve() -->
         <a href={SECTIONS[figure.section]}>
           <span class="metric"><Icon name={marks[figure.section]} /></span>
-          <span class="value">{figure.value}</span>
+          <span class="value"><Odometer value={figure.value} /></span>
           <span class="title">{figure.title}</span>
           <span class="word" class:needs={figure.needsYou}>{figure.word}</span>
         </a>

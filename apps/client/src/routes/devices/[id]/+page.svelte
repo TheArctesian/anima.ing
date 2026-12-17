@@ -1,6 +1,7 @@
 <script lang="ts">
   import DeviceBar from './header/DeviceBar.svelte';
-  import DetailBody from './detail/DetailBody.svelte';
+  import KeepPage from '$lib/page/workspace/KeepPage.svelte';
+  import DeviceDetail from './detail/DeviceDetail.svelte';
   import DeviceMissing from './detail/DeviceMissing.svelte';
   import type { PageData } from './$types';
 
@@ -14,7 +15,7 @@
     <DeviceMissing />
   </section>
 {:else}
-  <DetailBody id={data.id} />
+  <KeepPage content={DeviceDetail} />
 {/if}
 
 <style>

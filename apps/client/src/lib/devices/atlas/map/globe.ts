@@ -82,6 +82,7 @@ export class Globe {
     map.on('zoom', () => { this.#loadDetail(map.getZoom()); });
     map.getCanvas().setAttribute('aria-label', '3D map. Drag to rotate or pan. Scroll or pinch to zoom.');
     this.#size = new ResizeObserver(() => {
+      if (!container.clientWidth || !container.clientHeight) return;
       const fit = (centered || !map.isMoving()) && Math.abs(map.getZoom() - home) < 0.01;
       home = overview(container, centered);
       map.resize();

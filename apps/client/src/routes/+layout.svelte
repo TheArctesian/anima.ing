@@ -19,6 +19,7 @@
   import { watchExit } from '$lib/vpn/exits/reconnect';
   import { provideHub } from '$lib/hub/context';
   import { createHub, desktopRecentCopy, type HubAddress } from '$lib/hub/hub';
+  import WorkspaceHost from '$lib/page/workspace/WorkspaceHost.svelte';
   import { watchReports } from '$lib/devices/atlas/location/reporter.svelte';
   import { shiftShell } from '$lib/nav/banner-shift';
   import { DATA_AGE_REFRESH_MS } from '$lib/nav/nav';
@@ -47,7 +48,7 @@
   import WindowStrip from '$lib/code/shell/WindowStrip.svelte';
   import AgentUsageModal from '$lib/agent-usage/modal/AgentUsageModal.svelte';
 
-  const { children }: { children: Snippet } = $props();
+  const { children: routeContent }: { children: Snippet } = $props();
 
   // The operator's fonts apply before the first render, so the text does not change family after it shows (UI-020).
   applyTypefaces(document.documentElement, storedTypefaces(localStorage));
@@ -154,9 +155,7 @@
     // A route change (link, back, goto) shows the pages; the session tabs stay open (D-11).
     $effect(() => {
       void page.url.pathname;
-      untrack(() => {
-        sessions.deselect();
-      });
+      untrack(() => sessions.deselect());
     });
 
     // A covered page has no height, so the document loses its scroll position; it comes back with the page (WP-14 E-2).
@@ -182,8 +181,6 @@
       sessions.deselect();
     }
 
-
-
     return { hub, api, clock, sessions, navigate, extensions, publishing };
   }
 </script>
@@ -195,7 +192,7 @@
   <div class="bare">
     <div class="drag" data-tauri-drag-region></div>
     <WindowStrip bare />
-    <main>{@render children()}</main>
+    <main>{@render routeContent()}</main>
   </div>
 {:else if shell !== null}
   {@const { hub, api, clock, sessions, navigate, extensions, publishing } = shell}
@@ -210,9 +207,7 @@
       iconOnly={nav.iconOnly}
       {collapsed}
       canCollapse={!nav.compact}
-      ontogglecollapse={() => {
-        setCollapsed(!collapsed);
-      }}
+      ontogglecollapse={() => setCollapsed(!collapsed)}
       oncollapse={setCollapsed}
     />
     <!-- On a Mac the strip above the page moves the window. -->
@@ -223,13 +218,13 @@
       <div class="stage">
         <!-- The pages stay mounted under a selected session tab (WP-14 E-2, R-044). -->
         <div class="pages" class:covered={sessions.active !== null} inert={sessions.active !== null}>
-          <!-- A page that showed the copy of an earlier answer loads again when the hub answers again (FND-007). -->
-          {#key `${page.url.pathname} ${String(hub.status.current.copyEnds ?? 0)}`}
-            <!-- A new page replaces the old one at once: a fade of the whole page, header and buttons included, read as lag. -->
-            <div class="page">
-              {@render children()}
-            </div>
-          {/key}
+          <WorkspaceHost copyEnds={hub.status.current.copyEnds ?? 0} projectsOn={extensions.isOn('projects')}>
+            {#snippet children(workspaceOpen)}
+              {#key `${page.url.pathname} ${String(hub.status.current.copyEnds ?? 0)}`}
+                <div class="page" hidden={workspaceOpen}>{@render routeContent()}</div>
+              {/key}
+            {/snippet}
+          </WorkspaceHost>
         </div>
         <SessionPanes {api} />
       </div>

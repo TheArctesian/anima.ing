@@ -1,96 +1,19 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
-  import { hostingApi } from '$lib/hosting/api';
-  import { provideHead } from '$lib/hosting/sections/head.svelte';
-  import HostingSections from '$lib/hosting/sections/HostingSections.svelte';
-  import { sectionOf } from '$lib/hosting/sections/sections';
-  import { useHub } from '$lib/hub/context';
-  import { resolve as entrance } from '$lib/motion/roles/resolve';
+  import { workspaceHost } from '$lib/page/workspace/context';
+  import { HOSTING_SECTIONS } from '$lib/hosting/sections/sections';
+  import HostingFrame from './HostingFrame.svelte';
 
   const { children }: { children: Snippet } = $props();
-  const current = $derived(sectionOf(page.url.pathname));
-  const head = provideHead();
-  const api = hostingApi(useHub());
-  let elsewhere = $state<number | null>(null);
-  const online = $derived(head.inventory === undefined ? elsewhere :
-    head.inventory.status === 'ready' ? head.inventory.places.filter((place) => place.state === 'UP').length : null);
-
-  // Applications already loads this SSH-enabled cohort. Elsewhere only read the machine list.
-  $effect(() => {
-    elsewhere = null;
-    if (page.route.id === '/hosting') return;
-    let active = true;
-    void api.machines().then((answer) => {
-      if (active && answer.ok) elsewhere = answer.value.filter((machine) => machine.state === 'UP').length;
-    });
-    return () => { active = false; };
-  });
+  const host = workspaceHost();
+  const retained = $derived(host && (HOSTING_SECTIONS.some((section) => section.path === page.route.id) ||
+    ['/hosting/[section=copies]', '/hosting/install-history', '/hosting/machines/[machine]',
+      '/hosting/machines/[machine]/containers/[container]', '/hosting/storage/[machine]/volume'].includes(page.route.id ?? '')));
 </script>
 
-<div class="hosting">
-  <HostingSections {current} {online} />
-  <section class="page" aria-labelledby="hosting-section" data-section="hosting-{current.title.toLowerCase()}">
-    <header {@attach entrance()}>
-      <div>
-        <h1 id="hosting-section">{current.title}</h1>
-        {#if !current.bare && page.url.pathname.replace(/\/+$/, '') === current.path}
-          <p>{current.description}</p>
-        {/if}
-      </div>
-      {@render head.actions?.()}
-    </header>
-    {@render children()}
-  </section>
-</div>
-
-<style>
-  .hosting {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--space-8);
-    align-items: start;
-    --hosting-inset: calc(var(--page-gutter) + var(--page-room, 0px));
-
-    margin-inline-start: calc(-1 * var(--hosting-inset));
-    margin-inline-end: calc(var(--space-5) - var(--hosting-inset));
-  }
-
-  .page {
-    min-inline-size: 0;
-    container-type: inline-size;
-    display: flex;
-    flex-direction: column;
-  }
-
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    margin-block-end: var(--space-5);
-  }
-
-  h1 {
-    margin: 0;
-    color: var(--text);
-    font-size: var(--text-2xl);
-    font-weight: var(--weight-medium);
-    line-height: var(--leading-tight);
-  }
-
-  p {
-    margin: var(--space-1) 0 0;
-    color: var(--text-secondary);
-    font-size: var(--text-md);
-  }
-
-  @media (max-width: 1100.98px) {
-    .hosting { gap: var(--space-4); }
-  }
-
-  @media (max-width: 767.98px) {
-    .hosting { grid-template-columns: minmax(0, 1fr); margin-inline: 0; }
-  }
-</style>
+{#if retained}
+  {@render children()}
+{:else}
+  <HostingFrame>{@render children()}</HostingFrame>
+{/if}

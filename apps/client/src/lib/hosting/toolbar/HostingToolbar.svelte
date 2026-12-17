@@ -1,4 +1,6 @@
 <script lang="ts" generics="P extends string, S extends string">
+  import { usePage } from '$lib/page/workspace/context';
+  const panelPage = usePage();
   import type { Snippet } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
@@ -66,6 +68,7 @@
 
   /** HSE-021: `/` opens the search, unless a field has the focus or a dialog over the list is open. */
   function slash(event: KeyboardEvent): void {
+    if (!panelPage.active) return;
     const field = document.getElementById(`${id}-search`);
     if (field === null || !opensSearch(event, document.activeElement)) return;
     const dialog = document.querySelector('[aria-modal="true"]');

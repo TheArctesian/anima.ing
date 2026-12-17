@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { resolve } from '$app/paths';
   import MachineStatus from '../readiness/MachineStatus.svelte';
@@ -96,7 +97,7 @@
                 {#if machine.androidNode && key !== 'applications'}
                   <td class="count quiet" data-label={word} aria-label={`${word} not managed on Android`}>—</td>
                 {:else}
-                  <td class="count" data-label={word} class:quiet={tally.kind !== 'counted'} title={tally.kind === 'unknown' ? tally.reason : undefined} aria-label={tally.kind === 'counted' ? undefined : `${word}: ${tallyText(tally)}`}>{tallyText(tally)}</td>
+                  <td class="count" data-label={word} class:quiet={tally.kind !== 'counted'} title={tally.kind === 'unknown' ? tally.reason : undefined} aria-label={tally.kind === 'counted' ? undefined : `${word}: ${tallyText(tally)}`}><Odometer value={tallyText(tally)} /></td>
                 {/if}
               {/each}
               {#if cleanUp}<td class="cleanup">{#if !machine.androidNode && setupProblem(machine.setup) === null}<FormButton size="sm" icon="carbon:trash-can" aria-label="Clean up {machine.name}" onclick={() => { cleaning = { id: machine.id, name: machine.name }; }}>Clean up</FormButton>{/if}</td>{/if}

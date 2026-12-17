@@ -10,6 +10,9 @@
   import { preferredModel } from './preference/model';
   import { current, prepare, projectId, SetupDisconnected, type Destination, type OpenNode, type Setup } from './phone';
   import '../nodes.css';
+  import { usePage } from '$lib/page/workspace/context';
+
+  const panelPage = usePage();
 
   const { target, task, scope, cancel, open }: {
     target: Destination;
@@ -31,7 +34,7 @@
   let connecting = false;
 
   function resume() {
-    if (!document.hidden && interrupted && !connecting && !sending && !workspace && scope.active) void connect();
+    if (panelPage.active && !document.hidden && interrupted && !connecting && !sending && !workspace && scope.active) void connect();
   }
 
   async function connect() {

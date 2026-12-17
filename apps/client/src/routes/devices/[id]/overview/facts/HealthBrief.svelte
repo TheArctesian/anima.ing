@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { Snippet } from 'svelte';
   import type { DeviceStatus } from '$lib/devices/card/card';
   import { uptimeText } from '$lib/checks/heartbeats';
@@ -27,8 +28,8 @@
       {#if unavailable}<span>Checks unavailable</span>
       {:else if pending}<span>Loading checks…</span>
       {:else if active.length === 0}<span>No active checks</span>
-      {:else}<span>{passing} of {active.length} checks passing</span>{/if}
-      {#if day != null}<span class="uptime">{uptimeText(day, true)} uptime over 24 h</span>{/if}
+      {:else}<span><Odometer value={passing} /> of <Odometer value={active.length} /> checks passing</span>{/if}
+      {#if day != null}<span class="uptime"><Odometer value={uptimeText(day, true)} /> uptime over 24 h</span>{/if}
     </span>
     <span class="details-label">Details</span>
   </summary>

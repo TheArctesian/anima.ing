@@ -1,3 +1,4 @@
+import { reconcileRows } from '$lib/page/workspace/rows';
 import { SvelteMap } from 'svelte/reactivity';
 import type { HubResult } from '$lib/hub/hub';
 import type { ApplicationRoute, RouteCalls } from './api';
@@ -75,7 +76,7 @@ export class RoutesStore {
       this.status = 'failed';
       return;
     }
-    this.routes = result.value.routes;
+    this.routes = reconcileRows(this.routes, result.value.routes, (row) => row.id);
     this.#observeRemovals(result.value.routes);
     this.deviceNames = result.value.deviceNames;
     this.problem = '';

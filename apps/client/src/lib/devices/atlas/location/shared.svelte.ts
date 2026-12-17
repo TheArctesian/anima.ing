@@ -19,8 +19,9 @@ export class SharedMap {
 
   constructor(hub: Hub) { this.#hub = hub; }
 
-  watch(): () => void {
+  watch(active: () => boolean = () => true): () => void {
     const refresh = (): void => {
+      if (!active()) return;
       this.now = Date.now();
       if (!document.hidden) void this.refresh();
     };

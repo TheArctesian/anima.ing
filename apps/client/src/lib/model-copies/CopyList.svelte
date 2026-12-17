@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import HostingToolbar from '$lib/hosting/toolbar/HostingToolbar.svelte';
@@ -106,7 +107,7 @@
   <span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span>
   {#if row.percent !== null}
     <progress max="100" value={row.percent} aria-label="Download of {row.address}"></progress>
-    <span class="sub">{row.progress}</span>
+    <span class="sub"><Odometer value={row.progress} /></span>
   {/if}
   {#if row.reason !== ''}<span class="sub reason">{row.reason}</span>{/if}
   {#if row.load !== ''}<span class="sub load">{row.load}</span>{/if}

@@ -327,7 +327,7 @@
   {/snippet}
 </div>
 <p class="said" data-code-page-status role="status">{said}</p>
-<CommandPalette host={palette} />
+{#if active}<CommandPalette host={palette} />{/if}
 {#if live !== null}
   <LimitDialog open={live.overLimit !== null} onRaise={() => raise(live)} onKeep={() => live.keepLimit()} />
   {#if live.treeAtLimit !== null}

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { usePage } from '$lib/page/workspace/context';
+  const panelPage = usePage();
   import Files from './files/Files.svelte';
   import { Conversations } from './files/conversations';
   import { transfer } from './files/transfer';
@@ -193,7 +195,7 @@
       void refresh();
     });
     const timer = setInterval(() => {
-      if (!document.hidden) { void refresh(); void session.refresh(observed); }
+      if (panelPage.active && !document.hidden) { void refresh(); void session.refresh(observed); }
     }, 3000);
     void session.refresh();
     return () => { alive = false; stop.abort(); clearInterval(timer); };

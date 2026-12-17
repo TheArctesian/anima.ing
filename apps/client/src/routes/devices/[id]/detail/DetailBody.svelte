@@ -2,7 +2,8 @@
   import { untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { page } from '$app/state';
+  import { usePage } from '$lib/page/workspace/context';
+  const page = usePage();
   import type { DeviceDetail } from '$lib/devices/api';
   import LiveNotice from '$lib/hub/notice/LiveNotice.svelte';
   import LogList from '$lib/events/panel/LogList.svelte';
@@ -64,12 +65,14 @@
   const daemonCalls = metricsApi(hub);
   const daemonShell = thisComputerShell(hub);
   const daemon = $derived({ calls: daemonCalls, origin: hub.address.origin, reveal: page.url.hash === '#daemon', shell: daemonShell });
-  // The layout mounts a new page for each path, so the ID never changes under this one.
   // svelte-ignore state_referenced_locally
   const detail = new Detail(hub, id, now);
   const { metrics, sessionPages, feed } = detail;
 
-  const calls = detailCalls(hub, detail, () => void goto(resolve('/devices')));
+  const calls = detailCalls(hub, detail, () => {
+    if (page.active) void goto(resolve('/devices'));
+    page.discard?.();
+  });
   const place = $derived(readPlace(page.url.searchParams));
   const device = $derived(detail.device);
   const loading = $derived(device === null && detail.error === null && !detail.missing);

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { usePage } from '$lib/page/workspace/context';
+  const panelPage = usePage();
   import { onMount, untrack } from 'svelte';
   import IconButton from '../../kit/IconButton.svelte';
   import Tooltip from '../../kit/Tooltip.svelte';
@@ -170,7 +172,7 @@
   }
   onMount(() => {
     alive = true; void refresh();
-    const timer = setInterval(() => { if (!document.hidden) void refresh(); }, 5000);
+    const timer = setInterval(() => { if (panelPage.active && !document.hidden) void refresh(); }, 5000);
     return () => { alive = false; clearInterval(timer); };
   });
 </script>

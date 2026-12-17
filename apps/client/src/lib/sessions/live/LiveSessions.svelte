@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { tick } from 'svelte';
   import type { Hub } from '$lib/hub/hub';
   import Icon from '$lib/icons/Icon.svelte';
@@ -151,7 +152,7 @@
   >
     <Icon name="carbon:connection-signal" />
     <span class="words" aria-hidden="true">{phoneLayout() ? 'Sessions' : 'Live sessions'}</span>
-    <span class={['count', live.sessions.length === 0 && 'none']} aria-hidden="true">{live.sessions.length}</span>
+    <span class={['count', live.sessions.length === 0 && 'none']} aria-hidden="true"><Odometer value={live.sessions.length} /></span>
   </button>
   {#if open}
     <div class="panel" id="{id}-panel" role="group"
@@ -161,7 +162,7 @@
       transition:popover={{ from: button }}
       {@attach placeBesideBar}
     >
-      <p class="heading" aria-hidden="true">Live sessions<span class="heading-count">{live.sessions.length}</span></p>
+      <p class="heading" aria-hidden="true">Live sessions<span class="heading-count"><Odometer value={live.sessions.length} /></span></p>
       {#if live.loadFailure !== null}
         <p class="failure" role="alert"><Icon name="carbon:warning-alt" />{live.loadFailure}</p>
       {/if}

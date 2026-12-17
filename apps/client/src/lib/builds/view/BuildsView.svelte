@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { usePage } from '$lib/page/workspace/context';
+  const panelPage = usePage();
   import { useHub } from '$lib/hub/context';
   import FormButton from '$lib/forms/FormButton.svelte';
   import JobLog from './JobLog.svelte';
@@ -10,7 +12,7 @@
 
   $effect(() => {
     void view.open();
-    const timer = setInterval(() => void view.tick(), REFRESH_MS);
+    const timer = setInterval(() => { if (panelPage.active) void view.tick(); }, REFRESH_MS);
     return () => {
       clearInterval(timer);
       view.stop();

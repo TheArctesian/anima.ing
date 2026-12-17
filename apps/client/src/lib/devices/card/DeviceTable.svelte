@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import './geometry.css';
   import '../list/rows.css';
   import { resolve } from '$app/paths';
@@ -81,7 +82,7 @@
           {@attach track(item.key)}
         >
           {#if item.kind === 'group'}
-            <th colspan="6" scope="colgroup">{item.title}<span class="count">{item.count}</span></th>
+            <th colspan="6" scope="colgroup">{item.title}<span class="count"><Odometer value={item.count} /></span></th>
           {:else}
             {@const device = item.device}
             {@const line = hostLine(device)}
@@ -96,7 +97,7 @@
                     <span class="host" title={line.host}>{shortHost(line.host)}</span>
                     {#if line.ip !== null}<span class="host ip" title={line.ip}>{line.ip}</span>{/if}
                     {#if currentId === device.id}<CurrentComputer mac={device.os === 'MACOS'} />{/if}
-                    <span class="narrow-uptime">{uptimeText(device.uptime)}</span>
+                    <span class="narrow-uptime"><Odometer value={uptimeText(device.uptime)} /></span>
                   </div>
                 </div>
               </div>
@@ -113,7 +114,7 @@
                 </span>
               {/if}
             </td>
-            <td class="c-uptime">{uptimeText(device.uptime)}</td>
+            <td class="c-uptime"><Odometer value={uptimeText(device.uptime)} /></td>
             <td class="c-beats">{#if deviceBeats !== undefined}<HeartbeatBar beats={deviceBeats} />{/if}</td>
             <td class="c-detail">
               {#if hasLiveUsage(device.status)}
