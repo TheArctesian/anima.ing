@@ -31,3 +31,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `e2a71661e` (2026-12-16, TH232). Checked the wording and wrapping of Refresh list and the unavailable location explanation. The action checks the list without sending the draft.
 
 - Compared: `0e7fe7f03` (2026-12-16, TH232). Checked the access and destination change messages. A fresh refusal leaves the draft for review. An uncertain delivery retains the original request.
+
+- Compared: `8dd5ed77a` (2026-12-16, TH232). Reviewed the enrollment opt-out, cancellation and failed revocation states. A failed revocation explains the remaining access risk and offers a retry.
