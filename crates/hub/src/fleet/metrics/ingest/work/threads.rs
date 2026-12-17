@@ -24,6 +24,8 @@ pub(super) struct ThreadOffer {
     threads: Option<Switch>,
     #[serde(default)]
     thread_targets: Vec<Pair>,
+    #[serde(default)]
+    thread_models: Vec<String>,
     types: Vec<String>,
     kinds: Vec<String>,
 }
@@ -208,7 +210,13 @@ async fn offer_thread(
     } else {
         &[]
     };
-    remote::replace_targets(conn, owner, (offered, offer.enabled()), at).await?;
+    remote::replace_targets(
+        conn,
+        owner,
+        (offered, offer.enabled(), &offer.thread_models),
+        at,
+    )
+    .await?;
     if !offer.enabled()
         || base.unclean
         || base.free.slots == 0

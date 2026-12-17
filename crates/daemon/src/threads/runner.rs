@@ -119,6 +119,7 @@ pub struct Runner {
     /// When the login shell was last asked again after a program was not found.
     asked_again: Option<std::time::Instant>,
     threads: BTreeMap<Uuid, Thread>,
+    routes: record::Routes,
     opening_side_chats: BTreeMap<Uuid, (std::time::Instant, Caller)>,
     terminals: super::local_terminal::Terminals,
     limits: Limits,
@@ -211,14 +212,11 @@ pub async fn run(
         daemon_env,
         asked_again: None,
         threads: BTreeMap::new(),
+        routes: saved.routes,
         opening_side_chats: BTreeMap::new(),
         terminals: super::local_terminal::Terminals::default(),
         limits: saved.limits,
-        listings: saved
-            .listings
-            .into_iter()
-            .map(|listing| (listing.thread, listing))
-            .collect(),
+        listings: record::listings(saved.listings),
         projects: saved.projects,
         watchers: Vec::new(),
         waits: Outstanding::new(),

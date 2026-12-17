@@ -6,6 +6,17 @@ use super::{Lease, upstream};
 use crate::threads::wire::Refusal;
 
 impl Lease {
+    fn local_provider(&self) -> Value {
+        json!({
+            "name": "Anima local",
+            "base_url": format!("{}/v1", self.address),
+            "wire_api": "responses",
+            "requires_openai_auth": false,
+            "supports_websockets": false,
+            "http_headers": {"Authorization": format!("Bearer {}", self.secret)},
+        })
+    }
+
     /// One JSON-RPC frame only: embedded line ends must not smuggle an unrouted start.
     pub fn input(&self, line: String) -> Result<String, Refusal> {
         if self.program != upstream::Program::Codex {
@@ -39,16 +50,12 @@ impl Lease {
             }
             config.insert("model_provider".to_owned(), json!("anima_relay"));
             if matches!(self.relay, super::Destination::Local(_)) {
+                if let Some(tokens) = self.context {
+                    config.insert("model_context_window".into(), json!(tokens));
+                }
                 config.insert(
                     "model_providers.anima_relay".to_owned(),
-                    json!({
-                        "name": "Anima local",
-                        "base_url": format!("{}/v1", self.address),
-                        "wire_api": "responses",
-                        "requires_openai_auth": false,
-                        "supports_websockets": false,
-                        "http_headers": {"Authorization": format!("Bearer {}", self.secret)},
-                    }),
+                    self.local_provider(),
                 );
             } else {
                 config.insert(
@@ -72,7 +79,7 @@ impl Lease {
 
 #[tokio::test]
 async fn local_agent_codex_overrides_remote_providers_on_every_open() {
-    let lease = Lease::local(
+    let mut lease = Lease::local(
         "fixture",
         "http://127.0.0.1:1",
         "@ollama/fixture".into(),
@@ -80,6 +87,7 @@ async fn local_agent_codex_overrides_remote_providers_on_every_open() {
     )
     .await
     .unwrap();
+    lease.context = Some(8192);
     for method in ["thread/start", "thread/resume", "thread/fork"] {
         let frame = json!({"method":method,"params":{"modelProvider":"openai","config":{
             "model_providers.anima_relay.base_url":"https://example.invalid"
@@ -88,6 +96,7 @@ async fn local_agent_codex_overrides_remote_providers_on_every_open() {
         let result: Value = serde_json::from_str(&line).unwrap();
         let params = &result["params"];
         assert_eq!(params["modelProvider"], "anima_relay");
+        assert_eq!(params["config"]["model_context_window"], 8192);
         assert_eq!(params["model"], "local");
         let provider = &params["config"]["model_providers.anima_relay"];
         assert_eq!(provider["base_url"], format!("{}/v1", lease.address));

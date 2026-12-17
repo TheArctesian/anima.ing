@@ -176,8 +176,9 @@ impl Runner {
         self.remote.threads = Some(switch);
         self.remote.due_claim = Some(now + cadence);
         tokio::spawn(async move {
-            let result = if let Some(delivery) = enrolled(home).await {
-                let advert = Advertised::new(&base, Switch::Off, switch, &targets);
+            let result = if let Some(delivery) = enrolled(home.clone()).await {
+                let mut advert = Advertised::new(&base, Switch::Off, switch, &targets);
+                advert.discover(&home, delivery.config()).await;
                 claimed(&delivery, delivery.claim(&advert).await)
             } else {
                 None

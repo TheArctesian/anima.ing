@@ -101,3 +101,30 @@ async fn local_agent_real_private_responses() {
     assert!(lease.select("@ollama/anima-nonexistent:missing".into()));
     assert!(!call().await.unwrap().status().is_success());
 }
+
+#[tokio::test]
+async fn local_agent_malformed_ids_never_open_a_registered_route() {
+    let origin = Origin::parse("http://127.0.0.1:1").unwrap();
+    for id in [
+        "@local",
+        "@local/0/fixture",
+        "@local/8080/",
+        "@ollama/",
+        "@lmstudio/",
+    ] {
+        let result = check(origin.clone(), id.to_owned(), true).await;
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            Refusal::UNSUPPORTED.message
+        );
+        let message = chat::ChatMessage {
+            role: chat::ChatRole::User,
+            content: "hello".to_owned(),
+        };
+        let result = chat::send(origin.clone(), id.to_owned(), vec![message], |_| true).await;
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            Refusal::UNSUPPORTED.message
+        );
+    }
+}

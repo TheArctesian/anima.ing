@@ -95,19 +95,8 @@ impl Start {
             );
         };
         self.access == "local_ask"
-            && !self.unattended
-            && self.resume.is_none()
-            && id.len() <= 255
-            && id.split_once('/').is_some_and(|(runtime, model)| {
-                matches!(runtime, "@ollama" | "@lmstudio")
-                    && model
-                        .as_bytes()
-                        .first()
-                        .is_some_and(u8::is_ascii_alphanumeric)
-                    && model
-                        .bytes()
-                        .all(|v| v.is_ascii_alphanumeric() || b"._:/-".contains(&v))
-            })
+            && (!self.unattended || self.resume.is_none())
+            && valid_local_model(id)
     }
 
     pub(super) fn valid(&self) -> bool {
@@ -297,4 +286,18 @@ pub(in crate::fleet) enum DispatchDecision {
     Granted(Grant),
     Reconcile(Option<Uuid>),
     Denied(&'static str),
+}
+
+pub(in crate::fleet) fn valid_local_model(id: &str) -> bool {
+    id.len() <= 255
+        && id.split_once('/').is_some_and(|(runtime, model)| {
+            matches!(runtime, "@ollama" | "@lmstudio")
+                && model
+                    .as_bytes()
+                    .first()
+                    .is_some_and(u8::is_ascii_alphanumeric)
+                && model
+                    .bytes()
+                    .all(|v| v.is_ascii_alphanumeric() || b"._:/-".contains(&v))
+        })
 }

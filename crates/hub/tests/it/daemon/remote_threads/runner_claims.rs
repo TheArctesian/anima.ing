@@ -89,3 +89,41 @@ async fn ordinary_work_does_not_withdraw_or_extend_a_code_offer(pool: PgPool) {
     assert!(!revoked.0);
     assert_eq!(revoked.1, json!([]));
 }
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn model_ids_are_visible_only_for_a_fresh_explicit_offer(pool: PgPool) {
+    let (hub, token) = ready(&pool, "on").await;
+    let read = || async {
+        let result = hub
+            .operate(
+                "query($id:ID!){ agentThreadLocalModels(device:$id) }",
+                json!({"id":PVE_01}),
+            )
+            .await;
+        result["data"]["agentThreadLocalModels"].clone()
+    };
+    assert_eq!(read().await, json!([]));
+    let mut offer = claim("off", true);
+    offer["threadModels"] = json!(["@ollama/fixture:7b", "@lmstudio/fixture"]);
+    let route = "/work/v1/claim";
+    assert_eq!(
+        post(&hub, &token, route, offer.clone()).await.0,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(read().await, offer["threadModels"]);
+    assert_eq!(
+        post(&hub, &token, route, claim("off", true)).await.0,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(read().await, json!([]));
+    assert_eq!(
+        post(&hub, &token, route, offer).await.0,
+        StatusCode::NO_CONTENT
+    );
+    sqlx::query("UPDATE agent_threads.start_offers SET expires_at = clock_timestamp() WHERE device_id=$1::uuid")
+        .bind(PVE_01).execute(&pool).await.unwrap();
+    assert_eq!(read().await, json!([]));
+}

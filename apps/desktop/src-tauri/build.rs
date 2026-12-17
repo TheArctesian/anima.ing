@@ -36,6 +36,7 @@ const APP_COMMANDS: &[&str] = &[
     "model_chat_models",
     "model_chat_send",
     "model_chat_cancel",
+    "model_chat_manage",
     "mcp_agents_read",
     "mcp_agents_check",
     "mcp_agents_change",

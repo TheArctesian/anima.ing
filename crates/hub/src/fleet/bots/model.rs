@@ -180,6 +180,7 @@ pub struct Schedule {
 pub struct Definition {
     pub name: String,
     pub program: Program,
+    pub local_model: Option<String>,
     pub project: ProjectId,
     pub repository: RepositoryId,
     pub place: Place,

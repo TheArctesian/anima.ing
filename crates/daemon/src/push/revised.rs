@@ -107,6 +107,7 @@ mod tests {
         SessionReferences {
             revision,
             sessions: vec![SessionReference {
+                local_model: None,
                 program: "codex".to_owned(),
                 id: "abc".to_owned(),
                 repository: None,

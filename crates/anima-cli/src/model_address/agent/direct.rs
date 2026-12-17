@@ -8,11 +8,33 @@ use std::{net::Ipv4Addr, time::Duration};
 use tokio::{net::TcpStream, time::timeout};
 use uuid::Uuid;
 
+mod context;
+mod custom;
+pub mod manage;
+
 const OLLAMA: u16 = 11434;
 const STUDIO: u16 = 1234;
 
+/// Keep unavailable or malformed runtime IDs off the registered route.
+#[must_use]
+pub fn reserved(id: &str) -> bool {
+    matches!(
+        id.trim().split('/').next(),
+        Some("@ollama" | "@lmstudio" | "@local")
+    )
+}
+
 #[must_use]
 pub fn target(id: &str) -> Option<(u16, &str)> {
+    if let Some(rest) = id.strip_prefix("@local/") {
+        return custom::resolve(rest, &custom::ports());
+    }
+    builtin_target(id)
+}
+
+/// Managed workspaces and remote launches only support the built-in runtimes.
+#[must_use]
+pub fn builtin_target(id: &str) -> Option<(u16, &str)> {
     let (runtime, name) = id.split_once('/')?;
     if name.trim().is_empty() || id.len() > 255 || id.chars().any(char::is_control) {
         return None;
@@ -32,6 +54,28 @@ async fn request(
     path: &str,
     data: Option<Value>,
 ) -> Result<Response<hyper::body::Incoming>, Refusal> {
+    let (reply, mut guard) = connected(port, path, data).await?;
+    guard.0 = None;
+    Ok(reply)
+}
+
+// Management holds this guard through the last progress frame. Even when
+// Ollama stalls, cancelling the request closes the underlying socket.
+struct Connection(Option<tokio::task::AbortHandle>);
+
+impl Drop for Connection {
+    fn drop(&mut self) {
+        if let Some(handle) = &self.0 {
+            handle.abort();
+        }
+    }
+}
+
+async fn connected(
+    port: u16,
+    path: &str,
+    data: Option<Value>,
+) -> Result<(Response<hyper::body::Incoming>, Connection), Refusal> {
     let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port))
         .await
         .map_err(|_| Refusal::NODE)?;
@@ -41,7 +85,7 @@ async fn request(
     let (mut client, connection) = hyper::client::conn::http1::handshake(TokioIo::new(stream))
         .await
         .map_err(|_| Refusal::NODE)?;
-    tokio::spawn(connection);
+    let guard = Connection(Some(tokio::spawn(connection).abort_handle()));
     let req = Request::builder()
         .uri(path)
         .method(if data.is_some() { "POST" } else { "GET" })
@@ -55,7 +99,7 @@ async fn request(
     if !reply.status().is_success() {
         return Err(Refusal::UNSUPPORTED);
     }
-    Ok(reply)
+    Ok((reply, guard))
 }
 
 async fn query(port: u16, path: &str, data: Option<Value>) -> Option<Value> {
@@ -92,15 +136,13 @@ async fn ollama_row(entry: &Value, current: &Value) -> Option<Value> {
     if !local_metadata(&info) {
         return None;
     }
-    let context = info["model_info"].as_object().and_then(|m| {
-        m.iter()
-            .find(|(k, _)| k.ends_with(".context_length"))
-            .map(|(_, v)| v)
-    });
+    let maximum = context::ollama_max(&info);
+    let active = loaded.and_then(|v| context::tokens(&v["context_length"]));
     Some(json!({
         "id":format!("@ollama/{name}"), "runtime":"Ollama", "loaded":loaded.is_some(),
         "bytes":entry["size"], "vram":loaded.map(|v|&v["size_vram"]),
-        "context":context, "capabilities":info["capabilities"]
+        "residentBytes":loaded.map(|v|&v["size"]),
+        "context":context::effective(active, maximum), "maxContext":maximum, "capabilities":info["capabilities"]
     }))
 }
 
@@ -146,9 +188,14 @@ fn studio_row(m: &Value) -> Option<Value> {
     {
         return None;
     }
+    let maximum = context::tokens(&m["max_context_length"]);
+    let active = (m["state"] == "loaded")
+        .then(|| context::tokens(&m["loaded_context_length"]))
+        .flatten();
     Some(json!({
         "id":format!("@lmstudio/{id}"),"runtime":"LM Studio",
-        "context":m["max_context_length"],"loaded":m["state"]=="loaded",
+        "bytes":m["size_bytes"], "maxContext":maximum,
+        "context":context::effective(active, maximum),"loaded":m["state"]=="loaded",
         "capabilities":m["capabilities"]
     }))
 }
@@ -166,6 +213,12 @@ async fn studio() -> Option<Vec<Value>> {
 }
 
 pub async fn inventory() -> Vec<Value> {
+    let (mut rows, custom) = tokio::join!(builtin_inventory(), custom::inventory());
+    rows.extend(custom);
+    rows
+}
+
+pub async fn builtin_inventory() -> Vec<Value> {
     let wait = Duration::from_secs(5);
     let (a, b) = tokio::join!(timeout(wait, ollama()), timeout(wait, studio()));
     [a, b]
@@ -183,7 +236,7 @@ pub(in crate::model_address) async fn infer(
     pinned: Option<(Uuid, Uuid)>,
 ) -> Result<Response<Body>, Refusal> {
     let (port, name) = target(id).ok_or(Refusal::UNSUPPORTED)?;
-    let identity = timeout(Duration::from_secs(8), identity(port, name, id))
+    let (identity, window) = timeout(Duration::from_secs(8), identity(port, name, id))
         .await
         .ok()
         .flatten()
@@ -191,6 +244,7 @@ pub(in crate::model_address) async fn infer(
     if pinned.is_some_and(|expected| expected != identity) {
         return Err(Refusal::NODE);
     }
+    context::budget(path, &mut body, window);
     body["model"] = json!(name);
     let reply = timeout(Duration::from_mins(15), request(port, path, Some(body)))
         .await
@@ -209,28 +263,52 @@ pub(in crate::model_address) async fn infer(
         .map_err(|_| Refusal::NODE)
 }
 
+/// Resolve only the selected model before configuring a local agent process.
+pub async fn context_window(id: &str) -> Option<u32> {
+    let (port, name) = target(id)?;
+    timeout(Duration::from_secs(2), identity(port, name, id))
+        .await
+        .ok()??
+        .1
+}
+
 // Recheck the installed model before every turn. Ollama tags can be reassigned.
-async fn identity(port: u16, name: &str, id: &str) -> Option<(Uuid, Uuid)> {
+async fn identity(port: u16, name: &str, id: &str) -> Option<((Uuid, Uuid), Option<u32>)> {
     use sha2::{Digest as _, Sha256};
-    let identity = if port == OLLAMA {
-        let tags = query(port, "/api/tags", None).await?;
+    let (identity, row) = if port == OLLAMA {
+        let (tags, current) = tokio::join!(
+            query(port, "/api/tags", None),
+            timeout(Duration::from_secs(1), query(port, "/api/ps", None))
+        );
+        let tags = tags?;
         let model = tags["models"]
             .as_array()?
             .iter()
             .find(|m| m["model"] == name && installed(m))?;
-        let info = query(port, "/api/show", Some(json!({"model":name}))).await?;
-        if !local_metadata(&info) {
-            return None;
-        }
-        model["digest"].as_str()?.to_owned()
+        let current = current.ok().flatten().unwrap_or_default();
+        (
+            model["digest"].as_str()?.to_owned(),
+            ollama_row(model, &current).await?,
+        )
+    } else if port == STUDIO {
+        (
+            id.to_owned(),
+            studio().await?.into_iter().find(|m| m["id"] == id)?,
+        )
     } else {
-        studio().await?.iter().find(|m| m["id"] == id)?;
-        id.to_owned()
+        let row = custom::models(port)
+            .await
+            .into_iter()
+            .find(|m| m["id"] == id)?;
+        (id.to_owned(), row)
     };
     let hash = Sha256::digest(identity.as_bytes());
     Some((
-        Uuid::from_slice(&hash[..16]).ok()?,
-        Uuid::from_slice(&hash[16..]).ok()?,
+        (
+            Uuid::from_slice(&hash[..16]).ok()?,
+            Uuid::from_slice(&hash[16..]).ok()?,
+        ),
+        context::tokens(&row["context"]),
     ))
 }
 

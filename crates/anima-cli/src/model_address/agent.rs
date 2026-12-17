@@ -82,7 +82,7 @@ impl Agent {
         mut body: Value,
         pinned: Option<(Uuid, Uuid)>,
     ) -> Result<Response<Body>, Refusal> {
-        if direct::target(model).is_some() {
+        if direct::reserved(model) {
             return direct::infer(model, self.path(), body, pinned).await;
         }
         let hub = Arc::new(

@@ -14,6 +14,8 @@ use tokio::sync::oneshot;
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
+pub mod manage;
+
 type Waiting = HashMap<Uuid, Option<oneshot::Sender<()>>>;
 static REQUESTS: LazyLock<Mutex<Waiting>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
@@ -107,7 +109,7 @@ pub async fn model_chat_models<R: Runtime>(
     main_view(&webview)?;
     let origin = selected_origin(&origin)?;
     if let Some(model) = check_model {
-        if direct::target(&model).is_none() {
+        if !direct::reserved(&model) {
             ensure_registration(&origin).await?;
         }
         anima_cli::model_address::agent::check(origin, model, codex.unwrap_or_default())
@@ -137,11 +139,7 @@ pub async fn model_chat_models<R: Runtime>(
             if let Some(list) = answer["data"].as_array() {
                 rows.extend(
                     list.iter()
-                        .filter(|v| {
-                            v["id"]
-                                .as_str()
-                                .is_some_and(|id| direct::target(id).is_none())
-                        })
+                        .filter(|v| v["id"].as_str().is_some_and(|id| !direct::reserved(id)))
                         .cloned(),
                 );
             }

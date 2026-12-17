@@ -107,7 +107,7 @@ impl Runner {
         };
         let row = &self.threads[&id].row;
         if !self.threads[&id].can_select_local()
-            || matches!(&row.provider_address,Some(ProviderAddress::Local{origin,..}) if origin=="http://127.0.0.1:1" && anima_cli::model_address::agent::direct::target(&name).is_none())
+            || matches!(&row.provider_address,Some(ProviderAddress::Local{origin,..}) if origin=="http://127.0.0.1:1" && anima_cli::model_address::agent::direct::builtin_target(&name).is_none())
             || name.trim().is_empty()
             || name.len() > 255
             || name.chars().any(char::is_control)

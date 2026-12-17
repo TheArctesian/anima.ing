@@ -34,17 +34,8 @@ impl LaunchParameters {
     pub(crate) fn valid_route(&self) -> bool {
         self.local_model.as_ref().is_none_or(|id| {
             self.access == Mode::Ask
-                && !self.unattended
-                && self.session.is_none()
-                && id.len() <= 255
-                && anima_cli::model_address::agent::direct::target(id).is_some_and(|(_, name)| {
-                    name.as_bytes()
-                        .first()
-                        .is_some_and(u8::is_ascii_alphanumeric)
-                        && name
-                            .bytes()
-                            .all(|v| v.is_ascii_alphanumeric() || b"._:/-".contains(&v))
-                })
+                && (!self.unattended || self.session.is_none())
+                && valid_local_model(id)
         })
     }
 
@@ -222,4 +213,15 @@ pub struct ControlUpload<'a> {
     pub launch: Uuid,
     pub runner: Uuid,
     pub offer: &'a super::command::Offer,
+}
+
+pub(super) fn valid_local_model(id: &str) -> bool {
+    daemon_core::wire::SessionReference::valid_local_model(id)
+}
+
+#[test]
+fn remote_model_ids_exclude_custom_desktop_ports() {
+    assert!(valid_local_model("@ollama/fixture:7b"));
+    assert!(valid_local_model("@lmstudio/org/model"));
+    assert!(!valid_local_model("@local/8080/org/model"));
 }

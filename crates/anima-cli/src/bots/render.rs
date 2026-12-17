@@ -87,6 +87,7 @@ pub fn bot<T: Serialize>(bot: &T) -> Table {
     table.pair("Revision", text(&bot["revision"]));
     table.pair("Terms", terms(&bot["terms"]));
     let optional = [
+        ("Local model", "localModel"),
         ("Project", "projectId"),
         ("Repository", "repositoryId"),
         ("Events", "events"),

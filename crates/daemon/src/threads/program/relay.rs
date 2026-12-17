@@ -29,6 +29,7 @@ pub struct Lease {
     address: String,
     secret: String,
     program: upstream::Program,
+    context: Option<u32>,
 }
 
 enum Destination {
@@ -68,6 +69,7 @@ impl Relays {
         };
         Ok(Lease {
             secret,
+            context: None,
             relay: Destination::Vendor(Arc::clone(relay)),
             thread: thread.to_owned(),
             address,
@@ -88,6 +90,7 @@ impl Lease {
     ) -> Result<Self, Refusal> {
         let origin = anima_cli::hub::Origin::parse(origin).map_err(|_| Refusal::RelayFailed)?;
         let secret = uuid::Uuid::new_v4().simple().to_string();
+        let context = anima_cli::model_address::agent::direct::context_window(&model).await;
         let (agent, port) = anima_cli::model_address::agent::LocalAgent::bind(
             origin,
             model,
@@ -97,6 +100,7 @@ impl Lease {
         .await
         .map_err(|_| Refusal::RelayFailed)?;
         Ok(Self {
+            context,
             relay: Destination::Local(agent),
             thread: thread.to_owned(),
             secret,
@@ -142,20 +146,15 @@ impl Lease {
                 ));
             }
             Program::ClaudeCode => {
-                env.retain(|(name, _)| {
-                    !matches!(
-                        name.as_str(),
-                        "ANTHROPIC_BASE_URL"
-                            | "NODE_EXTRA_CA_CERTS"
-                            | "NODE_TLS_REJECT_UNAUTHORIZED"
-                    )
-                });
+                clear_claude_relay(&mut env);
                 match &self.relay {
                     Destination::Vendor(listener) => env.push((
                         "NODE_EXTRA_CA_CERTS".to_owned(),
                         listener.certificate.path().display().to_string(),
                     )),
-                    Destination::Local(_) => local_environment(&mut env, &self.secret),
+                    Destination::Local(_) => {
+                        local_environment(&mut env, &self.secret, self.context)
+                    }
                 }
                 env.push(("ANTHROPIC_BASE_URL".to_owned(), self.address.clone()));
             }
@@ -233,13 +232,23 @@ fn local_codex_environment(env: &mut Vec<(String, String)>) {
     env.push(("NO_PROXY".into(), "127.0.0.1,localhost".into()));
 }
 
-fn local_environment(env: &mut Vec<(String, String)>, secret: &str) {
+fn clear_claude_relay(env: &mut Vec<(String, String)>) {
+    env.retain(|(name, _)| {
+        !matches!(
+            name.as_str(),
+            "ANTHROPIC_BASE_URL" | "NODE_EXTRA_CA_CERTS" | "NODE_TLS_REJECT_UNAUTHORIZED"
+        )
+    });
+}
+
+fn local_environment(env: &mut Vec<(String, String)>, secret: &str, context: Option<u32>) {
     env.retain(|(name, _)| {
         !name.starts_with("ANTHROPIC_")
             && !name.starts_with("CLAUDE_CODE_USE_")
             && !matches!(
                 name.as_str(),
-                "CLAUDE_CODE_OAUTH_TOKEN"
+                "CLAUDE_CODE_MAX_CONTEXT_TOKENS"
+                    | "CLAUDE_CODE_OAUTH_TOKEN"
                     | "CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR"
                     | "HTTP_PROXY"
                     | "HTTPS_PROXY"
@@ -249,6 +258,9 @@ fn local_environment(env: &mut Vec<(String, String)>, secret: &str) {
                     | "all_proxy"
             )
     });
+    if let Some(tokens) = context {
+        env.push(("CLAUDE_CODE_MAX_CONTEXT_TOKENS".into(), tokens.to_string()));
+    }
     for (name, value) in [
         ("ANTHROPIC_AUTH_TOKEN", secret),
         ("ANTHROPIC_MODEL", "local"),
@@ -259,27 +271,5 @@ fn local_environment(env: &mut Vec<(String, String)>, secret: &str) {
     }
 }
 
-#[test]
-fn local_agent_replaces_vendor_environment() {
-    let mut env = [
-        "ANTHROPIC_API_KEY",
-        "CLAUDE_CODE_OAUTH_TOKEN",
-        "ANTHROPIC_AUTH_TOKEN",
-        "CLAUDE_CODE_USE_BEDROCK",
-        "HTTPS_PROXY",
-        "PATH",
-    ]
-    .map(|name| (name.to_owned(), "old".to_owned()))
-    .to_vec();
-    local_environment(&mut env, "synthetic");
-    let old: Vec<_> = env
-        .iter()
-        .filter(|(_, value)| value == "old")
-        .map(|(name, _)| name.as_str())
-        .collect();
-    assert_eq!(old, ["PATH"]);
-    assert!(
-        env.iter()
-            .any(|(name, value)| name == "ANTHROPIC_AUTH_TOKEN" && value == "synthetic")
-    );
-}
+#[cfg(test)]
+mod tests;

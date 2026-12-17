@@ -102,8 +102,7 @@ impl NewThread {
             && provider.is_none()
             && model
                 .as_deref()
-                .and_then(anima_cli::model_address::agent::direct::target)
-                .is_some()
+                .is_some_and(anima_cli::model_address::agent::direct::reserved)
         {
             (model.map(Self::direct), None)
         } else {
@@ -129,7 +128,7 @@ impl NewThread {
             && (self.managed_id.is_none()
                 || (self.mode == Mode::Ask
                     && origin == "http://127.0.0.1:1"
-                    && anima_cli::model_address::agent::direct::target(model).is_some()))
+                    && anima_cli::model_address::agent::direct::builtin_target(model).is_some()))
             && self.speed.is_none()
             && self.effort.is_none()
             && self.model.is_none()

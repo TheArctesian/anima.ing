@@ -217,7 +217,13 @@ impl Policy {
         let (Some(session), Some(settings)) = (&launch.session, &self.sharing) else {
             return false;
         };
-        launch.session_start(Uuid::nil()).is_some()
+        crate::threads::runner::record::Routes::read(&self.dir).is_ok_and(|routes| {
+            routes.allows(
+                program_name(launch.program),
+                session.as_str(),
+                launch.local_model.as_deref(),
+            )
+        }) && launch.session_start(Uuid::nil()).is_some()
             && listed_folder(
                 &self.user,
                 settings,

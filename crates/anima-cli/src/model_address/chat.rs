@@ -118,7 +118,8 @@ pub async fn send_with_progress(
     {
         return Err(Refusal::BODY_INVALID.into());
     }
-    if let Some((_, name)) = super::agent::direct::target(&model) {
+    if super::agent::direct::reserved(&model) {
+        let (_, name) = super::agent::direct::target(&model).ok_or(Refusal::UNSUPPORTED)?;
         progress("load");
         let reply = super::agent::direct::infer(
             &model,

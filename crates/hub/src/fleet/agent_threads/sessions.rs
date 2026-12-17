@@ -24,6 +24,7 @@ pub(in crate::fleet) struct Imported {
     pub device: DeviceId,
     pub program: String,
     pub session: String,
+    pub local_model: Option<String>,
 }
 
 /// The session of the reference `id` when it is imported; `None` for an unknown reference or
@@ -42,6 +43,7 @@ pub(in crate::fleet) async fn imported(
             device: row.device_id,
             program: row.program,
             session: row.session_id,
+            local_model: row.local_model,
         }))
 }
 

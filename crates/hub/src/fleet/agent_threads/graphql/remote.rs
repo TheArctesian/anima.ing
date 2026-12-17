@@ -45,22 +45,22 @@ impl RemoteQuery {
         &self,
         ctx: &Context<'_>,
     ) -> Result<Vec<AgentThreadStartTarget>> {
-        let rows = remote::targets(pool(ctx)?, account(ctx)?)
+        parts::targets(ctx).await
+    }
+
+    #[graphql(guard = "crate::fleet::access::Authenticated")]
+    async fn agent_thread_local_models(
+        &self,
+        ctx: &Context<'_>,
+        device: ID,
+    ) -> Result<Vec<String>> {
+        let owner = Owner {
+            account: account(ctx)?,
+            device: uuid(&device)?,
+        };
+        remote::local_models(pool(ctx)?, owner)
             .await
-            .map_err(|error| refusal(&error))?;
-        Ok(rows
-            .into_iter()
-            .map(|row| AgentThreadStartTarget {
-                device: row.device.to_string().into(),
-                project: row.pair.project.to_string(),
-                folder: row.pair.folder,
-                program: match row.pair.program {
-                    Program::ClaudeCode => AgentThreadLaunchProgram::ClaudeCode,
-                    Program::Codex => AgentThreadLaunchProgram::Codex,
-                },
-                expires_at: row.expires_at,
-            })
-            .collect())
+            .map_err(|error| refusal(&error))
     }
 
     #[graphql(guard = "crate::fleet::access::Authenticated")]

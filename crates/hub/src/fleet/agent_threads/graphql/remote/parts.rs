@@ -76,3 +76,23 @@ pub(super) async fn connection(
         WHERE device_id=$1 AND code_poll_at IS NOT NULL AND metrics_source='daemon'")
         .bind(uuid(&device)?).fetch_optional(pool(ctx)?).await.map_err(crate::api_errors::internal)
 }
+
+pub(super) async fn targets(ctx: &Context<'_>) -> Result<Vec<super::AgentThreadStartTarget>> {
+    use super::{AgentThreadStartTarget, Program};
+    let rows = remote::targets(pool(ctx)?, account(ctx)?)
+        .await
+        .map_err(|error| refusal(&error))?;
+    Ok(rows
+        .into_iter()
+        .map(|row| AgentThreadStartTarget {
+            device: row.device.to_string().into(),
+            project: row.pair.project.to_string(),
+            folder: row.pair.folder,
+            program: match row.pair.program {
+                Program::ClaudeCode => AgentThreadLaunchProgram::ClaudeCode,
+                Program::Codex => AgentThreadLaunchProgram::Codex,
+            },
+            expires_at: row.expires_at,
+        })
+        .collect())
+}

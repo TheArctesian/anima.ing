@@ -205,6 +205,7 @@ fn k8_13_1_more_than_256_sessions_keep_the_newest_by_activity() {
 fn k8_13_1_one_row_for_each_program_and_id() {
     let at = Utc::now();
     let row = |program: &str, minutes| SessionReference {
+        local_model: None,
         program: program.to_owned(),
         id: "same".to_owned(),
         repository: None,

@@ -130,7 +130,10 @@ fn local_agent_remote_launch_is_supervised_and_runtime_scoped() {
     assert!(!start.valid_route());
     start.access = Mode::Ask;
     start.unattended = true;
+    assert!(start.valid_route());
+    start.access = Mode::FullAccess;
     assert!(!start.valid_route());
+    start.access = Mode::Ask;
     start.unattended = false;
     start.local_model = Some("https://vendor.invalid".into());
     assert!(!start.valid_route());
