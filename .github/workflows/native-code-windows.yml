@@ -26,4 +26,4 @@ jobs:
       - name: Build the Windows daemon
         run: cargo build --locked -p anima-daemon
       - name: Test the native runner and provider verification
-        run: cargo test --locked -p anima-daemon --lib -- remote_code:: provider_install::
+        run: "cargo test --locked -p anima-daemon --lib -- remote_code:: provider_install::"

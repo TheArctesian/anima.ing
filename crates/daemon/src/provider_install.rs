@@ -208,35 +208,37 @@ mod tests {
         for os in ["linux", "darwin", "win32"] {
             for arch in ["x64", "arm64"] {
                 for name in ["codex", "claude"] {
-                    let item = &CATALOG[&format!("{name}-{os}-{arch}")];
-                    let vendor = if name == "codex" {
-                        "@openai/codex/"
-                    } else {
-                        "@anthropic-ai/claude-code-"
-                    };
-                    assert!(
-                        item.source
-                            .starts_with(&format!("https://registry.npmjs.org/{vendor}"))
-                    );
-                    assert!(item.source.contains(&item.version));
-                    let main = if os == "win32" {
-                        format!("/{name}.exe")
-                    } else {
-                        format!("/{name}")
-                    };
-                    assert!(item.files.iter().any(|(path, _)| path.ends_with(&main)));
-                    for (path, hash) in &item.files {
-                        assert!(
-                            path.starts_with("package/")
-                                && !path.contains([':', '\\'])
-                                && !path.contains("..")
-                        );
-                        for pin in [hash, &item.sha256] {
-                            assert_eq!(pin.len(), 64);
-                            assert!(pin.bytes().all(|b| b.is_ascii_hexdigit()));
-                        }
-                    }
+                    check_pin(os, arch, name);
                 }
+            }
+        }
+    }
+
+    fn check_pin(os: &str, arch: &str, name: &str) {
+        let item = &CATALOG[&format!("{name}-{os}-{arch}")];
+        let vendor = if name == "codex" {
+            "@openai/codex/"
+        } else {
+            "@anthropic-ai/claude-code-"
+        };
+        assert!(
+            item.source
+                .starts_with(&format!("https://registry.npmjs.org/{vendor}"))
+        );
+        assert!(item.source.contains(&item.version));
+        let main = if os == "win32" {
+            format!("/{name}.exe")
+        } else {
+            format!("/{name}")
+        };
+        assert!(item.files.iter().any(|(path, _)| path.ends_with(&main)));
+        for (path, hash) in &item.files {
+            assert!(
+                path.starts_with("package/") && !path.contains([':', '\\']) && !path.contains("..")
+            );
+            for pin in [hash, &item.sha256] {
+                assert_eq!(pin.len(), 64);
+                assert!(pin.bytes().all(|b| b.is_ascii_hexdigit()));
             }
         }
     }
