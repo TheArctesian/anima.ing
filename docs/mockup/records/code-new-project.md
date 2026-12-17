@@ -14,3 +14,4 @@
 - TH229 (2026-12-12). The draft keeps one heading. The project and computer menus share a row with New project. The row wraps in a narrow pane and the selected name has a clear button.
 
 - Compared: `dff34c083` (2026-12-16, CH23). Compared the project selection and creation controls by source. The draft adds local models to the existing picker and keeps the project controls and forms unchanged.
+- Compared: `dbaf217bd` (2026-12-16, CH23). Reviewed the new thread draft in source and Chromium. The project controls stay in place when the picker opens Chat and returns.

@@ -22,3 +22,4 @@
 - Compared: `da35a26eb` (2026-12-16, TH232). Compared the review list for projects that reserved storage but never started. The confirmation names the project. A changed request cancels the confirmation. Reconnect requires a tap and keeps the draft.
 
 - Compared: `e2a71661e` (2026-12-16, TH232). Reviewed the project inventory after expiry. Never-delivered reservations leave the active count after a day. Projects that reached the node stay visible for owner review.
+- Compared: `dbaf217bd` (2026-12-16, CH23). Reviewed managed project launch by source. Workspace model selection lives in the mobile project form. The node list layout stays unchanged.
