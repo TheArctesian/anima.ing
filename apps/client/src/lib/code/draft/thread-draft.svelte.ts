@@ -53,6 +53,7 @@ export class ThreadDraft {
    */
   scratch = $state(false);
   localOrigin?: string;
+  handoff?: string;
   choice = $state<DraftChoice>(FIRST_CHOICE);
   /** The account profiles of this computer (R-784), as the runner listed them. */
   profiles = $state<readonly Profile[]>([]);

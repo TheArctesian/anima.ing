@@ -12641,6 +12641,23 @@ installed desktop, system key store, approvals and remote handoff together.
    and enter an installed model ID. Confirm the project runs on that computer. Repeat
    against an older hub or daemon and verify the launch fails without a vendor request.
 
+8. Compare measured RAM and VRAM with the estimate and the displayed token count with
+   the loaded context. Try a smaller window than the model maximum and restart Code.
+9. Enable `anima-daemon threads share-models on` on the selected computer. Confirm the
+   list shows its installed models. Turn sharing off and check the next offer clears it.
+10. Import a session from that computer and resume it with the original model. Reject a
+    mismatched route. Schedule a bot on that node, turn off Takes work, and confirm it
+    waits. Restore Takes work and verify that project changes still require approval.
+11. Set `ANIMA_LOCAL_MODEL_PORTS=8080` for desktop and runner. Verify an OpenAI-compatible
+    loopback model appears, run Chat and a supported tool check, then remove the setting.
+    A saved selection must fail without sending the prompt to another provider.
+12. Open a local project thread while idle. Choose Continue in Codex or Continue in
+    Claude Code. Edit the excerpt, verify no new run starts before Send, and confirm
+    both the original conversation and the new supervised thread remain available.
+13. Try an Ollama download with enough storage. Back out before confirmation, cancel
+    a confirmed download, then complete it. Load and unload the installed model and
+    verify it stays in the list.
+
 ## HT-NEW-chatregister — First Chat registration on desktop (CH22)
 
 Status: Open. The hub tests use a temporary database. The desktop tests use a temporary

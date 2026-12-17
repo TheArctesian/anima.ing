@@ -2,6 +2,7 @@ import { getContext, setContext } from 'svelte';
 import { checkChatTools } from '$lib/desktop/model-chat';
 import { CAN } from '../composer/draft';
 import type { Catalogue, ModelsNotice, Model, Provider } from '../composer/picker/catalogue';
+import { Ollama } from './ollama.svelte';
 import { models } from './plain/native';
 
 const LOCAL = Symbol('desktop local models');
@@ -19,7 +20,15 @@ class LocalPicker {
   #notice = $state.raw<ModelsNotice>();
   #loading = false;
 
-  constructor(readonly origin: string, private readonly chat: (model: string) => void) {}
+  readonly ollama: Ollama;
+  #again = false;
+
+  constructor(readonly origin: string, private readonly chat: (model: string) => void) {
+    this.ollama = new Ollama(origin, () => {
+      if (this.#loading) this.#again = true;
+      else void this.refresh();
+    });
+  }
 
   async refresh(): Promise<void> {
     if (this.#loading) return;
@@ -38,6 +47,10 @@ class LocalPicker {
       this.#notice = { words: 'Check the hub connection and register this computer for local models, then retry.', failed: true };
     } finally {
       this.#loading = false;
+      if (this.#again) {
+        this.#again = false;
+        void this.refresh();
+      }
     }
   }
 

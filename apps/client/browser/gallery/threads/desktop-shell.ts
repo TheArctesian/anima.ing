@@ -14,7 +14,7 @@ export interface Scenario {
   readonly listings: readonly Record<string, unknown>[];
   readonly updates: readonly Record<string, unknown>[];
   readonly runnerDown?: true;
-  readonly plainChat?: { readonly model: string; readonly prompt: string; readonly reply: string; readonly followup?: { readonly prompt: string; readonly reply: string } };
+  readonly plainChat?: { readonly responsesOnly?: boolean; readonly metadata?: Record<string, unknown>; readonly model: string; readonly prompt: string; readonly reply: string; readonly followup?: { readonly prompt: string; readonly reply: string } };
   /** What the project files of each folder run by themselves (THR-046), by folder. */
   readonly notices?: Readonly<Record<string, readonly string[]>>;
   readonly startAnswer?: Record<string, unknown>;
@@ -43,7 +43,7 @@ interface Gallery {
 function seedRunner(made: Scenario): void {
   const now = Date.now();
   const timed = (value: unknown): unknown => {
-    if (typeof value === 'string' && value.startsWith('@')) return new Date(now + Number(value.slice(1)) * 60_000).toISOString();
+    if (typeof value === 'string' && /^@-?[0-9]+$/.test(value)) return new Date(now + Number(value.slice(1)) * 60_000).toISOString();
     if (Array.isArray(value)) return value.map(timed);
     if (typeof value === 'object' && value !== null) return Object.fromEntries(Object.entries(value).map(([key, each]) => [key, timed(each)]));
     return value;
@@ -122,7 +122,7 @@ function standIn({ origin, token }: { origin: string; token: string }): void {
     agent_runner_call: (args) => (world.runnerDown === true ? fail('not_running') : Promise.resolve(runner((args['action'] ?? {}) as Record<string, unknown>))),
     agent_runner_watch: watch,
 
-    model_chat_models: (args) => world.plainChat === undefined ? fail('failed') : Promise.resolve(args.checkModel === world.plainChat.model ? { tools: true } : { data: [{ id: world.plainChat.model }] }),
+    model_chat_models: (args) => world.plainChat === undefined ? fail('failed') : Promise.resolve(args.checkModel === world.plainChat.model ? { tools: !world.plainChat.responsesOnly || args.codex === true } : { data: [{ ...world.plainChat.metadata, id: world.plainChat.model }] }),
     model_chat_send: (args) => runner({ ...args, call: 'model_chat', origin, handlers }) === true ? Promise.resolve(null) : fail('failed'),
 
     'plugin:event|listen': (args) => {

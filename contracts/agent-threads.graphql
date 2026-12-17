@@ -3,6 +3,8 @@
 # K10 section 6.5 defines validation, exact wire tags, authorization and retries.
 extend type Query {
   agentThreadStartTargets: [AgentThreadStartTarget!]!
+  "Installed model IDs shared by this computer for a fresh Code offer."
+  agentThreadLocalModels(device: ID!): [String!]!
   "Last authenticated native Code poll. Login or browser token only."
   agentThreadConnection(device: ID!): AgentThreadConnection
   agentThreadLaunch(launch: ID!): AgentThreadLaunchReceipt!

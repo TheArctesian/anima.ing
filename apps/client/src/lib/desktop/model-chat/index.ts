@@ -29,3 +29,20 @@ export function sendChat(input: ChatInput, onText: (text: string) => void, onPro
 export function cancelChat(requestId: string): Promise<void> {
   return invoke('model_chat_cancel', { requestId });
 }
+
+export type ModelAction = 'download' | 'load' | 'unload';
+
+interface ModelChange {
+  readonly origin: string;
+  readonly requestId: string;
+  readonly action: ModelAction;
+  readonly model: string;
+  readonly confirmed: boolean;
+}
+
+/** False means the desktop cancelled this request. */
+export function changeModel(input: ModelChange, progress: (percent: number) => void): Promise<boolean> {
+  const onEvent = new Channel<number>();
+  onEvent.onmessage = progress;
+  return invoke('model_chat_manage', { input, onEvent });
+}

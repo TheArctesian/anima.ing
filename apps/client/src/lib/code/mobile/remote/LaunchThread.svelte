@@ -283,7 +283,7 @@
     {/if}
     {/if}
     {#if selected && !node && !hubTarget}
-      <RemoteModel model={localModel} disabled={locked || fetching} choose={(model) => { scope.saveDraft(runtimeKey, model); if (model) access = 'ask'; }} supervised={access === 'ask'} />
+      <RemoteModel device={selected.device} model={localModel} disabled={locked || fetching} choose={(model) => { scope.saveDraft(runtimeKey, model); if (model) access = 'ask'; }} supervised={access === 'ask'} />
     {/if}
     <PromptComposer files={node || selected || scope.files.files.length ? scope.files : undefined} expanded start={creating} {resume} placeholder={resume ? 'Optional message' : creating ? 'Describe what to build' : 'Describe a task or ask a question'} bind:value={prompt} label="First prompt" action={resume ? 'Open project' : launch.canReenter ? 'Resubmit start' : 'Start thread'} {ready} {locked} submit={start}>
       {#if upload.message}<span role="status">{upload.message}</span>

@@ -8,6 +8,7 @@
 
   interface Props {
     rows: readonly Row[];
+    children?: import('svelte').Snippet;
     /** The key of the lit row: the one Enter picks. */
     lit: string | null;
     /** The key of the model in use; its row carries the check. */
@@ -26,7 +27,7 @@
     onFavourite?: ((model: Model, favourite: boolean) => void) | undefined;
   }
 
-  let { rows, lit, chosen, query = $bindable(), jumps, quietMarks, empty, onSearchKey, onLight, onActivate, onFavourite }: Props = $props();
+  let { children, rows, lit, chosen, query = $bindable(), jumps, quietMarks, empty, onSearchKey, onLight, onActivate, onFavourite }: Props = $props();
   const id = $props.id();
   let input: HTMLInputElement | undefined;
   const litAt = $derived(rows.findIndex((row) => row.key === lit));
@@ -117,6 +118,7 @@
     </ScrollArea>
   </div>
   {#if rows.length === 0}<p class="empty" role="status">{empty}</p>{/if}
+  {@render children?.()}
 </div>
 
 <style>

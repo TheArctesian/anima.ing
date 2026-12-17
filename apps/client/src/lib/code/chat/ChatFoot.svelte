@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { setContext, untrack } from 'svelte';
+  import { HANDOFF, handoffDraft, type Handoff } from '../composer/run/handoff';
+  import { localPicker } from '../mode/local.svelte';
+  import type { ThreadDraft } from '../draft/thread-draft.svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { queueAction } from '$lib/agent-threads/live/drive';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
@@ -22,10 +25,22 @@
     live: LiveThreads | null;
     /** The id of the open thread: the key of its unsent text. */
     id: string;
+    onHandoff?: (draft: ThreadDraft) => void;
     sources?: ContextSources | undefined;
   }
 
-  const { thread, live, id, sources }: Props = $props();
+  const { thread, live, id, sources, onHandoff }: Props = $props();
+  const local = localPicker();
+  setContext<() => Handoff | undefined>(HANDOFF, () => {
+    const open = onHandoff;
+    const owner = id;
+    if (!open || !local || !live?.linked || thread?.row.id !== owner || thread.row.lineage != null || thread.row.parent !== undefined) return undefined;
+    return (program, model) => {
+      if (owner !== id || thread?.row.id !== owner || !live?.linked) return;
+      const draft = handoffDraft(thread, program, model, local.origin);
+      if (draft) open(draft);
+    };
+  });
   const questions = $derived(thread?.asks.filter((open) => open.ask.kind === 'question') ?? []);
   const NO_RUNNER = { ok: false, words: 'The thread runner is not running.' } as const;
   let lists = $state<ModelLists>({});

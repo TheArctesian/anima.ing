@@ -628,5 +628,37 @@ includes prior conversation history.
 A person starting a thread on a shared computer selects an installed runtime
 and model ID. The hub receives the ID as `localModel` with access `local_ask`
 and includes it in retry identity. The daemon receives a supervised claim with
-`local_model`. Unsupported versions must refuse the launch. This selection
-does not apply to unattended work, session resumes or runs placed on the hub.
+`local_model`. Unsupported versions must refuse the launch. An unattended bot requires one
+specific node with Takes work enabled and starts a fresh session. A supervised
+resume requires the original computer, program, folder and model. The hub
+itself cannot run these local routes. The device owner can advertise its
+installed IDs with `anima-daemon threads share-models on`. See the
+[work route](../work-route.md) for visibility and expiry.
+
+To use an additional OpenAI-compatible server, set
+`ANIMA_LOCAL_MODEL_PORTS=8080,8081` for the desktop and its runner before
+starting them. Use up to eight unique ports from 1024 to 65535, excluding
+11434 and 1234. Only list servers you trust to keep prompts local. Anima
+checks the loopback peer and cannot determine where that program runs its
+inference. Each server must support an unauthenticated `GET /v1/models`.
+The picker identifies a model as `@local/8080/org/name`. No provider key is
+forwarded. The runtime needs the API for the chosen mode. Custom ports
+are unavailable for remote offers and managed workspaces.
+
+The picker distinguishes measured memory use from estimated RAM for CPU
+inference or VRAM for full GPU offload. The estimate adds 128 KiB per token
+and 256 MiB or 768 MiB of overhead to model weights. Missing context defaults
+to 8,192 tokens for estimation only. Direct requests cap output at half the
+known context, respecting lower requested limits. Agent processes receive the
+launch window. Restart them to update compaction settings after a switch.
+
+Select an installed Ollama model to load it for five minutes or unload it
+without removing the files. A download requires a library name and explicit
+confirmation. It can replace an existing tag. Cancellation closes the request
+and can leave partial files in Ollama.
+
+To change programs in an idle local root thread, choose **Continue in Claude
+Code** or **Continue in Codex**. After the tool check a new supervised draft
+opens with up to six recent prompts and replies, each limited to 2,000
+characters. Review the excerpt before sending. The original thread remains
+intact. Scratch projects get a fresh folder.

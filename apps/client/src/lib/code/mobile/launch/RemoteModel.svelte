@@ -1,12 +1,31 @@
 <script lang="ts">
   import { validModel } from '../../nodes/workspace/preference/model';
-  const { model, choose, disabled, supervised }: {
-    model: string; choose: (model: string) => void; disabled: boolean; supervised: boolean;
+  import { useHub } from '$lib/hub/context';
+  import { remoteModels } from '../api';
+  const hub = useHub();
+  const { device, model, choose, disabled, supervised }: {
+    device: string; model: string; choose: (model: string) => void; disabled: boolean; supervised: boolean;
   } = $props();
   const runtime = $derived(model.startsWith('@ollama/') ? '@ollama/' : model.startsWith('@lmstudio/') ? '@lmstudio/' : '');
+  let open = $state(false);
+  let revision = $state(0);
+  let result = $state.raw<Awaited<ReturnType<typeof remoteModels>> | null>(null);
+  const choices = $derived(result?.ok ? [...new Set(result.value.filter((id) => id.startsWith(runtime) && validModel(id)))] : []);
+
+  $effect(() => {
+    result = null;
+    if (!open) return;
+    const request = revision;
+    let active = true;
+    void remoteModels(hub, device).then((reply) => {
+      if (active && request === revision) result = reply;
+    });
+    const timer = setTimeout(() => { revision++; }, 30_000);
+    return () => { active = false; clearTimeout(timer); };
+  });
 </script>
 
-<details>
+<details bind:open>
   <summary>Model · {model || 'Provider default'}</summary>
   <div role="group" aria-label="Runtime on selected computer">
     {#each [['Provider', ''], ['Ollama', '@ollama/'], ['LM Studio', '@lmstudio/']] as [label, prefix] (label)}
@@ -14,6 +33,23 @@
         onclick={() => { if (prefix !== undefined && prefix !== runtime) choose(prefix); }}>{label}</button>
     {/each}
   </div>
+  {#if open}
+    {#if !result}
+      <small role="status">Checking shared models…</small>
+    {:else if choices.length}
+      <div role="group" aria-label="Installed models">
+        {#each choices as id (id)}
+          <button type="button" {disabled} aria-pressed={model === id} onclick={() => { choose(id); }}>
+            {runtime ? id.slice(runtime.length) : id}
+          </button>
+        {/each}
+      </div>
+    {:else}
+      <small>{result.ok ? 'No models shared for this selection.' : 'Shared list unavailable.'}
+        To share installed IDs, run <code>anima-daemon threads share-models on</code> on the selected computer.</small>
+    {/if}
+    <button type="button" disabled={disabled || !result} onclick={() => { revision++; }}>Refresh models</button>
+  {/if}
   {#if runtime}
     <label>Installed model ID
       <input {disabled} autocapitalize="off" spellcheck={false} maxlength={255 - runtime.length}
@@ -24,7 +60,7 @@
   {/if}
 </details>
 {#if runtime && (!validModel(model) || !supervised)}
-  <small role="alert">{!supervised ? 'Select Supervised access to use a local model.' : 'Enter an installed model ID to continue.'}</small>
+  <small role="alert">{!supervised ? 'Select Supervised access to use a local model.' : 'Choose an installed model or enter its ID.'}</small>
 {/if}
 
 <style>

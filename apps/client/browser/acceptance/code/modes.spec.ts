@@ -203,3 +203,31 @@ test('the Local picker keeps a Code draft while opening Chat and selecting a sup
   await expect(page.getByRole('button', { name: fixture.model })).toBeVisible();
   await expect(draft).toHaveText('Keep this draft');
 });
+
+test('a failed Messages check keeps the draft and leaves Codex available', async ({ context, page }) => {
+  const fixture = {
+    model: '@ollama/lab:7b', prompt: 'Hello', reply: 'Hello.', responsesOnly: true,
+    metadata: { runtime: 'Ollama', context: 8192, bytes: 4 * 1024 ** 3 },
+  };
+  await installDesktopShell(context, { ...EVERY_STATE, plainChat: fixture });
+  const hub = await installSyntheticHub(context, {});
+  await hub.signIn();
+  await page.goto(`${HUB_ORIGIN}/code`);
+  await page.getByRole('complementary', { name: 'Threads of this computer' }).getByRole('button', { name: 'New thread' }).click();
+  const draft = page.getByRole('textbox', { name: /message|prompt/i });
+  await draft.fill('Use Codex');
+  await page.getByRole('button', { name: /^Claude Code default/ }).click();
+  await page.getByRole('button', { name: 'Local', exact: true }).click();
+  await page.getByRole('option', { name: /lab:7b/ }).click();
+  await expect(page.getByRole('region', { name: 'Local model' })).toContainText('VRAM');
+  await expect(page.getByRole('button', { name: 'Unload', exact: true })).toBeVisible();
+  await page.getByLabel('Ollama model', { exact: true }).fill('fixture:7b');
+  await page.getByRole('button', { name: 'Download…' }).click();
+  await expect(page.getByRole('button', { name: 'Confirm download' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Use in Claude Code' }).click();
+  await expect(page.getByText(/Tool check failed.*Messages/)).toBeVisible();
+  await page.getByRole('button', { name: 'Use in Codex' }).click();
+  await expect(page.getByRole('button', { name: /lab:7b/ })).toBeVisible();
+  await expect(draft).toHaveText('Use Codex');
+});

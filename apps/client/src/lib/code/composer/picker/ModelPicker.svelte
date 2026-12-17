@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
+  import { getContext, tick, untrack } from 'svelte';
+  import { HANDOFF, type Handoff } from '../run/handoff';
   import './picker.css';
   import ChoiceLabel from './popup/ChoiceLabel.svelte';
   import { menuPlace } from '../../kit/menu';
@@ -13,6 +14,8 @@
   import { composes, jumpLabel, popupIntent, searchIntent } from './keys';
   import EffortColumn from './popup/EffortColumn.svelte';
   import LocalActions from './popup/LocalActions.svelte';
+  import { localPicker } from '../../mode/local.svelte';
+  import OllamaControls from './ollama/OllamaControls.svelte';
   import ModelList from './popup/ModelList.svelte';
   import ModelsNotice from './popup/ModelsNotice.svelte';
   import PickerFooter from './popup/PickerFooter.svelte';
@@ -42,6 +45,9 @@
 
   let { catalogue, value, onChange, can, shortcut, open = $bindable(false), align = 'start', size = 'sm', effortDisplay = 'label', onFavourite, onAsk }: Props = $props();
   const id = $props.id();
+  const desktop = localPicker();
+  const offeredHandoff = getContext<(() => Handoff | undefined) | undefined>(HANDOFF);
+  const handoff = $derived(offeredHandoff?.());
   const mac = typeof navigator !== 'undefined' && isMac(navigator.userAgent);
   let root: HTMLElement | undefined;
   let panel: HTMLElement | undefined;
@@ -206,7 +212,7 @@
   <Tooltip text={can.can ? [name, summary.detail, shortcut ?? ''].filter((part) => part !== '').join(' · ') : can.reason}>{@render chip()}</Tooltip>
   {#if open && can.can}
     <div class="popup" id="{id}-popup" role="dialog" aria-label="Model" tabindex="-1" onkeydown={onPopupKey} transition:popover={{ from: trigger }} {@attach place}>
-      <div class="body">
+      <div class="body" class:local={local !== undefined}>
         <div class="models">
           {#if !searching && catalogue.providers.length > 0}
             <ProviderRail providers={catalogue.providers} {tab} onTab={toTab} onSearch={() => list?.focus()} bind:this={rail} />
@@ -224,13 +230,18 @@
             {onFavourite}
             bind:query
             bind:this={list}
-          />
+          >
+            {#if desktop && (tab === 'local' || local)}
+              <OllamaControls ollama={desktop.ollama} model={local?.id} />
+            {/if}
+          </ModelList>
         </div>
         {#if local}
           {#key local.id}
-            <LocalActions model={local} bind:this={actions} {close} {value} onCode={(localRunner) => {
-              if (open && local) {
-                onChange({ ...pickModel(value, local), localRunner });
+            <LocalActions canHandoff={handoff !== undefined} model={local} bind:this={actions} {close} {value} onCode={(localRunner, checked) => {
+              if (open && local?.id === checked) {
+                if (value.runningLocal && value.localRunner !== localRunner) handoff?.(localRunner, checked);
+                else onChange({ ...pickModel(value, local), localRunner });
                 close();
               }
             }} />
@@ -241,7 +252,9 @@
       </div>
       <!-- Why the list is short, on a line of its own under the list with the whole reason, never inside a row. -->
       {#if notice !== undefined}<ModelsNotice {notice} onRetry={onAsk} />{/if}
-      <PickerFooter {model} modes={catalogue.modes} {value} {onChange} />
+      {#if !local && tab !== 'local'}
+        <PickerFooter {model} modes={catalogue.modes} {value} {onChange} />
+      {/if}
       <span class="unseen" role="status">{said}</span>
     </div>
   {/if}
@@ -287,6 +300,8 @@
     border-start-start-radius: var(--radius-md);
     border-start-end-radius: var(--radius-md);
   }
+
+  .body.local { border-radius: var(--radius-md); }
 
   .models {
     display: flex;

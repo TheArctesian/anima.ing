@@ -31,6 +31,7 @@
 # `imported: true` gives the sessions of the inbox of Code (THR-286); `false` gives the others; absent gives all.
 
 extend type AgentSessionReference {
+  localModel: String
   "NEW. When the session was imported into Code. Null when it is not imported (THR-286, OD-THR148 A)."
   importedAt: DateTime
   "NEW. False when the node no longer lists the session (K8 Section 13.1). The hub keeps an imported reference that the node no longer lists; it removes a reference that is not imported."
@@ -49,6 +50,7 @@ extend type Mutation {
 
 "NEW. The start of a session (Section 6.16.1)."
 input AgentSessionStartInput {
+  localModel: String
   "A UUID that the caller makes once for one start and keeps for each retry (K10 Section 6.5 B)."
   launch: ID!
   "The node. Null means the hub (OD-THR151 A)."

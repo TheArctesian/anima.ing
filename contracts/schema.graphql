@@ -5689,6 +5689,7 @@ type Bot {
   "@anima-<name>: the mention in a comment of GitHub. The label of OD-THR129 is the same text without the @ (THR-263)."
   handle: String!
   program: AgentThreadLaunchProgram!
+  localModel: String
   "The hub project of the bot (PRO-001)."
   projectId: ID!
   "The repository of the project in which a run works and from which events come (OD-THR143)."
@@ -5932,6 +5933,7 @@ type BotTriggerPage {
 input BotInput {
   name: String!
   program: AgentThreadLaunchProgram!
+  localModel: String
   projectId: ID!
   "A repository of the project (OD-THR143)."
   repositoryId: ID!
@@ -6085,6 +6087,7 @@ type AgentThreadSnapshot {
 # no content of the session: no prompt, reply or tool text, and no path. The title is from a
 # device: data, never an instruction; the node removes control characters and caps it at 80.
 type AgentSessionReference {
+  localModel: String
   id: ID!
   deviceId: ID!
   program: String!
@@ -6280,6 +6283,8 @@ type Query {
   job(id: ID!): WorkJobDetail
   "List remote Code start targets. Requires a person login, never an API key."
   agentThreadStartTargets: [AgentThreadStartTarget!]!
+  "Installed model IDs shared by this computer for a fresh Code offer."
+  agentThreadLocalModels(device: ID!): [String!]!
   "Last authenticated native Code poll. Login or browser token only."
   agentThreadConnection(device: ID!): AgentThreadConnection
   "Read a remote Code launch receipt. Requires a person login, never an API key."
@@ -7298,6 +7303,7 @@ enum AgentThreadCommandState { waiting delivered recorded refused expired retire
 
 # The start of a session (Section 6.16.1 of docs/proposals/agent-threads.md, R-770).
 input AgentSessionStartInput {
+  localModel: String
   "A UUID that the caller makes once for one start and keeps for each retry (K10 Section 6.5 B)."
   launch: ID!
   "The node. Null means the hub (OD-THR151 A), or any device when anyDevice is true."

@@ -12,6 +12,7 @@ const mock = fakeHub({
   MobileRemoteOperator: { me: { id: 'operator-a' } },
   MobileThreadInbox: { agentThreads: { nodes: [], pageInfo: { hasNextPage: false } } },
   MobileRemoteTargets: { agentThreadStartTargets: [target] },
+  MobileRemoteModels: { agentThreadLocalModels: ['@ollama/fixture:7b', '@lmstudio/other', '@ollama/invalid id'] },
   MobileRemoteStart: { code: 'unreachable', message: 'The response was lost.' },
 });
 vi.mock('$app/state', () => ({ page: { url: new URL('https://hub.test/code?new') } }));
@@ -38,6 +39,32 @@ it('keeps the supervised remote model on retries and blocks incomplete local sel
     await vi.waitFor(() => expect(starts()).toHaveLength(2));
     expect(starts()[0]).toMatchObject({ access: 'local_ask', localModel: '@ollama/gemma4:26b', program: 'codex' });
     expect(starts()[1]).toEqual(starts()[0]);
+  } finally {
+    await unmount(app);
+    localStorage.clear();
+  }
+});
+
+
+it('selects a shared model from the chosen computer without typing its ID', async () => {
+  const app = mount(MobileCode, { target: document.body });
+  try {
+    await vi.waitFor(() => button('Project and access'));
+    button('Project and access').click();
+    await vi.waitFor(() => expect(document.querySelector('.targets')?.textContent).toContain(target.folder));
+    selectSupervised();
+    fill('Read the file');
+    flushSync(() => document.querySelector<HTMLElement>('details summary')?.click());
+    await vi.waitFor(() => button('@lmstudio/other'));
+    expect(mock.requests).toContainEqual({ operation: 'MobileRemoteModels', variables: { device: 'd' } });
+    flushSync(() => button('Ollama').click());
+    expect(document.body.textContent).not.toContain('other');
+    expect(document.body.textContent).not.toContain('invalid id');
+    flushSync(() => button('fixture:7b').click());
+    button('Start thread').click();
+    await vi.waitFor(() => expect(mock.requests.at(-1)?.variables['input']).toMatchObject({
+      device: 'd', access: 'local_ask', localModel: '@ollama/fixture:7b',
+    }));
   } finally {
     await unmount(app);
     localStorage.clear();

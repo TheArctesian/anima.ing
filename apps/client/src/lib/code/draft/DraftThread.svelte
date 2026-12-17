@@ -1,5 +1,6 @@
 <script lang="ts">
   import './destinations.css';
+  import { programName } from '$lib/agent-threads/thread';
   import { localPicker } from '../mode/local.svelte';
   import { untrack } from 'svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
@@ -120,7 +121,12 @@
       <div class="sent"><Timeline entries={withSent([], { thread: '', ...draft.sent })} working onDecide={() => undefined} /></div>
     {:else}
     <div class="hero">
-      <h1>What should we work on?</h1>
+      {#if draft.handoff !== undefined}
+        <h1>Continue in {programName(draft.choice.program)}</h1>
+        <p class="sub">{#if draft.handoff}Review the excerpt and add your request before sending.{:else}No recent messages to copy. Enter your request below.{/if} The original thread stays separate.</p>
+      {:else}
+        <h1>What should we work on?</h1>
+      {/if}
       <div class="draft-destinations" role="group" aria-label="Project and computer">
         <div class="project">
           <ProjectPicker projects={known} folder={draft.folder}
@@ -157,7 +163,7 @@
         {/each}
       </div>
     {/if}
-    {#key draft}<Card {engine} title="New thread" />{/key}
+    {#key draft}<Card {engine} start={draft.handoff ?? ''} title="New thread" />{/key}
   </div>
 </div>
 

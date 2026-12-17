@@ -64,7 +64,7 @@
         open({ ...target, workspace: row.workspace, generation: row.generation }, false);
         return;
       }
-      if (local && task.trim() && row.session) {
+      if (local && row.session) {
         throw new Error('This workspace already has a session. Open it without a prompt or choose a new project for this local model.');
       }
       if (local || canReuse(row)) {
@@ -80,7 +80,7 @@
 
   function verifySelection(row: Workspace) {
     const grant = row.sharing?.[program];
-    if ((row.session && row.session.program !== program) || (grant && grant.source !== target.source)) {
+    if ((row.session && row.session.program !== program) || (!local && grant && grant.source !== target.source)) {
       throw new Error('The project uses a different sign-in or provider. Open it from Saved projects.');
     }
   }
@@ -93,7 +93,7 @@
 
   function verifyDelivery(row: Workspace, fresh: Workspace) {
     verifySelection(fresh);
-    if (local && fresh.session) throw new Error("Check the active session before sending your draft.");
+    if (local && fresh.session) throw new Error('Check the active session before sending your draft.');
     const grant = fresh.sharing?.[program];
     if (fresh.session?.request !== row.session?.request || fresh.session?.pending) {
       throw new Error('The conversation changed. Open the saved project before sending your draft.');

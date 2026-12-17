@@ -15,7 +15,8 @@
   import { IMPORT_SOURCES } from '../import/sources';
   import { TERMS_COPY, WORKER_CAUTION_COPY } from '../words';
   import { BotChoicesRead } from './choices.svelte';
-  import { draftOf, emptyDraft, formPlaces, inputOf, withImported, type BotDraft, type DraftField } from './form';
+  import { draftOf, emptyDraft, formPlaces, inputOf, pinned, withImported, type BotDraft, type DraftField } from './form';
+  import RemoteModel from '../../mobile/launch/RemoteModel.svelte';
   import RunsWhen from './RunsWhen.svelte';
 
   interface Props {
@@ -143,6 +144,14 @@
       <RepositoryPicker projects={read.projects} projectId={draft.projectId} repositoryId={draft.repositoryId} invalid={errors.repository !== undefined} onChoose={(choice) => ((draft.projectId = choice.projectId), (draft.repositoryId = choice.repositoryId), (draft.folder = ''))} />
     </div>
     {#if chipError !== undefined}<p class="error" role="alert">{chipError}</p>{/if}
+    {#if pinned(draft.place)}
+      {#key draft.place}
+        <RemoteModel device={draft.place} model={draft.localModel} disabled={busy} supervised choose={(model) => { draft.localModel = model; }} />
+      {/key}
+    {:else if draft.localModel}
+      <button type="button" onclick={() => { draft.localModel = ''; }}>Clear {draft.localModel} and use provider default</button>
+    {/if}
+    {#if errors.localModel}<p class="error" role="alert">{errors.localModel}</p>{/if}
     <RunsWhen phone={solid} bind:draft error={errors.schedule} />
     <p class="quiet">{TERMS_COPY[draft.program]}</p>
     {#if editing !== undefined}<p class="quiet">A change clears the confirmation: the bot starts again after you confirm it.</p>{/if}

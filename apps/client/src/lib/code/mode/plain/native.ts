@@ -1,3 +1,4 @@
+import { memoryEstimate, memoryUsage } from './memory';
 import { FORMAT } from './openui';
 import { MAX_MODEL } from './record';
 import { cancelChat, listChatModels, sendChat } from '$lib/desktop/model-chat';
@@ -44,13 +45,6 @@ function capabilities(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((s): s is string => typeof s === 'string') : [];
 }
 
-function weights(sizes: number[]): string {
-  if (!sizes.length) return '';
-  const gib = (bytes: number) => (bytes / 2 ** 30).toFixed(1);
-  const min = gib(Math.min(...sizes)), max = gib(Math.max(...sizes));
-  return (min === max ? min : min + '–' + max) + ' GiB weights';
-}
-
 function hubDetails(anima: object): string {
   const meta = anima as { contextLength?: number; capabilities?: string[]; variants?: { sizeBytes?: string; copies?: { load?: string }[] }[] };
   const variants = Array.isArray(meta.variants) ? meta.variants : [];
@@ -59,7 +53,7 @@ function hubDetails(anima: object): string {
   const loaded = loads.includes('ready') || loads.includes('active');
   const status = loaded ? 'Loaded' : loads.includes('loading') ? 'Loading' : '';
   const context = meta.contextLength ? meta.contextLength.toLocaleString() + ' tokens' : '';
-  return ['Anima', status, context, weights(sizes), ...capabilities(meta.capabilities)].filter(Boolean).join(' · ');
+  return ['Anima', status, context, memoryEstimate(sizes, meta.contextLength), ...capabilities(meta.capabilities)].filter(Boolean).join(' · ');
 }
 
 function details(answer: unknown): Map<string, string> {
@@ -72,10 +66,10 @@ function details(answer: unknown): Map<string, string> {
       continue;
     }
     if (typeof item.runtime !== 'string') continue;
-    const info = [item.runtime, item.loaded ? 'Loaded' : 'Not loaded'];
+    const info = [item.runtime];
+    if (typeof item.loaded === 'boolean') info.push(item.loaded ? 'Loaded' : 'Not loaded');
     if (typeof item.context === 'number') info.push(item.context.toLocaleString() + ' tokens');
-    if (typeof item.bytes === 'number' && item.bytes > 0) info.push(weights([item.bytes]));
-    if (typeof item.vram === 'number') info.push((item.vram / 2 ** 30).toFixed(1) + ' GiB VRAM in use');
+    info.push(...memoryUsage(item), memoryEstimate([item.bytes], item.context));
     info.push(...capabilities(item.capabilities));
     result.set(item.id, info.join(' · '));
   }
