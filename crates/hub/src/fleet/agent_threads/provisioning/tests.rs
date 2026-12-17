@@ -276,3 +276,5 @@ async fn phone_project_binding_survives_replay_and_is_private(pool: PgPool) {
         .unwrap();
     assert_eq!(other["workspaces"], serde_json::json!([]));
 }
+
+mod idle;

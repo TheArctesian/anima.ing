@@ -20,7 +20,7 @@ export interface PhoneLabel { name: string; program: 'codex' | 'claude_code'; so
 export interface Row { phoneProject?: PhoneLabel; workspace: string; request: string; state: string; action: Action; phase: string | null; generation: number | null; checkout: Checkout | null; storageBytes: number | null; failure: string | null }
 export interface Capacity { storageBytes: number; memoryBytes: number; cpuMillis: number; tasks: number }
 export interface RetainedSource { transfer: string; workspace: string; sourceDevice: string; sourceName: string; generation: number; pending: boolean }
-export interface Inventory { available: boolean; capacity: Capacity | null; privateCheckout: boolean; rows: Row[]; retainedSources: RetainedSource[] }
+export interface Inventory { archived?: Map<string, string>; available: boolean; capacity: Capacity | null; privateCheckout: boolean; rows: Row[]; retainedSources: RetainedSource[] }
 const phases = ['preparing', 'prepared', 'starting', 'running', 'stopping', 'stopped', 'unknown', 'deleting', 'deleted'];
 const states = ['queued', 'offered', 'completed', 'unresolved', 'expired', 'revoked'];
 export function uuid(value: unknown): value is string { return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u.test(value) && value !== '00000000-0000-0000-0000-000000000000'; }
@@ -95,9 +95,24 @@ export function inventory(value: unknown, device: string): Inventory | null {
     rows.push(row);
   }
   if (new Set(rows.map((row) => row.workspace)).size !== rows.length) return null;
+  const archived = readArchived(data.archived, rows);
+  if (!archived) return null;
   const retainedSources = readRetainedSources(data.retainedSources);
   if (retainedSources === null) return null;
-  return { available: data.available, capacity, privateCheckout: data.privateCheckout === true, rows, retainedSources };
+  return { available: data.available, capacity, privateCheckout: data.privateCheckout === true, rows, retainedSources, ...(archived.size ? { archived } : {}) };
+}
+function readArchived(value: unknown, rows: Row[]): Map<string, string> | null {
+  const archived = new Map<string, string>();
+  if (value !== undefined) {
+    if (!Array.isArray(value) || value.length > 4096) return null;
+    for (const entry of value) {
+      const item = object(entry);
+      if (!item || !uuid(item.workspace) || !uuid(item.request) || archived.has(item.workspace)) return null;
+      archived.set(item.workspace, item.request);
+    }
+    if (rows.some((row) => archived.has(row.workspace))) return null;
+  }
+  return archived;
 }
 function readRetainedSources(value: unknown): RetainedSource[] | null {
   if (value === undefined) return [];
