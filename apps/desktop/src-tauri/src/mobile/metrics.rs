@@ -3,10 +3,11 @@
 mod location;
 mod readings;
 
-// K8 inventory replaces the entire tool list. Only announce it on the first accepted
-// push for this enrollment and then daily. Power and thermal readings remain live.
 #[cfg(target_os = "android")]
-static ANNOUNCED: std::sync::Mutex<Option<(Uuid, std::time::Instant)>> =
+mod announcement;
+
+#[cfg(target_os = "android")]
+static ANNOUNCED: std::sync::Mutex<Option<announcement::Announcement>> =
     std::sync::Mutex::new(None);
 
 use std::time::Duration;
@@ -22,7 +23,7 @@ use super::tokens;
 static ESTIMATE: std::sync::Mutex<Option<(String, Uuid, anima_location::Estimate)>> =
     std::sync::Mutex::new(None);
 
-async fn requested(mut response: reqwest::Response) -> Option<bool> {
+async fn response_body(mut response: reqwest::Response) -> Option<Vec<u8>> {
     let mut body = Vec::new();
     while let Some(chunk) = response.chunk().await.ok()? {
         if body.len() + chunk.len() > 65536 {
@@ -30,7 +31,7 @@ async fn requested(mut response: reqwest::Response) -> Option<bool> {
         }
         body.extend_from_slice(&chunk);
     }
-    serde_json::from_slice::<serde_json::Value>(&body).ok()?["requestEstimate"].as_bool()
+    Some(body)
 }
 
 const SCOPE: &str = "ing.anima.mobile.metrics";
@@ -150,11 +151,9 @@ async fn send(
             sample.report_android(std::env::consts::ARCH, report);
         }
         if let Ok(last) = ANNOUNCED.lock()
-            && last.is_some_and(|(id, at)| {
-                id == enrolled.device && at.elapsed() < Duration::from_hours(24)
-            })
+            && let Some(last) = last.as_ref()
         {
-            sample.inventory = None;
+            last.prepare(&mut sample, std::time::Instant::now());
         }
     }
     let response = post(&account, origin, "push")?
@@ -168,16 +167,24 @@ async fn send(
     if matches!(response.status().as_u16(), 401 | 403) {
         super::runner::stop(webview.app_handle()).await;
     }
-    if !response.status().is_success() {
+    let status = response.status();
+    let body = response_body(response).await.unwrap_or_default();
+    #[cfg(target_os = "android")]
+    if let Some(done) = announcement::Announcement::finished(
+        &sample,
+        status.as_u16(),
+        &body,
+        std::time::Instant::now(),
+    ) && let Ok(mut last) = ANNOUNCED.lock()
+    {
+        *last = Some(done);
+    }
+    if !status.is_success() {
         return None;
     }
-    #[cfg(target_os = "android")]
-    if sample.inventory.is_some()
-        && let Ok(mut last) = ANNOUNCED.lock()
-    {
-        *last = Some((sample.device, std::time::Instant::now()));
-    }
-    let request = requested(response).await;
+    let request = serde_json::from_slice::<serde_json::Value>(&body)
+        .ok()
+        .and_then(|answer| answer["requestEstimate"].as_bool());
     if tokens::reporting_link(webview, origin).await.as_ref() == Some(&account)
         && let Ok(mut state) = ESTIMATE.lock()
     {
