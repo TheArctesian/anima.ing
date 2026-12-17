@@ -77,8 +77,10 @@ export function remoteError(error: HubError): string {
     case 'FILES_UNSUPPORTED': return 'Update Anima on this computer to send attachments. Your draft is saved here.';
     case 'FILES_UNAVAILABLE': return 'The upload expired or is unavailable. Send the message again to upload your files.';
     case 'LAUNCH_UNKNOWN':
-    case 'COMMAND_UNKNOWN': return 'The hub has no receipt for this action yet.';
-    case 'target_unavailable': return 'This target is no longer available. Refresh the targets and choose again.';
+    case 'COMMAND_UNKNOWN': return 'No receipt yet. Check again before sending another request.';
+    case 'LAUNCH_CONFLICT':
+    case 'COMMAND_CONFLICT': return 'This request belongs to another action. Check its receipt before trying again.';
+    case 'target_unavailable': return 'Refresh the computer and folder list, then check the project location.';
     case 'COMMANDS_FULL': return 'The computer has too many pending actions. Wait for an earlier action to finish.';
     case 'WORK_OFF':
     case 'threads_off': return 'This computer is no longer accepting remote work.';

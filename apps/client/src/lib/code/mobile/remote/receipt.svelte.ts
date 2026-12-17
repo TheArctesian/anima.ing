@@ -188,6 +188,10 @@ class Receipt<T> {
     return this.#run(true);
   }
 
+  dismissTargetError(): void {
+    if (!this.pending && !this.#busy && this.#error?.code === 'INTERNAL' && this.#error.reason === 'target_unavailable') this.#error = null;
+  }
+
   acknowledge(): void {
     if (this.completed && this.#request !== null && this.#release(this.#request.id)) this.#receipt = null;
   }

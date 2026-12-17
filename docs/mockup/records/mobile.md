@@ -32,3 +32,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `14f800ca7` (2026-12-16, TH232). WebKit at 320 and 390 CSS pixels in light and dark showed the selected file and Start together. The compact composer keeps attachment and send controls on one line.
 
 - Compared: `da35a26eb` (2026-12-16, TH232). WebKit on 320 and 390 CSS pixel phones in both themes showed Reconnect, the draft and Start together. A single ready workspace opens with settings closed.
+
+- Compared: `e2a71661e` (2026-12-16, TH232). Checked the refusal and recovery screen on 320 and 390 CSS pixel phones at 150% type. Back, the full recovery message and Refresh list are visible together.

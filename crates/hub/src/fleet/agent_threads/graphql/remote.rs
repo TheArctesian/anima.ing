@@ -291,12 +291,10 @@ fn refusal(error: &Error) -> async_graphql::Error {
     }
 }
 
+mod messages;
+
 fn refused(code: &'static str) -> async_graphql::Error {
-    let message = if code == "RATE_LIMITED" {
-        "Too many new remote thread requests. Try again shortly with the same request ID."
-    } else {
-        "Remote thread request refused."
-    };
+    let message = messages::message(code);
     async_graphql::Error::new(message).extend_with(|_, extensions| extensions.set("code", code))
 }
 
