@@ -1,5 +1,5 @@
 //! A5c, PRO-010, PRO-021. Exercise real readers over a disposable visibility
-//! boundary. The proposed class and summary exist only inside SQLx test databases.
+//! boundary. The proposed class and summary exist only inside `SQLx` test databases.
 use super::{Kit, PgPool, Uuid, Value, json, kit};
 
 const PAGE: &str = "query($project:ID,$after:String) {
