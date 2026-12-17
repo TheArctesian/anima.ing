@@ -23,6 +23,8 @@
     approvalThread?: ApprovalThread;
     /** The program works now: the last turn runs. */
     working?: boolean;
+    /** The program waits for the person: a turn that ended folds. */
+    waiting?: boolean;
     /** The time now; the timeline ticks it each second while a turn runs. A fixed time stops the clock (the gallery). */
     clock?: () => Date;
     /** How many entries the page let go from the front (`LiveThread.dropped`). */
@@ -41,9 +43,9 @@
     onDecide: (request: string, decision: string) => void;
   }
 
-  const { entries, streaming = '', asks = [], approvalThread, working = false, clock = () => new Date(), dropped = 0, notShown, position, earlier, quietMs = REPLAY_MS, turnActions, replySelection, onDecide: decided }: Props = $props();
+  const { entries, streaming = '', asks = [], approvalThread, working = false, waiting = false, clock = () => new Date(), dropped = 0, notShown, position, earlier, quietMs = REPLAY_MS, turnActions, replySelection, onDecide: decided }: Props = $props();
   const missing = $derived(notShown ?? dropped);
-  const turns = $derived(turnsOf(entries, { streaming, asks, working, dropped }));
+  const turns = $derived(turnsOf(entries, { streaming, asks, working, waiting, dropped }));
   const motion = motionPreference();
   let now = $state(new Date());
   /** The list stays at its end while content comes, until the person scrolls away; reaching the end again follows (A.19). */

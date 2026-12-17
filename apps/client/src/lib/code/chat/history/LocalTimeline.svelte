@@ -47,6 +47,7 @@
   asks={thread.asks}
   approvalThread={thread.row}
   working={works(thread.row.state) || (sent !== null && thread.entries.length === 0)}
+  waiting={thread.row.state === 'needs_you'}
   dropped={thread.dropped}
   {notShown}
   {onDecide}
@@ -70,9 +71,14 @@
   {#snippet earlier(beforeAppend, pauseFollowing)}
     {#if canLoad || history.exhausted || history.limited}
       <div class="history">
-        <button type="button" aria-disabled={!canLoad || history.pending} onclick={() => { if (canLoad) void history.load(thread, beforeAppend); }}>
-          {history.pending ? 'Loading earlier turns…' : 'Load earlier turns'}
-        </button>
+        {#if canLoad || history.pending}
+          <!-- As T3 Code: the words between two hairlines across the lane, quiet until hovered; no box. -->
+          <button type="button" class="load" aria-disabled={history.pending} onclick={() => { if (!history.pending) void history.load(thread, beforeAppend); }}>
+            <span class="rule" aria-hidden="true"></span>
+            <span>{history.pending ? 'Loading earlier turns…' : 'Load earlier turns'}</span>
+            <span class="rule" aria-hidden="true"></span>
+          </button>
+        {/if}
         {#if history.problem !== null}
           <p role="status">{history.problem}</p>
         {:else if history.limited}
@@ -90,32 +96,52 @@
 
 <style>
   .history {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
     max-inline-size: var(--code-lane);
     margin-inline: auto;
-    padding-block-end: var(--space-4);
+    padding-block-end: var(--space-2);
     color: var(--code-quiet-text);
     font-size: var(--code-text-meta);
+    text-align: center;
   }
 
-  button {
-    min-block-size: var(--control-sm);
-    padding-inline: var(--space-2);
-    border: var(--border-thin) solid var(--border-subtle);
+  .load {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    inline-size: 100%;
+    padding-block: var(--space-1);
+    border: none;
     border-radius: var(--radius-md);
-    background: var(--surface-raised);
-    color: var(--text);
+    background: none;
+    color: var(--code-quiet-text);
     font: inherit;
+    cursor: pointer;
+    transition: color var(--duration-fast) var(--ease-enter);
   }
 
-  button:focus-visible {
+  .load:hover {
+    color: var(--text);
+  }
+
+  .load:focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
   }
 
-  button[aria-disabled='true'] {
+  .load[aria-disabled='true'] {
     color: var(--code-quiet-text);
+    cursor: default;
+  }
+
+  .rule {
+    flex: 1;
+    block-size: var(--border-thin);
+    background: var(--code-line);
   }
 
   p {
-    margin: var(--space-1) 0 0;
+    margin: 0;
   }
 </style>
