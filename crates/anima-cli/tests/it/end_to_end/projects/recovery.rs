@@ -1,4 +1,5 @@
 //! A2r: disposable identities, a local forge and a local Hub. No build worker.
+mod follow;
 use super::{Anima, PgPool, RealHub, github, json, key_file, synced, words};
 use crate::kit::fake_hub::{FakeHub, data, refusal};
 
@@ -58,6 +59,9 @@ async fn a2r_saved_request_recovers_in_a_new_cli_process(pool: PgPool) {
     let found = recover(&same, path).await;
     assert_eq!(found.code, 0, "{found:?}");
     assert_eq!(queued.json()["id"], found.json()["id"]);
+    let pending = follow::follow(&same, path, "2").await;
+    assert_eq!(pending.code, 0, "{pending:?}");
+    assert_eq!(pending.json(), found.json());
     assert_ne!(queue(&same, &repository, path).await.code, 0);
     assert_eq!(std::fs::read_to_string(&file).unwrap(), saved);
     sqlx::query("delete from jobs.source_build_submissions")

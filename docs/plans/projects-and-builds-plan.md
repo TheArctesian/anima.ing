@@ -2167,6 +2167,12 @@ no private checkout access. Older public rows have no binding and stay uncertain
 returns only a job ID, state and attempt. Missing evidence cannot justify resubmission. Agent
 keys and MCP have no recovery access. Deployment still waits for Hosting 1A and artifact review.
 
+For a pending build, use `anima project build recover FILE --checks 20 --json`. The default
+is one check. Each later check waits one second and verifies the same operator and request.
+The command reports the last state, even when the build is still running. It stops on a final
+state. A failed read or a change of job ID withholds the result. Use the same file to resume.
+A successful read does not prove a successful build or confirm the source of a retained image.
+
 Apply migration 2224 before using the updated Hub. An older migration command rejects this
 database version, including during bundled local Hub startup. Before an upgrade, test a recovery
 build that recognizes 2224. Never infer that missing evidence means the first build did not run.
