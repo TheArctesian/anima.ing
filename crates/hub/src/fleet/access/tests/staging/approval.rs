@@ -3,8 +3,14 @@
 use super::{FIRST, Identity, Lab, Uuid, at, lock_factor_account, lock_hosting_browser, operator};
 use sqlx::Acquire as _;
 
+#[derive(Clone, Copy)]
+pub(super) struct Attempt {
+    pub(super) intent: Uuid,
+    pub(super) id: Uuid,
+}
+
 impl Lab {
-    pub(super) async fn propose(&mut self, slot: i32, tick: i32) -> Option<Uuid> {
+    pub(super) async fn propose(&mut self, slot: i32, tick: i32) -> Option<Attempt> {
         let mut tx = self.db.begin().await.unwrap();
         assert!(lock_factor_account(&mut tx, operator().id).await.unwrap());
         assert!(
@@ -13,20 +19,23 @@ impl Lab {
                 .unwrap()
                 .is_some_and(|end| end > at(FIRST + tick))
         );
-        let result = sqlx::query_scalar("SELECT pg_temp.review(1,$1,$2)")
+        let result: Option<Uuid> = sqlx::query_scalar("SELECT pg_temp.review(1,$1,$2)")
             .bind(slot)
             .bind(tick)
             .fetch_one(&mut *tx)
             .await
             .unwrap();
         tx.commit().await.unwrap();
-        result
+        result.map(|intent| Attempt {
+            intent,
+            id: Uuid::now_v7(),
+        })
     }
 
     pub(super) async fn approve(
         &mut self,
         who: &Identity,
-        intent: Uuid,
+        attempt: Attempt,
         tick: i32,
     ) -> Option<Uuid> {
         let mut tx = self.db.begin().await.unwrap();
@@ -46,9 +55,10 @@ impl Lab {
         } else {
             return None;
         };
-        let approved = sqlx::query_scalar("SELECT pg_temp.issue($1,$2,gen_random_uuid(),$3)")
+        let approved = sqlx::query_scalar("SELECT pg_temp.issue($1,$2,$3,$4)")
             .bind(session)
-            .bind(intent)
+            .bind(attempt.intent)
+            .bind(attempt.id)
             .bind(tick)
             .fetch_one(&mut *tx)
             .await
