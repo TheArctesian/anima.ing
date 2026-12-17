@@ -20,6 +20,11 @@ impl Lease {
             let params = frame.entry("params").or_insert_with(|| json!({}));
             let params = params.as_object_mut().ok_or(Refusal::BadInput)?;
             params.insert("modelProvider".to_owned(), json!("anima_relay"));
+            // The default vendor profile may encode tools as an additional_tools input
+            // item. Use the generic model profile and let the private listener bind the ID.
+            if matches!(self.relay, super::Destination::Local(_)) {
+                params.insert("model".to_owned(), json!("local"));
+            }
             let config = params.entry("config").or_insert_with(|| json!({}));
             if config.is_null() {
                 *config = json!({});
@@ -83,6 +88,7 @@ async fn local_agent_codex_overrides_remote_providers_on_every_open() {
         let result: Value = serde_json::from_str(&line).unwrap();
         let params = &result["params"];
         assert_eq!(params["modelProvider"], "anima_relay");
+        assert_eq!(params["model"], "local");
         let provider = &params["config"]["model_providers.anima_relay"];
         assert_eq!(provider["base_url"], format!("{}/v1", lease.address));
         assert_eq!(provider["supports_websockets"], false);
