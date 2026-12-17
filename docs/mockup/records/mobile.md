@@ -34,3 +34,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `da35a26eb` (2026-12-16, TH232). WebKit on 320 and 390 CSS pixel phones in both themes showed Reconnect, the draft and Start together. A single ready workspace opens with settings closed.
 
 - Compared: `e2a71661e` (2026-12-16, TH232). Checked the refusal and recovery screen on 320 and 390 CSS pixel phones at 150% type. Back, the full recovery message and Refresh list are visible together.
+
+- Compared: `0e7fe7f03` (2026-12-16, TH232). Reviewed the start, saved project and reconnect flows in WebKit at 320 and 390 CSS pixels. Reuse skips the sign-in step when the same grant is current.
