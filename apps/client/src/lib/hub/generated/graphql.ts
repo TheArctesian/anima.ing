@@ -171,6 +171,7 @@ export type AgentThreadStartInput = {
   files?: string | null | undefined;
   folder: string;
   launch: string;
+  localModel?: string | null | undefined;
   program: AgentThreadLaunchProgram;
   project: string;
   prompt: string;

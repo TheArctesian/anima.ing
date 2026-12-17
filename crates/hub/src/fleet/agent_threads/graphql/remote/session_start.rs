@@ -86,6 +86,7 @@ impl SessionStartMutation {
             launch: uuid(&input.launch)?,
             pair,
             access: access(input.access)?,
+            local_model: None,
             prompt: prompt(input.prompt)?,
             files: None,
             resume,

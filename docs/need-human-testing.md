@@ -12630,6 +12630,10 @@ an installed daemon or inference on a real model.
    weights and capabilities. On a managed phone project, use an installed workspace model
    such as `@ollama/gemma4:26b`. Check failure when only the host has the model.
 
+7. On a phone, select a shared computer and Supervised access. Select Ollama or LM Studio
+   and enter an installed model ID. Confirm the project runs on that computer. Repeat
+   against an older hub or daemon and verify the launch fails without a vendor request.
+
 ## HT-NEW-chatregister — First Chat registration on desktop (CH22)
 
 Status: Open. The hub tests use a temporary database. The desktop tests use a temporary

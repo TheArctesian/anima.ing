@@ -139,6 +139,7 @@ impl RemoteMutation {
                     },
                 },
                 access: input.access,
+                local_model: input.local_model,
                 prompt: input.prompt,
                 files: input.files.as_ref().map(uuid).transpose()?,
                 resume: None,

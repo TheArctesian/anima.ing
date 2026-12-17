@@ -53,6 +53,8 @@ pub(in crate::fleet) struct Start {
     pub launch: Uuid,
     pub pair: Pair,
     pub access: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub local_model: Option<String>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub files: Option<Uuid>,
@@ -83,13 +85,35 @@ impl Resume {
 }
 
 impl Start {
+    // The separate access discriminator ensures even an older hub that omits
+    // local_model when claiming this row cannot start a vendor session.
+    fn valid_route(&self) -> bool {
+        let Some(id) = &self.local_model else {
+            return matches!(
+                self.access.as_str(),
+                "full_access" | "accept_edits" | "ask" | "plan"
+            );
+        };
+        self.access == "local_ask"
+            && !self.unattended
+            && self.resume.is_none()
+            && id.len() <= 255
+            && id.split_once('/').is_some_and(|(runtime, model)| {
+                matches!(runtime, "@ollama" | "@lmstudio")
+                    && model
+                        .as_bytes()
+                        .first()
+                        .is_some_and(u8::is_ascii_alphanumeric)
+                    && model
+                        .bytes()
+                        .all(|v| v.is_ascii_alphanumeric() || b"._:/-".contains(&v))
+            })
+    }
+
     pub(super) fn valid(&self) -> bool {
         !self.launch.is_nil()
             && self.pair.valid()
-            && matches!(
-                self.access.as_str(),
-                "full_access" | "accept_edits" | "ask" | "plan"
-            )
+            && self.valid_route()
             && !(self.access == "plan" && self.pair.program == Program::Codex)
             && super::commands::valid_prompt(&self.prompt)
             && self.resume.as_ref().is_none_or(Resume::valid)
@@ -174,6 +198,7 @@ pub(super) struct Launch {
     pub folder: String,
     pub program: String,
     pub access: String,
+    pub local_model: Option<String>,
     pub session: Option<String>,
     pub unattended: bool,
     pub deadline: DateTime<Utc>,

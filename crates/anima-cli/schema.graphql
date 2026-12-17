@@ -7329,6 +7329,7 @@ input AgentThreadStartInput {
   folder: String!
   program: AgentThreadLaunchProgram!
   access: String!
+  localModel: String
   prompt: String!
 }
 

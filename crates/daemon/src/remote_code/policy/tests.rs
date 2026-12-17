@@ -18,6 +18,7 @@ fn only_the_current_publishable_project_program_pair_can_start() {
         program: Program::ClaudeCode,
         folder: a.clone(),
         access: Mode::FullAccess,
+        local_model: None,
         session: None,
         unattended: false,
     };
@@ -111,3 +112,30 @@ fn candidates(launch: &LaunchParameters, b: PathBuf, project: Uuid) -> [Target; 
 }
 
 mod sessions;
+
+#[test]
+fn local_agent_remote_launch_is_supervised_and_runtime_scoped() {
+    let mut start = LaunchParameters {
+        launch: Uuid::from_u128(71),
+        account: Uuid::from_u128(72),
+        program: Program::Codex,
+        folder: "/synthetic".into(),
+        access: Mode::Ask,
+        local_model: Some("@ollama/fixture:7b".into()),
+        session: None,
+        unattended: false,
+    };
+    assert!(start.valid_route());
+    start.access = Mode::FullAccess;
+    assert!(!start.valid_route());
+    start.access = Mode::Ask;
+    start.unattended = true;
+    assert!(!start.valid_route());
+    start.unattended = false;
+    start.local_model = Some("https://vendor.invalid".into());
+    assert!(!start.valid_route());
+    let mut old_claim = serde_json::to_value(start).unwrap();
+    old_claim["access"] = json!("local_ask");
+    old_claim.as_object_mut().unwrap().remove("local_model");
+    assert!(serde_json::from_value::<LaunchParameters>(old_claim).is_err());
+}

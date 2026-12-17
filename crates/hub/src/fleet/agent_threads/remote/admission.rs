@@ -126,8 +126,8 @@ async fn insert_start(
     sqlx::query(
         "INSERT INTO agent_threads.launches (account_id, launch_id, work_id, device_id,
             first_command, fingerprint, key_version, project, folder, program, access, admitted_at, deadline,
-            session, unattended)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)",
+            session, unattended, local_model)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)",
     )
     .bind(owner.account)
     .bind(request.launch)
@@ -144,6 +144,7 @@ async fn insert_start(
     .bind(at + store::TEN_MINUTES)
     .bind(request.resume.as_ref().map(|resume| &resume.session))
     .bind(request.unattended)
+    .bind(&request.local_model)
     .execute(&mut *conn)
     .await?;
     let bytes: i32 = sqlx::query_scalar(

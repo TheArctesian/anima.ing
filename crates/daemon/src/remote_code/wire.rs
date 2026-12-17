@@ -19,6 +19,8 @@ pub struct LaunchParameters {
     pub program: Program,
     pub folder: PathBuf,
     pub access: Mode,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_model: Option<String>,
     /// The session of the program that this start continues (K10 Section 6.5, R-770).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub session: Option<SessionId>,
@@ -29,6 +31,23 @@ pub struct LaunchParameters {
 }
 
 impl LaunchParameters {
+    pub(crate) fn valid_route(&self) -> bool {
+        self.local_model.as_ref().is_none_or(|id| {
+            self.access == Mode::Ask
+                && !self.unattended
+                && self.session.is_none()
+                && id.len() <= 255
+                && anima_cli::model_address::agent::direct::target(id).is_some_and(|(_, name)| {
+                    name.as_bytes()
+                        .first()
+                        .is_some_and(u8::is_ascii_alphanumeric)
+                        && name
+                            .bytes()
+                            .all(|v| v.is_ascii_alphanumeric() || b"._:/-".contains(&v))
+                })
+        })
+    }
+
     /// How the program starts its session: a new one named by the runner, or the session that
     /// this start continues. Claude Code resumes by `--resume <id>` (TH10 Section 2.4), so its
     /// session must be a UUID; `None` refuses any other. A Codex thread is named on the pipe
@@ -101,6 +120,7 @@ impl ClaimedLaunch {
             && self.kind == WorkKind::Person
             && !self.id.is_nil()
             && !self.project.is_nil()
+            && self.parameters.valid_route()
             && !self.parameters.launch.is_nil()
             && !self.parameters.account.is_nil()
             && self.attempt == 1

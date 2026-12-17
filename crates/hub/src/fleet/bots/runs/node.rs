@@ -128,6 +128,7 @@ async fn launch(
         },
         access: "full_access".to_owned(),
         prompt,
+        local_model: None,
         resume: None,
         unattended: true,
     };

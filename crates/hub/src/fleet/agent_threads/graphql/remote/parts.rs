@@ -45,6 +45,7 @@ pub(super) struct AgentThreadStartInput {
     pub(super) folder: String,
     pub(super) program: AgentThreadLaunchProgram,
     pub(super) access: String,
+    pub(super) local_model: Option<String>,
     pub(super) prompt: String,
     pub(super) files: Option<ID>,
 }

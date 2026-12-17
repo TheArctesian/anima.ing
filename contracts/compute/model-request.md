@@ -624,3 +624,9 @@ sending project data. Responses is private to the holder. Record registered
 Responses usage under `responses`. Each child inherits the local route.
 An idle thread may change its model within the same program. Its next turn
 includes prior conversation history.
+
+A person starting a thread on a shared computer selects an installed runtime
+and model ID. The hub receives the ID as `localModel` with access `local_ask`
+and includes it in retry identity. The daemon receives a supervised claim with
+`local_model`. Unsupported versions must refuse the launch. This selection
+does not apply to unattended work, session resumes or runs placed on the hub.
