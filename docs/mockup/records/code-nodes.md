@@ -20,3 +20,5 @@
 - Compared: `14f800ca7` (2026-12-16, TH232). Compared the native and managed file controls. The phone picker exposes Photos, Camera and Files. An unavailable runner leaves the draft available for recovery.
 
 - Compared: `da35a26eb` (2026-12-16, TH232). Compared the review list for projects that reserved storage but never started. The confirmation names the project. A changed request cancels the confirmation. Reconnect requires a tap and keeps the draft.
+
+- Compared: `e2a71661e` (2026-12-16, TH232). Reviewed the project inventory after expiry. Never-delivered reservations leave the active count after a day. Projects that reached the node stay visible for owner review.

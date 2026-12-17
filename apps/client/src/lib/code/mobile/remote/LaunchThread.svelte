@@ -103,7 +103,7 @@
     if ((scope.files.files.length || node) && !remembered) {
       failure = scope.files.files.length ? 'Your computer is unavailable. Reconnect or remove attachments to switch computers.'
         : 'Reconnect the selected computer or choose another computer.';
-      creating = false;
+      selected = null; access = '';
       node = null;
       return false;
     }
@@ -121,12 +121,11 @@
     const [result, available] = await Promise.all([api.targets(), openNode ? discover(hub) : null]);
     fetching = false;
     loaded = true;
-    if (result.ok) targets = result.value;
+    targets = result.ok ? result.value : [];
     if (!applyInventory(available)) return;
     if (!result.ok) {
       if (node && nodes.some((item) => item.device === node?.device)) return;
       node = null;
-      targets = [];
       selected = null;
       creating = false;
       if (!hubTarget) access = '';
@@ -266,6 +265,7 @@
     <p role="status">{launchMessage(launch.receipt)}</p>
     <FormButton size="lg" onclick={differentThread}>Start a different thread</FormButton>
   {:else}
+    <LaunchProgress {launch} {offline} {failure} {fetching} {connection} {loadTargets} />
     {#if setup}
       <ConnectProject computers={() => { choosing = true; }} refresh={() => { void loadTargets(); }} />
     {:else}
@@ -304,13 +304,12 @@
       {machines} {scope} {locked} {fetching} {failure} {loadTargets} />
 
     {#if sleeping.length && !locked}<Offline computers={sleeping} refresh={loadTargets} busy={fetching} />{/if}
-    <LaunchProgress {launch} {offline} {failure} {fetching} {connection} />
   {/if}
   {/if}
 </section>
 
 <style>
-  .new-conversation { display: flex; flex-direction: column; gap: var(--space-3); min-inline-size: 0; min-block-size: calc(100dvh - var(--phone-bar-block-size, 0px) - var(--safe-block-start, 0px) - var(--space-8)); }
+  .new-conversation { scroll-margin-block-start: var(--space-2); display: flex; flex-direction: column; gap: var(--space-3); min-inline-size: 0; min-block-size: calc(100dvh - var(--phone-bar-block-size, 0px) - var(--safe-block-start, 0px) - var(--space-8)); }
   .chat-header { display: flex; align-items: center; gap: var(--space-3); }
   h1 { margin: 0 auto 0 0; overflow-wrap: anywhere; font-size: var(--text-xl); font-weight: var(--weight-medium); }
 

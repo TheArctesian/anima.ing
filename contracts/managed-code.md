@@ -765,6 +765,15 @@ unlabelled. The active binding is unique per principal, node and label. A new
 phone reads this label in `managedNodeWorkspaces`. Neither a label nor a
 workspace ID grants access. The label never carries a provider profile or prompt.
 
+Migration 2232 frees an inventory slot 24 hours after the last expiry when
+every request for a labelled workspace expired in the queue, every action
+was a prepare without checkout or receipt, and no runtime row exists.
+The owner retains the label, identity and request history. No files are
+removed. The optional `archived` array on the owner's inventory contains
+only workspace and latest request UUIDs. Opening the same project uses
+the usual expiry retry identity and checks capacity again. This does not
+change the per-device request archive limit.
+
 Migration 2229 shares the active session view between recovery and launch.
 Under the workspace lock, a retry keeps the original request while a different
 start waits for the existing session to stop or fail before it can be admitted.

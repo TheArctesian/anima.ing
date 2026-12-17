@@ -282,6 +282,7 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
   },
   { name: 'phone-saved', open: savedProject },
   { name: 'phone-reconnect', open: reconnect },
+  { name: 'phone-refusal', open: (page) => customLocation(page, true) },
 ];
 
 // The phone shell: the iPhone user agent makes the stand-in shell answer as the mobile app, so the route shows MobileCode.

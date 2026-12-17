@@ -27,3 +27,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `14f800ca7` (2026-12-16, TH232). Reviewed the phone composer at both widths and in both themes. Continue, Run tests and Explain fit on one line at 320 CSS pixels.
 
 - Compared: `da35a26eb` (2026-12-16, TH232). Reviewed the renewal prompt, disabled Start action, source name wrapping and button sizing on narrow WebKit screens.
+
+- Compared: `e2a71661e` (2026-12-16, TH232). Checked the wording and wrapping of Refresh list and the unavailable location explanation. The action checks the list without sending the draft.

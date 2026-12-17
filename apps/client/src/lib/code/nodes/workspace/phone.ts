@@ -119,7 +119,7 @@ async function projectRoot(setup: Setup) {
     row = await waitFor(setup, async () => (await read(setup)).rows.find((r) =>
       r.workspace === id && r.request === row?.request && !['queued', 'offered'].includes(r.state)));
   }
-  return { row, id, capacity: view.capacity };
+  return { row, id, capacity: view.capacity, expired: setup.label ? view.archived?.get(id) : undefined };
 }
 
 // The hub expires only requests that never left the queue. An offered request
@@ -143,7 +143,7 @@ export async function prepare(setup: Setup): Promise<Workspace> {
     const action = { kind: 'prepare' as const, storage_bytes: 2 ** 31, ...(setup.label ? { phoneProject: setup.label } : {}) };
     if (!fitsCapacity(capacity, action)) throw new Error('This node needs 2 GiB of workspace storage.');
     progress('Creating your workspace…');
-    row = await provision(setup, id, action);
+    row = await provision(setup, id, action, root.expired);
   }
   if (canStart(row)) {
     const start = { kind: 'start' as const, generation: row.generation + 1, memory_bytes: 2 ** 30, cpu_millis: 500, tasks: 256 };
