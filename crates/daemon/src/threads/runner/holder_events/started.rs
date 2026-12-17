@@ -27,12 +27,7 @@ impl Runner {
         };
         let steps = thread.begin_with(&prompt);
         let folder = thread.row.folder.clone();
-        if thread
-            .row
-            .provider_address
-            .as_ref()
-            .is_some_and(agent_threads::control::ProviderAddress::local)
-        {
+        if thread.row.uses_local_model() {
             self.publish(id, agent_threads::control::Change::Said {
                 event: agent_threads::drive::DriveEvent::Notice {
                     text: "Local model via Claude Code. Anthropic does not support this configuration. Updates may break it.".to_owned(),

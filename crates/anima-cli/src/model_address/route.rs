@@ -66,9 +66,6 @@ pub(super) async fn submit(
         result=readiness=>result,
     };
     let (server, route) = accepted(result, source.pinned, &ticket, &mut tracking)?;
-    ticket.ready(&route.node.name, route.copy);
-    tracking.routed(&route);
-    tracking.placement(&server);
     let engine = (
         server.engine(),
         server.dispatch.as_ref().map(|stamp| stamp.peer_layers),
@@ -115,6 +112,9 @@ fn accepted(
             if pinned.is_some_and(|pin| pin != (route.copy, route.server)) {
                 return Err(Refusal::NO_COPY);
             }
+            ticket.ready(&route.node.name, route.copy);
+            tracking.routed(&route);
+            tracking.placement(&server);
             Ok((server, route))
         })
         .inspect_err(|refusal| {

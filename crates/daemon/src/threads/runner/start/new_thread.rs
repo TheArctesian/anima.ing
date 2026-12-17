@@ -85,6 +85,18 @@ pub(in crate::threads::runner) struct NewWorktree {
 }
 
 impl NewThread {
+    fn route(&self) -> Option<wire::Route> {
+        self.provider_address.as_ref().map(|route| match route {
+            agent_threads::control::ProviderAddress::Relay => wire::Route::Vendor(self.program),
+            agent_threads::control::ProviderAddress::Local { origin, model } => {
+                wire::Route::Local {
+                    origin: origin.clone(),
+                    model: model.clone(),
+                }
+            }
+        })
+    }
+
     pub(super) fn validate_local(&self, origin: &str, model: &str) -> Result<(), Refusal> {
         (self.program == Program::ClaudeCode
             && self.managed_id.is_none()
@@ -237,15 +249,7 @@ impl Runner {
             profile: profile.map(|profile| profile.handle),
         };
         let action = wire::Action::Start {
-            relay: new.provider_address.as_ref().map(|route| match route {
-                agent_threads::control::ProviderAddress::Relay => wire::Route::Vendor(new.program),
-                agent_threads::control::ProviderAddress::Local { origin, model } => {
-                    wire::Route::Local {
-                        origin: origin.clone(),
-                        model: model.clone(),
-                    }
-                }
-            }),
+            relay: new.route(),
             thread: id.to_string(),
             program: invocation.program.to_string_lossy().into_owned(),
             args: invocation.args,

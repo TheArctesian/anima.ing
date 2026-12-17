@@ -32,38 +32,23 @@ impl Runner {
         let Some(thread) = self.threads.get_mut(&id) else {
             return refused(Refusal::UnknownThread);
         };
-        let named = model
-            .as_ref()
-            .map(Model::as_str)
-            .or(thread.row.model.as_deref());
-        // A new model must list what changes and what the thread keeps; with the same model,
-        // only what changes is asked.
-        let keeps = model.is_some();
-        let asked = Asked {
-            model: named,
-            effort: effort.or(thread.row.effort.filter(|_| keeps)),
-            speed: speed
-                .as_deref()
-                .or(thread.row.speed.as_deref().filter(|_| keeps)),
-        };
-        if thread
-            .row
-            .provider_address
-            .as_ref()
-            .is_some_and(agent_threads::control::ProviderAddress::local)
-        {
-            if model.is_some() || effort.is_some() || speed.is_some() {
-                return refused(Refusal::BadValue);
-            }
-        } else if !self.said.models.offers(thread.row.program, &asked) {
-            return refused(Refusal::BadValue);
-        }
-        match thread.set(Changes {
+        let changes = Changes {
             model,
             effort,
             mode,
             speed,
-        }) {
+        };
+        let permitted = if thread.row.uses_local_model() {
+            changes.model.is_none() && changes.effort.is_none() && changes.speed.is_none()
+        } else {
+            self.said
+                .models
+                .offers(thread.row.program, &changes.requested(&thread.row))
+        };
+        if !permitted {
+            return refused(Refusal::BadValue);
+        }
+        match thread.set(changes) {
             Ok(steps) => {
                 self.note(
                     Kind::Change,
@@ -77,6 +62,26 @@ impl Runner {
                 Outcome::Ok
             }
             Err(why) => refused(why),
+        }
+    }
+}
+
+impl Changes {
+    // A new model must support the settings the thread keeps. With the same
+    // model, check only the settings that change.
+    fn requested<'a>(&'a self, row: &'a agent_threads::control::ThreadRow) -> Asked<'a> {
+        let keeps = self.model.is_some();
+        Asked {
+            model: self
+                .model
+                .as_ref()
+                .map(Model::as_str)
+                .or(row.model.as_deref()),
+            effort: self.effort.or(row.effort.filter(|_| keeps)),
+            speed: self
+                .speed
+                .as_deref()
+                .or(row.speed.as_deref().filter(|_| keeps)),
         }
     }
 }

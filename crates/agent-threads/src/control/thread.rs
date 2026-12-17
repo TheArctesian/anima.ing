@@ -32,10 +32,10 @@ pub enum ProviderAddress {
     Local { origin: String, model: String },
 }
 
-impl ProviderAddress {
+impl ThreadRow {
     #[must_use]
-    pub fn local(&self) -> bool {
-        matches!(self, Self::Local { .. })
+    pub fn uses_local_model(&self) -> bool {
+        matches!(self.provider_address, Some(ProviderAddress::Local { .. }))
     }
 }
 
