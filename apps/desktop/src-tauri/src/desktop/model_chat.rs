@@ -5,6 +5,7 @@ use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
 
 use anima_cli::hub::{Hub, Origin, Token, TokenKind};
+use anima_cli::model_address::agent::direct;
 use anima_cli::model_address::chat::{self, ChatMessage};
 use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
@@ -105,7 +106,6 @@ pub async fn model_chat_models<R: Runtime>(
 ) -> Result<serde_json::Value, String> {
     main_view(&webview)?;
     let origin = selected_origin(&origin)?;
-    use anima_cli::model_address::agent::direct;
     if let Some(model) = check_model {
         if direct::target(&model).is_none() {
             ensure_registration(&origin).await?;

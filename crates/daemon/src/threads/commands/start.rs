@@ -58,8 +58,7 @@ async fn start_thread(
     let lease = if let Some(route) = relay {
         use crate::threads::wire::Route;
         let program = match &route {
-            Route::Vendor(program) => *program,
-            Route::Local { program, .. } => *program,
+            Route::Vendor(program) | Route::Local { program, .. } => *program,
         };
 
         if let Err(why) =

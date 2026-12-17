@@ -86,19 +86,7 @@ impl Runner {
         let mode = mode.unwrap_or(parent.mode);
         let folder = child_folder((parent.mode, &parent.folder), place)?;
         self.may_start_child(actor, (program, mode, &folder), machine.as_deref())?;
-        let checks: String = done.iter().fold(String::new(), |mut lines, check| {
-            lines.push_str("\n- ");
-            lines.push_str(&check.words());
-            lines
-        });
-        let prompt = if checks.is_empty() {
-            format!("{}\n\n{FORM}", agent_threads::tree::clean(brief))
-        } else {
-            format!(
-                "{}\n\n{FORM}\nAnima says that you are done only when each of these passes:{checks}",
-                agent_threads::tree::clean(brief)
-            )
-        };
+        let prompt = child_prompt(brief, done);
         Ok(NewThread {
             managed_id: None,
             side_chat: None,
@@ -198,6 +186,22 @@ impl Runner {
             text: format!("Anima refused a call of this agent to a tool of its tree. {words}"),
         };
         self.publish(actor, Change::Said { event });
+    }
+}
+
+fn child_prompt(brief: &str, done: &[agent_threads::tree::DoneCheck]) -> String {
+    let checks: String = done.iter().fold(String::new(), |mut lines, check| {
+        lines.push_str("\n- ");
+        lines.push_str(&check.words());
+        lines
+    });
+    if checks.is_empty() {
+        format!("{}\n\n{FORM}", agent_threads::tree::clean(brief))
+    } else {
+        format!(
+            "{}\n\n{FORM}\nAnima says that you are done only when each of these passes:{checks}",
+            agent_threads::tree::clean(brief)
+        )
     }
 }
 

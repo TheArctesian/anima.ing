@@ -143,7 +143,13 @@ impl Runner {
         &mut self,
         id: uuid::Uuid,
         name: String,
+        accepted: bool,
     ) -> Outcome {
+        if !accepted {
+            return Outcome::Refused {
+                why: Refusal::Holder,
+            };
+        }
         if let Some(thread) = self.threads.get_mut(&id)
             && let Some(agent_threads::control::ProviderAddress::Local { model, .. }) =
                 &mut thread.row.provider_address

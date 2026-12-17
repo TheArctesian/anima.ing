@@ -285,11 +285,7 @@ impl Runner {
                 back,
                 model,
             } => {
-                let result = if outcome == HolderOutcome::Ok {
-                    self.selected_local(thread, model)
-                } else {
-                    refused(Refusal::Holder)
-                };
+                let result = self.selected_local(thread, model, outcome == HolderOutcome::Ok);
                 (Some(back), Some(thread), result)
             }
             Waits::Stop { back } => {

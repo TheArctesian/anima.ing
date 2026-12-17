@@ -160,12 +160,7 @@ impl Runner {
             side_chat_capable: false,
             tree: TreeStart::default(),
             program: parameters.program,
-            provider_address: parameters.local_model.as_ref().map(|model| {
-                agent_threads::control::ProviderAddress::Local {
-                    origin: "http://127.0.0.1:1".into(),
-                    model: model.clone(),
-                }
-            }),
+            provider_address: parameters.local_model.clone().map(NewThread::direct),
             folder: parameters.folder.clone(),
             mode,
             model: None,

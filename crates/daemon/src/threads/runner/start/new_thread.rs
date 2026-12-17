@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use agent_threads::control::{RunState, ThreadRow, Workspace};
+use agent_threads::control::{ProviderAddress, RunState, ThreadRow, Workspace};
 use agent_threads::drive::{ClaudeUsageScope, Effort, Launch, Mode, Model, Program, SessionStart};
 use uuid::Uuid;
 
@@ -85,6 +85,32 @@ pub(in crate::threads::runner) struct NewWorktree {
 }
 
 impl NewThread {
+    // The hub origin is never read for a direct workspace runtime.
+    pub(in crate::threads::runner) fn direct(model: String) -> ProviderAddress {
+        ProviderAddress::Local {
+            origin: "http://127.0.0.1:1".into(),
+            model,
+        }
+    }
+
+    fn split_route(
+        managed: Option<Uuid>,
+        provider: Option<ProviderAddress>,
+        model: Option<String>,
+    ) -> (Option<ProviderAddress>, Option<String>) {
+        if managed.is_some()
+            && provider.is_none()
+            && model
+                .as_deref()
+                .and_then(anima_cli::model_address::agent::direct::target)
+                .is_some()
+        {
+            (model.map(Self::direct), None)
+        } else {
+            (provider, model)
+        }
+    }
+
     fn route(&self) -> Option<wire::Route> {
         self.provider_address.as_ref().map(|route| match route {
             agent_threads::control::ProviderAddress::Relay => wire::Route::Vendor(self.program),
@@ -165,23 +191,8 @@ impl NewThread {
                 base,
                 profile,
             } if !(program == Program::Codex && mode == Mode::Plan) => {
-                // Managed callers may select a runtime inside their own workspace only.
-                // The origin is never read on a direct route.
-                let (provider_address, model) = if managed_id.is_some()
-                    && provider_address.is_none()
-                    && model.as_deref().is_some_and(|id| {
-                        anima_cli::model_address::agent::direct::target(id).is_some()
-                    }) {
-                    (
-                        model.map(|model| agent_threads::control::ProviderAddress::Local {
-                            origin: "http://127.0.0.1:1".into(),
-                            model,
-                        }),
-                        None,
-                    )
-                } else {
-                    (provider_address, model)
-                };
+                let (provider_address, model) =
+                    Self::split_route(managed_id, provider_address, model);
                 Some(Self {
                     managed_id,
                     side_chat: None,
