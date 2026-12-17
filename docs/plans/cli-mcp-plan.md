@@ -664,6 +664,13 @@ secret as the environment can (MCP-004), so the root is closed to every API key 
 `anima containers inspect` reads it.
 `anima_application_apply_status` and `anima_application_apply_targets` (read, tool set
 `devices`) give a managed Compose apply's state and devices ready to accept applies.
+Use `anima containers apply-status ID --checks 10` or set `checks` to 10 on
+`anima_application_apply_status` to follow an existing deployment (H160).
+One read is the default. Choose 1 to 20 reads. Each follow-up waits one second.
+Tracking stops when work ends or the Hub reports an unknown state. If the last state is
+still pending, use the same ID again. A timeout after 25 seconds, a refusal or a changed
+application or machine ends tracking with an error. Each process can track up to four
+applies at a time. The result format stays the same. No check resubmits an apply.
 `Mutation.queueApplicationApply` has no MCP tool (CMD-030, K10 Section 6.4.12).
 It accepts operator-authored Compose and environment files, which can hold secrets.
 The operator submits them through Hosting or `anima containers apply` with a login.

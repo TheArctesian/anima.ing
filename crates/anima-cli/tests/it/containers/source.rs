@@ -2,6 +2,7 @@
 //! `anima_application_source` (HOST-039, R-760, CMD-030).
 
 mod applied;
+mod tracking;
 
 use serde_json::{Value, json};
 
