@@ -240,11 +240,16 @@ fn with_shared_records(
     reminders: reminders::Live,
 ) -> Builder {
     builder
-        .data(timeline::Adapters::new(vec![timeline::event_log()]))
+        .data(timeline::Adapters::new(vec![
+            timeline::event_log(),
+            Arc::new(crate::life::belongings::library::Reading),
+        ]))
         .data(locations::Seal::new(files.sealing_keys().clone()))
         .data(files)
         .data(links::TitleSources::new(vec![places::record_titles()]))
-        .data(places::Holders::default())
+        .data(places::Holders::new(vec![Arc::new(
+            crate::life::belongings::library::Reading,
+        )]))
         .data(reminders)
 }
 

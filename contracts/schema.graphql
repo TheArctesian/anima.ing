@@ -6265,6 +6265,10 @@ type HostingRouteCheckRequest {
 }
 
 type Query {
+  libraryImportLinks(provider: String!, account: String!): [LibraryImportLink!]!
+  libraryLookup(isbn: String!): LibraryMatch
+  libraryBooks(after: String): [LibraryBook!]!
+  libraryNotes(copyId: String!): [LibraryNote!]!
   """The exact operator's private follow receipt. Requires eligible operator credentials, never an API key or builder token."""
   containerFollowStatus(requestId: ID!): ContainerFollowReceipt
   "Read a selected zone's manual ingress guidance and a scoped proposal."
@@ -6607,6 +6611,9 @@ type Query {
 }
 
 type Mutation {
+  saveLibraryBook(input: LibraryBookInput!, proposalId: String, tracker: LibraryImportInput): LibraryBook!
+  scanLibrary(model: String!, image: String!, kind: String!): [LibraryCandidate!]!
+  addLibraryNote(input: LibraryNoteInput!): LibraryNote!
   """Start a bounded operator-only follow. Requires eligible operator credentials, never an API key or builder token."""
   startContainerFollow(deviceId: ID!, containerId: ID!, requestId: ID!, tail: Int!): ContainerFollowReceipt!
   """Read the next bounded raw page through the fixed HTTP POST. Requires eligible operator credentials, never an API key or builder token."""
@@ -7601,3 +7608,76 @@ type ManagedApplicationConfig {
   state: ManagedApplicationConfigState!
   recorded: ManagedApplicationConfigVersion
 }
+
+# XP-13. A revision of zero creates a copy. Supply existing parent IDs to share records.
+type LibraryBook {
+  id: String!
+  revision: Int!
+  workId: String!
+  translationId: String
+  editionId: String!
+  title: String!
+  author: String!
+  written: Int
+  writtenUntil: Int
+  approximate: Boolean!
+  firstPublished: Int
+  origin: String!
+  synopsis: String!
+  translator: String
+  language: String
+  translationYear: Int
+  editionYear: Int
+  isbn: String
+  format: String!
+  placeId: String
+  spot: String!
+  ownership: String!
+  personId: String
+  lentOn: String
+  status: String!
+  finished: String
+  rating: Float
+  page: Int
+  pages: Int
+  notes: String!
+}
+input LibraryBookInput {
+  id: String!
+  revision: Int!
+  workId: String!
+  translationId: String
+  editionId: String!
+  title: String!
+  author: String!
+  written: Int
+  writtenUntil: Int
+  approximate: Boolean!
+  firstPublished: Int
+  origin: String!
+  synopsis: String!
+  translator: String
+  language: String
+  translationYear: Int
+  editionYear: Int
+  isbn: String
+  format: String!
+  placeId: String
+  spot: String!
+  ownership: String!
+  personId: String
+  lentOn: String
+  status: String!
+  finished: String
+  rating: Float
+  page: Int
+  pages: Int
+  notes: String!
+}
+type LibraryReading { name: String!, value: String!, confidence: Float }
+type LibraryCandidate { proposalId: String!, bounds: [Int!]!, fields: [LibraryReading!]! }
+type LibraryNote { id: String!, copyId: String!, passage: String!, handwriting: String!, locator: String! }
+input LibraryNoteInput { id: String!, copyId: String!, passage: String!, handwriting: String!, locator: String!, proposalId: String }
+type LibraryMatch { isbn: String!, title: String!, author: String!, editionYear: Int, pages: Int, coverJpeg: String }
+input LibraryImportInput { provider: String!, account: String!, externalId: String! }
+type LibraryImportLink { externalId: String!, copyId: String! }

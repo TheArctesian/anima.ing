@@ -31,6 +31,7 @@ pub use proposals::{
 pub use removal::{delete_archive, discard, remove_attachment};
 pub use routes::router;
 pub use stream::StreamError;
+pub(crate) use trail::proposal as proposal_entry;
 
 pub(crate) use crate::engine::sealing_keys::hex;
 use crate::{
