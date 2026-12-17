@@ -1,4 +1,6 @@
-//! HTTP over native Windows `AF_UNIX`, preserving the same timeout and response bounds.
+//! HTTP over native Windows `AF_UNIX`, preserving the same timeout and response bounds. The
+//! kept connections of the Unix transport (`unix/kept.rs`) do not apply: the client of
+//! `hyper-util` keeps its own.
 use super::{
     Call,
     answer::{Answer, Cause, answer},
