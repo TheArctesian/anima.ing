@@ -64,7 +64,7 @@
 <style>
   details, section { min-inline-size: 0; overflow-wrap: anywhere; }
   summary { display: list-item; cursor: pointer; padding-block: 0.75rem; min-block-size: 44px; }
-  section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.625rem; padding-block: 1rem; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+  section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.625rem; padding-block: 1rem; border-block-start: var(--border-thin) solid var(--border-subtle); }
   p, code { margin: 0; line-height: 1.5; }
   code { display: block; font-size: 0.875rem; user-select: text; margin-block: 0.5rem; }
 </style>
