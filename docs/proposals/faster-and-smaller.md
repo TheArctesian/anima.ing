@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Direction decided
-evidence: Version 1.0 (2026-12-14). R-881 (operator, 2026-12-14) names the lane tasks W1 to W5. Nothing is built yet.
+evidence: Version 1.1 (2026-12-16). R-881 (operator, 2026-12-14) names the lane tasks W1 to W5. Built in part: section 4 gives each task with its merge commits; the records are in research/faster-and-smaller.
 ---
 
 # Proposal: faster and smaller (FAS)
@@ -12,7 +12,7 @@ From: the orchestrating session of the run "faster and smaller", 2026-12-14.
 Version: 1.0. Date: 2026-12-14.
 Status: the header of this document holds the state (PLN-020). History: Direction decided.
 Map: [work-plan.md](../work-plan.md). This proposal serves row 4.26 of [priorities.md](../plan/priorities.md).
-Identifiers: FAS-001 to FAS-018. Tasks: W1 to W5. Open decisions: FAS-D1 to FAS-D17.
+Identifiers: FAS-001 to FAS-018. Tasks: W1 to W5. Open decisions: FAS-D1 to FAS-D20.
 
 ## 1. Goal
 
@@ -71,11 +71,11 @@ the [design specification](../spec/design-spec.md) and do not replace them.
 
 | Task | Lane and paths | State |
 | --- | --- | --- |
-| W1 | Workspace: the harness first (benchmark, fleet, counter), then the release profile, the small crates, the dependencies, code written twice in two lanes, and the checks in `quality/`. | Not started |
-| W2 | Hub: `crates/hub`, `crates/anima-database`, `crates/anima-gateway`, `crates/guac-protocol`. | Not started |
-| W3 | Client: `apps/client`, `apps/desktop`, `design/`. | Not started |
-| W4 | Command line and MCP: `crates/anima-cli`. | Not started |
-| W5 | Machine side: `crates/daemon`, `crates/daemon-core`, `crates/anima-os-*`, `link/`. | Not started |
+| W1 | Workspace: the harness first (benchmark, fleet, counter), then the release profile, the small crates, the dependencies, code written twice in two lanes, and the checks in `quality/`. | In progress. Built: the harness (merge `1b01286b4`), the crate `theme` removed (merge `9756ef856`), deploy tests in tables (merge `3f49ebee2`). Pushed, waits for the gates: the clone report `perf/workspace-clone-gate` (3deb836d8). Not built: the release profile (FAS-D6), hub as crates (FAS-D7). |
+| W2 | Hub: `crates/hub`, `crates/anima-database`, `crates/anima-gateway`, `crates/guac-protocol`. | In progress. Built: the primed Devices page (merge `3d077b0e4`), one owner of the version (merge `30bc5ef68`). Pushed, waits for the gates: `Device.recentBeats` (6df7f075a), uptime from hour rows (d90e508c3). Not started: ready rows (FAS-D10). |
+| W3 | Client: `apps/client`, `apps/desktop`, `design/`. | In progress. Built: tests in tables (merge `3b6fedcb5`), the second thread screen removed (merge `3a502bbe5`), unused files removed (merge `abd576fe8`), the copy without `stringify` (merge `ef90c1231`). Pushed, ready for the train: the standing list (62756ab3c). Local only: the open of a device from the held row (2f66a7a0c). Not started: `list-kept`, `launch-one-wave`. |
+| W4 | Command line and MCP: `crates/anima-cli`. | In progress. Pushed, ready for the train: cli tests in tables (bf9ce5a36). Built and reverted: the lazy noun tree. Not built: a read tool as its document (dead by measurement). |
+| W5 | Machine side: `crates/daemon`, `crates/daemon-core`, `crates/anima-os-*`, `link/`. | In progress. Built: `threads` on Unix only (merge `10387e292`), the wake of managed transcripts (merge `46e70f8b3`), the reading as one job (merge `bf72f7136`), link tests in tables (merge `76a530e84`). Pushed: peer lines (566a2a754), runner watch (bb781d6bb), kept hub connection (e991b3ed3). Not built: the disk by `statvfs` (measure REVERT). |
 
 ## 5. Open decisions
 
@@ -98,6 +98,9 @@ the [design specification](../spec/design-spec.md) and do not replace them.
 | FAS-D15 | May a hub queue the pushes of one address, in place of the answer 503 at 2 in flight (K8 Section 6, MET-017)? | Open, not needed for any metric. The 503 is by design (0, 0, 33, 50, 75, 88 % at 1, 2, 3, 4, 8, 16 pushes at the same time). Many daemons behind one address would meet the limit (MET-022 lists it as not verified). |
 | FAS-D16 | Does the hub add a device-change event, so that a list that stays in memory needs no read when a person goes back to it? | Open. Gain: back to the list 148 to 30 ms and 0 requests (spike, reproduced); without the event, "0 requests" is lost to live state. Evidence: handoff `client-to-hub-device-change-event`. |
 | FAS-D17 | Close `HT-100` or move it to the Code page? It tests the second thread screen that `perf/client-remove-threads-screen` removed, and the tests of THR-017, THR-032 and THR-046 on that screen went with it. | Open. Gain: 2,077 lines deleted, 1,413 code lines (landed). |
+| FAS-D18 | May the DAY uptime of a device read the hour rows for whole hours (`perf/hub-uptime-hour-edges`; CHK-011 says "from aggregate tables", DB-009 says "the finest table kept long enough")? On a store whose hour rows lag or were edited apart from the minute rows, the number differs from today's. The uptime of one check on DAY still reads the minute rows. | Open. Gain: the page of the UPTIME sort 2,658 to 2,963 ms to 735 to 795 ms (5 pairs, load 4 to 9). On data that the hub wrote, the minute and the hour rows are written in one transaction and the numbers are equal. Evidence: `~/anima-perf-run/reports/measure2-hub-uptime-hour-edges.md`, `review2-hub-uptime-hour-edges.md`. The branch waits for the train. |
+| FAS-D19 | Who does the human review step of ROL-036 for the bench fleet template, and may the fleet script (`fleet.sql`) be corrected so that its hour rows agree with its minute rows? A hub at `377c48a53` or newer must not serve the template before the review. | Open. Evidence: 124,904 of 207,000 hours disagree; on the bench fleet the branch answers differ for 948 of 950 devices by at most 0.44 points. The next baseline needs the corrected fleet. |
+| FAS-D20 | When may `quality:clones` fail a gate? Today it is a report command, out of the gate lists, because its false rate is too high. | Open. Evidence: the replay of 8 foreign merges failed 4, and 7 of 7 pairs read were false (`~/anima-perf-run/reports/replay-workspace-clone-gate.md`). Proposed condition: a false rate below 1 merge in 20 on a replay. |
 
 A bet that needs a change of a requirement is added here with its measured gain. "Estimate" means that
 the number comes from the code or from a different load and is not a measurement of the run.

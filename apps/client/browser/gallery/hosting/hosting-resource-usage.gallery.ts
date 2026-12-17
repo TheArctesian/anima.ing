@@ -98,9 +98,27 @@ async function fixtures(page: Page) {
 }
 
 const modes: readonly Mode[] = [
+  { width: 1600, theme: 'dark', dyslexic: false, folder: 'wide-dark' },
+  { width: 1550, theme: 'light', dyslexic: false, folder: 'desktop-light' },
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
+
+async function closeSheetOrCheckDrawer(page: Page, mode: Mode) {
+  if (await page.locator('[data-hosting-sheet]').isVisible()) {
+    await page.keyboard.press('Escape');
+    return;
+  }
+  if (mode.width < 1500) return;
+  const drawer = page.getByRole('button', { name: 'Logs mosaic' });
+  const pane = page.getByRole('region', { name: 'Details of mosaic-web' });
+  await drawer.press('Enter');
+  await expect(pane).toHaveCount(1);
+  await expect(page.locator('.drawer').getByRole('region', { name: 'Details of mosaic-web' })).toBeVisible();
+  await drawer.press('Escape');
+  await expect(pane).toHaveCount(1);
+  await expect(drawer).toHaveAttribute('aria-expanded', 'false');
+}
 
 for (const mode of modes) {
   test(`H57 exact resource observations at ${mode.width} px`, async ({ page }) => {
@@ -136,12 +154,12 @@ for (const mode of modes) {
     await page.evaluate(() => document.fonts.ready);
     await mosaic.evaluate((row) => { row.scrollIntoView({ block: 'center' }); });
     mkdirSync(SHOTS, { recursive: true });
-    await page.screenshot({ path: `${SHOTS}${mode.folder}.png` });
+    await page.screenshot({ animations: 'disabled', path: `${SHOTS}${mode.folder}.png` });
 
     const port = web.getByText('0.0.0.0:8080->80/tcp', { exact: true });
     await port.evaluate((element) => { element.scrollIntoView({ block: 'center' }); });
     await expect(port).toBeInViewport();
-    await page.screenshot({ path: `${SHOTS}${mode.folder}-member.png` });
+    await page.screenshot({ animations: 'disabled', path: `${SHOTS}${mode.folder}-member.png` });
 
     await page.getByRole('button', { name: 'Details of mosaic-web' }).click();
     const detail = page.getByRole('region', { name: 'Details of mosaic-web' });
@@ -152,9 +170,10 @@ for (const mode of modes) {
     const fits = await detail.evaluate((panel) => panel.scrollWidth <= panel.clientWidth);
     expect(fits).toBe(true);
     await detail.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: `${SHOTS}${mode.folder}-uptime.png` });
+    await page.screenshot({ animations: 'disabled', path: `${SHOTS}${mode.folder}-uptime.png` });
     expect(traffic).toEqual({ inventory: 1, usage: 1, inspect: 1 });
 
+    await closeSheetOrCheckDrawer(page, mode);
     await usage.click();
     await expect(usage).toHaveAttribute('aria-pressed', 'false');
     await expect(mosaic).not.toContainText('127.5 %');
@@ -165,5 +184,40 @@ for (const mode of modes) {
     await expect(mosaic).toContainText('mosaic');
     await expect(mosaic).not.toContainText('127.5 %');
     expect(traffic).toEqual({ inventory: 2, usage: 1, inspect: 1 });
+  });
+}
+
+for (const mode of modes) {
+  test(`H163 application inspector, detail and containers at ${mode.width} px`, async ({ page }) => {
+    test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
+    await page.setViewportSize({ width: mode.width, height: HEIGHT });
+    await page.emulateMedia({ colorScheme: mode.theme });
+    await page.context().addInitScript((settings) => {
+      for (const [key, value] of Object.entries(settings)) localStorage.setItem(key, value);
+    }, storedSettings(mode));
+    await installDesktopShell(page.context(), EVERY_STATE);
+    const traffic = await fixtures(page);
+    await page.goto(`${HUB_ORIGIN}/hosting`);
+    await page.getByRole('button', { name: 'mosaic on atlas', exact: true }).press('Enter');
+    await page.getByRole('button', { name: 'Full details' }).press('Enter');
+    await expect(page.getByRole('button', { name: 'Overview', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.evaluate(() => document.fonts.ready);
+    mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ animations: 'disabled', path: `${SHOTS}${mode.folder}-full.png` });
+    await page.getByRole('button', { name: 'Next', exact: true }).press('Enter');
+    await expect(page.getByRole('heading', { name: 'notes', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Logs', exact: true }).press('Enter');
+    await expect(page.getByRole('button', { name: 'Read log for notes-db' })).toBeVisible();
+    await page.getByRole('button', { name: 'Previous', exact: true }).press('Enter');
+    await expect(page.getByRole('button', { name: 'Overview', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Back to list', exact: true }).press('Enter');
+    if (await page.locator('[data-hosting-sheet]').isVisible()) await page.keyboard.press('Escape');
+    else await page.getByRole('button', { name: 'Close inspector' }).click();
+    await page.getByText('Containers', { exact: true }).first().click();
+    await page.getByRole('button', { name: 'mosaic-web on atlas', exact: true }).press('Enter');
+    await expect(page.getByRole('button', { name: 'Details of mosaic-web' })).toBeVisible();
+    await page.screenshot({ animations: 'disabled', path: `${SHOTS}${mode.folder}-containers.png` });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(traffic).toEqual({ inventory: 1, usage: 0, inspect: 0 });
   });
 }

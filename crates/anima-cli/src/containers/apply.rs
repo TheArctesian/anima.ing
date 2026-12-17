@@ -27,6 +27,7 @@ pub mod prune;
 mod recovery;
 pub mod removal;
 pub mod source;
+mod tracking;
 
 const LARGEST_ENVIRONMENT: usize = 64 * 1024;
 
@@ -137,10 +138,17 @@ pub struct Apply {
     discard_previous: bool,
 }
 
-#[derive(Debug, clap::Args)]
+#[derive(Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Status {
     /// Apply ID printed when the apply was queued.
     id: String,
+    /// Maximum reads, 1 to 20 (default 1). Wait a second between reads until work ends.
+    /// Tracking times out after 25 seconds. Resume with the same ID.
+    #[arg(long, value_parser = clap::value_parser!(u16).range(1..=20))]
+    #[serde(default, deserialize_with = "tracking::checks")]
+    #[schemars(range(min = 1, max = 20))]
+    checks: Option<u16>,
 }
 
 impl Apply {
@@ -238,7 +246,7 @@ impl Status {
     /// # Errors
     /// Missing apply or a refusal from the hub.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
-        let answer = status(&invocation.hub()?, self.id).await?;
+        let answer = self.read(&invocation.hub()?).await?;
         invocation.output.data(&answer, |value| {
             record(
                 (

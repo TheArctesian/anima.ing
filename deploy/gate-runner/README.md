@@ -78,3 +78,60 @@ can administer the repository.
   file, an argument of a process of the host or a log (LOG-007). The runner ends after one job.
 - The workflow `gates` gives the job no secret and only a read token (PRO-044). The nightly Mac build gets the Apple
   signing secrets of the environment `release`; they live only in that VM.
+
+## Desktop release builders (B8z, R-805)
+
+The following repository variables select one-job VMs when set to `on`. Any
+other value uses the existing GitHub-hosted machine. New choices take effect
+when the relevant workflow revision runs. An existing job cannot move hosts.
+
+| Switch | Job |
+| --- | --- |
+| ANIMA_MAC_RUNNER | Mac checks |
+| ANIMA_MAC_NIGHTLY_RUNNER | Nightly Mac application |
+| ANIMA_LINUX_NIGHTLY_RUNNER | Nightly Linux AppImage |
+| ANIMA_MAC_RELEASE_RUNNER | Stable Mac application on main pushes |
+| ANIMA_LINUX_RELEASE_RUNNER | Stable Linux AppImage on main pushes |
+
+Use only operator-controlled Macs for the Mac pool. Both Mac application
+builds receive signing credentials inside a single-use VM. Keep the Mac
+controller and its checkout outside untrusted workspaces. Trial builds,
+updater signing, publishing and mobile jobs remain on GitHub. If an entire
+pool becomes unavailable, turn off its switches before starting another
+run. Offline labels leave already scheduled jobs waiting.
+
+### Linux hosts
+
+Use an operator-controlled x86-64 host with KVM access, QEMU with user
+networking, qemu-img, Python 3.10+, curl, systemd user services, 10 spare
+logical CPUs, 16 GiB for the guest and 110 GiB free. Use a trusted network.
+The guest has outbound networking and no forwarded ports, host shares or
+host Docker socket. The guest can reach networks accessible to the host.
+Keep sensitive networks isolated from the build network.
+
+1. In `deploy/gate-runner/linux`, run `uv run --with pycdlib==1.14.0 python seed.py`
+   to create the NoCloud CD. Transfer the CD, host.py, anima-build.unit
+   and install-host to a private staging folder on each host. Run
+   `bash install-host` there. On machines with nonstandard tool paths,
+   add the qemu-img folder to the unit PATH. Enable user lingering if
+   authorized for unattended operation. Verify KVM access survives logout.
+2. Verify the Ubuntu daily image SHA-256 against the signed Ubuntu Cloud
+   Image checksums when refreshing the date and pins. The guest verifies
+   the GitHub runner archive and installs Docker and Rust tooling. Inspect
+   startup with `journalctl --user -u anima-build`. Each boot creates a
+   separate 96 GiB sparse overlay. The guest shuts down after one job.
+3. On the operator Mac with gh, OpenSSL 3+, Python 3 and the Anima CLI
+   signed in, run `bash install-controller DEVICE_UUID:/home/USER/.local/share/anima-build`
+   with one such argument per device. This installs a user LaunchAgent.
+   Every two minutes it checks for new guests via Anima file transfer.
+   Each guest supplies a fresh public certificate. The controller returns
+   only the encrypted one-job configuration. The matching private key
+   exists in guest memory-backed storage. The Mac must be awake and signed
+   in, and Anima file access must work, to replenish the pool.
+4. Confirm the new `anima-linux-vm` runners are online in GitHub before
+   enabling the switches. For maintenance, disable routing and let jobs
+   finish. Unload the Mac agent using `launchctl bootout gui/$(id -u)/ing.anima.linux-builders`
+   and remove its LaunchAgent plist. On each idle host use
+   `systemctl --user disable --now anima-build`, retire the unit, check
+   for stale GitHub registrations and remove only that builder's files.
+   Preserve any pre-existing linger policy.

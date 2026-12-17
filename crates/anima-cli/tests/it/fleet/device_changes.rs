@@ -4,30 +4,17 @@ mod update;
 
 use serde_json::{Value, json};
 
-use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, data, refusal};
 
 const TOKEN: &str = "login-token-for-device-change-tests";
 const SITE: &str = "0190a000-0000-7000-8001-000000000001";
 const DEVICE: &str = "0190a000-0000-7000-8002-000000000001";
 
-fn signed_in() -> Anima {
-    Anima::new().with("ANIMA_TOKEN", TOKEN)
-}
-
 fn saved(name: &str) -> Value {
     json!({
         "id": DEVICE, "name": name, "host": "10.0.0.9", "kind": "server", "os": "LINUX",
         "tags": ["infra", "lab"], "status": "UNKNOWN", "site": { "id": SITE, "name": "home" },
     })
-}
-
-fn sent(hub: &FakeHub, operation: &str) -> Value {
-    hub.seen()
-        .into_iter()
-        .find(|seen| seen.operation == operation)
-        .unwrap_or_else(|| panic!("no {operation} request"))
-        .variables
 }
 
 #[tokio::test]
@@ -37,35 +24,10 @@ async fn cmd_020_device_create_sends_the_flags_as_the_k1_input_and_prints_the_de
         "DeviceCreate",
         data(json!({ "createDevice": saved("nas") })),
     );
-    let run = signed_in()
-        .run(&[
-            "device",
-            "create",
-            "nas",
-            "--site",
-            SITE,
-            "--host",
-            "10.0.0.9",
-            "--tag",
-            "infra",
-            "--tag",
-            "lab",
-            "--os",
-            "linux",
-            "--ssh-username",
-            "operator",
-            "--ssh-port",
-            "2222",
-            "--transfer-upload",
-            "false",
-            "--no-default-check",
-            "--hub",
-            &hub.origin,
-        ])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = hub.operator(TOKEN).run(&format!("device create nas --site {SITE} --host 10.0.0.9 --tag infra --tag lab --os linux --ssh-username operator --ssh-port 2222 --transfer-upload false --no-default-check")).await;
+    run.succeeds();
     assert_eq!(
-        sent(&hub, "DeviceCreate")["input"],
+        hub.sent("DeviceCreate")["input"],
         json!({
             "siteId": SITE, "name": "nas", "host": "10.0.0.9", "tags": ["infra", "lab"],
             "os": "LINUX", "addDefaultCheck": false,
@@ -89,11 +51,11 @@ async fn cmd_020_device_create_json_keeps_the_k1_field_names() {
         "DeviceCreate",
         data(json!({ "createDevice": saved("nas") })),
     );
-    let args = ["device", "create", "nas", "--site", SITE, "--host", "h"];
-    let run = signed_in()
-        .run(&[&args[..], &["--json", "--hub", &hub.origin]].concat())
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device create nas --site {SITE} --host h --json"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(run.json()["id"], DEVICE);
     assert_eq!(run.json()["site"]["name"], "home");
 }
@@ -101,24 +63,15 @@ async fn cmd_020_device_create_json_keeps_the_k1_field_names() {
 #[tokio::test]
 async fn cmd_020_a_settings_group_without_its_user_name_is_refused_before_any_request() {
     let hub = FakeHub::start().await;
-    let run = signed_in()
-        .run(&[
-            "device",
-            "create",
-            "nas",
-            "--site",
-            SITE,
-            "--host",
-            "h",
-            "--rdp-port",
-            "3390",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!(
+            "device create nas --site {SITE} --host h --rdp-port 3390"
+        ))
         .await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert!(run.stderr.contains("--rdp-username"), "{}", run.stderr);
-    assert!(hub.seen().is_empty());
+    run.exits(2);
+    run.says("--rdp-username");
+    assert_eq!(hub.operations(), Vec::<String>::new());
 }
 
 #[tokio::test]
@@ -128,43 +81,36 @@ async fn cmd_021_a_forbidden_create_is_exit_5() {
         "DeviceCreate",
         refusal("FORBIDDEN", "A read key cannot change devices."),
     );
-    let run = signed_in()
-        .run(&[
-            "device",
-            "create",
-            "nas",
-            "--site",
-            SITE,
-            "--host",
-            "h",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device create nas --site {SITE} --host h"))
         .await;
-    assert_eq!(run.code, 5, "{run:?}");
-    assert!(run.stderr.contains("A read key cannot change devices."));
+    run.exits(5);
+    run.says("A read key cannot change devices.");
 }
 
 #[tokio::test]
 async fn cmd_024_device_delete_needs_yes_and_then_prints_the_deleted_id() {
     let hub = FakeHub::start().await;
     hub.answer("DeviceDelete", data(json!({ "deleteDevice": DEVICE })));
-    let run = signed_in()
-        .run(&["device", "delete", DEVICE, "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device delete {DEVICE}"))
         .await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert!(run.stderr.contains("--yes"), "{}", run.stderr);
+    run.exits(2);
+    run.says("--yes");
     assert!(
-        hub.seen().is_empty(),
+        hub.operations().is_empty(),
         "nothing is sent before the confirmation"
     );
 
-    let run = signed_in()
-        .run(&["device", "delete", DEVICE, "--yes", "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device delete {DEVICE} --yes"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert!(run.stdout.contains(DEVICE), "{}", run.stdout);
-    assert_eq!(sent(&hub, "DeviceDelete")["id"], DEVICE);
+    assert_eq!(hub.sent("DeviceDelete")["id"], DEVICE);
 }
 
 #[tokio::test]
@@ -174,23 +120,25 @@ async fn cmd_020_device_wake_prints_the_relay_and_a_refusal_keeps_its_code() {
         "DeviceWake",
         data(json!({ "wakeDevice": { "sentAt": "2026-11-13T09:00:00+00:00", "relayName": "pi-home" } })),
     );
-    let run = signed_in()
-        .run(&["device", "wake", DEVICE, "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device wake {DEVICE}"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains("pi-home"), "{}", run.stdout);
-    assert_eq!(sent(&hub, "DeviceWake")["deviceId"], DEVICE);
+    run.succeeds();
+    run.prints(&["pi-home"]);
+    assert_eq!(hub.sent("DeviceWake")["deviceId"], DEVICE);
 
     let refusing = FakeHub::start().await;
     refusing.answer(
         "DeviceWake",
         refusal("VALIDATION", "The site has no wake relay."),
     );
-    let run = signed_in()
-        .run(&["device", "wake", DEVICE, "--hub", &refusing.origin])
+    let run = refusing
+        .operator(TOKEN)
+        .run(&format!("device wake {DEVICE}"))
         .await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert!(run.stderr.contains("no wake relay"));
+    run.exits(2);
+    run.says("no wake relay");
 }
 
 #[tokio::test]
@@ -206,23 +154,12 @@ async fn cmd_020_device_test_shows_the_host_key_and_the_command_that_trusts_it()
             "serverCertificate": null, "certificateChanged": false, "certificateMatched": false,
         }})),
     );
-    let run = signed_in()
-        .run(&[
-            "device",
-            "test",
-            DEVICE,
-            "--protocol",
-            "ssh",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device test {DEVICE} --protocol ssh"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(
-        run.stdout.contains("ssh-ed25519 SHA256:newkey"),
-        "{}",
-        run.stdout
-    );
+    run.succeeds();
+    run.prints(&["ssh-ed25519 SHA256:newkey"]);
     assert!(
         run.stderr.contains(&format!(
             "anima device trust accept-host-key {DEVICE} SHA256:newkey"
@@ -231,7 +168,7 @@ async fn cmd_020_device_test_shows_the_host_key_and_the_command_that_trusts_it()
         run.stderr
     );
     assert_eq!(
-        sent(&hub, "DeviceTest")["input"],
+        hub.sent("DeviceTest")["input"],
         json!({ "deviceId": DEVICE, "protocol": "SSH" })
     );
 }
@@ -250,58 +187,37 @@ async fn cmd_020_device_metrics_and_uptime_read_a_range_and_a_window() {
         "DeviceUptime",
         data(json!({ "device": { "id": DEVICE, "name": "nas", "uptime": 0.9991 } })),
     );
-    let run = signed_in()
-        .run(&[
-            "device",
-            "metrics",
-            DEVICE,
-            "--range",
-            "day",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device metrics {DEVICE} --range day"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     let row = run
         .stdout
         .lines()
         .find(|line| line.starts_with("CPU_PERCENT"))
         .expect("a row");
     assert!(row.contains("30.00") && row.contains("10.00"), "{row}");
-    assert_eq!(sent(&hub, "DeviceMetrics")["range"], "DAY");
+    assert_eq!(hub.sent("DeviceMetrics")["range"], "DAY");
 
-    let run = signed_in()
-        .run(&[
-            "device",
-            "uptime",
-            DEVICE,
-            "--window",
-            "week",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device uptime {DEVICE} --window week"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains("99.91 %"), "{}", run.stdout);
-    assert_eq!(sent(&hub, "DeviceUptime")["window"], "WEEK");
+    run.succeeds();
+    run.prints(&["99.91 %"]);
+    assert_eq!(hub.sent("DeviceUptime")["window"], "WEEK");
 }
 
 #[tokio::test]
 async fn cmd_020_c7_a_delete_prints_the_bare_id_with_json() {
     let hub = FakeHub::start().await;
     hub.answer("DeviceDelete", data(json!({ "deleteDevice": DEVICE })));
-    let run = signed_in()
-        .run(&[
-            "device",
-            "delete",
-            DEVICE,
-            "--yes",
-            "--json",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device delete {DEVICE} --yes --json"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(
         run.json(),
         json!(DEVICE),

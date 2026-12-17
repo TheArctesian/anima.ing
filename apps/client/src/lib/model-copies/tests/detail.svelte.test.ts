@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { mount, unmount } from 'svelte';
 import { expect, it } from 'vitest';
-import CopyDetail from '../CopyDetail.svelte';
+import CopyDetail from '../status/CopyDetail.svelte';
 import { copy } from './copies.fixture';
 
 it('RNG-004 separates the local estimate and measured split in the active copy', async () => {

@@ -1,0 +1,1 @@
+query LibraryList($after: String) { libraryBooks(after: $after) { id revision workId translationId editionId title author written writtenUntil approximate firstPublished origin synopsis translator language translationYear editionYear isbn format placeId spot ownership personId lentOn status finished rating page pages notes } }

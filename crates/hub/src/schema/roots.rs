@@ -97,6 +97,7 @@ struct JobsToVpnQuery(
 
 #[derive(MergedObject, Default)]
 struct FilesToSealedRecordsQuery(
+    crate::life::belongings::library::graphql::Query,
     files::graphql::Query,
     files::graphql::ProposalQuery,
     locations::graphql::Query,
@@ -184,6 +185,7 @@ struct MaintenanceToSessionsMutation(
 
 #[derive(MergedObject, Default)]
 struct SourcesToSealedRecordsMutation(
+    crate::life::belongings::library::graphql::Mutation,
     sources::graphql::Mutation,
     sources::graphql::GithubConnectMutation,
     trust::graphql::Mutation,

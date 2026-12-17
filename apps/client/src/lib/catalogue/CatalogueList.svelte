@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import BrandMark from '$lib/brands/BrandMark.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import RecipeRow from './details/RecipeRow.svelte';
   import Select from '$lib/forms/input/Select.svelte';
   import HostingToolbar from '$lib/hosting/toolbar/HostingToolbar.svelte';
   import EmptyState from '$lib/states/EmptyState.svelte';
@@ -50,7 +51,7 @@
   }
 </script>
 
-<section class="list" aria-label="Entries">
+<section class="list" class:inventory={refresh} aria-label="Entries">
   <div class="tools">
     <HostingToolbar find="Search by name, ID or tag" bind:search={store.search} onsearchkeydown={(event) => void arrow(event)} pills={tierOptions} pillsLabel="Tier" bind:pill={store.tier}
       readAt={store.readAt} busy={store.status === 'loading'} onrefresh={refresh ? () => void store.load() : undefined} />
@@ -79,6 +80,11 @@
       {/snippet}
     </EmptyState>
   {:else}
+    {#if refresh}
+      <div class="columns" aria-hidden="true">
+        <span>Recipe</span><span>Tier</span><span>Version</span><span>Network ports</span><span>Image match</span>
+      </div>
+    {/if}
     <ul class="groups" bind:this={list}>
       {#each groups as group (group.category)}
         <li>
@@ -87,12 +93,16 @@
             {#each group.entries as entry (entry.id)}
               <li>
                 <button type="button" class="entry" aria-pressed={entry.id === store.selected} onkeydown={(event) => void arrow(event)} onclick={(event) => { activate(entry.id, event.currentTarget); }}>
+                  {#if refresh}
+                    <RecipeRow {entry} {machines} />
+                  {:else}
                   <BrandMark mark={entryMark(entry)} />
                   <span class="name">{entry.name}{#if entry.class === 'SHELL'}<span class="mark">Shell</span>{/if}{#if unreviewed(entry)}<span class="mark">Not reviewed</span>{/if}</span>
                   <span class="mark">{TIER_LABELS[entry.tier]}</span>
                   <span class="line">{entry.description}</span>
                   <span class="line">{facts(entry)}</span>
                   {#if entry.class === 'SHELL'}<span class="line quiet">{SHELL_REASON}</span>{/if}
+                  {/if}
                 </button>
               </li>
             {/each}
@@ -118,6 +128,25 @@
     background: var(--surface-raised);
   }
 
+  .inventory { border: 0; border-radius: 0; background: none; }
+  .inventory .groups { max-block-size: 70dvh; }
+  .inventory .entry, .columns {
+    grid-template-columns: minmax(0, 2.5fr) repeat(4, minmax(0, 1fr));
+    gap: var(--space-3);
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .columns {
+    display: grid;
+    align-items: end;
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+  }
+  @container (max-width: 44rem) {
+    .columns { display: none; }
+    .inventory .entry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   .tools {
     padding-inline: var(--space-4);
   }
@@ -201,7 +230,7 @@
     cursor: pointer;
   }
 
-  .entry > :global(:first-child) {
+  .list:not(.inventory) .entry > :global(:first-child) {
     grid-row: span 3;
     align-self: start;
   }
@@ -266,7 +295,7 @@
   }
 
   @container (min-width: 50rem) {
-    .entries {
+    .list:not(.inventory) .entries {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

@@ -16,7 +16,7 @@ const DOCUMENTS: Key = Key::new("documents");
 const REMINDERS: Key = Key::new("reminders");
 const ASSISTANT_SESSIONS: Key = Key::new("assistant_sessions");
 const WARDROBE: Key = Key::new("wardrobe");
-const LIBRARY: Key = Key::new("library");
+pub const LIBRARY: Key = Key::new("library");
 const MODEL_GATEWAY: Key = Key::new("model_gateway");
 
 static REGISTRY: [Entry; 15] = [
@@ -232,7 +232,7 @@ static REGISTRY: [Entry; 15] = [
             route: "/library",
         }),
         migrations: Some((3300, 3399)),
-        built: false,
+        built: true,
         fixed: false,
         setting: "extensions.library",
     },

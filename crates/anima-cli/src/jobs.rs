@@ -1,6 +1,7 @@
 //! K1 work operations (R-270). The project device allowlist is an operator trust decision.
 
 pub(crate) mod documents;
+pub(crate) mod progress;
 
 use serde::{Deserialize, Serialize};
 
@@ -55,7 +56,13 @@ pub enum JobCommand {
         project: Option<String>,
     },
     /// Show a job and the bounded tail of its log.
-    Get { id: String },
+    Get {
+        id: String,
+        /// Status only, without logs. Read up to 20 times, one second apart.
+        /// Stop at a final state. Repeat with the same ID if work is still pending.
+        #[arg(long, value_parser = clap::value_parser!(u16).range(1..=20))]
+        checks: Option<u16>,
+    },
     /// Stop queued work or ask its holder to stop it.
     Stop { id: String },
     /// Set whether the hub gives work to one device.
@@ -96,10 +103,7 @@ impl JobCommand {
                 state,
                 project,
             } => list(invocation, &hub, (first, after, state), project).await,
-            Self::Get { id } => {
-                let result = hub.run::<JobDetail>(job_detail::Variables { id }).await?;
-                print(invocation, &result.job)
-            }
+            Self::Get { id, checks } => get(invocation, &hub, id, checks).await,
             Self::Stop { id } => {
                 let result = hub.run::<JobStop>(job_stop::Variables { id }).await?;
                 print(invocation, &result)
@@ -140,6 +144,21 @@ impl JobCommand {
                 print(invocation, &hub.run::<JobDeviceExcluded>(vars).await?)
             }
         }
+    }
+}
+
+async fn get(
+    invocation: &Invocation,
+    hub: &crate::hub::Hub,
+    id: String,
+    checks: Option<u16>,
+) -> Result<(), Failure> {
+    if let Some(limit) = checks {
+        let result = progress::read(hub, id, limit).await?;
+        print(invocation, &result.job)
+    } else {
+        let result = hub.run::<JobDetail>(job_detail::Variables { id }).await?;
+        print(invocation, &result.job)
     }
 }
 

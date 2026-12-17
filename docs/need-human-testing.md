@@ -34,6 +34,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
 | HT-NEW-localpicker | Local Chat and Code in the desktop model picker (CH23) | Registered Linux or macOS desktop, Claude Code and a local model with Messages tool support | Open |
+| HT-442 | Library on a phone and live accounts (XP-13) | Camera, local model, Files and test accounts | Open |
 | HT-441 | Additional local runners (C3-RUNNERS) | Linux CUDA device, verified local artifacts and a user systemd session | Open |
 | HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
 | HT-438 | Local Hub update across rollback history migration 1134 (H128, ROL-036) | Isolated desktop, two reviewed builds, disposable local database, release reviewer and database owner | Open |
@@ -11168,8 +11169,15 @@ branch. Do not set the variable before step 3.
    `gh workflow run staging.yml --repo TheArctesian/anima.ing`. Expected: the job
    `nightly / build (darwin-universal, ...)` shows the runner name `anima-gate-...`, notarization is accepted, the
    jobs `nightly / sign` and `nightly / publish` pass, and `tart list` shows only `anima-gate-base` after the job.
-   The job `nightly / build (linux-x86_64, ...)` still runs on `ubuntu-22.04`.
+   With the Linux switch off, `nightly / build (linux-x86_64, ...)` still runs on `ubuntu-22.04`.
 10. Run `gh variable set ANIMA_MAC_NIGHTLY_RUNNER --body off --repo TheArctesian/anima.ing` if you do not keep it.
+11. For B8z (R-805, point 6), use the [builder guide](../deploy/gate-runner/README.md) to check both
+    Linux hosts. Observe the two jobs of Linux desktop builder check on distinct guests. Verify each
+    guest exits, its overlay disappears and GitHub lists a fresh runner in its place.
+12. On the next approved staging and stable runs with the desktop switches enabled, check that the
+    Linux AppImage starts, Apple accepts the notarization, and each build uses a different VM.
+    Confirm updater signing and publication still run on GitHub. Record run IDs and runner names only.
+    If a pool fails, disable its switches before the next run. Existing queued jobs keep their labels.
 
 Result: Open.
 
@@ -12330,6 +12338,12 @@ native window, the desktop sidebar or platform rendering of the Hugging Face ico
    failed health checks and the 15-minute default separately. With no verified
    record, the view must clear the service policies. Keep all settings unchanged.
 
+5. On a build containing H161 through H168, repeat the keyboard and width checks
+   for all ten destinations. Resize the inspector with arrow keys, collapse the
+   internal sidebar and open full details. Check the drawer with synthetic job logs.
+   Switch projects and confirm the previous selection and logs clear. At phone
+   width, close the sheet by touch. Keep all infrastructure unchanged.
+
 ## HT-432 — First request, model switch and recovery (C3-SERVE)
 
 Status: Open. See the [compute plan](plans/compute-plan.md) and [serving checks](research/compute/magnitude-pilot.md).
@@ -12563,6 +12577,52 @@ This check covers the installed WebView, the enrolled device label and trackpad 
     Test worldwide detail through a signed-in browser. Reopen recent streets offline,
     switch the option off and verify the tile cache clears.
 
+## HT-442 — The thread rows of the hub follow the runner with no 5 s clock (FAS-008, TH20)
+
+State: Open. Related: FAS-008 of [the proposal faster and smaller](proposals/faster-and-smaller.md), branch `perf/machine-runner-watch`.
+
+Built: on Linux the daemon no longer asks the runner for its threads each 5 s. It keeps one watch open on `runner.sock`. A change
+that the runner says, a new watch, a change of `agent-usage.json`, `thread-sync.json`, `remote-code-settings.json` or `daemon.json`
+(inotify on the daemon home), or a publication request of a remote launch runs the publication. Two cycles are at least 5 s apart.
+With no change, it runs once a minute (a removed thread, a refused upload). On macOS nothing changes: the cycle runs each 5 s.
+Code: `crates/daemon/src/runtime/thread_sync/wakes.rs` and `wakes/`.
+
+Not covered by the tests: the real desktop application, a real agent thread, a real hub and macOS. The tests use a fake runner
+socket, a temporary home and paused time. The macOS build is compiled only by the native gates (R-438).
+
+Use a disposable hub. Do not use the hub of the operator.
+
+1. On a Linux machine with the desktop application and the daemon of this branch, sign in to the disposable hub. Open the
+   threads of this computer in a second client (the client on a different machine, or `anima` against the hub).
+2. Start an agent thread in a shared repository from the desktop application. Expected: the thread is in the hub list in 10 s
+   or less. Send it a prompt. Expected: its state (working, then idle or needs you) changes in the hub list in 10 s or less.
+3. Stop the thread. Expected: the hub list shows it stopped in 10 s or less. Remove the thread in the desktop application.
+   Expected: it leaves the hub list in 70 s or less.
+4. Turn sharing off in the settings of agent usage. Expected: the hub list of this computer is empty in 10 s or less.
+   Turn it on again. Expected: the threads come back in 10 s or less.
+5. With no thread and no change, leave the machine for 5 minutes. Run `ss -xp | grep runner.sock`. Expected: one connection of
+   the daemon to `runner.sock`, the same during the 5 minutes (not a new one each 5 s).
+6. On a Mac with the same build, repeat steps 2 and 4. Expected: the same results as before this branch (the cycle runs each 5 s).
+## HT-443 — The guard of the runner on a Mac after the process lines (THR-049, R-315, FAS-008)
+
+State: Open. Built on `perf/machine-peer-lines`. On Linux the guard of the runner now reads the
+line of a client and of the runner from `/proc` (`crates/daemon/src/threads/tree/lines.rs`), and
+no `ps` starts for each client. On a Mac the guard still reads the whole table of `ps`, but the
+signature of `commands` in `crates/daemon/src/threads/runner/peer.rs` changed under
+`cfg(not(target_os = "linux"))`. Linux cannot compile or run that branch, and the gates of this
+branch ran on Linux only (R-438).
+
+1. On a Mac, in a worktree of the branch, run
+   `cargo clippy -p anima-daemon --all-targets -- -D warnings`. Expected: no warning.
+2. Run `cargo nextest run -p anima-daemon --lib -E 'test(thr_049)'`. Expected: each test passes;
+   the test of the table (`thr_049_the_lines_of_the_client_and_the_runner_answer_as_the_whole_table`)
+   runs; the Linux-only tests are not listed.
+3. With the installed desktop build of the branch, open Agents and answer one request of an agent.
+   Expected: the answer is accepted from the application, as before. In a thread, ask the agent to
+   run `anima agents approve` on its own request. Expected: the runner refuses it.
+
+Result: Open.
+
 ## HT-439 — The daemon at rest on a laptop with batteries (MET-014, MET-032, FAS-008)
 
 Status: Open. Related: FAS-008 of [the proposal faster and smaller](proposals/faster-and-smaller.md).
@@ -12720,3 +12780,11 @@ system key store or how a real model follows the OpenUI instructions.
 3. Ask the model to return exactly `root = Card("Computer", [["Memory","16 GB"]])`.
    Expect a card if the model follows the format. Check that a normal prose reply
    stays readable. Reopen Chat and check both replies.
+## HT-442 — Library on a phone and live accounts (XP-13)
+
+State: Open. See the [Library brief](plans/extensions/XP-13.md). The automated checks use synthetic images, exports and feeds. They cannot prove camera focus or a provider's acceptance of an operator grant.
+
+1. Enable Library on a test hub with Files and a local vision model. Photograph a barcode twice. Confirm that the second scan finds the first copy. Add a second copy explicitly.
+2. Photograph a shelf with retention on. Close Scan, reopen it and confirm one spine. Adjust its outline. Move the copy and check that the earlier photo is marked as historical. Repeat with retention off and check that Files has no new image.
+3. Approve the code for a Hardcover test application. Connect a Goodreads test shelf and a Letterboxd diary. Check the review queue, a unique ISBN and a film with two viewing dates. Refresh twice. Keep a local rating correction. Check the next scheduled run and then disconnect.
+4. Disable Library. Confirm that the account checks stop. Record the device, model, provider and result here. Omit credentials and personal reading data.

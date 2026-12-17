@@ -1,17 +1,19 @@
 mod transcript;
+mod wakes;
 
 #[cfg(test)]
 mod tests;
 
 pub(crate) use transcript::{enabled as transcripts_enabled, workspace};
+pub(crate) use wakes::publication_requested;
 
-use std::{collections::BTreeMap, path::Path, time::Duration};
+use std::{collections::BTreeMap, path::Path};
 
 use agent_threads::control::{Action, Outcome, RunState, ThreadRow};
 use agent_threads::drive::Program;
 use chrono::Utc;
 use daemon_core::wire::{ThreadSummaries, ThreadSummary};
-use tokio::{sync::mpsc, time::MissedTickBehavior};
+use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use super::agent_usage::runner;
@@ -37,13 +39,12 @@ pub(in crate::runtime) async fn publish(
     target: Target,
     user: std::path::PathBuf,
 ) {
-    let mut ticks = tokio::time::interval(Duration::from_secs(5));
-    ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
+    let mut wakes = wakes::start(&home);
     let mut last = None;
     let mut previous_policy = None;
     let mut recovery = transcript::Recovery::default();
     loop {
-        ticks.tick().await;
+        wakes.next().await;
         let Ok(settings) = UsageSettings::read(&home) else {
             last = None;
             transcript::discard_unshared(&home, target.device, &[]);

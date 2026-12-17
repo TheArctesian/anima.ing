@@ -52,39 +52,34 @@ const NIGHTLY_RAW = readFileSync(join(WORKFLOWS, "nightly.yml"), "utf8");
 
 interface NightlyBuild {
   "runs-on"?: string;
-  strategy?: { matrix?: { include?: { target: string; runner: string }[] } };
+  strategy?: { matrix?: { include?: { target: string; runner: string; environment: string }[] } };
 }
 
-/**
- * Reads the one form of `runs-on` that the job build of the nightly may have, and gives the runner that GitHub
- * selects for a target of the matrix and a value of the variable ANIMA_MAC_NIGHTLY_RUNNER.
- */
-function nightlyRunner(runsOn: string): (target: string, runner: string, value: string) => string | string[] {
-  const form =
-    /^\$\{\{ matrix\.target == '([\w-]+)' && vars\.ANIMA_MAC_NIGHTLY_RUNNER == '(\w+)' && fromJSON\('(\[[^']*\])'\) \|\| matrix\.runner \}\}$/.exec(
-      runsOn,
+const mac = `fromJSON('["self-hosted","macOS","ARM64","anima-vm"]')`;
+const linux = `fromJSON('["self-hosted","Linux","X64","anima-linux-vm"]')`;
+
+describe("disposable desktop builders (R-805, B8z)", () => {
+  test("the nightly routes each platform independently with the matrix as fallback", () => {
+    const build = (Bun.YAML.parse(NIGHTLY_RAW) as { jobs: Record<string, NightlyBuild> }).jobs["build"];
+    expect(build?.strategy?.matrix?.include).toEqual([
+      { target: "darwin-universal", runner: "macos-15", environment: "release" },
+      { target: "linux-x86_64", runner: "ubuntu-22.04", environment: "nightly-linux" },
+    ]);
+    expect(build?.["runs-on"]).toBe(
+      "${{ matrix.target == 'darwin-universal' && vars.ANIMA_MAC_NIGHTLY_RUNNER == 'on' && " +
+        mac + " || matrix.target == 'linux-x86_64' && vars.ANIMA_LINUX_NIGHTLY_RUNNER == 'on' && " + linux + " || matrix.runner }}",
     );
-  if (form === null) throw new Error(`unexpected runs-on of the nightly build: ${runsOn}`);
-  const [, mac = "", switchOn = "", labels = "[]"] = form;
-  return (target, runner, value) =>
-    target === mac && value.toLowerCase() === switchOn.toLowerCase() ? (JSON.parse(labels) as string[]) : runner;
-}
-
-describe("the nightly Mac build on the operator's Mac (R-805)", () => {
-  const build = (Bun.YAML.parse(NIGHTLY_RAW) as { jobs: Record<string, NightlyBuild> }).jobs["build"];
-  const include = build?.strategy?.matrix?.include ?? [];
-
-  test("R-805 only the Mac build moves, and only while ANIMA_MAC_NIGHTLY_RUNNER is on", () => {
-    const label = nightlyRunner(build?.["runs-on"] ?? "");
-    expect(include.map((each) => each.target).sort()).toEqual(["darwin-universal", "linux-x86_64"]);
-    for (const { target, runner } of include) {
-      for (const value of ["", "off", "yes", "true", "1"]) expect(label(target, runner, value)).toBe(runner);
-    }
-    expect(label("darwin-universal", "macos-15", "on")).toEqual(["self-hosted", "macOS", "ARM64", "anima-vm"]);
-    expect(label("linux-x86_64", "ubuntu-22.04", "on")).toBe("ubuntu-22.04");
-    // The switch of the gates does not move the nightly, and the labels of the Mac appear only in the switch.
     expect(NIGHTLY_RAW).not.toContain("vars.ANIMA_MAC_RUNNER ");
-    expect(NIGHTLY_RAW.split("anima-vm").length - 1).toBe(1);
+  });
+
+  test("stable builders require a main push and never route publishing or updater signing", () => {
+    const raw = readFileSync(join(WORKFLOWS, "release.yml"), "utf8");
+    const release = Bun.YAML.parse(raw) as Workflow;
+    const guard = "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_";
+    expect(release.jobs["macos"]?.["runs-on"]).toBe(guard + "MAC_RELEASE_RUNNER == 'on' && " + mac + " || 'macos-15' }}");
+    expect(release.jobs["linux"]?.["runs-on"]).toBe(guard + "LINUX_RELEASE_RUNNER == 'on' && " + linux + " || 'ubuntu-22.04' }}");
+    expect(raw.match(/self-hosted/g)).toHaveLength(2);
+    expect(NIGHTLY_RAW.match(/self-hosted/g)).toHaveLength(2);
   });
 
   test("R-805 no workflow that calls the nightly has a pull request trigger", () => {

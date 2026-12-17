@@ -1,5 +1,6 @@
 mod audit;
 mod guard;
+mod library;
 mod list;
 mod switching;
 

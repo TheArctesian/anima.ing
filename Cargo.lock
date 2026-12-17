@@ -462,6 +462,7 @@ dependencies = [
  "proptest",
  "provider-dawarich",
  "provider-github",
+ "quick-xml",
  "rand 0.10.3",
  "rcgen",
  "rdp-test-device",

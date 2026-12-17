@@ -11,15 +11,12 @@ export const FOREIGN_ORIGIN = "https://evil.example";
  * with the VPN roots (VP-7, VP-10) and without the recording roots (R-113).
  */
 export const REFUSED_ROOTS: readonly string[] = [
-  "deviceMap",
-  "setDeviceGroup",
-  "setDevicePlacement",
-  "createApiKey",
-  "revokeApiKey",
-  "apiKeys",
-  "signInBrowser",
-  "logout",
-  "issueCommandLineToken",
+  "libraryLookup", "libraryConnections", "libraryIncoming", "libraryFilms", "libraryRegions", "librarySearch",
+  "manageLibraryConnection", "correctLibraryRegion", "saveLibraryFilm", "libraryImportLinks", "libraryBooks", "libraryNotes",
+  "saveLibraryBook", "scanLibrary", "addLibraryNote",
+  "deviceMap", "setDeviceGroup", "setDevicePlacement",
+  "createApiKey", "revokeApiKey", "apiKeys",
+  "signInBrowser", "logout", "issueCommandLineToken",
   "selectHostingDomainZone",
   "selectHostingDomainIngress",
   "startSession",
@@ -180,6 +177,8 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
 ];
 
 export const QUERY_ROOTS: readonly string[] = [
+  "libraryLookup", "libraryConnections", "libraryIncoming", "libraryFilms", "libraryRegions", "librarySearch",
+  "libraryImportLinks", "libraryBooks", "libraryNotes",
   "deviceMap",
   "deviceThresholdAlerts",
   "deviceThresholdChange",

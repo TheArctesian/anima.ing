@@ -1,6 +1,7 @@
 {
   "groups": [
     "fleet",
+    "life",
     "engine",
     "work"
   ],
@@ -30,6 +31,7 @@
     "operator"
   ],
   "domains": {
+    "belongings": ["access", "events", "credentials", "extensions", "places", "files", "timeline"],
     "events": [],
     "compute": [
       "devices",
@@ -246,6 +248,7 @@
     ]
   },
   "graphql": {
+    "belongings": ["access", "events"],
     "devices": [
       "access",
       "checks",

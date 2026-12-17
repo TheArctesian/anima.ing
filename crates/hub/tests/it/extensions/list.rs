@@ -24,7 +24,7 @@ async fn ext_001_a_new_database_lists_fifteen_and_only_the_fixed_one_is_on(pool:
         .collect();
     assert_eq!(
         built,
-        ["projects", "integrations"],
+        ["projects", "integrations", "library"],
         "update when an extension ships"
     );
     let projects = listed.iter().find(|e| e["key"] == "projects").unwrap();

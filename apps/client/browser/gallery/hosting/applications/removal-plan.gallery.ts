@@ -111,7 +111,7 @@ for (const { mode, volumes, count, receipt } of modes) {
     await page.goto(`${HUB_ORIGIN}/hosting`);
     const row = page.locator(`tr.summary[data-selection-id="${APP}"]`);
     const name = `Details for tracks on ${inventory.readable.name}`;
-    await row.getByRole('button', { name, exact: true }).press('Enter');
+    await row.getByRole('button', { name: `tracks on ${inventory.readable.name}`, exact: true }).press('Enter');
     await page.getByRole('table', { name, exact: true }).getByRole('button', { name: 'Remove tracks' }).press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Remove tracks' });
     await expect(dialog).toContainText('tracks.example.test');

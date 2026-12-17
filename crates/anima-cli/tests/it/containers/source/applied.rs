@@ -1,9 +1,7 @@
 //! Exact applied source uses a typed read and does not mix in queued source metadata.
 
-use super::{
-    API_KEY, APPLICATION, APPLIED, DEVICE, Desk, FakeHub, anima, assert_protocol_only, data, hub,
-    json,
-};
+use super::{API_KEY, APPLICATION, APPLIED, DEVICE, Desk, FakeHub, anima, data, hub, json};
+use crate::mcp::session::after_sign_in;
 
 #[tokio::test]
 async fn h87_cli_applied_source_reads_only_the_exact_application_and_device() {
@@ -19,34 +17,16 @@ async fn h87_cli_applied_source_reads_only_the_exact_application_and_device() {
     );
     let run = anima(
         &hub,
-        &[
-            "containers",
-            "apply-source",
-            APPLICATION,
-            "--device",
-            DEVICE,
-            "--json",
-        ],
+        &format!("apply-source {APPLICATION} --device {DEVICE} --json"),
     )
     .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert_eq!(run.json(), applied);
+    assert_eq!(run.succeeds().json(), applied);
     let unavailable = anima(
         &hub,
-        &[
-            "containers",
-            "apply-source",
-            APPLICATION,
-            "--device",
-            DEVICE,
-        ],
+        &format!("apply-source {APPLICATION} --device {DEVICE}"),
     )
     .await;
-    assert_eq!(unavailable.code, 0, "{unavailable:?}");
-    assert!(
-        unavailable.stdout.contains("Unavailable"),
-        "{unavailable:?}"
-    );
+    unavailable.succeeds().prints(&["Unavailable"]);
     let sent = hub.seen();
     assert_eq!(sent.len(), 2);
     for read in sent {
@@ -67,17 +47,11 @@ async fn h87_cli_applied_source_refuses_aliases_and_does_not_retry_a_denial_as_q
     let hub = FakeHub::start().await;
     let invalid = anima(
         &hub,
-        &[
-            "containers",
-            "apply-source",
-            APPLICATION,
-            "--device",
-            "other-machine",
-        ],
+        &format!("apply-source {APPLICATION} --device other-machine"),
     )
     .await;
     assert_ne!(invalid.code, 0, "{invalid:?}");
-    assert!(invalid.stderr.contains("exact machine UUID"), "{invalid:?}");
+    invalid.says("exact machine UUID");
     assert!(hub.seen().is_empty());
 
     hub.answer(
@@ -86,13 +60,7 @@ async fn h87_cli_applied_source_refuses_aliases_and_does_not_retry_a_denial_as_q
     );
     let denied = anima(
         &hub,
-        &[
-            "containers",
-            "apply-source",
-            APPLICATION,
-            "--device",
-            DEVICE,
-        ],
+        &format!("apply-source {APPLICATION} --device {DEVICE}"),
     )
     .await;
     assert_ne!(denied.code, 0, "{denied:?}");
@@ -117,37 +85,21 @@ async fn h87_mcp_applied_source_keeps_exact_scope_null_and_denial() {
         "ApplicationAppliedSourceRead",
         json!({"errors":[{"message":"Access refused.","extensions":{"code":"FORBIDDEN"}}]}),
     );
-    let desk = Desk::new();
-    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let mut session = Desk::new().open(&hub, API_KEY, &[]).await;
     let args = json!({"application_id":APPLICATION,"device_id":DEVICE});
-    let available = session.call("anima_application_source", args.clone()).await;
-    assert_eq!(
-        available["structuredContent"],
-        json!({"appliedSource":applied}),
-        "{available}"
-    );
-    let unavailable = session.call("anima_application_source", args.clone()).await;
-    assert_eq!(
-        unavailable["structuredContent"],
-        json!({"appliedSource":null}),
-        "{unavailable}"
-    );
-    let denied = session.call("anima_application_source", args).await;
-    assert_eq!(denied["isError"], true, "{denied}");
-    let invalid = session
-        .call(
+    let available = session.tool("anima_application_source", args.clone()).await;
+    assert_eq!(available, json!({"appliedSource":applied}));
+    let unavailable = session.tool("anima_application_source", args.clone()).await;
+    assert_eq!(unavailable, json!({"appliedSource":null}));
+    session.refused("anima_application_source", args).await;
+    session
+        .refused(
             "anima_application_source",
             json!({"application_id":APPLICATION,"device_id":"alias"}),
         )
         .await;
-    assert_eq!(invalid["isError"], true, "{invalid}");
-    let (printed, stderr) = session.finish().await;
-    assert_protocol_only(&printed, &stderr, API_KEY);
-    let reads = hub
-        .seen()
-        .into_iter()
-        .filter(|request| !matches!(request.operation.as_str(), "Me" | "KeyPermissions"))
-        .collect::<Vec<_>>();
+    session.end(API_KEY).await;
+    let reads = after_sign_in(&hub);
     assert_eq!(reads.len(), 3);
     for read in reads {
         assert_eq!(read.operation, "ApplicationAppliedSourceRead");

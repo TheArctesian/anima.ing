@@ -61,7 +61,7 @@ async fn cap_030_capability_list_shows_each_device_s_system_tools_and_targets() 
         .with("ANIMA_TOKEN", TOKEN)
         .run(&["capability", "list", "--hub", &hub.origin])
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     let lines: Vec<&str> = run.stdout.lines().collect();
     assert!(lines[0].starts_with("DEVICE"), "{}", run.stdout);
     assert!(
@@ -118,7 +118,7 @@ async fn cap_030_capability_list_filters_by_tool_and_target_and_prints_k1_json()
             &hub.origin,
         ])
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(run.json(), capabilities()["capabilities"]);
     assert_eq!(
         run.stderr, "",
@@ -148,8 +148,8 @@ async fn cap_002_a_machine_with_no_gpu_shows_the_cpu_and_a_repairable_backend_ge
         .with("ANIMA_TOKEN", TOKEN)
         .run(&["capability", "list", "--hub", &hub.origin])
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains("backends cpu;"), "{}", run.stdout);
+    run.succeeds();
+    run.prints(&["backends cpu;"]);
     assert!(
         run.stderr
             .starts_with("mac-office-1: rocm: Add the daemon's user to the render"),

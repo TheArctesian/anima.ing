@@ -6,11 +6,12 @@ use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, data};
 use crate::kit::terminal::Terminal;
 
+const TOKEN: &str = "login-token-for-secret-tests";
 const VALUE: &str = "cf-token-fixture-9d1e";
 const DEVICE: &str = "0190a000-0000-7000-8001-000000000001";
 
 fn signed_in() -> Anima {
-    Anima::new().with("ANIMA_TOKEN", "login-token-for-secret-tests")
+    Anima::new().with("ANIMA_TOKEN", TOKEN)
 }
 
 fn key() -> Value {
@@ -39,28 +40,22 @@ fn ending() -> Value {
 async fn cmd_025_add_reads_the_value_from_a_pipe_and_never_prints_it() {
     let hub = FakeHub::start().await;
     hub.answer("SecretAdd", data(json!({ "createOperationalKey": key() })));
-    let run = signed_in()
+    let run = hub
+        .operator(TOKEN)
         .run_with_input(
-            &[
-                "secret",
-                "add",
-                "cloudflare-dns",
-                "--provider",
-                "cloudflare",
-                "--purpose",
-                "DNS updates",
-                "--hub",
-                &hub.origin,
-            ],
-            &format!("{VALUE}\n"),
+            "secret add cloudflare-dns --provider cloudflare --purpose 'DNS updates'",
+            &format!(
+                "{VALUE}
+"
+            ),
         )
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     let input = &hub.seen()[0].variables["input"];
     assert_eq!(input["value"], VALUE);
     assert_eq!(input["provider"], "cloudflare");
     run.assert_never_shows(VALUE);
-    assert!(run.stdout.contains("cloudflare-dns"), "{}", run.stdout);
+    run.prints(&["cloudflare-dns"]);
 }
 
 #[tokio::test]
@@ -93,18 +88,11 @@ async fn cmd_025_add_asks_at_a_terminal_with_no_echo() {
 async fn cmd_025_no_flag_carries_the_value() {
     let hub = FakeHub::start().await;
     for flag in ["--value", "--secret"] {
-        let run = signed_in()
-            .run(&[
-                "secret",
-                "rotate",
-                "cloudflare-dns",
-                flag,
-                VALUE,
-                "--hub",
-                &hub.origin,
-            ])
+        let run = hub
+            .operator(TOKEN)
+            .run(&format!("secret rotate cloudflare-dns {flag} {VALUE}"))
             .await;
-        assert_eq!(run.code, 2, "{run:?}");
+        run.exits(2);
     }
     assert!(hub.seen().is_empty());
 }
@@ -116,51 +104,32 @@ async fn k_e5_rotate_says_recorded_unless_the_provider_changed_and_names_the_hol
         "SecretRotate",
         data(json!({ "rotateOperationalKey": ending() })),
     );
-    let run = signed_in()
-        .run_with_input(
-            &[
-                "secret",
-                "rotate",
-                "cloudflare-dns",
-                "--yes",
-                "--hub",
-                &hub.origin,
-            ],
-            VALUE,
-        )
+    let run = hub
+        .operator(TOKEN)
+        .run_with_input("secret rotate cloudflare-dns --yes", VALUE)
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     let sent = &hub.seen()[0].variables;
     assert_eq!(
         (sent["value"].clone(), sent["rotatedAtProvider"].clone()),
         (json!(VALUE), json!(false))
     );
-    assert!(run.stderr.contains("recorded"), "{}", run.stderr);
-    assert!(run.stdout.contains("Still held by"), "{}", run.stdout);
+    run.says("recorded");
+    run.prints(&["Still held by"]);
     run.assert_never_shows(VALUE);
 }
 
 #[tokio::test]
 async fn cmd_024_grant_and_revoke_need_a_confirmation() {
     let hub = FakeHub::start().await;
-    for args in [
-        vec![
-            "secret",
-            "grant",
-            "cloudflare-dns",
-            "--device",
-            DEVICE,
-            "--workload",
-            "caddy",
-        ],
-        vec!["secret", "revoke", "cloudflare-dns"],
-        vec!["secret", "remove", "cloudflare-dns"],
+    for line in [
+        format!("secret grant cloudflare-dns --device {DEVICE} --workload caddy"),
+        "secret revoke cloudflare-dns".to_owned(),
+        "secret remove cloudflare-dns".to_owned(),
     ] {
-        let mut args = args;
-        args.extend(["--hub", &hub.origin]);
-        let run = signed_in().run(&args).await;
-        assert_eq!(run.code, 2, "{run:?}");
-        assert!(run.stderr.contains("--yes"), "{}", run.stderr);
+        let run = hub.operator(TOKEN).run(&line).await;
+        run.exits(2);
+        run.says("--yes");
     }
     assert!(hub.seen().is_empty(), "nothing reached the hub");
 }
@@ -170,19 +139,11 @@ async fn k_e5_set_changes_only_what_is_given() {
     let hub = FakeHub::start().await;
     hub.answer("SecretShow", data(json!({ "operationalKey": key() })));
     hub.answer("SecretSet", data(json!({ "updateOperationalKey": key() })));
-    let run = signed_in()
-        .run(&[
-            "secret",
-            "set",
-            "cloudflare-dns",
-            "--purpose",
-            "DNS and certificates",
-            "--no-rotation-days",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run("secret set cloudflare-dns --purpose 'DNS and certificates' --no-rotation-days")
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     let input = &hub.seen()[1].variables["input"];
     assert_eq!(input["purpose"], "DNS and certificates");
     assert_eq!(input["provider"], "cloudflare");
@@ -194,8 +155,6 @@ async fn k_e5_set_changes_only_what_is_given() {
 async fn k_e5_show_of_an_unknown_name_is_not_found() {
     let hub = FakeHub::start().await;
     hub.answer("SecretShow", data(json!({ "operationalKey": null })));
-    let run = signed_in()
-        .run(&["secret", "show", "nothing", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 3, "{run:?}");
+    let run = hub.operator(TOKEN).run("secret show nothing").await;
+    run.exits(3);
 }

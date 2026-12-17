@@ -270,6 +270,27 @@ type Documents = {
     "query DeviceThresholdMachineAlerts($device: ID!) {\n  deviceThresholdAlerts(deviceId: $device) {\n    id revision metric thresholdBasisPoints muteUntil deliveryMuted\n    incident { id openedWindowEnd }\n    evidence { state windowEnd observedAt expectedSlots observedSlots minuteMeansPercent }\n  }\n}": typeof types.DeviceThresholdMachineAlertsDocument,
     "query DeviceThresholdRequestReview($id: ID!) {\n  deviceThresholdReview(requestId: $id) {\n    request { id deviceId ruleId ruleRevision revision operation state expiresAt }\n    metric previousThresholdBasisPoints proposedThresholdBasisPoints\n    previousMuteUntil proposedMuteUntil destinationIds approvalIntent\n  }\n}": typeof types.DeviceThresholdRequestReviewDocument,
     "mutation DeviceThresholdApprovalForReview($id: ID!, $revision: ID!, $intent: String!) {\n  approveDeviceThresholdChange(requestId: $id, expectedRevision: $revision, approvalIntent: $intent) {\n    id deviceId ruleId ruleRevision revision operation state expiresAt\n  }\n}": typeof types.DeviceThresholdApprovalForReviewDocument,
+    "\n  query LibraryList($after: String) {\n    libraryBooks(after: $after) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n": typeof types.LibraryListDocument,
+    "\n  query LibraryLookup($isbn: String!) {\n    libraryLookup(isbn: $isbn) {\n      isbn\n      title\n      author\n      editionYear\n      pages\n      coverJpeg\n    }\n  }\n": typeof types.LibraryLookupDocument,
+    "\n  mutation LibrarySave($input: LibraryBookInput!, $proposalId: String, $tracker: LibraryImportInput) {\n    saveLibraryBook(input: $input, proposalId: $proposalId, tracker: $tracker) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n": typeof types.LibrarySaveDocument,
+    "\n  mutation LibraryScan($model: String!, $kind: String!, $image: String!) {\n    scanLibrary(model: $model, kind: $kind, image: $image) {\n      batchId\n      proposalId\n      bounds\n      fields {\n        name\n        value\n        confidence\n      }\n    }\n  }\n": typeof types.LibraryScanDocument,
+    "\n  query LibraryNotes($copyId: String!) {\n    libraryNotes(copyId: $copyId) {\n      id\n      copyId\n      locator\n      passage\n      handwriting\n    }\n  }\n": typeof types.LibraryNotesDocument,
+    "\n  mutation LibraryAnnotate($input: LibraryNoteInput!) {\n    addLibraryNote(input: $input) {\n      id\n      copyId\n      locator\n      passage\n      handwriting\n    }\n  }\n": typeof types.LibraryAnnotateDocument,
+    "\n  mutation LibraryDiscard($id: ID!) {\n    rejectExtraction(id: $id) {\n      id\n    }\n  }\n": typeof types.LibraryDiscardDocument,
+    "\n  query LibraryPlaces {\n    places {\n      id\n      title\n    }\n  }\n": typeof types.LibraryPlacesDocument,
+    "\n  mutation LibraryShelf($input: PlaceInput!) {\n    createPlace(input: $input) {\n      id\n      title\n    }\n  }\n": typeof types.LibraryShelfDocument,
+    "\n  query LibraryResume {\n    extractionProposals(state: PROPOSED) {\n      id\n      owner\n      form\n      fields {\n        name\n        value\n        confidence\n      }\n    }\n  }\n": typeof types.LibraryResumeDocument,
+    "\n  query LibraryImportLinks($provider: String!, $account: String!) {\n    libraryImportLinks(provider: $provider, account: $account) {\n      externalId\n      copyId\n    }\n  }\n": typeof types.LibraryImportLinksDocument,
+    "\n  query LibraryCoverFiles($owner: String!) {\n    attachments(owner: $owner) {\n      id\n      name\n      mediaType\n      key\n      size\n    }\n  }\n": typeof types.LibraryCoverFilesDocument,
+    "\n  query LibraryConnections {\n    libraryConnections {\n      id\n      label\n      provider\n      state\n      checked\n      nextRun\n    }\n  }\n": typeof types.LibraryConnectionsDocument,
+    "\n  query LibraryIncoming($account: String!) {\n    libraryIncoming(account: $account) {\n      externalId\n      title\n      author\n      isbn\n      status\n      rating\n      finished\n      released\n    }\n  }\n": typeof types.LibraryIncomingDocument,
+    "\n  query LibraryFilms {\n    libraryFilms {\n      id\n      title\n      released\n      format\n      placeId\n      revision\n      watched\n    }\n  }\n": typeof types.LibraryFilmsDocument,
+    "\n  query LibraryRegions($copyId: String!) {\n    libraryRegions(copyId: $copyId) {\n      batchId\n      copyId\n      placeId\n      bounds\n      ordinal\n      captured\n    }\n  }\n": typeof types.LibraryRegionsDocument,
+    "\n  query LibrarySearch($model: String!, $query: String!) {\n    librarySearch(model: $model, query: $query) {\n      copyId\n      locator\n      excerpt\n      score\n    }\n  }\n": typeof types.LibrarySearchDocument,
+    "\n  mutation LibraryFilm($input: LibraryFilmInput!) {\n    saveLibraryFilm(input: $input)\n  }\n": typeof types.LibraryFilmDocument,
+    "\n  mutation LibraryConnection($input: LibraryConnectionInput!) {\n    manageLibraryConnection(input: $input) {\n      id\n      code\n    }\n  }\n": typeof types.LibraryConnectionDocument,
+    "\n  mutation LibraryRemind($input: ReminderRuleInput!) {\n    createReminderRule(input: $input) {\n      id\n    }\n  }\n": typeof types.LibraryRemindDocument,
+    "\n  mutation LibraryCorrect($input: LibraryRegionInput!) {\n    correctLibraryRegion(input: $input)\n  }\n": typeof types.LibraryCorrectDocument,
     "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      lastPresent\n      streams\n    }\n  }\n": typeof types.LinkDevicesDocument,
     "\n  mutation OpenInternetExit($target: String!, $caller: String!) {\n    openInternetExit(target: $target, caller: $caller)\n  }\n": typeof types.OpenInternetExitDocument,
     "\n  query LinkRelay {\n    linkRelay {\n      relay {\n        name\n        nodes\n        kind\n      }\n      next {\n        name\n        nodes\n        kind\n      }\n      moveStartedAt\n    }\n  }\n": typeof types.LinkRelayDocument,
@@ -340,8 +361,8 @@ type Documents = {
     "\n  query ProjectBuildPlacement($project: ID!) {\n    projectBuildPlacement(project: $project) {\n      pinned { id name target privateCheckout }\n      candidates { id name target privateCheckout }\n    }\n  }\n": typeof types.ProjectBuildPlacementDocument,
     "\n  mutation SetProjectBuildPin($project: ID!, $device: ID) {\n    setProjectBuildPin(project: $project, device: $device) {\n      pinned { id name target privateCheckout }\n      candidates { id name target privateCheckout }\n    }\n  }\n": typeof types.SetProjectBuildPinDocument,
     "\n  mutation QueueProjectDesktopBuild($input: ProjectRecipeBuildInput!) {\n    queueProjectBuild(input: $input) { id state attempt deviceId placement reason createdAt build { recipe commit target version } }\n  }\n": typeof types.QueueProjectDesktopBuildDocument,
-    "\n  query ProjectBuildList($project: ID!, $first: Int!) {\n    jobs(projectId: $project, first: $first) {\n      nodes { id type state attempt deviceId placement reason createdAt build { recipe commit target version } }\n    }\n  }\n": typeof types.ProjectBuildListDocument,
-    "\n  query ProjectBuildLog($id: ID!) {\n    job(id: $id) { job { id } log }\n  }\n": typeof types.ProjectBuildLogDocument,
+    "\n  query ProjectBuildList($project: ID!, $first: Int!) {\n    jobs(projectId: $project, first: $first) {\n      nodes { id type state attempt deviceId placement reason createdAt claimedAt endedAt build { recipe commit target version } }\n    }\n  }\n": typeof types.ProjectBuildListDocument,
+    "\n  query ProjectBuildLog($id: ID!) {\n    job(id: $id) { job { id projectId type attempt } log }\n  }\n": typeof types.ProjectBuildLogDocument,
     "\n  query ForgeCodeDirectory($repository: ID!, $ref: String, $path: String, $fresh: Boolean) {\n    codeDirectory(repository: $repository, ref: $ref, path: $path, fresh: $fresh) {\n      ref\n      path\n      entries {\n        name\n        path\n        kind\n        size\n      }\n      partial\n      read {\n        ...ForgeReadFields\n      }\n    }\n  }\n": typeof types.ForgeCodeDirectoryDocument,
     "\n  query ForgeCodeFile($repository: ID!, $ref: String, $path: String!) {\n    codeFile(repository: $repository, ref: $ref, path: $path) {\n      path\n      name\n      size\n      content\n      text\n      url\n    }\n  }\n": typeof types.ForgeCodeFileDocument,
     "\n  fragment ForgeReadFields on ForgeRead {\n    at\n    stale\n    problem\n  }\n": typeof types.ForgeReadFieldsFragmentDoc,
@@ -683,6 +704,27 @@ const documents: Documents = {
     "query DeviceThresholdMachineAlerts($device: ID!) {\n  deviceThresholdAlerts(deviceId: $device) {\n    id revision metric thresholdBasisPoints muteUntil deliveryMuted\n    incident { id openedWindowEnd }\n    evidence { state windowEnd observedAt expectedSlots observedSlots minuteMeansPercent }\n  }\n}": types.DeviceThresholdMachineAlertsDocument,
     "query DeviceThresholdRequestReview($id: ID!) {\n  deviceThresholdReview(requestId: $id) {\n    request { id deviceId ruleId ruleRevision revision operation state expiresAt }\n    metric previousThresholdBasisPoints proposedThresholdBasisPoints\n    previousMuteUntil proposedMuteUntil destinationIds approvalIntent\n  }\n}": types.DeviceThresholdRequestReviewDocument,
     "mutation DeviceThresholdApprovalForReview($id: ID!, $revision: ID!, $intent: String!) {\n  approveDeviceThresholdChange(requestId: $id, expectedRevision: $revision, approvalIntent: $intent) {\n    id deviceId ruleId ruleRevision revision operation state expiresAt\n  }\n}": types.DeviceThresholdApprovalForReviewDocument,
+    "\n  query LibraryList($after: String) {\n    libraryBooks(after: $after) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n": types.LibraryListDocument,
+    "\n  query LibraryLookup($isbn: String!) {\n    libraryLookup(isbn: $isbn) {\n      isbn\n      title\n      author\n      editionYear\n      pages\n      coverJpeg\n    }\n  }\n": types.LibraryLookupDocument,
+    "\n  mutation LibrarySave($input: LibraryBookInput!, $proposalId: String, $tracker: LibraryImportInput) {\n    saveLibraryBook(input: $input, proposalId: $proposalId, tracker: $tracker) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n": types.LibrarySaveDocument,
+    "\n  mutation LibraryScan($model: String!, $kind: String!, $image: String!) {\n    scanLibrary(model: $model, kind: $kind, image: $image) {\n      batchId\n      proposalId\n      bounds\n      fields {\n        name\n        value\n        confidence\n      }\n    }\n  }\n": types.LibraryScanDocument,
+    "\n  query LibraryNotes($copyId: String!) {\n    libraryNotes(copyId: $copyId) {\n      id\n      copyId\n      locator\n      passage\n      handwriting\n    }\n  }\n": types.LibraryNotesDocument,
+    "\n  mutation LibraryAnnotate($input: LibraryNoteInput!) {\n    addLibraryNote(input: $input) {\n      id\n      copyId\n      locator\n      passage\n      handwriting\n    }\n  }\n": types.LibraryAnnotateDocument,
+    "\n  mutation LibraryDiscard($id: ID!) {\n    rejectExtraction(id: $id) {\n      id\n    }\n  }\n": types.LibraryDiscardDocument,
+    "\n  query LibraryPlaces {\n    places {\n      id\n      title\n    }\n  }\n": types.LibraryPlacesDocument,
+    "\n  mutation LibraryShelf($input: PlaceInput!) {\n    createPlace(input: $input) {\n      id\n      title\n    }\n  }\n": types.LibraryShelfDocument,
+    "\n  query LibraryResume {\n    extractionProposals(state: PROPOSED) {\n      id\n      owner\n      form\n      fields {\n        name\n        value\n        confidence\n      }\n    }\n  }\n": types.LibraryResumeDocument,
+    "\n  query LibraryImportLinks($provider: String!, $account: String!) {\n    libraryImportLinks(provider: $provider, account: $account) {\n      externalId\n      copyId\n    }\n  }\n": types.LibraryImportLinksDocument,
+    "\n  query LibraryCoverFiles($owner: String!) {\n    attachments(owner: $owner) {\n      id\n      name\n      mediaType\n      key\n      size\n    }\n  }\n": types.LibraryCoverFilesDocument,
+    "\n  query LibraryConnections {\n    libraryConnections {\n      id\n      label\n      provider\n      state\n      checked\n      nextRun\n    }\n  }\n": types.LibraryConnectionsDocument,
+    "\n  query LibraryIncoming($account: String!) {\n    libraryIncoming(account: $account) {\n      externalId\n      title\n      author\n      isbn\n      status\n      rating\n      finished\n      released\n    }\n  }\n": types.LibraryIncomingDocument,
+    "\n  query LibraryFilms {\n    libraryFilms {\n      id\n      title\n      released\n      format\n      placeId\n      revision\n      watched\n    }\n  }\n": types.LibraryFilmsDocument,
+    "\n  query LibraryRegions($copyId: String!) {\n    libraryRegions(copyId: $copyId) {\n      batchId\n      copyId\n      placeId\n      bounds\n      ordinal\n      captured\n    }\n  }\n": types.LibraryRegionsDocument,
+    "\n  query LibrarySearch($model: String!, $query: String!) {\n    librarySearch(model: $model, query: $query) {\n      copyId\n      locator\n      excerpt\n      score\n    }\n  }\n": types.LibrarySearchDocument,
+    "\n  mutation LibraryFilm($input: LibraryFilmInput!) {\n    saveLibraryFilm(input: $input)\n  }\n": types.LibraryFilmDocument,
+    "\n  mutation LibraryConnection($input: LibraryConnectionInput!) {\n    manageLibraryConnection(input: $input) {\n      id\n      code\n    }\n  }\n": types.LibraryConnectionDocument,
+    "\n  mutation LibraryRemind($input: ReminderRuleInput!) {\n    createReminderRule(input: $input) {\n      id\n    }\n  }\n": types.LibraryRemindDocument,
+    "\n  mutation LibraryCorrect($input: LibraryRegionInput!) {\n    correctLibraryRegion(input: $input)\n  }\n": types.LibraryCorrectDocument,
     "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      lastPresent\n      streams\n    }\n  }\n": types.LinkDevicesDocument,
     "\n  mutation OpenInternetExit($target: String!, $caller: String!) {\n    openInternetExit(target: $target, caller: $caller)\n  }\n": types.OpenInternetExitDocument,
     "\n  query LinkRelay {\n    linkRelay {\n      relay {\n        name\n        nodes\n        kind\n      }\n      next {\n        name\n        nodes\n        kind\n      }\n      moveStartedAt\n    }\n  }\n": types.LinkRelayDocument,
@@ -753,8 +795,8 @@ const documents: Documents = {
     "\n  query ProjectBuildPlacement($project: ID!) {\n    projectBuildPlacement(project: $project) {\n      pinned { id name target privateCheckout }\n      candidates { id name target privateCheckout }\n    }\n  }\n": types.ProjectBuildPlacementDocument,
     "\n  mutation SetProjectBuildPin($project: ID!, $device: ID) {\n    setProjectBuildPin(project: $project, device: $device) {\n      pinned { id name target privateCheckout }\n      candidates { id name target privateCheckout }\n    }\n  }\n": types.SetProjectBuildPinDocument,
     "\n  mutation QueueProjectDesktopBuild($input: ProjectRecipeBuildInput!) {\n    queueProjectBuild(input: $input) { id state attempt deviceId placement reason createdAt build { recipe commit target version } }\n  }\n": types.QueueProjectDesktopBuildDocument,
-    "\n  query ProjectBuildList($project: ID!, $first: Int!) {\n    jobs(projectId: $project, first: $first) {\n      nodes { id type state attempt deviceId placement reason createdAt build { recipe commit target version } }\n    }\n  }\n": types.ProjectBuildListDocument,
-    "\n  query ProjectBuildLog($id: ID!) {\n    job(id: $id) { job { id } log }\n  }\n": types.ProjectBuildLogDocument,
+    "\n  query ProjectBuildList($project: ID!, $first: Int!) {\n    jobs(projectId: $project, first: $first) {\n      nodes { id type state attempt deviceId placement reason createdAt claimedAt endedAt build { recipe commit target version } }\n    }\n  }\n": types.ProjectBuildListDocument,
+    "\n  query ProjectBuildLog($id: ID!) {\n    job(id: $id) { job { id projectId type attempt } log }\n  }\n": types.ProjectBuildLogDocument,
     "\n  query ForgeCodeDirectory($repository: ID!, $ref: String, $path: String, $fresh: Boolean) {\n    codeDirectory(repository: $repository, ref: $ref, path: $path, fresh: $fresh) {\n      ref\n      path\n      entries {\n        name\n        path\n        kind\n        size\n      }\n      partial\n      read {\n        ...ForgeReadFields\n      }\n    }\n  }\n": types.ForgeCodeDirectoryDocument,
     "\n  query ForgeCodeFile($repository: ID!, $ref: String, $path: String!) {\n    codeFile(repository: $repository, ref: $ref, path: $path) {\n      path\n      name\n      size\n      content\n      text\n      url\n    }\n  }\n": types.ForgeCodeFileDocument,
     "\n  fragment ForgeReadFields on ForgeRead {\n    at\n    stale\n    problem\n  }\n": types.ForgeReadFieldsFragmentDoc,
@@ -1881,6 +1923,90 @@ export function graphql(source: "mutation DeviceThresholdApprovalForReview($id: 
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  query LibraryList($after: String) {\n    libraryBooks(after: $after) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n"): (typeof documents)["\n  query LibraryList($after: String) {\n    libraryBooks(after: $after) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LibraryLookup($isbn: String!) {\n    libraryLookup(isbn: $isbn) {\n      isbn\n      title\n      author\n      editionYear\n      pages\n      coverJpeg\n    }\n  }\n"): (typeof documents)["\n  query LibraryLookup($isbn: String!) {\n    libraryLookup(isbn: $isbn) {\n      isbn\n      title\n      author\n      editionYear\n      pages\n      coverJpeg\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation LibrarySave($input: LibraryBookInput!, $proposalId: String, $tracker: LibraryImportInput) {\n    saveLibraryBook(input: $input, proposalId: $proposalId, tracker: $tracker) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n"): (typeof documents)["\n  mutation LibrarySave($input: LibraryBookInput!, $proposalId: String, $tracker: LibraryImportInput) {\n    saveLibraryBook(input: $input, proposalId: $proposalId, tracker: $tracker) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation LibraryScan($model: String!, $kind: String!, $image: String!) {\n    scanLibrary(model: $model, kind: $kind, image: $image) {\n      batchId\n      proposalId\n      bounds\n      fields {\n        name\n        value\n        confidence\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation LibraryScan($model: String!, $kind: String!, $image: String!) {\n    scanLibrary(model: $model, kind: $kind, image: $image) {\n      batchId\n      proposalId\n      bounds\n      fields {\n        name\n        value\n        confidence\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LibraryNotes($copyId: String!) {\n    libraryNotes(copyId: $copyId) {\n      id\n      copyId\n      locator\n      passage\n      handwriting\n    }\n  }\n"): (typeof documents)["\n  query LibraryNotes($copyId: String!) {\n    libraryNotes(copyId: $copyId) {\n      id\n      copyId\n      locator\n      passage\n      handwriting\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation LibraryAnnotate($input: LibraryNoteInput!) {\n    addLibraryNote(input: $input) {\n      id\n      copyId\n      locator\n      passage\n      handwriting\n    }\n  }\n"): (typeof documents)["\n  mutation LibraryAnnotate($input: LibraryNoteInput!) {\n    addLibraryNote(input: $input) {\n      id\n      copyId\n      locator\n      passage\n      handwriting\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation LibraryDiscard($id: ID!) {\n    rejectExtraction(id: $id) {\n      id\n    }\n  }\n"): (typeof documents)["\n  mutation LibraryDiscard($id: ID!) {\n    rejectExtraction(id: $id) {\n      id\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LibraryPlaces {\n    places {\n      id\n      title\n    }\n  }\n"): (typeof documents)["\n  query LibraryPlaces {\n    places {\n      id\n      title\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation LibraryShelf($input: PlaceInput!) {\n    createPlace(input: $input) {\n      id\n      title\n    }\n  }\n"): (typeof documents)["\n  mutation LibraryShelf($input: PlaceInput!) {\n    createPlace(input: $input) {\n      id\n      title\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LibraryResume {\n    extractionProposals(state: PROPOSED) {\n      id\n      owner\n      form\n      fields {\n        name\n        value\n        confidence\n      }\n    }\n  }\n"): (typeof documents)["\n  query LibraryResume {\n    extractionProposals(state: PROPOSED) {\n      id\n      owner\n      form\n      fields {\n        name\n        value\n        confidence\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LibraryImportLinks($provider: String!, $account: String!) {\n    libraryImportLinks(provider: $provider, account: $account) {\n      externalId\n      copyId\n    }\n  }\n"): (typeof documents)["\n  query LibraryImportLinks($provider: String!, $account: String!) {\n    libraryImportLinks(provider: $provider, account: $account) {\n      externalId\n      copyId\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LibraryCoverFiles($owner: String!) {\n    attachments(owner: $owner) {\n      id\n      name\n      mediaType\n      key\n      size\n    }\n  }\n"): (typeof documents)["\n  query LibraryCoverFiles($owner: String!) {\n    attachments(owner: $owner) {\n      id\n      name\n      mediaType\n      key\n      size\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LibraryConnections {\n    libraryConnections {\n      id\n      label\n      provider\n      state\n      checked\n      nextRun\n    }\n  }\n"): (typeof documents)["\n  query LibraryConnections {\n    libraryConnections {\n      id\n      label\n      provider\n      state\n      checked\n      nextRun\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LibraryIncoming($account: String!) {\n    libraryIncoming(account: $account) {\n      externalId\n      title\n      author\n      isbn\n      status\n      rating\n      finished\n      released\n    }\n  }\n"): (typeof documents)["\n  query LibraryIncoming($account: String!) {\n    libraryIncoming(account: $account) {\n      externalId\n      title\n      author\n      isbn\n      status\n      rating\n      finished\n      released\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LibraryFilms {\n    libraryFilms {\n      id\n      title\n      released\n      format\n      placeId\n      revision\n      watched\n    }\n  }\n"): (typeof documents)["\n  query LibraryFilms {\n    libraryFilms {\n      id\n      title\n      released\n      format\n      placeId\n      revision\n      watched\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LibraryRegions($copyId: String!) {\n    libraryRegions(copyId: $copyId) {\n      batchId\n      copyId\n      placeId\n      bounds\n      ordinal\n      captured\n    }\n  }\n"): (typeof documents)["\n  query LibraryRegions($copyId: String!) {\n    libraryRegions(copyId: $copyId) {\n      batchId\n      copyId\n      placeId\n      bounds\n      ordinal\n      captured\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LibrarySearch($model: String!, $query: String!) {\n    librarySearch(model: $model, query: $query) {\n      copyId\n      locator\n      excerpt\n      score\n    }\n  }\n"): (typeof documents)["\n  query LibrarySearch($model: String!, $query: String!) {\n    librarySearch(model: $model, query: $query) {\n      copyId\n      locator\n      excerpt\n      score\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation LibraryFilm($input: LibraryFilmInput!) {\n    saveLibraryFilm(input: $input)\n  }\n"): (typeof documents)["\n  mutation LibraryFilm($input: LibraryFilmInput!) {\n    saveLibraryFilm(input: $input)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation LibraryConnection($input: LibraryConnectionInput!) {\n    manageLibraryConnection(input: $input) {\n      id\n      code\n    }\n  }\n"): (typeof documents)["\n  mutation LibraryConnection($input: LibraryConnectionInput!) {\n    manageLibraryConnection(input: $input) {\n      id\n      code\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation LibraryRemind($input: ReminderRuleInput!) {\n    createReminderRule(input: $input) {\n      id\n    }\n  }\n"): (typeof documents)["\n  mutation LibraryRemind($input: ReminderRuleInput!) {\n    createReminderRule(input: $input) {\n      id\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation LibraryCorrect($input: LibraryRegionInput!) {\n    correctLibraryRegion(input: $input)\n  }\n"): (typeof documents)["\n  mutation LibraryCorrect($input: LibraryRegionInput!) {\n    correctLibraryRegion(input: $input)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      lastPresent\n      streams\n    }\n  }\n"): (typeof documents)["\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      lastPresent\n      streams\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -2161,11 +2287,11 @@ export function graphql(source: "\n  mutation QueueProjectDesktopBuild($input: P
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query ProjectBuildList($project: ID!, $first: Int!) {\n    jobs(projectId: $project, first: $first) {\n      nodes { id type state attempt deviceId placement reason createdAt build { recipe commit target version } }\n    }\n  }\n"): (typeof documents)["\n  query ProjectBuildList($project: ID!, $first: Int!) {\n    jobs(projectId: $project, first: $first) {\n      nodes { id type state attempt deviceId placement reason createdAt build { recipe commit target version } }\n    }\n  }\n"];
+export function graphql(source: "\n  query ProjectBuildList($project: ID!, $first: Int!) {\n    jobs(projectId: $project, first: $first) {\n      nodes { id type state attempt deviceId placement reason createdAt claimedAt endedAt build { recipe commit target version } }\n    }\n  }\n"): (typeof documents)["\n  query ProjectBuildList($project: ID!, $first: Int!) {\n    jobs(projectId: $project, first: $first) {\n      nodes { id type state attempt deviceId placement reason createdAt claimedAt endedAt build { recipe commit target version } }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query ProjectBuildLog($id: ID!) {\n    job(id: $id) { job { id } log }\n  }\n"): (typeof documents)["\n  query ProjectBuildLog($id: ID!) {\n    job(id: $id) { job { id } log }\n  }\n"];
+export function graphql(source: "\n  query ProjectBuildLog($id: ID!) {\n    job(id: $id) { job { id projectId type attempt } log }\n  }\n"): (typeof documents)["\n  query ProjectBuildLog($id: ID!) {\n    job(id: $id) { job { id projectId type attempt } log }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

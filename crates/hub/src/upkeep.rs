@@ -126,6 +126,7 @@ fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
         dependencies.config.tailscale_localapi.clone(),
     );
     let mut loops = vec![
+        anima_hub::life::belongings::library::spawn(pool.clone(), dependencies.vault.clone()),
         tokio::spawn(remote_receipts(pool.clone())),
         checks::spawn_scheduler(pool.clone(), bus.clone(), clock.clone(), probing),
         metrics::spawn_collector(

@@ -128,7 +128,7 @@ it('H149: a filter miss keeps failed reports visible and offers a reset', async 
   const store = await open();
   store.search = 'name-not-present';
   flushSync();
-  expect(document.body.textContent).toContain('No volumes match in the available reports.');
+  expect(document.body.textContent).toContain('No resources match in the available reports.');
   expect(document.body.textContent).toContain('Machine reports unavailable across the fleet');
   const clear = [...document.querySelectorAll('button')].find((button) => button.textContent.includes('Clear filters'));
   clear?.click();
@@ -157,4 +157,47 @@ it('H149: review needs a fresh storage report and excludes Android and known set
   store.places = store.places.map((place) => place.id === 'm-pop' ? { ...place, androidNode: true }
     : { ...place, setup: { enabled: false, credentialStored: false, acceptedHostKey: false } });
   expect(shown()).toEqual([]);
+});
+
+it('H166: links unique image sizes to the table, filters and full detail without double counting tags', async () => {
+  const storage = calls.storage;
+  calls.storage = async (id) => {
+    const result = await storage(id);
+    const image = { id: 'one', repository: 'example/image', tag: 'v1', size: '7GB', sharedSize: '6GB', uniqueSize: '1GB', created: '', containerCount: 1, containers: ['app'] };
+    if (id === 'm-pop' && result.ok) result.value.images.push(image, { ...image, tag: 'latest' });
+    return result;
+  };
+  const store = await open();
+  store.show = 'images';
+  flushSync();
+  const tiles = document.querySelectorAll<HTMLButtonElement>('.chart button');
+  expect(tiles).toHaveLength(1);
+  expect(tiles[0]?.textContent).toContain('1GB');
+  expect(cells()).toHaveLength(2);
+  tiles[0]?.click();
+  flushSync();
+  expect(text('.inspect[aria-pressed=true]')).toEqual(['example/image:latest']);
+  document.querySelector<HTMLButtonElement>('.full-link')?.click();
+  flushSync();
+  expect(text('.report')).toEqual([expect.stringContaining('6GB')]);
+  store.show = 'volumes';
+  flushSync();
+  expect(text('.report')).toEqual([]);
+});
+
+it('H166: unknown, malformed and zero sizes stay in the table without invented areas', async () => {
+  const storage = calls.storage;
+  calls.storage = async (id) => {
+    const result = await storage(id);
+    if (id === 'm-pop' && result.ok) for (const [index, volume] of result.value.volumes.entries()) volume.size = ['N/A', '2..1GB', '0B'][index] ?? '';
+    return result;
+  };
+  const store = await open();
+  store.machine = 'm-pop';
+  flushSync();
+  expect(text('.chart button')).toEqual([]);
+  expect(cells()).toHaveLength(3);
+  document.querySelector<HTMLButtonElement>('.inspect')?.click();
+  flushSync();
+  expect(document.querySelector('.report a')?.getAttribute('href')).toContain('?volume=immich_pgdata');
 });

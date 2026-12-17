@@ -2,7 +2,8 @@
   import type { HubRepository } from './api';
   import { shortCount, type HubStore } from './store.svelte';
 
-  const { store, repositories, onselect }: {
+  const { store, repositories, onselect, open }: {
+    open: boolean;
     store: HubStore;
     repositories: readonly HubRepository[];
     onselect: (name: string, control: HTMLButtonElement) => void;
@@ -10,14 +11,17 @@
 </script>
 
 {#if repositories.length > 0}
-  <h3 class="group">Results <span class="n">{repositories.length}</span></h3>
+  <div aria-hidden="true" class="group">
+    <span>Repository</span><span>Licence</span><span>Publisher</span>
+  </div>
   <ul>
     {#each repositories as each (each.repository)}
       {@const inLibrary = store.modelOf(each.repository) !== null}
       <li>
-        <button type="button" class:on={each.repository === store.selected} aria-current={each.repository === store.selected || undefined} onclick={(event) => onselect(each.repository, event.currentTarget)}>
+        <button type="button" class:on={open && each.repository === store.selected} aria-current={open && each.repository === store.selected || undefined} onclick={(event) => onselect(each.repository, event.currentTarget)}>
           <span class="mark" aria-hidden="true">{each.organisation.slice(0, 1).toUpperCase()}</span>
           <span class="name">{each.repository}</span>
+          <span class="licence">{each.licence || '—'}</span>
           <span class={['tag', each.approved ? 'up' : 'warning']}>{each.approved ? 'Approved' : 'Unapproved'}</span>
           <span class="facts">{shortCount(each.downloads)} downloads · {shortCount(each.likes)} likes</span>
           <span class="chips">
@@ -33,8 +37,8 @@
 
 <style>
   .group {
-    display: flex;
-    gap: var(--space-2);
+    display: none;
+    gap: var(--space-3);
     margin: 0;
     padding: var(--space-2) var(--space-4);
     border-block-start: var(--border-thin) solid var(--border-subtle);
@@ -43,10 +47,7 @@
     font-weight: var(--weight-medium);
   }
 
-  .n {
-    color: var(--text-tertiary);
-    font-weight: var(--weight-regular);
-  }
+  .licence { display: none; overflow-wrap: anywhere; color: var(--text-secondary); }
 
   ul {
     margin: 0;
@@ -141,5 +142,14 @@
     background: var(--surface-base);
     color: var(--text-secondary);
     font-size: var(--text-xs);
+  }
+  button:focus-visible { outline: var(--border-focus) solid var(--focus-ring); outline-offset: calc(-1 * var(--border-focus)); }
+  @container (min-width: 37rem) {
+    .group { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20%) 7rem; }
+    button { grid-template-columns: var(--control-md) minmax(0, 1fr) minmax(0, 20%) 7rem; }
+    .licence { display: block; grid-column: 3; grid-row: 1 / 4; }
+    .mark { align-self: center; }
+    .name, .facts, .chips { grid-column: 2; }
+    .tag { grid-column: 4; grid-row: 1 / 4; }
   }
 </style>

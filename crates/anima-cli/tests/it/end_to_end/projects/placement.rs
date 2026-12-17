@@ -102,3 +102,41 @@ async fn a2v_build_guidance_keeps_placement_out_of_agent_discovery() {
     );
     session.finish().await;
 }
+
+#[tokio::test]
+async fn a2p_fit_counts_only_known_targets_and_never_substitutes_for_a_pin() {
+    let pin = json!({"id":"a","name":"A","target":"LINUX_AARCH64","privateCheckout":false});
+    let other = json!({"id":"b","name":"B","target":"LINUX_AARCH64","privateCheckout":true});
+    let future = json!({"id":"c","name":"C","target":"FUTURE_TARGET","privateCheckout":false});
+    for (saved, nodes, expected) in [
+        (
+            json!(null),
+            json!([pin, other, future]),
+            "2 matching nodes reported",
+        ),
+        (pin.clone(), json!([other]), "Cannot confirm the pin"),
+        (
+            pin.clone(),
+            json!([pin, other]),
+            "Use --target linux-aarch64",
+        ),
+    ] {
+        let hub = FakeHub::start().await;
+        let cli = Anima::new()
+            .with("ANIMA_HUB", &hub.origin)
+            .with("ANIMA_TOKEN", LOGIN_TOKEN);
+        hub.answer(
+            "ProjectBuildPlacementGet",
+            data(json!({"projectBuildPlacement":{"pinned":saved,"candidates":nodes}})),
+        );
+        let result = cli.run(&words("project build placement demo")).await;
+        assert_eq!(result.code, 0, "{result:?}");
+        assert!(result.stdout.contains(expected), "{result:?}");
+        if saved.is_null() {
+            assert!(result.stdout.contains("No matching nodes reported"));
+            assert!(result.stdout.contains("Pin a node"));
+        } else {
+            assert!(!result.stdout.contains("matching nodes reported"));
+        }
+    }
+}

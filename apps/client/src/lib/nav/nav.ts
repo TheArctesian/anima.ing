@@ -3,7 +3,7 @@ import { dataAge, type HubStatus } from '$lib/hub/hub';
 import type { IconName } from '$lib/icons/icons';
 
 export interface NavDestination {
-  readonly href: '/devices' | '/code' | '/hosting' | '/projects' | '/builds' | '/logs' | '/extensions' | '/settings';
+  readonly href: '/devices' | '/code' | '/hosting' | '/library' | '/projects' | '/builds' | '/logs' | '/extensions' | '/settings';
   readonly label: string;
   readonly icon: IconName;
 }
@@ -13,6 +13,7 @@ export const DEVICES: NavDestination = { href: '/devices', label: 'Devices', ico
 export const THREADS: NavDestination = { href: '/code', label: 'Code', icon: 'carbon:terminal' };
 /** Directly below Code, or below Devices where Code is not shown (HSE-001). */
 export const HOSTING: NavDestination = { href: '/hosting', label: 'Hosting', icon: 'carbon:data-base' };
+export const LIBRARY: NavDestination = { href: '/library', label: 'Library', icon: 'carbon:book' };
 export const PROJECTS: NavDestination = { href: '/projects', label: 'Projects', icon: 'carbon:folder' };
 export const BUILDS: NavDestination = { href: '/builds', label: 'Builds', icon: 'carbon:tool-kit' };
 /** A page in the phone layout only; a computer has the logs panel on each page (MOB-013). */
@@ -22,8 +23,8 @@ export const EXTENSIONS: NavDestination = { href: '/extensions', label: 'Extensi
 export const SETTINGS: NavDestination = { href: '/settings', label: 'Settings', icon: 'carbon:settings' };
 
 /** Projects only while its extension is on (EXT-002); Builds only in the desktop app, as a browser has no builder (BLD-080). */
-export function optionalDestinations(projectsOn: boolean, builds: boolean): readonly NavDestination[] {
-  return [...(projectsOn ? [PROJECTS] : []), ...(builds ? [BUILDS] : [])];
+export function optionalDestinations(projectsOn: boolean, builds: boolean, libraryOn = false): readonly NavDestination[] {
+  return [...(libraryOn ? [LIBRARY] : []), ...(projectsOn ? [PROJECTS] : []), ...(builds ? [BUILDS] : [])];
 }
 
 /** Whether `pathname` is `item`'s page or one below it (NAV-002). */
