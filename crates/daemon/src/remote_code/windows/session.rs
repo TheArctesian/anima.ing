@@ -76,6 +76,9 @@ impl Session {
                 r.hub.upload_thread(&r.credential.token, &upload).await
                 && receipt.last_sequence >= self.seq
             {
+                if self.summary.state == "stopped" {
+                    return Some(());
+                }
                 let offer = self.offer();
                 let control = ControlUpload {
                     device: d.device,
@@ -132,7 +135,10 @@ impl Session {
                     .await
                     .ok_or(Cause::ThreadEnded)?;
                 self.open.remove(&key);
-                Ok(None)
+                Ok(Some(Change::Closed {
+                    request: key,
+                    why: "answered".into(),
+                }))
             }
             Payload::Stop {
                 target: Target::End { process },
@@ -242,16 +248,22 @@ pub(super) async fn serve(
                 if let Answer::Accepted(commands)=batch{
                     for c in commands{
                         if !r.permits(w){return None;}
-                        s.command(r,w,&d,c).await?;
+                        if s.command(r,w,&d,c).await.is_none(){return s.end(r,&d).await;}
                     }
                 }else{tokio::time::sleep(Duration::from_secs(2)).await;}
                 next=Box::pin(poll());
             },
             message=s.process.events.recv()=>{
-                let event=message?;
+                let Some(event)=message else{break;};
                 if !r.permits(w){return None;}
+                if let DriveEvent::Request(detail)=event {
+                    if s.open.len()>=16{return None;}
+                    let request=Uuid::now_v7();
+                    s.open.insert(request,detail.clone());
+                    s.publish(r,&d,Change::Asked{request,detail}).await?;
+                    continue;
+                }
                 match &event{
-                    DriveEvent::Request(req)=>{if s.open.len()>=16{return None;}s.open.insert(Uuid::now_v7(),req.clone());}
                     DriveEvent::RequestClosed{id}=>s.open.retain(|_,req|req.id!=*id),
                     DriveEvent::TurnEnded{..}=>{s.open.clear();s.busy=false;}
                     DriveEvent::TurnStarted{..}=>s.busy=true,
@@ -260,5 +272,21 @@ pub(super) async fn serve(
                 s.publish(r,&d,Change::Said{event}).await?;
             }
         }
+    }
+    s.end(r, &d).await
+}
+impl Session {
+    async fn end(&mut self, r: &Runner, d: &DispatchRequest) -> Option<()> {
+        self.summary.state = "stopped".into();
+        self.publish(
+            r,
+            d,
+            Change::Said {
+                event: DriveEvent::State {
+                    state: agent_threads::drive::ProgramState::Idle,
+                },
+            },
+        )
+        .await
     }
 }

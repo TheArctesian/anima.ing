@@ -196,6 +196,13 @@ impl Runner {
             && p.session.is_none()
             && p.local_model.is_none()
             && self.credential.expires_at > Utc::now()
+            && TokenStore::open(&self.home)
+                .load()
+                .ok()
+                .flatten()
+                .is_some_and(|c| {
+                    c.hub == self.config.hub && c.token.hash() == self.credential.token.hash()
+                })
             && self
                 .home
                 .read_config()
@@ -296,7 +303,12 @@ impl Runner {
             {
                 if let Some(provider) = provider
                     && receipt.launch == request.launch
-                    && receipt.thread == Some(request.runner)
+                    && receipt.state == "started"
+                    && receipt.cause.is_none()
+                    && matches!(
+                        (receipt.binding.as_str(), receipt.thread),
+                        ("waiting", None) | ("bound", Some(_))
+                    )
                     && self.permits(&work)
                 {
                     session::serve(self, &work, request, provider).await;
