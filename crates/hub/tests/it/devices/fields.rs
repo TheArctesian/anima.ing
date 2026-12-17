@@ -52,6 +52,22 @@ pub async fn ping_uptime(
     .execute(pool)
     .await
     .unwrap();
+    if table == "uptime_minute" {
+        sqlx::query(
+            "INSERT INTO checks.uptime_hour (check_id, bucket, up_count, down_count) \
+             SELECT id, date_trunc('hour', $2::timestamptz), $3, $4 FROM checks.checks \
+             WHERE device_id = $1::text::uuid AND name = 'Ping' \
+             ON CONFLICT (check_id, bucket) DO UPDATE SET up_count = uptime_hour.up_count + $3, \
+                    down_count = uptime_hour.down_count + $4",
+        )
+        .bind(device)
+        .bind(bucket)
+        .bind(counts.0)
+        .bind(counts.1)
+        .execute(pool)
+        .await
+        .unwrap();
+    }
 }
 
 /// The fixture sets jellyfin's manual flag, so it sorts as Maintenance whatever its status.
