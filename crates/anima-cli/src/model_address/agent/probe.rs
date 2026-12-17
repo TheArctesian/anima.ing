@@ -3,7 +3,12 @@ pub(super) fn request() -> Value {
     json!({"temperature":0,"input":"Call record_number exactly once with the integer 7. Do not reply in words.","stream":false,"tools":[{"type":"function","name":"record_number","description":"Record an integer","parameters":{"type":"object","properties":{"value":{"type":"integer"}},"required":["value"]}}]})
 }
 pub(super) fn valid(reply: &Value) -> bool {
-    let Some([call]) = reply["output"].as_array().map(Vec::as_slice) else {
+    // Reasoning models may emit a separate trace before the single tool call.
+    let Some(output) = reply["output"].as_array() else {
+        return false;
+    };
+    let mut actions = output.iter().filter(|entry| entry["type"] != "reasoning");
+    let (Some(call), None) = (actions.next(), actions.next()) else {
         return false;
     };
     reply["status"] == "completed"
@@ -19,6 +24,7 @@ pub(super) fn valid(reply: &Value) -> bool {
 #[tokio::test]
 #[ignore = "needs a running Ollama server with gemma4:26b installed"]
 async fn local_agent_real_ollama() {
+    use super::chat::{ChatMessage, ChatRole};
     let model = "@ollama/gemma4:26b";
     let list = super::direct::inventory().await;
     assert!(list.iter().any(|v| v["id"] == model));
@@ -28,7 +34,6 @@ async fn local_agent_real_ollama() {
             .await
             .unwrap();
     }
-    use super::chat::{ChatMessage, ChatRole};
     let mut text = String::new();
     super::chat::send(
         origin,
@@ -44,5 +49,19 @@ async fn local_agent_real_ollama() {
     )
     .await
     .unwrap();
-    assert!(!text.is_empty());
+    assert_ne!(text, "");
+}
+
+#[test]
+fn local_agent_reasoning_does_not_count_as_an_action() {
+    let call = json!({"type":"function_call","call_id":"one","name":"record_number","arguments":r#"{"value":7}"#});
+    let reasoning = json!({"type":"reasoning","status":"completed","summary":[]});
+    let mut reply = json!({"status":"completed","output":[reasoning,call]});
+    assert!(valid(&reply));
+    reply["output"] = json!([reasoning, call, call]);
+    assert!(!valid(&reply));
+    reply["output"] = json!([reasoning,{"type":"message"},call]);
+    assert!(!valid(&reply));
+    reply["output"] = json!([reasoning]);
+    assert!(!valid(&reply));
 }

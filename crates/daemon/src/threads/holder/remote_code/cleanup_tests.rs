@@ -1,3 +1,4 @@
+use std::os::unix::fs::DirBuilderExt as _;
 use std::os::unix::process::CommandExt as _;
 use std::time::Duration;
 
@@ -24,12 +25,7 @@ async fn th32_holder_restart_recovers_cleanup_after_shutdown_cannot_inspect_a_de
         ],
     );
     let dir = home.dir().join("threads");
-    std::fs::create_dir(&dir).unwrap();
-    std::fs::set_permissions(
-        &dir,
-        <std::fs::Permissions as std::os::unix::fs::PermissionsExt>::from_mode(0o700),
-    )
-    .unwrap();
+    std::fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
     let shared = holder_state(&dir, 0, Vec::new());
     assert!(pending::reserve(&shared, request));
     locked(&shared).remote_child = Some(PendingChild {

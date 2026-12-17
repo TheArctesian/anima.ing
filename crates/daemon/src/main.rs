@@ -101,6 +101,10 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         Ok(home) => home,
         Err(error) => return failure(&error),
     };
+    dispatch(command, home).await
+}
+
+async fn dispatch(command: Command, home: Home) -> ExitCode {
     match command {
         Command::Run { hosted_hub } => run(&home, hosted_hub).await,
         Command::Threads => Box::pin(threads(home.dir().to_owned())).await,

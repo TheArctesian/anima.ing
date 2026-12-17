@@ -50,9 +50,9 @@ fn local_agent_active_context_is_bounded_by_model_metadata() {
         assert_eq!(tokens(&value), None);
     }
     let mut studio = json!({"id":"foo","state":"loaded","type":"llm","loaded_context_length":8192,"max_context_length":32768});
-    assert_eq!(super::studio_row(&studio).unwrap()["context"], 8192);
+    assert_eq!(super::studio::legacy(&studio).unwrap()["context"], 8192);
     studio["state"] = json!("unloaded");
-    assert_eq!(super::studio_row(&studio).unwrap()["context"], 32768);
+    assert_eq!(super::studio::legacy(&studio).unwrap()["context"], 32768);
 }
 
 #[test]

@@ -11,6 +11,7 @@ use uuid::Uuid;
 mod context;
 mod custom;
 pub mod manage;
+mod studio;
 
 const OLLAMA: u16 = 11434;
 const STUDIO: u16 = 1234;
@@ -177,41 +178,6 @@ async fn ollama() -> Option<Vec<Value>> {
     Some(rows)
 }
 
-fn studio_row(m: &Value) -> Option<Value> {
-    let id = m["id"].as_str()?;
-    if !local_metadata(m)
-        || !matches!(m["type"].as_str(), Some("llm" | "vlm"))
-        || !matches!(
-            m["state"].as_str(),
-            Some("loaded" | "not-loaded" | "unloaded")
-        )
-    {
-        return None;
-    }
-    let maximum = context::tokens(&m["max_context_length"]);
-    let active = (m["state"] == "loaded")
-        .then(|| context::tokens(&m["loaded_context_length"]))
-        .flatten();
-    Some(json!({
-        "id":format!("@lmstudio/{id}"),"runtime":"LM Studio",
-        "bytes":m["size_bytes"], "maxContext":maximum,
-        "context":context::effective(active, maximum),"loaded":m["state"]=="loaded",
-        "capabilities":m["capabilities"]
-    }))
-}
-
-async fn studio() -> Option<Vec<Value>> {
-    let list = query(STUDIO, "/api/v0/models", None).await?;
-    Some(
-        list["data"]
-            .as_array()?
-            .iter()
-            .filter_map(studio_row)
-            .take(128)
-            .collect(),
-    )
-}
-
 pub async fn inventory() -> Vec<Value> {
     let (mut rows, custom) = tokio::join!(builtin_inventory(), custom::inventory());
     rows.extend(custom);
@@ -220,7 +186,7 @@ pub async fn inventory() -> Vec<Value> {
 
 pub async fn builtin_inventory() -> Vec<Value> {
     let wait = Duration::from_secs(5);
-    let (a, b) = tokio::join!(timeout(wait, ollama()), timeout(wait, studio()));
+    let (a, b) = tokio::join!(timeout(wait, ollama()), timeout(wait, studio::inventory()));
     [a, b]
         .into_iter()
         .filter_map(|v| v.ok().flatten())
@@ -293,7 +259,10 @@ async fn identity(port: u16, name: &str, id: &str) -> Option<((Uuid, Uuid), Opti
     } else if port == STUDIO {
         (
             id.to_owned(),
-            studio().await?.into_iter().find(|m| m["id"] == id)?,
+            studio::inventory()
+                .await?
+                .into_iter()
+                .find(|m| m["id"] == id)?,
         )
     } else {
         let row = custom::models(port)
@@ -322,8 +291,8 @@ fn local_agent_discovery_skips_cloud_and_non_chat_entries() {
         &json!({"model":"foo:7b-cloud","digest":"hash","size":12})
     ));
     let mut studio = json!({"id":"foo","type":"llm","state":"not-loaded"});
-    assert_eq!(studio_row(&studio).unwrap()["loaded"], false);
+    assert_eq!(studio::legacy(&studio).unwrap()["loaded"], false);
     studio["type"] = json!("embeddings");
-    assert!(studio_row(&studio).is_none());
+    assert!(studio::legacy(&studio).is_none());
     assert!(target("@ollama/").is_none());
 }

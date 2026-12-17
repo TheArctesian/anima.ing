@@ -148,7 +148,7 @@ fn fixture(dir: &Path, link: link::HolderLink) -> Runner {
         env,
         daemon_env,
         asked_again: None,
-        routes: Default::default(),
+        routes: crate::threads::runner::record::Routes::default(),
         threads: BTreeMap::new(),
         opening_side_chats: BTreeMap::new(),
         terminals: Terminals::default(),

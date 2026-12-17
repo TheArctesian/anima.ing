@@ -12677,8 +12677,13 @@ the original device and draft are recovered without another prompt.
 
 Status: Open. Chromium exercised a synthetic desktop. In a disposable project,
 Claude Code and Codex each edited a file through Anima’s private connection to
-Ollama with Gemma 4. The LM Studio check used a simulated service. Verify the
-installed desktop, system key store, approvals and remote handoff together.
+Ollama with Gemma 4. On 2026-12-17 a Linux desktop debug build on Xvfb
+stored and cleared a disposable secret in a private GNOME keyring, isolated
+hub origins and accepted only configured local ports. Both tool APIs rejected
+malformed calls. A real LM Studio server served Chat and tool calls using
+a cached Qwen model. Chromium touch emulation covered model selection,
+manual entry and recovery. Verify the signed desktop, registered account,
+approvals and remote handoff on physical devices together.
 
 1. On a registered desktop, load a local model with Messages tool support. Open a new Code
    thread in a disposable project with a text file. Type a draft. In the model picker, select
