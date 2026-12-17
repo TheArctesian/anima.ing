@@ -6312,7 +6312,7 @@ type Query {
   job(id: ID!): WorkJobDetail
   "List remote Code start targets. Requires a person login, never an API key."
   agentThreadStartTargets: [AgentThreadStartTarget!]!
-  "Installed model IDs shared by this computer for a fresh Code offer."
+  "Installed model IDs shared by this computer for a fresh Code offer. Use a signed-in operator token, never an API key."
   agentThreadLocalModels(device: ID!): [String!]!
   "Last authenticated native Code poll. Login or browser token only."
   agentThreadConnection(device: ID!): AgentThreadConnection
@@ -7091,7 +7091,7 @@ type Mutation {
   rotateModelKey: ModelKey!
   "Ends the active version at once and makes a new value in one transaction; previousEndsAt is null. Login or browser token only (D-23, model-request Section 3.1)."
   revokeModelKey: ModelKey!
-  "Issues a device credential. firstUse requires active daemon enrolment and no previous registration. Only explicit registration can replace access. Signed-in operator only."
+  "Issues a device credential. firstUse requires active daemon enrolment and no previous registration. Only explicit registration can replace access. Use a signed-in operator token, never an API key."
   issueModelAddressCredential(device: ID!, firstUse: Boolean): IssuedModelAddressCredential!
   "Revokes this device's model-address credential. False when there is no credential. Signed-in operator, never an API key."
   revokeModelAddressCredential(device: ID!): Boolean!
