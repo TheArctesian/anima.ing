@@ -106,7 +106,7 @@ impl LibraryTool {
             "anima_library_films",
             Access::Login,
             Effect::Reads,
-            "List films and all their watch dates.",
+            "List the films in the personal library with all recorded viewing dates.",
         )
         .returns(&[("libraryFilms", "array", "Library result.")])
     }
