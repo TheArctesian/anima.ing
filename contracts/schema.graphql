@@ -6266,6 +6266,11 @@ type HostingRouteCheckRequest {
 
 type Query {
   libraryImportLinks(provider: String!, account: String!): [LibraryImportLink!]!
+  libraryConnections: [LibraryConnection!]!
+  libraryIncoming(account: String!): [LibraryIncoming!]!
+  libraryFilms: [LibraryFilm!]!
+  libraryRegions(copyId: String!): [LibraryRegion!]!
+  librarySearch(model: String!, query: String!): [LibraryHit!]!
   libraryLookup(isbn: String!): LibraryMatch
   libraryBooks(after: String): [LibraryBook!]!
   libraryNotes(copyId: String!): [LibraryNote!]!
@@ -6612,6 +6617,9 @@ type Query {
 
 type Mutation {
   saveLibraryBook(input: LibraryBookInput!, proposalId: String, tracker: LibraryImportInput): LibraryBook!
+  manageLibraryConnection(input: LibraryConnectionInput!): LibraryConnectionResult!
+  correctLibraryRegion(input: LibraryRegionInput!): String!
+  saveLibraryFilm(input: LibraryFilmInput!): String!
   scanLibrary(model: String!, image: String!, kind: String!): [LibraryCandidate!]!
   addLibraryNote(input: LibraryNoteInput!): LibraryNote!
   """Start a bounded operator-only follow. Requires eligible operator credentials, never an API key or builder token."""
@@ -7675,9 +7683,20 @@ input LibraryBookInput {
   notes: String!
 }
 type LibraryReading { name: String!, value: String!, confidence: Float }
-type LibraryCandidate { proposalId: String!, bounds: [Int!]!, fields: [LibraryReading!]! }
+type LibraryCandidate { batchId: String!, proposalId: String!, bounds: [Int!]!, fields: [LibraryReading!]! }
 type LibraryNote { id: String!, copyId: String!, passage: String!, handwriting: String!, locator: String! }
 input LibraryNoteInput { id: String!, copyId: String!, passage: String!, handwriting: String!, locator: String!, proposalId: String }
 type LibraryMatch { isbn: String!, title: String!, author: String!, editionYear: Int, pages: Int, coverJpeg: String }
 input LibraryImportInput { provider: String!, account: String!, externalId: String! }
 type LibraryImportLink { externalId: String!, copyId: String! }
+
+type LibraryConnection { id: String!, provider: String!, label: String!, state: String!, checked: String, nextRun: String! }
+"Connect with a public client ID or private feed URL. Refresh or disconnect by ID. Never log value."
+input LibraryConnectionInput { action: String!, id: String, provider: String, label: String, value: String }
+type LibraryConnectionResult { id: String!, code: String }
+type LibraryIncoming { externalId: String!, title: String!, author: String!, isbn: String, status: String, rating: Float, finished: String, released: Int }
+type LibraryFilm { id: String!, title: String!, released: Int, format: String!, placeId: String, revision: Int!, watched: [String!]! }
+input LibraryFilmInput { id: String!, title: String!, released: Int, format: String!, placeId: String, revision: Int!, watched: String }
+input LibraryRegionInput { batchId: String!, copyId: String!, ordinal: Int!, bounds: [Int!]!, previous: [Int!]! }
+type LibraryRegion { captured: String!, batchId: String!, copyId: String!, placeId: String, bounds: [Int!]!, ordinal: Int! }
+type LibraryHit { copyId: String!, locator: String!, excerpt: String!, score: Int! }

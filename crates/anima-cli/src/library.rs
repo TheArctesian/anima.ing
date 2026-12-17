@@ -1,4 +1,5 @@
 //! Personal Library, including the same review operations used by the client.
+pub mod collection;
 pub mod documents;
 pub mod tools;
 use self::documents::{
@@ -11,6 +12,8 @@ use std::path::PathBuf;
 
 #[derive(Debug, clap::Subcommand)]
 pub enum LibraryCommand {
+    #[command(flatten)]
+    Collection(collection::CollectionCommand),
     /// Show imported record identities for one local account label.
     Links { provider: String, account: String },
     /// List copies, 200 at a time.
@@ -43,6 +46,7 @@ impl LibraryCommand {
         let document =
             |path: &PathBuf| input::read(i.prompter, path, "library record", input::MAX_DOCUMENT);
         let out = match self {
+            Self::Collection(command) => return command.run(i).await,
             Self::Links { provider, account } => serde_json::json!(
                 hub.run::<LibraryImportLinks>(library_import_links::Variables {
                     provider,

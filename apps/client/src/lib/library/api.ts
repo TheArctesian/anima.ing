@@ -88,6 +88,7 @@ export const saveBooks = graphql(`
 export const scanBooks = graphql(`
   mutation LibraryScan($model: String!, $kind: String!, $image: String!) {
     scanLibrary(model: $model, kind: $kind, image: $image) {
+      batchId
       proposalId
       bounds
       fields {

@@ -3,7 +3,7 @@
   import type { Book } from './catalogue';
   import { loadCover } from './art/images';
   import Illustration from './art/Illustration.svelte';
-  let { book, number }: { book: Book; number: number } = $props();
+  let { book, number, illustrated = false }: { illustrated?: boolean; book: Book; number: number } = $props();
   const hub = useHub();
   const lettering = $derived(book.title.length > 44 ? 'small' : book.title.length > 22 ? 'medium' : 'large');
   let element: HTMLSpanElement;
@@ -12,7 +12,7 @@
     src = '';
     const edition = book.editionId;
     const revision = book.revision;
-    if (!revision || !hub.attachment) return;
+    if (illustrated || !revision || !hub.attachment) return;
     let active = true;
     let url = '';
     const observer = new IntersectionObserver((entries) => {

@@ -1,11 +1,12 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import Existing from './art/Existing.svelte';
   import Picker from './art/Picker.svelte';
   import { fromLookup, storeCover } from './art/images';
   import { readBarcode } from './barcode';
   import { useHub } from '$lib/hub/context';
   import { createShelf, lookupBooks, saveBooks } from './api';
-  import { another, canonical, prepare, type Book, type Shelf } from './catalogue';
+  import { reuseEdition, canonical, prepare, type Book, type Shelf } from './catalogue';
   import type { LibraryImportInput } from '$lib/hub/generated/graphql';
   let {
     tracker,
@@ -13,6 +14,7 @@
     shelves,
     books,
     proposal,
+    show,
     saved,
     cancel,
   }: {
@@ -21,6 +23,7 @@
     shelves: Shelf[];
     books: Book[];
     proposal?: string;
+    show?: (b: Book) => void;
     saved: (b: Book) => void;
     cancel: () => void;
   } = $props();
@@ -50,7 +53,7 @@
       ),
   );
   function reuse(existing: Book) {
-    b = { ...another(existing, 'copy'), status: b.status, rating: b.rating, notes: b.notes, finished: b.finished };
+    b = reuseEdition(existing, b);
   }
   async function addShelf() {
     busy = true;
@@ -174,6 +177,22 @@
       <label>Edition year<input type="number" bind:value={b.editionYear} /></label>
     </fieldset>
     <Picker bind:photo bind:lookupCode bind:busy bind:error isbn={b.isbn} />
+    {#if (show || proposal) && (match || similar)}
+      {@const found = match || similar}
+      {#if found}<Existing
+          {books}
+          {shelves}
+          {proposal}
+          {found}
+          choose={(existing) => {
+            if (!proposal && show) show(existing);
+            else {
+              b = { ...existing, placeId: b.placeId || existing.placeId };
+              photo = undefined;
+            }
+          }}
+        />{/if}
+    {/if}
     {#if match}
       <p>Already catalogued as {match.title}.</p>
       <button

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { resume } from './api';
+  import { fromLookup } from './art/images';
+  import { coverFiles, resume } from './api';
   import { useHub } from '$lib/hub/context';
   import { scanBooks, discard } from './api';
   import { field, type Candidate } from './catalogue';
@@ -16,16 +17,54 @@
   const hub = useHub();
   let model = $state('gemma4:26b');
   let kind = $state('cover');
+  let retain = $state(false);
   let preview = $state('');
   let busy = $state(false);
   let error = $state('');
+  let restored = $state('');
+  $effect(() => {
+    const batch = pending[0]?.batchId;
+    if (!batch || preview || margin || !pending[0].bounds.length) return;
+    let active = true;
+    let url = '';
+    async function recover() {
+      if (!hub.attachment) return;
+      const files = await hub.request(coverFiles, { owner: 'library_scan:' + batch });
+      if (!files.ok) return;
+      const f = files.value.attachments.find(
+        (f) => f.name === 'shelf.jpg' && f.mediaType === 'image/jpeg' && f.key === 'library' && f.size <= 800000,
+      );
+      if (!f) return;
+      const blob = await hub.attachment({ id: f.id });
+      if (!active) return;
+      url = URL.createObjectURL(blob);
+      restored = url;
+    }
+    void recover().catch(() => {
+      /* Text remains available without Files. */
+    });
+    return () => {
+      active = false;
+      restored = '';
+      if (url) URL.revokeObjectURL(url);
+    };
+  });
   onMount(() => {
     if (margin || pending.length) return;
     void hub.request(resume, {}).then((result) => {
       if (!result.ok || pending.length || preview || busy) return;
       pending = result.value.extractionProposals
         .filter((r) => r.owner.startsWith('library_scan:') && ['library_cover', 'library_shelf'].includes(r.form))
-        .map((r) => ({ proposalId: r.id, bounds: [], fields: r.fields }));
+        .map((r) => ({
+          batchId: r.owner.slice('library_scan:'.length),
+          proposalId: r.id,
+          bounds:
+            r.fields
+              .find((f) => f.name === 'bounds')
+              ?.value.match(/\d+/g)
+              ?.map(Number) ?? [],
+          fields: r.fields.filter((f) => f.name !== 'bounds'),
+        }));
     });
   });
   async function photo(file?: File) {
@@ -66,6 +105,21 @@
       return;
     }
     pending = result.value.scanLibrary;
+    if (pending.length && !margin && kind === 'shelf' && retain && hub.attachment) {
+      busy = true;
+      try {
+        await hub.attachment({
+          file: fromLookup(preview.split(',')[1]),
+          key: 'library',
+          name: 'shelf.jpg',
+          owner: 'library_scan:' + pending[0].batchId,
+        });
+      } catch {
+        error = 'Could not save this photo. You can still review each book.';
+      } finally {
+        busy = false;
+      }
+    }
     if (!pending.length) error = 'Nothing legible found. Try better light or a closer crop.';
   }
   async function reject(id: string) {
@@ -81,11 +135,17 @@
 </script>
 
 {#if !pending.length}
-  <p>The hub sends the photo to its local Ollama model. It keeps the proposed text and positions, and discards the image.</p>
+  <p>
+    The hub sends the photo to its local Ollama model. It keeps the proposed text and positions, and discards the image unless you
+    choose to save a shelf photo.
+  </p>
   <div class="bar">
-    {#if !margin}<select aria-label="Photo type" bind:value={kind}>
+    {#if !margin}<select disabled={busy} aria-label="Photo type" bind:value={kind}>
         <option value="cover">One cover</option><option value="shelf">Row of spines</option>
       </select>{/if}
+    {#if !margin && kind === 'shelf' && hub.attachment}<label>
+        <input type="checkbox" bind:checked={retain} disabled={busy} />Save this photo in Files for locating books
+      </label>{/if}
     <label>Vision model<input bind:value={model} /></label>
     <label>
       Take photo<input
@@ -103,21 +163,22 @@
   </div>
 {/if}
 {#if error}<p role="alert">{error}</p>{/if}
-{#if preview}
+{#if preview || restored}
   <div class="photograph">
-    <img src={preview} alt="Selected for review" />
+    <img src={preview || restored} alt="Selected for review" />
     {#each pending as row, i (row.proposalId)}
-      {@const box = row.bounds}
-      <button
-        aria-label={'Review ' + (i + 1)}
-        style:left={box[0] / 10 + '%'}
-        style:top={box[1] / 10 + '%'}
-        style:width={(box[2] - box[0]) / 10 + '%'}
-        style:height={(box[3] - box[1]) / 10 + '%'}
-        onclick={() => review(row)}
-      >
-        {i + 1}
-      </button>
+      {#if row.batchId === pending[0].batchId && row.bounds.length === 4}
+        {@const box = row.bounds}
+        <button
+          aria-label={'Review ' + (i + 1)}
+          style:left={box[0] / 10 + '%'}
+          style:top={box[1] / 10 + '%'}
+          style:width={(box[2] - box[0]) / 10 + '%'}
+          style:height={(box[3] - box[1]) / 10 + '%'}
+          onclick={() => review(row)}
+        >
+          {i + 1}
+        </button>{/if}
     {/each}
   </div>
 {/if}

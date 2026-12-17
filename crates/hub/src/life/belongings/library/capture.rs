@@ -145,17 +145,25 @@ pub(super) async fn scan(
     let mut tx = begin(ctx).await?;
     for (index, book) in books.iter_mut().enumerate() {
         let trail = Trail::from_context(ctx)?;
+        let mut fields = book.evidence();
+        if kind == "shelf" {
+            fields.push(field(
+                "bounds",
+                &serde_json::to_string(&book.bounds).map_err(internal)?,
+            ));
+        }
         let input = NewProposal {
             owner: owner.clone(),
             extension: LIBRARY,
             origin: Origin::Hub,
             attachment: None,
             form: format!("library_{kind}"),
-            fields: book.evidence(),
+            fields,
         };
         let proposal = files::propose(&mut tx, input, trail.now)
             .await
             .map_err(internal)?;
+        book.batch_id = batch.to_string();
         book.proposal_id = proposal.id.to_string();
         sqlx::query("insert into library.capture(proposal_id,batch_id,ordinal,kind,bounds) values($1,$2,$3,$4,$5)")
  .bind(proposal.id).bind(batch).bind(i32::try_from(index).map_err(internal)?).bind(kind).bind(&book.bounds)

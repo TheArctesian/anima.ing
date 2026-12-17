@@ -1,0 +1,1 @@
+query LibraryConnections { libraryConnections { id label provider state checked nextRun } }

@@ -57,3 +57,74 @@ pub struct LibraryAnnotate;
     variables_derives = "Deserialize, JsonSchema"
 )]
 pub struct LibraryImportLinks;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/library/collection/connections.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Deserialize, JsonSchema"
+)]
+pub struct LibraryConnections;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/library/collection/incoming.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Deserialize, JsonSchema"
+)]
+pub struct LibraryIncoming;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/library/collection/films.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Deserialize, JsonSchema"
+)]
+pub struct LibraryFilms;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/library/collection/regions.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Deserialize, JsonSchema"
+)]
+pub struct LibraryRegions;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/library/collection/search.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Deserialize, JsonSchema"
+)]
+pub struct LibrarySearch;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/library/collection/film.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Deserialize, JsonSchema"
+)]
+pub struct LibraryFilm;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/library/collection/connection.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Deserialize, JsonSchema"
+)]
+pub struct LibraryConnection;
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/library/collection/correct.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Deserialize, JsonSchema"
+)]
+pub struct LibraryCorrect;

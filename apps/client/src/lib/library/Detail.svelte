@@ -1,14 +1,18 @@
 <script lang="ts">
+  import Clippings from './imports/Clippings.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { onMount } from 'svelte';
   import { useHub } from '$lib/hub/context';
   import { notesBooks, annotateBooks } from './api';
   import type { LibraryNotesQuery } from '$lib/hub/generated/graphql';
   import { another, period, year, field, type Book, type Candidate, type Shelf } from './catalogue';
+  import ShelfPhoto from './art/ShelfPhoto.svelte';
+  import Loan from './art/Loan.svelte';
   import Cover from './Cover.svelte';
   import Scan from './Scan.svelte';
   let {
     book: b,
+    illustrated,
     number,
     books,
     shelves,
@@ -16,6 +20,7 @@
     show,
   }: {
     book: Book;
+    illustrated: boolean;
     number: number;
     books: Book[];
     shelves: Shelf[];
@@ -62,7 +67,7 @@
 </script>
 
 <div class="summary">
-  <Cover book={b} {number} />
+  <Cover book={b} {illustrated} {number} />
   <div>
     <h2>{b.title}</h2>
     <p>{[b.author, b.origin].filter(Boolean).join(' · ')}</p>
@@ -74,6 +79,8 @@
     <button class="primary" onclick={() => edit(b)}><Icon name="carbon:edit" /> Edit book</button>
   </div>
 </div>
+{#if b.ownership === 'lent'}<Loan book={b} />{/if}
+{#if b.format === 'physical'}<ShelfPhoto book={b} />{/if}
 <p>{b.synopsis}</p>
 <div class="dates">
   <span>Written <strong>{period(b)}</strong></span>
@@ -84,12 +91,24 @@
   <span>Edition <strong>{year(b.editionYear)}</strong></span>
 </div>
 <h3>Copies and editions</h3>
-{#each related as other (other.id)}
-  <button onclick={() => show(other)}>
-    {other.format} · {other.translator ?? 'Original'} · {year(other.editionYear)} · {other.spot}
-    {other.status}
-  </button>
-{/each}
+{#if related.length}<table>
+    <thead><tr><th>Translation</th><th>Translated</th><th>Edition</th><th>Pages</th><th>Copy</th></tr></thead>
+    <tbody>
+      {#each [b, ...related] as other (other.id)}
+        <tr>
+          <td>{other.translator || other.language || 'Original'}</td><td>{year(other.translationYear)}</td><td>
+            {year(other.editionYear)}
+          </td><td>{other.pages ?? '—'}</td><td>
+            <button onclick={() => show(other)}>
+              {other.format}
+              {other.spot}
+              {other.status}
+            </button>
+          </td>
+        </tr>
+      {/each}
+    </tbody>
+  </table>{/if}
 <div class="bar">
   <button onclick={() => edit(another(b, 'copy'))}>Add copy</button>
   <button onclick={() => edit(another(b, 'edition'))}>New edition</button>
@@ -106,7 +125,13 @@
 {/each}
 <details>
   <summary>Add a passage or margin note</summary>
-  {#if !proposal}<Scan margin bind:pending {review} />{/if}
+  {#if !proposal}<Clippings
+      choose={(page, text, note) => {
+        locator = page;
+        passage = text;
+        handwriting = note;
+      }}
+    /><Scan margin bind:pending {review} />{/if}
   <label>Page or chapter<input bind:value={locator} /></label>
   <label>Printed passage<textarea bind:value={passage}></textarea></label>
   <label>Handwriting or note<textarea bind:value={handwriting}></textarea></label>

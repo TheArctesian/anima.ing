@@ -35,3 +35,9 @@ it('links ISBN-10 scans to a stored edition and rejects invalid checksums', () =
   expect(canonical('0-8044-2957-X')).toBe('9780804429573');
   expect(canonical('9780306406150')).toBe('');
 });
+it('keeps unknown years last across the BCE boundary in either direction', () => {
+  const books = [-350, null, 1, -400].map((written) => ({ ...blank(), written }));
+  const sorted = (reverse: boolean) => catalogue(books, { order: 'written', reverse }, '', []).map((b) => b.written);
+  expect(sorted(false)).toEqual([-400, -350, 1, null]);
+  expect(sorted(true)).toEqual([1, -350, -400, null]);
+});

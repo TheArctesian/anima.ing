@@ -34,13 +34,22 @@ pub(super) async fn prepare(
     if source.is_some_and(|s| {
         !matches!(
             s.provider.as_str(),
-            "Goodreads" | "Hardcover" | "Audible" | "StoryGraph"
+            "Goodreads" | "Hardcover" | "Audible" | "StoryGraph" | "Texts"
         ) || s.account.trim().is_empty()
             || s.account.len() > 100
             || s.external_id.trim().is_empty()
             || s.external_id.len() > 500
     }) {
         return Err(bad("tracker"));
+    }
+    if let Some(s) = source
+        && let Some(key) = s.account.trim().strip_prefix("connected:")
+    {
+        let exists=sqlx::query_scalar::<_,bool>("select exists(select 1 from library.connection c join library.incoming i on c.id=i.account_id where c.id=$1 and c.provider=$2 and i.external_id=$3)")
+            .bind(id(key)?).bind(&s.provider).bind(&s.external_id).fetch_one(&mut *conn).await.map_err(internal)?;
+        if !exists || key != id(key)?.to_string() {
+            return Err(bad("account"));
+        }
     }
     if b.revision == 0 {
         return Ok(());

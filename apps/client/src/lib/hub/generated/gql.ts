@@ -271,7 +271,7 @@ type Documents = {
     "\n  query LibraryList($after: String) {\n    libraryBooks(after: $after) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n": typeof types.LibraryListDocument,
     "\n  query LibraryLookup($isbn: String!) {\n    libraryLookup(isbn: $isbn) {\n      isbn\n      title\n      author\n      editionYear\n      pages\n      coverJpeg\n    }\n  }\n": typeof types.LibraryLookupDocument,
     "\n  mutation LibrarySave($input: LibraryBookInput!, $proposalId: String, $tracker: LibraryImportInput) {\n    saveLibraryBook(input: $input, proposalId: $proposalId, tracker: $tracker) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n": typeof types.LibrarySaveDocument,
-    "\n  mutation LibraryScan($model: String!, $kind: String!, $image: String!) {\n    scanLibrary(model: $model, kind: $kind, image: $image) {\n      proposalId\n      bounds\n      fields {\n        name\n        value\n        confidence\n      }\n    }\n  }\n": typeof types.LibraryScanDocument,
+    "\n  mutation LibraryScan($model: String!, $kind: String!, $image: String!) {\n    scanLibrary(model: $model, kind: $kind, image: $image) {\n      batchId\n      proposalId\n      bounds\n      fields {\n        name\n        value\n        confidence\n      }\n    }\n  }\n": typeof types.LibraryScanDocument,
     "\n  query LibraryNotes($copyId: String!) {\n    libraryNotes(copyId: $copyId) {\n      id\n      copyId\n      locator\n      passage\n      handwriting\n    }\n  }\n": typeof types.LibraryNotesDocument,
     "\n  mutation LibraryAnnotate($input: LibraryNoteInput!) {\n    addLibraryNote(input: $input) {\n      id\n      copyId\n      locator\n      passage\n      handwriting\n    }\n  }\n": typeof types.LibraryAnnotateDocument,
     "\n  mutation LibraryDiscard($id: ID!) {\n    rejectExtraction(id: $id) {\n      id\n    }\n  }\n": typeof types.LibraryDiscardDocument,
@@ -280,6 +280,15 @@ type Documents = {
     "\n  query LibraryResume {\n    extractionProposals(state: PROPOSED) {\n      id\n      owner\n      form\n      fields {\n        name\n        value\n        confidence\n      }\n    }\n  }\n": typeof types.LibraryResumeDocument,
     "\n  query LibraryImportLinks($provider: String!, $account: String!) {\n    libraryImportLinks(provider: $provider, account: $account) {\n      externalId\n      copyId\n    }\n  }\n": typeof types.LibraryImportLinksDocument,
     "\n  query LibraryCoverFiles($owner: String!) {\n    attachments(owner: $owner) {\n      id\n      name\n      mediaType\n      key\n      size\n    }\n  }\n": typeof types.LibraryCoverFilesDocument,
+    "\n  query LibraryConnections {\n    libraryConnections {\n      id\n      label\n      provider\n      state\n      checked\n      nextRun\n    }\n  }\n": typeof types.LibraryConnectionsDocument,
+    "\n  query LibraryIncoming($account: String!) {\n    libraryIncoming(account: $account) {\n      externalId\n      title\n      author\n      isbn\n      status\n      rating\n      finished\n      released\n    }\n  }\n": typeof types.LibraryIncomingDocument,
+    "\n  query LibraryFilms {\n    libraryFilms {\n      id\n      title\n      released\n      format\n      placeId\n      revision\n      watched\n    }\n  }\n": typeof types.LibraryFilmsDocument,
+    "\n  query LibraryRegions($copyId: String!) {\n    libraryRegions(copyId: $copyId) {\n      batchId\n      copyId\n      placeId\n      bounds\n      ordinal\n      captured\n    }\n  }\n": typeof types.LibraryRegionsDocument,
+    "\n  query LibrarySearch($model: String!, $query: String!) {\n    librarySearch(model: $model, query: $query) {\n      copyId\n      locator\n      excerpt\n      score\n    }\n  }\n": typeof types.LibrarySearchDocument,
+    "\n  mutation LibraryFilm($input: LibraryFilmInput!) {\n    saveLibraryFilm(input: $input)\n  }\n": typeof types.LibraryFilmDocument,
+    "\n  mutation LibraryConnection($input: LibraryConnectionInput!) {\n    manageLibraryConnection(input: $input) {\n      id\n      code\n    }\n  }\n": typeof types.LibraryConnectionDocument,
+    "\n  mutation LibraryRemind($input: ReminderRuleInput!) {\n    createReminderRule(input: $input) {\n      id\n    }\n  }\n": typeof types.LibraryRemindDocument,
+    "\n  mutation LibraryCorrect($input: LibraryRegionInput!) {\n    correctLibraryRegion(input: $input)\n  }\n": typeof types.LibraryCorrectDocument,
     "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      lastPresent\n      streams\n    }\n  }\n": typeof types.LinkDevicesDocument,
     "\n  mutation OpenInternetExit($target: String!, $caller: String!) {\n    openInternetExit(target: $target, caller: $caller)\n  }\n": typeof types.OpenInternetExitDocument,
     "\n  query LinkRelay {\n    linkRelay {\n      relay {\n        name\n        nodes\n        kind\n      }\n      next {\n        name\n        nodes\n        kind\n      }\n      moveStartedAt\n    }\n  }\n": typeof types.LinkRelayDocument,
@@ -694,7 +703,7 @@ const documents: Documents = {
     "\n  query LibraryList($after: String) {\n    libraryBooks(after: $after) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n": types.LibraryListDocument,
     "\n  query LibraryLookup($isbn: String!) {\n    libraryLookup(isbn: $isbn) {\n      isbn\n      title\n      author\n      editionYear\n      pages\n      coverJpeg\n    }\n  }\n": types.LibraryLookupDocument,
     "\n  mutation LibrarySave($input: LibraryBookInput!, $proposalId: String, $tracker: LibraryImportInput) {\n    saveLibraryBook(input: $input, proposalId: $proposalId, tracker: $tracker) {\n      id\n      revision\n      workId\n      translationId\n      editionId\n      title\n      author\n      written\n      writtenUntil\n      approximate\n      firstPublished\n      origin\n      synopsis\n      translator\n      language\n      translationYear\n      editionYear\n      isbn\n      format\n      placeId\n      spot\n      ownership\n      personId\n      lentOn\n      status\n      finished\n      rating\n      page\n      pages\n      notes\n    }\n  }\n": types.LibrarySaveDocument,
-    "\n  mutation LibraryScan($model: String!, $kind: String!, $image: String!) {\n    scanLibrary(model: $model, kind: $kind, image: $image) {\n      proposalId\n      bounds\n      fields {\n        name\n        value\n        confidence\n      }\n    }\n  }\n": types.LibraryScanDocument,
+    "\n  mutation LibraryScan($model: String!, $kind: String!, $image: String!) {\n    scanLibrary(model: $model, kind: $kind, image: $image) {\n      batchId\n      proposalId\n      bounds\n      fields {\n        name\n        value\n        confidence\n      }\n    }\n  }\n": types.LibraryScanDocument,
     "\n  query LibraryNotes($copyId: String!) {\n    libraryNotes(copyId: $copyId) {\n      id\n      copyId\n      locator\n      passage\n      handwriting\n    }\n  }\n": types.LibraryNotesDocument,
     "\n  mutation LibraryAnnotate($input: LibraryNoteInput!) {\n    addLibraryNote(input: $input) {\n      id\n      copyId\n      locator\n      passage\n      handwriting\n    }\n  }\n": types.LibraryAnnotateDocument,
     "\n  mutation LibraryDiscard($id: ID!) {\n    rejectExtraction(id: $id) {\n      id\n    }\n  }\n": types.LibraryDiscardDocument,
@@ -703,6 +712,15 @@ const documents: Documents = {
     "\n  query LibraryResume {\n    extractionProposals(state: PROPOSED) {\n      id\n      owner\n      form\n      fields {\n        name\n        value\n        confidence\n      }\n    }\n  }\n": types.LibraryResumeDocument,
     "\n  query LibraryImportLinks($provider: String!, $account: String!) {\n    libraryImportLinks(provider: $provider, account: $account) {\n      externalId\n      copyId\n    }\n  }\n": types.LibraryImportLinksDocument,
     "\n  query LibraryCoverFiles($owner: String!) {\n    attachments(owner: $owner) {\n      id\n      name\n      mediaType\n      key\n      size\n    }\n  }\n": types.LibraryCoverFilesDocument,
+    "\n  query LibraryConnections {\n    libraryConnections {\n      id\n      label\n      provider\n      state\n      checked\n      nextRun\n    }\n  }\n": types.LibraryConnectionsDocument,
+    "\n  query LibraryIncoming($account: String!) {\n    libraryIncoming(account: $account) {\n      externalId\n      title\n      author\n      isbn\n      status\n      rating\n      finished\n      released\n    }\n  }\n": types.LibraryIncomingDocument,
+    "\n  query LibraryFilms {\n    libraryFilms {\n      id\n      title\n      released\n      format\n      placeId\n      revision\n      watched\n    }\n  }\n": types.LibraryFilmsDocument,
+    "\n  query LibraryRegions($copyId: String!) {\n    libraryRegions(copyId: $copyId) {\n      batchId\n      copyId\n      placeId\n      bounds\n      ordinal\n      captured\n    }\n  }\n": types.LibraryRegionsDocument,
+    "\n  query LibrarySearch($model: String!, $query: String!) {\n    librarySearch(model: $model, query: $query) {\n      copyId\n      locator\n      excerpt\n      score\n    }\n  }\n": types.LibrarySearchDocument,
+    "\n  mutation LibraryFilm($input: LibraryFilmInput!) {\n    saveLibraryFilm(input: $input)\n  }\n": types.LibraryFilmDocument,
+    "\n  mutation LibraryConnection($input: LibraryConnectionInput!) {\n    manageLibraryConnection(input: $input) {\n      id\n      code\n    }\n  }\n": types.LibraryConnectionDocument,
+    "\n  mutation LibraryRemind($input: ReminderRuleInput!) {\n    createReminderRule(input: $input) {\n      id\n    }\n  }\n": types.LibraryRemindDocument,
+    "\n  mutation LibraryCorrect($input: LibraryRegionInput!) {\n    correctLibraryRegion(input: $input)\n  }\n": types.LibraryCorrectDocument,
     "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      lastPresent\n      streams\n    }\n  }\n": types.LinkDevicesDocument,
     "\n  mutation OpenInternetExit($target: String!, $caller: String!) {\n    openInternetExit(target: $target, caller: $caller)\n  }\n": types.OpenInternetExitDocument,
     "\n  query LinkRelay {\n    linkRelay {\n      relay {\n        name\n        nodes\n        kind\n      }\n      next {\n        name\n        nodes\n        kind\n      }\n      moveStartedAt\n    }\n  }\n": types.LinkRelayDocument,
@@ -1905,7 +1923,7 @@ export function graphql(source: "\n  mutation LibrarySave($input: LibraryBookInp
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation LibraryScan($model: String!, $kind: String!, $image: String!) {\n    scanLibrary(model: $model, kind: $kind, image: $image) {\n      proposalId\n      bounds\n      fields {\n        name\n        value\n        confidence\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation LibraryScan($model: String!, $kind: String!, $image: String!) {\n    scanLibrary(model: $model, kind: $kind, image: $image) {\n      proposalId\n      bounds\n      fields {\n        name\n        value\n        confidence\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  mutation LibraryScan($model: String!, $kind: String!, $image: String!) {\n    scanLibrary(model: $model, kind: $kind, image: $image) {\n      batchId\n      proposalId\n      bounds\n      fields {\n        name\n        value\n        confidence\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation LibraryScan($model: String!, $kind: String!, $image: String!) {\n    scanLibrary(model: $model, kind: $kind, image: $image) {\n      batchId\n      proposalId\n      bounds\n      fields {\n        name\n        value\n        confidence\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1938,6 +1956,42 @@ export function graphql(source: "\n  query LibraryImportLinks($provider: String!
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query LibraryCoverFiles($owner: String!) {\n    attachments(owner: $owner) {\n      id\n      name\n      mediaType\n      key\n      size\n    }\n  }\n"): (typeof documents)["\n  query LibraryCoverFiles($owner: String!) {\n    attachments(owner: $owner) {\n      id\n      name\n      mediaType\n      key\n      size\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LibraryConnections {\n    libraryConnections {\n      id\n      label\n      provider\n      state\n      checked\n      nextRun\n    }\n  }\n"): (typeof documents)["\n  query LibraryConnections {\n    libraryConnections {\n      id\n      label\n      provider\n      state\n      checked\n      nextRun\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LibraryIncoming($account: String!) {\n    libraryIncoming(account: $account) {\n      externalId\n      title\n      author\n      isbn\n      status\n      rating\n      finished\n      released\n    }\n  }\n"): (typeof documents)["\n  query LibraryIncoming($account: String!) {\n    libraryIncoming(account: $account) {\n      externalId\n      title\n      author\n      isbn\n      status\n      rating\n      finished\n      released\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LibraryFilms {\n    libraryFilms {\n      id\n      title\n      released\n      format\n      placeId\n      revision\n      watched\n    }\n  }\n"): (typeof documents)["\n  query LibraryFilms {\n    libraryFilms {\n      id\n      title\n      released\n      format\n      placeId\n      revision\n      watched\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LibraryRegions($copyId: String!) {\n    libraryRegions(copyId: $copyId) {\n      batchId\n      copyId\n      placeId\n      bounds\n      ordinal\n      captured\n    }\n  }\n"): (typeof documents)["\n  query LibraryRegions($copyId: String!) {\n    libraryRegions(copyId: $copyId) {\n      batchId\n      copyId\n      placeId\n      bounds\n      ordinal\n      captured\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query LibrarySearch($model: String!, $query: String!) {\n    librarySearch(model: $model, query: $query) {\n      copyId\n      locator\n      excerpt\n      score\n    }\n  }\n"): (typeof documents)["\n  query LibrarySearch($model: String!, $query: String!) {\n    librarySearch(model: $model, query: $query) {\n      copyId\n      locator\n      excerpt\n      score\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation LibraryFilm($input: LibraryFilmInput!) {\n    saveLibraryFilm(input: $input)\n  }\n"): (typeof documents)["\n  mutation LibraryFilm($input: LibraryFilmInput!) {\n    saveLibraryFilm(input: $input)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation LibraryConnection($input: LibraryConnectionInput!) {\n    manageLibraryConnection(input: $input) {\n      id\n      code\n    }\n  }\n"): (typeof documents)["\n  mutation LibraryConnection($input: LibraryConnectionInput!) {\n    manageLibraryConnection(input: $input) {\n      id\n      code\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation LibraryRemind($input: ReminderRuleInput!) {\n    createReminderRule(input: $input) {\n      id\n    }\n  }\n"): (typeof documents)["\n  mutation LibraryRemind($input: ReminderRuleInput!) {\n    createReminderRule(input: $input) {\n      id\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation LibraryCorrect($input: LibraryRegionInput!) {\n    correctLibraryRegion(input: $input)\n  }\n"): (typeof documents)["\n  mutation LibraryCorrect($input: LibraryRegionInput!) {\n    correctLibraryRegion(input: $input)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

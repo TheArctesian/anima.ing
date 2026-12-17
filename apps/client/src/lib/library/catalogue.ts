@@ -21,7 +21,9 @@ export function period(book: Book) {
     (book.approximate && book.written ? 'c. ' : '') + year(book.written) + (book.writtenUntil ? ' – ' + year(book.writtenUntil) : '')
   );
 }
-export function catalogue(books: Book[], order: Order, search: string, shelves: Shelf[]) {
+export function catalogue(books: Book[], sort: Order | { order: Order; reverse: boolean }, search: string, shelves: Shelf[]) {
+  const order = typeof sort === 'string' ? sort : sort.order;
+  const direction = typeof sort !== 'string' && sort.reverse ? -1 : 1;
   const location = (b: Book) => [shelves.find((s) => s.id === b.placeId)?.title, b.spot].join(' ');
   const terms = search.toLowerCase().trim().split(/\s+/);
   const key = (b: Book) => (order === 'spot' ? location(b).trim() : b[order]);
@@ -50,7 +52,7 @@ export function catalogue(books: Book[], order: Order, search: string, shelves: 
       const y = key(b);
       if (!x || !y) return Number(!x) - Number(!y) || a.title.localeCompare(b.title);
       return (
-        (typeof x === 'number' ? x - Number(y) : x.localeCompare(String(y), undefined, { numeric: true })) ||
+        direction * (typeof x === 'number' ? x - Number(y) : x.localeCompare(String(y), undefined, { numeric: true })) ||
         a.title.localeCompare(b.title)
       );
     });
@@ -151,4 +153,16 @@ export function canonical(value?: string | null) {
   const sum = [...prefix].reduce((n, c, i) => n + Number(c) * (i % 2 ? 3 : 1), 0);
   const result = prefix + ((10 - (sum % 10)) % 10);
   return raw.length === 10 || result === raw ? result : '';
+}
+export function reuseEdition(existing: Book, b: Book): Book {
+  return {
+    ...another(existing, 'copy'),
+    placeId: b.placeId || existing.placeId,
+    spot: b.spot,
+    page: b.page,
+    status: b.status,
+    rating: b.rating,
+    notes: b.notes,
+    finished: b.finished,
+  };
 }

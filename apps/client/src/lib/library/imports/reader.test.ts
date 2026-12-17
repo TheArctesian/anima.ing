@@ -21,3 +21,25 @@ it('uses ASIN for an Audible book and preserves the explicit link over a title c
   expect(matches(row, [blank(), b], b.id)).toEqual([b]);
   expect(() => rows('Unknown,Author\nBad,Row')).toThrow();
 });
+it('retains Texts copy identities and separate historical dates while flagging a bad ISBN', () => {
+  const book = {
+    id: 'a',
+    title: 'Ethics',
+    author: 'Author',
+    original_date: 'c. 350 BCE',
+    translation_date: 1960,
+    release_date: 2005,
+    isbn: '9780306406157',
+    notes: 'margin',
+  };
+  const [first, second, invalid] = rows(
+    JSON.stringify({ version: 1, books: [book, { ...book, id: 'b' }, { ...book, id: 'c', isbn: '9780306406150' }] }),
+  );
+  expect(first.externalId).not.toBe(second.externalId);
+  const saved = imported(first, 'Texts');
+  expect(saved).toMatchObject({ written: -350, approximate: true, translationYear: 1960, editionYear: 2005, notes: 'margin' });
+  expect(matches(second, [saved])).toEqual([saved]);
+  expect(invalid.invalidIsbn).toBe('9780306406150');
+  expect(rows(JSON.stringify(book))[0]).toEqual(first);
+  expect(() => rows(JSON.stringify({ ...book, original_date: 0 }))).toThrow();
+});

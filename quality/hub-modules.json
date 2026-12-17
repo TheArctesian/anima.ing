@@ -31,7 +31,7 @@
     "operator"
   ],
   "domains": {
-    "belongings": ["access", "events", "extensions", "places", "files", "timeline"],
+    "belongings": ["access", "events", "credentials", "extensions", "places", "files", "timeline"],
     "events": [],
     "compute": [
       "devices",

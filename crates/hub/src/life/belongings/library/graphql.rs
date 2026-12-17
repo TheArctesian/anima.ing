@@ -1,6 +1,7 @@
 //! Authenticated Library operations. All changes and their audit entries commit together.
 use super::{
     capture::{self, Note, NoteInput},
+    connections, discovery, films,
     model::Book,
     store, trackers,
     vision::Candidate,
@@ -28,6 +29,40 @@ pub(super) async fn on<'a>(ctx: &Context<'a>) -> Result<&'a PgPool> {
 pub struct Query;
 #[Object(name = "PersonalLibraryQuery")]
 impl Query {
+    #[graphql(guard = "Authenticated")]
+    async fn library_connections(&self, ctx: &Context<'_>) -> Result<Vec<connections::Account>> {
+        connections::accounts(on(ctx).await?).await
+    }
+    #[graphql(guard = "Authenticated")]
+    async fn library_incoming(
+        &self,
+        ctx: &Context<'_>,
+        account: String,
+    ) -> Result<Vec<connections::ReadingEntry>> {
+        connections::incoming(on(ctx).await?, &account).await
+    }
+    #[graphql(guard = "Authenticated")]
+    async fn library_films(&self, ctx: &Context<'_>) -> Result<Vec<films::Film>> {
+        films::list(on(ctx).await?).await
+    }
+    #[graphql(guard = "Authenticated")]
+    async fn library_regions(
+        &self,
+        ctx: &Context<'_>,
+        copy_id: String,
+    ) -> Result<Vec<discovery::Region>> {
+        discovery::regions(on(ctx).await?, &copy_id).await
+    }
+    #[graphql(guard = "Authenticated")]
+    async fn library_search(
+        &self,
+        ctx: &Context<'_>,
+        model: String,
+        query: String,
+    ) -> Result<Vec<discovery::Hit>> {
+        discovery::search(ctx, &model, &query).await
+    }
+
     #[graphql(guard = "Authenticated")]
     async fn library_import_links(
         &self,
@@ -61,6 +96,27 @@ impl Query {
 pub struct Mutation;
 #[Object(name = "PersonalLibraryMutation")]
 impl Mutation {
+    #[graphql(guard = "Authenticated")]
+    async fn manage_library_connection(
+        &self,
+        ctx: &Context<'_>,
+        input: connections::Input,
+    ) -> Result<connections::Connected> {
+        connections::manage(ctx, input).await
+    }
+    #[graphql(guard = "Authenticated")]
+    async fn correct_library_region(
+        &self,
+        ctx: &Context<'_>,
+        input: discovery::Correction,
+    ) -> Result<String> {
+        discovery::correct(ctx, input).await
+    }
+    #[graphql(guard = "Authenticated")]
+    async fn save_library_film(&self, ctx: &Context<'_>, input: films::Input) -> Result<String> {
+        films::save(ctx, input).await
+    }
+
     #[graphql(guard = "Authenticated")]
     #[expect(
         clippy::too_many_arguments,
@@ -146,4 +202,26 @@ impl Mutation {
         commit(tx).await?;
         Ok(stored)
     }
+}
+
+pub(super) async fn audit(
+    ctx: &Context<'_>,
+    conn: &mut sqlx::PgConnection,
+    change: serde_json::Value,
+) -> Result<()> {
+    Trail::from_context(ctx)?
+        .write(
+            conn,
+            TrailEntry {
+                source: Source::Hub,
+                severity: Severity::Info,
+                device: None,
+                message: "Updated Library.".into(),
+                action: AuditAction::Update,
+                target: AuditTarget::Setting(LIBRARY.entry().setting),
+                change,
+            },
+        )
+        .await
+        .map_err(internal)
 }
