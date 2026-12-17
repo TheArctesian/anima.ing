@@ -2,7 +2,7 @@
 
 use serde_json::json;
 
-use super::{detail, fixture_devices, page, signed_in};
+use super::{TOKEN, detail, fixture_devices, page};
 use crate::kit::fake_hub::{FakeHub, data, refusal};
 
 #[tokio::test]
@@ -18,17 +18,15 @@ async fn device_get_finds_a_device_by_its_exact_name() {
     hub.answer("DeviceList", page(&[devices[0].clone(), longer], None, 2))
         .answer("DeviceGet", detail(&devices[0]));
     let name = devices[0]["name"].as_str().expect("name");
-    let run = signed_in()
-        .run(&["device", "get", name, "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = hub.operator(TOKEN).run(&format!("device get {name}")).await;
+    run.succeeds();
     let name_line = run.stdout.lines().find(|line| line.starts_with("Name"));
     assert!(
         name_line.is_some_and(|line| line.ends_with(name)),
         "{}",
         run.stdout
     );
-    assert!(run.stdout.contains("SHA256:abc"), "{}", run.stdout);
+    run.prints(&["SHA256:abc"]);
     let get = hub
         .seen()
         .into_iter()
@@ -36,8 +34,9 @@ async fn device_get_finds_a_device_by_its_exact_name() {
         .expect("a get");
     assert_eq!(get.variables["id"], devices[0]["id"]);
 
-    let run = signed_in()
-        .run(&["device", "get", name, "--json", "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device get {name} --json"))
         .await;
     let json = run.json();
     assert_eq!(
@@ -59,10 +58,8 @@ async fn device_get_with_an_ambiguous_name_lists_the_matches() {
         page(&[devices[0].clone(), twin.clone()], None, 2),
     );
     let name = devices[0]["name"].as_str().expect("name");
-    let run = signed_in()
-        .run(&["device", "get", name, "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 2, "{run:?}");
+    let run = hub.operator(TOKEN).run(&format!("device get {name}")).await;
+    run.exits(2);
     assert!(
         run.stderr.contains(devices[0]["id"].as_str().expect("id")),
         "{}",
@@ -82,29 +79,22 @@ async fn cmd_021_a_device_that_is_not_there_is_exit_3() {
     hub.answer("DeviceGet", data(json!({ "device": null })))
         .answer("DeviceList", page(&[], None, 0));
     let id = "0190a000-0000-7000-8002-00000000dead";
-    let run = signed_in()
-        .run(&["device", "get", id, "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 3, "{run:?}");
+    let run = hub.operator(TOKEN).run(&format!("device get {id}")).await;
+    run.exits(3);
     assert!(run.stderr.contains(id));
 
-    let run = signed_in()
-        .run(&[
-            "device",
-            "get",
-            "no-such-name",
-            "--json",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run("device get no-such-name --json")
         .await;
-    assert_eq!(run.code, 3, "{run:?}");
+    run.exits(3);
     assert_eq!(run.error()["code"], "NOT_FOUND");
 
     let refusing = FakeHub::start().await;
     refusing.answer("DeviceGet", refusal("NOT_FOUND", "No such device."));
-    let run = signed_in()
-        .run(&["device", "get", id, "--hub", &refusing.origin])
+    let run = refusing
+        .operator(TOKEN)
+        .run(&format!("device get {id}"))
         .await;
     assert_eq!(
         (run.code, run.stderr.contains("No such device.")),
@@ -122,10 +112,8 @@ async fn use_004_device_get_says_where_takes_work_is_off() {
         "heldOffUntil": null, "excluded": true });
     hub.answer("DeviceGet", answer);
     let id = devices[0]["id"].as_str().expect("id");
-    let run = signed_in()
-        .run(&["device", "get", id, "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = hub.operator(TOKEN).run(&format!("device get {id}")).await;
+    run.succeeds();
     let line = run
         .stdout
         .lines()

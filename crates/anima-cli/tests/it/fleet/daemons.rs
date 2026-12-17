@@ -2,24 +2,11 @@
 
 use serde_json::{Value, json};
 
-use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, data, refusal};
 
 const TOKEN: &str = "login-token-for-daemon-tests";
 const DEVICE: &str = "0190a000-0000-7000-8002-000000000001";
 const CODE: &str = "enrol-code-0f3a9c71d2";
-
-fn signed_in() -> Anima {
-    Anima::new().with("ANIMA_TOKEN", TOKEN)
-}
-
-fn variables(hub: &FakeHub, operation: &str) -> Value {
-    hub.seen()
-        .into_iter()
-        .find(|seen| seen.operation == operation)
-        .unwrap_or_else(|| panic!("no {operation} request"))
-        .variables
-}
 
 #[tokio::test]
 async fn cmd_020_daemon_status_says_whether_the_daemon_is_reporting() {
@@ -32,23 +19,26 @@ async fn cmd_020_daemon_status_says_whether_the_daemon_is_reporting() {
     };
     hub.answer("DaemonStatus", device(false))
         .answer("DaemonStatus", device(true));
-    let run = signed_in()
-        .run(&["daemon", "status", DEVICE, "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("daemon status {DEVICE}"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert!(
         run.stdout.contains("reporting") && run.stdout.contains("2026-11-13T09:00:00"),
         "{}",
         run.stdout
     );
 
-    let run = signed_in()
-        .run(&["daemon", "status", DEVICE, "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("daemon status {DEVICE}"))
         .await;
-    assert!(run.stdout.contains("stale"), "{}", run.stdout);
+    run.prints(&["stale"]);
 
-    let run = signed_in()
-        .run(&["daemon", "status", DEVICE, "--json", "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("daemon status {DEVICE} --json"))
         .await;
     assert_eq!(run.json()["metricsSource"], "DAEMON");
 }
@@ -71,18 +61,20 @@ async fn r_122_daemon_status_gives_the_version_the_daemon_reported() {
             .find(|line| line.starts_with("Daemon version"))
             .map(str::to_owned)
     };
-    let run = signed_in()
-        .run(&["daemon", "status", DEVICE, "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("daemon status {DEVICE}"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert!(
         line(&run.stdout).is_some_and(|line| line.ends_with("0.3.1")),
         "{}",
         run.stdout
     );
 
-    let run = signed_in()
-        .run(&["daemon", "status", DEVICE, "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("daemon status {DEVICE}"))
         .await;
     assert!(
         line(&run.stdout).is_some_and(|line| line.ends_with("not reported")),
@@ -90,8 +82,9 @@ async fn r_122_daemon_status_gives_the_version_the_daemon_reported() {
         run.stdout
     );
 
-    let run = signed_in()
-        .run(&["daemon", "status", DEVICE, "--json", "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("daemon status {DEVICE} --json"))
         .await;
     assert_eq!(run.json()["daemonVersion"], "0.3.1");
 }
@@ -103,21 +96,23 @@ async fn met_012_daemon_enrol_prints_the_one_time_code_and_its_expiry() {
         "DaemonEnrol",
         data(json!({ "enrolDaemon": { "code": CODE, "expiresAt": "2026-11-13T09:15:00+00:00" } })),
     );
-    let run = signed_in()
-        .run(&["daemon", "enrol", DEVICE, "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("daemon enrol {DEVICE}"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(run.stdout, format!("{CODE}\n"), "the code alone on stdout");
-    assert!(run.stderr.contains("2026-11-13T09:15:00"), "{}", run.stderr);
-    assert!(run.stderr.contains("shown one time"), "{}", run.stderr);
+    run.says("2026-11-13T09:15:00");
+    run.says("shown one time");
     assert!(
         !run.stderr.contains(CODE),
         "the code is printed once, on standard output"
     );
-    assert_eq!(variables(&hub, "DaemonEnrol")["deviceId"], DEVICE);
+    assert_eq!(hub.sent("DaemonEnrol")["deviceId"], DEVICE);
 
-    let run = signed_in()
-        .run(&["daemon", "enrol", DEVICE, "--json", "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("daemon enrol {DEVICE} --json"))
         .await;
     assert_eq!(run.json()["code"], CODE);
     assert_eq!(run.json()["expiresAt"], "2026-11-13T09:15:00+00:00");
@@ -130,10 +125,11 @@ async fn cmd_021_an_api_key_cannot_enrol_a_daemon() {
         "DaemonEnrol",
         refusal("FORBIDDEN", "Only a login token may do this."),
     );
-    let run = signed_in()
-        .run(&["daemon", "enrol", DEVICE, "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("daemon enrol {DEVICE}"))
         .await;
-    assert_eq!(run.code, 5, "{run:?}");
+    run.exits(5);
     run.assert_never_shows(CODE);
 }
 
@@ -145,22 +141,24 @@ async fn cmd_024_daemon_revoke_needs_yes_and_prints_the_stale_source() {
         data(json!({ "revokeDaemonToken": { "id": DEVICE, "name": "nas",
             "metricsSource": "DAEMON", "metricsStale": true } })),
     );
-    let run = signed_in()
-        .run(&["daemon", "revoke", DEVICE, "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("daemon revoke {DEVICE}"))
         .await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert!(hub.seen().is_empty());
+    run.exits(2);
+    assert_eq!(hub.operations(), Vec::<String>::new());
 
-    let run = signed_in()
-        .run(&["daemon", "revoke", DEVICE, "--yes", "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("daemon revoke {DEVICE} --yes"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert!(
         run.stdout.contains("DAEMON") && run.stdout.contains("yes"),
         "{}",
         run.stdout
     );
-    assert_eq!(variables(&hub, "DaemonRevoke")["deviceId"], DEVICE);
+    assert_eq!(hub.sent("DaemonRevoke")["deviceId"], DEVICE);
 }
 
 #[tokio::test]
@@ -171,25 +169,19 @@ async fn r_new_daemonneed_daemon_need_sets_and_clears_what_the_daemon_waits_for(
     };
     hub.answer("DaemonNeedSet", answer(json!("KEYCHAIN")))
         .answer("DaemonNeedSet", answer(Value::Null));
-    let run = signed_in()
-        .run(&["daemon", "need", DEVICE, "keychain", "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("daemon need {DEVICE} keychain"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains("Keychain"), "{}", run.stdout);
-    assert_eq!(variables(&hub, "DaemonNeedSet")["need"], "KEYCHAIN");
+    run.succeeds();
+    run.prints(&["Keychain"]);
+    assert_eq!(hub.sent("DaemonNeedSet")["need"], "KEYCHAIN");
 
-    let run = signed_in()
-        .run(&[
-            "daemon",
-            "need",
-            DEVICE,
-            "none",
-            "--json",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("daemon need {DEVICE} none --json"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(run.json()["daemonNeed"], Value::Null);
 }
 
@@ -206,39 +198,24 @@ async fn w7_daemon_key_confirm_needs_yes_and_sends_the_compared_key_identifier()
               "confirmedAt": "2026-12-05T09:05:00+00:00", "lastSignedAt": null } ] } }),
         ),
     );
-    let run = signed_in()
-        .run(&[
-            "daemon",
-            "key",
-            "confirm",
-            DEVICE,
-            key,
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("daemon key confirm {DEVICE} {key}"))
         .await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert!(hub.seen().is_empty());
+    run.exits(2);
+    assert_eq!(hub.operations(), Vec::<String>::new());
 
-    let run = signed_in()
-        .run(&[
-            "daemon",
-            "key",
-            "confirm",
-            DEVICE,
-            key,
-            "--yes",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("daemon key confirm {DEVICE} {key} --yes"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert!(
         run.stdout.contains(key) && run.stdout.contains("confirmed"),
         "{}",
         run.stdout
     );
-    let sent = variables(&hub, "DaemonKeyConfirm");
+    let sent = hub.sent("DaemonKeyConfirm");
     assert_eq!(
         (sent["deviceId"].clone(), sent["keyId"].clone()),
         (json!(DEVICE), json!(key))

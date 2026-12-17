@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use super::{detail, fixture_devices, signed_in};
+use super::{TOKEN, detail, fixture_devices};
 use crate::kit::fake_hub::{FakeHub, data};
 use crate::mcp::session::{Desk, LOGIN_TOKEN, hub};
 
@@ -36,10 +36,8 @@ async fn met_032_device_get_prints_each_battery_with_its_charge_and_state() {
         .to_owned();
     hub.answer("DeviceGet", device)
         .answer("DeviceBatteryCharge", charge);
-    let run = signed_in()
-        .run(&["device", "get", &id, "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = hub.operator(TOKEN).run(&format!("device get {id}")).await;
+    run.succeeds();
     let line = |name: &str| {
         run.stdout
             .lines()
@@ -61,8 +59,9 @@ async fn met_032_device_get_prints_each_battery_with_its_charge_and_state() {
         run.stdout
     );
 
-    let run = signed_in()
-        .run(&["device", "get", &id, "--json", "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device get {id} --json"))
         .await;
     let batteries = &run.json()["batteries"];
     assert_eq!(
@@ -81,13 +80,12 @@ async fn met_032_a_device_with_no_battery_prints_none_and_asks_for_no_charge() {
     let devices = fixture_devices();
     hub.answer("DeviceGet", detail(&devices[0]));
     let id = devices[0]["id"].as_str().expect("an id");
-    let run = signed_in()
-        .run(&["device", "get", id, "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = hub.operator(TOKEN).run(&format!("device get {id}")).await;
+    run.succeeds();
     assert!(!run.stdout.contains("Battery"), "{}", run.stdout);
-    let run = signed_in()
-        .run(&["device", "get", id, "--json", "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device get {id} --json"))
         .await;
     assert_eq!(run.json()["batteries"], json!([]));
     assert!(
