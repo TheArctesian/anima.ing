@@ -85,6 +85,7 @@ mod tests {
         assert_eq!(found, vec![11, 13]);
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn k12_7_5_each_process_of_the_user_ends() {
         let user = rustix::process::getuid().as_raw();

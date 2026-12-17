@@ -221,6 +221,15 @@ fn th218_the_helper_follows_no_link_and_reads_no_fifo_or_second_name() {
 
     let (_root, runs, home, login) = home_with(b"{\"old\":1}");
     std::fs::remove_file(&login).expect("removed");
+    #[cfg(not(target_os = "linux"))]
+    assert!(
+        std::process::Command::new("/usr/bin/mkfifo")
+            .arg(&login)
+            .status()
+            .expect("mkfifo")
+            .success()
+    );
+    #[cfg(target_os = "linux")]
     rustix::fs::mknodat(
         rustix::fs::CWD,
         &login,
