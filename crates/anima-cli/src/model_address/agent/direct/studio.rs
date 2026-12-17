@@ -86,14 +86,14 @@ pub(super) fn legacy(m: &Value) -> Option<Value> {
 fn local_agent_studio_weights_and_active_windows() {
     let mut model = json!({
         "type":"llm","key":"qwen3.8-27b","size_bytes":19_771_509_664_u64,
-        "max_context_length":262144,"capabilities":{"trained_for_tool_use":true,"vision":false},
+        "max_context_length":262_144,"capabilities":{"trained_for_tool_use":true,"vision":false},
         "loaded_instances":[{"id":"qwen3.8-27b","engine":"llama.cpp","config":{"context_length":4096}}]
     });
     assert_eq!(
         rows(&model),
         vec![json!({
             "id":"@lmstudio/qwen3.8-27b","runtime":"LM Studio","bytes":19_771_509_664_u64,
-            "maxContext":262144,"context":4096,"loaded":true,"capabilities":["tool_use"]
+            "maxContext":262_144,"context":4096,"loaded":true,"capabilities":["tool_use"]
         })]
     );
     model["loaded_instances"] =
@@ -104,8 +104,11 @@ fn local_agent_studio_weights_and_active_windows() {
     assert_eq!(loaded[0]["context"], 8192);
     model["loaded_instances"] = json!([]);
     assert_eq!(rows(&model)[0]["loaded"], false);
-    assert_eq!(rows(&model)[0]["context"], 262144);
+    assert_eq!(rows(&model)[0]["context"], 262_144);
     model["remote_host"] = json!("elsewhere");
-    assert!(rows(&model).is_empty());
-    assert!(rows(&json!({"type":"embedding","key":"embed","loaded_instances":[]})).is_empty());
+    assert_eq!(rows(&model), Vec::<Value>::new());
+    assert_eq!(
+        rows(&json!({"type":"embedding","key":"embed","loaded_instances":[]})),
+        Vec::<Value>::new()
+    );
 }
