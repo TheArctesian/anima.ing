@@ -187,3 +187,13 @@ it('keeps an unreadable saved conversation intact and blocks partial replay', as
   expect(calls.sendChat).not.toHaveBeenCalled();
   expect(localStorage.getItem(key)).toBe(raw);
 });
+
+it('opens the exact picker selection instead of the first available model', async () => {
+  calls.listChatModels.mockResolvedValue({ data: [{ id: 'first' }, { id: 'second' }] });
+  calls.sendChat.mockResolvedValue(undefined);
+  app = mount(Conversation, { target: document.body, props: { origin: LOCAL, key: null, selection: { model: 'second' } } });
+  await vi.waitFor(() => expect(document.querySelector('select')?.value).toBe('second'));
+  type('local only');
+  button('Send').click();
+  expect(sending().input.model).toBe('second');
+});

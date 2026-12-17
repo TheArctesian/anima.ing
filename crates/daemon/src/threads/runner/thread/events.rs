@@ -107,7 +107,13 @@ impl Thread {
                     self.row.usage = None;
                 }
                 self.row.session = Some(id.clone());
-                if model.is_some() {
+                if model.is_some()
+                    && !self
+                        .row
+                        .provider_address
+                        .as_ref()
+                        .is_some_and(agent_threads::control::ProviderAddress::local)
+                {
                     self.row.model.clone_from(model);
                 }
             }

@@ -24,11 +24,16 @@ struct Listener {
 
 /// Neither debug nor serializable: the lease holds a per-thread bearer secret.
 pub struct Lease {
-    relay: Arc<Listener>,
+    relay: Destination,
     thread: String,
     address: String,
     secret: String,
     program: upstream::Program,
+}
+
+enum Destination {
+    Vendor(Arc<Listener>),
+    Local(anima_cli::model_address::agent::LocalAgent),
 }
 
 impl Relays {
@@ -63,7 +68,7 @@ impl Relays {
         };
         Ok(Lease {
             secret,
-            relay: Arc::clone(relay),
+            relay: Destination::Vendor(Arc::clone(relay)),
             thread: thread.to_owned(),
             address,
             program,
@@ -72,8 +77,27 @@ impl Relays {
 }
 
 impl Lease {
+    pub async fn local(thread: &str, origin: &str, model: String) -> Result<Self, Refusal> {
+        let origin = anima_cli::hub::Origin::parse(origin).map_err(|_| Refusal::RelayFailed)?;
+        let secret = uuid::Uuid::new_v4().simple().to_string();
+        let (agent, port) =
+            anima_cli::model_address::agent::LocalAgent::bind(origin, model, secret.clone())
+                .await
+                .map_err(|_| Refusal::RelayFailed)?;
+        Ok(Self {
+            relay: Destination::Local(agent),
+            thread: thread.to_owned(),
+            secret,
+            address: format!("http://127.0.0.1:{port}"),
+            program: upstream::Program::ClaudeCode,
+        })
+    }
+
     pub fn close(&self) {
-        self.relay.relay.close(&self.thread);
+        match &self.relay {
+            Destination::Vendor(listener) => listener.relay.close(&self.thread),
+            Destination::Local(agent) => agent.close(),
+        }
     }
 
     /// Only the child receives the address. No personal configuration file is changed.
@@ -110,17 +134,23 @@ impl Lease {
                             | "NODE_TLS_REJECT_UNAUTHORIZED"
                     )
                 });
-                env.push((
-                    "NODE_EXTRA_CA_CERTS".to_owned(),
-                    self.relay.certificate.path().display().to_string(),
-                ));
+                match &self.relay {
+                    Destination::Vendor(listener) => env.push((
+                        "NODE_EXTRA_CA_CERTS".to_owned(),
+                        listener.certificate.path().display().to_string(),
+                    )),
+                    Destination::Local(_) => local_environment(&mut env, &self.secret),
+                }
                 env.push(("ANTHROPIC_BASE_URL".to_owned(), self.address.clone()));
             }
             Program::Codex => {
+                let Destination::Vendor(listener) = &self.relay else {
+                    return Err(std::io::ErrorKind::Unsupported.into());
+                };
                 env.retain(|(name, _)| name != "CODEX_CA_CERTIFICATE");
                 env.push((
                     "CODEX_CA_CERTIFICATE".to_owned(),
-                    self.relay.certificate.path().display().to_string(),
+                    listener.certificate.path().display().to_string(),
                 ));
                 // Before a thread exists, provider requests must not use the default vendor
                 // endpoint. Port zero cannot host a listener; this value contains no bearer.
@@ -155,19 +185,70 @@ impl Lease {
 
 impl Drop for Lease {
     fn drop(&mut self) {
-        self.relay.relay.close(&self.thread);
+        self.close();
     }
 }
 
-pub async fn permitted(program: Program, start: &Start<'_>) -> Result<(), Refusal> {
+pub async fn permitted(program: Program, start: &Start<'_>, local: bool) -> Result<(), Refusal> {
     if program != Program::ClaudeCode {
         return Ok(());
     }
     let folder = std::path::PathBuf::from(start.folder);
     let env = start.env.to_vec();
-    let checked = tokio::task::spawn_blocking(move || settings::permitted(&folder, &env));
+    let checked = tokio::task::spawn_blocking(move || settings::permitted(&folder, &env, local));
     match tokio::time::timeout(std::time::Duration::from_secs(2), checked).await {
         Ok(Ok(true)) => Ok(()),
         _ => Err(Refusal::ProviderConflict),
     }
+}
+
+fn local_environment(env: &mut Vec<(String, String)>, secret: &str) {
+    env.retain(|(name, _)| {
+        !name.starts_with("ANTHROPIC_")
+            && !name.starts_with("CLAUDE_CODE_USE_")
+            && !matches!(
+                name.as_str(),
+                "CLAUDE_CODE_OAUTH_TOKEN"
+                    | "CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR"
+                    | "HTTP_PROXY"
+                    | "HTTPS_PROXY"
+                    | "ALL_PROXY"
+                    | "http_proxy"
+                    | "https_proxy"
+                    | "all_proxy"
+            )
+    });
+    for (name, value) in [
+        ("ANTHROPIC_AUTH_TOKEN", secret),
+        ("ANTHROPIC_MODEL", "local"),
+        ("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1"),
+        ("NO_PROXY", "127.0.0.1,localhost"),
+    ] {
+        env.push((name.to_owned(), value.to_owned()));
+    }
+}
+
+#[test]
+fn local_agent_replaces_vendor_environment() {
+    let mut env = [
+        "ANTHROPIC_API_KEY",
+        "CLAUDE_CODE_OAUTH_TOKEN",
+        "ANTHROPIC_AUTH_TOKEN",
+        "CLAUDE_CODE_USE_BEDROCK",
+        "HTTPS_PROXY",
+        "PATH",
+    ]
+    .map(|name| (name.to_owned(), "old".to_owned()))
+    .to_vec();
+    local_environment(&mut env, "synthetic");
+    let old: Vec<_> = env
+        .iter()
+        .filter(|(_, value)| value == "old")
+        .map(|(name, _)| name.as_str())
+        .collect();
+    assert_eq!(old, ["PATH"]);
+    assert!(
+        env.iter()
+            .any(|(name, value)| name == "ANTHROPIC_AUTH_TOKEN" && value == "synthetic")
+    );
 }

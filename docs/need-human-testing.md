@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-localpicker | Local Chat and Code in the desktop model picker (CH23) | Registered Linux or macOS desktop, Claude Code and a local model with Messages tool support | Open |
 | HT-441 | Additional local runners (C3-RUNNERS) | Linux CUDA device, verified local artifacts and a user systemd session | Open |
 | HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
 | HT-438 | Local Hub update across rollback history migration 1134 (H128, ROL-036) | Isolated desktop, two reviewed builds, disposable local database, release reviewer and database owner | Open |
@@ -12605,6 +12606,22 @@ file before starting and during a conversation. Check the provider can describe
 a unique detail. Disconnect during setup and confirm a single session on another
 phone. Test a revoked device, an expired enrollment and a pending renewal
 separately. Inspect large text, the safe area and Start with the keyboard open.
+
+## HT-NEW-localpicker — Local Chat and Code in the desktop model picker (CH23)
+
+Status: Open. The browser tests use a synthetic desktop. They do not exercise the OS key store,
+an installed daemon or inference on a real model.
+
+1. On a registered desktop, load a local model with Messages tool support. Open a new Code
+   thread in a disposable project with a text file. Type a draft. In the model picker, select
+   Local, the model and Open in Chat. The Chat composer shows the selected model. Send a
+   question. Expect a streamed reply and no project tools.
+2. Return to Code. The original draft must still be there. Choose the same model and Use in
+   Code. After the tool check, expect the model name and Supervised. Ask for a summary of the
+   text file and a small edit. Confirm local inference in Hosting. Decline the edit and check
+   that the file has not changed. Approve a second edit and check the result.
+3. Try Use in Code with a text-only runtime that cannot call tools. Expect the tool check to
+   fail. The previous Code choice must stay in place. Open in Chat must remain available.
 
 ## HT-441 — Additional local runners (C3-RUNNERS)
 

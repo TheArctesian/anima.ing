@@ -178,3 +178,22 @@ describe('the account profile of a start (R-784)', () => {
     expect(calls.at(-1)).not.toHaveProperty('profile');
   });
 });
+
+it('keeps the local model out of vendor arguments and starts supervised in the selected project', async () => {
+  const draft = new ThreadDraft('/work/local');
+  const origin = 'https://hub.example.test';
+  draft.localOrigin = origin;
+  const { calls, call } = runner(NOTHING, STARTED);
+  const engine = draft.engine(call, () => undefined, MODELS_WAITING);
+  const model = 'lab/qwen:7b';
+  await engine.choose({ ...engine.choice, provider: 'local', model });
+  const selected = draft.engine(call, () => undefined, MODELS_WAITING);
+  expect(selected.choice).toMatchObject({ provider: 'local', model, mode: 'approval-required' });
+  await selected.send(MESSAGE);
+  expect(calls.at(-1)).toEqual({
+    call: 'start', program: 'claude_code', folder: '/work/local', mode: 'ask', model: null,
+    provider_address: { local: { origin, model } }, effort: null, prompt: MESSAGE.prompt,
+  });
+  await selected.choose(engine.choice);
+  expect(draft.choice.localOrigin).toBeUndefined();
+});

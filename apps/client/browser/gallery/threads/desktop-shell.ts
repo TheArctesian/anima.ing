@@ -121,7 +121,7 @@ function standIn({ origin, token }: { origin: string; token: string }): void {
     agent_runner_call: (args) => (world.runnerDown === true ? fail('not_running') : Promise.resolve(runner((args['action'] ?? {}) as Record<string, unknown>))),
     agent_runner_watch: watch,
 
-    model_chat_models: () => world.plainChat === undefined ? fail('failed') : Promise.resolve({ data: [{ id: world.plainChat.model }] }),
+    model_chat_models: (args) => world.plainChat === undefined ? fail('failed') : Promise.resolve(args.checkModel === world.plainChat.model ? { tools: true } : { data: [{ id: world.plainChat.model }] }),
     model_chat_send: (args) => runner({ ...args, call: 'model_chat', origin, handlers }) === true ? Promise.resolve(null) : fail('failed'),
 
     'plugin:event|listen': (args) => {

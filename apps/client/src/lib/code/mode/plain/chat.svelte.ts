@@ -100,11 +100,14 @@ export class PlainConversation {
   }
 
   get canSend(): boolean {
-    return !this.historyBlocked && this.models.includes(this.model) && this.pending === null && !this.cancelling
+    return !this.listing && !this.historyBlocked && this.models.includes(this.model) && this.pending === null && !this.cancelling
       && this.draft.trim() !== '' && !this.draftTooLong;
   }
 
-  async loadModels(): Promise<void> {
+  #requested: string | undefined;
+
+  async loadModels(requested?: string): Promise<void> {
+    if (requested !== undefined) this.#requested = requested;
     if (this.listing || this.#closed) return;
     this.listing = true;
     this.listProblem = '';
@@ -112,7 +115,11 @@ export class PlainConversation {
       const list = await models(this.origin);
       if (this.#closed) return;
       this.models = list;
-      if (!list.includes(this.model)) this.model = list[0] ?? '';
+      if (this.#requested !== undefined) {
+        this.model = list.includes(this.#requested) ? this.#requested : '';
+        if (!this.model) this.listProblem = 'The selected local model is no longer available.';
+        this.#requested = undefined;
+      } else if (!list.includes(this.model)) this.model = list[0] ?? '';
     } catch {
       if (this.#closed) return;
       this.models = [];

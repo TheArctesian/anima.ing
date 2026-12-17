@@ -58,7 +58,7 @@
     localProject?: boolean;
     onnodes?: () => void;
     active?: boolean;
-    onModeSwitch?: () => void;
+    onModeSwitch?: (() => void) | undefined;
     /** Open the project filter, a menu or a shelf from the start: the gallery's pictures. */
     view?: InboxView;
   }

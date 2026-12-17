@@ -11,6 +11,11 @@ export function listChatModels(origin: string): Promise<unknown> {
   return invoke('model_chat_models', { origin });
 }
 
+export async function checkChatTools(origin: string, checkModel: string): Promise<boolean> {
+  const result: unknown = await invoke('model_chat_models', { origin, checkModel });
+  return typeof result === 'object' && result !== null && 'tools' in result && result.tools === true;
+}
+
 export function sendChat(input: ChatInput, onText: (text: string) => void, onProgress: (stage: string) => void): Promise<void> {
   const onEvent = new Channel<unknown>();
   onEvent.onmessage = (event) => {

@@ -10,7 +10,7 @@ pub(super) use older::Standing;
 mod signed_out;
 mod started;
 
-use agent_threads::control::{Change, Outcome, Refusal, RunState};
+use agent_threads::control::{Change, Outcome, ProviderAddress, Refusal, RunState};
 use agent_threads::drive::DriveEvent;
 use uuid::Uuid;
 
@@ -232,7 +232,7 @@ impl Runner {
         let Some(thread) = self.threads.get_mut(&id) else {
             return;
         };
-        let relayed = thread.row.provider_address.is_some();
+        let relayed = thread.row.provider_address == Some(ProviderAddress::Relay);
         let steps = match self.silence.ended(id) {
             Some(why) => thread.ended_because(why),
             None => thread.exited(exit.code, exit.signal),

@@ -41,7 +41,7 @@ impl From<Refusal> for ChatError {
     }
 }
 
-async fn open(origin: Origin) -> Result<crate::hub::Hub, ChatError> {
+pub(super) async fn open(origin: Origin) -> Result<crate::hub::Hub, ChatError> {
     tokio::task::spawn_blocking(move || registered_hub(origin))
         .await
         .map_err(|_| ChatError("The model-address credential could not be read.".into()))?
@@ -104,6 +104,7 @@ pub async fn send_with_progress(
     };
     let reply = route::submit(
         route::Source {
+            pinned: None,
             hub: &hub,
             requests: &REQUESTS,
             progress: &progress,

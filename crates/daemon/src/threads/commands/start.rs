@@ -35,7 +35,7 @@ async fn start_thread(
     shared: &Arc<Mutex<Shared>>,
     thread: ThreadKey,
     start: &Start<'_>,
-    relay: Option<agent_threads::drive::Program>,
+    relay: Option<crate::threads::wire::Route>,
 ) -> Outcome {
     {
         let Ok(state) = shared.lock() else {
@@ -55,26 +55,40 @@ async fn start_thread(
     let Ok(wall) = program::wall_of(shared) else {
         return refused(Refusal::StartFailed);
     };
-    let lease = if let Some(program) = relay {
-        if let Err(why) = program::relay::permitted(program, start).await {
+    let lease = if let Some(route) = relay {
+        use crate::threads::wire::Route;
+        let program = match &route {
+            Route::Vendor(program) => *program,
+            Route::Local { .. } => agent_threads::drive::Program::ClaudeCode,
+        };
+
+        if let Err(why) =
+            program::relay::permitted(program, start, matches!(route, Route::Local { .. })).await
+        {
             return refused(why);
         }
         let relays = Arc::clone(&locked(shared).relays);
-        match relays.open(&thread, program).await {
-            Ok(lease) => Some(lease),
+        let opened = match route {
+            Route::Vendor(_) => relays.open(&thread, program).await,
+            Route::Local { origin, model } => {
+                program::relay::Lease::local(&thread, &origin, model).await
+            }
+        };
+        match opened {
+            Ok(lease) => Some((lease, program)),
             Err(why) => return refused(why),
         }
     } else {
         None
     };
-    let spawned = match (&lease, relay) {
-        (Some(lease), Some(program)) => lease.launch(program, start, wall.as_ref()),
+    let spawned = match &lease {
+        Some((lease, program)) => lease.launch(*program, start, wall.as_ref()),
         _ => start.spawn(wall.as_ref()),
     };
     let Ok(child) = spawned else {
         return refused(Refusal::StartFailed);
     };
-    attach(shared, thread, child, (lease, None)).await
+    attach(shared, thread, child, (lease.map(|pair| pair.0), None)).await
 }
 
 pub(in crate::threads) async fn attach(

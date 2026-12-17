@@ -4,6 +4,9 @@ import { EVERY_STATE } from '../../gallery/threads/scenario';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 
+// Local model IPC is available on the Linux and macOS desktop shells.
+test.use({ userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/145.0.0.0 Safari/537.36" });
+
 test('Settings shows the desktop Code shortcut reference', async ({ context, page }) => {
   await installDesktopShell(context, EVERY_STATE);
   const hub = await installSyntheticHub(context);
@@ -169,4 +172,29 @@ test('retains the full local history at capacity and keeps a different account e
   await expect(replies).toHaveCount(0);
   await expect(message).toHaveText('');
   await expect(notice).toHaveCount(0);
+});
+
+test('the Local picker keeps a Code draft while opening Chat and selecting a supervised agent', async ({ context, page }) => {
+  const fixture = { model: 'lab/qwen:7b', prompt: 'Hello', reply: 'Hello.' };
+  await installDesktopShell(context, { ...EVERY_STATE, plainChat: fixture });
+  const hub = await installSyntheticHub(context, {});
+  await hub.signIn();
+  await page.goto(`${HUB_ORIGIN}/code`);
+  await page.getByRole('complementary', { name: 'Threads of this computer' }).getByRole('button', { name: 'New thread' }).click();
+  const draft = page.getByRole('textbox', { name: /message|prompt/i });
+  await draft.fill('Keep this draft');
+  const local = async () => {
+    await page.getByRole('button', { name: /^Claude Code default/ }).click();
+    await page.getByRole('button', { name: 'Local', exact: true }).click();
+    await page.getByRole('option', { name: /lab\/qwen/ }).click();
+  };
+  await local();
+  await page.getByRole('button', { name: 'Open in Chat' }).click();
+  await expect(page.getByRole('combobox', { name: 'Model' })).toHaveValue(fixture.model);
+  await page.getByRole('button', { name: 'Code mode' }).click();
+  await expect(draft).toHaveText('Keep this draft');
+  await local();
+  await page.getByRole('button', { name: 'Use in Code' }).click();
+  await expect(page.getByRole('button', { name: fixture.model })).toBeVisible();
+  await expect(draft).toHaveText('Keep this draft');
 });

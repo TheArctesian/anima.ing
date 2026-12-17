@@ -228,3 +228,40 @@ it('says why the list is short on a line of its own under the list, with the who
   notice.querySelector<HTMLButtonElement>('button')?.click();
   expect(retried).toBe(1);
 });
+
+it('offers separate Chat and Code actions and requires a successful tool check for Code', async () => {
+  let chat = false;
+  let tools = false;
+  const picks: Choice[] = [];
+  const model = {
+    provider: 'local', id: 'local/q:7b', label: 'local/q:7b', can: CAN, efforts: [], speeds: [], toggles: [], favourite: false,
+    local: { chat: () => { chat = true; }, check: () => Promise.resolve(tools) },
+  };
+  const catalogue = {
+    ...pickerCatalogue,
+    providers: [...pickerCatalogue.providers, { id: 'local', icon: 'laptop' as const, name: 'Local', can: CAN }],
+    models: [...pickerCatalogue.models, model],
+  };
+  app = mount(ModelPicker, { target: document.body, props: { catalogue, value: pickerChoice, can: CAN, open: true, onChange: (choice: Choice) => picks.push(choice) } });
+  flushSync();
+  one('[aria-label="Local"]').click();
+  await settle();
+  expect(one('[role="option"]').textContent).toContain(model.id);
+  const action = (label: string) => [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === label) ?? expect.fail(label);
+  action('Use in Code').click();
+  await settle();
+  expect(one('[role="alert"]').textContent).toContain('Tool check failed');
+  expect(picks).toEqual([]);
+  action('Open in Chat').click();
+  await settle();
+  expect(chat).toBe(true);
+  expect(picks).toEqual([]);
+  one('button[aria-haspopup="dialog"]').click();
+  await settle();
+  one('[aria-label="Local"]').click();
+  await settle();
+  tools = true;
+  action('Use in Code').click();
+  await settle();
+  expect(picks).toMatchObject([{ provider: 'local', model: model.id, effort: null }]);
+});

@@ -64,8 +64,15 @@ fn selected_origin(text: &str) -> Result<Origin, String> {
 pub async fn model_chat_models<R: Runtime>(
     webview: Webview<R>,
     origin: String,
+    check_model: Option<String>,
 ) -> Result<serde_json::Value, String> {
     main_view(&webview)?;
+    if let Some(model) = check_model {
+        anima_cli::model_address::agent::check(selected_origin(&origin)?, model)
+            .await
+            .map_err(|error| error.to_string())?;
+        return Ok(serde_json::json!({"tools":true}));
+    }
     chat::models(selected_origin(&origin)?)
         .await
         .map_err(|error| error.to_string())

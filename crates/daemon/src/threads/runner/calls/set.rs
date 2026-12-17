@@ -46,7 +46,16 @@ impl Runner {
                 .as_deref()
                 .or(thread.row.speed.as_deref().filter(|_| keeps)),
         };
-        if !self.said.models.offers(thread.row.program, &asked) {
+        if thread
+            .row
+            .provider_address
+            .as_ref()
+            .is_some_and(agent_threads::control::ProviderAddress::local)
+        {
+            if model.is_some() || effort.is_some() || speed.is_some() {
+                return refused(Refusal::BadValue);
+            }
+        } else if !self.said.models.offers(thread.row.program, &asked) {
             return refused(Refusal::BadValue);
         }
         match thread.set(Changes {

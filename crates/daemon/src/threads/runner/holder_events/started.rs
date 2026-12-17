@@ -27,8 +27,18 @@ impl Runner {
         };
         let steps = thread.begin_with(&prompt);
         let folder = thread.row.folder.clone();
-        let relayed = thread.row.provider_address.is_some();
-        if relayed {
+        if thread
+            .row
+            .provider_address
+            .as_ref()
+            .is_some_and(agent_threads::control::ProviderAddress::local)
+        {
+            self.publish(id, agent_threads::control::Change::Said {
+                event: agent_threads::drive::DriveEvent::Notice {
+                    text: "Local model via Claude Code. Anthropic does not support this configuration. Updates may break it.".to_owned(),
+                },
+            });
+        } else if thread.row.provider_address.is_some() {
             self.note(Kind::Relay, Some(id), "pass-through started");
             self.publish(id, agent_threads::control::Change::Said {
                 event: agent_threads::drive::DriveEvent::Notice {
@@ -66,7 +76,7 @@ impl Runner {
                     said: "The local model relay could not start. No agent was started.".to_owned(),
                 }),
                 HolderOutcome::Refused { why: crate::threads::wire::Refusal::ProviderConflict } => refused(Refusal::ProviderAddress {
-                    said: "Claude Code settings set ANTHROPIC_BASE_URL or could not be checked. Remove the conflicting setting before using the relay.".to_owned(),
+                    said: "Check Claude Code settings for ANTHROPIC_BASE_URL or another provider override. The runner could not confirm a safe route.".to_owned(),
                 }),
                 _ => refused(Refusal::Holder),
             })

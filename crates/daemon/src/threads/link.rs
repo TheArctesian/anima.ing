@@ -244,6 +244,8 @@ pub fn start_holder(program: &Path, dir: &Path) -> io::Result<()> {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .process_group(0);
+    #[cfg(target_os = "linux")]
+    holder_runtime(&mut command, rustix::process::geteuid().as_raw());
     let mut child = super::holder_channel::start(&mut command, dir)?;
     // The thread lifts the holder before it waits for it, so the pid stays the holder's; then
     // the daemon reaps the holder when it ends, so that it leaves no zombie.
@@ -325,4 +327,16 @@ pub(super) fn control_folder(daemon_dir: &Path) -> std::io::Result<PathBuf> {
         ));
     }
     Ok(dir)
+}
+
+/// Resolve the model inventory and key store for the holder's user. The
+/// program itself starts with its own cleared and explicitly bound environment.
+#[cfg(target_os = "linux")]
+pub(crate) fn holder_runtime(command: &mut std::process::Command, uid: u32) {
+    command
+        .env("XDG_RUNTIME_DIR", format!("/run/user/{uid}"))
+        .env(
+            "DBUS_SESSION_BUS_ADDRESS",
+            format!("unix:path=/run/user/{uid}/bus"),
+        );
 }

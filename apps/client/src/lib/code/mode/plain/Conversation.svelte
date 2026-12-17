@@ -6,7 +6,7 @@
   import Prose from '../../timeline/Prose.svelte';
   import { HISTORY_FULL, PlainConversation } from './chat.svelte';
 
-  const { origin, key }: { origin: string; key: string | null } = $props();
+  const { origin, key, selection }: { selection?: { model: string } | undefined; origin: string; key: string | null } = $props();
   const chat = untrack(() => new PlainConversation(origin, key));
   const id = $props.id();
   let scroller = $state<HTMLElement>();
@@ -20,8 +20,13 @@
   onMount(() => {
     chat.restore();
     draftReady = true;
-    void chat.loadModels();
+
     return () => chat.close();
+  });
+
+  $effect(() => {
+    const requested = selection?.model;
+    untrack(() => { void chat.loadModels(requested); });
   });
 
   function stayAtEnd(): void {

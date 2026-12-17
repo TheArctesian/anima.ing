@@ -36,6 +36,13 @@ pub const MAX_FRAME: usize = 32 * 1024 * 1024;
 /// The ID of a thread, as the runner named it: a UUID in text form.
 pub type ThreadKey = String;
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Route {
+    Vendor(agent_threads::drive::Program),
+    Local { origin: String, model: String },
+}
+
 /// A command of the daemon to the holder. Each has an ID, and the holder does it one time: a
 /// second command with the same ID gets the first answer again (H10).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -59,7 +66,7 @@ pub enum Action {
     Start {
         /// Holder-owned relay: no address or secret crosses this wire.
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        relay: Option<agent_threads::drive::Program>,
+        relay: Option<Route>,
         thread: ThreadKey,
         program: String,
         args: Vec<String>,

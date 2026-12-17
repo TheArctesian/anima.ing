@@ -1400,6 +1400,20 @@ await continueButton.click();</code></pre>
   </section>
 </div>
 <div class="v2 side-fork" data-theme="dark">
+  <section id="local-model-picker" class="fork-frame" aria-label="Local model picker">
+    <header class="fork-band"><h2>Local</h2></header>
+    <div class="fork-conversation" style="display:flex;gap:var(--space-4);padding:var(--space-4)">
+      <div><input aria-label="Search models" placeholder="Search models…"><p>lab/qwen:7b</p></div>
+      <div>
+        <strong>lab/qwen:7b</strong>
+        <p><button type="button" class="btn sm">Open in Chat</button></p>
+        <p>Chat keeps your Code draft separate.</p>
+        <button type="button" class="btn sm">Use in Code</button>
+        <p>Tests tool calling first. Starts with supervised project tools.</p>
+        <p>Anthropic doesn’t support local models in Claude Code. Updates may break this setup.</p>
+      </div>
+    </div>
+  </section>
   <section id="plain-chat-conversation" class="fork-frame" aria-label="Plain model Chat">
     <header class="fork-band"><h2>Chat</h2></header>
     <div class="fork-conversation" style="padding:var(--space-4)">

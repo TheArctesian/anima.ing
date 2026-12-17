@@ -4,7 +4,6 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import MobileCode from '$lib/code/mobile/MobileCode.svelte';
   import { isMobile } from '$lib/platform/mobile';
-  import CodePage from '$lib/code/chat/CodePage.svelte';
   import DesktopModes from '$lib/code/mode/DesktopModes.svelte';
   import { chatModeEnabled } from '$lib/code/mode/preference';
   import { keepFresh, threadsStore } from '$lib/agent-threads/watch.svelte';
@@ -70,11 +69,7 @@
 
 {#if here}
   <div hidden={remote} inert={remote} class="desktop-code">
-  {#if chatEnabled}
-    <DesktopModes active={!remote} {store} {localProject} onnodes={showNodes} />
-  {:else}
-    <CodePage active={!remote} {store} {localProject} onnodes={showNodes} />
-  {/if}
+    <DesktopModes active={!remote} enabled={chatEnabled} {store} {localProject} onnodes={showNodes} />
   </div>
 {:else if !phone && !remote}
   <EmptyState title="Open Code in Anima" line="Code currently shows threads started by Anima on this computer. Open the desktop app on that computer.">

@@ -46,6 +46,7 @@ export interface Model {
   readonly label: string;
   /** The quiet words after the name: who serves the model. */
   readonly subLabel?: string;
+  readonly local?: { chat: () => void; check: () => Promise<boolean> };
   /** It carries the "New" badge. */
   readonly isNew?: boolean;
   /** An older model: it stays under "Show more" unless it is a favourite. */

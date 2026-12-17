@@ -23,12 +23,20 @@ pub enum RunState {
 }
 
 /// The provider route fixed at thread start (TH118). No address or credential is accepted.
-/// Local-model variants belong to the compute integration; they are not implemented here.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ProviderAddress {
     /// Experimental pass-through only, never shortening (R-400).
     Relay,
+    /// Registered hub identity only. The holder chooses the listener and credential.
+    Local { origin: String, model: String },
+}
+
+impl ProviderAddress {
+    #[must_use]
+    pub fn local(&self) -> bool {
+        matches!(self, Self::Local { .. })
+    }
 }
 
 /// The native parent and exact provider turn copied by a person-started side chat.

@@ -85,6 +85,22 @@ pub(in crate::threads::runner) struct NewWorktree {
 }
 
 impl NewThread {
+    pub(super) fn validate_local(&self, origin: &str, model: &str) -> Result<(), Refusal> {
+        (self.program == Program::ClaudeCode
+            && self.managed_id.is_none()
+            && self.tree.parent.is_none()
+            && self.effort.is_none()
+            && self.model.is_none()
+            && self.side_chat.is_none()
+            && origin.len() <= 2048
+            && anima_cli::hub::Origin::parse(origin).is_ok()
+            && !model.trim().is_empty()
+            && model.len() <= 255
+            && !model.chars().any(char::is_control))
+        .then_some(())
+        .ok_or(Refusal::BadValue)
+    }
+
     /// The start of its program, by the closed list of flags (THR-040).
     fn launch(&self, id: Uuid, path: &Path, model: Option<Model>) -> Launch {
         Launch {
@@ -185,7 +201,7 @@ impl Runner {
             profile.as_ref(),
         );
         let row = ThreadRow {
-            provider_address: new.provider_address,
+            provider_address: new.provider_address.clone(),
             preview_files: false,
             lineage: new.side_chat.as_ref().map(|side| side.lineage.clone()),
             parent: new.tree.parent,
@@ -199,7 +215,12 @@ impl Runner {
             program: new.program,
             folder: folder.clone(),
             mode: new.mode,
-            model: model.as_ref().map(|model| model.as_str().to_owned()),
+            model: match &new.provider_address {
+                Some(agent_threads::control::ProviderAddress::Local { model, .. }) => {
+                    Some(model.clone())
+                }
+                _ => model.as_ref().map(|model| model.as_str().to_owned()),
+            },
             state: RunState::Starting,
             session: None,
             title: String::new(),
@@ -216,7 +237,15 @@ impl Runner {
             profile: profile.map(|profile| profile.handle),
         };
         let action = wire::Action::Start {
-            relay: new.provider_address.map(|_| new.program),
+            relay: new.provider_address.as_ref().map(|route| match route {
+                agent_threads::control::ProviderAddress::Relay => wire::Route::Vendor(new.program),
+                agent_threads::control::ProviderAddress::Local { origin, model } => {
+                    wire::Route::Local {
+                        origin: origin.clone(),
+                        model: model.clone(),
+                    }
+                }
+            }),
             thread: id.to_string(),
             program: invocation.program.to_string_lossy().into_owned(),
             args: invocation.args,

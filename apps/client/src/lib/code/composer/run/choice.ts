@@ -129,6 +129,13 @@ function modelsOf(row: Row, changes: boolean, listed: readonly ProgramModel[]): 
  * start; `listed` are the models of the chat's program, when the runner knows them: without them the model stays.
  */
 export function catalogueOf(row: Row, changes: boolean, listed: readonly ProgramModel[] = []): { catalogue: Catalogue; choice: Choice } {
+  if (row.localModel && row.model !== null) {
+    const model = { provider: 'local', id: row.model, label: row.model, can: CAN, efforts: [], speeds: [], toggles: [], favourite: false };
+    return {
+      catalogue: { providers: [{ id: 'local', name: 'Local', icon: 'laptop', can: CAN }], models: [model], modes: modesOf(row, changes) },
+      choice: { provider: 'local', model: row.model, effort: null, speed: null, toggles: [], mode: MODE_IDS[row.mode] },
+    };
+  }
   const models = modelsOf(row, changes, listed);
   const speed = selectedSpeed(models.find(({ id }) => id === (row.model ?? 'default'))?.speeds ?? [], row.speed);
   return {
