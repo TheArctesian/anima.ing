@@ -46,7 +46,7 @@ async fn a2g_only_one_replacement_survives_racing_source_requests(pool: PgPool) 
         (None, Some(2)) => (&two, &one),
         other => panic!("unexpected pairing results {other:?}"),
     };
-    assert!(lab.ready().await.is_empty());
+    assert_eq!(lab.ready().await, Vec::<i32>::new());
     assert!(!lab.request(1).await);
     assert!(lab.request(2).await);
     assert_eq!(lab.ready().await, [2]);
@@ -88,7 +88,7 @@ async fn a2g_exact_signed_approval_and_current_enrollment_required(pool: PgPool)
     let pending = lab.prepare(&keys).await;
     lab.change("UPDATE pairing_lab.subject SET enrollment=gen_random_uuid()")
         .await;
-    assert!(lab.ready().await.is_empty());
+    assert_eq!(lab.ready().await, Vec::<i32>::new());
     assert_eq!(lab.decide(actor, &pending, NEXT).await, None);
     assert_eq!(lab.decide(actor, &proposal, None).await, None);
     let fresh = lab.prepare(&keys).await;
@@ -96,7 +96,7 @@ async fn a2g_exact_signed_approval_and_current_enrollment_required(pool: PgPool)
     assert!(lab.request(2).await);
     lab.change("UPDATE pairing_lab.subject SET epoch=gen_random_uuid()")
         .await;
-    assert!(lab.ready().await.is_empty());
+    assert_eq!(lab.ready().await, Vec::<i32>::new());
     assert!(!lab.request(2).await);
 }
 
