@@ -2,6 +2,8 @@
   import type { Snippet } from 'svelte';
   import type { OpenAsk } from '$lib/agent-threads/live/timeline';
   import ApprovalRow from '../approval/ApprovalRow.svelte';
+  import DraftCard from '../bots/draft/DraftCard.svelte';
+  import { lastDraft } from '../bots/draft/draft';
   import { approvalContext, type ApprovalKind, type ApprovalThread } from '../approval/approval';
   import CodeIcon from '../icons/CodeIcon.svelte';
   import CopyButton from './meta/CopyButton.svelte';
@@ -39,6 +41,8 @@
   const tail = $derived(turn.running ? turn.parts.at(-1) : undefined);
   const liveReply = $derived(tail?.kind === 'reply' ? tail.key : undefined);
   const keyOf = (each: TurnPart): string => (each.key === liveReply ? 'live-reply' : each.key);
+  /** The newest bot draft of the turn (THR-295): a card that stays after the fold, under the answer. */
+  const botDraft = $derived(lastDraft(turn.parts.flatMap((each) => (each.kind === 'work' ? each.entries.flatMap((entry) => (entry.tool === null ? [] : [entry.tool])) : []))));
 
   function visual(reply: string): VisualReply | undefined {
     return inspectReply === undefined ? undefined : { reply, inspect: inspectReply, selection: replySelection };
@@ -96,6 +100,7 @@
   {#if turn.prompt !== null}<div class="prompt"><UserBubble prompt={turn.prompt} {now} /></div>{/if}
   {#if turn.running}
     {#each shown as each (keyOf(each))}{@render part(each)}{/each}
+    {#if botDraft !== null}<DraftCard seed={botDraft} />{/if}
     <div class="fold"><span class="fold-line">{turnLine(turn, now)}</span></div>
   {:else}
     {#if fold.hidden.length > 0}
@@ -109,6 +114,7 @@
       {#each shown as each (each.key)}{@render part(each)}{/each}
     {/if}
     {#if fold.answer !== null}{@render answer(fold.answer)}{/if}
+    {#if botDraft !== null}<DraftCard seed={botDraft} />{/if}
     {@render turnActions?.(turn)}
   {/if}
 </section>

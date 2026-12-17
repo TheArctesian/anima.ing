@@ -1,5 +1,6 @@
 import type { HubResult } from '$lib/hub/hub';
 import type { Bot, BotsApi } from './api';
+import type { BotSeed } from './draft/draft';
 
 /** How the import of bots opens: the sources of other apps, a link, or an Anima bot file (the menu of the "+" of Bots). */
 export type ImportStart = 'apps' | 'link' | 'file';
@@ -30,6 +31,8 @@ export class BotsState {
   chosen = $state<string | null>(null);
   /** The form of a bot is open: `new` for a new bot, or the ID of the bot it changes. */
   editing = $state<string | null>(null);
+  /** The draft that an agent gave (THR-295): the next form New bot opens with it in it, and takes it. */
+  seed = $state.raw<BotSeed | null>(null);
   /** The import of bots is open (THR-292): from the files of another app, from a link, or from an Anima bot file. */
   importing = $state<ImportStart | null>(null);
   /** The time of the last read: the rows say their times as of it. */
@@ -72,6 +75,19 @@ export class BotsState {
 
   open(id: string): void {
     this.chosen = id;
+  }
+
+  /** Opens the form New bot with the draft of an agent in it; the person makes the bot there, or not (THR-295). */
+  review(seed: BotSeed): void {
+    this.seed = seed;
+    this.editing = 'new';
+  }
+
+  /** The draft that the form takes when it opens for a new bot, given one time. */
+  takeSeed(): BotSeed | null {
+    const seed = this.seed;
+    this.seed = null;
+    return seed;
   }
 
   close(): void {
