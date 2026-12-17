@@ -1,4 +1,5 @@
 //! Per-container provider profiles on a private tmpfs. Never modify a personal home.
+mod lease;
 use super::{Event, emit};
 use agent_threads::drive::Program;
 use daemon_core::wire::{MAX_SIGN_IN_BYTES, is_one_object};
@@ -27,20 +28,53 @@ fn profile(program: Program) -> Option<(&'static str, &'static str, &'static str
     })
 }
 
-pub(crate) fn bind(program: Program, env: &mut Vec<(String, String)>) {
-    if std::env::var("ANIMA_MANAGED_OWNER_SOCKET").as_deref() != Ok("/run/anima/owner.sock") {
-        return;
+fn managed() -> bool {
+    std::env::var("ANIMA_MANAGED_OWNER_SOCKET").as_deref() == Ok("/run/anima/owner.sock")
+        && std::env::var("HOME").as_deref() == Ok("/home/agent")
+}
+
+fn verified(folder: &str) -> io::Result<&Path> {
+    use nix::sys::statfs::{TMPFS_MAGIC, statfs};
+    let directory = Path::new(folder);
+    let meta = directory.symlink_metadata()?;
+    if !meta.is_dir()
+        || meta.uid() != 1000
+        || meta.mode() & 0o077 != 0
+        || meta.dev() == Path::new("/run").metadata()?.dev()
+        || statfs(directory).map_err(|_| invalid())?.filesystem_type() != TMPFS_MAGIC
+    {
+        return Err(invalid());
+    }
+    Ok(directory)
+}
+
+pub(crate) fn bind(program: Program, env: &mut Vec<(String, String)>) -> io::Result<()> {
+    if !managed() {
+        return Ok(());
     }
     let Some((variable, folder, file)) = profile(program) else {
-        return;
+        return Ok(());
     };
-    if Path::new(folder)
-        .join(file)
-        .symlink_metadata()
-        .is_ok_and(|m| m.is_file())
-    {
+    let directory = verified(folder)?;
+    let _guard = lease::lock(directory)?;
+    if lease::active(directory, file, std::time::SystemTime::now())? {
         env.retain(|(name, _)| name != variable);
         env.push((variable.into(), folder.into()));
+    }
+    Ok(())
+}
+
+pub(crate) fn expire() {
+    if !managed() {
+        return;
+    }
+    for program in [Program::ClaudeCode, Program::Codex] {
+        if let Some((_, folder, file)) = profile(program)
+            && let Ok(directory) = verified(folder)
+            && let Ok(_guard) = lease::lock(directory)
+        {
+            let _ = lease::active(directory, file, std::time::SystemTime::now());
+        }
     }
 }
 
@@ -49,17 +83,9 @@ fn invalid() -> io::Error {
 }
 
 pub(super) async fn receive(program: Program) -> io::Result<()> {
-    let (_, folder, file) = profile(program).ok_or_else(invalid)?;
-    // Only a dedicated, private tmpfs mount may hold a shared profile.
-    let directory = Path::new(folder);
-    let meta = directory.symlink_metadata()?;
-    if !meta.is_dir()
-        || meta.uid() != 1000
-        || meta.mode() & 0o077 != 0
-        || meta.dev() == Path::new("/run").metadata()?.dev()
-    {
-        return Err(invalid());
-    }
+    let (variable, folder, file) = profile(program).ok_or_else(invalid)?;
+    let directory = verified(folder)?;
+    let _guard = lease::lock(directory)?;
     emit(&Event::SharedReady).await?;
     let mut input = tokio::io::stdin();
     let bytes = tokio::time::timeout(Duration::from_secs(30), async {
@@ -76,22 +102,27 @@ pub(super) async fn receive(program: Program) -> io::Result<()> {
     })
     .await
     .map_err(|_| invalid())??;
-    let mut temp = tempfile::NamedTempFile::new_in(directory)?;
+    let staging = tempfile::tempdir_in(directory)?;
+    let mut temp = tempfile::NamedTempFile::new_in(staging.path())?;
     temp.write_all(&bytes)?;
     drop(bytes);
-    let path = directory.join(file);
+    let path = staging.path().join(file);
     temp.persist(&path).map_err(|_| invalid())?;
     let mut env =
         crate::threads::runner::login::environment(&std::env::vars().collect::<Vec<_>>()).await;
-    bind(program, &mut env);
+    env.retain(|(name, _)| name != variable);
+    env.push((
+        variable.into(),
+        staging.path().to_str().ok_or_else(invalid)?.into(),
+    ));
     let (provider, executable) = match program {
         Program::Grok => return Err(invalid()),
         Program::Codex => (crate::sign_ins::Program::Codex, "/bin/codex"),
         Program::ClaudeCode => (crate::sign_ins::Program::ClaudeCode, "/bin/claude"),
     };
     if crate::sign_ins::status::exit_of(Path::new(executable), provider, &env).await != Some(0) {
-        let _ = std::fs::remove_file(path);
         return Err(invalid());
     }
+    lease::install(directory, file, &path)?;
     emit(&Event::SharedAccepted).await
 }

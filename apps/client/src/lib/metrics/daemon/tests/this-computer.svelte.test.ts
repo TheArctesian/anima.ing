@@ -231,3 +231,21 @@ describe('Install daemon on this computer: nothing changes after the panel close
     expect(fake.requests.map((each) => each.operation)).toEqual(['EnrolDaemon']);
   });
 });
+
+it.each([true, false])('requires a confirmed local identity before opting out and revoking (still local %s)', async (same) => {
+  const origin = 'https://enrollment.test';
+  const key = 'anima.enrollment.off:' + origin;
+  const ownsHost = vi.fn().mockResolvedValueOnce(true).mockResolvedValue(same);
+  const { fake } = await show({
+    DaemonStatus: { device: { id: 'd1', metricsSource: 'DAEMON', metricsStale: false } },
+    RevokeDaemonToken: { revokeDaemonToken: { id: 'd1', metricsSource: 'DAEMON', metricsStale: true } },
+  }, { origin, source: 'DAEMON', shell: shellOf({ ownsHost }) });
+  try {
+    await click('Unenroll this computer');
+    expect(localStorage.getItem(key)).toBeNull();
+    await click('Unenroll', '[role="dialog"]');
+    expect(localStorage.getItem(key)).toBe(same ? '1' : null);
+    expect(fake.requests.filter((request) => request.operation === 'RevokeDaemonToken')).toHaveLength(same ? 1 : 0);
+    if (!same) expect(text()).toContain('The computer changed');
+  } finally { localStorage.removeItem(key); }
+});
