@@ -38,7 +38,10 @@ function fixture(enabled = true, target = device) {
     MobileRemoteOperator: { me: { id: 'person' } },
     CodeWorkspaceInventory: { managedNodeWorkspaces: { device: target, available: true, workspaces: rows } },
     CodeNodeWorkspaces: { managedCodeWorkspaces: offers },
-    CodeNodeSubmit: { queueManagedCodeCommand: true },
+    CodeNodeSubmit: { get queueManagedCodeCommand(): string {
+      const input = mock.requests.at(-1)?.variables['input'] as { request: string };
+      return input.request;
+    } },
   });
   hub = mock.hub;
   localStorage.setItem(key, workspace);

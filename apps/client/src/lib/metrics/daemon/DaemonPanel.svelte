@@ -68,6 +68,7 @@
   /** A hub that Anima.ing hosts has no VPN, so the revoke warning names none (R-222). */
   const hosted = contextHubIsHosted();
   let confirming = $state(false);
+  let local = $state(false);
   /** Each opening of the revoke dialog is a new dialog, so one that finished does not stay finished. */
   let opening = $state(0);
   let section = $state<HTMLElement>();
@@ -171,7 +172,7 @@
   {#if install.status !== null && !install.revoked}
     <p class="state">{install.status.daemonVersion === null ? 'The daemon has not reported its version.' : `Daemon version ${install.status.daemonVersion}.`}</p>
   {/if}
-  <FormButton tone="danger" onclick={() => { opening += 1; confirming = true; }}>Revoke daemon</FormButton>
+  <FormButton tone="danger" onclick={() => { local = here.offered; opening += 1; confirming = true; }}>{here.offered ? 'Unenroll this computer' : 'Revoke daemon'}</FormButton>
   {@render starter('Reinstall daemon')}
 {/snippet}
 
@@ -228,18 +229,21 @@
 {#key opening}
   <ConfirmModal
     open={confirming}
-    title="Revoke the daemon on {deviceName}?"
+    title={local ? 'Unenroll this computer?' : 'Revoke the daemon on ' + deviceName + '?'}
     body={revokeWarning(hosted)}
-    confirmLabel="Revoke daemon"
+    lines={local ? ['This turns off automatic enrollment for this hub and revokes the daemon’s access. Your files and device record stay in place.'] : []}
+    confirmLabel={local ? 'Unenroll' : 'Revoke daemon'}
     onConfirm={async () => {
-      const done = await install.revoke();
-      if (done.ok) {
-        confirming = false;
-        if (here.offered) {
-          try { setAutomatic(origin, false); }
-          catch { here.error = 'Automatic enrollment could not be turned off. Check device storage.'; }
+      if (local) {
+        if (!await shell?.ownsHost(host).catch(() => false)) {
+          return { ok: false, error: { code: 'CONFLICT', message: 'The computer changed. Refresh Devices and check the name.' } };
         }
+        try { setAutomatic(origin, false); }
+        catch { return { ok: false, error: { code: 'CONFLICT', message: 'Could not save your choice. Check device storage.' } }; }
       }
+      const done = await install.revoke();
+      if (done.ok) confirming = false;
+      else if (local) return { ok: false, error: { code: 'UNAVAILABLE', message: 'Automatic enrollment is off. Revocation was not confirmed. Reconnect and try again.' } };
       return done;
     }}
     onCancel={() => { confirming = false; }}

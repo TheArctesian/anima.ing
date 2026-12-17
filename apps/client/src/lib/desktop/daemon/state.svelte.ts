@@ -3,6 +3,7 @@ import { describeDaemonProblem } from './shell';
 
 /** The daemon install on this computer (HMD-053): known only on the computer that runs the app; no hub field holds it. */
 export type DaemonHereState =
+  | { readonly kind: 'disabled' }
   | { readonly kind: 'idle' }
   | { readonly kind: 'installing' }
   | { readonly kind: 'installed' }
@@ -14,6 +15,8 @@ const NO_CODE = 'The hub made no enrolment code.';
 
 export function stateAfter(did: DaemonHere): DaemonHereState {
   switch (did.kind) {
+    case 'disabled':
+      return { kind: 'disabled' };
     case 'installed':
     case 'present':
       return { kind: 'installed' };
@@ -37,6 +40,8 @@ export function keychainNeedLine(deviceName: string | null): string {
 /** One sentence for a page of a hosted hub that waits for the daemon of this computer (AIS-020, HMD-057). */
 export function daemonHereLine(state: DaemonHereState): string {
   switch (state.kind) {
+    case 'disabled':
+      return 'Automatic enrollment is off for this computer. You can turn it on in Devices.';
     case 'idle':
       return 'Open the Anima.ing application on a computer and sign in: it installs the daemon there.';
     case 'installing':

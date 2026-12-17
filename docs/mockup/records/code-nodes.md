@@ -24,3 +24,5 @@
 - Compared: `e2a71661e` (2026-12-16, TH232). Reviewed the project inventory after expiry. Never-delivered reservations leave the active count after a day. Projects that reached the node stay visible for owner review.
 - Compared: `dbaf217bd` (2026-12-16, CH23). Reviewed managed project launch by source. Workspace model selection lives in the mobile project form. The node list layout stays unchanged.
 - Compared: `a6c5f01de` (2026-12-16, CH23). Checked the managed workspace handoff by source. Selecting an installed workspace model skips vendor sign-in and preserves the model on an empty first draft.
+
+- Compared: `0e7fe7f03` (2026-12-16, TH232). Checked the current grant and reconnect states in both themes. Refresh reads the computer list after an initial outage and leaves the composer and receipt actions in place.

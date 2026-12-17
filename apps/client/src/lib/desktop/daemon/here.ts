@@ -1,4 +1,4 @@
-import { automatic } from '$lib/devices/enrollment/automatic';
+import { automatic, watchAutomatic } from '$lib/devices/enrollment/automatic';
 import { readCloudDevice } from '$lib/desktop/cloud/device';
 import { thisLinkAddress, type LinkAddress } from '$lib/desktop/link/identity';
 import { readLink } from '$lib/desktop/link/shell';
@@ -59,6 +59,7 @@ const WAIT_MS = 30_000;
 const timer = (milliseconds: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export type DaemonHere =
+  | { readonly kind: 'disabled' }
   | { readonly kind: 'installed' }
   | { readonly kind: 'present' }
   | { readonly kind: 'needs-you' }
@@ -133,8 +134,17 @@ async function install(given: DaemonHereParts): Promise<DaemonHere> {
   }
   // The app adds this computer once for each start; a hub that refused the add is not asked again until the next start.
   const parts = given.add === undefined ? given : { ...given, add: once(given.add) };
+  // An origin failure happens before the shell can redeem the recovery code.
+  // The hub will not issue a replacement while this code is pending.
+  const recovery = parts.recover;
+  const pending = new Map<string, { readonly code: string }>();
+  const guarded = !recovery ? parts : { ...parts, recover: async (deviceId: string) => {
+    const code = pending.get(deviceId) ?? await recovery(deviceId);
+    if (code) pending.set(deviceId, code);
+    return code;
+  } };
   for (let attempt = 1; ; attempt += 1) {
-    const { did, again, note } = await turn(parts);
+    const { did, again, note } = await turn(guarded);
     const last = !again || attempt >= TRIES;
     // Each turn is in the log, so that a start that ends with no metrics shows where it stopped.
     log(`the daemon of this computer: try ${String(attempt)} of ${String(TRIES)}: ${note}${last ? '' : '; it looks again in 30 s'}`);
@@ -168,30 +178,73 @@ export function installDaemonHere(parts: DaemonHereParts): Promise<DaemonHere> {
 }
 
 /** On each hub, not only a hosted hub, the app installs the daemon of this computer at the sign-in and at each start (R-382, HMD-053). */
-export function installDaemonOnThisComputer(hub: Hub, show: (did: DaemonHere | 'installing') => void): Promise<DaemonHere> {
-  if (!automatic(hub.address.origin)) return Promise.resolve({ kind: 'not-ready' });
+export function installDaemonOnThisComputer(hub: Hub, show: (did: DaemonHere | 'installing') => void, signal?: AbortSignal): Promise<DaemonHere> {
+  const allowed = () => !signal?.aborted && automatic(hub.address.origin);
+  if (!allowed()) return Promise.resolve({ kind: 'not-ready' });
   show('installing');
   // A hosted hub has no VPN (R-222): the app finds this computer there only through the link.
   const hosted = hubIsHosted(hub.address.origin);
   const machine = keptMachine(() => readThisMachine(hub));
   const done = installDaemonHere({
     bundled: daemonBundled,
+    wait: async (ms) => {
+      if (!allowed()) throw new Error('Enrollment stopped');
+      await pause(ms, signal);
+    },
     address: hosted || isOnThisComputer(hub.address) ? () => thisLinkAddress(hub) : () => vpnAddress(machine),
     devices: () => devicesApi(hub).deviceHosts(),
-    add: () => automatic(hub.address.origin)
-      ? addToOwnHub(hub, hosted ? async () => null : machine)
+    add: () => allowed()
+      ? addToOwnHub(hub, hosted ? async () => null : machine, allowed)
       : Promise.resolve('failed'),
-    recover: (deviceId) => automatic(hub.address.origin) ? metricsApi(hub).recoverExpired(deviceId) : Promise.resolve(null),
-    enrol: (deviceId) => metricsApi(hub).enrolDaemon(deviceId),
-    install: (code, origin) => automatic(origin) ? installDaemon(code, origin)
+    recover: (deviceId) => allowed() ? metricsApi(hub).recoverExpired(deviceId) : Promise.resolve(null),
+    enrol: (deviceId) => allowed() ? metricsApi(hub).enrolDaemon(deviceId)
+      : Promise.resolve({ ok: false, error: { code: 'FORBIDDEN', message: 'Automatic enrollment is off.' } }),
+    install: (code, origin) => allowed() ? installDaemon(code, origin)
       : Promise.resolve({ ok: false, problem: 'unavailable', message: 'Automatic enrollment is off.' }),
     origin: hub.address.origin,
     precedence: daemonPrecedence,
     keychainWaits: daemonKeychainWaits,
     log: warnToProcessLog,
   });
-  void done.then(show);
+  void done.then((did) => { if (allowed()) show(did); });
   return done;
+}
+
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  if (!signal) return timer(ms);
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      signal.removeEventListener('abort', cancel);
+      resolve();
+    }, ms);
+    function cancel() {
+      clearTimeout(timeout);
+      reject(new Error('Enrollment stopped'));
+    }
+    signal.addEventListener('abort', cancel, { once: true });
+  });
+}
+
+/** One attempt per signed-in session or explicit opt-in. An older shell
+ * operation drains before a new identity can request a code. */
+export function watchEnrollment(hub: Hub, show: (did: DaemonHere | 'installing') => void) {
+  let active: AbortController | undefined;
+  const stop = watchAutomatic(hub.address.origin, (enabled) => {
+    active?.abort();
+    if (!enabled) { show({ kind: 'disabled' }); return; }
+    const owner = new AbortController();
+    active = owner;
+    void (async () => {
+      while (running) await running;
+      if (owner.signal.aborted) return;
+      tried = false;
+      await installDaemonOnThisComputer(hub, show, owner.signal);
+    })();
+  });
+  return () => {
+    active?.abort();
+    stop();
+  };
 }
 
 /** A read that found this computer serves the whole install: each read runs the VPN client, which can start a Tailscale that the person quit (DEF-005). */
@@ -205,15 +258,15 @@ async function vpnAddress(machine: () => Promise<ThisMachine | null>): Promise<H
   return read === null ? 'not-on-the-vpn' : { address: read.vpnAddress };
 }
 
-function addToOwnHub(hub: Hub, machine: () => Promise<ThisMachine | null>): Promise<DeviceEnrolment> {
+function addToOwnHub(hub: Hub, machine: () => Promise<ThisMachine | null>, allowed: () => boolean): Promise<DeviceEnrolment> {
   const devices = devicesApi(hub);
   return enrolComputerOnOwnHub(hub.address.origin, {
     machine,
     device: readCloudDevice,
     hosts: devices.hosts,
     sites: devices.sites,
-    createSite: devices.createSite,
-    createDevice: devices.create,
+    createSite: (...args) => { if (!allowed()) throw new Error('Enrollment stopped'); return devices.createSite(...args); },
+    createDevice: (input) => { if (!allowed()) throw new Error('Enrollment stopped'); return devices.create(input); },
     link: readLink,
     linkDevices: linkApi(hub).devices,
   });

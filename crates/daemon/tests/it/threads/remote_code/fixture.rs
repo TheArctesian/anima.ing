@@ -167,6 +167,7 @@ async fn fixture_from(setup: Setup, continued: Continued) -> Fixture {
             receipts: 0,
             withdrawn: false,
             refusal: None,
+            lost_refusal: None,
             poll_gate,
             continued: continued.parameters,
         })),
