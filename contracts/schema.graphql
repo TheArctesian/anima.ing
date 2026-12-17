@@ -6276,6 +6276,24 @@ type HostingRouteCheckRequest {
 }
 
 type Query {
+  "List links from provider records to saved copies for one source account. Login or browser token only."
+  libraryImportLinks(provider: String!, account: String!): [LibraryImportLink!]!
+  "List provider accounts and refresh status without credentials. Login or browser token only."
+  libraryConnections: [LibraryConnection!]!
+  "Review source records for a connected account. Login or browser token only."
+  libraryIncoming(account: String!): [LibraryIncoming!]!
+  "List films and viewing dates. Login or browser token only."
+  libraryFilms: [LibraryFilm!]!
+  "Read historical spine positions for a saved copy. Login or browser token only."
+  libraryRegions(copyId: String!): [LibraryRegion!]!
+  "Rank saved book details and passages with a local model. Login or browser token only."
+  librarySearch(model: String!, query: String!): [LibraryHit!]!
+  "Look up a validated ISBN with Open Library. Login or browser token only."
+  libraryLookup(isbn: String!): LibraryMatch
+  "List up to 200 copies after the supplied copy ID. Login or browser token only."
+  libraryBooks(after: String): [LibraryBook!]!
+  "Read saved passages and annotations for a copy. Login or browser token only."
+  libraryNotes(copyId: String!): [LibraryNote!]!
   """The exact operator's private follow receipt. Requires eligible operator credentials, never an API key or builder token."""
   containerFollowStatus(requestId: ID!): ContainerFollowReceipt
   "Read a selected zone's manual ingress guidance and a scoped proposal."
@@ -6618,6 +6636,18 @@ type Query {
 }
 
 type Mutation {
+  "Save a reviewed copy and optionally confirm a scan or source record. Login or browser token only."
+  saveLibraryBook(input: LibraryBookInput!, proposalId: String, tracker: LibraryImportInput): LibraryBook!
+  "Connect, refresh or disconnect a source as the operator. The value can contain a secret. Login or browser token only."
+  manageLibraryConnection(input: LibraryConnectionInput!): LibraryConnectionResult!
+  "Correct a saved spine boundary if the previous bounds still match. Login or browser token only."
+  correctLibraryRegion(input: LibraryRegionInput!): String!
+  "Save a film and optionally record a viewing date. Login or browser token only."
+  saveLibraryFilm(input: LibraryFilmInput!): String!
+  "Read a photo with a local model and return unconfirmed proposals. Login or browser token only."
+  scanLibrary(model: String!, image: String!, kind: String!): [LibraryCandidate!]!
+  "Save an annotation and optionally confirm a margin proposal. Login or browser token only."
+  addLibraryNote(input: LibraryNoteInput!): LibraryNote!
   """Start a bounded operator-only follow. Requires eligible operator credentials, never an API key or builder token."""
   startContainerFollow(deviceId: ID!, containerId: ID!, requestId: ID!, tail: Int!): ContainerFollowReceipt!
   """Read the next bounded raw page through the fixed HTTP POST. Requires eligible operator credentials, never an API key or builder token."""
@@ -7612,3 +7642,87 @@ type ManagedApplicationConfig {
   state: ManagedApplicationConfigState!
   recorded: ManagedApplicationConfigVersion
 }
+
+# XP-13. A revision of zero creates a copy. Supply existing parent IDs to share records.
+type LibraryBook {
+  id: String!
+  revision: Int!
+  workId: String!
+  translationId: String
+  editionId: String!
+  title: String!
+  author: String!
+  written: Int
+  writtenUntil: Int
+  approximate: Boolean!
+  firstPublished: Int
+  origin: String!
+  synopsis: String!
+  translator: String
+  language: String
+  translationYear: Int
+  editionYear: Int
+  isbn: String
+  format: String!
+  placeId: String
+  spot: String!
+  ownership: String!
+  personId: String
+  lentOn: String
+  status: String!
+  finished: String
+  rating: Float
+  page: Int
+  pages: Int
+  notes: String!
+}
+input LibraryBookInput {
+  id: String!
+  revision: Int!
+  workId: String!
+  translationId: String
+  editionId: String!
+  title: String!
+  author: String!
+  written: Int
+  writtenUntil: Int
+  approximate: Boolean!
+  firstPublished: Int
+  origin: String!
+  synopsis: String!
+  translator: String
+  language: String
+  translationYear: Int
+  editionYear: Int
+  isbn: String
+  format: String!
+  placeId: String
+  spot: String!
+  ownership: String!
+  personId: String
+  lentOn: String
+  status: String!
+  finished: String
+  rating: Float
+  page: Int
+  pages: Int
+  notes: String!
+}
+type LibraryReading { name: String!, value: String!, confidence: Float }
+type LibraryCandidate { batchId: String!, proposalId: String!, bounds: [Int!]!, fields: [LibraryReading!]! }
+type LibraryNote { id: String!, copyId: String!, passage: String!, handwriting: String!, locator: String! }
+input LibraryNoteInput { id: String!, copyId: String!, passage: String!, handwriting: String!, locator: String!, proposalId: String }
+type LibraryMatch { isbn: String!, title: String!, author: String!, editionYear: Int, pages: Int, coverJpeg: String }
+input LibraryImportInput { provider: String!, account: String!, externalId: String! }
+type LibraryImportLink { externalId: String!, copyId: String! }
+
+type LibraryConnection { id: String!, provider: String!, label: String!, state: String!, checked: String, nextRun: String! }
+"Connect with a public client ID or private feed URL. Refresh or disconnect by ID. Never log value."
+input LibraryConnectionInput { action: String!, id: String, provider: String, label: String, value: String }
+type LibraryConnectionResult { id: String!, code: String }
+type LibraryIncoming { externalId: String!, title: String!, author: String!, isbn: String, status: String, rating: Float, finished: String, released: Int }
+type LibraryFilm { id: String!, title: String!, released: Int, format: String!, placeId: String, revision: Int!, watched: [String!]! }
+input LibraryFilmInput { id: String!, title: String!, released: Int, format: String!, placeId: String, revision: Int!, watched: String }
+input LibraryRegionInput { batchId: String!, copyId: String!, ordinal: Int!, bounds: [Int!]!, previous: [Int!]! }
+type LibraryRegion { captured: String!, batchId: String!, copyId: String!, placeId: String, bounds: [Int!]!, ordinal: Int! }
+type LibraryHit { copyId: String!, locator: String!, excerpt: String!, score: Int! }

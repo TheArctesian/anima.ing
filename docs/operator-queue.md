@@ -229,7 +229,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (412)
+## 4. Checks that only the operator can do (413)
 
 | Check | What |
 | --- | --- |
@@ -609,6 +609,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-439 | The daemon at rest on a laptop with batteries (MET-014, MET-032, FAS-008) |
 | HT-440 | Start Code from a phone on an enrolled computer (TH232) |
 | HT-441 | Additional local runners (C3-RUNNERS) |
+| HT-442 | Library on a phone and live accounts (XP-13) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

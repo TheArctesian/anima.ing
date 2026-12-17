@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-442 | Library on a phone and live accounts (XP-13) | Camera, local model, Files and test accounts | Open |
 | HT-441 | Additional local runners (C3-RUNNERS) | Linux CUDA device, verified local artifacts and a user systemd session | Open |
 | HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
 | HT-438 | Local Hub update across rollback history migration 1134 (H128, ROL-036) | Isolated desktop, two reviewed builds, disposable local database, release reviewer and database owner | Open |
@@ -12694,3 +12695,12 @@ must never publish an address. A working explicit choice must stay in place.
 4. Interrupt a run during startup and again during generation. Confirm that the scope,
    worker and listener disappear, the input files retain their digests, and normal
    Anima chat still uses its original runtime. Remove the temporary files.
+
+## HT-442 — Library on a phone and live accounts (XP-13)
+
+State: Open. See the [Library brief](plans/extensions/XP-13.md). The automated checks use synthetic images, exports and feeds. They cannot prove camera focus or a provider's acceptance of an operator grant.
+
+1. Enable Library on a test hub with Files and a local vision model. Photograph a barcode twice. Confirm that the second scan finds the first copy. Add a second copy explicitly.
+2. Photograph a shelf with retention on. Close Scan, reopen it and confirm one spine. Adjust its outline. Move the copy and check that the earlier photo is marked as historical. Repeat with retention off and check that Files has no new image.
+3. Approve the code for a Hardcover test application. Connect a Goodreads test shelf and a Letterboxd diary. Check the review queue, a unique ISBN and a film with two viewing dates. Refresh twice. Keep a local rating correction. Check the next scheduled run and then disconnect.
+4. Disable Library. Confirm that the account checks stop. Record the device, model, provider and result here. Omit credentials and personal reading data.

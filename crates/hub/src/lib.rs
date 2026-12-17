@@ -9,6 +9,7 @@ pub mod engine;
 pub mod fingerprint;
 pub mod fleet;
 pub mod ids;
+pub mod life;
 pub mod paging;
 pub mod scalars;
 pub mod schema;

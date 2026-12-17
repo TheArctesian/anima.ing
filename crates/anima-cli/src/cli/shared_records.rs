@@ -6,6 +6,11 @@ use crate::{
 
 #[derive(Debug, clap::Subcommand)]
 pub enum SharedRecordCommand {
+    /// Books, editions, scans and annotations.
+    Library {
+        #[command(subcommand)]
+        command: crate::library::LibraryCommand,
+    },
     /// What happened, from the records of every domain (list).
     Timeline {
         #[command(subcommand)]
@@ -55,6 +60,7 @@ pub enum SharedRecordCommand {
 impl SharedRecordCommand {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
+            Self::Library { command } => command.run(invocation).await,
             Self::Timeline { command } => command.run(invocation).await,
             Self::RecordLink { command } => command.run(invocation).await,
             Self::File { command } => command.run(invocation).await,

@@ -205,7 +205,7 @@
       pathname={page.url.pathname}
       now={clock.current}
       onnavigate={navigate}
-      projectsOn={extensions.isOn('projects')}
+      projectsOn={extensions.isOn('projects')} libraryOn={extensions.isOn('library')}
       buildsOn={publishing.on}
       iconOnly={nav.iconOnly}
       {collapsed}

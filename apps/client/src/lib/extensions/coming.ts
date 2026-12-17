@@ -11,13 +11,13 @@ const WILL_DO: Readonly<Record<string, string>> = {
   reminders: 'It will be the page of your reminders: the list and the editor of the rules.',
   assistant_sessions: 'It will keep a record of your AI coding sessions, by repository.',
   wardrobe: 'It will keep a record of each item of clothing, with a photo and its place.',
-  library: 'It will keep a record of each book, with its place and its reading status, and of the films that you watched.',
   model_gateway: 'It will give each of your computers one address for AI model requests. The keys stay on the hub.',
 };
 
 /** What a built extension does, so its row has a line as the others do (extensions-plan.md Section 4.2). */
 const DOES: Readonly<Record<string, string>> = {
   projects: 'A page of your projects, with their repositories, deployments and builds.',
+  library: 'Scan books, compare editions and keep track of your shelves and reading notes.',
 };
 
 export function does(key: string): string {

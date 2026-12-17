@@ -1,0 +1,1 @@
+query LibraryImportLinks($provider: String!, $account: String!) { libraryImportLinks(provider:$provider,account:$account){externalId copyId} }

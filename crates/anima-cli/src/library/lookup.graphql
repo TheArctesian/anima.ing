@@ -1,0 +1,1 @@
+query LibraryLookup($isbn: String!) { libraryLookup(isbn: $isbn) { isbn title author editionYear pages } }
