@@ -33,6 +33,12 @@ pub struct DefinitionFlags {
     /// The agent program of each run.
     #[arg(long, value_enum)]
     program: Option<ProgramArg>,
+    /// Use @ollama/model or @lmstudio/model on the chosen node, with supervised tools.
+    #[arg(long)]
+    local_model: Option<String>,
+    /// Return to the program's default provider and full access.
+    #[arg(long, conflicts_with = "local_model")]
+    provider_default: bool,
     /// The ID of the hub project.
     #[arg(long)]
     project: Option<String>,
@@ -96,6 +102,8 @@ impl DefinitionFlags {
         let texts = [&self.name, &self.project, &self.repository, &self.device];
         texts.iter().all(|text| text.is_none())
             && self.program.is_none()
+            && self.local_model.is_none()
+            && !self.provider_default
             && !self.on_hub
             && !self.any_device
             && self.instructions.is_none()
@@ -135,6 +143,7 @@ impl DefinitionFlags {
     fn apply(&self, mut base: Map<String, Value>, instructions: Option<String>) -> Value {
         let texts = [
             ("name", &self.name),
+            ("localModel", &self.local_model),
             ("projectId", &self.project),
             ("repositoryId", &self.repository),
         ];
@@ -142,6 +151,9 @@ impl DefinitionFlags {
             if let Some(text) = value {
                 base.insert(key.to_owned(), json!(text));
             }
+        }
+        if self.provider_default {
+            base.remove("localModel");
         }
         if let Some(program) = self.program {
             base.insert("program".to_owned(), json!(program.k1()));
@@ -306,6 +318,7 @@ pub fn base(bot: &super::read::Full) -> Map<String, Value> {
     for key in [
         "name",
         "program",
+        "localModel",
         "projectId",
         "repositoryId",
         "instructions",

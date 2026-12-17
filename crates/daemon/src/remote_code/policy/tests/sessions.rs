@@ -271,3 +271,46 @@ fn th209_claude_code_resumes_its_session_by_id_and_codex_starts_its_server() {
     let flag = launch(Program::ClaudeCode, Path::new("/w"), Some("--settings"));
     assert!(flag.session_start(runner).is_none(), "never a flag");
 }
+
+#[test]
+fn ch23_local_resume_requires_the_same_route_and_a_person() {
+    use crate::threads::{link, runner::record};
+    let machine = machine();
+    let dir = link::folder(machine.home.dir());
+    fs::create_dir_all(&dir).unwrap();
+    let mut value = serde_json::to_value(record::Record::default()).unwrap();
+    let model = "@ollama/demo:7b";
+    let mut start = launch(Program::Codex, &machine.app, Some(CODEX));
+    start.access = Mode::Ask;
+    start.local_model = Some(model.into());
+    assert_eq!(machine.check(&start), Err(Refusal::SessionUnknown));
+
+    value["routes"][format!("codex/{CODEX}")] = json!(["2026-12-08T10:00:00Z", model]);
+    let file = dir.join(record::FILE);
+    fs::write(&file, serde_json::to_vec(&value).unwrap()).unwrap();
+    assert_eq!(machine.check(&start), Ok(Mode::Ask));
+    start.unattended = true;
+    assert_eq!(machine.check(&start), Err(Refusal::ProgramNotPermitted));
+    start.unattended = false;
+    start.local_model = Some("@lmstudio/demo:7b".into());
+    assert_eq!(machine.check(&start), Err(Refusal::SessionUnknown));
+    start.local_model = None;
+    assert_eq!(machine.check(&start), Err(Refusal::SessionUnknown));
+    fs::write(file, b"unreadable").unwrap();
+    assert_eq!(machine.check(&start), Err(Refusal::SessionUnknown));
+}
+
+#[test]
+fn local_bot_needs_takes_work_and_cannot_resume_an_existing_session() {
+    let machine = machine();
+    let mut start = launch(Program::Codex, &machine.app, None);
+    start.access = Mode::Ask;
+    start.local_model = Some("@ollama/demo".to_owned());
+    start.unattended = true;
+    assert!(start.valid_route());
+    assert_eq!(machine.check(&start), Ok(Mode::Ask));
+    crate::work_switch::set(machine.home.dir(), false).unwrap();
+    assert_eq!(machine.check(&start), Err(Refusal::SwitchOff));
+    start.session = launch(Program::Codex, &machine.app, Some(CODEX)).session;
+    assert!(!start.valid_route());
+}

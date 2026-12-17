@@ -41,6 +41,7 @@ pub(super) struct AgentSessionReference {
     program: String,
     /// The identifier of the session in its program.
     session_id: String,
+    local_model: Option<String>,
     repository: Option<String>,
     title: String,
     started_at: DateTime<Utc>,
@@ -212,6 +213,7 @@ impl From<Reference> for AgentSessionReference {
             device_id: ID(row.device_id.to_string()),
             program: row.program,
             session_id: row.session_id,
+            local_model: row.local_model,
             repository: row.repository,
             title: row.title,
             started_at: row.started_at,

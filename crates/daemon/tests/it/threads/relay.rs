@@ -1,7 +1,7 @@
 //! TH118 at the holder boundary: secret lifetime, reconnection, and child-only settings.
 
 use agent_threads::drive::Program;
-use anima_daemon::threads::wire::{Action, Event, Outcome, Refusal};
+use anima_daemon::threads::wire::{Action, Event, Outcome, Refusal, Route};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 
 use super::{Holder, exited, start, texts};
@@ -9,7 +9,7 @@ use super::{Holder, exited, start, texts};
 fn relayed(thread: &str, script: &str, program: Program) -> Action {
     let mut action = start(thread, "/bin/sh", &["-c", script]);
     if let Action::Start { relay, .. } = &mut action {
-        *relay = Some(program);
+        *relay = Some(Route::Vendor(program));
     }
     action
 }

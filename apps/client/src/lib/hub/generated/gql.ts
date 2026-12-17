@@ -94,7 +94,7 @@ type Documents = {
     "\n  query CheckNotifications($id: ID!) {\n    check(id: $id) {\n      notifications {\n        channels {\n          id\n        }\n        resendEveryBeats\n      }\n    }\n  }\n": typeof types.CheckNotificationsDocument,
     "\n  mutation SetCheckNotifications($checkId: ID!, $input: CheckNotificationsInput!) {\n    setCheckNotifications(checkId: $checkId, input: $input) {\n      channels {\n        id\n      }\n      resendEveryBeats\n    }\n  }\n": typeof types.SetCheckNotificationsDocument,
     "\n  fragment CodeFixedBotFields on Bot {\n    id\n    name\n    handle\n    program\n    projectId\n    repositoryId\n    place { deviceId folder }\n    instructions\n    schedule { time days everyHours timeZone }\n    events\n    askers { account login }\n    workers\n    workerCaution\n    state\n    reason\n    reasonUntil\n    nextAt\n    upcoming\n    activeRun\n    activeWorkers\n    skippedWhilePaused\n    terms { confirmedAt revision program place { deviceId folder } }\n    hubLoadWarning\n    revision\n    createdAt\n    changedAt\n  }\n": typeof types.CodeFixedBotFieldsFragmentDoc,
-    "\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n": typeof types.CodeBotFieldsFragmentDoc,
+    "\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    localModel\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n": typeof types.CodeBotFieldsFragmentDoc,
     "\n  fragment CodeBotTriggerFields on BotTrigger {\n    id\n    bot\n    kind\n    reference\n    repositoryId\n    author\n    authorLogin\n    at\n    outcome\n    reason\n    thread\n  }\n": typeof types.CodeBotTriggerFieldsFragmentDoc,
     "\n  query CodeBots {\n    bots { ...CodeBotFields }\n    devices(first: 200) { edges { node { id name } } }\n  }\n": typeof types.CodeBotsDocument,
     "\n  query CodeFixedBots {\n    bots { ...CodeFixedBotFields }\n    devices(first: 200) { edges { node { id name } } }\n  }\n": typeof types.CodeFixedBotsDocument,
@@ -136,6 +136,7 @@ type Documents = {
     "\n  query MobileHubWorkspaces {\n    hubRunner { persistentWorkspaces }\n  }\n": typeof types.MobileHubWorkspacesDocument,
     "\n  mutation MobileHubStart($input: AgentSessionStartInput!) {\n    startAgentSession(input: $input) { ...MobileLaunchReceipt }\n  }\n": typeof types.MobileHubStartDocument,
     "\n  query MobileRemoteTargets {\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n": typeof types.MobileRemoteTargetsDocument,
+    "\n  query MobileRemoteModels($device: ID!) {\n    agentThreadLocalModels(device: $device)\n  }\n": typeof types.MobileRemoteModelsDocument,
     "\n  query MobileRemoteLaunch($launch: ID!) {\n    agentThreadLaunch(launch: $launch) { ...MobileLaunchReceipt }\n  }\n": typeof types.MobileRemoteLaunchDocument,
     "\n  query MobileRemoteCommand($command: ID!) {\n    agentThreadCommand(command: $command) { ...MobileCommandReceipt }\n  }\n": typeof types.MobileRemoteCommandDocument,
     "\n  query MobileRemoteControl($thread: ID!) {\n    agentThreadControl(thread: $thread) {\n      thread\n      offer {\n        process revision actions\n        stopTargets { kind process turn }\n        requests {\n          kind id subject details decisions rules { selector label }\n          questions { key text choices { id label } many freeText }\n        }\n      }\n    }\n  }\n": typeof types.MobileRemoteControlDocument,
@@ -143,6 +144,7 @@ type Documents = {
     "\n  mutation MobileRemotePrompt($input: AgentThreadPromptInput!) {\n    sendAgentThreadPrompt(input: $input) { ...MobileCommandReceipt }\n  }\n": typeof types.MobileRemotePromptDocument,
     "\n  mutation MobileRemoteAnswer($input: AgentThreadAnswerInput!) {\n    answerAgentThreadRequest(input: $input) { ...MobileCommandReceipt }\n  }\n": typeof types.MobileRemoteAnswerDocument,
     "\n  mutation MobileRemoteStop($input: AgentThreadStopInput!) {\n    stopAgentThread(input: $input) { ...MobileCommandReceipt }\n  }\n": typeof types.MobileRemoteStopDocument,
+    "\n  query ChatCatalog {\n    modelAddressModels { id }\n  }\n": typeof types.ChatCatalogDocument,
     "\n  query CodeNodes {\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n          os\n          status\n        }\n      }\n    }\n  }\n": typeof types.CodeNodesDocument,
     "\n  query CodeNodeWorkspaces($device: ID!) { managedCodeWorkspaces(device: $device) }\n": typeof types.CodeNodeWorkspacesDocument,
     "\n  mutation CodeNodeEnable($device: ID!, $workspace: ID!, $enabled: Boolean!) {\n    setManagedCodeWorkspaceEnabled(device: $device, input: { workspace: $workspace, enabled: $enabled })\n  }\n": typeof types.CodeNodeEnableDocument,
@@ -160,7 +162,7 @@ type Documents = {
     "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }": typeof types.CodeNodeProviderReplyDocument,
     "\n  query CodeMobileInventory {\n    capabilities {\n      device { id }\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path revision } }\n          emulator { state version }\n        }\n      }\n    }\n  }\n": typeof types.CodeMobileInventoryDocument,
     "\n  query CodeInboxNodes($after: String) {\n    devices(first: 200, after: $after) {\n      pageInfo { hasNextPage endCursor }\n      edges { node { id name os distribution status macAddress metricsSource } }\n    }\n  }\n": typeof types.CodeInboxNodesDocument,
-    "\n  fragment CodeSessionFields on AgentSessionReference {\n    id\n    deviceId\n    program\n    sessionId\n    repository\n    title\n    startedAt\n    activityAt\n    importedAt\n    listed\n  }\n": typeof types.CodeSessionFieldsFragmentDoc,
+    "\n  fragment CodeSessionFields on AgentSessionReference {\n    id\n    deviceId\n    program\n    sessionId\n    localModel\n    repository\n    title\n    startedAt\n    activityAt\n    importedAt\n    listed\n  }\n": typeof types.CodeSessionFieldsFragmentDoc,
     "\n  query CodeSessionReferences($imported: Boolean, $first: Int!, $after: String) {\n    agentSessionReferences(imported: $imported, first: $first, after: $after) {\n      nodes { ...CodeSessionFields }\n      pageInfo { hasNextPage endCursor }\n    }\n    devices(first: 200) { edges { node { id name } } }\n  }\n": typeof types.CodeSessionReferencesDocument,
     "\n  query CodeSessionContent($id: ID!, $after: String) {\n    agentSessionContent(id: $id, after: $after) {\n      reference { ...CodeSessionFields }\n      state\n      entries { sequence content }\n      more\n    }\n  }\n": typeof types.CodeSessionContentDocument,
     "\n  query CodeSessionStartChoices {\n    agentThreadStartTargets { device project folder program expiresAt }\n    projects(first: 100) { edges { node { id name group { id name } repositories { id fullName archived gone } } } }\n    devices(first: 200) { edges { node { id name os status } } }\n  }\n": typeof types.CodeSessionStartChoicesDocument,
@@ -526,7 +528,7 @@ const documents: Documents = {
     "\n  query CheckNotifications($id: ID!) {\n    check(id: $id) {\n      notifications {\n        channels {\n          id\n        }\n        resendEveryBeats\n      }\n    }\n  }\n": types.CheckNotificationsDocument,
     "\n  mutation SetCheckNotifications($checkId: ID!, $input: CheckNotificationsInput!) {\n    setCheckNotifications(checkId: $checkId, input: $input) {\n      channels {\n        id\n      }\n      resendEveryBeats\n    }\n  }\n": types.SetCheckNotificationsDocument,
     "\n  fragment CodeFixedBotFields on Bot {\n    id\n    name\n    handle\n    program\n    projectId\n    repositoryId\n    place { deviceId folder }\n    instructions\n    schedule { time days everyHours timeZone }\n    events\n    askers { account login }\n    workers\n    workerCaution\n    state\n    reason\n    reasonUntil\n    nextAt\n    upcoming\n    activeRun\n    activeWorkers\n    skippedWhilePaused\n    terms { confirmedAt revision program place { deviceId folder } }\n    hubLoadWarning\n    revision\n    createdAt\n    changedAt\n  }\n": types.CodeFixedBotFieldsFragmentDoc,
-    "\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n": types.CodeBotFieldsFragmentDoc,
+    "\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    localModel\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n": types.CodeBotFieldsFragmentDoc,
     "\n  fragment CodeBotTriggerFields on BotTrigger {\n    id\n    bot\n    kind\n    reference\n    repositoryId\n    author\n    authorLogin\n    at\n    outcome\n    reason\n    thread\n  }\n": types.CodeBotTriggerFieldsFragmentDoc,
     "\n  query CodeBots {\n    bots { ...CodeBotFields }\n    devices(first: 200) { edges { node { id name } } }\n  }\n": types.CodeBotsDocument,
     "\n  query CodeFixedBots {\n    bots { ...CodeFixedBotFields }\n    devices(first: 200) { edges { node { id name } } }\n  }\n": types.CodeFixedBotsDocument,
@@ -568,6 +570,7 @@ const documents: Documents = {
     "\n  query MobileHubWorkspaces {\n    hubRunner { persistentWorkspaces }\n  }\n": types.MobileHubWorkspacesDocument,
     "\n  mutation MobileHubStart($input: AgentSessionStartInput!) {\n    startAgentSession(input: $input) { ...MobileLaunchReceipt }\n  }\n": types.MobileHubStartDocument,
     "\n  query MobileRemoteTargets {\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n": types.MobileRemoteTargetsDocument,
+    "\n  query MobileRemoteModels($device: ID!) {\n    agentThreadLocalModels(device: $device)\n  }\n": types.MobileRemoteModelsDocument,
     "\n  query MobileRemoteLaunch($launch: ID!) {\n    agentThreadLaunch(launch: $launch) { ...MobileLaunchReceipt }\n  }\n": types.MobileRemoteLaunchDocument,
     "\n  query MobileRemoteCommand($command: ID!) {\n    agentThreadCommand(command: $command) { ...MobileCommandReceipt }\n  }\n": types.MobileRemoteCommandDocument,
     "\n  query MobileRemoteControl($thread: ID!) {\n    agentThreadControl(thread: $thread) {\n      thread\n      offer {\n        process revision actions\n        stopTargets { kind process turn }\n        requests {\n          kind id subject details decisions rules { selector label }\n          questions { key text choices { id label } many freeText }\n        }\n      }\n    }\n  }\n": types.MobileRemoteControlDocument,
@@ -575,6 +578,7 @@ const documents: Documents = {
     "\n  mutation MobileRemotePrompt($input: AgentThreadPromptInput!) {\n    sendAgentThreadPrompt(input: $input) { ...MobileCommandReceipt }\n  }\n": types.MobileRemotePromptDocument,
     "\n  mutation MobileRemoteAnswer($input: AgentThreadAnswerInput!) {\n    answerAgentThreadRequest(input: $input) { ...MobileCommandReceipt }\n  }\n": types.MobileRemoteAnswerDocument,
     "\n  mutation MobileRemoteStop($input: AgentThreadStopInput!) {\n    stopAgentThread(input: $input) { ...MobileCommandReceipt }\n  }\n": types.MobileRemoteStopDocument,
+    "\n  query ChatCatalog {\n    modelAddressModels { id }\n  }\n": types.ChatCatalogDocument,
     "\n  query CodeNodes {\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n          os\n          status\n        }\n      }\n    }\n  }\n": types.CodeNodesDocument,
     "\n  query CodeNodeWorkspaces($device: ID!) { managedCodeWorkspaces(device: $device) }\n": types.CodeNodeWorkspacesDocument,
     "\n  mutation CodeNodeEnable($device: ID!, $workspace: ID!, $enabled: Boolean!) {\n    setManagedCodeWorkspaceEnabled(device: $device, input: { workspace: $workspace, enabled: $enabled })\n  }\n": types.CodeNodeEnableDocument,
@@ -592,7 +596,7 @@ const documents: Documents = {
     "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }": types.CodeNodeProviderReplyDocument,
     "\n  query CodeMobileInventory {\n    capabilities {\n      device { id }\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path revision } }\n          emulator { state version }\n        }\n      }\n    }\n  }\n": types.CodeMobileInventoryDocument,
     "\n  query CodeInboxNodes($after: String) {\n    devices(first: 200, after: $after) {\n      pageInfo { hasNextPage endCursor }\n      edges { node { id name os distribution status macAddress metricsSource } }\n    }\n  }\n": types.CodeInboxNodesDocument,
-    "\n  fragment CodeSessionFields on AgentSessionReference {\n    id\n    deviceId\n    program\n    sessionId\n    repository\n    title\n    startedAt\n    activityAt\n    importedAt\n    listed\n  }\n": types.CodeSessionFieldsFragmentDoc,
+    "\n  fragment CodeSessionFields on AgentSessionReference {\n    id\n    deviceId\n    program\n    sessionId\n    localModel\n    repository\n    title\n    startedAt\n    activityAt\n    importedAt\n    listed\n  }\n": types.CodeSessionFieldsFragmentDoc,
     "\n  query CodeSessionReferences($imported: Boolean, $first: Int!, $after: String) {\n    agentSessionReferences(imported: $imported, first: $first, after: $after) {\n      nodes { ...CodeSessionFields }\n      pageInfo { hasNextPage endCursor }\n    }\n    devices(first: 200) { edges { node { id name } } }\n  }\n": types.CodeSessionReferencesDocument,
     "\n  query CodeSessionContent($id: ID!, $after: String) {\n    agentSessionContent(id: $id, after: $after) {\n      reference { ...CodeSessionFields }\n      state\n      entries { sequence content }\n      more\n    }\n  }\n": types.CodeSessionContentDocument,
     "\n  query CodeSessionStartChoices {\n    agentThreadStartTargets { device project folder program expiresAt }\n    projects(first: 100) { edges { node { id name group { id name } repositories { id fullName archived gone } } } }\n    devices(first: 200) { edges { node { id name os status } } }\n  }\n": types.CodeSessionStartChoicesDocument,
@@ -1215,7 +1219,7 @@ export function graphql(source: "\n  fragment CodeFixedBotFields on Bot {\n    i
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n"): (typeof documents)["\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n"];
+export function graphql(source: "\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    localModel\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n"): (typeof documents)["\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    localModel\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1383,6 +1387,10 @@ export function graphql(source: "\n  query MobileRemoteTargets {\n    agentThrea
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  query MobileRemoteModels($device: ID!) {\n    agentThreadLocalModels(device: $device)\n  }\n"): (typeof documents)["\n  query MobileRemoteModels($device: ID!) {\n    agentThreadLocalModels(device: $device)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  query MobileRemoteLaunch($launch: ID!) {\n    agentThreadLaunch(launch: $launch) { ...MobileLaunchReceipt }\n  }\n"): (typeof documents)["\n  query MobileRemoteLaunch($launch: ID!) {\n    agentThreadLaunch(launch: $launch) { ...MobileLaunchReceipt }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -1408,6 +1416,10 @@ export function graphql(source: "\n  mutation MobileRemoteAnswer($input: AgentTh
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation MobileRemoteStop($input: AgentThreadStopInput!) {\n    stopAgentThread(input: $input) { ...MobileCommandReceipt }\n  }\n"): (typeof documents)["\n  mutation MobileRemoteStop($input: AgentThreadStopInput!) {\n    stopAgentThread(input: $input) { ...MobileCommandReceipt }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ChatCatalog {\n    modelAddressModels { id }\n  }\n"): (typeof documents)["\n  query ChatCatalog {\n    modelAddressModels { id }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1479,7 +1491,7 @@ export function graphql(source: "\n  query CodeInboxNodes($after: String) {\n   
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment CodeSessionFields on AgentSessionReference {\n    id\n    deviceId\n    program\n    sessionId\n    repository\n    title\n    startedAt\n    activityAt\n    importedAt\n    listed\n  }\n"): (typeof documents)["\n  fragment CodeSessionFields on AgentSessionReference {\n    id\n    deviceId\n    program\n    sessionId\n    repository\n    title\n    startedAt\n    activityAt\n    importedAt\n    listed\n  }\n"];
+export function graphql(source: "\n  fragment CodeSessionFields on AgentSessionReference {\n    id\n    deviceId\n    program\n    sessionId\n    localModel\n    repository\n    title\n    startedAt\n    activityAt\n    importedAt\n    listed\n  }\n"): (typeof documents)["\n  fragment CodeSessionFields on AgentSessionReference {\n    id\n    deviceId\n    program\n    sessionId\n    localModel\n    repository\n    title\n    startedAt\n    activityAt\n    importedAt\n    listed\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

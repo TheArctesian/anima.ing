@@ -131,6 +131,7 @@ impl ModelAddress {
                     .ok_or(Refusal::MODEL_UNKNOWN)?;
                 answer(StatusCode::OK, &model)
             }
+            Endpoint::Responses => return Err(Refusal::UNKNOWN),
             Endpoint::Chat | Endpoint::Messages => self.generate(endpoint, request).await?,
         };
         if let Verdict::Old { ends } = verdict
@@ -155,6 +156,7 @@ impl ModelAddress {
             .map_err(|_| Refusal::BODY_TIMEOUT)??;
         let response = submit(
             Source {
+                pinned: None,
                 hub: &self.hub,
                 requests: &self.requests,
                 progress: &|_| {},
@@ -172,7 +174,7 @@ impl ModelAddress {
     }
 }
 
-async fn read_body(
+pub(super) async fn read_body(
     mut body: Incoming,
     budget: &Semaphore,
 ) -> Result<(serde_json::Map<String, Value>, SemaphorePermit<'_>), Refusal> {
@@ -210,7 +212,7 @@ fn answer(status: StatusCode, value: &Value) -> Response<Body> {
     response
 }
 
-fn refusal(error: Refusal, messages: bool) -> Response<Body> {
+pub(super) fn refusal(error: Refusal, messages: bool) -> Response<Body> {
     let info = json!({ "type": "anima_refusal", "code": error.code, "message": error.message });
     let value = if messages {
         json!({ "type": "error", "error": info })

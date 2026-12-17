@@ -117,6 +117,12 @@ This file holds no secret, no token, no key and no example value of a secret.
   removed, and the operator can remove it. The model address keeps it in the token store of the `anima` program
   (the key store of the system, as the sign-in of `anima auth login`, in an entry of its own), and sends no model key,
   no server key and no part of a request to the hub.
+- **First use in desktop Chat (CH22).** The main view can request the list. The native shell checks the local
+  daemon enrolment for the selected hub. Only if the local credential is absent may it use the signed-in
+  operator to request `firstUse: true` for that device. The hub requires active enrolment and reserves the
+  first registration in the issue transaction. It refuses an existing or previous registration, including
+  revocation and uncertain audit history. Only an explicit registration may replace one. The shell saves
+  the new credential in the same system store as the command. It never returns either credential to Chat.
 - **The server key.** The model address reads it from the server list (Section 6), holds it in memory only, and
   sends it only to a server that passed the check of Section 8. It never sends it to a caller and never writes it.
 - **In memory.** The types that hold the model key, the server key and the credential of the hub have no `Debug` and
@@ -602,3 +608,57 @@ matches. A missing header gives no evidence about layer placement.
 The Hub checks the bound node, exact pending automatic job, pin and remaining
 waiters. Missing or stale ownership cannot cancel a newer load. These fields
 are optional on the wire for compatibility. They contain no caller input.
+
+### Local Code and Chat picker (CH23)
+
+The desktop combines the registered catalogue with models installed in
+Ollama and LM Studio. The reserved prefixes `@ollama/` and `@lmstudio/`
+address only the IPv4 loopback services on ports 11434 and 1234. A managed
+workspace resolves these names inside its own network namespace. A missing
+model must fail locally. Never substitute a vendor model.
+
+Chat uses the streaming chat completions endpoint. Code first tests a
+synthetic structured call through Messages for Claude Code or Responses
+for Codex. The holder repeats the check on its private listener before
+sending project data. Responses is private to the holder. Record registered
+Responses usage under `responses`. Each child inherits the local route.
+An idle thread may change its model within the same program. Its next turn
+includes prior conversation history.
+
+A person starting a thread on a shared computer selects an installed runtime
+and model ID. The hub receives the ID as `localModel` with access `local_ask`
+and includes it in retry identity. The daemon receives a supervised claim with
+`local_model`. Unsupported versions must refuse the launch. An unattended bot requires one
+specific node with Takes work enabled and starts a fresh session. A supervised
+resume requires the original computer, program, folder and model. The hub
+itself cannot run these local routes. The device owner can advertise its
+installed IDs with `anima-daemon threads share-models on`. See the
+[work route](../work-route.md) for visibility and expiry.
+
+To use an additional OpenAI-compatible server, set
+`ANIMA_LOCAL_MODEL_PORTS=8080,8081` for the desktop and its runner before
+starting them. Use up to eight unique ports from 1024 to 65535, excluding
+11434 and 1234. Only list servers you trust to keep prompts local. Anima
+checks the loopback peer and cannot determine where that program runs its
+inference. Each server must support an unauthenticated `GET /v1/models`.
+The picker identifies a model as `@local/8080/org/name`. No provider key is
+forwarded. The runtime needs the API for the chosen mode. Custom ports
+are unavailable for remote offers and managed workspaces.
+
+The picker distinguishes measured memory use from estimated RAM for CPU
+inference or VRAM for full GPU offload. The estimate adds 128 KiB per token
+and 256 MiB or 768 MiB of overhead to model weights. Missing context defaults
+to 8,192 tokens for estimation only. Direct requests cap output at half the
+known context, respecting lower requested limits. Agent processes receive the
+launch window. Restart them to update compaction settings after a switch.
+
+Select an installed Ollama model to load it for five minutes or unload it
+without removing the files. A download requires a library name and explicit
+confirmation. It can replace an existing tag. Cancellation closes the request
+and can leave partial files in Ollama.
+
+To change programs in an idle local root thread, choose **Continue in Claude
+Code** or **Continue in Codex**. After the tool check a new supervised draft
+opens with up to six recent prompts and replies, each limited to 2,000
+characters. Review the excerpt before sending. The original thread remains
+intact. Scratch projects get a fresh folder.

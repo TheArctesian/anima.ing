@@ -129,6 +129,15 @@ function modelsOf(row: Row, changes: boolean, listed: readonly ProgramModel[]): 
  * start; `listed` are the models of the chat's program, when the runner knows them: without them the model stays.
  */
 export function catalogueOf(row: Row, changes: boolean, listed: readonly ProgramModel[] = []): { catalogue: Catalogue; choice: Choice } {
+  if (row.localModel && row.model !== null) {
+    const available = changes && row.state === 'idle';
+    const notice = { words: 'Switch local models when the thread is idle.', failed: false };
+    const model = { provider: 'local', id: row.model, label: row.model, can: CAN, efforts: [], speeds: [], toggles: [], favourite: false };
+    return {
+      catalogue: { providers: [{ id: 'local', name: 'Local', icon: 'laptop', can: CAN, ...(!available && { notice }) }], models: [model], modes: modesOf(row, changes) },
+      choice: { runningLocal: available, localRunner: row.program === 'codex' ? 'codex' : 'claude_code', provider: 'local', model: row.model, effort: null, speed: null, toggles: [], mode: MODE_IDS[row.mode] },
+    };
+  }
   const models = modelsOf(row, changes, listed);
   const speed = selectedSpeed(models.find(({ id }) => id === (row.model ?? 'default'))?.speeds ?? [], row.speed);
   return {
@@ -151,6 +160,7 @@ function changedSpeed(row: Row, chosen: string | null, newModel: boolean): strin
 /** What a new choice changes of the chat, for the `set` call; null when it changes nothing the runner can set. */
 export function changeOf(row: Row, next: Choice): SetChange | null {
   const mode = (Object.keys(MODE_IDS) as Mode[]).find((each) => MODE_IDS[each] === next.mode);
+  if (row.localModel) return localChange(row, next, mode);
   const effort = EFFORTS.find((each) => each === next.effort);
   // "default" is the composer's own word for a chat that named no model: it is never sent.
   const model = next.model !== (row.model ?? 'default') && next.model !== 'default' ? next.model : undefined;
@@ -162,4 +172,11 @@ export function changeOf(row: Row, next: Choice): SetChange | null {
     ...(effort !== undefined && effort !== (row.effort ?? null) ? { effort } : {}),
   };
   return Object.keys(change).length === 0 ? null : change;
+}
+
+// A local switch changes the holder's route. The model ID is literal, including "default".
+// Permission changes are separate calls, even before the runner publishes the new row.
+function localChange(row: Row, next: Choice, mode: Mode | undefined): SetChange | null {
+  if (mode !== undefined && mode !== row.mode) return { mode };
+  return row.model !== next.model ? { model: next.model } : null;
 }

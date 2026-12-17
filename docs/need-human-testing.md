@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-446 | Local Chat and Code in the desktop model picker (CH23) | Registered Linux or macOS desktop, Claude Code and a local model with Messages tool support | Open |
 | HT-442 | Library on a phone and live accounts (XP-13) | Camera, local model, Files and test accounts | Open |
 | HT-441 | Additional local runners (C3-RUNNERS) | Linux CUDA device, verified local artifacts and a user systemd session | Open |
 | HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
@@ -12672,6 +12673,73 @@ denied startup and explicit renewal without inspecting credential contents.
 Disconnect before the computer list loads, return to the app and confirm
 the original device and draft are recovered without another prompt.
 
+## HT-446 — Local Chat and Code in the desktop model picker (CH23)
+
+Status: Open. Chromium exercised a synthetic desktop. In a disposable project,
+Claude Code and Codex each edited a file through Anima’s private connection to
+Ollama with Gemma 4. On 2026-12-17 a Linux desktop debug build on Xvfb
+stored and cleared a disposable secret in a private GNOME keyring, isolated
+hub origins and accepted only configured local ports. Both tool APIs rejected
+malformed calls. A real LM Studio server served Chat and tool calls using
+a cached Qwen model. Chromium touch emulation covered model selection,
+manual entry and recovery. Verify the signed desktop, registered account,
+approvals and remote handoff on physical devices together.
+
+1. On a registered desktop, load a local model with Messages tool support. Open a new Code
+   thread in a disposable project with a text file. Type a draft. In the model picker, select
+   Local, the model and Open in Chat. The Chat composer shows the selected model. Send a
+   question. Expect a streamed reply and no project tools.
+2. Return to Code. The original draft must still be there. Choose the same model and Use in
+   Claude Code. After the tool check, expect the model name and Supervised. Ask for a summary of the
+   text file and a small edit. Confirm local inference in Hosting. Decline the edit and check
+   that the file has not changed. Approve a second edit and check the result.
+3. Try Use in Claude Code with a text-only runtime that cannot call tools. Expect the tool check to
+   fail. The previous Code choice must stay in place. Open in Chat must remain available.
+4. Repeat with Use in Codex. Verify the Responses tool check, a declined edit and an
+   accepted one. Try a child task. Confirm the child uses the same local runner and model.
+5. Switch models while idle. Confirm that the next turn uses the new model with the
+   existing history. Stop the runtime and verify that no vendor receives the prompt.
+6. Check Ollama and LM Studio with loaded and unloaded models. Compare reported context,
+   weights and capabilities. On a managed phone project, use an installed workspace model
+   such as `@ollama/gemma4:26b`. Check failure when only the host has the model.
+7. On a phone, select a shared computer and Supervised access. Select Ollama or LM Studio
+   and enter an installed model ID. Confirm the project runs on that computer. Repeat
+   against an older hub or daemon and verify the launch fails without a vendor request.
+
+8. Compare measured RAM and VRAM with the estimate and the displayed token count with
+   the loaded context. Try a smaller window than the model maximum and restart Code.
+9. Enable `anima-daemon threads share-models on` on the selected computer. Confirm the
+   list shows its installed models. Turn sharing off and check the next offer clears it.
+10. Import a session from that computer and resume it with the original model. Reject a
+    mismatched route. Schedule a bot on that node, turn off Takes work, and confirm it
+    waits. Restore Takes work and verify that project changes still require approval.
+11. Set `ANIMA_LOCAL_MODEL_PORTS=8080` for desktop and runner. Verify an OpenAI-compatible
+    loopback model appears, run Chat and a supported tool check, then remove the setting.
+    A saved selection must fail without sending the prompt to another provider.
+12. Open a local project thread while idle. Choose Continue in Codex or Continue in
+    Claude Code. Edit the excerpt, verify no new run starts before Send, and confirm
+    both the original conversation and the new supervised thread remain available.
+13. Try an Ollama download with enough storage. Back out before confirmation, cancel
+    a confirmed download, then complete it. Load and unload the installed model and
+    verify it stays in the list.
+
+## HT-445 — First Chat registration on desktop (CH22)
+
+Status: Open. The hub tests use a temporary database. The desktop tests use a temporary
+daemon folder. They cannot check a real sign-in and OS key store together.
+
+1. Sign in to an updated test hub on a Mac or Linux computer newly enrolled with that
+   hub. Prepare a validated local model. Leave the model address unregistered.
+2. Open Chat in two windows. Allow the OS key store prompt if shown. Expect one
+   credential issue in the hub audit log. Refresh models in both windows and send a
+   short message. Expect a reply and no second issue.
+3. Reopen Chat after restarting the app. Expect the same model without another issue.
+4. On this disposable test device only, run `anima model address revoke --device <id>`
+   for that hub. Reopen Chat and refresh models. Expect no new issue and no ability to
+   send. A visible hub catalogue does not grant access.
+5. Open Chat on a different hub where the computer is not enrolled. Expect no issue
+   there and no change to the first hub.
+
 ## HT-441 — Additional local runners (C3-RUNNERS)
 
 Status: Open. The [runner pilot](research/compute/runner-pilot.md) has fixture tests for
@@ -12702,6 +12770,21 @@ must never publish an address. A working explicit choice must stay in place.
    worker and listener disappear, the input files retain their digests, and normal
    Anima chat still uses its original runtime. Remove the temporary files.
 
+## HT-444 — Desktop Chat discovery and OpenUI (CH21)
+
+Status: Open. The client tests simulate the model address. They cannot check the
+system key store or how a real model follows the OpenUI instructions.
+
+1. Sign in to a test hub that has a validated model, on a Mac or Linux computer
+   that is not yet enrolled. Open Code and select Chat. Expect the switch without a
+   settings change, a hub model and an enrolment notice. Enter a draft. Send must
+   stay unavailable.
+2. Enrol this computer with the test hub and prepare a validated local copy. Select
+   Refresh models. Expect automatic first registration (CH22), the draft to remain
+   and Send to become available.
+3. Ask the model to return exactly `root = Card("Computer", [["Memory","16 GB"]])`.
+   Expect a card if the model follows the format. Check that a normal prose reply
+   stays readable. Reopen Chat and check both replies.
 ## HT-442 — Library on a phone and live accounts (XP-13)
 
 State: Open. See the [Library brief](plans/extensions/XP-13.md). The automated checks use synthetic images, exports and feeds. They cannot prove camera focus or a provider's acceptance of an operator grant.

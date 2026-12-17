@@ -156,7 +156,7 @@ pub(super) enum Control {
     },
     CodeAttention {},
     CodeCommand {
-        command: control::Command,
+        command: Box<control::Command>,
     },
     CodeCommandStatus {
         workspace: Uuid,
@@ -268,7 +268,7 @@ impl Control {
         match self {
             Self::Inventory { usage } => Ok(control::inventory::read(usage).await),
             Self::CodeAttention {} => control::attention::read().await,
-            Self::CodeCommand { command } => control::deliver(command).await,
+            Self::CodeCommand { command } => control::deliver(*command).await,
             Self::CodeCommandStatus {
                 workspace,
                 request,

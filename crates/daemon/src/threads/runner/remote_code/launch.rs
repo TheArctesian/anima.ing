@@ -160,7 +160,7 @@ impl Runner {
             side_chat_capable: false,
             tree: TreeStart::default(),
             program: parameters.program,
-            provider_address: None,
+            provider_address: parameters.local_model.clone().map(NewThread::direct),
             folder: parameters.folder.clone(),
             mode,
             model: None,

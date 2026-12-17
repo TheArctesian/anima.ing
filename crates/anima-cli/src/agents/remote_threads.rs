@@ -28,6 +28,7 @@ macro_rules! operations {
 
 operations!(
     RemoteTargets,
+    RemoteModels,
     RemoteConnection,
     RemoteLaunchResult,
     RemoteCommandResult,
@@ -43,6 +44,8 @@ operations!(
 pub enum RemoteCommand {
     /// Show currently advertised device, project, folder and program pairs.
     Targets,
+    /// List installed model IDs shared for remote Code on this computer (person only).
+    LocalModels { device: String },
     /// Read the last successful Code poll and attachment support for a device ID.
     Connection { device: String },
     /// Look up a launch and its first command ID.
@@ -76,18 +79,9 @@ impl RemoteCommand {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = self.hub(invocation)?;
         match self {
-            Self::Connection { device } => print(
-                invocation,
-                &hub.run::<RemoteConnection>(remote_connection::Variables { device })
-                    .await?
-                    .agent_thread_connection,
-            ),
-            Self::Targets => print(
-                invocation,
-                &hub.run::<RemoteTargets>(remote_targets::Variables)
-                    .await?
-                    .agent_thread_start_targets,
-            ),
+            Self::LocalModels { device } => print(invocation, &models(&hub, device).await?),
+            Self::Connection { device } => print(invocation, &connection(&hub, device).await?),
+            Self::Targets => print(invocation, &targets(&hub).await?),
             Self::LaunchResult { launch } => print(
                 invocation,
                 &hub.run::<RemoteLaunchResult>(remote_launch_result::Variables { launch })
@@ -270,4 +264,25 @@ fn read<T: DeserializeOwned>() -> Result<T, Failure> {
 
 fn print(invocation: &Invocation, value: &impl Serialize) -> Result<(), Failure> {
     invocation.output.raw(&encoded(value)?)
+}
+
+async fn models(hub: &Hub, device: String) -> Result<Vec<String>, Failure> {
+    Ok(hub
+        .run::<RemoteModels>(remote_models::Variables { device })
+        .await?
+        .agent_thread_local_models)
+}
+
+async fn connection(hub: &Hub, device: String) -> Result<impl Serialize, Failure> {
+    Ok(hub
+        .run::<RemoteConnection>(remote_connection::Variables { device })
+        .await?
+        .agent_thread_connection)
+}
+
+async fn targets(hub: &Hub) -> Result<impl Serialize, Failure> {
+    Ok(hub
+        .run::<RemoteTargets>(remote_targets::Variables)
+        .await?
+        .agent_thread_start_targets)
 }

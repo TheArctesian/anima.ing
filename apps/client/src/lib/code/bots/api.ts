@@ -1,3 +1,4 @@
+import { visit, type DocumentNode } from 'graphql';
 import { graphql } from '$lib/hub/generated';
 import type {
   AgentThreadLaunchProgram, BotImportInput, BotInput, CodeBotFieldsFragment, CodeFixedBotFieldsFragment, CodeBotImportPreviewQuery, CodeBotTriggerFieldsFragment, CodeBotChoicesQuery, CodeHubRunnerQuery,
@@ -41,6 +42,7 @@ graphql(`
 graphql(`
   fragment CodeBotFields on Bot {
     ...CodeFixedBotFields
+    localModel
     place { anyDevice }
     terms { place { anyDevice } }
   }
@@ -167,7 +169,7 @@ function pick<T, K extends keyof T>(result: HubResult<T>, key: K): HubResult<T[K
 // Before TH221, null deviceId meant the hub. Only apply this conversion to the older selection.
 function fixedBot(bot: CodeFixedBotFieldsFragment): Bot {
   return {
-    ...bot, place: { ...bot.place, anyDevice: false },
+    ...bot, localModel: null, place: { ...bot.place, anyDevice: false },
     terms: bot.terms === null ? null : { ...bot.terms, place: { ...bot.terms.place, anyDevice: false } },
   };
 }
@@ -182,15 +184,32 @@ function fixedInput(input: BotInput): BotInput {
   return copy;
 }
 
+// Hubs between TH221 and CH23 support automatic placement. Preserve it when reading or
+// changing bots there. Only drop the output selection, never the requested model in variables.
+function withoutModels<T extends DocumentNode>(document: T): T {
+  return visit(document, {
+    Field: (field) => field.name.value === 'localModel' ? null : undefined,
+    Name: (name) => name.value === 'CodeBots' ? { ...name, value: 'CodeAnyBots' } : undefined,
+  });
+}
+
 // Keep the working query for this page and hub. Only a successful older read selects fixed placement.
 function destinations(hub: Pick<Hub, 'request'>) {
   let fixedOnly = false;
+  let legacy = false;
+  function selection<T extends DocumentNode>(document: T): T {
+    return legacy ? withoutModels(document) : document;
+  }
   return {
-    fixed: () => fixedOnly,
+    fixed: () => fixedOnly, selection,
     /** The bots, and the names of the nodes that their rows name. */
     bots: async () => {
       if (!fixedOnly) {
-        const result = await hub.request(Bots, {});
+        let result = await hub.request(selection(Bots), {});
+        if (!legacy && !result.ok && result.error.code === 'unserved') {
+          result = await hub.request(withoutModels(Bots), {});
+          if (result.ok) legacy = true;
+        }
         if (result.ok) {
           const nodes = new Map(result.value.devices.edges.map(({ node }) => [node.id, node.name]));
           return { ok: true as const, value: { bots: result.value.bots, nodes } };
@@ -212,7 +231,7 @@ function destinations(hub: Pick<Hub, 'request'>) {
 
 /** What the screens of bots ask of the hub. Each call answers with the hub's words on a refusal; none logs. */
 export function botsApi(hub: Pick<Hub, 'request'>) {
-  const { bots, choices, fixed } = destinations(hub);
+  const { bots, choices, fixed, selection } = destinations(hub);
   const unsupported: HubResult<Bot> = { ok: false, error: { code: 'unserved', message: 'Choose the hub or a specific device. This hub cannot choose a device automatically.' } };
   return {
     bots, choices,
@@ -228,35 +247,35 @@ export function botsApi(hub: Pick<Hub, 'request'>) {
     /** One bot as an Anima bot file (anima.bot/1): never a sign-in, the askers, the place or the repository. */
     exportFile: async (id: string) => pick(await hub.request(Export, { id }), 'botExport'),
     make: async (input: BotInput) => {
-      if (!fixed()) return pick(await hub.request(Make, { input }), 'makeBot');
+      if (!fixed()) return pick(await hub.request(selection(Make), { input }), 'makeBot');
       if (input.anyDevice === true) return unsupported;
       return fixedAnswer(pick(await hub.request(FixedMake, { input: fixedInput(input) }), 'makeBot'));
     },
     change: async (id: string, revision: number, input: BotInput) => {
-      if (!fixed()) return pick(await hub.request(Change, { id, revision, input }), 'changeBot');
+      if (!fixed()) return pick(await hub.request(selection(Change), { id, revision, input }), 'changeBot');
       if (input.anyDevice === true) return unsupported;
       return fixedAnswer(pick(await hub.request(FixedChange, { id, revision, input: fixedInput(input) }), 'changeBot'));
     },
     confirm: async (id: string, revision: number, hubLoad: boolean) => {
-      if (!fixed()) return pick(await hub.request(Confirm, { id, revision, hubLoad }), 'confirmBotTerms');
+      if (!fixed()) return pick(await hub.request(selection(Confirm), { id, revision, hubLoad }), 'confirmBotTerms');
       return fixedAnswer(pick(await hub.request(FixedConfirm, { id, revision, hubLoad }), 'confirmBotTerms'));
     },
     pause: async (id: string) => {
-      if (!fixed()) return pick(await hub.request(Pause, { id }), 'pauseBot');
+      if (!fixed()) return pick(await hub.request(selection(Pause), { id }), 'pauseBot');
       return fixedAnswer(pick(await hub.request(FixedPause, { id }), 'pauseBot'));
     },
     resume: async (id: string) => {
-      if (!fixed()) return pick(await hub.request(Resume, { id }), 'resumeBot');
+      if (!fixed()) return pick(await hub.request(selection(Resume), { id }), 'resumeBot');
       return fixedAnswer(pick(await hub.request(FixedResume, { id }), 'resumeBot'));
     },
     stop: async (id: string) => {
-      if (!fixed()) return pick(await hub.request(Stop, { id }), 'stopBot');
+      if (!fixed()) return pick(await hub.request(selection(Stop), { id }), 'stopBot');
       return fixedAnswer(pick(await hub.request(FixedStop, { id }), 'stopBot'));
     },
     remove: async (id: string, confirm: string) => pick(await hub.request(Delete, { id, confirm }), 'deleteBot'),
     /** Person only, in the app (THR-268, R-771): numeric GitHub account IDs as digits. */
     askers: async (id: string, revision: number, accounts: readonly string[]) => {
-      if (!fixed()) return pick(await hub.request(Askers, { id, revision, accounts: [...accounts] }), 'setBotAskers');
+      if (!fixed()) return pick(await hub.request(selection(Askers), { id, revision, accounts: [...accounts] }), 'setBotAskers');
       return fixedAnswer(pick(await hub.request(FixedAskers, { id, revision, accounts: [...accounts] }), 'setBotAskers'));
     },
     /** Person only: the nodes that report this program, and whether the hub can copy its sign-in (K8 Section 14.2). */

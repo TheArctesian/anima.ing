@@ -34,7 +34,11 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `da35a26eb` (2026-12-16, TH232). WebKit on 320 and 390 CSS pixel phones in both themes showed Reconnect, the draft and Start together. A single ready workspace opens with settings closed.
 
 - Compared: `e2a71661e` (2026-12-16, TH232). Checked the refusal and recovery screen on 320 and 390 CSS pixel phones at 150% type. Back, the full recovery message and Refresh list are visible together.
+- Compared: `dbaf217bd` (2026-12-16, CH23). Compared the project model disclosure by source. The runtime menu and model ID stay together for a managed workspace. A missing local ID displays a validation message.
+- Compared: `a6c5f01de` (2026-12-16, CH23). Checked the managed workspace handoff by source. Selecting an installed workspace model skips vendor sign-in and preserves the model on an empty first draft.
+- Compared: `18256db4f` (2026-12-16, CH23). Reviewed the runtime buttons and installed model field for shared computers. The mobile test blocks incomplete IDs and preserves the exact supervised route on retry.
 
 - Compared: `0e7fe7f03` (2026-12-16, TH232). Reviewed the start, saved project and reconnect flows in WebKit at 320 and 390 CSS pixels. Reuse skips the sign-in step when the same grant is current.
 
 - Compared: `8dd5ed77a` (2026-12-16, TH232). Checked the narrow enrollment card, the Manage enrollment destination and the daemon panel at 150% text.
+- Compared: `28b8dfcc1` (2026-12-16, CH23). Checked remote launch by source and component test, including switching computers while the list is loading and manual entry when sharing is off.

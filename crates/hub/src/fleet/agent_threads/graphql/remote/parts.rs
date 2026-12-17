@@ -45,6 +45,7 @@ pub(super) struct AgentThreadStartInput {
     pub(super) folder: String,
     pub(super) program: AgentThreadLaunchProgram,
     pub(super) access: String,
+    pub(super) local_model: Option<String>,
     pub(super) prompt: String,
     pub(super) files: Option<ID>,
 }
@@ -74,4 +75,24 @@ pub(super) async fn connection(
         code_files AS files FROM metrics.daemons JOIN devices.devices ON devices.id=daemons.device_id
         WHERE device_id=$1 AND code_poll_at IS NOT NULL AND metrics_source='daemon'")
         .bind(uuid(&device)?).fetch_optional(pool(ctx)?).await.map_err(crate::api_errors::internal)
+}
+
+pub(super) async fn targets(ctx: &Context<'_>) -> Result<Vec<super::AgentThreadStartTarget>> {
+    use super::{AgentThreadStartTarget, Program};
+    let rows = remote::targets(pool(ctx)?, account(ctx)?)
+        .await
+        .map_err(|error| refusal(&error))?;
+    Ok(rows
+        .into_iter()
+        .map(|row| AgentThreadStartTarget {
+            device: row.device.to_string().into(),
+            project: row.pair.project.to_string(),
+            folder: row.pair.folder,
+            program: match row.pair.program {
+                Program::ClaudeCode => AgentThreadLaunchProgram::ClaudeCode,
+                Program::Codex => AgentThreadLaunchProgram::Codex,
+            },
+            expires_at: row.expires_at,
+        })
+        .collect())
 }

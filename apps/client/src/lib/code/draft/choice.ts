@@ -9,6 +9,7 @@ import { EFFORT_HEAD, EFFORT_WORDS, level, modelSpeeds, selectedSpeed, STANDARD_
 /** What a new thread starts with, as the composer's pickers set it before the first send. */
 export interface DraftChoice {
   readonly program: Program;
+  readonly localOrigin?: string;
   /** Null: the program's own default model. */
   readonly model: string | null;
   readonly effort: Effort | null;
@@ -127,14 +128,22 @@ export function draftCatalogue(choice: DraftChoice, models: DraftModels): { cata
       modes: modesOf(choice.program),
       ...(notice === undefined ? {} : { notice }),
     },
-    choice: { provider: choice.program, model: choice.model ?? DEFAULT, effort: choice.effort, speed, toggles: [], mode: MODE_IDS[choice.mode] },
+    choice: { provider: choice.localOrigin === undefined ? choice.program : 'local', model: choice.model ?? DEFAULT, effort: choice.effort, speed, toggles: [], mode: MODE_IDS[choice.mode] },
   };
 }
 
+function localChoice(current: DraftChoice, next: Choice, origin: string, mode: Mode): DraftChoice {
+  const runner = next.localRunner ?? (current.localOrigin && current.program === 'codex' ? 'codex' : 'claude_code');
+  return { program: runner, localOrigin: origin, model: next.model, effort: null, mode: current.localOrigin === undefined || current.program !== runner ? 'ask' : mode };
+}
+
 /** The draft's choice after the person picked `next` in the composer; a part the runner has no word for stays. */
-export function chosen(current: DraftChoice, next: Choice): DraftChoice {
+export function chosen(current: DraftChoice, next: Choice, origin?: string): DraftChoice {
   const program = PROGRAMS.find((each) => each === next.provider) ?? current.program;
   const mode = (Object.keys(MODE_IDS) as Mode[]).find((each) => MODE_IDS[each] === next.mode) ?? current.mode;
+  if (next.provider === 'local' && origin !== undefined) {
+    return localChoice(current, next, origin, mode);
+  }
   return {
     program,
     model: next.model === DEFAULT ? null : next.model,

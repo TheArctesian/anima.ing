@@ -52,6 +52,10 @@ pub struct Asked {
 }
 
 impl Thread {
+    pub(in crate::threads::runner) fn can_select_local(&self) -> bool {
+        self.held && self.row.state == RunState::Idle && self.row.uses_local_model()
+    }
+
     /// Changes the thread. Claude Code gets its control requests at once and the row changes
     /// when it answers that it took them; Codex takes a change with its next turn, and the row
     /// changes when the running turn ended. A call with a part that the program cannot change

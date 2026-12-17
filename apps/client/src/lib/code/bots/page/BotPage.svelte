@@ -71,7 +71,7 @@
     <span class="mark"><CodeIcon name="bot" size="sm" /></span>
     <div class="title">
       <h2>{bot.name}</h2>
-      <p class="meta"><span class="mono">{bot.handle}</span> · {programName(bot.program)} · {STATE_WORDS[bot.state]}</p>
+      <p class="meta"><span class="mono">{bot.handle}</span> · {programName(bot.program)}{#if bot.localModel} · {bot.localModel}{/if} · {STATE_WORDS[bot.state]}</p>
     </div>
     <div class="actions">
       <FormButton size="sm" tone="ghost" onclick={() => (bots.editing = bot.id)}>Change</FormButton>

@@ -101,6 +101,10 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         Ok(home) => home,
         Err(error) => return failure(&error),
     };
+    dispatch(command, home).await
+}
+
+async fn dispatch(command: Command, home: Home) -> ExitCode {
     match command {
         Command::Run { hosted_hub } => run(&home, hosted_hub).await,
         Command::Threads => Box::pin(threads(home.dir().to_owned())).await,
@@ -118,6 +122,7 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         Command::Stop => stop_unit(),
         Command::Work { on } => done(work_switch::turn_and_say(&home, on)),
         Command::WorkRepositories(entries) => work_switch::set_repositories(&home, &entries),
+        Command::ShareModels(on) => done(start_here::share_models(&home, on)),
         Command::ThreadsHere { on } => done(start_here::turn_and_say(&home, on)),
         Command::ThreadsFolders(folders) => done(start_here::set_folders_and_say(&home, &folders)),
         Command::SignIns { program, allow } => done(sign_in_switch(&home, program, allow)),
