@@ -7,6 +7,7 @@
     "baseline": "bun bin/baseline.ts",
     "names": "bun bin/names.ts",
     "imports": "bun bin/imports.ts",
+    "clones": "bun src/clones/main.ts",
     "documents": "bun bin/documents.ts",
     "register": "bun bin/register.ts",
     "test": "bun test",

@@ -8195,14 +8195,19 @@ It decides:
    `build` of the workflow `nightly` (`.github/workflows/nightly.yml`) for the target `darwin-universal` may also run
    on the machines of the operator, under points 1 to 3, behind its own repository variable. That job holds the Apple
    signing certificate and the Apple notary account. They are in the new VM of the one job only, in the temporary
-   keychain of `deploy/bin/nightly-macos`, and are deleted with the VM. The Linux build, the signing of the updater
-   files and the publish stay on the machines of GitHub.
+   keychain of `deploy/bin/nightly-macos`, and are deleted with the VM. At that time, Linux builds, updater signing
+   and publication stayed on GitHub.
+6. On 2026-12-16 the operator extended this to stable desktop builds on pushes to main and the
+   nightly Linux desktop build (B8z). Each Mac signing job uses its own disposable VM and temporary
+   keychain. Each Linux job uses a new x86-64 KVM guest with its own Docker daemon. Only the controller
+   holds repository administration access. Each guest registers for one job. The switches and removal
+   procedure are in [the builder guide](../deploy/gate-runner/README.md).
+   Updater signing, publishing, TestFlight and other release jobs stay on GitHub. No shared job cache
+   or general runner registration for public projects is authorized. The separate Linux builder check
+   runs only the prerequisites in disposable guests without a checkout or repository permissions.
 
-The first build is the job `macos` on one Mac (task B8y): the variable `ANIMA_MAC_RUNNER` and the folder
-`deploy/gate-runner/`. A Linux job on a machine of the operator is a later task.
-
-It does not decide: a runner of Anima (task B2) for this repository, which R-757 still refuses; a job of any other
-workflow on a machine of the operator (the release and TestFlight builds included); a cache that two jobs share.
+The original Mac gate job (B8y) uses `ANIMA_MAC_RUNNER`. The Anima runner of task B2 remains
+outside this exception under R-757.
 
 ## R-792 — The mockup projects-v3 is approved: groups as glass folders, drag to group, the image of a project
 
@@ -9377,3 +9382,12 @@ effective device policy locally with a bounded grant. Keep automatic
 selection under the existing work switch. Qualify local and paired
 serving separately. OD-C34 keeps the third machine behind the C4 review
 and a separate decision. This does not authorize deployment or a release.
+
+## R-889 — Select a qualified runner per model and machine (C3-AUTO)
+
+On 2026-12-16 the operator asked for the remaining validation and automatic
+selection of the most efficient runner for each model and machine. Apply
+the device policy and the qualification criteria of Section 12.6 of the
+[compute plan](plans/compute-plan.md). Use local measurements on the same
+model files. Preserve explicit choices and active requests. This does not
+authorize replacement weights, deployment or a release.

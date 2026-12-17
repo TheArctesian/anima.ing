@@ -1,0 +1,77 @@
+{
+  "sequence": 4,
+  "runtimes": [
+    {
+      "runtime": "llama_server",
+      "version": "b13146",
+      "backend": "cpu",
+      "os": "linux",
+      "architecture": "x86_64",
+      "program": "llama-b13146/llama-server",
+      "sha256": "b2a258d5aa30eb78174382fce65f3b7eb7248b3f5e5a68458a96b948818978e8"
+    },
+    {
+      "runtime": "llama_server",
+      "version": "b13146",
+      "backend": "cuda",
+      "os": "linux",
+      "architecture": "x86_64",
+      "program": "llama-b13146/llama-server",
+      "sha256": "c038cff5c267047cbebaffae6f135f8d266396855ced0d38ffe4590eb2491522"
+    },
+    {
+      "runtime": "llama_server",
+      "version": "b13146",
+      "backend": "vulkan",
+      "os": "linux",
+      "architecture": "x86_64",
+      "program": "llama-b13146/llama-server",
+      "sha256": "b2a258d5aa30eb78174382fce65f3b7eb7248b3f5e5a68458a96b948818978e8"
+    },
+    {
+      "runtime": "llama_server",
+      "version": "b13146",
+      "backend": "metal",
+      "os": "macos",
+      "architecture": "aarch64",
+      "program": "llama-b13146/llama-server",
+      "sha256": "4f93ed7028b726f0df2db407d81621d939c7afff92625abd48ae1bba8f74bed6"
+    },
+    {
+      "runtime": "rustingstrata",
+      "version": "1.8.5",
+      "backend": "cuda",
+      "os": "linux",
+      "architecture": "x86_64",
+      "program": "rustingstrata-linux-x86_64",
+      "sha256": "e540a2008f7f70496245c954280025b7ac8ce5f8806ccba5667960206cf91b35"
+    },
+    {
+      "runtime": "magnitude",
+      "version": "0.3.29",
+      "backend": "cuda",
+      "os": "linux",
+      "architecture": "x86_64",
+      "program": "bin/magnitude-inference",
+      "sha256": "1602f0e063e113b77f12d07128e3b8bdbf168f7962631b6b5090b2450ca4040b"
+    },
+    {
+      "runtime": "llama_server",
+      "version": "b13146",
+      "backend": "cuda",
+      "os": "linux",
+      "architecture": "x86_64",
+      "program": "llama-b13146/ggml-rpc-server",
+      "sha256": "7f8f4a788f8c2fee8d2ead139d1a0d97e2336051dff0115f2847229da1dbb156"
+    },
+    {
+      "runtime": "llama_server",
+      "version": "b13146",
+      "backend": "metal",
+      "os": "macos",
+      "architecture": "aarch64",
+      "program": "llama-b13146/ggml-rpc-server",
+      "sha256": "49328546e556f1e8700ef3b3434524ac5d3ae05dbbfde288bd4616c1ddc79a3e"
+    }
+  ]
+}

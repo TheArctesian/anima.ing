@@ -15,22 +15,26 @@ const fn file_name(program: Program) -> &'static str {
 
 /// The folders where Claude Code and Codex are often installed, below the home folder or not.
 /// They are looked in after the `PATH` of the login, for a login shell that gave no `PATH`.
-const USUAL: [&str; 6] = [
+const USUAL: [&str; 9] = [
     "/opt/homebrew/bin",
     "/usr/local/bin",
     "~/.local/bin",
     "~/.claude/local",
     "~/.bun/bin",
     "~/.npm-global/bin",
+    "~/.volta/bin",
+    "~/.nix-profile/bin",
+    "/run/current-system/sw/bin",
 ];
 
 /// Where an application keeps its own copy of a program, after the [`USUAL`] folders.
 const fn in_applications(program: Program) -> &'static [&'static str] {
     match program {
         Program::ClaudeCode | Program::Grok => &[],
-        Program::Codex => {
-            &["/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS"]
-        }
+        Program::Codex => &[
+            "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS",
+            "/Applications/Codex.app/Contents/Resources",
+        ],
     }
 }
 
@@ -159,6 +163,32 @@ pub fn executable(path: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn packaged_providers_require_a_trusted_installation_and_keep_the_login_first() {
+        let env = vec![("HOME".to_owned(), "/home/test".to_owned())];
+        for (program, location) in [
+            (Program::ClaudeCode, "/home/test/.nix-profile/bin/claude"),
+            (Program::Codex, "/run/current-system/sw/bin/codex"),
+            (Program::ClaudeCode, "/home/test/.volta/bin/claude"),
+            (
+                Program::Codex,
+                "/Applications/Codex.app/Contents/Resources/codex",
+            ),
+        ] {
+            let installed = |path: &Path| path == Path::new(location);
+            assert_eq!(find(program, &env, installed, |_| false), None);
+            assert_eq!(
+                find(program, &env, installed, |_| true),
+                Some(location.into())
+            );
+        }
+        let login = vec![("PATH".to_owned(), "/opt/selected".to_owned())];
+        assert_eq!(
+            find(Program::Codex, &login, |_| true, |_| true),
+            Some("/opt/selected/codex".into())
+        );
+    }
 
     #[test]
     fn a_program_not_on_the_path_is_found_in_a_usual_folder_and_its_folder_goes_on_the_path() {

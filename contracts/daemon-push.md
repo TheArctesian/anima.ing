@@ -1516,3 +1516,32 @@ A lookup runs off the metrics path. Retry failures at most once a minute after
 another grant. Attach the result to a subsequent push. The hub drops late estimates
 for opted-out devices and protects fresh measured observations. System location and
 GPS remain opt-in. An old reporter cannot start automatic lookups by itself.
+
+### Expired desktop enrollment (TH232)
+
+The signed-in desktop checks its own unique local device after the normal
+channel and opt-out checks. The `recoverExpiredDaemon(deviceId: ID!)` mutation
+requires a login or browser session of a human operator. Under the device
+lock it returns null if there is no daemon row, a current or next token still
+works, or a previous code is still usable. For an expired row only, the hub
+issues the ordinary one-use enrollment code with the same audit entry.
+The shell installs with that code for the same device. An expired token
+never authenticates a request. The ordinary pre-expiry renewal is unchanged.
+An older hub can refuse recovery without triggering unconditional enrollment.
+
+A signed-in desktop observes the automatic enrollment preference for its
+current hub. Turning it on runs a fresh local check. Turning it off or
+signing out cancels pending retries and prevents later create, code and
+install calls from the old attempt. A shell call already in progress can
+finish before the next attempt. Only one attempt can install at a time.
+
+The Link key must identify one record and no other key may hold the same
+normalized address. Each invitation checks its own key before concurrent
+requests share an add. If Link is late, the desktop keeps a recovery code
+in memory only for the bounded startup attempts on that same device.
+It discards the code when the attempt ends or the user leaves.
+
+On the local device the confirmed Unenroll action checks ownership again,
+saves the opt-out and asks the hub to revoke the daemon. A failure to
+confirm revocation leaves automatic enrollment off and displays a retry
+message. The action preserves files, Link membership and the device record.

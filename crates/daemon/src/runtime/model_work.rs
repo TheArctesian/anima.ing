@@ -212,6 +212,8 @@ async fn join_pool(pool: Option<JoinHandle<()>>) {
 }
 
 async fn claims(mut node: Node, hub: Hub, home: Home, mut halted: watch::Receiver<bool>) {
+    #[cfg(target_os = "linux")]
+    crate::model::tree::launcher::refresh(node.folders.state.clone(), home.clone(), halted.clone());
     let pool = load::pool::begin(&node, hub.clone(), home.clone(), halted.clone());
     let check = tokio::spawn(check(
         Arc::clone(&node.servers),
@@ -222,6 +224,7 @@ async fn claims(mut node: Node, hub: Hub, home: Home, mut halted: watch::Receive
     let loads = tokio::spawn(keep_loads(
         Arc::clone(&node.servers),
         Arc::clone(&node.loads),
+        (hub.clone(), home.clone()),
         halted.clone(),
     ));
     let mut ticks = interval(CLAIM_ON);
@@ -239,10 +242,6 @@ async fn claims(mut node: Node, hub: Hub, home: Home, mut halted: watch::Receive
         }
         rhythm.claimed(on, now);
         node.switch_on = on;
-        // TODO(L1-5): and the device policy permits model work now.
-        node.loads
-            .permitted
-            .store(on, std::sync::atomic::Ordering::SeqCst);
         // A halt drops an item that runs: the end of a pull or a start ends its process.
         tokio::select! {
             _ = halted.changed() => break,
@@ -261,6 +260,18 @@ pub(crate) fn switch_on(home: &Home) -> bool {
         report::switch_unreadable(&error);
         false
     })
+}
+
+async fn permission(hub: &Hub) -> Option<u8> {
+    let tokens = hub.tokens.clone();
+    let credential = tokio::task::spawn_blocking(move || tokens.load())
+        .await
+        .ok()?
+        .ok()??;
+    if credential.hub != hub.origin {
+        return None;
+    }
+    hub.client.model_permit(&credential.token).await
 }
 
 async fn claim(node: &mut Node, hub: &Hub) {
@@ -298,7 +309,12 @@ async fn check(
 
 /// The 15-second work of the loads (K11 Section 11.1), in its own task: a return can take up to two minutes, and
 /// the check of the servers must not wait for it (Section 6).
-async fn keep_loads(servers: Shared, loads: Arc<load::Shared>, mut halted: watch::Receiver<bool>) {
+async fn keep_loads(
+    servers: Shared,
+    loads: Arc<load::Shared>,
+    (hub, home): (Hub, Home),
+    mut halted: watch::Receiver<bool>,
+) {
     let mut ticks = interval(SERVERS_EVERY);
     ticks.set_missed_tick_behavior(MissedTickBehavior::Skip);
     loop {
@@ -306,33 +322,25 @@ async fn keep_loads(servers: Shared, loads: Arc<load::Shared>, mut halted: watch
             _ = halted.changed() => return,
             () = async {
                 ticks.tick().await;
-                loads.tick(&servers).await;
+                let grant = if loads.needs_permit() && switch_on(&home) {
+                    tokio::time::timeout(CLAIM_ON, permission(&hub)).await.ok().flatten()
+                        .filter(|_| switch_on(&home))
+                } else { None };
+                let revoked = async {
+                    loop {
+                        tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+                        if !switch_on(&home)
+                            || tokio::time::timeout(CLAIM_ON, permission(&hub)).await.ok().flatten() != grant
+                        {
+                            return;
+                        }
+                    }
+                };
+                Box::pin(loads.authorized_tick(&servers, grant, revoked)).await;
             } => {}
         }
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn k10_4_claims_each_tick_while_on_and_once_an_hour_while_off() {
-        let start = std::time::Instant::now();
-        let mut rhythm = Rhythm::default();
-        assert!(rhythm.due(false, start), "one claim at the start");
-        rhythm.claimed(false, start);
-        assert!(!rhythm.due(false, start + CLAIM_ON));
-        assert!(!rhythm.due(false, start + Duration::from_secs(3_590)));
-        assert!(rhythm.due(false, start + CLAIM_OFF));
-        assert!(rhythm.due(true, start + CLAIM_ON), "on at once");
-        rhythm.claimed(true, start + CLAIM_ON);
-        assert!(rhythm.due(true, start + CLAIM_ON * 2));
-        assert!(
-            rhythm.due(false, start + CLAIM_ON * 2),
-            "the hub learns at once that the switch went off"
-        );
-        rhythm.claimed(false, start + CLAIM_ON * 2);
-        assert!(!rhythm.due(false, start + CLAIM_ON * 3));
-    }
-}
+mod tests;

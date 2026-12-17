@@ -9,6 +9,31 @@ const CANCEL_FAILED = 'Chat discarded the reply, but the model did not confirm t
 export const HISTORY_FULL = 'This chat has reached its local history limit. Clear it to start another conversation.';
 const PAINT_DELAY = 32;
 
+const STEPS = new Map([
+  ['report', 'Checking available memory and the local runtime…'],
+  ['load', 'Preparing the model. The first start can take several minutes.'],
+  ['validate', 'Checking the model with a test request…'],
+  ['llama.cpp', 'Waiting for the first token from llama.cpp…'],
+  ['magnitude', 'Waiting for the first token from Magnitude…'],
+  ['rustingstrata', 'Waiting for the first token from RustingStrata…'],
+]);
+
+const REFUSALS = new Map([
+  ['does_not_fit', 'This model exceeds the memory budget. Try a smaller variant.'],
+  ['memory_busy', 'Memory is in use. Wait for another request to finish.'],
+  ['load_failed', 'The model could not load. Check the runtime in Hosting → Models.'],
+  ['policy_stops', 'The machine’s compute policy prevents this request.'],
+  ['wait_timeout', 'The model did not become ready within 15 minutes.'],
+  ['queue_full', 'The local queue is full. Try again in a few seconds.'],
+  ['no_validated_copy', 'This machine has no usable copy. Check Hosting → Models.'],
+  ['hub_unreachable', 'Check the connection to the Hub and try again.'],
+  ['endpoint_unsupported', 'This runtime cannot answer chat requests.'],
+]);
+
+function messageAfterFailure(refusal: string | undefined): string {
+  return refusal === undefined ? SEND_FAILED : `${refusal} Your message is still in the draft.`;
+}
+
 export class PlainConversation {
   draft = $state('');
   models = $state.raw<readonly string[]>([]);
@@ -16,6 +41,7 @@ export class PlainConversation {
   listing = $state(false);
   listProblem = $state('');
   messageProblem = $state('');
+  progress = $state('');
   cancelling = $state(false);
   turns = $state.raw<readonly Turn[]>([]);
   storageIssue = $state<StorageIssue>();
@@ -107,6 +133,8 @@ export class PlainConversation {
       return;
     }
     this.pending = turn;
+    this.progress = 'Requesting a local model…';
+    let refusal: string | undefined;
     this.draft = '';
     this.messageProblem = '';
     const history = this.turns.flatMap(({ prompt, answer }): Message[] => [
@@ -125,11 +153,16 @@ export class PlainConversation {
           void this.stop('The reply was too large to display. Your message is still in the draft.');
           return;
         }
+        this.progress = 'Generating reply…';
         turn.answer += text;
         this.#paint ??= setTimeout(() => {
           this.#paint = undefined;
           if (this.pending?.id === turn.id) this.pending = { ...turn };
         }, PAINT_DELAY);
+      }, (stage) => {
+        if (this.pending?.id !== turn.id || turn.answer !== '') return;
+        this.progress = STEPS.get(stage) ?? this.progress;
+        refusal = REFUSALS.get(stage);
       });
       if (this.pending?.id !== turn.id) return;
       const completed = [...this.turns, { ...turn }];
@@ -143,7 +176,7 @@ export class PlainConversation {
     } catch {
       if (this.pending?.id !== turn.id) return;
       this.draft = turn.prompt;
-      this.messageProblem = SEND_FAILED;
+      this.messageProblem = messageAfterFailure(refusal);
     } finally {
       if (this.pending?.id === turn.id) this.#discard();
     }

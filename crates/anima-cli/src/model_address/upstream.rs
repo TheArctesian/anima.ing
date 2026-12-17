@@ -37,6 +37,7 @@ pub(super) struct ModelRequest<'a> {
     pub body: &'a Value,
     pub caller_model: String,
     pub hide_usage: bool,
+    pub cancel: tokio::sync::watch::Receiver<bool>,
 }
 
 pub(super) async fn send(
@@ -54,8 +55,8 @@ async fn send_request(
     mut server: Server,
     input: &ModelRequest<'_>,
 ) -> Result<Response<Incoming>, Refusal> {
-    let path = match (server.model_id.is_some(), input.endpoint) {
-        (true, Endpoint::Messages) => "/anthropic/v1/messages",
+    let path = match (server.engine(), input.endpoint) {
+        ("magnitude", Endpoint::Messages) => "/anthropic/v1/messages",
         (_, endpoint) => endpoint.runtime_path().ok_or(Refusal::UNSUPPORTED)?,
     };
     let address = (std::net::Ipv4Addr::LOCALHOST, server.port);
@@ -72,8 +73,12 @@ async fn send_request(
     let (mut sender, connection) = hyper::client::conn::http1::handshake(TokioIo::new(stream))
         .await
         .map_err(|_| Refusal::NODE)?;
+    let cancellation = input.cancel.clone();
     tokio::spawn(async move {
-        let _ = connection.await;
+        tokio::select! {
+            ()=super::listener::requests::cancelled(cancellation)=>(),
+            _=connection=>(),
+        }
     });
 
     let encoded =

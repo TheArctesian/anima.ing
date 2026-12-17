@@ -17,6 +17,8 @@ pub mod probe;
 #[cfg(target_os = "linux")]
 mod ram;
 pub mod router;
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+pub(in crate::model) mod runners;
 mod steps;
 mod tick;
 
@@ -54,6 +56,7 @@ pub struct OnNode {
     pub settings: ServerSettings,
     /// The last `n_decode_total` of the copy: a change is a request.
     pub decodes: u64,
+    pub fit: Option<daemon_core::model_work::router::Fit>,
 }
 
 pub struct Loads {
@@ -62,7 +65,11 @@ pub struct Loads {
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     pool: pool::Placements,
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    trials: runners::Trials,
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     cuda: BTreeMap<Uuid, PathBuf>,
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    vulkan: std::collections::BTreeSet<Uuid>,
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     resident: Option<super::magnitude::Resident>,
     copies: BTreeMap<Uuid, OnNode>,
@@ -99,38 +106,9 @@ pub fn now() -> u64 {
         .map_or(0, |since| since.as_secs())
 }
 
-/// The usable memory of the node: the main memory times `share` (RTC-003).
-#[must_use]
-pub fn usable(share: f64) -> Usable {
-    let total = main_memory().unwrap_or(0);
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_precision_loss,
-        reason = "a share from 0 to 1 of a memory size; the product is not negative and not larger than the size"
-    )]
-    let bytes = (total as f64 * share.clamp(0.0, 1.0)) as u64;
-    BTreeMap::from([(Memory::Main, bytes)])
-}
-
-#[cfg(target_os = "linux")]
-fn main_memory() -> Option<u64> {
-    ram::read().map(|memory| memory.total)
-}
-
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-pub(super) fn available() -> Option<u64> {
-    ram::read().map(|memory| memory.available)
-}
-
-#[cfg(not(target_os = "linux"))]
-fn main_memory() -> Option<u64> {
-    let output = std::process::Command::new("/usr/sbin/sysctl")
-        .args(["-n", "hw.memsize"])
-        .output()
-        .ok()?;
-    String::from_utf8(output.stdout).ok()?.trim().parse().ok()
-}
+pub(super) use plan::available;
+pub use plan::usable;
 
 impl Shared {
     #[must_use]
@@ -211,6 +189,10 @@ impl Shared {
                     loads.policy_share = *share;
                 }
                 let memory = loads.budget(loads.policy_share).await;
+                #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+                if automatic_share.is_some() {
+                    return loads.managed(&at(routers, &memory), &ask).await;
+                }
                 loads.load(&at(routers, &memory), &ask).await
             }
             Parameters::Unload { server, copy } => {
@@ -292,6 +274,8 @@ impl Loads {
             #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
             cuda: BTreeMap::new(),
             #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            vulkan: std::collections::BTreeSet::new(),
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
             resident: None,
             copies: BTreeMap::new(),
             kept,
@@ -300,6 +284,8 @@ impl Loads {
             policy_share: 100,
             #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
             pool: pool::Placements::default(),
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            trials: runners::Trials::default(),
             folders,
             publication: None,
         }
@@ -324,10 +310,10 @@ impl Loads {
                     "idleSeconds": held.keep.idle_seconds, "pinned": held.keep.pinned, "usedSecondsAgo": ago,
                 }));
                 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-                if self.resident.as_ref().is_some_and(|w| w.copy == held.copy)
+                if let Some(worker) = self.resident.as_ref().filter(|w| w.copy == held.copy)
                     && let Some(entry) = list.last_mut()
                 {
-                    entry["engine"] = json!("magnitude-0.3.29");
+                    entry["engine"] = json!(worker.engine());
                 }
             }
         }

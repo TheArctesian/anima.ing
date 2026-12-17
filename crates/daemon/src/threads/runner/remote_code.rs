@@ -2,6 +2,7 @@
 
 mod claim;
 mod control;
+mod files;
 mod launch;
 mod polling;
 mod publication;

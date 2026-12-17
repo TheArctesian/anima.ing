@@ -49,6 +49,16 @@ async fn fit_005_learns_from_valid_usage_only_on_the_serving_machine(pool: PgPoo
             "decodeMs":decode,"endpoint":"chat_completions"
         }));
     }
+    // A receipt from a split is still remote after the lease is gone.
+    let placement = json!({"engine":"llama.cpp","backend":"cuda","release":"b13146",
+        "load":Uuid::now_v7(),"context":4096,"localLayers":5,"peerLayers":22,"peer":Uuid::now_v7()});
+    for (version, dispatch) in [(1, placement.clone()), (1, Value::Null), (2, placement)] {
+        let mut record = records[0].clone();
+        record["id"] = json!(Uuid::now_v7());
+        record["placementVersion"] = json!(version);
+        record["dispatch"] = dispatch;
+        records.push(record);
+    }
     let mut delayed = records[0].clone();
     delayed["id"] = json!(Uuid::now_v7());
     delayed["startedAt"] = json!(now - TimeDelta::hours(1));
@@ -60,6 +70,9 @@ async fn fit_005_learns_from_valid_usage_only_on_the_serving_machine(pool: PgPoo
             .await;
         assert_eq!(reply["data"]["reportModelUse"], true, "{reply}");
     }
+    let counts:(i64,i64)=sqlx::query_as("SELECT COUNT(dispatch), COUNT(local_decode_ms) FROM compute.model_address_uses WHERE copy_id=$1")
+        .bind(id).fetch_one(&pool).await.unwrap();
+    assert_eq!(counts, (1, 3));
     let after = fits(&hub, "qwen3", &Value::Null).await;
     let speed = |answer: &Value| row(answer, "pve-01", "small")["speed"].clone();
     assert!(
@@ -85,4 +98,57 @@ async fn fit_005_learns_from_valid_usage_only_on_the_serving_machine(pool: PgPoo
         speed(&before),
         speed(&fits(&hub, "qwen3", &Value::Null).await)
     );
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn fit_005_only_exact_local_rustingstrata_receipts_inform_the_speed(pool: PgPool) {
+    seed_library(&pool).await;
+    machines(&pool).await;
+    let now = pushing_now(&pool).await;
+    let hub = Daemons::served(&pool, now).await;
+    let credential = issued(&hub).await;
+    let id = copy(&pool).await;
+    let mut records = Vec::new();
+    for (backend, release, peer) in [
+        ("cuda", "1.8.5", None),
+        ("cuda", "1.8.5", None),
+        ("cuda", "1.8.5", None),
+        ("cuda", "1.8.50", None),
+        ("metal", "1.8.5", None),
+        ("cuda", "1.8.5", Some(Uuid::now_v7())),
+    ] {
+        records.push(json!({
+            "id":Uuid::now_v7(),"startedAt":now-TimeDelta::seconds(10),
+            "model":"qwen3","node":PVE_01,"choice":"loaded","outcome":"done",
+            "resolved":{"model":"qwen3","tag":"small","copy":id},
+            "durationMs":7000,"firstByteMs":3000,"waitedMs":2000,"outputTokens":32,
+            "decodeMs":4000,"endpoint":"chat_completions","placementVersion":1,
+            "dispatch":{"engine":"rustingstrata","backend":backend,"release":release,
+                "load":Uuid::now_v7(),"context":4096,"localLayers":5,
+                "peerLayers":i32::from(peer.is_some()),"peer":peer}
+        }));
+    }
+    let query = "mutation($records:[ModelUseInput!]!){reportModelUse(records:$records)}";
+    let reply = hub
+        .graphql(Some(&credential), query, json!({"records":records}))
+        .await;
+    assert_eq!(reply["data"]["reportModelUse"], true, "{reply}");
+    let counts: (i64, i64, i64) = sqlx::query_as(
+        "SELECT COUNT(*), COUNT(dispatch), COUNT(local_decode_ms)
+        FROM compute.model_address_uses WHERE copy_id=$1",
+    )
+    .bind(id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(counts, (6, 3, 3));
+    let after = fits(&hub, "qwen3", &Value::Null).await;
+    let local = row(&after, "pve-01", "small");
+    let basis = local["speed"]["basis"].as_str().unwrap();
+    assert!(basis.contains("3 local runs"), "{basis}");
+    assert!(basis.contains("rustingstrata 1.8.5 on cuda"), "{basis}");
+    assert!(basis.contains("median 8.00 tokens/s"), "{basis}");
 }

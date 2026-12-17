@@ -9,3 +9,4 @@ mod standing;
 mod stored_config;
 mod tailscale;
 mod uptime;
+mod uptime_edges;

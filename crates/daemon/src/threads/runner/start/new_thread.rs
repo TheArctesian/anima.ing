@@ -239,6 +239,10 @@ impl Runner {
         })?;
         let env = login::with_folder_of(self.env.clone(), path);
         let mut env = super::private_tmp::with_tmp(env, &tmp);
+        #[cfg(target_os = "linux")]
+        crate::workspace_auth::bind(program, &mut env).map_err(|_| Refusal::Profile {
+            said: "Reconnect the provider in this workspace before starting Code.".to_owned(),
+        })?;
         if program == Program::ClaudeCode {
             env.extend(
                 login::CLAUDE_VARIABLES.map(|(name, value)| (name.to_owned(), value.to_owned())),

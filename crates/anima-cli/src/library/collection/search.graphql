@@ -1,0 +1,1 @@
+query LibrarySearch($model:String!, $query:String!) { librarySearch(model: $model, query: $query) { copyId locator excerpt score } }

@@ -39,6 +39,8 @@ fn automatic(one: &Listed) -> bool {
 
 pub(super) struct Demand<'a> {
     pub bound: &'a Bound,
+    pub callers: &'a super::stop::Waiters,
+    pub waiter: Option<uuid::Uuid>,
     pub client: ClientAddr,
     pub share: u8,
     pub refresh: bool,
@@ -46,6 +48,9 @@ pub(super) struct Demand<'a> {
 }
 
 fn blocked(job: &Job, now: DateTime<Utc>) -> Option<&'static str> {
+    if job.asked.work_type == WorkType::ModelKeep || job.state == State::Stopped {
+        return None;
+    }
     if !job.state.is_final() {
         return Some(if job.refused_by.is_empty() {
             "loading"
@@ -70,6 +75,29 @@ fn blocked(job: &Job, now: DateTime<Utc>) -> Option<&'static str> {
 }
 
 impl Demand<'_> {
+    fn pending(&self, id: CopyId, recent: &[Job]) -> Route {
+        let mut pending = Route::pending("loading", id);
+        pending.step = Some(
+            if recent
+                .iter()
+                .any(|job| job.asked.work_type == WorkType::ModelMeasure && !job.state.is_final())
+            {
+                "validate"
+            } else {
+                "report"
+            },
+        );
+        if let Some(load) = recent
+            .iter()
+            .find(|j| j.asked.work_type == WorkType::ModelLoad && !j.state.is_final())
+        {
+            self.callers.join(load.id, self.waiter, None);
+            pending.step = Some("load");
+            pending.load_job = Some(async_graphql::ID(load.id.to_string()));
+        }
+        pending
+    }
+
     pub async fn advance(
         &self,
         db: &PgPool,
@@ -90,10 +118,13 @@ impl Demand<'_> {
             return Ok(Route::refused("no_validated_copy"));
         }
         let recent = jobs::serving_jobs(&mut tx, device, id, copy.pull_job).await?;
-        for job in &recent {
-            if let Some(code) = blocked(job, now) {
-                return Ok(Route::pending(code, id));
-            }
+        let mut pending = self.pending(id, &recent);
+        if let Some(code) = recent.iter().find_map(|job| blocked(job, now)) {
+            return Ok(if code == "loading" {
+                pending
+            } else {
+                Route::refused(code)
+            });
         }
         let last = |kind| recent.iter().find(|job| job.asked.work_type == kind);
         let report = last(WorkType::ModelReport).filter(|j| j.state == State::Done);
@@ -119,24 +150,17 @@ impl Demand<'_> {
                 {
                     return Ok(Route::refused("load_failed"));
                 }
+                pending.step = Some("validate");
                 copies::validation::validate(&mut tx, (id, self.loads), asker, now).await?;
             }
         } else if one.status.state != CopyState::Validating {
-            jobs::enqueue_in(&mut tx, order::demand(device, id, self.share), asker, now).await?;
+            let job = jobs::enqueue_in(&mut tx, order::demand(device, id, self.share), asker, now)
+                .await?;
+            self.callers.join(job.id, self.waiter, Some(now));
+            pending.step = Some("load");
+            pending.load_job = Some(async_graphql::ID(job.id.to_string()));
         }
         tx.commit().await?;
-        Ok(Route::pending("loading", id))
+        Ok(pending)
     }
-}
-
-/// Resolve only the engine family. The caller verifies it against the local inventory.
-pub(super) async fn engine(
-    db: &PgPool,
-    device: DeviceId,
-    server: uuid::Uuid,
-) -> Result<&'static str, Error> {
-    let worker=sqlx::query_scalar::<_,bool>(
-        "SELECT EXISTS (SELECT 1 FROM compute.server_runtimes WHERE device_id=$1 AND server_id=$2 AND version LIKE 'magnitude-%')"
-    ).bind(device).bind(server).fetch_one(db).await?;
-    Ok(if worker { "magnitude" } else { "llama.cpp" })
 }

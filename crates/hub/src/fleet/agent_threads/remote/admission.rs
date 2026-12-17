@@ -156,8 +156,13 @@ async fn insert_start(
     .fetch_one(&mut *conn)
     .await?;
     store::reserve_record(conn, KEY, bytes).await?;
-    super::commands::insert_first(conn, (owner, request.launch, first), &request.prompt, at)
-        .await?;
+    super::commands::insert_first(
+        conn,
+        (owner, request.launch, first),
+        (&request.prompt, request.files),
+        at,
+    )
+    .await?;
     store::launch(conn, owner.account, request.launch)
         .await
         .map(|row| row.receipt(at))
@@ -266,16 +271,21 @@ pub(super) async fn eligible(
     pair: &Pair,
     at: DateTime<Utc>,
 ) -> Result<bool, Error> {
+    let parent = agent_threads::project::phone::parent(&pair.folder).map(|folder| Pair {
+        folder: folder.to_owned(),
+        ..pair.clone()
+    });
     let offered: bool = sqlx::query_scalar(
         "SELECT EXISTS (
             SELECT FROM agent_threads.start_offers
-            WHERE device_id = $1 AND account_id = $2 AND expires_at > $3 AND pairs @> $4
+            WHERE device_id = $1 AND account_id = $2 AND expires_at > $3 AND (pairs @> $4 OR pairs @> $5)
         )",
     )
     .bind(owner.device)
     .bind(owner.account)
     .bind(at)
     .bind(json!([pair]))
+    .bind(parent.map(|p| json!([p])))
     .fetch_one(&mut *conn)
     .await?;
     Ok(offered && store::credential_is_live(conn, owner.device, at).await?)

@@ -2,15 +2,10 @@
 
 use serde_json::json;
 
-use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, data, refusal};
 
 const TOKEN: &str = "login-token-for-device-trust-tests";
 const DEVICE: &str = "0190a000-0000-7000-8002-000000000001";
-
-fn signed_in() -> Anima {
-    Anima::new().with("ANIMA_TOKEN", TOKEN)
-}
 
 #[tokio::test]
 async fn sec_006_accept_host_key_sends_the_fingerprint_and_prints_what_was_accepted() {
@@ -20,18 +15,11 @@ async fn sec_006_accept_host_key_sends_the_fingerprint_and_prints_what_was_accep
         data(json!({ "acceptHostKey": { "algorithm": "ssh-ed25519",
             "fingerprintSha256": "SHA256:abc", "firstSeenAt": "2026-11-13T09:00:00+00:00" } })),
     );
-    let run = signed_in()
-        .run(&[
-            "device",
-            "trust",
-            "accept-host-key",
-            DEVICE,
-            "SHA256:abc",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device trust accept-host-key {DEVICE} SHA256:abc"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert!(run.stdout.contains("SHA256:abc") && run.stdout.contains("ssh-ed25519"));
     let seen = hub.seen();
     assert_eq!(
@@ -43,16 +31,16 @@ async fn sec_006_accept_host_key_sends_the_fingerprint_and_prints_what_was_accep
 #[tokio::test]
 async fn sec_006_nothing_is_accepted_without_a_fingerprint() {
     let hub = FakeHub::start().await;
-    for args in [
-        &["device", "trust", "accept-host-key", DEVICE][..],
-        &["device", "trust", "accept-certificate", DEVICE, ""][..],
+    for line in [
+        format!("device trust accept-host-key {DEVICE}"),
+        format!("device trust accept-certificate {DEVICE} ''"),
     ] {
-        let run = signed_in()
-            .run(&[args, &["--hub", &hub.origin]].concat())
-            .await;
-        assert_eq!(run.code, 2, "{run:?}");
+        hub.operator(TOKEN).run(&line).await.exits(2);
     }
-    assert!(hub.seen().is_empty(), "no request without a fingerprint");
+    assert!(
+        hub.operations().is_empty(),
+        "no request without a fingerprint"
+    );
 }
 
 #[tokio::test]
@@ -62,19 +50,14 @@ async fn sec_007_a_fingerprint_the_hub_did_not_see_is_conflict_exit_6() {
         "CertificateAccept",
         refusal("CONFLICT", "That is not the certificate the hub saw."),
     );
-    let run = signed_in()
-        .run(&[
-            "device",
-            "trust",
-            "accept-certificate",
-            DEVICE,
-            "SHA256:other",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!(
+            "device trust accept-certificate {DEVICE} SHA256:other"
+        ))
         .await;
-    assert_eq!(run.code, 6, "{run:?}");
-    assert!(run.stderr.contains("not the certificate the hub saw"));
+    run.exits(6);
+    run.says("not the certificate the hub saw");
 }
 
 #[tokio::test]
@@ -87,21 +70,14 @@ async fn vnc_acceptance_uses_the_vnc_mutation_and_exact_fingerprint() {
             "notAfter": null, "firstSeenAt": "2026-11-24T09:00:00+00:00"
         }})),
     );
-    let run = signed_in()
-        .run(&[
-            "device",
-            "trust",
-            "accept-certificate",
-            DEVICE,
-            "aa:bb",
-            "--protocol",
-            "vnc",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!(
+            "device trust accept-certificate {DEVICE} aa:bb --protocol vnc"
+        ))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains("aa:bb"));
+    run.succeeds();
+    run.prints(&["aa:bb"]);
     let seen = hub.seen();
     assert_eq!(seen.len(), 1);
     assert_eq!(

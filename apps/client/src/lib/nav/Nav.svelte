@@ -27,6 +27,7 @@
     onnavigate?: () => void;
     /** The Projects extension is on: its entry shows, and only then (EXT-002). */
     projectsOn?: boolean;
+    libraryOn?: boolean;
     /** The hub can publish a release: the Builds entry shows in the desktop app, and only then (PRO-038). */
     buildsOn?: boolean;
     /** The bar shows icons only, so each item needs its words as a tooltip (UI-015). */
@@ -40,7 +41,7 @@
     oncollapse?: (collapsed: boolean) => void;
   }
 
-  const { pathname, now, onnavigate, projectsOn = false, buildsOn = false, iconOnly = false, collapsed = false, canCollapse = false, ontogglecollapse, oncollapse }: Props =
+  const { pathname, now, onnavigate, projectsOn = false, libraryOn = false, buildsOn = false, iconOnly = false, collapsed = false, canCollapse = false, ontogglecollapse, oncollapse }: Props =
     $props();
   const hub = useHub();
   const banner = $derived(unreachableBanner(hub.status.current, hub.address.origin, now, hubIsHosted(hub.address.origin)));
@@ -97,7 +98,7 @@
   {#if !phoneLayout() && (capabilities().agentThreads || capabilities().runnerReport)}{@render destination(THREADS)}{/if}
   <!-- The phone layout's place for Hosting is the mobile plan's call (HSE-012). -->
   {#if !phoneLayout()}{@render destination(HOSTING)}{/if}
-  {#each optionalDestinations(projectsOn, capabilities().builds && buildsOn) as item (item.href)}
+  {#each optionalDestinations(projectsOn, capabilities().builds && buildsOn, libraryOn) as item (item.href)}
     {@render destination(item)}
   {/each}
   <!-- Always rendered, so a screen reader announces the text when it appears (NET-004). -->

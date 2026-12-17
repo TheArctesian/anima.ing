@@ -1,3 +1,4 @@
+import { attachmentTransfer, type Transfer } from './attachments/transfer';
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import type { HubAddress } from './address';
 import type { HubResult } from './error';
@@ -17,6 +18,7 @@ export type { LiveStatus } from './status/connection';
 export type { Connection, HubStatus } from './status/status';
 export { dataAge } from './status/age';
 export type { Sink } from './socket/socket';
+export { draftStorage } from './recent/drafts';
 export { desktopRecentCopy, forgetRecentCopy } from './recent/desktop';
 export type { GatewayAnswer } from './gateway';
 export { readGateway } from './gateway';
@@ -30,6 +32,7 @@ const HUB_TIMEOUT_MS = 10_000;
  * are `HubResult` values (NET-004), and a token provider that rejects gives `UNAUTHENTICATED`.
  */
 export interface Hub {
+  readonly attachment?: Transfer;
   readonly address: HubAddress;
   /** Run a query or mutation over HTTP; no answer within the timeout is `unreachable`. */
   request<TResult, TVariables extends Variables>(
@@ -97,6 +100,7 @@ export function createHub(options: HubOptions): Hub {
   const recent = options.recent === undefined ? undefined : createRecentCopy({ ...options.recent, address, now, served: connection.copyShown });
   return {
     address,
+    attachment: attachmentTransfer(http),
     request: (document, variables, limit = http.timeoutMs) => {
       const request = limit === http.timeoutMs ? http : { ...http, timeoutMs: limit };
       return recent === undefined

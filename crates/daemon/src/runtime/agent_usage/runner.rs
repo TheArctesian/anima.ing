@@ -5,7 +5,7 @@
 //! identifier never (AIS-022, THR-149).
 
 use std::os::unix::fs::{FileTypeExt as _, MetadataExt as _, PermissionsExt as _};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use agent_threads::control::{self, Action, Call, Outcome, Reply};
@@ -56,17 +56,21 @@ async fn call_within(
     action: Action,
     limit: u64,
 ) -> Option<Outcome> {
-    let folder = control::folder(env, cfg!(target_os = "macos"))?;
-    tokio::time::timeout(
-        ANSWER_WITHIN,
-        ask(&folder.join(control::SOCKET), action, limit),
-    )
-    .await
-    .ok()
-    .flatten()
+    let socket = socket(env)?;
+    tokio::time::timeout(ANSWER_WITHIN, ask(&socket, action, limit))
+        .await
+        .ok()
+        .flatten()
 }
 
-async fn ask(socket: &Path, action: Action, limit: u64) -> Option<Outcome> {
+/// The socket of the runner of this user.
+pub(in crate::runtime) fn socket(env: impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
+    Some(control::folder(env, cfg!(target_os = "macos"))?.join(control::SOCKET))
+}
+
+/// A connection to the runner at `socket`, only when the socket and its peer are of this user
+/// and no one else may use the socket (THR-128).
+pub(in crate::runtime) async fn connect(socket: &Path) -> Option<UnixStream> {
     let meta = std::fs::symlink_metadata(socket).ok()?;
     let uid = rustix::process::getuid().as_raw();
     if meta.uid() != uid || meta.permissions().mode() & 0o077 != 0 || !meta.file_type().is_socket()
@@ -74,10 +78,11 @@ async fn ask(socket: &Path, action: Action, limit: u64) -> Option<Outcome> {
         return None;
     }
     let stream = UnixStream::connect(socket).await.ok()?;
-    if stream.peer_cred().ok()?.uid() != uid {
-        return None;
-    }
-    let (read, mut write) = stream.into_split();
+    (stream.peer_cred().ok()?.uid() == uid).then_some(stream)
+}
+
+async fn ask(socket: &Path, action: Action, limit: u64) -> Option<Outcome> {
+    let (read, mut write) = connect(socket).await?.into_split();
     let mut call = serde_json::to_string(&Call { id: 1, action }).ok()?;
     call.push('\n');
     write.write_all(call.as_bytes()).await.ok()?;

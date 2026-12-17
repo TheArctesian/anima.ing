@@ -25,14 +25,38 @@ export class OsUpdate {
         this.error = null;
       } else {
         this.status = null;
+        this.confirmation = null;
         this.error = result.error.message;
       }
     } finally { this.busy = false; }
   }
 
-  async request(action: OsUpdateAction, confirmed = false): Promise<void> {
+  async changeWindow(input: { action: 'SCHEDULE'; reviewRevision: string; startsAt: string; endsAt: string } | { action: 'CANCEL_WINDOW'; windowId: string }): Promise<void> {
+    const status = this.status;
+    if (this.busy || !status?.windowControl || status.running || this.confirmation) return;
+    const valid = input.action === 'SCHEDULE'
+      ? !status.window.blocked && status.phase === 'staged' && status.review.activate === input.reviewRevision
+      : status.window.pending && status.window.id === input.windowId;
+    if (!valid) {
+      this.error = 'The update changed. Review the current status first.';
+      return;
+    }
+    this.busy = true;
+    try {
+      const result = await this.calls.window(this.device, { ...input, confirmed: input.action === 'SCHEDULE' });
+      this.error = result.ok ? refusal(result.value.requestDeviceOsUpdate) : result.error.message;
+    } finally { this.busy = false; }
+    if (!this.error) await this.refresh();
+  }
+
+  private get restartAvailable(): boolean {
+    return this.status !== null && !this.status.window.blocked && !this.status.running;
+  }
+
+  async request(action: Exclude<OsUpdateAction, 'SCHEDULE' | 'CANCEL_WINDOW'>, confirmed = false): Promise<void> {
     if (this.busy) return;
-    const restarts = action === 'ACTIVATE' || action === 'ROLLBACK';
+    const restarts = needsRestart(action);
+    if (restarts && !this.restartAvailable) return;
     if (restarts && !confirmed) {
       this.review(action);
       return;
@@ -43,9 +67,7 @@ export class OsUpdate {
     this.confirmation = null;
     try {
       const result = await this.calls.request(this.device, action, confirmed, restarts ? review?.revision ?? null : null);
-      this.error = result.ok
-        ? (result.value.requestDeviceOsUpdate ? null : 'The device did not accept the request.')
-        : result.error.message;
+      this.error = result.ok ? refusal(result.value.requestDeviceOsUpdate) : result.error.message;
     } finally { this.busy = false; }
     if (this.error === null) await this.refresh();
   }
@@ -62,4 +84,12 @@ export class OsUpdate {
     this.error = null;
     this.confirmation = { action, revision, selection: selection.replace(/^\/nix\/store\//, '') };
   }
+}
+
+function refusal(accepted: boolean): string | null {
+  return accepted ? null : 'The device did not accept the request.';
+}
+
+function needsRestart(action: OsUpdateAction): action is RestartAction {
+  return action === 'ACTIVATE' || action === 'ROLLBACK';
 }

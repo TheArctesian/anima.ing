@@ -16,26 +16,51 @@
   onMount(() => { if (focusOnOpen) heading?.focus(); });
 </script>
 
-<p role="status" tabindex="-1" bind:this={heading}>{statusMessage(status)}</p>
-<dl>
-  {#if machine !== undefined}<dt>Device</dt><dd>{machine}</dd>{/if}
-  <dt>Device ID</dt><dd><code>{status.deviceId}</code></dd>
-  <dt>Application ID</dt><dd><code>{status.applicationId}</code></dd>
-  <dt>Apply ID</dt><dd><code>{status.id}</code></dd>
-</dl>
+<section aria-label="Deployment receipt">
+  <h3>Deployment receipt</h3>
+  <p role="status" tabindex="-1" bind:this={heading}>{statusMessage(status)}</p>
+  {#if machine !== undefined}<strong>{machine}</strong>{/if}
+  <p class="identifier">Apply ID <code>{status.id}</code></p>
+  <details>
+    <summary>Application and device IDs</summary>
+    <dl>
+      <dt>Application ID</dt><dd><code>{status.applicationId}</code></dd>
+      <dt>Device ID</dt><dd><code>{status.deviceId}</code></dd>
+    </dl>
+  </details>
+</section>
 {#if back !== undefined && status.state === 'done'}
   {#key status.id}<GoBack calls={back} applicationId={status.applicationId} deviceId={status.deviceId} onRestored={onApplied} />{/key}
 {/if}
 
 <style>
-  dl {
+  section {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: var(--space-2) var(--space-4);
-  }
-
-  dd {
-    margin: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
     overflow-wrap: anywhere;
   }
+
+  h3, p { margin: 0; }
+
+  h3, .identifier, details {
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+  }
+
+  p[role="status"] {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-medium);
+  }
+
+  summary { cursor: pointer; }
+  code { font-family: var(--font-mono); }
+
+  dl {
+    display: grid;
+    gap: var(--space-1);
+    margin-block: var(--space-2) 0;
+  }
+
+  dd { margin: 0; color: var(--text); }
 </style>

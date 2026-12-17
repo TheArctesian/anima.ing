@@ -138,6 +138,20 @@ dialog button{min-height:44px;padding:0 12px;border:1px solid var(--line);backgr
 </figure>
 <details class="expand"><summary>All resource charts</summary><div class="compare" id="comparison"></div></details>
 </section>
+<section class="card" aria-label="Remote Code">
+  <h2>Remote Code</h2>
+  <p>Code connected · Last check-in today at 10:42</p><p>Native file attachments supported</p>
+  <p>Enrolled · Reporting<br>Last report · Dec 15, 2026, 7:31 PM</p>
+  <p>Runner available</p>
+  <p>Shared access needs renewal in 1 session. Open the project in Code to reconnect.</p>
+  <p>1 shared folder · 1 running workspace</p>
+  <p>Active sessions · 1</p>
+  <details><summary>Projects (1)</summary><p>Clock</p></details>
+  <p>Codex · Native start available<br>Signed in · sharing allowed</p>
+  <p>Claude<br>No confirmed sign-in<br>Authorized sources · 1</p>
+  <button type="button">Refresh Code status</button>
+  <button type="button">Manage enrollment</button>
+</section>
 <section class="storage" id="storage" aria-labelledby="storage-heading">
 <h2 id="storage-heading">Storage</h2>
 <ul class="volumes">
@@ -157,7 +171,15 @@ dialog button{min-height:44px;padding:0 12px;border:1px solid var(--line);backgr
 <details id="checks"><summary>Checks and uptime</summary><p>6 of 6 checks passing. Uptime is 100% for 24 hours, 7 days, and 30 days.</p></details>
 <details id="about"><summary>Device details</summary><p>Pop!_OS · Linux workstation</p><p>SSH and VNC available · RDP needs setup</p>
 <section aria-label="OS updates"><h3>OS updates</h3><p>On an Anima OS device: update downloaded and verified. Ready to restart.</p>
-<button type="button">Check for updates</button><button type="button">Restart to update</button><button type="button">Restore previous OS</button>
+<button type="button">Check for updates</button><button type="button">Restart to update</button>
+          <details><summary>Schedule a restart</summary>
+            <label>Start (local time) <input type="datetime-local"></label>
+            <label>Allow up to <select><option>1 hour</option></select></label>
+            <button type="button">Review schedule</button>
+            <p>Confirm the staged release and time before scheduling. Open sessions will disconnect.</p>
+            <button type="button">Confirm schedule</button>
+            <p>When scheduled, show the window and replace restart actions with Cancel window.</p>
+          </details><button type="button">Restore previous OS</button>
 <p>Restart this device to install the verified update? Open sessions will disconnect.</p>
 <button type="button">Confirm restart</button><button type="button">Cancel</button><button type="button">Refresh status</button></section></details>
 </div>

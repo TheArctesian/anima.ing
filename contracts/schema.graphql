@@ -814,6 +814,8 @@ type Device {
   # metrics (MET-026, MET-029)
   storage: Storage!
   checks: [Check!]!
+  "The newest beats over all the device's checks, newest first, with the check of each: the bar of the device (DEV-030). 1 to 500, as Check.heartbeats."
+  recentBeats(first: Int = 50): [RecentBeat!]!
   "Uptime ratio 0..1 from aggregate tables (CHK-011)."
   uptime(window: UptimeWindow!): Float
   createdAt: DateTime!
@@ -1406,6 +1408,8 @@ type DevicePolicy {
   mainsOnly: Boolean!
   "No new model work while the operator is active at the device (CAP-012). Default false."
   idleOnly: Boolean!
+  "Keep model inference on this device out of peer pools in both directions. Default false."
+  localOnly: Boolean!
   "True when the operator set no policy for the device."
   isDefault: Boolean!
   "Whether the device takes model work now (CMP-002)."
@@ -1441,6 +1445,8 @@ input DevicePolicyInput {
   quietHours: QuietHoursInput
   mainsOnly: Boolean!
   idleOnly: Boolean!
+  "A signed-in person can exclude this device from model pools. An omitted or null value preserves the current choice."
+  localOnly: Boolean
 }
 
 "start and end as HH:MM; timeZone an IANA name, for example Europe/London."
@@ -3482,6 +3488,15 @@ input CheckDefaultsInput {
 }
 
 type Heartbeat {
+  at: DateTime!
+  status: Status!
+  responseTimeMs: Int
+  message: String
+}
+
+"A heartbeat of one of the checks of a device (DEV-030)."
+type RecentBeat {
+  checkId: ID!
   at: DateTime!
   status: Status!
   responseTimeMs: Int
@@ -6261,6 +6276,24 @@ type HostingRouteCheckRequest {
 }
 
 type Query {
+  "List links from provider records to saved copies for one source account. Login or browser token only."
+  libraryImportLinks(provider: String!, account: String!): [LibraryImportLink!]!
+  "List provider accounts and refresh status without credentials. Login or browser token only."
+  libraryConnections: [LibraryConnection!]!
+  "Review source records for a connected account. Login or browser token only."
+  libraryIncoming(account: String!): [LibraryIncoming!]!
+  "List films and viewing dates. Login or browser token only."
+  libraryFilms: [LibraryFilm!]!
+  "Read historical spine positions for a saved copy. Login or browser token only."
+  libraryRegions(copyId: String!): [LibraryRegion!]!
+  "Rank saved book details and passages with a local model. Login or browser token only."
+  librarySearch(model: String!, query: String!): [LibraryHit!]!
+  "Look up a validated ISBN with Open Library. Login or browser token only."
+  libraryLookup(isbn: String!): LibraryMatch
+  "List up to 200 copies after the supplied copy ID. Login or browser token only."
+  libraryBooks(after: String): [LibraryBook!]!
+  "Read saved passages and annotations for a copy. Login or browser token only."
+  libraryNotes(copyId: String!): [LibraryNote!]!
   """The exact operator's private follow receipt. Requires eligible operator credentials, never an API key or builder token."""
   containerFollowStatus(requestId: ID!): ContainerFollowReceipt
   "Read a selected zone's manual ingress guidance and a scoped proposal."
@@ -6276,6 +6309,8 @@ type Query {
   job(id: ID!): WorkJobDetail
   "List remote Code start targets. Requires a person login, never an API key."
   agentThreadStartTargets: [AgentThreadStartTarget!]!
+  "Last authenticated native Code poll. Login or browser token only."
+  agentThreadConnection(device: ID!): AgentThreadConnection
   "Read a remote Code launch receipt. Requires a person login, never an API key."
   agentThreadLaunch(launch: ID!): AgentThreadLaunchReceipt!
   "Read a remote Code control offer. Requires a person login, never an API key."
@@ -6601,6 +6636,18 @@ type Query {
 }
 
 type Mutation {
+  "Save a reviewed copy and optionally confirm a scan or source record. Login or browser token only."
+  saveLibraryBook(input: LibraryBookInput!, proposalId: String, tracker: LibraryImportInput): LibraryBook!
+  "Connect, refresh or disconnect a source as the operator. The value can contain a secret. Login or browser token only."
+  manageLibraryConnection(input: LibraryConnectionInput!): LibraryConnectionResult!
+  "Correct a saved spine boundary if the previous bounds still match. Login or browser token only."
+  correctLibraryRegion(input: LibraryRegionInput!): String!
+  "Save a film and optionally record a viewing date. Login or browser token only."
+  saveLibraryFilm(input: LibraryFilmInput!): String!
+  "Read a photo with a local model and return unconfirmed proposals. Login or browser token only."
+  scanLibrary(model: String!, image: String!, kind: String!): [LibraryCandidate!]!
+  "Save an annotation and optionally confirm a margin proposal. Login or browser token only."
+  addLibraryNote(input: LibraryNoteInput!): LibraryNote!
   """Start a bounded operator-only follow. Requires eligible operator credentials, never an API key or builder token."""
   startContainerFollow(deviceId: ID!, containerId: ID!, requestId: ID!, tail: Int!): ContainerFollowReceipt!
   """Read the next bounded raw page through the fixed HTTP POST. Requires eligible operator credentials, never an API key or builder token."""
@@ -6627,6 +6674,8 @@ type Mutation {
   setDeviceWorkExcluded(deviceId: ID!, excluded: Boolean!): Boolean!
   "Start a remote Code thread. Requires a person login, never an API key."
   startAgentThread(input: AgentThreadStartInput!): AgentThreadLaunchReceipt!
+  "Stage one encrypted part for a native prompt. Login or browser token only."
+  uploadAgentThreadPart(input: AgentThreadPartInput!): Boolean!
   "Send a prompt to a remote Code thread, also one that a person started. Write: a login, browser or command-line token, an API key of scope WRITE or a request that declares an AI agent (OD-THR152 A); a token with no person present spends rate buckets of its own (Section 6.16.1)."
   sendAgentThreadPrompt(input: AgentThreadPromptInput!): AgentThreadCommandReceipt!
   "Answer a request from a remote Code thread. Requires a person login, never an API key."
@@ -6758,6 +6807,8 @@ type Mutation {
   revokeApiKey(id: ID!): ID!
   "Login or browser token only (INT-003, D-23, R-100). A new code makes the device's earlier unused codes useless."
   enrolDaemon(deviceId: ID!): DaemonEnrolment!
+  "Login or browser token only (MET-013, D-23). A signed-in person can recover an expired daemon. Returns null for an active, revoked or pending enrollment."
+  recoverExpiredDaemon(deviceId: ID!): DaemonEnrolment
   "Login or browser token only (D-23, R-100). The source stays DAEMON, shown as stale, until the operator changes it (R-092 D-7)."
   revokeDaemonToken(deviceId: ID!): Device!
   "Login or browser token only (D-23, R-364). Sets what the device's daemon waits for, or clears it with a null need. NOT_FOUND for a device with no daemon token; changes nothing when the need is already that, or when the need is not null and the last batch of that daemon came less than 5 s before the call (the answer then shows the need the hub keeps)."
@@ -7217,12 +7268,17 @@ enum OsUpdateAction {
   DOWNLOAD
   ACTIVATE
   ROLLBACK
+  SCHEDULE
+  CANCEL_WINDOW
 }
 
 input OsUpdateRequest {
   action: OsUpdateAction!
   confirmed: Boolean! = false
   reviewRevision: String
+  startsAt: String
+  endsAt: String
+  windowId: String
 }
 
 # SGN-NEW-selfhosted: short-lived approval; the resulting remote session has no expiry (OD-E32).
@@ -7262,6 +7318,7 @@ type RemoteAuthPayload {
   operator: Operator!
 }
 
+type AgentThreadConnection { lastPollAt: DateTime!, fresh: Boolean!, files: Boolean! }
 type AgentThreadStartTarget {
   device: ID!
   project: String!
@@ -7304,7 +7361,9 @@ input AgentSessionStartInput {
   persistWorkspace: Boolean = false
 }
 
+input AgentThreadPartInput { batch: ID!, part: Int!, total: Int!, name: String!, mime: String!, size: Int!, offset: Int!, bytes: String! }
 input AgentThreadStartInput {
+  files: ID
   launch: ID!
   device: ID!
   project: String!
@@ -7359,7 +7418,7 @@ type AgentThreadRequestOffer {
   questions: [AgentThreadQuestion!]
 }
 
-input AgentThreadPromptInput { command: ID!, thread: ID!, prompt: String! }
+input AgentThreadPromptInput { files: ID, command: ID!, thread: ID!, prompt: String! }
 input AgentThreadStopInput {
   command: ID!
   thread: ID!
@@ -7583,3 +7642,87 @@ type ManagedApplicationConfig {
   state: ManagedApplicationConfigState!
   recorded: ManagedApplicationConfigVersion
 }
+
+# XP-13. A revision of zero creates a copy. Supply existing parent IDs to share records.
+type LibraryBook {
+  id: String!
+  revision: Int!
+  workId: String!
+  translationId: String
+  editionId: String!
+  title: String!
+  author: String!
+  written: Int
+  writtenUntil: Int
+  approximate: Boolean!
+  firstPublished: Int
+  origin: String!
+  synopsis: String!
+  translator: String
+  language: String
+  translationYear: Int
+  editionYear: Int
+  isbn: String
+  format: String!
+  placeId: String
+  spot: String!
+  ownership: String!
+  personId: String
+  lentOn: String
+  status: String!
+  finished: String
+  rating: Float
+  page: Int
+  pages: Int
+  notes: String!
+}
+input LibraryBookInput {
+  id: String!
+  revision: Int!
+  workId: String!
+  translationId: String
+  editionId: String!
+  title: String!
+  author: String!
+  written: Int
+  writtenUntil: Int
+  approximate: Boolean!
+  firstPublished: Int
+  origin: String!
+  synopsis: String!
+  translator: String
+  language: String
+  translationYear: Int
+  editionYear: Int
+  isbn: String
+  format: String!
+  placeId: String
+  spot: String!
+  ownership: String!
+  personId: String
+  lentOn: String
+  status: String!
+  finished: String
+  rating: Float
+  page: Int
+  pages: Int
+  notes: String!
+}
+type LibraryReading { name: String!, value: String!, confidence: Float }
+type LibraryCandidate { batchId: String!, proposalId: String!, bounds: [Int!]!, fields: [LibraryReading!]! }
+type LibraryNote { id: String!, copyId: String!, passage: String!, handwriting: String!, locator: String! }
+input LibraryNoteInput { id: String!, copyId: String!, passage: String!, handwriting: String!, locator: String!, proposalId: String }
+type LibraryMatch { isbn: String!, title: String!, author: String!, editionYear: Int, pages: Int, coverJpeg: String }
+input LibraryImportInput { provider: String!, account: String!, externalId: String! }
+type LibraryImportLink { externalId: String!, copyId: String! }
+
+type LibraryConnection { id: String!, provider: String!, label: String!, state: String!, checked: String, nextRun: String! }
+"Connect with a public client ID or private feed URL. Refresh or disconnect by ID. Never log value."
+input LibraryConnectionInput { action: String!, id: String, provider: String, label: String, value: String }
+type LibraryConnectionResult { id: String!, code: String }
+type LibraryIncoming { externalId: String!, title: String!, author: String!, isbn: String, status: String, rating: Float, finished: String, released: Int }
+type LibraryFilm { id: String!, title: String!, released: Int, format: String!, placeId: String, revision: Int!, watched: [String!]! }
+input LibraryFilmInput { id: String!, title: String!, released: Int, format: String!, placeId: String, revision: Int!, watched: String }
+input LibraryRegionInput { batchId: String!, copyId: String!, ordinal: Int!, bounds: [Int!]!, previous: [Int!]! }
+type LibraryRegion { captured: String!, batchId: String!, copyId: String!, placeId: String, bounds: [Int!]!, ordinal: Int! }
+type LibraryHit { copyId: String!, locator: String!, excerpt: String!, score: Int! }

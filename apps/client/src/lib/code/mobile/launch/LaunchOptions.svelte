@@ -1,0 +1,81 @@
+<script lang="ts">
+  import Modal from '$lib/forms/modal/Modal.svelte';
+  import DesktopWorkspace from '../setup/DesktopWorkspace.svelte';
+  import WorkspaceOptions from '../setup/WorkspaceOptions.svelte';
+  import Computers from '../setup/Computers.svelte';
+  import TargetPicker from '../setup/TargetPicker.svelte';
+  import type { StartTarget } from '../api';
+  import type { RecoveryScope } from '../remote/recovery';
+  import FormButton from '$lib/forms/FormButton.svelte';
+  import type { Mode } from '$lib/agent-threads/live/run';
+  import { dedicated, targetKey } from './targets';
+
+  let { choosing = $bindable(), selected = $bindable(), hubTarget = $bindable(), access = $bindable(), prompt = $bindable(),
+    setup, onnodes, targets, machines, scope, locked, fetching, failure, loadTargets }: {
+    choosing: boolean; selected: StartTarget | null; access: Mode | ''; prompt: string;
+    hubTarget: { project: string; program: StartTarget['program']; persistWorkspace?: true } | null;
+    setup: boolean; onnodes?: (() => void) | undefined; targets: readonly StartTarget[];
+    machines: ReadonlyMap<string, string>; scope: RecoveryScope; locked: boolean;
+    fetching: boolean; failure: string; loadTargets: () => Promise<void>;
+  } = $props();
+</script>
+
+    <Modal open={choosing} title={setup ? 'Choose workspace' : 'Project & agent'} onClose={() => { choosing = false; }} dismissible solid>
+      <div class="remote-control code-project setup-fields">
+
+      <WorkspaceOptions onnodes={onnodes ? () => { choosing = false; onnodes?.(); } : undefined} disabled={locked || fetching || scope.files.files.length > 0} choose={(project, program, keep) => {
+        selected = null;
+        hubTarget = keep ? { project, program, persistWorkspace: true } : { project, program };
+        access = 'ask';
+        choosing = false;
+      }} />
+      {#if !fetching}<Computers {targets} expanded={setup} />{/if}
+      {#if targets.length > 0}
+        <TargetPicker {targets} {machines} {selected} disabled={locked || fetching || scope.files.files.length > 0} choose={(target) => {
+          hubTarget = null;
+          if (selected !== target) access = dedicated(target) ? 'ask' : '';
+          selected = target;
+          scope.rememberTarget(targetKey(target));
+        }} />
+      {#if !hubTarget}
+      {#if !selected || !dedicated(selected)}
+      <label>
+        Requested access
+        <select bind:value={access} disabled={locked || selected === null || fetching}>
+          <option value="">Choose access</option>
+          <option value="ask">Supervised</option>
+          <option value="accept_edits">Accept edits</option>
+          {#if selected?.program === 'claude_code'}<option value="plan">Plan</option>{/if}
+          <option value="full_access">Full access</option>
+        </select>
+      </label>
+      {#if access === 'full_access'}
+        <p class="remote-note">The agent can run commands without asking. Anima does not stop what it does with the computer’s tools.</p>
+      {/if}
+      {/if}
+      {#if selected && dedicated(selected)}
+        {#key targetKey(selected)}
+          <DesktopWorkspace disabled={locked || fetching || scope.files.files.length > 0} prepare={(instruction) => {
+            access = 'ask';
+            prompt = prompt ? instruction + '\n\n' + prompt : instruction;
+            choosing = false;
+          }} />
+        {/key}
+      {/if}
+      {/if}
+      {:else if fetching}
+        <p role="status">Looking for shared projects…</p>
+      {:else}
+        <p role="status">{failure || 'No desktop is offering a folder right now. Check that Code is enabled on the computer.'}</p>
+      {/if}
+      <div class="remote-actions">
+        {#if !setup}<FormButton size="lg" disabled={fetching || (!hubTarget && selected === null) || access === ''} onclick={() => { choosing = false; }}>Done</FormButton>{/if}
+        <FormButton size="lg" tone="ghost" disabled={locked || fetching || scope.files.files.length > 0} onclick={() => { void loadTargets(); }}>Refresh targets</FormButton>
+      </div>
+      </div>
+    </Modal>
+
+
+<style>
+  .setup-fields { margin: 0; padding: 0; border: 0; background: transparent; }
+</style>

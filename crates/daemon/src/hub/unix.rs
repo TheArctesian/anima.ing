@@ -1,4 +1,7 @@
-//! Nothing is written to the `anima-link` socket before its peer passes [`super::peer`].
+//! Nothing is written to the `anima-link` socket before its peer passes [`super::peer`]: on a
+//! new connection, and again on a [`kept`] one before each request.
+mod kept;
+
 use super::{
     Call,
     answer::{Answer, Cause, answer},
@@ -10,13 +13,12 @@ use daemon_core::device_key::HEADER;
 use http_body_util::{BodyExt as _, Full};
 use hyper::{
     Request,
-    body::Body as HttpBody,
     header::{AUTHORIZATION, CONTENT_TYPE, HOST},
 };
 use hyper_util::rt::TokioIo;
 use std::{
     path::{Path, PathBuf},
-    time::Duration,
+    time::{Duration, Instant},
 };
 use tokio::net::UnixStream;
 
@@ -55,11 +57,23 @@ impl Local {
         let stream = checked(&self.socket, &self.expected).await?;
         #[cfg(target_os = "linux")]
         if let Some(identity) = &self.identity
-            && !identity.admits(&stream).await
+            && !identity.admits(peer(&stream)?.process).await
         {
             return Err(Cause::NotTheLink);
         }
         Ok(stream)
+    }
+
+    /// Whether a request may go to `peer`, as [`Self::connect`] checks it.
+    async fn admits(&self, peer: Peer) -> bool {
+        if self.expected.admit(peer).await.is_err() {
+            return false;
+        }
+        #[cfg(target_os = "linux")]
+        if let Some(identity) = &self.identity {
+            return identity.admits(peer.process).await;
+        }
+        true
     }
 
     #[cfg(target_os = "linux")]
@@ -84,6 +98,9 @@ impl Local {
         let mut request = Request::post(format!("/{}", call.route))
             .header(HOST, "127.0.0.1")
             .header(CONTENT_TYPE, "application/json");
+        if call.route == "work/v1/commands" {
+            request = request.header("x-anima-native-files", "1");
+        }
         if call.route == "daemon/v1/push" {
             request = request.header("x-anima-estimate", "1");
         }
@@ -96,10 +113,87 @@ impl Local {
         let Ok(request) = request.body(Full::new(Bytes::from_owner(call.body))) else {
             return Answer::Failed(Cause::Unreadable);
         };
-        self.send(request, (call.ok, call.response_limit), read_ok)
+        self.deliver(request, (call.ok, call.response_limit), read_ok)
             .await
     }
 
+    /// Sends `request` on a kept connection when one waits, else on a new one. Only a request
+    /// that a kept connection gave back unwritten goes on a second connection: a written request
+    /// is never sent twice.
+    async fn deliver<T>(
+        &self,
+        mut request: Request<Full<Bytes>>,
+        bounds: (&[u16], usize),
+        read_ok: impl FnOnce(u16, &[u8]) -> Option<T>,
+    ) -> Answer<T> {
+        if let Some(mut open) = self.kept().await {
+            match open.sender.try_send_request(request).await {
+                Ok(response) => return self.answered((open, Ok(response)), bounds, read_ok).await,
+                Err(mut error) => match error.take_message() {
+                    Some(unwritten) => request = unwritten,
+                    None => return Answer::Failed(Cause::Network),
+                },
+            }
+        }
+        let mut open = match self.open().await {
+            Ok(open) => open,
+            Err(cause) => return Answer::Failed(cause),
+        };
+        let sent = open.sender.send_request(request).await;
+        self.answered((open, sent), bounds, read_ok).await
+    }
+
+    async fn kept(&self) -> Option<kept::Open> {
+        while let Some(mut open) = kept::take(&self.socket, &self.expected, Instant::now()) {
+            if open.sender.ready().await.is_ok() && self.admits(open.peer).await {
+                return Some(open);
+            }
+        }
+        None
+    }
+
+    async fn open(&self) -> Result<kept::Open, Cause> {
+        let stream = self.connect().await?;
+        let peer = peer(&stream)?;
+        let (sender, connection) = hyper::client::conn::http1::handshake(TokioIo::new(stream))
+            .await
+            .map_err(|_| Cause::Network)?;
+        let driver = Connection(tokio::spawn(connection).abort_handle());
+        Ok(kept::Open {
+            sender,
+            peer,
+            _driver: driver,
+        })
+    }
+
+    /// Reads the answer; the connection waits for the next request when the hub keeps it alive
+    /// and the answer was read to its end (a refusal or a status included).
+    async fn answered<T>(
+        &self,
+        (open, sent): (
+            kept::Open,
+            hyper::Result<hyper::Response<hyper::body::Incoming>>,
+        ),
+        (ok, limit): (&[u16], usize),
+        read_ok: impl FnOnce(u16, &[u8]) -> Option<T>,
+    ) -> Answer<T> {
+        let until = sent
+            .as_ref()
+            .ok()
+            .and_then(|response| kept::until(response.headers(), Instant::now()));
+        let answer = read(sent, ok, limit, read_ok).await;
+        let whole = !matches!(answer, Answer::Failed(Cause::Network | Cause::Unreadable));
+        if let Some(until) = until
+            && whole
+        {
+            kept::keep(&self.socket, &self.expected, open, until);
+        }
+        answer
+    }
+
+    /// Sends `request` with a body of any kind on a connection of its own (the artifact upload,
+    /// which only Linux builds).
+    #[cfg(target_os = "linux")]
     pub(super) async fn send<T, B>(
         &self,
         request: Request<B>,
@@ -107,7 +201,7 @@ impl Local {
         read_ok: impl FnOnce(u16, &[u8]) -> Option<T>,
     ) -> Answer<T>
     where
-        B: HttpBody<Data = Bytes> + Send + 'static,
+        B: hyper::body::Body<Data = Bytes> + Send + 'static,
         B::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
     {
         let stream = match self.connect().await {
@@ -136,13 +230,19 @@ pub(super) async fn checked(socket: &Path, expected: &Expected) -> Result<UnixSt
     let stream = UnixStream::connect(socket)
         .await
         .map_err(|_| Cause::Network)?;
+    expected
+        .admit(peer(&stream)?)
+        .await
+        .map_err(|_| Cause::NotTheLink)?;
+    Ok(stream)
+}
+
+fn peer(stream: &UnixStream) -> Result<Peer, Cause> {
     let credentials = stream.peer_cred().map_err(|_| Cause::NotTheLink)?;
-    let peer = Peer {
+    Ok(Peer {
         user: credentials.uid(),
         process: credentials.pid(),
-    };
-    expected.admit(peer).await.map_err(|_| Cause::NotTheLink)?;
-    Ok(stream)
+    })
 }
 
 async fn read<T>(

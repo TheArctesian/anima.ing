@@ -33,6 +33,8 @@ pub struct ModelAddressResolved {
 
 #[derive(Default, SimpleObject)]
 pub struct ModelAddressRoute {
+    pub(super) step: Option<&'static str>,
+    pub(super) load_job: Option<ID>,
     copy: Option<ID>,
     node: Option<ModelAddressNode>,
     server: Option<ID>,
@@ -87,7 +89,12 @@ impl ModelAddressRoute {
 
 pub(super) async fn route(
     db: &PgPool,
-    (bound, client): (&Bound, ClientAddr),
+    (bound, client, callers, waiter): (
+        &Bound,
+        ClientAddr,
+        &super::stop::Waiters,
+        Option<uuid::Uuid>,
+    ),
     (address, requested, wait, refresh): (&str, Option<&str>, i32, bool),
     now: DateTime<Utc>,
 ) -> Result<ModelAddressRoute, Error> {
@@ -101,7 +108,8 @@ pub(super) async fn route(
         Ok(node) => node,
         Err(code) => return Ok(Route::refused(code)),
     };
-    let Some(copies) = local_copies(db, device, address).await? else {
+    let loads = loads::by_copy(db).await?;
+    let Some(copies) = local_copies(db, device, address, &loads).await? else {
         return Ok(Route::refused("model_unknown"));
     };
     if copies.is_empty() {
@@ -114,20 +122,10 @@ pub(super) async fn route(
     else {
         return Ok(Route::refused("policy_stops"));
     };
-    let loads = loads::by_copy(db).await?;
-    let best = copies
-        .iter()
-        .filter_map(|one| {
-            let load = loads.get(&(device, one.copy.id))?;
-            (one.status.state == CopyState::Validated
-                && is_fresh(now, load.read_at)
-                && matches!(load.state, LoadState::Ready | LoadState::Active))
-            .then_some((one, load))
-        })
-        .max_by_key(|(copy, load)| load_priority(copy, load));
+    let best = preferred(&copies, &loads, device, now);
     if !refresh && let Some((copy, load)) = best {
         let mut ready = Route::found(local, &copy.copy, load, requested.is_some());
-        ready.engine = Some(demand::engine(db, device, load.server).await?);
+        ready.engine = Some(copy.worker.unwrap_or("llama.cpp"));
         return Ok(ready);
     }
     let Some(one) = copies.iter().max_by_key(|c| {
@@ -140,7 +138,9 @@ pub(super) async fn route(
     }) else {
         return Ok(Route::refused("no_validated_copy"));
     };
-    demand::Demand {
+    let mut pending = demand::Demand {
+        callers,
+        waiter,
         refresh,
         bound,
         client,
@@ -148,11 +148,33 @@ pub(super) async fn route(
         loads: &loads,
     }
     .advance(db, one, now)
-    .await
+    .await?;
+    if pending.load.is_some() {
+        pending.node = Some(local.into());
+    }
+    Ok(pending)
 }
 
 pub(super) fn is_fresh(now: DateTime<Utc>, read_at: DateTime<Utc>) -> bool {
     now.signed_duration_since(read_at) <= MAX_REPORT_AGE
+}
+
+fn preferred<'a>(
+    copies: &'a [Listed],
+    loads: &'a std::collections::HashMap<(DeviceId, CopyId), Load>,
+    device: DeviceId,
+    now: DateTime<Utc>,
+) -> Option<(&'a Listed, &'a Load)> {
+    copies
+        .iter()
+        .filter_map(|one| {
+            let load = loads.get(&(device, one.copy.id))?;
+            (one.status.state == CopyState::Validated
+                && is_fresh(now, load.read_at)
+                && matches!(load.state, LoadState::Ready | LoadState::Active))
+            .then_some((one, load))
+        })
+        .max_by_key(|(copy, load)| load_priority(copy, load))
 }
 
 fn load_priority<'a>(copy: &'a Listed, load: &Load) -> (bool, u64, &'a str) {
@@ -213,13 +235,14 @@ async fn local_copies(
     db: &PgPool,
     device: DeviceId,
     address: &str,
+    loads: &std::collections::HashMap<(DeviceId, CopyId), Load>,
 ) -> Result<Option<Vec<Listed>>, Error> {
     let models = library::list(db).await?;
     let Some((model, tag)) = resolve(&models, address) else {
         return Ok(None);
     };
     Ok(Some(
-        copies::list(db)
+        copies::for_loads(db, loads)
             .await?
             .into_iter()
             .filter(|one| {

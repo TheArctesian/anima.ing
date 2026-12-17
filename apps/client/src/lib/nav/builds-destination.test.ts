@@ -30,9 +30,9 @@ afterEach(async () => {
   document.body.replaceChildren();
 });
 
-function links(platform: Capabilities, buildsOn = true): HTMLAnchorElement[] {
+function links(platform: Capabilities, buildsOn = true, libraryOn = false): HTMLAnchorElement[] {
   mocks.platform = platform;
-  app = mount(Nav, { target: document.body, props: { pathname: '/devices', now: new Date('2026-11-12T12:00:00Z'), buildsOn } });
+  app = mount(Nav, { target: document.body, props: { pathname: '/devices', now: new Date('2026-11-12T12:00:00Z'), buildsOn, libraryOn } });
   flushSync();
   return [...document.querySelectorAll('a')];
 }
@@ -53,4 +53,10 @@ it('THR-017: the desktop application has the Code item, directly below Devices',
 
 it('BLD-080: a browser has no Builds item', () => {
   expect(links(BROWSER).map((link) => link.getAttribute('href'))).toEqual(['/devices', '/hosting', '/extensions', '/settings']);
+});
+
+it('XP-13 places an enabled Library above Builds and leaves the footer in place', () => {
+  expect(links(DESKTOP_MAC, true, true).map((link) => link.getAttribute('href'))).toEqual([
+    '/devices', '/code', '/hosting', '/library', '/builds', '/extensions', '/settings',
+  ]);
 });

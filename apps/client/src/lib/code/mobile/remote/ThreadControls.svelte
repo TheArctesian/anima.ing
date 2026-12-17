@@ -7,6 +7,7 @@
   import type { AgentThreadAnswerPayload } from '$lib/hub/generated/graphql';
   import type { Connection, HubResult } from '$lib/hub/hub';
   import type { CommandReceipt, ControlOffer, RemoteCodeApi } from '../api';
+  import { transferStatus, recoverFirst } from '../files/transfers.svelte';
   import PromptComposer from './PromptComposer.svelte';
   import CommandStatus from './CommandStatus.svelte';
   import QuestionAnswer from './QuestionAnswer.svelte';
@@ -16,6 +17,7 @@
   import './controls.css';
 
   interface Props {
+    native?: boolean;
     api: RemoteCodeApi;
     scope: RecoveryScope;
     thread: string;
@@ -24,7 +26,7 @@
     transcript: Snippet;
   }
 
-  const { api, scope, thread, connection, children, transcript }: Props = $props();
+  const { native = false, api, scope, thread, connection, children, transcript }: Props = $props();
   let sessionOpen = $state(false);
   type StopTarget = ControlOffer['stopTargets'][number];
   let offer = $state.raw<ControlOffer | null>(null);
@@ -32,6 +34,9 @@
   let draft = $state(untrack(() => scope.draft(thread)));
   $effect(() => { scope.saveDraft(thread, draft); });
 
+  const upload = transferStatus(untrack(() => scope));
+  const files = $derived(scope.conversations.native(thread).files);
+  $effect(() => native ? recoverFirst(scope, api, thread, (text) => { draft = text; }) : undefined);
   let hasComposer = $state(false);
   let offeredAnswer = '';
   let offeredStop = '';
@@ -87,7 +92,7 @@
   });
 
   $effect(() => {
-    if (prompt.receipt?.state === 'recorded') draft = '';
+    if (prompt.receipt?.state === 'recorded') { draft = ''; untrack(() => files.clear()); }
     if (answer.receipt?.state === 'recorded') answered.add(offeredAnswer);
     if (stop.receipt?.state === 'recorded') stopped.add(offeredStop);
   });
@@ -110,8 +115,9 @@
     event.preventDefault();
     if (!canPrompt || prompt.blocked || draft.trim() === '') return;
     const input = { thread, prompt: draft };
+    const transfer = native ? upload.take(files) : undefined;
     void prompt.start((command, reentry) => submitCommand(
-      reentry, (current) => current.actions.includes('prompt'), () => api.prompt({ ...input, command }),
+      reentry, (current) => current.actions.includes('prompt'), () => api.prompt({ ...input, command }, transfer),
     ));
   }
 
@@ -219,14 +225,15 @@
       {#if draft === '' && canPrompt && !prompt.blocked}
         <div class="suggestions">
           {#each ['Continue', 'Run tests', 'Explain changes'] as suggestion (suggestion)}
-            <FormButton tone="ghost" onclick={() => { draft = suggestion; }}>{suggestion}</FormButton>
+            <FormButton tone="ghost" onclick={() => { draft = suggestion; }}>{suggestion === 'Explain changes' ? 'Explain' : suggestion}</FormButton>
           {/each}
         </div>
       {/if}
-      <PromptComposer bind:value={draft} label="Follow-up" action="Send follow-up" locked={prompt.blocked}
+      <PromptComposer files={native ? files : undefined} bind:value={draft} label="Follow-up" action="Send follow-up" locked={prompt.blocked}
         leading={endTargets.length > 0 ? sessionMenu : undefined}
         ready={canPrompt && !prompt.blocked && draft.trim() !== ''} submit={sendPrompt}>
-        {#if !connected}Reconnecting · your draft stays here
+        {#if upload.message}<span role="status">{upload.message}</span>
+        {:else if !connected}Reconnecting · your draft stays here
         {:else if !canPrompt}Waiting for the computer to allow another message
         {:else if prompt.blocked}Checking your last message…
         {/if}
@@ -257,8 +264,8 @@
 </Modal>
 
 <style>
-  .suggestions { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; }
-  .suggestions :global(button) { flex: none; min-block-size: var(--target-min-touch); padding-inline: var(--space-3); border: var(--border-thin) solid var(--border-subtle); font-size: var(--text-sm); }
+  .suggestions { display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none; }
+  .suggestions :global(button) { flex: none; min-block-size: var(--target-min-touch); padding-inline: var(--space-2); border: var(--border-thin) solid var(--border-subtle); font-size: var(--text-sm); }
   .conversation-actions { grid-template-columns: minmax(0, 1fr); display: grid; gap: var(--space-2); flex-shrink: 0; padding-block-start: var(--space-2); min-inline-size: 0; }
   .session-menu { min-inline-size: var(--target-min-touch); min-block-size: var(--target-min-touch); padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--text-xl); cursor: pointer; }
 </style>

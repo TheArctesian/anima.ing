@@ -52,7 +52,7 @@ const PROMPT: &str = "mutation($input: AgentThreadPromptInput!) {
     sendAgentThreadPrompt(input: $input) { command state }
 }";
 
-async fn active(hub: &Daemons, token: &str) -> (Value, Value) {
+pub(super) async fn active(hub: &Daemons, token: &str) -> (Value, Value) {
     let (receipt, work) = admitted(hub, token).await;
     assert_eq!(
         post(hub, token, "/work/v1/thread-dispatch", dispatch(&work))

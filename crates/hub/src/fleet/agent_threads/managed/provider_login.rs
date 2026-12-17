@@ -1,6 +1,9 @@
 //! Live human sign-in events; neither challenges nor provider credentials are stored.
+mod grants;
 mod replies;
+mod shared;
 use super::super::WORKSPACE_DELIVERY_WINDOW;
+pub(crate) use shared::{Delivery, SignInSource, WorkspaceSignIn};
 mod wire;
 use super::LINK_SESSION_WINDOW;
 use crate::{
@@ -51,6 +54,8 @@ impl Subscription {
         } = input;
         let principal = super::graphql::person(ctx)?;
         let device: DeviceId = device.parse().map_err(|_| refused())?;
+        let (provider, source) =
+            shared::selection(ctx, provider.as_deref().unwrap_or("codex"), device)?;
         let clock = schema_dependency::<Arc<dyn Clock>>(ctx)?.clone();
         let now = clock.now();
         let deadline = tokio::time::Instant::now() + LINK_SESSION_WINDOW;
@@ -59,9 +64,11 @@ impl Subscription {
             principal,
             workspace: workspace.parse().map_err(|_| refused())?,
             generation: generation.parse().map_err(|_| refused())?,
-            provider: match provider.as_deref().unwrap_or("codex") {
-                "codex" => Provider::Codex,
-                "claude" => Provider::Claude,
+            shared: source.is_some(),
+            reuse: matches!(provider, "codex-auto" | "claude-auto"),
+            provider: match provider {
+                "codex" | "codex-auto" => Provider::Codex,
+                "claude" | "claude-auto" => Provider::Claude,
                 _ => return Err(refused()),
             },
             valid_until: now + WORKSPACE_DELIVERY_WINDOW,
@@ -71,23 +78,18 @@ impl Subscription {
         if !login.valid(now) || !authorized(&pool, device, &login, now).await {
             return Err(refused());
         }
+        if !login.shared {
+            grants::local(&pool, device, &login).await?;
+        }
         let node = devices::get(&pool, device).await.map_err(|_| refused())?;
         let address = node.host.parse::<Ipv6Addr>().map_err(|_| refused())?;
         let policy = schema_dependency::<targets::AddressPolicy>(ctx)?;
         let pipe = targets::provider_login(policy, address, &login)
             .await
             .map_err(|_| refused())?;
-        let reply = if matches!(login.provider, Provider::Claude) {
-            Some(
-                schema_dependency::<Replies>(ctx)?
-                    .open(device, &login, deadline)
-                    .ok_or_else(refused)?,
-            )
-        } else {
-            None
-        };
+        let reply = replies::channel(ctx, device, &login, deadline)?;
         let (reading, writing) = tokio::io::split(pipe);
-        let active = Active {
+        let mut active = Active {
             pool,
             device,
             login,
@@ -99,6 +101,9 @@ impl Subscription {
             deadline,
             challenge_sent: false,
         };
+        if let Some(source) = source {
+            shared::authorize(ctx, &mut active, source).await?;
+        }
         Ok(stream::unfold(Some(active), next))
     }
 }
@@ -145,6 +150,10 @@ async fn next(active: Option<Active>) -> Option<(Result<Json<Value>>, Option<Act
         Err(error) => return Some((Err(error), None)),
     };
     let event = serde_json::from_slice::<Event>(&bytes);
+    if active.login.shared {
+        let response = grants::shared_result(&active, event).await;
+        return Some((response, None));
+    }
     match event {
         Ok(Event::Challenge {
             verification_url,
@@ -177,6 +186,9 @@ async fn next(active: Option<Active>) -> Option<(Result<Json<Value>>, Option<Act
                 )),
                 Some(active),
             ))
+        }
+        Ok(Event::AlreadySignedIn) if active.login.reuse && !active.challenge_sent => {
+            Some((confirm_success(&active).await, None))
         }
         Ok(Event::Succeeded)
             if active.challenge_sent
@@ -290,4 +302,4 @@ impl Mutation {
 }
 
 #[cfg(all(test, unix))]
-mod tests;
+pub(crate) mod tests;

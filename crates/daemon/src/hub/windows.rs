@@ -1,4 +1,6 @@
-//! HTTP over native Windows `AF_UNIX`, preserving the same timeout and response bounds.
+//! HTTP over native Windows `AF_UNIX`, preserving the same timeout and response bounds. The
+//! kept connections of the Unix transport (`unix/kept.rs`) do not apply: the client of
+//! `hyper-util` keeps its own.
 use super::{
     Call,
     answer::{Answer, Cause, answer},
@@ -51,6 +53,9 @@ impl Local {
         let mut request = Request::post(uri)
             .header(HOST, "127.0.0.1")
             .header(CONTENT_TYPE, "application/json");
+        if call.route == "work/v1/commands" {
+            request = request.header("x-anima-native-files", "1");
+        }
         if call.route == "daemon/v1/push" {
             request = request.header("x-anima-estimate", "1");
         }

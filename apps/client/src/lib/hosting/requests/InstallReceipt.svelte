@@ -1,8 +1,10 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
+  import InstallOutcome from './InstallOutcome.svelte';
   import type { InstallObservation } from './api';
 
-  const { id, observe }: {
+  const { id, observe, applicationId = null }: {
+    applicationId?: string | null;
     id: string;
     observe: () => Promise<InstallObservation | null>;
   } = $props();
@@ -49,15 +51,24 @@
 </script>
 
 <section class="receipt" aria-label="Install progress">
-  <h3>Install progress</h3>
-  <dl aria-live="polite">
-    <dt>Operation ID</dt><dd><code>{id}</code></dd>
-    <dt>Queue receipt</dt><dd>Accepted</dd>
-    <dt>Apply state</dt><dd>{STATES.get(observation?.state ?? '') ?? (readState === 'reading' ? 'Reading' : 'Unavailable')}</dd>
-    <dt>Observed health</dt><dd>{HEALTH.get(observation?.health ?? '') ?? 'Unavailable'}</dd>
+  <header>
+    <h3>Install progress</h3>
+    <span>Queue receipt · Accepted</span>
+  </header>
+  <div aria-live="polite">
+    <InstallOutcome
+      state={STATES.get(observation?.state ?? '') ?? (readState === 'reading' ? 'Reading' : 'Unavailable')}
+      health={HEALTH.get(observation?.health ?? '') ?? 'Unavailable'}
+    />
     {#if observation?.state === 'failed' || observation?.state === 'stopped'}
-      <dt>Next step</dt><dd>Review the application and prepare a new install if needed.</dd>
+      <p>Review the application and prepare a new install if needed.</p>
+    {:else if observation?.state === 'done' && observation.health === 'unhealthy'}
+      <p>The install completed. Check the unhealthy application before starting another install.</p>
     {/if}
+  </div>
+  <dl>
+    <dt>Operation ID</dt><dd><code>{id}</code></dd>
+    {#if applicationId !== null}<dt>Application ID</dt><dd><code>{applicationId}</code></dd>{/if}
   </dl>
   {#if readState === 'unavailable'}
     <div class="retry">
@@ -72,17 +83,31 @@
     display: grid;
     gap: var(--space-3);
     padding: var(--space-4);
-    margin-block-start: var(--space-4);
+    container-type: inline-size;
+    min-inline-size: 0;
     background: var(--surface-base);
     border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
   }
 
   h3, p, dl { margin: 0; }
-  h3 { font-size: var(--text-sm); }
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  h3 { font-size: var(--text-md); font-weight: var(--weight-medium); }
+  header span, p { color: var(--text-secondary); font-size: var(--text-sm); }
+  p { margin-block-start: var(--space-2); }
+
   dl {
     display: grid;
-    grid-template-columns: minmax(8rem, 1fr) minmax(0, 3fr);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+    padding-block-start: var(--space-3);
+    grid-template-columns: max-content minmax(0, 1fr);
     gap: var(--space-2) var(--space-4);
     font-size: var(--text-sm);
   }
@@ -90,7 +115,7 @@
   dd { margin: 0; overflow-wrap: anywhere; }
   .retry { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
-  @media (max-width: 500px) {
+  @container (max-width: 30rem) {
     dl { grid-template-columns: minmax(0, 1fr); }
     dd + dt { margin-block-start: var(--space-1); }
   }

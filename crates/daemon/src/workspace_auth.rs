@@ -1,5 +1,7 @@
-//! Transient provider login worker inside a managed container. No credential-file access.
+//! Transient provider login worker inside a managed container. Manual login and explicit managed sharing.
 mod challenge;
+mod shared;
+pub(crate) use shared::{bind, expire};
 mod claude;
 use rustix::process::{Pid, Signal, kill_process_group};
 use serde::Serialize;
@@ -24,6 +26,9 @@ enum Event<'a> {
     PasteChallenge {
         verification_url: &'a str,
     },
+    SharedReady,
+    SharedAccepted,
+    AlreadySignedIn,
     Succeeded,
     Failed,
     Cancelled,
@@ -42,6 +47,12 @@ pub async fn run() -> ExitCode {
     if !permitted() {
         return ExitCode::FAILURE;
     }
+    if shared::requested() {
+        return finish(shared::receive(agent_threads::drive::Program::Codex).await).await;
+    }
+    if signed_in(crate::sign_ins::Program::Codex, "/bin/codex").await {
+        return finish(emit(&Event::AlreadySignedIn).await).await;
+    }
     finish(session().await).await
 }
 
@@ -50,7 +61,25 @@ pub async fn run_claude() -> ExitCode {
     if !permitted() {
         return ExitCode::FAILURE;
     }
+    if shared::requested() {
+        return finish(shared::receive(agent_threads::drive::Program::ClaudeCode).await).await;
+    }
+    if signed_in(crate::sign_ins::Program::ClaudeCode, "/bin/claude").await {
+        return finish(emit(&Event::AlreadySignedIn).await).await;
+    }
     finish(claude::session().await).await
+}
+
+// Run the packaged provider as the workspace user. No login file or command output
+// crosses the container boundary, and manual account changes skip this probe.
+async fn signed_in(program: crate::sign_ins::Program, executable: &str) -> bool {
+    if std::env::var("ANIMA_REUSE_LOGIN").as_deref() != Ok("1") {
+        return false;
+    }
+    let env =
+        crate::threads::runner::login::environment(&std::env::vars().collect::<Vec<_>>()).await;
+    crate::sign_ins::status::exit_of(std::path::Path::new(executable), program, &env).await
+        == Some(0)
 }
 
 async fn finish(result: std::io::Result<()>) -> ExitCode {

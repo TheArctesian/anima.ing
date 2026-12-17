@@ -1,0 +1,299 @@
+.library,
+.library * {
+  box-sizing: border-box;
+}
+.library {
+  padding: var(--space-6);
+  max-width: 80rem;
+  margin: auto;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.library :is(header, .bar) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+}
+.library header :is(h1, h2),
+.library input[type='search'] {
+  flex: 1 1 13rem;
+}
+.library :is(input, select, textarea, button) {
+  font: inherit;
+  color: inherit;
+  background: var(--surface-raised);
+  border: var(--border-thin) solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  min-width: 0;
+  max-width: 100%;
+}
+.library :is(textarea, input:not([type='checkbox']), fieldset select) {
+  display: block;
+  width: 100%;
+}
+.library :is(button, summary) {
+  cursor: pointer;
+}
+.library button:hover {
+  background: var(--surface-hover);
+}
+.library button:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+.library .primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.library .primary:hover {
+  background: var(--accent-hover);
+}
+.library :is(label, p, small) {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+.library :is(p, article, h3, textarea, details) {
+  margin-block: var(--space-3);
+  white-space: pre-wrap;
+}
+.library :is(article, fieldset) {
+  border: var(--border-thin) solid var(--border-subtle);
+  padding: var(--space-4);
+}
+.library .collection {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-6) var(--space-4);
+}
+.library .volume {
+  background: transparent;
+  border-color: transparent;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  padding: var(--space-1);
+}
+.library .jacket {
+  container-type: inline-size;
+  display: block;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 7 / 10;
+  margin-bottom: var(--space-2);
+  padding: 11% 10%;
+  --cloth: var(--book-ochre);
+  background: var(--cloth);
+  color: var(--book-ink);
+  overflow: hidden;
+  border-radius: var(--radius-sm) var(--radius-lg) var(--radius-lg) var(--radius-sm);
+  box-shadow:
+    inset 2px 0 4px var(--scrim),
+    0 5px 12px var(--scrim);
+}
+.library .jacket::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 4%;
+  border-left: var(--border-thin) solid var(--book-ink);
+  box-shadow: inset 2px 0 var(--book-paper);
+  opacity: var(--opacity-band);
+}
+.library .jacket[data-ink='1'] {
+  color: var(--book-paper);
+  --cloth: var(--book-pine);
+  background: var(--cloth);
+}
+.library .jacket[data-ink='2'] {
+  color: var(--book-paper);
+  --cloth: var(--book-rust);
+  background: var(--cloth);
+}
+.library .jacket[data-ink='3'] {
+  --cloth: var(--book-linen);
+  background: var(--cloth);
+}
+.library .jacket[data-ink='4'] {
+  color: var(--book-paper);
+  --cloth: var(--book-indigo);
+  background: var(--cloth);
+}
+.library .jacket[data-ink='5'] {
+  --cloth: var(--book-mist);
+  background: var(--cloth);
+}
+.library .jacket svg {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+}
+.library .jacket :is(i, b) {
+  display: block;
+  text-align: left;
+  overflow: hidden;
+}
+.library .jacket i {
+  font-family: var(--font-ui);
+  font-style: normal;
+  font-weight: var(--weight-medium);
+  text-transform: uppercase;
+  font-size: 6.5cqw;
+  line-height: 1.3;
+  letter-spacing: var(--tracking-label);
+  margin-bottom: 12%;
+  max-height: 17%;
+}
+.library .jacket b {
+  font-family: var(--font-book);
+  font-size: 15cqw;
+  font-weight: var(--weight-regular);
+  line-height: 1.05;
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+  max-height: 43%;
+}
+.library .jacket b[data-size='medium'] {
+  font-size: 11cqw;
+}
+.library .jacket b[data-size='small'] {
+  font-size: 8cqw;
+}
+.library .volume strong {
+  font-weight: var(--weight-medium);
+  font-size: var(--text-md);
+}
+.library .volume > span:not(.jacket) {
+  color: var(--text-secondary);
+}
+.library .summary h2 {
+  font-family: var(--font-book);
+  font-weight: var(--weight-regular);
+  font-size: clamp(var(--text-xl), 4vw, var(--text-display));
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.1;
+  text-wrap: balance;
+  margin-block: var(--space-3);
+}
+.library .summary h2 + p {
+  font-size: var(--text-lg);
+}
+.library .summary .jacket {
+  box-shadow:
+    inset 3px 0 5px var(--scrim),
+    3px 3px 0 var(--book-linen),
+    5px 5px 0 var(--book-ink),
+    0 12px 18px var(--scrim);
+}
+.library .dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--space-3);
+}
+.library .dates span {
+  color: var(--text-secondary);
+  border-top: var(--border-thin) solid var(--border-strong);
+  padding-top: var(--space-2);
+}
+.library .dates strong {
+  display: block;
+  color: var(--text);
+  font-size: var(--text-xl);
+}
+.library :is(.jacket svg, progress, .photograph img) {
+  display: block;
+  width: 100%;
+}
+.library dialog {
+  color: var(--text);
+  background: var(--surface-base);
+  margin: auto;
+  width: min(95vw, 46rem);
+  max-height: 90dvh;
+  border: var(--border-thin) solid var(--border-strong);
+  padding: var(--space-5);
+  overscroll-behavior: contain;
+}
+.library dialog::backdrop {
+  background: var(--scrim);
+}
+.library fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-3);
+  align-items: end;
+  margin-block: var(--space-4);
+  min-width: 0;
+}
+.library .summary {
+  display: grid;
+  grid-template-columns: 32% 1fr;
+  gap: var(--space-5);
+  align-items: start;
+}
+.library .photograph {
+  position: relative;
+}
+.library .photograph button {
+  position: absolute;
+  padding: 0;
+  border: var(--border-focus) solid var(--accent);
+  background: var(--accent-tint);
+  color: var(--text);
+  opacity: var(--opacity-disabled);
+}
+.library .chronology button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(5rem, 16%) minmax(6rem, 22%) 1fr;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-2);
+  text-align: left;
+  border: none;
+  border-bottom: var(--border-thin) solid var(--border-subtle);
+}
+.library .chronology strong {
+  color: var(--accent);
+}
+.library .chronology span:first-of-type {
+  color: var(--text-secondary);
+}
+
+.library .jacket img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--surface-sunken);
+}
+.library .views {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: var(--space-3);
+}
+.library :is(header, .views, .summary) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.library .views button,
+.library header button[aria-label='Close'] {
+  background: transparent;
+  border-color: transparent;
+}
+.library .views button:hover,
+.library header button[aria-label='Close']:hover {
+  background: var(--surface-hover);
+}
+.library .preview {
+  width: 7rem;
+  max-height: 11rem;
+  object-fit: contain;
+}

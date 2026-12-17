@@ -7,6 +7,8 @@ mod browse;
 mod builds;
 pub mod forge;
 mod github;
+#[cfg(unix)]
+pub(crate) use github::{Repo, list};
 mod groups;
 mod guard;
 mod import;
@@ -14,6 +16,7 @@ mod leave_out;
 mod oversize;
 mod preview;
 mod resources;
+mod staging;
 
 use std::sync::Arc;
 

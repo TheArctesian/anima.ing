@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Files from './files/Files.svelte';
+  import { Conversations } from './files/conversations';
+  import { transfer } from './files/transfer';
   import ThreadConversation from '../mobile/ThreadConversation.svelte';
   import { mobileCodeApi } from '../mobile/api';
   import Approval from './Approval.svelte';
@@ -10,7 +13,7 @@
   import type { Handoff } from './preview/browser';
   import type { PreviewSelection } from './preview/grants';
   import { isMove, readIntent, workspaceRequestKey, type CompletedMove } from './workspace/records';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { useHub } from '$lib/hub/context';
   import { devicesApi } from '$lib/devices/client';
   import TopBand from '../shell/TopBand.svelte';
@@ -24,7 +27,9 @@
   import '../kit/code.css';
   import './nodes.css';
 
-  const { oncreatehere, onlocal, returnLabel = 'Code on this computer', startOn = '' }: { oncreatehere?: (() => void) | undefined; onlocal?: () => void; returnLabel?: string; /** The device to show first, from the node chooser of a new thread (TH182). */ startOn?: string } = $props();
+  import type { OpenNode } from './workspace/phone';
+  const { oncreatehere, onlocal, projectNode, phone = false, returnLabel = 'Code on this computer', startOn = '' }: { projectNode?: OpenNode | undefined; phone?: boolean; oncreatehere?: (() => void) | undefined; onlocal?: () => void; returnLabel?: string; /** The device to show first, from the node chooser of a new thread (TH182). */ startOn?: string } = $props();
+  let showSettings = $state(untrack(() => !phone || !projectNode));
   const hub = useHub();
   const api = nodeCodeApi(hub);
   const transcriptApi = mobileCodeApi(hub);
@@ -37,17 +42,27 @@
   let device = $state('');
   let choices = $state<Workspace[]>([]);
   let chosen = $state('');
-  let requestedWorkspace = $state('');
+  let requestedWorkspace = $state(untrack(() => projectNode?.workspace ?? ''));
   let moved = $state<(CompletedMove & { source: string }) | null>(null);
   let selectedPreview = $state<PreviewSelection | null>(null);
   let problem = $state('');
   let loading = $state(false);
   let loaded = $state(false);
-  let prompt = $state('');
-  let provider = $state<'codex' | 'claude_code'>('codex');
-  let mode = $state<'full_access' | 'accept_edits' | 'ask'>('full_access');
-  const workspace = $derived(choices.find((row) => row.workspace === chosen));
+  let provider = $state<'codex' | 'claude_code'>(untrack(() => projectNode?.program ?? 'codex'));
+  let mode = $state<'full_access' | 'accept_edits' | 'ask'>(untrack(() => projectNode || phone ? 'ask' : 'full_access'));
+  const workspace = $derived(choices.find((row) => row.workspace === chosen
+    && (!projectNode || device !== projectNode.device || chosen !== projectNode.workspace || row.generation === projectNode.generation)));
   const thread = $derived(workspace ? session.thread(device, workspace) : null);
+  const conversations = untrack(() => projectNode?.conversations ?? new Conversations());
+  let previous = $state.raw<ReturnType<Conversations['forThread']>>();
+  const draft = $derived(!workspace && previous ? previous : conversations.forThread(device, chosen, workspace?.generation ?? 0, thread));
+  $effect(() => { if (workspace) previous = draft; });
+  const files = $derived(draft.files);
+  $effect(() => { conversations.settle(session.receipts); });
+  const stop = new AbortController();
+  let progress = $state('');
+  const sending = $derived(session.busy || !!progress);
+  const fixed = $derived(sending || (!!workspace && (!!files.files.length || !!draft.text)));
   const movedHere = $derived(moved?.destination === device && moved.workspace === (requestedWorkspace || chosen) ? moved : null);
   const reconnectPort = $derived(workspace && movedHere && workspace.generation > movedHere.generation ? movedHere.previewPort : undefined);
   const formerThread = $derived(movedHere ? session.thread(movedHere.source, {
@@ -57,12 +72,12 @@
   const observed = $derived(continuationIntent(device, workspace));
   const continuing = $derived(continuation && (!continuation.delivery || thread === continuation.request));
   const loginProvider = $derived(continuing ? continuation?.provider ?? provider : provider);
-  const activeProgram = $derived(thread && continuing ? loginProvider : provider);
+  const activeProgram = $derived(workspace?.session?.program ?? (thread && continuing ? loginProvider : provider));
   const hubThread = $derived(thread ? session.hubThread(thread) : continuation?.sourceThread ?? session.hubThread(formerThread));
   const machineNames = $derived(new Map(machines.map((item) => [item.id, item.name])));
   const manualHistory = $derived(session.intents.filter((item) => item.device === device && item.workspace === chosen && item.generation === workspace?.generation));
-  const history = $derived(observed ? [observed, ...manualHistory] : manualHistory);
-  const pending = $derived(history.some((item) => !['completed','revoked','expired'].includes(session.receipts[item.request]?.state ?? '')));
+  const history = $derived(observed && !manualHistory.some((item) => item.request === observed.request) ? [observed, ...manualHistory] : manualHistory);
+  const pending = $derived(workspace?.session?.pending || history.some((item) => !['completed','revoked','expired'].includes(session.receipts[item.request]?.state ?? '')));
 
   $effect(() => {
     if (preview && (!workspace?.enabled || !workspace.ready || preview.device !== device || preview.workspace !== chosen || preview.generation !== workspace.generation)) preview = null;
@@ -80,13 +95,15 @@
     const result = await api.workspaces(selected);
     loading = false;
     if (selected !== device) { void refresh(); return; }
+    const first = !loaded;
     loaded = true;
     if (!result.ok) { problem = result.error.message; choices = []; return; }
     const rows = workspaces(result.value.managedCodeWorkspaces);
     if (rows === null) { problem = 'The node workspace response could not be read.'; choices = []; return; }
     choices = rows;
     problem = '';
-    chooseWorkspace(rows);
+    if (!sending) chooseWorkspace(rows);
+    if (first && phone && rows.length === 1 && rows[0]?.ready && rows[0].enabled) showSettings = false;
     void session.refresh(continuationIntent(selected, rows.find((row) => row.workspace === chosen)));
   }
   function chooseWorkspace(rows: Workspace[]): void {
@@ -96,6 +113,9 @@
         chosen = requestedWorkspace;
         requestedWorkspace = '';
       }
+    } else if (projectNode && chosen && !rows.some((row) => row.workspace === chosen)) {
+      requestedWorkspace = chosen;
+      chosen = '';
     } else if (!rows.some((row) => row.workspace === chosen)) chosen = rows[0]?.workspace ?? '';
   }
   function followMove(move: CompletedMove): void {
@@ -116,11 +136,42 @@
     if (!result.ok) problem = result.error.message;
     else await refresh();
   }
+  function changed(dest: string, current: string | null, row: Workspace): boolean {
+    return dest !== device || current !== thread || !workspace?.enabled || !workspace.ready
+      || row.workspace !== chosen || row.generation !== workspace.generation;
+  }
+
+  const access = $derived(workspace?.sharing?.[activeProgram]);
+  const canSend = $derived(access?.available !== false && workspace?.ready && workspace.enabled && !pending && !sending && !!draft.text.trim());
+
   async function send(): Promise<void> {
-    if (!workspace?.ready || !workspace.enabled || pending || !prompt.trim()) return;
-    const action = thread ? { call:'send', thread, text:prompt, attachments:[], skills:[] }
-      : { call:'start', program:provider, folder:'/home/agent/workspace', mode, model:null, effort:null, prompt, worktree:false };
-    if (await session.send(device, workspace, action)) prompt = '';
+    if (!canSend || !workspace) return;
+    const row = workspace;
+    const original = draft;
+    const prompt = original.text;
+    const current = thread;
+    const dest = device;
+    problem = '';
+    try {
+      if (files.files.length) progress = 'Preparing files…';
+      const upload = files.files.length ? await transfer({
+        api, device, workspace, thread, signal: stop.signal, progress: (text) => { progress = text; },
+      }, files.files) : {};
+      if (stop.signal.aborted) return;
+      if (changed(dest, current, row)) {
+        throw new Error('The project changed. Check the destination and try again.');
+      }
+      const action = thread ? { call:'send', thread, text:prompt, attachments:[], skills:[] }
+        : { call:'start', program:provider, folder:'/home/agent/workspace', mode, model:null, effort:null, prompt, worktree:false };
+      if (await session.send(device, workspace, { ...action, ...upload })) {
+        const intent = session.intents.at(-1);
+        if (intent) original.queued(intent.request, prompt, original.files.files);
+        original.text = '';
+        original.files.clear();
+      }
+    } catch (cause) {
+      problem = cause instanceof Error ? cause.message : 'Could not send your message. Try again.';
+    } finally { progress = ''; }
   }
   async function answer(request: string, value: Record<string, unknown>): Promise<void> {
     if (workspace?.enabled && workspace.ready && thread && !pending) await session.send(device, workspace, { call: 'answer', thread, request, answer: value });
@@ -128,40 +179,61 @@
   async function control(call: 'interrupt' | 'stop'): Promise<void> {
     if (workspace && thread) await session.send(device, workspace, { call, thread });
   }
-  onMount(() => {
-    let alive = true;
-    void devicesApi(hub).deviceHosts().then((result) => {
-      if (!alive) return;
+  function selectDevice() {
+    const recovering = machines.find(({ id }) => {
+      const pending = readIntent(storage, workspaceRequestKey(hub.address.origin, id), id);
+      return pending !== null && isMove(pending.action);
+    });
+    device = projectNode?.device ?? recovering?.id ?? machines.find(({ id }) => id === startOn)?.id ?? machines[0]?.id ?? '';
+  }
+  async function reconnect() {
+    if (document.hidden || stop.signal.aborted || loading) return;
+    if (!device) {
+      loading = true;
+      const result = await devicesApi(hub).deviceHosts();
+      loading = false;
+      if (stop.signal.aborted) return;
       if (!result.ok) { problem = result.error.message; return; }
       machines = result.value.map(({id,name}) => ({id,name}));
-      const recovering = machines.find(({ id }) => {
-        const pending = readIntent(storage, workspaceRequestKey(hub.address.origin, id), id);
-        return pending !== null && isMove(pending.action);
-      });
-      device = recovering?.id ?? machines.find(({ id }) => id === startOn)?.id ?? machines[0]?.id ?? '';
-      void refresh();
-    });
-    const timer = setInterval(() => {
-      if (!document.hidden) { void refresh(); void session.refresh(observed); }
-    }, 3000);
+      selectDevice();
+      if (!device) { problem = 'No enrolled computers found. Check Devices and refresh.'; return; }
+    }
+    await refresh();
+  }
+  onMount(() => {
+    const retry = () => { void reconnect(); };
+    window.addEventListener('online', retry);
+    document.addEventListener('visibilitychange', retry);
+    const timer = setInterval(retry, 3000);
+    retry();
     void session.refresh();
-    return () => { alive = false; clearInterval(timer); };
+    return () => {
+      stop.abort();
+      clearInterval(timer);
+      window.removeEventListener('online', retry);
+      document.removeEventListener('visibilitychange', retry);
+    };
   });
 </script>
 
-<section class="node-code" aria-label="Code on a node">
+<section class="node-code" class:phone aria-label="Code on a node">
   <TopBand clearsWindowControls clearsWindowButtons>
     {#snippet start()}
-      {#if onlocal}<Tooltip text={returnLabel} side="below"><IconButton label={returnLabel} icon="laptop" onclick={onlocal} /></Tooltip>{/if}
+      {#if onlocal}<Tooltip text={returnLabel} side="below"><IconButton label={returnLabel} icon={phone ? 'x' : 'laptop'} onclick={onlocal} /></Tooltip>{/if}
       <CodeIcon name="server" />
     {/snippet}
-    <span>Code · Nodes</span>
-    {#snippet end()}<Tooltip text="Refresh nodes" side="below"><IconButton label="Refresh nodes" icon="refresh-cw" disabled={loading} onclick={() => { void refresh(); void session.refresh(); }} /></Tooltip>{/snippet}
+    {#if phone}
+      <button type="button" class="node-secondary node-settings" aria-expanded={showSettings} onclick={() => { showSettings = !showSettings; }}>
+        {showSettings ? 'Close settings' : machineNames.get(device) ?? 'Node settings'} <span aria-hidden="true">{showSettings ? '▴' : '▾'}</span>
+      </button>
+    {:else}<span>Code · Nodes</span>{/if}
+    {#snippet end()}<Tooltip text="Refresh nodes" side="below"><IconButton label="Refresh nodes" icon="refresh-cw" disabled={loading} onclick={() => void reconnect()} /></Tooltip>{/snippet}
   </TopBand>
-  <div class="node-layout">
+  <div class="node-layout" class:phone>
+    {#if showSettings}
     <aside class="node-picker" aria-label="Execution location">
-      <label>Node<select bind:value={device} onchange={() => { chosen=''; requestedWorkspace=''; choices=[]; loaded=false; void refresh(); }}><option value="" disabled>Choose a node</option>{#each machines as machine (machine.id)}<option value={machine.id}>{machine.name}</option>{/each}</select></label>
-      <label>Workspace<select bind:value={chosen} onchange={() => (requestedWorkspace = '')} disabled={choices.length === 0}><option value="" disabled>Choose a workspace</option>{#each choices as row (row.workspace)}<option value={row.workspace}>Workspace {row.workspace.slice(0,8)}</option>{/each}</select></label>
+      <label>Node<select disabled={fixed} bind:value={device} onchange={() => { chosen=''; requestedWorkspace=''; choices=[]; loaded=false; void refresh(); }}><option value="" disabled>Choose a node</option>{#each machines as machine (machine.id)}<option value={machine.id}>{machine.name}</option>{/each}</select></label>
+      <label>Workspace<select bind:value={chosen} onchange={() => (requestedWorkspace = '')} disabled={fixed || choices.length === 0}><option value="" disabled>Choose a workspace</option>{#each choices as row (row.workspace)}<option value={row.workspace}>Workspace {row.workspace.slice(0,8)}</option>{/each}</select></label>
       {#if device}{#key device}
         <MobileInventory {hub} {device} />
         <Workspaces {oncreatehere} {api} {device} origin={hub.address.origin} {storage} devices={machines} preferred={requestedWorkspace} {selectedPreview}
@@ -178,9 +250,11 @@
       {#if continuation && !continuation.delivery}
         <p class="node-muted" role="status">{#if !workspace?.enabled}Enable Code here to continue the previous session.{:else if continuation.signedIn}Waiting for the node to start the session.{:else}Sign in to continue the previous session.{/if}</p>
       {/if}
-      {#if workspace}{#key `${device}:${workspace.workspace}:${workspace.generation}:${loginProvider}`}<ProviderLogin {api} {device} {workspace} provider={loginProvider} />{/key}{/if}
-      {#if thread}<div class="node-controls"><button type="button" class="node-secondary" disabled={session.busy} onclick={() => void control('interrupt')}>Interrupt turn</button><button type="button" class="node-secondary" disabled={session.busy} onclick={() => void control('stop')}>End session</button></div>{/if}
+      {#if workspace && !access}{#key `${device}:${workspace.workspace}:${workspace.generation}:${activeProgram}`}<ProviderLogin {api} {device} {workspace} provider={activeProgram} />{/key}
+      {:else if access?.available}<p class="node-muted">Shared sign-in · Reconnect by {new Date(access.expiresAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>{/if}
+      {#if thread}<div class="node-controls"><button type="button" class="node-secondary" disabled={sending} onclick={() => void control('interrupt')}>Interrupt turn</button><button type="button" class="node-secondary" disabled={sending} onclick={() => void control('stop')}>End session</button></div>{/if}
     </aside>
+    {/if}
     <div class="node-conversation">
       {#if preview && preview.device === device && preview.workspace === chosen && preview.generation === workspace?.generation}
         {#key preview.id}<NativePreview device={preview.device} endpoint={preview.endpoint} handoff={preview.handoff} onclose={() => (preview = null)} />{/key}
@@ -189,18 +263,34 @@
         {#if hubThread}
           {#if !thread && (formerThread || continuation?.sourceThread)}<p class="node-muted" role="status">Previous session on {machineNames.get(movedHere?.source ?? '') ?? 'the source node'}</p>{/if}
           {#key hubThread}<ThreadConversation api={transcriptApi} id={hubThread} machines={machineNames} connection={hub.status.current.connection} embedded>
-            {#snippet respond(request)}<Approval {request} disabled={!thread || session.busy || pending || !workspace?.ready || !workspace?.enabled} answer={(value) => answer(request.id, value)} />{/snippet}
+            {#snippet respond(request)}<Approval {request} disabled={access?.available === false || !thread || session.busy || pending || !workspace?.ready || !workspace?.enabled} answer={(value) => answer(request.id, value)} />{/snippet}
           </ThreadConversation>{/key}
         {:else if thread}<p class="node-muted" role="status">Waiting for the node to share this session’s transcript…</p>{/if}
+        {#if projectNode && loaded && !workspace && !problem}
+          <p role="status">This workspace is unavailable or restarted. Return to Code and reopen the project.</p>
+        {:else if projectNode && !hubThread && !showSettings}
+          <p role="status">{history.length ? words(session.receipts[history[history.length - 1]?.request ?? '']) : 'Connecting to the project…'}</p>
+        {/if}
+        {#if !phone || showSettings}
         <details open={!hubThread}><summary>Command delivery</summary>
         {#if history.length === 0}<div class="node-empty"><CodeIcon name="server" /><h2>Work on your node</h2><p>Choose a workspace and start a coding session. Hosted applications keep priority.</p></div>{/if}
         {#each history as item (item.request)}<div class="node-receipt"><span>{item.kind === 'continue' ? 'Continue session' : item.kind === 'start' ? 'New session' : item.kind === 'send' ? 'Prompt' : item.kind === 'stop' ? 'End session' : item.kind === 'answer' ? 'Response' : 'Interrupt'}</span><p>{words(session.receipts[item.request])}</p></div>{/each}
         </details>
+        {/if}
       </div>
+      {#if workspace && access && !access.available}
+        {#key `${device}:${workspace.workspace}:${workspace.generation}:${activeProgram}:${access.source}`}
+          <ProviderLogin {api} {device} {workspace} provider={activeProgram} source={access.source} reconnect={machineNames.get(access.source) ?? 'your source computer'} onready={() => void refresh()} />
+        {/key}
+      {/if}
       {#if problem || session.error}<p role="alert" class="node-problem">{problem || session.error}</p>{/if}
       <form class="node-composer" onsubmit={(event) => { event.preventDefault(); void send(); }}>
-        <textarea aria-label={thread ? 'Message the agent' : 'Describe the coding task'} placeholder={thread ? 'Message the agent…' : 'What would you like to build?'} bind:value={prompt} maxlength={32000} disabled={!workspace?.enabled || session.busy}></textarea>
-        <div class="node-composer-foot"><ProgramMark program={activeProgram} />{#if thread && continuing}<span>{activeProgram === 'codex' ? 'Codex' : 'Claude'}</span>{:else}<select aria-label="Agent program" bind:value={provider} disabled={thread !== null || session.busy}><option value="codex">Codex</option><option value="claude_code">Claude</option></select>{/if}<select aria-label="Agent permissions" bind:value={mode} disabled={thread !== null || session.busy}><option value="full_access">Full access</option><option value="accept_edits">Accept edits</option><option value="ask">Ask first</option></select><button type="submit" class="node-primary" disabled={!workspace?.ready || !workspace?.enabled || session.busy || pending || !prompt.trim()}>{session.busy ? 'Sending…' : thread ? 'Send' : 'Start session'}</button></div>
+        {#if draft.failed(session.receipts)}
+          <button class="node-secondary" type="button" disabled={!!draft.text || !!files.files.length} onclick={() => draft.restore(session.receipts)}>Restore unsent message</button>
+        {/if}
+        {#if progress}<p role="status">{progress}</p>{/if}
+        <textarea onpaste={(event) => files.paste(event)} aria-label={thread ? 'Message the agent' : 'Describe the coding task'} placeholder={thread ? 'Message the agent…' : 'What would you like to build?'} bind:value={draft.text} maxlength={32000} disabled={!workspace?.enabled || sending}></textarea>
+        <div class="node-composer-foot"><Files draft={files} locked={sending || !workspace?.enabled} /><ProgramMark program={activeProgram} />{#if projectNode && !showSettings}<span>{activeProgram === 'codex' ? 'Codex' : 'Claude'}</span>{:else}{#if thread && continuing}<span>{activeProgram === 'codex' ? 'Codex' : 'Claude'}</span>{:else}<select aria-label="Agent program" bind:value={provider} disabled={thread !== null || sending}><option value="codex">Codex</option><option value="claude_code">Claude</option></select>{/if}<select aria-label="Agent permissions" bind:value={mode} disabled={thread !== null || sending}><option value="full_access">Full access</option><option value="accept_edits">Accept edits</option><option value="ask">Ask first</option></select>{/if}<button type="submit" class="node-primary" disabled={!canSend}>{session.busy ? 'Sending…' : thread ? 'Send' : phone ? 'Start' : 'Start session'}</button></div>
       </form>
       {/if}
     </div>

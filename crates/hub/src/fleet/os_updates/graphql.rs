@@ -1,7 +1,7 @@
 use async_graphql::{Context, ID, InputObject, Json, Object, Result};
 use serde_json::{Value, json};
 
-use super::{OsUpdateAction, run};
+use super::{Connection, OsUpdateAction, run};
 use crate::{
     api_errors::{ErrorCode, coded, internal, schema_dependency},
     fleet::{
@@ -23,7 +23,7 @@ pub struct Query;
 impl Query {
     #[graphql(guard = "Authenticated")]
     async fn device_os_update(&self, ctx: &Context<'_>, device_id: ID) -> Result<Json<Value>> {
-        let (_, mut link) = connection(ctx, device_id).await?;
+        let (_, mut link) = connection(ctx, device_id, false).await?;
         run(&mut link, None, None)
             .await
             .map(Json)
@@ -37,6 +37,9 @@ pub struct OsUpdateRequest {
     #[graphql(default)]
     confirmed: bool,
     review_revision: Option<String>,
+    starts_at: Option<String>,
+    ends_at: Option<String>,
+    window_id: Option<String>,
 }
 
 #[derive(Default)]
@@ -56,21 +59,24 @@ impl Mutation {
             action,
             confirmed,
             review_revision,
+            starts_at,
+            ends_at,
+            window_id,
         } = input;
-        if action.restarts() && !confirmed {
-            return Err(coded(
-                "Confirm restarting the device first.",
+        let review = validate_review(action, confirmed, review_revision.as_deref())?;
+        let frame = super::window::frame(
+            action,
+            review,
+            (starts_at.as_deref(), ends_at.as_deref()),
+            window_id.as_deref(),
+        )
+        .map_err(|_| {
+            coded(
+                "Choose a valid restart window or its current ID.",
                 ErrorCode::Validation,
-            ));
-        }
-        let review = match review_revision.as_deref() {
-            None if !action.restarts() => None,
-            Some(revision) if action.restarts() && revision.len() == 64 => {
-                Some(ssh::HexDigits::parse(revision).ok_or_else(review_required)?)
-            }
-            _ => return Err(review_required()),
-        };
-        let (device, mut link) = connection(ctx, device_id).await?;
+            )
+        })?;
+        let (device, mut link) = connection(ctx, device_id, frame.is_some()).await?;
         let db = schema_dependency::<PgPool>(ctx)?;
         let mut tx = db.begin().await.map_err(internal)?;
         Trail::from_context(ctx)?
@@ -83,20 +89,26 @@ impl Mutation {
                     message: format!("OS update {action:?} requested for {}.", device.name),
                     action: AuditAction::Update,
                     target: AuditTarget::Device(device.id),
-                    change: json!({"osUpdate":format!("{action:?}"),"confirmed":confirmed,"reviewRevision":review_revision}),
+                    change: json!({"osUpdate":format!("{action:?}"),"confirmed":confirmed,"reviewRevision":review_revision,"startsAt":starts_at,"endsAt":ends_at,"windowId":window_id}),
                 },
             )
             .await
             .map_err(internal)?;
         tx.commit().await.map_err(internal)?;
-        let result = run(&mut link, Some(action), review.as_ref())
-            .await
-            .map_err(|error| refusal(&error))?;
+        let result = match frame {
+            Some(command) => super::window::request(&mut link, &command).await,
+            None => run(&mut link, Some(action), review).await,
+        }
+        .map_err(|error| refusal(&error))?;
         Ok(result["requested"] == true)
     }
 }
 
-async fn connection(ctx: &Context<'_>, id: ID) -> Result<(devices::Device, ssh::SshLink)> {
+async fn connection(
+    ctx: &Context<'_>,
+    id: ID,
+    enrolled_only: bool,
+) -> Result<(devices::Device, Connection)> {
     let id = id
         .parse::<DeviceId>()
         .map_err(|_| coded("Invalid device id.", ErrorCode::Validation))?;
@@ -105,26 +117,39 @@ async fn connection(ctx: &Context<'_>, id: ID) -> Result<(devices::Device, ssh::
         devices::Error::NotFound(_) => coded("No such device.", ErrorCode::NotFound),
         other => internal(other),
     })?;
-    if !device
+    let policy = schema_dependency::<AddressPolicy>(ctx)?;
+    let address = device
         .host
         .parse::<std::net::Ipv6Addr>()
-        .is_ok_and(|ip| ip.segments()[..3] == [0xfd41, 0x4e49, 0x4d41])
-    {
-        return Err(coded(
-            "OS updates require the device's private Anima connection.",
-            ErrorCode::Conflict,
-        ));
+        .ok()
+        .filter(|ip| crate::fleet::targets::on_link((*ip).into()) && policy.permits((*ip).into()))
+        .ok_or_else(|| {
+            coded(
+                "OS updates require the device's private Anima connection.",
+                ErrorCode::Conflict,
+            )
+        })?;
+    // Older links ignore the open request. Only fall back before sending any action.
+    if let Ok(stream) = crate::fleet::targets::os_update(policy, address).await {
+        return Ok((device, Connection::Enrolled(stream)));
+    }
+    if enrolled_only {
+        return Err(refusal(&super::Error::Unsupported));
     }
     let link = ssh::link(
         db,
         schema_dependency::<Vault>(ctx)?,
-        schema_dependency::<AddressPolicy>(ctx)?,
+        policy,
         &device,
         Trail::from_context(ctx)?.now,
     )
     .await
-    .map_err(|error| refusal(&error.into()))?;
-    Ok((device, link))
+    .map_err(|error| match error {
+        ssh::LinkError::NoCredential | ssh::LinkError::NoHostKey | ssh::LinkError::SshOff =>
+            coded("Anima could not open the node’s update channel. Check that it is online. Older nodes need a one-time signed upgrade through the console or configured SSH.", ErrorCode::Unavailable),
+        other => refusal(&other.into()),
+    })?;
+    Ok((device, Connection::Legacy(Box::new(link))))
 }
 
 fn refusal(error: &super::Error) -> async_graphql::Error {
@@ -141,4 +166,25 @@ fn review_required() -> async_graphql::Error {
         "Review the current update before restarting.",
         ErrorCode::Validation,
     )
+}
+
+fn validate_review(
+    action: OsUpdateAction,
+    confirmed: bool,
+    revision: Option<&str>,
+) -> Result<Option<&str>> {
+    if action.restarts() && !confirmed {
+        return Err(coded(
+            "Confirm restarting the device first.",
+            ErrorCode::Validation,
+        ));
+    }
+    Ok(match revision {
+        None if !action.restarts() => None,
+        Some(revision) if action.restarts() && revision.len() == 64 => {
+            ssh::HexDigits::parse(revision).ok_or_else(review_required)?;
+            Some(revision)
+        }
+        _ => return Err(review_required()),
+    })
 }

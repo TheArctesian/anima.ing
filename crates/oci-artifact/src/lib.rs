@@ -3,6 +3,7 @@ mod archive;
 mod graph;
 mod provenance;
 mod publication;
+mod selection;
 #[cfg(test)]
 mod tests;
 
@@ -13,6 +14,7 @@ use std::{
 
 pub use provenance::Evidence;
 pub use publication::{Part, Publication, publication};
+pub use selection::{Selection, verify_target};
 
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -74,12 +76,13 @@ pub struct Verified {
 /// # Errors
 /// A byte, digest, layout or descriptor mismatch, or a read failure.
 pub fn verify(archive: &mut (impl Read + Seek), claim: Claim<'_>) -> Result<Verified> {
-    checked(archive, claim).map(|(verified, _)| verified)
+    checked(archive, claim, None).map(|(verified, _)| verified)
 }
 
 fn checked(
     archive: &mut (impl Read + Seek),
     claim: Claim<'_>,
+    target: Option<&mut selection::Target>,
 ) -> Result<(Verified, archive::Contents)> {
     if !(1..=LIMIT).contains(&claim.bytes) {
         return invalid();
@@ -97,7 +100,7 @@ fn checked(
         return invalid();
     }
     let index = contents.index.as_ref().ok_or(Error::Invalid)?;
-    let verified = graph::verify(index, &contents.blobs, claim.manifest_digest)?;
+    let verified = graph::verify(index, &contents.blobs, claim.manifest_digest, target)?;
     archive.rewind()?;
     Ok((verified, contents))
 }

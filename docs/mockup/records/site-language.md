@@ -17,3 +17,19 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `d56ea33d3` (2026-12-13, M6-6), by source. The phone permission description uses the same controls, typography and spacing.
 - Compared: `6ff4f5c63` (2026-12-13, M6-6), by source and component tests. The settings section keeps the existing button labels and typography.
 - Compared: `286b2505a` (2026-12-14, D18-ATLAS), by source. The specimen adds a site to the sample data. Its device table and grid show the same fields and controls.
+
+- Compared: `7e18723e1` (2026-12-15, TH232). Source comparison of device details and settings. The device view uses existing card typography and secondary actions for Code diagnostics. Other site frames are unchanged.
+
+- Compared: `3772d1412` (2026-12-15, TH232). The device detail card uses the site secondary and ghost actions. The enrollment action wraps under the status control at large sizes. No change to site navigation or the device list.
+
+- Compared: `4cdb33bcc` (2026-12-15, TH232). Compared the phone form with the shared control language. The header picker uses native selection and the update review keeps explicit action labels.
+
+- Compared: `14f800ca7` (2026-12-16, TH232). Reviewed the phone composer at both widths and in both themes. Continue, Run tests and Explain fit on one line at 320 CSS pixels.
+
+- Compared: `da35a26eb` (2026-12-16, TH232). Reviewed the renewal prompt, disabled Start action, source name wrapping and button sizing on narrow WebKit screens.
+
+- Compared: `e2a71661e` (2026-12-16, TH232). Checked the wording and wrapping of Refresh list and the unavailable location explanation. The action checks the list without sending the draft.
+
+- Compared: `0e7fe7f03` (2026-12-16, TH232). Checked the access and destination change messages. A fresh refusal leaves the draft for review. An uncertain delivery retains the original request.
+
+- Compared: `8dd5ed77a` (2026-12-16, TH232). Reviewed the enrollment opt-out, cancellation and failed revocation states. A failed revocation explains the remaining access risk and offers a retry.

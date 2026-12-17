@@ -87,6 +87,7 @@ impl SessionStartMutation {
             pair,
             access: access(input.access)?,
             prompt: prompt(input.prompt)?,
+            files: None,
             resume,
             unattended,
         };

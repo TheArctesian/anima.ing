@@ -493,6 +493,14 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           <p>Update downloaded and verified. Ready to restart.</p>
           <button class="btn sm" type="button">Check for updates</button>
           <button class="btn sm primary" type="button">Restart to update</button>
+          <details><summary>Schedule a restart</summary>
+            <label>Start (local time) <input type="datetime-local"></label>
+            <label>Allow up to <select><option>1 hour</option></select></label>
+            <button type="button">Review schedule</button>
+            <p>Confirm the staged release and time before scheduling. Open sessions will disconnect.</p>
+            <button type="button">Confirm schedule</button>
+            <p>When scheduled, show the window and replace restart actions with Cancel window.</p>
+          </details>
           <button class="btn sm quiet" type="button">Restore previous OS</button>
           <p>Restart this device to install the verified update? Open sessions will disconnect.</p>
           <button class="btn sm" type="button">Confirm restart</button>
@@ -742,6 +750,23 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <nav class="tabs" aria-label="Device"><a href="#" class="on" aria-current="page">Overview</a><a href="#">Checks</a><a href="#">Containers</a><a href="#">Sessions</a><a href="#">Logs</a><a href="#">Settings</a></nav>
   </header>
   <div class="body" style="padding-top: var(--space-4)">
+<section class="card" aria-label="Remote Code">
+  <h2>Remote Code</h2>
+  <p>Code connected · Last check-in today at 10:42</p><p>Native file attachments supported</p>
+  <p>Enrolled · Reporting<br>Last report · Dec 15, 2026, 7:31 PM</p>
+  <p>Runner available</p>
+  <p>Shared access needs renewal in 1 session. Open the project in Code to reconnect.</p>
+  <p>1 shared folder · 1 running workspace</p>
+  <p>Active sessions · 1</p>
+  <details><summary>Projects (1)</summary><p>Clock</p></details>
+  <p>Codex · Native start available<br>Signed in · sharing allowed</p>
+  <p>Claude<br>No confirmed sign-in<br>Authorized sources · 1</p>
+  <button type="button">Refresh Code status</button>
+  <details><summary>Manage enrollment</summary>
+    <p>Automatic enrollment is on for this computer.</p>
+    <button type="button">Unenroll this computer</button>
+  </details>
+</section>
     <section class="card" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))" aria-label="Health">
       <div style="display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-4)"><span class="label">Checks</span><span><span class="st up">1 of 1 up</span></span><span class="note">Ping, every 60 s</span></div>
       <div style="display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-4)"><span class="label">Metrics</span><span class="sec">Waiting for the daemon</span><span class="note">It reports after you allow it</span></div>

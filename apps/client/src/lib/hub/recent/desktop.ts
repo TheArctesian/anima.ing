@@ -1,3 +1,4 @@
+import { forgetDrafts } from './drafts';
 import { DESKTOP_LIMITS, type CopyPlace } from './copy';
 import { indexedCopyStore } from './indexed';
 
@@ -11,5 +12,5 @@ export function desktopRecentCopy(): CopyPlace | undefined {
 
 export async function forgetRecentCopy(): Promise<void> {
   era += 1;
-  await desktopRecentCopy()?.store.clear();
+  await Promise.all([desktopRecentCopy()?.store.clear(), forgetDrafts()]);
 }

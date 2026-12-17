@@ -98,7 +98,7 @@ impl Evidence {
     }
 }
 
-fn is_attestation(value: &Value) -> bool {
+pub(super) fn is_attestation(value: &Value) -> bool {
     value["annotations"]["vnd.docker.reference.type"] == "attestation-manifest"
 }
 

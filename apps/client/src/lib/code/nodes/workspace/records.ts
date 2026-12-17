@@ -10,16 +10,17 @@ interface AutomaticMove extends MoveScope { kind: 'move-auto' }
 export type Move = NamedMove | AutomaticMove;
 export type Action =
   | Move
-  | { kind: 'prepare'; storage_bytes: number; source?: Source }
+  | { kind: 'prepare'; storage_bytes: number; source?: Source; phoneProject?: PhoneLabel }
   | { kind: 'delete'; generation: number; confirmed: true }
   | { kind: 'start'; generation: number; memory_bytes: number; cpu_millis: number; tasks: number }
   | { kind: 'stop' | 'reconcile'; generation: number };
 export interface Intent { device: string; request: string; workspace: string; action: Action; previewPort?: number }
 export interface CompletedMove { destination: string; workspace: string; generation: number; previewPort?: number }
-export interface Row { workspace: string; request: string; state: string; action: Action; phase: string | null; generation: number | null; checkout: Checkout | null; storageBytes: number | null; failure: string | null }
+export interface PhoneLabel { name: string; program: 'codex' | 'claude_code'; source?: string }
+export interface Row { phoneProject?: PhoneLabel; workspace: string; request: string; state: string; action: Action; phase: string | null; generation: number | null; checkout: Checkout | null; storageBytes: number | null; failure: string | null }
 export interface Capacity { storageBytes: number; memoryBytes: number; cpuMillis: number; tasks: number }
 export interface RetainedSource { transfer: string; workspace: string; sourceDevice: string; sourceName: string; generation: number; pending: boolean }
-export interface Inventory { available: boolean; capacity: Capacity | null; privateCheckout: boolean; rows: Row[]; retainedSources: RetainedSource[] }
+export interface Inventory { archived?: Map<string, string>; available: boolean; capacity: Capacity | null; privateCheckout: boolean; rows: Row[]; retainedSources: RetainedSource[] }
 const phases = ['preparing', 'prepared', 'starting', 'running', 'stopping', 'stopped', 'unknown', 'deleting', 'deleted'];
 const states = ['queued', 'offered', 'completed', 'unresolved', 'expired', 'revoked'];
 export function uuid(value: unknown): value is string { return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u.test(value) && value !== '00000000-0000-0000-0000-000000000000'; }
@@ -94,9 +95,24 @@ export function inventory(value: unknown, device: string): Inventory | null {
     rows.push(row);
   }
   if (new Set(rows.map((row) => row.workspace)).size !== rows.length) return null;
+  const archived = readArchived(data.archived, rows);
+  if (!archived) return null;
   const retainedSources = readRetainedSources(data.retainedSources);
   if (retainedSources === null) return null;
-  return { available: data.available, capacity, privateCheckout: data.privateCheckout === true, rows, retainedSources };
+  return { available: data.available, capacity, privateCheckout: data.privateCheckout === true, rows, retainedSources, ...(archived.size ? { archived } : {}) };
+}
+function readArchived(value: unknown, rows: Row[]): Map<string, string> | null {
+  const archived = new Map<string, string>();
+  if (value !== undefined) {
+    if (!Array.isArray(value) || value.length > 4096) return null;
+    for (const entry of value) {
+      const item = object(entry);
+      if (!item || !uuid(item.workspace) || !uuid(item.request) || archived.has(item.workspace)) return null;
+      archived.set(item.workspace, item.request);
+    }
+    if (rows.some((row) => archived.has(row.workspace))) return null;
+  }
+  return archived;
 }
 function readRetainedSources(value: unknown): RetainedSource[] | null {
   if (value === undefined) return [];
@@ -124,6 +140,14 @@ function resultView(value: unknown, workspace: string, planned?: Source): Pick<R
   if (!source || typeof checkout?.ready !== 'boolean' || (view.phase === 'running' && !checkout.ready)) return null;
   return { ...view, checkout: { source, ready: checkout.ready } };
 }
+function readLabel(value: unknown): PhoneLabel | null {
+  const label = object(value);
+  if (!label || typeof label.name !== 'string' || label.name.length > 160
+    || (label.program !== 'codex' && label.program !== 'claude_code')) return null;
+  if (label.source !== undefined && !uuid(label.source)) return null;
+  return { name: label.name, program: label.program, ...(label.source ? { source: label.source } : {}) };
+}
+
 function workspaceRow(value: unknown): Row | null {
   const item = object(value);
   if (!item || !uuid(item.workspace) || !uuid(item.request) || typeof item.state !== 'string' || !states.includes(item.state)) return null;
@@ -133,7 +157,8 @@ function workspaceRow(value: unknown): Row | null {
   const planned = requested.kind === 'prepare' ? requested.source : undefined;
   const result = resultView(receipt?.result, item.workspace, planned);
   if (!result) return null;
-  return { workspace: item.workspace, request: item.request, state: item.state, action: requested,
+  const phoneProject = readLabel(item.phoneProject);
+  return { ...(phoneProject ? { phoneProject } : {}), workspace: item.workspace, request: item.request, state: item.state, action: requested,
     phase: result.phase,
     checkout: result.checkout,
     storageBytes: result.storageBytes,

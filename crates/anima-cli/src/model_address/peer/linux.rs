@@ -61,6 +61,19 @@ async fn text(path: impl AsRef<Path>, max: u64) -> io::Result<String> {
 }
 
 async fn socket(endpoint: Endpoint) -> Option<Socket> {
+    // The procfs iterator can miss or duplicate rows under concurrent
+    // connection churn. Discard a failed scan in full. Never merge evidence
+    // from different scans or retry a returned ownership mismatch.
+    for _ in 0..2 {
+        if let Some(entry) = scan(endpoint).await {
+            return Some(entry);
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    scan(endpoint).await
+}
+
+async fn scan(endpoint: Endpoint) -> Option<Socket> {
     let mut found = None;
     for (path, v6) in [("/proc/net/tcp", false), ("/proc/net/tcp6", true)] {
         let table = match text(path, MAX_TABLE).await {

@@ -23,14 +23,14 @@ async fn h113_mcp_listing_requires_the_exact_grant_and_off_blocks_only_preparati
             &hub.origin,
             &json!({ "change": if own_grant { "off" } else { "allow" }, "read": "allow" }),
         );
-        let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+        let mut session = desk.open(&hub, API_KEY, &[]).await;
         let tools = session.tool_names().await;
         assert!(!tools.iter().any(|name| name == PREPARE));
         assert_eq!(tools.iter().any(|name| name == STATUS), own_grant);
         let sent = hub.seen().len();
-        assert_eq!(session.call(PREPARE, target()).await["isError"], true);
+        session.refused(PREPARE, target()).await;
         assert_eq!(hub.seen().len(), sent);
-        session.finish().await;
+        session.end(API_KEY).await;
     }
 }
 
@@ -50,14 +50,13 @@ async fn h113_mcp_ask_prepares_without_approval_authority_and_matches_cli_status
         data(json!({ "hostingRouteRemovalRequest": finished })),
     );
 
-    let cli = request(&hub, &["--status", REQUEST]).await;
-    assert_eq!(cli.code, 0, "{cli:?}");
+    let cli = request(&hub, &format!("--status {REQUEST}")).await;
+    cli.succeeds();
     let desk = Desk::asking();
     desk.save_permissions(&hub.origin, &json!({ "read": "allow", "change": "ask" }));
-    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let mut session = desk.open(&hub, API_KEY, &[]).await;
     session.approval = Some(json!({ "action": "decline" }));
-    let denied = session.call(PREPARE, target()).await;
-    assert_eq!(denied["isError"], true);
+    session.refused(PREPARE, target()).await;
     assert_eq!(session.asked.len(), 1);
     assert!(
         !hub.seen()
@@ -66,19 +65,19 @@ async fn h113_mcp_ask_prepares_without_approval_authority_and_matches_cli_status
     );
 
     session.approval = Some(json!({ "action": "accept", "content": { "approve": true } }));
-    let prepared = session.call(PREPARE, target()).await;
-    assert_eq!(prepared["structuredContent"]["request"], pending());
+    let prepared = session.tool(PREPARE, target()).await;
+    assert_eq!(prepared["request"], pending());
     let mut forbidden = target();
     forbidden["totpCode"] = json!("111111");
-    assert_eq!(session.call(PREPARE, forbidden).await["isError"], true);
+    session.refused(PREPARE, forbidden).await;
     let watched = session
-        .call(STATUS, json!({ "id": REQUEST, "watch": true }))
+        .tool(STATUS, json!({ "id": REQUEST, "watch": true }))
         .await;
     assert_eq!(
-        watched["structuredContent"],
+        watched,
         json!({ "request": cli.json(), "terminal": true, "checks": 1 })
     );
-    session.finish().await;
+    session.end(API_KEY).await;
     let sent = hub.seen();
     let staged: Vec<_> = sent
         .iter()

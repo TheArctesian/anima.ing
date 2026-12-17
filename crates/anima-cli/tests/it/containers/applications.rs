@@ -8,7 +8,6 @@ mod repositories;
 use serde_json::{Value, json};
 
 use crate::kit::fake_hub::{FakeHub, data, refusal};
-use crate::kit::{Anima, Outcome};
 use crate::mcp::session::{API_KEY, Desk, hub};
 
 const LIST: &str = "anima_application_list";
@@ -49,28 +48,13 @@ fn seed(hub: &FakeHub, case: &Value) {
     );
 }
 
-async fn command(hub: &FakeHub, words: &[&str]) -> Outcome {
-    let args: Vec<_> = ["application"]
-        .into_iter()
-        .chain(words.iter().copied())
-        .chain(["--json", "--hub", hub.origin.as_str()])
-        .collect();
-    Anima::new().with("ANIMA_TOKEN", API_KEY).run(&args).await
-}
-
-fn observed(answer: &Value) -> &Value {
-    assert_eq!(answer["isError"], false, "{answer}");
-    &answer["structuredContent"]
-}
-
 #[tokio::test]
 async fn h78_managed_identity_membership_and_partial_refusal_agree_on_both_surfaces() {
     let case = fixture();
     let hub = hub().await;
     seed(&hub, &case);
-    let cli = command(&hub, &["list"]).await;
-    assert_eq!(cli.code, 0, "{cli:?}");
-    let inventory = cli.json();
+    let cli = hub.operator(API_KEY).run("application list --json").await;
+    let inventory = cli.succeeds().json();
     assert_eq!(inventory["complete"], false);
     assert_eq!(inventory["count"], 4);
     assert_eq!(
@@ -80,14 +64,12 @@ async fn h78_managed_identity_membership_and_partial_refusal_agree_on_both_surfa
         }])
     );
     assert_groups(inventory["applications"].as_array().expect("rows"), &case);
-    let desk = Desk::new();
-    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let mut session = Desk::new().open(&hub, API_KEY, &[]).await;
     let names = session.tool_names().await;
     assert!(names.iter().any(|name| name == LIST));
     assert!(names.iter().any(|name| name == GET));
-    let result = session.call(LIST, json!({})).await;
-    assert_eq!(observed(&result), &inventory);
-    session.finish().await;
+    assert_eq!(session.tool(LIST, json!({})).await, inventory);
+    session.end(API_KEY).await;
     let calls = hub.seen();
     for request in calls
         .iter()
@@ -148,40 +130,43 @@ async fn h78_search_uses_members_and_show_requires_the_exact_selection_on_one_de
     seed(&hub, &case);
     let device = text(&case["readable"], "id");
     let id = text(&case, "managed");
-    let search = command(
-        &hub,
-        &[
-            "list", "--device", device, "--search", "DB", "--kind", "managed",
-        ],
-    )
-    .await;
-    assert_eq!(search.code, 0, "{search:?}");
+    let operator = hub.operator(API_KEY);
+    let search = operator
+        .run(&format!(
+            "application list --device {device} --search DB --kind managed --json"
+        ))
+        .await;
+    search.succeeds();
     assert_eq!(search.json()["applications"][0]["selectionId"], id);
     assert_eq!(search.json()["count"], 1);
-    let first = command(&hub, &["list", "--device", device, "--limit", "1"]).await;
-    assert_eq!(first.code, 0, "{first:?}");
-    assert_eq!(first.json()["nextCursor"], "1");
-    let shown = command(&hub, &["show", id, "--device", device]).await;
-    assert_eq!(shown.code, 0, "{shown:?}");
-    assert_eq!(shown.json()["application"]["deviceId"], device);
-    let absent = command(&hub, &["show", "mosaic", "--device", device]).await;
+    let first = operator
+        .run(&format!(
+            "application list --device {device} --limit 1 --json"
+        ))
+        .await;
+    assert_eq!(first.succeeds().json()["nextCursor"], "1");
+    let shown = operator
+        .run(&format!("application show {id} --device {device} --json"))
+        .await;
+    assert_eq!(shown.succeeds().json()["application"]["deviceId"], device);
+    let absent = operator
+        .run(&format!("application show mosaic --device {device} --json"))
+        .await;
     assert_ne!(absent.code, 0, "{absent:?}");
     assert_eq!(absent.error()["code"], "NOT_FOUND");
-    let desk = Desk::new();
-    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let mut session = Desk::new().open(&hub, API_KEY, &[]).await;
     let result = session
-        .call(GET, json!({ "device": device, "selectionId": id }))
+        .tool(GET, json!({ "device": device, "selectionId": id }))
         .await;
-    assert_eq!(observed(&result), &shown.json());
+    assert_eq!(result, shown.json());
     let denied = session
-        .call(
+        .refused(
             GET,
             json!({ "device": case["denied"]["id"], "selectionId": id }),
         )
         .await;
-    assert_eq!(denied["isError"], true, "{denied}");
     assert!(denied["structuredContent"].is_null());
-    session.finish().await;
+    session.end(API_KEY).await;
 }
 
 fn adoption_inventory() -> Value {
@@ -220,9 +205,11 @@ async fn h90_adoption_is_reported_only_for_the_whole_unmanaged_project() {
     let machine = text(&case["readable"], "id").to_owned();
     let hub = hub().await;
     seed(&hub, &case);
-    let cli = command(&hub, &["list", "--device", &machine]).await;
-    assert_eq!(cli.code, 0, "{cli:?}");
-    let answer = cli.json();
+    let cli = hub
+        .operator(API_KEY)
+        .run(&format!("application list --device {machine} --json"))
+        .await;
+    let answer = cli.succeeds().json();
     let rows = answer["applications"].as_array().expect("application rows");
     for (project, adopted) in [
         ("orchard", Some(true)),
@@ -238,11 +225,9 @@ async fn h90_adoption_is_reported_only_for_the_whole_unmanaged_project() {
         assert_eq!(row["adopted"], json!(adopted), "{selection}");
         assert_eq!(row["deviceId"], machine);
     }
-    let desk = Desk::new();
-    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
-    let result = session.call(LIST, json!({"device": machine})).await;
-    assert_eq!(observed(&result), &answer);
-    session.finish().await;
+    let mut session = Desk::new().open(&hub, API_KEY, &[]).await;
+    assert_eq!(session.tool(LIST, json!({"device": machine})).await, answer);
+    session.end(API_KEY).await;
     for request in hub
         .seen()
         .iter()

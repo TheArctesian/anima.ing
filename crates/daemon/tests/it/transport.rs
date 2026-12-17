@@ -320,5 +320,7 @@ async fn met_020_an_answer_of_60_kib_is_read_and_one_of_70_kib_is_cut_and_does_n
     }
 }
 
+#[cfg(target_os = "linux")]
+mod kept;
 #[cfg(windows)]
 mod windows;

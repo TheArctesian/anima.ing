@@ -92,36 +92,47 @@ async fn owner(
     command: &Command,
     now: DateTime<Utc>,
 ) -> Result<()> {
-    let owner: Option<(Uuid, bool)> = sqlx::query_as(
-        "SELECT principal,deleted FROM agent_threads.workspace_owners WHERE device_id=$1 AND workspace=$2",
+    let owner: Option<(Uuid, bool, bool)> = sqlx::query_as(
+        "SELECT principal,deleted,i.workspace IS NOT NULL FROM agent_threads.workspace_owners w
+         LEFT JOIN agent_threads.idle_phone_reservations i
+         ON w.device_id=i.device_id AND w.workspace=i.workspace AND i.last_expiry <= $3
+         WHERE w.device_id=$1 AND w.workspace=$2",
     )
     .bind(device)
     .bind(command.workspace)
+    .bind(now - TimeDelta::hours(24))
     .fetch_optional(&mut *tx)
     .await?;
-    if let Some((owner, deleted)) = owner {
+    if let Some((principal, deleted, idle)) = owner {
         if deleted && !matches!(command.action, Action::Delete { .. }) {
             return Err(Error::Refused(
                 "This workspace has been deleted. Use a new workspace identity.",
             ));
         }
-        return if owner == command.principal {
-            Ok(())
-        } else {
-            Err(Error::Refused("This workspace belongs to another person."))
-        };
+        if principal != command.principal {
+            return Err(Error::Refused("This workspace belongs to another person."));
+        }
+        if !idle {
+            return Ok(());
+        }
     }
     if !matches!(command.action, Action::Prepare { .. }) {
         return Err(Error::Refused("Prepare this workspace first."));
     }
     let count: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM agent_threads.workspace_owners WHERE device_id=$1 AND NOT deleted",
+        "SELECT count(*) FROM agent_threads.workspace_owners w WHERE device_id=$1 AND NOT deleted
+         AND NOT EXISTS (SELECT FROM agent_threads.idle_phone_reservations i
+           WHERE i.device_id=w.device_id AND i.workspace=w.workspace AND i.last_expiry <= $2)",
     )
     .bind(device)
+    .bind(now - TimeDelta::hours(24))
     .fetch_one(&mut *tx)
     .await?;
     if count >= 128 {
         return Err(Error::Refused("This node's workspace inventory is full."));
+    }
+    if owner.is_some() {
+        return Ok(());
     }
     sqlx::query("INSERT INTO agent_threads.workspace_owners(device_id,workspace,principal,created_at) VALUES($1,$2,$3,$4)")
         .bind(device).bind(command.workspace).bind(command.principal).bind(now).execute(tx).await?;
@@ -150,9 +161,60 @@ pub(super) async fn inventory(
         Some((true, capacity, capable)) => (true, capacity, capable),
         _ => (false, None, false),
     };
-    let workspaces: Vec<Value> = sqlx::query_scalar("SELECT jsonb_build_object('workspace',w.workspace,'request',r.request,'state',r.state,'action',r.payload->'action','receipt',r.receipt) FROM agent_threads.workspace_owners w LEFT JOIN LATERAL (SELECT request,state,payload,receipt FROM agent_threads.workspace_requests WHERE device_id=w.device_id AND workspace=w.workspace ORDER BY created_at DESC,request DESC LIMIT 1) r ON true WHERE w.device_id=$1 AND w.principal=$2 AND NOT w.deleted ORDER BY w.created_at,w.workspace LIMIT 128")
-        .bind(device).bind(principal).fetch_all(pool).await?;
+    let records: Vec<(bool,Value)> = sqlx::query_as(
+        "SELECT i.workspace IS NOT NULL, CASE WHEN i.workspace IS NOT NULL THEN
+           jsonb_build_object('workspace',w.workspace,'request',r.request)
+         ELSE jsonb_build_object('workspace',w.workspace,'phoneProject',w.phone_project,
+           'request',r.request,'state',r.state,'action',r.payload->'action','receipt',r.receipt) END
+         FROM agent_threads.workspace_owners w
+         LEFT JOIN agent_threads.idle_phone_reservations i
+           ON w.device_id=i.device_id AND w.workspace=i.workspace AND i.last_expiry <= $3
+         LEFT JOIN LATERAL (SELECT request,state,payload,receipt FROM agent_threads.workspace_requests
+           WHERE device_id=w.device_id AND workspace=w.workspace ORDER BY created_at DESC,request DESC LIMIT 1) r ON true
+         WHERE w.device_id=$1 AND w.principal=$2 AND NOT w.deleted
+         ORDER BY i.workspace IS NOT NULL,w.created_at,w.workspace LIMIT 4224")
+        .bind(device).bind(principal).bind(now-TimeDelta::hours(24)).fetch_all(pool).await?;
+    let mut workspaces = Vec::new();
+    let mut archived = Vec::new();
+    for (idle, record) in records {
+        if idle {
+            archived.push(record);
+        } else if workspaces.len() < 128 {
+            workspaces.push(record);
+        }
+    }
     Ok(
-        json!({"device":device,"available":available,"capacity":capacity,"privateCheckout":private_checkout,"workspaces":workspaces}),
+        json!({"device":device,"available":available,"capacity":capacity,"privateCheckout":private_checkout,"workspaces":workspaces,"archived":archived}),
     )
+}
+
+pub(super) async fn bind_project(
+    tx: &mut PgConnection,
+    owner: (DeviceId, &Command),
+    project: &Value,
+    inserted: bool,
+) -> Result<()> {
+    let (device, command) = owner;
+    if !super::project::valid(project) {
+        return Err(Error::Refused("Choose a valid project name and provider."));
+    }
+    let changed = sqlx::query(
+        "UPDATE agent_threads.workspace_owners w SET phone_project=$4
+        WHERE device_id=$1 AND principal=$2 AND workspace=$3 AND NOT deleted
+        AND (phone_project=$4 OR ($5 AND phone_project IS NULL AND
+          (SELECT count(*) FROM agent_threads.workspace_requests r
+             WHERE r.device_id=w.device_id AND r.workspace=w.workspace)=1))",
+    )
+    .bind(device)
+    .bind(command.principal)
+    .bind(command.workspace)
+    .bind(project)
+    .bind(inserted)
+    .execute(tx)
+    .await?
+    .rows_affected();
+    if changed != 1 {
+        return Err(Error::Refused("This workspace belongs to another project."));
+    }
+    Ok(())
 }

@@ -33,6 +33,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-442 | Library on a phone and live accounts (XP-13) | Camera, local model, Files and test accounts | Open |
+| HT-441 | Additional local runners (C3-RUNNERS) | Linux CUDA device, verified local artifacts and a user systemd session | Open |
 | HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
 | HT-438 | Local Hub update across rollback history migration 1134 (H128, ROL-036) | Isolated desktop, two reviewed builds, disposable local database, release reviewer and database owner | Open |
 | HT-436 | The Devices load in the desktop shell no longer writes a long answer out as text only to drop it (FAS-004, FND-007, run "faster and smaller") | A debug or inspectable build of the desktop application signed in to a disposable hub with a fleet whose Devices answer is above 1,000,000 characters (about 20 devices with 10 checks each, or the fleet of the run), and the same build of the parent commit | Open |
@@ -8591,6 +8593,15 @@ the keyboard.
    Expected: the title and the button name the new machine; Escape closes the dialog and the focus goes back to the
    button that opened it.
 
+5. On the H146 Nightly build, use a disposable Hub with featured recipes. Repeat in light and dark
+   appearances with the Hosting sidebar both expanded and collapsed. At a wide window select a featured recipe
+   with Enter. Repeat after narrowing the window. Expect the recipe beside or below the list, with focus in the
+   recipe and no horizontal scrolling. Expand recipe details and the Compose file, then close the description.
+   Focus returns to the same featured button.
+6. Filter to a matching tag. Clear filters, open a recipe and choose a machine. Read its plan without installing.
+   Check that the chosen target matches the Install label, refused observations keep their reason and switching
+   machines hides the previous report. Test separate browser configuration review under HT-416.
+
 Result: Open.
 
 ## HT-199: The overview at the top of Hosting (task H52; HSE-019)
@@ -11157,8 +11168,15 @@ branch. Do not set the variable before step 3.
    `gh workflow run staging.yml --repo TheArctesian/anima.ing`. Expected: the job
    `nightly / build (darwin-universal, ...)` shows the runner name `anima-gate-...`, notarization is accepted, the
    jobs `nightly / sign` and `nightly / publish` pass, and `tart list` shows only `anima-gate-base` after the job.
-   The job `nightly / build (linux-x86_64, ...)` still runs on `ubuntu-22.04`.
+   With the Linux switch off, `nightly / build (linux-x86_64, ...)` still runs on `ubuntu-22.04`.
 10. Run `gh variable set ANIMA_MAC_NIGHTLY_RUNNER --body off --repo TheArctesian/anima.ing` if you do not keep it.
+11. For B8z (R-805, point 6), use the [builder guide](../deploy/gate-runner/README.md) to check both
+    Linux hosts. Observe the two jobs of Linux desktop builder check on distinct guests. Verify each
+    guest exits, its overlay disappears and GitHub lists a fresh runner in its place.
+12. On the next approved staging and stable runs with the desktop switches enabled, check that the
+    Linux AppImage starts, Apple accepts the notarization, and each build uses a different VM.
+    Confirm updater signing and publication still run on GitHub. Record run IDs and runner names only.
+    If a pool fails, disable its switches before the next run. Existing queued jobs keep their labels.
 
 Result: Open.
 
@@ -11895,6 +11913,11 @@ one dedicated volume and the managed bind folder. The shared volume held by a se
 and the unrelated volume survived. The worker reported two volumes. The Hub, CLI, MCP and
 installed Nightly receipt check remains open.
 
+For H153, check the existing test cases in light and dark at wide and narrow
+widths. Confirm both deletion options start clear. Compare the receipt machine
+and removal ID. Distinguish retention requested, reported zero and unavailable
+counts when the corresponding disposable evidence is available.
+
 Use Anima Nightly, a disposable Hub and a disposable Linux system Docker machine. Use
 test applications and data created for this check. Record the exact application,
 device and removal IDs on all surfaces.
@@ -12175,6 +12198,12 @@ machine, state and source filters. Follow the recovered operation and confirm
 that each read preserves the original job count. Use a sibling key to verify
 that it cannot recover the first key's request.
 
+On the H151 Nightly build, repeat in light and dark at desktop and narrow widths.
+Verify the request shows the exact recipe, machine and revision before approval.
+Check a completed operation with an unhealthy application, then a missing health
+reading. Interrupt a status read, verify the last confirmed state stays labelled,
+and use Retry status read without creating another operation.
+
 
 ## HT-416 — Review typed Catalogue settings in Anima Nightly
 
@@ -12193,6 +12222,12 @@ Relay recipe. The shipped recipe and real engine paths remain unavailable.
    disposable check and inspect its short validity window. Approve the fixture
    with a fresh test code and compare the scoped receipt ID, job state and
    observed health. Reopen the receipt and verify that the job count stays fixed.
+
+For H157, compare desktop and narrow views in both appearances. Let a check
+expire with a test code in the field. Verify the approval disappears and
+a subsequent successful check starts with an empty field. Recheck while still
+fresh and verify the same clearing. Confirm the receipt distinguishes apply state
+and observed health while retaining the same job ID.
 
 Result: Open.
 
@@ -12308,8 +12343,10 @@ Status: Open. See the [compute plan](plans/compute-plan.md) and [serving checks]
 
 The [December 14 hardware check](research/compute/decode-checks.md) records partial results.
 
-Use a disposable device with an approved llama-server release in its local sources. Start with no
-runtime running. Keep the model address and daemon on the same machine.
+The [December 15 checks](research/compute/model-pool.md#default-installation-and-held-out-projections-on-2026-12-15)
+include automatic installation, a fresh pull, status and cancellation. Repeat with the
+signed distribution on a clean device. Start without a sources file or a running runtime.
+Keep the model address and daemon on the same machine.
 
 1. Request the same downloaded GGUF twice from separate clients with `Anima-Wait: 900`.
    Check that both receive answers after one load and validation. Verify the copy, node and
@@ -12319,8 +12356,14 @@ runtime running. Keep the model address and daemon on the same machine.
    model answers. Repeat with a pin and check that automatic offload respects it.
 3. End the disposable worker after a response. A new request should refresh the inventory,
    load again and use a validated engine. Check that no prompt is replayed.
-4. Turn model work off. Verify a cold request starts no server. Repeat with no allowed release
-   and verify that the daemon refuses the load.
+4. Turn model work off. Verify a cold request starts no server. Repeat with an empty
+   local sources list and verify that the daemon refuses a new install.
+5. Turn work back on, restore the default sources and run a downloaded model offline.
+   Check that the permitted cached release still works. Withdraw an installed version in
+   the test release list. Confirm that it is refused and an older allowed release still works.
+6. Cancel one of two waiting requests. The other request should finish. Check progress
+   with a screen reader, with keyboard navigation and at the model address. Confirm that
+   progress never appears inside the generated text.
 
 Result: Open.
 
@@ -12329,6 +12372,12 @@ Result: Open.
 Status: Open. See the [compute plan](plans/compute-plan.md) and [pairing and measurements](research/compute/model-pool.md).
 
 The [December 14 hardware check](research/compute/decode-checks.md) records partial results.
+
+The [December 15 pair](research/compute/model-pool.md#restart-and-pressure-checks-on-2026-12-15)
+used an isolated test credential store on the Mac. Repeat enrolment from a signed-in
+Mac desktop with the stock Keychain build. Compare the first request and the warm
+requests separately using the benchmark commands in that record. After a pressure
+drain, check the lower budget on the next eligible trial and its expiry after 30 minutes.
 
 1. Use two disposable signed devices at one site. Give them compute permission and the
    approved b13146 runtime. Enable work and start both daemons without pool files. Verify that different sites,
@@ -12521,6 +12570,52 @@ This check covers the installed WebView, the enrolled device label and trackpad 
     Test worldwide detail through a signed-in browser. Reopen recent streets offline,
     switch the option off and verify the tile cache clears.
 
+## HT-442 — The thread rows of the hub follow the runner with no 5 s clock (FAS-008, TH20)
+
+State: Open. Related: FAS-008 of [the proposal faster and smaller](proposals/faster-and-smaller.md), branch `perf/machine-runner-watch`.
+
+Built: on Linux the daemon no longer asks the runner for its threads each 5 s. It keeps one watch open on `runner.sock`. A change
+that the runner says, a new watch, a change of `agent-usage.json`, `thread-sync.json`, `remote-code-settings.json` or `daemon.json`
+(inotify on the daemon home), or a publication request of a remote launch runs the publication. Two cycles are at least 5 s apart.
+With no change, it runs once a minute (a removed thread, a refused upload). On macOS nothing changes: the cycle runs each 5 s.
+Code: `crates/daemon/src/runtime/thread_sync/wakes.rs` and `wakes/`.
+
+Not covered by the tests: the real desktop application, a real agent thread, a real hub and macOS. The tests use a fake runner
+socket, a temporary home and paused time. The macOS build is compiled only by the native gates (R-438).
+
+Use a disposable hub. Do not use the hub of the operator.
+
+1. On a Linux machine with the desktop application and the daemon of this branch, sign in to the disposable hub. Open the
+   threads of this computer in a second client (the client on a different machine, or `anima` against the hub).
+2. Start an agent thread in a shared repository from the desktop application. Expected: the thread is in the hub list in 10 s
+   or less. Send it a prompt. Expected: its state (working, then idle or needs you) changes in the hub list in 10 s or less.
+3. Stop the thread. Expected: the hub list shows it stopped in 10 s or less. Remove the thread in the desktop application.
+   Expected: it leaves the hub list in 70 s or less.
+4. Turn sharing off in the settings of agent usage. Expected: the hub list of this computer is empty in 10 s or less.
+   Turn it on again. Expected: the threads come back in 10 s or less.
+5. With no thread and no change, leave the machine for 5 minutes. Run `ss -xp | grep runner.sock`. Expected: one connection of
+   the daemon to `runner.sock`, the same during the 5 minutes (not a new one each 5 s).
+6. On a Mac with the same build, repeat steps 2 and 4. Expected: the same results as before this branch (the cycle runs each 5 s).
+## HT-443 — The guard of the runner on a Mac after the process lines (THR-049, R-315, FAS-008)
+
+State: Open. Built on `perf/machine-peer-lines`. On Linux the guard of the runner now reads the
+line of a client and of the runner from `/proc` (`crates/daemon/src/threads/tree/lines.rs`), and
+no `ps` starts for each client. On a Mac the guard still reads the whole table of `ps`, but the
+signature of `commands` in `crates/daemon/src/threads/runner/peer.rs` changed under
+`cfg(not(target_os = "linux"))`. Linux cannot compile or run that branch, and the gates of this
+branch ran on Linux only (R-438).
+
+1. On a Mac, in a worktree of the branch, run
+   `cargo clippy -p anima-daemon --all-targets -- -D warnings`. Expected: no warning.
+2. Run `cargo nextest run -p anima-daemon --lib -E 'test(thr_049)'`. Expected: each test passes;
+   the test of the table (`thr_049_the_lines_of_the_client_and_the_runner_answer_as_the_whole_table`)
+   runs; the Linux-only tests are not listed.
+3. With the installed desktop build of the branch, open Agents and answer one request of an agent.
+   Expected: the answer is accepted from the application, as before. In a thread, ask the agent to
+   run `anima agents approve` on its own request. Expected: the runner refuses it.
+
+Result: Open.
+
 ## HT-439 — The daemon at rest on a laptop with batteries (MET-014, MET-032, FAS-008)
 
 Status: Open. Related: FAS-008 of [the proposal faster and smaller](proposals/faster-and-smaller.md).
@@ -12537,3 +12632,75 @@ Not covered by the tests: a count of wakeups (it depends on the computer and on 
    Expected: under 30 wakeups a second in step 3, and the battery values in step 4 are the same as `cat /sys/class/power_supply/BAT0/capacity`.
 
 Result: Open.
+
+## HT-440 — Start Code from a phone on an enrolled computer (TH232)
+
+Use a disposable owner and signed compatible hub, Link, daemon and AnimaOS images.
+Confirm enrollment on sign-in and that an explicit opt-out survives restart and sign-in.
+Verify project creation and reopening on a second phone. Check the keyboard and
+safe areas in both orientations. Use a temporary authorized source for each
+provider and require a correct first reply. Revoke only the test grant and
+verify that the next transfer fails. On an isolated workspace, let shared access
+expire and confirm Stop stays available. Renew from the same source. Check the
+draft and ensure that no prompt repeats. Return to setup after a network outage
+and confirm the phone opens the same project. Confirm update status, staging, workload
+protection, restart review, boot health and rollback on disposable appliances.
+On a narrow phone, reopen a nested project from Projects and retry an unavailable
+source. Kill and reopen the app with an unsent attachment. Check that sign-out
+clears the draft. On disposable images, review and cancel a scheduled window,
+then verify a changed selection cannot restart under the previous approval.
+On a signed-in mobile client, attach a synthetic photo and multi-part text file
+to a new native Codex project. Repeat with a Claude follow-up. Verify the
+response describes the supplied files. With an old daemon, verify a file
+prompt is refused intact. Reopen the thread and retry after upgrading. Confirm
+the picker and send action fit with a hardware and software keyboard at 320 px.
+For both managed providers, paste an image, take a photo and attach a multi-part
+file before starting and during a conversation. Check the provider can describe
+a unique detail. Disconnect during setup and confirm a single session on another
+phone. Test a revoked device, an expired enrollment and a pending renewal
+separately. Inspect large text, the safe area and Start with the keyboard open.
+On a disposable managed image, reopen a shared project from a second phone.
+Verify a current grant opens without another transfer. An invalid candidate
+must leave the existing file intact. After local expiry verify file absence,
+denied startup and explicit renewal without inspecting credential contents.
+Disconnect before the computer list loads, return to the app and confirm
+the original device and draft are recovered without another prompt.
+
+## HT-441 — Additional local runners (C3-RUNNERS)
+
+Status: Open. The [runner pilot](research/compute/runner-pilot.md) has fixture tests for
+authentication, streamed generation, budgets and comparison. The tests cannot establish
+answer quality, actual CUDA placement, physical headroom or cancellation on a real card.
+
+The [first physical trials](research/compute/runner-pilot.md#measurements-on-2026-12-16)
+cover the two GGUF runners, NInfer host experts and the EXL3 text adapter.
+C3-AUTO adds [same-file measurements](research/compute/gguf-validation.md)
+and [separate artifact checks](research/compute/specialty-validation.md).
+Review those results and the reference cases. Confirm a normal chat on an
+enrolled machine, natural idle qualification, revalidation after a worker
+change, withdrawal under pressure and recovery on a later request. A trial
+must never publish an address. A working explicit choice must stay in place.
+
+1. Follow the linked instructions. Run llama.cpp and RustingStrata on the same GGUF.
+   Alternate the order and collect at least three reports per runner. Check that the
+   artifact, device and budgets agree. Compare with and without drafts. A requested
+   MTP mode without observed draft proposals must not qualify.
+2. Try NInfer on its own artifact in device and capped host modes. Try ExLlamaV3 on its
+   separate EXL3 checkpoint. A wrong artifact must be refused before start. A different
+   artifact must not win a GGUF comparison. The EXL3 text adapter must report no tools.
+3. Check the first text and total time, actual GPU placement, pressure and memory limits
+   against the system counters. Compare answers and tool arguments with reviewed
+   reference cases before considering any engine. A fast but incorrect result must
+   not enable a runtime.
+4. Interrupt a run during startup and again during generation. Confirm that the scope,
+   worker and listener disappear, the input files retain their digests, and normal
+   Anima chat still uses its original runtime. Remove the temporary files.
+
+## HT-442 — Library on a phone and live accounts (XP-13)
+
+State: Open. See the [Library brief](plans/extensions/XP-13.md). The automated checks use synthetic images, exports and feeds. They cannot prove camera focus or a provider's acceptance of an operator grant.
+
+1. Enable Library on a test hub with Files and a local vision model. Photograph a barcode twice. Confirm that the second scan finds the first copy. Add a second copy explicitly.
+2. Photograph a shelf with retention on. Close Scan, reopen it and confirm one spine. Adjust its outline. Move the copy and check that the earlier photo is marked as historical. Repeat with retention off and check that Files has no new image.
+3. Approve the code for a Hardcover test application. Connect a Goodreads test shelf and a Letterboxd diary. Check the review queue, a unique ISBN and a film with two viewing dates. Refresh twice. Keep a local rating correction. Check the next scheduled run and then disconnect.
+4. Disable Library. Confirm that the account checks stop. Record the device, model, provider and result here. Omit credentials and personal reading data.

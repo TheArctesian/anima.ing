@@ -3,8 +3,11 @@
 
 mod device_removal;
 mod loaders;
+pub(crate) mod managed_files;
 pub mod primed;
 mod roots;
+#[cfg(test)]
+mod staging;
 mod threshold_fixture;
 mod token_revocation;
 
@@ -171,6 +174,10 @@ fn schema_builder(dependencies: Dependencies) -> Builder {
     .data(clock.clone())
     .data(pool.clone())
     .data(bus)
+    .data(std::sync::Arc::new(vault.clone())
+        as std::sync::Arc<
+            dyn crate::fleet::agent_threads::managed::PartCipher,
+        >)
     .data(vault);
     let builder = with_bots(builder, runner, bot_nodes, sign_in_copies);
     let builder = with_pending_requests(builder).data(session_reads);
@@ -217,6 +224,7 @@ fn with_bots(
 /// claims and browser tickets, and the pace of the remote thread changes.
 fn with_pending_requests(builder: Builder) -> Builder {
     builder
+        .data(bots::sign_ins::workspace::sender())
         .data(agent_threads::managed::provider_login::Replies::default())
         .data(link::Claims::default())
         .data(link::ComputerClaims::default())
@@ -232,11 +240,16 @@ fn with_shared_records(
     reminders: reminders::Live,
 ) -> Builder {
     builder
-        .data(timeline::Adapters::new(vec![timeline::event_log()]))
+        .data(timeline::Adapters::new(vec![
+            timeline::event_log(),
+            Arc::new(crate::life::belongings::library::Reading),
+        ]))
         .data(locations::Seal::new(files.sealing_keys().clone()))
         .data(files)
         .data(links::TitleSources::new(vec![places::record_titles()]))
-        .data(places::Holders::default())
+        .data(places::Holders::new(vec![Arc::new(
+            crate::life::belongings::library::Reading,
+        )]))
         .data(reminders)
 }
 

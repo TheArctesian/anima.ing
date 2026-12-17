@@ -1,3 +1,4 @@
+import { reconnect, savedProject, largeProject, managedProject, customLocation } from './project-layout';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
@@ -130,6 +131,13 @@ async function showHub(page: Page): Promise<void> {
 }
 
 const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Page) => Promise<void> }[] = [
+  { name: 'phone-managed', open: managedProject },
+  {
+    name: 'phone-large', open: largeProject,
+  },
+  {
+    name: 'phone-create', open: customLocation,
+  },
   {
     name: 'phone-projects',
     open: async (page) => {
@@ -202,6 +210,14 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
       await page.getByRole('button', { name: 'Run tests', exact: true }).click();
       const draft = page.getByRole('textbox', { name: 'Follow-up' });
       await expect(draft).toHaveValue('Run tests');
+      const paperclip = page.getByLabel('Add attachment');
+      const send = page.getByRole('button', { name: 'Send follow-up' });
+      expect((await paperclip.boundingBox())?.y).toEqual((await send.boundingBox())?.y);
+      await paperclip.click();
+      for (const name of ['Photos', 'Camera', 'Files']) {
+        await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 0.98 });
+      }
+      await paperclip.click();
       await draft.fill('');
       await draft.blur();
       await expect(page.getByRole('button', { name: 'Send follow-up' })).toBeDisabled();
@@ -264,10 +280,13 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
       await page.getByText('Run on the hub', { exact: true }).evaluate((node) => node.scrollIntoView());
     },
   },
+  { name: 'phone-saved', open: savedProject },
+  { name: 'phone-reconnect', open: reconnect },
+  { name: 'phone-refusal', open: (page) => customLocation(page, true) },
 ];
 
 // The phone shell: the iPhone user agent makes the stand-in shell answer as the mobile app, so the route shows MobileCode.
-for (const viewport of SIZES) for (const theme of THEMES) {
+for (const viewport of [...SIZES, { width: 320, height: 568 }]) for (const theme of THEMES) {
   const folder = `${theme}-phone-${String(viewport.width)}`;
   test.describe(`code-phone-${folder}`, () => {
     test.skip(process.env['GALLERY_CODE_PHONE'] !== '1', 'The phone pictures of the Code page are made only when asked.');
@@ -281,7 +300,7 @@ for (const viewport of SIZES) for (const theme of THEMES) {
         }, storedSettings({ theme, width: viewport.width, dyslexic: false, folder: '' }));
         await installDesktopShell(page.context(), EVERY_STATE);
         const hub = await installSyntheticHub(page.context(), {});
-        await installCodeAnswers(page.context());
+        await installCodeAnswers(page.context(), screen.name === 'phone-large');
         await hub.signIn();
         await page.goto(`${HUB_ORIGIN}/code`);
         await screen.open(page);

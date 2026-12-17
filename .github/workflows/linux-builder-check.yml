@@ -1,0 +1,32 @@
+name: Linux desktop builder check
+on:
+  push:
+    branches: ['build/**']
+    paths: ['deploy/gate-runner/linux/**', '.github/workflows/linux-builder-check.yml']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    if: github.repository == 'TheArctesian/anima.ing' && vars.ANIMA_LINUX_RELEASE_RUNNER == 'on'
+    runs-on: [self-hosted, Linux, X64, anima-linux-vm]
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
+          - ubuntu:24.04
+    steps:
+      - name: Check AppImage build prerequisites in an empty guest
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          set -eu
+          test "$(uname -m)" = x86_64
+          test -c /dev/fuse
+          sudo -n true
+          rustup --version
+          docker buildx version
+          docker run --rm --device /dev/fuse "$IMAGE" test -c /dev/fuse

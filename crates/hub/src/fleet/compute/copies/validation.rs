@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 use super::loads::{Load, LoadState};
 use super::model::{RuntimeRelease, Status, Validation};
-use super::{Copy, CopyState, Error, actor_of, order, rules, store};
+use super::{Copy, CopyState, Error, Listed, actor_of, order, rules, runtimes, store};
 use crate::{
     ids::{CopyId, DeviceId, JobId},
     work::jobs::{self, Asker, Job},
@@ -52,15 +52,37 @@ impl Checks {
             .filter(|validation| validation.pull_job == copy.pull_job)
     }
 
-    /// The state of the copy with its validation; `jobs` holds the job of each validation.
-    pub(super) fn applied(&self, copy: &Copy, status: Status, jobs: &[Job]) -> Status {
-        let Some(validation) = self.of(copy) else {
-            return status;
+    /// Check the active server too. A worker cannot inherit another server's
+    /// probe, even if both servers still appear in the same report.
+    pub(super) fn listed(
+        &self,
+        (copy, status): (Copy, Status),
+        jobs: &[Job],
+        active: Option<Uuid>,
+    ) -> Listed {
+        let current = |server| self.runtimes.get(&(copy.device, server));
+        let worker = active.and_then(current).and_then(runtimes::private_worker);
+        let status = if let Some(validation) = self.of(&copy) {
+            let measure = jobs.iter().find(|job| job.id == validation.job);
+            let release = validation.release.as_ref();
+            let changed = rules::changed(release, current(validation.server))
+                || (active.is_some_and(|id| id != validation.server)
+                    && (worker.is_some() || release.and_then(runtimes::private_worker).is_some()));
+            rules::validated(status, measure, changed)
+        } else if worker.is_some() && status.state == CopyState::Validated {
+            Status {
+                state: CopyState::Downloaded,
+                reason: Some(rules::RUNTIME_CHANGED.to_owned()),
+                progress: None,
+            }
+        } else {
+            status
         };
-        let measure = jobs.iter().find(|job| job.id == validation.job);
-        let now = self.runtimes.get(&(copy.device, validation.server));
-        let changed = rules::changed(validation.release.as_ref(), now);
-        rules::validated(status, measure, changed)
+        Listed {
+            copy,
+            status,
+            worker,
+        }
     }
 }
 
