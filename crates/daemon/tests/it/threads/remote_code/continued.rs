@@ -85,6 +85,7 @@ async fn th209_an_unattended_start_with_takes_work_off_is_refused() {
     };
     let (_kit, home, folder, hub, serving) = fixture_continuing(continued).await;
     no_child(&hub, &folder, "refused").await;
+    assert!(hub.0.lock().unwrap().lost_refusal.is_some());
     assert!(!folder.join("args").exists(), "the program started");
     refusal_line(&home, "hub start refused: this machine takes no work").await;
     serving.abort();

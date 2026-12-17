@@ -84,6 +84,7 @@ struct Launch {
     receipts: u32,
     withdrawn: bool,
     refusal: Option<String>,
+    lost_refusal: Option<Value>,
     poll_gate: Option<Arc<commands::PollGate>>,
     /// The members that a continue of a session adds to `parameters` (TH209).
     continued: Value,
@@ -212,17 +213,26 @@ async fn report_work(
     Json(json!({"lease":lease(), "logEnd":0, "stop":null}))
 }
 
-async fn evidence(State(hub): State<Hub>, Json(body): Json<Value>) -> Json<Value> {
+async fn evidence(State(hub): State<Hub>, Json(body): Json<Value>) -> Response {
     let mut state = hub.0.lock().unwrap();
     assert_eq!(body["launch"], LAUNCH.to_string());
     if body["outcome"] == "not_created" {
         assert!(body.get("thread").is_none());
+        if state.continued["unattended"] == true {
+            if let Some(first) = &state.lost_refusal {
+                assert_eq!(first, &body);
+            } else {
+                state.lost_refusal = Some(body);
+                return StatusCode::SERVICE_UNAVAILABLE.into_response();
+            }
+        }
         let cause = body["cause"].as_str().unwrap();
         state.refusal = Some(cause.to_owned());
         return Json(
             json!({"launch":LAUNCH, "state":cause, "cause":cause, "thread":null,
             "binding":"unbound", "firstCommand":Uuid::from_u128(8)}),
-        );
+        )
+        .into_response();
     }
     assert_eq!(body["thread"], state.runner.unwrap().to_string());
     state.withdrawn |= body["publication"] == "withdrawn";
@@ -230,4 +240,5 @@ async fn evidence(State(hub): State<Hub>, Json(body): Json<Value>) -> Json<Value
         json!({"launch":LAUNCH, "state":"started", "cause":null, "thread":THREAD,
         "binding":"bound", "firstCommand":Uuid::from_u128(8)}),
     )
+    .into_response()
 }

@@ -956,3 +956,26 @@ Only interrupted provisioning can resume when the app reconnects or returns
 to the foreground. It checks the owner and reads the existing project before
 requesting more work. Login failures, denied permissions and uncertain prompt
 delivery require explicit review.
+
+### Provider reuse and delivery recovery (TH232)
+
+The phone reuses a confirmed grant with more than one minute remaining
+when the source, workspace generation and provider match. It checks the
+current conversation and provider again before sending and after an upload.
+If the destination changes, the user keeps the draft for review.
+
+A managed Linux login checks the candidate with the provider in a temporary
+directory on the dedicated private tmpfs. Only a successful status check
+allows the worker to replace the profile. The runner checks the lease at
+startup of each provider and during its ten-second housekeeping cycle.
+Eight hours after installation it removes the fixed credential file and
+keeps a marker to prevent local fallback. A marker is a local cleanup aid.
+The hub remains responsible for authorization and can deny commands earlier.
+Expiry cannot end a session held in provider memory or invalidate a token
+at its issuer. Unmarked copies from an older image need a fresh transfer.
+
+A new managed command rejected before commit releases its pending entry.
+An unknown delivery, transport failure or unexpected acknowledgement
+keeps the original request. A receipt must match the device, workspace,
+generation and request before it can complete delivery. Refreshing after a
+disconnect reads inventory and receipts without submitting another command.

@@ -56,8 +56,13 @@
       };
       const row = await prepare(setup);
       if (stop.signal.aborted) return;
+      verifySelection(row);
       if (!task.trim() && row.session) {
         open({ ...target, workspace: row.workspace, generation: row.generation }, false);
+        return;
+      }
+      if (canReuse(row)) {
+        await launch(row);
         return;
       }
       workspace = row;
@@ -65,6 +70,30 @@
       interrupted = cause instanceof SetupDisconnected;
       error = cause instanceof Error ? cause.message : 'Unable to connect to this workspace.';
     } finally { connecting = false; }
+  }
+
+  function verifySelection(row: Workspace) {
+    const grant = row.sharing?.[program];
+    if ((row.session && row.session.program !== program) || (grant && grant.source !== target.source)) {
+      throw new Error('The project uses a different sign-in or provider. Open it from Saved projects.');
+    }
+  }
+
+  function canReuse(row: Workspace) {
+    const grant = row.sharing?.[program];
+    return !!target.source && grant?.source === target.source && grant.available
+      && Date.parse(grant.expiresAt) > Date.now() + 60000;
+  }
+
+  function verifyDelivery(row: Workspace, fresh: Workspace) {
+    verifySelection(fresh);
+    const grant = fresh.sharing?.[program];
+    if (fresh.session?.request !== row.session?.request || fresh.session?.pending) {
+      throw new Error('The conversation changed. Open the saved project before sending your draft.');
+    }
+    if ((canReuse(row) && !grant) || (grant && (!grant.available || Date.parse(grant.expiresAt) <= Date.now()))) {
+      throw new Error('Sign-in access changed. Go back and reconnect before sending your draft.');
+    }
   }
 
   async function attach(row: Workspace) {
@@ -76,6 +105,7 @@
     if (!await setup.authorize() || !fresh?.enabled || fresh.session?.request !== row.session?.request) {
       throw new Error('Access changed during upload. Return to Code and try again.');
     }
+    verifyDelivery(row, fresh);
     return upload;
   }
 
@@ -97,12 +127,12 @@
       if (!fresh?.enabled || stop.signal.aborted) {
         throw new Error('Workspace access changed. Check the node and try again.');
       }
+      verifyDelivery(row, fresh);
       if (!task.trim()) {
         open({ ...target, workspace: fresh.workspace, generation: fresh.generation }, false);
         return;
       }
       const session = await authorizedSession();
-      if (fresh.session?.pending) throw new Error('A session is already starting. Check its progress in Code.');
       const upload = await attach(fresh);
       if (stop.signal.aborted) return;
       status = 'Sending your first prompt…';
@@ -113,6 +143,7 @@
         call: 'start', program, folder: '/home/agent/workspace', mode: 'ask',
         model: preferredModel(scope, target) || null, effort: null, prompt: task, worktree: false,
       });
+      if (!accepted && session.rejected) throw new Error(session.error);
       if (!stop.signal.aborted) finish(session, fresh, accepted);
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'Check command delivery in Code.';
