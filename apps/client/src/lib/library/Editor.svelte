@@ -1,11 +1,12 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import NewPlace from './art/NewPlace.svelte';
   import Existing from './art/Existing.svelte';
   import Picker from './art/Picker.svelte';
   import { fromLookup, storeCover } from './art/images';
   import { readBarcode } from './barcode';
   import { useHub } from '$lib/hub/context';
-  import { createShelf, lookupBooks, saveBooks } from './api';
+  import { lookupBooks, saveBooks } from './api';
   import { reuseEdition, canonical, prepare, type Book, type Shelf } from './catalogue';
   import type { LibraryImportInput } from '$lib/hub/generated/graphql';
   let {
@@ -30,7 +31,7 @@
   const hub = useHub();
   let b = $state<Book>(untrack(() => ({ ...book })));
   let extra = $state<Shelf[]>([]);
-  let name = $state('');
+  const places = $derived([...shelves, ...extra.filter((v) => !shelves.some((s) => s.id === v.id))]);
   let error = $state('');
   let busy = $state(false);
   let photo = $state<Blob>();
@@ -54,18 +55,6 @@
   );
   function reuse(existing: Book) {
     b = reuseEdition(existing, b);
-  }
-  async function addShelf() {
-    busy = true;
-    const result = await hub.request(createShelf, { input: { name, category: 'storage', icon: 'pin' } });
-    busy = false;
-    if (!result.ok) {
-      error = result.error.message;
-      return;
-    }
-    extra.push(result.value.createPlace);
-    b.placeId = result.value.createPlace.id;
-    name = error = '';
   }
   async function barcode(file?: File) {
     if (!file) return;
@@ -260,12 +249,21 @@
         <label>
           Place<select required bind:value={b.placeId}>
             <option value="">Choose a place</option>
-            {#each [...shelves, ...extra] as s (s.id)}<option value={s.id}>{s.title}</option>{/each}
+            {#each places as s (s.id)}<option value={s.id}>
+                {s.title}
+              </option>{/each}
           </select>
         </label>
         <label>Shelf position<input bind:value={b.spot} /></label>
-        <label>New place<input bind:value={name} /></label>
-        <button type="button" disabled={!name.trim() || busy} onclick={addShelf}>Create place</button>
+        <NewPlace
+          {places}
+          bind:busy
+          bind:error
+          created={(s) => {
+            if (!shelves.some((v) => v.id === s.id)) extra.push(s);
+            b.placeId = s.id;
+          }}
+        />
       {/if}
       <label>
         Ownership<select bind:value={b.ownership}>

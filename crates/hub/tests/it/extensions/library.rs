@@ -211,12 +211,13 @@ async fn library_two_print_copies_replay_and_move(pool: PgPool) {
     first["isbn"] = json!("0306406152");
     first["status"] = json!("finished");
     first["finished"] = json!("2026-02-02");
+    let home = crate::places::add(&hub, &token, crate::places::top("Home")).await;
     let mut books = [first.clone(), first];
     for (i, book) in books.iter_mut().enumerate() {
         let place = crate::places::add(
             &hub,
             &token,
-            json!({"name":format!("Shelf {i}"),"category":"storage","icon":"pin"}),
+            json!({"name":format!("Shelf {i}"),"parentId":home["id"],"category":"storage","icon":"pin"}),
         )
         .await;
         book["id"] = json!(Uuid::new_v4());
