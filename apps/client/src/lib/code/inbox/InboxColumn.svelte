@@ -40,6 +40,8 @@
   let hit = $state(0);
   /** The open right-click menu: its rows, where, and what a choice acts on. */
   let menu = $state<{ entries: readonly MenuEntry[]; anchor: Anchor; on: readonly InboxRow[]; side?: MenuSide } | null>(null);
+  /** The menu that closed last: the panel closes before it gives the choice, so the choice acts on the rows of this menu. */
+  let closedMenu: { readonly anchor: Anchor; readonly on: readonly InboxRow[] } | null = null;
   /** The rows a Custom snooze is for, while its dialog is open. */
   let customFor = $state<readonly InboxRow[] | null>(null);
   /** Where "Rename thread" renames while the header opened the menu: in the header, as in T3 Code (08 band 2). */
@@ -245,9 +247,10 @@
     side={menu.side}
     anchor={() => anchor}
     onChoose={(choice) => {
-      act(on, choice, anchor);
+      if (closedMenu !== null) act(closedMenu.on, choice, closedMenu.anchor);
     }}
     onClose={(back) => {
+      closedMenu = menu;
       menu = null;
       if (back) returnTo?.focus();
     }}

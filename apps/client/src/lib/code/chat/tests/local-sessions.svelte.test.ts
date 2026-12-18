@@ -110,6 +110,17 @@ it('keeps imported sessions out of palette search and recent chats', async () =>
   expect(palette.textContent).not.toContain('imported title');
 });
 
+it('asks before it removes the row whose menu the person chose Remove from', async () => {
+  await open();
+  sidebarThread('local').querySelector('button')?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 8, clientY: 8 }));
+  await settle();
+  const remove = [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === 'Remove from the list');
+  (remove ?? expect.fail('No Remove in the row menu')).click();
+  await settle();
+  expect(document.querySelector('[role="menu"]')).toBeNull();
+  expect(document.body.textContent).toContain('Keep it');
+});
+
 const lineageId = (last: number): string => `0190a000-0000-7000-8000-${String(last).padStart(12, '0')}`;
 
 function run(id: string, title: string, state: string, parent?: string) {
