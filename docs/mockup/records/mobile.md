@@ -34,3 +34,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `da35a26eb` (2026-12-16, TH232). WebKit on 320 and 390 CSS pixel phones in both themes showed Reconnect, the draft and Start together. A single ready workspace opens with settings closed.
 
 - Compared: `e2a71661e` (2026-12-16, TH232). Checked the refusal and recovery screen on 320 and 390 CSS pixel phones at 150% type. Back, the full recovery message and Refresh list are visible together.
+- Compared: `68e13453f` (2026-12-17, TH233). WebKit on 320 and 390 CSS pixel phones in light and dark, with the gallery's synthetic hub: a thread whose turn called anima_bot_draft shows the figure Bot draft of the Code handoff. The card follows the reply, has the colour of the page (no fill of its own) and a hairline, fits the width, and puts Review in New bot under the words. The button opened the phone sheet New bot with the name of the draft in it.

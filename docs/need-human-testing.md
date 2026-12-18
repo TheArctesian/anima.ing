@@ -12638,7 +12638,7 @@ must never publish an address. A working explicit choice must stay in place.
 
 ## HT-NEW-botdraftcard — A bot draft from the chat in a real thread (THR-295, TH233)
 
-Status: Open. Built on `bots/th233-draft-card` (commit ed09b04d4): the read MCP tool
+Status: Open. Built on `bots/th233-draft-card` (commits ed09b04d4 and 68e13453f): the read MCP tool
 `anima_bot_draft`, the output of an MCP call of Codex in the runner, and the card in the Code
 timeline that opens New bot with the draft in it. The tests drive the tool, the runner and the
 card with fixtures, and WebKit showed the card and the form from synthetic runner updates. They
@@ -12659,3 +12659,7 @@ reaches the card.
 5. Repeat steps 1 to 3 with Codex. Expected: the same card and the same form.
 6. Ask for a bot named "Nightly Tests". Expected: the agent gets the rule of the name, calls the
    tool again with a name such as `nightly-tests`, and the card shows the newest draft only.
+7. Open the same thread on a phone that is signed in to the hub. Expected: the same card after the
+   answer. Press "Review in New bot". Expected: the phone sheet New bot opens with the draft in it.
+8. On the desktop, type a word in the search of the inbox, then press "Review in New bot" in the
+   thread. Expected: the sheet New bot opens.
