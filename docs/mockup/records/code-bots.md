@@ -12,3 +12,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - TH229 (2026-12-12). The draft keeps one heading. The project and computer menus share a row with New project. The row wraps in a narrow pane and the selected name has a clear button.
 - Compared: `28b8dfcc1` (2026-12-16, CH23). Checked the node bot model selection, terms and imported session resume against source and component tests. The mockup shows the forms together for comparison.
+- Compared: `0eb8737f4` (2026-12-17, CH24). Reviewed the custom runtime choice for device-pinned bots. Workspace and unattended approval rules are unchanged.
