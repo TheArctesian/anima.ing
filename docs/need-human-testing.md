@@ -12421,6 +12421,8 @@ The automated tests use a local relay and a simulated purchase. Check the deskto
    - Test an explicit bypass IP while connected and blocked. Check DNS and an unrelated address remain tunneled or blocked. Switch nodes and check there is no temporary direct connection.
    - Check upload and download counters during a transfer. Enable public IP display and compare against the exit. Verify no ipify lookup when disabled.
 4. With approval for a billable test, rent a VM and check automatic connection. Check the order twice and expect one VM. Verify the quote, plan limit, saved key, enrollment outside the VPN screen and the chosen expiration. Confirm removal in Vultr and revoke the retired device.
+5. On a separately approved hosted test Hub, check the managed offer in Locations. Review the maximum and automatic removal time before starting. Reopen Orders during enrollment and confirm the request resumes once. Compare the enrolled Link key, connect only after the OS prompt and check the exit address. Disconnect and remove the server. Repeat with the desktop closed through expiry and verify independent cleanup. Keep invoice status pending until exact settlement arrives. This needs a compatible hosted image, account gateway and supervised worker.
+
 ## HT-436 — The Devices load in the desktop shell and the copy of recent answers (FAS-004, FND-007)
 
 Status: Open. Related: FAS-004 of [the proposal faster and smaller](proposals/faster-and-smaller.md); the copy is FND-007.
