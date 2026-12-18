@@ -276,6 +276,7 @@ impl Pusher {
                     self.usage.done();
                     self.limit = pacing::grown(count);
                     self.recovered();
+                    #[cfg(target_os = "linux")]
                     self.update_accepted();
                     if let Answer::Accepted(accepted) = answer {
                         self.follow_accepted(&batch, accepted, now).await;

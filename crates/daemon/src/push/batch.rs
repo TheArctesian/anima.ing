@@ -60,8 +60,8 @@ impl Pusher {
     }
 
     /// After a push that the hub accepted: the mark of this daemon's own check (ROL-029).
+    #[cfg(target_os = "linux")]
     pub(super) fn update_accepted(&mut self) {
-        #[cfg(target_os = "linux")]
         if let Some(updates) = &mut self.updates {
             updates.accepted();
         }
