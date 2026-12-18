@@ -25,3 +25,4 @@
 
 - Compared: `be4594b37` (2026-12-17). In frame 5 the picker shows Automatic placement after the operator deselects an unavailable node. WebKit checked this change at 390 px and in both themes at 1280 px. No pin was saved.
 - Compared: `d583ee82c` (2026-12-17, TH232). The Devices layout stays the same. Enrollment waits for the native preference before updating the existing control.
+- Compared: `07290349f` (2026-12-18, A2ad). Devices keeps the existing enrollment control and waits for the saved preference. Projects retains source recovery below history, exact inspection and the placement picker from Projects v2. Compared the combined source against the workspace layouts. Native verification remains open.
