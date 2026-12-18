@@ -26,6 +26,8 @@
 **/node_modules
 **/.svelte-kit
 **/build
+# The served build notice is client source (UPD-016).
+!apps/client/src/lib/hub/build/served.ts
 **/dist
 **/.env*
 **/secrets

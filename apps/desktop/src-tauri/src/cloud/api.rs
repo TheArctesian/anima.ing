@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
 use super::CloudError;
+#[cfg(desktop)]
+pub mod vpn;
 
 /// The hub of the account: ready, or a job of the cloud that makes or wakes it (HMD-025).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]

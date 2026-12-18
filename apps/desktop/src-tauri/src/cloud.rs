@@ -21,7 +21,7 @@ mod session;
 #[cfg(test)]
 mod tests;
 #[cfg(desktop)]
-pub mod vpn;
+pub use api::vpn;
 mod workos;
 
 use std::{

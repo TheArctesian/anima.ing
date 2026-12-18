@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"regexp"
 	"time"
 
 	"github.com/TheArctesian/anima/link/devices"
@@ -185,4 +186,120 @@ func codeOf(err error) string {
 		return rule.Code()
 	}
 	return "refused"
+}
+
+// ExitRequest is private control input. No caller-supplied device key is accepted.
+type ExitRequest struct {
+	Action string `json:"action"`
+	Order  string `json:"order"`
+	Region string `json:"region"`
+	Until  int64  `json:"until"`
+}
+
+// ExitReply includes an invite only on the first issue.
+type ExitReply struct {
+	State  string `json:"state"`
+	Invite string `json:"invite,omitempty"`
+	Key    string `json:"key,omitempty"`
+}
+
+var orderID = regexp.MustCompile("^[a-f0-9]{32}$")
+var regionID = regexp.MustCompile("^[a-z0-9]{1,16}$")
+
+// ExitPeer serializes issuance and retirement with consumption of the invitation.
+func (l *Link) ExitPeer(ctx context.Context, r ExitRequest) (ExitReply, error) {
+	if !orderID.MatchString(r.Order) || !regionID.MatchString(r.Region) || l.invites == nil {
+		return ExitReply{}, invites.ErrBadInvite
+	}
+	l.exitOrders.Lock()
+	defer l.exitOrders.Unlock()
+	now := l.now()
+	name := "exit-" + r.Region + "-vpn-" + r.Order[:8]
+	until := time.Unix(r.Until, 0).UTC()
+	record := invites.Record{Name: name, Expires: until, ExitOrder: r.Order}
+	pending, err := l.exitInvite(r, record, now)
+	if err != nil {
+		return ExitReply{}, err
+	}
+	state, err := l.exitDevice(r, record, pending)
+	if err != nil {
+		return ExitReply{}, err
+	}
+	switch r.Action {
+	case "status", "retire":
+		return state, nil
+	case "issue":
+		if state.State != "absent" {
+			return ExitReply{}, invites.ErrBadInvite
+		}
+		secret, record, err := l.invites.MakeExit(l.Address(), record, now, rand.Reader)
+		if err != nil {
+			return ExitReply{}, err
+		}
+		if err = l.keys.Report(ctx); err != nil {
+			_, cancel := l.invites.Use(record.Key, l.now())
+			return ExitReply{}, errors.Join(err, cancel)
+		}
+		return ExitReply{State: "pending", Invite: secret.Reveal()}, nil
+	default:
+		return ExitReply{}, invites.ErrBadInvite
+	}
+}
+
+func (l *Link) exitInvite(r ExitRequest, binding invites.Record, now time.Time) (ExitReply, error) {
+	state := ExitReply{State: "absent"}
+	for _, invite := range l.invites.All(now) {
+		if invite.ExitOrder != r.Order {
+			continue
+		}
+		if binding.Name != invite.Name || !binding.Expires.Equal(invite.Expires) {
+			return ExitReply{}, invites.ErrBadInvite
+		}
+		if r.Action == "retire" {
+			if _, err := l.invites.Use(invite.Key, now); err != nil {
+				return ExitReply{}, err
+			}
+			l.keys.Changed()
+		} else {
+			state.State = "pending"
+		}
+	}
+	return state, nil
+}
+func (l *Link) exitDevice(r ExitRequest, binding invites.Record, state ExitReply) (ExitReply, error) {
+	for _, peer := range l.devices.All() {
+		if peer.ExitOrder != r.Order {
+			continue
+		}
+		if peer.Name != binding.Name || !binding.Expires.Equal(peer.Expires) {
+			return ExitReply{}, invites.ErrBadInvite
+		}
+		if r.Action == "retire" {
+			if _, err := l.Revoke(peer.Key); err != nil {
+				return ExitReply{}, err
+			}
+			continue
+		}
+		if state.State != "absent" {
+			return ExitReply{}, invites.ErrBadInvite
+		}
+		reply, err := l.exitStatus(peer)
+		if err != nil {
+			return ExitReply{}, err
+		}
+		state = reply
+	}
+	return state, nil
+}
+func (l *Link) exitStatus(peer devices.Device) (ExitReply, error) {
+	var state ExitReply
+	state.State = "offline"
+	if l.devices.Permits(peer.Key) && l.Path(peer.Key).Kind != tunnel.PathNone {
+		key, err := peer.Key.MarshalText()
+		if err != nil {
+			return ExitReply{}, err
+		}
+		state = ExitReply{State: "online", Key: string(key)}
+	}
+	return state, nil
 }

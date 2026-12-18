@@ -1,5 +1,5 @@
 //! Main-window-only transport. No caller-provided URLs, provider options, or tokens.
-use super::{CLOUD_URL, Cloud, CloudError, api, from_main};
+use super::super::{CLOUD_URL, Cloud, CloudError, api, from_main};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tauri::{State, Webview};
