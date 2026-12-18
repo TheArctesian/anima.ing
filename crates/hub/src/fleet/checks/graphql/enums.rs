@@ -41,8 +41,9 @@ pub(super) enum CheckKind {
     Snmp,
     TailscalePing,
     DomainExpiry,
+    Update,
 }
-mirror!(CheckType => CheckKind { Icmp, Tcp, Tls, Http, Dns, Push, Group, Docker, Systemd, Snmp, TailscalePing, DomainExpiry });
+mirror!(CheckType => CheckKind { Icmp, Tcp, Tls, Http, Dns, Push, Group, Docker, Systemd, Snmp, TailscalePing, DomainExpiry, Update });
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Enum)]
 #[graphql(name = "SnmpVersion")]

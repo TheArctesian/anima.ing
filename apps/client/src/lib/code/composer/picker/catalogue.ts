@@ -1,3 +1,4 @@
+import type { ModelFacts } from '../../mode/facts';
 import type { CodeIconName } from '../../icons/icons';
 import { CAN, type Can } from '../draft';
 import { MAX_BARS, type EffortBars } from './glyph';
@@ -46,7 +47,7 @@ export interface Model {
   readonly label: string;
   /** The quiet words after the name: who serves the model. */
   readonly subLabel?: string;
-  readonly local?: { chat: () => void; check: (codex: boolean) => Promise<boolean> };
+  readonly local?: { facts?: ModelFacts; chat: () => void; check?: ((codex: boolean) => Promise<boolean>) | undefined };
   /** It carries the "New" badge. */
   readonly isNew?: boolean;
   /** An older model: it stays under "Show more" unless it is a favourite. */

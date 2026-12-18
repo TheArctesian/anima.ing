@@ -93,3 +93,7 @@
   border: 0;
   background: var(--scrim);
 }
+
+[data-code-page] .local-draft:not([hidden]) {
+  display: contents;
+}

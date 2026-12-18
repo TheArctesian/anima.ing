@@ -181,13 +181,13 @@
     return true;
   }
 
+  export function unsentText(): string { return card.editing === null ? card.prompt : ''; }
+
   export function addReplyImage(target: string, selection: ReplyImageSelection): boolean {
     return attachReplyImage(card, engine, target, selection);
   }
 
-  export function addContext(thread: string, context: DraftContext): boolean {
-    return card.addContext(thread, context);
-  }
+  export function addContext(thread: string, context: DraftContext): boolean { return card.addContext(thread, context); }
 
   /**
    * A control that goes away when it is pressed (Send, Stop, Remove): if the focus was in the composer and is nowhere
@@ -275,7 +275,7 @@
         draft={card.prompt} onInsertSaved={(text) => insertSavedPrompt(editor, card.prompt, text)} />
       {@render choices?.()}
       <div class="actions">
-        <ModelPicker catalogue={favourites.apply(catalogue)} onFavourite={favourites.set} value={card.shownChoice(engine.choice)} onChange={(next) => void card.choose(next)} can={engine.pick} onAsk={running ? () => void running?.refresh() : engine.askModels} shortcut={card.modifier === '⌘' ? '⌘⇧M' : 'Ctrl+Shift+M'} align="end" bind:open={picking} />
+        <ModelPicker draft={card} catalogue={favourites.apply(catalogue)} onFavourite={favourites.set} value={card.shownChoice(engine.choice)} onChange={(next) => void card.choose(next)} can={engine.pick} onAsk={running ? () => void running?.refresh() : engine.askModels} shortcut={card.modifier === '⌘' ? '⌘⇧M' : 'Ctrl+Shift+M'} align="end" bind:open={picking} />
         <!-- T3 mounts the microphone only where dictation works (`ChatComposer.tsx:3897`); ours has none yet. -->
         {#if engine.dictate.can}<MicButton can={engine.dictate} onStart={() => undefined} />{/if}
         {#if showsSend(card.turn)}<SendButton face={card.face} onPress={(alternate) => pressed(() => card.submit(alternate))} />{/if}

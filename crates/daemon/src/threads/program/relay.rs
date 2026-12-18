@@ -79,8 +79,15 @@ impl Relays {
 }
 
 impl Lease {
-    pub fn select(&self, model: String) -> bool {
-        matches!(&self.relay,Destination::Local(agent) if agent.select(model))
+    pub fn select(&mut self, model: String, context: Option<u32>) -> bool {
+        let Destination::Local(agent) = &self.relay else {
+            return false;
+        };
+        if !agent.select(model) {
+            return false;
+        }
+        self.context = context;
+        true
     }
     pub async fn local(
         thread: &str,

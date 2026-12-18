@@ -5,7 +5,7 @@ pub(super) mod build;
 mod enrolment;
 #[cfg(test)]
 mod staging;
-pub(in crate::fleet::metrics) use enrolment::recoverable;
+pub(in crate::fleet::metrics) use enrolment::{ended_tokens, recoverable};
 pub(super) use enrolment::{replace_token, revoke};
 #[cfg(test)]
 pub(crate) use staging::staging_enrollment;

@@ -1,7 +1,7 @@
 //! What the hub tells one machine in the answer to a push (K8 Section 8.2, ROL-009).
 
 use super::{
-    model::{Machine, Outcome, Reach, Release, Try},
+    model::{Cause, Machine, Outcome, Reach, Release, Try},
     path::next_hop,
 };
 use crate::fleet::builds::Version;
@@ -27,7 +27,8 @@ pub struct Instruction {
 fn ended(last: Option<Try>, version: Version, again: bool) -> bool {
     last.filter(|tried| tried.version == version)
         .is_some_and(|tried| match tried.outcome {
-            Outcome::Installed => false,
+            // A rollback that the hub asked for spends no try of the version (ROL-032).
+            Outcome::Installed | Outcome::RolledBack(Cause::Asked) => false,
             Outcome::Refused(_) => !again,
             Outcome::RolledBack(_) => !again && tried.tries >= MOST_TRIES,
         })
@@ -43,7 +44,8 @@ pub fn instruction(machine: &Machine, aim: Aim, held: &[Release]) -> Option<Inst
     let installed = machine.installed?;
     match aim {
         Aim::Back => {
-            let version = said.previous.filter(|previous| *previous != installed)?;
+            // A rollback goes only down (ROL-012), so a claimed higher `previous` gets nothing.
+            let version = said.previous.filter(|previous| *previous < installed)?;
             Some(Instruction {
                 version,
                 again: false,

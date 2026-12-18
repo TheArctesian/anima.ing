@@ -34,11 +34,12 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
 | HT-NEW-u28bootstrap | The bootstrap of a real legacy daemon into the second unit of ROL-015, with its real check at the hub (U28, R-897) | A disposable Linux machine with a legacy daemon enrolled to a test hub, and a signed release that holds U6-daemon | Open |
+| HT-468 | A rollout of a real daemon release updates two machines and rolls one back (U6-hub) | A hub of this branch with `ANIMA_RELEASE_STORE`, two Linux machines with daemons of the U6-daemon branch, and a published daemon release above their version | Open |
 | HT-465 | The daemon replaces itself through the second unit with real releases and a real hub (U6-daemon) | A Linux x86_64 test machine with systemd, a hub with U6-hub, the installer of U28, two stable and two nightly daemon releases | Open |
 | HT-464 | The hub reads, checks and keeps a published daemon release (U6-hub) | A computer with an `anima-hub` program of this branch and network access to `releases.anima.ing` | Open |
 | HT-449 | The desktop app restarts by itself into a downloaded update when idle (U18) | A released build one version below a published one, on a Mac and on a Linux computer | Open |
 | HT-447 | Device Storage, chart pinning, Projects, Builds and Logs | Desktop nightly with a reporting device and a connected project | Open |
-| HT-446 | Local Chat and Code in the desktop model picker (CH23) | Registered Linux or macOS desktop, Claude Code and a local model with Messages tool support | Open |
+| HT-446 | Local Chat and Code in the desktop model picker (CH23, CH24) | Registered Linux or macOS desktop, Claude Code and a local model with Messages tool support | Open |
 | HT-442 | Library on a phone and live accounts (XP-13) | Camera, local model, Files and test accounts | Open |
 | HT-441 | Additional local runners (C3-RUNNERS) | Linux CUDA device, verified local artifacts and a user systemd session | Open |
 | HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
@@ -12825,7 +12826,7 @@ denied startup and explicit renewal without inspecting credential contents.
 Disconnect before the computer list loads, return to the app and confirm
 the original device and draft are recovered without another prompt.
 
-## HT-446 — Local Chat and Code in the desktop model picker (CH23)
+## HT-446 — Local Chat and Code in the desktop model picker (CH23, CH24)
 
 Status: Open. Chromium exercised a synthetic desktop. In a disposable project,
 Claude Code and Codex each edited a file through Anima’s private connection to
@@ -12869,11 +12870,19 @@ approvals and remote handoff on physical devices together.
     loopback model appears, run Chat and a supported tool check, then remove the setting.
     A saved selection must fail without sending the prompt to another provider.
 12. Open a local project thread while idle. Choose Continue in Codex or Continue in
-    Claude Code. Edit the excerpt, verify no new run starts before Send, and confirm
+    Claude Code. Edit the visible dialogue, verify no new run starts before Send, and confirm
     both the original conversation and the new supervised thread remain available.
 13. Try an Ollama download with enough storage. Back out before confirmation, cancel
     a confirmed download, then complete it. Load and unload the installed model and
     verify it stays in the list.
+14. On a signed desktop, use a disposable custom port and key. Verify the locked
+    keyring blocks requests. Remove the port and verify the route no longer works.
+15. Compare Chat and Code model details with a known local runtime. Test changing
+    models and cancelling before sharing history. Check a PDF, a picture, a saved
+    system prompt, a long chat and a summary. Switch chats and restart the app.
+16. Compare the memory recommendation with available RAM. Run the benchmark,
+    switch to a smaller context and check the warning. On a disposable runtime,
+    check LM Studio download progress and confirmed Ollama tag removal.
 
 ## HT-445 — First Chat registration on desktop (CH22)
 
@@ -13105,6 +13114,58 @@ Status: Open. The client tests use a fake clock, a fake `version.json` and a fak
 3. Repeat step 1. Do not select Reload. Put the tab in the background for 16 minutes (a hidden page also checks the hub every 15 minutes, R-896; for a check of that, update the hub while the tab is hidden and shown no notice before) with no session tab open and no typed text. Expect the page to be the new build when you come back.
 4. Repeat step 3 with a session tab open, and then with text typed in a field that you did not save. Expect no reload in both cases.
 5. Open the app on a computer (the desktop shell). Expect no such notice there.
+
+## HT-468 — A rollout of a real daemon release updates two machines and rolls one back (U6-hub)
+
+Status: Open. Task U6-hub of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The hub
+side of U6 as built (task U6-hub)"; ROL-006, ROL-008, ROL-009, ROL-017, ROL-023 to ROL-032; R-900, R-908.
+
+What is built: the hub reads the daemon releases at start and each 4 hours, keeps them in `ANIMA_RELEASE_STORE`,
+tells each machine the version of its step in the answer of a push, serves the record and the file on the two update
+routes, keeps each rollout and its steps, and gives the state through `anima update status` and
+`anima_update_status`. With R-908: one update check for each machine whose daemon updates itself, which goes down at
+a rollback or a halt and sends its notification as each check does; the hub's own computer in the last step; the
+releases that the release host does not have in `anima update status`; and the release for a daemon with no `update`
+member. The machine side is U6-daemon (HT-465).
+
+What the tests did not cover: the tests of the rules run on values, and the tests of the routes run against a database
+with an empty folder. No test runs a real daemon against a real hub over the link, a release signed with the real
+key, a rollout over more than one step, or a restart of the hub during a rollout.
+
+Do the steps with a hub on a test computer, never on a production machine. Use two disposable Linux machines (VMs are
+good) with the daemon of the branch `updates/u6-daemon` enrolled to that hub, at a version below a published daemon
+release.
+
+1. Start the hub with `ANIMA_RELEASE_STORE` set to an empty folder. After one minute run `anima update status`.
+   Expected: "Release" lines for the release of the version of the hub, "Release host" with "good", and "In use"
+   with the version of the two machines.
+2. Run `anima update status <machine>` for each machine. Expected: "update available" for each.
+3. Run `anima update set --automatically off`, then `anima update start <version>` with the version of the hub. Expected: a rollout
+   with two steps; the first machine updates, passes its check, and shows "up to date"; then the second does the same.
+4. In the folder, look at `linux-x86_64/`. Expected: the version of the hub and the previous version of the machines
+   are there.
+5. Run `anima update rollback <rollout id>`. Expected: both machines go back to the previous version; `anima update
+   status <machine>` shows "rolled back" with the cause `ASKED` and the version that the machine left; the rollout is
+   not halted for a machine, and the events say "rolled back from <version>, as the hub asked".
+6. Start a new rollout of the same version, and stop the hub during the first step for one minute. Expected: after the
+   start of the hub, the rollout continues at the same step, and no machine gets the version twice.
+7. Run `anima update start <version>` with an API key in place of the login token. Expected: the hub refuses it.
+8. Run `anima check list --device <machine>` for each machine. Expected: one check "Daemon update" of the kind `UPDATE`, up.
+   Make a notification channel for checks of that machine. Start a rollout of a release whose daemon fails its check
+   on the first machine (for example a build that exits at once). Expected: the machine rolls back, its "Daemon update"
+   check goes down, the channel gets one notification, and the rollout halts at that machine. Run
+   `anima update continue <rollout id>`. Expected: the check goes up again.
+9. Enrol a third machine with the device kind `hub` (the computer of the hub) and start a rollout. Expected: that
+   machine is never the first machine, and it updates alone in the last step.
+10. Start the hub with a machine that runs a version that is not on the release host (for example a local build).
+    Expected: `anima update status` prints "Missing on host" with that version and target.
+11. Enrol enough machines that a step after the first has three machines or more (`anima update status` shows the
+    steps of the rollout), and start a rollout of a daemon file of more than 100 MB. Expected: two machines get their file at once and the third waits up to one
+    minute for a turn; no machine shows "not connected" while it waits or downloads, and the step does not become
+    good before each machine passed its check (U11 review, F1 and F3).
+12. During a download, slow the link of one machine below 400 KB/s (for example `tc qdisc add dev <link> root tbf
+    rate 3mbit burst 32kbit latency 400ms` on the machine). Expected: after about 30 seconds the hub ends that file,
+    the other machines get their turns, and the slow machine tries again (U11 review, F1).
 
 ## HT-465 — The daemon replaces itself through the second unit (U6-daemon)
 

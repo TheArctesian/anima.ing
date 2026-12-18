@@ -103,11 +103,20 @@ describe("hub deny list, notify network and mounts", () => {
     expect(Object.keys(environment).filter((name) => name.startsWith("ANIMA_RECORDING_"))).toEqual([]);
   });
 
-  test("SEC-001 the hub root file system stays read-only, and its mounts are exactly certs, the updater and broker folders, the socket folders of the route proxy and of the runner and /tmp", () => {
+  test("SEC-001 the hub root file system stays read-only, and its mounts are exactly certs, the updater and broker folders, the socket folders of the route proxy and of the runner, the daemon releases and /tmp", () => {
     expect(hub.read_only).toBe(true);
-    // R-747 adds the named volume of the socket folder; K12 (TH214) adds the one of the runner.
-    expect(hub.volumes).toEqual(["certs:/certs:ro", UPDATER_FOLDER, ROUTES_SECRETS, BROKER_FOLDER, "routes_socket:/run/anima-routes", "runner_socket:/run/anima-runner"]);
+    // R-747 adds the named volume of the socket folder; K12 (TH214) adds the one of the runner;
+    // R-900 adds the one of the daemon releases.
+    expect(hub.volumes).toEqual([
+      "certs:/certs:ro", UPDATER_FOLDER, ROUTES_SECRETS, BROKER_FOLDER, "routes_socket:/run/anima-routes",
+      "runner_socket:/run/anima-runner", "daemon_releases:/var/lib/anima/releases",
+    ]);
     expect(hub.tmpfs).toEqual(["/tmp"]);
+  });
+
+  test("K7 ROL-008 the hub keeps the daemon releases in the named volume that ANIMA_RELEASE_STORE names", () => {
+    expect(hub.environment?.["ANIMA_RELEASE_STORE"]).toBe("/var/lib/anima/releases");
+    expect(compose.volumes).toHaveProperty("daemon_releases");
   });
 
 });

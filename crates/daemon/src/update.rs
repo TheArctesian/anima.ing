@@ -33,7 +33,7 @@ pub mod trial;
 #[cfg(target_os = "linux")]
 pub mod unit;
 #[cfg(target_os = "linux")]
-mod verify;
+pub(crate) mod verify;
 #[cfg(target_os = "linux")]
 mod watch;
 

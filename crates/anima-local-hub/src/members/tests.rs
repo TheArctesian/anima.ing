@@ -120,6 +120,11 @@ fn net_003_the_hub_listens_on_loopback_and_no_network_is_permitted_by_address() 
         value(&spec.env, "ANIMA_FILES_DIR"),
         Some("/srv/hub root/files")
     );
+    // ROL-008, ROL-053: the kept daemon releases are below the root.
+    assert_eq!(
+        value(&spec.env, "ANIMA_RELEASE_STORE"),
+        Some("/srv/hub root/daemon-releases")
+    );
     // NET-001: the hub refuses a list of networks beside the link's socket.
     for owned_by_s5 in [
         "ANIMA_PUBLIC_ORIGIN",

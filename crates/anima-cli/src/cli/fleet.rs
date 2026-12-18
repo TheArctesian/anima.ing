@@ -3,7 +3,7 @@ use crate::invocation::Invocation;
 use crate::{
     agents, applications, capabilities, catalogue, checks, compute, containers, daemons, devices,
     domains, hosting, jobs, link, maintenance, model_library, routes, sessions, sites, tags,
-    web_interfaces,
+    updates, web_interfaces,
 };
 
 #[derive(Debug, clap::Subcommand)]
@@ -42,6 +42,11 @@ pub enum FleetCommand {
     Daemon {
         #[command(subcommand)]
         command: daemons::DaemonCommand,
+    },
+    /// Daemon updates and rollouts (status, start, pause, continue, stop, rollback, hold, try-again, set).
+    Update {
+        #[command(subcommand)]
+        command: updates::UpdateCommand,
     },
     /// What devices can run: their tools and build targets (list).
     Capability {
@@ -133,6 +138,7 @@ impl FleetCommand {
             Self::Web { command } => command.run(invocation).await,
             Self::Model { command } => command.run(invocation).await,
             Self::Daemon { command } => command.run(invocation).await,
+            Self::Update { command } => command.run(invocation).await,
             Self::Capability { command } => command.run(invocation).await,
             Self::Compute { command } => command.run(invocation).await,
             Self::Agents { command } => command.run(invocation).await,

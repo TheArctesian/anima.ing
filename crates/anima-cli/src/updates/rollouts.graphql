@@ -1,0 +1,67 @@
+# `anima update start`: a rollout of a checked release to the machines of this hub (ROL-022).
+mutation RolloutStart($version: String!, $firstDeviceId: ID) {
+  startRollout(version: $version, firstDeviceId: $firstDeviceId) {
+    id
+    version
+    state
+    automatic
+    firstDeviceId
+    stoppedFor
+    steps {
+      devices
+      startedAt
+      goodAt
+    }
+  }
+}
+
+# `anima update pause` and `anima update continue` (ROL-027).
+mutation RolloutPause($id: ID!, $paused: Boolean!) {
+  pauseRollout(id: $id, paused: $paused) {
+    id
+    version
+    state
+    automatic
+    firstDeviceId
+    stoppedFor
+    steps {
+      devices
+      startedAt
+      goodAt
+    }
+  }
+}
+
+# `anima update stop` (ROL-027).
+mutation RolloutStop($id: ID!) {
+  stopRollout(id: $id) {
+    id
+    version
+    state
+    automatic
+    firstDeviceId
+    stoppedFor
+    steps {
+      devices
+      startedAt
+      goodAt
+    }
+  }
+}
+
+# `anima update rollback` (ROL-027, ROL-031).
+mutation RolloutRollBack($id: ID!) {
+  rollBackRollout(id: $id) {
+    id
+    version
+    state
+    automatic
+    firstDeviceId
+    stoppedFor
+    steps {
+      devices
+      startedAt
+      goodAt
+    }
+  }
+}

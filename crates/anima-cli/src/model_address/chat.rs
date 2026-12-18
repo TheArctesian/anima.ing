@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use http_body_util::BodyExt as _;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -21,6 +22,7 @@ const INPUT_LIMIT: usize = 32 << 20;
 #[derive(Clone, Copy, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ChatRole {
+    System,
     User,
     Assistant,
 }
@@ -97,7 +99,88 @@ pub async fn send(
     messages: Vec<ChatMessage>,
     emit: impl FnMut(String) -> bool,
 ) -> Result<(), ChatError> {
-    send_with_progress((origin, model, messages), emit, |_| {}).await
+    send_with_progress(
+        (origin, model, messages),
+        ChatOptions::default(),
+        emit,
+        |_| {},
+    )
+    .await
+}
+
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ChatOptions {
+    temperature: Option<f64>,
+    images: Vec<String>,
+}
+
+fn inline_image(url: &str) -> bool {
+    let Some((mime, data)) = url.split_once(";base64,") else {
+        return false;
+    };
+    if !matches!(
+        mime,
+        "data:image/png" | "data:image/jpeg" | "data:image/webp" | "data:image/gif"
+    ) || data.is_empty()
+        || data.len() > (10_usize << 20).div_ceil(3) * 4
+    {
+        return false;
+    }
+    STANDARD
+        .decode(data)
+        .is_ok_and(|bytes| bytes.len() <= 10 << 20)
+}
+
+fn request_messages(messages: &[ChatMessage], images: Vec<String>) -> Result<Value, Refusal> {
+    let size = messages
+        .iter()
+        .map(|message| message.content.len())
+        .sum::<usize>()
+        + images.iter().map(String::len).sum::<usize>();
+    if messages.is_empty() || images.len() > 20 || size > INPUT_LIMIT {
+        return Err(Refusal::BODY_INVALID);
+    }
+    if images.is_empty() {
+        return Ok(json!(messages));
+    }
+    if !matches!(messages.last().map(|m| m.role), Some(ChatRole::User))
+        || !images.iter().all(|url| inline_image(url))
+    {
+        return Err(Refusal::BODY_INVALID);
+    }
+    let mut wire = json!(messages);
+    let last = &mut wire[messages.len() - 1]["content"];
+    let mut parts = vec![json!({"type":"text", "text": last.take()})];
+    parts.extend(
+        images
+            .into_iter()
+            .map(|url| json!({"type":"image_url","image_url":{"url":url}})),
+    );
+    *last = Value::Array(parts);
+    Ok(wire)
+}
+
+fn request_body(messages: &[ChatMessage], options: ChatOptions) -> Result<Value, Refusal> {
+    for (index, message) in messages.iter().enumerate() {
+        if matches!(message.role, ChatRole::System)
+            && (index != 0
+                || messages.len() == 1
+                || message.content.trim().is_empty()
+                || message.content.encode_utf16().count() > 8192)
+        {
+            return Err(Refusal::BODY_INVALID);
+        }
+    }
+    let messages = request_messages(messages, options.images)?;
+    let mut body = json!({"messages":messages,"stream":true});
+    if let Some(temperature) = options.temperature {
+        if !(0.0..=2.0).contains(&temperature) {
+            return Err(Refusal::BODY_INVALID);
+        }
+        body["temperature"] = json!(temperature);
+    }
+    Ok(body)
 }
 
 /// Deliver bounded status codes independently of generated text.
@@ -106,37 +189,24 @@ pub async fn send(
 /// Returns the same error as [`send`].
 pub async fn send_with_progress(
     (origin, model, messages): (Origin, String, Vec<ChatMessage>),
+    options: ChatOptions,
     emit: impl FnMut(String) -> bool,
     progress: impl Fn(&'static str) + Sync,
 ) -> Result<(), ChatError> {
-    if messages.is_empty()
-        || messages
-            .iter()
-            .map(|message| message.content.len())
-            .sum::<usize>()
-            > INPUT_LIMIT
-    {
-        return Err(Refusal::BODY_INVALID.into());
-    }
+    let body = request_body(&messages, options)?;
     if super::agent::direct::reserved(&model) {
         let (_, name) = super::agent::direct::target(&model).ok_or(Refusal::UNSUPPORTED)?;
         progress("load");
-        let reply = super::agent::direct::infer(
-            &model,
-            "/v1/chat/completions",
-            json!({"messages":messages,"stream":true}),
-            None,
-        )
-        .await?;
+        let reply = super::agent::direct::infer(&model, "/v1/chat/completions", body, None).await?;
         return read_text(reply.into_body(), name.to_owned(), emit).await;
     }
     let hub = Arc::new(open(origin).await?);
     let directory = inventory_directory(None)
         .ok_or_else(|| ChatError("The model daemon runtime directory is unavailable.".into()))?;
-    let Value::Object(body) = json!({ "model": model, "messages": messages, "stream": true })
-    else {
+    let Value::Object(mut body) = body else {
         return Err(Refusal::BODY_INVALID.into());
     };
+    body.insert("model".into(), json!(model));
     let reply = route::submit(
         route::Source {
             pinned: None,
@@ -201,4 +271,57 @@ async fn read_text(
         }
     }
     Err(ChatError("The model reply ended before completion.".into()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_are_optional_and_bounded() -> Result<(), ChatError> {
+        let user = || ChatMessage {
+            role: ChatRole::User,
+            content: "hello".into(),
+        };
+        let system = || ChatMessage {
+            role: ChatRole::System,
+            content: "brief".into(),
+        };
+        let custom = |t| ChatOptions {
+            temperature: Some(t),
+            ..ChatOptions::default()
+        };
+        let default = request_body(&[user()], ChatOptions::default())?;
+        assert!(default.get("temperature").is_none());
+        let body = request_body(&[system(), user()], custom(0.0))?;
+        assert_eq!(body["temperature"], 0.0);
+        assert_eq!(body["messages"][0]["role"], "system");
+        assert!(request_body(&[user(), system()], custom(1.0)).is_err());
+        for t in [-0.1, 2.1, f64::NAN] {
+            assert!(request_body(&[user()], custom(t)).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn images_are_inline_only_and_reach_the_last_prompt() -> Result<(), ChatError> {
+        let prompt = || ChatMessage {
+            role: ChatRole::User,
+            content: "describe".into(),
+        };
+        let url = "data:image/png;base64,iVBORw0KGgo=";
+        let request = request_messages(&[prompt(), prompt()], vec![url.into()])?;
+        assert_eq!(request[0]["content"], "describe");
+        assert_eq!(request[1]["content"][0]["text"], "describe");
+        assert_eq!(request[1]["content"][1]["image_url"]["url"], url);
+        for invalid in [
+            "https://example.org/photo.png",
+            "file:///x",
+            "data:image/svg+xml;base64,AA==",
+            "data:image/png;base64,?",
+        ] {
+            assert!(request_messages(&[prompt()], vec![invalid.into()]).is_err());
+        }
+        Ok(())
+    }
 }

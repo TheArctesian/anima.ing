@@ -615,6 +615,186 @@ enum MetricsSource {
   DAEMON
 }
 
+# fleet/rollout (R-900 item 3; ROL-022 to ROL-052; K8 Section 8; task U6-hub)
+"The update state of a machine's daemon, in the order of the tests of K8 Section 8.4: the first state that is true."
+enum DeviceUpdateState {
+  "The daemon token ended (MET-013, ROL-043)."
+  ENROL_AGAIN
+  "The newest batch had daemonBuild.updater ANIMA_OS: the program is replaced with the image (AOS-030)."
+  UPDATED_WITH_ANIMA_OS
+  "The newest batch had no update member: the daemon cannot update itself (ROL-044)."
+  MANUAL_INSTALLATION
+  "Updates are set off at the machine; the hub cannot set them on (ROL-028)."
+  SET_OFF
+  "The operator holds the machine (ROL-028)."
+  HELD
+  "The machine refused the version that the hub tells (ROL-011); see cause."
+  REFUSED
+  "The machine rolled back the version that the hub tells or told last (ROL-031); see cause."
+  ROLLED_BACK
+  "The hub tells a version and the metrics of the device are stale (ROL-039)."
+  NOT_CONNECTED
+  UPDATING
+  "The machine has the version, and its check of ROL-029 is not complete."
+  CHECKING
+  "A rollout includes the machine and its step did not start (ROL-023)."
+  WAITING_FOR_STEP
+  "The hub holds a checked release for the target of the machine that is higher than its version."
+  AVAILABLE
+  UP_TO_DATE
+}
+
+"Why a try did not install, a fixed code of K8 Section 8.1; FAILED is each code that this hub does not know."
+enum UpdateCause {
+  RECORD_SIGNATURE
+  RECORD_MISMATCH
+  FILE_MISMATCH
+  LOWER_VERSION
+  NOT_REPLACEABLE
+  FETCH_FAILED
+  NO_SPACE
+  START_FAILED
+  NO_CHECK
+  ASKED
+  FAILED
+}
+
+"The update of one machine's daemon (K8 Section 8.4)."
+type DeviceUpdate {
+  state: DeviceUpdateState!
+  "Set exactly for REFUSED and ROLLED_BACK."
+  cause: UpdateCause
+  "The version that the hub tells the machine now; null when it tells none (ROL-009)."
+  told: String
+  "The highest checked release that the hub holds for the target of the machine; null when it holds none."
+  available: String
+  "The tries of the version of the newest try since the operator last asked, 1 or 2 (ROL-032); null with no try."
+  tries: Int
+  "True while the operator holds the machine (ROL-028)."
+  held: Boolean!
+}
+
+"The setting \"Update automatically\" (ROL-046). MACHINES_AND_HUB also updates the hub when stage C is built (R-895); today it acts as MACHINES."
+enum UpdateAutomatically {
+  OFF
+  MACHINES
+  MACHINES_AND_HUB
+}
+
+"The window of the automatic rollouts, as a rule with fields (ROL-048, MW-004): a step of an automatic rollout starts only in it."
+type UpdateWindow {
+  days: [Weekday!]!
+  "HH:MM in the time zone."
+  start: String!
+  "1 to 24."
+  hours: Int!
+  "An IANA time zone, such as Europe/Paris."
+  timeZone: String!
+}
+
+input UpdateWindowInput {
+  days: [Weekday!]!
+  start: String!
+  hours: Int!
+  timeZone: String!
+}
+
+type UpdateSetting {
+  automatically: UpdateAutomatically!
+  "Null: an automatic rollout starts a step at any time."
+  window: UpdateWindow
+}
+
+"Why the newest read of the release host kept no release (ROL-006). A code, never text of the host."
+enum ReleaseHostFault {
+  ADDRESS
+  UNREACHABLE
+  STATUS
+  REFUSED
+  DISK
+  LATE
+}
+
+"The newest read of the release host (ROL-006): at start, then each 4 hours."
+type ReleaseHostRead {
+  at: DateTime!
+  "Null when the read kept or already held the release of this hub."
+  fault: ReleaseHostFault
+  "Each release that a machine runs or keeps as its previous version and that the release host did not have at this read (R-908 item 3)."
+  missing: [MissingRelease!]!
+}
+
+"A release that the hub cannot keep because the release host does not have it (R-908 item 3)."
+type MissingRelease {
+  version: String!
+  "linux-x86_64 or darwin-universal (OD-ROL-8)."
+  target: String!
+}
+
+"A daemon release that the hub checked with the public key in its program and keeps (ROL-007, ROL-008)."
+type DaemonRelease {
+  version: String!
+  "linux-x86_64 or darwin-universal (OD-ROL-8)."
+  target: String!
+  "True when the release cannot obey ROL-034: an automatic rollout never takes it (ROL-036)."
+  restoreNeeded: Boolean!
+}
+
+"How many machines report one daemon version (ROL-051)."
+type DaemonVersionCount {
+  "Null for the machines whose version is unknown."
+  version: String
+  machines: Int!
+}
+
+enum RolloutState {
+  RUNNING
+  PAUSED
+  "Stopped by the operator, or for the machine of stoppedFor (ROL-027)."
+  STOPPED
+  "Each updated machine of the rollout goes back to its previous version (ROL-027)."
+  ROLLED_BACK
+  FINISHED
+}
+
+"One step of a rollout (ROL-023, ROL-026)."
+type RolloutStep {
+  devices: [ID!]!
+  startedAt: DateTime
+  "When each machine of the step had passed its check or had left it."
+  goodAt: DateTime
+}
+
+"A rollout of a daemon release to the machines of this hub (ROL-022 to ROL-027)."
+type Rollout {
+  id: ID!
+  version: String!
+  startedAt: DateTime!
+  "True for a rollout that the hub started by itself (ROL-047); its actor kind is Hub (ROL-052)."
+  automatic: Boolean!
+  state: RolloutState!
+  "The first machine (ROL-025)."
+  firstDeviceId: ID
+  "The machine whose rollback or refusal stopped the rollout (ROL-027)."
+  stoppedFor: ID
+  steps: [RolloutStep!]!
+}
+
+"The Updates group: what the hub holds, what the machines run, the rollout in progress and the setting (ROL-006, ROL-046, ROL-051)."
+type Updates {
+  "The release version of this hub; null for a build with no release version (ROL-051)."
+  hubVersion: String
+  "Each checked release that the hub keeps, the highest version first for each target."
+  releases: [DaemonRelease!]!
+  "The daemon versions of the machines, the most used first."
+  versionsInUse: [DaemonVersionCount!]!
+  "The newest rollout that did not finish; null when none is in progress."
+  rollout: Rollout
+  setting: UpdateSetting!
+  "Null before the first read, and when the hub has no folder for releases (ANIMA_RELEASE_STORE)."
+  releaseHost: ReleaseHostRead
+}
+
 "What a device's daemon says about its own program in its last batch (R-897, ROL-051, K8 Section 4). Text from the device, held to fixed forms."
 type DaemonBuild {
   "False when the daemon was built with no release version: its version is unknown, and Device.daemonVersion is null."
@@ -812,6 +992,8 @@ type Device {
   daemonBuild: DaemonBuild
   "What the device's daemon waits for from a person at the device; null unless the source is DAEMON and the desktop app of that computer reported a need. The next accepted batch clears it (R-364)."
   daemonNeed: DaemonNeed
+  "The update of the device's daemon (K8 Section 8.4); null unless the source is DAEMON (R-900)."
+  update: DeviceUpdate
   "The confirmed and the waiting key of the device's daemon, the confirmed key first; empty unless the source is DAEMON (K10 Section 15.10)."
   deviceKeys: [DeviceKey!]!
   # work/jobs (USE-004, ROU-006; R-756)
@@ -1004,6 +1186,8 @@ enum CheckType {
   TAILSCALE_PING
   SYSTEMD
   DOMAIN_EXPIRY
+  "The update of a daemon that can update itself. The hub makes, reports and removes it; no probe runs it, and createCheck cannot make one (R-908 item 1)."
+  UPDATE
 }
 
 type Check {
@@ -1031,7 +1215,7 @@ type Check {
   uptime(window: UptimeWindow!): Float
 }
 
-union CheckConfig = IcmpConfig | TcpConfig | TlsConfig | HttpConfig | DnsConfig | PushConfig | GroupConfig | DockerConfig | SnmpConfig | TailscalePingConfig | SystemdConfig | DomainExpiryConfig
+union CheckConfig = IcmpConfig | TcpConfig | TlsConfig | HttpConfig | DnsConfig | PushConfig | GroupConfig | DockerConfig | SnmpConfig | TailscalePingConfig | SystemdConfig | DomainExpiryConfig | UpdateConfig
 
 "Up when running (and healthy, when a health check exists); Degraded when starting; else Down. Through the SSH link (D-3)."
 type DockerConfig {
@@ -1162,6 +1346,12 @@ type DomainExpiryConfig {
   domain: String!
   warnDays: Int!
   timeoutMs: Int!
+}
+
+"Down when the daemon rolled back or a rollout stopped at its machine, Up at its next passed update or when the operator continues (R-908 item 1, ROL-031, ROL-050)."
+type UpdateConfig {
+  "Always true: the hub makes, reports and removes this check by itself."
+  madeByHub: Boolean!
 }
 
 input CheckConfigInput @oneOf {
@@ -6492,6 +6682,9 @@ type Query {
   nextReleaseVersion: String
   "Whether this hub holds the release bucket and the updater key, so it can publish a release. createRelease is refused with CONFLICT when false. (R-118; PRO-037, PRO-038, OD-W20)"
   releasePublishing: Boolean!
+  # fleet/rollout (R-900 item 3; task U6-hub)
+  "The Updates group of the daemons of this hub (ROL-006, ROL-046, ROL-051). Open to a read key."
+  updates: Updates!
   builders: [Builder!]!
   "Up to `first` (1 to 1000) stored lines after sequence `after`, oldest first (BLD-048)."
   buildJobLog(id: ID!, after: Int, first: Int = 500): [BuildLogLine!]!
@@ -6737,6 +6930,21 @@ type Query {
 }
 
 type Mutation {
+  # fleet/rollout (R-900 item 3; task U6-hub). An API key may not run these (OD-ROL-9, D-23); each writes the audit log (ROL-022, LOG-005).
+  "Start a rollout of a checked release to the machines of this hub (ROL-022). firstDeviceId: a machine of the rollout in place of the one of ROL-025. CONFLICT while a rollout is in progress, or when the hub holds no such release or no machine can take it. Login or browser token only."
+  startRollout(version: String!, firstDeviceId: ID): Rollout!
+  "Pause a rollout (paused true: no new step starts) or continue it (false; also past the machine that stopped it, ROL-027). Login or browser token only."
+  pauseRollout(id: ID!, paused: Boolean!): Rollout!
+  "Stop a rollout: no new step starts, and the machines that have not updated get nothing more of it. Login or browser token only."
+  stopRollout(id: ID!): Rollout!
+  "Roll back each machine that a rollout updated to its previous version (ROL-027, ROL-031). Login or browser token only."
+  rollBackRollout(id: ID!): Rollout!
+  "Hold a machine out of each rollout, or let it in again (ROL-028). Login or browser token only."
+  holdDeviceUpdate(deviceId: ID!, held: Boolean!): DeviceUpdate!
+  "Let a machine try the version that it rolled back or refused again (ROL-032). Login or browser token only."
+  tryDeviceUpdateAgain(deviceId: ID!): DeviceUpdate!
+  "Set \"Update automatically\" and its window (ROL-046, ROL-048); window null: no window. Login or browser token only."
+  setUpdateSetting(automatically: UpdateAutomatically!, window: UpdateWindowInput): UpdateSetting!
   "Save a reviewed copy and optionally confirm a scan or source record. Login or browser token only."
   saveLibraryBook(input: LibraryBookInput!, proposalId: String, tracker: LibraryImportInput): LibraryBook!
   "Connect, refresh or disconnect a source as the operator. The value can contain a secret. Login or browser token only."

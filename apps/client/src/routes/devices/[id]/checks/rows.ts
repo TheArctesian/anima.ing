@@ -15,6 +15,7 @@ const TYPE_LABELS: Record<CheckType, string> = {
   TAILSCALE_PING: 'Tailscale ping',
   SYSTEMD: 'systemd',
   DOMAIN_EXPIRY: 'Domain expiry',
+  UPDATE: 'Daemon update',
 };
 
 const NONE = '—';

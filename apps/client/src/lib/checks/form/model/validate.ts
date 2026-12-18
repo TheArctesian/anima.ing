@@ -51,6 +51,7 @@ function typeErrors(values: CheckFormValues, configSent: boolean): FieldError[] 
     case 'GROUP':
       return groupErrors(values.group);
     case 'PUSH':
+    case 'UPDATE':
       return [];
     case 'DOMAIN_EXPIRY':
       // The config is checked only when it is sent: an unloaded one (F-3) must not block a rename.

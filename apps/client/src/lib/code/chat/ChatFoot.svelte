@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { visibleTimelines } from './history/visible';
   import { setContext, untrack } from 'svelte';
-  import { HANDOFF, handoffDraft, type Handoff } from '../composer/run/handoff';
+  import { HANDOFF, handoffDraft, type Handoff, type HandoffLinks } from '../composer/run/handoff';
+  import { codeStats } from '../mode/hardware/stats';
   import { localPicker } from '../mode/local.svelte';
   import type { ThreadDraft } from '../draft/thread-draft.svelte';
   import { SvelteSet } from 'svelte/reactivity';
@@ -25,19 +27,25 @@
     live: LiveThreads | null;
     /** The id of the open thread: the key of its unsent text. */
     id: string;
+    links?: HandoffLinks | null;
     onHandoff?: (draft: ThreadDraft) => void;
     sources?: ContextSources | undefined;
   }
 
-  const { thread, live, id, sources, onHandoff }: Props = $props();
+  const { thread, live, id, sources, onHandoff, links }: Props = $props();
   const local = localPicker();
+  const timelines = visibleTimelines();
   setContext<() => Handoff | undefined>(HANDOFF, () => {
     const open = onHandoff;
     const owner = id;
     if (!open || !local || !live?.linked || thread?.row.id !== owner || thread.row.lineage != null || thread.row.parent !== undefined) return undefined;
     return (program, model) => {
       if (owner !== id || thread?.row.id !== owner || !live?.linked) return;
-      const draft = handoffDraft(thread, program, model, local.origin);
+      const visible = timelines?.get(owner)?.() ?? thread;
+      if (visible.row.id !== owner || visible.seq !== thread.seq) return;
+      const draft = handoffDraft(visible, program, model, {
+        origin: local.origin, request: composer?.unsentText() ?? '', links,
+      });
       if (draft) open(draft);
     };
   });
@@ -163,6 +171,17 @@
   {#if compactNotice?.thread === id}
     <p class="side" role={compactNotice.warning ? 'alert' : 'status'}>{compactNotice.words}</p>
   {/if}
+  {#if links && live}
+    {#each links.neighbours(id, live.threads) as link (link.row.id)}
+      <button type="button" class="linked" onclick={() => links?.open(link.row.id)}>
+        {link.source ? 'Back to' : 'Open continuation in'} {programName(link.row.program)} · {link.row.title || link.row.model}
+      </button>
+    {/each}
+  {/if}
+  {#if thread?.row.localModel && thread.row.id === id}
+    {@const stats = codeStats(thread.row.usage, local?.facts(thread.row.model))}
+    {#if stats}<p class="side">{stats}</p>{/if}
+  {/if}
   <Composer bind:this={composer}
     row={thread?.row ?? null}
     {sources}
@@ -182,6 +201,20 @@
 </div></div>
 
 <style>
+  .linked {
+    justify-self: start;
+    max-inline-size: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    border: 0;
+    background: none;
+    color: var(--code-quiet-text);
+    font-size: var(--code-text-meta);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
   .side {
     margin: 0;
     color: var(--code-quiet-text);

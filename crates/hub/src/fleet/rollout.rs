@@ -2,18 +2,56 @@
 //! releases that it gives (`release`). The rules read no clock, no database and no network (CQ-021);
 //! only `release` reads the release host and its own folder.
 
+mod aim;
+pub mod graphql;
 mod instruction;
 mod membership;
 mod model;
 mod path;
 mod progress;
+pub mod push;
 pub mod release;
+pub mod running;
 mod said;
 mod state;
 mod steps;
+pub mod store;
 #[cfg(test)]
 mod tests;
+mod window;
 
+use crate::fleet::{checks, devices, events};
+
+/// A rollout could not be read or kept.
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    /// The message stays generic: the source error may hold SQL text (API-010).
+    #[error("the rollout store is unavailable")]
+    Database(#[from] sqlx::Error),
+    #[error("the event log cannot be written")]
+    Events(#[from] events::Error),
+    /// The update check of a machine could not be kept or reported (R-908 item 1).
+    #[error("the update check cannot be kept")]
+    Checks(#[source] checks::Error),
+    /// The computer of the hub could not be read (R-908 item 2).
+    #[error("the devices cannot be read")]
+    Devices(#[source] devices::Error),
+}
+
+impl Error {
+    /// A fixed word for the process log, never the source text (LOG-007).
+    #[must_use]
+    pub fn fault(&self) -> &'static str {
+        match self {
+            Self::Database(_) => "database",
+            Self::Events(error) => error.fault(),
+            Self::Checks(error) => error.fault(),
+            Self::Devices(_) => "devices",
+        }
+    }
+}
+
+pub use aim::{AGAIN_FOR, Again, Aiming, Phase, Planned, again_spent, aiming, try_text};
 pub use instruction::{Aim, Instruction, instruction};
 pub use membership::{LeftOut, place};
 pub use model::{Cause, Machine, Outcome, Reach, Release, Said, Target, Try};
@@ -21,4 +59,7 @@ pub use path::next_hop;
 pub use progress::{Next, Pace, Rollout, Standing, Step, next, standing};
 pub use said::{said, target_named};
 pub use state::{Aimed, State, state};
-pub use steps::{first_machine, step_size, steps};
+pub use steps::{first_machine, planned_steps, step_size, steps};
+/// What a push keeps of a batch, and the machine that the update routes read (K8 Sections 8.1, 8.3).
+pub use store::{Arrival, machine as recorded_machine};
+pub use window::{Window, may_start};

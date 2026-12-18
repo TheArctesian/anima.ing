@@ -15,6 +15,7 @@ export const browserCapabilities: Capabilities = {
   builds: false,
   mcpPermissions: false,
   agentThreads: false,
+  localModels: false,
   commandLine: false,
   stayAwake: false,
   localHub: false,

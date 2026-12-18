@@ -120,7 +120,8 @@ pub fn holds_secret(current: &CheckGetCheckConfig) -> bool {
         | CheckGetCheckConfig::DockerConfig(_)
         | CheckGetCheckConfig::TailscalePingConfig(_)
         | CheckGetCheckConfig::SystemdConfig(_)
-        | CheckGetCheckConfig::DomainExpiryConfig(_) => false,
+        | CheckGetCheckConfig::DomainExpiryConfig(_)
+        | CheckGetCheckConfig::UpdateConfig => false,
     }
 }
 

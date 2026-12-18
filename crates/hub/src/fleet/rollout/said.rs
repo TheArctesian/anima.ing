@@ -17,7 +17,7 @@ pub fn target_named(text: &str) -> Option<Target> {
     }
 }
 
-const fn cause(code: TryCause) -> Cause {
+pub(super) const fn cause(code: TryCause) -> Cause {
     match code {
         TryCause::RecordSignature => Cause::RecordSignature,
         TryCause::RecordMismatch => Cause::RecordMismatch,

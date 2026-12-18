@@ -2,7 +2,7 @@
   import SharedSignIn from '../../nodes/workspace/SharedSignIn.svelte';
   import ProjectContext from '../launch/ProjectContext.svelte';
   import RemoteModel from '../launch/RemoteModel.svelte';
-  import { validModel } from '../../nodes/workspace/preference/model';
+  import { validRemoteModel } from '../../nodes/workspace/preference/model';
   import SavedProjects from '../launch/SavedProjects.svelte';
   import Offline from '../launch/Offline.svelte';
   import type { InboxNode } from '../../nodes/api';
@@ -101,7 +101,7 @@
     && !offline && failure === '' && targets.length === 0 && nodes.length === 0 && hubTarget === null);
   const resume = $derived(!!node && suggestions.includes(projectName.trim()) && !prompt.trim() && !scope.files.files.length);
   const delegated = $derived(selected?.nativeProfile && !node && !hubTarget && !localModel && access === 'ask');
-  const ready = $derived(!(delegated && checking) && (!localModel || (access === 'ask' && validModel(localModel))) && (!scope.files.files.length || !!node || !!selected) && !(node && (sharing || sharedSource === null)) && !offline && connection === 'connected' && !locked && !fetching
+  const ready = $derived(!(delegated && checking) && (!localModel || (access === 'ask' && validRemoteModel(localModel))) && (!scope.files.files.length || !!node || !!selected) && !(node && (sharing || sharedSource === null)) && !offline && connection === 'connected' && !locked && !fetching
     && (!creating || (validName && (node !== null || (selected !== null && parents.includes(selected)))))
     && (node !== null || hubTarget !== null || selected !== null) && access !== '' && (resume || prompt.trim() !== ''));
 
