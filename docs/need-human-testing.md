@@ -12902,27 +12902,39 @@ in place of the daemon and a release signed with a test key (R-900 item 2).
 
 Not covered by the tests and the VM: a real legacy daemon (`0.1.0`) with a real enrolment, a real token and a real
 buffer; a real hub that accepts the first push of the new daemon (the check of ROL-029); a release signed with the
-stable key and fetched from the release host; the version and the updater that the hub shows after the bootstrap.
+stable key; the fetch of the release as the account `anima-daemon` (the second process that the command starts) from
+a real hub and from the real release host, which the unit tests prove only with a fake hub and a fake release host in
+one process; the version and the updater that the hub shows after the bootstrap.
 The success of the check needs a daemon that writes the mark of its check, which is task U6-daemon. Do these steps
 only after that task is in a release. Do not use one of the four production machines before the steps pass on a
 disposable machine (R-897 item 2).
 
-1. On a disposable Linux machine (x86-64, systemd), install a legacy daemon as a system unit
+1. Before the rollout, on one of the four production machines, run `systemctl list-unit-files 'anima*'` and, as the
+   user who installed the daemon, `systemctl --user list-unit-files 'anima*'` (R-NEW-u28answers item 2). This changes
+   nothing. Expected: the first lists `anima-daemon.service` and the second lists no unit of Anima. Write the result
+   here. If the second lists `anima-daemon.service`, stop: the machine has a user unit, which the bootstrap refuses.
+2. On a disposable Linux machine (x86-64, systemd), install a legacy daemon as a system unit
    (`sudo anima-daemon install --system`) and enrol it with a test hub. Wait for one push. Expected: the Device page
    says "Updates: Needs a manual installation".
-2. Write the SHA-256 of `/var/lib/anima-daemon/token` and of each file of `/var/lib/anima-daemon` (as root, with
+3. Write the SHA-256 of `/var/lib/anima-daemon/token` and of each file of `/var/lib/anima-daemon` (as root, with
    `find /var/lib/anima-daemon -type f -not -path '*/check/*' -exec sha256sum {} +`). Do not write the content of a file.
-3. Do the steps of the procedure with the release that holds U6-daemon. Expected: step 4 of the procedure answers
-   `Begin`, and step 5 answers "the daemon <version> runs with the second unit" in less than 4 minutes.
-4. Do step 2 again. Expected: the same digests, apart from files that the new daemon writes in its normal work (the
+4. Do steps 2 to 4 of the procedure with no source flag (the fetch from the hub). Expected before the change of K8 of
+   OD-W-NEW-bootstraproute: "the hub does not give this release to this machine (404 NO_RELEASE) ...", and step 3 gives
+   the same digests. Expected after that change: `Begin`. The output holds no hub address and no token.
+5. Do steps 4 and 5 of the procedure with `--from-release-host` (or with no flag after the change of K8), with the
+   release that holds U6-daemon. Expected: step 4 prints the SHA-256 of the program, the same as the value of
+   `sha256sum` in step 3 of the procedure, and answers `Begin`; step 5 answers "the daemon <version> runs with the
+   second unit" in less than 4 minutes. `/usr/local/lib/anima-daemon` is owned by `root:root` with mode 0755, and
+   `/var/lib/anima-daemon-bootstrap-release` does not exist.
+6. Do step 3 again. Expected: the same digests, apart from files that the new daemon writes in its normal work (the
    buffer). The device keeps its name and its history at the hub, and no new device is made.
-5. Open the Device page. Expected: the new version, and "Updates" says that the daemon updates itself (`unit`).
-6. Run the bootstrap command again. Expected: "this machine already has the second unit: nothing changed".
-7. Start a one-machine rollout to a later release from the client. Expected: the daemon updates through the second
+7. Open the Device page. Expected: the new version, and "Updates" says that the daemon updates itself (`unit`).
+8. Run the bootstrap command again. Expected: "this machine already has the second unit: nothing changed".
+9. Start a one-machine rollout to a later release from the client. Expected: the daemon updates through the second
    unit, with no command on the machine.
-8. On a second disposable machine, do step 1, then start the bootstrap and switch off the network of the machine
-   for 4 minutes during the check. Expected: the command says `no_check` and that the legacy daemon runs again. The
-   Device page shows the legacy version when the network is back.
+10. On a second disposable machine, do step 2, then start the bootstrap and switch off the network of the machine
+    for 4 minutes during the check. Expected: the command says `no_check` and that the legacy daemon runs again. The
+    Device page shows the legacy version when the network is back.
 
 Result: Open.
 

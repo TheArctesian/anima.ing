@@ -22,7 +22,7 @@ Rules:
 
 | Area | Lists | Items with a box | Revisit |
 | --- | --- | --- | --- |
-| 1. Releases, signing and installation | 1 | 4 | Before the first public release (tasks R5 to R7 of projects-and-builds-plan.md). The first public releases are published (0.8.24, 2026-11-29); read the list again at the next release change. |
+| 1. Releases, signing and installation | 2 | 5 | Before the first public release (tasks R5 to R7 of projects-and-builds-plan.md). The first public releases are published (0.8.24, 2026-11-29); read the list again at the next release change. |
 | 2. Later phases and proposals | 15 | 65 | When the proposal or the phase of the item gets a ruling. Each proposal has a row in the work plan Section 9. |
 | 3. Ideas from other products | 2 | 17 | When the plan that owns the subject is changed next. |
 | 4. Hub: access, logs and security | 7 | 24 | Before a hub is hosted for a different person, and at the next security review of access. |
@@ -47,6 +47,12 @@ Added 2026-11-04 to 2026-11-13, top of the issue.
 - [x] **macOS Developer ID signing and notarization.** Built (2026-12-10): the job `macos` of `.github/workflows/release.yml` signs with Developer ID, notarizes and staples; the macOS releases from 0.8.24 are signed and notarized (the release record in [releases.md](procedures/releases.md)). Releases start with ad-hoc signing (spec 3.9). Add the Apple secrets (`APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_API_KEY`, `APPLE_API_ISSUER`); the release workflow switches to real signing, `notarytool submit --wait` and stapling when all are present.
 - [ ] **Windows public signing and release.** Native desktop and host-service work is active in WIN1/WIN2 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md). The release workflow and Authenticode implementation are authorized and built on the Windows branch. Certificate provisioning, a signed trial and a public Windows release remain pending (spec 1.4; releases.md).
 - [ ] **Web client hosting** (Phase 3). Where the web build is served on the private network and how it is deployed.
+
+### The bootstrap of a legacy daemon (daemon-and-hub-update-plan.md, U28)
+
+Added 2026-12-18.
+
+- [ ] **Convert a legacy daemon in a user unit to a system unit** (R-NEW-u28answers, ROL-018, ROL-021, ROL-044). Today `anima-daemon bootstrap` finds a user unit (`~/.config/systemd/user/anima-daemon.service`, home `~/.config/anima-daemon`), refuses it and changes nothing. A conversion would move the home into `/var/lib/anima-daemon`, give it to the account `anima-daemon` and install the system unit, and keep the enrolment (option B of OD-W-NEW-bootstrapuser). Build it if one machine is found with a user unit.
 
 ## 2. Later phases and proposals
 

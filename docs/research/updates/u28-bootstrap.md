@@ -109,7 +109,10 @@ the legacy program kept inode 25521.
 - A real daemon. The new daemon is a stand-in that writes the mark of U6-daemon; the mark of a real daemon comes only
   after a hub accepts its first push (ROL-029). A real bootstrap passes only with a release that holds U6-daemon.
 - A real hub, a real enrolment and the version that the hub shows after the bootstrap (U29).
-- The stable key and the release host. The VM used a test key and a local folder.
+- The stable key and the release host. The VM used a test key and a local folder (`--from`).
+- The fetch of the release (R-NEW-u28answers item 1), which was built after this trial: the second process as the
+  account `anima-daemon`, the hub routes of K8 Section 8.3 and the release host. Unit tests prove it with a fake hub
+  and a fake release host in one process (`crates/daemon/src/bootstrap/tests/fetch.rs`); a VM run is not made.
 - A legacy daemon that writes its files during the check, and a rollback after a new daemon that wrote files in a
   new form (ROL-018).
 
@@ -117,4 +120,5 @@ the legacy program kept inode 25521.
 
 - A run that is cut and never repeated leaves the unchecked new daemon in place (finding 3). A timer that the command
   starts before the check (`systemd-run --on-active=`) could roll back by itself; it is not built.
-- OD-W-NEW-bootstrapsource and OD-W-NEW-bootstrapuser of the plan.
+- OD-W-NEW-bootstraproute of the plan: the hub gives a legacy daemon no release until K8 Section 8.3 changes.
+  R-NEW-u28answers decides OD-W-NEW-bootstrapsource and OD-W-NEW-bootstrapuser.

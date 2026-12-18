@@ -1,6 +1,7 @@
 # Give a legacy daemon the update function (U28)
 
-Version 1, 2026-12-18. The owner of the requirements is
+Version 2, 2026-12-18. Version 2 records R-NEW-u28answers: the command fetches the release itself, from the hub
+by default or from the release host, and the procedure confirms the form of the unit first. The owner of the requirements is
 [daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md) (task U28; R-897, ROL-044, ROL-018).
 This procedure adds no requirement.
 
@@ -12,7 +13,11 @@ The command does these steps. It stops at the first step that fails.
 
 1. It finds the legacy system unit `anima-daemon.service`. That unit must start a program as
    `<program> run`, run as the account `anima-daemon` and use the folder `/var/lib/anima-daemon`.
-2. It checks the signed release record, the version, the target and the program with the key that is
+2. It fetches the release (the program, its signed release record and the signature). By default it asks the
+   hub of the machine, with the hub address and the token from the configuration of the daemon (K8 Section 8.3).
+   With `--from-release-host` it fetches the release from `https://releases.anima.ing` and prints the SHA-256 of the
+   program. The fetch runs as the account `anima-daemon`; the command never prints the hub address or the token.
+   Then it checks the signed release record, the version, the target and the program with the key that is
    in the program (ROL-010). A file that fails a check is not installed, and the legacy daemon does
    not restart (ROL-011).
 3. It installs `/usr/local/lib/anima-daemon/anima-daemon` and its second name `anima-daemon.updater`,
@@ -36,47 +41,56 @@ is rolled back by the next run, and then the next run starts again.
 
 - The machine runs Linux on x86-64 with systemd, and the daemon runs as a system unit
   (`systemctl status anima-daemon.service` shows `/etc/systemd/system/anima-daemon.service`).
-  A daemon in a user unit (`~/.config/systemd/user/anima-daemon.service`) is refused: see the open
-  decision on user units in the plan.
+  A daemon in a user unit (`~/.config/systemd/user/anima-daemon.service`) is refused and nothing changes
+  (R-NEW-u28answers item 2). The conversion of a user unit is deferred work.
 - The release must hold the update function (task U6-daemon). The check waits for the mark that only
   such a daemon writes. With an older release, each run rolls back after 3 minutes.
-- The machine can reach `https://releases.anima.ing`. The daemon itself never connects to it.
+- The machine can reach `https://releases.anima.ing`, for the program that starts the bootstrap.
+- The fetch from the hub waits for a change of K8 (OD-W-NEW-bootstraproute in the plan). Until then the hub answers
+  each fetch of a legacy daemon with 404 `NO_RELEASE`, and the command says to run again with
+  `--from-release-host`. Use `--from-release-host` in steps 4 and 5 until the plan says that the change is made.
 - You have a root shell on the machine. The command never calls `sudo` itself.
 
 ## Steps
 
-1. Choose the version. It is the stable release that the hub runs, or a later one. Below it is
+1. Before the rollout, on one machine, confirm the form of the daemon. Expected: the first command lists
+   `anima-daemon.service`, and the second lists no unit of Anima:
+
+   ```sh
+   systemctl list-unit-files 'anima*'
+   systemctl --user list-unit-files 'anima*'
+   ```
+
+   Run the second command as the user who installed the daemon, not as root. If it lists `anima-daemon.service`,
+   that machine has a user unit: stop, and tell the owner of the plan.
+2. Choose the version. It is the stable release that the hub runs, or a later one. Below it is
    `<version>`.
-2. Get the files of the release into a new folder that only root can write:
+3. Get the program that runs the bootstrap into a new folder that only root can write, and compare its SHA-256
+   with the value of the release from a second source, for example the release page on GitHub. This step is the
+   trust of the first run: the program that you start as root checks the signed record itself, but only a program
+   that you trust can do that check.
 
    ```sh
    sudo install -d -m 0700 /root/anima-bootstrap
-   cd /root/anima-bootstrap
-   for name in anima-daemon release-record.json release-record.json.sig; do
-     sudo curl -fsSL --proto '=https' -o "$name" "https://releases.anima.ing/linux-x86_64/<version>/$name"
-   done
-   ```
-
-3. Compare the SHA-256 of `anima-daemon` with the value of the release from a second source, for
-   example the release page on GitHub. This step is the trust of the first run: the program that you
-   start as root checks the signed record itself, but only a program that you trust can do that check.
-
-   ```sh
+   sudo curl -fsSL --proto '=https' -o /root/anima-bootstrap/anima-daemon \
+     "https://releases.anima.ing/linux-x86_64/<version>/anima-daemon"
+   sudo chmod 0755 /root/anima-bootstrap/anima-daemon
    sha256sum /root/anima-bootstrap/anima-daemon
    ```
 
-4. Look at what the command will do. This changes nothing:
+4. Look at what the command will do. This fetches the release and checks it, and changes nothing else:
 
    ```sh
-   sudo chmod 0755 /root/anima-bootstrap/anima-daemon
    sudo /root/anima-bootstrap/anima-daemon bootstrap --version <version> --plan
    ```
 
-   The expected answer is `--plan, nothing changed: Begin { legacy_program: "..." }`. Any other answer
-   is a refusal with its cause. Correct the cause, or stop here.
-5. Run the bootstrap. It takes up to 3 minutes and 30 seconds. Do not stop it. If the connection is lost, connect
-   again and run the same command at once: until then the new daemon can run without its check, and the next run
-   rolls it back and starts again:
+   With `--from-release-host` the command also prints
+   `the SHA-256 of anima-daemon <version> from https://releases.anima.ing/ is <digest>`. Compare it with the value
+   of step 3. The expected last answer is `--plan, nothing changed: Begin { legacy_program: "..." }`. Any other
+   answer is a refusal with its cause. Correct the cause, or stop here.
+5. Run the bootstrap, with the same source as in step 4. It takes up to 3 minutes and 30 seconds. Do not stop it.
+   If the connection is lost, connect again and run the same command at once: until then the new daemon can run
+   without its check, and the next run rolls it back and starts again:
 
    ```sh
    sudo /root/anima-bootstrap/anima-daemon bootstrap --version <version>
@@ -108,5 +122,8 @@ is rolled back by the next run, and then the next run starts again.
 | A unit of a package (`/usr/lib/systemd/system`) | Refused |
 | A program in `/usr/local/lib/anima-daemon` that the unit does not start | Refused; it is not overwritten |
 | Two runs at the same time | The second is refused ("another bootstrap runs") |
+| A hub that gives no release to this machine | "the hub does not give this release to this machine (404 NO_RELEASE) ..."; nothing changed |
+| A redirect of the release host | Not followed; "the release could not be fetched"; nothing changed |
+| A daemon with no configuration or token | "is the daemon enrolled?"; nothing was sent |
 
-The command writes no token, no record, no signature and no file content to its output (LOG-007).
+The command writes no token, no hub address, no record, no signature and no file content to its output (LOG-007).
