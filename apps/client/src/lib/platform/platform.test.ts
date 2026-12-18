@@ -112,6 +112,10 @@ describe('the seam holds (WP-42 D-4)', () => {
     expect(askers.map(({ path }) => path)).toEqual([]);
   });
 
+  it('UPD-017, MOB-007: only the app on an iPhone or an iPad shows the store notice, and no other shell or browser does', () => {
+    expect([touch(IPHONE), touch(ANDROID), computer(MAC), computer(LINUX)].map((agent) => shellCapabilities(agent)?.storeUpdates)).toEqual([true, false, false, false]);
+  });
+
   it('UPD-001: the updater module is imported for its values only by the lazy port in lib/updates', () => {
     const importers = sources.filter(({ path, text }) => importsUpdaterValues(path, text)).map(({ path }) => path);
     expect(importers).toEqual([]);

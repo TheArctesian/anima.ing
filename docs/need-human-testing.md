@@ -261,6 +261,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-294 | The site reads no hub as gone while the server for paid hubs does not answer | A test pool service with a server for paid hubs that can be stopped | Open |
 | HT-195 | The haptics of the trackpad wheel and of a session start on an iPhone | See the entry | Open |
 | HT-192 | A remote desktop on an iPhone fills the screen and shows the pointer | See the entry | Open |
+| HT-NEW-storenotice | The notice of a newer version in the App Store on an iPhone with an older build (UPD-017, task U20) | See the entry | Open |
 | HT-166 | The application updates the daemon on each build (R-437, HMD-055) | See the entry | Open |
 | HT-064 | Read the native capability report in Anima.ing Settings | See the entry | Open |
 | HT-107 | The single sessions on the page Agent usage (AIS-025, AIS-026) | See the entry | Open |
@@ -588,6 +589,18 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - Open a VNC session. Switch to a different app for 5 seconds and come back. Expected: the session is still connected, and the pointer moves.
 - Turn Wi-Fi off, so that the iPhone uses the mobile network. Switch to a different app for 1 minute and come back. Expected: the same result as after the lock.
 - If the banner shows, read it. Expected: "Hosted by Anima.ing", not an address such as 127.0.0.1, and "Check this device's network".
+
+### HT-NEW-storenotice: the notice of a newer version in the App Store on an iPhone with an older build (UPD-017, R-895; task U20)
+
+- State: Open.
+- Built: the iPhone app asks the public App Store lookup (`itunes.apple.com/lookup?bundleId=ing.anima.mobile`) at start, when it comes to the front, and at most every 4 hours. When the store lists a higher version than the running one, it shows "Anima <version> is available" with "Update" and "Close". "Update" opens the page of the application in the App Store. When the person does nothing, the automatic updates of the store install the version, and the next start shows no notice. Under the first notice the app says once how to turn on the App Updates of iOS. The web and the desktop app never load this code, and the Android app shows no notice (no store page; see the U20 row of `docs/plans/daemon-and-hub-update-plan.md`). Files: `apps/client/src/lib/store-updates/`. The tests cover the version rule, the reading of the lookup, the interval, the one ask and the opening of the page. They do not cover a real store, the web view of iOS reading the lookup (CORS), the opening of the App Store app or the automatic update of iOS.
+- Needs: an App Store listing of `ing.anima.mobile` (the build from TestFlight has none, so the notice cannot show before the listing exists), and an iPhone with an older build of that listing than the version the store lists.
+- Open the app on the older build. Expected: within a few seconds the notice "Anima <version> is available" shows with "Update", "Close" and the line about App Updates.
+- Select "Close". Expected: the notice goes. Move the app to the background for a moment and back. Expected: it does not return before 4 hours or the next start.
+- Close the app fully and start it. Expected: the notice shows again, and the line about App Updates does not.
+- Select "Update". Expected: the page of Anima in the App Store opens. Do not update.
+- In Settings, App Store, turn on App Updates. Leave the phone on Wi-Fi and charging overnight. Expected: the next day the app has the listed version and shows no notice.
+- If the notice never shows although the store lists a higher version, record it as Failed with the iOS version: the web view may refuse the lookup (CORS).
 
 ### HT-194: the scroll wheel of the trackpad and the motion of the connection steps on an iPhone
 

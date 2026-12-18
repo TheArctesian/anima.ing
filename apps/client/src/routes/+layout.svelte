@@ -235,6 +235,12 @@
       </div>
     </main>
     <UpdateBanner />
+    <!-- The iOS app only; the web and the desktop never load this code (UPD-017, MOB-007). -->
+    {#if capabilities().storeUpdates}
+      {#await import('$lib/store-updates/StoreUpdateNotice.svelte') then { default: StoreUpdateNotice }}
+        <StoreUpdateNotice />
+      {/await}
+    {/if}
     <InstalledLine />
     <!-- Agent usage opens over any page, from the Limits panel, the palette and a thread (AU-14). -->
     <AgentUsageModal />
