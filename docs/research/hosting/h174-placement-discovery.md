@@ -284,7 +284,17 @@ off (`restrict_source_image` in `crates/hub/src/fleet/metrics/ingest/work/thread
 | `h174_stock_workload_target_and_order_authority_grant_nothing` | Model only | same |
 | `h174_discovery_refreshes_future_and_long_lived_pages_and_drops_machine_binding` | Production CLI projection | `crates/anima-cli/src/cloud/answer.rs` |
 
-RESULTS
+Commands and results. `DATABASE_URL` was unset and `CARGO_INCREMENTAL=0` was set for each cargo
+command.
+
+| Command | Result |
+| --- | --- |
+| `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it h174` | 8 passed (at `ae909584a`) |
+| `cargo nextest run -p anima-cli --lib cloud::answer` | 3 passed, with the new H174 test |
+| `cargo clippy -p anima-hub --all-targets -- -D warnings` | Pass after `ae909584a`. The first run found `needless_pass_by_value` in `observation.rs` |
+| `bun run gates:changed` | Run 1 stopped at Clippy (fixed in `ae909584a`). Run 2: the shared disk was full during the test build. Run 3: documents, fmt and Clippy (anima-cli, anima-hub, anima-daemon, anima-app) passed. The tests of anima-cli and anima-hub stopped after 3,545 passes and 2 failures, at a machine load above 120: `d_10_shutdown_during_the_opening_is_hub_shutdown` and `mv_003_a_client_that_leaves_during_the_opening_is_operator` (terminal session timeouts). This change does not touch them. Run alone, the 4 tests of `terminal::tests::wire::interruptions` passed. The remaining 2,975 tests did not run. The run on GitHub is the gate |
+| `bun run quality:limits`, `quality:names`, `quality:imports`, `quality:documents`, `quality:baseline -- --base origin/dev` | All ok |
+| `bun run quality:register` | No change. The generated queue lists only numbered decisions, so it does not list the `OD-NEW-` rows |
 
 ## 14. What stays unproven
 
