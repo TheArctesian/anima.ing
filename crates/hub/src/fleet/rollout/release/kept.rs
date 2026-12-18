@@ -5,13 +5,13 @@
 //! the folder of a release is whole or absent. The hub keeps the two highest versions of each
 //! target, and each version that a machine runs or keeps as its previous version: a rollback
 //! fetches the release of the version it goes back to (ROL-017, ROL-027). Each read checks the record and the file
-//! again with the public key, and a folder that fails the check is removed: the folder is a copy of
-//! the release host, not a source of trust (ROL-007).
+//! again with the public key, and a folder that the check refuses is removed: the folder is a copy
+//! of the release host, not a source of trust (ROL-007). A folder that cannot be read stays.
 //!
 //! Two programs can use one folder (the hub and `anima-hub update fetch`, or a second hub). The
-//! open, the keep and the prune hold a lock on the file `.lock` of the folder, and each incoming
-//! folder holds a lock on its own `.lock` while its fetch runs, so an open removes only the
-//! incoming folder of a fetch that stopped (U11 review, F5).
+//! open, the keep, the prune and the check hold a lock on the file `.lock` of the folder, and each
+//! incoming folder holds a lock on its own `.lock` while its fetch runs, so an open removes only
+//! the incoming folder of a fetch that stopped (U11 review, F5).
 
 use std::{
     fs::{self, TryLockError},
@@ -131,24 +131,33 @@ fn read_at_most(path: &Path, limit: usize) -> io::Result<Vec<u8>> {
 }
 
 /// The record of one release folder and its signature, checked with `public` (ROL-007); the
-/// program file is not read. `None` when one part fails.
+/// program file is not read. `Ok(None)` when the check refuses the record or its signature.
+///
+/// # Errors
+///
+/// A file cannot be read.
 fn record_of(
     folder: &Path,
     public: &PublicKey,
     target: Target,
     version: Version,
-) -> Option<(Kept, release_record::File)> {
-    let record = read_at_most(&folder.join(RECORD_FILE), MAX_RECORD_BYTES).ok()?;
-    let signature = read_at_most(&folder.join(SIGNATURE_FILE), MAX_SIGNATURE_BYTES).ok()?;
-    let signature = String::from_utf8(signature)
+) -> io::Result<Option<(Kept, release_record::File)>> {
+    let record = read_at_most(&folder.join(RECORD_FILE), MAX_RECORD_BYTES)?;
+    let signature = read_at_most(&folder.join(SIGNATURE_FILE), MAX_SIGNATURE_BYTES)?;
+    let Some(signature) = String::from_utf8(signature)
         .ok()
-        .filter(|text| text.len() <= MAX_SIGNATURE_BYTES)?;
+        .filter(|text| text.len() <= MAX_SIGNATURE_BYTES)
+    else {
+        return Ok(None);
+    };
     let expected = Expected {
         version,
         target: record_target(target),
         program: Program::Daemon,
     };
-    let checked = release_record::check(&record, &signature, public, expected).ok()?;
+    let Ok(checked) = release_record::check(&record, &signature, public, expected) else {
+        return Ok(None);
+    };
     let kept = Kept {
         release: Release {
             version,
@@ -161,24 +170,37 @@ fn record_of(
         file: folder.join(Program::Daemon.name()),
         size: checked.file.size,
     };
-    Some((kept, checked.file))
+    Ok(Some((kept, checked.file)))
 }
 
-/// The check of ROL-010 on one release folder; `None` when one part of it fails.
-fn checked(folder: &Path, public: &PublicKey, target: Target, version: Version) -> Option<Kept> {
-    let (kept, entry) = record_of(folder, public, target, version)?;
-    let mut reader = fs::File::open(&kept.file).ok()?;
+/// The check of ROL-010 on one release folder; `Ok(None)` when the check refuses the record, the
+/// signature, the size or the SHA-256 of the program file.
+///
+/// # Errors
+///
+/// A file cannot be read.
+fn checked(
+    folder: &Path,
+    public: &PublicKey,
+    target: Target,
+    version: Version,
+) -> io::Result<Option<Kept>> {
+    let Some((kept, entry)) = record_of(folder, public, target, version)? else {
+        return Ok(None);
+    };
+    let mut reader = fs::File::open(&kept.file)?;
     let mut check = FileCheck::new(&entry);
     let mut chunk = vec![0; 64 * 1024];
     loop {
-        let read = reader.read(&mut chunk).ok()?;
+        let read = reader.read(&mut chunk)?;
         if read == 0 {
             break;
         }
-        check.update(&chunk[..read]).ok()?;
+        if check.update(&chunk[..read]).is_err() {
+            return Ok(None);
+        }
     }
-    check.finish().ok()?;
-    Some(kept)
+    Ok(check.finish().is_ok().then_some(kept))
 }
 
 fn versions_of(folder: &Path) -> io::Result<Vec<(Version, PathBuf)>> {
@@ -214,14 +236,16 @@ impl Shelf {
 
     /// One kept release whose record and signature pass their check again (ROL-007); the program
     /// file is not hashed here, because each check of the folder ([`Shelf::held`]) did that and
-    /// the machine checks it by itself (ROL-010). `None` when the hub keeps no such release.
+    /// the machine checks it by itself (ROL-010). `None` when the hub keeps no such release, or
+    /// cannot read it.
     #[must_use]
     pub fn release(&self, public: &PublicKey, target: Target, version: Version) -> Option<Kept> {
         let folder = self
             .root
             .join(target_text(target))
             .join(version.to_string());
-        record_of(&folder, public, target, version).map(|(kept, _)| kept)
+        let found = record_of(&folder, public, target, version).ok().flatten();
+        found.map(|(kept, _)| kept)
     }
 
     /// The highest kept release of `target` whose record and signature pass their check again, as
@@ -328,18 +352,20 @@ impl Shelf {
         Ok(())
     }
 
-    /// Each kept release, highest version first for each target, after its check of ROL-010. A
-    /// folder that fails the check is removed. It reads each program file whole, so a caller on a
-    /// task of the server runs it with `spawn_blocking`.
+    /// Each kept release, highest version first for each target, after its check of ROL-010, with
+    /// the lock of the folder. A folder that the check refuses is removed; a folder that cannot be
+    /// read stays (U11 final pass H4). It reads each program file whole, so a caller on a task of
+    /// the server runs it with `spawn_blocking`.
     ///
     /// # Errors
     ///
-    /// The folder cannot be read, or a failed folder cannot be removed.
+    /// The folder or a file of a release cannot be read, or a refused folder cannot be removed.
     pub fn held(&self, public: &PublicKey) -> io::Result<Vec<Kept>> {
+        let _folder = locked(&self.root)?;
         let mut held = Vec::new();
         for target in [Target::LinuxX8664, Target::DarwinUniversal] {
             for (version, folder) in versions_of(&self.root.join(target_text(target)))? {
-                match checked(&folder, public, target, version) {
+                match checked(&folder, public, target, version)? {
                     Some(kept) => held.push(kept),
                     None => fs::remove_dir_all(&folder)?,
                 }

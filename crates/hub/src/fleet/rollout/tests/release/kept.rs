@@ -65,6 +65,42 @@ async fn rol_007_a_kept_file_that_changed_on_disk_is_removed_at_the_next_read() 
     assert_eq!(names_in(&root.path().join("linux-x86_64")), NO_NAME);
 }
 
+/// U11 final pass H4 (ROL-008, ROL-017): a release whose program file the hub cannot read stays,
+/// and the check of the folder fails; only a release that its check refuses is removed.
+#[tokio::test]
+async fn rol_008_a_kept_file_that_cannot_be_read_stays_and_the_check_of_the_folder_fails() {
+    let (key, public) = key();
+    let host = Host::start(vec![signed(&key, "0.3.0", DAEMON)]).await;
+    let root = tempfile::tempdir().unwrap();
+    let shelf = Shelf::open(root.path()).unwrap();
+    let kept = fetched(&host, "0.3.0", &public, &shelf).await.unwrap();
+    std::fs::remove_file(&kept.file).unwrap();
+    std::fs::create_dir(&kept.file).unwrap();
+    assert!(shelf.held(&public).is_err());
+    assert_eq!(names_in(&root.path().join("linux-x86_64")), ["0.3.0"]);
+}
+
+/// U11 final pass H4 (ROL-017, U11 review F5): the check of the folder holds the lock of the
+/// folder, as the open, the keep and the prune do.
+#[tokio::test]
+async fn rol_017_the_check_of_the_folder_waits_for_the_lock_of_the_folder() {
+    let (key, public) = key();
+    let host = Host::start(vec![signed(&key, "0.3.0", DAEMON)]).await;
+    let root = tempfile::tempdir().unwrap();
+    let shelf = Shelf::open(root.path()).unwrap();
+    fetched(&host, "0.3.0", &public, &shelf).await.unwrap();
+    let holder = std::fs::File::open(root.path().join(".lock")).unwrap();
+    holder.lock().unwrap();
+    let checking = std::thread::spawn(move || shelf.held(&public).map(|held| held.len()));
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    assert!(
+        !checking.is_finished(),
+        "the check waits for the other holder"
+    );
+    drop(holder);
+    assert_eq!(checking.join().unwrap().unwrap(), 1);
+}
+
 #[tokio::test]
 async fn a_second_fetch_of_a_kept_release_replaces_its_folder_with_the_checked_bytes() {
     let (key, public) = key();
