@@ -2,10 +2,18 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { fakeHub } from '../../hub.fixture';
 import { mobileSharing, sendPosition } from '$lib/desktop/daemon/location/position';
+import { invoke } from '@tauri-apps/api/core';
+import type { Reading } from '$lib/desktop/daemon/location/native';
 import { PositionReporter } from './reporter.svelte';
 import { SharedMap } from './shared.svelte';
 
 vi.mock('$lib/desktop/daemon/location/position', () => ({ mobileSharing: vi.fn(async () => undefined), sendPosition: vi.fn(async () => undefined) }));
+
+vi.mock('@tauri-apps/api/core', async (original) => ({
+  ...await original<typeof import('@tauri-apps/api/core')>(),
+  invoke: vi.fn(async () => true),
+  Channel: class { onmessage?: (reading: Reading) => void; },
+}));
 
 afterEach(() => {
   vi.useRealTimers();
@@ -38,29 +46,65 @@ it('sends each grouping action to the hub including an explicit null for automat
   expect(localStorage.length).toBe(0);
 });
 
-it('samples only after consent, resumes for the same hub and withdraws on disable', async () => {
+function latestWatch(): { ask: boolean; events: { onmessage: (reading: Reading) => void } } {
+  const args = vi.mocked(invoke).mock.calls.at(-1)?.[1];
+  return (args as { update: { watch: ReturnType<typeof latestWatch> } }).update.watch;
+}
+
+it('resumes only for its hub, wakes without prompting, and ignores late fixes after withdrawal', async () => {
   vi.useFakeTimers();
   const origin = 'https://hub.test';
-  const position = { coords: { accuracy: 4, latitude: 11, longitude: 20 }, timestamp: Date.now() };
-  const sample = vi.fn((accept: (value: typeof position) => void) => { accept(position); });
-  Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: sample } });
   const reporter = new PositionReporter();
   const stop = reporter.start(origin);
-  expect(sample).not.toHaveBeenCalled();
+  expect(invoke).not.toHaveBeenCalled();
   reporter.enable(origin, 'a');
-  await vi.advanceTimersByTimeAsync(60_000);
-  expect(sendPosition).toHaveBeenCalledTimes(2);
-  expect(sendPosition).toHaveBeenLastCalledWith(origin, 'a', position);
+  await vi.advanceTimersByTimeAsync(0);
+  const initial = latestWatch();
+  expect(initial.ask).toBe(true);
+  initial.events.onmessage({ sent: 4 });
+  expect(reporter.status).toContain('±4 m');
   stop();
   reporter.start('https://another.test')();
-  expect(sample).toHaveBeenCalledTimes(2);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(invoke).toHaveBeenCalledTimes(2);
   const end = reporter.start(origin);
-  expect(sample).toHaveBeenCalledTimes(3);
+  await vi.advanceTimersByTimeAsync(0);
+  const resumed = latestWatch();
+  expect(resumed.ask).toBe(false);
+  window.dispatchEvent(new Event('focus'));
+  expect(invoke).toHaveBeenLastCalledWith('daemon_location', expect.objectContaining({
+    update: { wake: { session: expect.any(String) } },
+  }));
   reporter.disable(origin);
+  resumed.events.onmessage({ sent: 1 });
   await vi.advanceTimersByTimeAsync(120_000);
   expect(sendPosition).toHaveBeenLastCalledWith(origin, 'a', null);
-  expect(sample).toHaveBeenCalledTimes(3);
+  expect(localStorage.length).toBe(0);
+  expect(reporter.device).toBeNull();
   end();
+});
+
+it('stops after revocation and requires explicit consent to recover', async () => {
+  vi.useFakeTimers();
+  const origin = 'https://hub.test';
+  const reporter = new PositionReporter();
+  reporter.enable(origin, 'a');
+  await vi.advanceTimersByTimeAsync(0);
+  const { events } = latestWatch();
+  events.onmessage({ sent: 3 });
+  events.onmessage('denied');
+  expect(reporter.device).toBeNull();
+  expect(reporter.status).toContain('system settings');
+  await vi.advanceTimersByTimeAsync(0);
+  vi.clearAllMocks();
+  reporter.start(origin)();
+  await vi.advanceTimersByTimeAsync(120_000);
+  expect(invoke).not.toHaveBeenCalled();
+  reporter.enable(origin, 'a');
+  await vi.advanceTimersByTimeAsync(0);
+  expect(latestWatch().ask).toBe(true);
+  reporter.disable(origin);
+  await vi.advanceTimersByTimeAsync(0);
 });
 
 it('writes a shared category independently of the pin and restores a fresh observation', async () => {

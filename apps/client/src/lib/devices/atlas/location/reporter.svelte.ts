@@ -2,9 +2,9 @@ import { isMobile } from '$lib/platform/mobile';
 import { capabilities } from '$lib/platform/platform';
 import type { Hub } from '$lib/hub/hub';
 import { watchMobileMetrics } from '$lib/metrics/mobile/report';
-import { mobileSharing, sendPosition } from '$lib/desktop/daemon/location/position';
+import { mobileSharing } from '$lib/desktop/daemon/location/position';
+import { watchPosition, withdrawPosition, type Reading } from '$lib/desktop/daemon/location/native';
 
-const interval = 60_000;
 const key = (origin: string): string => 'anima.share-machine-position.' + origin;
 
 // Only consent and the enrolled ID persist. The fix travels over the local daemon socket.
@@ -22,7 +22,7 @@ export class PositionReporter {
   start(origin: string): () => void {
     try {
       const id = localStorage.getItem(key(origin));
-      if (id) this.enable(origin, id);
+      if (id) this.enable(origin, id, false);
     } catch { /* No remembered permission. */ }
     return () => {
       this.#cancel();
@@ -37,12 +37,12 @@ export class PositionReporter {
     this.device = null;
     this.status = '';
     try { localStorage.removeItem(key(origin)); } catch { this.status = 'Could not clear the saved preference.'; }
-    if (id && !isMobile(navigator)) void sendPosition(origin, id, null).catch(() => {
+    if (id && !isMobile(navigator)) void withdrawPosition(origin, id).catch(() => {
       if (!this.device) this.status = 'Sharing stopped. The last report expires within five minutes.';
     });
   }
 
-  enable(origin: string, id: string): void {
+  enable(origin: string, id: string, ask = true): void {
     this.#cancel();
     this.device = id;
     this.status = 'Waiting for system location…';
@@ -65,33 +65,27 @@ export class PositionReporter {
       });
       return;
     }
-    let timer: number | undefined;
-    this.#stop = () => { active = false; window.clearTimeout(timer); };
-    const retry = (): void => { if (active) timer = window.setTimeout(sample, interval); };
-    const failed = (): void => {
-      if (!active) return;
-      this.status = 'Location unavailable. Retrying in one minute.';
-      retry();
-    };
-    const sample = (): void => {
-      if (!active) return;
-      if (!navigator.geolocation) { failed(); return; }
-      navigator.geolocation.getCurrentPosition((position) => {
-        if (!active) return;
-        try { localStorage.setItem(key(origin), id); } catch { /* Session only. */ }
-        void sendPosition(origin, id, position).then(() => {
-          if (active) this.status = 'Sent to local daemon · ±' + Math.ceil(position.coords.accuracy) + ' m';
-        }, () => {
-          if (active) this.status = 'Could not send the location report. Retrying in one minute.';
-        }).finally(retry);
-      }, (error) => {
-        if (!active) return;
-        if (error.code !== 1) { failed(); return; }
-        this.disable(origin);
-        this.status = 'Location permission denied.';
-      }, { enableHighAccuracy: true, maximumAge: 15_000, timeout: 25_000 });
-    };
-    sample();
+    this.#stop = watchPosition(origin, id, ask, (state) => { this.#reading(origin, id, state); });
+  }
+
+  #reading(origin: string, id: string, state: Reading): void {
+    if (state === 'denied' || state === 'enrollment') {
+      this.#cancel();
+      this.device = null;
+      this.status = state === 'denied'
+        ? 'Allow location in system settings, then turn sharing on again.'
+        : 'Check this computer’s daemon enrollment, then turn sharing on again.';
+      try { localStorage.removeItem(key(origin)); } catch { this.status += ' Could not clear the saved preference.'; }
+      return;
+    }
+    if (state === 'unavailable') {
+      this.status = 'System location unavailable. Retrying in one minute.';
+      return;
+    }
+    this.status = state === 'disconnected'
+      ? 'Local daemon unavailable. Retrying in one minute.'
+      : 'Sent to local daemon · ±' + Math.ceil(state.sent) + ' m';
+    try { localStorage.setItem(key(origin), id); } catch { this.status += ' Sharing for this session only.'; }
   }
 }
 

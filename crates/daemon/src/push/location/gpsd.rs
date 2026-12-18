@@ -24,16 +24,29 @@ struct Position {
 
 fn decode(line: &str, now: DateTime<Utc>) -> Option<LocationReport> {
     let p: Position = serde_json::from_str(line).ok()?;
-    if p.class != "TPV" || !matches!(p.mode, 2 | 3) {
+    if p.class != "TPV"
+        || !matches!(p.mode, 2 | 3)
+        || now - p.time > chrono::TimeDelta::seconds(30)
+        || p.time - now > chrono::TimeDelta::seconds(5)
+    {
         return None;
     }
+    let accuracy = p
+        .eph
+        .filter(|radius| *radius > 0.0)
+        .or_else(|| {
+            let x = p.epx.filter(|axis| *axis >= 0.0)?;
+            let y = p.epy.filter(|axis| *axis >= 0.0)?;
+            Some(x.hypot(y))
+        })
+        .filter(|radius| *radius > 0.0)?;
     let report = LocationReport {
         at: p.time,
         fix: Some(LocationFix {
             source: daemon_core::wire::LocationSource::Gps,
             latitude: p.lat,
             longitude: p.lon,
-            accuracy: p.eph.or_else(|| Some(p.epx?.hypot(p.epy?)))?,
+            accuracy,
         }),
     };
     report.valid(now).then_some(report)
@@ -79,6 +92,10 @@ mod tests {
         assert!((decode(line, now).unwrap().fix.unwrap().accuracy - 5.0).abs() < f64::EPSILON);
         assert!(decode(&line.replace("TPV", "SKY"), now).is_none());
         assert!(decode(&line.replace(":3,", ":1,"), now).is_none());
-        assert!(decode(line, now + chrono::TimeDelta::minutes(5)).is_none());
+        assert!(decode(line, now + chrono::TimeDelta::minutes(2)).is_none());
+        assert!(decode(&line.replace("epx\":3", "epx\":-3"), now).is_none());
+        let fallback = line.replace("epx\":3", "eph\":0,\"epx\":3");
+        assert!((decode(&fallback, now).unwrap().fix.unwrap().accuracy - 5.0).abs() < f64::EPSILON);
+        assert!(decode(line, now - chrono::TimeDelta::seconds(10)).is_none());
     }
 }

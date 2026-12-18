@@ -15,6 +15,8 @@ use uuid::Uuid;
 
 pub(super) struct Receiver {
     precise_until: Option<DateTime<Utc>>,
+    // Keep only a timestamp after acknowledgement. Delayed packets cannot undo a withdrawal.
+    newest: Option<DateTime<Utc>>,
     #[cfg(windows)]
     home: Home,
     #[cfg(unix)]
@@ -47,11 +49,25 @@ impl Receiver {
             home: home.clone(),
             last: None,
             precise_until: None,
+            newest: None,
         })
     }
 
     pub(super) fn acknowledge(&mut self) {
         self.last = None;
+    }
+
+    fn accept(&mut self, report: LocationReport, now: DateTime<Utc>) {
+        if !report.valid(now) {
+            return;
+        }
+        if let Some(at) = self.newest
+            && (report.at < at || (report.at == at && report.fix.is_some()))
+        {
+            return;
+        }
+        self.newest = Some(report.at);
+        self.last = Some(report);
     }
 
     fn latest(&mut self, id: Uuid, now: DateTime<Utc>) -> Option<LocationReport> {
@@ -66,10 +82,8 @@ impl Receiver {
                     && let Ok((device, report)) =
                         serde_json::from_slice::<(Uuid, LocationReport)>(&bytes)
                     && device == id
-                    && report.valid(now)
-                    && self.last.is_none_or(|last| report.at >= last.at)
                 {
-                    self.last = Some(report);
+                    self.accept(report, now);
                 }
             }
         }
@@ -85,11 +99,8 @@ impl Receiver {
                 else {
                     continue;
                 };
-                if device == id
-                    && report.valid(now)
-                    && self.last.is_none_or(|last| report.at >= last.at)
-                {
-                    self.last = Some(report);
+                if device == id {
+                    self.accept(report, now);
                 }
             }
         }
@@ -174,7 +185,7 @@ mod tests {
                 accuracy: 20.0,
             }),
         };
-        let send = |device: Uuid| {
+        let send = |device: Uuid, fix: LocationReport| {
             socket
                 .send_to(
                     &serde_json::to_vec(&(device, fix)).unwrap(),
@@ -182,10 +193,24 @@ mod tests {
                 )
                 .unwrap();
         };
-        send(Uuid::nil());
+        send(Uuid::nil(), fix);
         assert_eq!(receiver.latest(id, now), None);
-        send(id);
+        send(id, fix);
         assert_eq!(receiver.latest(id, now), Some(fix));
-        assert_eq!(receiver.latest(id, now + TimeDelta::minutes(5)), None);
+        receiver.acknowledge();
+        let withdrawal = LocationReport { at: now, fix: None };
+        send(id, withdrawal);
+        send(id, fix);
+        assert_eq!(receiver.latest(id, now), Some(withdrawal));
+        receiver.acknowledge();
+        send(id, fix);
+        assert_eq!(receiver.latest(id, now), None);
+        let moved = LocationReport {
+            at: now + TimeDelta::seconds(1),
+            ..fix
+        };
+        send(id, moved);
+        assert_eq!(receiver.latest(id, moved.at), Some(moved));
+        assert_eq!(receiver.latest(id, moved.at + TimeDelta::minutes(5)), None);
     }
 }

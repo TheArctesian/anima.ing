@@ -21,6 +21,7 @@ path = "src/main.rs"
 tauri-build.workspace = true
 
 [dependencies]
+chrono.workspace = true
 daemon-core = { path = "../../../crates/daemon-core" }
 remote-login = { path = "../../../crates/remote-login" }
 # `unstable`: child web views in the main window and moving them to a window of their own
@@ -60,7 +61,6 @@ tauri-plugin-phone-name = { path = "../phone-name" }
 sha2.workspace = true
 base64.workspace = true
 
-chrono.workspace = true
 uuid.workspace = true
 
 [target.'cfg(target_os = "android")'.dependencies]
@@ -123,6 +123,7 @@ nix = { version = "0.31", default-features = false, features = ["signal", "proce
 # pidfd_open and pidfd_send_signal for the reaper (D-20): nix 0.31 has neither. `fs`: the POSIX
 # ACL read on the daemon's install folders (MET-019), as the daemon's own check reads it.
 [target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "5.19", default-features = false, features = ["tokio"] }
 rustix = { version = "1.1", default-features = false, features = ["std", "process", "fs"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -134,6 +135,7 @@ security-framework = { version = "3", features = ["macos-12"] }
 core-foundation = "0.10"
 # The web-view trust hook: a navigation-delegate proxy in front of wry's (OD-7, R-069).
 objc2 = "0.6"
+objc2-core-location = { version = "0.3.2", default-features = false, features = ["std", "CLLocation", "CLLocationManager", "CLLocationManagerDelegate"] }
 block2 = "0.6"
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSObject", "NSString", "NSURLAuthenticationChallenge", "NSURLProtectionSpace", "NSURLCredential", "NSURLSession"] }
 objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "objc2-app-kit", "block2", "WKWebView", "WKNavigationDelegate"] }
@@ -178,6 +180,7 @@ allow_attributes_without_reason = "deny"
 
 
 [target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.62", features = ["Devices_Geolocation", "Win32_Foundation"] }
 anima-windows = { path = "../../../crates/anima-windows" }
 keyring = { workspace = true, features = ["windows-native"] }
 open = "5"

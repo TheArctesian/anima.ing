@@ -1,4 +1,6 @@
 //! Hand the system observation only to this user's daemon for this hub and device.
+#[path = "watch.rs"]
+mod watch;
 use super::{DaemonError, from_main, hub_origin};
 use daemon_core::wire::LocationReport;
 #[cfg(unix)]
@@ -16,24 +18,62 @@ struct Enrollment {
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Update {
     Report(LocationReport),
+    Identity,
+    Watch {
+        session: Uuid,
+        ask: bool,
+        events: tauri::ipc::JavaScriptChannelId,
+    },
+    Stop {
+        session: Uuid,
+    },
+    Wake {
+        session: Uuid,
+    },
 }
 
 #[tauri::command]
 pub async fn daemon_location<R: Runtime>(
     webview: Webview<R>,
     origin: String,
-    device: Uuid,
+    device: Option<Uuid>,
     update: Option<Update>,
-) -> Result<bool, DaemonError> {
+) -> Result<serde_json::Value, DaemonError> {
     from_main(webview.label())?;
+    if let Some(Update::Stop { session } | Update::Wake { session }) = update {
+        watch::signal(session, matches!(update, Some(Update::Stop { .. })))?;
+        return Ok(true.into());
+    }
     let home = crate::link::daemon_home().ok_or(DaemonError::NoHome)?;
-    if enrolled_device(&home, &origin)? != device {
+    let enrolled = enrolled_device(&home, &origin)?;
+    if matches!(update, Some(Update::Identity)) {
+        return Ok(enrolled.to_string().into());
+    }
+    if Some(enrolled) != device {
         return Err(DaemonError::Origin);
     }
-    if let Some(Update::Report(report)) = update {
-        send(&home, device, report)?;
+    match update {
+        Some(Update::Report(report)) => send(&home, enrolled, report)?,
+        Some(Update::Watch {
+            session,
+            ask,
+            events,
+        }) => {
+            let stream = events.channel_on(webview.clone());
+            watch::start(
+                webview,
+                watch::Target {
+                    origin,
+                    device: enrolled,
+                    session,
+                    stream,
+                },
+                ask,
+            )?;
+        }
+        _ => {}
     }
-    Ok(true)
+    Ok(true.into())
 }
 
 /// Only the daemon of this OS user and the selected hub can identify the computer.
