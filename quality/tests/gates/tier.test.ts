@@ -22,6 +22,8 @@ const names = (paths: string[]) => fastGates(choose(paths, LAYOUT), FULL).map((g
 const argvOf = (paths: string[], name: string) =>
   fastGates(choose(paths, LAYOUT), FULL).find((gate) => gate.name === name)?.argv.join(" ");
 const QUALITY = ["docker-patches", "limits", "names", "imports", "documents", "baseline"];
+/** The fast tier leaves the version gates to the job `versions` of gates.yml (U9). */
+const FAST_RUST = ["fmt", "clippy", "rust-test", "doctest", "pinning"];
 
 describe("the fast tier (gates:fast)", () => {
   test("a change of documents only runs the documents gate", () => {
@@ -64,12 +66,12 @@ describe("the fast tier (gates:fast)", () => {
 
   test("a file that each Rust package depends on runs the whole Rust group, doctests included", () => {
     for (const path of ["Cargo.lock", "Cargo.toml", "rust-toolchain.toml", ".config/nextest.toml"]) {
-      expect(names([path])).toEqual([...ofGroups(FULL, ["rust"]).map((gate) => gate.name), "deploy-maps", ...QUALITY]);
+      expect(names([path])).toEqual([...FAST_RUST, "deploy-maps", ...QUALITY]);
     }
   });
 
   test("a contract runs each Rust and each bun package", () => {
-    expect(names(["contracts/schema.graphql"])).toEqual(ofGroups(FULL, ["rust", "bun", "quality"]).map((gate) => gate.name));
+    expect(names(["contracts/schema.graphql"])).toEqual([...FAST_RUST, ...ofGroups(FULL, ["bun", "quality"]).map((gate) => gate.name)]);
   });
 
   test("a change of a crate runs the quick deploy tests that read the workspace, unless each deploy test runs", () => {
@@ -113,7 +115,7 @@ describe("the groups of the gates (--group)", () => {
     expect(ofGroups(FULL, ["go"]).map((gate) => gate.name)).toEqual([
       "go-fmt", "go-vet", "go-staticcheck", "go-revive", "go-test", "go-build",
     ]);
-    expect(ofGroups(FULL, ["rust"]).map((gate) => gate.name)).toEqual(["fmt", "clippy", "rust-test", "doctest", "pinning"]);
+    expect(ofGroups(FULL, ["rust"]).map((gate) => gate.name)).toEqual(["fmt", "clippy", "rust-test", "doctest", "pinning", "versions"]);
   });
 });
 
