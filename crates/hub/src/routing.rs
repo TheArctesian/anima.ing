@@ -38,6 +38,11 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
         (pool.clone(), bus.clone(), clock.clone()),
         metrics_feed.clone(),
         vault.clone(),
+        dependencies
+            .config
+            .release_store
+            .as_deref()
+            .map(fleet::rollout::release::Shelf::at),
     )
     .layer(axum::Extension(session_reads.clone()))
     .layer(axum::Extension(Arc::new(sign_in_copies::BotSignIns {

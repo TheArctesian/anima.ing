@@ -1,7 +1,10 @@
 //! The order of a rollout (ROL-023, ROL-025). The hub itself is not part of a rollout (R-139).
 
-use super::model::{Machine, Reach};
-use crate::ids::DeviceId;
+use super::{
+    membership::place,
+    model::{Machine, Reach, Release},
+};
+use crate::{fleet::builds::Version, ids::DeviceId};
 
 /// A quarter of the machines, and at least one (ROL-023).
 #[must_use]
@@ -35,4 +38,30 @@ pub fn steps(first: DeviceId, others: &[DeviceId]) -> Vec<Vec<DeviceId>> {
     let mut all = vec![vec![first]];
     all.extend(rest.chunks(size).map(<[DeviceId]>::to_vec));
     all
+}
+
+/// The steps of a new rollout of `version`: each machine that `place` includes, the first one
+/// alone. `first` is the choice of the operator, which must be included; `None` lets the hub choose
+/// (ROL-025). `None` when no first machine is included or qualifies.
+#[must_use]
+pub fn planned_steps(
+    machines: &[Machine],
+    version: Version,
+    held: &[Release],
+    first: Option<DeviceId>,
+) -> Option<Vec<Vec<DeviceId>>> {
+    let included: Vec<Machine> = machines
+        .iter()
+        .filter(|machine| place(machine, version, held).is_ok())
+        .copied()
+        .collect();
+    let first = match first {
+        Some(chosen) => included
+            .iter()
+            .any(|machine| machine.device == chosen)
+            .then_some(chosen)?,
+        None => first_machine(&included)?,
+    };
+    let others: Vec<DeviceId> = included.iter().map(|machine| machine.device).collect();
+    Some(steps(first, &others))
 }

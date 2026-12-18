@@ -10,7 +10,7 @@ The hub groups its domains under parent nouns so `crates/hub/src/` stays within 
 
 | Group | Modules |
 | --- | --- |
-| `crates/hub/src/fleet/` | The device manager: `access`, `agent_threads` (TH21), `agent_usage` (R-135), `bots` (TH189, R-768), `builds`, `checks`, `credentials`, `devices`, `events`, `maintenance`, `metrics`, `notifications`, `retention`, `sessions`, `ssh`, `targets` (a leaf), `trust`, `vpn`, `web_interfaces`; `compute` (folder `compute/`, parts `library` and, task L1-5, `policy`; R-343) |
+| `crates/hub/src/fleet/` | The device manager: `access`, `agent_threads` (TH21), `agent_usage` (R-135), `bots` (TH189, R-768), `builds`, `checks`, `credentials`, `devices`, `events`, `maintenance`, `metrics`, `notifications`, `retention`, `rollout` (U6-hub, R-900), `sessions`, `ssh`, `targets` (a leaf), `trust`, `vpn`, `web_interfaces`; `compute` (folder `compute/`, parts `library` and, task L1-5, `policy`; R-343) |
 
 The leaf modules other than `targets` and the wiring stay at `crates/hub/src/`. A domain path in Rust goes through its group: `crate::fleet::devices`, `anima_hub::fleet::checks`. `quality/hub-modules.json` lists the groups under `groups`; the REPO-004 check reads a module inside a group as a top-level module. Later groups (`engine/`, `vault/`, `life/`, `work/`, Section 6 of `docs/plans/extensions-plan.md`) are added by the task that adds their first code.
 
@@ -18,7 +18,7 @@ The leaf modules other than `targets` and the wiring stay at `crates/hub/src/`. 
 
 | Module | Content |
 | --- | --- |
-| `crates/hub/src/ids.rs` | All entity ID newtypes (see `conventions.md`): `OperatorId`, `SiteId`, `DeviceId`, `CheckId`, `WindowId`, `SessionId`, `EventId`, and (Phase 2) `WebInterfaceId`, `MetricSeriesId`, and (Phase 3) `ApiKeyId`, `ChannelId`, `DeliveryId`, and (Phase 3, WP-36, R-107) `TokenId`, `ReleaseId`, `BuildJobId`, `BuilderId` |
+| `crates/hub/src/ids.rs` | All entity ID newtypes (see `conventions.md`): `OperatorId`, `SiteId`, `DeviceId`, `CheckId`, `WindowId`, `SessionId`, `EventId`, and (Phase 2) `WebInterfaceId`, `MetricSeriesId`, and (Phase 3) `ApiKeyId`, `ChannelId`, `DeliveryId`, and (Phase 3, WP-36, R-107) `TokenId`, `ReleaseId`, `BuildJobId`, `BuilderId`, and (R-900, task U6-hub) `RolloutId` |
 | `crates/hub/src/engine/instants.rs` (engine, new; operator, 2026-11-16; ruling number to be assigned; K-E3, TML-008) | `micros` and `from_micros`: an event instant as microseconds since the Unix epoch in UTC. It imports no module of the hub |
 | `crates/hub/src/engine/sealing_keys.rs` (engine, new; R-148; K-E5 Section 1) | `SealingKeys` and `SealingKey`: the data keys of `ANIMA_DATA_KEY_DIR` (VLT-003). It imports no module of the hub |
 | `crates/hub/src/engine/records.rs` (engine, new; operator, 2026-11-16; ruling number to be assigned; K-E4) | `Reference` (`kind:id`) and `Subject` (the shared subject keys, RLK-004). It imports only `ids`, which gains `RecordLinkId`, `PlaceId` and `PersonId` |
@@ -254,6 +254,8 @@ are private to `events`.
 | `metrics` (AnimaOS source builds, adds) | `artifacts` for the authenticated daemon upload and retention handoff |
 | `checkout` (AnimaOS private source builds) | `jobs` for the held attempt, pin and one-use release ledger, `projects` for the locked repository binding, `sources` for account standing, scoped issuance and revocation, `credentials` for sealing deferred revocations, `events` for the authenticated request address |
 | `metrics` (AnimaOS private source builds, adds) | `checkout` for single-use release through the authenticated work route |
+| `rollout` (R-900 item 3; task U6-hub; ROL-005 to ROL-052, K8 Section 8) | `builds` (`Version` only), `devices` (`get`, `Device`, `Error` only: the name of a machine in an event), `events` (`record`, `NewEvent`, `Bus`, the trail types). It reads no table of `metrics`: the push transaction gives it the time and the `daemonVersion` of each batch. Its `graphql.rs` (and its folder) also imports `access` (`Authenticated`, `person_only` only: each mutation refuses an API key, OD-ROL-9, D-23) and `metrics` (`ended_daemon_tokens` only: the state "Enrol again", ROL-043), and `maintenance` (`Weekday` only: the K1 days of the window of ROL-048); that edge is a graphql edge, so no cycle |
+| `metrics` (R-900 item 3, adds; task U6-hub) | `rollout`: the push transaction writes the `update` member and the build of each batch (`rollout::record_batch`) and the answer carries the `update` instruction (`rollout::instruct`); the routes `POST /daemon/v1/update/record` and `POST /daemon/v1/update/file` (K8 Section 8.3) take the daemon token in `metrics` and give the kept release of `rollout::release`. No cycle: `rollout` does not import `metrics` outside its graphql module |
 
 (Phase 3) No cycle: `notifications` imports neither `checks` nor `sessions`. `ssh` and `trust` import neither `sessions` nor `checks`.
 
@@ -264,6 +266,7 @@ GraphQL composition edges (R-011). The domain's `graphql.rs` and modules under `
 | `devices` | `access` (R-022), `checks`, `sessions` (replaced in Phase 3 by `trust`, see the Phase 3 row below) | the `Authenticated` guard; `Device.status`, `Device.checks`, `Device.uptime`, `DeviceFilter.status`, `DeviceSort.STATUS`/`UPTIME`, `createDevice(addDefaultCheck)`, `SshSettings.hostKey` |
 
 | `devices` (Phase 2, adds) | `metrics`, `web_interfaces` | `Device.readings`, `Device.metrics`, `Device.gpus`, `Device.webInterfaces`, `Device.webInterfaceSuggestions`; Phase 3: `Device.metricsStale` (MET-018, CR-18), `Device.storage` (MET-029), `Device.batteries` (MET-032); `Device.daemonVersion` (R-122), `Device.daemonNeed` (R-364) |
+| `devices` (R-900 item 3, adds; task U6-hub) | `rollout` | `Device.update` (K8 Section 8.4) |
 | `metrics`, `web_interfaces` (Phase 2) | `access` (R-022) | the `Authenticated` guard on their root fields |
 | `builds` (Phase 3, WP-36) | `access` | the `Authenticated` and `BuilderSignedIn` guards |
 | `vpn` (Phase 3, VP-5) | `access` | the `Authenticated` guard |

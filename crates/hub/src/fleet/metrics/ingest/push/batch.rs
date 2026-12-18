@@ -9,7 +9,7 @@ use daemon_core::{
     hardware::Hardware,
     inventory::Inventory,
     readings::Drive,
-    wire::{ContainerUsageBatch, DaemonBuild},
+    wire::{BatchUpdate, ContainerUsageBatch, DaemonBuild, Updater},
     wire::{
         RefusalCode, SessionReferences, SessionReferencesReceipt, SignIns, SignInsReceipt,
         ThreadSummaries, ThreadSummariesReceipt, TokenHash,
@@ -33,6 +33,7 @@ use crate::{
             ingest::{Error, need_gone, store},
             store::{self as metrics_store, Discovery},
         },
+        rollout,
     },
     ids::DeviceId,
 };
@@ -64,6 +65,8 @@ pub(super) struct Push<'a> {
     pub(super) daemon_version: Option<&'a str>,
     /// The build of the daemon; `None` from a daemon older than R-897 (ROL-051).
     pub(super) daemon_build: Option<&'a DaemonBuild>,
+    /// The `update` member; `None` from a daemon that cannot update itself (ROL-044).
+    pub(super) update: Option<&'a BatchUpdate>,
     /// `None`: nothing new; `Some`: its state and session days are stored (R-135, AIS-020).
     pub(super) agent_usage: Option<&'a AgentUsage>,
     pub(super) agent_threads: Option<&'a ThreadSummaries>,
@@ -115,6 +118,14 @@ pub(super) async fn write(
     };
     store::record_version(&mut tx, push.device, push.daemon_version, now).await?;
     store::build::record(&mut tx, push.device, push.daemon_build, now).await?;
+    let arrival = rollout::store::Arrival {
+        installed: push.daemon_version,
+        anima_os: push
+            .daemon_build
+            .is_some_and(|build| build.updater.known() == Updater::AnimaOs),
+        update: push.update,
+    };
+    rollout::push::record_batch(&mut tx, bus, (push.device, push.name), arrival, now).await?;
     let since = now - NEW_SERIES_SPAN;
     let created = metrics_store::created_series(&mut tx, push.device, since, &rows.series).await?;
     if created > MAX_NEW_SERIES {

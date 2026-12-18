@@ -1,0 +1,162 @@
+//! `POST /daemon/v1/update/record` and `POST /daemon/v1/update/file` (K8 Section 8.3; ROL-009,
+//! ROL-010). The daemon token is the credential; a release goes only to a device to which the hub
+//! tells its version now, or whose previous version it is (`rollout::release::served`). The record
+//! is checked again with the public key in the program before it goes out (ROL-007). A file request
+//! holds the turn of its device and one of the two file turns until its last byte went out, and no
+//! turn on the database. Neither the token nor the bytes reach a log (LOG-007).
+
+use std::{net::IpAddr, time::Duration};
+
+use axum::{
+    Router,
+    body::Body,
+    extract::{Request, State},
+    http::{HeaderMap, StatusCode, header},
+    response::{IntoResponse as _, Response},
+    routing::post,
+};
+use chrono::{DateTime, Utc};
+use daemon_core::wire::{RefusalCode, UpdateRequest};
+use futures_util::StreamExt as _;
+use tokio_util::io::ReaderStream;
+
+use super::{
+    Error,
+    admission::{Admitted, Stop, admit},
+    credential,
+    refusals::{self, Route},
+    routes::{DaemonState, busy, client_of, read_body, unmounted, within},
+    turns::Turn,
+};
+use crate::fleet::rollout::{
+    self,
+    release::{Kept, program_file, public_key, record_answer, served},
+};
+
+pub(super) const RECORD_PATH: &str = "/daemon/v1/update/record";
+pub(super) const FILE_PATH: &str = "/daemon/v1/update/file";
+
+/// The request names a version and a target (K8 Section 8.3).
+const BODY_LIMIT: usize = 1024;
+
+/// The deadline of the file route: 256 MiB at a little more than 450 KB/s (K8 Section 8.3).
+const FILE_DEADLINE: Duration = Duration::from_mins(10);
+
+pub(super) fn routes() -> Router<DaemonState> {
+    Router::new()
+        .route(RECORD_PATH, post(record))
+        .route(FILE_PATH, post(file))
+}
+
+async fn record(State(state): State<DaemonState>, request: Request) -> Response {
+    within(state.deadlines.answer, serve(state, request, Part::Record)).await
+}
+
+async fn file(State(state): State<DaemonState>, request: Request) -> Response {
+    within(FILE_DEADLINE, serve(state, request, Part::File)).await
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Part {
+    Record,
+    File,
+}
+
+async fn serve(state: DaemonState, request: Request, part: Part) -> Response {
+    let Some(client) = client_of(&request) else {
+        return unmounted();
+    };
+    let now = state.clock.now();
+    let Some(address) = state.turns.address(client.0) else {
+        return busy();
+    };
+    let (parts, body) = request.into_parts();
+    let route = match part {
+        Part::Record => Route::UpdateRecord,
+        Part::File => Route::UpdateFile,
+    };
+    match released(&state, (&parts.headers, body), address, now).await {
+        Ok((kept, turn)) => match part {
+            Part::Record => record_reply(&kept),
+            Part::File => file_reply(&state, &kept, turn).await,
+        },
+        Err(Stop::Refused(RefusalCode::NoRelease, _)) => refusals::answer(RefusalCode::NoRelease),
+        Err(stop) => state.stopped(stop, (route, client), now).await,
+    }
+}
+
+/// The kept release that the device of the bearer may get, with the turn of its device.
+async fn released(
+    state: &DaemonState,
+    (headers, body): (&HeaderMap, Body),
+    address: Turn<IpAddr>,
+    now: DateTime<Utc>,
+) -> Result<(Kept, Turn<crate::ids::DeviceId>), Stop> {
+    let token =
+        credential::bearer(headers).ok_or(Stop::Refused(RefusalCode::TokenRefused, None))?;
+    let Admitted { device, turn, .. } = admit(state, &token, address, now).await?;
+    drop(token);
+    let refused = |code| Stop::Refused(code, Some(device));
+    let body = read_body(state, headers, body, BODY_LIMIT)
+        .await
+        .map_err(refused)?;
+    let asked: UpdateRequest =
+        serde_json::from_slice(&body).map_err(|_| refused(RefusalCode::Malformed))?;
+    let no_release = || refused(RefusalCode::NoRelease);
+    let shelf = state.releases.clone().ok_or_else(no_release)?;
+    let recorded = {
+        let _request = state.turns.request().await.ok_or(Stop::Busy)?;
+        rollout::store::machine(&state.db, device)
+            .await
+            .map_err(|error| Stop::Failed(Error::Rollout(error.into())))?
+            .ok_or_else(no_release)?
+    };
+    let (version, target) = (
+        asked.version.parse().map_err(|_| no_release())?,
+        rollout::target_named(&asked.target).ok_or_else(no_release)?,
+    );
+    let kept = tokio::task::spawn_blocking(move || {
+        let public = public_key().ok()?;
+        shelf.release(&public, target, version)
+    })
+    .await
+    .ok()
+    .flatten()
+    .ok_or_else(no_release)?;
+    served(&asked, recorded.told, recorded.said.as_ref(), std::slice::from_ref(&kept))
+        .ok_or_else(no_release)?;
+    Ok((kept, turn))
+}
+
+fn record_reply(kept: &Kept) -> Response {
+    record_answer(kept).map_or_else(
+        || refusals::answer(RefusalCode::NoRelease),
+        |answer| refusals::json(StatusCode::OK, &answer),
+    )
+}
+
+/// The bytes of the program file; the turn of the device and a file turn end with the last byte.
+async fn file_reply(
+    state: &DaemonState,
+    kept: &Kept,
+    turn: Turn<crate::ids::DeviceId>,
+) -> Response {
+    let Some(permit) = state.file_turns.take() else {
+        return busy();
+    };
+    let Ok((opened, length)) = program_file(kept).await else {
+        return refusals::answer(RefusalCode::NoRelease);
+    };
+    let held = (turn, permit);
+    let ends = tokio::time::sleep(FILE_DEADLINE);
+    let stream = ReaderStream::new(opened).take_until(ends).map(move |chunk| {
+        let _held = &held;
+        chunk
+    });
+    let headers = [
+        (header::CONTENT_TYPE, "application/octet-stream".to_owned()),
+        (header::CONTENT_LENGTH, length.to_string()),
+        (header::CACHE_CONTROL, "no-store".to_owned()),
+    ];
+    (StatusCode::OK, headers, Body::from_stream(stream)).into_response()
+}

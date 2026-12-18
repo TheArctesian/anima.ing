@@ -74,6 +74,7 @@ fn configured(pool: &PgPool, clock: Arc<dyn Clock>, config: Option<Config>) -> R
         (pool.clone(), bus.clone(), clock.clone()),
         Feed::new(),
         crate::hub::test_vault(),
+        None,
     )
     .layer(axum::Extension(reads))
     .layer(axum::Extension(

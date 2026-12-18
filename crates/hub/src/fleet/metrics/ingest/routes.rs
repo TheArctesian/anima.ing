@@ -33,7 +33,7 @@ use super::{
     refusals::{self, Recorder, Refused, Route},
     renewal, screen_sharing,
     turns::{DAEMON_REQUESTS, Turns},
-    work,
+    update, work,
 };
 use crate::{
     clock::Clock,
@@ -41,6 +41,7 @@ use crate::{
         credentials::Vault,
         events::{Bus, ClientAddr},
         metrics::Feed,
+        rollout::release::{FileTurns, Shelf},
     },
 };
 
@@ -80,6 +81,9 @@ pub(super) struct DaemonState {
     pub(super) turns: Turns,
     recorder: Recorder,
     pub(super) deadlines: Deadlines,
+    /// The folder of the kept releases (ROL-008); `None`: the hub gives no release.
+    pub(super) releases: Option<Shelf>,
+    pub(super) file_turns: FileTurns,
 }
 
 /// `POST /daemon/v1/enrol`, `POST /daemon/v1/push`, `POST /daemon/v1/renew` and
@@ -88,11 +92,12 @@ pub(super) struct DaemonState {
 /// one `agent_threads::sessions::Reads` as an `Extension` (K8 Section 13.2).
 /// The caller mounts it inside `crate::logged` and behind the permitted-networks layer, whose
 /// client address every refusal event names (NET-002); without that layer each request is
-/// refused as `UNAVAILABLE`.
+/// refused as `UNAVAILABLE`. `releases` is the folder of the kept daemon releases (ROL-008).
 pub fn daemon_router(
     (db, bus, clock): (PgPool, Bus, Arc<dyn Clock>),
     feed: Feed,
     vault: Vault,
+    releases: Option<Shelf>,
 ) -> Router {
     let recorder = Recorder::new(db.clone(), bus.clone());
     routes(DaemonState {
@@ -104,6 +109,8 @@ pub fn daemon_router(
         turns: Turns::new(DAEMON_REQUESTS, Deadlines::HUB.request),
         recorder,
         deadlines: Deadlines::HUB,
+        releases,
+        file_turns: FileTurns::default(),
     })
 }
 
@@ -126,6 +133,32 @@ pub(in crate::fleet::metrics) fn daemon_router_within(
         turns: Turns::new(DAEMON_REQUESTS, deadlines.request),
         recorder,
         deadlines,
+        releases: None,
+        file_turns: FileTurns::default(),
+    })
+}
+
+/// The test seam of the update routes: [`daemon_router_within`] with the folder of the kept
+/// releases at `releases`.
+#[cfg(test)]
+pub(in crate::fleet::metrics) fn daemon_router_holding(
+    db: PgPool,
+    clock: Arc<dyn Clock>,
+    releases: Shelf,
+) -> Router {
+    let bus = Bus::new(16);
+    let recorder = Recorder::new(db.clone(), bus.clone());
+    routes(DaemonState {
+        db,
+        feed: Feed::new(),
+        bus,
+        clock,
+        vault: crate::fleet::credentials::test_vault(),
+        turns: Turns::new(DAEMON_REQUESTS, Deadlines::HUB.request),
+        recorder,
+        deadlines: Deadlines::HUB,
+        releases: Some(releases),
+        file_turns: FileTurns::default(),
     })
 }
 
@@ -143,6 +176,7 @@ fn routes(state: DaemonState) -> Router {
         .merge(keys::routes())
         .merge(screen_sharing::routes())
         .merge(work::routes())
+        .merge(update::routes())
         .with_state(state)
 }
 

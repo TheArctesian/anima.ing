@@ -125,6 +125,7 @@ Environment variables, read once in `main.rs` into a typed `Config` that is pass
 | `ANIMA_TLS_CERT_FILE`, `ANIMA_TLS_KEY_FILE` | Hub TLS (SEC-001) | — (required outside tests) |
 | `ANIMA_RELEASES_ENDPOINT` (Phase 3, WP-36, R-108) | The R2 S3 API origin, `https://<account>.r2.cloudflarestorage.com` (`http` only for a loopback host). Empty: publishing is off, and `buildUploadUrls` is refused | empty |
 | `ANIMA_RELEASES_BUCKET` (R-108) | The release bucket's name | `anima-releases` |
+| `ANIMA_RELEASE_STORE` (R-900 item 3, ROL-008; task U6-hub) | The folder in which the hub keeps the checked daemon releases, the current and the previous release of each target, and from which it serves them to its machines (K8 Section 8.3). An absolute path, as `ANIMA_FILES_DIR`. Unset or empty: the hub fetches no daemon release and tells no machine a version | unset |
 | `ANIMA_RELEASES_PUBLIC_BASE` (R-108) | The origin published files are read from; the feed URLs must start with it (BLD-064, BLD-065) | `https://releases.anima.ing` |
 | `ANIMA_RELEASES_ACCESS_KEY_ID_FILE` (R-108) | File containing the R2 access key ID (SEC-004) | `/run/secrets/r2_access_key_id` |
 | `ANIMA_RELEASES_SECRET_ACCESS_KEY_FILE` (R-108) | File containing the R2 secret access key (SEC-004) | `/run/secrets/r2_secret_access_key` |

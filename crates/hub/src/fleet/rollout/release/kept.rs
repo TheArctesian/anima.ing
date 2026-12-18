@@ -91,8 +91,14 @@ fn read_at_most(path: &Path, limit: usize) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
-/// The check of ROL-010 on one release folder; `None` when one part of it fails.
-fn checked(folder: &Path, public: &PublicKey, target: Target, version: Version) -> Option<Kept> {
+/// The record of one release folder and its signature, checked with `public` (ROL-007); the
+/// program file is not read. `None` when one part fails.
+fn record_of(
+    folder: &Path,
+    public: &PublicKey,
+    target: Target,
+    version: Version,
+) -> Option<(Kept, release_record::File)> {
     let record = read_at_most(&folder.join(RECORD_FILE), MAX_RECORD_BYTES).ok()?;
     let signature = read_at_most(&folder.join(SIGNATURE_FILE), MAX_SIGNATURE_BYTES).ok()?;
     let signature = String::from_utf8(signature)
@@ -104,9 +110,26 @@ fn checked(folder: &Path, public: &PublicKey, target: Target, version: Version) 
         program: Program::Daemon,
     };
     let checked = release_record::check(&record, &signature, public, expected).ok()?;
-    let file = folder.join(Program::Daemon.name());
-    let mut reader = fs::File::open(&file).ok()?;
-    let mut check = FileCheck::new(&checked.file);
+    let kept = Kept {
+        release: Release {
+            version,
+            target,
+            replaces_from: checked.record.replaces_from,
+        },
+        restore_needed: checked.record.database == Database::RestoreNeeded,
+        record,
+        signature,
+        file: folder.join(Program::Daemon.name()),
+        size: checked.file.size,
+    };
+    Some((kept, checked.file))
+}
+
+/// The check of ROL-010 on one release folder; `None` when one part of it fails.
+fn checked(folder: &Path, public: &PublicKey, target: Target, version: Version) -> Option<Kept> {
+    let (kept, entry) = record_of(folder, public, target, version)?;
+    let mut reader = fs::File::open(&kept.file).ok()?;
+    let mut check = FileCheck::new(&entry);
     let mut chunk = vec![0; 64 * 1024];
     loop {
         let read = reader.read(&mut chunk).ok()?;
@@ -116,18 +139,7 @@ fn checked(folder: &Path, public: &PublicKey, target: Target, version: Version) 
         check.update(&chunk[..read]).ok()?;
     }
     check.finish().ok()?;
-    Some(Kept {
-        release: Release {
-            version,
-            target,
-            replaces_from: checked.record.replaces_from,
-        },
-        restore_needed: checked.record.database == Database::RestoreNeeded,
-        record,
-        signature,
-        file,
-        size: checked.file.size,
-    })
+    Some(kept)
 }
 
 fn versions_of(folder: &Path) -> io::Result<Vec<(Version, PathBuf)>> {
@@ -152,6 +164,27 @@ fn versions_of(folder: &Path) -> io::Result<Vec<(Version, PathBuf)>> {
 }
 
 impl Shelf {
+    /// The folder at `root`, with no read and no change: for the routes, which only read one
+    /// release of it ([`Shelf::release`]).
+    #[must_use]
+    pub fn at(root: &Path) -> Self {
+        Self {
+            root: root.to_owned(),
+        }
+    }
+
+    /// One kept release whose record and signature pass their check again (ROL-007); the program
+    /// file is not hashed here, because each check of the folder ([`Shelf::held`]) did that and
+    /// the machine checks it by itself (ROL-010). `None` when the hub keeps no such release.
+    #[must_use]
+    pub fn release(&self, public: &PublicKey, target: Target, version: Version) -> Option<Kept> {
+        let folder = self
+            .root
+            .join(target_text(target))
+            .join(version.to_string());
+        record_of(&folder, public, target, version).map(|(kept, _)| kept)
+    }
+
     /// Opens the folder, made private when it is new, and removes what a stopped fetch left.
     ///
     /// # Errors
