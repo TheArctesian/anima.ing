@@ -79,9 +79,10 @@ decision of Section 11 holds it until the operator decides.
   registration or retirement.
 - The exact registered name obeys `^[a-z0-9][a-z0-9-]{0,63}$` and is unique in the project. A
   retired or lost registration keeps its name reserved (A2n `reserved_names`). The continuity
-  record also keeps the project service of each registration that it named, retired ones too.
-  A new registration needs a name that is free in both stores, so a restore of the staging store
-  alone cannot free a name.
+  record also keeps the project ID, service ID and exact name of each registration that it
+  named, retired ones too. A new registration gets a new service ID, so the record checks the
+  project ID and the exact name, not the service ID. A new registration needs a name that is
+  free in both stores, so a restore of the staging store alone cannot free a name.
 - The review target, not the key, binds the repository association: repository ID, source
   account ID, forge, numeric forge ID, association generation and account eligibility
   generation. A changed association invalidates the review. The hub refuses reparenting, a
@@ -106,6 +107,10 @@ decision of Section 11 holds it until the operator decides.
   and `history_generation`, and the enrollment identity of A2ae Section 4.4. The target does not
   hold `history_ordinal`, which each apply, back, remove and catalogue override raises. The
   predecessor is the current head.
+- R-906 says that the operator separately confirms the exact installation. In this proposal that
+  confirmation is the confirmation of the review intent, whose target binds the installation. The
+  service confirmation (`staging_services.confirmed`) binds no installation. If A2ai needs a
+  separate stored installation confirmation, OD-W-NEW-stagingsurface names its table.
 - The confirmation sends only the intent ID and an attempt UUID. The hub checks the service,
   operator, tenant recovery epoch and eligibility in the same transaction. It writes revision
   `head + 1`.
@@ -129,17 +134,27 @@ The continuity record is a second store. Proposed: a restore of the hub database
 it (OD-W-NEW-stagingcontinuitystore).
 
 - One tenant row holds the tenant recovery epoch and `ready` or `hold`. One row for each
-  registration holds its project service, a stamp and `ready`, `reserved`, `hold` or `retired`.
+  registration holds its project ID, service ID, exact name, a stamp and `ready`, `reserved`,
+  `hold` or `retired`.
 - The tenant recovery epoch is one value for the tenant. It is not the per-subject owner epoch of
   A2ae Section 4.4. Only a fence changes it.
-- The stamp is a SHA-256 digest of the registration row, its entitlement rows, its reviews and
-  its withdrawals. Proposals are not in the stamp. A proposal can only follow the current head,
-  so a restored proposal cannot make a second receipt by itself.
-- The Jobs installation is not in the stamp. Jobs writes its row outside a reservation: each
-  apply, back, remove and catalogue override raises `history_ordinal`, and daemon enrollment and
-  revocation lock the row and retire its configuration. The review target binds the installation
-  instead, as it binds the source generations. A changed binding makes the receipt unreadable and
-  holds nothing. A new review is necessary.
+- The stamp is a SHA-256 digest of the registration row, its entitlement rows, its reviews, its
+  withdrawals and the authority-reducing generations of its binding. Proposals are not in the
+  stamp. A proposal can only follow the current head, so a restored proposal cannot make a second
+  receipt by itself.
+- The authority-reducing generations are the installation binding (application ID, device ID,
+  `history_generation`), the enrollment identity, the repository association generation and the
+  account eligibility generation. They live in the hub database, so a restore of the hub database
+  alone could bring back a receipt that a re-enrollment, a revocation, a remove and reinstall or an
+  account pause made unreadable. The stamp therefore holds them, and the continuity record keeps
+  the values that it saw. Their writers change them only at those rare events. Each such writer
+  reserves and settles every registration that the row binds (proposed K3 text). A mismatch after
+  a restore of the hub database alone holds the service.
+- `history_ordinal` is not in the stamp. Each apply, back, remove and catalogue override raises
+  it outside a reservation, so an ordinary apply changes nothing. The review target also binds the
+  installation binding, the enrollment identity and the source generations. A settled change of
+  them makes the receipt unreadable and holds nothing. A new review is necessary. A writer that
+  changes them without a reservation holds the service until a fence.
 - A change has three commits: reserve the registration for the exact attempt (30 seconds in the
   fixture), commit the staging change, then settle. The reservation keeps the stamp that it
   reserved. The staging transaction reads the stamp before it applies the change and again after
@@ -157,12 +172,12 @@ it (OD-W-NEW-stagingcontinuitystore).
 - A hold stays until a fence. A retired registration never becomes ready again.
 - After a known restore, the administrator fences before any caller can read restored rows. The
   fence sets a new tenant recovery epoch and holds all registrations. The reconciliation then
-  retires all sessions, entitlements and service confirmations, each confirmation with the exact
-  installation that it confirmed, and makes one fresh browser session. It writes no Jobs row: the
-  new epoch is in each review target, so no earlier receipt or proposal is current. The fresh
-  session reopens explicitly, once, within five minutes. Reopening adopts only the registrations
-  that the staging store names. It restores no authority. The operator must opt in and confirm
-  the service with its installation again.
+  retires all sessions, entitlements and service confirmations, and makes one fresh browser
+  session. It writes no Jobs row: the new epoch is in each review target, so no earlier receipt or
+  proposal is current. The fresh session reopens explicitly, once, within five minutes. Reopening
+  adopts only the registrations that the staging store names. It restores no authority. The
+  operator must opt in, confirm the service and confirm a new review of the exact installation
+  again.
 - Orphans stay held for a retirement that is reviewed separately. The hub never transfers a
   receipt.
 - The design cannot detect a silent restore of both stores to a matching past (finding 3).
@@ -234,18 +249,23 @@ store. The separate schema `continuity_lab` is the continuity record. Each store
 | Interrupted settle | `a2ah_an_unsettled_change_holds_only_the_named_service` | After the reservation ends, the service is held. A late settle is refused. A sibling stays readable. A rolled-back commit holds too. |
 | Restore of either store | `a2ah_restoring_either_store_holds_the_changed_service` | The changed service is held. The withdrawal does not come back. The unchanged sibling stays ready. A lost record holds the tenant and is not made again. |
 | Restore inside a reservation | `a2ah_a_restore_inside_a_reservation_holds_the_service` | A staging store restored to before a withdrawal, after the reservation, holds the service at the settle and at a resume of the exact attempt. The withdrawal does not come back. |
-| Restore that removes a registration | `a2ah_a_registration_lost_in_a_restore_holds_and_keeps_its_name` | The lost registration holds its service. Its name stays reserved in the continuity record. The sibling stays ready. A name that was never registered holds nothing. |
+| Restore that undoes a new binding | `a2ah_a_restore_that_undoes_a_new_binding_holds_the_service` | After a settled re-enrollment, a restore of the staging store alone holds the service and the receipt stays unreadable. The sibling stays readable. |
+| Restore that removes a registration | `a2ah_a_registration_lost_in_a_restore_holds_and_keeps_its_name` | The lost registration holds its service. Its exact name stays reserved in the continuity record, also for a new service UUID. Another name is free. The sibling stays ready. A name that was never registered holds nothing. |
 | Restore of both stores | `a2ah_a_silent_restore_of_both_stores_is_not_detected` | Not detected. One attempt gets two receipts. A withdrawn receipt is readable again. |
 | Fence, retirement and reopening | `a2ah_a_fenced_restore_retires_approvals_and_reopens_without_authority` | Only the fresh session reopens, once, within five minutes. Earlier proposals, receipts and entitlements stay retired. Each service opts in again. A restore from before the fence holds the tenant. |
 | Withdrawal and re-enable | `a2ah_a_withdrawal_binds_the_current_revision` | Stale revisions and the wrong callers are refused. A withdrawal applies at once and a retry writes no second row. A disable stops a current receipt, and a re-enable does not revive it. |
-| Jobs writes | `a2ah_jobs_writes_hold_nothing_and_a_new_binding_needs_a_new_review` | A Jobs apply holds nothing and keeps the receipt. A new enrollment holds nothing, but the receipt is unreadable until a new review. |
+| Binding writes | `a2ah_an_apply_holds_nothing_and_a_new_binding_needs_a_new_review` | An apply holds nothing and keeps the receipt. A settled re-enrollment holds nothing, but the receipt is unreadable until a new review. A binding change outside a reservation holds the service. |
 | No transfer and orphans | `a2ah_receipts_never_move_and_orphans_stay_held` | No receipt moves to a sibling, another sign-in, another operator or a new registration. A retired registration and an orphan stay held after reopening. |
 
 The independent review of 2026-12-18 found that the first model accepted a restore of the
 staging store alone inside a reservation: the settle and a resume did not compare the stamp
 before the change, so a withdrawn receipt became readable again. Section 5.5 and the model now
-hold the registration in that case. The review also moved the installation out of the stamp, the
-daemon enrollment order into step 8, and the lost registration into a hold.
+hold the registration in that case. The review also put the daemon enrollment order into step 8
+and the lost registration into a hold. The model then took the Jobs installation out of the
+stamp. The second review found that this let a restore of the hub database alone bring back a
+receipt that a re-enrollment had made unreadable. The stamp now holds the authority-reducing
+generations of the binding, but not `history_ordinal`, and the continuity record keeps the exact
+name of each registration.
 
 A mutation check put faults into the model and ran the staging tests:
 
@@ -253,17 +273,17 @@ A mutation check put faults into the model and ran the staging tests:
   `a2ah_restoring_either_store_holds_the_changed_service`. A withdrawal that ignores the revision
   failed `a2ah_a_withdrawal_binds_the_current_revision`. A reconciliation that keeps
   entitlements failed `a2ah_a_fenced_restore_retires_approvals_and_reopens_without_authority`.
-- Corrected model, four faults together. Each failed its own test at its own assertion, and the
-  other 11 tests passed. A settle that ignores the stamp before the change failed
-  `a2ah_a_restore_inside_a_reservation_holds_the_service`. The installation in the stamp failed
-  `a2ah_jobs_writes_hold_nothing_and_a_new_binding_needs_a_new_review`. A lost registration that
-  holds nothing failed `a2ah_a_registration_lost_in_a_restore_holds_and_keeps_its_name`. A
-  re-enable that gives back the earlier entitlement generation failed
+- Model after the first review, four faults together. Each failed its own test at its own
+  assertion, and the other 11 tests passed. A settle that ignores the stamp before the change
+  failed `a2ah_a_restore_inside_a_reservation_holds_the_service`. The whole Jobs row, with
+  `history_ordinal`, in the stamp failed the test of an apply. A lost registration that holds
+  nothing failed `a2ah_a_registration_lost_in_a_restore_holds_and_keeps_its_name`. A re-enable
+  that gives back the earlier entitlement generation failed
   `a2ah_a_withdrawal_binds_the_current_revision`.
-- Corrected model, one fault. A resume that ignores the stamp failed
+- Model after the first review, one fault. A resume that ignores the stamp failed
   `a2ah_a_restore_inside_a_reservation_holds_the_service` at the resume.
 
-Each time, `git checkout --` restored the files. All 15 staging tests pass on the committed
+Each time, `git checkout --` restored the files. All 16 staging tests pass on the committed
 model. No mutation checks the single snapshot of a read, because the model has no concurrent
 writer.
 
@@ -278,6 +298,9 @@ when the A2ai implementation tests land. The model has these assumptions:
   stores, and the only administrator.
 - A request names its project service. The model gives it from the slot, not from the staging
   store.
+- A restore of the staging store copies the `staging_lab` tables, which hold the model
+  installation and enrollment. It does not copy the Sources tables, so no test restores an
+  account pause. The stamp holds the source generations all the same.
 - Browser transport, the fresh code, lock waits, PostgreSQL deadlocks and a store on another
   machine are not modelled.
 
@@ -350,9 +373,16 @@ A new subsection after "A2s":
 > inspection the session check of A2t. Jobs gives the installation binding read (application ID,
 > device ID and `history_generation`) and Metrics the enrollment read, each with the caller's
 > transaction. Projects writes no Jobs or Metrics row. Extensions gives `require_on`. A continuity
-> leaf gives `reserve`, `settle`, `verdict`, `fence`, `reopen` and the name check. It has its own
-> store, and no transaction of it overlaps a staging transaction. Each write records an audit
-> entry with the operator, the service target and the revision, and no code, token or intent.
+> leaf gives `reserve`, `settle`, `verdict`, `fence`, `reopen` and the exact-name check on the
+> project ID and the name. It has its own store, and no transaction of it overlaps a staging
+> transaction. Each write records an audit entry with the operator, the service target and the
+> revision, and no code, token or intent.
+>
+> Metrics, Jobs and Sources call `reserve` and `settle` for each registration that a row binds
+> when they change an authority-reducing generation of that row: Metrics at a re-enrollment and a
+> revocation, Jobs at the removal of a binding row and at a new binding, Sources at an account
+> pause, a reparent and a source replacement. An apply, back, remove or catalogue override that
+> raises only `history_ordinal` takes no reservation.
 
 ### K7 (`contracts/conventions.md`)
 
@@ -368,7 +398,8 @@ The coordinator gives these proposals their numbers.
 
 - T1. A deadlock test: registration and source synchronization at the same time, in the A2n
   order and in the order of Section 5.6. It needs OD-W-NEW-staginglockorder.
-- T2. The continuity store at run time, with the sign-out generation if the operator accepts it.
+- T2. The continuity store at run time, with the sign-out generation and the binding generations
+  if the operator accepts them, and the reservations of the Metrics, Jobs and Sources writers.
   It needs OD-W-NEW-stagingcontinuitystore.
 - T3. A separately reviewed retirement of a registration and of an orphan. It needs
   OD-W-NEW-stagingservicekey.
@@ -390,5 +421,6 @@ check that a person can do.
 
 Browser transport, the fresh code at run time, a runtime continuity store, rollback-resistant
 evidence, the deadlock of finding 1, the order of step 8 against daemon enrollment under load, and
-any live hub. The model does not run the A2n registration protocol: the test writes a new
+any live hub. The reservations of the Metrics, Jobs and Sources writers are proposed only. No test
+restores an account pause, because the model restore does not copy the Sources tables. The model does not run the A2n registration protocol: the test writes a new
 registration in both stores itself.

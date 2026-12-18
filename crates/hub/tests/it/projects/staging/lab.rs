@@ -31,6 +31,9 @@ pub(super) const ENABLE: &str = "UPDATE staging_lab.entitlement SET eligible=tru
 /// The confirmation of slot 1 with its exact installation, without the operator's opt-in.
 pub(super) const CONFIRM: &str = "UPDATE staging_lab.service
     SET confirmed=true, generation=generation+1 WHERE slot=1";
+/// A re-enrollment of the machine of slot 1, an authority-reducing Metrics event.
+pub(super) const REENROL: &str =
+    "UPDATE staging_lab.installation SET enrollment=enrollment+1 WHERE app=31";
 pub(super) const REREGISTER: &str = "UPDATE staging_lab.service
     SET registration=gen_random_uuid(), generation=generation+1 WHERE slot=1";
 
@@ -83,7 +86,7 @@ pub(super) type Landed = (Option<Vec<u8>>, Seen);
 const VERDICT: &str = "SELECT continuity_lab.verdict($1,$2,$3,$4,$5,$6)";
 
 /// The project service that a request names. The request, not the staging store, gives it.
-pub(super) fn service(slot: i32) -> Uuid {
+fn service(slot: i32) -> Uuid {
     Uuid::from_u128(0x10 * u128::try_from(slot - 1).unwrap() + 7)
 }
 

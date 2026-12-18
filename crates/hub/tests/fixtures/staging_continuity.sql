@@ -10,6 +10,11 @@ CREATE SCHEMA continuity_lab;
 CREATE SCHEMA snapshot_lab;
 REVOKE ALL ON SCHEMA continuity_lab, snapshot_lab FROM anima_runtime;
 
+-- The exact registered name of each service, unique in the project.
+ALTER TABLE staging_lab.service ADD COLUMN name text;
+UPDATE staging_lab.service SET name=CASE slot WHEN 1 THEN 'web' ELSE 'api' END;
+ALTER TABLE staging_lab.service ALTER COLUMN name SET NOT NULL, ADD UNIQUE(project,name);
+
 -- A withdrawal names one exact receipt. Nothing deletes or reuses a tombstone.
 CREATE TABLE staging_lab.withdrawn (
     review uuid PRIMARY KEY REFERENCES staging_lab.reviews, slot int NOT NULL,
@@ -20,13 +25,19 @@ CREATE TABLE staging_lab.withdrawn (
 -- outside a reservation. The review target does not bind it.
 ALTER TABLE staging_lab.installation ADD COLUMN history_ordinal int NOT NULL DEFAULT 0;
 
--- The per-service evidence that the continuity record settles. Source sync and
--- the Jobs installation are not part of it: Jobs and source sync write their
--- rows outside a reservation, and the review target binds their generations.
+-- The per-service evidence that the continuity record settles. It holds the
+-- authority-reducing generations of the binding: the installation, its
+-- enrollment, the repository association and the account eligibility. Their
+-- writers change them only at rare events, and each such writer reserves and
+-- settles. It never holds history_ordinal, which each apply raises.
 CREATE FUNCTION staging_lab.service_stamp(which int) RETURNS bytea LANGUAGE sql STABLE AS $$
 SELECT sha256(convert_to(jsonb_build_array(to_jsonb(s),
     (SELECT jsonb_agg(e ORDER BY actor) FROM staging_lab.entitlement e
         WHERE (e.project,e.service)=(s.project,s.service)),
+    (SELECT jsonb_build_array(i.device,i.installation,i.enrollment,i.continuity,i.settled)
+        FROM staging_lab.installation i WHERE i.app=s.app),
+    (SELECT jsonb_build_array(r.association,a.eligibility) FROM projects.repositories r
+        JOIN sources.accounts a ON a.id=r.account_id WHERE r.id=s.repository),
     (SELECT jsonb_agg(r ORDER BY revision) FROM staging_lab.reviews r WHERE r.slot=s.slot),
     (SELECT jsonb_agg(w ORDER BY revision) FROM staging_lab.withdrawn w WHERE w.slot=s.slot)
 )::text,'UTF8'))
@@ -41,8 +52,9 @@ SELECT (SELECT registration FROM staging_lab.service WHERE slot=which),
 $$;
 
 CREATE FUNCTION staging_lab.observe_all() RETURNS text LANGUAGE sql STABLE AS $$
-SELECT coalesce(jsonb_agg(jsonb_build_object('registration',s.registration,'service',s.service,
-    'stamp',encode(staging_lab.service_stamp(s.slot),'hex')) ORDER BY s.slot),'[]')::text
+SELECT coalesce(jsonb_agg(jsonb_build_object('registration',s.registration,'project',s.project,
+    'service',s.service,'name',s.name,'stamp',encode(staging_lab.service_stamp(s.slot),'hex'))
+    ORDER BY s.slot),'[]')::text
 FROM staging_lab.service s
 $$;
 
@@ -95,24 +107,27 @@ BEGIN
 END $$;
 
 -- The continuity record. One tenant row with the tenant recovery epoch and one
--- row per registration. A registration row keeps its project service, so a
--- name stays reserved here even when a restore removes it from the staging
--- store. A missing record is never created again by these functions.
+-- row per registration. A registration row keeps its project, service and
+-- exact name, so a name stays reserved here even when a restore removes it
+-- from the staging store. A registration that the record first sees as held
+-- has no name here. A missing record is never created again by these functions.
 CREATE TABLE continuity_lab.tenant (
     tenant int PRIMARY KEY CHECK(tenant=1), epoch uuid NOT NULL,
     state text NOT NULL CHECK(state IN ('ready','hold')),
     reopen uuid, session int, issued int
 );
 CREATE TABLE continuity_lab.services (
-    registration uuid PRIMARY KEY, service uuid NOT NULL, stamp bytea NOT NULL,
+    registration uuid PRIMARY KEY, project uuid, service uuid NOT NULL, name text,
+    stamp bytea NOT NULL,
     state text NOT NULL CHECK(state IN ('ready','reserved','hold','retired')),
     operation uuid, until_tick int,
     CHECK((state='reserved')=(operation IS NOT NULL AND until_tick IS NOT NULL))
 );
 -- The test is the trusted initial writer of the record.
 INSERT INTO continuity_lab.tenant(tenant,epoch,state) SELECT 1,epoch,'ready' FROM staging_lab.identity;
-INSERT INTO continuity_lab.services(registration,service,stamp,state)
-SELECT registration,service,staging_lab.service_stamp(slot),'ready' FROM staging_lab.service;
+INSERT INTO continuity_lab.services(registration,project,service,name,stamp,state)
+SELECT registration,project,service,name,staging_lab.service_stamp(slot),'ready'
+FROM staging_lab.service;
 
 -- Any disagreement is sticky. A disagreement that names no exact registration
 -- holds the tenant. A staging store that lost a registration the record names
@@ -185,16 +200,24 @@ BEGIN
         operation=NULL, until_tick=NULL
     WHERE registration=seen;
     IF now_seen IS DISTINCT FROM seen AND now_seen IS NOT NULL THEN
-        INSERT INTO continuity_lab.services(registration,service,stamp,state)
-        VALUES (now_seen,w.service,stamp_now,'ready');
+        INSERT INTO continuity_lab.services(registration,project,service,name,stamp,state)
+        VALUES (now_seen,w.project,w.service,w.name,stamp_now,'ready');
     END IF;
     RETURN true;
 END $$;
 
--- A new registration needs a name that the record never named.
-CREATE FUNCTION continuity_lab.name_free(wanted uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
-SELECT NOT EXISTS (SELECT FROM continuity_lab.services WHERE service=wanted)
-$$;
+-- A new registration needs an exact name that the record never named in the
+-- project, whatever its new service UUID is.
+CREATE FUNCTION continuity_lab.register(at_project uuid, wanted uuid, exact text, fresh uuid, stamp_now bytea)
+RETURNS boolean LANGUAGE plpgsql AS $$
+BEGIN
+    IF EXISTS (SELECT FROM continuity_lab.services WHERE project=at_project AND name=exact) THEN
+        RETURN false;
+    END IF;
+    INSERT INTO continuity_lab.services(registration,project,service,name,stamp,state)
+    VALUES (fresh,at_project,wanted,exact,stamp_now,'ready');
+    RETURN true;
+END $$;
 
 -- An administrator fences the tenant before any caller can see restored rows.
 CREATE FUNCTION continuity_lab.fence(fresh_epoch uuid, fresh_session int, tick int)
@@ -222,8 +245,9 @@ BEGIN
     UPDATE continuity_lab.services w SET state='ready',stamp=decode(o->>'stamp','hex')
     FROM jsonb_array_elements(observed::jsonb) o
     WHERE w.registration=(o->>'registration')::uuid AND w.state='hold';
-    INSERT INTO continuity_lab.services(registration,service,stamp,state)
-    SELECT (o->>'registration')::uuid,(o->>'service')::uuid,decode(o->>'stamp','hex'),'ready'
+    INSERT INTO continuity_lab.services(registration,project,service,name,stamp,state)
+    SELECT (o->>'registration')::uuid,(o->>'project')::uuid,(o->>'service')::uuid,o->>'name',
+        decode(o->>'stamp','hex'),'ready'
     FROM jsonb_array_elements(observed::jsonb) o
     ON CONFLICT (registration) DO NOTHING;
     RETURN true;

@@ -2,12 +2,12 @@
 //!
 //! Restores of either store, of both, and the administrator's fence. The
 //! continuity record notices a restore of one store, also inside a
-//! reservation and also when the restore removes a registration. Nothing here
-//! notices a restore of both stores to a matching past, so a known restore
-//! needs a fence.
+//! reservation, when the restore undoes a new binding, and when it removes a
+//! registration. Nothing here notices a restore of both stores to a matching
+//! past, so a known restore needs a fence.
 use super::lab::{
-    At, CONFIRM, CONTINUITY, ENABLE, FRESH, OWNER, STAGING, Step, change, commit, fence, inspect,
-    lab, propose, reopen, reserve, restore, review, save, service, settle, verdict,
+    At, CONFIRM, CONTINUITY, ENABLE, FRESH, OWNER, REENROL, STAGING, Step, change, commit, fence,
+    inspect, lab, propose, reopen, reserve, restore, review, save, settle, verdict,
 };
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -102,20 +102,49 @@ async fn a2ah_a_restore_inside_a_reservation_holds_the_service(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn a2ah_a_restore_that_undoes_a_new_binding_holds_the_service(pool: PgPool) {
+    lab(&pool).await;
+    let receipt = review(&pool, OWNER, 1, 100).await;
+    let sibling = review(&pool, OWNER, 2, 100).await;
+    save(&pool, &[STAGING], "enrolled").await;
+    change(&pool, At::new(1, 110), Step::Run(REENROL))
+        .await
+        .unwrap();
+    assert!(!inspect(&pool, OWNER, (1, receipt), 111).await);
+
+    restore(&pool, &[STAGING], "enrolled").await;
+    assert_eq!(
+        verdict(&pool, 1, 120).await,
+        "service",
+        "the record keeps the new binding"
+    );
+    assert!(
+        !inspect(&pool, OWNER, (1, receipt), 120).await,
+        "the receipt stays unreadable"
+    );
+    assert!(inspect(&pool, OWNER, (2, sibling), 120).await);
+}
+
+/// A registration in the continuity record. Returns whether the record took the name.
+async fn register(pool: &PgPool, sql: &str) -> bool {
+    sqlx::query_scalar(sql).fetch_one(pool).await.unwrap()
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a2ah_a_registration_lost_in_a_restore_holds_and_keeps_its_name(pool: PgPool) {
     lab(&pool).await;
     save(&pool, &[STAGING], "unregistered").await;
     sqlx::raw_sql(
-        "INSERT INTO staging_lab.service(slot,project,service,repository,account,generation,confirmed,app)
-         SELECT 3,project,'00000000-0000-0000-0000-000000000027',repository,account,1,true,32
-         FROM staging_lab.service WHERE slot=2;
-         INSERT INTO continuity_lab.services(registration,service,stamp,state)
-         SELECT registration,service,staging_lab.service_stamp(slot),'ready'
-         FROM staging_lab.service WHERE slot=3",
+        "INSERT INTO staging_lab.service(slot,project,service,repository,account,generation,confirmed,app,name)
+         SELECT 3,project,'00000000-0000-0000-0000-000000000027',repository,account,1,true,32,'worker'
+         FROM staging_lab.service WHERE slot=2",
     )
     .execute(&pool)
     .await
     .unwrap();
+    let first = "SELECT continuity_lab.register(project,service,name,registration,
+        staging_lab.service_stamp(slot)) FROM staging_lab.service WHERE slot=3";
+    assert!(register(&pool, first).await);
     assert_eq!(verdict(&pool, 3, 110).await, "ready");
 
     restore(&pool, &[STAGING], "unregistered").await;
@@ -124,18 +153,21 @@ async fn a2ah_a_registration_lost_in_a_restore_holds_and_keeps_its_name(pool: Pg
         "service",
         "a lost registration holds"
     );
-    let free: bool = sqlx::query_scalar("SELECT continuity_lab.name_free($1)")
-        .bind(service(3))
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-    assert!(!free, "the name stays reserved outside the restored store");
+    let again = "SELECT continuity_lab.register(project,gen_random_uuid(),'worker',
+        gen_random_uuid(),'\\x') FROM staging_lab.service WHERE slot=1";
+    assert!(
+        !register(&pool, again).await,
+        "the name stays reserved for a new service UUID"
+    );
     assert_eq!(verdict(&pool, 2, 120).await, "ready");
     assert_eq!(
         verdict(&pool, 4, 120).await,
         "missing",
         "a name never registered holds nothing"
     );
+    let other = "SELECT continuity_lab.register(project,gen_random_uuid(),'batch',
+        gen_random_uuid(),'\\x') FROM staging_lab.service WHERE slot=1";
+    assert!(register(&pool, other).await, "another name is free");
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]

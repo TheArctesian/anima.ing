@@ -3,11 +3,11 @@
 //! A withdrawal names the exact current receipt and takes effect at once.
 //! Nothing revives it, and a re-enable revives no disabled receipt. No receipt
 //! moves to a sibling service, another sign-in, a new registration or a new
-//! installation binding, and an orphaned registration stays held. A Jobs write
-//! outside a reservation holds nothing.
+//! installation binding, and an orphaned registration stays held. An apply
+//! holds nothing. A binding change outside a reservation holds the service.
 use super::lab::{
-    At, DISABLE, ENABLE, FRESH, OWNER, REREGISTER, STAGING, Step, change, fence, inspect, lab,
-    registration, reopen, restore, review, save, state, verdict,
+    At, DISABLE, ENABLE, FRESH, OWNER, REENROL, REREGISTER, STAGING, Step, change, fence, inspect,
+    lab, registration, reopen, restore, review, save, state, verdict,
 };
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -90,7 +90,7 @@ async fn a2ah_a_withdrawal_binds_the_current_revision(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn a2ah_jobs_writes_hold_nothing_and_a_new_binding_needs_a_new_review(pool: PgPool) {
+async fn a2ah_an_apply_holds_nothing_and_a_new_binding_needs_a_new_review(pool: PgPool) {
     lab(&pool).await;
     let receipt = review(&pool, OWNER, 1, 100).await;
     jobs(&pool, "history_ordinal=history_ordinal+1").await;
@@ -101,18 +101,26 @@ async fn a2ah_jobs_writes_hold_nothing_and_a_new_binding_needs_a_new_review(pool
     );
     assert!(inspect(&pool, OWNER, (1, receipt), 110).await);
 
-    jobs(&pool, "enrollment=enrollment+1").await;
+    change(&pool, At::new(1, 120), Step::Run(REENROL))
+        .await
+        .unwrap();
     assert_eq!(
-        verdict(&pool, 1, 120).await,
+        verdict(&pool, 1, 121).await,
         "ready",
-        "an enrollment holds nothing"
+        "a settled re-enrollment"
     );
     assert!(
-        !inspect(&pool, OWNER, (1, receipt), 120).await,
+        !inspect(&pool, OWNER, (1, receipt), 121).await,
         "the review target binds the installation"
     );
     let fresh = review(&pool, OWNER, 1, 130).await;
     assert!(inspect(&pool, OWNER, (1, fresh), 132).await);
+    jobs(&pool, "enrollment=enrollment+1").await;
+    assert_eq!(
+        verdict(&pool, 1, 140).await,
+        "service",
+        "a binding change outside a reservation holds"
+    );
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
