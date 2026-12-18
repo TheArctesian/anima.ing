@@ -18,9 +18,15 @@ export const PROJECTS: NavDestination = { href: '/projects', label: 'Projects', 
 export const BUILDS: NavDestination = { href: '/builds', label: 'Builds', icon: 'carbon:tool-kit' };
 /** A page in the phone layout only; a computer has the logs panel on each page (MOB-013). */
 export const LOGS: NavDestination = { href: '/logs', label: 'Logs', icon: 'carbon:catalog' };
-/** Directly above Settings in the bar; a phone reaches it from Settings (EXT-001). */
+/** Directly above Settings in the bar (EXT-001). */
 export const EXTENSIONS: NavDestination = { href: '/extensions', label: 'Extensions', icon: 'carbon:grid' };
 export const SETTINGS: NavDestination = { href: '/settings', label: 'Settings', icon: 'carbon:settings' };
+
+/**
+ * The phone bar, in its order (MOB-010, operator, 2026-12-17). Devices stays the home page; the pages of the extensions,
+ * the VPN and the logs open from Extensions.
+ */
+export const PHONE_DESTINATIONS: readonly NavDestination[] = [HOSTING, THREADS, DEVICES, EXTENSIONS, SETTINGS];
 
 /** Projects only while its extension is on (EXT-002); Builds only in the desktop app, as a browser has no builder (BLD-080). */
 export function optionalDestinations(projectsOn: boolean, builds: boolean, libraryOn = false): readonly NavDestination[] {

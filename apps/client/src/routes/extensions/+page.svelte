@@ -8,6 +8,8 @@
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import { resolve as entrance } from '$lib/motion/roles/resolve';
   import PageHeader from '$lib/page/PageHeader.svelte';
+  import OpenPages from '$lib/extensions/open/OpenPages.svelte';
+  import { phoneLayout } from '$lib/nav/phone/layout.svelte';
 
   let vpn = $state(false);
   let desktop = $state(false);
@@ -22,7 +24,7 @@
 </script>
 
 <!-- EXT-001: the extensions have a page of their own, beside Settings in the bar, as a list or as a grid; the choice
-     stays on this device (operator, 2026-11-19). -->
+     stays on this device (operator, 2026-11-19). On a phone it also opens the pages that the bar has no place for (MOB-010). -->
 {#if vpn}
   <InternetExit onback={() => { vpn = false; }} />
 {:else}
@@ -36,7 +38,10 @@
       {/snippet}
     </PageHeader>
   </div>
-  <div class="page"><ExtensionsSection {view} /></div>
+  <div class="page">
+    {#if phoneLayout()}<OpenPages />{/if}
+    <ExtensionsSection {view} />
+  </div>
 {/if}
 
 <style>

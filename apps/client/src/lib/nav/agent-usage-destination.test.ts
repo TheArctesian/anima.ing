@@ -34,7 +34,7 @@ function show(): HTMLElement {
   return document.querySelector('nav') ?? expect.fail('no nav');
 }
 
-it('UI-015, AIS-020, MOB-010: phone destinations include Code and show their names as tooltips', () => {
+it('UI-015, AIS-020, MOB-010: the phone bar is Hosting, Code, Devices, Extensions and Settings, with their names as tooltips', () => {
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
     value: (query: string) => ({ matches: query.includes('max-width'), addEventListener: () => undefined, removeEventListener: () => undefined }),
@@ -45,9 +45,10 @@ it('UI-015, AIS-020, MOB-010: phone destinations include Code and show their nam
   });
   const nav = show();
   expect([...nav.querySelectorAll('a')].map((link) => [link.getAttribute('href'), link.textContent?.trim(), link.title])).toEqual([
-    ['/devices', 'Devices', 'Devices'],
+    ['/hosting', 'Hosting', 'Hosting'],
     ['/code', 'Code', 'Code'],
-    ['/logs', 'Logs', 'Logs'],
+    ['/devices', 'Devices', 'Devices'],
+    ['/extensions', 'Extensions', 'Extensions'],
     ['/settings', 'Settings', 'Settings'],
   ]);
   expect(nav.querySelector('.status')?.getAttribute('title')).toBe('Connected');

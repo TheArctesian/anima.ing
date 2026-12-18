@@ -1,6 +1,6 @@
 /*
  * The phone layout (MOB-010): the navigation bar is at the bottom of the screen, over the home indicator's safe area.
- * It holds four destinations, each an icon over its word. The brand, the collapse toggle, what is running and the hub
+ * It holds five destinations, each an icon over its word: Hosting, Code, Devices, Extensions and Settings. The brand, the collapse toggle, what is running and the hub
  * status are not in it; the unreachable strip stays at the top of the window.
  *
  * The sizes are those of the approved mockup, frame 6 (docs/mockup/mobile/index.html): a bar of 56 px, 22 px icons,

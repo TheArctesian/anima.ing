@@ -12848,3 +12848,24 @@ Status: Open. The client tests use a fake clock, a fake `version.json` and a fak
 3. Repeat step 1. Do not select Reload. Put the tab in the background for 16 minutes (a hidden page also checks the hub every 15 minutes, R-896; for a check of that, update the hub while the tab is hidden and shown no notice before) with no session tab open and no typed text. Expect the page to be the new build when you come back.
 4. Repeat step 3 with a session tab open, and then with text typed in a field that you did not save. Expect no reload in both cases.
 5. Open the app on a computer (the desktop shell). Expect no such notice there.
+
+## HT-NEW-phonebar — The phone bar order and the Extensions page on a real phone (M2-17)
+
+Status: Open. Related: M2-17 of [mobile-plan.md](plans/mobile-plan.md), MOB-010, MOB-019.
+
+Built on the branch `mobile/phone-bar-order`: `apps/client/src/lib/nav/` (the phone bar shows Hosting, Code, Devices,
+Extensions and Settings) and `apps/client/src/lib/extensions/open/` (the list Open on the Extensions page of a phone). The
+client tests prove the order of the links and the pages in the list. They did not prove: the bar on a real iPhone and a
+real Android phone, the five items at the width of a small phone, and the open of each page from the list.
+
+Do these steps on a real iPhone with the TestFlight build, signed in to a hub that is not hosted, with Projects on.
+
+1. Open the application. Expected: the bar at the bottom shows Hosting, Code, Devices, Extensions and Settings, in that
+   order, and Devices is marked. Each word fits on one line.
+2. Tap each item of the bar. Expected: its page opens and the mark moves to it.
+3. Tap Extensions. Expected: the list Open shows Projects, VPN and Logs above the switches of the extensions.
+4. Tap Projects, then go back and tap VPN, then go back and tap Logs. Expected: the Projects page, the VPN section of
+   Settings and the Logs page open.
+5. Repeat steps 1 to 4 on an Android phone. Expected: the same.
+
+Result: Open.

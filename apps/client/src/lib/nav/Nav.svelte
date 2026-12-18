@@ -16,7 +16,7 @@
   import { watchHubBanner } from './banner-shift';
   import { phoneLayout } from './phone/layout.svelte';
   import './phone/bar.css';
-  import { DEVICES, HOSTING, THREADS, LOGS, EXTENSIONS, SETTINGS, isActive, optionalDestinations, unreachableBanner, type NavDestination } from './nav';
+  import { DEVICES, HOSTING, THREADS, EXTENSIONS, SETTINGS, PHONE_DESTINATIONS, isActive, optionalDestinations, unreachableBanner, type NavDestination } from './nav';
 
   interface Props {
     /** The current route, for the active item. */
@@ -94,13 +94,17 @@
       <span class="words">Anima.ing</span>
     </div>
   {/if}
-  {@render destination(DEVICES)}
-  {#if !phoneLayout() && (capabilities().agentThreads || capabilities().runnerReport)}{@render destination(THREADS)}{/if}
-  <!-- The phone layout's place for Hosting is the mobile plan's call (HSE-012). -->
-  {#if !phoneLayout()}{@render destination(HOSTING)}{/if}
-  {#each optionalDestinations(projectsOn, capabilities().builds && buildsOn, libraryOn) as item (item.href)}
-    {@render destination(item)}
-  {/each}
+  <!-- The phone bar has its own order; the pages of the extensions, the VPN and the logs open from Extensions (MOB-010). -->
+  {#if phoneLayout()}
+    {#each PHONE_DESTINATIONS as item (item.href)}{@render destination(item)}{/each}
+  {:else}
+    {@render destination(DEVICES)}
+    {#if capabilities().agentThreads || capabilities().runnerReport}{@render destination(THREADS)}{/if}
+    {@render destination(HOSTING)}
+    {#each optionalDestinations(projectsOn, capabilities().builds && buildsOn, libraryOn) as item (item.href)}
+      {@render destination(item)}
+    {/each}
+  {/if}
   <!-- Always rendered, so a screen reader announces the text when it appears (NET-004). -->
   <div class="notice" role="status" data-holds-banner>
     {#if banner !== null}
@@ -115,15 +119,16 @@
   </div>
   <hr />
   <!-- The work that waits or runs, from the hub (PRO-026, PRO-052); the sessions stay in Live sessions below (R-255). -->
-  {#if !phoneLayout()}<RunningWork {hub} {now} {iconOnly} />{/if}
-  <!-- What is live sits at the foot, directly above the hub it runs through (NAV-001; operator, 2026-11-19). -->
-  {#if phoneLayout()}{@render destination(THREADS)}{:else}<LiveSessions {hub} {iconOnly} />{/if}
+  {#if !phoneLayout()}
+    <RunningWork {hub} {now} {iconOnly} />
+    <!-- What is live sits at the foot, directly above the hub it runs through (NAV-001; operator, 2026-11-19). -->
+    <LiveSessions {hub} {iconOnly} />
+  {/if}
   <HubStatus {iconOnly} />
-  <!-- In the phone layout the logs are a page of the bar, not a panel (MOB-013). -->
-  {#if phoneLayout()}{@render destination(LOGS)}{/if}
-  <!-- A phone reaches Extensions from the Settings page. -->
-  {#if !phoneLayout()}{@render destination(EXTENSIONS)}{/if}
-  {@render destination(SETTINGS)}
+  {#if !phoneLayout()}
+    {@render destination(EXTENSIONS)}
+    {@render destination(SETTINGS)}
+  {/if}
   {#if canCollapse && oncollapse}
     <ResizeEdge {collapsed} onsettle={oncollapse} />
   {/if}

@@ -6,7 +6,6 @@ export interface IndexShown {
   readonly remoteAccess?: boolean;
   readonly localHub?: boolean;
   readonly linkDevices?: boolean;
-  readonly extensions?: boolean;
   readonly agentThreads?: boolean;
   readonly leave?: boolean;
   readonly stayAwake: boolean;
@@ -45,7 +44,6 @@ export const SECTIONS = {
   updates: { id: 'settings-updates', title: 'App and tools', icon: 'carbon:update-now', description: "Version, command line tool, log and release builds." },
   apiKeys: { id: 'settings-api-keys', title: 'API keys', icon: 'carbon:api-key', description: "Keys for programs that call the hub's GraphQL API." },
   // On a phone only: the way to the Extensions page, which a computer has in the bar (EXT-001, MOB-010).
-  extensions: { id: 'settings-extensions', title: 'Extensions', icon: 'carbon:grid', description: 'Features beyond devices.' },
   integrations: { id: 'settings-integrations', title: 'Integrations', icon: 'carbon:link', description: 'Where Anima.ing reads records from. Keys stay in the hub.' },
   mcp: { id: 'settings-mcp', title: 'MCP', icon: 'carbon:security', description: 'What coding agents may do through anima mcp on this computer.' },
   vpn: { id: 'settings-vpn', title: 'VPN', icon: 'carbon:connect', description: 'How the hub reaches each site, and when each VPN key expires.' },
@@ -59,12 +57,12 @@ const when = (flag: boolean | undefined, entry: IndexEntry): IndexEntry | false 
 
 /** WP-50 F-10, R-224. */
 export function indexOf(shown: IndexShown): readonly IndexEntry[] {
-  const { account, hub, billing, extensions, leave, remoteAccess, localHub, linkDevices, routes, stayAwake, appearance, codeAppearance, codeShortcuts, codeNotifications, runner, notifications, checkDefaults, retention, updates, apiKeys, integrations, mcp, vpn } = SECTIONS;
+  const { account, hub, billing, leave, remoteAccess, localHub, linkDevices, routes, stayAwake, appearance, codeAppearance, codeShortcuts, codeNotifications, runner, notifications, checkDefaults, retention, updates, apiKeys, integrations, mcp, vpn } = SECTIONS;
   const groups: readonly (readonly [string, readonly (IndexEntry | false)[]])[] = [
     [GROUPS.hub, [account, when(shown.billing, billing), when(shown.keyStore, hub), when(shown.linkDevices, linkDevices), routes, notifications, checkDefaults, retention]],
     [GROUPS.computer, [when(shown.remoteAccess, remoteAccess), when(shown.localHub, localHub), when(shown.stayAwake, stayAwake), appearance, when(shown.runnerReport, runner), when(shown.desktopRows, updates), when(shown.mcpPermissions, mcp)]],
     [GROUPS.code, [codeAppearance, when(shown.agentThreads, codeShortcuts), when(shown.agentThreads, codeNotifications)]],
-    [GROUPS.connections, [integrations, apiKeys, when(shown.extensions, extensions), when(shown.vpn, vpn), when(shown.leave, leave)]],
+    [GROUPS.connections, [integrations, apiKeys, when(shown.vpn, vpn), when(shown.leave, leave)]],
   ];
   return groups.flatMap(([group, entries]) => entries.filter((entry) => entry !== false).map((entry) => ({ ...entry, group })));
 }

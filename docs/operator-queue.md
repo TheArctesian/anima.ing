@@ -227,7 +227,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (418)
+## 4. Checks that only the operator can do (419)
 
 | Check | What |
 | --- | --- |
@@ -613,6 +613,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-444 | Desktop Chat discovery and OpenUI (CH21) |
 | HT-442 | Library on a phone and live accounts (XP-13) |
 | HT-448 | The web page offers the new build and reloads by itself (U19, UPD-016) |
+| HT-NEW-phonebar | The phone bar order and the Extensions page on a real phone (M2-17) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

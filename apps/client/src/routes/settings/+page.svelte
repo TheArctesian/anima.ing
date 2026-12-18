@@ -59,7 +59,7 @@
   const desktopRows = updates || commandLine || processLog || builds;
   // The phone layout has the rows of mockup 7 for Account and Hub, and Leave hub at the end.
   const phone = $derived(phoneLayout());
-  const index = $derived(indexOf({ keyStore: phone || keyStore, extensions: phone, agentThreads, leave: phone && keyStore, stayAwake, desktopRows, mcpPermissions, runnerReport, vpn: !hosted, billing: hosted, remoteAccess: localHub && keyStore, localHub: hubState?.status?.installed === true, linkDevices: linkDevicesShown }));
+  const index = $derived(indexOf({ keyStore: phone || keyStore, agentThreads, leave: phone && keyStore, stayAwake, desktopRows, mcpPermissions, runnerReport, vpn: !hosted, billing: hosted, remoteAccess: localHub && keyStore, localHub: hubState?.status?.installed === true, linkDevices: linkDevicesShown }));
   // Routes moved to Hosting (HSE-010): an old link to its place in Settings opens it there.
   $effect(() => {
     if (['#routes', '#settings-routes'].includes(location.hash)) void goto(resolve('/hosting/routes'), { replaceState: true });
@@ -244,16 +244,6 @@
     </SettingsSection>
   </div>
 
-  <!-- The extensions have a page of their own, beside Settings in the bar. The phone bar has no place for it
-       (MOB-010), so on a phone this section is the way to that page (EXT-001). -->
-  {#if phone}
-    <div class="panel" hidden={active !== SECTIONS.extensions.id}>
-      <SettingsSection {...SECTIONS.extensions}>
-        <a class="to-extensions" href={resolve('/extensions')}>Open Extensions</a>
-      </SettingsSection>
-    </div>
-  {/if}
-
   {#if !hosted}
     <div class="panel" hidden={active !== SECTIONS.vpn.id}>
       <SettingsSection {...SECTIONS.vpn}>
@@ -289,13 +279,6 @@
     grid-template-columns: calc(var(--space-16) * 3 + var(--space-4)) minmax(0, calc(var(--space-16) * 11));
     gap: var(--space-12);
     align-items: start;
-  }
-
-  .to-extensions {
-    display: flex;
-    align-items: center;
-    min-block-size: var(--target-min-touch);
-    color: var(--accent);
   }
 
   .panel[hidden] { display: none; }
