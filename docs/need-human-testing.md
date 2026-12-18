@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-464 | The hub reads, checks and keeps a published daemon release (U6-hub) | A computer with an `anima-hub` program of this branch and network access to `releases.anima.ing` | Open |
 | HT-449 | The desktop app restarts by itself into a downloaded update when idle (U18) | A released build one version below a published one, on a Mac and on a Linux computer | Open |
 | HT-447 | Device Storage, chart pinning, Projects, Builds and Logs | Desktop nightly with a reporting device and a connected project | Open |
 | HT-446 | Local Chat and Code in the desktop model picker (CH23) | Registered Linux or macOS desktop, Claude Code and a local model with Messages tool support | Open |
@@ -13120,3 +13121,38 @@ Status: Open. Built: `os/modules/time-zone.nix` (the apply unit, the detection u
 Status: Open. Not built from the OS side: it needs U29 (R-897, `daemonBuild.updater` `anima_os`) and U6 on `dev`.
 
 1. When U29 and U6 are on `dev`: enrol an Anima OS VM and a Linux VM with the daemon unit to a test hub. Start a daemon rollout. Expect the Linux VM in the rollout, and the Anima OS VM shown as "Updated with Anima OS" and never told a daemon version.
+## HT-464 — The hub reads, checks and keeps a published daemon release (U6-hub)
+
+Status: Open. Task U6-hub of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The hub
+side of U6 as built (task U6-hub)"; ROL-005 to ROL-008, ROL-010, ROL-011.
+
+What is built: `anima-hub update fetch <target> <folder> [<version>]` reads the release record, its signature and
+`anima-daemon` of one release from the release host, checks them with the public key in the program of the hub, and
+keeps them in the folder (`crates/hub/src/fleet/rollout/release/`, `crates/hub/src/main/update.rs`). It needs no
+secret and no other setting of the hub.
+
+What the tests did not cover: a release that the release workflow published and signed with the real updater key,
+the real release host (its TLS, its answers and its speed), and a real program file of some tens of MiB. The tests
+use a release host on a loopback port and throwaway keys.
+
+Do the steps on a Linux computer or a Mac, with no hub setting in the environment. Build the program of this branch
+with `cargo build --release --locked --bin anima-hub`. Find a version whose daemon record is published: the
+[release record](procedures/releases.md#release-record) lists them (0.8.33 to 0.8.39 had records, except 0.8.36 and
+0.8.38).
+
+1. Run `target/release/anima-hub update fetch linux-x86_64 /tmp/anima-releases <version>` with that version.
+   Expected: one line, "Kept: anima-daemon <version> for linux-x86_64 of <size> bytes, checked with the public key of
+   this program.", and the folder `/tmp/anima-releases/linux-x86_64/<version>/` holds `anima-daemon`,
+   `release-record.json` and `release-record.json.sig`. `ls -l` shows that only you can read them.
+2. Run `sha256sum /tmp/anima-releases/linux-x86_64/<version>/anima-daemon` and compare it with the `sha256` of
+   `anima-daemon` in `release-record.json`. Expected: the two are the same.
+3. Run step 1 with `darwin-universal` in place of `linux-x86_64`. Expected: the same result for the Mac release.
+4. Run step 1 with a version that has no record, for example `0.8.36`. Expected: "anima-hub: the release host
+   answered 404 for the record" (or a different status that the host gives), and no new folder.
+5. Run step 1 with two higher published versions, one after the other. Expected: the folder `linux-x86_64` holds the
+   two highest versions only.
+6. Change one byte of the kept `anima-daemon` of the highest version (for example
+   `printf x | dd of=<file> bs=1 seek=100 conv=notrunc`), then run step 1 again with that version. Expected: the same
+   line as in step 1, and the SHA-256 of the kept file is again the `sha256` of the record (step 2).
+7. Remove `/tmp/anima-releases`.
+
