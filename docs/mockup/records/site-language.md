@@ -48,3 +48,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `530450644` (2026-12-18, CH24, TH232). Enrollment and local model settings retain independent labels and controls.
 
 - Compared: `7495e07bf` (2026-12-18, D18-ATLAS-RESOLVE). Compared the device layout by source. The location preview uses the existing form actions, status text and spacing.
+- Compared:  (2026-12-18, D18-ATLAS-RESOLVE and CH24), by source. Desktop Settings retains the language control alongside the separate Local models panel. The device placement controls keep their form actions and status labels.

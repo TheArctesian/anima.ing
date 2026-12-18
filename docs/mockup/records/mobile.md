@@ -60,3 +60,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `3a1611595` (2026-12-18, CH24). Reviewed the shared device and model selection screens on the integrated desktop and daemon revision. The custom port field remains specific to shared computer launches.
 
 - Compared: `7495e07bf` (2026-12-18, D18-ATLAS-RESOLVE). Compared the phone layout by source. Device details stacks the saved pin, automatic position and removal control. The globe stays on desktop. Phone setup and recovery remain separate from the location controls.
+- Compared:  (2026-12-18, D18-ATLAS-RESOLVE and CH24), by source. Phone Settings retains the Account, Hub and Leave hub panels from frame 7. Local models remains desktop-only. The pin and automatic preview remain in device details.
