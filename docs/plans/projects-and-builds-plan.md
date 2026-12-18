@@ -1375,7 +1375,7 @@ The smallest change for the desktop builder, if the operator wants it (task R14)
 - The accounts and the keys: the Apple Developer account, the Developer ID certificate and the notary profile in the keychain of the Mac (R-116); the updater key and its copy (UPD-012); the R2 token. An agent reads none of them.
 - The first move of the updater key and of the token to the release server (task U12, R-158). It is done one time.
 - A builder of each target must be in operation: a Mac with its keychain open, and a Linux computer. With the desktop builder, the application must be open (BLD-026).
-- "Restart to update" in each installed application (UPD-003): an update is installed with no question, and it is in use after the restart that the person selects.
+- "Restart to update" in each installed application (UPD-003): an update is installed with no question, and it is in use after the restart that the person selects, or after the restart by itself when the computer is idle (R-NEW-idleupdates).
 - `brew upgrade` or `cargo install` for `anima` alone (R-151).
 - iOS: the upload to TestFlight and each step in App Store Connect (R-158; RLS-010 of [release-four-platforms.md](../proposals/release-four-platforms.md)). The rules of the store must be read at the source before a decision.
 - Android: the release key, made one time by the operator, and the choice of a store, which is not decided.
