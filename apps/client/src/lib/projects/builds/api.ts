@@ -1,3 +1,4 @@
+import { accessApi } from '$lib/access/api';
 import { graphql } from '$lib/hub/generated';
 import type {
   ProjectBuildListQuery, ProjectBuildPlacementQuery, ProjectRecipeBuildInput, SourceBuildInput,
@@ -10,8 +11,16 @@ const QUEUE = graphql(`
   }
 `);
 
+const RECOVER = graphql(`
+  query ProjectSourceBuildRecovery($input: SourceBuildInput!) {
+    me { id }
+    sourceBuildRecovery(input: $input) { id state attempt }
+  }
+`);
+
 const STATUS = graphql(`
   query ProjectSourceBuildStatus($id: ID!) {
+    me { id }
     sourceBuild(id: $id) { id state attempt reason }
   }
 `);
@@ -64,6 +73,8 @@ export type ProjectBuild = ProjectBuildListQuery['jobs']['nodes'][number];
 export function sourceBuildApi(hub: Hub) {
   return {
     origin: hub.address.origin,
+    me: accessApi(hub).me,
+    recover: (input: BuildInput) => hub.request(RECOVER, { input }),
     queue: (input: BuildInput) => hub.request(QUEUE, { input }),
     status: (id: string) => hub.request(STATUS, { id }),
     placement: (project: string) => hub.request(PLACEMENT, { project }),

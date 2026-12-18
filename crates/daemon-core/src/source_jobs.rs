@@ -1,4 +1,5 @@
 //! Closed local source-job protocol between the enrolled daemon and the root owner.
+pub mod evidence;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

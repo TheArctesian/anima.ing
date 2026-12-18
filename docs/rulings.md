@@ -9460,6 +9460,22 @@ contracts in force until the exact changes have independent review and approval.
 No real enrollment, automatic job, provider write, staging grant, secret delivery,
 deployment or new agent permission follows from this review.
 
+## R-NEW-buildcontrols — Self-hosted build and staging safeguards
+
+Operator, 2026-12-17. Extend R-890 only for the following development work after
+independent contract and security review. Keep all live operations disabled.
+
+- OD-W62. Allow opt-in pairing of a machine owner with a self-hosted Hub. The same
+  person may use separate machine administrator and Hub operator sessions. Compare
+  fingerprints and require a fresh single-use code. Replacement invalidates prior
+  evidence. No actual enrollment, signed build trust or deployment.
+- OD-W63. Allow private automatic job storage and restricted reads. Exclude those
+  records from ordinary job readers and controls. Fence older readers before
+  upgrading. No triggers, dispatch, agent grants or provider writes.
+- OD-W64. Allow registration of an exact project service and self-hosted staging
+  review. The operator opts in with a fresh code and separately confirms the exact
+  installation. A linked CLI may inspect only. Withhold access on uncertain restore.
+  No actual grants, secret access or deployment.
 ## R-895 — Updates occur by themselves when the device is idle, and the hub updates with no downtime
 
 Operator, 2026-12-17, first-hand in a session on update cycles. The session gave four questions: (1) does UPD-003
@@ -9489,6 +9505,20 @@ proposed:
 Tasks U18 to U21 of the plan are new; U10 is no longer deferred. Nothing is built by this ruling. The 15 minutes and the
 24 hours are values of the session that the operator can change.
 
+## R-NEW-h87continuity — Keep the applied commit unavailable when continuity is uncertain
+
+On 2026-12-17 the operator approved the R-857 read on `dev` after independent review and
+tested upgrade safeguards. Show only the Git SHA and settlement time of a verified successful
+repository Apply for the exact saved repository, path, commit, installation and machine.
+An incompatible writer or uncertain restore must leave the read unavailable.
+
+The disposable test uses the H89 claim to reject an older source record. Restoring both
+records can still reproduce a stale match. Until a protected check outside that restore
+can exclude incompatible writers and establish continuity, ordinary Hubs return no proof.
+The rehearsal assumes that old Hubs, supervisors, database sessions and workers are fenced,
+that outstanding work and leases are accounted for and that a compatible recovery build
+is ready. It retires both source records and queued source associations before reopening.
+No live upgrade, deployment, restore or change of access is approved here.
 ## R-896 — Answers on the update work of R-895 (U18 to U21)
 
 Operator, 2026-12-17, first-hand in the same session as R-895. The session asked eight questions one by one from the

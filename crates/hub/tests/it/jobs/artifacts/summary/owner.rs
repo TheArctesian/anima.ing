@@ -99,6 +99,43 @@ fn commitment(case: &Case) -> Value {
     })
 }
 
+// A2k. Use the worker's actual comparisons on synthetic local receipts, with
+// the Hub claim and the original intake obtained from the disposable routes.
+// No checkout is executed and the local IDs are independent of the Hub's.
+fn observed(case: &Case, expected: &Value) -> Value {
+    use daemon_core::source_jobs::evidence::{built, checkout};
+
+    let job = serde_json::from_value(case.claim.clone()).unwrap();
+    let ids = (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
+    let source = json!({
+        "repository":{"forge":"github","owner":"me","name":"source"},
+        "commit":"ab".repeat(20)
+    });
+    let receipt = json!({"phase":"ready","source":source});
+    let result = json!({
+        "schema":1,"integrityVerified":true,"source":source,
+        "workspace":ids.0,"generation":1,"context":ids.1,"attempt":ids.2,
+        "sourceDigest":digest(b"filtered synthetic input"),
+        "strategy":"dockerfile", "toolchain":digest(b"synthetic builder")
+    });
+    let commit = checkout(&job, &receipt).unwrap();
+    assert_eq!(built(&job, ids, &result), Some(commit));
+
+    let mut changed = receipt.clone();
+    changed["source"]["commit"] = json!("cd".repeat(20));
+    assert!(checkout(&job, &changed).is_none());
+    let mut wrong = result.clone();
+    wrong["source"] = changed["source"].clone();
+    assert!(built(&job, ids, &wrong).is_none());
+
+    let mut measured = expected.clone();
+    measured["checkout"] = json!(commit);
+    measured["context"] = result["sourceDigest"].clone();
+    measured["strategy"] = result["strategy"].clone();
+    measured["toolchain"] = result["toolchain"].clone();
+    measured
+}
+
 fn key() -> Ed25519KeyPair {
     let seed = Ed25519KeyPair::generate_pkcs8(&ring::rand::SystemRandom::new()).unwrap();
     Ed25519KeyPair::from_pkcs8(seed.as_ref()).unwrap()
@@ -118,7 +155,7 @@ async fn a2z_requires_independent_owner_and_original_intake(pool: PgPool) {
     };
     let (bytes, child) = image_archive();
     let mut statement = Statement {
-        source: expected.source.clone(),
+        source: observed(&case, &expected.source),
         offer: super::offered(&case.claim),
         child,
     };
