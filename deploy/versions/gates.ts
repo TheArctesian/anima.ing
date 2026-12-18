@@ -25,7 +25,7 @@ export const CHECKS = {
  * docs/plans/daemon-and-hub-update-plan.md. When it passes, remove it from this list.
  */
 export const WAITING: ReadonlyMap<string, string> = new Map([
-  [CHECKS.previousAgain.id, "ROL-070 is not built: `anima-hub migrate` of the previous release refuses each ledger row that it does not know (U21 record, M13); the question is in the U9 row of the update plan"],
+  [CHECKS.previousAgain.id, "ROL-070 is not built (task U30 of docs/plans/daemon-and-hub-update-plan.md): `anima-hub migrate` of the previous release refuses each ledger row that it does not know (U21 record, M13); the open decision is in the U9 row"],
 ]);
 
 export interface Verdict {
