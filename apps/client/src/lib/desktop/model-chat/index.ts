@@ -4,7 +4,9 @@ interface ChatInput {
   readonly origin: string;
   readonly model: string;
   readonly requestId: string;
-  readonly messages: readonly { readonly role: 'user' | 'assistant'; readonly content: string }[];
+  readonly temperature?: number;
+  readonly images?: readonly string[];
+  readonly messages: readonly { readonly role: 'system' | 'user' | 'assistant'; readonly content: string }[];
 }
 
 export function listChatModels(origin: string): Promise<unknown> {

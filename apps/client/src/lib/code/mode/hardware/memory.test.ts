@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { models } from './native';
+import { models } from '../plain/native';
 
 const list = vi.hoisted(() => vi.fn<() => Promise<unknown>>());
 vi.mock('$lib/desktop/model-chat', () => ({ listChatModels: list, cancelChat: vi.fn(), sendChat: vi.fn() }));

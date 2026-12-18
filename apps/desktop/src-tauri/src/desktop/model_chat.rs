@@ -26,6 +26,8 @@ pub struct ChatInput {
     origin: String,
     model: String,
     messages: Vec<ChatMessage>,
+    #[serde(flatten)]
+    options: chat::ChatOptions,
     request_id: Uuid,
 }
 
@@ -162,6 +164,7 @@ pub async fn model_chat_send<R: Runtime>(
     let (_request, stopped) = start(input.request_id)?;
     let answer = chat::send_with_progress(
         (origin, input.model, input.messages),
+        input.options,
         |text| on_event.send(ChatChunk::Text(text)).is_ok(),
         |stage| {
             // A closed channel is also observed by the text callback.

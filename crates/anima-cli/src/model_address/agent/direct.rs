@@ -1,11 +1,10 @@
 //! Native runtime inventory. Never follow redirects or pass caller headers.
 use super::super::{peer, policy::Refusal, upstream::Body};
-use http_body_util::{BodyExt as _, Full, Limited};
-use hyper::{Request, Response, body::Bytes};
-use hyper_util::rt::TokioIo;
+use http_body_util::BodyExt as _;
+use hyper::Response;
 use serde_json::{Value, json};
-use std::{net::Ipv4Addr, time::Duration};
-use tokio::{net::TcpStream, time::timeout};
+use std::time::Duration;
+use tokio::time::timeout;
 use uuid::Uuid;
 
 mod context;
@@ -13,6 +12,8 @@ mod custom;
 pub mod endpoints;
 pub mod manage;
 mod studio;
+mod transport;
+use transport::{connected, query, request};
 
 const OLLAMA: u16 = 11434;
 const STUDIO: u16 = 1234;
@@ -34,7 +35,7 @@ pub fn target(id: &str) -> Option<(u16, &str)> {
     builtin_target(id)
 }
 
-/// Managed workspaces and remote launches only support the built-in runtimes.
+/// Managed workspaces only support the built-in runtimes.
 #[must_use]
 pub fn builtin_target(id: &str) -> Option<(u16, &str)> {
     let (runtime, name) = id.split_once('/')?;
@@ -49,65 +50,6 @@ pub fn builtin_target(id: &str) -> Option<(u16, &str)> {
         },
         name,
     ))
-}
-
-async fn request(
-    port: u16,
-    path: &str,
-    data: Option<Value>,
-) -> Result<Response<hyper::body::Incoming>, Refusal> {
-    let (reply, mut guard) = connected(port, path, data).await?;
-    guard.0 = None;
-    Ok(reply)
-}
-
-// Management holds this guard through the last progress frame. Even when
-// Ollama stalls, cancelling the request closes the underlying socket.
-struct Connection(Option<tokio::task::AbortHandle>);
-
-impl Drop for Connection {
-    fn drop(&mut self) {
-        if let Some(handle) = &self.0 {
-            handle.abort();
-        }
-    }
-}
-
-async fn connected(
-    port: u16,
-    path: &str,
-    data: Option<Value>,
-) -> Result<(Response<hyper::body::Incoming>, Connection), Refusal> {
-    let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port))
-        .await
-        .map_err(|_| Refusal::NODE)?;
-    if !peer::runtime_owner(&stream, port == OLLAMA).await {
-        return Err(Refusal::NODE);
-    }
-    let (mut client, connection) = hyper::client::conn::http1::handshake(TokioIo::new(stream))
-        .await
-        .map_err(|_| Refusal::NODE)?;
-    let guard = Connection(Some(tokio::spawn(connection).abort_handle()));
-    let req = Request::builder()
-        .uri(path)
-        .method(if data.is_some() { "POST" } else { "GET" })
-        .header("host", format!("127.0.0.1:{port}"))
-        .header("content-type", "application/json")
-        .body(Full::new(Bytes::from(
-            data.map_or_else(String::new, |v| v.to_string()),
-        )))
-        .map_err(|_| Refusal::BODY_INVALID)?;
-    let reply = client.send_request(req).await.map_err(|_| Refusal::NODE)?;
-    if !reply.status().is_success() {
-        return Err(Refusal::UNSUPPORTED);
-    }
-    Ok((reply, guard))
-}
-
-async fn query(port: u16, path: &str, data: Option<Value>) -> Option<Value> {
-    let body = request(port, path, data).await.ok()?.into_body();
-    let bytes = Limited::new(body, 4 << 20).collect().await.ok()?.to_bytes();
-    serde_json::from_slice(&bytes).ok()
 }
 
 fn local_metadata(model: &Value) -> bool {

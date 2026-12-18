@@ -107,7 +107,11 @@ async fn model_ids_are_visible_only_for_a_fresh_explicit_offer(pool: PgPool) {
     };
     assert_eq!(read().await, json!([]));
     let mut offer = claim("off", true);
-    offer["threadModels"] = json!(["@ollama/fixture:7b", "@lmstudio/fixture"]);
+    offer["threadModels"] = json!([
+        "@ollama/fixture:7b",
+        "@lmstudio/fixture",
+        "@local/8080/org/model"
+    ]);
     let route = "/work/v1/claim";
     assert_eq!(
         post(&hub, &token, route, offer.clone()).await.0,

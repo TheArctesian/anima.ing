@@ -1424,7 +1424,7 @@ await continueButton.click();</code></pre>
     <div class="fork-conversation" style="padding:var(--space-4)">
       <button class="btn sm">Use in Claude Code</button>
       <button class="btn sm">Continue in Codex…</button>
-      <p>Opens a new supervised draft with recent messages for review. Nothing is sent until you submit.</p>
+      <p>Opens a new supervised draft with all visible prompts and replies for review. Nothing is sent until you submit.</p>
     </div>
   </section>
   <section id="plain-chat-conversation" class="fork-frame" aria-label="Plain model Chat">
@@ -1442,6 +1442,8 @@ await continueButton.click();</code></pre>
       </div>
       <p role="status">Preparing the model. The first start can take several minutes.</p>
       <form aria-label="Chat composer" style="display:grid; gap:var(--space-2); margin-block-start:var(--space-4)">
+        <button type="button" class="btn sm">Attach files</button>
+        <details><summary>Chat settings</summary><label>System prompt <textarea></textarea></label><label>Temperature <select><option>Default</option><option>0.7</option></select></label></details>
         <div style="display:flex; flex-wrap:wrap; gap:var(--space-2); align-items:center">
           <label>Model <select><option>Local model</option></select></label>
           <button class="btn sm" type="button">Refresh models</button>

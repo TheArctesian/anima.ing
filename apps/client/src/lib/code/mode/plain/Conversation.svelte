@@ -3,6 +3,8 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import Editor from '../../composer/editor/Editor.svelte';
+  import Files from './files/Files.svelte';
+  import Settings from './settings/Settings.svelte';
   import Reply from './Reply.svelte';
   import type { Discover } from './native';
   import type { Turn } from './record';
@@ -49,7 +51,7 @@
   });
 
   export function canLeave(): boolean {
-    return draftReady && !chat.pending && !chat.cancelling && !chat.draftTooLong
+    return draftReady && !chat.files.reading && !chat.files.items.length && !chat.pending && !chat.cancelling && !chat.draftTooLong
       && (!chat.storageIssue || (chat.storageIssue === 'unreadable' && !chat.draft));
   }
 
@@ -114,7 +116,7 @@
       </select>
       <FormButton size="sm" disabled={chat.listing || chat.pending !== null || chat.cancelling} onclick={() => { void chat.loadModels(); }}>Refresh models</FormButton>
       <div class="clear">
-        <FormButton size="sm" tone="ghost" disabled={chat.pending !== null || chat.cancelling || (chat.turns.length === 0 && chat.draft === '' && chat.storageIssue !== 'unreadable')}
+        <FormButton size="sm" tone="ghost" disabled={chat.pending !== null || chat.cancelling || (chat.turns.length === 0 && !chat.customized && !chat.files.items.length && chat.draft === '' && chat.storageIssue !== 'unreadable')}
           onclick={() => { clearFailed = false; clearing = true; }}>Clear chat</FormButton>
       </div>
     </div>
@@ -131,6 +133,7 @@
     {:else if chat.storageIssue === 'unreadable'}<p class="error" role="alert">The saved chat could not be read. Clear chat to start over.</p>
     {:else if chat.storageIssue === 'unavailable'}<p class="error" role="alert">Chat could not save your latest changes on this computer.</p>
     {:else if key === null}<p class="quiet">This chat is temporary because the signed-in account could not be verified.</p>{/if}
+    <Settings {chat} />
     <div class="input">
       <Editor bind:this={editor} bind:value={chat.draft} label="Message" placeholder="Message the selected model" disabled={chat.pending !== null} onKey={keyboard} />
     </div>
@@ -138,6 +141,7 @@
     {:else if chat.messageProblem !== ''}<p class="error" role="alert">{chat.messageProblem}</p>
     {:else if chat.historyFull}<p class="quiet" role="status">{HISTORY_FULL}</p>{/if}
     <div class="actions">
+      <Files files={chat.files} problem={chat.draftTooLong ? '' : chat.attachmentProblem} disabled={chat.pending !== null || chat.cancelling} />
       {#if chat.pending !== null}
         <FormButton size="sm" onclick={() => { void chat.stop(); }}>Cancel reply</FormButton>
       {:else}
@@ -149,7 +153,7 @@
 </section>
 
 <Modal open={clearing} title="Clear this chat?" preset="sm" onClose={() => (clearing = false)}>
-  <p>Remove this conversation and its draft from this computer.</p>
+  <p>Remove this conversation, its settings and its draft from this computer.</p>
   {#if clearFailed}<p class="error" role="alert">Chat could not clear the saved conversation. Reload and try again.</p>{/if}
   {#snippet footer()}
     <FormButton data-autofocus onclick={() => (clearing = false)}>Cancel</FormButton>

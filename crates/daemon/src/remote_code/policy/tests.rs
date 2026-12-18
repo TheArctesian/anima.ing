@@ -142,3 +142,35 @@ fn local_agent_remote_launch_is_supervised_and_runtime_scoped() {
     old_claim.as_object_mut().unwrap().remove("local_model");
     assert!(serde_json::from_value::<LaunchParameters>(old_claim).is_err());
 }
+
+#[test]
+fn remote_custom_model_requires_consent_on_the_executing_computer() {
+    let temp = tempfile::tempdir().unwrap();
+    let user = temp.path().canonicalize().unwrap();
+    let home = Home::at(user.join("daemon"));
+    home.ensure().unwrap();
+    let policy = Policy::read(&home, user.clone());
+    // At most eight saved ports and eight environment ports can be trusted.
+    let model = (8000..8017)
+        .map(|port| format!("@local/{port}/org/model"))
+        .find(|id| anima_cli::model_address::agent::direct::target(id).is_none())
+        .unwrap();
+    let mut start = LaunchParameters {
+        launch: Uuid::from_u128(71),
+        account: Uuid::from_u128(72),
+        program: Program::Codex,
+        folder: user,
+        access: Mode::Ask,
+        local_model: Some(model),
+        session: None,
+        unattended: false,
+    };
+    for unattended in [false, true] {
+        start.unattended = unattended;
+        assert!(start.valid_route());
+        assert_eq!(
+            policy.check_launch(Uuid::from_u128(70), &start, &[]),
+            Err(Refusal::ProgramNotPermitted)
+        );
+    }
+}

@@ -6,10 +6,21 @@ use super::*;
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn ch23_local_session_keeps_its_model_through_import_and_claim(pool: PgPool) {
+    local_session(pool, "@ollama/demo:7b").await;
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../../fixtures", scripts("devices"))
+)]
+async fn ch24_custom_session_keeps_its_port_through_import_and_claim(pool: PgPool) {
+    local_session(pool, "@local/8080/org/demo:7b").await;
+}
+
+async fn local_session(pool: PgPool, model: &str) {
     let (daemons, token) = ready(&pool, "on").await;
     let now = pushing_now(&pool).await;
     let mut batch = cpu_batch(PVE_01, now, 5.0);
-    let model = "@ollama/demo:7b";
     batch["sessionReferences"] = json!({ "revision": 1, "sessions": [{
         "program": "codex", "id": "s-019a", "repository": "github.com/acme/app",
         "localModel": model, "title": "A title", "startedAt": time(now), "activityAt": time(now) }] });

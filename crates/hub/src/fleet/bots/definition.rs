@@ -147,7 +147,7 @@ fn local_refusal(draft: &Draft) -> Option<Refusal> {
     let valid = crate::fleet::agent_threads::remote::valid_local_model(id);
     (!(pinned && valid)).then_some(refusal(
         "localModel",
-        "Choose a specific node and use @ollama/model or @lmstudio/model.",
+        "Choose a specific node and use @ollama/model, @lmstudio/model or @local/port/model.",
     ))
 }
 

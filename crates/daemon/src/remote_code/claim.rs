@@ -104,7 +104,7 @@ impl<'a> Advertised<'a> {
         {
             return;
         }
-        let rows = anima_cli::model_address::agent::direct::builtin_inventory().await;
+        let rows = anima_cli::model_address::agent::direct::inventory().await;
         if super::start_here::shares_models(home, config) {
             self.pack_models(&rows);
         }
@@ -220,9 +220,15 @@ mod tests {
             json!({"id":"@ollama/test", "path":"/secret"}),
             json!({"id":"@ollama/test"}),
             json!({"id":"@lmstudio/bad id"}),
+            json!({"id":"@local/8080/org/test", "key":"private", "runtime":"private"}),
+            json!({"id":"@local/1234/test"}),
             json!({"id":"cloud"}),
         ]);
-        assert_eq!(advert.thread_models, ["@ollama/test"]);
+        assert_eq!(
+            advert.thread_models,
+            ["@ollama/test", "@local/8080/org/test"]
+        );
+        assert!(!String::from_utf8_lossy(&advert.encode().unwrap()).contains("private"));
         let rows = (0..128)
             .map(|n| json!({"id":format!("@lmstudio/{n:0200}")}))
             .collect::<Vec<_>>();

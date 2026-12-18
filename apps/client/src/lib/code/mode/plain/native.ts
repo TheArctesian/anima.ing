@@ -1,11 +1,11 @@
 import { modelFacts, type ModelFacts } from '../facts';
-import { memoryEstimate, memoryUsage } from './memory';
+import { memoryEstimate, memoryUsage } from '../hardware/memory';
 import { FORMAT } from './openui';
 import { MAX_MODEL } from './record';
 import { cancelChat, listChatModels, sendChat } from '$lib/desktop/model-chat';
 
 export interface Message {
-  readonly role: 'user' | 'assistant';
+  readonly role: 'system' | 'user' | 'assistant';
   readonly content: string;
 }
 
@@ -94,11 +94,12 @@ export async function models(origin: string, discover?: Discover): Promise<{ ids
 }
 
 export function send(
-  input: { readonly origin: string; readonly requestId: string; readonly model: string; readonly messages: readonly Message[] },
+  input: { readonly origin: string; readonly requestId: string; readonly model: string; readonly temperature?: number; readonly images?: readonly string[]; readonly messages: readonly Message[] },
   receive: (text: string) => void,
   progress: (stage: string) => void,
 ): Promise<void> {
-  const messages = input.messages.map((message, index) => index === 0 && message.role === 'user'
+  const firstUser = input.messages.findIndex(({ role }) => role === 'user');
+  const messages = input.messages.map((message, index) => index === firstUser
     ? { ...message, content: FORMAT + message.content } : message);
   return sendChat({ ...input, messages }, receive, progress);
 }

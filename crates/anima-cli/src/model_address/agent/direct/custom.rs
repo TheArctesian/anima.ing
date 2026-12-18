@@ -43,6 +43,15 @@ pub(super) fn resolve<'a>(rest: &'a str, allowed: &[u16]) -> Option<(u16, &'a st
     .then_some((*port, name))
 }
 
+pub(super) fn echoes(value: &Value, key: &str) -> bool {
+    match value {
+        Value::String(s) => s.contains(key),
+        Value::Object(map) => map.iter().any(|(k, v)| k.contains(key) || echoes(v, key)),
+        Value::Array(rows) => rows.iter().any(|v| echoes(v, key)),
+        _ => false,
+    }
+}
+
 fn row(port: u16, model: &Value) -> Option<Value> {
     let name = model["id"].as_str()?;
     let rest = format!("{port}/{name}");
@@ -70,6 +79,10 @@ pub(super) async fn models(port: u16) -> Vec<Value> {
     let Some(list) = query(port, "/v1/models", None).await else {
         return vec![];
     };
+    rows(port, &list)
+}
+
+fn rows(port: u16, list: &Value) -> Vec<Value> {
     list["data"]
         .as_array()
         .into_iter()
@@ -144,7 +157,7 @@ fn local_agent_custom_rows_exclude_cloud_and_unrelated_models() {
 
 #[tokio::test]
 async fn local_agent_custom_inventory_uses_an_uncredentialed_models_request() {
-    use http_body_util::Full;
+    use http_body_util::{BodyExt as _, Full};
     use hyper::{Request, Response, body::Incoming, server::conn::http1, service::service_fn};
     use hyper_util::rt::TokioIo;
     use std::{convert::Infallible, net::Ipv4Addr};
@@ -172,7 +185,15 @@ async fn local_agent_custom_inventory_uses_an_uncredentialed_models_request() {
             .await
             .unwrap();
     });
-    let rows = timeout(Duration::from_secs(8), models(port)).await.unwrap();
+    let (reply, _guard) = timeout(
+        Duration::from_secs(8),
+        super::transport::exchange(port, "/v1/models", None, |_| Ok(None)),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    let bytes = reply.into_body().collect().await.unwrap().to_bytes();
+    let rows = rows(port, &serde_json::from_slice(&bytes).unwrap());
     task.await.unwrap();
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0]["id"], format!("@local/{port}/org/demo"));

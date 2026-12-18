@@ -3,7 +3,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import Conversation from './Conversation.svelte';
 import { PlainConversation } from './chat.svelte';
-import { chatKey } from './record';
+import { chatKey, MAX_ANSWER, MAX_TURNS, readChat, writeChat } from './record';
 
 interface Request {
   origin: string;
@@ -195,7 +195,7 @@ it('lists hub models without granting send access until native registration succ
   mountAt(LOCAL, 'operator-one', () => Promise.resolve([{ id: 'remote' }, { id: 'remote' }]));
   await vi.waitFor(() => expect(alert()).toContain('register Chat automatically'));
   expect(document.querySelector('select')?.value).toBe('remote');
-  expect(document.querySelectorAll('option')).toHaveLength(1);
+  expect(document.querySelector('select')?.options).toHaveLength(1);
   type('Show me a summary');
   button('Send').click();
   expect(calls.sendChat).not.toHaveBeenCalled();
@@ -265,5 +265,44 @@ it('does not redirect existing history to a different runtime during a partial r
   expect(chat.listProblem).toContain('no longer available');
   chat.model = '@ollama/local';
   expect(chat.canSend).toBe(true);
+  chat.close();
+});
+
+it('retains every exchange and the unsent draft at the local turn limit', async () => {
+  const key = chatKey(LOCAL, 'operator-one');
+  const turns = Array.from({ length: MAX_TURNS }, (_, index) => ({
+    id: String(index), model: 'local', prompt: 'Question ' + index, answer: 'Reply ' + index,
+  }));
+  const saved = { turns, draft: 'Draft at capacity' };
+  expect(writeChat(key, null, saved).issue).toBeUndefined();
+  calls.listChatModels.mockResolvedValue({ data: [{ id: 'local' }] });
+  const chat = new PlainConversation(LOCAL, key);
+  chat.restore();
+  await chat.loadModels();
+  expect(chat.historyFull).toBe(true);
+  expect(chat.canSend).toBe(false);
+  await chat.ask();
+  expect(calls.sendChat).not.toHaveBeenCalled();
+  expect(chat.turns).toEqual(turns);
+  expect(chat.draft).toBe(saved.draft);
+  expect(readChat(key).saved).toEqual(saved);
+  chat.close();
+});
+
+it('refuses an oversized combined history without losing earlier turns or the latest prompt', async () => {
+  const key = chatKey(LOCAL, 'operator-one');
+  const turns = ['first', 'second'].map((id) => ({ id, model: 'local', prompt: id, answer: 'a'.repeat(MAX_ANSWER) }));
+  const saved = { turns, draft: 'A third question' };
+  expect(writeChat(key, null, saved).issue).toBeUndefined();
+  calls.listChatModels.mockResolvedValue({ data: [{ id: 'local' }] });
+  calls.sendChat.mockImplementation(async (_, receive) => receive('b'.repeat(MAX_ANSWER)));
+  const chat = new PlainConversation(LOCAL, key);
+  chat.restore();
+  await chat.loadModels();
+  await chat.ask();
+  expect(chat.messageProblem).toContain('exceed the local history limit');
+  expect(chat.draft).toBe(saved.draft);
+  expect(chat.turns).toEqual(turns);
+  expect(readChat(key).saved).toEqual(saved);
   chat.close();
 });

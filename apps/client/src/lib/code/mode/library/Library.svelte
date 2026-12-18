@@ -55,7 +55,7 @@
   function open(next: string): void {
     if (next === key) return;
     if (!conversation?.canLeave()) {
-      problem = 'Finish the reply or resolve unsaved changes before switching chats.';
+      problem = 'Finish the reply, remove attachments or resolve unsaved changes before switching chats.';
       return;
     }
     try {

@@ -39,6 +39,16 @@ impl LaunchParameters {
         })
     }
 
+    // Recheck local consent at preparation and dispatch, including unattended starts.
+    #[cfg(unix)]
+    pub(crate) fn permitted_route(&self) -> bool {
+        self.valid_route()
+            && self
+                .local_model
+                .as_deref()
+                .is_none_or(|id| anima_cli::model_address::agent::direct::target(id).is_some())
+    }
+
     /// How the program starts its session: a new one named by the runner, or the session that
     /// this start continues. Claude Code resumes by `--resume <id>` (TH10 Section 2.4), so its
     /// session must be a UUID; `None` refuses any other. A Codex thread is named on the pipe
@@ -220,8 +230,23 @@ pub(super) fn valid_local_model(id: &str) -> bool {
 }
 
 #[test]
-fn remote_model_ids_exclude_custom_desktop_ports() {
+fn remote_model_ids_require_canonical_custom_ports() {
     assert!(valid_local_model("@ollama/fixture:7b"));
     assert!(valid_local_model("@lmstudio/org/model"));
-    assert!(!valid_local_model("@local/8080/org/model"));
+    assert!(valid_local_model("@local/8080/org/model"));
+    assert!(valid_local_model("@local/65535/org/model:tag"));
+    for bad in [
+        "80/model",
+        "1234/model",
+        "11434/model",
+        "08080/model",
+        "+8080/model",
+        "65536/model",
+        "8080/",
+        "8080/http://host",
+        "8080/secret@host",
+        "localhost/model",
+    ] {
+        assert!(!valid_local_model(&format!("@local/{bad}")), "{bad}");
+    }
 }

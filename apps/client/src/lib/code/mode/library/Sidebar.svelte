@@ -60,7 +60,7 @@
   </div>
   <nav aria-label="Saved chats">
     {#each visible as entry (entry.key)}
-      <button type="button" aria-current={active.key === entry.key ? 'true' : undefined} onclick={() => open(entry.key)}>
+      <button type="button" aria-label={'Open chat ' + entry.title} aria-current={active.key === entry.key ? 'true' : undefined} onclick={() => open(entry.key)}>
         <strong>{entry.details.pinned ? '★ ' : ''}{entry.title}</strong>
         {#if entry.details.archived}<small>Archived</small>{/if}
         {#if entry.model}<small>{entry.model}</small>{/if}

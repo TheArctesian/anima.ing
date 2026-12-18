@@ -117,17 +117,38 @@ impl SessionReference {
     /// Direct runtime identifiers accepted for remote resumes.
     #[must_use]
     pub fn valid_local_model(id: &str) -> bool {
+        let Some((runtime, rest)) = id.split_once('/') else {
+            return false;
+        };
+        let name = match runtime {
+            "@ollama" | "@lmstudio" => rest,
+            "@local" => {
+                let Some((field, name)) = rest.split_once('/') else {
+                    return false;
+                };
+                let Ok(port) = field.parse::<u16>() else {
+                    return false;
+                };
+                // This checks syntax only. The executing node checks its own trusted ports.
+                if port < 1024
+                    || matches!(port, 1234 | 11434)
+                    || port.to_string() != field
+                    || name.contains("://")
+                {
+                    return false;
+                }
+                name
+            }
+            _ => return false,
+        };
         id.len() <= 255
-            && id.split_once('/').is_some_and(|(runtime, name)| {
-                matches!(runtime, "@ollama" | "@lmstudio")
-                    && name
-                        .as_bytes()
-                        .first()
-                        .is_some_and(u8::is_ascii_alphanumeric)
-                    && name
-                        .bytes()
-                        .all(|b| b.is_ascii_alphanumeric() || b"._:/-".contains(&b))
-            })
+            && name
+                .as_bytes()
+                .first()
+                .is_some_and(u8::is_ascii_alphanumeric)
+            && name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._:/-".contains(&b))
     }
 
     fn fits(&self) -> bool {

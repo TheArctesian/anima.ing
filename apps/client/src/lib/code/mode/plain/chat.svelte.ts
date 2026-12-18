@@ -1,3 +1,5 @@
+import { SvelteMap } from 'svelte/reactivity';
+import { Attachments } from './files/attachments.svelte';
 import type { ModelFacts } from '../facts';
 import { LIMITS } from '../../composer/attachments/attach';
 import { cancel, models, send, type Discover, type Message } from './native';
@@ -36,9 +38,16 @@ function messageAfterFailure(refusal: string | undefined): string {
 }
 
 export class PlainConversation {
+  readonly files = new Attachments();
   draft = $state('');
+  system = $state('');
+  temperature = $state<number | null>(null);
+
+  get customized(): boolean {
+    return this.system !== '' || this.temperature !== null;
+  }
   models = $state.raw<readonly string[]>([]);
-  facts = $state.raw<ReadonlyMap<string, ModelFacts>>(new Map());
+  facts = $state.raw<ReadonlyMap<string, ModelFacts>>(new SvelteMap<string, ModelFacts>());
   model = $state('');
   listing = $state(false);
   #catalogProblem = $state('');
@@ -67,6 +76,8 @@ export class PlainConversation {
     this.#saved = found.raw;
     this.storageIssue = found.issue;
     if (found.saved !== null) {
+      this.system = found.saved.settings?.system ?? '';
+      this.temperature = found.saved.settings?.temperature ?? null;
       this.turns = found.saved.turns;
       this.draft = found.saved.draft;
       this.model = this.turns.at(-1)?.model ?? '';
@@ -76,7 +87,8 @@ export class PlainConversation {
   save(draft: string, turns: readonly Turn[]): void {
     if (draft.length > LIMITS.promptChars) return;
     if (this.key === null || this.storageIssue === 'unreadable' || this.storageIssue === 'changed') return;
-    const result = writeChat(this.key, this.#saved, { draft, turns });
+    const custom = this.customized ? { settings: { system: this.system, temperature: this.temperature } } : {};
+    const result = writeChat(this.key, this.#saved, { draft, turns, ...custom });
     this.#saved = result.raw;
     this.storageIssue = result.issue;
   }
@@ -89,7 +101,10 @@ export class PlainConversation {
       if (result.issue !== undefined) return false;
       this.#saved = result.raw;
     }
+    this.files.clear();
     this.turns = [];
+    this.system = '';
+    this.temperature = null;
     this.draft = '';
     this.messageProblem = '';
     return true;
@@ -107,9 +122,15 @@ export class PlainConversation {
     return this.draft.length > LIMITS.promptChars;
   }
 
+  get attachmentProblem(): string {
+    if (this.files.images.length && !this.facts.get(this.model)?.capabilities.includes('vision')) return 'Choose a model with vision or remove the images.';
+    if (this.files.text.length + this.draft.length > LIMITS.promptChars) return 'Keep the message and attached text under 120,000 characters.';
+    return this.files.problem;
+  }
+
   get canSend(): boolean {
     return !this.listing && this.listProblem === '' && !this.historyBlocked && this.models.includes(this.model) && this.pending === null && !this.cancelling
-      && this.draft.trim() !== '' && !this.draftTooLong;
+      && this.draft.trim() !== '' && !this.files.reading && !this.attachmentProblem;
   }
 
   #requested: string | undefined;
@@ -124,7 +145,7 @@ export class PlainConversation {
     const { ids, problem, facts } = await models(this.origin, this.discover);
     if (this.#closed) return;
     this.models = ids;
-    this.facts = facts ?? new Map();
+    this.facts = facts ?? new SvelteMap<string, ModelFacts>();
     this.#catalogProblem = problem;
     const wanted = this.#requested ?? selected;
     if (wanted !== undefined) {
@@ -133,6 +154,23 @@ export class PlainConversation {
       this.#requested = undefined;
     } else if (!ids.includes(this.model)) this.model = ids[0] ?? '';
     this.listing = false;
+  }
+
+  #request(turn: Turn): Parameters<typeof send>[0] {
+    const messages = this.turns.flatMap(({ prompt, answer }): Message[] => [
+      { role: 'user', content: prompt },
+      { role: 'assistant', content: answer },
+    ]);
+    if (this.system.trim()) messages.unshift({ role: 'system', content: this.system });
+    messages.push({ role: 'user', content: turn.prompt + this.files.text });
+    return {
+      origin: this.origin,
+      requestId: turn.id,
+      model: turn.model,
+      messages,
+      ...(this.temperature === null ? {} : { temperature: this.temperature }),
+      ...this.files.imageInput,
+    };
   }
 
   async ask(): Promise<void> {
@@ -149,17 +187,8 @@ export class PlainConversation {
     let refusal: string | undefined;
     this.draft = '';
     this.messageProblem = '';
-    const history = this.turns.flatMap(({ prompt, answer }): Message[] => [
-      { role: 'user', content: prompt },
-      { role: 'assistant', content: answer },
-    ]);
     try {
-      await send({
-        origin: this.origin,
-        requestId: turn.id,
-        model: turn.model,
-        messages: [...history, { role: 'user', content: turn.prompt }],
-      }, (text) => {
+      await send(this.#request(turn), (text) => {
         if (this.pending?.id !== turn.id) return;
         if (turn.answer.length + text.length > MAX_ANSWER) {
           void this.stop('The reply was too large to display. Your message is still in the draft.');
@@ -184,6 +213,7 @@ export class PlainConversation {
           : 'This reply would exceed the local history limit. Your message is still in the draft.';
       } else {
         this.turns = completed;
+        this.files.clear();
       }
     } catch {
       if (this.pending?.id !== turn.id) return;
@@ -215,6 +245,7 @@ export class PlainConversation {
 
   close(): void {
     this.#closed = true;
+    this.files.clear();
     const id = this.pending?.id;
     this.#discard();
     if (id !== undefined) void cancel(id).catch(() => undefined);
