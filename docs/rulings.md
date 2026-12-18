@@ -9564,7 +9564,7 @@ recommendation of the session first:
    waits for the macOS gates.
 4. U2: the Linux daemon of a release is built on its own, not taken out of the AppImage, as recommended.
 5. U18: the device link reports whether other devices use this computer as a VPN exit, and the desktop application
-   waits for it before a restart by itself, as recommended. Task U30 is new.
+   waits for it before a restart by itself, as recommended. Task U31 is new.
 6. U20: until the App Store listing exists, "Update" on iOS opens the TestFlight application (`itms-beta://`). This was
    not a recommendation of the session.
 7. R-897 also covers the neighbouring contract changes of U29, as recommended: the hub function
