@@ -46,7 +46,7 @@ let
 in pkgs.testers.runNixOSTest {
   name = "anima-rust-update";
   nodes.machine = { lib, ... }: {
-    imports = [ ../../modules/updates.nix ];
+    imports = [ ../../modules/updates.nix ../../modules/time-zone.nix ];
     services.anima-os-updates.package = package;
     networking.hostName = lib.mkForce "anima";
     networking.hosts."127.0.0.1" = [ "releases.anima.ing" ];
@@ -66,9 +66,18 @@ in pkgs.testers.runNixOSTest {
   };
   testScript = ''
     import json
+    import shlex
     machine.start()
     machine.wait_for_unit("multi-user.target")
     machine.wait_for_unit("docker.service")
+    # OS5-A6: UTC without a saved zone, the saved zone at the next start, and UTC for a bad name.
+    assert machine.succeed("date +%Z").strip() == "UTC"
+    machine.succeed("echo Europe/Berlin > /persist/anima-time-zone; systemctl restart anima-time-zone")
+    assert machine.succeed("date -d @1797478200 +%H:%M").strip() == "04:30"
+    for bad in ["../../etc/passwd", "Europe/Nowhere", "/etc/zoneinfo/UTC", ""]:
+        machine.succeed("printf %s " + shlex.quote(bad) + " > /persist/anima-time-zone; systemctl restart anima-time-zone")
+        assert machine.succeed("date +%Z").strip() == "UTC", bad
+    machine.succeed("rm /persist/anima-time-zone; systemctl restart anima-time-zone")
     machine.succeed("systemctl is-active anima-update-check.timer")
     machine.succeed("systemctl stop anima-update-check.timer")
     machine.succeed("mkdir -p /run/update-origin/os/preview/x86_64-linux/20261121000000 /persist/anima-updates")
