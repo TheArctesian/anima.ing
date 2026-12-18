@@ -50,8 +50,13 @@ const REASONS: readonly unknown[] = ['port-taken', 'ended', 'repeated-failure', 
 const PATHS: readonly unknown[] = ['direct', 'relayed', 'none'] satisfies NonNullable<DeviceLinkStatus['path']>[];
 const absent = (value: unknown): boolean => value === undefined || value === null;
 
-function refused(problem: LinkProblem): LinkResult<never> {
-  return { ok: false, problem, message: MESSAGES[problem] };
+export function linkFailure(reason: unknown) {
+  const code = isRecord(reason) ? reason.code : undefined;
+  return refused(typeof code === 'string' && PROBLEMS.has(code) ? (code as LinkProblem) : 'failed');
+}
+
+function refused(problem: LinkProblem) {
+  return { ok: false, problem, message: MESSAGES[problem] } as const;
 }
 
 export function joinedOf(value: unknown): Joined | undefined {
@@ -75,8 +80,7 @@ async function call<T>(command: string, shape: (value: unknown) => T | undefined
     const value = shape(await invoke(command, args));
     return value === undefined ? refused('failed') : { ok: true, value };
   } catch (reason) {
-    const code = isRecord(reason) ? reason.code : undefined;
-    return refused(typeof code === 'string' && PROBLEMS.has(code) ? (code as LinkProblem) : 'failed');
+    return linkFailure(reason);
   }
 }
 
