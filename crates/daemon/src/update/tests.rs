@@ -2,6 +2,7 @@
 //! machine that a test drives (no systemd, no clock, no network). Keys are made by the reference
 //! minisign crate; no real key is read (UPD-012).
 
+mod busy;
 mod fetch;
 mod hostile;
 mod layout;
