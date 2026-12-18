@@ -237,8 +237,8 @@ const SHOTS: readonly Shot[] = [
     window: true,
     act: async (page, inbox) => {
       await newThread(page, inbox, false);
-      await page.getByRole('button', { name: 'or start without a project' }).click();
-      await expect(page.getByRole('heading', { name: 'What should we work on?' })).toBeVisible();
+      await page.getByRole('button', { name: 'Start without a project' }).click();
+      await expect(page.getByRole('button', { name: 'No project', exact: true })).toBeVisible();
       return [];
     },
   },

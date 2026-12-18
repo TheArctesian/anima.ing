@@ -91,6 +91,20 @@ GALLERY_CODE_PHONE=1 bun run --cwd apps/client gallery code-phone
 
 Pictures go to `apps/client/gallery-shots/code-phone/<theme>-<390|720|phone>/`.
 
+## The pages of the Code kit
+
+`code-kit`, `code-timeline`, `code-palette` and `code-composer` photograph the pages under `/code-kit`. A build made without
+`VITE_ANIMA_SPECIMEN=1` answers each of these pages "Not found" (`src/routes/code-kit/**/+page.ts`), so build with it first.
+The other galleries also run on this build.
+
+```sh
+VITE_ANIMA_SPECIMEN=1 bun run --cwd apps/client build
+GALLERY_CODE_TIMELINE=1 bun run --cwd apps/client gallery code-timeline.gallery.ts
+```
+
+Each file runs only with its switch: `GALLERY_CODE_KIT=1`, `GALLERY_CODE_TIMELINE=1`, `GALLERY_CODE_PALETTE=1` or
+`GALLERY_CODE_COMPOSER=1`. Pictures go to `apps/client/gallery-shots/<gallery>/<theme>-<width>/`.
+
 ## The pictures of the Extensions page
 
 Each built extension shows a picture of its own page in its tile (OD-EXT-NEW-pictures). `pictures/extensions.gallery.ts` makes them from
