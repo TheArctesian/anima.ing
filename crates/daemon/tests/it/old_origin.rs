@@ -111,5 +111,5 @@ async fn an_interrupted_upgrade_recovers_the_same_device_and_credential_after_re
     let kept = reopened.load().expect("read").expect("credential");
     assert_eq!(kept.hub, origin);
     assert_eq!(kept.expires_at, enrolled.credential.expires_at);
-    assert!(kept.token.expose() == enrolled.credential.token.expose());
+    assert!(kept.token.hash() == enrolled.credential.token.hash());
 }
