@@ -53,7 +53,8 @@ mod tests {
 
     use super::*;
 
-    const LIMIT: Duration = Duration::from_millis(50);
+    // Only the hung job needs a short deadline. Allow for a busy CI blocking pool.
+    const LIMIT: Duration = Duration::from_secs(10);
 
     #[tokio::test]
     async fn met_014_a_job_in_time_gives_its_values_and_frees_its_slot() {
@@ -67,7 +68,7 @@ mod tests {
         static BUSY: Busy = AtomicBool::new(false);
         let (release, wait) = mpsc::channel::<()>();
         let started = std::time::Instant::now();
-        let late = within(&BUSY, LIMIT, move || {
+        let late = within(&BUSY, Duration::from_millis(50), move || {
             let _ = wait.recv();
             5_u32
         })
@@ -89,19 +90,27 @@ mod tests {
         );
 
         release.send(()).expect("the hung job still waits");
-        for _ in 0..200 {
-            if !BUSY.load(Ordering::Acquire) {
-                break;
+        tokio::time::timeout(LIMIT, async {
+            while BUSY.load(Ordering::Acquire) {
+                tokio::time::sleep(Duration::from_millis(10)).await;
             }
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
+        })
+        .await
+        .expect("the released job should free its slot");
         assert_eq!(within(&BUSY, LIMIT, || 9_u32).await, 9);
     }
 
     #[tokio::test]
     async fn met_014_a_job_that_panics_gives_unknown_values_and_frees_its_slot() {
         static BUSY: Busy = AtomicBool::new(false);
-        let lost = within(&BUSY, LIMIT, || -> u32 { panic!("a reader bug") }).await;
+        let (started, mut ran) = tokio::sync::oneshot::channel();
+        let lost = within(&BUSY, LIMIT, move || -> u32 {
+            started.send(()).unwrap();
+            panic!("a reader bug")
+        })
+        .await;
+        ran.try_recv().expect("the panicking worker ran");
+        assert!(!BUSY.load(Ordering::Acquire));
         assert_eq!(lost, 0);
         assert_eq!(within(&BUSY, LIMIT, || 3_u32).await, 3);
     }
