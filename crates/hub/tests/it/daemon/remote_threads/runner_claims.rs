@@ -250,7 +250,8 @@ async fn copy_profile(hub: &crate::daemon::harness::Daemons, token: &str, other:
         reply = &mut second => (reply, first),
     };
     assert_eq!(busy.0, StatusCode::SERVICE_UNAVAILABLE);
-    assert!(busy.1 == json!({"error":"UNAVAILABLE"}));
+    assert!(busy.1.as_object().is_some_and(|body| body.len() == 1
+        && body.get("error").and_then(serde_json::Value::as_str) == Some("UNAVAILABLE")));
     let fetch = post(
         hub,
         token,
@@ -270,5 +271,10 @@ async fn copy_profile(hub: &crate::daemon::harness::Daemons, token: &str, other:
     };
     let (response, ()) = tokio::join!(fetch, source);
     assert_eq!(response.0, StatusCode::OK);
-    assert!(response.1 == json!({}));
+    assert!(
+        response
+            .1
+            .as_object()
+            .is_some_and(serde_json::Map::is_empty)
+    );
 }
