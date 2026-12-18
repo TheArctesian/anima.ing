@@ -22,9 +22,3 @@ ALTER TABLE agent_threads.launches
 ALTER TABLE agent_threads.session_references
     DROP CONSTRAINT session_references_local_model_check,
     ADD CONSTRAINT session_references_local_model_check CHECK (agent_threads.valid_local_model(local_model));
-
-ALTER TABLE bots.bots
-    DROP CONSTRAINT bots_local_model,
-    ADD CONSTRAINT bots_local_model CHECK (local_model IS NULL OR (
-        device_id IS NOT NULL AND NOT any_device AND agent_threads.valid_local_model(local_model)
-    ));
