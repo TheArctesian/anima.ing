@@ -9628,3 +9628,15 @@ pool, the website and the account pages, each with no token, and it keeps 90 day
 and the gateway each get a part of the page when they run. Incidents are written by hand in the repository and deployed.
 Task OF15 is Done for the parts that run. The pricing page and the Terms link the page once their sessions set its
 address.
+## R-902 — The task state Testing for work on Nightly
+
+The operator, 2026-12-17, in a coding session, first-hand: "the human checks will be in nightly and i'll update if it's
+not ture change that to testing and also any other feature that says it's in progress but is on nightly being tested
+chnages itsn't status to testing".
+
+A task has a fifth state, Testing (PLN-007 of [rules.md](plan/rules.md)). A task is Testing when its work is in the tree
+of Nightly (`staging`, B8l) and it waits only for its human check (PLN-014). The operator does the checks on Nightly and
+says the result; a Failed check sets the task back to In progress, and each Passed check of the task makes it Done. On
+2026-12-17 the tasks that were In progress, whose commits are in `staging` at 5003f617f and that wait only for a human
+check, are set to Testing. A task that still names a part that is not built stays In progress.
+
