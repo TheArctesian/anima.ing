@@ -56,6 +56,10 @@ async fn automatic(
     .bind(now)
     .execute(&mut *db)
     .await?;
+    sqlx::query("DELETE FROM devices.map_network WHERE device_id=$1")
+        .bind(id)
+        .execute(&mut *db)
+        .await?;
     sqlx::query("DELETE FROM devices.map_fixes WHERE device_id=$1")
         .bind(id)
         .execute(db)
@@ -68,7 +72,7 @@ async fn sharing(db: &mut PgConnection, id: Uuid, share: bool) -> Result<()> {
         "INSERT INTO devices.map_reporting (device_id,share_location)
          SELECT device_id,$2 FROM metrics.daemons WHERE device_id=$1 AND
             (NOT $2 OR NOT EXISTS (SELECT FROM devices.map_opt_out WHERE device_id=$1))
-         ON CONFLICT (device_id) DO UPDATE SET share_location=$2
+         ON CONFLICT (device_id) DO UPDATE SET share_location=$2,signed_fix_at=NULL
          WHERE NOT $2 OR NOT map_reporting.withdrawn",
     )
     .bind(id)

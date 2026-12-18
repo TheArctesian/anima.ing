@@ -96,12 +96,23 @@ pub(crate) async fn record(
     .bind(report.fix.map(|f| f.longitude))
     .bind(report.fix.map(|f| f.accuracy))
     .bind(report.fix.map(|f| f.source.label()))
-    .execute(db)
+    .execute(&mut *db)
     .await?;
+    if report.fix.is_none() {
+        sqlx::query("DELETE FROM devices.map_network WHERE device_id=$1 AND observed_at <= $2")
+            .bind(id)
+            .bind(report.at)
+            .execute(db)
+            .await?;
+    }
     Ok(())
 }
 
 pub(crate) async fn expire(db: &PgPool, now: DateTime<Utc>) -> sqlx::Result<()> {
+    sqlx::query("DELETE FROM devices.map_network WHERE observed_at <= $1")
+        .bind(now - TimeDelta::minutes(2))
+        .execute(db)
+        .await?;
     sqlx::query("DELETE FROM devices.map_fixes WHERE observed_at <= $1 AND (latitude IS NULL OR observed_at <= $2)")
         .bind(now - TimeDelta::minutes(5))
         .bind(now - TimeDelta::days(7))

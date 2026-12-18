@@ -51,6 +51,7 @@ bytes.workspace = true
 # The WebSocket errors axum wraps, to tell an oversize or non-UTF-8 message from a lost
 # client (R-039). Same semver range as axum's own, so the lockfile keeps one copy.
 tungstenite = { version = "0.29", default-features = false }
+anima-location = { path = "../anima-location" }
 daemon-core = { path = "../daemon-core" }
 oci-artifact = { path = "../oci-artifact" }
 guac-protocol = { path = "../guac-protocol" }
