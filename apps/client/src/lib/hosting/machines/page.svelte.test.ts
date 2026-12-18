@@ -10,6 +10,7 @@ import type { DeviceMetricsView, MetricRange } from '$lib/metrics/api';
 import { NVIDIA, point, series } from '$lib/metrics/metrics.fixture';
 import { fakeCopies, type FakeCopies } from '$lib/model-copies/tests/copies.fixture';
 import { fakeHosting, type FakeHosting } from '../hosting.fixture';
+import type { Machine } from '../api';
 import type { ComputePolicyCalls } from '../policy/api';
 import MachinePage from './MachinePage.svelte';
 import { MachinePageStore, NOT_A_MACHINE, type MachinePageCalls } from './page.svelte';
@@ -89,7 +90,11 @@ async function open(id = 'm-pop', tools?: MachinePageCalls['tools']): Promise<Ma
 const section = (name: string) => document.querySelector(`section[aria-labelledby="machine-${name}"]`);
 const tiles = () => [...document.querySelectorAll('ul[aria-label="The last hour"] > li')].map((tile) => [...tile.querySelectorAll('.title, b, .peak')].map((part) => part.textContent.trim()).join(' | '));
 const button = (word: string) => [...document.querySelectorAll('button')].find((each) => each.textContent.trim() === word);
-const SAVED = { enabled: true, credentialStored: true, acceptedHostKey: true };
+/** pop-os, Up with saved SSH setup, whose work switches are `work`. */
+function withWork(work: Machine['work']): void {
+  const setup = { enabled: true, credentialStored: true, acceptedHostKey: true };
+  hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'm-pop', name: 'pop-os', state: 'UP', setup, work }] });
+}
 const nextSteps = () => [...document.querySelectorAll('section[aria-labelledby="readiness"] dd.next')].map((step) => step.textContent.trim());
 
 it('HSE-018: the header has the name, the status words of the Devices page, the age of the reading and a link to the device page', async () => {
@@ -231,8 +236,7 @@ it('H68 describes disabled SSH on the exact machine without probing Docker', asy
 // H176: the fake Hub assumes that an off Hub work switch lists no Compose advertisement, which the Hub test
 // h176_the_advertisement_follows_the_hub_switch_and_not_the_build_switch proves.
 it('H176 asks the Hub operator first when the Hub work switch withholds the Compose advertisement', async () => {
-  hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'm-pop', name: 'pop-os', state: 'UP', setup: SAVED,
-    work: { onAtMachine: true, onInHub: false, heldOffUntil: null } }] });
+  withWork({ onAtMachine: true, onInHub: false, heldOffUntil: null });
   vi.spyOn(hosting.apply, 'targets').mockResolvedValue({ ok: true, value: [] });
   await open();
   const readiness = document.querySelector('section[aria-labelledby="readiness"]');
@@ -243,8 +247,7 @@ it('H176 asks the Hub operator first when the Hub work switch withholds the Comp
 });
 
 it('H176 gives the machine owner no Hosting step for a build switch that is off on the machine', async () => {
-  hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'm-pop', name: 'pop-os', state: 'UP', setup: SAVED,
-    work: { onAtMachine: false, onInHub: true, heldOffUntil: null } }] });
+  withWork({ onAtMachine: false, onInHub: true, heldOffUntil: null });
   await open();
   const readiness = document.querySelector('section[aria-labelledby="readiness"]');
   expect(readiness?.textContent).toContain('Device off · Hub on');
