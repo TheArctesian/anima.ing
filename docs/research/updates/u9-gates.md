@@ -101,8 +101,21 @@ minutes with the programs built.
 | `fnd-016-dump` | Pass. |
 | `fnd-016-copy` | Not proved here: this computer has no PostgreSQL 17 tree with `initdb`. The job `versions` on GitHub installs `postgresql-17` and runs it. |
 
-The verdict of the gate is the run of the job `versions` of the workflow `gates` on GitHub; the U9 row
-of the plan names it.
+GitHub, run 50237203665 of the workflow `gates` on `522f3f6dd` (merged with `dev`), job `versions`
+(`ubuntu-24.04`, the PostgreSQL 17 of `gates-packages.sh`, no cache of the previous programs yet): the
+gate passed in 608 s, and each job of the run passed. It built the programs of 0.8.39 in 4 min 11 s and the candidate in 3 min 59 s.
+
+| Check | Result on GitHub |
+| --- | --- |
+| `rol-069` | Pass: 39 answers during the migration, the slowest 8 ms. |
+| `rol-037-previous-hub` | Pass. |
+| `rol-034` | Pass. |
+| `rol-037-candidate-hub` | Pass. |
+| `rol-070` | Fail, not required (finding 1), shown as a warning of the job. |
+| `fnd-016-dump` | Pass. |
+| `fnd-016-copy` | Pass. |
+
+"versions: 6 of 6 required checks pass".
 
 ## Findings
 
