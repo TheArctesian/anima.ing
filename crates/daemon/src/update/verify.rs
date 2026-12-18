@@ -51,8 +51,14 @@ impl ReleaseKeys {
     pub fn built_in() -> Option<Self> {
         #[cfg(not(feature = "test-release-key"))]
         let texts = [STABLE_KEY, NIGHTLY_KEY];
+        // The code that takes the test key refers to its mark, so the linker keeps the mark in each
+        // program that holds the key: `#[used]` alone does not hold against `--gc-sections`
+        // (U11 final pass, D9).
         #[cfg(feature = "test-release-key")]
-        let texts = [STABLE_KEY, NIGHTLY_KEY, TEST_KEY];
+        let texts = {
+            std::hint::black_box(&TEST_KEY_MARK);
+            [STABLE_KEY, NIGHTLY_KEY, TEST_KEY]
+        };
         texts
             .iter()
             .map(|text| PublicKey::from_key_file(text).ok())
