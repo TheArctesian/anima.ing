@@ -29,6 +29,7 @@ async fn connected_public_project_submits_a_pinned_source_job(pool: PgPool) {
     for refused in [
         kit.post(QUEUE, input(&private, &commit)).await,
         kit.post(QUEUE, input(&public, "main")).await,
+        kit.post(QUEUE, input(&public, &"0".repeat(40))).await,
     ] {
         assert!(refused["errors"].is_array(), "{refused}");
     }

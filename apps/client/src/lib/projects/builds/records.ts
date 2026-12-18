@@ -16,6 +16,12 @@ export function identity(value: unknown): value is string {
 }
 
 export function options(value: unknown): Omit<BuildInput, 'request'> | null {
+  const selection = parseSelection(value);
+  return selection?.commit === '0'.repeat(40) ? null : selection;
+}
+
+// Preserve old receipts for lookup even when new submissions would be refused.
+function parseSelection(value: unknown): Omit<BuildInput, 'request'> | null {
   const input = object(value);
   if (!input || !identity(input.repository) || typeof input.commit !== 'string' || !/^[0-9a-f]{40}$/iu.test(input.commit)) return null;
   const { target, strategy, memoryMib } = input;
@@ -29,7 +35,7 @@ function readIntent(value: unknown): BuildIntent | null {
   const row = object(value);
   const input = object(row?.input);
   const request = input?.request;
-  const selection = options(input);
+  const selection = parseSelection(input);
   if (!row || !identity(request) || !selection || !(row.job === null || identity(row.job))) return null;
   return { input: { request, ...selection }, job: row.job };
 }
