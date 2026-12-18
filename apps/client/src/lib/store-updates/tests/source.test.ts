@@ -23,7 +23,8 @@ describe('UPD-017, R-896: which source gives the version', () => {
     expect(listingFor('ios', { storeListing: store, feedVersion: '1.3.0' })).toEqual(store);
   });
 
-  it('iOS with no listing uses the feed, and "Update" opens TestFlight', () => {
+  it('R-899: iOS with no listing uses the feed, and "Update" opens the TestFlight application with an itms-beta link of the public code', () => {
+    expect(TESTFLIGHT_URL).toBe('itms-beta://testflight.apple.com/join/SwDsVg4Z');
     expect(listingFor('ios', { storeListing: null, feedVersion: '1.3.0' })).toEqual({ version: '1.3.0', pageUrl: TESTFLIGHT_URL });
   });
 
