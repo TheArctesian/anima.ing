@@ -14,6 +14,8 @@
     const target = node.target ? targetWords[node.target] : 'Unknown target';
     return `${node.name} · ${target}${node.privateCheckout ? ' · Private checkout' : ''}`;
   }
+  const choice = $derived(selected ? label(selected)
+    : unavailable && unavailable.id === pin.selected ? `${unavailable.name} · Build support unavailable` : '');
   const hint = $derived(pin.placement === null
     ? 'Source images only. Refresh to check the saved pin.'
     : pin.error && pin.hasChanges
@@ -34,7 +36,7 @@
             <option value="">{pin.reading ? 'Checking build nodes…' : 'Placement unavailable'}</option>
           </Select>
         {:else}
-          <div class="choice" class:named={selected || unavailable}>
+          <div class="choice" class:named={Boolean(choice)}>
             <Select {...link} bind:value={pin.selected}
               disabled={pin.reading || pin.saving}>
               <option value="">Automatic placement</option>
@@ -45,9 +47,7 @@
                 <option value={node.id}>{label(node)}</option>
               {/each}
             </Select>
-            {#if selected || unavailable}
-              <span aria-hidden="true" class="selection">{selected ? label(selected) : `${unavailable?.name} · Build support unavailable`}</span>
-            {/if}
+            {#if choice}<span aria-hidden="true" class="selection">{choice}</span>{/if}
           </div>
         {/if}
         <FormButton size="sm" disabled={!pin.hasChanges || pin.placement === null || pin.reading} busy={pin.saving}
