@@ -25,8 +25,8 @@ export function describeUpdate({ state, nextCheckAt }: UpdateSnapshot, time: (at
       return 'Checking…';
     case 'downloading':
       return `Downloading Anima.ing ${state.version}…`;
-    case 'installed':
-      return `Anima.ing ${state.version} is installed — restart to update`;
+    case 'ready':
+      return `Anima.ing ${state.version} is ready — restart to update`;
     case 'failed':
       return describeFailure(state.reason) + NEXT(nextCheckAt, time);
   }

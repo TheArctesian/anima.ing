@@ -534,7 +534,7 @@ The task rows record what is merged, what has run and what still needs evidence.
 | U16 | R-790: the channel of a hub. The hub keeps one channel (stable or nightly) and gives it; the hub API, then `anima`, then an MCP read (a change of the channel replaces programs, so it has no MCP tool and refuses API keys, as OD-ROL-9). The rollout of U6 takes the daemons of the hub to the channel and the version of the hub. A nightly device on a stable hub moves the hub and each device with no question (OD-ROL-20); the channel is one for each person and each device (OD-ROL-22). A move back to stable first warns the operator and names the functions and the data that the stable version does not support, then drops them (OD-ROL-21; ROL-012). The client shows the channel in the group "Hub and machines". It needs a ruling on K1 and K8 for the new fields (CON-001). | R-790; R-789; U6; U17; the K1 and K8 ruling. | Not started | — |
 | U15-required | R-789 (OD-ROL-23): a failed hub image stops the stable release. In `.github/workflows/release.yml` the job `hub-image` runs before the job `publish` and its smoke test is required: `publish` (and each job that writes a stable feed) needs it, so that no stable application goes out ahead of its hub. The publication of the archive to GitHub Releases can stay after `publish`. Ask before a change of the triggers of `release.yml` or `hub-image.yml` (B8u). | R-789; U15; B8u on `main`. | Not started | — |
 | U17 | R-789 (OD-ROL-24): the version of a nightly, `0.A.B-nightly.R`, as the section "The version of a nightly" gives it: `deploy/bin/commit-version`, `staging.yml` and `nightly.yml`, the two parsers of a version and their order, the release record, the macOS bundle version, the move of the nightly feeds from `0.0.N`, and the text of the design specification. Tests: the order `0.8.35 < 0.8.36-nightly.212 < 0.8.36-nightly.213 < 0.8.36`, and the refusal of each other suffix and of a second spelling. | R-789; B8l. A stable release with the new parser before the first nightly record that a stable daemon takes. | Not started | — |
-| U18 | R-895: the desktop application restarts by itself into a downloaded update when the computer is idle (UPD-003, UPD-004, UPD-013 of the design specification; the requirements stay there). Needs first the part of UPD-003 of R-533 that is not built: install only at the restart or the quit. A pure rule decides "idle" from the time since the last input, the state of the window, the list of UPD-013 and the unsaved text; the shell gives the facts; the window opens the same screen after the restart. No hub field: no `anima` command or MCP tool (CMD-030 does not apply). A human check of a real update on macOS and Linux. | R-895; UPD-013 (not built) | Not started | — |
+| U18 | R-895: the desktop application restarts by itself into a downloaded update when the computer is idle (UPD-003, UPD-004, UPD-013 of the design specification; the requirements stay there). Needs first the part of UPD-003 of R-533 that is not built: install only at the restart or the quit. A pure rule decides "idle" from the time since the last input, the state of the window, the list of UPD-013 and the unsaved text; the shell gives the facts; the window opens the same screen after the restart. No hub field: no `anima` command or MCP tool (CMD-030 does not apply). A human check of a real update on macOS and Linux. | R-895; UPD-013 (not built) | Built on branch `updates/u18-idle-restart`, see "The restart into an update as built (task U18)". Tests prove the idle rule, the list of UPD-013, the schedule and its races, the saved screen and the shell parts that run with no window. Not proved: a real update on macOS and Linux, the install at the exit, the restart into the new version and the screen after it (HT-NEW-idlerestart). | The commit of the branch that sets this state. |
 | U19 | R-895: the web client reloads by itself to the build that the hub serves when the page is hidden for 15 minutes, no session is live in it and no text is unsaved (UPD-016 of the design specification). No hub field. | R-895; UPD-016 (not built) | Not started | — |
 | U20 | R-895: the iOS and Android applications show the notice "Anima <version> is available" with "Update" to the store, and rely on the automatic updates of the store (UPD-017 of the design specification). | R-895; the mobile plan | Not started | — |
 | U21 | R-895: a measured spike of the front door of ROL-064 on one hub: two hub programs on one state, the hand-over of new connections, the drain of live sessions (SSH, VNC, subscriptions), and the link key held once. A record with measured results, and the change of this plan that follows. | R-895; U9 for the database part | Not started | — |
@@ -553,6 +553,50 @@ On 2026-11-28 both macOS feeds still reported 0.2.1 and the Linux feed returned
 404. The successful packaging job at `abfffd8c` is evidence of built artifacts.
 HT-036 records the public release and installed application checks. A daemon
 version report by itself gives no evidence that the machine can take a rollout.
+
+## The restart into an update as built (task U18)
+
+This section records how U18 builds UPD-003, UPD-004, UPD-005 and UPD-013 of the design specification. The
+requirements stay there.
+
+- The download and the install. The client asks the updater plugin for a check. Then it gives the resource of the
+  update to the shell command `update_download`. The shell downloads the file, and the plugin verifies the signature
+  (UPD-002). The shell keeps the bytes in memory, in `apps/desktop/src-tauri/src/desktop/update.rs`. The shell installs
+  them at `RunEvent::Exit`, after it stops the device link, whose program is in the bundle. The plugin verifies the
+  signature again before it writes. The web view does not have the permission `updater:allow-download-and-install`.
+- One exit for each restart. "Restart to update" and the restart when idle call `relaunch` of the process plugin
+  2.4.0. That is `AppHandle::request_restart`. In Tauri 2.12.5 it sends `RunEvent::Exit` and then starts the new
+  process (`app.rs`, `request_restart` and `RuntimeRunEvent::Exit`). Thus the quit and the two restarts install at the
+  same place. The issue tauri-apps/tauri#13047 was not read (no network in the session). The source of Tauri 2.12.5
+  shows that a restart from a command goes through the exit. Thus the issue does not stop this design. A real update
+  (HT-NEW-idlerestart) must show that the new version starts.
+- The memory of the bytes. One update is held. The bytes of the updater file stay in memory until the exit. A quit that
+  the operating system forces loses them, and a later check gets them again (UPD-003).
+- The list of UPD-013. The shell command `update_restart_facts` reads, from the states that `on_run_event` stops: a
+  build step that runs, the device link when the app runs it and no unit keeps it, and a remote desktop that this
+  computer hosts. It also reads whether the window is hidden or minimised. The client adds the live sessions of the
+  window. When this computer runs the hub, the client uses all live sessions of the hub and the release builds that a
+  builder holds (`CLAIMED`, `BUILDING`, `UPLOADING`).
+- The idle rule. `apps/client/src/lib/updates/restart/idle.ts` is a pure function of the facts and the time. The
+  schedule (`idle-restart.ts`) looks once a minute while an update is ready. It reads the slow facts first and the
+  input, the typed text and the sessions of the window after them. A fact that it cannot read is not idle. A restart
+  that fails is written once to the process log, and the app does not try again by itself.
+- Typed text. A field counts from its first focus. Its value at that time is the saved value. A submit of its form saves
+  it again. A field that leaves the page drops out. Thus a value that the page changes after the focus counts as typed,
+  and the rule errs toward no restart.
+- The screen. Before each restart for an update the client keeps the path of the screen in local storage. The next
+  start opens it once, when it is at most 10 minutes old and is a path of the client.
+
+Choices of the session that the operator did not confirm:
+
+- When this computer runs the hub, the banner always says that the hub stops. That line alone does not stop the
+  restart by itself, because UPD-003 makes the app idle when the hub has no live session and runs no build.
+- When this computer runs the hub and the window is signed in to a different hub, the client cannot read the sessions
+  of the hub here. Then the app does not restart by itself. "Restart to update" stays.
+- On Linux the exit closes the remote desktop of wayvnc too (`link::wayvnc::close`). It is on the list with the remote
+  desktop of a Mac, so that the list and the exit agree. UPD-013 names only the Mac.
+- An exit of the VPN (`link::exit`) and an install of the daemon that runs (`daemon::Installing`) are not on the list.
+  UPD-013 does not name them.
 
 ## The rules of a rollout as built (task U5)
 

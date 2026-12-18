@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-idlerestart | The desktop app restarts by itself into a downloaded update when idle (U18) | A released build one version below a published one, on a Mac and on a Linux computer | Open |
 | HT-447 | Device Storage, chart pinning, Projects, Builds and Logs | Desktop nightly with a reporting device and a connected project | Open |
 | HT-446 | Local Chat and Code in the desktop model picker (CH23) | Registered Linux or macOS desktop, Claude Code and a local model with Messages tool support | Open |
 | HT-442 | Library on a phone and live accounts (XP-13) | Camera, local model, Files and test accounts | Open |
@@ -12825,3 +12826,40 @@ State: Open. See the [Library brief](plans/extensions/XP-13.md). The automated c
 2. Photograph a shelf with retention on. Close Scan, reopen it and confirm one spine. Adjust its outline. Move the copy and check that the earlier photo is marked as historical. Repeat with retention off and check that Files has no new image.
 3. Approve the code for a Hardcover test application. Connect a Goodreads test shelf and a Letterboxd diary. Check the review queue, a unique ISBN and a film with two viewing dates. Refresh twice. Keep a local rating correction. Check the next scheduled run and then disconnect.
 4. Disable Library. Confirm that the account checks stop. Record the device, model, provider and result here. Omit credentials and personal reading data.
+
+## HT-NEW-idlerestart — The restart into an update when idle (U18)
+
+Status: Open. Task U18 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); UPD-003, UPD-004,
+UPD-005 and UPD-013 of the design specification (R-533, R-659, R-895).
+
+What is built: the client downloads an update with no prompt, through the shell command `update_download`
+(`apps/desktop/src-tauri/src/desktop/update.rs`). The shell keeps the bytes and installs them at the exit. The banner
+says "Anima.ing <version> is ready", "Restarts by itself when idle" and what the restart stops. When the window is idle
+(`apps/client/src/lib/updates/restart/`), the app restarts by itself and opens the same screen again.
+
+What the tests did not cover: a real feed and a real signature, the install of the bytes at the exit on macOS and on
+Linux, the start of the new version after the restart, a quit with an update held, the hidden and minimised state that
+the window system gives, the wait of 15 minutes, and the screen after the restart.
+
+Do the steps on a Mac and on a Linux computer. Use an installed release build of the stable or the nightly channel, one
+version below the version that its feed publishes.
+
+1. Start the app and sign in. Open Devices, then open one device. Expected: in a few minutes, Settings, "Updates" says
+   "Anima.ing <new version> is ready — restart to update". The banner says "Anima.ing <new version> is ready" and
+   "Restarts by itself when idle". The version in Settings is still the old version. No restart occurs.
+2. Open a live session (SSH or a remote desktop) to a device. Expected: the banner says "Ends 1 live session in this
+   window." and "Agent threads of the daemon continue."
+3. Leave the computer for 20 minutes with the session open. Expected: the app does not restart.
+4. Close the session. Type text in a field (for example the name of a device in its form) and do not save it. Leave the
+   computer for 20 minutes. Expected: the app does not restart.
+5. Clear the field, or save the form. Select the close button of the banner. Expected: the banner goes away.
+6. Leave the computer for 20 minutes, or minimise the window. Expected: in at most 16 minutes (at once when minimised,
+   in at most one minute), the app restarts by itself. The same device screen opens. Settings shows the new version.
+7. Repeat steps 1 and 6 with "Restart to update" in place of the wait. Expected: the app restarts into the new version
+   and opens the same screen.
+8. Repeat step 1, then quit the app (Cmd-Q on a Mac, the window close on Linux when no link keeps it). Start the app
+   again by hand. Expected: the new version starts.
+9. On a computer where the app runs the hub (set up from the app on this computer, with the window signed in to that
+   hub), with an update ready, open a session from a second computer and leave the first computer for 20 minutes. Expected: the banner says that the hub on this
+   computer stops for the restart and that it ends 1 live session of the hub. The app does not restart. End the
+   session. Expected: the app restarts by itself in at most 16 minutes.
