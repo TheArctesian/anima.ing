@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-daemon-tools"
+description = "Enables the daemon_tools command without any pre-configured scope."
+commands.allow = ["daemon_tools"]
+
+[[permission]]
+identifier = "deny-daemon-tools"
+description = "Denies the daemon_tools command without any pre-configured scope."
+commands.deny = ["daemon_tools"]

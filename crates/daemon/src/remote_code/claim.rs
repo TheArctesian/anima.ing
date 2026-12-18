@@ -92,6 +92,7 @@ impl<'a> Advertised<'a> {
         }
     }
 
+    #[cfg(unix)]
     pub(crate) async fn discover(
         &mut self,
         home: &crate::config::home::Home,
@@ -109,6 +110,7 @@ impl<'a> Advertised<'a> {
         }
     }
 
+    #[cfg(unix)]
     fn pack_models(&mut self, rows: &[serde_json::Value]) {
         for id in rows.iter().filter_map(|row| row["id"].as_str()) {
             if !super::wire::valid_local_model(id)
@@ -165,7 +167,7 @@ impl<'a> Advertised<'a> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use crate::{

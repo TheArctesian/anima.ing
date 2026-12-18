@@ -22,7 +22,6 @@ mod sign_ins;
 #[cfg(target_os = "linux")]
 mod source_work;
 mod storage;
-#[cfg(unix)]
 pub(crate) mod thread_content;
 #[cfg(unix)]
 pub(crate) mod thread_sync;

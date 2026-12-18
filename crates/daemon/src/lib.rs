@@ -16,7 +16,6 @@ pub mod linux_role;
 pub mod model;
 pub mod push;
 pub mod readers;
-#[cfg(unix)]
 pub mod remote_code;
 pub mod report;
 pub mod runtime;
@@ -43,5 +42,6 @@ pub mod workspace_auth;
 #[cfg(target_os = "linux")]
 pub mod source_artifact;
 
+pub mod provider_install;
 #[cfg(target_os = "linux")]
 pub mod source_work;

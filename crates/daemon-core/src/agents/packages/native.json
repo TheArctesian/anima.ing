@@ -1,0 +1,206 @@
+{
+  "claude-darwin-arm64": {
+    "source": "https://registry.npmjs.org/@anthropic-ai/claude-code-darwin-arm64/-/claude-code-darwin-arm64-2.1.352.tgz",
+    "sha256": "99c8a19ae9d3586344030898302231c15bf10dca71df5b9c37fb5d2f8f2daa90",
+    "version": "2.1.352",
+    "files": [
+      [
+        "package/claude",
+        "366bea1a9845844a54b928f99fb746a1c1924c3eaceac684b9f601e7a65d5148"
+      ]
+    ]
+  },
+  "claude-darwin-x64": {
+    "source": "https://registry.npmjs.org/@anthropic-ai/claude-code-darwin-x64/-/claude-code-darwin-x64-2.1.352.tgz",
+    "sha256": "da21aa37ad98e9868d788772cf1ebf15f3ac11b2359dbdafdf00df00becc8fec",
+    "version": "2.1.352",
+    "files": [
+      [
+        "package/claude",
+        "172c1ec0299008064dc4247800cdfa93099a24d820832b159ca30295f8e4bdc0"
+      ]
+    ]
+  },
+  "claude-linux-arm64": {
+    "source": "https://registry.npmjs.org/@anthropic-ai/claude-code-linux-arm64/-/claude-code-linux-arm64-2.1.352.tgz",
+    "sha256": "34f415063aba3eb8e8289d446cb1ceac4dc07021a9c81ee54d3e8d488e900b31",
+    "version": "2.1.352",
+    "files": [
+      [
+        "package/claude",
+        "c8cb45c2b0d99c8ff8c8d5c82bee3164a367da500de74635afb656278edf8588"
+      ]
+    ]
+  },
+  "claude-linux-x64": {
+    "source": "https://registry.npmjs.org/@anthropic-ai/claude-code-linux-x64/-/claude-code-linux-x64-2.1.352.tgz",
+    "sha256": "aa6c5fe617c96991641336efaa28c37f302a8cd4ea30b7b2c1fae20c0932b2b6",
+    "version": "2.1.352",
+    "files": [
+      [
+        "package/claude",
+        "8bc94a846d365351c589c3e249b3c15de0f4fa7b17e32b903ad137d9cfdfa2fa"
+      ]
+    ]
+  },
+  "claude-win32-arm64": {
+    "source": "https://registry.npmjs.org/@anthropic-ai/claude-code-win32-arm64/-/claude-code-win32-arm64-2.1.352.tgz",
+    "sha256": "ebfed390c0f849ec421a8396886aa0a714bbe6a746183623767668213c2601dd",
+    "version": "2.1.352",
+    "files": [
+      [
+        "package/claude.exe",
+        "5ef1ffd5b1f2db85d5e26724dfc2e931635e8c28be4782b21c3279ffe89f5a14"
+      ]
+    ]
+  },
+  "claude-win32-x64": {
+    "source": "https://registry.npmjs.org/@anthropic-ai/claude-code-win32-x64/-/claude-code-win32-x64-2.1.352.tgz",
+    "sha256": "8d9d1c3f1445568bf4fd2ce7ed74da46d2bf257200ac7d7ce56f03c157351ffd",
+    "version": "2.1.352",
+    "files": [
+      [
+        "package/claude.exe",
+        "4302cbd6697cfa9e0d91c268092968c0b1b0b4e4a3865000d87e0d8c8381a7e7"
+      ]
+    ]
+  },
+  "codex-darwin-arm64": {
+    "source": "https://registry.npmjs.org/@openai/codex/-/codex-0.179.0-darwin-arm64.tgz",
+    "sha256": "0877c27c872a62c2eddf45f7d55653fea678608c65bf58393450a11d54eaf93f",
+    "version": "0.179.0",
+    "files": [
+      [
+        "package/vendor/aarch64-apple-darwin/bin/codex",
+        "dff4bebb18d09865a49a8175b4872cbeebeef752e60cdce0d061fa94ad5ab7bf"
+      ],
+      [
+        "package/vendor/aarch64-apple-darwin/bin/codex-code-mode-host",
+        "688664cd7a94fd10e14f5620356fef2114141ddd419e0da50c7d6aacffd332cf"
+      ],
+      [
+        "package/vendor/aarch64-apple-darwin/codex-path/rg",
+        "8add767c59552481cb779f1ff74897d9dee97968b19bd88e06bc17abfd792443"
+      ]
+    ]
+  },
+  "codex-darwin-x64": {
+    "source": "https://registry.npmjs.org/@openai/codex/-/codex-0.179.0-darwin-x64.tgz",
+    "sha256": "435e2cfd63a5e50002163291f85cc0652fd6891bede8051c634fabd685caf02a",
+    "version": "0.179.0",
+    "files": [
+      [
+        "package/vendor/x86_64-apple-darwin/bin/codex",
+        "0dc1100426aba1eaa168a979a71940ee48cdae25e7faa22d1ab2513b70eefc7b"
+      ],
+      [
+        "package/vendor/x86_64-apple-darwin/bin/codex-code-mode-host",
+        "f8f8c538e8313af9db7c3957c24e0944ba393f961e011e61db2f7f8338d9bf0e"
+      ],
+      [
+        "package/vendor/x86_64-apple-darwin/codex-path/rg",
+        "4d4a46843012da6ccf5f40f87b7b4d379f022a8aea62564f2bb7bf9d71da83c2"
+      ]
+    ]
+  },
+  "codex-linux-arm64": {
+    "source": "https://registry.npmjs.org/@openai/codex/-/codex-0.179.0-linux-arm64.tgz",
+    "sha256": "8a712f8d26f108851f47c6c0ae84d6992b2e885bf5ef7754327824226307c233",
+    "version": "0.179.0",
+    "files": [
+      [
+        "package/vendor/aarch64-unknown-linux-musl/codex-resources/bwrap",
+        "0d784834f1674ff02aee25b42f2cbcfd27c5305863806cd6475d0eac8e33c378"
+      ],
+      [
+        "package/vendor/aarch64-unknown-linux-musl/bin/codex",
+        "ee3d5dc0b4aa3dd3ad758d580b91dac0e88a464d24e49c4e506d965969bbf6ac"
+      ],
+      [
+        "package/vendor/aarch64-unknown-linux-musl/bin/codex-code-mode-host",
+        "daaa67b565c1e8480b94f6f23565c1d7e4cb349f11cb8f63fff37f8cee8e6e84"
+      ],
+      [
+        "package/vendor/aarch64-unknown-linux-musl/codex-path/rg",
+        "f2d163ba909715818890c754b4faef6cff0d67025b503577a4700f8177b8dc12"
+      ]
+    ]
+  },
+  "codex-linux-x64": {
+    "source": "https://registry.npmjs.org/@openai/codex/-/codex-0.179.0-linux-x64.tgz",
+    "sha256": "d30846a4ec4cf6176887936b204af7cf2125c06869958194856a4cc5d08e4810",
+    "version": "0.179.0",
+    "files": [
+      [
+        "package/vendor/x86_64-unknown-linux-musl/codex-resources/bwrap",
+        "91a245ea678a7ae642f383a22576c3c476d0d6d3e2321a553f3ed8d4d487ed74"
+      ],
+      [
+        "package/vendor/x86_64-unknown-linux-musl/bin/codex",
+        "edfc602904a8b44824d8741ee1c38574ba880734157e17181de72aa56deac316"
+      ],
+      [
+        "package/vendor/x86_64-unknown-linux-musl/bin/codex-code-mode-host",
+        "f7d8d2508f4c757b712ba736579b95d3249b602245136760cd95770cd21d9fec"
+      ],
+      [
+        "package/vendor/x86_64-unknown-linux-musl/codex-path/rg",
+        "a60f4ad2206cb0234c077d9789231fd8a0f9895ff2e2dbbb3d2c944dc14b2613"
+      ]
+    ]
+  },
+  "codex-win32-arm64": {
+    "source": "https://registry.npmjs.org/@openai/codex/-/codex-0.179.0-win32-arm64.tgz",
+    "sha256": "78c8dd03e47f78c1c2dd9009924627018a6eb4d9ba5754e0943cad83e6dcbecd",
+    "version": "0.179.0",
+    "files": [
+      [
+        "package/vendor/aarch64-pc-windows-msvc/bin/codex-code-mode-host.exe",
+        "8b8ddb7e6cb568dfa9933e60a8bc58c9455ede40df0c6839f9cc46741b7e23c4"
+      ],
+      [
+        "package/vendor/aarch64-pc-windows-msvc/codex-resources/codex-command-runner.exe",
+        "748360334e0900144acbf61edf4e0ec8fd5a6bbb0a2a74913b739c5c86004a17"
+      ],
+      [
+        "package/vendor/aarch64-pc-windows-msvc/codex-resources/codex-windows-sandbox-setup.exe",
+        "dc3199e7f3880c52a5da849da428892b9a97c6c64b014ab19d36866608c72c5c"
+      ],
+      [
+        "package/vendor/aarch64-pc-windows-msvc/bin/codex.exe",
+        "324271badd93dfeec8e27adf65f393e9d8a9b8def4bc6ffacfae9635f81dc10c"
+      ],
+      [
+        "package/vendor/aarch64-pc-windows-msvc/codex-path/rg.exe",
+        "ce4647f65e8b7470eff4915df928d4a1760b5f6ed0a35e24d3b1e28b5db61eb9"
+      ]
+    ]
+  },
+  "codex-win32-x64": {
+    "source": "https://registry.npmjs.org/@openai/codex/-/codex-0.179.0-win32-x64.tgz",
+    "sha256": "af7baa2ba1106e278cb26da29cb6e3f9b7fc8d358e6ed5363aa3a50313889799",
+    "version": "0.179.0",
+    "files": [
+      [
+        "package/vendor/x86_64-pc-windows-msvc/bin/codex-code-mode-host.exe",
+        "99dda69333934211bbe36af14bd281dfd9627f82926bb383dd48d40758217cfa"
+      ],
+      [
+        "package/vendor/x86_64-pc-windows-msvc/codex-resources/codex-command-runner.exe",
+        "3ad337c73777210c366cb95898b62e95bcc131fb37025088b1780d9ec71f6eb4"
+      ],
+      [
+        "package/vendor/x86_64-pc-windows-msvc/codex-resources/codex-windows-sandbox-setup.exe",
+        "234e98f05228836f1702e1fa0046f1a30d5222ad20ebda6f76b3ed76d18b5040"
+      ],
+      [
+        "package/vendor/x86_64-pc-windows-msvc/bin/codex.exe",
+        "a6820f2e507da17ca63f7d27b0ab1dae8481895f99f8f3192924c6c0fddd2213"
+      ],
+      [
+        "package/vendor/x86_64-pc-windows-msvc/codex-path/rg.exe",
+        "a140ac0ec5346e6aa59e13bdb09f001237632bafcede54c13b885e08efcecf64"
+      ]
+    ]
+  }
+}

@@ -24,7 +24,6 @@ pub mod link_socket;
 mod managed_code;
 #[cfg(unix)]
 pub mod peer;
-#[cfg(unix)]
 pub mod remote_code;
 mod sessions;
 #[cfg(unix)]

@@ -23,12 +23,11 @@ pub(super) fn serves_a_person(daemon_dir: &std::path::Path) -> bool {
     anima_daemon::threads::runner::serves_a_person(daemon_dir)
 }
 
-#[cfg(not(unix))]
-pub(super) const fn serves_a_person(_: &std::path::Path) -> bool {
-    false
+#[cfg(windows)]
+pub(super) fn serves_a_person(dir: &std::path::Path) -> bool {
+    anima_daemon::remote_code::personal(dir)
 }
-
-#[cfg(not(unix))]
-pub(super) async fn threads(_: std::path::PathBuf) -> ExitCode {
-    ExitCode::FAILURE
+#[cfg(windows)]
+pub(super) async fn threads(dir: std::path::PathBuf) -> ExitCode {
+    anima_daemon::remote_code::run(dir).await
 }

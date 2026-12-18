@@ -1,17 +1,22 @@
 //! Holder-side K10 receipts. An ambiguous handoff is retained without repeating its effect.
 
+#[cfg(unix)]
 mod control;
 mod offer;
+#[cfg(unix)]
 mod receipts;
 pub use offer::{
     Action, Answer, Choice, Decision, Offer, Question, Request, Rule, Selection, Target, Value,
 };
 
+#[cfg(unix)]
 use agent_threads::drive::Mode;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::{launch::ProcessIdentity, wire::Owner};
+#[cfg(unix)]
+use super::launch::ProcessIdentity;
+use super::wire::Owner;
 
 /// K10 command identity is an opaque operator-supplied string, never a file name.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
@@ -29,12 +34,14 @@ impl TryFrom<String> for CommandId {
     }
 }
 
+#[cfg(unix)]
 pub enum Admission {
     Effect(Admitted),
     Existing(Consumption),
 }
 
 /// One persisted, unresolved provider handoff.
+#[cfg(unix)]
 pub struct Admitted {
     id: CommandId,
     fingerprint: [u8; 32],
@@ -105,12 +112,14 @@ pub struct Receipt {
     pub outcome: ReceiptOutcome,
 }
 
+#[cfg(unix)]
 pub enum Handoff {
     Settled(ReceiptOutcome),
     Uncertain,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg(unix)]
 pub enum Consumption {
     Settled(Receipt),
     Reconciling,
@@ -118,6 +127,7 @@ pub enum Consumption {
 
 /// The runner constructs this snapshot while serializing with local changes and answers.
 /// The offer and process must describe the current holder process, even after a daemon restart.
+#[cfg(unix)]
 pub struct LiveControl<'a> {
     pub process: &'a ProcessIdentity,
     pub offer: &'a Offer,
@@ -129,12 +139,14 @@ pub struct LiveControl<'a> {
 }
 
 #[derive(Deserialize, Serialize)]
+#[cfg(unix)]
 struct RecordedBinding {
     launch: Uuid,
     thread: Uuid,
 }
 
 #[derive(Deserialize, Serialize)]
+#[cfg(unix)]
 pub(super) struct SavedCommand {
     binding: RecordedBinding,
     fingerprint: [u8; 32],
@@ -144,13 +156,16 @@ pub(super) struct SavedCommand {
 }
 
 #[derive(Deserialize, Serialize)]
+#[cfg(unix)]
 enum CommandState {
     HandingOff { stop: bool },
     Settled(ReceiptOutcome),
 }
 
 #[derive(Clone, Deserialize, Serialize)]
+#[cfg(unix)]
 pub(super) struct SavedOffer {
     revision: u64,
     hash: [u8; 32],
 }
+pub(crate) mod provider;

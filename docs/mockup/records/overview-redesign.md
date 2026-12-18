@@ -26,8 +26,12 @@
 
 - Compared: `8dd5ed77a` (2026-12-16, TH232). Reviewed the enrollment panel on the device detail page. Remote devices retain Revoke daemon and the local action identifies this computer.
 
+- Compared: `d3e3d9917` (2026-12-17, TH232). Manage enrollment still opens the device settings panel. Package review appears inside the local panel only. No new controls on the overview itself. Verified wrapping and the install action at enlarged text in WebKit.
+
+- Compared: `bc77d98a3` (2026-12-17, TH232). The local package divider uses the subtle border from the design system. No change to the overview layout.
 - Compared: `7a101b1c2` (2026-12-16). Storage adds directory navigation inside Edit folders. Chromium and WebKit exercised a nested folder selection and the existing narrow layout.
 - Compared: `5078f5334` (2026-12-16). After merging dev, the overview refresh and mobile file controls match the upstream versions. The storage picker remains inside the existing capacity view.
 - Compared: `382b1911d` (2026-12-16). Folder controls keep the saved selection during pause. The Logs export follows filters and History checks all job pages. Chromium and WebKit exercised the workspace layouts.
 
 - Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.
+- Compared: `3937ea848` (2026-12-17, TH232). The desktop Code tools review remains under local enrollment, with wrapping hashes and a collapsible package list. Storage folder controls remain in Storage. Neither changes the mobile overview.

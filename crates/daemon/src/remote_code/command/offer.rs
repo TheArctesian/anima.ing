@@ -110,7 +110,7 @@ pub struct Offer {
 }
 
 impl Offer {
-    pub(super) fn answer(
+    pub(in crate::remote_code) fn answer(
         &self,
         (process, revision, request): (&str, u64, &str),
         answer: &Answer,
@@ -198,6 +198,7 @@ impl Question {
 }
 
 impl Answer {
+    #[cfg(unix)]
     pub(super) const fn declines(&self) -> bool {
         matches!(
             self,

@@ -22,6 +22,8 @@ mod request;
 mod run;
 #[cfg(unix)]
 mod signature;
+#[path = "daemon/tools/approval.rs"]
+pub mod tools;
 #[cfg(unix)]
 pub(crate) mod trust;
 #[cfg(unix)]
