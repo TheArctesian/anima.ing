@@ -9570,3 +9570,10 @@ recommendation of the session first:
 7. R-897 also covers the neighbouring contract changes of U29, as recommended: the hub function
    `metrics::daemon_builds` (K3), migration 0729 (K2, which only adds) and the row "Updated with Anima OS" of K8
    Section 8.4. The contract change of the Anima OS work builds on that row and does not repeat it.
+8. U9 (the open decision on the ROL-070 check of the version gates): (A), as recommended. The ROL-070 check reports as a
+   warning and does not stop a merge until task U30 is built and released; then it is required. The other six checks of
+   the version gates are required now.
+9. OD-AOS22 of [spare-computer-os.md](proposals/spare-computer-os.md): none of the three options. His words: "it should
+   automaticly configure the time zone for that machine and use the time zone locally there are easy ways to do this".
+   An Anima OS device finds its own time zone and uses it for its update window; the hub has no time zone setting, and no
+   contract changes for it.
