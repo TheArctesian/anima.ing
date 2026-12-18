@@ -72,6 +72,16 @@ CREATE TABLE private_builds.retired (
     decision uuid PRIMARY KEY REFERENCES private_builds.consumed(decision)
 );
 
+-- A schema-only restore can inherit 0001 grants despite the archive ACLs.
+-- No policies. Deny rows to all non-owner roles subject to row security.
+-- Still require a fenced, complete restore with ownership and ACL checks.
+ALTER TABLE private_builds.continuity ENABLE ROW LEVEL SECURITY;
+ALTER TABLE private_builds.consumed ENABLE ROW LEVEL SECURITY;
+ALTER TABLE private_builds.standing ENABLE ROW LEVEL SECURITY;
+ALTER TABLE private_builds.settled ENABLE ROW LEVEL SECURITY;
+ALTER TABLE private_builds.results ENABLE ROW LEVEL SECURITY;
+ALTER TABLE private_builds.retired ENABLE ROW LEVEL SECURITY;
+
 REVOKE ALL ON ALL TABLES IN SCHEMA private_builds FROM PUBLIC, anima_runtime;
 -- Append only, including for an ordinary non-superuser object owner. A database
 -- administrator can restore privileges or roll back the store. Still require
