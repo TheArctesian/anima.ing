@@ -226,7 +226,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (424)
+## 4. Checks that only the operator can do (433)
 
 | Check | What |
 | --- | --- |
@@ -618,6 +618,15 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-450 | The build that a real daemon reports (U29, ROL-051, R-897, AOS-030) |
 | HT-449 | The restart into an update when idle (U18) |
 | HT-448 | The web page offers the new build and reloads by itself (U19, UPD-016) |
+| HT-455 | Anima OS updates itself with no person (OS5-A2, check 1) |
+| HT-459 | A job and a live session hold the restart (OS5-A3, check 2) |
+| HT-461 | A release that fails its gate falls back and is not tried again (OS5-A4, check 3) |
+| HT-460 | A power loss in the activation and in the gate recovers (OS5-A4, check 4) |
+| HT-457 | A corrupted feed, an unsigned release and a withdrawn version are refused (check 5) |
+| HT-462 | Identity, enrolment, networks and workloads stay; the hub shows Expected offline (check 6) |
+| HT-458 | A fleet of three stops at the first failure (AOS-030, check 7) |
+| HT-463 | The device finds its time zone on a real network (OS5-A6, OD-AOS22) |
+| HT-456 | A daemon-only release is never offered to Anima OS (check 8) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

@@ -13,8 +13,12 @@ import update_fixture
 from vm import Machine, digest, prepare
 
 
-def ready(machine, revision):
-    machine.expect('ANIMA_UPDATE_READY_' + revision, timeout=240)
+# Two failed starts each try the gate's checks for 10 minutes before the fallback (AOS-026).
+FALLBACK = 1800
+
+
+def ready(machine, revision, timeout=240):
+    machine.expect('ANIMA_UPDATE_READY_' + revision, timeout=timeout)
     machine.expect(r'root@anima:[^\r\n]*#')
     machine.send('export PS1="ANIMA_PROMPT> "; stty -echo')
     machine.expect('ANIMA_PROMPT> ')
@@ -58,7 +62,7 @@ def run(fixture, output):
         machine.command(prefix + "download | jq -e '.ok and .value.phase == \"staged\"'", timeout=600)
         machine.command("sed -i '/^options /s/$/ systemd.mask=display-manager.service/' /boot/loader/entries/anima-candidate+2.conf; sync")
         machine.send('anima-os-update activate')
-        ready(machine, 'A')
+        ready(machine, 'A', FALLBACK)
         machine.command('test "$(readlink -f /run/current-system)" = ' + previous)
         machine.command("anima-os-update status | jq -e '.ok and .value.phase == \"rolled-back\"'")
         machine.command('test -f /boot/loader/entries/anima-candidate+0-2.conf; sha256sum -c /persist/retained.sha256')

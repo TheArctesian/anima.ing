@@ -9672,3 +9672,33 @@ a log, an error, a report or a file of Anima.ing. A security review (CAP-025) co
   `grok`, with one limit of its plan, and the section says which file and fields the daemon reads and how it sends the
   request. It uses a source and members that exist, so the contract keeps its version.
 
+## R-905 — Unattended Anima OS updates on installed devices
+
+Operator, 2026-12-17, decisions given to a coding session through the brief of the main session (thread of R-897).
+
+1. Automatic updates are the default for every program, Anima OS included. An installed Anima OS device checks,
+   stages and activates a stable update with no person, when its work permits a restart and inside its window
+   (AOS-016, Decision 27). The operator can turn it off for each device.
+2. This ruling names the new task OS5-A2 (unattended activation) of
+   [spare-computer-os.md](proposals/spare-computer-os.md), so it may be built although the proposal is a Draft
+   (PLN-007). The same brief orders, as the parts that OS5-A2 needs, the local part of AOS-046 (task OS5-A3: restart
+   locks, deferral at the deadline, the drain record in `/persist` and the strategy of each workload) and the local
+   retries of the gate of AOS-026 (task OS5-A4). Contract changes (K8, K1) are not approved by this ruling: they wait
+   for one ruling of CON-001.
+3. Production Anima OS devices: a session may update them only after each acceptance check of the brief passes on
+   disposable VMs. Then one device at a time, the machine of the hub last. Each other production machine needs a new
+   question (VPS-005).
+4. Operator, 2026-12-17, first-hand answers to the open decisions of the proposal, each with its recommendation:
+   - OD-AOS19: the contract change of Section 18.2 of the proposal is approved. This ruling is the ruling of CON-001
+     for it (K8 `osUpdate` and `Accepted.osUpdate`, K1 `Device.osUpdate`, `expectedOfflineUntil`, `AUTOMATIC_ON` and
+     `AUTOMATIC_OFF`, the K2 history, and the changes to NOT-010, MW-005 and DEV-006). It is built after U29 (R-897)
+     is on `dev`; the part for AOS-030 also waits for U6.
+   - OD-AOS20: the feed with withdrawn versions (AOS-027) is built before production Anima OS devices take unattended
+     updates (task OS5-A5).
+   - OD-AOS21: the window stays 03:00 for 120 minutes in device time. The device time zone comes from the location
+     of the hub, with UTC when there is none (task OS5-A6).
+   - OD-AOS22 (operator, 2026-12-17): "it should automatically configure the time zone for that machine and use the
+     time zone locally, there are easy ways to do this". The device finds its own time zone after it has a network,
+     with no hub setting and no contract change. It writes the zone to `/persist/anima-time-zone`, looks again each
+     day and at each network change, and keeps UTC until it knows. A zone that the owner sets always wins over the
+     detected zone. This replaces "from the location of the hub" in OD-AOS21 (task OS5-A6).
