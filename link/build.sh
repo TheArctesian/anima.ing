@@ -1,7 +1,15 @@
 #!/bin/sh
 # Builds the anima-link release programs with the build tags of Tailcat's own releases.
 # deploy/bin/windows-bundle.ps1 builds the Windows application's amd64 program with the same tags (HMD-050).
+#
+#   build.sh                 each of the six targets
+#   build.sh linux/amd64     only the targets named (the daemon alone of a release, task U2)
 set -eu
+ALL="darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64 windows/arm64"
+for named in "$@"; do
+  case " $ALL " in *" $named "*) ;; *) echo "link/build.sh: $named is not a target of anima-link" >&2; exit 1 ;; esac
+done
+TARGETS=${*:-$ALL}
 cd "$(dirname "$0")"
 LIMIT_BYTES=20000000
 # With an empty module cache `go list -m` prints no folder.
@@ -11,7 +19,7 @@ tags_file="$(go list -m -f '{{.Dir}}' github.com/tailscale/tailcat)/build-tags.t
 tags=$(tr '\n' ',' <"$tags_file" | sed 's/,$//')
 case ",$tags," in *,ts_omit_portmapper,*) ;; *) echo "link/build.sh: the build tags do not leave out the port mapper" >&2; exit 1 ;; esac
 mkdir -p bin
-for target in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64 windows/arm64; do
+for target in $TARGETS; do
   os=${target%/*} arch=${target#*/}
   suffix=""
   [ "$os" = windows ] && suffix=".exe"
