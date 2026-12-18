@@ -8,7 +8,7 @@ use std::os::unix::fs::MetadataExt as _;
 use std::path::{Path, PathBuf};
 
 use super::files;
-use super::layout::{DAEMON_UNIT, Paths, UPDATE_PATH, UPDATE_UNIT};
+use super::layout::{DAEMON_UNIT, Paths, UPDATE_PATH_FILE, UPDATE_UNIT_FILE};
 
 /// The second unit and its path unit of task U6-daemon, as the U3 system-unit record measured them.
 pub const UPDATE_UNIT_TEXT: &str = include_str!("../../units/anima-daemon-update.system.unit");
@@ -116,12 +116,12 @@ pub fn put_programs(paths: &Paths, (copy, temporary): (File, PathBuf)) -> io::Re
 /// The I/O error of a write.
 pub fn put_update_units(paths: &Paths) -> io::Result<()> {
     files::durable(
-        &paths.unit(UPDATE_UNIT),
+        &paths.unit(UPDATE_UNIT_FILE),
         UPDATE_UNIT_TEXT.as_bytes(),
         UNIT_MODE,
     )?;
     files::durable(
-        &paths.unit(UPDATE_PATH),
+        &paths.unit(UPDATE_PATH_FILE),
         UPDATE_PATH_TEXT.as_bytes(),
         UNIT_MODE,
     )
@@ -138,7 +138,7 @@ pub fn put_daemon_unit(paths: &Paths, text: &str) -> io::Result<()> {
 /// Whether both units of the update are installed.
 #[must_use]
 pub fn update_units(paths: &Paths) -> bool {
-    [UPDATE_UNIT, UPDATE_PATH]
+    [UPDATE_UNIT_FILE, UPDATE_PATH_FILE]
         .iter()
         .all(|name| Path::new(&paths.unit(name)).exists())
 }

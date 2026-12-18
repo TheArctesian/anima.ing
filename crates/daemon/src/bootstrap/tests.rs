@@ -78,7 +78,7 @@ fn private(path: &Path, mode: u32) {
 /// with files in each place the daemon keeps them.
 pub fn legacy_machine(root: &Path) -> Paths {
     let paths = Paths::below(root);
-    std::fs::create_dir_all(&paths.units).unwrap();
+    std::fs::create_dir_all(&paths.update.units).unwrap();
     let unit = legacy_unit(&paths, "/usr/local/bin/anima-daemon");
     std::fs::write(paths.unit(DAEMON_UNIT), unit).unwrap();
     std::fs::create_dir_all(paths.home.join("threads/work")).unwrap();

@@ -7,42 +7,16 @@
 pub mod fetch;
 pub mod fetched;
 
-use std::io::{self, Read as _, Write as _};
+use std::io;
 use std::path::{Path, PathBuf};
 
 use release_record::{
-    Checked, Expected, FileCheck, MAX_RECORD_BYTES, Program, RECORD_FILE, Refusal, SIGNATURE_FILE,
-    Target, Version,
+    Checked, Expected, MAX_RECORD_BYTES, Program, RECORD_FILE, Refusal, SIGNATURE_FILE, Target,
+    Version,
 };
-use updater_signature::PublicKey;
 
 use super::files;
-
-/// The updater public key of the stable Anima releases: `plugins.updater.pubkey` of
-/// `apps/desktop/src-tauri/tauri.conf.json` (a test holds the two equal). It is in the program,
-/// not in a file of the machine (ROL-007, ROL-010). The four machines of R-897 are on stable.
-#[cfg_attr(
-    all(feature = "test-release-key", not(test)),
-    expect(dead_code, reason = "a build with the test key trusts only that key")
-)]
-pub const RELEASE_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU5NDNEQUVBNzA4NEU2NzcKUldSMzVvUnc2dHBEV1FrdklIYktINWhRZ0V6T1RYZ0svQzRpM0dOSGxQN2hwRklOUGRJY3ZpTG4K";
-
-// R-900 item 2: a build for disposable machines only. It takes the public half of a key that the
-// test run made, in place of the release key, so it never admits a real release, and a release
-// build (no debug assertions) refuses to compile with it.
-#[cfg(all(feature = "test-release-key", not(debug_assertions)))]
-compile_error!("the feature test-release-key is for debug builds on disposable machines only");
-
-/// The key that this build trusts; `None` only when the constant does not read, which a test
-/// refuses.
-#[must_use]
-pub fn trusted_key() -> Option<PublicKey> {
-    #[cfg(feature = "test-release-key")]
-    let text = env!("ANIMA_DAEMON_TEST_RELEASE_KEY");
-    #[cfg(not(feature = "test-release-key"))]
-    let text = RELEASE_KEY;
-    PublicKey::from_key_file(text.trim()).ok()
-}
+use crate::update::{CopyError, ReleaseKeys, copy_checked};
 
 /// The largest signature file that is read.
 const MAX_SIGNATURE_BYTES: usize = 4 * 1024;
@@ -75,11 +49,11 @@ impl ReleaseFolder {
         files::read_plain(&path, limit).map_err(|_| ReleaseError::Missing(path))
     }
 
-    /// The record of the asked version, checked with `key` for `target`.
+    /// The record of the asked version, checked with `keys` for `target`.
     ///
     /// # Errors
     /// [`ReleaseError`] for a file that is missing or the first check that fails.
-    pub fn verify(&self, key: &PublicKey, target: Target) -> Result<Checked, ReleaseError> {
+    pub fn verify(&self, keys: &ReleaseKeys, target: Target) -> Result<Checked, ReleaseError> {
         let record = self.read(RECORD_FILE, MAX_RECORD_BYTES)?;
         let signature = self.read(SIGNATURE_FILE, MAX_SIGNATURE_BYTES)?;
         let signature = String::from_utf8(signature)
@@ -89,7 +63,8 @@ impl ReleaseFolder {
             target,
             program: Program::Daemon,
         };
-        release_record::check(&record, &signature, key, expected).map_err(ReleaseError::Refused)
+        keys.check(&record, &signature, expected)
+            .map_err(ReleaseError::Refused)
     }
 
     /// Copies the program of `checked` to a new file next to `target` (mode 0755) through the check
@@ -107,20 +82,10 @@ impl ReleaseFolder {
             .map_err(|_| ReleaseError::Refused(Refusal::FileMismatch))?;
         let copy = |error: io::Error| ReleaseError::Copy(error.kind());
         let (mut to, temporary) = files::create_next(target, 0o755).map_err(copy)?;
-        let mut check = FileCheck::new(&checked.file);
-        let mut from = from.take(checked.file.size.saturating_add(1));
-        let mut chunk = vec![0; 64 * 1024];
-        loop {
-            let read = from.read(&mut chunk).map_err(copy)?;
-            if read == 0 {
-                break;
-            }
-            check
-                .update(&chunk[..read])
-                .map_err(ReleaseError::Refused)?;
-            to.write_all(&chunk[..read]).map_err(copy)?;
-        }
-        check.finish().map_err(ReleaseError::Refused)?;
+        copy_checked(from, &mut to, &checked.file).map_err(|error| match error {
+            CopyError::Refused(refusal) => ReleaseError::Refused(refusal),
+            CopyError::Io(kind) => ReleaseError::Copy(kind),
+        })?;
         Ok((to, temporary))
     }
 }

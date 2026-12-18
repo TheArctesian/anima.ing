@@ -6,6 +6,8 @@ mod entries;
 mod holder_mode;
 #[path = "cli/logging.rs"]
 mod logging;
+#[path = "cli/modes.rs"]
+mod modes;
 #[cfg(target_os = "linux")]
 #[path = "cli/stdio.rs"]
 mod stdio;
@@ -53,13 +55,8 @@ fn main() -> ExitCode {
     if args.first().map(String::as_str) == Some("local-thread-mcp") {
         return anima_daemon::threads::thread_mcp::run(&args[1..]);
     }
-    anima_daemon::readers::mobile::dispatch();
-    // `anima-daemon bootstrap` (task U28) runs as root before any runtime and never returns.
-    #[cfg(target_os = "linux")]
-    anima_daemon::bootstrap::dispatch();
     // The fixed modes run before any runtime or thread; each never returns.
-    #[cfg(unix)]
-    anima_daemon::model::modes::dispatch();
+    modes::dispatch();
     let artifact_stdio = cfg!(target_os = "linux")
         && matches!(
             std::env::args().nth(1).as_deref(),

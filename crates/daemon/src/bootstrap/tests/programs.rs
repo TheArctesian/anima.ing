@@ -13,7 +13,7 @@ use crate::bootstrap::run::BootstrapError;
 #[test]
 fn u28_a_program_already_in_the_new_place_is_not_overwritten() {
     let mut bench = bench(NewDaemon::Good);
-    std::fs::create_dir_all(&bench.paths.programs).unwrap();
+    std::fs::create_dir_all(&bench.paths.update.programs).unwrap();
     std::fs::write(bench.paths.current(), b"someone else's").unwrap();
     let error = bench.run.run(&mut bench.fake, false).unwrap_err();
     assert!(
@@ -30,13 +30,13 @@ fn u28_a_program_already_in_the_new_place_is_not_overwritten() {
 fn u28_f6_the_program_folder_is_made_closed_and_an_open_one_is_refused() {
     let mut closed = bench(NewDaemon::Good);
     closed.run.run(&mut closed.fake, false).unwrap();
-    let made = std::fs::symlink_metadata(&closed.paths.programs).unwrap();
+    let made = std::fs::symlink_metadata(&closed.paths.update.programs).unwrap();
     assert_eq!((made.uid(), made.mode() & 0o7777), (me(), 0o755));
 
     let mut open = bench(NewDaemon::Good);
-    std::fs::create_dir_all(&open.paths.programs).unwrap();
+    std::fs::create_dir_all(&open.paths.update.programs).unwrap();
     std::fs::set_permissions(
-        &open.paths.programs,
+        &open.paths.update.programs,
         std::os::unix::fs::PermissionsExt::from_mode(0o777),
     )
     .unwrap();

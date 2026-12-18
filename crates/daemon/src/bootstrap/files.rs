@@ -1,14 +1,21 @@
 //! The file work of the bootstrap, as root: a bounded read that follows no link and opens no FIFO
 //! at any level (the daemon's account writes its own folder, and the operator's release folder
-//! may hold anything), and a write that is on the disk before its name is, with one rename.
+//! may hold anything). The last step of that read, and each write, is the one of the second unit
+//! (`update::files`): a file with a second name or of another owner than its folder is refused
+//! (F3 of U11), and a write is on the disk before its name is.
 
 use std::fs::File;
-use std::io::{self, Read as _, Write as _};
-use std::os::fd::{AsFd, OwnedFd};
+use std::io::{self, Read as _};
+use std::os::fd::OwnedFd;
 use std::os::unix::fs::PermissionsExt as _;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Component, Path};
 
-use rustix::fs::{FileType, Mode, OFlags};
+use rustix::fs::{Mode, OFlags};
+
+use crate::update::files::{Hostile, open_in};
+pub(crate) use crate::update::files::{
+    commit, create_next, durable, fsync_folder, link_over, next_to, remove,
+};
 
 const READ: OFlags = OFlags::RDONLY
     .union(OFlags::NOFOLLOW)
@@ -16,8 +23,8 @@ const READ: OFlags = OFlags::RDONLY
     .union(OFlags::NONBLOCK);
 
 /// Opens `path` (absolute) one part at a time, following no link at any part, and gives the
-/// regular file at its end, of at most `limit` bytes. `NotFound` when a part is not there; each
-/// other refusal is `InvalidData`.
+/// regular file at its end, of at most `limit` bytes, with the checks of `update::files::open_in`
+/// at the last part. `NotFound` when a part is not there; each other refusal is `InvalidData`.
 pub fn open_plain(path: &Path, limit: u64) -> io::Result<File> {
     let refused = || io::Error::from(io::ErrorKind::InvalidData);
     let mut parts = path.components();
@@ -36,16 +43,17 @@ pub fn open_plain(path: &Path, limit: u64) -> io::Result<File> {
         folder = rustix::fs::openat(&folder, *name, READ | OFlags::DIRECTORY, Mode::empty())
             .map_err(errno)?;
     }
-    let Component::Normal(name) = last else {
+    let Some(name) = (match last {
+        Component::Normal(name) => name.to_str(),
+        _ => None,
+    }) else {
         return Err(refused());
     };
-    let fd = rustix::fs::openat(&folder, *name, READ, Mode::empty()).map_err(errno)?;
-    let stat = rustix::fs::fstat(&fd)?;
-    let size = u64::try_from(stat.st_size).unwrap_or(u64::MAX);
-    if FileType::from_raw_mode(stat.st_mode) != FileType::RegularFile || size > limit {
-        return Err(refused());
+    match open_in(&folder, name, limit) {
+        Hostile::Open(file) => Ok(file),
+        Hostile::Absent => Err(io::ErrorKind::NotFound.into()),
+        Hostile::Refused => Err(refused()),
     }
-    Ok(File::from(fd))
 }
 
 fn errno(error: rustix::io::Errno) -> io::Error {
@@ -69,72 +77,6 @@ pub fn read_plain(path: &Path, limit: usize) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
-/// `path` with `suffix` after its file name.
-pub fn next_to(path: &Path, suffix: &str) -> PathBuf {
-    let mut name = path.as_os_str().to_owned();
-    name.push(suffix);
-    PathBuf::from(name)
-}
-
-/// A new file next to `path` for a write, with `mode`; an old one of that name goes first.
-pub fn create_next(path: &Path, mode: u32) -> io::Result<(File, PathBuf)> {
-    let temporary = next_to(path, ".next");
-    remove(&temporary)?;
-    let flags = OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
-    let file = File::from(rustix::fs::open(
-        &temporary,
-        flags,
-        Mode::from_raw_mode(mode),
-    )?);
-    file.set_permissions(std::fs::Permissions::from_mode(mode))?;
-    Ok((file, temporary))
-}
-
-/// Puts `file`, written at `temporary`, at `path` after it is on the disk.
-pub fn commit(file: &File, temporary: &Path, path: &Path) -> io::Result<()> {
-    file.sync_all()?;
-    std::fs::rename(temporary, path)?;
-    fsync_folder(path)
-}
-
-/// Writes `bytes` to `path` so that a loss of power leaves the old file or the new one.
-pub fn durable(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
-    let (mut file, temporary) = create_next(path, mode)?;
-    file.write_all(bytes)?;
-    commit(&file, &temporary, path)
-}
-
-/// Gives the file at `source` the second name `target`, with one rename.
-pub fn link_over(source: &Path, target: &Path) -> io::Result<()> {
-    let temporary = next_to(target, ".link");
-    remove(&temporary)?;
-    std::fs::hard_link(source, &temporary)?;
-    std::fs::rename(&temporary, target)?;
-    fsync_folder(target)
-}
-
-/// Removes the file `path`; a file that is not there is no error.
-pub fn remove(path: &Path) -> io::Result<()> {
-    match std::fs::remove_file(path) {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
-        _ => Ok(()),
-    }
-}
-
-/// `fsync` of the folder of `path`, so that a new name in it is on the disk.
-pub fn fsync_folder(path: &Path) -> io::Result<()> {
-    let folder = path.parent().unwrap_or(path);
-    let fd = rustix::fs::open(
-        folder,
-        OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
-        Mode::empty(),
-    )?;
-    rustix::fs::fsync(fd.as_fd())?;
-    Ok(())
-}
-
-/// Makes the folder `path` with `mode` when it is not there; `true` when this made it. A folder
-/// that is there must be a real folder, not a link.
 /// Whether `path` is a real folder of the account that runs this program (root on a machine) that
 /// no other account can write (F6 of U11): the folder of the programs that root runs.
 #[must_use]
@@ -147,6 +89,8 @@ pub fn closed_folder(path: &Path) -> bool {
     })
 }
 
+/// Makes the folder `path` with `mode` when it is not there; `true` when this made it. A folder
+/// that is there must be a real folder, not a link.
 pub fn make_folder(path: &Path, mode: u32) -> io::Result<bool> {
     match std::fs::symlink_metadata(path) {
         Ok(found) if found.is_dir() => Ok(false),

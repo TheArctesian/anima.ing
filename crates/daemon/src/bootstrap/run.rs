@@ -3,23 +3,25 @@
 
 use std::path::PathBuf;
 
-use release_record::Target;
-use updater_signature::PublicKey;
+use release_record::{Target, Version};
 
-use super::check::{Check, Failure, MAX_MARK_BYTES, Observation, Verdict};
+use super::check::{Check, Failure, Observation, Verdict};
 use super::files;
 use super::journal::{self, Action, Journal, Phase};
-use super::layout::{DAEMON_UNIT, Paths, UPDATE_PATH, UPDATE_UNIT};
+use super::layout::{DAEMON_UNIT, Paths, UPDATE_PATH_FILE, UPDATE_UNIT_FILE};
 use super::legacy::{self, Found, Refusal, UnitFacts};
 use super::machine::Machine;
 use super::release::{ReleaseError, ReleaseFolder};
 use super::rollback::{self, RollbackError};
 use super::setup::{self, HomeError};
+use crate::update::ReleaseKeys;
+use crate::update::trial::{MAX_MARK_BYTES, Mark};
 
 /// The facts of one machine and the release, which the command gathers at its edge.
 pub struct Bootstrap {
     pub paths: Paths,
-    pub key: PublicKey,
+    /// The keys of the releases: those of the second unit (R-900 item 1).
+    pub keys: ReleaseKeys,
     pub target: Target,
     pub release: ReleaseFolder,
     /// The user id of the daemon's account.
@@ -139,7 +141,7 @@ impl Bootstrap {
         machine: &mut impl Machine,
     ) -> Result<Outcome, BootstrapError> {
         // Every check before the first write (ROL-011).
-        let checked = self.release.verify(&self.key, self.target)?;
+        let checked = self.release.verify(&self.keys, self.target)?;
         setup::home_ready(&self.paths, self.account)?;
         if self.paths.current().exists() {
             return Err(Refusal::Occupied(self.paths.current()).into());
@@ -150,9 +152,9 @@ impl Bootstrap {
             phase: Phase::Installing,
             version: checked.record.version.to_string(),
             legacy_program,
-            made_programs: !self.paths.programs.exists(),
+            made_programs: !self.paths.update.programs.exists(),
             made_update_units: !setup::update_units(&self.paths),
-            made_update_state: !self.paths.update_state.exists(),
+            made_update_state: !self.paths.update.own.exists(),
         };
         // The copy is checked before the journal and before systemd is asked for anything, so a
         // file that is not that of the record leaves the legacy daemon running (ROL-011).
@@ -166,7 +168,7 @@ impl Bootstrap {
                 phase: Phase::Checking,
                 ..journal.clone()
             })?;
-            Ok((legacy, self.watch(&journal.version, machine)?))
+            Ok((legacy, self.watch(checked.record.version, machine)?))
         });
         match verdict {
             Ok((legacy, None)) => self.keep(&journal, legacy::dropped(&legacy, &new_unit), machine),
@@ -188,16 +190,16 @@ impl Bootstrap {
         made_programs: bool,
     ) -> Result<(std::fs::File, PathBuf), BootstrapError> {
         let paths = &self.paths;
-        files::make_folder(&paths.programs, 0o755).map_err(io("make the program folder"))?;
-        if !files::closed_folder(&paths.programs) {
-            return Err(Refusal::ProgramFolder(paths.programs.clone()).into());
+        files::make_folder(&paths.update.programs, 0o755).map_err(io("make the program folder"))?;
+        if !files::closed_folder(&paths.update.programs) {
+            return Err(Refusal::ProgramFolder(paths.update.programs.clone()).into());
         }
         self.release
             .stage(checked, &paths.current())
             .map_err(|error| {
                 let _ = files::remove(&files::next_to(&paths.current(), ".next"));
                 if made_programs {
-                    let _ = std::fs::remove_dir(&paths.programs);
+                    let _ = std::fs::remove_dir(&paths.update.programs);
                 }
                 error.into()
             })
@@ -218,7 +220,7 @@ impl Bootstrap {
         setup::put_daemon_unit(paths, new_unit).map_err(io("install the daemon unit"))?;
         systemctl(machine, &["daemon-reload"], "reload systemd")?;
         let _ = machine.systemctl(&["reset-failed", DAEMON_UNIT]);
-        let enable = ["enable", DAEMON_UNIT, UPDATE_UNIT, UPDATE_PATH];
+        let enable = ["enable", DAEMON_UNIT, UPDATE_UNIT_FILE, UPDATE_PATH_FILE];
         systemctl(machine, &enable, "enable the units")?;
         systemctl(machine, &["start", DAEMON_UNIT], "start the new daemon")?;
         Ok(legacy)
@@ -227,7 +229,7 @@ impl Bootstrap {
     /// `None` when the new daemon passed its check.
     fn watch(
         &self,
-        version: &str,
+        version: Version,
         machine: &mut impl Machine,
     ) -> Result<Option<Failure>, BootstrapError> {
         let mut check = Check::new(version, machine.now_ms());
@@ -237,12 +239,12 @@ impl Bootstrap {
                 .map_err(io("ask systemd for the daemon unit"))?;
             let mark = files::read_plain(&self.paths.mark(), MAX_MARK_BYTES)
                 .ok()
-                .and_then(|bytes| String::from_utf8(bytes).ok());
+                .and_then(|bytes| Mark::parse(&bytes));
             let seen = Observation {
                 state: &shown.state,
                 invocation: &shown.invocation,
                 restarts: shown.restarts,
-                mark: mark.as_deref(),
+                mark: mark.as_ref(),
             };
             match check.observe(machine.now_ms(), seen) {
                 Verdict::Waiting => machine.pause(),
@@ -260,7 +262,7 @@ impl Bootstrap {
     ) -> Result<Outcome, BootstrapError> {
         if let Err(error) = systemctl(
             machine,
-            &["start", UPDATE_PATH],
+            &["start", UPDATE_PATH_FILE],
             "start the update path unit",
         ) {
             rollback::roll_back(&self.paths, journal, machine)?;

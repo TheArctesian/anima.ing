@@ -21,6 +21,7 @@ use crate::bootstrap::release::fetch::{self, FetchError, Source};
 use crate::bootstrap::release::{ReleaseError, ReleaseFolder};
 use crate::config::home::Home;
 use crate::hub::HubClient;
+use crate::update::ReleaseKeys;
 
 /// What the fake hub does with the routes.
 #[derive(Clone, Copy)]
@@ -140,7 +141,9 @@ async fn u28_the_release_from_the_hub_is_fetched_with_the_daemon_token_and_check
         folder: into.path().to_owned(),
         version: version(VERSION),
     };
-    let checked = folder.verify(&served.public, Target::LinuxX8664).unwrap();
+    let checked = folder
+        .verify(&ReleaseKeys::new(vec![served.public]), Target::LinuxX8664)
+        .unwrap();
     let staged = tempfile::tempdir().unwrap();
     folder
         .stage(&checked, &staged.path().join("anima-daemon"))
@@ -167,7 +170,9 @@ async fn u28_rol_011_a_file_from_the_hub_that_is_not_the_file_of_the_record_is_r
         folder: into.path().to_owned(),
         version: version(VERSION),
     };
-    let checked = folder.verify(&served.public, Target::LinuxX8664).unwrap();
+    let checked = folder
+        .verify(&ReleaseKeys::new(vec![served.public]), Target::LinuxX8664)
+        .unwrap();
     let staged = tempfile::tempdir().unwrap();
     assert!(matches!(
         folder.stage(&checked, &staged.path().join("anima-daemon")),
@@ -175,7 +180,7 @@ async fn u28_rol_011_a_file_from_the_hub_that_is_not_the_file_of_the_record_is_r
     ));
     let (_, foreign) = signed();
     assert!(matches!(
-        folder.verify(&foreign, Target::LinuxX8664),
+        folder.verify(&ReleaseKeys::new(vec![foreign]), Target::LinuxX8664),
         Err(ReleaseError::Refused(RecordRefusal::RecordSignature))
     ));
 }
@@ -213,7 +218,9 @@ async fn u28_the_release_host_gives_the_three_files_and_a_redirect_is_not_follow
         folder: into.path().to_owned(),
         version: version(VERSION),
     };
-    let checked = folder.verify(&public, Target::LinuxX8664).unwrap();
+    let checked = folder
+        .verify(&ReleaseKeys::new(vec![public]), Target::LinuxX8664)
+        .unwrap();
     assert_eq!(checked.file.name, "anima-daemon");
     let moved = tempfile::tempdir().unwrap();
     assert_eq!(

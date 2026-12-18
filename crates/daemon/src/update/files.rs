@@ -5,7 +5,7 @@
 
 use std::fs::File;
 use std::io::{self, Read as _, Write as _};
-use std::os::fd::AsFd;
+use std::os::fd::{AsFd, OwnedFd};
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 
@@ -30,11 +30,18 @@ pub fn open_hostile(folder: &Path, name: &str, limit: u64) -> Hostile {
     let Ok(dir) = rustix::fs::open(folder, flags | OFlags::DIRECTORY, Mode::empty()) else {
         return Hostile::Refused;
     };
-    let owner = match rustix::fs::fstat(&dir) {
+    open_in(&dir, name, limit)
+}
+
+/// [`open_hostile`] of `name` in a folder that is already open, for a caller that reached the
+/// folder by its own walk (the bootstrap, U28).
+pub fn open_in(dir: &OwnedFd, name: &str, limit: u64) -> Hostile {
+    let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    let owner = match rustix::fs::fstat(dir) {
         Ok(stat) if stat.st_mode & 0o022 == 0 => stat.st_uid,
         _ => return Hostile::Refused,
     };
-    let fd = match rustix::fs::openat(&dir, name, flags | OFlags::NONBLOCK, Mode::empty()) {
+    let fd = match rustix::fs::openat(dir, name, flags | OFlags::NONBLOCK, Mode::empty()) {
         Ok(fd) => fd,
         Err(rustix::io::Errno::NOENT) => return Hostile::Absent,
         Err(_) => return Hostile::Refused,
@@ -79,7 +86,8 @@ pub fn read_own<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
     serde_json::from_slice(&bytes).ok()
 }
 
-fn next_to(path: &Path, suffix: &str) -> PathBuf {
+/// `path` with `suffix` after its file name: the names of the temporary files of a write.
+pub fn next_to(path: &Path, suffix: &str) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
     name.push(suffix);
     PathBuf::from(name)

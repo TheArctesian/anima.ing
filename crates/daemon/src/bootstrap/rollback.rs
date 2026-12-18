@@ -5,7 +5,7 @@
 
 use super::files;
 use super::journal::{self, Journal, Phase};
-use super::layout::{DAEMON_UNIT, Paths, UPDATE_PATH, UPDATE_UNIT};
+use super::layout::{DAEMON_UNIT, Paths, UPDATE_PATH_FILE, UPDATE_UNIT_FILE};
 use super::machine::Machine;
 
 /// Why the legacy installation is not back. Names a step, never a value of a file.
@@ -28,17 +28,17 @@ pub fn roll_back(
 ) -> Result<(), RollbackError> {
     let step = RollbackError::Step;
     // A unit that is not there or not running is no failure here.
-    let _ = machine.systemctl(&["disable", "--now", UPDATE_PATH, UPDATE_UNIT]);
+    let _ = machine.systemctl(&["disable", "--now", UPDATE_PATH_FILE, UPDATE_UNIT_FILE]);
     let _ = machine.systemctl(&["stop", DAEMON_UNIT]);
     if journal.made_update_units {
-        for name in [UPDATE_UNIT, UPDATE_PATH] {
+        for name in [UPDATE_UNIT_FILE, UPDATE_PATH_FILE] {
             files::remove(&paths.unit(name)).map_err(|_| step("remove an update unit"))?;
         }
     }
     put_back_unit(paths)?;
     remove_programs(paths, journal.made_programs)?;
-    if journal.made_update_state && paths.update_state.is_dir() {
-        std::fs::remove_dir_all(&paths.update_state)
+    if journal.made_update_state && paths.update.own.is_dir() {
+        std::fs::remove_dir_all(&paths.update.own)
             .map_err(|_| step("remove the state folder of the second unit"))?;
     }
     if !machine.systemctl(&["daemon-reload"]).unwrap_or(false) {
@@ -80,8 +80,8 @@ fn remove_programs(paths: &Paths, made: bool) -> Result<(), RollbackError> {
             files::remove(&name).map_err(|_| RollbackError::Step("remove the new program"))?;
         }
     }
-    if made && paths.programs.is_dir() {
-        std::fs::remove_dir(&paths.programs).map_err(|_| step)?;
+    if made && paths.update.programs.is_dir() {
+        std::fs::remove_dir(&paths.update.programs).map_err(|_| step)?;
     }
     Ok(())
 }

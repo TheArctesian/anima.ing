@@ -10,9 +10,10 @@ use super::machine::{Fake, NewDaemon};
 use super::{NEW_PROGRAM, VERSION, key, legacy_machine, me, release, version};
 use crate::bootstrap::check::Failure;
 use crate::bootstrap::journal::{self, Action, Phase};
-use crate::bootstrap::layout::{DAEMON_UNIT, Paths, UPDATE_PATH, UPDATE_UNIT};
+use crate::bootstrap::layout::{DAEMON_UNIT, Paths, UPDATE_PATH_FILE, UPDATE_UNIT_FILE};
 use crate::bootstrap::release::{ReleaseError, ReleaseFolder};
 use crate::bootstrap::run::{Bootstrap, BootstrapError, Outcome};
+use crate::update::ReleaseKeys;
 
 pub(super) struct Bench {
     _root: tempfile::TempDir,
@@ -28,7 +29,7 @@ pub(super) fn bench(new_daemon: NewDaemon) -> Bench {
     let public = release(&folder, &key(), NEW_PROGRAM);
     let run = Bootstrap {
         paths: paths.clone(),
-        key: public,
+        keys: ReleaseKeys::new(vec![public]),
         target: Target::LinuxX8664,
         release: ReleaseFolder {
             folder,
@@ -92,7 +93,7 @@ fn u28_rol_044_a_legacy_daemon_gets_the_layout_of_the_second_unit_and_keeps_its_
         (current.ino(), current.mode() & 0o777),
         (updater.ino(), 0o755)
     );
-    for name in [UPDATE_UNIT, UPDATE_PATH] {
+    for name in [UPDATE_UNIT_FILE, UPDATE_PATH_FILE] {
         assert_eq!(paths.unit(name).metadata().unwrap().mode() & 0o777, 0o644);
     }
     let unit = std::fs::read_to_string(paths.unit(DAEMON_UNIT)).unwrap();
@@ -132,10 +133,10 @@ fn assert_legacy_back(bench: &Bench, legacy: &[u8], home: &[(PathBuf, Vec<u8>, u
     let paths = &bench.paths;
     assert_eq!(std::fs::read(paths.unit(DAEMON_UNIT)).unwrap(), legacy);
     assert!(
-        !paths.programs.exists(),
+        !paths.update.programs.exists(),
         "the program folder that the bootstrap made is gone"
     );
-    assert!(!paths.unit(UPDATE_UNIT).exists() && !paths.unit(UPDATE_PATH).exists());
+    assert!(!paths.unit(UPDATE_UNIT_FILE).exists() && !paths.unit(UPDATE_PATH_FILE).exists());
     assert_eq!(
         bench.fake.running.as_deref(),
         Some("/usr/local/bin/anima-daemon")
@@ -224,7 +225,7 @@ fn u28_rol_011_a_changed_program_or_a_foreign_key_installs_nothing() {
             matches!(&error, BootstrapError::Release(ReleaseError::Refused(r)) if *r == expected),
             "{error}"
         );
-        assert!(!bench.paths.programs.exists() && !bench.paths.journal().exists());
+        assert!(!bench.paths.update.programs.exists() && !bench.paths.journal().exists());
         assert!(bench.fake.calls.is_empty(), "{:?}", bench.fake.calls);
         assert_eq!(
             std::fs::read(bench.paths.unit(DAEMON_UNIT)).unwrap(),

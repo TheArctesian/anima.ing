@@ -12,11 +12,12 @@ use super::files;
 use super::journal::Action;
 use super::layout::{ACCOUNT, Paths};
 use super::machine::Systemd;
+use super::release::ReleaseFolder;
 use super::release::fetch::{RELEASE_HOST, Source};
 use super::release::fetched::{self, Account, FETCH_COMMAND};
-use super::release::{ReleaseFolder, trusted_key};
 use super::run::{Bootstrap, Outcome};
 use super::setup;
+use crate::update::ReleaseKeys;
 
 pub const USAGE: &str = "usage: anima-daemon bootstrap --version <version> [--from-release-host | --from <folder>] [--plan]   (Linux, as root)";
 
@@ -95,7 +96,7 @@ fn bootstrap(asked: &Asked) -> Result<String, String> {
     if !cfg!(all(target_os = "linux", target_arch = "x86_64")) {
         return Err("there is a daemon release only for linux-x86_64".to_owned());
     }
-    let key = trusted_key().ok_or("the release key of this program does not read")?;
+    let keys = ReleaseKeys::built_in().ok_or("the release keys of this program do not read")?;
     let passwd = std::fs::read_to_string("/etc/passwd").map_err(|error| error.to_string())?;
     let (uid, gid) = setup::account_ids(&passwd, ACCOUNT)
         .ok_or_else(|| setup::HomeError::NoAccount.to_string())?;
@@ -109,7 +110,7 @@ fn bootstrap(asked: &Asked) -> Result<String, String> {
     };
     let run = Bootstrap {
         paths,
-        key,
+        keys,
         target: Target::LinuxX8664,
         release: ReleaseFolder {
             folder,
@@ -154,7 +155,7 @@ fn fetch_then_run(
         .map_err(|error| error.to_string())?;
     let checked = run
         .release
-        .verify(&run.key, run.target)
+        .verify(&run.keys, run.target)
         .map_err(|error| error.to_string())?;
     if matches!(source, Source::ReleaseHost(_)) {
         eprintln!(
