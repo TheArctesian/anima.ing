@@ -1,7 +1,7 @@
 ---
 task: OS5-A2
 plan: docs/proposals/spare-computer-os.md
-machine: framework
+machine: Stephens-MacBook-Pro-2
 agent: Claude Code
 branch: os/auto-update
 started: 2026-12-17
