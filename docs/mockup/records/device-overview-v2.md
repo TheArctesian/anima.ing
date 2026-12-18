@@ -37,3 +37,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.
 - Compared: `3937ea848` (2026-12-17, TH232). The desktop Code tools review remains under local enrollment, with wrapping hashes and a collapsible package list. Storage folder controls remain in Storage. Neither changes the mobile overview.
+
+- Compared: `14d646fe1` (2026-12-17, D18-ATLAS-RESOLVE). Compared the source with the new position below About. The manual pin stays above the measurement and its uncertainty.
