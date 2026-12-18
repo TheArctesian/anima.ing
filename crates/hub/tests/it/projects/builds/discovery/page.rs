@@ -67,7 +67,8 @@ fn fresh(now: u64, observed_at: u64, expires_at: u64) -> Result<(), Refusal> {
     }
 }
 
-/// A reused revision must return the same timestamps and the same offer, field for field.
+/// A reused revision must return the same observation of the whole page: the same timestamps
+/// and each offer, field for field and in the same order. It returns the saved offer.
 pub(super) fn unchanged<'a>(
     saved: &Binding,
     observation: &Observation<'a>,
@@ -76,18 +77,12 @@ pub(super) fn unchanged<'a>(
         return Err(Refusal::ChoiceStale);
     }
     let times = (observation.observed_at, observation.expires_at);
-    if times != (saved.observed_at, saved.expires_at) {
+    if times != (saved.observed_at, saved.expires_at) || *observation.offers != *saved.offers {
         return Err(Refusal::RevisionReused);
     }
-    let id = &saved.offer["id"];
-    let same: Vec<_> = observation
+    observation
         .offers
         .iter()
-        .filter(|o| o["id"] == *id)
-        .collect();
-    match same[..] {
-        [offer] if *offer == saved.offer => Ok(offer),
-        [_, _, ..] => Err(Refusal::OfferAmbiguous),
-        _ => Err(Refusal::RevisionReused),
-    }
+        .find(|offer| **offer == saved.offer)
+        .ok_or(Refusal::RevisionReused)
 }

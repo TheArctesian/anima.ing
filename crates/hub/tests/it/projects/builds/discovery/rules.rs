@@ -5,12 +5,16 @@ use serde_json::{Value, json};
 
 use super::{
     DOCKER_HOST, PVE_01,
-    comparison::{Binding, Context, Refusal, compare, recheck},
+    comparison::{Binding, Choice, Context, Refusal, compare, recheck},
     node,
     observation::{context, now, offer, page},
+    reads,
 };
 
 const PROJECT: &str = "0190a000-0000-7000-8009-000000000001";
+
+/// One change of a synthetic discovery page.
+type Change = fn(&mut Value);
 
 fn placement() -> Value {
     json!({"pinned":null,"candidates":[node(DOCKER_HOST, "docker-host"), node(PVE_01, "pve-01")]})
@@ -25,11 +29,26 @@ fn reader() -> Context {
 }
 
 fn first(now: u64, context: &Context, observed: &Value) -> Result<Binding, Refusal> {
-    let mut compared = compare(now, context, &placement(), observed)?;
+    let placement = placement();
+    let mut compared = compare(now, context, reads(&placement, observed))?;
     match compared.excluded.pop() {
         Some((_, refusal)) => Err(refusal),
         None => Ok(compared.choices.remove(0).binding),
     }
+}
+
+fn again(
+    now: u64,
+    saved: &Binding,
+    context: &Context,
+    observed: &Value,
+) -> Result<Choice, Refusal> {
+    let placement = placement();
+    recheck(now, saved, context, reads(&placement, observed))
+}
+
+fn offers(page: &mut Value) -> &mut Vec<Value> {
+    page["offers"].as_array_mut().unwrap()
 }
 
 #[test]
@@ -52,13 +71,13 @@ fn h174_future_expired_and_long_lived_observations_are_refused() {
 fn h174_a_reused_revision_with_any_changed_field_or_timestamp_is_refused() {
     let (now, context) = (now(), reader());
     let observed = page(now, &[rack(), offer("spare", "owned", Some(PVE_01))]);
-    let saved = first(now, &context, &page(now, &[rack()])).unwrap();
-    let again = recheck(now, &saved, &context, (&placement(), &observed));
-    assert_eq!(again.map(|choice| choice.binding), Ok(saved.clone()));
+    let saved = first(now, &context, &observed).unwrap();
+    let same = again(now, &saved, &context, &observed);
+    assert_eq!(same.map(|choice| choice.binding), Ok(saved.clone()));
     let changed = |change: &dyn Fn(&mut Value)| {
         let mut observed = observed.clone();
         change(&mut observed);
-        recheck(now, &saved, &context, (&placement(), &observed)).err()
+        again(now, &saved, &context, &observed).err()
     };
     for key in rack()
         .as_object()
@@ -69,16 +88,22 @@ fn h174_a_reused_revision_with_any_changed_field_or_timestamp_is_refused() {
         let change = |page: &mut Value| page["offers"][0][key] = json!("substituted");
         assert_eq!(changed(&change), Some(Refusal::RevisionReused), "{key}");
     }
-    let extra = |page: &mut Value| page["offers"][0]["zone"] = json!("b");
-    assert_eq!(changed(&extra), Some(Refusal::RevisionReused));
-    let swapped = |page: &mut Value| page["offers"][0]["id"] = json!("rack-b");
-    assert_eq!(changed(&swapped), Some(Refusal::RevisionReused));
     for time in ["observed_at", "expires_at"] {
         let change = |page: &mut Value| page[time] = json!(page[time].as_u64().unwrap() - 1);
         assert_eq!(changed(&change), Some(Refusal::RevisionReused), "{time}");
     }
-    let twin = |page: &mut Value| page["offers"][1]["id"] = json!("rack");
-    assert_eq!(changed(&twin), Some(Refusal::OfferAmbiguous));
+    let pages: [(&str, Change); 7] = [
+        ("extra", |page| page["offers"][0]["zone"] = json!("b")),
+        ("swapped", |page| page["offers"][0]["id"] = json!("rack-b")),
+        ("other", |page| page["offers"][1]["stock"] = json!("gone")),
+        ("twin", |page| page["offers"][1]["id"] = json!("rack")),
+        ("added", |page| offers(page).push(json!({}))),
+        ("removed", |page| offers(page).truncate(1)),
+        ("moved", |page| offers(page).reverse()),
+    ];
+    for (name, change) in pages {
+        assert_eq!(changed(&change), Some(Refusal::RevisionReused), "{name}");
+    }
 }
 
 #[test]
@@ -88,11 +113,11 @@ fn h174_a_stale_choice_is_refreshed_and_chosen_again_before_comparison() {
     let later = now + 61;
     let mut refreshed = page(later, &[offer("rack", "owned", Some(PVE_01))]);
     refreshed["revision"] = json!("r2");
-    let stale = recheck(later, &saved, &context, (&placement(), &refreshed));
+    let stale = again(later, &saved, &context, &refreshed);
     assert_eq!(stale.err(), Some(Refusal::ChoiceStale));
     let mut revised = page(now, &[rack()]);
     revised["revision"] = json!("r2");
-    let unexpired = recheck(now, &saved, &context, (&placement(), &revised));
+    let unexpired = again(now, &saved, &context, &revised);
     assert_eq!(unexpired.err(), Some(Refusal::ChoiceStale));
     let chosen = first(later, &context, &refreshed).unwrap();
     let new = (
@@ -101,9 +126,11 @@ fn h174_a_stale_choice_is_refreshed_and_chosen_again_before_comparison() {
         chosen.observed_at,
     );
     assert_eq!(new, (PVE_01, "r2", later - 10));
+    // Only a new local sign-in name is seen: a different account behind the same sign-in is
+    // not (gap G10 of the record).
     let mut other = reader();
     other.account = "account-sign-in-b";
-    let moved = recheck(now, &saved, &other, (&placement(), &page(now, &[rack()])));
+    let moved = again(now, &saved, &other, &page(now, &[rack()]));
     assert_eq!(moved.err(), Some(Refusal::BindingChanged));
 }
 
@@ -148,7 +175,7 @@ fn h174_stock_workload_target_and_order_authority_grant_nothing() {
     assert_eq!(paged("version", json!(2)), Some(Refusal::Incomplete));
     let unknown_target = json!({"pinned":null,"candidates":[{"id":DOCKER_HOST,"name":"docker-host",
         "target":null,"privateCheckout":false}]});
-    let compared = compare(now, &reader(), &unknown_target, &observed).unwrap();
+    let compared = compare(now, &reader(), reads(&unknown_target, &observed)).unwrap();
     assert_eq!(
         compared.excluded,
         [("rack".to_owned(), Refusal::TargetUnknown)]

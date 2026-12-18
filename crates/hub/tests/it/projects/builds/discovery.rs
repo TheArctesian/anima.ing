@@ -6,7 +6,9 @@
 //! Assumptions of the model: each observation is synthetic and has the proposed `hub` and offer
 //! `device` members, which v1 discovery does not return; no live writer changes the placement
 //! between two reads, other than the test; one Hub and one account sign-in; the clock is fixed;
-//! the v1 CLI projection is not on the path, because it removes `hub` and `device`.
+//! the v1 CLI projection is not on the path, because it removes `hub` and `device`; the account
+//! is a fixed local sign-in name, so a different account behind the same sign-in is not seen
+//! (gap G10).
 mod builders;
 mod comparison;
 mod observation;
@@ -18,7 +20,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use self::{
-    comparison::{Binding, Evidence, Refusal, compare, recheck},
+    comparison::{Binding, Evidence, Reads, Refusal, compare, recheck},
     observation::{ACCOUNT, HUB, X86_64, context, now, offer, page},
 };
 use super::super::github::{Repo, list};
@@ -73,6 +75,10 @@ impl Fixture {
     }
 }
 
+fn reads<'a>(placement: &'a Value, page: &'a Value) -> Reads<'a> {
+    Reads { placement, page }
+}
+
 fn node(id: &str, name: &str) -> Value {
     json!({"id":id,"name":name,"target":X86_64,"privateCheckout":false})
 }
@@ -97,7 +103,8 @@ async fn h174_owned_machines_rank_before_customer_capacity_with_every_field_boun
         offer("elsewhere", "owned", Some(OLLAMA)),
     ];
     let (now, context) = (now(), context(&fixture.public));
-    let compared = compare(now, &context, &placement, &page(now, &offers)).unwrap();
+    let observed = page(now, &offers);
+    let compared = compare(now, &context, reads(&placement, &observed)).unwrap();
     let chosen: Vec<_> = compared
         .choices
         .iter()
@@ -127,13 +134,15 @@ async fn h174_owned_machines_rank_before_customer_capacity_with_every_field_boun
         pinned: false,
         target: X86_64,
         offer: rack,
+        offers: offers.to_vec(),
         revision: "r1".to_owned(),
         observed_at: now - 10,
         expires_at: now + 60,
     };
     assert_eq!(compared.choices[0].binding, bound);
     let evidence = [
-        ("binding", Evidence::Proved),
+        ("binding", Evidence::Checked),
+        ("account", Evidence::Unknown),
         ("headroom", Evidence::Unknown),
         ("isolation", Evidence::Unknown),
         ("transfers", Evidence::Unknown),
@@ -152,7 +161,7 @@ async fn h174_an_ambiguous_or_unbound_machine_or_hub_is_never_chosen(pool: PgPoo
     let (now, context) = (now(), context(&fixture.public));
     let rack = offer("rack", "owned", Some(DOCKER_HOST));
     let twice = [rack.clone(), offer("rack-b", "owned", Some(DOCKER_HOST))];
-    let compared = compare(now, &context, &placement, &page(now, &twice)).unwrap();
+    let compared = compare(now, &context, reads(&placement, &page(now, &twice))).unwrap();
     assert!(compared.choices.is_empty());
     let reasons: Vec<_> = compared.excluded.into_iter().map(|(_, why)| why).collect();
     assert_eq!(
@@ -160,15 +169,15 @@ async fn h174_an_ambiguous_or_unbound_machine_or_hub_is_never_chosen(pool: PgPoo
         [Refusal::MachineAmbiguous, Refusal::MachineAmbiguous]
     );
     let duplicate = [rack.clone(), offer("rack", "owned", Some(PVE_01))];
-    let compared = compare(now, &context, &placement, &page(now, &duplicate)).unwrap();
+    let compared = compare(now, &context, reads(&placement, &page(now, &duplicate))).unwrap();
     let reasons: Vec<_> = compared.excluded.into_iter().map(|(_, why)| why).collect();
     assert_eq!(reasons, [Refusal::OfferAmbiguous, Refusal::OfferAmbiguous]);
     let mut observed = page(now, &[rack]);
     observed.as_object_mut().unwrap().remove("hub");
-    let unbound = compare(now, &context, &placement, &observed).err();
+    let unbound = compare(now, &context, reads(&placement, &observed)).err();
     assert_eq!(unbound, Some(Refusal::HubUnbound));
     observed["hub"] = json!("hub-b");
-    let other = compare(now, &context, &placement, &observed).err();
+    let other = compare(now, &context, reads(&placement, &observed)).err();
     assert_eq!(other, Some(Refusal::HubMismatch));
 }
 
@@ -191,14 +200,14 @@ async fn h174_a_saved_choice_never_follows_a_moved_pin(pool: PgPool) {
     ];
     let observed = page(now, &offers);
     let placement = fixture.placement(&fixture.public).await;
-    let compared = compare(now, &context, &placement, &observed).unwrap();
+    let compared = compare(now, &context, reads(&placement, &observed)).unwrap();
     assert_eq!(
         compared.excluded,
         [("cheap".to_owned(), Refusal::PinMismatch)]
     );
     let saved = compared.choices[0].binding.clone();
     assert!(saved.pinned);
-    let again = recheck(now, &saved, &context, (&placement, &observed));
+    let again = recheck(now, &saved, &context, reads(&placement, &observed));
     assert_eq!(again.map(|choice| choice.binding), Ok(saved.clone()));
     for (device, refusal) in [
         (PVE_01, Refusal::PinMoved),
@@ -208,7 +217,7 @@ async fn h174_a_saved_choice_never_follows_a_moved_pin(pool: PgPool) {
         let moved = fixture.kit.post(MOVE, moved).await;
         assert_eq!(moved["data"]["setProjectWorkMachine"], true, "{moved}");
         let placement = fixture.placement(&fixture.public).await;
-        let checked = recheck(now, &saved, &context, (&placement, &observed));
+        let checked = recheck(now, &saved, &context, reads(&placement, &observed));
         assert_eq!(checked.err(), Some(refusal));
     }
     let unpinned = fixture
@@ -220,7 +229,7 @@ async fn h174_a_saved_choice_never_follows_a_moved_pin(pool: PgPool) {
         "{unpinned}"
     );
     let placement = fixture.placement(&fixture.public).await;
-    let checked = recheck(now, &saved, &context, (&placement, &observed));
+    let checked = recheck(now, &saved, &context, reads(&placement, &observed));
     assert_eq!(checked.err(), Some(Refusal::PinMoved));
 }
 
@@ -236,7 +245,7 @@ async fn h174_private_source_and_agent_keys_stop_before_any_comparison(pool: PgP
     let now = now();
     let valid = page(now, &[offer("rack", "owned", Some(DOCKER_HOST))]);
     for observed in [valid, json!({})] {
-        let refused = compare(now, &context, &placement, &observed).err();
+        let refused = compare(now, &context, reads(&placement, &observed)).err();
         assert_eq!(refused, Some(Refusal::PrivateSource));
     }
     let create = "mutation($input:ApiKeyInput!){createApiKey(input:$input){secret}}";

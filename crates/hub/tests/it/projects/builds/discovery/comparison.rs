@@ -7,7 +7,8 @@ use serde_json::Value;
 
 use super::page::{Observation, observe, unchanged};
 
-/// The reader and the workload. `account` names the local account sign-in, never an account ID.
+/// The reader and the workload. `account` names the local account sign-in, never an account ID,
+/// so the model does not see a different account behind the same sign-in (gap G10 of the record).
 #[derive(Clone)]
 pub(super) struct Context {
     pub project: String,
@@ -47,6 +48,14 @@ pub(super) enum Refusal {
     TargetMismatch,
 }
 
+/// The two fresh reads that one comparison binds: the placement of the project and one account
+/// discovery page.
+#[derive(Clone, Copy)]
+pub(super) struct Reads<'a> {
+    pub placement: &'a Value,
+    pub page: &'a Value,
+}
+
 /// Every value that a later recheck must find again unchanged.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Binding {
@@ -57,6 +66,8 @@ pub(super) struct Binding {
     pub pinned: bool,
     pub target: &'static str,
     pub offer: Value,
+    /// Each offer of the observed page, in its order: a reused revision must return all of them.
+    pub offers: Vec<Value>,
     pub revision: String,
     pub observed_at: u64,
     pub expires_at: u64,
@@ -64,14 +75,15 @@ pub(super) struct Binding {
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Evidence {
-    Proved,
+    /// The checks of the model passed. This is not a proof for a live account.
+    Checked,
     Unknown,
     Deferred,
 }
 
 pub(super) struct Choice {
     pub binding: Binding,
-    pub evidence: [(&'static str, Evidence); 5],
+    pub evidence: [(&'static str, Evidence); 6],
 }
 
 pub(super) struct Comparison {
@@ -81,13 +93,9 @@ pub(super) struct Comparison {
 }
 
 /// Owned machines first, then enrolled customer capacity. Each other offer keeps its reason.
-pub(super) fn compare(
-    now: u64,
-    context: &Context,
-    placement: &Value,
-    page: &Value,
-) -> Result<Comparison, Refusal> {
+pub(super) fn compare(now: u64, context: &Context, reads: Reads) -> Result<Comparison, Refusal> {
     admit(context)?;
+    let Reads { placement, page } = reads;
     let observation = observe(now, context, page)?;
     confirm_pin(placement)?;
     let mut ranked: Vec<_> = observation
@@ -122,7 +130,7 @@ pub(super) fn recheck(
     now: u64,
     saved: &Binding,
     context: &Context,
-    (placement, page): (&Value, &Value),
+    reads: Reads,
 ) -> Result<Choice, Refusal> {
     admit(context)?;
     let reader = (saved.project.as_str(), saved.account, saved.hub.as_str());
@@ -134,6 +142,7 @@ pub(super) fn recheck(
     if saved.expires_at <= now {
         return Err(Refusal::ChoiceStale);
     }
+    let Reads { placement, page } = reads;
     let observation = observe(now, context, page)?;
     let offer = unchanged(saved, &observation)?;
     confirm_pin(placement)?;
@@ -189,6 +198,7 @@ fn bind(
         pinned: pin.is_some(),
         target: context.target,
         offer: offer.clone(),
+        offers: observation.offers.to_vec(),
         revision: observation.revision.to_owned(),
         observed_at: observation.observed_at,
         expires_at: observation.expires_at,
@@ -270,7 +280,8 @@ fn choice(binding: Binding) -> Choice {
     Choice {
         binding,
         evidence: [
-            ("binding", Evidence::Proved),
+            ("binding", Evidence::Checked),
+            ("account", Evidence::Unknown),
             ("headroom", Evidence::Unknown),
             ("isolation", Evidence::Unknown),
             ("transfers", Evidence::Unknown),
