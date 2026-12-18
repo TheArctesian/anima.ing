@@ -131,6 +131,34 @@ impl Pairing {
     }
 }
 
+/// Waits until `sessions` sessions of this test database wait for a lock.
+async fn blocked(db: &mut PgConnection, sessions: i64) {
+    loop {
+        // A transaction keeps one snapshot of the sessions unless it is cleared.
+        sqlx::query("SELECT pg_stat_clear_snapshot()")
+            .execute(&mut *db)
+            .await
+            .unwrap();
+        let waiting: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM pg_stat_activity
+             WHERE datname=current_database() AND cardinality(pg_blocking_pids(pid)) > 0",
+        )
+        .fetch_one(&mut *db)
+        .await
+        .unwrap();
+        if waiting >= sessions {
+            return;
+        }
+        tokio::task::yield_now().await;
+    }
+}
+
+/// Commits `tx` once `sessions` sessions of this test database wait for a lock.
+async fn commit_when_blocking(mut tx: Transaction<'_, Postgres>, sessions: i64) {
+    blocked(&mut tx, sessions).await;
+    tx.commit().await.unwrap();
+}
+
 async fn lock(tx: &mut Transaction<'_, Postgres>, who: &Identity) -> Option<(Subject, i32)> {
     if who.operator()?.id != operator().id || !lock_factor_account(tx, operator().id).await.unwrap()
     {

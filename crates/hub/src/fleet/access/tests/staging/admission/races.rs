@@ -1,4 +1,4 @@
-use super::{Keys, Pairing, PgPool, Uuid, signed::key};
+use super::{Keys, Pairing, PgPool, Uuid, commit_when_blocking, signed::key};
 use std::time::Duration;
 
 const FIRST: Option<&str> = Some("081804");
@@ -119,22 +119,9 @@ async fn a2g_expiry_is_checked_after_waiting_for_the_device_lock(pool: PgPool) {
         .execute(&mut *tx)
         .await
         .unwrap();
-    let release = async {
-        while !sqlx::query_scalar::<_, bool>(
-            "SELECT EXISTS(
-            SELECT FROM pg_locks WHERE NOT granted AND pg_backend_pid()=ANY(pg_blocking_pids(pid)))",
-        )
-        .fetch_one(&mut *tx)
-        .await
-        .unwrap()
-        {
-            tokio::task::yield_now().await;
-        }
-        tx.commit().await.unwrap();
-    };
     let (result, wait) = tokio::join!(
         lab.decide(actor, &stale, LAST),
-        tokio::time::timeout(Duration::from_secs(8), release)
+        tokio::time::timeout(Duration::from_secs(8), commit_when_blocking(tx, 1))
     );
     wait.unwrap();
     assert_eq!(result, None);

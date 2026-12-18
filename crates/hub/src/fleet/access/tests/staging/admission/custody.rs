@@ -1,10 +1,11 @@
-//! A2ae. Model rehearsals of the self-hosted pairing transaction: concurrent replace, revoke,
-//! lost reply and restore. They run the real pure check and the real Access locks and code claim
-//! against the A2g lab schema, not a production store. Model assumptions: one synthetic subject;
-//! its row lock stands for the device lock; `tick` is the clock; a revoke is a new enrollment
-//! UUID; a restore is row deletion plus a fence; no writer other than the test; no machine journal.
-//! Delete this file when the A2af store and mutation tests cover the same four cases.
-use super::{Action, Keys, Pairing, PgPool, Postgres, Signed, Transaction};
+//! A2ae. Model rehearsals of the self-hosted pairing transaction: concurrent replace and
+//! withdraw in each order, revoke, lost reply and restore. They run the real pure check and the
+//! real Access locks and code claim against the A2g lab schema, not a production store. Model
+//! assumptions: one synthetic subject; its row lock stands for the device lock; `tick` is the
+//! clock; a revoke is a new enrollment UUID; a restore is row deletion plus a fence; no writer
+//! other than the test; no machine journal. Delete this file when the A2af store and mutation
+//! tests cover the same four cases.
+use super::{Action, Keys, Pairing, PgPool, Signed, blocked, commit_when_blocking};
 use std::time::Duration;
 
 const FIRST: Option<&str> = Some("081804");
@@ -27,53 +28,66 @@ impl Pairing {
         self.change("UPDATE pairing_lab.subject SET tick=2").await;
         pair
     }
-}
 
-async fn commit_when_blocking(mut tx: Transaction<'_, Postgres>) {
-    while !sqlx::query_scalar::<_, bool>(
-        "SELECT EXISTS(
-        SELECT FROM pg_locks WHERE NOT granted AND pg_backend_pid()=ANY(pg_blocking_pids(pid)))",
-    )
-    .fetch_one(&mut *tx)
-    .await
-    .unwrap()
-    {
-        tokio::task::yield_now().await;
+    /// A replacement by a new key and a withdrawal by the current key, both for generation 1.
+    async fn contest(pool: PgPool) -> (Self, Signed, Signed) {
+        let lab = Self::new(pool).await;
+        let keys = Keys::ephemeral();
+        lab.paired(&keys).await;
+        let replace = lab.prepare(&Keys::ephemeral()).await;
+        let withdraw = lab.proposal(&keys, Some(Action::Withdraw)).await;
+        (lab, replace, withdraw)
     }
-    tx.commit().await.unwrap();
+
+    /// Decides `first` and `second` with the same code in a forced order: `first` holds the
+    /// operator lock while it waits for the subject lock, so `second` queues behind it.
+    async fn race(&self, first: &Signed, second: &Signed) -> (Option<i32>, Option<i32>) {
+        let actor = &self.lab.browser;
+        let mut hold = self.pool.begin().await.unwrap();
+        sqlx::query("SELECT singleton FROM pairing_lab.subject FOR UPDATE")
+            .execute(&mut *hold)
+            .await
+            .unwrap();
+        let queued = async {
+            blocked(&mut self.pool.acquire().await.unwrap(), 1).await;
+            self.decide(actor, second, NEXT).await
+        };
+        let (won, lost, wait) = tokio::join!(
+            self.decide(actor, first, NEXT),
+            queued,
+            tokio::time::timeout(Duration::from_secs(8), commit_when_blocking(hold, 2))
+        );
+        wait.unwrap();
+        (won, lost)
+    }
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn a2ae_racing_replace_and_withdraw_leave_exactly_one_outcome(pool: PgPool) {
-    let lab = Pairing::new(pool).await;
-    let actor = &lab.lab.browser;
-    let keys = Keys::ephemeral();
-    lab.paired(&keys).await;
-    let next = Keys::ephemeral();
-    let replace = lab.prepare(&next).await;
-    let withdraw = lab.proposal(&keys, Some(Action::Withdraw)).await;
-    let outcome = tokio::join!(
-        lab.decide(actor, &replace, NEXT),
-        lab.decide(actor, &withdraw, NEXT)
-    );
+async fn a2ae_a_replacement_that_wins_the_race_refuses_the_queued_withdrawal(pool: PgPool) {
+    let (lab, replace, withdraw) = Pairing::contest(pool).await;
+    assert_eq!(lab.race(&replace, &withdraw).await, (Some(2), None));
     assert_eq!(lab.ready().await, Vec::<i32>::new());
     assert!(!lab.request(1).await);
     // An unused later step shows that the stale state, not factor reuse, refuses the loser.
     lab.change("UPDATE pairing_lab.subject SET tick=32").await;
-    match outcome {
-        (Some(2), None) => {
-            assert_eq!(lab.decide(actor, &withdraw, THIRD).await, None);
-            assert_eq!(lab.decide(actor, &replace, None).await, Some(2));
-            assert!(lab.request(2).await);
-            assert_eq!(lab.ready().await, [2]);
-        }
-        (None, Some(1)) => {
-            assert_eq!(lab.decide(actor, &replace, THIRD).await, None);
-            assert!(!lab.request(2).await);
-            assert_eq!(lab.ready().await, Vec::<i32>::new());
-        }
-        other => panic!("unexpected pairing results {other:?}"),
-    }
+    let actor = &lab.lab.browser;
+    assert_eq!(lab.decide(actor, &withdraw, THIRD).await, None);
+    assert_eq!(lab.decide(actor, &replace, None).await, Some(2));
+    assert!(lab.request(2).await);
+    assert_eq!(lab.ready().await, [2]);
+}
+
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
+async fn a2ae_a_withdrawal_that_wins_the_race_refuses_the_queued_replacement(pool: PgPool) {
+    let (lab, replace, withdraw) = Pairing::contest(pool).await;
+    assert_eq!(lab.race(&withdraw, &replace).await, (Some(1), None));
+    assert_eq!(lab.ready().await, Vec::<i32>::new());
+    assert!(!lab.request(1).await);
+    lab.change("UPDATE pairing_lab.subject SET tick=32").await;
+    let actor = &lab.lab.browser;
+    assert_eq!(lab.decide(actor, &replace, THIRD).await, None);
+    assert!(!lab.request(2).await);
+    assert_eq!(lab.ready().await, Vec::<i32>::new());
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
@@ -91,7 +105,7 @@ async fn a2ae_revoke_that_wins_the_device_lock_refuses_the_waiting_replacement(p
         .unwrap();
     let (result, wait) = tokio::join!(
         lab.decide(actor, &pending, NEXT),
-        tokio::time::timeout(Duration::from_secs(8), commit_when_blocking(revoke))
+        tokio::time::timeout(Duration::from_secs(8), commit_when_blocking(revoke, 1))
     );
     wait.unwrap();
     assert_eq!(result, None);
@@ -158,7 +172,9 @@ async fn a2ae_known_restore_fences_restored_approvals_until_a_fresh_pairing(pool
     assert_eq!(lab.decide(actor, &fresh, THIRD).await, Some(2));
     assert!(lab.request(2).await);
     assert_eq!(lab.ready().await, [2]);
-    // A key that the restored rows retired never returns as a new owner.
+    // The Hub refuses a key that the restored rows hold. The key whose decision the restore
+    // erased (`replace`) is unknown to the Hub; only the retired-key list of the machine
+    // journal, which this model does not have, can refuse it.
     lab.change("UPDATE pairing_lab.subject SET tick=62").await;
     let retired = lab.prepare(&first).await;
     assert_eq!(lab.decide(actor, &retired, FOURTH).await, None);
