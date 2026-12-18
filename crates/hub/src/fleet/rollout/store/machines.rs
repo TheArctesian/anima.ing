@@ -227,6 +227,21 @@ pub async fn machine_in(
     read_in(conn, device, false).await
 }
 
+/// The stored facts of each of `devices` that has a row, in one query.
+///
+/// # Errors
+///
+/// The database failed.
+pub async fn machines_of(db: &PgPool, devices: &[DeviceId]) -> Result<Vec<Recorded>, sqlx::Error> {
+    let rows: Vec<Row> = sqlx::query_as(&format!(
+        "SELECT {COLUMNS} FROM rollout.machines WHERE device_id = ANY($1)"
+    ))
+    .bind(devices)
+    .fetch_all(db)
+    .await?;
+    Ok(rows.into_iter().map(Row::recorded).collect())
+}
+
 /// The stored facts of each machine.
 ///
 /// # Errors

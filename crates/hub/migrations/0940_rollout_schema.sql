@@ -16,7 +16,8 @@
 -- press, `hub` for an automatic rollout, ROL-047, ROL-052), the first machine (ROL-025), a pause,
 -- a stop (by the operator, or for the machine that rolled back or refused, ROL-027), a roll back
 -- of each updated machine (ROL-027), the end, and the machines whose failure the operator saw and
--- continued after. One automatic rollout at most for each version (ROL-050).
+-- continued after. One automatic rollout at most for each version (ROL-050), and one open rollout
+-- at most (`rollouts_one_open`).
 --
 -- `steps`: the machines of each step of a rollout (ROL-023), with the start and the good time of
 -- the step (ROL-026). A device is a value in the list, not a key: a deleted device leaves its step.
@@ -99,6 +100,13 @@ create index rollouts_newest on rollout.rollouts (started_at desc);
 
 create unique index rollouts_automatic_once on rollout.rollouts (version)
     where actor_kind = 'hub';
+
+-- One open rollout for the hub at a time: running, paused, or halted for a machine (a halt works
+-- as a pause until the operator continues, ROL-027). Two presses, or a press and the automatic
+-- start, at the same moment cannot both open one.
+create unique index rollouts_one_open on rollout.rollouts ((true))
+    where rolled_back_at is null and finished_at is null
+        and (stopped_at is null or stopped_for is not null);
 
 create table rollout.steps (
     rollout_id uuid not null references rollout.rollouts (id) on delete cascade,

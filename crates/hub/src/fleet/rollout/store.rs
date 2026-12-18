@@ -6,11 +6,12 @@ mod rollouts;
 mod setting;
 
 pub use machines::{
-    Arrival, Recorded, ask_again, hold, machine, machine_in, machines, record, told,
+    Arrival, Recorded, ask_again, hold, machine, machine_in, machines, machines_of, record, told,
 };
 pub use releases::{Held, held, needed, replace};
 pub use rollouts::{
-    Begun, Mark, Recorded as RecordedRollout, StepMark, begin, by_id, mark, mark_step, newest,
+    Begun, Mark, Opening, Recorded as RecordedRollout, StepMark, begin, by_id, mark, mark_step,
+    newest,
 };
 pub use setting::{Automatically, Fault, HostRead, Setting, read, write, write_read};
 

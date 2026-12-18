@@ -6,6 +6,7 @@ mod said;
 mod serving;
 mod state;
 mod steps;
+mod store;
 
 use chrono::{DateTime, TimeZone as _, Utc};
 

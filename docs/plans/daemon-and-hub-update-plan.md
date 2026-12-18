@@ -802,8 +802,14 @@ What R-900 permits, and how it is built (`crates/hub/src/fleet/rollout/`, `crate
 - **A loss of power in the check (U6-daemon VM record, finding 2).** The daemon counts it as one failed start, and the
   try goes on. The hub reads only `last.tries` and `last.result`, so it needs no change: the count of the daemon is in
   the tries that the hub shows.
+- **One open rollout (ROL-022).** The check that no rollout is open and the insert of the new one are in one
+  transaction (`store::begin`), and the unique index `rollouts_one_open` of migration 0940 lets only one rollout be
+  open (running, paused or halted for a machine). Of two presses at the same moment, or a press and the automatic start,
+  the second gets "A rollout is in progress." (the automatic start then does nothing). The unique index
+  `rollouts_automatic_once` keeps one automatic rollout for each version (ROL-050).
 - **The hub API (K1).** `Device.update` gives the state of K8 Section 8.4 with its cause, the told version, the version
-  available, the tries and the hold. `updates` gives the version of the hub, the releases that it holds, the versions in
+  available, the tries and the hold; a loader reads it for a list of devices with one read of the releases and the
+  rollouts, one query of the machines and one of the daemon tokens (API-005). `updates` gives the version of the hub, the releases that it holds, the versions in
   use, the rollout in progress, the setting and the newest read of the release host. The mutations `startRollout`,
   `pauseRollout`, `stopRollout`, `rollBackRollout`, `holdDeviceUpdate`, `tryDeviceUpdateAgain` and `setUpdateSetting`
   refuse an API key (OD-ROL-9) and write an audit entry.
@@ -818,10 +824,6 @@ Points that are known and not built:
 
 - **Notifications (OD-ROL-28).** A rollback and the stop of a rollout write an event and send no notification.
 - **The computer of the hub (OD-ROL-29).** "Machines and hub" acts as "Machines" for the daemons until stage C.
-- **The cost of `Device.update`.** Each device reads its machine row and the token state with its own queries. A list of
-  many devices that asks for `update` makes two queries for each device.
-- **The start of a rollout.** The check that no rollout is in progress and the start are two statements. Two presses at
-  the same time can start two rollouts of different versions.
 - **The version report (U29).** The target of each machine comes from the `update` member of its batch.
 - **The channel of a machine.** Each daemon build trusts the stable and the nightly key, so only the hub keeps a
   machine on its channel (answer of the operator on U6-hub, 2026-12-18). The hub checks each record with the key of

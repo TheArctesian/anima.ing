@@ -187,8 +187,23 @@ pub struct Begun<'a> {
     pub steps: &'a [Vec<DeviceId>],
 }
 
-/// Keeps a new rollout and finishes each open one before it, so one rollout runs at a time.
-/// `None` when the hub already started an automatic rollout of this version (ROL-050).
+/// What a start of a rollout did.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Opening {
+    Opened(RolloutId),
+    /// A rollout is open (running, paused or halted for a machine): one runs at a time.
+    OneInProgress,
+    /// The hub already started an automatic rollout of this version (ROL-050).
+    AutomaticDone,
+}
+
+/// The open rollouts, as `rollouts_one_open` of migration 0940 counts them.
+const OPEN: &str = "rolled_back_at IS NULL AND finished_at IS NULL \
+     AND (stopped_at IS NULL OR stopped_for IS NOT NULL)";
+
+/// Keeps a new rollout with its steps when none is open. The check and the insert are in the
+/// transaction of `conn`, and the unique indexes of migration 0940 refuse the second of two starts
+/// at the same moment; after `OneInProgress` or `AutomaticDone` the caller drops the transaction.
 ///
 /// # Errors
 ///
@@ -197,11 +212,19 @@ pub async fn begin(
     conn: &mut PgConnection,
     begun: Begun<'_>,
     now: DateTime<Utc>,
-) -> Result<Option<RolloutId>, sqlx::Error> {
+) -> Result<Opening, sqlx::Error> {
+    let open: bool = sqlx::query_scalar(&format!(
+        "SELECT EXISTS (SELECT 1 FROM rollout.rollouts WHERE {OPEN})"
+    ))
+    .fetch_one(&mut *conn)
+    .await?;
+    if open {
+        return Ok(Opening::OneInProgress);
+    }
     let id = RolloutId::from(Uuid::now_v7());
     let inserted = sqlx::query(
         "INSERT INTO rollout.rollouts (id, version, started_at, actor_kind, first_device_id) \
-         VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING",
+         VALUES ($1, $2, $3, $4, $5)",
     )
     .bind(id)
     .bind(begun.version.to_string())
@@ -209,18 +232,10 @@ pub async fn begin(
     .bind(if begun.automatic { "hub" } else { "user" })
     .bind(begun.first_device)
     .execute(&mut *conn)
-    .await?;
-    if inserted.rows_affected() == 0 {
-        return Ok(None);
+    .await;
+    if let Err(error) = inserted {
+        return refused(error);
     }
-    sqlx::query(
-        "UPDATE rollout.rollouts SET finished_at = $2 WHERE id <> $1 AND finished_at IS NULL \
-             AND rolled_back_at IS NULL AND stopped_at IS NULL",
-    )
-    .bind(id)
-    .bind(now)
-    .execute(&mut *conn)
-    .await?;
     for (position, machines) in begun.steps.iter().enumerate() {
         sqlx::query(
             "INSERT INTO rollout.steps (rollout_id, position, machines) VALUES ($1, $2, $3)",
@@ -231,7 +246,22 @@ pub async fn begin(
         .execute(&mut *conn)
         .await?;
     }
-    Ok(Some(id))
+    Ok(Opening::Opened(id))
+}
+
+/// The start that a unique index of migration 0940 refused; each other error as it is.
+fn refused(error: sqlx::Error) -> Result<Opening, sqlx::Error> {
+    let index = match &error {
+        sqlx::Error::Database(database) if database.is_unique_violation() => {
+            database.constraint().map(str::to_owned)
+        }
+        _ => None,
+    };
+    match index.as_deref() {
+        Some("rollouts_one_open") => Ok(Opening::OneInProgress),
+        Some("rollouts_automatic_once") => Ok(Opening::AutomaticDone),
+        _ => Err(error),
+    }
 }
 
 /// A change of where a rollout is.

@@ -13,7 +13,7 @@ use super::super::{
     progress::{Next, next},
     release::hub_release,
     steps::planned_steps,
-    store::{self, Automatically, Begun, Mark, RecordedRollout, StepMark},
+    store::{self, Automatically, Begun, Mark, Opening, RecordedRollout, StepMark},
     window::may_start,
 };
 use crate::fleet::{
@@ -124,7 +124,9 @@ async fn start_automatic(
         steps: &steps,
     };
     let mut tx = db.begin().await?;
-    store::begin(&mut tx, begun, now).await?;
-    tx.commit().await?;
+    // A press that opened a rollout meanwhile wins; the transaction is dropped.
+    if let Opening::Opened(_) = store::begin(&mut tx, begun, now).await? {
+        tx.commit().await?;
+    }
     Ok(())
 }

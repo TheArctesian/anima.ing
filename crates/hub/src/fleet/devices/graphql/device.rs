@@ -318,10 +318,9 @@ impl Device {
         if self.metrics_source != MetricsSource::Daemon {
             return Ok(None);
         }
-        let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
-        rollout::graphql::device_update(schema_dependency::<PgPool>(ctx)?, self.id, now)
+        schema_dependency::<DataLoader<rollout::graphql::DeviceUpdates>>(ctx)?
+            .load_one(self.id)
             .await
-            .map(Some)
     }
 
     /// The `confirmed` and the `waiting` key of the device's daemon, the `confirmed` key first;

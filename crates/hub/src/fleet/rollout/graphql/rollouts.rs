@@ -8,7 +8,7 @@ use super::{
         aim::Phase,
         model::{Machine, Release},
         steps::planned_steps,
-        store::{self, Begun, Mark},
+        store::{self, Begun, Mark, Opening},
     },
     failed,
     types::RolloutView,
@@ -44,17 +44,6 @@ fn entry(action: AuditAction, message: String, change: serde_json::Value) -> Tra
 }
 
 /// `CONFLICT` while a rollout runs or is paused: one rollout at a time.
-async fn none_open(db: &sqlx::PgPool) -> Result<()> {
-    let newest = store::newest(db).await.map_err(failed)?;
-    if newest
-        .iter()
-        .any(|rollout| matches!(rollout.phase(), Phase::Running | Phase::Paused))
-    {
-        return Err(conflict("A rollout is in progress."));
-    }
-    Ok(())
-}
-
 /// Each machine as the rules read it at `now`, with the daemon tokens that ended (ROL-043).
 async fn machines_now(
     db: &sqlx::PgPool,
@@ -107,17 +96,18 @@ pub(super) async fn start(
         return Err(conflict("No machine can take this release now."));
     };
     let mut tx = begin(ctx).await?;
-    none_open(db).await?;
     let begun = Begun {
         version,
         automatic: false,
         first_device: steps.first().and_then(|step| step.first().copied()),
         steps: &steps,
     };
-    let id = store::begin(&mut tx, begun, trail.now)
+    let Opening::Opened(id) = store::begin(&mut tx, begun, trail.now)
         .await
         .map_err(failed)?
-        .ok_or_else(|| conflict("A rollout is in progress."))?;
+    else {
+        return Err(conflict("A rollout is in progress."));
+    };
     let machines_count = steps.iter().map(Vec::len).sum::<usize>();
     let message = format!("Rollout of daemon {version} started to {machines_count} machines.");
     let change = json!({ "version": version.to_string(), "machines": machines_count });

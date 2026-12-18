@@ -2,6 +2,7 @@
 //! mutations of a rollout. A mutation refuses an API key and a builder token (`person_only`,
 //! OD-ROL-9) and writes its change and one audit entry in one transaction (ROL-022, LOG-005).
 
+mod loaders;
 mod machines;
 mod read;
 mod rollouts;
@@ -12,6 +13,7 @@ use async_graphql::{Context, ID, Object, Result};
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
+pub use loaders::{DeviceUpdates, device_update_loader};
 pub use types::{
     DeviceUpdate, RolloutView, UpdateAutomatically, UpdateSetting, UpdateWindowInput, Updates,
 };
