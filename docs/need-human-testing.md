@@ -12539,6 +12539,8 @@ Not covered by the tests: any run on macOS. The gates of the run ran on Linux on
 Result: Open.
 ## HT-435 — The Devices map in the installed desktop client (D18-ATLAS)
 
+For D18-ATLAS-RESOLVE also complete the [installed acceptance matrix](procedures/atlas-acceptance.md) and [reversible rollout](procedures/atlas-rollout.md). Record the platform, permission mode, source and outcome without personal positions.
+
 State: Open. The browser checks cover the default, inventory views and saved locations.
 This check covers the installed WebView, the enrolled device label and trackpad gestures.
 

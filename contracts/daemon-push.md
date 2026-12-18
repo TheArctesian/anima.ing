@@ -1496,8 +1496,10 @@ both routes need the signature of Section 12, as `POST /daemon/v1/keys/fetch` do
 
 A batch may include location with at (UTC instant) and fix, either null to withdraw or
 an object with latitude, longitude and accuracy (metres). It belongs only to the device
-authenticated for the batch. Omission makes no change. Ignore reports over five minutes
-old, more than a minute ahead, out of range or older than the stored report. No history.
+authenticated for the batch. Omission makes no change. Ignore fixes at least five minutes
+old, more than a minute ahead, out of range or older than the stored report.
+Accept withdrawals with the original timestamp for up to seven days. A withdrawal
+wins ties. Never replace a newer observation with an older withdrawal. No history.
 
 A fix may include source (system by default, gps, cloud or network). For cloud and
 network estimates accuracy represents a regional scale for display, not a measured
@@ -1516,6 +1518,30 @@ A lookup runs off the metrics path. Retry failures at most once a minute after
 another grant. Attach the result to a subsequent push. The hub drops late estimates
 for opted-out devices and protects fresh measured observations. System location and
 GPS remain opt-in. An old reporter cannot start automatic lookups by itself.
+
+### Physical network evidence (D18-ATLAS-RESOLVE)
+
+On an authenticated push, `X-Anima-Estimate: 1` advertises approximate reporting
+independently of the version string. `X-Anima-Location-Network: 1` also advertises
+a local network collector. A hub can give an enabled, confirmed signer a
+`locationScope` of 32 bytes in the successful response. Omission cancels collection.
+This scope is private to the hub. It is separate from all enrollment credentials.
+
+A subsequent signed batch can carry `locationNetwork` with UTC `at` and `token`.
+The token is a 32-byte HMAC-SHA256 over the domain label
+`anima/physical-gateway/v1`, a zero byte and six gateway address bytes. The
+scope is the key. Both byte arrays use JSON integer arrays. A null token
+invalidates a previous match. Ignore samples at least two minutes old or more
+than 30 seconds ahead. Invalid location extensions do not invalidate metrics.
+No gateway address, SSID, BSSID or public IP appears in the message.
+
+Donors require a confirmed device signature, separate enrollment-bound sharing
+permission and a current system or GPS fix acquired on this network. Require two
+distinct agreeing donors, or one corroborated by the receiving device's assigned
+place with a known radius. Conflicting measurements veto inheritance. The hub
+computes inherited positions on read and never uses them as donors. Never infer
+membership from VPN, subnet, site assignment or egress alone. Reject ambiguous
+routes. If the OS hides the gateway, leave this evidence absent.
 
 ### Expired desktop enrollment (TH232)
 
