@@ -31,6 +31,7 @@ export const SAMPLE_DEVICE: DeviceDetail = {
   daemonVersion: null,
   daemonBuild: null,
   daemonNeed: null,
+  update: null,
   sessionLimit: null,
   accessWarnings: ['UNENCRYPTED_VNC'],
   rdp: {
