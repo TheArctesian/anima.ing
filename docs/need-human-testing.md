@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-u6daemon | The daemon replaces itself through the second unit, checks the new version and rolls back (U6-daemon) | A Linux x86_64 test machine with systemd, a hub with U6-hub, and two signed daemon releases N and N+1 | Open |
 | HT-449 | The desktop app restarts by itself into a downloaded update when idle (U18) | A released build one version below a published one, on a Mac and on a Linux computer | Open |
 | HT-447 | Device Storage, chart pinning, Projects, Builds and Logs | Desktop nightly with a reporting device and a connected project | Open |
 | HT-446 | Local Chat and Code in the desktop model picker (CH23) | Registered Linux or macOS desktop, Claude Code and a local model with Messages tool support | Open |
@@ -12924,3 +12925,47 @@ Status: Open. The client tests use a fake clock, a fake `version.json` and a fak
 3. Repeat step 1. Do not select Reload. Put the tab in the background for 16 minutes (a hidden page also checks the hub every 15 minutes, R-896; for a check of that, update the hub while the tab is hidden and shown no notice before) with no session tab open and no typed text. Expect the page to be the new build when you come back.
 4. Repeat step 3 with a session tab open, and then with text typed in a field that you did not save. Expect no reload in both cases.
 5. Open the app on a computer (the desktop shell). Expect no such notice there.
+
+## HT-NEW-u6daemon — The daemon replaces itself through the second unit (U6-daemon)
+
+Status: Open. Task U6-daemon of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); ROL-010, ROL-015
+to ROL-018, ROL-028, ROL-030, ROL-032 and K8 Section 8 (R-139, R-899).
+
+What is built: the daemon follows the `update` instruction of its hub, fetches and checks the signed record and the file
+(`crates/daemon/src/update/fetch.rs`, `crates/daemon/src/hub/update.rs`), and asks the second unit through its inbox. The
+second unit (`anima-daemon.updater update`, `crates/daemon/src/update/unit.rs` and `watch.rs`) checks the files again,
+replaces the program with one rename, checks the new daemon and puts the previous one back when the check fails. The
+units are in `crates/daemon/units/`.
+
+What the tests did not cover: the units of systemd on a real machine (the tests use a fake of `systemctl`), a record
+signed with the real release key (a session must not read it, OD-ROL-27), a real hub, a real loss of power and a real
+restart of the machine. U6-hub must be merged first. The install of the units (U28) is not built, so step 1 installs
+them by hand.
+
+Do the steps as root on a disposable Linux x86_64 machine with systemd (for example a Debian 13 VM). Releases N and N+1
+are two stable daemon releases signed by the release key, N+1 the higher.
+
+1. Copy the program of release N to `/usr/local/lib/anima-daemon/anima-daemon` and to
+   `/usr/local/lib/anima-daemon/anima-daemon.updater` (mode 0755). Copy `anima-daemon.system.unit`,
+   `anima-daemon-update.system.unit` and `anima-daemon-update.system.path` of `crates/daemon/units/` to
+   `/etc/systemd/system/` as `anima-daemon.service`, `anima-daemon-update.service` and `anima-daemon-update.path`. Run
+   `systemctl daemon-reload`, `systemctl enable --now anima-daemon-update.path`, enrol the daemon to the hub and run
+   `systemctl enable --now anima-daemon`. Expected: the Device page of the hub shows version N.
+2. On the hub, update this machine to N+1. Expected: in a few minutes `systemctl status anima-daemon` shows a new
+   start; the hub shows version N+1 with the result "installed"; `/usr/local/lib/anima-daemon/anima-daemon.previous`
+   is release N; `/var/lib/anima-daemon/check/good` names N+1; the device keeps its name, its checks and its buffer
+   (no new enrolment).
+3. On the hub, roll this machine back. Expected: version N runs, and the hub shows "rolled_back" with the cause "asked".
+4. Update to N+1 again, and in the first 3 minutes after the restart block the hub at this machine (for example
+   `nft add rule inet filter output ip daddr <hub address> drop`). Expected: about 3 minutes after the restart, version N
+   runs again, and when you remove the block the hub shows "rolled_back" with the cause "no_check" and one try.
+5. Update to N+1 again, and in the first 3 minutes run `systemctl stop anima-daemon`. Expected: the daemon stays
+   stopped; `/usr/local/lib/anima-daemon/anima-daemon` is release N. Start it. Expected: the hub shows version N and
+   the try is not counted (R-899).
+6. Update to N+1 again, and in the first 3 minutes run `systemctl reboot`. Expected: after the boot the trial continues;
+   the hub shows N+1 "installed", or N "rolled_back" when the hub was not reached in 3 minutes.
+7. Run `touch /var/lib/anima-daemon-update/off` and update to a higher release. Expected: the daemon fetches nothing
+   and the version does not change (ROL-028). Remove the file.
+8. Copy the program to `/opt/anima-daemon` and run it from there in place of the first one. Expected: the daemon
+   fetches no update and the hub shows that it cannot update itself (U29).
+
