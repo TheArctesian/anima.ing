@@ -1,6 +1,7 @@
 //! A2t and A2n. Staging storage exists only in disposable test databases.
 
 mod registration;
+pub(crate) use registration::register_service;
 
 use crate::ids::{DeviceId, OperatorId, ProjectId};
 use sqlx::PgConnection;
@@ -14,6 +15,7 @@ pub(crate) struct Observed {
     pub device: DeviceId,
     pub installation: Uuid,
     pub enrollment: Uuid,
+    pub browser: Option<crate::ids::TokenId>,
 }
 
 /// Select by immutable approval and check the operator's independent current service scope.
@@ -24,7 +26,7 @@ pub(crate) async fn lookup(
     (binding, revision, review): (Uuid, i32, Uuid),
 ) -> Result<Option<Observed>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT r.project, r.service, r.application, r.device, r.installation, r.enrollment
+        "SELECT r.project, r.service, r.application, r.device, r.installation, r.enrollment, s.browser
          FROM projects.staging_reviews r
          JOIN projects.staging_scope s USING (project, service, owner, application, device,
                                               registration, association, epoch, entitlement)

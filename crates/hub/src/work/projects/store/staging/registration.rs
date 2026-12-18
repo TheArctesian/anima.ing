@@ -1,6 +1,8 @@
 //! A2n. The parent module is compiled only in Hub tests. Registration creates
 //! no staging permission. The browser must opt in separately before any use.
+mod joined;
 mod tests;
+pub(crate) use joined::register_service;
 
 use crate::{
     clock::Clock,

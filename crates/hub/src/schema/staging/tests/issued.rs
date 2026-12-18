@@ -3,28 +3,40 @@
 use super::{
     Change, FixedClock, KEY, PgPool, Uuid, Value, access::tests::StagingLab, change, json, read,
 };
+use crate::work::projects::register_service;
 use std::sync::Arc;
 
 struct Inspection {
     lab: StagingLab,
     binding: Uuid,
+    service: Uuid,
     tick: i32,
 }
 
 impl Inspection {
     async fn new(pool: &PgPool) -> Self {
-        let lab = StagingLab::supervised(pool).await;
+        let mut lab = StagingLab::unregistered(pool).await;
+        sqlx::raw_sql(
+            "INSERT INTO extensions.switches VALUES ('projects',true,'2029-01-01','fixture');
+             INSERT INTO access.permitted_networks(id,cidr,label)
+             VALUES(gen_random_uuid(),'192.0.2.0/24','fixture');",
+        )
+        .execute(pool)
+        .await
+        .unwrap();
+        let (service, binding) = register_service(pool, lab.registration()).await;
+        sqlx::raw_sql(include_str!("registration.sql"))
+            .execute(pool)
+            .await
+            .unwrap();
+        lab.supervise().await;
         sqlx::raw_sql(include_str!("issued.sql"))
             .execute(pool)
             .await
             .unwrap();
-        let binding =
-            sqlx::query_scalar("SELECT registration FROM staging_lab.service WHERE slot=1")
-                .fetch_one(pool)
-                .await
-                .unwrap();
         Self {
             lab,
+            service,
             binding,
             tick: 30,
         }
@@ -55,7 +67,7 @@ async fn a2i_linked_inspection_follows_only_the_exact_current_browser_review(poo
         service.inspect(&pool, first, None).await,
         json!({"data":{(KEY):{
             "bindingId":service.binding,"revision":1,"reviewId":first.0,
-            "projectId":Uuid::from_u128(6),"serviceId":Uuid::from_u128(7),
+            "projectId":Uuid::from_u128(6),"serviceId":service.service,
             "applicationId":Uuid::from_u128(8),"environment":"staging",
             "deviceId":"0190a000-0000-7000-8002-000000000002"
         }}})
@@ -135,4 +147,78 @@ async fn a2i_lost_link_withholds_issued_review(pool: PgPool) {
         "{response}"
     );
     assert!(response["data"][KEY].is_null());
+}
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../tests/fixtures", scripts("devices"))
+)]
+async fn a2ad_linked_review_requires_the_current_registration(pool: PgPool) {
+    let mut service = Inspection::new(&pool).await;
+    let review = (service.lab.issue_review(1).await, 1);
+    let hidden = json!({"data":{(KEY):null}});
+    let before = service.inspect(&pool, review, None).await;
+    assert_eq!(before["data"][KEY]["bindingId"], json!(service.binding));
+    assert_eq!(before["data"][KEY]["serviceId"], json!(service.service));
+    let lost = Change("DELETE FROM staging_lab.receipt");
+    assert_eq!(service.inspect(&pool, review, Some(lost)).await, hidden);
+    assert!(!service.lab.can_propose(31).await);
+}
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../tests/fixtures", scripts("devices"))
+)]
+async fn a2ad_sibling_and_replaced_registration_cannot_supply_a_review(pool: PgPool) {
+    let mut service = Inspection::new(&pool).await;
+    let review = (service.lab.issue_review(1).await, 1);
+    let hidden = json!({"data":{(KEY):null}});
+    let exact = service.binding;
+    service.binding =
+        sqlx::query_scalar("SELECT registration FROM staging_lab.service WHERE slot=2")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(service.inspect(&pool, review, None).await, hidden);
+    service.binding = exact;
+    change(
+        &pool,
+        "UPDATE staging_lab.service SET registration=gen_random_uuid() WHERE slot=1",
+    )
+    .await;
+    assert_eq!(service.inspect(&pool, review, None).await, hidden);
+    assert!(!service.lab.can_propose(31).await);
+}
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../tests/fixtures", scripts("devices"))
+)]
+async fn a2ad_reopening_registration_requires_fresh_evidence(pool: PgPool) {
+    let mut service = Inspection::new(&pool).await;
+    let review = (service.lab.issue_review(1).await, 1);
+    change(&pool, "UPDATE staging_lab.authority SET held=true").await;
+    change(&pool, "UPDATE staging_lab.authority SET held=false").await;
+    assert_eq!(
+        service.inspect(&pool, review, None).await,
+        json!({"data":{(KEY):null}})
+    );
+    assert!(!service.lab.can_propose(31).await);
+}
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../tests/fixtures", scripts("devices"))
+)]
+async fn a2ad_another_browser_of_the_same_owner_cannot_replace_the_parent(pool: PgPool) {
+    let mut service = Inspection::new(&pool).await;
+    let review = (service.lab.issue_review(1).await, 1);
+    change(
+        &pool,
+        "UPDATE access.api_tokens child SET parent_id=other.id FROM access.api_tokens other
+        WHERE child.kind='command_line' AND other.kind='browser' AND other.id<>child.parent_id",
+    )
+    .await;
+    let result = service.inspect(&pool, review, None).await;
+    assert_eq!(result, json!({"data":{(KEY):null}}));
 }

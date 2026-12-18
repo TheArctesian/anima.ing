@@ -152,15 +152,41 @@ async fn a2y_revoked_browser_cannot_replay_while_the_receipt_is_current(pool: Pg
 // A2i. Use the registered service and the same credentials across the
 // disposable browser writer and the standalone inspection schema.
 impl Lab {
-    pub(crate) async fn supervised(pool: &PgPool) -> Self {
-        let mut lab = Self::registered(pool).await;
+    pub(crate) async fn unregistered(pool: &PgPool) -> Self {
+        Self::new(pool).await
+    }
+
+    pub(crate) fn registration(&self) -> (&super::Identity, chrono::DateTime<chrono::Utc>) {
+        (&self.browser, at(FIRST))
+    }
+
+    pub(crate) async fn supervise(&mut self) {
         sqlx::raw_sql(include_str!(
             "../../../../../tests/fixtures/staging_fence.sql"
         ))
-        .execute(&mut *lab.db)
+        .execute(&mut *self.db)
         .await
         .unwrap();
-        lab
+        let browser = self.browser.clone();
+        assert!(self.preview(1, "register", FIRST).await.is_none());
+        assert!(self.preview(2, "register", FIRST).await.is_none());
+        assert!(self.preview(2, "enable", FIRST).await.is_none());
+        let wrong: Option<Uuid> =
+            sqlx::query_scalar("SELECT pg_temp.setup_preview($1,1,'enable',$2)")
+                .bind(self.second.token())
+                .bind(FIRST)
+                .fetch_one(&mut *self.db)
+                .await
+                .unwrap();
+        assert!(wrong.is_none());
+        assert!(!self.can_propose(0).await);
+        let enable = self.preview(1, "enable", FIRST).await.unwrap();
+        assert!(self.confirm(&browser, enable, ("081804", FIRST)).await);
+        let other: Option<Uuid> = sqlx::query_scalar("SELECT pg_temp.review(2,1,1)")
+            .fetch_one(&mut *self.db)
+            .await
+            .unwrap();
+        assert!(other.is_none());
     }
 
     pub(crate) async fn can_propose(&mut self, tick: i32) -> bool {

@@ -1,6 +1,5 @@
 -- A2i. Map exactly one synthetic service, owner and machine to the A2t
 -- observation types. No second copy of the issuer's eligibility or reviews.
-INSERT INTO extensions.switches VALUES ('projects',true,'2029-01-01','fixture');
 INSERT INTO jobs.application_machines(application_id,device_id,history_known,history_installed,history_generation)
 VALUES ('00000000-0000-0000-0000-000000000008','0190a000-0000-7000-8002-000000000002',
         true,true,'00000000-0000-0000-0000-000000000009');
@@ -12,7 +11,7 @@ VALUES ('0190a000-0000-7000-8002-000000000002',decode(repeat('11',32),'hex'),'20
 -- registration, source, operator or installation is no longer available.
 CREATE VIEW projects.staging_reviews AS
 SELECT r.review, s.registration AS binding, r.revision, s.project, s.service,
-    '0190a000-0000-7000-8000-000000000001'::uuid AS owner, 'staging' AS environment,
+    registration.reviewer AS owner, registration.browser, 'staging' AS environment,
     '00000000-0000-0000-0000-000000000008'::uuid AS application,
     '0190a000-0000-7000-8002-000000000002'::uuid AS device,
     '00000000-0000-0000-0000-000000000009'::uuid AS installation,
@@ -22,7 +21,8 @@ FROM staging_lab.reviews r
 JOIN staging_lab.intents i USING(intent,slot)
 JOIN staging_lab.available a USING(slot,target,session_id)
 JOIN staging_lab.service s USING(slot)
-JOIN staging_lab.entitlement e USING(project,service)
+JOIN staging_lab.current_registration registration ON registration.slot=s.slot
+JOIN staging_lab.entitlement e ON (e.project,e.service)=(s.project,s.service)
 JOIN staging_lab.installation machine USING(app)
 JOIN projects.repositories repo ON repo.id=s.repository
 CROSS JOIN staging_lab.identity identity

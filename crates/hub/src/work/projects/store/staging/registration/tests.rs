@@ -41,6 +41,7 @@ impl Site {
     async fn start(db: PgPool) -> Self {
         for sql in [
             include_str!("../../../../../../tests/fixtures/staging_source.sql"),
+            include_str!("tables.sql"),
             include_str!("fixture.sql"),
         ] {
             sqlx::raw_sql(sql).execute(&db).await.unwrap();
