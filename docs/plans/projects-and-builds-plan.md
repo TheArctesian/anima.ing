@@ -2164,6 +2164,12 @@ support first, then saves the Hub, operator ID, request UUID and source inputs p
 the single submission. An existing file or unavailable Hub prevents submission. The ordinary
 queue command and the Hub's existing queue replay rules are unchanged.
 
+To submit once and follow the same job, use
+`anima project build queue REPOSITORY COMMIT --target linux-x86_64 --save-request FILE --checks 10 --json`.
+Choose 1 to 20 checks. The first read must match the job ID from the queue reply.
+The result contains only the ID, state and attempt. A successful command can still report
+a pending or failed job. Without `--checks`, the command returns the ordinary queue reply.
+
 After a lost reply, run `anima project build recover FILE` on the original Hub. A different
 operator cannot send the saved inputs through this command. A linked CLI sign-in needs its
 current parent. The Hub checks the original operator, current Projects access, exact job inputs,
