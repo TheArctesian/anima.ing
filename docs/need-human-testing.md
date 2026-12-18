@@ -38,6 +38,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-442 | Library on a phone and live accounts (XP-13) | Camera, local model, Files and test accounts | Open |
 | HT-441 | Additional local runners (C3-RUNNERS) | Linux CUDA device, verified local artifacts and a user systemd session | Open |
 | HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
+| HT-NEW-grokusage | The use of tokens of Grok in Agent usage, `anima agents usage` and `anima_agents_usage` (AU-20) | A computer with Grok 1.0.106 or newer signed in, the daemon of the branch `agents/agent-limits` as the systemd user unit or the launchd agent, a hub of that branch | Open |
 | HT-NEW-claudelimits | The limits of a Claude Code account in Agent usage and in the Limits button of Code with no thread started (AU-19) | A computer with the daemon and the runner of threads of the branch `agents/agent-limits`, Claude Code 2.1.341 or newer signed in to a Claude subscription, a hub of that branch | Open |
 | HT-438 | Local Hub update across rollback history migration 1134 (H128, ROL-036) | Isolated desktop, two reviewed builds, disposable local database, release reviewer and database owner | Open |
 | HT-436 | The Devices load in the desktop shell no longer writes a long answer out as text only to drop it (FAS-004, FND-007, run "faster and smaller") | A debug or inspectable build of the desktop application signed in to a disposable hub with a fleet whose Devices answer is above 1,000,000 characters (about 20 devices with 10 checks each, or the fleet of the run), and the same build of the parent commit | Open |
@@ -11018,6 +11019,35 @@ Steps, with the hub, the daemon and the runner of threads of this branch:
    Codex card of that computer. Expected: it still shows; no push of that computer fails.
 5. Read the log of the daemon, of the runner of threads and of the hub. Expected: no email address and no name of an
    organization.
+
+Result: Open.
+
+## HT-NEW-grokusage — The use of tokens of Grok in Agent usage (AU-20)
+
+Status: Open. Plan: AU-20 of [extensions-plan.md](plans/extensions-plan.md); AIS-018, R-NEW-grokusage; K8 Section 4.
+
+Built on the branch `agents/agent-limits`. The daemon reads `updates.jsonl` in each session folder of
+`~/.grok/sessions` (or of the folder that `GROK_HOME` names), as T3 Code reads it: each `turn_completed` update is one
+prompt with the tokens of each model, and each `tool_call` update is one tool call. It sends the counts with the source
+`grok`. The hub keeps them (migration 1025) and gives them as `GROK`; the page, `anima agents usage --source grok` and
+the MCP tool `anima_agents_usage` name them "Grok". Grok has no public price in the table, so its tokens are in no
+estimate. The tests used lines with made-up values in the shape measured with Grok 1.0.106 on 2026-12-17. They did not
+use a real Grok session, a real daemon on a computer, a real hub, a different version of Grok, or the database of a
+hub (the tests of the hub that need PostgreSQL run on GitHub). The limits of a Grok plan are not built (OD-E38).
+
+Steps, with the hub and the daemon of this branch:
+
+1. On the computer, run `grok` in the folder of a git repository that has a remote `origin`, and send one prompt that
+   uses a tool (for example "list the files here"). Expected: Grok answers.
+2. Restart the daemon, or wait 15 minutes. Open Agent usage. Expected: the chart has a line "Grok", and the tab Model
+   has a row of the Grok model with its tokens, and "no price" in place of an estimate.
+3. Open the tab Device. Expected: the computer has a row with the program Grok.
+4. Open the tab Repository. Expected: the repository of step 1 has the use of Grok.
+5. Run `anima agents usage --source grok`. Expected: one row for each device that ran Grok, with the program "Grok",
+   at least 1 prompt and 1 tool call, and "no price" in the cost.
+6. Ask an agent to call the MCP tool `anima_agents_usage` with the source `GROK`. Expected: the same rows.
+7. Look in the hub database (`select * from agent_usage.sessions where source = 'grok'`) and in the logs of the daemon
+   and of the hub. Expected: no text of the prompt, no title, no folder path and no account of Grok.
 
 Result: Open.
 

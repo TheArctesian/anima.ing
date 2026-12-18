@@ -1,7 +1,7 @@
 //! The folders of session files: the usual folders of the programs and the folder of each account
 //! profile of the runner (R-784, AU-18). Each folder is compared by its real path, with every link
 //! resolved, and read once, so that no session file is counted twice. Only the `projects` folder of
-//! a Claude Code configuration folder and the `sessions` folder of a Codex one are read: never a
+//! a Claude Code configuration folder and the `sessions` folder of a Codex or Grok one are read: never a
 //! credential or settings file beside them (K8 Section 4).
 
 use std::collections::HashSet;
@@ -71,10 +71,16 @@ pub(super) fn profiles(_threads: &Path) -> Vec<ProfileRow> {
     Vec::new()
 }
 
-/// The folders to read, the usual ones first, then those of the profiles by handle. A folder of a
-/// profile is left out when it breaks the rule of a profile, does not exist, is guarded on macOS,
-/// or is, with its links resolved, a folder already in the list.
-pub(super) fn session_folders(bounds: &Bounds, profiles: &[ProfileRow]) -> Vec<SessionFolder> {
+/// The folders to read, the usual ones first (with the `sessions` of the configuration folder
+/// `grok` of Grok, AU-20), then those of the profiles by handle. The Grok folder, and a folder of a
+/// profile, is left out when it is guarded on macOS; a folder of a profile also when it breaks the
+/// rule of a profile, does not exist, or is, with its links resolved, a folder already in the list.
+pub(super) fn session_folders(
+    bounds: &Bounds,
+    grok: &Path,
+    profiles: &[ProfileRow],
+) -> Vec<SessionFolder> {
+    let grok = grok.join("sessions");
     let mut folders = vec![
         SessionFolder {
             source: Source::ClaudeCode,
@@ -87,6 +93,14 @@ pub(super) fn session_folders(bounds: &Bounds, profiles: &[ProfileRow]) -> Vec<S
             profile: None,
         },
     ];
+    let grok_real = std::fs::canonicalize(&grok).ok();
+    if !guarded(&grok, bounds) && !grok_real.is_some_and(|real| guarded_real(&real, bounds)) {
+        folders.push(SessionFolder {
+            source: Source::Grok,
+            path: grok,
+            profile: None,
+        });
+    }
     let mut seen: HashSet<PathBuf> = folders
         .iter()
         .filter_map(|folder| std::fs::canonicalize(&folder.path).ok())

@@ -39,6 +39,7 @@ pub struct UsageArgs {
 enum SourceArg {
     ClaudeCode,
     Codex,
+    Grok,
 }
 
 /// K1 `AgentUsageDimension`.
@@ -123,6 +124,7 @@ impl UsageArgs {
             source: self.source.map(|source| match source {
                 SourceArg::ClaudeCode => agent_usage::AgentSource::CLAUDE_CODE,
                 SourceArg::Codex => agent_usage::AgentSource::CODEX,
+                SourceArg::Grok => agent_usage::AgentSource::GROK,
             }),
             repository: self.repository,
             first_day,

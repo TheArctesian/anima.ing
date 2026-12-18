@@ -9,6 +9,10 @@ describe('the words of Agent usage', () => {
     expect(sourceName(null)).toBe('No program');
   });
 
+  it('AU-20: Grok is a program of its own name', () => {
+    expect(sourceName('GROK')).toBe('Grok');
+  });
+
   it('AIS-024: each state of a daemon has its words, and only the reading one is the working state', () => {
     expect(stateWords('READING')).toEqual({ words: 'Reads sessions', reads: true });
     expect(stateWords('SYSTEM_UNIT')).toEqual({ words: "Runs as a system unit: it cannot see a user's sessions", reads: false });

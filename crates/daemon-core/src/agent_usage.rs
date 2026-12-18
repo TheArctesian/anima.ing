@@ -1,10 +1,11 @@
-//! The use of the AI agent programs on a device (AIS-018 to AIS-024, K8 Section 4): counts of
+//! The use of the AI agent programs on a device (AIS-018 to AIS-024, AU-20, K8 Section 4): counts of
 //! prompts, tool calls and tokens, never the text of a line (AIS-018, AIS-022).
 
 pub mod account;
 mod claude;
 mod codex;
 mod content;
+mod grok;
 mod names;
 pub mod repository;
 mod session;
@@ -13,6 +14,7 @@ mod tally;
 mod tests;
 
 pub use codex::root_thread;
+pub use grok::working_folder as grok_working_folder;
 pub use names::{is_model, is_repository, is_session_id, is_word, model_or_other};
 pub use session::Session;
 pub use tally::{Day, Tally};
@@ -37,6 +39,8 @@ pub const OTHER_MODEL: &str = "other";
 pub enum Source {
     ClaudeCode,
     Codex,
+    /// Only in the counts of `agentUsage` (AU-20): no thread, account or session reference has it.
+    Grok,
 }
 
 impl Source {
@@ -45,6 +49,7 @@ impl Source {
         match text {
             "claude_code" => Some(Self::ClaudeCode),
             "codex" => Some(Self::Codex),
+            "grok" => Some(Self::Grok),
             _ => None,
         }
     }
@@ -54,6 +59,7 @@ impl Source {
         match self {
             Self::ClaudeCode => "claude_code",
             Self::Codex => "codex",
+            Self::Grok => "grok",
         }
     }
 }

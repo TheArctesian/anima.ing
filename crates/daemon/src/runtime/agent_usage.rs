@@ -4,6 +4,7 @@
 #[cfg(unix)]
 pub(super) mod runner;
 
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
@@ -29,15 +30,25 @@ pub(super) enum Counting {
     Silent(UsageState),
 }
 
+/// The configuration folder of Grok that names its sessions folder (AU-20).
+const GROK_HOME: &str = "GROK_HOME";
+
 /// Settings that cannot be read turn the function off (AIS-008, AIS-024).
 pub(super) fn counting(home: &Home, env: impl Fn(&str) -> Option<String>) -> Counting {
-    let Some(user) = user_home(env) else {
+    let Some(user) = user_home(&env) else {
         return Counting::Silent(UsageState::SystemUnit);
     };
+    // Grok reads a relative `GROK_HOME` from its own working folder, which the daemon does not know.
+    let grok = env(GROK_HOME)
+        .map(PathBuf::from)
+        .filter(|folder| folder.is_absolute());
     match UsageSettings::read(home) {
         Ok(settings) if !settings.off => {
             let macos = Platform::current() == Platform::Macos;
-            let sessions = AgentSessions::new(user, macos, settings);
+            let mut sessions = AgentSessions::new(user, macos, settings);
+            if let Some(grok) = grok {
+                sessions = sessions.with_grok_home(grok);
+            }
             // The runner of this daemon keeps the account profiles in its record (AU-18).
             #[cfg(unix)]
             let sessions = sessions.with_profiles_of(crate::threads::link::folder(home.dir()));

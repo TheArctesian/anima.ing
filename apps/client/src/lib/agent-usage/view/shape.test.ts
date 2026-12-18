@@ -18,6 +18,12 @@ describe('what Agent usage draws from the sums of the hub (AIS-020)', () => {
     expect(codexOnly.series.map((line) => line.colour)).toEqual([5]);
   });
 
+  it('AU-20: Grok has a line of its own colour, after Codex', () => {
+    const grok = { ...sums({ estimatedCostUsd: null, outputTokens: 80 }), source: 'GROK', model: 'grok-4.7-build', day: '2026-11-17' } as const;
+    const { series } = dayLines({ ...ANSWER, days: [grok, ...ANSWER.days] }, 'tokens', null);
+    expect(series.map((line) => [line.label, line.colour])).toEqual([['Claude Code', 1], ['Codex', 5], ['Grok', 2]]);
+  });
+
   it('the lines count what the page counts, and a picked program and model is the one line, named for it', () => {
     expect(dayLines(ANSWER, 'sessions', null).days.at(-1)?.value).toBe(7);
     expect(dayLines(ANSWER, 'tokens', null).days.at(-1)?.value).toBe(1500);

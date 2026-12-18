@@ -9488,3 +9488,20 @@ proposed:
 
 Tasks U18 to U21 of the plan are new; U10 is no longer deferred. Nothing is built by this ruling. The 15 minutes and the
 24 hours are values of the session that the operator can change.
+
+## R-NEW-grokusage — Grok in Agent usage, as T3 Code reads it
+
+The operator, 2026-12-17, first-hand in chat, relayed by the session that built AU-19 and AU-20: "go t3 code does it,
+but yet add grok". The session takes this as two decisions. AU-19: read the limits of Claude Code as T3 Code does.
+AU-20: add Grok as a third program of Agent usage, read as T3 Code reads it.
+
+- AIS-018 of [extensions-plan.md](plans/extensions-plan.md) changes: the daemon reads the session files of Claude Code,
+  Codex and Grok. For Grok it reads only `updates.jsonl` of each session folder of `~/.grok/sessions`, or of the folder
+  that `GROK_HOME` names.
+- K8 Section 4 (`contracts/daemon-push.md`) changes by this ruling (CON-001): the hub knows the source `grok`, and the
+  daemon reads the files above. A hub older than this ruling drops a session day of `grok`, so the contract keeps its
+  version.
+- K1 (`contracts/schema.graphql`) changes by this ruling: the enum `AgentSource` gets `GROK`.
+- K2 (`contracts/database.md`) changes by this ruling: migration 1025 lets the checks of the source of
+  `agent_usage.sessions` and `agent_usage.accounts` take `grok`.
+- The limits of a Grok plan are not part of this ruling. They wait for OD-E38 of the plan.

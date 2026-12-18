@@ -74,10 +74,11 @@ export type AgentSignInState =
   | 'SIGNED_OUT'
   | 'UNKNOWN';
 
-/** The AI agent program a session comes from (AIS-018). */
+/** The AI agent program a session comes from (AIS-018; Grok: AU-20). */
 export type AgentSource =
   | 'CLAUDE_CODE'
-  | 'CODEX';
+  | 'CODEX'
+  | 'GROK';
 
 export type AgentThreadAction =
   | 'answer'

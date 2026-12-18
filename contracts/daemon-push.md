@@ -32,6 +32,9 @@ The `profile` of an entry of `agentUsage.accounts` (Section 4) and `profileHandl
 by R-787 (the operator, 2026-12-10, in a question card; OD-E37; CON-001). The reading of the folders of the
 account profiles (Section 4) was added by R-788 (the operator, 2026-12-10, in a question card; CON-001).
 They are optional members and a wider read of the same files, so they need no new version of this contract.
+The source `grok` of `agentUsage` and the read of the session files of Grok (Section 4) were added by R-NEW-grokusage
+(the operator, 2026-12-17: "go t3 code does it, but yet add grok"; AU-20; CON-001). A hub older than it drops a session
+day of a source that it does not know, so they need no new version of this contract.
 Section 12 (the key of a device: the member `hub` of `Enrolled`, the member `key` of the enrolment and of the
 renewal, the route `POST /daemon/v1/device-key`, the member `rotateKey` of `Accepted`, the header `Anima-Signature`
 on each route after the enrolment, and the refusal `SIGNATURE_REFUSED`) was added by R-750 (operator, 2026-12-05;
@@ -447,11 +450,12 @@ Request:
     has. Only `reading` comes with session days: with any other `state`, `sessionDays` is `[]`.
   - `sessionDays` holds 0 to 16 entries, no two with the same `source`, `id` and `day`. Each entry gives the
     counts of one session on one UTC day, so the hub can sum exactly by day and by model:
-    - `source`: 1 to 32 bytes of `[a-z_]`. The sources the hub knows are `claude_code` and `codex`; the hub
-      drops an entry of any other source, so a newer daemon can talk to an older hub.
+    - `source`: 1 to 32 bytes of `[a-z_]`. The sources the hub knows are `claude_code`, `codex` and `grok`
+      (R-NEW-grokusage); the hub drops an entry of any other source, so a newer daemon can talk to an older hub. A hub
+      older than R-NEW-grokusage drops each entry of `grok` in this way.
     - `id`: the session ID of the program, 1 to 64 bytes of `[0-9A-Za-z_-]`. A sub-agent's use counts under
       the session that started it: for Claude Code the session of the folder `<id>/subagents/`, for Codex
-      the root of the chain of `parent_thread_id`.
+      the root of the chain of `parent_thread_id`; for Grok the name of the folder of the session.
     - `day`: the UTC day, `YYYY-MM-DD`, a real date. A count belongs to the day of the time of its line.
     - `startedAt` and `endedAt`: the first and the last time of the whole session (all its days), K8 times
       (Section 1), `startedAt` not after `endedAt`, and `day` from the date of `startedAt` to the date of
@@ -466,7 +470,10 @@ Request:
       scp-form remote (`host:path`) whose path starts with `/`, and a URL whose path breaks this rule.
       Absent when the folder has no such remote.
     - `prompts`: the prompts the operator typed on that day; `toolCalls`: the tool calls of the program on
-      that day, sub-agents included.
+      that day, sub-agents included. For Grok, as T3 Code reads it: each line whose update is `turn_completed` is one
+      prompt and gives the tokens of each model of its `modelUsage` (of its totals, under the model `grok`, when it
+      names no model; input is `inputTokens` less `cachedReadTokens` and `cacheCreationTokens`), and each line whose
+      update is `tool_call` is one tool call.
     - `models` holds 0 to 16 entries with unique `model` names: the tokens of that day by model. `model` is
       1 to 64 bytes of `[0-9A-Za-z._:-]`; the daemon sends the name `other` for a model whose name breaks
       this rule, and for the smallest models when a day has more than 16. `inputTokens` are the input tokens
@@ -518,7 +525,10 @@ Request:
     `~/.codex/sessions/**/rollout-*.jsonl` (at most 4 folders down), the same files under the configuration folder
     of each account profile that the record of its runner names (R-788, R-784: `<folder>/projects/` for a
     profile of Claude Code, the folder of `CLAUDE_CONFIG_DIR`; `<folder>/sessions/` for a profile of Codex, the folder
-    of `CODEX_HOME`), and of the nearest folder at or
+    of `CODEX_HOME`), the files `<grok>/sessions/<working folder>/<session>/updates.jsonl` (R-NEW-grokusage: `<grok>`
+    is the folder that `GROK_HOME` names when it is an absolute path, else `~/.grok`; `<working folder>` is the
+    working folder of the session, written with percent-encoding, and the daemon decodes it only to check the
+    exclusions and to find the repository; it never opens another file of `<grok>`), and of the nearest folder at or
     above each working folder that has a `.git`, and is below the home folder, only its `.git` link, the
     `commondir` file of a worktree and the git `config` file (AIS-022). It never opens a credential or
     settings file of the programs. It opens each of these files without following a symbolic link
