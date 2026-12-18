@@ -300,4 +300,5 @@ fixture_test! {
     }
 }
 
+mod atlas;
 mod placement;
