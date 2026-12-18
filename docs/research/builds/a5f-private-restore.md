@@ -177,7 +177,20 @@ The model assumes:
 
 Commands and results:
 
-RESULTS_PLACEHOLDER
+All runs were on 2026-12-18, on a shared computer with a load of 40 to 120.
+
+| Command | Result |
+| --- | --- |
+| `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it a5c_ a5e_ a5f_ bundled` (first run) | The A5c, A5e and bundled tests passed. The two A5f tests failed for causes in the tests: the destination name was truncated to the 63 characters of the source name, the read key was refused (F14), and the exclusion restored the empty schema (F15). The tests were corrected. |
+| `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it a5f_` | 2 passed. |
+| `CARGO_INCREMENTAL=0 bun run gates:changed` | Documents, format and Clippy (`anima-hub`, `anima-daemon`, `anima-cli`, `anima-app`) passed after two pedantic corrections in the test files. The hub tests stopped after 1861 of 5308 tests: 1859 passed, and two MET-017 timing tests failed with `PoolTimedOut`. |
+| `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub met_017_refusal_events_that_wait_hold_no_request_turn met_017_a_second_push_of_a_device_is_unavailable_at_once` | 2 passed. The two failures were load. The other 3447 hub tests did not run on this computer. |
+| `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it listening:: projects::builds:: --no-fail-fast` | 30 passed, both A5f tests included. 1 failed: `db_002_r_016_the_hub_migrates_and_serves_on_the_bundled_database`, "rollback history upgrade held" after `migrate`. It failed again when it ran alone. |
+| `bun run quality:limits`, `quality:names`, `quality:imports`, `quality:baseline -- --base origin/dev`, `quality:documents` | ok |
+
+The bundled test failure is not in A5f. The test passed once in the first run. The probe `migrate --check-history` (`crates/hub/src/main/local_history.rs`) requires that `floor(extract(epoch FROM pg_postmaster_start_time()))` equals the start time in line 3 of `postmaster.pid`. PostgreSQL writes these two values at different times during start. On this computer, five starts of a scratch cluster gave a difference of 2 to 6 seconds each time. So the probe holds when a start takes one second or more (T7). The change of A5f to `bundled.rs` only moves the search for the PostgreSQL folder into `postgres_folder()`.
+
+The disk had less than 15 GB free at the end, so no further build or test ran.
 
 ## 10. Open decisions
 
@@ -199,6 +212,7 @@ The coordinator gives the numbers.
 | T4 | Give the owner a command that runs G6 to G8 with a typed confirmation, separate from the H128 command `migrate --review-history`. | OD-W-NEW-privaterestore |
 | T5 | Make `restore-check.sh` and the version gates (U9) restore a database that has the private store and run the restore check. | T1 |
 | T6 | Defect F14: let a read API key run `anima job list` and MCP `anima_job_list`, for example with one document for each operation, and test the job commands with a key. Not part of OD-W63. | None |
+| T7 | Defect: the H128 probe `migrate --check-history` compares `pg_postmaster_start_time()` with the start time of `postmaster.pid` to the second, so it holds on a slow start (Section 9). Not part of OD-W63. | None |
 
 ## 12. Proposed human checks
 
