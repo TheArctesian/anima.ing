@@ -27,13 +27,29 @@ internal class PositionArgs { lateinit var action: String }
 @TauriPlugin(permissions = [Permission(strings = [Manifest.permission.ACCESS_COARSE_LOCATION,
     Manifest.permission.ACCESS_FINE_LOCATION], alias = "position")])
 class RunnerPlugin(private val activity: Activity) : Plugin(activity) {
+    private var discovery: MapBeacons? = null
+
+    @Deprecated("The runner has no direct AppCompat dependency. Tauri dispatches both overloads.")
+    override fun onPause() {
+        discovery?.cancel()
+    }
+
     @Command
     fun location(invoke: Invoke) {
         activity.runOnUiThread {
             when (invoke.parseArgs(PositionArgs::class.java).action) {
+                "discover" -> {
+                    if (Build.VERSION.SDK_INT < 33 || discovery != null || !activity.hasWindowFocus()) {
+                        invoke.resolve(MapBeacons.empty())
+                    } else {
+                        discovery = MapBeacons(activity, invoke) { discovery = null }
+                        discovery?.start()
+                    }
+                }
                 "start" -> if (PositionService.allowed(activity)) startPosition(invoke)
                     else requestPermissionForAlias("position", invoke, "startPosition")
                 "stop" -> {
+                    discovery?.cancel()
                     activity.stopService(Intent(activity, PositionService::class.java))
                     PositionService.clear()
                     invoke.resolve(JSObject())

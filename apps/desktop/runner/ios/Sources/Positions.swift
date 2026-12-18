@@ -1,4 +1,5 @@
 import CoreLocation
+import Network
 import Tauri
 import UIKit
 
@@ -9,6 +10,7 @@ private struct Observation: Encodable {
 }
 
 final class Positions: NSObject, CLLocationManagerDelegate {
+  private let beacons = MapBeacons()
   private let manager = CLLocationManager()
   private var pending: Invoke?
   private var reader: Invoke?
@@ -22,8 +24,9 @@ final class Positions: NSObject, CLLocationManagerDelegate {
     return CLLocationManager.authorizationStatus()
   }
 
-  func command(_ invoke: Invoke) {
+  func command(_ invoke: Invoke, monitor: NWPathMonitor) {
     switch (try? invoke.parseArgs(Request.self))?.action {
+    case "discover": beacons.browse(invoke, monitor: monitor)
     case "start":
       pending = invoke
       manager.delegate = self
@@ -71,6 +74,7 @@ final class Positions: NSObject, CLLocationManagerDelegate {
   }
 
   private func stop() {
+    beacons.cancel()
     manager.stopUpdatingLocation()
     manager.stopMonitoringSignificantLocationChanges()
     manager.delegate = nil

@@ -6,6 +6,10 @@
   <array><string>location</string></array>
   <key>NSLocationWhenInUseUsageDescription</key>
   <string>Share this enrolled device’s location with your hub while sharing is on, including in the background.</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>When you enable nearby discovery for location sharing, Anima looks for location beacons on your Wi-Fi network.</string>
+  <key>NSBonjourServices</key>
+  <array><string>_anima-map._udp</string></array>
   <key>NSCameraUsageDescription</key>
   <string>Scan a QR code to connect Anima to your hub.</string>
 </dict>

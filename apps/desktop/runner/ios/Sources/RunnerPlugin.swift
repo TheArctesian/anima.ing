@@ -7,7 +7,7 @@ final class RunnerPlugin: Plugin {
   private lazy var positions = Positions()
 
   @objc public func location(_ invoke: Invoke) {
-    DispatchQueue.main.async { self.positions.command(invoke) }
+    DispatchQueue.main.async { self.positions.command(invoke, monitor: self.monitor) }
   }
 
   private let monitor = NWPathMonitor()
