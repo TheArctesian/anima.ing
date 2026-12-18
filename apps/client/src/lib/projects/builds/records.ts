@@ -60,7 +60,7 @@ export function save(storage: Storage | null, key: string, values: BuildIntent[]
 const labels: Record<string, string> = {
   queued: 'Queued', claimed: 'Assigned', preparing: 'Preparing source',
   running: 'Building image', finishing: 'Verifying and retaining image',
-  done: 'Image ready', failed: 'Build failed', stopped: 'Stopped',
+  done: 'Build completed', failed: 'Build failed', stopped: 'Stopped',
 };
 
 export function stateWords(build: BuildReceipt | undefined): string {

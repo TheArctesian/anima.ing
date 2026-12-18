@@ -26,8 +26,7 @@ afterEach(async () => {
 });
 
 function button(label: string): HTMLButtonElement {
-  const entry = [...document.querySelectorAll('button')].find((element) =>
-    element.textContent?.trim() === label || element.getAttribute('aria-label') === label);
+  const entry = [...document.querySelectorAll('button')].find((el) => el.textContent?.trim() === label || el.getAttribute('aria-label') === label);
   if (!entry) throw new Error(`Missing button ${label}`);
   return entry;
 }
@@ -89,7 +88,8 @@ it('recovers the same public build request after a lost reply and shows its acce
 
   answers['ProjectSourceBuildStatus'] = { me, sourceBuild: { id: job, state: 'done', attempt: 1 } };
   button('Refresh builds').click();
-  await vi.waitFor(() => expect(document.body.textContent).toContain('Image ready'));
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Build completed'));
+  expect(document.body.textContent).not.toContain('inspect-image');
   expect(fake.requests.map(({ operation }) => operation).filter((operation) => !['Me', 'ProjectBuildPlacement', 'ProjectBuildList'].includes(operation))).toEqual([
     'QueueProjectSourceBuild', 'ProjectSourceBuildRecovery', 'ProjectSourceBuildStatus',
   ]);
@@ -286,7 +286,7 @@ it('updates target guidance without changing the pin, target or queue', async ()
   expect(fake.requests.some(({ operation }) => ['SetProjectBuildPin', 'QueueProjectSourceBuild'].includes(operation))).toBe(false);
 });
 it('separates the requested commit and the job log, discarding stale or mismatched attempts', async () => {
-  const build = { ...desktopJob, state: 'DONE', attempt: 1, endedAt: '2026-12-06T10:05:00Z',
+  const build = { ...desktopJob, projectId: project.id, state: 'DONE', attempt: 1, endedAt: '2026-12-06T10:05:00Z',
     build: { recipe: 'source_image_v1', target: 'linux-aarch64', commit } };
   const answers: Record<string, unknown> = { ProjectBuildList: { jobs: { nodes: [build] } } };
   const fake = fakeHub(answers);
@@ -312,6 +312,7 @@ it('separates the requested commit and the job log, discarding stale or mismatch
   answers.ProjectBuildLog = { job: { job: old, log: 'old' } };
   row.click();
   await vi.waitFor(() => expect(document.body.textContent).toContain('Could not confirm'));
+  expect(document.body.textContent).not.toContain('inspect-image');
   answers.ProjectBuildLog = { job: { job: { ...old, attempt: 2 }, log: 'current' } };
   button('Refresh job log').click();
   await vi.waitFor(() => expect(document.querySelector('pre')?.textContent).toBe('current'));
@@ -319,4 +320,5 @@ it('separates the requested commit and the job log, discarding stale or mismatch
   await tick();
   expect(document.querySelector('pre')?.textContent).toBe('current');
   expect(document.body.textContent).toContain('May include earlier attempts');
+  expect(document.body.textContent).toContain(`anima project build inspect-image ${job} 2`);
 });

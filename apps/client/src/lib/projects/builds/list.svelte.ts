@@ -1,4 +1,5 @@
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+import { identity } from './records';
 import type { ProjectBuild, SourceBuildApi } from './api';
 
 /** The builds of one project as the hub lists them (`jobs(projectId:)`), with the log of the open row. */
@@ -17,6 +18,13 @@ export class ProjectBuildList {
     return job.type === 'build' && (!this.commit || (job.projectId === this.project &&
             job.repository === this.commit.fullName && job.build?.commit === this.commit.sha &&
             job.build.target !== ''));
+  }
+
+  canInspect(build: ProjectBuild): boolean {
+    return identity(build.id) && build.id === this.open && build.projectId === this.project && build.type === 'build'
+      && Number.isSafeInteger(build.attempt) && build.attempt > 0 && build.attempt <= 2_147_483_647
+      && build.state === 'DONE' && build.build?.recipe === 'source_image_v1'
+      && this.log !== null && !this.logError;
   }
 
   private unavailable() {
