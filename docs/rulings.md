@@ -9573,3 +9573,8 @@ Operator, 2026-12-17, decisions given to a coding session through the brief of t
      updates (task OS5-A5).
    - OD-AOS21: the window stays 03:00 for 120 minutes in device time. The device time zone comes from the location
      of the hub, with UTC when there is none (task OS5-A6).
+   - OD-AOS22 (operator, 2026-12-17): "it should automatically configure the time zone for that machine and use the
+     time zone locally, there are easy ways to do this". The device finds its own time zone after it has a network,
+     with no hub setting and no contract change. It writes the zone to `/persist/anima-time-zone`, looks again each
+     day and at each network change, and keeps UTC until it knows. A zone that the owner sets always wins over the
+     detected zone. This replaces "from the location of the hub" in OD-AOS21 (task OS5-A6).

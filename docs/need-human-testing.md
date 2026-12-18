@@ -12902,6 +12902,16 @@ Status: Open. Not built: AOS-030 waits for U6 and the ruling of OD-AOS19.
 
 1. When AOS-030 is built: start an OS rollout on three disposable VMs, where the second gets a release that fails its gate. Expect the first device updated, the second fallen back, and the third not offered the release.
 
+## HT-NEW-osunattendedtimezone — The device finds its time zone on a real network (OS5-A6, OD-AOS22)
+
+Status: Open. Built: `os/modules/time-zone.nix` (the apply unit, the detection unit with its daily timer and its NetworkManager trigger, and the owner command `anima-time-zone`). The NixOS test `os/tests/nixos/update-rust-vm.nix` checks UTC with no answer, a detected zone, five hostile answers, the owner's zone and `auto` against a local HTTPS answer; it does not reach the real lookup `https://ipapi.co/timezone/`, a real network change or a restart on real hardware.
+
+1. Install Anima OS on a spare computer with a wired network, and wait 15 minutes after the first start. On the device, as root, run `cat /persist/anima-time-zone; date +%Z`. Expected: the IANA name of the place of the network (for example `Europe/Berlin`) and its abbreviation.
+2. Run `anima-time-zone set Asia/Tokyo`, then `systemctl start anima-time-zone-detect`, then `date +%Z`. Expected: `JST`; detection did not replace the zone of the owner.
+3. Restart the device and run `date +%Z`. Expected: `JST`.
+4. Run `anima-time-zone auto`, then `cat /persist/anima-time-zone`. Expected: the name of step 1 again.
+5. Remove the network cable, run `rm /persist/anima-time-zone`, restart, wait 5 minutes and run `date +%Z`. Expected: `UTC`. Connect the cable again. Expected: within 5 minutes the name of step 1 is back in `/persist/anima-time-zone`.
+
 ## HT-NEW-osunattendeddaemononly — A daemon-only release is never offered to Anima OS (check 8)
 
 Status: Open. Not built from the OS side: it needs U29 (R-897, `daemonBuild.updater` `anima_os`) and U6 on `dev`.

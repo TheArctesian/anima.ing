@@ -50,6 +50,7 @@ in pkgs.testers.runNixOSTest {
     services.anima-os-updates.package = package;
     networking.hostName = lib.mkForce "anima";
     networking.hosts."127.0.0.1" = [ "releases.anima.ing" ];
+    services.anima-time-zone.lookup = "https://releases.anima.ing/timezone";
     virtualisation = { memorySize = 2048; diskSize = 8192; useBootLoader = true; useEFIBoot = true; additionalPaths = [ candidate keys server holdReview rebootRecorder ]; docker.enable = true; };
     systemd.tmpfiles.rules = [
       "d /run/anima-os 0700 root root -"
@@ -78,6 +79,11 @@ in pkgs.testers.runNixOSTest {
         machine.succeed("printf %s " + shlex.quote(bad) + " > /persist/anima-time-zone; systemctl restart anima-time-zone")
         assert machine.succeed("date +%Z").strip() == "UTC", bad
     machine.succeed("rm /persist/anima-time-zone; systemctl restart anima-time-zone")
+    # OD-AOS22: with no answer from the lookup the device keeps UTC and writes no zone.
+    machine.succeed("systemctl stop anima-time-zone-detect.timer; mkdir -p /run/systemd/system/anima-time-zone-detect.service.d")
+    machine.succeed("printf '[Service]\nEnvironment=SSL_CERT_FILE=/run/update-origin/ca.pem\n' > /run/systemd/system/anima-time-zone-detect.service.d/test.conf; systemctl daemon-reload")
+    machine.succeed("systemctl start anima-time-zone-detect; test ! -e /persist/anima-time-zone")
+    assert machine.succeed("date +%Z").strip() == "UTC"
     machine.succeed("systemctl is-active anima-update-check.timer")
     machine.succeed("systemctl stop anima-update-check.timer")
     machine.succeed("mkdir -p /run/update-origin/os/preview/x86_64-linux/20261121000000 /persist/anima-updates")
@@ -87,6 +93,20 @@ in pkgs.testers.runNixOSTest {
     machine.succeed("openssl x509 -req -in /run/update-origin/request.pem -CA /run/update-origin/ca.pem -CAkey /run/update-origin/ca-key.pem -CAcreateserial -days 1 -copy_extensions copy -out /run/update-origin/certificate.pem 2>/dev/null")
     machine.succeed("systemd-run --unit=update-fixture ${pkgs.python3}/bin/python3 ${server}")
     machine.wait_for_open_port(443, timeout=15)
+    # OD-AOS22: a detected zone is applied; a hostile or oversized answer leaves it; the owner's zone wins.
+    def detected(answer):
+        machine.succeed("printf %s " + shlex.quote(answer) + " > /run/update-origin/timezone; systemctl start anima-time-zone-detect")
+        return machine.succeed("date +%Z").strip()
+    assert detected("Asia/Tokyo\n") == "JST"
+    for bad in ["../../etc/passwd", "Europe/Nowhere", "/etc/zoneinfo/UTC", "Europe/" + "A" * 80, "Etc/UTC; reboot"]:
+        assert detected(bad) == "JST", bad
+    machine.succeed("anima-time-zone set Europe/Berlin; test -e /persist/anima-time-zone.owner")
+    assert detected("Asia/Tokyo") == "CET"
+    machine.fail("anima-time-zone set ../../etc/passwd")
+    machine.succeed("anima-time-zone auto; test ! -e /persist/anima-time-zone.owner")
+    assert machine.succeed("date +%Z").strip() == "JST"
+    machine.succeed("rm /run/update-origin/timezone /persist/anima-time-zone; systemctl restart anima-time-zone")
+    assert machine.succeed("date +%Z").strip() == "UTC"
     script = "import json,hashlib,pathlib; p=pathlib.Path('/run/update-origin/os/preview/x86_64-linux/20261121000000/system.nar.xz'); import time; t=dict(version='20261121000000',system='${candidate}',sha256=hashlib.sha256(p.read_bytes()).hexdigest(),bytes=p.stat().st_size,unpackedBytes=pathlib.Path('/run/system.nar').stat().st_size,url='https://releases.anima.ing/os/preview/x86_64-linux/20261121000000/system.nar.xz'); now=int(time.time()); r=dict(format=2,arch='x86_64-linux',channel='preview',issuedAt=now-60,expiresAt=now+86400,target=t,floors=[],withdrawn=[]); pathlib.Path('/run/payload.json').write_text(json.dumps(r))"
     import shlex
     machine.succeed("python3 -c " + shlex.quote(script))
