@@ -176,7 +176,7 @@ export type AgentThreadStartInput = {
   program: AgentThreadLaunchProgram;
   project: string;
   prompt: string;
-  /** Explicit source for a supervised native provider session. Login or browser only. */
+  /** Explicit source for a supervised native provider session. Login or browser token only. */
   sharedSource?: string | null | undefined;
 };
 

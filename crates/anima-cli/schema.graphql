@@ -6384,7 +6384,7 @@ type Query {
   agentThreadStartTargets: [AgentThreadStartTarget!]!
   "Installed model IDs shared by this computer for a fresh Code offer. Use a signed-in operator token, never an API key."
   agentThreadLocalModels(device: ID!): [String!]!
-  "Missing pinned packages advertised by the current personal runner. Login or browser only."
+  "Missing pinned packages advertised by the current personal runner. Login or browser token only."
   agentThreadTools(device: ID!): [AgentThreadTool!]!
   "Last authenticated native Code poll. Login or browser token only."
   agentThreadConnection(device: ID!): AgentThreadConnection
@@ -6753,7 +6753,7 @@ type Mutation {
   startAgentThread(input: AgentThreadStartInput!): AgentThreadLaunchReceipt!
   "Stage one encrypted part for a native prompt. Login or browser token only."
   uploadAgentThreadPart(input: AgentThreadPartInput!): Boolean!
-  "Approve one advertised package and repair for this enrollment. True means queued. Login or browser only."
+  "Approve one advertised package and repair for this enrollment. True means queued. Login or browser token only."
   installAgentThreadTool(device: ID!, sha256: String!): Boolean!
   "Send a prompt to a remote Code thread, also one that a person started. Write: a login, browser or command-line token, an API key of scope WRITE or a request that declares an AI agent (OD-THR152 A); a token with no person present spends rate buckets of its own (Section 6.16.1)."
   sendAgentThreadPrompt(input: AgentThreadPromptInput!): AgentThreadCommandReceipt!
@@ -7453,7 +7453,7 @@ input AgentSessionStartInput {
 
 input AgentThreadPartInput { batch: ID!, part: Int!, total: Int!, name: String!, mime: String!, size: Int!, offset: Int!, bytes: String! }
 input AgentThreadStartInput {
-  "Explicit source for a supervised native provider session. Login or browser only."
+  "Explicit source for a supervised native provider session. Login or browser token only."
   sharedSource: ID
   files: ID
   launch: ID!
