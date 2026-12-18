@@ -155,7 +155,7 @@ fn capability_table(rows: &Vec<Capability>) -> Table {
             enum_name(&row.action).into(),
             row.can_prepare.to_string().into(),
             row.can_execute.to_string().into(),
-            enum_name(&row.blocker).into(),
+            Some(&enum_name(&row.blocker)),
         ]);
     }
     table
@@ -166,7 +166,7 @@ pub(crate) fn prepared_table(item: &Prepared) -> Table {
         &item.id,
         &enum_name(&item.state),
         (&item.expires_at, &item.review_path),
-        item.blocker.as_ref().map(enum_name),
+        item.blocker.as_ref().map(enum_name).as_deref(),
     );
     table.pair(
         "Machine",
@@ -184,7 +184,7 @@ fn status_table(item: &Status) -> Table {
         &item.id,
         &enum_name(&item.state),
         (&item.expires_at, &item.review_path),
-        item.blocker.as_ref().map(enum_name),
+        item.blocker.as_ref().map(enum_name).as_deref(),
     );
     if let Some(job) = &item.job_id {
         table.pair("Job", job.as_str());
@@ -233,13 +233,13 @@ fn request_table(
     id: &str,
     state: &str,
     (expires, review): (&str, &str),
-    blocker: Option<String>,
+    blocker: Option<&str>,
 ) -> Table {
     let mut table = Table::new(vec!["FIELD", "VALUE"]);
     table.pair("Request", id);
     table.pair("Handoff", state);
     table.pair("Expires", expires);
-    match blocker.as_deref() {
+    match blocker {
         Some("HOSTED_APPROVAL_UNAVAILABLE") => {
             table.pair(
                 "Approval",
