@@ -12201,9 +12201,12 @@ Use Anima Nightly, a disposable Hub and a designated test machine.
 2. Follow Open SSH settings and verify that the device and section match.
    Leave credential entry to the operator. Return to Hosting and confirm the
    old observations remain until a fresh read reflects the operator's change.
-3. For a machine with a work switch disabled locally, check that the owner
-   step points to the machine. Refresh readiness after an owner-approved
-   test change and compare the fresh observations across the three surfaces.
+3. For a machine with **Manage applications** off locally, check that the
+   Compose step names the machine owner. Turn the device's work off in the Hub:
+   check that the only step names the Hub operator. A build switch that is off
+   at the machine gives no Hosting step (H176). Refresh readiness after an
+   owner-approved test change and compare the fresh observations across the
+   three surfaces.
 4. For H130, compare **Daemon version at last check** with the exact device's
    `anima hosting readiness DEVICE --json` and `anima_hosting_readiness`.
    Use fixtures with a fresh version, a stale report and an SSH metrics source.
