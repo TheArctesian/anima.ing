@@ -9,6 +9,7 @@ const TERMS: Readonly<Record<string, string>> = {
   'settings-local-hub': 'database server recovery backup hub key start stop',
   'settings-stay-awake': 'sleep power idle awake',
   'settings-appearance': 'theme light dark colours colors palette motion animation fonts typeface config configuration file settings json',
+  'settings-local-models': 'port localhost loopback endpoints ollama lm studio openai compatible chat code',
   'settings-updates': 'app version updates update install command line cli log folder builds release stable nightly channel',
   'settings-mcp': 'agents permissions tools mcp',
   'settings-code-appearance': 'chat font contrast width code',

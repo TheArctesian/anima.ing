@@ -16,6 +16,7 @@ export const DESKTOP_MAC: Capabilities = {
   builds: true,
   mcpPermissions: true,
   agentThreads: true,
+  localModels: true,
   commandLine: true,
   stayAwake: true,
   localHub: true,

@@ -14,6 +14,7 @@ use tokio::sync::oneshot;
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
+pub mod endpoints;
 pub mod manage;
 
 type Waiting = HashMap<Uuid, Option<oneshot::Sender<()>>>;

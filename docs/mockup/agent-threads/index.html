@@ -1405,7 +1405,7 @@ await continueButton.click();</code></pre>
     <div class="fork-conversation" style="display:flex;gap:var(--space-4);padding:var(--space-4)">
       <div><input aria-label="Search models" placeholder="Search models…"><p>@ollama/lab/qwen:7b</p>
         <button class="btn sm">Load for 5 min</button> <button class="btn sm">Unload</button>
-        <p><label>Ollama model <input placeholder="llama3.2:3b"></label> <button class="btn sm">Download…</button></p>
+        <p><select aria-label="Download with"><option>Ollama</option><option>LM Studio</option></select> <label>Ollama model <input placeholder="llama3.2:3b"></label> <button class="btn sm">Download…</button></p>
       </div>
       <div>
         <strong>@ollama/lab/qwen:7b</strong>
@@ -1430,6 +1430,10 @@ await continueButton.click();</code></pre>
   <section id="plain-chat-conversation" class="fork-frame" aria-label="Plain model Chat">
     <header class="fork-band"><h2>Chat</h2></header>
     <div class="fork-conversation" style="padding:var(--space-4)">
+      <aside aria-label="Conversations">
+        <button class="btn sm">New chat</button> <input type="search" aria-label="Search conversations" placeholder="Search all chats">
+        <p><button class="btn sm">Computer specifications</button> <button class="btn sm">Pin</button> <button class="btn sm">Archive</button></p>
+      </aside>
       <div class="reply" style="background:var(--surface-raised);border:var(--border-thin) solid var(--border-subtle);border-radius:var(--radius-lg)">
         <h3 style="margin:0;padding:var(--space-3)">Computer</h3>
         <dl style="display:grid;grid-template-columns:1fr 2fr;margin:0;padding:var(--space-2) var(--space-3);border-block-start:var(--border-thin) solid var(--border-subtle)">

@@ -15,7 +15,7 @@
   import EffortColumn from './popup/EffortColumn.svelte';
   import LocalActions from './popup/LocalActions.svelte';
   import { localPicker } from '../../mode/local.svelte';
-  import OllamaControls from './ollama/OllamaControls.svelte';
+  import RuntimeControls from './runtime/RuntimeControls.svelte';
   import ModelList from './popup/ModelList.svelte';
   import ModelsNotice from './popup/ModelsNotice.svelte';
   import PickerFooter from './popup/PickerFooter.svelte';
@@ -232,7 +232,7 @@
             bind:this={list}
           >
             {#if desktop && (tab === 'local' || local)}
-              <OllamaControls ollama={desktop.ollama} model={local?.id} />
+              <RuntimeControls changes={desktop.changes} model={local?.id} loaded={local?.local?.facts?.loaded} />
             {/if}
           </ModelList>
         </div>

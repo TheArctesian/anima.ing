@@ -5,9 +5,10 @@
   import Editor from '../../composer/editor/Editor.svelte';
   import Reply from './Reply.svelte';
   import type { Discover } from './native';
+  import type { Turn } from './record';
   import { HISTORY_FULL, PlainConversation } from './chat.svelte';
 
-  const { origin, key, selection, discover }: { selection?: { model: string } | undefined; discover?: Discover; origin: string; key: string | null } = $props();
+  const { origin, key, selection, discover, onsaved }: { onsaved?: (draft: string, turns: readonly Turn[]) => void; selection?: { model: string } | undefined; discover?: Discover; origin: string; key: string | null } = $props();
   const chat = untrack(() => new PlainConversation(origin, key, discover));
   const id = $props.id();
   let scroller = $state<HTMLElement>();
@@ -42,8 +43,19 @@
   });
 
   $effect(() => {
-    if (draftReady) chat.save(savedDraft, chat.turns);
+    if (!draftReady) return;
+    chat.save(savedDraft, chat.turns);
+    if (!chat.storageIssue && !chat.draftTooLong) untrack(() => onsaved?.(savedDraft, chat.turns));
   });
+
+  export function canLeave(): boolean {
+    return draftReady && !chat.pending && !chat.cancelling && !chat.draftTooLong
+      && (!chat.storageIssue || (chat.storageIssue === 'unreadable' && !chat.draft));
+  }
+
+  export function removeSaved(): boolean {
+    return chat.clear();
+  }
 
   function scroll(event: Event & { currentTarget: HTMLElement }): void {
     const lane = event.currentTarget;

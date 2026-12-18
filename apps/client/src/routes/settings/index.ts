@@ -5,6 +5,7 @@ export interface IndexShown {
   readonly keyStore: boolean;
   readonly remoteAccess?: boolean;
   readonly localHub?: boolean;
+  readonly localModels?: boolean;
   readonly linkDevices?: boolean;
   readonly extensions?: boolean;
   readonly agentThreads?: boolean;
@@ -33,6 +34,7 @@ export const SECTIONS = {
   localHub: { id: 'settings-local-hub', title: "This computer's hub", icon: 'carbon:bare-metal-server', description: 'The hub on this computer, its database and link.' },
   linkDevices: { id: 'settings-link-devices', title: 'Devices on the link', icon: 'carbon:remote-connection', description: 'Devices that reach this hub over the link.' },
   stayAwake: { id: 'settings-stay-awake', title: 'Stay awake', icon: 'carbon:power', description: 'Keeps this computer on for a hub or agent.' },
+  localModels: { id: 'settings-local-models', title: 'Local models', icon: 'carbon:chip', description: 'Trusted model servers for Chat and Code on this computer.' },
   runner: { id: 'settings-runner', title: 'Runner capabilities', icon: 'carbon:chip', description: 'Memory, storage, power, and thermal state.' },
   appearance: { id: 'settings-appearance', title: 'Appearance', icon: 'carbon:color-palette', description: 'How Anima.ing looks on this device.' },
   // The settings of Code are a group of this page, not a window of their own (OD-THR61, R-353; task TC6).
@@ -62,7 +64,7 @@ export function indexOf(shown: IndexShown): readonly IndexEntry[] {
   const { account, hub, billing, extensions, leave, remoteAccess, localHub, linkDevices, routes, stayAwake, appearance, codeAppearance, codeShortcuts, codeNotifications, runner, notifications, checkDefaults, retention, updates, apiKeys, integrations, mcp, vpn } = SECTIONS;
   const groups: readonly (readonly [string, readonly (IndexEntry | false)[]])[] = [
     [GROUPS.hub, [account, when(shown.billing, billing), when(shown.keyStore, hub), when(shown.linkDevices, linkDevices), routes, notifications, checkDefaults, retention]],
-    [GROUPS.computer, [when(shown.remoteAccess, remoteAccess), when(shown.localHub, localHub), when(shown.stayAwake, stayAwake), appearance, when(shown.runnerReport, runner), when(shown.desktopRows, updates), when(shown.mcpPermissions, mcp)]],
+    [GROUPS.computer, [when(shown.remoteAccess, remoteAccess), when(shown.localHub, localHub), when(shown.stayAwake, stayAwake), appearance, when(shown.localModels, SECTIONS.localModels), when(shown.runnerReport, runner), when(shown.desktopRows, updates), when(shown.mcpPermissions, mcp)]],
     [GROUPS.code, [codeAppearance, when(shown.agentThreads, codeShortcuts), when(shown.agentThreads, codeNotifications)]],
     [GROUPS.connections, [integrations, apiKeys, when(shown.extensions, extensions), when(shown.vpn, vpn), when(shown.leave, leave)]],
   ];

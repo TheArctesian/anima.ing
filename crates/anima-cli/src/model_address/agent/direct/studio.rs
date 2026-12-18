@@ -19,7 +19,7 @@ pub(super) async fn inventory() -> Option<Vec<Value>> {
     )
 }
 
-fn rows(model: &Value) -> Vec<Value> {
+pub(super) fn rows(model: &Value) -> Vec<Value> {
     let Some(instances) = model["loaded_instances"].as_array() else {
         return vec![];
     };

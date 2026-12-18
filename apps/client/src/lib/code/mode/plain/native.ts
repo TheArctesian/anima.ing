@@ -1,3 +1,4 @@
+import { modelFacts, type ModelFacts } from '../facts';
 import { memoryEstimate, memoryUsage } from './memory';
 import { FORMAT } from './openui';
 import { MAX_MODEL } from './record';
@@ -76,10 +77,10 @@ function details(answer: unknown): Map<string, string> {
   return result;
 }
 
-export async function models(origin: string, discover?: Discover): Promise<{ ids: string[]; problem: string; info?: Map<string, string> }> {
+export async function models(origin: string, discover?: Discover): Promise<{ ids: string[]; problem: string; info?: Map<string, string>; facts?: Map<string, ModelFacts> }> {
   try {
     const answer = await listChatModels(origin);
-    return { ids: modelIds(answer), problem: '', info: details(answer) };
+    return { ids: modelIds(answer), problem: '', info: details(answer), facts: modelFacts(answer) };
   } catch (error) {
     const problem = explain(error);
     if (!discover) return { ids: [], problem };

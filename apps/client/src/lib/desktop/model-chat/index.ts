@@ -32,7 +32,10 @@ export function cancelChat(requestId: string): Promise<void> {
 
 export type ModelAction = 'download' | 'load' | 'unload';
 
+export type ModelRuntime = 'ollama' | 'lmstudio';
+
 interface ModelChange {
+  readonly runtime: ModelRuntime;
   readonly origin: string;
   readonly requestId: string;
   readonly action: ModelAction;

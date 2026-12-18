@@ -2,7 +2,7 @@ import { getContext, setContext } from 'svelte';
 import { checkChatTools } from '$lib/desktop/model-chat';
 import { CAN } from '../composer/draft';
 import type { Catalogue, ModelsNotice, Model, Provider } from '../composer/picker/catalogue';
-import { Ollama } from './ollama.svelte';
+import { RuntimeChanges } from './runtime.svelte';
 import { models } from './plain/native';
 
 const LOCAL = Symbol('desktop local models');
@@ -20,11 +20,11 @@ class LocalPicker {
   #notice = $state.raw<ModelsNotice>();
   #loading = false;
 
-  readonly ollama: Ollama;
+  readonly changes: RuntimeChanges;
   #again = false;
 
   constructor(readonly origin: string, private readonly chat: (model: string) => void) {
-    this.ollama = new Ollama(origin, () => {
+    this.changes = new RuntimeChanges(origin, () => {
       if (this.#loading) this.#again = true;
       else void this.refresh();
     });
@@ -35,11 +35,11 @@ class LocalPicker {
     this.#loading = true;
     this.#notice = { words: 'Loading local models…', failed: false };
     try {
-      const { ids, problem, info } = await models(this.origin);
+      const { ids, problem, info, facts } = await models(this.origin);
       this.#rows = ids.map((id) => ({
         id, label: id, provider: 'local', can: CAN, favourite: false, efforts: [], speeds: [], toggles: [],
         subLabel: info?.get(id) ?? 'Anima',
-        local: { chat: () => { this.chat(id); }, check: (codex) => checkChatTools(this.origin, id, codex) },
+        local: { facts: facts?.get(id), chat: () => { this.chat(id); }, check: (codex) => checkChatTools(this.origin, id, codex) },
       }));
       this.#notice = ids.length ? undefined : { words: problem || 'Start Ollama or LM Studio, or add a model in Hosting → Models.', failed: true };
     } catch {

@@ -1,3 +1,4 @@
+import type { ModelFacts } from '../facts';
 import { LIMITS } from '../../composer/attachments/attach';
 import { cancel, models, send, type Discover, type Message } from './native';
 
@@ -37,6 +38,7 @@ function messageAfterFailure(refusal: string | undefined): string {
 export class PlainConversation {
   draft = $state('');
   models = $state.raw<readonly string[]>([]);
+  facts = $state.raw<ReadonlyMap<string, ModelFacts>>(new Map());
   model = $state('');
   listing = $state(false);
   #catalogProblem = $state('');
@@ -119,9 +121,10 @@ export class PlainConversation {
     this.listing = true;
     this.#catalogProblem = '';
     this.#missing = false;
-    const { ids, problem } = await models(this.origin, this.discover);
+    const { ids, problem, facts } = await models(this.origin, this.discover);
     if (this.#closed) return;
     this.models = ids;
+    this.facts = facts ?? new Map();
     this.#catalogProblem = problem;
     const wanted = this.#requested ?? selected;
     if (wanted !== undefined) {

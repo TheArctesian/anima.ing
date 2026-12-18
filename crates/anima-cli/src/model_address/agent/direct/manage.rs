@@ -1,4 +1,5 @@
-//! Ollama changes are limited to library names on the built-in peer.
+//! Changes are limited to built-in peers.
+pub mod studio;
 use super::{OLLAMA, connected, identity};
 use futures_util::TryStreamExt as _;
 use http_body_util::BodyExt as _;
@@ -18,9 +19,19 @@ pub enum Action {
 
 #[derive(Debug, thiserror::Error)]
 pub enum Failure {
+    #[error("Enter an LM Studio catalog ID, such as ibm/granite-4-micro.")]
+    Catalog,
+    #[error(
+        "Check LM Studio’s local v1 server, storage and model status. A download may still be running."
+    )]
+    Studio,
+    #[error("The download is paused. Resume it in LM Studio.")]
+    Paused,
+    #[error("Refresh Local and check whether the LM Studio model is loaded.")]
+    Residency,
     #[error("Enter a local Ollama library name, such as llama3.2:3b.")]
     Name,
-    #[error("Confirm the download first.")]
+    #[error("Confirm the model change first.")]
     Confirmation,
     #[error("Start Ollama on this computer and check the model name and available storage.")]
     Runtime,

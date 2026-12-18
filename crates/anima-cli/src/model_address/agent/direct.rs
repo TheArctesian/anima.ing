@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 mod context;
 mod custom;
+pub mod endpoints;
 pub mod manage;
 mod studio;
 
@@ -28,7 +29,7 @@ pub fn reserved(id: &str) -> bool {
 #[must_use]
 pub fn target(id: &str) -> Option<(u16, &str)> {
     if let Some(rest) = id.strip_prefix("@local/") {
-        return custom::resolve(rest, &custom::ports());
+        return custom::resolve(rest, &endpoints::ports());
     }
     builtin_target(id)
 }

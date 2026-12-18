@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
-import { Ollama } from '../../../mode/ollama.svelte';
-import OllamaControls from './OllamaControls.svelte';
+import { RuntimeChanges } from '../../../mode/runtime.svelte';
+import RuntimeControls from './RuntimeControls.svelte';
 
 const { change, cancel } = vi.hoisted(() => ({
   change: vi.fn<typeof import('$lib/desktop/model-chat').changeModel>(),
@@ -16,12 +16,12 @@ afterEach(async () => {
   vi.resetAllMocks();
 });
 
-function show(model?: string) {
+function show(model?: string, loaded?: boolean) {
   const refresh = vi.fn();
-  const ollama = new Ollama('https://hub.example', refresh);
-  app = mount(OllamaControls, { target: document.body, props: { ollama, model } });
+  const changes = new RuntimeChanges('https://hub.example', refresh);
+  app = mount(RuntimeControls, { target: document.body, props: { changes, model, loaded } });
   flushSync();
-  return { ollama, refresh };
+  return { changes, refresh };
 }
 
 async function click(label: string) {
@@ -32,7 +32,7 @@ async function click(label: string) {
 }
 
 it('offers a download with no installed models, waits for confirmation and cancels the same request', async () => {
-  const { ollama, refresh } = show();
+  const { changes, refresh } = show();
   const input = document.querySelector('input');
   if (!input) throw new Error('Missing model field');
   input.value = 'sample:7b';
@@ -54,7 +54,7 @@ it('offers a download with no installed models, waits for confirmation and cance
   expect(cancel).toHaveBeenCalledWith(inputSent?.requestId);
   finish(false);
   await tick();
-  expect(ollama.status).toContain('Cancelled');
+  expect(changes.status).toContain('Cancelled');
   expect(refresh).toHaveBeenCalledOnce();
 });
 
@@ -70,7 +70,50 @@ it('refreshes after loading and reports an unload failure', async () => {
   expect(refresh).toHaveBeenCalledTimes(2);
 });
 
-it('never treats a hub, LM Studio or custom model as an installed Ollama tag', () => {
+it('never treats a custom model as an installed Ollama tag', () => {
   show('@local/11435/x');
   expect(document.body.textContent).not.toContain('Unload');
+});
+
+it('reviews LM Studio catalog downloads without an inventory and tracks whole-job progress', async () => {
+  const { refresh } = show();
+  const select = document.querySelector('select');
+  const input = document.querySelector('input');
+  if (!select || !input) throw new Error('Missing runtime controls');
+  select.value = 'lmstudio';
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  input.value = 'ibm/granite-4-micro';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  await tick();
+  await click('Download…');
+  expect(change).not.toHaveBeenCalled();
+  expect(document.body.textContent).toContain('LM Studio catalog');
+  let finish: (done: boolean) => void = () => undefined;
+  change.mockImplementationOnce((_input, progress) => new Promise((resolve) => {
+    progress(42);
+    finish = resolve;
+  }));
+  await click('Confirm download');
+  const sent = change.mock.calls[0]?.[0];
+  expect(sent).toMatchObject({ runtime: 'lmstudio', action: 'download', model: input.value, confirmed: true });
+  expect(document.body.textContent).toContain(' · 42%');
+  await click('Stop tracking');
+  expect(cancel).toHaveBeenCalledWith(sent?.requestId);
+  finish(false);
+  await tick();
+  expect(document.body.textContent).toContain('LM Studio may still be working');
+  expect(refresh).toHaveBeenCalledOnce();
+});
+
+it.each(['Load', 'Unload'])('confirms %s for an LM Studio selection', async (label) => {
+  show('@lmstudio/ibm/granite', label === 'Unload');
+  change.mockResolvedValueOnce(true);
+  await click(label);
+  await click('Back');
+  expect(change).not.toHaveBeenCalled();
+  await click(label);
+  await click('Confirm ' + label.toLowerCase());
+  expect(change.mock.calls[0]?.[0]).toMatchObject({
+    runtime: 'lmstudio', model: 'ibm/granite', action: label.toLowerCase(), confirmed: true,
+  });
 });

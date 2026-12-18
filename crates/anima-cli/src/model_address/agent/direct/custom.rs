@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use std::time::Duration;
 use tokio::time::timeout;
 
-fn configured(value: &str) -> Option<Vec<u16>> {
+pub(super) fn configured(value: &str) -> Option<Vec<u16>> {
     let mut ports = Vec::new();
     for field in value.split(',') {
         let port = field.parse::<u16>().ok()?;
@@ -21,7 +21,7 @@ fn configured(value: &str) -> Option<Vec<u16>> {
     Some(ports)
 }
 
-pub(super) fn ports() -> Vec<u16> {
+pub(super) fn environment() -> Vec<u16> {
     std::env::var("ANIMA_LOCAL_MODEL_PORTS")
         .ok()
         .and_then(|value| configured(&value))
@@ -81,7 +81,7 @@ pub(super) async fn models(port: u16) -> Vec<Value> {
 
 pub(super) async fn inventory() -> Vec<Value> {
     futures_util::future::join_all(
-        ports()
+        super::endpoints::ports()
             .into_iter()
             .map(|port| timeout(Duration::from_secs(5), models(port))),
     )
