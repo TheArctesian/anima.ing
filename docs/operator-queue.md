@@ -239,7 +239,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-186 | one VNC monitor at a time on iPad and desktop |
 | HT-171-touch | VNC and RDP with touch on iPadOS and Android |
 | HT-193 | the iPhone app is back on the network a few seconds after it comes back from the background |
-| HT-NEW-storenotice | the notice of a newer version in the App Store on an iPhone with an older build (UPD-017, R-895; task U20) |
+| HT-NEW-storenotice | the notice of a newer version on an iPhone and an Android phone with an older build (UPD-017, RLS-006, R-896; task U20) |
 | HT-194 | the scroll wheel of the trackpad and the motion of the connection steps on an iPhone |
 | HT-195 | the haptics of the trackpad wheel and of a session start on an iPhone |
 | HT-192 | a remote desktop on an iPhone fills the screen and shows the pointer |

@@ -48,7 +48,7 @@ describe('shellCapabilities (WP-42 D-4)', () => {
   it('MOB-004, MOB-031, M3-4: the mobile app keeps the access token, runs the device link and signs in to the account, and has no desktop-only feature, on an iPhone and on Android', () => {
     expect(shellCapabilities(touch(IPHONE))).toEqual(MOBILE_APPLE);
     expect(shellCapabilities(touch(ANDROID))).toEqual(MOBILE);
-    expect(Object.entries(MOBILE).filter(([, answer]) => answer)).toEqual([['keyStore', true], ['workspacePreviews', true], ['deviceLink', true], ['cloudAccount', true], ['runnerReport', true]]);
+    expect(Object.entries(MOBILE).filter(([, answer]) => answer)).toEqual([['keyStore', true], ['workspacePreviews', true], ['deviceLink', true], ['cloudAccount', true], ['runnerReport', true], ['storeUpdates', true]]);
   });
 
   it('MOB-004: an iPad that asks for the desktop site still gets the mobile answers', () => {
@@ -112,8 +112,8 @@ describe('the seam holds (WP-42 D-4)', () => {
     expect(askers.map(({ path }) => path)).toEqual([]);
   });
 
-  it('UPD-017, MOB-007: only the app on an iPhone or an iPad shows the store notice, and no other shell or browser does', () => {
-    expect([touch(IPHONE), touch(ANDROID), computer(MAC), computer(LINUX)].map((agent) => shellCapabilities(agent)?.storeUpdates)).toEqual([true, false, false, false]);
+  it('UPD-017, MOB-007: the app on a phone or a tablet shows the update notice, and no desktop shell or browser does', () => {
+    expect([touch(IPHONE), touch(ANDROID), computer(MAC), computer(LINUX)].map((agent) => shellCapabilities(agent)?.storeUpdates)).toEqual([true, true, false, false]);
   });
 
   it('UPD-001: the updater module is imported for its values only by the lazy port in lib/updates', () => {

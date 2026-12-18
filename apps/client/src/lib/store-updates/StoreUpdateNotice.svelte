@@ -2,9 +2,9 @@
   import { fade } from '$lib/motion/roles/transitions';
   import { press } from '$lib/motion/roles/press';
   import { StoreUpdates } from './store-updates.svelte';
-  import { appStore } from '$lib/desktop/store-updates/store';
+  import { phoneStore, storeTarget } from '$lib/desktop/store-updates/store';
 
-  const updates = new StoreUpdates(appStore);
+  const updates = new StoreUpdates(phoneStore(storeTarget()));
 
   $effect(() => {
     void updates.checkIfDue();
@@ -26,7 +26,7 @@
       <button type="button" onclick={() => void updates.update()} {@attach press()}>Update</button>
       <button type="button" class="quiet" onclick={() => { updates.close(); }} {@attach press()}>Close</button>
       {#if updates.asksAutomaticUpdates}
-        <p class="hint">Turn on App Updates in Settings, App Store, and Anima updates by itself.</p>
+        <p class="hint">Turn on automatic updates in your store, and Anima updates by itself.</p>
       {/if}
       {#if updates.problem !== null}
         <p class="problem">{updates.problem}</p>

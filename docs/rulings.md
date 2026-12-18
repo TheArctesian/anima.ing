@@ -9488,3 +9488,27 @@ proposed:
 
 Tasks U18 to U21 of the plan are new; U10 is no longer deferred. Nothing is built by this ruling. The 15 minutes and the
 24 hours are values of the session that the operator can change.
+
+## R-896 — Answers on the update work of R-895 (U18 to U21)
+
+Operator, 2026-12-17, first-hand in the same session as R-895. The session asked eight questions one by one from the
+reports of tasks U18 to U21 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md). His answers:
+
+1. ROL-065 to ROL-070 and the change of ROL-064 of the U21 record are approved, as recommended. Tasks U22 to U27 can
+   start.
+2. OD-W66: option A, as recommended. The hub container runs `anima-local-hub` with only the hub and the
+   link, which holds the listening socket; PostgreSQL and `guacd` stay in their own containers.
+3. UPD-013: the list of what a restart stops also has the VPN exit of this computer, when other devices use it, and an
+   install of the daemon that runs, as recommended.
+4. UPD-003: when this computer runs the hub and the window is signed in to a different hub, the desktop shell asks the
+   hub on this computer directly for its live sessions and builds, as recommended.
+5. UPD-003: the verified download is kept in a file in the folder of the app, not only in memory, and its signature is
+   verified again before the install, as recommended.
+6. UPD-016: a hidden page also checks the build that the hub serves every 15 minutes, as recommended.
+7. UPD-017: until the application has a listing in the App Store, the release workflow writes a version feed for iOS
+   (`ios/latest.json` on the release host, a version and no file). This was not the recommendation (the
+   recommendation was to wait for the listing). RLS-006 changes: such a feed is in the bucket.
+8. UPD-017: Android uses the same kind of feed now (`android/latest.json`), and "Update" opens the stable APK until a
+   Google Play listing exists. This was not the recommendation (the recommendation was to wait for task M5-6).
+
+Nothing is built by this ruling. U18, U19 and U20 change on their branches.
