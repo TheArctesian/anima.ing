@@ -9547,3 +9547,16 @@ its existing records. No key is copied and no hub record is automatically revoke
 Only one app supervises the link. Nightly takes control when both run. Stable resumes when Nightly
 exits. On macOS, Stable also prefers the installed sibling Nightly link program after checking its
 path, Developer ID team and program identifier. A build without that trust uses its own program.
+
+## R-NEW-testingstate — The task state Testing for work on Nightly
+
+The operator, 2026-12-17, in a coding session, first-hand: "the human checks will be in nightly and i'll update if it's
+not ture change that to testing and also any other feature that says it's in progress but is on nightly being tested
+chnages itsn't status to testing".
+
+A task has a fifth state, Testing (PLN-007 of [rules.md](plan/rules.md)). A task is Testing when its work is in the tree
+of Nightly (`staging`, B8l) and it waits only for its human check (PLN-014). The operator does the checks on Nightly and
+says the result; a Failed check sets the task back to In progress, and each Passed check of the task makes it Done. On
+2026-12-17 the tasks that were In progress, whose commits are in `staging` at 5003f617f and that wait only for a human
+check, are set to Testing. A task that still names a part that is not built stays In progress.
+
