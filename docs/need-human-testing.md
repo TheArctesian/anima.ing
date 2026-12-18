@@ -12660,6 +12660,8 @@ Result: Open.
 
 For D18-ATLAS-RESOLVE also complete the [installed acceptance matrix](procedures/atlas-acceptance.md) and [reversible rollout](procedures/atlas-rollout.md). Record the platform, permission mode, source and outcome without personal positions.
 
+2026-12-18, build `774a49b11`. Isolated ARM64 Linux reporters and two local hubs passed upgrade from 0.8.37, synthetic GPS and protected cloud region lookup, five-minute expiry, reconnect, withdrawal, pin fallback checks and account isolation. Android, iPhone and iPad virtual devices reached sign-in without a prompt. Physical permission changes, background delivery, roaming, network inheritance, Windows and signed AnimaOS rollback remain open.
+
 State: Open. The browser checks cover the default, inventory views and saved locations.
 This check covers the installed WebView, the enrolled device label and trackpad gestures.
 
