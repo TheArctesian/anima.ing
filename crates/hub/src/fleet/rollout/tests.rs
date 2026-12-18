@@ -1,3 +1,4 @@
+mod automatic;
 mod halt;
 mod instruction;
 mod membership;
