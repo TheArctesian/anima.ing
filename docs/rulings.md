@@ -9577,3 +9577,27 @@ recommendation of the session first:
    automaticly configure the time zone for that machine and use the time zone locally there are easy ways to do this".
    An Anima OS device finds its own time zone and uses it for its update window; the hub has no time zone setting, and no
    contract changes for it.
+
+## R-900 — One monthly usage for each hosted plan
+
+The operator, 2026-12-18, in a side chat of the private site plan (its HUB-D48), in three answers, quoted as typed:
+
+1. "compute use is bundled in with the plan it is part of the monthly usage"
+2. "the compute, the hub any inference that we provide should all be under one usage plan that we price. Each product
+   is priced in a number of tokens ... each plan get x# of tokens a month but include it just as a precentage ... this
+   will use 20% of your usage to run this service. JIT stuff would use however much time it costs."
+3. At 100% of the usage: "A, pause JIT use".
+
+So each hosted plan has one monthly usage, shown only as a percentage. A service that is always on, such as the hub,
+takes a fixed share of it; a just-in-time use (compute, VPN exits, AI) takes what it costs. At 100%, just-in-time use
+pauses until the next month, unless the person turned on extra use up to a cap that they set; the hub and the services
+that are always on keep running. Extra use goes on the one monthly invoice.
+
+This replaces the allowance for each resource and the use on top of OFR-042 to OFR-044 of
+[hosted-offering-plan.md](plans/hosted-offering-plan.md), and OFR-070 changes to match. OFR-042 no longer has the grace
+period of OD-OFR15 or the automatic billing of OD-OFR16: the pause of answer 3 and extra use up to the person's cap take
+their place. The starting cap (OD-OFR39) and what it counts (OD-OFR48) stay. The relay (OFR-015) and the storage above the
+included size (OFR-022) are outside the monthly usage for now. Pay now, the reset, relay units and AI packs (OFR-085 to
+OFR-087), the automatic upgrade (OD-OFR17) and the card of OF3 are not changed by these answers and wait for a decision.
+The budget of each plan, the share of each service and the cost of each product are decided in the private repositories
+and kept outside this one (R-434).
