@@ -45,6 +45,8 @@ pub struct Seen {
     pub route: &'static str,
     pub bearer: Option<String>,
     pub cookie: bool,
+    pub estimate: Option<axum::http::HeaderValue>,
+    pub location_network: Option<axum::http::HeaderValue>,
     pub body: serde_json::Value,
 }
 
@@ -165,6 +167,8 @@ async fn answer(
             .and_then(|value| value.strip_prefix("Bearer "))
             .map(str::to_owned),
         cookie: headers.contains_key(header::COOKIE),
+        estimate: headers.get("x-anima-estimate").cloned(),
+        location_network: headers.get("x-anima-location-network").cloned(),
         body: serde_json::from_slice(&body).unwrap_or(serde_json::Value::Null),
     });
     let queue = match route {

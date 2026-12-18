@@ -84,3 +84,32 @@ async fn an_old_enrolment_does_not_move_to_a_peer_that_fails_the_check() {
     );
     assert_eq!(store.load().expect("read").expect("a record").hub, old());
 }
+
+/// R-317: the previous run wrote the token record and stopped before writing the config.
+#[tokio::test]
+async fn an_interrupted_upgrade_recovers_the_same_device_and_credential_after_restart() {
+    let (_dir, home, store, mut enrolled) = enrolled_before_the_socket();
+    let socket = home.link_socket();
+    let origin = Origin::parse(&format!("unix:{}", socket.display())).expect("socket origin");
+    enrolled.credential.hub = origin.clone();
+    store.save(&enrolled.credential).expect("first write");
+    drop(store);
+
+    let reopened = TokenStore::open(&home);
+    let restart = Enrolled {
+        config: home.read_config().expect("read").expect("config"),
+        credential: reopened.load().expect("read").expect("credential"),
+    };
+    let me = expecting(running_user().expect("the user"));
+    let (recovered, failed) = restart.moved(&home, &reopened, (&socket, &me)).await;
+    assert!(failed.is_none());
+    assert!(!recovered.is_old());
+    let config = home.read_config().expect("read").expect("config");
+    assert_eq!(config.hub, origin);
+    assert_eq!(config.device, enrolled.config.device);
+    assert_eq!(config.device_name, enrolled.config.device_name);
+    let kept = reopened.load().expect("read").expect("credential");
+    assert_eq!(kept.hub, origin);
+    assert_eq!(kept.expires_at, enrolled.credential.expires_at);
+    assert!(kept.token.expose() == enrolled.credential.token.expose());
+}

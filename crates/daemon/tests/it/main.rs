@@ -39,3 +39,25 @@ mod mobile_inventory;
 
 #[cfg(target_os = "linux")]
 mod screen_sharing;
+
+/// HMD-055: the desktop app reads this line, so it needs no home folder, token or network.
+#[test]
+fn hmd_055_the_build_revision_and_runtime_environment_do_not_change_the_version_line() {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_anima-daemon"))
+        .arg("--version")
+        .env_clear()
+        .env("ANIMA_SOURCE_REVISION", "runtime-override")
+        .env("ANIMA_VERSION", "999.999.999")
+        .output()
+        .expect("the daemon runs");
+    assert!(output.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        format!("anima-daemon {}\n", env!("CARGO_PKG_VERSION"))
+    );
+    let revision = option_env!("ANIMA_SOURCE_REVISION").filter(|s| !s.is_empty());
+    let expected = revision
+        .map(|value| format!("source revision {value}\n"))
+        .unwrap_or_default();
+    assert_eq!(String::from_utf8_lossy(&output.stderr), expected);
+}

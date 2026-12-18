@@ -86,13 +86,17 @@ async fn daemon(args: Vec<String>) -> ExitCode {
     if let Some(status) = stdio::local_stream(&command).await {
         return status;
     }
+    if matches!(command, Command::Version) {
+        println!("{}", cli::version_line());
+        // HMD-055 parses all of stdout as a single version line.
+        if let Some(revision) = option_env!("ANIMA_SOURCE_REVISION").filter(|s| !s.is_empty()) {
+            eprintln!("source revision {revision}");
+        }
+        return ExitCode::SUCCESS;
+    }
     logging::start();
     if let Some(result) = holder_mode::run(&command).await {
         return result;
-    }
-    if matches!(command, Command::Version) {
-        println!("{}", cli::version_line());
-        return ExitCode::SUCCESS;
     }
     let home = match Home::locate(
         |name| std::env::var(name).ok(),
