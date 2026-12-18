@@ -30,12 +30,7 @@ fn only_the_current_publishable_project_program_pair_can_start() {
             .targets(candidates.clone())
             .is_empty()
     );
-    private_file::write(
-        home.dir(),
-        "thread-sync.json",
-        br#"{"shareTranscripts":true}"#,
-    )
-    .unwrap();
+    enable_sharing(&home);
 
     let active = Policy::read(&home, user.clone());
     let advertised = active.targets(candidates.clone());
@@ -159,12 +154,7 @@ fn custom_creation_requires_the_exact_offered_private_root_and_current_grant() {
         folder: root.clone(),
         program: Program::Codex,
     };
-    private_file::write(
-        home.dir(),
-        "thread-sync.json",
-        br#"{"shareTranscripts":true}"#,
-    )
-    .unwrap();
+    enable_sharing(&home);
     let configure = |grant: &Path| {
         let settings = Settings {
             threads: true,
@@ -209,4 +199,13 @@ fn custom_creation_requires_the_exact_offered_private_root_and_current_grant() {
     launch.folder = root.join("Clock/nested");
     assert_eq!(run(&policy, &launch), Ok(Mode::Ask));
     assert!(run(&configure(&user), &launch).is_err());
+}
+
+fn enable_sharing(home: &Home) {
+    private_file::write(
+        home.dir(),
+        "thread-sync.json",
+        br#"{"shareTranscripts":true}"#,
+    )
+    .unwrap();
 }
