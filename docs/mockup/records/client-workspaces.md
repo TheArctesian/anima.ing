@@ -28,3 +28,4 @@
 - Compared: `07290349f` (2026-12-18, A2ad). Devices keeps the existing enrollment control and waits for the saved preference. Projects retains source recovery below history, exact inspection and the placement picker from Projects v2. Compared the combined source against the workspace layouts. Native verification remains open.
 
 - Compared: `7495e07bf` (2026-12-18, D18-ATLAS-RESOLVE). Compared the device layout by source. The automatic position sits in Device details. Storage, Logs and the tab order stay in place.
+- Compared: `7d0ec2222` (2026-12-18, D18-ATLAS-RESOLVE). Compared the merged source. Device details retains the automatic position. Project build placement and image inspection stay in Projects and leave device pins unchanged.

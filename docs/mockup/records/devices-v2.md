@@ -25,3 +25,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.
 
 - Compared: `7495e07bf` (2026-12-18, D18-ATLAS-RESOLVE). WebKit exercised single and bulk pin removal, consent and grouped positions. Frame 7 shows the separate previews and the disabled stale choice.
+- Compared: `7d0ec2222` (2026-12-18, D18-ATLAS-RESOLVE). Compared frame 7 with the merged source. Devices stays first with optional VPN navigation. Review manual pins still separates each preview and disables stale choices.
