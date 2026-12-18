@@ -198,10 +198,7 @@ impl Pusher {
             Event::Inventory(inventory) => self.announced.inventory = Some(inventory),
             Event::Hardware(hardware) => self.announced.hardware = Some(hardware),
             Event::Containers(sample) => self.replace_containers(sample),
-            Event::Distribution(id) => {
-                self.set_updater(Some(&id));
-                self.announced.distribution = Some(id);
-            }
+            Event::Distribution(id) => self.announce_distribution(id),
             Event::AgentUsage(report) => self.usage.take(report),
             #[cfg(unix)]
             Event::ThreadSummaries(batch) => self.thread_summaries.replace(batch),

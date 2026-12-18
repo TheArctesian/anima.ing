@@ -35,20 +35,24 @@ impl Pusher {
     #[must_use]
     pub fn with_updates(self, updates: Option<crate::update::fetch::Updates>) -> Self {
         let mut pusher = Self { updates, ..self };
-        let distribution = pusher.announced.distribution.clone();
-        pusher.set_updater(distribution.as_deref());
+        pusher.set_updater();
         pusher
     }
 
-    /// The updater of this machine from `distribution` (its `/etc/os-release`) and its second
-    /// unit (R-897, AOS-030). On Anima OS the image replaces the daemon, so it fetches no update
-    /// (AOS-026).
-    pub(super) fn set_updater(&mut self, distribution: Option<&str>) {
+    /// The distribution of this machine (its `/etc/os-release`), and the updater that it gives.
+    pub(super) fn announce_distribution(&mut self, id: String) {
+        self.announced.distribution = Some(id);
+        self.set_updater();
+    }
+
+    /// The updater of this machine from its distribution and its second unit (R-897, AOS-030).
+    /// On Anima OS the image replaces the daemon, so it fetches no update (AOS-026).
+    fn set_updater(&mut self) {
         #[cfg(target_os = "linux")]
         let second_unit = self.updates.is_some();
         #[cfg(not(target_os = "linux"))]
         let second_unit = false;
-        self.updater = Updater::of(distribution, second_unit);
+        self.updater = Updater::of(self.announced.distribution.as_deref(), second_unit);
         #[cfg(target_os = "linux")]
         if self.updater == Updater::AnimaOs {
             self.updates = None;

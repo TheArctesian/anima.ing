@@ -1,0 +1,170 @@
+[   37.936522] u3vm systemd[1]: Started anima-fakehub.service - U6-daemon VM run: the fake hub on the link socket.
+[   38.404094] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[   38.443858] u3vm anima-daemon[1143]: 2026-12-18T11:44:15.338438Z  INFO anima_daemon::report: the daemon is running device=ccdf7067-b15c-4971-8797-20192a5a6979
+[   38.444255] u3vm anima-daemon[1143]: 2026-12-18T11:44:15.338809Z  INFO anima_daemon::report: agent usage counts state="system_unit"
+[   48.445470] u3vm anima-daemon[1143]: 2026-12-18T11:44:25.930342Z  INFO anima_daemon::report: this daemon was enrolled before device keys and does not know the identity of its hub yet; it gives the hub a key once a push answer names the hub
+[   58.777679] u3vm systemd[1]: Starting anima-daemon-update.service - Anima daemon update: replaces the daemon program, checks it and rolls it back...
+[   58.830946] u3vm systemd[1]: Started anima-daemon-update.service - Anima daemon update: replaces the daemon program, checks it and rolls it back.
+[   59.060757] u3vm anima-daemon.updater[1401]: anima-daemon update: replaces 0.3.0 with 0.4.0
+[   59.552486] u3vm systemd[1]: Stopping anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub...
+[   59.553581] u3vm anima-daemon[1143]: 2026-12-18T11:44:37.038497Z  INFO anima_daemon::report: the daemon is stopping
+[   59.557858] u3vm systemd[1]: anima-daemon.service: Deactivated successfully.
+[   59.558093] u3vm systemd[1]: Stopped anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[   59.582267] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[   59.614740] u3vm anima-daemon[1411]: 2026-12-18T11:44:37.099759Z  INFO anima_daemon::report: agent usage counts state="system_unit"
+[   59.615350] u3vm anima-daemon[1411]: 2026-12-18T11:44:37.100039Z  INFO anima_daemon::report: the daemon is running device=ccdf7067-b15c-4971-8797-20192a5a6979
+[   69.616826] u3vm anima-daemon[1411]: 2026-12-18T11:44:47.101393Z  INFO anima_daemon::report: this daemon was enrolled before device keys and does not know the identity of its hub yet; it gives the hub a key once a push answer names the hub
+[   69.631174] u3vm anima-daemon.updater[1401]: anima-daemon update: 0.4.0 passed its check
+[   69.636190] u3vm systemd[1]: anima-daemon-update.service: Deactivated successfully.
+[   69.636488] u3vm systemd[1]: anima-daemon-update.service: Consumed 1.006s CPU time, 114.6M memory peak.
+[   90.446811] u3vm systemd[1]: Starting anima-daemon-update.service - Anima daemon update: replaces the daemon program, checks it and rolls it back...
+[   90.489895] u3vm systemd[1]: Started anima-daemon-update.service - Anima daemon update: replaces the daemon program, checks it and rolls it back.
+[   90.595592] u3vm anima-daemon.updater[1812]: anima-daemon update: replaces 0.4.0 with 0.3.0
+[   90.662201] u3vm systemd[1]: Stopping anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub...
+[   90.662950] u3vm anima-daemon[1411]: 2026-12-18T11:45:08.147630Z  INFO anima_daemon::report: the daemon is stopping
+[   90.666727] u3vm systemd[1]: anima-daemon.service: Deactivated successfully.
+[   90.666918] u3vm systemd[1]: Stopped anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[   90.690917] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[   90.741465] u3vm anima-daemon[1822]: 2026-12-18T11:45:08.226035Z  INFO anima_daemon::report: the daemon is running device=ccdf7067-b15c-4971-8797-20192a5a6979
+[   90.741465] u3vm anima-daemon[1822]: 2026-12-18T11:45:08.226122Z  INFO anima_daemon::report: agent usage counts state="system_unit"
+[  100.742031] u3vm anima-daemon[1822]: 2026-12-18T11:45:18.227035Z  INFO anima_daemon::report: this daemon was enrolled before device keys and does not know the identity of its hub yet; it gives the hub a key once a push answer names the hub
+[  100.841596] u3vm anima-daemon.updater[1812]: anima-daemon update: 0.3.0 passed its check
+[  100.845390] u3vm systemd[1]: anima-daemon-update.service: Deactivated successfully.
+[  100.845550] u3vm systemd[1]: anima-daemon-update.service: Consumed 384ms CPU time, 114.5M memory peak.
+[  120.881264] u3vm systemd[1]: Starting anima-daemon-update.service - Anima daemon update: replaces the daemon program, checks it and rolls it back...
+[  120.927906] u3vm systemd[1]: Started anima-daemon-update.service - Anima daemon update: replaces the daemon program, checks it and rolls it back.
+[  121.012034] u3vm anima-daemon.updater[2231]: anima-daemon update: replaces 0.3.0 with 0.5.0
+[  121.118732] u3vm systemd[1]: Stopping anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub...
+[  121.119004] u3vm anima-daemon[1822]: 2026-12-18T11:45:38.604033Z  INFO anima_daemon::report: the daemon is stopping
+[  121.127264] u3vm systemd[1]: anima-daemon.service: Deactivated successfully.
+[  121.127444] u3vm systemd[1]: Stopped anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  121.151724] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  121.196519] u3vm anima-daemon[2240]: 2026-12-18T11:45:38.681488Z  INFO anima_daemon::report: agent usage counts state="system_unit"
+[  121.196519] u3vm anima-daemon[2240]: 2026-12-18T11:45:38.681523Z  INFO anima_daemon::report: the daemon is running device=ccdf7067-b15c-4971-8797-20192a5a6979
+[  131.197751] u3vm anima-daemon[2240]: 2026-12-18T11:45:48.682718Z  INFO anima_daemon::report: this daemon was enrolled before device keys and does not know the identity of its hub yet; it gives the hub a key once a push answer names the hub
+[  131.199312] u3vm anima-daemon[2240]: 2026-12-18T11:45:48.684273Z  WARN anima_daemon::report: the hub cannot store now; keeping the points
+[  301.125745] u3vm anima-daemon.updater[2231]: anima-daemon update: 0.5.0 rolled back: no_check
+[  301.133539] u3vm systemd[1]: Stopping anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub...
+[  301.133959] u3vm anima-daemon[2240]: 2026-12-18T11:48:38.618876Z  INFO anima_daemon::report: the daemon is stopping
+[  301.143374] u3vm systemd[1]: anima-daemon.service: Deactivated successfully.
+[  301.143578] u3vm systemd[1]: Stopped anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  301.159930] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  301.205846] u3vm anima-daemon[4621]: 2026-12-18T11:48:38.690858Z  INFO anima_daemon::report: the daemon is running device=ccdf7067-b15c-4971-8797-20192a5a6979
+[  301.206086] u3vm anima-daemon[4621]: 2026-12-18T11:48:38.690885Z  INFO anima_daemon::report: agent usage counts state="system_unit"
+[  311.208220] u3vm anima-daemon[4621]: 2026-12-18T11:48:48.693179Z  INFO anima_daemon::report: this daemon was enrolled before device keys and does not know the identity of its hub yet; it gives the hub a key once a push answer names the hub
+[  311.299042] u3vm systemd[1]: anima-daemon-update.service: Deactivated successfully.
+[  311.299190] u3vm systemd[1]: anima-daemon-update.service: Consumed 4.868s CPU time, 114.7M memory peak.
+[  321.316189] u3vm systemd[1]: Starting anima-daemon-update.service - Anima daemon update: replaces the daemon program, checks it and rolls it back...
+[  321.343322] u3vm systemd[1]: Started anima-daemon-update.service - Anima daemon update: replaces the daemon program, checks it and rolls it back.
+[  321.408074] u3vm anima-daemon.updater[4868]: anima-daemon update: replaces 0.3.0 with 0.5.0
+[  321.475877] u3vm systemd[1]: Stopping anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub...
+[  321.476158] u3vm anima-daemon[4621]: 2026-12-18T11:48:58.961187Z  INFO anima_daemon::report: the daemon is stopping
+[  321.481236] u3vm systemd[1]: anima-daemon.service: Deactivated successfully.
+[  321.481391] u3vm systemd[1]: Stopped anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  321.497240] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  321.543287] u3vm anima-daemon[4920]: 2026-12-18T11:48:59.028322Z  INFO anima_daemon::report: agent usage counts state="system_unit"
+[  321.543868] u3vm anima-daemon[4920]: 2026-12-18T11:48:59.028876Z  INFO anima_daemon::report: the daemon is running device=ccdf7067-b15c-4971-8797-20192a5a6979
+[  331.544398] u3vm anima-daemon[4920]: 2026-12-18T11:49:09.029231Z  INFO anima_daemon::report: this daemon was enrolled before device keys and does not know the identity of its hub yet; it gives the hub a key once a push answer names the hub
+[  331.546820] u3vm anima-daemon[4920]: 2026-12-18T11:49:09.031129Z  WARN anima_daemon::report: the hub cannot store now; keeping the points
+[  501.469711] u3vm anima-daemon.updater[4868]: anima-daemon update: 0.5.0 rolled back: no_check
+[  501.476390] u3vm systemd[1]: Stopping anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub...
+[  501.476823] u3vm anima-daemon[4920]: 2026-12-18T11:51:58.961822Z  INFO anima_daemon::report: the daemon is stopping
+[  501.486786] u3vm systemd[1]: anima-daemon.service: Deactivated successfully.
+[  501.486958] u3vm systemd[1]: Stopped anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  501.502038] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  501.546396] u3vm anima-daemon[7320]: 2026-12-18T11:51:59.031410Z  INFO anima_daemon::report: the daemon is running device=ccdf7067-b15c-4971-8797-20192a5a6979
+[  501.546629] u3vm anima-daemon[7320]: 2026-12-18T11:51:59.031596Z  INFO anima_daemon::report: agent usage counts state="system_unit"
+[  511.547760] u3vm anima-daemon[7320]: 2026-12-18T11:52:09.032561Z  INFO anima_daemon::report: this daemon was enrolled before device keys and does not know the identity of its hub yet; it gives the hub a key once a push answer names the hub
+[  511.628373] u3vm systemd[1]: anima-daemon-update.service: Deactivated successfully.
+[  511.628613] u3vm systemd[1]: anima-daemon-update.service: Consumed 4.548s CPU time, 114.7M memory peak.
+[  621.586571] u3vm systemd[1]: Starting anima-daemon-update.service - Anima daemon update: replaces the daemon program, checks it and rolls it back...
+[  621.623732] u3vm systemd[1]: Started anima-daemon-update.service - Anima daemon update: replaces the daemon program, checks it and rolls it back.
+[  621.635636] u3vm anima-daemon.updater[7937]: anima-daemon update: replaces 0.3.0 with 0.6.0
+[  621.674072] u3vm systemd[1]: Stopping anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub...
+[  621.674413] u3vm anima-daemon[7320]: 2026-12-18T11:53:59.159373Z  INFO anima_daemon::report: the daemon is stopping
+[  621.676779] u3vm systemd[1]: anima-daemon.service: Deactivated successfully.
+[  621.676921] u3vm systemd[1]: Stopped anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  621.692966] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  621.725256] u3vm systemd[1]: anima-daemon.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
+[  621.725262] u3vm systemd[1]: anima-daemon.service: Failed with result 'exit-code'.
+[  631.769890] u3vm systemd[1]: anima-daemon.service: Scheduled restart job, restart counter is at 1.
+[  631.785133] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  631.820063] u3vm systemd[1]: anima-daemon.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
+[  631.820077] u3vm systemd[1]: anima-daemon.service: Failed with result 'exit-code'.
+[  641.879355] u3vm systemd[1]: anima-daemon.service: Scheduled restart job, restart counter is at 2.
+[  641.894795] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  641.930517] u3vm systemd[1]: anima-daemon.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
+[  641.930523] u3vm systemd[1]: anima-daemon.service: Failed with result 'exit-code'.
+[  642.019809] u3vm anima-daemon.updater[7937]: anima-daemon update: 0.6.0 rolled back: start_failed
+[  642.026162] u3vm systemd[1]: Stopped anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  642.040249] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  642.077783] u3vm anima-daemon[8196]: 2026-12-18T11:54:19.562793Z  INFO anima_daemon::report: the daemon is running device=ccdf7067-b15c-4971-8797-20192a5a6979
+[  642.078035] u3vm anima-daemon[8196]: 2026-12-18T11:54:19.562969Z  INFO anima_daemon::report: agent usage counts state="system_unit"
+[  652.079594] u3vm anima-daemon[8196]: 2026-12-18T11:54:29.564100Z  INFO anima_daemon::report: this daemon was enrolled before device keys and does not know the identity of its hub yet; it gives the hub a key once a push answer names the hub
+[  652.200203] u3vm systemd[1]: anima-daemon-update.service: Deactivated successfully.
+[  662.113635] u3vm systemd[1]: Starting anima-daemon-update.service - Anima daemon update: replaces the daemon program, checks it and rolls it back...
+[  662.153047] u3vm systemd[1]: Started anima-daemon-update.service - Anima daemon update: replaces the daemon program, checks it and rolls it back.
+[  662.164089] u3vm anima-daemon.updater[8440]: anima-daemon update: replaces 0.3.0 with 0.6.0
+[  662.201274] u3vm systemd[1]: Stopping anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub...
+[  662.201383] u3vm anima-daemon[8196]: 2026-12-18T11:54:39.686399Z  INFO anima_daemon::report: the daemon is stopping
+[  662.206701] u3vm systemd[1]: anima-daemon.service: Deactivated successfully.
+[  662.206816] u3vm systemd[1]: Stopped anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  662.222053] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  662.254614] u3vm systemd[1]: anima-daemon.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
+[  662.254621] u3vm systemd[1]: anima-daemon.service: Failed with result 'exit-code'.
+[  672.256938] u3vm systemd[1]: anima-daemon.service: Scheduled restart job, restart counter is at 1.
+[  672.270870] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  672.302870] u3vm systemd[1]: anima-daemon.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
+[  672.302882] u3vm systemd[1]: anima-daemon.service: Failed with result 'exit-code'.
+[  682.357538] u3vm systemd[1]: anima-daemon.service: Scheduled restart job, restart counter is at 2.
+[  682.372401] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  682.415172] u3vm systemd[1]: anima-daemon.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
+[  682.415184] u3vm systemd[1]: anima-daemon.service: Failed with result 'exit-code'.
+[  682.590398] u3vm anima-daemon.updater[8440]: anima-daemon update: 0.6.0 rolled back: start_failed
+[  682.597854] u3vm systemd[1]: Stopped anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  682.613191] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  682.655792] u3vm anima-daemon[8776]: 2026-12-18T11:55:00.140807Z  INFO anima_daemon::report: agent usage counts state="system_unit"
+[  682.656326] u3vm anima-daemon[8776]: 2026-12-18T11:55:00.141255Z  INFO anima_daemon::report: the daemon is running device=ccdf7067-b15c-4971-8797-20192a5a6979
+[  692.657302] u3vm anima-daemon[8776]: 2026-12-18T11:55:10.142176Z  INFO anima_daemon::report: this daemon was enrolled before device keys and does not know the identity of its hub yet; it gives the hub a key once a push answer names the hub
+[  702.815049] u3vm systemd[1]: anima-daemon-update.service: Deactivated successfully.
+[  712.732131] u3vm systemd[1]: Starting anima-daemon-update.service - Anima daemon update: replaces the daemon program, checks it and rolls it back...
+[  712.768310] u3vm systemd[1]: Started anima-daemon-update.service - Anima daemon update: replaces the daemon program, checks it and rolls it back.
+[  712.839717] u3vm anima-daemon.updater[9172]: anima-daemon update: replaces 0.3.0 with 0.5.0
+[  712.907748] u3vm systemd[1]: Stopping anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub...
+[  712.907971] u3vm anima-daemon[8776]: 2026-12-18T11:55:30.392939Z  INFO anima_daemon::report: the daemon is stopping
+[  712.911600] u3vm systemd[1]: anima-daemon.service: Deactivated successfully.
+[  712.913188] u3vm systemd[1]: Stopped anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  712.933080] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  712.970153] u3vm anima-daemon[9182]: 2026-12-18T11:55:30.455157Z  INFO anima_daemon::report: agent usage counts state="system_unit"
+[  712.970153] u3vm anima-daemon[9182]: 2026-12-18T11:55:30.455177Z  INFO anima_daemon::report: the daemon is running device=ccdf7067-b15c-4971-8797-20192a5a6979
+[  719.698065] u3vm systemd[1]: Stopping anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub...
+[  719.698502] u3vm anima-daemon[9182]: 2026-12-18T11:55:37.183457Z  INFO anima_daemon::report: the daemon is stopping
+[  719.701892] u3vm systemd[1]: anima-daemon.service: Deactivated successfully.
+[  719.702071] u3vm systemd[1]: Stopped anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  721.850259] u3vm anima-daemon.updater[9172]: anima-daemon update: the daemon was stopped during the check of 0.5.0; the previous version is back and stays stopped
+[  721.853446] u3vm systemd[1]: anima-daemon-update.service: Deactivated successfully.
+[  721.853608] u3vm systemd[1]: anima-daemon-update.service: Consumed 335ms CPU time, 114.8M memory peak.
+[  742.563649] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  742.597671] u3vm anima-daemon[9454]: 2026-12-18T11:56:00.082317Z  INFO anima_daemon::report: the daemon is running device=ccdf7067-b15c-4971-8797-20192a5a6979
+[  742.597671] u3vm anima-daemon[9454]: 2026-12-18T11:56:00.082460Z  INFO anima_daemon::report: agent usage counts state="system_unit"
+[  752.598162] u3vm anima-daemon[9454]: 2026-12-18T11:56:10.083105Z  INFO anima_daemon::report: this daemon was enrolled before device keys and does not know the identity of its hub yet; it gives the hub a key once a push answer names the hub
+[  762.684568] u3vm systemd[1]: Starting anima-daemon-update.service - Anima daemon update: replaces the daemon program, checks it and rolls it back...
+[  762.730599] u3vm systemd[1]: Started anima-daemon-update.service - Anima daemon update: replaces the daemon program, checks it and rolls it back.
+[  762.870624] u3vm anima-daemon.updater[9685]: anima-daemon update: replaces 0.3.0 with 0.5.0
+[  762.930792] u3vm systemd[1]: Stopping anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub...
+[  762.931080] u3vm anima-daemon[9454]: 2026-12-18T11:56:20.415924Z  INFO anima_daemon::report: the daemon is stopping
+[  762.935900] u3vm systemd[1]: anima-daemon.service: Deactivated successfully.
+[  762.936040] u3vm systemd[1]: Stopped anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  762.957477] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[  762.995175] u3vm anima-daemon[9694]: 2026-12-18T11:56:20.480005Z  INFO anima_daemon::report: agent usage counts state="system_unit"
+[  762.995175] u3vm anima-daemon[9694]: 2026-12-18T11:56:20.480031Z  INFO anima_daemon::report: the daemon is running device=ccdf7067-b15c-4971-8797-20192a5a6979
+-- Boot 3c9d8b416e91443580fe47246ef3ff1c --
+[   15.730895] u3vm systemd[1]: Starting anima-daemon-update.service - Anima daemon update: replaces the daemon program, checks it and rolls it back...
+[   15.734650] u3vm systemd[1]: Started anima-fakehub.service - U6-daemon VM run: the fake hub on the link socket.
+[   15.835924] u3vm systemd[1]: Started anima-daemon-update.service - Anima daemon update: replaces the daemon program, checks it and rolls it back.
+[   15.909825] u3vm systemd[1]: Started anima-daemon.service - Anima daemon: pushes this computer's metrics to the hub.
+[   15.981662] u3vm anima-daemon[701]: 2026-12-18T11:56:43.965967Z  INFO anima_daemon::report: the daemon is running device=ccdf7067-b15c-4971-8797-20192a5a6979
+[   15.983080] u3vm anima-daemon[701]: 2026-12-18T11:56:43.967064Z  INFO anima_daemon::report: agent usage counts state="system_unit"
+[   25.983551] u3vm anima-daemon[701]: 2026-12-18T11:56:53.967924Z  INFO anima_daemon::report: this daemon was enrolled before device keys and does not know the identity of its hub yet; it gives the hub a key once a push answer names the hub
+[   26.049973] u3vm anima-daemon.updater[657]: anima-daemon update: 0.5.0 passed its check
+[   26.054145] u3vm systemd[1]: anima-daemon-update.service: Deactivated successfully.
