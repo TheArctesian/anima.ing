@@ -9564,3 +9564,14 @@ its existing records. No key is copied and no hub record is automatically revoke
 Only one app supervises the link. Nightly takes control when both run. Stable resumes when Nightly
 exits. On macOS, Stable also prefers the installed sibling Nightly link program after checking its
 path, Developer ID team and program identifier. A build without that trust uses its own program.
+
+## R-NEW-groklimits — The daemon reads the Grok token for the plan limit (OD-E38)
+
+The operator, 2026-12-17, in a coding session, first-hand, decided OD-E38 of
+[extensions-plan.md](plans/extensions-plan.md) with "b": the daemon reads the token of the Grok sign-in and asks the
+billing address of Grok itself, as T3 Code asks it through its proxy. Task AU-21 builds it.
+
+This is an exception to the rule that no token is read for Agent usage (AIS-022) for this one token and this one
+address only. The token goes only to `https://cli-chat-proxy.grok.com/v1/billing` over HTTPS. It never goes to the hub,
+a log, an error, a report or a file of Anima.ing. A security review (CAP-025) comes before the merge of AU-21.
+
