@@ -9714,6 +9714,24 @@ merge.
    K7, one setting for the folder of the kept releases; K1, `Device.update`, one read of the updates for
    `anima update status` and its MCP read, and the mutations start, pause, stop, roll back, hold, try again and the
    setting, which refuse an API key (OD-ROL-9).
+
+## R-909 — Answers on the report of U28
+
+Operator, 2026-12-18, first-hand, each question with the recommendation of the session first. The two questions came
+from the branch `updates/u28-bootstrap` of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); that
+branch writes them as decided.
+
+1. The source of the release of the bootstrap (OD-W70): (C), both, as recommended. By default the
+   bootstrap fetches the release from the hub of the machine over the update routes of K8 Section 8
+   ([daemon-push.md](../contracts/daemon-push.md)). It reads the hub address and the token from the configuration of the
+   daemon, keeps them in memory only, and never logs or prints them (LOG-007). With `--from-release-host` it fetches the
+   release from `releases.anima.ing` and prints the SHA-256 of the program, for the operator to compare with a second
+   source. In each case the check of the signature comes before any change.
+2. A legacy daemon in a user unit (OD-W71): (A), as built. The operator thinks that the four production
+   machines use a system unit, but this is not confirmed. The bootstrap finds a user unit, refuses it and prints a clear
+   message. Before the rollout, the operator confirms the form on one machine with `systemctl list-unit-files 'anima*'`
+   and `systemctl --user list-unit-files 'anima*'`. The conversion of a user unit to a system unit is deferred
+   ([deferred.md](deferred.md)).
 ## R-901 — The status page is a Cloudflare Worker with a cron (OD-OFR49)
 
 Operator, 2026-12-17, first-hand in the side session "Build the status page at status.anima.ing", which the session

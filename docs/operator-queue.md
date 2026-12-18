@@ -616,6 +616,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-444 | Desktop Chat discovery and OpenUI (CH21) |
 | HT-442 | Library on a phone and live accounts (XP-13) |
 | HT-450 | The build that a real daemon reports (U29, ROL-051, R-897, AOS-030) |
+| HT-469 | The bootstrap of a real legacy daemon (U28, R-897, ROL-044, ROL-018) |
 | HT-449 | The restart into an update when idle (U18) |
 | HT-448 | The web page offers the new build and reloads by itself (U19, UPD-016) |
 | HT-468 | A rollout of a real daemon release updates two machines and rolls one back (U6-hub) |

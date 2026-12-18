@@ -77,14 +77,36 @@ impl ReleaseKeys {
         signature: &str,
         expected: Expected,
     ) -> Result<Checked, Refusal> {
+        self.check_signed(record, signature, expected)
+            .map(|(checked, _)| checked)
+    }
+
+    /// [`ReleaseKeys::check`], and the key whose signature is good: the bootstrap of a legacy
+    /// daemon (U28) keeps the channel of its own program by it.
+    ///
+    /// # Errors
+    ///
+    /// The errors of [`ReleaseKeys::check`].
+    pub fn check_signed(
+        &self,
+        record: &[u8],
+        signature: &str,
+        expected: Expected,
+    ) -> Result<(Checked, PublicKey), Refusal> {
         for key in &self.0 {
             match release_record::check(record, signature, key, expected) {
                 Err(Refusal::RecordSignature) => {}
-                decided => return decided,
+                decided => return decided.map(|checked| (checked, *key)),
             }
         }
         Err(Refusal::RecordSignature)
     }
+}
+
+/// Whether `key` is the key of the nightly releases ([`NIGHTLY_KEY`]).
+#[must_use]
+pub fn is_nightly(key: &PublicKey) -> bool {
+    PublicKey::from_key_file(NIGHTLY_KEY).is_ok_and(|nightly| nightly == *key)
 }
 
 /// What the daemon stored: the record and the text of its signature file.
