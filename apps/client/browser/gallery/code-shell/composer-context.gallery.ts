@@ -3,6 +3,7 @@ import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { installDesktopShell } from '../threads/desktop-shell';
 import { EVERY_STATE, IDS } from '../threads/scenario';
+import { ON_TITLE } from './draft';
 
 const PATH = 'gates.ts';
 const FILE = 'before\r\nexact line two\r\n  exact line three\r\nafter';
@@ -16,7 +17,7 @@ async function selectThread(page: Page, title: RegExp): Promise<void> {
   const toggle = page.getByRole('button', { name: /^Toggle the thread list/ });
   await expect(toggle).toBeVisible();
   if (await toggle.getAttribute('aria-pressed') === 'false') await toggle.click();
-  await row.click();
+  await row.click(ON_TITLE);
 }
 
 async function mockSources(page: Page): Promise<void> {

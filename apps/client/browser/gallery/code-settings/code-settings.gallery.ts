@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { HEIGHT, MODES, storedSettings, type Mode } from '../shots';
+import { ON_TITLE } from '../code-shell/draft';
 import { section } from '../steps';
 import { installDesktopShell } from '../threads/desktop-shell';
 import { EVERY_STATE } from '../threads/scenario';
@@ -32,7 +33,7 @@ async function openSettingsAtCode(page: Page): Promise<void> {
 async function openCodeThread(page: Page): Promise<void> {
   await page.goto(`${HUB_ORIGIN}/code`);
   const inbox = page.getByRole('complementary', { name: 'Threads of this computer' });
-  await inbox.getByRole('button', { name: /Why does the gates run stop at limits/ }).first().click();
+  await inbox.getByRole('button', { name: /Why does the gates run stop at limits/ }).first().click(ON_TITLE);
   await expect(page.getByText('So the way out of a failed limit')).toBeVisible();
 }
 
