@@ -37,6 +37,11 @@ jobs:
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
             echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           }
+      - name: Install the native D-Bus headers for the Linux daemon
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libdbus-1-dev pkg-config
       # The tests run on the runner as its plain user with sudo, as the x86 gates do: root reads files
       # that the permission tests make unreadable, and the protected TH32 fixtures call `sudo -n` and
       # serve HTTPS on distinct loopback addresses.
@@ -60,6 +65,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: link/go.mod
+          cache-dependency-path: link/go.sum
       - name: Build and test the link on aarch64
         working-directory: link
         run: |
