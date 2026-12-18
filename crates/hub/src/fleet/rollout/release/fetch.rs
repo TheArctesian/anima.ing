@@ -87,7 +87,11 @@ impl Gathered {
 
 fn address(host: ReleaseHost<'_>, wanted: Wanted, name: &str) -> Result<Url, FetchError> {
     let mut url = Url::parse(host.origin).map_err(|_| FetchError::Address)?;
-    if url.cannot_be_a_base() || url.query().is_some() || !matches!(url.path(), "" | "/") {
+    if url.cannot_be_a_base()
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || !matches!(url.path(), "" | "/")
+    {
         return Err(FetchError::Address);
     }
     url.path_segments_mut()

@@ -147,7 +147,7 @@ fn versions_of(folder: &Path) -> io::Result<Vec<(Version, PathBuf)>> {
             versions.push((version, entry.path()));
         }
     }
-    versions.sort_by(|left, right| right.0.cmp(&left.0));
+    versions.sort_by_key(|(version, _)| std::cmp::Reverse(*version));
     Ok(versions)
 }
 
@@ -184,9 +184,11 @@ impl Shelf {
     ///
     /// The folder cannot be made.
     pub(super) fn incoming(&self) -> io::Result<Incoming> {
-        let folder = tempfile::Builder::new()
-            .prefix(INCOMING)
-            .tempdir_in(&self.root)?;
+        let mut builder = tempfile::Builder::new();
+        builder.prefix(INCOMING);
+        #[cfg(unix)]
+        builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o700));
+        let folder = builder.tempdir_in(&self.root)?;
         Ok(Incoming { folder })
     }
 

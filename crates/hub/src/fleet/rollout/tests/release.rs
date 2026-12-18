@@ -17,6 +17,9 @@ use crate::fleet::rollout::{
 
 const DAEMON: &[u8] = b"the bytes of anima-daemon, as far as the hub cares";
 
+/// An empty folder.
+const NO_NAME: [&str; 0] = [];
+
 fn wanted(text: &str) -> Wanted {
     Wanted {
         version: version(text),
@@ -91,7 +94,7 @@ async fn rol_011_a_record_of_a_different_key_keeps_nothing_and_reads_no_program_
         refused.to_string(),
         "the release is refused: record_signature"
     );
-    assert!(names_in(root.path()).is_empty());
+    assert_eq!(names_in(root.path()), NO_NAME);
     assert_eq!(
         host.asked(),
         ["release-record.json", "release-record.json.sig"]
@@ -112,7 +115,7 @@ async fn rol_010_a_program_file_that_the_record_does_not_name_keeps_nothing() {
         let refused = fetched(&host, text, &public, &shelf).await.unwrap_err();
         assert_eq!(refused.to_string(), "the release is refused: file_mismatch");
     }
-    assert!(names_in(root.path()).is_empty());
+    assert_eq!(names_in(root.path()), NO_NAME);
 }
 
 #[tokio::test]
@@ -125,7 +128,7 @@ async fn rol_010_a_record_for_a_different_version_is_refused() {
     let shelf = Shelf::open(root.path()).unwrap();
     let refused = fetched(&host, "0.4.0", &public, &shelf).await.unwrap_err();
     assert!(matches!(refused, FetchError::Refused(_)), "{refused}");
-    assert!(names_in(root.path()).is_empty());
+    assert_eq!(names_in(root.path()), NO_NAME);
 }
 
 #[tokio::test]
@@ -164,7 +167,7 @@ async fn a_release_that_the_host_does_not_hold_names_the_part_and_the_status() {
 }
 
 #[tokio::test]
-async fn an_origin_with_a_path_or_a_query_is_not_a_release_host() {
+async fn an_origin_with_a_path_a_query_or_a_fragment_is_not_a_release_host() {
     let (_, public) = host::key();
     let root = tempfile::tempdir().unwrap();
     let shelf = Shelf::open(root.path()).unwrap();
@@ -172,6 +175,7 @@ async fn an_origin_with_a_path_or_a_query_is_not_a_release_host() {
     for origin in [
         "https://releases.example/a",
         "https://releases.example/?x=1",
+        "https://releases.example/#x",
         "not a url",
     ] {
         let host = ReleaseHost {

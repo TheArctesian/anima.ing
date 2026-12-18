@@ -41,12 +41,11 @@ pub fn served<'k>(
     let said = said?;
     let for_device =
         said.target == Some(target) && (told == Some(version) || said.previous == Some(version));
-    for_device
-        .then(|| {
-            kept.iter()
-                .find(|held| held.release.version == version && held.release.target == target)
-        })
-        .flatten()
+    if !for_device {
+        return None;
+    }
+    kept.iter()
+        .find(|held| held.release.version == version && held.release.target == target)
 }
 
 /// The answer of `POST /daemon/v1/update/record`.

@@ -1,6 +1,6 @@
 //! The folder of the kept releases: the two highest versions of a target, and no trust in its files (ROL-007, ROL-008).
 
-use super::{DAEMON, fetched, host::Host, host::key, host::signed, names_in};
+use super::{DAEMON, NO_NAME, fetched, host::Host, host::key, host::signed, names_in};
 use crate::fleet::rollout::release::{FetchError, Shelf};
 
 #[tokio::test]
@@ -43,7 +43,7 @@ async fn rol_007_a_kept_file_that_changed_on_disk_is_removed_at_the_next_read() 
     bytes[0] ^= 1;
     std::fs::write(&kept.file, bytes).unwrap();
     assert_eq!(shelf.held(&public).unwrap(), []);
-    assert!(names_in(&root.path().join("linux-x86_64")).is_empty());
+    assert_eq!(names_in(&root.path().join("linux-x86_64")), NO_NAME);
 }
 
 #[tokio::test]
@@ -79,7 +79,7 @@ fn the_folder_is_private_and_a_stopped_fetch_leaves_nothing_after_the_next_open(
     std::fs::create_dir(shelf.join(".incoming-stopped")).unwrap();
     std::fs::write(shelf.join(".incoming-stopped/anima-daemon"), DAEMON).unwrap();
     Shelf::open(&shelf).unwrap();
-    assert!(names_in(&shelf).is_empty());
+    assert_eq!(names_in(&shelf), NO_NAME);
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt as _;
