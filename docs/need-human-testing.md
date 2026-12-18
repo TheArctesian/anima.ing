@@ -12848,3 +12848,63 @@ Status: Open. The client tests use a fake clock, a fake `version.json` and a fak
 3. Repeat step 1. Do not select Reload. Put the tab in the background for 16 minutes (a hidden page also checks the hub every 15 minutes, R-896; for a check of that, update the hub while the tab is hidden and shown no notice before) with no session tab open and no typed text. Expect the page to be the new build when you come back.
 4. Repeat step 3 with a session tab open, and then with text typed in a field that you did not save. Expect no reload in both cases.
 5. Open the app on a computer (the desktop shell). Expect no such notice there.
+
+## HT-NEW-osunattendedactivate — Anima OS updates itself with no person (OS5-A2, check 1)
+
+Status: Open. Built: `crates/anima-os-update/src/unattended.rs`, `os/modules/updates.nix` (timer `anima-update-unattended`). The unit tests do not restart a real system. Record: [unattended updates](research/spare-computer-os/unattended-updates-2026-12-17.md). The harness `os/tests/vm/unattended_test.py` runs checks 1 to 4 and part of check 6 in one run of about 40 minutes.
+
+1. On a Linux computer with KVM, start the Nix daemon (`sudo systemctl start nix-daemon.socket`). From the root of the repository, build the fixture `update-boot-vm` with the command of "Updates automated tests" in `os/ISO.md`.
+2. Run `NIX_REMOTE=daemon python3 os/tests/vm/unattended_test.py /tmp/anima-update-boot-vm <a new empty folder with 32 GiB free>`. Expect exit 0.
+3. Open `unattended-results.json` in the output folder. Expect the case `a-good-release-activates-with-no-person-also-after-a-power-loss-in-the-switch` with Passed, and `unselected-disk-unchanged` with Passed. In `serial.log`, expect no command `anima-os-update activate` from the harness before `reboot: Restarting system`.
+
+## HT-NEW-osunattendedholds — A job and a live session hold the restart (OS5-A3, check 2)
+
+Status: Open. Built: `crates/anima-os-maintenance/src/restart_locks.rs`, `observation.rs`, `crates/anima-os-update/src/unattended/sessions.rs`. The unit tests use files and tables, not a running system.
+
+1. Do steps 1 and 2 of HT-NEW-osunattendedactivate.
+2. In `unattended-results.json`, expect Passed for `outside-the-window-no-restart`, `a-restart-lock-holds-the-restart-and-names-its-job` and `a-live-session-holds-the-restart`.
+3. In `serial.log`, expect the restart only after the harness stops the units `test-job` and `test-session`.
+
+## HT-NEW-osunattendedquarantine — A release that fails its gate falls back and is not tried again (OS5-A4, check 3)
+
+Status: Open. Built: `crates/anima-os-update/src/update/health.rs`, `quarantine.rs`, `automatic.rs`. The tests do not boot a candidate that fails.
+
+1. Do steps 1 and 2 of HT-NEW-osunattendedactivate.
+2. Expect Passed for `a-failed-gate-falls-back-by-itself-also-after-a-power-loss-in-the-gate` and `the-quarantined-release-is-not-tried-again`.
+
+## HT-NEW-osunattendedpowerloss — A power loss in the activation and in the gate recovers (OS5-A4, check 4)
+
+Status: Open. Built: `health.rs` (`returned`), `boot.rs` (`candidate_untried`). The harness cuts the power of the VM with QMP `system_reset`. A real power cut on a real disk is not covered.
+
+1. Do steps 1 and 2 of HT-NEW-osunattendedactivate.
+2. Expect Passed for the two cases whose names say "power loss".
+3. Optional, on a test computer with Anima OS and no data of value: stage an update, wait for the unattended restart, and pull the power cable while the screen shows the boot of the new system. Expect the computer to start the new or the previous system, and the update to end as current or quarantined, with `/persist` intact.
+
+## HT-NEW-osunattendedfeed — A corrupted feed, an unsigned release and a withdrawn version are refused (check 5)
+
+Status: Open. The unattended attempt reads the signed feed again before each activation (`update::check`). `os/tests/nixos/update-rust-vm.nix` proves the refusal of a bad signature and a bad hash for the download, not for the unattended attempt. A withdrawn version cannot be refused: the feed of AOS-027 is not built (OD-AOS20).
+
+1. Do step 1 of HT-NEW-osunattendedactivate, then run `update_boot_test.py` until the release is staged, and stop it there (or use the VM of the harness after its first case).
+2. In the VM, replace `latest.json` of the fixture origin with a copy with one changed byte in `payload` (`mount --bind`). Run `systemctl start anima-update-unattended.service` in the window. Expect `jq .phase /persist/anima-updates/unattended-attempt.json` to be `deferred`, the reason to name the signature, and no restart.
+3. Repeat with a feed signed by a different key. Expect the same.
+4. Withdrawn version: waits for OD-AOS20.
+
+## HT-NEW-osunattendedsurvive — Identity, enrolment, networks and workloads stay; the hub shows Expected offline (check 6)
+
+Status: Open. The harness compares `/etc/machine-id`, the sentinels of `/persist` and the read-only root. Enrolment, networks and the hub state need a real hub. Expected offline needs the contract change of Section 18.2 of the proposal (OD-AOS19).
+
+1. Do steps 1 and 2 of HT-NEW-osunattendedactivate. Expect the last case to pass; it checks the machine identity and the sentinels.
+2. On a test Anima OS device that a test hub enrols, with one hosted application and a saved Wi-Fi network: let an unattended update run. After the restart, expect the same device in the hub (no new enrolment), the same network, and the application running.
+3. Expected offline in the hub: waits for OD-AOS19.
+
+## HT-NEW-osunattendedfleet — A fleet of three stops at the first failure (AOS-030, check 7)
+
+Status: Open. Not built: AOS-030 waits for U6 and the ruling of OD-AOS19.
+
+1. When AOS-030 is built: start an OS rollout on three disposable VMs, where the second gets a release that fails its gate. Expect the first device updated, the second fallen back, and the third not offered the release.
+
+## HT-NEW-osunattendeddaemononly — A daemon-only release is never offered to Anima OS (check 8)
+
+Status: Open. Not built from the OS side: it needs U29 (R-897, `daemonBuild.updater` `anima_os`) and U6 on `dev`.
+
+1. When U29 and U6 are on `dev`: enrol an Anima OS VM and a Linux VM with the daemon unit to a test hub. Start a daemon rollout. Expect the Linux VM in the rollout, and the Anima OS VM shown as "Updated with Anima OS" and never told a daemon version.

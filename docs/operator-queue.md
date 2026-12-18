@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (144)
+## 2. Open decisions (147)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -166,6 +166,9 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-SHA8 | Part 2: may a relay on the computer change the requests of a subscription sign-in (the terms of the provider) | Open. | [proposals/shortened-answers.md](proposals/shortened-answers.md) |
 | OD-SHA5 | The number of rows kept: fixed (15, plus each row of SHA-001), or Headroom's adaptive number | Open. | [proposals/shortened-answers.md](proposals/shortened-answers.md) |
 | OD-AOS15 | The Apple Silicon and Snapdragon previews (AOS-052, AOS-053), four questions. (1) Kernels and firmware in a signed image. (2) Update selection and fallback with… | Open, in part answered (R-777, operator, 2026-12-09): the operator has an M3 Mac and an M5 Mac and does not test on them, and has no Snapdragon laptop. The oper… | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
+| OD-AOS19 | Do you approve the contract change of Section 18.2 (K8 member `osUpdate` with the boot state, `hubConfirmed`, the restart notice and the update state; K1 `Devic… | Open | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
+| OD-AOS20 | The brief of R-NEW-osautoupdate says that AOS-027 (feed format 2 with withdrawn versions) is built. It is not: the feed is format 1, so a device cannot refuse a… | Open | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
+| OD-AOS21 | The default window is 03:00 for 120 minutes in device time, and an installed device is in UTC unless its owner sets a time zone. Keep it, or choose a different… | Open | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
 | OD-1 | User interface framework | SvelteKit in static mode. It makes small bundles and works well with Tauri. React is also acceptable. | [spec/design-spec.md](spec/design-spec.md) |
 | OD-2 | Hub authentication method | One operator account with a password and a TOTP second factor. Add OIDC in a later version. | [spec/design-spec.md](spec/design-spec.md) |
 | OD-3 | Desktop client without a hub | Not supported. A later version can add direct SSH from the Rust layer for offline use. | [spec/design-spec.md](spec/design-spec.md) |
@@ -227,7 +230,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (418)
+## 4. Checks that only the operator can do (426)
 
 | Check | What |
 | --- | --- |
@@ -613,6 +616,14 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-444 | Desktop Chat discovery and OpenUI (CH21) |
 | HT-442 | Library on a phone and live accounts (XP-13) |
 | HT-448 | The web page offers the new build and reloads by itself (U19, UPD-016) |
+| HT-NEW-osunattendedactivate | Anima OS updates itself with no person (OS5-A2, check 1) |
+| HT-NEW-osunattendedholds | A job and a live session hold the restart (OS5-A3, check 2) |
+| HT-NEW-osunattendedquarantine | A release that fails its gate falls back and is not tried again (OS5-A4, check 3) |
+| HT-NEW-osunattendedpowerloss | A power loss in the activation and in the gate recovers (OS5-A4, check 4) |
+| HT-NEW-osunattendedfeed | A corrupted feed, an unsigned release and a withdrawn version are refused (check 5) |
+| HT-NEW-osunattendedsurvive | Identity, enrolment, networks and workloads stay; the hub shows Expected offline (check 6) |
+| HT-NEW-osunattendedfleet | A fleet of three stops at the first failure (AOS-030, check 7) |
+| HT-NEW-osunattendeddaemononly | A daemon-only release is never offered to Anima OS (check 8) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

@@ -78,6 +78,11 @@ async fn attempt(observed_at: u64) -> Result<Value> {
         );
     }
     let window = window::unattended(closes_at).await?;
+    restarted(&window, &version, closes_at, observed_at)
+}
+
+/// The outcome of the restart window: what it did, and the work that held it when it deferred.
+fn restarted(window: &Value, version: &str, closes_at: u64, observed_at: u64) -> Result<Value> {
     let waiting = match window["phase"].as_str() {
         Some("deferred") => drain_record::DrainRecord::read()?
             .filter(|record| {
