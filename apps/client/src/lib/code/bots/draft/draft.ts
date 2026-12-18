@@ -31,9 +31,12 @@ const GAPS: readonly DraftGap[] = ['name', 'instructions', 'repository', 'trigge
 const PROGRAMS: readonly AgentThreadLaunchProgram[] = ['claude_code', 'codex'];
 const EVENTS = Object.keys(EVENT_CHIPS) as BotEventKind[];
 
+/** What the draft is read from: a call of a tool with its result. */
+export type DraftCall = Pick<ToolCall, 'name' | 'input' | 'output' | 'failed'>;
+
 /** Claude Code names the call `mcp__<server>__anima_bot_draft`; Codex names it `mcp`, with `<server> anima_bot_draft`. */
-function isDraftTool(tool: ToolCall): boolean {
-  return /(^|__)anima_bot_draft$/.test(tool.name) || (tool.name === 'mcp' && /(^|\s)anima_bot_draft$/.test(tool.input.trim()));
+export function isDraftCall(name: string, input: string): boolean {
+  return /(^|__)anima_bot_draft$/.test(name) || (name === 'mcp' && /(^|\s)anima_bot_draft$/.test(input.trim()));
 }
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -83,8 +86,8 @@ function given<T extends object>(value: T): T {
 }
 
 /** The draft of one tool call, or `null` when the call is not `anima_bot_draft`, failed or gave no readable result. */
-export function draftOf(tool: ToolCall): BotSeed | null {
-  if (!isDraftTool(tool) || tool.failed || tool.output === null) return null;
+export function draftOf(tool: DraftCall): BotSeed | null {
+  if (!isDraftCall(tool.name, tool.input) || tool.failed || tool.output === null) return null;
   let parsed: unknown;
   try {
     parsed = JSON.parse(tool.output);
@@ -114,7 +117,7 @@ export function draftOf(tool: ToolCall): BotSeed | null {
 }
 
 /** The draft of the last `anima_bot_draft` call among `tools` that gave one: the agent's newest version of it. */
-export function lastDraft(tools: readonly ToolCall[]): BotSeed | null {
+export function lastDraft(tools: readonly DraftCall[]): BotSeed | null {
   for (const tool of [...tools].reverse()) {
     const seed = draftOf(tool);
     if (seed !== null) return seed;

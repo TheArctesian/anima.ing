@@ -69,11 +69,14 @@
       <p class="meta" role="status">Reading the session from {node}…</p>
     {/if}
     <ol class="transcript" aria-label="Content of the session">
+      <!-- A session of another computer is read only: its words, never the card of a bot draft (THR-295). -->
       {#each conversation.messages as message (message.sequence)}
-        <li class={message.role}>
-          <span class="who">{message.role === 'you' ? 'You' : message.role === 'agent' ? programWords(session.program) : 'Note'}</span>
-          <Markdown text={message.text} />
-        </li>
+        {#if message.role !== 'bot_draft'}
+          <li class={message.role}>
+            <span class="who">{message.role === 'you' ? 'You' : message.role === 'agent' ? programWords(session.program) : 'Note'}</span>
+            <Markdown text={message.text} />
+          </li>
+        {/if}
       {/each}
     </ol>
     {#if more}<FormButton size="sm" tone="ghost" disabled={busy} onclick={() => read(session.id, last)}>Read more</FormButton>{/if}

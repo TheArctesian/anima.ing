@@ -36,7 +36,9 @@ function button(name: string): HTMLButtonElement | undefined {
 
 it('Review in New bot opens the form with the draft in it and makes no bot', () => {
   const make = vi.fn();
-  const bots = new BotsState({ make } as unknown as BotsApi, () => new Date(0), 'UTC');
+  // A thread opened from a link can come before the list of bots: the review reads it, and the form opens on it.
+  const list = vi.fn(() => Promise.resolve({ ok: true as const, value: { bots: [], nodes: new Map<string, string>() } }));
+  const bots = new BotsState({ make, bots: list } as unknown as BotsApi, () => new Date(0), 'UTC');
   const seed = { name: 'nightly-tests', instructions: 'Fix the failing tests.', missing: ['repository', 'trigger'] } as const;
   app = mount(DraftCard, { target: document.body, props: { seed, bots } });
   expect(document.body.textContent).toContain('Still to choose: the repository and when it runs.');
@@ -44,6 +46,7 @@ it('Review in New bot opens the form with the draft in it and makes no bot', () 
   flushSync();
   expect(bots.editing).toBe('new');
   expect(bots.seed).toBe(seed);
+  expect(list).toHaveBeenCalledTimes(1);
   expect(make).not.toHaveBeenCalled();
 });
 

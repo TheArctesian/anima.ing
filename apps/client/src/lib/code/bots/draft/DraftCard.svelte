@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../kit/code.css';
   import { programName } from '$lib/agent-threads/thread';
   import FormButton from '$lib/forms/FormButton.svelte';
   import CodeIcon from '../../icons/CodeIcon.svelte';
@@ -32,16 +33,20 @@
 </div>
 
 <style>
-  /* The canvas colour and the hairline of the timeline, as the details card: no second grey and no shadow. */
+  /*
+   * No fill of its own, so it has the colour of the page it is on (the desktop timeline or a phone thread), and the
+   * hairline of the timeline: no second grey and no shadow. The parent gives the space around it. On a narrow phone the
+   * button goes under the words, at the end.
+   */
   .draft {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     gap: var(--space-3);
-    margin-block-end: var(--code-timeline-row-gap);
     padding: var(--space-3);
     border: var(--border-thin) solid var(--code-line);
     border-radius: var(--radius-lg);
-    background: var(--surface-base);
+    background: transparent;
     color: var(--text);
   }
 
@@ -50,14 +55,14 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    inline-size: var(--code-timeline-icon-slot);
-    block-size: var(--code-timeline-line);
+    inline-size: var(--code-timeline-icon-slot, var(--space-6));
+    block-size: var(--code-timeline-line, var(--space-6));
     color: var(--text-secondary);
   }
 
   .words {
     display: grid;
-    flex: 1;
+    flex: 1 1 12rem;
     gap: 2px;
     min-inline-size: 0;
   }
@@ -87,5 +92,6 @@
   .end {
     flex: none;
     align-self: center;
+    margin-inline-start: auto;
   }
 </style>

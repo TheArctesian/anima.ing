@@ -1,12 +1,22 @@
 import { unnamed } from './order';
 import { SvelteDate, SvelteMap } from 'svelte/reactivity';
+import { draftOf, isDraftCall, type BotSeed } from '../bots/draft/draft';
 import type { ThreadEntry, ThreadSummary } from './api';
 
-export interface Message {
+export interface TextMessage {
   readonly sequence: string;
   readonly role: 'you' | 'agent' | 'notice';
   readonly text: string;
 }
+
+/** The draft of a bot that the agent gave in its turn (THR-295): a card after the reply. */
+export interface DraftMessage {
+  readonly sequence: string;
+  readonly role: 'bot_draft';
+  readonly seed: BotSeed;
+}
+
+export type Message = TextMessage | DraftMessage;
 
 export interface PendingRequest {
   readonly kind: string;
@@ -56,7 +66,7 @@ function pendingRequest(id: string, sequence: number, value: unknown): PendingRe
   };
 }
 
-function appendReply(event: Record<string, unknown>, sequence: string, messages: Message[], draft: Message | null): Message | null {
+function appendReply(event: Record<string, unknown>, sequence: string, messages: Message[], draft: TextMessage | null): TextMessage | null {
   const reply = text(event['text']);
   switch (event['kind']) {
     case 'text_delta':
@@ -77,7 +87,7 @@ function attentionCleared(state: string): boolean {
   return state === 'idle' || state === 'starting' || state === 'working' || state === 'stopped';
 }
 
-function operatorMessage(sequence: string, change: Record<string, unknown>): Message {
+function operatorMessage(sequence: string, change: Record<string, unknown>): TextMessage {
   if (change['change'] === 'prompt') {
     return { sequence, role: 'you', text: text(change['text']) || 'Prompt with attachments' };
   }
@@ -94,10 +104,63 @@ function reconcileOpenRequests(pending: SvelteMap<string, PendingRequest>, value
   }
 }
 
-export function createConversation() {
+/**
+ * The newest bot draft of a turn: the `anima_bot_draft` calls that wait for their result, and the draft of the last
+ * result that gave one. A turn shows only the last (THR-295).
+ */
+function botDrafts() {
+  const calls = new SvelteMap<string, { name: string; input: string }>();
+  let newest = $state.raw<DraftMessage | null>(null);
+  return {
+    get newest() { return newest; },
+    heard(event: Record<string, unknown>, sequence: string): void {
+      const id = text(event['id']);
+      if (event['kind'] === 'tool_call' && id !== '' && isDraftCall(text(event['name']), text(event['input']))) {
+        calls.set(id, { name: text(event['name']), input: text(event['input']) });
+      } else if (event['kind'] === 'tool_output' && calls.has(id)) {
+        const call = calls.get(id);
+        calls.delete(id);
+        const seed = call === undefined ? null : draftOf({ ...call, output: text(event['output']), failed: event['failed'] === true });
+        if (seed !== null) newest = { sequence, role: 'bot_draft', seed };
+      }
+    },
+    /** Ends the turn: its draft, if it gave one, goes to `messages` after its reply. */
+    ended(messages: Message[]): void {
+      if (newest !== null) messages.push(newest);
+      newest = null;
+      calls.clear();
+    },
+  };
+}
+
+/** The words of a thread in order: the prompts and notices, the replies, and the newest bot draft of each turn. */
+function transcriptWords() {
   const messages = $state<Message[]>([]);
+  const drafts = botDrafts();
+  let reply = $state.raw<TextMessage | null>(null);
+  return {
+    get messages(): readonly Message[] {
+      const open = [reply, drafts.newest].filter((each) => each !== null);
+      return open.length === 0 ? messages : [...messages, ...open];
+    },
+    /** A prompt of the person, or the notice of an entry that was left out. */
+    operator(sequence: string, change: Record<string, unknown>): void {
+      if (reply !== null) messages.push(reply);
+      reply = null;
+      if (change['change'] === 'prompt') drafts.ended(messages);
+      messages.push(operatorMessage(sequence, change));
+    },
+    said(event: Record<string, unknown>, sequence: string): void {
+      drafts.heard(event, sequence);
+      reply = appendReply(event, sequence, messages, reply);
+      if (event['kind'] === 'turn_ended') drafts.ended(messages);
+    },
+  };
+}
+
+export function createConversation() {
+  const words = transcriptWords();
   const pending = new SvelteMap<string, PendingRequest>();
-  let draft = $state.raw<Message | null>(null);
   let published = $state.raw<{ summary: ThreadSummary; through: number } | null>(null);
   let streamed = $state.raw<{ state: string; sequence: number } | null>(null);
   let requestsClearedThrough = -1;
@@ -120,12 +183,10 @@ export function createConversation() {
     switch (change['change']) {
       case 'omitted':
       case 'prompt':
-        if (draft !== null) messages.push(draft);
-        draft = null;
-        messages.push(operatorMessage(sequence, change));
+        words.operator(sequence, change);
         break;
       case 'said':
-        draft = appendReply(record(change['event']), sequence, messages, draft);
+        words.said(record(change['event']), sequence);
         break;
       case 'state': {
         const state = text(change['state']);
@@ -151,7 +212,7 @@ export function createConversation() {
   return {
     get summary() { return published?.summary ?? null; },
     get state() { return streamed?.state ?? published?.summary.state ?? ''; },
-    get messages(): readonly Message[] { return draft === null ? messages : [...messages, draft]; },
+    get messages(): readonly Message[] { return words.messages; },
     get pending(): readonly PendingRequest[] { return [...pending.values()]; },
     acceptSummary,
     append,

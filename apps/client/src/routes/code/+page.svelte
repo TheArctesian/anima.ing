@@ -22,6 +22,8 @@
   import { useHub } from '$lib/hub/context';
   import { botsApi } from '$lib/code/bots/api';
   import { BotsState } from '$lib/code/bots/bots.svelte';
+  import BotForm from '$lib/code/bots/form/BotForm.svelte';
+  import '$lib/code/mobile/bots/phone.css';
   import { provideBots } from '$lib/code/bots/context';
   import { sessionsApi } from '$lib/code/sessions/api';
   import { SessionsState } from '$lib/code/sessions/sessions.svelte';
@@ -41,7 +43,8 @@
   const store = threadsStore();
   provideLimits(() => readLimits(hub));
   provideNodes(nodesRead(hub, () => thisComputerDevice.id));
-  provideBots(new BotsState(botsApi(hub)));
+  const bots = new BotsState(botsApi(hub));
+  provideBots(bots);
   provideSessions(new SessionsState(sessionsApi(hub)));
   let localProject = $state(false);
   function showNodes(): void {
@@ -88,6 +91,13 @@
     <MobileCode openNode={(node) => { projectNode = node; remote = true; }} onnodes={() => { projectNode = undefined; remote = true; }} />
   </div>
 {/if}
+
+<!--
+  One form of a bot for each view of Code. It shows over the page, so the section Bots, the page of a bot and the card of
+  a draft in any thread open it (THR-295), also while the inbox shows its search or a phone shows a thread. The phone
+  draws it as a sheet.
+-->
+{#if bots.loaded}<BotForm {bots} solid={phone && !here} />{/if}
 
 <style>
   .desktop-code:not([hidden]) { display: contents; }

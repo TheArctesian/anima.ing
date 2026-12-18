@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ToolCall } from '$lib/agent-threads/thread';
 import { programName } from '$lib/agent-threads/thread';
 import type { BotsApi } from '../api';
@@ -75,11 +75,14 @@ describe('THR-295: the draft of a bot from the result of anima_bot_draft', () =>
   });
 
   it('opens the form New bot with the draft one time, and makes nothing', () => {
-    const bots = new BotsState({} as BotsApi, () => new Date(0), 'UTC');
+    const make = vi.fn();
+    const list = vi.fn(() => Promise.resolve({ ok: true as const, value: { bots: [], nodes: new Map<string, string>() } }));
+    const bots = new BotsState({ make, bots: list } as unknown as BotsApi, () => new Date(0), 'UTC');
     const seed = { name: 'triage', missing: [] } as const;
     bots.review(seed);
     expect(bots.editing).toBe('new');
     expect(bots.takeSeed()).toBe(seed);
     expect(bots.takeSeed()).toBeNull();
+    expect(make).not.toHaveBeenCalled();
   });
 });

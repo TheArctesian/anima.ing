@@ -257,7 +257,8 @@ table.tbl th { color: #a4a8b0; font-weight: 500; }
 .v8 .v-thread { width: 560px; display: grid; gap: 12px; padding: 16px; background: var(--surface-base); font-size: 14px; }
 .v8 .v-you { justify-self: end; max-width: 78%; padding: 8px 12px; border-radius: 12px; background: var(--surface-raised); }
 .v8 .v-fold { display: flex; gap: 6px; align-items: center; color: var(--text-tertiary); font-size: 12px; }
-.v8 .v-card { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--surface-base); }
+.v8 .v-card { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--border-subtle); border-radius: 8px; background: transparent; }
+.v8 .v-card .v-cta { margin-left: auto; align-self: center; }
 .v8 .v-card .words { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .v8 .v-card .t { font-weight: 500; }
 .v8 .v-card .q { color: var(--text-secondary); font-size: 13px; }
@@ -638,8 +639,11 @@ Repository beside the paperclip and puts the model and the send on the line unde
 <figcaption><b>A bot draft from the chat (version 9, THR-295, TH233).</b> When the person asks an agent for a bot, the agent calls
 the read tool anima_bot_draft with what the person said. The result shows as a card under the answer, also after the fold: the
 name, what it does, the program and when it runs, and what the form still asks for. The card has the colour of the conversation
-and its hairline, with no second grey. "Review in New bot" opens the sheet New bot with the draft in it; the Repository chip lists
-all repositories. Nothing is made until the person presses Create, and the terms wait for confirmation as before.</figcaption></figure>
+and its hairline: it has no fill of its own, so no second grey. "Review in New bot" opens the sheet New bot with the draft in it;
+the Repository chip lists all repositories. Nothing is made until the person presses Create, and the terms wait for confirmation as
+before. The sheet opens over the page from each view of Code, also while the inbox shows its search. A phone thread and the thread
+of another computer show the same card after the reply, with the button under the words when the row is narrow; the phone opens the
+sheet as its own New bot (the mockup [mobile](../mobile/index.html), Code handoff).</figcaption></figure>
 
 <figure><p class="label">Phone · New bot</p>
 <div class="app phone v8" style="padding:16px;justify-content:flex-end">

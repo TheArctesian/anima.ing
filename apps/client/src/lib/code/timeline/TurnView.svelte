@@ -100,7 +100,7 @@
   {#if turn.prompt !== null}<div class="prompt"><UserBubble prompt={turn.prompt} {now} /></div>{/if}
   {#if turn.running}
     {#each shown as each (keyOf(each))}{@render part(each)}{/each}
-    {#if botDraft !== null}<DraftCard seed={botDraft} />{/if}
+    {#if botDraft !== null}<div class="bot-draft"><DraftCard seed={botDraft} /></div>{/if}
     <div class="fold"><span class="fold-line">{turnLine(turn, now)}</span></div>
   {:else}
     {#if fold.hidden.length > 0}
@@ -114,7 +114,7 @@
       {#each shown as each (each.key)}{@render part(each)}{/each}
     {/if}
     {#if fold.answer !== null}{@render answer(fold.answer)}{/if}
-    {#if botDraft !== null}<DraftCard seed={botDraft} />{/if}
+    {#if botDraft !== null}<div class="bot-draft"><DraftCard seed={botDraft} /></div>{/if}
     {@render turnActions?.(turn)}
   {/if}
 </section>
@@ -200,6 +200,10 @@
     flex: none;
     justify-content: center;
     inline-size: var(--code-timeline-icon-slot);
+  }
+
+  .bot-draft {
+    margin-block-end: var(--code-timeline-row-gap);
   }
 
   .fold {

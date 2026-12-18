@@ -81,6 +81,8 @@ export class BotsState {
   review(seed: BotSeed): void {
     this.seed = seed;
     this.editing = 'new';
+    // A thread opened from a link can come before any list of bots: the form opens when the list is read.
+    if (!this.loaded) void this.load();
   }
 
   /** The draft that the form takes when it opens for a new bot, given one time. */
