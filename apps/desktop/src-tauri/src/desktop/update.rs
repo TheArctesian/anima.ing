@@ -155,11 +155,17 @@ async fn from_feed(update: &Update) -> Result<Vec<u8>, UpdateError> {
 
 /// The file is read and written off the async threads; a file that does not verify is removed.
 async fn from_kept_or_feed(update: &Update, kept: Kept) -> Result<Bytes, UpdateError> {
-    let (version, reading) = (update.version.clone(), kept.clone());
-    let found = blocking(move || reading.read(&version)).await.flatten();
+    let (checking, reading) = (update.clone(), kept.clone());
+    // `Some(verified)` when a file is kept for this version.
+    let found = blocking(move || {
+        let bytes = reading.read(&checking.version)?;
+        Some(checking.verify(&bytes).is_ok())
+    })
+    .await
+    .flatten();
     match found {
-        Some(bytes) if update.verify(&bytes).is_ok() => return Ok(Bytes::Kept(kept)),
-        Some(_) => kept.forget(&update.version),
+        Some(true) => return Ok(Bytes::Kept(kept)),
+        Some(false) => kept.forget(&update.version),
         None => {}
     }
     let bytes = from_feed(update).await?;
