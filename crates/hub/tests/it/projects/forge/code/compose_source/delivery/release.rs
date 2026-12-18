@@ -24,61 +24,70 @@ async fn changed(fixture: &Fixture, change: Change) -> (Uuid, Value, String) {
     let queued = fixture.queue(application, ENVIRONMENT).await;
     assert_eq!(fixture.refusal().await, None, "{queued}");
     let item = fixture.preparing().await;
-    let mut daemon = fixture.token.clone();
-    let pool = fixture.pool();
+    let daemon = apply(fixture, change, application, &item).await;
+    (
+        application,
+        item,
+        daemon.unwrap_or_else(|| fixture.token.clone()),
+    )
+}
+
+/// Makes the change; returns the token of the new enrollment when the change replaced it.
+async fn apply(
+    fixture: &Fixture,
+    change: Change,
+    application: Uuid,
+    item: &Value,
+) -> Option<String> {
     let job: Uuid = item["id"].as_str().unwrap().parse().unwrap();
-    let edit = match change {
+    let (statement, id) = match change {
         // A different account now holds the Hub: a reset or a restore gave a new account ID.
-        Change::Owner => Some((
+        Change::Owner => (
             "WITH gone AS (DELETE FROM access.operators RETURNING username)
              INSERT INTO access.operators (id, username, password_hash, created_at)
              SELECT gen_random_uuid(), username, 'replaced', now() FROM gone",
             None,
-        )),
-        Change::Requester => {
-            let revoked = fixture
-                .forge
-                .kit
-                .post(
-                    "mutation($id: ID!) { revokeApiKey(id: $id) }",
-                    json!({"id": fixture.requester}),
-                )
-                .await;
-            assert!(revoked["data"]["revokeApiKey"].is_string(), "{revoked}");
-            None
-        }
+        ),
         // Another writer replaced the installation that the job was stamped with.
-        Change::Installation => Some((
+        Change::Installation => (
             "UPDATE jobs.application_machines SET history_generation = gen_random_uuid()
              WHERE application_id = $1",
             Some(application),
-        )),
+        ),
         // An older writer or a restore lost the immutable source stamp of the job.
-        Change::SourceStamp => Some((
+        Change::SourceStamp => (
             "DELETE FROM jobs.application_repository_work WHERE job_id = $1",
             Some(job),
-        )),
-        Change::Enrollment => {
-            daemon = fixture.replace_enrollment().await;
-            None
+        ),
+        Change::Requester => {
+            let revoke = "mutation($id: ID!) { revokeApiKey(id: $id) }";
+            let revoked = fixture
+                .forge
+                .kit
+                .post(revoke, json!({"id": fixture.requester}))
+                .await;
+            assert!(revoked["data"]["revokeApiKey"].is_string(), "{revoked}");
+            return None;
         }
+        Change::Enrollment => return Some(fixture.replace_enrollment().await),
         Change::Expiry => {
             for _ in 0..4 {
                 fixture.daemons.clock.advance(TimeDelta::seconds(76));
-                fixture.report_preparing(&item).await;
+                fixture.report_preparing(item).await;
             }
-            None
+            return None;
         }
     };
-    if let Some((statement, id)) = edit {
-        let query = sqlx::query(statement);
-        let query = match id {
-            Some(id) => query.bind(id),
-            None => query,
-        };
-        assert_eq!(query.execute(pool).await.unwrap().rows_affected(), 1);
-    }
-    (application, item, daemon)
+    let query = sqlx::query(statement);
+    let query = match id {
+        Some(id) => query.bind(id),
+        None => query,
+    };
+    assert_eq!(
+        query.execute(fixture.pool()).await.unwrap().rows_affected(),
+        1
+    );
+    None
 }
 
 /// Neither file leaves the Hub, and the delivery queues nothing else.
