@@ -3,6 +3,7 @@ mod automatic_access;
 mod credential;
 mod distribution;
 mod enrolment;
+mod location;
 mod managed_polls;
 mod refusals;
 mod renewal;
