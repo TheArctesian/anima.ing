@@ -9488,3 +9488,18 @@ proposed:
 
 Tasks U18 to U21 of the plan are new; U10 is no longer deferred. Nothing is built by this ruling. The 15 minutes and the
 24 hours are values of the session that the operator can change.
+
+## R-NEW-h87continuity — Keep the applied commit unavailable when continuity is uncertain
+
+On 2026-12-17 the operator approved the R-857 read on `dev` after independent review and
+tested upgrade safeguards. Show only the Git SHA and settlement time of a verified successful
+repository Apply for the exact saved repository, path, commit, installation and machine.
+An incompatible writer or uncertain restore must leave the read unavailable.
+
+The disposable test uses the H89 claim to reject an older source record. Restoring both
+records can still reproduce a stale match. Until a protected check outside that restore
+can exclude incompatible writers and establish continuity, ordinary Hubs return no proof.
+The rehearsal assumes that old Hubs, supervisors, database sessions and workers are fenced,
+that outstanding work and leases are accounted for and that a compatible recovery build
+is ready. It retires both source records and queued source associations before reopening.
+No live upgrade, deployment, restore or change of access is approved here.
