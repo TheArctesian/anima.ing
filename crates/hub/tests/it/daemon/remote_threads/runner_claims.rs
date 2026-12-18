@@ -182,7 +182,23 @@ async fn native_profile_requires_a_current_source_and_the_claimed_runner(pool: P
     use crate::daemon::harness::DOCKER_HOST;
     use crate::daemon::harness::{Daemons, pushing_now};
     super::session_starts::project(&pool).await;
-    let hub = Daemons::served(&pool, pushing_now(&pool).await).await;
+    let hub = Daemons::routed(&pool, pushing_now(&pool).await, |pool, clock| {
+        use anima_hub::fleet::{access, events::Bus};
+        let bus = Bus::new(64);
+        let edge = access::Edge::new(pool.clone(), bus.clone(), clock.clone());
+        let parts = crate::hub::dependencies(pool, clock, bus);
+        // A copy requires an online source. Model a completed poll so the fetch
+        // and the next authenticated poll can reach the hub in either order.
+        let device = uuid::Uuid::parse_str(DOCKER_HOST).unwrap().into();
+        drop(
+            parts
+                .sign_in_copies
+                .hold(device, tokio::time::Instant::now())
+                .unwrap(),
+        );
+        anima_hub::all_routes(parts, edge)
+    })
+    .await;
     let token = hub.token_for(PVE_01).await;
     let other = hub.token_for(DOCKER_HOST).await;
     let mut advert = offer();
@@ -237,6 +253,25 @@ async fn native_profile_requires_a_current_source_and_the_claimed_runner(pool: P
 
 async fn copy_profile(hub: &crate::daemon::harness::Daemons, token: &str, other: &str) {
     use crate::daemon::harness::DOCKER_HOST;
+    // K8 allows one held poll per source. The second poll's refusal tells us the
+    // first is listening before the target asks for its single-use profile.
+    let poll = || {
+        post(
+            hub,
+            other,
+            "/daemon/v1/sign-ins/requests",
+            json!({"device":DOCKER_HOST}),
+        )
+    };
+    let (first, second) = (poll(), poll());
+    tokio::pin!(first, second);
+    let (busy, held) = tokio::select! {
+        reply = &mut first => (reply, second),
+        reply = &mut second => (reply, first),
+    };
+    assert_eq!(busy.0, StatusCode::SERVICE_UNAVAILABLE);
+    assert!(busy.1.as_object().is_some_and(|body| body.len() == 1
+        && body.get("error").and_then(serde_json::Value::as_str) == Some("UNAVAILABLE")));
     let fetch = post(
         hub,
         token,
@@ -244,13 +279,7 @@ async fn copy_profile(hub: &crate::daemon::harness::Daemons, token: &str, other:
         json!({"launch":super::LAUNCH,"check":false}),
     );
     let source = async {
-        let (status, requests) = post(
-            hub,
-            other,
-            "/daemon/v1/sign-ins/requests",
-            json!({"device":DOCKER_HOST}),
-        )
-        .await;
+        let (status, requests) = held.await;
         assert_eq!(status, StatusCode::OK);
         let request = &requests["requests"][0];
         assert_eq!(request["program"], "codex");
@@ -261,5 +290,11 @@ async fn copy_profile(hub: &crate::daemon::harness::Daemons, token: &str, other:
         );
     };
     let (response, ()) = tokio::join!(fetch, source);
-    assert_eq!(response, (StatusCode::OK, json!({})));
+    assert_eq!(response.0, StatusCode::OK);
+    assert!(
+        response
+            .1
+            .as_object()
+            .is_some_and(serde_json::Map::is_empty)
+    );
 }

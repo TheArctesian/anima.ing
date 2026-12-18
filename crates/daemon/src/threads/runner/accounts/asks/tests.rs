@@ -135,15 +135,37 @@ fn def_019_an_account_is_asked_only_when_neither_a_report_nor_an_ask_is_fresh() 
     );
 }
 
+/// The answer of Claude Code to `initialize`, with its account.
+fn claude_initialized() -> Value {
+    json!({"type": "control_response", "response": {
+    "subtype": "success", "request_id": CLAUDE_CALL, "response": {
+        "account": {"email": "Me@Example.com", "organization": "Org", "subscriptionType": "Claude Max"}
+    }}})
+}
+
+/// The lines that the ask wrote to Claude Code and its end, for lines heard in order; it
+/// panics when the lines do not end the ask.
+fn hear_claude(lines: &[Value]) -> (Vec<String>, Option<AccountFacts>) {
+    let mut account = None;
+    let mut written = Vec::new();
+    for line in lines {
+        match claude_heard(&mut account, line) {
+            Heard::Done(facts) => return (written, facts),
+            Heard::Write(more) => written.extend(more),
+            Heard::Nothing => {}
+        }
+    }
+    panic!("the lines did not end the ask");
+}
+
 #[test]
 fn r_claudeaccountkey_claude_code_gives_its_account_in_its_answer_to_initialize() {
     let init = json!({"type": "system", "subtype": "init", "session_id": "s"});
-    assert!(matches!(claude_heard(&init), Heard::Nothing));
-    let answer = json!({"type": "control_response", "response": {
-    "subtype": "success", "request_id": CLAUDE_CALL, "response": {
-        "account": {"email": "Me@Example.com", "organization": "Org", "subscriptionType": "Claude Max"}
-    }}});
-    let Heard::Done(Some(facts)) = claude_heard(&answer) else {
+    let usage = json!({"type": "control_response", "response": {
+        "subtype": "success", "request_id": CLAUDE_USAGE_CALL,
+        "response": {"rate_limits_available": false}}});
+    let (_, end) = hear_claude(&[init, claude_initialized(), usage]);
+    let Some(facts) = end else {
         panic!("the account");
     };
     assert_eq!(
@@ -151,4 +173,41 @@ fn r_claudeaccountkey_claude_code_gives_its_account_in_its_answer_to_initialize(
         Some("me@example.com\nOrg")
     );
     assert_eq!(facts.plan.as_deref(), Some("Claude Max"));
+}
+
+#[test]
+fn au_19_claude_code_is_asked_for_its_limits_after_initialize_and_gives_both() {
+    let usage = json!({"type": "control_response", "response": {
+    "subtype": "success", "request_id": CLAUDE_USAGE_CALL, "response": {
+        "rate_limits_available": true,
+        "rate_limits": {
+            "five_hour": null,
+            "seven_day": {"utilization": 7, "resets_at": "2026-12-23T12:00:00+00:00"},
+        },
+    }}});
+    let (written, end) = hear_claude(&[claude_initialized(), usage]);
+    let asked: Value = serde_json::from_str(&written[0]).expect("JSON");
+    assert_eq!(asked["request"]["subtype"], "get_usage");
+    let Some(facts) = end else {
+        panic!("the account and its limits");
+    };
+    assert_eq!(facts.plan.as_deref(), Some("Claude Max"));
+    let windows: Vec<(&str, Option<u8>)> = facts
+        .limits
+        .iter()
+        .map(|limit| (limit.window.as_str(), limit.used_percent))
+        .collect();
+    assert_eq!(windows, [("seven_day", Some(7))]);
+}
+
+#[test]
+fn au_19_a_claude_code_that_refuses_get_usage_gives_its_account_with_no_limits() {
+    let refused = json!({"type": "control_response", "response": {
+        "subtype": "error", "request_id": CLAUDE_USAGE_CALL, "error": "Unknown subtype"}});
+    let (_, end) = hear_claude(&[claude_initialized(), refused]);
+    let Some(facts) = end else {
+        panic!("the account");
+    };
+    assert_eq!(facts.plan.as_deref(), Some("Claude Max"));
+    assert_eq!(facts.limits.len(), 0);
 }

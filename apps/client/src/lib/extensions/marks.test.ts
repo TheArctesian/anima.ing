@@ -13,14 +13,16 @@ it('OD-EXT-NEW-pictures: a built extension with a picture has one for each appea
   expect(pictureOf('not_known_yet', true)).toBeNull();
 });
 
-it('EXT-001: the view of the Extensions page is kept on the device, and is the list when nothing is kept', () => {
+it('EXT-001: the view of the Extensions page is kept on the device, and is the grid when nothing is kept', () => {
   const kept = new Map<string, string>();
   const storage = { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) };
+  expect(storedView(storage)).toBe('grid');
+  storeView(storage, 'list');
   expect(storedView(storage)).toBe('list');
   storeView(storage, 'grid');
   expect(kept.get(VIEW_KEY)).toBe('grid');
   expect(storedView(storage)).toBe('grid');
-  expect(storedView(undefined)).toBe('list');
+  expect(storedView(undefined)).toBe('grid');
 });
 
 it('EXT-001: a store that refuses loses only the memory of the choice', () => {
@@ -32,6 +34,6 @@ it('EXT-001: a store that refuses loses only the memory of the choice', () => {
       throw new Error('refused');
     },
   };
-  expect(storedView(refuses)).toBe('list');
+  expect(storedView(refuses)).toBe('grid');
   expect(() => { storeView(refuses, 'grid'); }).not.toThrow();
 });

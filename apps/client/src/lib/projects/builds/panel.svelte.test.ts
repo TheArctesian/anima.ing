@@ -7,6 +7,7 @@ import { sourceBuildApi } from './api';
 import BuildsPanel from './BuildsPanel.svelte';
 
 const repo = '0190a000-0000-7000-8002-000000000002';
+const me = { id: '0190a000-0000-7000-8002-000000000099' };
 const job = '0190a000-0000-7000-8002-000000000003';
 const privateRepo = '0190a000-0000-7000-8002-000000000004';
 const builder = { id: 'sample-node', name: 'Workshop', target: 'LINUX_AARCH64', privateCheckout: true };
@@ -25,8 +26,7 @@ afterEach(async () => {
 });
 
 function button(label: string): HTMLButtonElement {
-  const entry = [...document.querySelectorAll('button')].find((element) =>
-    element.textContent?.trim() === label || element.getAttribute('aria-label') === label);
+  const entry = [...document.querySelectorAll('button')].find((el) => el.textContent?.trim() === label || el.getAttribute('aria-label') === label);
   if (!entry) throw new Error(`Missing button ${label}`);
   return entry;
 }
@@ -51,6 +51,7 @@ function choose(label: string, value: string): void {
 
 it('recovers the same public build request after a lost reply and shows its accepted job', async () => {
   const answers: Record<string, unknown> = {
+    Me: { me },
     ProjectBuildPlacement: { projectBuildPlacement: { pinned: null, candidates: [] } },
   };
   const fake = fakeHub(answers);
@@ -78,26 +79,29 @@ it('recovers the same public build request after a lost reply and shows its acce
   app = open();
   await tick();
   expect(mutations()).toHaveLength(1);
-  answers['QueueProjectSourceBuild'] = { queueSourceBuild: { id: job, state: 'queued', attempt: 0 } };
+  answers['ProjectSourceBuildRecovery'] = { me, sourceBuildRecovery: { id: job, state: 'queued', attempt: 0 } };
+  await vi.waitFor(() => expect(button('Recover build request')).toBeDefined());
   button('Recover build request').click();
   await vi.waitFor(() => expect(document.body.textContent).toContain(job));
-  expect(mutations()).toHaveLength(2);
-  expect(mutations()[1]?.variables).toEqual(original);
+  expect(mutations()).toHaveLength(1);
+  expect(fake.requests.find(({ operation }) => operation === 'ProjectSourceBuildRecovery')?.variables).toEqual(original);
 
-  answers['ProjectSourceBuildStatus'] = { sourceBuild: { id: job, state: 'done', attempt: 1 } };
+  answers['ProjectSourceBuildStatus'] = { me, sourceBuild: { id: job, state: 'done', attempt: 1 } };
   button('Refresh builds').click();
-  await vi.waitFor(() => expect(document.body.textContent).toContain('Image ready'));
-  expect(fake.requests.map(({ operation }) => operation).filter((operation) => !['ProjectBuildPlacement', 'ProjectBuildList'].includes(operation))).toEqual([
-    'QueueProjectSourceBuild', 'QueueProjectSourceBuild', 'ProjectSourceBuildStatus',
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Build completed'));
+  expect(document.body.textContent).not.toContain('inspect-image');
+  expect(fake.requests.map(({ operation }) => operation).filter((operation) => !['Me', 'ProjectBuildPlacement', 'ProjectBuildList'].includes(operation))).toEqual([
+    'QueueProjectSourceBuild', 'ProjectSourceBuildRecovery', 'ProjectSourceBuildStatus',
   ]);
 });
 
 it('queues a private repository only after saving a capable node pin and uses its architecture', async () => {
   const fake = fakeHub({
+    Me: { me },
     ProjectBuildPlacement: { projectBuildPlacement: { pinned: null, candidates: [builder] } },
     SetProjectBuildPin: { setProjectBuildPin: { pinned: builder, candidates: [builder] } },
     QueueProjectSourceBuild: { queueSourceBuild: { id: job, state: 'queued', attempt: 0 } },
-    ProjectSourceBuildStatus: { sourceBuild: { id: job, state: 'failed', attempt: 1, reason: 'limit_memory' } },
+    ProjectSourceBuildStatus: { me, sourceBuild: { id: job, state: 'failed', attempt: 1, reason: 'limit_memory' } },
   });
   app = mount(BuildsPanel, { target: document.body, props: { api: sourceBuildApi(fake.hub), project } });
   button('New build').click();
@@ -282,7 +286,7 @@ it('updates target guidance without changing the pin, target or queue', async ()
   expect(fake.requests.some(({ operation }) => ['SetProjectBuildPin', 'QueueProjectSourceBuild'].includes(operation))).toBe(false);
 });
 it('separates the requested commit and the job log, discarding stale or mismatched attempts', async () => {
-  const build = { ...desktopJob, state: 'DONE', attempt: 1, endedAt: '2026-12-06T10:05:00Z',
+  const build = { ...desktopJob, projectId: project.id, state: 'DONE', attempt: 1, endedAt: '2026-12-06T10:05:00Z',
     build: { recipe: 'source_image_v1', target: 'linux-aarch64', commit } };
   const answers: Record<string, unknown> = { ProjectBuildList: { jobs: { nodes: [build] } } };
   const fake = fakeHub(answers);
@@ -308,6 +312,7 @@ it('separates the requested commit and the job log, discarding stale or mismatch
   answers.ProjectBuildLog = { job: { job: old, log: 'old' } };
   row.click();
   await vi.waitFor(() => expect(document.body.textContent).toContain('Could not confirm'));
+  expect(document.body.textContent).not.toContain('inspect-image');
   answers.ProjectBuildLog = { job: { job: { ...old, attempt: 2 }, log: 'current' } };
   button('Refresh job log').click();
   await vi.waitFor(() => expect(document.querySelector('pre')?.textContent).toBe('current'));
@@ -315,4 +320,5 @@ it('separates the requested commit and the job log, discarding stale or mismatch
   await tick();
   expect(document.querySelector('pre')?.textContent).toBe('current');
   expect(document.body.textContent).toContain('May include earlier attempts');
+  expect(document.body.textContent).toContain(`anima project build inspect-image ${job} 2`);
 });

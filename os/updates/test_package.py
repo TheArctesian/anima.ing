@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 import unittest
 from unittest import mock
-from feed import EVERY, feed_url, verify
+from feed import EVERY, choose, feed_url, verify, verify_listing
 import package
 
 SYSTEM = Path('/nix/store/' + 'a' * 32 + '-nixos-system-anima-AnimaOS')
@@ -31,10 +31,12 @@ class SetPackages(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def build(self, profiles=None, legacy=False):
+    def build(self, profiles=None, legacy=False, withdrawn=()):
+        listed = self.root / 'withdrawn.json'
+        listed.write_text(json.dumps({'versions': list(withdrawn)}))
         with mock.patch('builtins.print'):
             package.build(SYSTEM, self.out, self.key, chosen_version='20261208120000',
-                          profiles=profiles, legacy=legacy)
+                          profiles=profiles, legacy=legacy, withdrawn_file=listed)
 
     def signed(self, *parts, profiles=None):
         return verify((self.out.joinpath(*parts) / 'latest.json').read_bytes(), self.public, profiles=profiles)
@@ -63,6 +65,21 @@ class SetPackages(unittest.TestCase):
                          {key: value for key, value in legacy.items() if key != 'url'})
         self.assertEqual((self.out / '20261208120000/system.nar.xz').read_bytes(),
                          (self.out / f'sets/{EVERY}/20261208120000/system.nar.xz').read_bytes())
+
+    def test_each_feed_also_gets_a_format_2_feed_with_the_withdrawn_versions(self):
+        self.build(EVERY, legacy=True, withdrawn=['20261201000000'])
+        for parts, profiles in (((), None), (('sets', EVERY), EVERY)):
+            listing = verify_listing((self.out.joinpath(*parts) / 'feed-2.json').read_bytes(), self.public,
+                                     profiles=profiles)
+            self.assertEqual(listing['withdrawn'], ['20261201000000'])
+            self.assertEqual(choose(listing, None), dict(self.signed(*parts, profiles=profiles), format=2,
+                                                         issuedAt=listing['issuedAt'], expiresAt=listing['expiresAt']))
+            self.assertEqual(listing['expiresAt'] - listing['issuedAt'], package.LISTING_DAYS * 86400)
+
+    def test_a_withdrawn_version_is_never_packaged(self):
+        with self.assertRaisesRegex(ValueError, 'withdrawn'):
+            self.build(withdrawn=['20261208120000'])
+        self.assertFalse((self.out / 'feed-2.json').exists())
 
     def test_only_the_every_profile_set_may_serve_the_legacy_feed(self):
         for profiles in ('base', 'amd-nvidia'):

@@ -254,3 +254,39 @@ fn r_claudeaccountkey_an_answer_with_no_address_gives_no_identifier() {
     assert!(found[0].id.is_none(), "no address, no key");
     assert_eq!(found[0].plan.as_deref(), Some("Claude Max"));
 }
+
+#[test]
+fn au_19_get_usage_gives_each_window_of_the_plan_and_the_weekly_window_of_a_model() {
+    let answer: serde_json::Value = serde_json::from_str(
+        r#"{"subscription_type":"max","rate_limits_available":true,"rate_limits":{"five_hour":null,"seven_day":{"utilization":100,"resets_at":"2026-12-23T12:00:00+00:00"},"seven_day_opus":null,"model_scoped":[{"display_name":"Fable","utilization":3,"resets_at":"2026-12-23T12:00:00+00:00"},{"display_name":"  ","utilization":9}]}}"#,
+    )
+    .expect("JSON");
+    let found = crate::drive::claude_usage(&answer).expect("the limits");
+    assert!(found.name.is_none() && found.id.is_none() && found.plan.is_none());
+    assert_eq!(
+        found.limits,
+        [
+            Limit {
+                window: "seven_day".into(),
+                used_percent: Some(100),
+                resets_at: Some(1_798_027_200),
+                reached: true
+            },
+            Limit {
+                window: "seven_day_fable".into(),
+                used_percent: Some(3),
+                resets_at: Some(1_798_027_200),
+                reached: false
+            },
+        ]
+    );
+}
+
+#[test]
+fn au_19_get_usage_with_no_limits_gives_nothing() {
+    let key = serde_json::json!({"rate_limits_available": false, "rate_limits": null});
+    assert_eq!(crate::drive::claude_usage(&key), None);
+    let empty =
+        serde_json::json!({"rate_limits_available": true, "rate_limits": {"five_hour": null}});
+    assert_eq!(crate::drive::claude_usage(&empty), None);
+}

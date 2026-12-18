@@ -41,6 +41,8 @@ export interface Capabilities {
   readonly runnerReport: boolean;
   /** The shell plays the haptic feedback of iOS, which the web view cannot (mobile plan M4-4, MOT-050). */
   readonly haptics: boolean;
+  /** The app on a phone or a tablet shows the notice of a newer version, from its store or the version feed (UPD-017, MOB-007). */
+  readonly storeUpdates: boolean;
   /** The window draws its content under the OS title bar, with the window buttons over the navigation bar (macOS). */
   readonly overlayTitleBar: boolean;
   /** The client draws the window controls and the top of the window moves it (Windows and Linux; agent-threads.md TC2). */

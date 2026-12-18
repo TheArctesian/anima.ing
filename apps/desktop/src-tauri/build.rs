@@ -16,6 +16,8 @@ const APP_COMMANDS: &[&str] = &[
     "cloud_hub",
     "cloud_hub_access",
     "cloud_hub_usage",
+    "cloud_hub_vpn",
+    "cloud_vpn_operation",
     "cloud_device",
     "builder_token_read",
     "builder_token_write",
@@ -108,6 +110,8 @@ const APP_COMMANDS: &[&str] = &[
     "web_view_pop_out",
     "web_view_close",
     "web_certificate_read",
+    "update_download",
+    "update_restart_facts",
 ];
 
 /// Links the Go device link that `link/build-phone.sh` built for this phone target (mobile plan M3-1,

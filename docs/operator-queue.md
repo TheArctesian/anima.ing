@@ -53,7 +53,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-MI4 | Does the application set up the agents by itself at the first sign-in? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-C3 | Level 2, parked: which tolerances does the conformance test use? | Set them from the C4 measurements (RNG-032). | [plans/compute-plan.md](plans/compute-plan.md) |
 | OD-C4 | Level 2, parked: are the block adapters offered to the Shard project first? | Yes: offer them to the Shard project first. Keep them in `blocks/` only if Shard does not accept them. | [plans/compute-plan.md](plans/compute-plan.md) |
-| OD-ROL-25 | A person stops the daemon (`systemctl stop`) during the check of a new version. The second unit of ROL-015 survives the stop. What must it do? (A) Put the previ… | Open. | [plans/daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) |
+| OD-W68 | Task U6-hub needs four contract changes that no ruling permits (CON-001). R-139 permits the change of K8 only, R-897 the change of K8 for U29, and R-899 (item 7… | Open. The operator answered (A) on 2026-12-18; the ruling is on the branch `docs/u6-answers` and not yet on `dev`. The contracts change after the ruling is on `… | [plans/daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) |
 | OD-E3 | Later sync only. Aggregator for the US accounts (BofA, Chase, Robinhood, Acorns) | SimpleFIN Bridge. It is for private persons and it is paid, each year. Check each institution on bridge.simplefin.org before payment. HSBC HK and Revolut use st… | [plans/extensions-plan.md](plans/extensions-plan.md) |
 | OD-E8 | Obsidian two-way sync | Read-only in this version (WRT-005). Decide after XP-03. | [plans/extensions-plan.md](plans/extensions-plan.md) |
 | OD-E10 | Later holdings only. Price source for holdings that the source does not price | IBKR, Coinbase and Gemini give their own prices. For MetaMask tokens and the SimpleFIN holdings, select one free price API. | [plans/extensions-plan.md](plans/extensions-plan.md) |
@@ -227,7 +227,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (418)
+## 4. Checks that only the operator can do (434)
 
 | Check | What |
 | --- | --- |
@@ -240,6 +240,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-186 | one VNC monitor at a time on iPad and desktop |
 | HT-171-touch | VNC and RDP with touch on iPadOS and Android |
 | HT-193 | the iPhone app is back on the network a few seconds after it comes back from the background |
+| HT-451 | the notice of a newer version on an iPhone and an Android phone with an older build (UPD-017, RLS-006, R-896; task U20) |
 | HT-194 | the scroll wheel of the trackpad and the motion of the connection steps on an iPhone |
 | HT-195 | the haptics of the trackpad wheel and of a session start on an iPhone |
 | HT-192 | a remote desktop on an iPhone fills the screen and shows the pointer |
@@ -544,6 +545,9 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-360 | The Agent usage dialog in the desktop application (AU-14) |
 | HT-361 | The accounts of Codex on several real computers, with no thread (DEF-019) |
 | HT-362 | The Claude Code accounts of real computers in By account (AU-15) |
+| HT-453 | The plan limit of a Grok account (AU-21) |
+| HT-454 | The use of tokens of Grok in Agent usage (AU-20) |
+| HT-452 | The limits of a Claude Code account with no thread (AU-19) |
 | HT-367 | The handle of a profile on each computer, and the use of tokens of a profile folder (AU-17, AU-18) |
 | HT-365 | Account profiles of Claude Code and Codex on one computer (AU-16) |
 | HT-364 | The recipes of Claude Code and Codex on real computers (BI2a, BI2b) |
@@ -612,7 +616,19 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-447 | Four client screens and Storage |
 | HT-444 | Desktop Chat discovery and OpenUI (CH21) |
 | HT-442 | Library on a phone and live accounts (XP-13) |
+| HT-450 | The build that a real daemon reports (U29, ROL-051, R-897, AOS-030) |
+| HT-449 | The restart into an update when idle (U18) |
 | HT-448 | The web page offers the new build and reloads by itself (U19, UPD-016) |
+| HT-455 | Anima OS updates itself with no person (OS5-A2, check 1) |
+| HT-459 | A job and a live session hold the restart (OS5-A3, check 2) |
+| HT-461 | A release that fails its gate falls back and is not tried again (OS5-A4, check 3) |
+| HT-460 | A power loss in the activation and in the gate recovers (OS5-A4, check 4) |
+| HT-457 | A corrupted feed, an unsigned release and a withdrawn version are refused (check 5) |
+| HT-462 | Identity, enrolment, networks and workloads stay; the hub shows Expected offline (check 6) |
+| HT-458 | A fleet of three stops at the first failure (AOS-030, check 7) |
+| HT-463 | The device finds its time zone on a real network (OS5-A6, OD-AOS22) |
+| HT-456 | A daemon-only release is never offered to Anima OS (check 8) |
+| HT-464 | The hub reads, checks and keeps a published daemon release (U6-hub) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

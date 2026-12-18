@@ -72,6 +72,8 @@ zeroize.workspace = true
 [target.'cfg(target_os = "linux")'.dependencies]
 des = { version = "0.9", features = ["zeroize"] }
 anima-applications-wire = { path = "../anima-applications-wire" }
+# The restart locks of Anima OS (AOS-046): the daemon holds one for each job that it owns.
+anima-os-maintenance = { path = "../anima-os-maintenance" }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 reqwest = { workspace = true, features = ["stream"] }
 

@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::entries::ThreadEntry;
-use crate::agent_usage::{Source, is_repository, is_session_id};
+use crate::agent_usage::{is_repository, is_session_id};
 
 /// The most references one list holds: the newest by activity when the node has more.
 pub const MOST_SESSION_REFERENCES: usize = 256;
@@ -152,7 +152,7 @@ impl SessionReference {
     }
 
     fn fits(&self) -> bool {
-        Source::parse(&self.program).is_some()
+        super::is_thread_program(&self.program)
             && is_session_id(&self.id)
             && self
                 .local_model

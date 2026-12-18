@@ -33,11 +33,16 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-464 | The hub reads, checks and keeps a published daemon release (U6-hub) | A computer with an `anima-hub` program of this branch and network access to `releases.anima.ing` | Open |
+| HT-449 | The desktop app restarts by itself into a downloaded update when idle (U18) | A released build one version below a published one, on a Mac and on a Linux computer | Open |
 | HT-447 | Device Storage, chart pinning, Projects, Builds and Logs | Desktop nightly with a reporting device and a connected project | Open |
 | HT-446 | Local Chat and Code in the desktop model picker (CH23, CH24) | Registered Linux or macOS desktop, Claude Code and a local model with Messages tool support | Open |
 | HT-442 | Library on a phone and live accounts (XP-13) | Camera, local model, Files and test accounts | Open |
 | HT-441 | Additional local runners (C3-RUNNERS) | Linux CUDA device, verified local artifacts and a user systemd session | Open |
 | HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
+| HT-453 | The plan limit of a Grok account in Agent usage, read with the token of the Grok sign-in (AU-21, R-903) | A computer with Grok 1.0.106 or newer signed in at grok.com, the daemon of the branch `agents/agent-limits` as the systemd user unit or the launchd agent, a hub of that branch | Open |
+| HT-454 | The use of tokens of Grok in Agent usage, `anima agents usage` and `anima_agents_usage` (AU-20) | A computer with Grok 1.0.106 or newer signed in, the daemon of the branch `agents/agent-limits` as the systemd user unit or the launchd agent, a hub of that branch | Open |
+| HT-452 | The limits of a Claude Code account in Agent usage and in the Limits button of Code with no thread started (AU-19) | A computer with the daemon and the runner of threads of the branch `agents/agent-limits`, Claude Code 2.1.341 or newer signed in to a Claude subscription, a hub of that branch | Open |
 | HT-438 | Local Hub update across rollback history migration 1134 (H128, ROL-036) | Isolated desktop, two reviewed builds, disposable local database, release reviewer and database owner | Open |
 | HT-436 | The Devices load in the desktop shell no longer writes a long answer out as text only to drop it (FAS-004, FND-007, run "faster and smaller") | A debug or inspectable build of the desktop application signed in to a disposable hub with a fleet whose Devices answer is above 1,000,000 characters (about 20 devices with 10 checks each, or the fleet of the run), and the same build of the parent commit | Open |
 | HT-434 | The launch of the real Tauri window to real device rows (FAS-004, run "faster and smaller") | A computer with a graphical session or Xvfb, ffmpeg, a build of the desktop application signed in to a disposable hub that holds a fleet | Open |
@@ -261,6 +266,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-294 | The site reads no hub as gone while the server for paid hubs does not answer | A test pool service with a server for paid hubs that can be stopped | Open |
 | HT-195 | The haptics of the trackpad wheel and of a session start on an iPhone | See the entry | Open |
 | HT-192 | A remote desktop on an iPhone fills the screen and shows the pointer | See the entry | Open |
+| HT-451 | The notice of a newer version on an iPhone and an Android phone with an older build (UPD-017, task U20) | See the entry | Open |
 | HT-166 | The application updates the daemon on each build (R-437, HMD-055) | See the entry | Open |
 | HT-064 | Read the native capability report in Anima.ing Settings | See the entry | Open |
 | HT-107 | The single sessions on the page Agent usage (AIS-025, AIS-026) | See the entry | Open |
@@ -588,6 +594,19 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - Open a VNC session. Switch to a different app for 5 seconds and come back. Expected: the session is still connected, and the pointer moves.
 - Turn Wi-Fi off, so that the iPhone uses the mobile network. Switch to a different app for 1 minute and come back. Expected: the same result as after the lock.
 - If the banner shows, read it. Expected: "Hosted by Anima.ing", not an address such as 127.0.0.1, and "Check this device's network".
+
+### HT-451: the notice of a newer version on an iPhone and an Android phone with an older build (UPD-017, RLS-006, R-896; task U20)
+
+- State: Open.
+- Built: the phone app shows "Anima <version> is available" with "Update" and "Close" when a source names a higher version than the running one. The source on iOS is the public App Store lookup (`itunes.apple.com/lookup?bundleId=ing.anima.mobile`) when the application has a listing, and else the version feed `https://releases.anima.ing/ios/latest.json` (written by the job `ios-record` of `release.yml`); "Update" opens the App Store page, or the TestFlight application at `itms-beta://testflight.apple.com/join/SwDsVg4Z` for the feed (R-899). The source on Android is `https://releases.anima.ing/android/latest.json` (written by the job `feed` of `android-release.yml`, with the stable `android/Anima.apk`); "Update" opens `https://releases.anima.ing/android/Anima.apk` until a Google Play listing exists. The app checks at start, when it comes to the front, and at most every 4 hours. The person can close the notice. Under the first notice the app says once to turn on the automatic updates of the store. The web and the desktop app never load this code. Files: `apps/client/src/lib/store-updates/`, `apps/client/src/lib/desktop/store-updates/store.ts`. The tests cover the version rule, the choice of source, the reading of the answers, the interval, the one ask and the opening of the page. They do not cover a real store, a real release host (including CORS of the lookup and of the feed in the web view of a phone), the opening of the store, TestFlight or the installer of Android, a real run of the two workflows, or the automatic update of a store.
+- Needs: an iPhone with a TestFlight build older than `ios/latest.json`, and an Android phone with an APK older than `android/latest.json` (a release that ran after this change wrote both). For the App Store path, an App Store listing of `ing.anima.mobile`.
+- Open the older app on each phone. Expected: within a few seconds the notice "Anima <version> is available" shows with "Update", "Close" and the line about automatic updates.
+- Select "Close". Expected: the notice goes, and it does not return before 4 hours or the next start.
+- Close the app fully and start it. Expected: the notice shows again, and the line about automatic updates does not.
+- iPhone: select "Update". Expected: TestFlight or the App Store opens on the page of Anima. Android: select "Update". Expected: the browser downloads `Anima.apk` and Android offers to install it; do not install it.
+- Install the new version, then start the app. Expected: no notice.
+- Open `https://releases.anima.ing/ios/latest.json` and `.../android/latest.json` in a browser. Expected: `{"version":"..."}` and nothing else, and a change shows at once (no cache).
+- If the notice never shows although a feed names a higher version, record it as Failed with the phone and OS version: the web view may refuse the read (CORS).
 
 ### HT-194: the scroll wheel of the trackpad and the motion of the connection steps on an iPhone
 
@@ -3034,9 +3053,19 @@ Additional acceptance for the existing R7 and U2 scope:
 9. After an authorized release publishes, check U2 for each `linux-x86_64` and
    `darwin-universal` target. Retrieve the versioned `release-record.json`, its
    signature and its named program files from the release host. Record the version,
-   source commit, artifact URLs and hashes. Verify the record signature with the
-   shipped public updater key and compare every file's size and SHA-256 with the
-   record (ROL-002 to ROL-005). Expected: both targets have signed records and matching
+   source commit, artifact URLs and hashes. Put the three files of `linux-x86_64` in one
+   empty folder and run, on a checkout of the release commit,
+   `ANIMA_UPDATER_PUBLIC_KEY="$(jq -r .plugins.updater.pubkey apps/desktop/src-tauri/tauri.conf.json)" cargo run --release -p anima-hub -- release check-record linux-x86_64 <version> <folder>`.
+   It verifies the record signature with the shipped public updater key and compares every
+   file's size and SHA-256 with the record (ROL-002 to ROL-005, ROL-010). Expected: the line
+   `Checked: the release record of linux-x86_64 <version> and anima-daemon, anima-link`.
+   Change one byte of a copy of `anima-daemon` and run it again: expected a refusal.
+   Do the same for `darwin-universal`. Run `./anima-daemon --version` on a Linux x86-64
+   machine: expected `anima-daemon <version>`. The run of the release shows the jobs
+   `daemon-linux`, `record-linux` and `daemon-publish-linux` as passed even when a job of a
+   different platform failed (U2, R-897). For a nightly with `ANIMA_NIGHTLY_PUBLISH` on, do the
+   same with `https://nightly-releases.anima.ing` and the nightly public key (the repository
+   variable `NIGHTLY_UPDATER_PUBLIC_KEY`). Expected: both targets have signed records and matching
    files from the recorded release. Packaging alone is not publication, and this
    check does not establish U6 fleet installation or rollback.
 
@@ -11020,6 +11049,93 @@ Steps, with the hub, the daemon and the runner of threads of this branch:
 
 Result: Open.
 
+## HT-453 — The plan limit of a Grok account (AU-21)
+
+Status: Open. Plan: AU-21 of [extensions-plan.md](plans/extensions-plan.md); AIS-022, R-903, OD-E38; K8
+Section 4.
+
+Built on the branch `agents/agent-limits`. Every 15 minutes, when `sendAccounts` is on, the daemon on Linux or macOS
+opens `auth.json` of the Grok folder (`GROK_HOME` when it is an absolute path, else `~/.grok`) with no link followed,
+only when it is a regular file of mode 0600 of its user and of at most 64 KiB. It reads only the entry
+`https://accounts.x.ai/sign-in`: its `key` (the token), `user_id`, `email` and `expires_at`. With a token that has not
+expired, it sends one request to `https://cli-chat-proxy.grok.com/v1/billing?format=credits` with the headers of the
+Grok program, over HTTPS, with no proxy and no redirect. It sends a Grok account to the hub: the key made from the
+`user_id`, the email address, and one limit (`weekly`, `monthly` or `subscription`) with the used share and the end of
+the period as the reset. The token goes to no other place. The layout of `auth.json` comes from the documentation
+inside Grok 1.0.106 (`."https://accounts.x.ai/sign-in".key`) and from the names of its fields in the program; nobody
+looked at a real `auth.json`, so it is not certain that the entry holds `user_id` or `email`. The tests used local
+servers and made-up files. They did not use a real Grok sign-in, the real billing address, a real daemon, a real hub,
+a different version of Grok, or the database of a hub (the tests of the hub that need PostgreSQL run on GitHub).
+
+Steps, with the hub and the daemon of this branch:
+
+1. On the computer, run `grok` and sign in at grok.com if it asks. In `grok`, run `/usage`. Expected: Grok shows the
+   used share of its weekly or monthly period and the time of its reset. Write them down.
+2. Restart the daemon, then wait 35 minutes (two reads of the accounts). Open Agent usage, the cards of By account.
+   Expected: a Grok card with the email address of the Grok account and one bar named for the period (for example
+   "Weekly" or "Monthly"), with the same share as step 1 (within 1 %) and the same reset.
+3. Run `anima agents usage`. Expected: the accounts part has the Grok account with the same window, share and reset.
+4. Run `grok logout`. Wait 35 minutes. Expected: the Grok card goes away, and the daemon logs no error for it.
+5. Sign in again in `grok`, then run `chmod 644 ~/.grok/auth.json`. Wait 35 minutes. Expected: no Grok card (a file
+   that others can read is refused). Run `chmod 600 ~/.grok/auth.json` again.
+6. Look in the logs of the daemon (with the level `debug` too) and of the hub, and in the hub database
+   (`select * from agent_usage.accounts where source = 'grok'`). Expected: no token, no part of `auth.json`, no
+   `user_id` of Grok and no text of the billing answer. The address is only in the column `address`.
+7. If step 2 shows no Grok card while step 1 shows a share: say so in the result. The entry of the sign-in then has
+   no `user_id` or `email`, or a different layout, and AU-21 must be changed.
+
+Result: Open.
+
+## HT-454 — The use of tokens of Grok in Agent usage (AU-20)
+
+Status: Open. Plan: AU-20 of [extensions-plan.md](plans/extensions-plan.md); AIS-018, R-904; K8 Section 4.
+
+Built on the branch `agents/agent-limits`. The daemon reads `updates.jsonl` in each session folder of
+`~/.grok/sessions` (or of the folder that `GROK_HOME` names), as T3 Code reads it: each `turn_completed` update is one
+prompt with the tokens of each model, and each `tool_call` update is one tool call. It sends the counts with the source
+`grok`. The hub keeps them (migration 1025) and gives them as `GROK`; the page, `anima agents usage --source grok` and
+the MCP tool `anima_agents_usage` name them "Grok". Grok has no public price in the table, so its tokens are in no
+estimate. The tests used lines with made-up values in the shape measured with Grok 1.0.106 on 2026-12-17. They did not
+use a real Grok session, a real daemon on a computer, a real hub, a different version of Grok, or the database of a
+hub (the tests of the hub that need PostgreSQL run on GitHub). The limits of a Grok plan are not built (OD-E38).
+
+Steps, with the hub and the daemon of this branch:
+
+1. On the computer, run `grok` in the folder of a git repository that has a remote `origin`, and send one prompt that
+   uses a tool (for example "list the files here"). Expected: Grok answers.
+2. Restart the daemon, or wait 15 minutes. Open Agent usage. Expected: the chart has a line "Grok", and the tab Model
+   has a row of the Grok model with its tokens, and "no price" in place of an estimate.
+3. Open the tab Device. Expected: the computer has a row with the program Grok.
+4. Open the tab Repository. Expected: the repository of step 1 has the use of Grok.
+5. Run `anima agents usage --source grok`. Expected: one row for each device that ran Grok, with the program "Grok",
+   at least 1 prompt and 1 tool call, and "no price" in the cost.
+6. Ask an agent to call the MCP tool `anima_agents_usage` with the source `GROK`. Expected: the same rows.
+7. Look in the hub database (`select * from agent_usage.sessions where source = 'grok'`) and in the logs of the daemon
+   and of the hub. Expected: no text of the prompt, no title, no folder path and no account of Grok.
+
+Result: Open.
+
+## HT-452 — The limits of a Claude Code account with no thread (AU-19)
+
+Status: Open. Plan: AU-19 of [extensions-plan.md](plans/extensions-plan.md); AIS-022, THR-149, DEF-019.
+
+Built on the branch `agents/agent-limits`. When the runner of threads asks Claude Code for its account, it now also sends
+the control request `get_usage` after `initialize`, as T3 Code does, and keeps the windows of the answer (`five_hour`,
+`seven_day`, `seven_day_opus`, `seven_day_sonnet` and the weekly window of each model). The tests used answers with
+made-up values in the shape measured with Claude Code 2.1.341 on 2026-12-17; they did not use a real account, a real hub,
+or a Claude Code version that does not know `get_usage`.
+
+Steps, with the hub, the daemon and the runner of threads of this branch:
+
+1. Restart the runner of threads. Start no thread of Claude Code. Wait 35 minutes.
+2. Open Agent usage and look at the Claude Code card of "By account". Expected: one bar for each limit window of the
+   plan (for example "7 days"), with the same percent as `/usage` in Claude Code, and its reset time.
+3. In Code, open the Limits button of the tool row. Expected: the Claude Code account shows the same bars.
+4. Run `anima agents usage`. Expected: the line of the Claude Code account names its windows, not "no limit reported".
+5. Read the log of the daemon and of the runner of threads. Expected: no email address and no name of an organization.
+
+Result: Open.
+
 ## HT-367 — The handle of a profile on each computer, and the use of tokens of a profile folder (AU-17, AU-18)
 
 Status: Open. Plan: AU-17 and AU-18 of [extensions-plan.md](plans/extensions-plan.md); R-787,
@@ -12421,6 +12537,8 @@ The automated tests use a local relay and a simulated purchase. Check the deskto
    - Test an explicit bypass IP while connected and blocked. Check DNS and an unrelated address remain tunneled or blocked. Switch nodes and check there is no temporary direct connection.
    - Check upload and download counters during a transfer. Enable public IP display and compare against the exit. Verify no ipify lookup when disabled.
 4. With approval for a billable test, rent a VM and check automatic connection. Check the order twice and expect one VM. Verify the quote, plan limit, saved key, enrollment outside the VPN screen and the chosen expiration. Confirm removal in Vultr and revoke the retired device.
+5. On a separately approved hosted test Hub, check the managed offer in Locations. Review the maximum and automatic removal time before starting. Reopen Orders during enrollment and confirm the request resumes once. Compare the enrolled Link key, connect only after the OS prompt and check the exit address. Disconnect and remove the server. Repeat with the desktop closed through expiry and verify independent cleanup. Keep invoice status pending until exact settlement arrives. This needs a compatible hosted image, account gateway and supervised worker.
+
 ## HT-436 — The Devices load in the desktop shell and the copy of recent answers (FAS-004, FND-007)
 
 Status: Open. Related: FAS-004 of [the proposal faster and smaller](proposals/faster-and-smaller.md); the copy is FND-007.
@@ -12855,6 +12973,83 @@ State: Open. See the [Library brief](plans/extensions/XP-13.md). The automated c
 2. Photograph a shelf with retention on. Close Scan, reopen it and confirm one spine. Adjust its outline. Move the copy and check that the earlier photo is marked as historical. Repeat with retention off and check that Files has no new image.
 3. Approve the code for a Hardcover test application. Connect a Goodreads test shelf and a Letterboxd diary. Check the review queue, a unique ISBN and a film with two viewing dates. Refresh twice. Keep a local rating correction. Check the next scheduled run and then disconnect.
 4. Disable Library. Confirm that the account checks stop. Record the device, model, provider and result here. Omit credentials and personal reading data.
+## HT-450 — The build that a real daemon reports (U29, ROL-051, R-897, AOS-030)
+
+State: Open. Built on branch `updates/u29-version-report` (task U29 of
+[daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md)). The tests sign a batch in
+the test process and push fixed batches to a test hub. They cannot prove that a release build
+carries its commit, or that a real Anima OS device sends the updater `anima_os`.
+
+1. Install a released daemon (Linux or Mac) on a test machine that is enrolled with a test hub.
+   Wait for one push. Run `anima daemon status <device>`. Expect the release version, a commit
+   of 40 hexadecimal digits that is the commit of the release, the architecture of the machine,
+   and "Daemon updates  Needs a manual installation".
+2. Open the Overview of that device. Expect "Build" with the architecture and the first seven
+   digits of the commit, and "Updates: Needs a manual installation".
+3. Build the daemon with `cargo build -p anima-daemon` and no `ANIMA_VERSION`. Enrol it and wait
+   for one push. Expect "Version unknown, not a release build" on the Overview and
+   "unknown: built with no release version" from `anima daemon status`. Expect no `0.1.0`.
+4. On an Anima OS device, wait for the second push after the start of the daemon. Expect
+   "Updates: Updated with Anima OS" on the Overview and in `anima daemon status`.
+5. For each [local reading account](plans/extensions/XP-13.md#local-reading-accounts), sign in to a test profile. Compare the first and last rows with the provider. Verify a second page and a change after restart. Sign out, check that refresh pauses, then reconnect. Disconnect during a refresh and confirm no later writes. Run the profile removal command. Record only the provider, platform, date and result.
+
+17 December 2026, Linux and Brave. Read-only checks found title and author fields across all seven Audible US pages, including titles without product links. Goodreads reached its displayed total with unique book IDs after scrolling. Letterboxd exposed stable viewing IDs, film titles, release years and watch dates throughout the signed-in diary. The Kindle Notebook empty message was present. The isolated companion tests use synthetic books. Check signed-in refresh after restart, an audible-cli profile, and scheduled Letterboxd refresh before closing HT-442. Leave StoryGraph and Kindle account support for a contributor with test accounts. No live data was sent to a hub.
+
+## HT-449 — The restart into an update when idle (U18)
+
+Status: Open. Task U18 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); UPD-003, UPD-004,
+UPD-005 and UPD-013 of the design specification (R-533, R-659, R-895, R-896).
+
+What is built: the client downloads an update with no prompt, through the shell command `update_download`
+(`apps/desktop/src-tauri/src/desktop/update.rs`). The shell keeps the verified bytes in a file of the app's own folder
+(`update/<version>.bundle`, `apps/desktop/src-tauri/src/desktop/kept_update.rs`), verifies them again, and installs
+them at the exit. The banner says "Anima <version> is ready", "Restarts by itself when idle" and what the restart
+stops: also the system VPN of this computer and an install of the daemon that runs. The shell asks the hub on this
+computer itself for its live sessions and builds (`anima-local-hub busy`, `anima-hub busy`), also when the window is
+signed in to a different hub. When the window is idle (`apps/client/src/lib/updates/restart/`), the app restarts by
+itself and opens the same screen again.
+
+What the tests did not cover: a real feed and a real signature, the install of the kept file at the exit on macOS and
+on Linux, the start of the new version after the restart, the kept file after a forced quit, the counts of a real hub
+on this computer, the hidden and minimised state that the window system gives, the wait of 15 minutes, and the screen
+after the restart.
+
+Do the steps on a Mac and on a Linux computer. Use an installed release build of the stable or the nightly channel, one
+version below the version that its feed publishes. The app's own folder is `~/Library/Application Support/<identifier>`
+on a Mac and `~/.local/share/<identifier>` on Linux.
+
+1. Start the app and sign in. Open Devices, then open one device. Expected: in a few minutes, Settings, "Updates" says
+   "Anima <new version> is ready — restart to update". The banner says "Anima <new version> is ready" and
+   "Restarts by itself when idle". The version in Settings is still the old version. No restart occurs. The folder
+   `update` of the app's own folder holds one file, `<new version>.bundle`, that only you can read.
+2. Open a live session (SSH or a remote desktop) to a device. Expected: the banner says "Ends 1 live session in this
+   window." and "Agent threads of the daemon continue."
+3. Leave the computer for 20 minutes with the session open. Expected: the app does not restart.
+4. Close the session. Type text in a field (for example the name of a device in its form) and do not save it. Leave the
+   computer for 20 minutes. Expected: the app does not restart.
+5. Clear the field, or save the form. Connect the system VPN of this computer through an exit. Expected: the banner says
+   "Ends the system VPN of this computer." Leave the computer for 20 minutes. Expected: the app does not restart.
+   Disconnect the VPN.
+6. Select the close button of the banner. Expected: the banner goes away.
+7. Leave the computer for 20 minutes, or minimise the window. Expected: in at most 16 minutes (at once when minimised,
+   in at most one minute), the app restarts by itself. The same device screen opens. Settings shows the new version.
+   The folder `update` holds no file.
+8. Repeat steps 1 and 7 with "Restart to update" in place of the wait. Expected: the app restarts into the new version
+   and opens the same screen.
+9. Repeat step 1, then quit the app (Cmd-Q on a Mac, the window close on Linux when no link keeps it). Start the app
+   again by hand. Expected: the new version starts.
+10. Repeat step 1, then end the app by force (Activity Monitor, Force Quit, on a Mac; `kill -9` on Linux). Expected:
+    the file `<new version>.bundle` is still there. Turn off the network and start the app again. Expected: in a few
+    minutes after the network is on again, the banner says "Anima <new version> is ready", and the app did not download
+    the file again (the time of the file did not change). Select "Restart to update". Expected: the new version starts.
+11. Repeat step 1 and start an install of the daemon from the app. Expected: while it runs, the banner says "Stops the
+    install of the daemon that runs." and the app does not restart by itself.
+12. On a computer where the app runs the hub (set up from the app on this computer), sign the window in to a different
+    hub. With an update ready, open a session on the hub of this computer from a second computer, and leave the first
+    computer for 20 minutes. Expected: the banner says that the hub on this computer stops for the restart and that it
+    ends 1 live session of the hub, of each operator. The app does not restart. End the session. Expected: the app
+    restarts by itself in at most 16 minutes.
+13. Repeat step 12 with the window signed in to the hub of this computer. Expected: the same result.
 
 ## HT-448 — The web page offers the new build and reloads by itself (U19, UPD-016)
 
@@ -12865,3 +13060,107 @@ Status: Open. The client tests use a fake clock, a fake `version.json` and a fak
 3. Repeat step 1. Do not select Reload. Put the tab in the background for 16 minutes (a hidden page also checks the hub every 15 minutes, R-896; for a check of that, update the hub while the tab is hidden and shown no notice before) with no session tab open and no typed text. Expect the page to be the new build when you come back.
 4. Repeat step 3 with a session tab open, and then with text typed in a field that you did not save. Expect no reload in both cases.
 5. Open the app on a computer (the desktop shell). Expect no such notice there.
+
+## HT-455 — Anima OS updates itself with no person (OS5-A2, check 1)
+
+Status: Open. Built: `crates/anima-os-update/src/unattended.rs`, `os/modules/updates.nix` (timer `anima-update-unattended`). The unit tests do not restart a real system. Record: [unattended updates](research/spare-computer-os/unattended-updates-2026-12-17.md). The harness `os/tests/vm/unattended_test.py` runs checks 1 to 4 and part of check 6 in one run of about 40 minutes.
+
+1. On a Linux computer with KVM, start the Nix daemon (`sudo systemctl start nix-daemon.socket`). From the root of the repository, build the fixture `update-boot-vm` with the command of "Updates automated tests" in `os/ISO.md`.
+2. Run `NIX_REMOTE=daemon python3 os/tests/vm/unattended_test.py /tmp/anima-update-boot-vm <a new empty folder with 32 GiB free>`. Expect exit 0.
+3. Open `unattended-results.json` in the output folder. Expect the case `a-good-release-activates-with-no-person-also-after-a-power-loss-in-the-switch` with Passed, and `unselected-disk-unchanged` with Passed. In `serial.log`, expect no command `anima-os-update activate` from the harness before `reboot: Restarting system`.
+
+## HT-459 — A job and a live session hold the restart (OS5-A3, check 2)
+
+Status: Open. Built: `crates/anima-os-maintenance/src/restart_locks.rs`, `observation.rs`, `crates/anima-os-update/src/unattended/sessions.rs`. The unit tests use files and tables, not a running system.
+
+1. Do steps 1 and 2 of HT-455.
+2. In `unattended-results.json`, expect Passed for `outside-the-window-no-restart`, `a-restart-lock-holds-the-restart-and-names-its-job` and `a-live-session-holds-the-restart`.
+3. In `serial.log`, expect the restart only after the harness stops the units `test-job` and `test-session`.
+
+## HT-461 — A release that fails its gate falls back and is not tried again (OS5-A4, check 3)
+
+Status: Open. Built: `crates/anima-os-update/src/update/health.rs`, `quarantine.rs`, `automatic.rs`. The tests do not boot a candidate that fails.
+
+1. Do steps 1 and 2 of HT-455.
+2. Expect Passed for `a-failed-gate-falls-back-by-itself-also-after-a-power-loss-in-the-gate` and `the-quarantined-release-is-not-tried-again`.
+
+## HT-460 — A power loss in the activation and in the gate recovers (OS5-A4, check 4)
+
+Status: Open. Built: `health.rs` (`returned`), `boot.rs` (`candidate_untried`). The harness cuts the power of the VM with QMP `system_reset`. A real power cut on a real disk is not covered.
+
+1. Do steps 1 and 2 of HT-455.
+2. Expect Passed for the two cases whose names say "power loss".
+3. Optional, on a test computer with Anima OS and no data of value: stage an update, wait for the unattended restart, and pull the power cable while the screen shows the boot of the new system. Expect the computer to start the new or the previous system, and the update to end as current or quarantined, with `/persist` intact.
+
+## HT-457 — A corrupted feed, an unsigned release and a withdrawn version are refused (check 5)
+
+Status: Open. Built: the signed format 2 feed with withdrawn versions (`crates/anima-os-update/src/feed/listing.rs`, `update/withdrawal.rs`, OS5-A5) and the new read of the feed before each activation. The unit tests and the shared cases (`tests/feed-2-cases.json`) do not run a device. A real channel that is signed again before its expiry is not covered.
+
+1. Do steps 1 and 2 of HT-455.
+2. Expect Passed for `a-corrupted-feed-and-an-unsigned-feed-are-refused-before-a-restart`: with each of the two feeds, the unattended attempt is `deferred` with a reason about the signature, and the release stays staged.
+3. Expect Passed for `a-withdrawn-staged-release-is-removed-and-never-activated`: the phase is `withdrawn`, no candidate boot entry remains, and the next check stages the newer release, which then activates.
+
+## HT-462 — Identity, enrolment, networks and workloads stay; the hub shows Expected offline (check 6)
+
+Status: Open. The harness compares `/etc/machine-id`, the sentinels of `/persist` and the read-only root. Enrolment, networks and the hub state need a real hub. Expected offline needs the contract change of Section 18.2 of the proposal (OD-AOS19).
+
+1. Do steps 1 and 2 of HT-455. Expect the last case to pass; it checks the machine identity and the sentinels.
+2. On a test Anima OS device that a test hub enrols, with one hosted application and a saved Wi-Fi network: let an unattended update run. After the restart, expect the same device in the hub (no new enrolment), the same network, and the application running.
+3. Expected offline in the hub: waits for OD-AOS19.
+
+## HT-458 — A fleet of three stops at the first failure (AOS-030, check 7)
+
+Status: Open. Not built: AOS-030 waits for U6 and the ruling of OD-AOS19.
+
+1. When AOS-030 is built: start an OS rollout on three disposable VMs, where the second gets a release that fails its gate. Expect the first device updated, the second fallen back, and the third not offered the release.
+
+## HT-463 — The device finds its time zone on a real network (OS5-A6, OD-AOS22)
+
+Status: Open. Built: `os/modules/time-zone.nix` (the apply unit, the detection unit with its daily timer and its NetworkManager trigger, and the owner command `anima-time-zone`). The NixOS test `os/tests/nixos/update-rust-vm.nix` checks UTC with no answer, a detected zone, five hostile answers, the owner's zone and `auto` against a local HTTPS answer; it does not reach the real lookup `https://ipapi.co/timezone/`, a real network change or a restart on real hardware.
+
+1. Install Anima OS on a spare computer with a wired network, and wait 15 minutes after the first start. On the device, as root, run `cat /persist/anima-time-zone; date +%Z`. Expected: the IANA name of the place of the network (for example `Europe/Berlin`) and its abbreviation.
+2. Run `anima-time-zone set Asia/Tokyo`, then `systemctl start anima-time-zone-detect`, then `date +%Z`. Expected: `JST`; detection did not replace the zone of the owner.
+3. Restart the device and run `date +%Z`. Expected: `JST`.
+4. Run `anima-time-zone auto`, then `cat /persist/anima-time-zone`. Expected: the name of step 1 again.
+5. Remove the network cable, run `rm /persist/anima-time-zone`, restart, wait 5 minutes and run `date +%Z`. Expected: `UTC`. Connect the cable again. Expected: within 5 minutes the name of step 1 is back in `/persist/anima-time-zone`.
+
+## HT-456 — A daemon-only release is never offered to Anima OS (check 8)
+
+Status: Open. Not built from the OS side: it needs U29 (R-897, `daemonBuild.updater` `anima_os`) and U6 on `dev`.
+
+1. When U29 and U6 are on `dev`: enrol an Anima OS VM and a Linux VM with the daemon unit to a test hub. Start a daemon rollout. Expect the Linux VM in the rollout, and the Anima OS VM shown as "Updated with Anima OS" and never told a daemon version.
+## HT-464 — The hub reads, checks and keeps a published daemon release (U6-hub)
+
+Status: Open. Task U6-hub of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The hub
+side of U6 as built (task U6-hub)"; ROL-005 to ROL-008, ROL-010, ROL-011.
+
+What is built: `anima-hub update fetch <target> <folder> [<version>]` reads the release record, its signature and
+`anima-daemon` of one release from the release host, checks them with the public key in the program of the hub, and
+keeps them in the folder (`crates/hub/src/fleet/rollout/release/`, `crates/hub/src/main/update.rs`). It needs no
+secret and no other setting of the hub.
+
+What the tests did not cover: a release that the release workflow published and signed with the real updater key,
+the real release host (its TLS, its answers and its speed), and a real program file of some tens of MiB. The tests
+use a release host on a loopback port and throwaway keys.
+
+Do the steps on a Linux computer or a Mac, with no hub setting in the environment. Build the program of this branch
+with `cargo build --release --locked --bin anima-hub`. Find a version whose daemon record is published: the
+[release record](procedures/releases.md#release-record) lists them (0.8.33 to 0.8.39 had records, except 0.8.36 and
+0.8.38).
+
+1. Run `target/release/anima-hub update fetch linux-x86_64 /tmp/anima-releases <version>` with that version.
+   Expected: one line, "Kept: anima-daemon <version> for linux-x86_64 of <size> bytes, checked with the public key of
+   this program.", and the folder `/tmp/anima-releases/linux-x86_64/<version>/` holds `anima-daemon`,
+   `release-record.json` and `release-record.json.sig`. `ls -l` shows that only you can read them.
+2. Run `sha256sum /tmp/anima-releases/linux-x86_64/<version>/anima-daemon` and compare it with the `sha256` of
+   `anima-daemon` in `release-record.json`. Expected: the two are the same.
+3. Run step 1 with `darwin-universal` in place of `linux-x86_64`. Expected: the same result for the Mac release.
+4. Run step 1 with a version that has no record, for example `0.8.36`. Expected: "anima-hub: the release host
+   answered 404 for the record" (or a different status that the host gives), and no new folder.
+5. Run step 1 with two higher published versions, one after the other. Expected: the folder `linux-x86_64` holds the
+   two highest versions only.
+6. Change one byte of the kept `anima-daemon` of the highest version (for example
+   `printf x | dd of=<file> bs=1 seek=100 conv=notrunc`), then run step 1 again with that version. Expected: the same
+   line as in step 1, and the SHA-256 of the kept file is again the `sha256` of the record (step 2).
+7. Remove `/tmp/anima-releases`.
+

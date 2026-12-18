@@ -143,3 +143,121 @@ pub(super) async fn by_id(hub: &crate::kit::real_hub::RealHub, token: &str, save
     assert_eq!(answer["structuredContent"], json!({"job":expected}));
     session.finish().await;
 }
+
+pub(super) async fn submit(cli: &Anima, repository: &str, path: &str) -> crate::kit::Outcome {
+    cli.run(&[
+        "project",
+        "build",
+        "queue",
+        repository,
+        super::COMMIT,
+        "--target",
+        "linux-x86_64",
+        "--save-request",
+        path,
+        "--checks",
+        "2",
+        "--json",
+    ])
+    .await
+}
+
+fn acknowledge(hub: &FakeHub, reply: Value) {
+    hub.answer(
+        LOOKUP,
+        data(json!({"me":{"id":"actor-a"},"sourceBuildRecovery":null})),
+    )
+    .answer("SourceBuildQueue", reply);
+}
+
+#[tokio::test]
+async fn a2l_submit_once_and_read_only_the_acknowledged_job() {
+    let hub = FakeHub::start().await;
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("request.json");
+    acknowledge(&hub, data(json!({"queueSourceBuild":pending()})));
+    answer(&hub, "actor-a", &pending());
+    let done = json!({"id":JOB,"state":"done","attempt":1});
+    answer(&hub, "actor-a", &done);
+    let result = submit(&client(&hub), REPOSITORY, file.to_str().unwrap()).await;
+    assert_eq!(result.code, 0, "{result:?}");
+    assert_eq!(result.json(), done);
+    let seen = hub.seen();
+    assert_eq!(seen.len(), 6);
+    assert_eq!(seen[1].operation, "SourceBuildQueue");
+    for index in [0, 3, 5] {
+        assert_eq!(seen[index].operation, LOOKUP);
+        assert_eq!(seen[index].variables, seen[1].variables);
+    }
+}
+
+#[tokio::test]
+async fn a2l_missing_reply_or_different_job_never_resubmits() {
+    for lost in [true, false] {
+        let hub = FakeHub::start().await;
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("request.json");
+        if lost {
+            acknowledge(&hub, json!({}));
+        } else {
+            acknowledge(&hub, data(json!({"queueSourceBuild":pending()})));
+            answer(
+                &hub,
+                "actor-a",
+                &json!({"id":REPOSITORY,"state":"done","attempt":1}),
+            );
+        }
+        let result = submit(&client(&hub), REPOSITORY, file.to_str().unwrap()).await;
+        assert_ne!(result.code, 0);
+        assert!(result.stderr.contains("uncertain"), "{result:?}");
+        assert!(file.exists());
+        assert_eq!(hub.seen().len(), if lost { 2 } else { 4 });
+    }
+}
+
+#[tokio::test]
+async fn a2l_checks_require_a_saved_request_and_a_bounded_count() {
+    let hub = FakeHub::start().await;
+    let cli = client(&hub);
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("request.json");
+    for checks in ["0", "21", "1"] {
+        let mut args = vec![
+            "project",
+            "build",
+            "queue",
+            REPOSITORY,
+            super::COMMIT,
+            "--target",
+            "linux-x86_64",
+            "--checks",
+            checks,
+        ];
+        if checks != "1" {
+            args.extend(["--save-request", file.to_str().unwrap()]);
+        }
+        assert_ne!(cli.run(&args).await.code, 0);
+        assert!(!file.exists());
+        assert!(hub.seen().is_empty());
+    }
+}
+
+#[tokio::test]
+async fn a2l_ambiguous_submission_preserves_recovery_but_explicit_denial_stays_visible() {
+    for code in ["INTERNAL", "UNAVAILABLE", "FORBIDDEN"] {
+        let hub = FakeHub::start().await;
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("request.json");
+        acknowledge(&hub, super::refusal(code, "Build refused"));
+        let result = submit(&client(&hub), REPOSITORY, file.to_str().unwrap()).await;
+        assert_ne!(result.code, 0);
+        let message = if code == "FORBIDDEN" {
+            "Build refused"
+        } else {
+            "project build recover"
+        };
+        assert!(result.stderr.contains(message), "{result:?}");
+        assert_eq!(hub.seen().len(), 2);
+        assert!(file.exists());
+    }
+}

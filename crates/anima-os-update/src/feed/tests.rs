@@ -49,21 +49,21 @@ fn a_device_without_a_profiles_file_reads_the_feed_that_it_always_read() {
     let feed = Feed::of_installed(None).unwrap();
     assert_eq!(feed, Feed::Legacy);
     assert_eq!(
-        feed.latest(),
-        "https://releases.anima.ing/os/preview/x86_64-linux/latest.json"
+        feed.listing(),
+        "https://releases.anima.ing/os/preview/x86_64-linux/feed-2.json"
     );
 }
 
 #[test]
 fn a_device_with_a_profiles_file_reads_the_feed_of_its_set() {
     for (installed, latest) in [
-        ("base\n", "sets/base/latest.json"),
-        ("intel\n", "sets/intel/latest.json"),
-        ("amd-intel-nvidia\n", "sets/amd-intel-nvidia/latest.json"),
+        ("base\n", "sets/base/feed-2.json"),
+        ("intel\n", "sets/intel/feed-2.json"),
+        ("amd-intel-nvidia\n", "sets/amd-intel-nvidia/feed-2.json"),
     ] {
         let feed = Feed::of_installed(Some(installed)).unwrap();
         assert_eq!(
-            feed.latest(),
+            feed.listing(),
             format!("https://releases.anima.ing/os/preview/x86_64-linux/{latest}")
         );
     }

@@ -127,7 +127,7 @@ impl Daemons {
         Self::routed(pool, now, served).await
     }
 
-    async fn routed(
+    pub(super) async fn routed(
         pool: &PgPool,
         now: DateTime<Utc>,
         routes: fn(&PgPool, Arc<dyn Clock>) -> Router,

@@ -1,0 +1,4 @@
+{
+  "about": "Withdrawn Anima OS versions (AOS-027). Each format 2 feed that the release build signs lists them, and a device never activates one. Add a version only with a newer release.",
+  "versions": []
+}

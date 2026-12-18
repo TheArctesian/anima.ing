@@ -155,6 +155,35 @@ fn ais_020_folding_the_models_adds_their_counts_and_their_estimates() {
     assert_eq!(unknown.estimated_cost_usd, None);
 }
 
+#[test]
+fn au_20_grok_is_a_program_of_its_own_and_its_tokens_have_no_price() {
+    let grains = vec![
+        grain(
+            Source::ClaudeCode,
+            Some("claude-opus-4-5"),
+            used(tokens(1e6, 0.0, 0.0, 0.0)),
+        ),
+        grain(
+            Source::Grok,
+            Some("grok-4.7-build"),
+            used(tokens(18_000.0, 80.0, 1_600.0, 30.0)),
+        ),
+        grain(Source::Grok, Some("grok"), activity(1, 2.0)),
+    ];
+    let mut groups = fold(grains, DimensionSet::of(&[Dimension::Source]));
+    groups.sort_by_key(|group| group.key.source);
+    assert_eq!(groups.len(), 2);
+    let grok = &groups[1];
+    assert_eq!(grok.key.source, Some(Source::Grok));
+    assert_eq!((grok.sums.sessions, grok.sums.prompts), (1, 2.0));
+    assert_eq!(
+        grok.estimated_cost_usd, None,
+        "no public price: never a guess"
+    );
+    assert!((grok.unpriced_tokens - 19_710.0).abs() < 1e-9);
+    assert_eq!(estimate("grok", tokens(1.0, 1.0, 0.0, 0.0)), None);
+}
+
 fn stored(models: Vec<(&str, TokenSums)>) -> StoredSession {
     let at = chrono::DateTime::parse_from_rfc3339("2026-11-20T08:00:00Z")
         .unwrap()

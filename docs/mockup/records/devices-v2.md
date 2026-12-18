@@ -21,4 +21,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `7a101b1c2` (2026-12-16). Storage adds directory navigation inside Edit folders. Chromium and WebKit exercised a nested folder selection and the existing narrow layout.
 - Compared: `382b1911d` (2026-12-16). Folder controls keep the saved selection during pause. The Logs export follows filters and History checks all job pages. Chromium and WebKit exercised the workspace layouts.
 
-- Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.
+- Compared: `895a3c6f7` (LINK-EXIT-CLOUD, 2026-12-17). Compared the shared navigation by source with the Devices mockup and in the WebKit Extensions and VPN captures. Devices stays first and Settings stays at the foot. The optional System VPN entry follows Hosting and other enabled destinations. No Devices content change. Previous comparison: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.

@@ -3,6 +3,7 @@ import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { installDesktopShell } from '../threads/desktop-shell';
 import { EVERY_STATE, IDS } from '../threads/scenario';
+import { ON_TITLE } from './draft';
 
 const PATH = 'gates.ts';
 const FILE = 'before\r\nexact line two\r\n  exact line three\r\nafter';
@@ -16,7 +17,7 @@ async function selectThread(page: Page, title: RegExp): Promise<void> {
   const toggle = page.getByRole('button', { name: /^Toggle the thread list/ });
   await expect(toggle).toBeVisible();
   if (await toggle.getAttribute('aria-pressed') === 'false') await toggle.click();
-  await row.click();
+  await row.click(ON_TITLE);
 }
 
 async function mockSources(page: Page): Promise<void> {
@@ -97,18 +98,20 @@ async function checkUncommittedHunk(page: Page, draft: Locator): Promise<void> {
   await draft.getByRole('button', { name: 'Remove Diff hunk · gates.ts' }).click();
 }
 
-async function openContextSource(page: Page, name: string, group = 'Workspace context'): Promise<void> {
+async function openContextSource(page: Page, name: string): Promise<void> {
   await page.getByRole('button', { name: 'Add to message', exact: true }).press('Enter');
   const menu = page.getByRole('dialog', { name: 'Add to message' });
   await menu.getByRole('button', { name, exact: true }).press('Enter');
-  await expect(page.getByRole('group', { name: group })).toBeFocused();
+  await expect(page.getByRole('group', { name: 'Workspace context' })).toBeFocused();
 }
 
 async function openFileLines(page: Page): Promise<void> {
-  await openContextSource(page, 'Terminal excerpt', 'Terminal context');
+  // The terminal is a tab of the right panel (TH184); the drawer under the composer is only beside a Side Chat.
+  await openContextSource(page, 'Terminal excerpt');
+  await expect(page.getByRole('tab', { name: 'Terminal', selected: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open terminal', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Toggle terminal drawer' }).click();
   await openContextSource(page, 'File lines');
+  await expect(page.getByRole('tab', { name: 'Files', selected: true })).toBeVisible();
   await page.getByRole('button', { name: PATH, exact: true }).click();
   await page.getByText('Add file lines to draft', { exact: true }).click();
 }

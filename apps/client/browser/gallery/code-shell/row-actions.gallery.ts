@@ -3,6 +3,7 @@ import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { installDesktopShell } from '../threads/desktop-shell';
 import { EVERY_STATE, IDS } from '../threads/scenario';
+import { ON_TITLE } from './draft';
 
 const PROJECT = 'a-very-long-project-name-for-the-device-dashboard';
 const TITLE = 'Why does the gates run stop at limits?';
@@ -14,8 +15,17 @@ async function horizontalEdges(locator: Locator): Promise<{ left: number; right:
   });
 }
 
+/** Whether a pointer at the middle of the words, at each tenth of their width, meets the words and not a layer over them. */
+async function uncovered(locator: Locator): Promise<boolean> {
+  return locator.evaluate((element) => {
+    const { left, width, top, height } = element.getBoundingClientRect();
+    return Array.from({ length: 9 }, (_, at) => left + (width * (at + 1)) / 10).every((x) => element.contains(document.elementFromPoint(x, top + height / 2)));
+  });
+}
+
 for (const { width, textSize } of [{ width: 800, textSize: 100 }, { width: 1280, textSize: 200 }]) {
-  test(`desktop Code row keeps its project clear of actions at ${width}px with ${textSize}% text`, async ({ page }) => {
+  // The card of TH181: the title and the actions share the first line, the project has the second (TH61 kept a project on the first).
+  test(`desktop Code row keeps its title and project clear of actions at ${width}px with ${textSize}% text`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await installDesktopShell(page.context(), {
       ...EVERY_STATE,
@@ -44,11 +54,14 @@ for (const { width, textSize } of [{ width: 800, textSize: 100 }, { width: 1280,
     const restingProject = await horizontalEdges(project);
     const restingTitle = await horizontalEdges(title);
 
-    await thread.hover();
+    await thread.hover(ON_TITLE);
     await settle.click({ trial: true });
-    expect(restingProject.right).toBeLessThanOrEqual((await horizontalEdges(snooze)).left);
     expect(await horizontalEdges(project)).toEqual(restingProject);
-    expect(await horizontalEdges(title)).toEqual(restingTitle);
+    expect(await uncovered(project)).toBe(true);
+    // The title gives way to the actions while they show, and keeps its start (200b4242f).
+    expect((await horizontalEdges(title)).left).toBe(restingTitle.left);
+    expect((await horizontalEdges(title)).right).toBeLessThanOrEqual((await horizontalEdges(snooze)).left);
+    expect(await uncovered(title)).toBe(true);
     expect((await horizontalEdges(snooze)).right).toBeLessThanOrEqual((await horizontalEdges(settle)).left);
     expect((await horizontalEdges(settle)).right).toBeLessThanOrEqual((await horizontalEdges(more)).left);
 

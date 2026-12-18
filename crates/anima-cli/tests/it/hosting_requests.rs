@@ -1,4 +1,5 @@
 mod catalogue;
+mod watch;
 
 use serde_json::{Value, json};
 
@@ -138,7 +139,11 @@ async fn h76_watch_resumes_the_same_read_after_refusal_and_discards_unbound_data
         "HostingInstallApply",
         apply("different-device", "done", Some("healthy")),
     );
-    hub.answer("HostingInstallApply", apply(DEVICE, "failed", None));
+    // A contradictory terminal reply must withhold apply details.
+    hub.answer(
+        "HostingInstallApply",
+        apply(DEVICE, "failed", Some("healthy")),
+    );
     let anima = Anima::new().with("ANIMA_TOKEN", LOGIN_TOKEN);
     let args = [
         "hosting",
@@ -154,17 +159,10 @@ async fn h76_watch_resumes_the_same_read_after_refusal_and_discards_unbound_data
         "operation_id": "queued-job", "observation": "unavailable", "state": null,
         "failure": null, "observed_health": null,
     });
-    for expected in [
-        unavailable.clone(),
-        unavailable,
-        json!({
-            "operation_id": "queued-job", "observation": "observed", "state": "failed",
-            "failure": "apply_failed", "observed_health": null,
-        }),
-    ] {
+    for _ in 0..3 {
         let read = anima.run(&args).await;
         assert_eq!(read.code, 0, "{read:?}");
-        assert_eq!(read.json()["install"], expected);
+        assert_eq!(read.json()["install"], unavailable);
     }
     assert!(hub.seen().iter().all(|call| matches!(
         call.operation.as_str(),

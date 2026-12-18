@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use chrono::{DateTime, NaiveDate, Timelike as _, Utc};
 
-use super::{MAX_COUNT, Source, Tokens, claude, codex, model_or_other};
+use super::{MAX_COUNT, Source, Tokens, claude, codex, grok, model_or_other};
 
 /// The counts of one UTC day of a session.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -33,6 +33,7 @@ pub(super) struct Counts {
 enum Lines {
     Claude(claude::Recent),
     Codex(codex::Thread),
+    Grok,
 }
 
 impl Tally {
@@ -41,6 +42,7 @@ impl Tally {
         let lines = match source {
             Source::ClaudeCode => Lines::Claude(claude::Recent::default()),
             Source::Codex => Lines::Codex(codex::Thread::default()),
+            Source::Grok => Lines::Grok,
         };
         Self {
             counts: Counts::default(),
@@ -53,6 +55,7 @@ impl Tally {
         match &mut self.lines {
             Lines::Claude(recent) => claude::read(recent, &mut self.counts, line),
             Lines::Codex(thread) => codex::read(thread, &mut self.counts, line),
+            Lines::Grok => grok::read(&mut self.counts, line),
         }
     }
 
@@ -61,6 +64,7 @@ impl Tally {
         match self.lines {
             Lines::Claude(_) => Source::ClaudeCode,
             Lines::Codex(_) => Source::Codex,
+            Lines::Grok => Source::Grok,
         }
     }
 
@@ -74,18 +78,24 @@ impl Tally {
         self.counts.span
     }
 
+    /// Names the working folder of a file whose lines name none: a Grok file, whose folder is in
+    /// the name of the folder it is in (AU-20). The first folder named stays.
+    pub fn name_folder(&mut self, cwd: &str) {
+        self.counts.named_folder(cwd);
+    }
+
     /// The first working folder the file named; it is checked against the exclusions and never sent.
     #[must_use]
     pub fn cwd(&self) -> Option<&str> {
         self.counts.cwd.as_deref()
     }
 
-    /// The Codex thread and its parent for a sub-agent; `None` for a Claude Code file, named by its path.
+    /// The Codex thread and its parent for a sub-agent; `None` for a Claude Code or Grok file, named by its path.
     #[must_use]
     pub fn thread(&self) -> Option<(&str, Option<&str>)> {
         match &self.lines {
             Lines::Codex(thread) => thread.ids(),
-            Lines::Claude(_) => None,
+            Lines::Claude(_) | Lines::Grok => None,
         }
     }
 }
