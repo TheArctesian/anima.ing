@@ -106,7 +106,7 @@ pub async fn pool_as(role: Option<&str>, database: &str) -> PgPool {
 pub fn code(error: &sqlx::Error) -> Option<String> {
     error
         .as_database_error()
-        .and_then(|error| error.code())
+        .and_then(sqlx::error::DatabaseError::code)
         .map(Cow::into_owned)
 }
 

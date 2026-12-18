@@ -7,7 +7,7 @@ use sqlx::PgPool;
 
 use super::cluster::{Site, codes, dump, execute, pool_as, restore, restore_check};
 
-/// pg_restore options, the refusal codes and the continuity rows that the hub login can read.
+/// `pg_restore` options, the refusal codes and the continuity rows that the hub login can read.
 const CASES: [(&[&str], &[&str], i64); 3] = [
     (&["--schema=private_builds"], &["non_owner_privilege"], 0),
     (
