@@ -282,6 +282,12 @@ A mutation check put faults into the model and ran the staging tests:
   `a2ah_a_withdrawal_binds_the_current_revision`.
 - Model after the first review, one fault. A resume that ignores the stamp failed
   `a2ah_a_restore_inside_a_reservation_holds_the_service` at the resume.
+- Model after the second review, two faults together. The other 13 tests passed. A stamp without
+  the installation binding failed `a2ah_a_restore_that_undoes_a_new_binding_holds_the_service` at
+  the hold after the restore, and
+  `a2ah_an_apply_holds_nothing_and_a_new_binding_needs_a_new_review` at the hold for a change
+  outside a reservation. A name check on the service UUID failed
+  `a2ah_a_registration_lost_in_a_restore_holds_and_keeps_its_name` at the new service UUID.
 
 Each time, `git checkout --` restored the files. All 16 staging tests pass on the committed
 model. No mutation checks the single snapshot of a read, because the model has no concurrent
