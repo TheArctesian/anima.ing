@@ -52,7 +52,7 @@ async fn legacy_upgrade_preserves_pins_without_granting_consent(pool: PgPool) {
     let legacy = Migrator {
         migrations: MIGRATIONS
             .iter()
-            .filter(|m| m.version < 2236 || matches!(m.version, 3300 | 3301))
+            .filter(|m| m.version < 2238 || matches!(m.version, 3300 | 3301))
             .cloned()
             .collect::<Vec<_>>()
             .into(),

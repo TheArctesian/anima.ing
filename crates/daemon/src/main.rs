@@ -300,14 +300,20 @@ async fn run(home: &Home, hosted_hub: Option<std::path::PathBuf>) -> ExitCode {
     if hosted_hub.is_none() {
         units::refresh::at_start(home);
     }
-    if hosted_hub.is_none() && serves_a_person(home.dir()) {
+    let personal = hosted_hub.is_none() && serves_a_person(home.dir());
+    let repair = personal.then(|| {
         let local = Home::at(home.dir().to_owned());
         tokio::spawn(async move {
-            let _ = anima_daemon::provider_install::reconcile(&local, None).await;
-        });
-    }
-    let runner = (hosted_hub.is_none() && serves_a_person(home.dir()))
-        .then(|| tokio::spawn(threads(home.dir().to_owned())));
+            loop {
+                if !serves_a_person(local.dir()) {
+                    break;
+                }
+                let _ = anima_daemon::provider_install::reconcile(&local, None).await;
+                tokio::time::sleep(std::time::Duration::from_mins(5)).await;
+            }
+        })
+    });
+    let runner = personal.then(|| tokio::spawn(threads(home.dir().to_owned())));
     let outcome = match runtime::run(home, hosted_hub, stop()).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
@@ -315,6 +321,9 @@ async fn run(home: &Home, hosted_hub: Option<std::path::PathBuf>) -> ExitCode {
             failure(&error)
         }
     };
+    if let Some(task) = repair {
+        task.abort();
+    }
     if let Some(runner) = runner {
         runner.abort();
     }

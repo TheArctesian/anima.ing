@@ -56,7 +56,13 @@ pub(in crate::fleet::bots) async fn report(
     }
     // A subsequent sign-in or switch change must not revive an older grant.
     sqlx::query(
-        "UPDATE agent_threads.provider_grants g SET revoked=true
+        "WITH withdrawn AS (
+           UPDATE agent_threads.native_provider_leases n SET revoked=true
+           WHERE n.source=$1 AND NOT n.revoked AND NOT EXISTS (
+             SELECT FROM bots.sign_in_sources s WHERE s.device_id=n.source AND s.program=n.program
+               AND s.state='signed_in' AND s.copy='permitted')
+         )
+         UPDATE agent_threads.provider_grants g SET revoked=true
          WHERE g.source=$1 AND NOT g.revoked AND NOT EXISTS (
            SELECT FROM bots.sign_in_sources s WHERE s.device_id=g.source AND s.program=g.program
              AND s.state='signed_in' AND s.copy='permitted')",

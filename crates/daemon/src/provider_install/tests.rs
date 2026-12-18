@@ -115,3 +115,13 @@ async fn restore_missing_program_and_keep_disabled_copy() {
         "the isolated Windows runner should exercise both providers"
     );
 }
+
+#[test]
+fn simultaneous_repair_and_review_have_one_writer_per_package() {
+    let dir = tempfile::tempdir().unwrap();
+    let first = super::repair_lock(dir.path(), "claude").unwrap();
+    assert!(super::repair_lock(dir.path(), "claude").is_none());
+    assert!(super::repair_lock(dir.path(), "codex").is_some());
+    drop(first);
+    assert!(super::repair_lock(dir.path(), "claude").is_some());
+}

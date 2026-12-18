@@ -20,7 +20,7 @@ A shared IP or an assigned site alone cannot verify a physical position.
 1. Test the upgrade on a disposable copy with synthetic devices and existing pins.
    Back up the database using the approved encrypted backup process. Test restoring
    it into a separate installation. Never put coordinates or tokens in CI logs.
-2. Upgrade the hub first. Apply forward migrations 2236 and 2237 through the normal
+2. Upgrade the hub first. Apply forward migrations 2238 and 2239 through the normal
    migrator. Verify personal session access and refusal of API keys and MCP.
    Check that an old daemon continues to send metrics without a location command.
 3. Update the CLI and clients. Update reporters through their existing signed channels.

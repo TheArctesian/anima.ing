@@ -55,6 +55,8 @@ pub(crate) enum Command {
     Remove(Place),
     /// Print as JSON whether the hub is installed and runs, and its last state
     Status(Place),
+    /// Print as JSON the live sessions and the builds of the running hub, or `null` when it does not run
+    Busy(Place),
     /// Start the installed hub
     Start(Place),
     /// Stop the hub until `start` or the next login; it stays installed

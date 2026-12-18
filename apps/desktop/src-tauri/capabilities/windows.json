@@ -11,7 +11,8 @@
   "permissions": [
     "log:allow-log",
     "updater:allow-check",
-    "updater:allow-download-and-install",
+    "allow-update-download",
+    "allow-update-restart-facts",
     "process:allow-restart",
     "allow-process-log-folder-open",
     "allow-this-machine-read",

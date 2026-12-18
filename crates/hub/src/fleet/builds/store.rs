@@ -106,6 +106,16 @@ pub(super) async fn job_locked(
     row.map(BuildJob::try_from).transpose()
 }
 
+/// The jobs that a builder holds now: claimed, building or uploading (UPD-003).
+pub(super) async fn running_jobs<'e>(db: impl PgExecutor<'e>) -> Result<i64, Error> {
+    let count = sqlx::query_scalar(
+        "SELECT count(*) FROM builds.jobs WHERE state IN ('claimed', 'building', 'uploading')",
+    )
+    .fetch_one(db)
+    .await?;
+    Ok(count)
+}
+
 /// The oldest queued job of one of `targets`, locked; a job another transaction has locked is
 /// skipped, so two claims never take one job (BLD-004, D-3).
 pub(super) async fn oldest_queued(

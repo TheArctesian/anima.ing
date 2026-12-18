@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-daemon-enrollment"
+description = "Enables the daemon_enrollment command without any pre-configured scope."
+commands.allow = ["daemon_enrollment"]
+
+[[permission]]
+identifier = "deny-daemon-enrollment"
+description = "Denies the daemon_enrollment command without any pre-configured scope."
+commands.deny = ["daemon_enrollment"]

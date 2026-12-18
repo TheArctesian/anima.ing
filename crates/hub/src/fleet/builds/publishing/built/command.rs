@@ -20,7 +20,7 @@ use crate::{
     },
 };
 
-const PUBLIC_KEY: &str = "ANIMA_UPDATER_PUBLIC_KEY";
+pub(super) const PUBLIC_KEY: &str = "ANIMA_UPDATER_PUBLIC_KEY";
 const KEY_FILE: &str = "ANIMA_UPDATER_KEY_FILE";
 const KEY_PASSWORD_FILE: &str = "ANIMA_UPDATER_KEY_PASSWORD_FILE";
 const PUBLIC_BASE: &str = "ANIMA_RELEASES_PUBLIC_BASE";
@@ -33,7 +33,7 @@ const SIGNED_AT: &str = "SOURCE_DATE_EPOCH";
 #[derive(Debug, thiserror::Error)]
 pub enum ReleaseError {
     #[error(
-        "usage: anima-hub release <sign | check | publish | record> \
+        "usage: anima-hub release <sign | check | publish | record | check-record> \
          <linux-x86_64 | darwin-universal | windows-x86_64> <version> <folder>"
     )]
     Usage,
@@ -173,8 +173,10 @@ pub async fn release_command(
         .ok_or(ReleaseError::Usage)?;
     let version: Version = version.parse().map_err(|_| ReleaseError::Usage)?;
     let folder = Path::new(folder);
-    if *verb == "record" {
-        return super::record::record(env, target, version, folder);
+    match *verb {
+        "record" => return super::record::record(env, target, version, folder),
+        "check-record" => return super::record::check_record(env, target, version, folder),
+        _ => {}
     }
     let built = Built {
         target,
