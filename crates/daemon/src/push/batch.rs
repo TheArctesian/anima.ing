@@ -29,6 +29,22 @@ impl Pusher {
         }
     }
 
+    /// The same pusher with the update of this daemon: each batch says what it is (K8 Section
+    /// 8.1), and each answer that tells a version starts its fetch.
+    #[cfg(target_os = "linux")]
+    #[must_use]
+    pub fn with_updates(self, updates: Option<crate::update::fetch::Updates>) -> Self {
+        Self { updates, ..self }
+    }
+
+    /// After a push that the hub accepted: the mark of this daemon's own check (ROL-029).
+    pub(super) fn update_accepted(&mut self) {
+        #[cfg(target_os = "linux")]
+        if let Some(updates) = &mut self.updates {
+            updates.accepted();
+        }
+    }
+
     pub(super) fn replace_containers(&mut self, sample: ContainerUsageBatch) {
         if self
             .containers
@@ -69,6 +85,10 @@ impl Pusher {
         .from_daemon(VERSION);
         if let Some(keys) = &self.keys {
             batch = batch.with_keys(keys.held());
+        }
+        #[cfg(target_os = "linux")]
+        if let Some(updates) = &self.updates {
+            batch = batch.with_update(updates.member());
         }
         #[cfg(unix)]
         {

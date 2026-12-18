@@ -7,6 +7,10 @@
 Description=Anima daemon: pushes this computer's metrics to the hub
 After=network-online.target
 Wants=network-online.target
+# The second unit of the update (anima-daemon-update.service) counts the failed starts of a new
+# version and rolls it back after 3 (ROL-030). systemd must never decide first, so this unit has no
+# start limit, whatever the defaults of /etc/systemd/system.conf are (measured in the U3 record).
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -15,7 +19,9 @@ Group=anima-daemon
 Environment=ANIMA_DAEMON_HOME=/var/lib/anima-daemon
 Environment=PATH=/usr/sbin:/usr/bin
 ExecStart=/usr/local/bin/anima-daemon run
-Restart=on-failure
+# Restart=always: a new version that exits with status 0 is started again and counted as a failed
+# start (ROL-030). With on-failure it stayed stopped, like a stop by a person.
+Restart=always
 RestartSec=10
 # The holder of the agent threads (THR-113) must outlive a stop or a restart of the daemon. Without
 # this line, the control-group mode of systemd kills the holder and each program that it runs. Probes

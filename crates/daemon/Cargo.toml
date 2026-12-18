@@ -31,6 +31,9 @@ test-person = []
 
 [dependencies]
 redaction = { path = "../redaction" }
+# The release record and its signature, checked by the second unit of the update (ROL-010).
+release-record = { path = "../release-record" }
+updater-signature = { path = "../updater-signature" }
 # The protocols of the agent programs and the frames of the local socket of the runner.
 agent-threads = { path = "../agent-threads" }
 daemon-core = { path = "../daemon-core" }
@@ -92,6 +95,9 @@ calcifer-macos-acl = "=0.1.0"
 
 [dev-dependencies]
 anima-daemon = { path = ".", features = ["test-person"] }
+# Throwaway release keys for the checks of the update (UPD-012), and the parser property tests.
+minisign = "0.10"
+proptest = "1.12"
 tokio = { workspace = true, features = ["test-util"] }
 daemon-core = { path = "../daemon-core", features = ["test-support"] }
 axum.workspace = true

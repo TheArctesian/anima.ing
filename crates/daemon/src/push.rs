@@ -128,6 +128,9 @@ pub struct Pusher {
     marked: bool,
     /// The key of the device; `None` for a pusher that signs nothing.
     device_keys: Option<device_key::DeviceKeys>,
+    /// The update of this daemon (K8 Section 8); `None` where only a person replaces it (ROL-044).
+    #[cfg(target_os = "linux")]
+    updates: Option<crate::update::fetch::Updates>,
 }
 
 impl Pusher {
@@ -163,6 +166,8 @@ impl Pusher {
             estimate: anima_location::Estimate::default(),
             marked: false,
             device_keys: None,
+            #[cfg(target_os = "linux")]
+            updates: None,
         }
     }
 
@@ -267,6 +272,7 @@ impl Pusher {
                     self.usage.done();
                     self.limit = pacing::grown(count);
                     self.recovered();
+                    self.update_accepted();
                     if let Answer::Accepted(Some(accepted)) = answer {
                         self.follow_accepted(&batch, accepted, now).await;
                     }

@@ -28,6 +28,7 @@ pub mod threads;
 pub mod token_store;
 #[cfg_attr(windows, path = "units/windows.rs")]
 pub mod units;
+pub mod update;
 
 #[cfg(test)]
 mod test_links;
