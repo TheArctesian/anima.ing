@@ -18,6 +18,8 @@ import sys
 import time
 from pathlib import Path
 
+# No __pycache__ in the repository from the import of the U3 harness.
+sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[4]
 # The VM of the U3 record: boot, pinned SSH, copy, power cut.

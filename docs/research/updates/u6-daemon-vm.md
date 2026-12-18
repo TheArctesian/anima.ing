@@ -50,8 +50,9 @@ host key, copy, a loss of power through `system_reset` of the QEMU monitor).
    (`keygen`). The public half goes into the build through `ANIMA_DAEMON_TEST_RELEASE_KEY` and the feature
    `test-release-key` (R-900). The secret half never leaves the work folder of the run. It is not a production
    key, and no real key file was read.
-2. The worktree at commit `8af5325b6` (U29 merged) is built three times, as 0.3.0, 0.4.0 and 0.5.0
-   (`ANIMA_VERSION`, debug profile, the feature on). 0.6.0 is a shell script that exits with status 3.
+2. The worktree at commit `7e1d87b20` (U29 merged, the U11 findings corrected) is built four times, as 0.3.0,
+   0.4.0, 0.5.0 and 0.7.0 (`ANIMA_VERSION`, debug profile, the feature on). 0.6.0 is a shell script that exits
+   with status 3.
 3. The signer signs a release record (format of `release-record`) for each version with the test key.
 4. [setup.sh](u6-daemon/vm/setup.sh) installs, in the VM: the user `anima-daemon` and its folders; 0.3.0 as
    the program and as `anima-daemon.updater`; the shipped units of `crates/daemon/units/` (only `ExecStart` points
@@ -66,33 +67,44 @@ host key, copy, a loss of power through `system_reset` of the QEMU monitor).
    step, and writes [results.json](u6-daemon/vm/results.json) and [journal.txt](u6-daemon/vm/journal.txt)
    (the journal of the three units). It stops at the first case that fails.
 
-To run it again: build the signer (`cargo build` in `u6-daemon/vm/signer`), make a key, build the three
+To run it again: build the signer (`cargo build` in `u6-daemon/vm/signer`), make a key, build the four
 programs as in step 2, then
 `python3 docs/research/updates/u6-daemon/vm/trial.py <work> <image> <programs> <signer> <key folder>`.
 Keep the work folder short: the QEMU monitor socket path must be shorter than 108 bytes.
 
 ## Results
 
-All 9 cases passed, in one boot and one loss of power (exit 0, 2026-12-18, 808 s). A first run of the
-commit before the merge (`046da8b1c`) also passed its 9 cases; it had no check of the previous file.
+All 11 cases passed, in one boot and one loss of power (run 3: exit 0, 2026-12-18, 1048 s), with the shipped
+second unit that sees only its own folder and the two folders of the daemon below `/var/lib` (U11 review, F6).
+Run 1 (commit `046da8b1c`) and run 2 (commit `8af5325b6`, before the U11 review) passed the first 9 cases; run 1
+had no check of the previous file, and runs 1 and 2 had no check of the updater after a rollback.
 
 | Case | Expected | Measured | Seconds |
 |---|---|---|---|
 | baseline | 0.3.0 pushes the `update` member and `updater` `unit` (U29) | `daemonVersion` 0.3.0, `updater` `unit`, `last` null | 10.7 |
-| update | 0.4.0 installed after its check | `last` 0.4.0 `installed` tries 1; previous 0.3.0; `anima-daemon.updater` is 0.4.0 | 31.8 |
-| rollback asked | 0.3.0 again | `daemonVersion` 0.3.0, `last` 0.4.0 `rolled_back` `asked` | 30.1 |
-| no check, try 1 | no accepted push for 3 minutes: back to 0.3.0 | `last` 0.5.0 `rolled_back` `no_check` tries 1 (journal: 180 s after the replace) | 209.4 |
-| no check, try 2 | the hub repeats the instruction; the same end | `last` 0.5.0 `rolled_back` `no_check` tries 2 | 200.5 |
+| update | 0.4.0 installed after its check | `last` 0.4.0 `installed` tries 1; previous 0.3.0; `anima-daemon.updater` is 0.4.0 | 29.6 |
+| rollback asked | 0.3.0 again; the updater is not lowered (U11 F2) | `daemonVersion` 0.3.0, `last` 0.4.0 `rolled_back` `asked`; `anima-daemon.updater` stays 0.4.0 | 31.7 |
+| no check, try 1 | no accepted push for 3 minutes: back to 0.3.0 | `last` 0.5.0 `rolled_back` `no_check` tries 1 (journal: 180 s after the replace) | 208.7 |
+| no check, try 2 | the hub repeats the instruction; the same end | `last` 0.5.0 `rolled_back` `no_check` tries 2 | 201.5 |
 | tries spent | no third try (ROL-032); the previous version is kept | after 90 s: 0.3.0 runs; `tries.json` 0.5.0 is 2; `anima-daemon.previous` is 0.4.0 | 90 |
-| start failed | a program that exits at once: back to 0.3.0 | `last` 0.6.0 `rolled_back` `start_failed` (journal: 20 s after the replace) | 50.7 |
-| person stop | `systemctl stop` in the check of 0.5.0: the previous version back, stopped, no try | 0.3.0 is the program; the unit is `inactive` after 20 s; `last` and `tries.json` unchanged | 53.0 |
-| power cut in the check | `system_reset` 5 s into the check of 0.5.0: the trial continues after the boot | after the boot, 0.5.0 passes: `last` 0.5.0 `installed`; previous 0.3.0; no file `anima-daemon.older` | 58.1 |
+| start failed | a program that exits at once: back to 0.3.0 | `last` 0.6.0 `rolled_back` `start_failed` (journal: 20 s after the replace) | 48.9 |
+| person stop | `systemctl stop` in the check of 0.5.0: the previous version back, stopped, no try | 0.3.0 is the program; the unit is `inactive` after 20 s; `last` and `tries.json` unchanged | 42.5 |
+| power cut in the check | `system_reset` 5 s into the check of 0.5.0: the trial continues after the boot | after the boot, 0.5.0 passes: `last` 0.5.0 `installed`; previous 0.3.0; no file `anima-daemon.older`; the updater rises to 0.5.0 | 57.7 |
+| killed before the rename | in the check of a silent 0.7.0, `systemctl kill -s KILL` of the second unit, then its state set to `rolled_back` as it writes it before the rename (U11 F1) | systemd starts it again after 5 s; it does the rename and starts 0.5.0: `last` 0.7.0 `rolled_back` `no_check` tries 1; previous 0.3.0, no older file | 41.1 |
+| killed after the rename | the same kill, then the rename of a rollback by hand with the state still in the check, the window of the reviewed code (U11 F1) | the check goes on to 180 s and rolls back once, to 0.5.0, not to 0.3.0: tries 2; previous 0.3.0, no older file | 209.8 |
 
-The enrolment and the identity stayed through each replace (ROL-018): each of the 13 starts in the journal
+The enrolment and the identity stayed through each replace (ROL-018): each of the 17 starts in the journal
 names the same device, and the daemon enrolled once, in the setup. The VM does not prove the buffer and the
 workspaces; the unit tests do.
 
 ## Findings
+
+Findings 1 to 5 come from the VM runs. Findings 6 to 8 come from the U11 security review of `6f1afe877` (F1, F2
+and F6); run 3 proves their corrections on the VM. The unit tests of `crates/daemon/src/update/tests/review.rs`
+prove F1, F2 and F3, a file with a second name (five of its six tests fail on the reviewed code). For F4,
+`crates/daemon/build.rs` refuses the test key in a release profile, and `deploy/test/daemon-test-key.test.ts`
+refuses debug assertions in the workflows and the release scripts. F5, a limit of "Try again", is in
+`docs/deferred.md`.
 
 1. **A failed try lost the previous version (ROL-017). Corrected on the branch.** The first run showed that
    after a failed try of 0.5.0 from 0.3.0, `anima-daemon.previous` was 0.3.0, the same program as the current
@@ -113,6 +125,18 @@ workspaces; the unit tests do.
 5. **The hub must serve the previous version.** A rollback asked by the hub fetches the record of the version
    to go back to; a hub that answers `NO_RELEASE` for it makes the rollback fail with `fetch_failed`. The K8
    contract says so; the U6-hub task must do it.
+
+6. **A stop in the window of a rollback rolled back twice (U11 F1). Corrected on the branch.** The reviewed code
+   renamed the previous version into place before it wrote `rolled_back`, and put the older version back at each start
+   of the second unit. A stop between the two made the second rollback go to the older version. The second unit now
+   writes `rolled_back` first, does the rename again only while the program is still the new version, and puts the
+   older version back only after the rename or with no live trial. The two cases "killed" of run 3 prove it on systemd.
+   A resumed rollback writes no line of its own in the journal; only the line of the try that ends it.
+7. **A rollback lowered the updater (U11 F2). Corrected on the branch.** The updater now only rises; its version is in
+   `updater.json` of the second unit.
+8. **The capability of the second unit reached the whole folder of the daemon (U11 F6).** It now sees only its own
+   folder and the daemon's request and check folders below `/var/lib`, read-only. `CAP_DAC_READ_SEARCH` still reaches
+   the rest of the file system that `ProtectSystem=strict` leaves readable, such as `/etc`.
 
 ## Not proved
 
