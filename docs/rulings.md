@@ -9600,3 +9600,29 @@ merge.
    K7, one setting for the folder of the kept releases; K1, `Device.update`, one read of the updates for
    `anima update status` and its MCP read, and the mutations start, pause, stop, roll back, hold, try again and the
    setting, which refuse an API key (OD-ROL-9).
+
+## R-NEW-u6answers2 — Answers on the second reports of U6-hub and U28
+
+Operator, 2026-12-18, first-hand in the same session as R-900, each question with the recommendation of the session
+first. The questions came from the branches `updates/u6-hub` and `updates/u28-bootstrap` of
+[daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); those branches write them as decided when they
+merge.
+
+1. The notification of a rollback and of a stopped automatic rollout (ROL-031, ROL-050; OD-ROL-28 of U6-hub): (B). This
+   was not the recommendation of the session, which was a new kind of notification. Each machine with a daemon that can
+   update itself gets one check of a new kind, the update check. It goes down when the machine rolls back or when a
+   rollout stops at that machine, and up again at the next passed update or when the operator continues. The
+   notifications then come from the observations of that check, as for each other check. The hub makes and removes that
+   check by itself; the operator does not make it. The changes of K1 and K2 for the new kind of check are permitted
+   (CON-001).
+2. The computer of the hub under "Machines and hub" (ROL-046, R-897; OD-ROL-29 of U6-hub): the session of the
+   orchestrator proposed it and the operator approved it. The hub takes the device of kind `hub` as its own computer, and
+   the daemon of that device always goes in the last step of a rollout. No field of K8 is added. The update of the hub
+   program itself stays with stage C (ROL-064).
+3. A release that a machine runs or keeps as its previous version and that the release host does not have (OD-ROL-30 of
+   U6-hub): (B) now. This was not the recommendation of the session, which was later. The read of the updates (K1) lists
+   each such release, and `anima update status` and its MCP read show it. The change of K1 is permitted.
+4. The release for a daemon with no update function (the open decision of U28 on the route): the change of K8 Section
+   8.3 is approved, as recommended. The hub also gives a device whose newest batch has no `update` member the release that
+   it would tell that device, never lower than its `daemonVersion` (ROL-012). The release is signed and checked as each
+   other release. The hub side of the change lands with U6-hub.
