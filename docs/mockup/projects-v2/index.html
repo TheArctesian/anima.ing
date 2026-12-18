@@ -626,5 +626,23 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 <figcaption>Frame 5, dark, 1280 px. A2w shows the requested source and target together. The source pin appears beside source settings. Desktop builds use a separate target and version. History shows placement on a separate line and opens the log on request.</figcaption>
 </figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 1280px">
+<main class="page">
+  <div class="body">
+    <h3>Build history</h3>
+    <p>Queued builds and their logs will appear here.</p>
+    <strong>Saved requests on this device</strong>
+    <p style="padding: var(--space-3); background: color-mix(in srgb, #df8d68 12%, var(--surface-raised)); border-radius: var(--radius-lg)">⚠ &nbsp; Check build history. The job may still run. Forgetting the local request does not cancel it.</p>
+    <div class="toolbar">
+      <div class="cell2" style="margin-inline-end:auto"><b>studio/orchard</b><span><code>abababababab</code> · Linux x86-64</span></div>
+      <button class="btn sm" type="button">Recover build request</button>
+      <button class="btn sm quiet" type="button">Forget local request</button>
+    </div>
+  </div>
+</main>
+</div>
+<figcaption>Frame 6, dark, 1280 px. An unresolved source request stays separate from the project’s history. Only a failed lookup offers local removal. A recovered job outside the history page shows its ID and state in this row.</figcaption>
+</figure>
 </body>
 </html>
