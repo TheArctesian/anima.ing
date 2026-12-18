@@ -1,5 +1,5 @@
 //! Opens the sign-in page in the browser of the phone (M3-4, HMD-032), under the desktop command name `system_browser_open`.
-//! Only `https` addresses, and the TestFlight link of UPD-017; the URL is never logged (LOG-007).
+//! Only `https` addresses, and the `TestFlight` link of UPD-017; the URL is never logged (LOG-007).
 
 use serde::{Serialize, Serializer, ser::SerializeStruct};
 
@@ -39,7 +39,7 @@ impl Serialize for PhoneBrowserError {
 }
 
 /// Only `https`: the operating system chooses the app, and another scheme could open another app. The one exception is the
-/// link that opens the TestFlight application, `itms-beta://testflight.apple.com/join/<code>`, with a code of 1 to 32
+/// link that opens the `TestFlight` application, `itms-beta://testflight.apple.com/join/<code>`, with a code of 1 to 32
 /// ASCII letters and digits and nothing after it (UPD-017, R-899).
 pub(crate) fn checked(url: &str) -> Result<&str, PhoneBrowserError> {
     if let Some(code) = url.strip_prefix("itms-beta://testflight.apple.com/join/") {
