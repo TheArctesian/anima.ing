@@ -117,12 +117,7 @@
       menu = { entries: manyMenu(many, able, localSnoozes()), anchor, on: many };
       return;
     }
-    const shelf = view.shelfOf(item.row.id);
-    const state = live?.threads.get(item.row.id)?.row.state;
-    const endable = state !== undefined && state !== 'stopped';
-    const filtered = item.row.folder !== null && view.projects.size === 1 && view.projects.has(item.row.folder);
-    const facts = { ...able, settled: shelf === 'settled', snoozed: shelf === 'snoozed', endable, filtered };
-    menu = { entries: rowMenu(item, facts, localSnoozes()), anchor, on: [item] };
+    menu = { entries: rowMenu(item, { ...able, ...view.menuFacts(item) }, localSnoozes()), anchor, on: [item] };
   }
 
   /** Opens the menu of the thread `id` at `anchor`: the band's title opens it for the open thread, as in T3 Code. */
