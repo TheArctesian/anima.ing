@@ -9488,3 +9488,32 @@ proposed:
 
 Tasks U18 to U21 of the plan are new; U10 is no longer deferred. Nothing is built by this ruling. The 15 minutes and the
 24 hours are values of the session that the operator can change.
+
+## R-NEW-statuspage — The status page is a Cloudflare Worker with a cron (OD-OFR49)
+
+Operator, 2026-12-17, first-hand in the side session "Build the status page at status.anima.ing", which the session
+that builds the Terms of the account site started. Asked for the address of the status page that Section 3 of the new
+Terms names, the operator had answered there "don't have one yet bit irnoic make it". The side session found what runs:
+the door of the hubs and the hub service on `pool-hil-1`, and the account site (`www.anima.ing`, `cloud.anima.ing`);
+the relay of the hosted hubs is not deployed (pool task T41) and the inference gateway waits for OD-OFR4. It put one
+question alone, as a table with the competitors in its rows and a recommendation, for
+[hosted-offering-plan.md](plans/hosted-offering-plan.md).
+
+OD-OFR49 (8:33 PM PT): asked how the status page of OFR-081 runs, when it must not run on `pool-hil-1` or on anything
+that it watches, and not on AWS, GCP or Azure, with (A) a Cloudflare Worker with a cron in the private site repository,
+beside its Worker of the release counts, recommended because Cloudflare holds the DNS of `anima.ing` and sends its
+email already, its free plan allows the cron and the writes, and the page has the look of the site, against it that the
+code is ours to keep, that no alert is built, that every check comes from Cloudflare's network and that an outage of
+Cloudflare takes the page down with the DNS; (B) Better Stack, a hosted service whose free plan has 10 monitors, checks
+every 3 minutes and a page on our own subdomain, where it runs not found; (C) Upptime on GitHub Actions and GitHub
+Pages, whose runners GitHub documents on Azure, and some Linux jobs on AWS; or (D) Gatus or Uptime Kuma on a new small
+server, the operator answered "A" (8:33 PM PT). While the session built it, the operator said: "you can use claud in
+crhome to ue my brave browser to set up the cf working", which the session took as the yes for the deploy and for the
+DNS record of `status.anima.ing`.
+
+Thus OFR-081 is met by `https://status.anima.ing`, live since 2026-12-18 at 04:45 UTC: Worker `anima-status` in
+`deploy/status/` of the private site repository. Every 3 minutes it asks the door of the hubs, the hub service of the
+pool, the website and the account pages, each with no token, and it keeps 90 days. It shows only what runs; the relay
+and the gateway each get a part of the page when they run. Incidents are written by hand in the repository and deployed.
+Task OF15 is Done for the parts that run. The pricing page and the Terms link the page once their sessions set its
+address.
