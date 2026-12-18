@@ -3,6 +3,7 @@
 //! daemon with the update function does after the first push that the hub accepts.
 
 use std::io;
+use std::path::PathBuf;
 
 use crate::bootstrap::layout::{DAEMON_UNIT, Paths};
 use crate::bootstrap::legacy;
@@ -32,6 +33,10 @@ pub struct Fake {
     pub fails: Option<&'static str>,
     /// Whether the daemon unit is enabled (`systemctl is-enabled`).
     pub enabled: bool,
+    /// The drop-in files that systemd loaded for the daemon unit.
+    pub drop_ins: Vec<PathBuf>,
+    /// A file of the unit changed on the disk since systemd loaded it (`NeedDaemonReload=yes`).
+    pub needs_reload: bool,
 }
 
 impl Fake {
@@ -47,6 +52,8 @@ impl Fake {
             now_ms: 1_000,
             fails: None,
             enabled: true,
+            drop_ins: Vec::new(),
+            needs_reload: false,
         }
     }
 
@@ -119,7 +126,8 @@ impl Machine for Fake {
             invocation: self.invocation(),
             restarts: self.restarts,
             fragment,
-            drop_ins: Vec::new(),
+            drop_ins: self.drop_ins.clone(),
+            needs_reload: self.needs_reload,
         })
     }
 

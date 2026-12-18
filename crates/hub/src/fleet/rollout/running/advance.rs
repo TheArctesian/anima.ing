@@ -24,14 +24,15 @@ use crate::{
         builds::Version,
         devices,
         events::{
-            self, ActorKind, AuditAction, AuditTarget, Bus, ClientAddr, NewEvent, Operator,
-            Severity, Source, Trail, TrailEntry,
+            AuditAction, AuditTarget, Bus, ClientAddr, Operator, Severity, Source, Trail,
+            TrailEntry,
         },
     },
     ids::DeviceId,
 };
 
-/// The address of the audit entry of an automatic start: no person and no address asked (LOG-014).
+/// The address of the audit entry of an automatic start or a halt: no person and no address asked
+/// (LOG-014).
 const HUB_CLIENT: ClientAddr = ClientAddr(IpAddr::V4(Ipv4Addr::LOCALHOST));
 
 /// What one turn reads from outside the database: the time, the release version of this program
@@ -76,7 +77,12 @@ pub async fn advance(db: &PgPool, bus: &Bus, tick: Tick) -> Result<(), Error> {
         return Ok(());
     };
     let may = !open.automatic || may_start(setting.window.as_ref(), now);
-    match next(&open.rollout(), &machines, now) {
+    let held: Vec<Release> = store::held(db)
+        .await?
+        .iter()
+        .map(|one| one.release)
+        .collect();
+    match next(&open.rollout(), &machines, &held, now) {
         Next::Start(position) if open.phase() == Phase::Running && may => {
             store::mark_step(db, open.id, StepMark::Started(position), now).await?;
         }
@@ -96,7 +102,8 @@ pub async fn advance(db: &PgPool, bus: &Bus, tick: Tick) -> Result<(), Error> {
 }
 
 /// The machine rolled back or refused: no new step starts until the operator continues, the
-/// event says so, and the update check of the machine goes Down (ROL-027, ROL-050, R-908 item 1).
+/// audit entry of the stop (actor Hub) and its event say so, and the update check of the machine
+/// goes Down (ROL-022, ROL-027, ROL-050, R-908 item 1).
 async fn halt(
     db: &PgPool,
     bus: &Bus,
@@ -108,18 +115,24 @@ async fn halt(
         .map_or_else(|_| device.to_string(), |found| found.name);
     let mut tx = db.begin().await?;
     store::mark(&mut tx, rollout.id, Mark::HaltedFor(device), now).await?;
-    let event = NewEvent {
-        severity: Severity::Error,
+    let version = rollout.version.to_string();
+    let entry = TrailEntry {
         source: Source::Hub,
+        severity: Severity::Error,
         device: Some((device, name.clone())),
         message: format!(
-            "The rollout of daemon {} stopped: {name} rolled back or refused it. No new step starts \
-             until an operator continues or rolls back.",
-            rollout.version
+            "The rollout of daemon {version} stopped: {name} rolled back or refused it. No new step \
+             starts until an operator continues or rolls back."
         ),
-        actor: ActorKind::Hub,
+        action: AuditAction::End,
+        target: AuditTarget::Setting("updates.rollout"),
+        change: json!({
+            "rollout": rollout.id.to_string(), "version": version, "device": device.to_string(),
+        }),
     };
-    events::record(&mut tx, bus, now, event).await?;
+    Trail::new(bus, (Operator::hub(), HUB_CLIENT), now)
+        .write(&mut tx, entry)
+        .await?;
     tx.commit().await?;
     stopped_at((db, bus), device, now).await
 }

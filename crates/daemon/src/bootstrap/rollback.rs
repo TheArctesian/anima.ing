@@ -114,10 +114,16 @@ fn starts_new_program(paths: &Paths) -> bool {
 }
 
 /// The program and the updater that the bootstrap wrote, their temporary files, and the folder
-/// when the bootstrap made it.
+/// when the bootstrap made it. In a folder that it made, the previous and the older program are
+/// those of a second unit that acted before the check (a cut run of a bootstrap from before the
+/// final U11 pass, B1), so they go too and the folder can be removed.
 fn remove_programs(paths: &Paths, made: bool) -> Result<(), RollbackError> {
     let step = RollbackError::Step("remove the new program");
-    for path in [paths.current(), paths.updater()] {
+    let mut programs = vec![paths.current(), paths.updater()];
+    if made {
+        programs.extend([paths.update.previous(), paths.update.older()]);
+    }
+    for path in programs {
         for name in [
             path.clone(),
             files::next_to(&path, ".next"),

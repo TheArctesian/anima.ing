@@ -13377,3 +13377,33 @@ than their daemons.
    or covered, the sheet fits, and no state is shown by colour only.
 10. With VoiceOver, move through the list of machines and the banner. Expected: each row is read with the name,
     the version and the state words; the banner is read when it appears.
+
+## HT-471 — The VM trials of U6-daemon and U28 again, on the code of the final pass of U11
+
+Status: Open. Task U11 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); ROL-010, ROL-012,
+ROL-015, ROL-029, ROL-030, ROL-032. The [U11 record](research/updates/u11-stage-b.md) lists the corrections.
+
+What is built: the corrections of the second unit (D1, D2, D3a, D5, D9) and of the bootstrap (B1 to B4, B6, B8 to B10)
+of the final pass of U11. Unit tests with temporary folders and a fake systemd prove each rule; they ran on Linux in a
+disposable Debian 13 arm64 VM without KVM.
+
+What the gates did not cover: the real systemd on x86-64 with the units that the daemon ships. The trials of the
+[U6-daemon VM record](research/updates/u6-daemon-vm.md) and of the [U28 record](research/updates/u28-bootstrap.md) ran
+on the code before the corrections.
+
+Use an x86-64 Linux computer with KVM (the trials ran on framework), the disposable Debian 13 image of the two records
+(`snapshot=on`) and the throwaway test key of R-900 item 2. Do not use a production machine.
+
+1. Run the trial of the U6-daemon VM record (`docs/research/updates/u6-daemon/vm/trial.py`) on a build of `dev` that
+   holds the corrections. Expected: each case of its table gives the same result as in the record.
+2. Run the trial of the U28 record (`docs/research/updates/u28/trial.py`) on the same build. Expected: each case gives
+   the same result as in the record, and a run after a cut run only rolls back and fetches nothing (B2).
+3. In the VM of step 2, cut the power after the start of the new daemon and before its check. Expected: after the boot,
+   `systemctl is-enabled anima-daemon-update.path` says `disabled`, and the next run of the bootstrap rolls back and
+   the legacy daemon runs (B1).
+4. In the VM of step 1, as the account `anima-daemon`, remove `/var/lib/anima-daemon/check`, then start
+   `anima-daemon-update.service`. Expected: the unit starts and ends with no error, not with `226/NAMESPACE`
+   (D3a).
+5. Change the daemon unit on the disk with no `systemctl daemon-reload`, then run `anima-daemon bootstrap`. Expected:
+   it refuses the unit that changed on the disk (B4b).
+6. Write the results in the two records as a new run.

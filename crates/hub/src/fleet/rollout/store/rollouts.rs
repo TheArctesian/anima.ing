@@ -278,7 +278,8 @@ pub enum Mark {
     Finished,
 }
 
-/// Keeps one change of where the rollout `id` is.
+/// Keeps one change of where the rollout `id` is; a stop and a rollback also forget the version
+/// that the hub told the machines of the rollout (ROL-027).
 ///
 /// # Errors
 ///
@@ -311,7 +312,10 @@ pub async fn mark(
         Mark::HaltedFor(device) => query.bind(now).bind(device),
         _ => query.bind(now),
     };
-    query.execute(conn).await?;
+    query.execute(&mut *conn).await?;
+    if matches!(change, Mark::Stopped | Mark::RolledBack) {
+        super::machines::forget_told(conn, id).await?;
+    }
     Ok(())
 }
 

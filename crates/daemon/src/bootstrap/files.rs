@@ -26,6 +26,31 @@ const READ: OFlags = OFlags::RDONLY
 /// regular file at its end, of at most `limit` bytes, with the checks of `update::files::open_in`
 /// at the last part. `NotFound` when a part is not there; each other refusal is `InvalidData`.
 pub fn open_plain(path: &Path, limit: u64) -> io::Result<File> {
+    let (folder, name) = walk(path)?;
+    opened(open_in(&folder, name, limit))
+}
+
+/// [`open_plain`] of a file that only the account that runs this program (root on a machine) can
+/// change: the file and its folder are of that account, and no other account can write either
+/// (U11 final pass, B6). `InvalidData` for each other file.
+pub fn open_closed(path: &Path, limit: u64) -> io::Result<File> {
+    use std::os::unix::fs::MetadataExt as _;
+    let refused = || io::Error::from(io::ErrorKind::InvalidData);
+    let (folder, name) = walk(path)?;
+    let me = rustix::process::geteuid().as_raw();
+    if rustix::fs::fstat(&folder).map_err(|_| refused())?.st_uid != me {
+        return Err(refused());
+    }
+    // `open_in` refuses a folder that others can write and a file of another owner than it.
+    let file = opened(open_in(&folder, name, limit))?;
+    if file.metadata()?.mode() & 0o022 != 0 {
+        return Err(refused());
+    }
+    Ok(file)
+}
+
+/// The folder of the last part of `path`, reached from `/` with no link followed, and that part.
+fn walk(path: &Path) -> io::Result<(OwnedFd, &str)> {
     let refused = || io::Error::from(io::ErrorKind::InvalidData);
     let mut parts = path.components();
     if parts.next() != Some(Component::RootDir) {
@@ -43,16 +68,17 @@ pub fn open_plain(path: &Path, limit: u64) -> io::Result<File> {
         folder = rustix::fs::openat(&folder, *name, READ | OFlags::DIRECTORY, Mode::empty())
             .map_err(errno)?;
     }
-    let Some(name) = (match last {
-        Component::Normal(name) => name.to_str(),
-        _ => None,
-    }) else {
-        return Err(refused());
-    };
-    match open_in(&folder, name, limit) {
+    match last {
+        Component::Normal(name) => name.to_str().map(|name| (folder, name)).ok_or_else(refused),
+        _ => Err(refused()),
+    }
+}
+
+fn opened(hostile: Hostile) -> io::Result<File> {
+    match hostile {
         Hostile::Open(file) => Ok(file),
         Hostile::Absent => Err(io::ErrorKind::NotFound.into()),
-        Hostile::Refused => Err(refused()),
+        Hostile::Refused => Err(io::ErrorKind::InvalidData.into()),
     }
 }
 
@@ -67,10 +93,19 @@ fn errno(error: rustix::io::Errno) -> io::Error {
 /// The bytes of [`open_plain`], at most `limit`.
 pub fn read_plain(path: &Path, limit: usize) -> io::Result<Vec<u8>> {
     let bound = u64::try_from(limit).unwrap_or(u64::MAX);
+    read_whole(open_plain(path, bound)?, limit)
+}
+
+/// The bytes of [`open_closed`], at most `limit`.
+pub fn read_closed(path: &Path, limit: usize) -> io::Result<Vec<u8>> {
+    let bound = u64::try_from(limit).unwrap_or(u64::MAX);
+    read_whole(open_closed(path, bound)?, limit)
+}
+
+fn read_whole(file: File, limit: usize) -> io::Result<Vec<u8>> {
+    let bound = u64::try_from(limit).unwrap_or(u64::MAX);
     let mut bytes = Vec::new();
-    open_plain(path, bound)?
-        .take(bound + 1)
-        .read_to_end(&mut bytes)?;
+    file.take(bound + 1).read_to_end(&mut bytes)?;
     if bytes.len() > limit {
         return Err(io::ErrorKind::InvalidData.into());
     }

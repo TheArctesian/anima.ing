@@ -91,9 +91,17 @@ pub enum Refusal {
         file: PathBuf,
         directive: &'static str,
     },
+    #[error(
+        "the daemon unit or a drop-in file changed on the disk since systemd loaded it, so systemd would apply a file that the bootstrap did not read: run `systemctl daemon-reload`, look at `systemctl cat anima-daemon.service` again, then run the bootstrap again"
+    )]
+    ChangedOnDisk,
+    #[error(
+        "{0} is not a plain file of root that only root can write, in a folder of root that only root can write: correct its owner or its mode, then run the bootstrap again"
+    )]
+    UnitFile(PathBuf),
 }
 
-/// The facts of one unit text. Lines that end with `\` continue on the next line.
+/// The facts of one unit text, read in lines as systemd reads them ([`logical_lines`]).
 #[must_use]
 pub fn read_unit(text: &str) -> UnitFacts {
     let mut facts = UnitFacts::default();
@@ -166,12 +174,32 @@ impl UnitFacts {
     }
 }
 
+/// The blanks that systemd skips before a comment mark (`WHITESPACE` of systemd).
+const BLANKS: [char; 4] = [' ', '\t', '\n', '\r'];
+
+/// The lines of a unit text as systemd joins them (`config_parse`; U11 final pass, B4). A comment
+/// line (`#` or `;` first after blanks) is dropped, also inside a continued line; a line continues
+/// on the next only when it ends with an odd number of backslashes, and the last one becomes a
+/// space. So `X=a \\` ends its line, and a comment never hides the line after it. The first byte
+/// order mark at the start of a line is dropped, after the test for a comment.
 fn logical_lines(text: &str) -> Vec<String> {
     let mut lines = Vec::new();
     let mut open = String::new();
-    for raw in text.lines() {
-        if let Some(part) = raw.strip_suffix('\\') {
-            open.push_str(part);
+    let mut mark_seen = false;
+    for raw in physical_lines(text) {
+        if raw.trim_start_matches(BLANKS).starts_with(['#', ';']) {
+            continue;
+        }
+        let raw = match raw.strip_prefix('\u{feff}') {
+            Some(rest) if !mark_seen => {
+                mark_seen = true;
+                rest
+            }
+            _ => raw,
+        };
+        let backslashes = raw.len() - raw.trim_end_matches('\\').len();
+        if backslashes % 2 == 1 {
+            open.push_str(&raw[..raw.len() - 1]);
             open.push(' ');
         } else {
             open.push_str(raw);
@@ -180,6 +208,30 @@ fn logical_lines(text: &str) -> Vec<String> {
     }
     if !open.is_empty() {
         lines.push(open);
+    }
+    lines
+}
+
+/// The lines of `text` as systemd reads them (`read_line`): `\n`, `\r` and `\0` each end a line,
+/// and one run of them is one end while no kind repeats in it (`\r\n` is one end); after a `\0`
+/// the line has ended.
+fn physical_lines(text: &str) -> Vec<&str> {
+    const ENDS: [char; 3] = ['\n', '\r', '\0'];
+    let mut lines = Vec::new();
+    let mut rest = text;
+    while !rest.is_empty() {
+        let end = rest.find(ENDS).unwrap_or(rest.len());
+        lines.push(&rest[..end]);
+        let mut seen: Vec<char> = Vec::new();
+        let run = rest[end..]
+            .chars()
+            .take_while(|c| {
+                let more = ENDS.contains(c) && !seen.contains(c) && !seen.contains(&'\0');
+                seen.push(*c);
+                more
+            })
+            .count();
+        rest = &rest[end + run..];
     }
     lines
 }
@@ -274,7 +326,9 @@ pub fn classify(
 
 /// The names of the directives of `legacy` that `new` does not hold with the same value, without
 /// `ExecStart`: the changes that a person made by hand, which the operator moves into a drop-in.
-/// Only names, so no value (a secret in an `Environment=`) reaches the output (LOG-007).
+/// Only names, so no value (a secret in an `Environment=`) reaches the output (LOG-007), and only
+/// a name of the form of a directive (`[A-Z][A-Za-z0-9]+`): the text before `=` of any other line
+/// can be a value, so it is not named (U11 final pass, B10).
 #[must_use]
 pub fn dropped(legacy: &str, new: &str) -> Vec<String> {
     let kept: Vec<String> = logical_lines(new)
@@ -288,10 +342,20 @@ pub fn dropped(legacy: &str, new: &str) -> Vec<String> {
             continue;
         };
         let key = key.trim();
-        let directive = !line.starts_with('#') && !line.starts_with(';') && key != "ExecStart";
+        let directive = is_directive_name(key) && key != "ExecStart";
         if directive && !kept.iter().any(|other| other == line) && !names.iter().any(|n| n == key) {
             names.push(key.to_owned());
         }
     }
     names
+}
+
+/// Whether `key` has the form of the name of a systemd directive: `[A-Z][A-Za-z0-9]+`.
+fn is_directive_name(key: &str) -> bool {
+    let mut characters = key.chars();
+    characters
+        .next()
+        .is_some_and(|first| first.is_ascii_uppercase())
+        && key.len() > 1
+        && characters.all(|character| character.is_ascii_alphanumeric())
 }
