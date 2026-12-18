@@ -9488,3 +9488,19 @@ proposed:
 
 Tasks U18 to U21 of the plan are new; U10 is no longer deferred. Nothing is built by this ruling. The 15 minutes and the
 24 hours are values of the session that the operator can change.
+
+## R-NEW-sharedlink — One device link for Stable and Nightly
+
+The operator, 2026-12-17, in a coding session, approved one device identity on the computer, with
+Nightly first and automatic fallback to Stable. This replaces the separate desktop enrollments of
+R-764. It does not combine the apps' settings, sign-ins or update channels.
+
+B8sharedlink of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) keeps one link per
+OS user. Both apps use the existing device key, saved port and local access choices in place.
+Where both enrollments exist, use Nightly's. Stop the old Stable unit only after checking its
+folder. Keep the inactive files for recovery and never reactivate them on leave. The hub keeps
+its existing records. No key is copied and no hub record is automatically revoked.
+
+Only one app supervises the link. Nightly takes control when both run. Stable resumes when Nightly
+exits. On macOS, Stable also prefers the installed sibling Nightly link program after checking its
+path, Developer ID team and program identifier. A build without that trust uses its own program.
