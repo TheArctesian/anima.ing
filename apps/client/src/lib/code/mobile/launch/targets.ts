@@ -79,3 +79,16 @@ export function childNames(targets: readonly StartTarget[], selected: StartTarge
     && item.project === selected.project && item.folder.slice(0, item.folder.lastIndexOf('/')) === selected.folder)
     .map((item) => item.folder.slice(selected.folder.length + 1));
 }
+
+// Navigation is an index over exact offers. An intermediate folder
+// never becomes a selectable project just because it has children.
+export function branches(rows: readonly StartTarget[], path: string) {
+  const prefix = path + '/';
+  const children = new Set<string>();
+  for (const { folder } of rows) {
+    if (!folder.startsWith(prefix)) continue;
+    const name = folder.slice(prefix.length).split('/')[0];
+    if (name && name !== '.' && name !== '..') children.add(prefix + name);
+  }
+  return [...children].sort((a, b) => a.localeCompare(b));
+}

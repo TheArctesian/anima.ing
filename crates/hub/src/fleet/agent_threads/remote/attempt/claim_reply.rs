@@ -17,7 +17,7 @@ pub(in crate::fleet) struct ThreadWork {
     lease: Lease,
     limits: Value,
     project: Uuid,
-    parameters: Value,
+    pub(super) parameters: Value,
 }
 
 impl ThreadWork {

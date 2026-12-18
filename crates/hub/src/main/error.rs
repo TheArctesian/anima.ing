@@ -39,6 +39,12 @@ pub(super) enum StartError {
     /// The source's text is fixed and holds no value (LOG-007).
     #[error("the sessions a previous hub left open cannot be ended ({0})")]
     StaleSessions(#[from] sessions::Error),
+    /// The source's text is fixed and holds no value (LOG-007).
+    #[error("the live sessions of the hub cannot be counted ({0})")]
+    CountSessions(#[source] sessions::Error),
+    /// The source's text is fixed and holds no value (LOG-007).
+    #[error("the builds that run cannot be counted ({0})")]
+    CountBuilds(#[source] builds::Error),
     #[error("hub failed to serve")]
     Serve(#[from] std::io::Error),
     /// Names the address or the certificate fault kind, never file content (SEC-001).

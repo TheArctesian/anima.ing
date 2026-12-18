@@ -195,6 +195,9 @@ impl Runner {
     ) {
         let (sender, incoming) = mpsc::channel(256);
         let person = owner.is_none();
+        if person {
+            self.clean_abandoned_profiles();
+        }
         let mut accepting = accept_connections(&self.dir, listener, owner, sender);
         tokio::pin!(stop);
         let mut tick = tokio::time::interval(Duration::from_secs(10));

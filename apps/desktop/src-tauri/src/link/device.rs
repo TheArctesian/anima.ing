@@ -76,6 +76,16 @@ impl DeviceLink {
         self.background.load(Ordering::Acquire)
     }
 
+    /// Whether [`Self::stop`] at the exit ends the link: the app runs it and no unit keeps it (UPD-013).
+    pub fn ends_with_app(&self) -> bool {
+        !self.in_background()
+            && self
+                .running
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .is_some()
+    }
+
     pub fn record(&self, event: Event) {
         record(&self.state, event);
     }

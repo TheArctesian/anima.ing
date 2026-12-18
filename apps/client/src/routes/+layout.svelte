@@ -43,7 +43,7 @@
   import { applyTheme, storedTheme } from '$lib/theme/theme';
   import { applyTypefaces, storedTypefaces } from '$lib/typeface/typeface';
   import { provideDesktopUpdates } from '$lib/updates/desktop.svelte';
-  import UpdateBanner from '$lib/updates/UpdateBanner.svelte';
+  import UpdateNotices from '$lib/updates/UpdateNotices.svelte';
   import WindowStrip from '$lib/code/shell/WindowStrip.svelte';
   import AgentUsageModal from '$lib/agent-usage/modal/AgentUsageModal.svelte';
 
@@ -132,7 +132,6 @@
       if (!showsSignedOutPage(page.url)) void extensions.ensureLoaded();
     });
     const clock = createClock(DATA_AGE_REFRESH_MS);
-    provideDesktopUpdates();
     provideCommandLineAdoption();
     // A computer enrolled as a builder builds while the app runs (BLD-026).
     provideDesktopBuilder(hub);
@@ -151,6 +150,8 @@
     };
     const sessions = createSessions(sessionsPort);
     provideSessions(sessions);
+    // The idle restart reads the live sessions of this window and of the hub (UPD-003).
+    provideDesktopUpdates(sessions);
     // A route change (link, back, goto) shows the pages; the session tabs stay open (D-11).
     $effect(() => {
       void page.url.pathname;
@@ -234,7 +235,7 @@
         <SessionPanes {api} />
       </div>
     </main>
-    <UpdateBanner />
+    <UpdateNotices />
     <InstalledLine />
     <!-- Agent usage opens over any page, from the Limits panel, the palette and a thread (AU-14). -->
     <AgentUsageModal />

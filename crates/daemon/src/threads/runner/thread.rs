@@ -81,6 +81,7 @@ enum Driver {
 pub struct Thread {
     pub row: ThreadRow,
     pub(super) shared_provider: bool,
+    pub(super) delegated: Option<uuid::Uuid>,
     pub(super) preview_root: Option<super::calls::PreviewRoot>,
     pub(super) viewed: Vec<super::git::Mark>,
     pub(super) review: Review,
@@ -130,6 +131,7 @@ impl Thread {
         Self {
             row,
             shared_provider: false,
+            delegated: None,
             preview_root: None,
             viewed: Vec::new(),
             review: Review::default(),
