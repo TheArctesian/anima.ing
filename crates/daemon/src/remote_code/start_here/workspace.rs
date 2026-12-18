@@ -26,20 +26,9 @@ pub fn first_workspace(home: &Home, user: &Path) -> Result<bool, StartHereError>
     let Some(user) = policy::real(user) else {
         return Ok(false);
     };
-    let folder = user.join("Anima-Workspaces");
-    #[cfg(unix)]
-    let made = std::fs::DirBuilder::new().mode(0o700).create(&folder);
-    #[cfg(windows)]
-    let made = std::fs::create_dir(&folder).and_then(|()| anima_windows::files::protect(&folder));
-    if let Err(error) = made {
-        if error.kind() == std::io::ErrorKind::AlreadyExists {
-            return Ok(false);
-        }
-        return Err(StartHereError::Folder(folder.display().to_string()));
-    }
-    if !private_file::folder_private(&folder).unwrap_or(false) || folder.to_str().is_none() {
+    let Some(folder) = create_root(&user)? else {
         return Ok(false);
-    }
+    };
     let project = Uuid::now_v7();
     let settings = policy::Settings {
         threads: true,
@@ -66,4 +55,35 @@ pub fn first_workspace(home: &Home, user: &Path) -> Result<bool, StartHereError>
             .map_err(|e| private_file::PrivateFileError::Io(e.error))?;
     }
     Ok(true)
+}
+
+fn create_root(user: &Path) -> Result<Option<std::path::PathBuf>, StartHereError> {
+    let preferred = user.join("Anima-Workspaces");
+    // Never adopt the contents of an existing path, even an empty private
+    // directory. The same exclusive mkdir protects the fallback from races.
+    #[cfg(unix)]
+    let folder = if preferred.symlink_metadata().is_ok() {
+        user.join(format!(
+            "Anima-Workspaces-{}",
+            rustix::process::getuid().as_raw()
+        ))
+    } else {
+        preferred
+    };
+    #[cfg(windows)]
+    let folder = preferred;
+    #[cfg(unix)]
+    let made = std::fs::DirBuilder::new().mode(0o700).create(&folder);
+    #[cfg(windows)]
+    let made = std::fs::create_dir(&folder).and_then(|()| anima_windows::files::protect(&folder));
+    if let Err(error) = made {
+        if error.kind() == std::io::ErrorKind::AlreadyExists {
+            return Ok(None);
+        }
+        return Err(StartHereError::Folder(folder.display().to_string()));
+    }
+    if !private_file::folder_private(&folder).unwrap_or(false) || folder.to_str().is_none() {
+        return Ok(None);
+    }
+    Ok(Some(folder))
 }

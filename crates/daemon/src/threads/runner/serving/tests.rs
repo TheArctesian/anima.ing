@@ -72,16 +72,27 @@ async fn stopping_while_the_old_holder_is_unavailable_interrupts_reconnection() 
     drop(peer);
     drop(listener);
     std::fs::remove_file(address).unwrap();
-    let stop = async {
+    // Process startup can queue behind other work on the builder. Measure cancellation
+    // only once we know the runner is trying to replace the unavailable holder.
+    let (stop, stopped) = tokio::sync::oneshot::channel();
+    let serving = runner.listen(None, async { stopped.await.unwrap() });
+    tokio::pin!(serving);
+    let started = async {
         while !attempted.exists() {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
     };
-    tokio::time::timeout(Duration::from_secs(5), runner.listen(None, stop))
+    tokio::select! {
+        result = &mut serving => panic!("runner exited before stop: {result:?}"),
+        result = tokio::time::timeout(Duration::from_secs(30), started) => {
+            result.expect("the replacement holder was started");
+        }
+    }
+    stop.send(()).unwrap();
+    tokio::time::timeout(Duration::from_secs(5), serving)
         .await
         .expect("the stop must interrupt the holder retry")
         .unwrap();
-    assert!(attempted.exists());
 }
 
 fn has_stage(daemon: &Path) -> bool {

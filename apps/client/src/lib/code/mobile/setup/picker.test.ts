@@ -61,7 +61,7 @@ it('filters projects across computers and clears elevated access when switching 
   expect(button('Done').disabled).toBe(true);
 });
 
-it.each(['/Users/person/Anima-Workspaces', '/Users/Shared/Anima-Workspaces-501'])('starts a new project from the phone on the selected computer in %s', async (folder) => {
+it.each(['/Users/person/Anima-Workspaces', '/Users/Shared/Anima-Workspaces-501', '/Users/person/My Projects'])('starts a new project from the phone on the selected computer in %s', async (folder) => {
   const other = { ...TARGET, folder: '/Users/other/Anima-Workspaces' };
   const chosen = { ...TARGET, folder, device: 'studio', project: 'studio-project' };
   const offers = { agentThreadStartTargets: [other, { ...chosen, expiresAt: '2020-01-01T00:00:00Z' }] };
@@ -121,12 +121,13 @@ it('prepares a supervised desktop clone for review without sending it automatica
   }
   button('Review supervised prompt').click();
   flushSync();
+  expect(document.querySelector<HTMLInputElement>('input[aria-label="Project name"]')?.value).toBe('repo');
   expect(document.querySelector('textarea')?.value).toContain('https://github.com/owner/repo');
   expect(requests.some((item) => item.operation === 'MobileRemoteStart')).toBe(false);
   button('Start thread').click();
   await vi.waitFor(() => {
     expect(requests.find((item) => item.operation === 'MobileRemoteStart')?.variables['input'])
-      .toMatchObject({ access: 'ask', device: DEVICE, folder, program: 'codex' });
+      .toMatchObject({ access: 'ask', device: DEVICE, folder: folder + '/repo', program: 'codex' });
   });
 });
 

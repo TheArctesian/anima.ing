@@ -1,10 +1,10 @@
 ---
 task: B8qa
 plan: docs/plans/projects-and-builds-plan.md
-machine: Stephen’s MacBook Pro (2)
-agent: Codex
-branch: fix/nightly-reconnect
+machine: Stephens-MacBook-Pro
+agent: Codex (Hosting train)
+branch: fix/b8qa-runner-start
 started: 2026-12-17
 ---
 
-Verify that stop interrupts a holder retry under macOS runner load (THR-113).
+Allow a bounded macOS test startup wait for the authenticated holder retry (TH111, THR-113).

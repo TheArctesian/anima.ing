@@ -12643,6 +12643,19 @@ Result: Open.
 
 ## HT-440 — Start Code from a phone on an enrolled computer (TH232)
 
+On a disposable Mac with an occupied default folder, check that enrollment
+leaves its contents alone. Test an explicitly allowed private custom root,
+a nested project and a repository import. Check the full path at large text.
+Interrupt setup after enablement and during upload. Recover the original
+workspace, verify the sign-in and check that the prompt appears only once.
+Remove an approved provider executable and check repair without restarting.
+
+On a disposable Linux workspace, withdraw sharing during a shared run.
+Confirm the affected thread stops on poll and a separate local run survives.
+Repeat offline through profile expiry. After reauthorization verify a new
+thread works and the old one still rejects a prompt.
+
+
 On a disposable Windows user profile, review each missing provider under
 Device settings → Code tools. Confirm the package address, version and digest.
 Check that only the selected package appears, an existing CLI still wins,

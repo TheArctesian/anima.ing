@@ -28,7 +28,7 @@
   import LaunchProgress from '../launch/LaunchProgress.svelte';
   import FirstCommand from '../launch/FirstCommand.svelte';
   import { transferStatus, holdFirst } from '../files/transfers.svelte';
-  import { childNames, dedicated, targetKey, discover, locations, preferredNode } from '../launch/targets';
+  import { childNames, dedicated, targetKey, discover, locations, preferredNode, projectRoots } from '../launch/targets';
 
   let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine);
 
@@ -73,7 +73,7 @@
   let creating = $state(false);
   let projectName = $state(untrack(() => scope.draft('new-project-name')));
   $effect(() => { scope.saveDraft('new-project-name', thread === null ? projectName : ''); });
-  const roots = $derived(targets.filter(dedicated));
+  const roots = $derived(projectRoots(targets));
   const validName = $derived(/^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,79}$/u.test(projectName.trim()));
   let selected = $state.raw<StartTarget | null>(null);
   const runtimeKey = $derived(selected ? 'remote-model:' + targetKey(selected) : '');
@@ -298,7 +298,11 @@
       {#if access !== ''}<span class="access-label">{accessLabel}</span>{/if}
       {/if}
     </PromptComposer>
-    <LaunchOptions bind:choosing bind:selected bind:hubTarget bind:access bind:prompt {setup} {onnodes} {targets}
+    <LaunchOptions bind:choosing bind:selected bind:hubTarget bind:access prepareProject={(target, name, instruction) => {
+      newProject(target);
+      projectName = name;
+      prompt = prompt ? instruction + '\n\n' + prompt : instruction;
+    }} {setup} {onnodes} {targets}
       {machines} {scope} {locked} {fetching} {failure} {loadTargets} />
 
     {#if sleeping.length && !locked}<Offline computers={sleeping} refresh={loadTargets} busy={fetching} />{/if}
