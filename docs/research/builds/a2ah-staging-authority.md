@@ -241,12 +241,31 @@ store. The separate schema `continuity_lab` is the continuity record. Each store
 | Jobs writes | `a2ah_jobs_writes_hold_nothing_and_a_new_binding_needs_a_new_review` | A Jobs apply holds nothing and keeps the receipt. A new enrollment holds nothing, but the receipt is unreadable until a new review. |
 | No transfer and orphans | `a2ah_receipts_never_move_and_orphans_stay_held` | No receipt moves to a sibling, another sign-in, another operator or a new registration. A retired registration and an orphan stay held after reopening. |
 
-A mutation check put three faults into the model, one at a time or together. A verdict that
-ignores the stamp failed `a2ah_restoring_either_store_holds_the_changed_service`. A withdrawal
-that ignores the revision failed `a2ah_a_withdrawal_binds_the_current_revision`. A
-reconciliation that keeps entitlements failed
-`a2ah_a_fenced_restore_retires_approvals_and_reopens_without_authority`. The fixture was then
-restored, and all 12 staging tests passed again.
+The independent review of 2026-12-18 found that the first model accepted a restore of the
+staging store alone inside a reservation: the settle and a resume did not compare the stamp
+before the change, so a withdrawn receipt became readable again. Section 5.5 and the model now
+hold the registration in that case. The review also moved the installation out of the stamp, the
+daemon enrollment order into step 8, and the lost registration into a hold.
+
+A mutation check put faults into the model and ran the staging tests:
+
+- First model, three faults, one at a time or together. A verdict that ignores the stamp failed
+  `a2ah_restoring_either_store_holds_the_changed_service`. A withdrawal that ignores the revision
+  failed `a2ah_a_withdrawal_binds_the_current_revision`. A reconciliation that keeps
+  entitlements failed `a2ah_a_fenced_restore_retires_approvals_and_reopens_without_authority`.
+- Corrected model, four faults together. Each failed its own test at its own assertion, and the
+  other 11 tests passed. A settle that ignores the stamp before the change failed
+  `a2ah_a_restore_inside_a_reservation_holds_the_service`. The installation in the stamp failed
+  `a2ah_jobs_writes_hold_nothing_and_a_new_binding_needs_a_new_review`. A lost registration that
+  holds nothing failed `a2ah_a_registration_lost_in_a_restore_holds_and_keeps_its_name`. A
+  re-enable that gives back the earlier entitlement generation failed
+  `a2ah_a_withdrawal_binds_the_current_revision`.
+- Corrected model, one fault. A resume that ignores the stamp failed
+  `a2ah_a_restore_inside_a_reservation_holds_the_service` at the resume.
+
+Each time, `git checkout --` restored the files. All 15 staging tests pass on the committed
+model. No mutation checks the single snapshot of a read, because the model has no concurrent
+writer.
 
 These are model tests. They exercise the SQL model of Section 5, not production code. Delete them
 when the A2ai implementation tests land. The model has these assumptions:
