@@ -25,7 +25,7 @@ const START: &str = "mutation($input: AgentSessionStartInput!) {
 const SECRET_PROMPT: &str = "Synthetic session prompt 7f3a";
 
 /// The repository `github.com/acme/app` of the project that the node offers.
-async fn project(pool: &PgPool) {
+pub(super) async fn project(pool: &PgPool) {
     sqlx::query("INSERT INTO projects.projects (id, slug, name, created_at) VALUES ($1::uuid, 'app', 'app', now())")
         .bind(PROJECT)
         .execute(pool)

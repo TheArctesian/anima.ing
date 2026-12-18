@@ -63,7 +63,7 @@
         {/if}
         <div class="name-heading">
           <label for={projectId}>Project name</label>
-          {#if node}{#key node}<Model {scope} target={node} />{/key}{/if}
+          {#if node}{#key node}<Model {scope} target={{ ...node, project: projectName.trim(), source: sharedSource || undefined }} />{/key}{/if}
         </div>
         <input id={projectId} list="saved-projects" aria-label="Project name" bind:value={projectName} disabled={locked} placeholder="My project" autocapitalize="off" maxlength="80" />
         <datalist id="saved-projects">

@@ -22,7 +22,8 @@ function desktop(precedence: () => Promise<string>) {
     DeviceHosts: { devices: { edges: [{ node: { id: 'desk', host, metricsSource: 'NONE' } }], pageInfo: { hasNextPage: false } } },
     EnrolDaemon: { enrolDaemon: { code: 'synthetic' } },
   });
-  tauri.invoke.mockImplementation(async (command: string) => {
+  tauri.invoke.mockImplementation(async (command: string, settings?: { enabled?: boolean }) => {
+    if (command === 'daemon_enrollment') return settings?.enabled ?? true;
     if (command === 'link_status') return { joined: true, state: 'up', port: 41001, publicKey: 'local' };
     if (command === 'daemon_precedence') return precedence();
     return command === 'daemon_bundled';
@@ -32,11 +33,11 @@ function desktop(precedence: () => Promise<string>) {
 
 it('starts once on explicit opt-in without reopening the desktop app', async () => {
   const { hub, requests } = desktop(async () => 'as-before');
-  setAutomatic(origin, false);
+  await setAutomatic(origin, false);
   const show = vi.fn();
   const stop = watchEnrollment(hub, show);
   try {
-    expect(tauri.invoke).not.toHaveBeenCalled();
+    expect(requests).toHaveLength(0);
     expect(show).toHaveBeenCalledWith({ kind: 'disabled' });
     setAutomatic(origin, true);
     setAutomatic(origin, true);
@@ -54,7 +55,7 @@ it.each(['opt-out', 'sign-out'])('stops before requesting a code on %s during st
   const stop = watchEnrollment(hub, show);
   try {
     await vi.waitFor(() => expect(precedence).toHaveBeenCalledOnce());
-    if (choice === 'opt-out') setAutomatic(origin, false);
+    if (choice === 'opt-out') await setAutomatic(origin, false);
     else stop();
     resolve('as-before');
     await new Promise((done) => setTimeout(done, 0));
@@ -74,4 +75,19 @@ it('does not misreport a pending recovery code as a healthy daemon when Link sta
   expect(result.kind).toBe('installed');
   expect(recover).toHaveBeenCalledOnce();
   expect(install.mock.calls).toEqual([['synthetic', origin], ['synthetic', origin]]);
+});
+
+it('honors the private opt-out after clearing browser storage and overlapping choices', async () => {
+  const { enrollmentReady } = await import('./automatic');
+  let saved = true;
+  tauri.invoke.mockImplementation(async (_command, { enabled }) => {
+    if (enabled !== undefined) saved = enabled;
+    return saved;
+  });
+  await Promise.all([setAutomatic(origin, true), setAutomatic(origin, false)]);
+  localStorage.clear();
+  expect(await enrollmentReady(origin)).toBe(false);
+  tauri.invoke.mockRejectedValueOnce(new Error('unavailable'));
+  localStorage.clear();
+  expect(await enrollmentReady(origin)).toBe(false);
 });

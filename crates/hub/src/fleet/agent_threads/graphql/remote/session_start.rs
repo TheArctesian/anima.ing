@@ -114,6 +114,7 @@ async fn node_start(
         } else {
             access(input.access)?
         },
+        shared_source: None,
         local_model: input.local_model,
         prompt: prompt(input.prompt)?,
         files: None,

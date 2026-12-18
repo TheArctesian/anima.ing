@@ -1,7 +1,11 @@
 //! Local, version-specific permission to supply a missing Code provider.
 //! Only a digest of a compiled package is accepted. No command comes from the network.
 mod archive;
+#[cfg(unix)]
+mod remote;
 use crate::config::{home::Home, private_file};
+#[cfg(unix)]
+pub(crate) use remote::{install_reviewed, missing};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
