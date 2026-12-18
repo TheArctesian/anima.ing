@@ -38,7 +38,9 @@ The graph and counters show recent rates and payload totals for the current peer
 
 ## Rent or manage an exit
 
-Opening System VPN fetches public Vultr regions. Choose a city, select a plan and enter an API key or use the optional OS credential store. Check the displayed rate before accepting charges. The monthly limit applies to one plan. The app checks the rate again before purchase. Estimated costs use the monthly list price divided by 672 and whole elapsed hours. This is not an account spending cap. Taxes, extras and provider billing adjustments are excluded.
+Open **Extensions → System VPN**. Extensions opens in a grid by default. System VPN opens on the globe with a floating panel on wide screens. On small screens use **Show map**. City markers show locations even when no rental provider is enabled. **Locations** checks managed availability through the signed-in Anima account. This read cannot purchase a server.
+
+For rentals billed directly to your own account, enable **Vultr** in **Extensions**. This allows the desktop to fetch the provider’s public regions. Existing saved keys keep the integration available. Disabling location browsing does not cancel an order or stop billing. Choose a city, select a plan and enter an API key or use the optional OS credential store. Check the displayed rate before accepting charges. The monthly limit applies to one plan. The app checks the rate again before purchase. Estimated costs use the monthly list price divided by 672 and whole elapsed hours. This is not an account spending cap. Taxes, extras and provider billing adjustments are excluded.
 
 **Rent and connect** verifies the signed Linux x86-64 Link release matching this desktop. The guest receives a one-use hub invite in cloud-init, checks the binary digest, joins the hub and starts Link as an unprivileged systemd service. The key stays out of the guest and order file. The hub must be reachable before the invite expires. Anima watches for the new node for five minutes while signed in, including on other screens.
 

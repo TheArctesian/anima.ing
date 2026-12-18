@@ -111,8 +111,26 @@ pub(super) async fn hub_usage(
     base: &str,
     access: &str,
 ) -> Result<serde_json::Value, CloudError> {
+    account_read(http, base, access, "usage").await
+}
+
+#[cfg(not(mobile))]
+pub(super) async fn hub_vpn(
+    http: &Client,
+    base: &str,
+    access: &str,
+) -> Result<serde_json::Value, CloudError> {
+    account_read(http, base, access, "vpn").await
+}
+
+async fn account_read(
+    http: &Client,
+    base: &str,
+    access: &str,
+    resource: &str,
+) -> Result<serde_json::Value, CloudError> {
     let response = http
-        .post(format!("{base}/v1/hub/usage"))
+        .post(format!("{base}/v1/hub/{resource}"))
         .bearer_auth(access)
         .timeout(USAGE_WAIT)
         .send()

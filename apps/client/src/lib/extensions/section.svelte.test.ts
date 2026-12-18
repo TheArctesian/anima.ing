@@ -138,3 +138,21 @@ it('EXT-012: a refused change puts the switch back and shows the hub words', asy
   expect(alerts).toEqual([hub.refuse.message]);
   expect(navHrefs()).toEqual(['/devices', '/hosting', '/extensions', '/settings']);
 });
+
+it('LINK-EXIT-CLOUD: desktop VPN opens from the default grid and the provider stays optional', async () => {
+  const openVpn = vi.fn();
+  app = mount(ExtensionsHarness, { target: document.body, props: { store: new ExtensionsStore(extensionsApi(hub)), openVpn } });
+  await settled();
+  const cards = document.querySelectorAll('.rows.grid .extension');
+  expect(cards[0].textContent).toContain('System VPN');
+  expect(cards[1].textContent).toContain('Vultr');
+  cards[0].querySelector('button')?.click();
+  expect(openVpn).toHaveBeenCalledOnce();
+  const toggle = cards[1].querySelector('button');
+  expect(toggle?.getAttribute('aria-pressed')).toBe('false');
+  toggle?.click();
+  flushSync();
+  expect(toggle?.getAttribute('aria-pressed')).toBe('true');
+  toggle?.click();
+  localStorage.removeItem('anima.vpn.last.https://hub.example.provider');
+});

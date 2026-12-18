@@ -17,6 +17,7 @@
     "allow-cloud-hub",
     "allow-cloud-hub-access",
     "allow-cloud-hub-usage",
+    "allow-cloud-hub-vpn",
     "allow-cloud-device"
   ]
 }

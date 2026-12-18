@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { supportsExit } from '$lib/desktop/link/exit';
-  import FormButton from '$lib/forms/FormButton.svelte';
   import InternetExit from '$lib/vpn/InternetExit.svelte';
   import ExtensionsSection from '$lib/extensions/ExtensionsSection.svelte';
   import { storedView, storeView, type ExtensionsView } from '$lib/extensions/marks';
@@ -29,14 +28,11 @@
   <div class="head" {@attach entrance()}>
     <PageHeader title="Extensions">
       {#snippet actions()}
-        {#if desktop}
-          <FormButton icon="carbon:vpn" onclick={() => { vpn = true; }}>System VPN</FormButton>
-        {/if}
         <Segmented label="View" size="sm" options={VIEWS} bind:value={view} onchange={(next) => { storeView(storage, next); }} />
       {/snippet}
     </PageHeader>
   </div>
-  <div class="page"><ExtensionsSection {view} /></div>
+  <div class="page"><ExtensionsSection {view} openVpn={desktop ? () => { vpn = true; } : undefined} /></div>
 {/if}
 
 <style>

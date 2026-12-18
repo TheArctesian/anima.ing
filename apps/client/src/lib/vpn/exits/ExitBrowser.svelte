@@ -8,11 +8,12 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import ManagedAvailability from './ManagedAvailability.svelte';
   import Protection from './Protection.svelte';
   import Profiles from './Profiles.svelte';
   import CloudExit from './CloudExit.svelte';
   import ExitGlobe from './ExitGlobe.svelte';
-  import { displayNode, locationOf, nodeRegion, nodeType, type Location } from './locations';
+  import { displayNode, locationOf, mapLocations, nodeRegion, nodeType, type Location } from './locations';
   import './browser.css';
   import './window.css';
 
@@ -35,6 +36,7 @@
 
   const hub = useHub();
   const origin = hub.address.origin;
+  const provider = read(origin, '.provider') === 'on' || read(origin, '.vault') === 'yes';
   let inventory = $state.raw<ReadonlyMap<string, string>>(new Map());
   const typeOf = (node: LinkDevice) => nodeType(node, profiles, inventory);
   async function loadKinds(): Promise<void> {
@@ -44,7 +46,7 @@
     } catch { /* Profiles and rental names still work without inventory access. */ }
   }
   const favourite = (city: Location) => !!(profiles['city.' + city.id] === 'on' || profiles['country.' + city.country] === 'on');
-  let locations = $state<Location[]>([]);
+  let locations = $state<Location[]>(mapLocations());
   let selected = $state<Location>();
   let tab = $state<'Nodes' | 'Locations' | 'Profiles' | 'Orders'>('Nodes');
   let query = $state('');
@@ -56,7 +58,7 @@
   const narrow = $derived(width < 680);
   const showMap = $derived(narrow ? mapOnly : !hidden);
   let failed = $state(false);
-  let loading = $state(true);
+  let loading = $state(provider);
   const match = (text: string): boolean => text.toLowerCase().includes(query.trim().toLowerCase());
   const cities = $derived(locations.filter((row) => match([row.city, row.nation, row.country, row.id].join(' '))).sort((a, b) => Number(favourite(b)) - Number(favourite(a))));
   const region = (item: LinkDevice): string | undefined => nodeRegion(item.name) ?? profiles[item.fingerprint];
@@ -85,7 +87,7 @@
       loading = false;
     }
   }
-  onMount(() => { void load(); void loadKinds(); });
+  onMount(() => { if (provider) void load(); void loadKinds(); });
 
   function browse(next: typeof tab): void {
     if (ordering) return;
@@ -146,6 +148,7 @@
           <div></div>
         {/if}
         <div class="exit-scroll">
+          {#if tab === 'Locations' && !selected && !protection}<ManagedAvailability {provider} />{/if}
           {#if protection}
             <Protection {profiles} {save} locked={held || locked} />
           {:else if tab === 'Profiles'}
@@ -166,14 +169,17 @@
             {:else}
               <b>Manage a cloud server order</b>
             {/if}
-            {#if selected && here.length && !another}
+            {#if selected && !provider}
+              <ManagedAvailability {provider} />
+              <p>Enable your own provider in Extensions to see rental plans.</p>
+            {:else if selected && here.length && !another}
               {#if !held && !locked}<FormButton tone="ghost" onclick={() => { another = true; }}>Rent another cloud server</FormButton>{/if}
             {:else}
               {#key selected?.id}
                 <CloudExit {selected} bind:ordering canRent={!locked && !held} {enroll} {created} />
               {/key}
             {/if}
-            {#if selected && held}<p>Disconnect to rent a cloud server.</p>{/if}
+            {#if selected && provider && held}<p>Disconnect to rent a cloud server.</p>{/if}
           {:else}
             {#if tab === 'Nodes'}
               {@const recent = query ? [] : read(origin, '.recent').split(',').flatMap((id) => visible.filter((n) => n.key === id)).slice(0, 3)}
@@ -184,7 +190,7 @@
                 {#if rest.length}<p>Other nodes</p>{/if}
               {/if}
               {#each rest as item (item.key)}{@render nodeRow(item)}{/each}
-              {#if !visible.length}<p>{query ? 'No matching nodes.' : 'No nodes available. Choose Locations to rent a server.'}</p>{/if}
+              {#if !visible.length}<p>{query ? 'No matching nodes.' : 'No nodes available. Open Locations for connection options.'}</p>{/if}
             {:else if failed}
               <p>Could not load locations.</p><FormButton onclick={() => void load()}>Retry</FormButton>
             {:else if loading}
@@ -194,7 +200,7 @@
                 <button class="exit-row" onclick={() => choose(city)}>
                   <span class="node-symbol" aria-hidden="true">{city.flag}</span>
                   <span>{favourite(city) ? '★ ' : ''}{city.nation}<small>{city.city}</small></span>
-                  <small>{counts[city.id] ? counts[city.id] === 1 ? '1 node' : counts[city.id] + ' nodes' : 'Rent'}</small><Icon name="carbon:chevron-right" size="sm" />
+                  <small>{counts[city.id] ? counts[city.id] === 1 ? '1 node' : counts[city.id] + ' nodes' : provider ? 'Rent' : 'View'}</small><Icon name="carbon:chevron-right" size="sm" />
                 </button>
               {:else}<p>No matching cities.</p>{/each}
             {/if}
@@ -211,7 +217,7 @@
       </div>
     </div>
     {#if showMap}
-      <ExitGlobe stars={profiles.stars !== 'off'} {locations} {counts} {choose} selected={selected ?? locations.find((city) => city.id === activeRegion)} active={activeRegion} />
+      <ExitGlobe {provider} stars={profiles.stars !== 'off'} {locations} {counts} {choose} selected={selected ?? locations.find((city) => city.id === activeRegion)} active={activeRegion} />
     {/if}
   </div>
   {@render traffic()}

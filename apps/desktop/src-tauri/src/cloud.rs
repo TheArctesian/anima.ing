@@ -232,6 +232,23 @@ pub async fn cloud_hub_usage(
         .await
 }
 
+/// Read managed VPN availability through the signed-in account. No provider credentials.
+#[cfg(not(mobile))]
+#[tauri::command]
+pub async fn cloud_hub_vpn(
+    webview: Webview,
+    cloud: State<'_, Cloud>,
+) -> Result<serde_json::Value, CloudError> {
+    from_main(&webview)?;
+    let http = cloud.http.clone();
+    cloud
+        .with_access(&webview, |token| {
+            let http = http.clone();
+            async move { api::hub_vpn(&http, CLOUD_URL, &token).await }
+        })
+        .await
+}
+
 /// `POST /v1/hub/access` for this device; while the hub is not ready, it asks `/v1/hub` again, which wakes it.
 #[tauri::command]
 pub async fn cloud_hub_access(

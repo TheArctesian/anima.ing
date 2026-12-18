@@ -56,3 +56,8 @@ export function trayCommands(command: (value: string) => Promise<void>) {
   }).catch(() => undefined);
   return () => { void off.then((remove) => remove?.()); };
 }
+
+/** Read the signed-in account's managed VPN eligibility. Never accepts a hub or account ID. */
+export function managedVpnAvailability(): Promise<{ version: number; reason: string }> {
+  return invoke('cloud_hub_vpn');
+}

@@ -22,6 +22,17 @@ const click = (label: string): void => {
   flushSync();
 };
 
+const fill = async (label: string, value: string): Promise<void> => {
+  const field = await vi.waitFor(() => {
+    const element = document.querySelector<HTMLInputElement | HTMLSelectElement>(`[aria-label="${label}"]`);
+    if (!element) throw new Error(label);
+    return element;
+  });
+  field.value = value;
+  field.dispatchEvent(new Event(field.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+  flushSync();
+};
+
 it('offers only live peers and connects without displaying the credential', async () => {
   installAnimations();
   request.mockImplementation((_doc, args) => Promise.resolve({
@@ -106,17 +117,8 @@ it('enrolls a rented node and connects when it reports presence', async () => {
     }
     return args?.action === 'connect' ? { action: 'connect', value: label } : { action: 'stop', value: '' };
   });
+  localStorage.setItem('anima.vpn.last.https://mock.invalid.provider', 'on');
   const app = mount(InternetExit, { target: document.body });
-  const fill = async (label: string, value: string): Promise<void> => {
-    const field = await vi.waitFor(() => {
-      const element = document.querySelector<HTMLInputElement | HTMLSelectElement>(`[aria-label="${label}"]`);
-      if (!element) throw new Error(label);
-      return element;
-    });
-    field.value = value;
-    field.dispatchEvent(new Event(field.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
-    flushSync();
-  };
   try {
     flushSync();
     click('Locations');
@@ -125,7 +127,7 @@ it('enrolls a rented node and connects when it reports presence', async () => {
     flushSync();
     await vi.waitFor(() => expect(document.querySelector('select')).toBeTruthy());
     await fill('Order name', 'frankfurt');
-    await fill('Vultr API key', 'synthetic');
+    await fill('Provider API key', 'synthetic');
     await fill('Compute plan', 'vc2-test');
     document.querySelector<HTMLInputElement>('input[type=checkbox]')?.click();
     flushSync();
@@ -134,6 +136,7 @@ it('enrolls a rented node and connects when it reports presence', async () => {
     await vi.waitFor(() => expect(shell.invoke).toHaveBeenCalledWith('link_exit', { action: 'connect', value: 'private', options: expect.objectContaining({ node: label }) }), { timeout: 6500 });
     expect(document.body.textContent).not.toMatch(/one-use|private|SSH/);
   } finally {
+    localStorage.removeItem('anima.vpn.last.https://mock.invalid.provider');
     await unmount(app);
     vi.restoreAllMocks();
   }
@@ -199,6 +202,7 @@ it('groups nodes by city and keeps node types in Profiles', async () => {
     return { action: 'stop', value: '' };
   });
   const onback = vi.fn();
+  localStorage.setItem('anima.vpn.last.https://mock.invalid.provider', 'on');
   const app = mount(InternetExit, { target: document.body, props: { onback } });
   try {
     flushSync();
@@ -231,8 +235,47 @@ it('groups nodes by city and keeps node types in Profiles', async () => {
     document.querySelector<HTMLButtonElement>('[aria-label="Back to Extensions"]')?.click();
     expect(onback).toHaveBeenCalledOnce();
   } finally {
+    localStorage.removeItem('anima.vpn.last.https://mock.invalid.provider');
     await unmount(app);
     localStorage.removeItem(key);
+    vi.restoreAllMocks();
+  }
+});
+
+it('checks managed capacity without requesting a provider key or making an order', async () => {
+  installAnimations();
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Macintosh');
+  shell.invoke.mockClear();
+  shell.invoke.mockImplementation(async (command: string) => {
+    if (command === 'cloud_hub_vpn') return { version: 1, reason: 'capacity_unconfigured' };
+    if (command === 'link_status') return { joined: true, state: 'up', publicKey: 'desktop' };
+    return { action: 'stop', value: '' };
+  });
+  const app = mount(InternetExit, { target: document.body });
+  try {
+    flushSync();
+    click('Locations');
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Managed VPN capacity is not configured'));
+    expect(document.body.textContent).not.toMatch(/Vultr|Rent and connect/);
+    expect(shell.invoke.mock.calls.some(([command]) => command === 'exit_cloud')).toBe(false);
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+  }
+});
+
+it('requests sign-in for an expired Hub session without showing raw errors', async () => {
+  installAnimations();
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Linux');
+  request.mockResolvedValue({ ok: false, error: { code: 'UNAUTHENTICATED', message: 'private' } });
+  shell.invoke.mockImplementation(async (command: string) => command === 'link_status'
+    ? { joined: true, state: 'up', publicKey: 'desktop' } : { action: 'stop', value: '' });
+  const app = mount(InternetExit, { target: document.body });
+  try {
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Sign in to this hub again'));
+    expect(document.body.textContent).not.toContain('private');
+  } finally {
+    await unmount(app);
     vi.restoreAllMocks();
   }
 });

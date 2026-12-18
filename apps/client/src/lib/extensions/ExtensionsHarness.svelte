@@ -4,11 +4,11 @@
   import ExtensionsSection from './ExtensionsSection.svelte';
   import { provideExtensions, type ExtensionsStore } from './store.svelte';
 
-  const { store }: { store: ExtensionsStore } = $props();
+  const { store, openVpn }: { store: ExtensionsStore; openVpn?: () => void } = $props();
   // The store is fixed for the life of the harness.
   // svelte-ignore state_referenced_locally
   provideExtensions(store);
 </script>
 
 <Nav pathname="/settings" now={new Date('2026-11-13T12:00:00Z')} projectsOn={store.isOn('projects')} />
-<ExtensionsSection />
+<ExtensionsSection {openVpn} />
