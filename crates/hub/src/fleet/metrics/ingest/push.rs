@@ -6,6 +6,7 @@
 
 mod batch;
 mod folders;
+mod position;
 mod samples;
 pub(super) mod session_reads;
 pub(super) mod sign_ins;
@@ -143,7 +144,11 @@ async fn push(
         inventory: accepted.inventory.as_ref(),
         distribution: distribution.as_ref(),
         hardware: accepted.hardware.as_ref(),
-        location: accepted.location.as_ref(),
+        position: position::Position {
+            capable: position::capable(headers),
+            report: accepted.location.as_ref(),
+            network: accepted.location_network.as_ref(),
+        },
         containers: accepted.containers.as_ref(),
         daemon_version: accepted.daemon_version.as_deref(),
         agent_usage: accepted.agent_usage.as_ref(),
@@ -240,7 +245,14 @@ async fn answer(
     let accepted = PushAccepted {
         browse_folders,
         storage_folders,
-        request_estimate: if headers.get("x-anima-estimate").is_some_and(|v| v == "1") {
+        location_scope: if signed == Signed::Confirmed {
+            position::scope(&state.db, device, headers)
+                .await
+                .map(daemon_core::wire::NetworkScope)
+        } else {
+            None
+        },
+        request_estimate: if position::capable(headers) {
             Some(
                 crate::fleet::devices::map::request_estimate(&state.db, device, now)
                     .await

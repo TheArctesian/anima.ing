@@ -57,6 +57,12 @@ pub struct KeysCurrent {
 pub struct PushAccepted {
     #[serde(
         default,
+        rename = "locationScope",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub location_scope: Option<super::NetworkScope>,
+    #[serde(
+        default,
         rename = "browseFolders",
         skip_serializing_if = "Option::is_none"
     )]

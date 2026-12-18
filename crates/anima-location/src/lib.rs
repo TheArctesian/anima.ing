@@ -1,8 +1,10 @@
 //! One approximate observation for a requesting enrollment. No device credentials go to IP Guide.
+mod witness;
 use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::wire::{LocationFix, LocationReport, LocationSource};
 use std::time::Duration;
 use tokio::sync::watch;
+pub use witness::Witness;
 
 /// Dropping this state cancels any pending request. Keep one instance per enrollment.
 #[derive(Default)]

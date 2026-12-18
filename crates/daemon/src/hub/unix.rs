@@ -102,6 +102,7 @@ impl Local {
         if call.route == "daemon/v1/push" {
             request = request
                 .header("x-anima-estimate", "1")
+                .header("x-anima-location-network", "1")
                 .header("x-anima-storage", "1");
         }
         if let Some(token) = call.bearer {

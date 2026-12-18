@@ -57,6 +57,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - run: bash os/release/hosted.sh
       - uses: cachix/install-nix-action@d698718aa798980d17dd749f03beae0b51183399 # v31

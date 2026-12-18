@@ -22,7 +22,18 @@ use crate::readings::{self, Drive};
 pub struct Batch {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub storage: Option<super::StorageReport>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        rename = "locationNetwork",
+        deserialize_with = "super::network::optional",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub location_network: Option<super::NetworkObservation>,
+    #[serde(
+        default,
+        deserialize_with = "super::network::optional",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub location: Option<super::LocationReport>,
     /// The device from `Enrolled`; it must be the token's device (MET-017).
     pub device: Uuid,
@@ -246,6 +257,7 @@ impl Batch {
             distribution: announced.distribution,
             hardware: announced.hardware,
             location: None,
+            location_network: None,
             storage: announced.storage,
             containers: None,
             daemon_version: None,

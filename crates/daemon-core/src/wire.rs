@@ -10,7 +10,10 @@ mod storage;
 pub use storage::{FolderMeasurement, FolderPolicy, StorageReport, folder_id};
 #[path = "wire/location/report.rs"]
 mod location;
+#[path = "wire/location/network.rs"]
+mod network;
 pub use location::{LocationFix, LocationReport, LocationSource};
+pub use network::{NetworkObservation, NetworkScope};
 mod batteries;
 mod bodies;
 mod build_recipes;

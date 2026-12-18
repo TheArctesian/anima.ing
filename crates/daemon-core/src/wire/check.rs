@@ -39,6 +39,7 @@ const MAX_VERSION_BYTES: usize = 64;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Accepted {
     pub storage: Option<super::StorageReport>,
+    pub location_network: Option<super::NetworkObservation>,
     pub location: Option<super::LocationReport>,
     pub points: Vec<Point>,
     pub gpus: Option<Vec<BatchGpu>>,
@@ -121,6 +122,7 @@ impl Batch {
             inventory,
             hardware,
             storage: self.storage.filter(|s| s.valid(now)),
+            location_network: self.location_network.filter(|report| report.valid(now)),
             location: self.location.filter(|report| report.valid(now)),
             containers: self.containers,
             daemon_version: self.daemon_version,

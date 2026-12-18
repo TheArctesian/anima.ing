@@ -124,6 +124,7 @@ pub struct Pusher {
     marks: Option<Home>,
     location: Option<location::Receiver>,
     estimate: anima_location::Estimate,
+    witness: anima_location::Witness,
     /// Whether this pusher put the mark.
     marked: bool,
     /// The key of the device; `None` for a pusher that signs nothing.
@@ -161,6 +162,7 @@ impl Pusher {
             marks: None,
             location: None,
             estimate: anima_location::Estimate::default(),
+            witness: anima_location::Witness::default(),
             marked: false,
             device_keys: None,
         }

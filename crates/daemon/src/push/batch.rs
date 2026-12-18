@@ -52,6 +52,10 @@ impl Pusher {
             }
         }
         self.include_location(batch, now);
+        batch.location_network = self.witness.report(now);
+        if batch.location_network.is_some() && !inventory::fits(batch) {
+            batch.location_network = None;
+        }
     }
 
     pub(super) fn batch(&mut self, count: usize) -> Batch {

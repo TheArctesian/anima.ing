@@ -29,6 +29,8 @@ impl Pusher {
             self.announced.storage = None;
             self.folders.send_replace(Some(policy.clone()));
         }
+        self.witness
+            .follow(accepted.location_scope.map(|s| s.0), now);
         self.estimate.follow(accepted.request_estimate, now);
         if batch.location.is_some()
             && let Some(receiver) = &mut self.location
