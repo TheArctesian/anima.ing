@@ -21,6 +21,8 @@ pub struct Saved {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     shared_provider: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    delegated: Option<uuid::Uuid>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     preview_root: Option<PreviewRoot>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     viewed: Vec<super::super::git::Mark>,
@@ -87,6 +89,7 @@ impl Thread {
         };
         Saved {
             shared_provider: self.shared_provider,
+            delegated: self.delegated,
             preview_root: self.preview_root,
             viewed: self.viewed.clone(),
             review: self.review.clone(),
@@ -209,6 +212,7 @@ impl Thread {
         });
         let mut thread = Self::new(saved.row, saved.effort, codex);
         thread.shared_provider = saved.shared_provider;
+        thread.delegated = saved.delegated;
         if thread.row.lineage.is_none() {
             thread.preview_root = saved.preview_root;
             thread.viewed = saved.viewed;

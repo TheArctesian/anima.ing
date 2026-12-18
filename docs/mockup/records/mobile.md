@@ -53,3 +53,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.
 - Compared: `38f73ac76` (2026-12-17, TH232). The phone picker shows the full destination and uses supervised folder creation for imports. At 320 pixels with enlarged text, the project fields wrap within the viewport.
+- Compared: `d583ee82c` (2026-12-17, TH232). Checked the folder picker, sign-in control and package details in WebKit at 320, 390 and 430 pixels. Enlarged labels wrap and the install button stays inside the card.

@@ -2,6 +2,7 @@
 
 mod admission;
 mod attempt;
+pub(in crate::fleet) use attempt::{profiles, tools};
 mod audit;
 mod commands;
 mod control;

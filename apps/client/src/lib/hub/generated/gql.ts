@@ -135,7 +135,8 @@ type Documents = {
     "\n  query MobileRemoteOperator {\n    me { id }\n  }\n": typeof types.MobileRemoteOperatorDocument,
     "\n  query MobileHubWorkspaces {\n    hubRunner { persistentWorkspaces }\n  }\n": typeof types.MobileHubWorkspacesDocument,
     "\n  mutation MobileHubStart($input: AgentSessionStartInput!) {\n    startAgentSession(input: $input) { ...MobileLaunchReceipt }\n  }\n": typeof types.MobileHubStartDocument,
-    "\n  query MobileRemoteTargets {\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n": typeof types.MobileRemoteTargetsDocument,
+    "\n  query MobileRemoteTargets {\n    agentThreadStartTargets { nativeProfile device project folder program expiresAt }\n  }\n": typeof types.MobileRemoteTargetsDocument,
+    "\n  query MobileLegacyTargets {\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n": typeof types.MobileLegacyTargetsDocument,
     "\n  query MobileRemoteModels($device: ID!) {\n    agentThreadLocalModels(device: $device)\n  }\n": typeof types.MobileRemoteModelsDocument,
     "\n  query MobileRemoteLaunch($launch: ID!) {\n    agentThreadLaunch(launch: $launch) { ...MobileLaunchReceipt }\n  }\n": typeof types.MobileRemoteLaunchDocument,
     "\n  query MobileRemoteCommand($command: ID!) {\n    agentThreadCommand(command: $command) { ...MobileCommandReceipt }\n  }\n": typeof types.MobileRemoteCommandDocument,
@@ -144,6 +145,8 @@ type Documents = {
     "\n  mutation MobileRemotePrompt($input: AgentThreadPromptInput!) {\n    sendAgentThreadPrompt(input: $input) { ...MobileCommandReceipt }\n  }\n": typeof types.MobileRemotePromptDocument,
     "\n  mutation MobileRemoteAnswer($input: AgentThreadAnswerInput!) {\n    answerAgentThreadRequest(input: $input) { ...MobileCommandReceipt }\n  }\n": typeof types.MobileRemoteAnswerDocument,
     "\n  mutation MobileRemoteStop($input: AgentThreadStopInput!) {\n    stopAgentThread(input: $input) { ...MobileCommandReceipt }\n  }\n": typeof types.MobileRemoteStopDocument,
+    "\n    query PhoneCodeTools($device: ID!) {\n      agentThreadTools(device: $device) { name version source sha256 }\n    }\n  ": typeof types.PhoneCodeToolsDocument,
+    "\n    mutation PhoneInstallTool($device: ID!, $sha256: String!) {\n      installAgentThreadTool(device: $device, sha256: $sha256)\n    }\n  ": typeof types.PhoneInstallToolDocument,
     "\n  query ChatCatalog {\n    modelAddressModels { id }\n  }\n": typeof types.ChatCatalogDocument,
     "\n  query CodeNodes {\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n          os\n          status\n        }\n      }\n    }\n  }\n": typeof types.CodeNodesDocument,
     "\n  query CodeNodeWorkspaces($device: ID!) { managedCodeWorkspaces(device: $device) }\n": typeof types.CodeNodeWorkspacesDocument,
@@ -578,7 +581,8 @@ const documents: Documents = {
     "\n  query MobileRemoteOperator {\n    me { id }\n  }\n": types.MobileRemoteOperatorDocument,
     "\n  query MobileHubWorkspaces {\n    hubRunner { persistentWorkspaces }\n  }\n": types.MobileHubWorkspacesDocument,
     "\n  mutation MobileHubStart($input: AgentSessionStartInput!) {\n    startAgentSession(input: $input) { ...MobileLaunchReceipt }\n  }\n": types.MobileHubStartDocument,
-    "\n  query MobileRemoteTargets {\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n": types.MobileRemoteTargetsDocument,
+    "\n  query MobileRemoteTargets {\n    agentThreadStartTargets { nativeProfile device project folder program expiresAt }\n  }\n": types.MobileRemoteTargetsDocument,
+    "\n  query MobileLegacyTargets {\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n": types.MobileLegacyTargetsDocument,
     "\n  query MobileRemoteModels($device: ID!) {\n    agentThreadLocalModels(device: $device)\n  }\n": types.MobileRemoteModelsDocument,
     "\n  query MobileRemoteLaunch($launch: ID!) {\n    agentThreadLaunch(launch: $launch) { ...MobileLaunchReceipt }\n  }\n": types.MobileRemoteLaunchDocument,
     "\n  query MobileRemoteCommand($command: ID!) {\n    agentThreadCommand(command: $command) { ...MobileCommandReceipt }\n  }\n": types.MobileRemoteCommandDocument,
@@ -587,6 +591,8 @@ const documents: Documents = {
     "\n  mutation MobileRemotePrompt($input: AgentThreadPromptInput!) {\n    sendAgentThreadPrompt(input: $input) { ...MobileCommandReceipt }\n  }\n": types.MobileRemotePromptDocument,
     "\n  mutation MobileRemoteAnswer($input: AgentThreadAnswerInput!) {\n    answerAgentThreadRequest(input: $input) { ...MobileCommandReceipt }\n  }\n": types.MobileRemoteAnswerDocument,
     "\n  mutation MobileRemoteStop($input: AgentThreadStopInput!) {\n    stopAgentThread(input: $input) { ...MobileCommandReceipt }\n  }\n": types.MobileRemoteStopDocument,
+    "\n    query PhoneCodeTools($device: ID!) {\n      agentThreadTools(device: $device) { name version source sha256 }\n    }\n  ": types.PhoneCodeToolsDocument,
+    "\n    mutation PhoneInstallTool($device: ID!, $sha256: String!) {\n      installAgentThreadTool(device: $device, sha256: $sha256)\n    }\n  ": types.PhoneInstallToolDocument,
     "\n  query ChatCatalog {\n    modelAddressModels { id }\n  }\n": types.ChatCatalogDocument,
     "\n  query CodeNodes {\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n          os\n          status\n        }\n      }\n    }\n  }\n": types.CodeNodesDocument,
     "\n  query CodeNodeWorkspaces($device: ID!) { managedCodeWorkspaces(device: $device) }\n": types.CodeNodeWorkspacesDocument,
@@ -1401,7 +1407,11 @@ export function graphql(source: "\n  mutation MobileHubStart($input: AgentSessio
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query MobileRemoteTargets {\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n"): (typeof documents)["\n  query MobileRemoteTargets {\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n"];
+export function graphql(source: "\n  query MobileRemoteTargets {\n    agentThreadStartTargets { nativeProfile device project folder program expiresAt }\n  }\n"): (typeof documents)["\n  query MobileRemoteTargets {\n    agentThreadStartTargets { nativeProfile device project folder program expiresAt }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MobileLegacyTargets {\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n"): (typeof documents)["\n  query MobileLegacyTargets {\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1434,6 +1444,14 @@ export function graphql(source: "\n  mutation MobileRemoteAnswer($input: AgentTh
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation MobileRemoteStop($input: AgentThreadStopInput!) {\n    stopAgentThread(input: $input) { ...MobileCommandReceipt }\n  }\n"): (typeof documents)["\n  mutation MobileRemoteStop($input: AgentThreadStopInput!) {\n    stopAgentThread(input: $input) { ...MobileCommandReceipt }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n    query PhoneCodeTools($device: ID!) {\n      agentThreadTools(device: $device) { name version source sha256 }\n    }\n  "): (typeof documents)["\n    query PhoneCodeTools($device: ID!) {\n      agentThreadTools(device: $device) { name version source sha256 }\n    }\n  "];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n    mutation PhoneInstallTool($device: ID!, $sha256: String!) {\n      installAgentThreadTool(device: $device, sha256: $sha256)\n    }\n  "): (typeof documents)["\n    mutation PhoneInstallTool($device: ID!, $sha256: String!) {\n      installAgentThreadTool(device: $device, sha256: $sha256)\n    }\n  "];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -997,3 +997,53 @@ An unknown delivery, transport failure or unexpected acknowledgement
 keeps the original request. A receipt must match the device, workspace,
 generation and request before it can complete delivery. Refreshing after a
 disconnect reads inventory and receipts without submitting another command.
+
+### Phone setup and personal launches (TH232)
+
+A phone can navigate the private folders advertised beneath an explicitly
+shared local project root. Navigation does not grant access to parent folders.
+Enrollment-only roots keep their project registry. A personal runner checks
+the real path, sharing policy, ownership and private permissions again on use.
+An existing folder opens supervised. New creation uses the local project rules.
+
+A personal runner advertises missing package digests in `missingTools`. A Login
+or Browser session may review the name, version, package source and digest and
+approve one offered digest. A fresh idle claim can consume that approval once
+within 90 seconds on the same enrollment. The daemon checks its local policy
+again, saves the reviewed repair consent without replacing any local decision
+and uses the existing verified installer. An accepted approval does not mean
+installation succeeded. The phone waits for the corresponding program offer.
+
+A managed model request returns only validated identifiers from the selected
+running workspace. The phone matches the device, project, program, sign-in and
+generation before using the response. Manual model entry remains available.
+The workspace owner can see outstanding sends from another phone and a new
+send waits for delivery to resolve. Interrupted setup reads inventory after
+reconnection and app restoration. It never replays a prompt or attachment.
+The hub periodically expires undelivered, source-free phone preparations.
+This releases reservations without deleting project files.
+
+### Temporary native sign-in (TH232)
+
+The thread claim capability `nativeProfile` is 0 when unavailable, 1 for
+file-based Codex and 2 for both Codex and file-based Claude Code. The K1
+target projects this as a Boolean for that program. A person can select a
+different enrolled source for one supervised new thread. The source must
+allow K8 copying. A session continuation, local runtime, unattended start
+or elevated mode cannot request this transfer.
+
+The target posts its launch ID and a Boolean `check` to
+`/work/v1/thread-profile` over the authenticated daemon channel. A false
+check requests one current K8 copy. The hub verifies the target and source
+enrollments, launch, permission and provider before and after the wait, then
+consumes the grant before responding. A true check returns 204 only for a
+live issued grant. The hub stores lease metadata. No login bytes appear in
+GraphQL, claim parameters or receipts.
+
+Each launch uses a separate private directory. The runner checks permission
+every 20 seconds and requests a stop on loss of permission or connectivity,
+on restart without a monitor, or at the eight-hour limit. Withdrawal is
+sticky. A new launch asks the source again. Provider refreshes made in a
+temporary profile stay there. Anima never replaces the source login and
+cannot revoke copies at the provider or erase credentials already read by
+another process. Only share with a computer and project you trust.

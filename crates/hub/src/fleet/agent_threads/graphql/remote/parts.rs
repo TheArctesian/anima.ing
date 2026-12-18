@@ -1,4 +1,7 @@
-use super::{account, pool, refusal, refused, remote, schema_dependency, uuid};
+use super::{
+    AgentThreadAnswerPayload, AgentThreadStopKind, AgentThreadStopTargetInput, Owner, TokenKind,
+    Uuid, person_only, pool, refusal, refused, remote, schema_dependency,
+};
 use crate::fleet::agent_threads::managed::PartCipher;
 use agent_threads::control::attach::remote::Part;
 use async_graphql::{Context, ID, InputObject, Result};
@@ -45,6 +48,7 @@ pub(super) struct AgentThreadStartInput {
     pub(super) folder: String,
     pub(super) program: AgentThreadLaunchProgram,
     pub(super) access: String,
+    pub(super) shared_source: Option<ID>,
     pub(super) local_model: Option<String>,
     pub(super) prompt: String,
     pub(super) files: Option<ID>,
@@ -78,13 +82,14 @@ pub(super) async fn connection(
 }
 
 pub(super) async fn targets(ctx: &Context<'_>) -> Result<Vec<super::AgentThreadStartTarget>> {
-    use super::{AgentThreadStartTarget, Program};
+    use super::Program;
     let rows = remote::targets(pool(ctx)?, account(ctx)?)
         .await
         .map_err(|error| refusal(&error))?;
     Ok(rows
         .into_iter()
         .map(|row| AgentThreadStartTarget {
+            native_profile: row.native_profile,
             device: row.device.to_string().into(),
             project: row.pair.project.to_string(),
             folder: row.pair.folder,
@@ -95,4 +100,63 @@ pub(super) async fn targets(ctx: &Context<'_>) -> Result<Vec<super::AgentThreadS
             expires_at: row.expires_at,
         })
         .collect())
+}
+
+use async_graphql::SimpleObject;
+use chrono::{DateTime, Utc};
+pub(super) fn tool_owner(ctx: &Context<'_>, device: &ID) -> Result<Owner> {
+    if !matches!(
+        person_only(ctx)?.kind(),
+        TokenKind::Login | TokenKind::Browser
+    ) {
+        return Err(refused("FORBIDDEN"));
+    }
+    Ok(Owner {
+        account: account(ctx)?,
+        device: uuid(device)?,
+    })
+}
+
+pub(super) fn account(ctx: &Context<'_>) -> Result<Uuid> {
+    let person = person_only(ctx)?
+        .operator()
+        .ok_or_else(|| refused("FORBIDDEN"))?;
+    Ok(person.id.into())
+}
+
+pub(super) fn uuid(id: &ID) -> Result<Uuid> {
+    id.parse::<Uuid>()
+        .ok()
+        .filter(|value| !value.is_nil())
+        .ok_or_else(|| refused("MALFORMED"))
+}
+
+#[derive(SimpleObject)]
+pub(super) struct AgentThreadStartTarget {
+    pub(super) native_profile: bool,
+    pub(super) device: ID,
+    pub(super) project: String,
+    pub(super) folder: String,
+    pub(super) program: AgentThreadLaunchProgram,
+    pub(super) expires_at: DateTime<Utc>,
+}
+
+#[derive(InputObject)]
+pub(super) struct AgentThreadAnswerInput {
+    pub(super) command: ID,
+    pub(super) thread: ID,
+    pub(super) process: ID,
+    pub(super) revision: f64,
+    pub(super) request: ID,
+    pub(super) answer: AgentThreadAnswerPayload,
+}
+
+#[derive(InputObject)]
+pub(super) struct AgentThreadStopInput {
+    pub(super) command: ID,
+    pub(super) thread: ID,
+    /// The exact target of the control offer (a person who read `agentThreadControl`).
+    pub(super) target: Option<AgentThreadStopTargetInput>,
+    /// A stop by the thread alone: the hub takes the target from the live offer (R-773).
+    pub(super) kind: Option<AgentThreadStopKind>,
 }

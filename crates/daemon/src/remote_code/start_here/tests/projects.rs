@@ -6,6 +6,7 @@ pub(super) fn verify(m: &super::Machine) {
         account: uuid::Uuid::now_v7(),
         folder: targets[0].folder.join("Timer"),
         program: targets[0].program,
+        shared_source: None,
         local_model: None,
         session: None,
         unattended: false,
