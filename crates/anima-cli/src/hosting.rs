@@ -155,7 +155,7 @@ fn capability_table(rows: &Vec<Capability>) -> Table {
             enum_name(&row.action).into(),
             row.can_prepare.to_string().into(),
             row.can_execute.to_string().into(),
-            Some(&enum_name(&row.blocker)),
+            enum_name(&row.blocker).into(),
         ]);
     }
     table
