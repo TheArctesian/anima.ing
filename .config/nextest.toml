@@ -15,6 +15,13 @@ fail-fast = true
 [test-groups]
 bundled-postgres = { max-threads = 4 }
 model-cgroups = { max-threads = 1 }
+android-ports = { max-threads = 1 }
+
+[[profile.default.overrides]]
+# The fixture lock covers libtest threads, but Nextest uses separate processes.
+# Keep the console port pair free until the previous lease confirms cleanup.
+filter = "package(anima-daemon) & test(/^device_leases::android::tests::/)"
+test-group = "android-ports"
 
 [[profile.default.overrides]]
 # The modules named here are pure or touch files only; they start no server.
