@@ -21,6 +21,7 @@ const RELEASES = graphql(`
             attempts
             builderName
             stateChangedAt
+            queuedAt claimedAt buildingAt uploadingAt publishedAt failedAt cancelledAt
           }
         }
       }
@@ -72,6 +73,7 @@ const BUILD_JOB_UPDATED = graphql(`
         attempts
         builderName
         stateChangedAt
+            queuedAt claimedAt buildingAt uploadingAt publishedAt failedAt cancelledAt
       }
       logLines {
         sequence

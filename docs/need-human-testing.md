@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-447 | Device Storage, chart pinning, Projects, Builds and Logs | Desktop nightly with a reporting device and a connected project | Open |
 | HT-446 | Local Chat and Code in the desktop model picker (CH23) | Registered Linux or macOS desktop, Claude Code and a local model with Messages tool support | Open |
 | HT-442 | Library on a phone and live accounts (XP-13) | Camera, local model, Files and test accounts | Open |
 | HT-441 | Additional local runners (C3-RUNNERS) | Linux CUDA device, verified local artifacts and a user systemd session | Open |
@@ -12770,6 +12771,28 @@ must never publish an address. A working explicit choice must stay in place.
    worker and listener disappear, the input files retain their digests, and normal
    Anima chat still uses its original runtime. Remove the temporary files.
 
+## HT-447 — Four client screens and Storage
+
+Status: Open. [UI plan](plans/ui-site-language-plan.md#four-client-screens-and-device-storage), WS-11.
+
+1. On the desktop nightly, pin a point with the trackpad and keyboard. Open Logs and
+   verify the device and time. Pause and reconnect. Check the event selection and export.
+2. Compare Storage against two known mounts and a device with no Docker. Verify the
+   reported capacity and the last reading. No Docker row should add bytes to a drive.
+   Verify automatic discovery on Linux, Windows and macOS with no local file. Select one
+   nested folder through Browse folders, save, confirm from another client and restart
+   the daemon. Verify the folder is measured. Check that symbolic links and files do
+   not appear in the picker. Pause, edit while offline, resume and check recovery
+   after removing the disposable device index. Include a folder over 100,000 entries.
+   Restore automatic selection. Check
+   the next push after each change and restart the hub to verify persistence. Compare allocated
+   file blocks and the Docker mount against the daemon report. Check expiry after 30
+   minutes offline. Verify that missing permissions leave the measurement unavailable.
+   For a busy log compare the selected interval total with all pages for the same bounds.
+3. Open a busy project, change the branch, inspect a merge and return to the grid.
+   Verify full identities against the forge and check the activity coverage label.
+4. Read an existing failed release and a long live job on another target. Search the
+   output. Changing selection must not start, cancel or publish a job.
 ## HT-444 — Desktop Chat discovery and OpenUI (CH21)
 
 Status: Open. The client tests simulate the model address. They cannot check the

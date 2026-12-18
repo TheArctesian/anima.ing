@@ -69,6 +69,10 @@ pub struct StorageDrive {
 /// A device's storage, drive by drive (MET-026).
 #[derive(Clone, Debug, PartialEq, SimpleObject)]
 pub struct Storage {
+    pub(crate) saved_folder_ids: Option<Vec<String>>,
+    pub(crate) folder_paths: Vec<String>,
+    pub(crate) folder_ids: Option<Vec<String>>,
+    pub(crate) report: Option<StorageReport>,
     /// Mounted drives by name, then mounts on no known drive by path, then unmounted drives by
     /// name.
     pub drives: Vec<StorageDrive>,
@@ -101,7 +105,13 @@ pub(super) fn storage(drives: &[Drive], latest: &[Latest]) -> Storage {
     let mut rows: Vec<StorageDrive> = mounted.iter().map(|drive| row(drive, &values)).collect();
     rows.extend(alone);
     rows.extend(unmounted.iter().map(|drive| row(drive, &values)));
-    Storage { drives: rows }
+    Storage {
+        drives: rows,
+        folder_ids: None,
+        saved_folder_ids: None,
+        folder_paths: vec![],
+        report: None,
+    }
 }
 
 /// Each label's latest values, by label (bytewise).
@@ -174,4 +184,36 @@ fn mount(path: &str, values: &BTreeMap<String, Values>) -> Mount {
 )]
 const fn bytes(count: u64) -> f64 {
     count as f64
+}
+
+#[derive(Clone, Debug, PartialEq, SimpleObject)]
+pub(crate) struct StorageReport {
+    sampled_at: chrono::DateTime<chrono::Utc>,
+    docker_mount: Option<String>,
+    folders: Vec<FolderMeasurement>,
+}
+#[derive(Clone, Debug, PartialEq, SimpleObject)]
+struct FolderMeasurement {
+    id: String,
+    path: String,
+    mount: Option<String>,
+    bytes: Option<f64>,
+}
+impl From<daemon_core::wire::StorageReport> for StorageReport {
+    fn from(row: daemon_core::wire::StorageReport) -> Self {
+        Self {
+            sampled_at: row.sampled_at,
+            docker_mount: row.docker_mount,
+            folders: row
+                .folders
+                .into_iter()
+                .map(|v| FolderMeasurement {
+                    id: daemon_core::wire::folder_id(&v.path),
+                    path: v.path,
+                    mount: v.mount,
+                    bytes: v.bytes.map(bytes),
+                })
+                .collect(),
+        }
+    }
 }

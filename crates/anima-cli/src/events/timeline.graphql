@@ -1,0 +1,3 @@
+query EventTimeline($filter: EventFilter) {
+  events(filter: $filter, first: 1) { timeline { start end info warning error } }
+}

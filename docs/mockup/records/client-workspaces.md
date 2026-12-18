@@ -1,0 +1,16 @@
+# Four client screens and Storage
+
+- Mockup: [client-workspaces/index.html](../client-workspaces/index.html)
+- Owner: [UI plan](../../plans/ui-site-language-plan.md#four-client-screens-and-device-storage), WS-01 to WS-11
+- Screens: [Device detail](../../../apps/client/src/routes/devices), [Storage](../../../apps/client/src/lib/metrics/storage), [Projects](../../../apps/client/src/lib/projects), [Builds](../../../apps/client/src/lib/builds/view), [Logs](../../../apps/client/src/routes/logs)
+- State: Approved for implementation on 2026-12-16. Native checks remain open.
+- Compared: `c456cdc20` (2026-12-16). Chromium and WebKit covered the device to Logs path, Storage, project history navigation and event selection. Component tests covered desktop Builds.
+- Differences: Storage shows used and free space and a separate Docker read. The cards label partial activity. The forge opens file patches. Timeline and export cover loaded events. Release controls retain the current permissions.
+- Compared: `e83f84fd1` (2026-12-16). Reviewed the source against the same layouts after aligning chart gutters and restoring WebKit keyboard navigation under NAV-005.
+- Compared: `f6c67b3d8` (2026-12-16). Storage adds measured folders to the allocation table, Logs counts the full interval and Projects uses daily totals with bounded file excerpts. Checked the existing desktop and phone layouts.
+- Compared: `6bad57c62` (2026-12-16). Storage keeps the capacity breakdown and adds an inline folder selection above it. Chromium and WebKit exercised selection, reload, pause, automatic restore and the narrow layout.
+- Compared: `7a101b1c2` (2026-12-16). Storage adds directory navigation inside Edit folders. Chromium and WebKit exercised a nested folder selection and the existing narrow layout.
+- Compared: `5078f5334` (2026-12-16). After merging dev, the overview refresh and mobile file controls match the upstream versions. The storage picker remains inside the existing capacity view.
+- Compared: `382b1911d` (2026-12-16). Folder controls keep the saved selection during pause. The Logs export follows filters and History checks all job pages. Chromium and WebKit exercised the workspace layouts.
+
+- Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.

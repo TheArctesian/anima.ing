@@ -14,7 +14,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   "libraryLookup", "libraryConnections", "libraryIncoming", "libraryFilms", "libraryRegions", "librarySearch",
   "manageLibraryConnection", "correctLibraryRegion", "saveLibraryFilm", "libraryImportLinks", "libraryBooks", "libraryNotes",
   "saveLibraryBook", "scanLibrary", "addLibraryNote",
-  "deviceMap", "setDeviceGroup", "setDevicePlacement",
+  "deviceMap", "setDeviceGroup", "setStorageFolders", "setDevicePlacement",
   "createApiKey", "revokeApiKey", "apiKeys",
   "signInBrowser", "logout", "issueCommandLineToken",
   "selectHostingDomainZone",

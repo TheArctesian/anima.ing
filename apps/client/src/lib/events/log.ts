@@ -6,6 +6,7 @@ export type Since = '1h' | '24h' | '7d' | 'all';
 /** What the operator chose in the logs panel (LOG-009). */
 export interface LogFilter {
   readonly since: Since;
+  readonly interval?: {start:number;end:number} | null;
   readonly severities: readonly Severity[];
   readonly sources: readonly EventSource[];
   readonly deviceId: string | null;
@@ -39,6 +40,7 @@ export function eventVariables(filter: LogFilter, now: Date, after?: string | nu
     ...(filter.sources.length > 0 && { source: [...filter.sources] }),
     ...(filter.deviceId !== null && { deviceId: filter.deviceId }),
     ...(since !== null && { since: since.toISOString() }),
+    ...(filter.interval && { since:new Date(filter.interval.start).toISOString(),until:new Date(filter.interval.end).toISOString() }),
     ...(filter.text.trim() !== '' && { text: filter.text.trim() }),
   };
   return {
@@ -63,7 +65,7 @@ export function matches(event: LogEvent, filter: LogFilter, now: Date): boolean 
     (filter.severities.length === 0 || filter.severities.includes(event.severity)) &&
     (filter.sources.length === 0 || filter.sources.includes(event.source)) &&
     (filter.deviceId === null || event.deviceId === filter.deviceId) &&
-    (since === null || new Date(event.at).getTime() >= since.getTime()) &&
+    (filter.interval ? Date.parse(event.at) >= filter.interval.start && Date.parse(event.at) < filter.interval.end : since === null || new Date(event.at).getTime() >= since.getTime()) &&
     holdsText(event, filter.text)
   );
 }

@@ -66,14 +66,12 @@ impl Local {
 
     /// Whether a request may go to `peer`, as [`Self::connect`] checks it.
     async fn admits(&self, peer: Peer) -> bool {
-        if self.expected.admit(peer).await.is_err() {
-            return false;
-        }
+        let admitted = self.expected.admit(peer).await.is_ok();
         #[cfg(target_os = "linux")]
-        if let Some(identity) = &self.identity {
+        if admitted && let Some(identity) = &self.identity {
             return identity.admits(peer.process).await;
         }
-        true
+        admitted
     }
 
     #[cfg(target_os = "linux")]
@@ -102,7 +100,9 @@ impl Local {
             request = request.header("x-anima-native-files", "1");
         }
         if call.route == "daemon/v1/push" {
-            request = request.header("x-anima-estimate", "1");
+            request = request
+                .header("x-anima-estimate", "1")
+                .header("x-anima-storage", "1");
         }
         if let Some(token) = call.bearer {
             request = request.header(AUTHORIZATION, format!("Bearer {}", token.expose()));

@@ -66,6 +66,7 @@ struct Report<'a> {
     name: &'a str,
     range: Range,
     resolution_seconds: u16,
+    storage: &'a device_metrics::DeviceMetricsDeviceStorage,
     metrics: Vec<ObservedSeries<'a>>,
 }
 
@@ -86,6 +87,7 @@ impl<'a> Report<'a> {
         Self {
             id: &device.id,
             name: &device.name,
+            storage: &device.storage,
             range,
             resolution_seconds: range.resolution_seconds(),
             metrics: device

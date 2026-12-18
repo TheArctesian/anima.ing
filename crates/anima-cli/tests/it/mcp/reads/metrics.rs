@@ -17,7 +17,7 @@ async fn h67_metrics_share_week_units_timestamps_and_gaps_with_bounded_detail() 
     hub.answer(
         "DeviceMetrics",
         data(json!({ "device": {
-            "id": DEVICE, "name": "atlas",
+            "id": DEVICE, "name": "atlas", "storage":{"report":{"sampledAt":"2026-12-16T00:00:00Z","dockerMount":"/","folders":[{"id":"cache","mount":"/","path":"/cache","bytes":4096}]}},
             "metrics": [{ "kind": "NETWORK_OUT_BPS", "label": "eth0", "gpuIndex": null, "points": points }],
         }})),
     );
@@ -48,6 +48,8 @@ async fn h67_metrics_share_week_units_timestamps_and_gaps_with_bounded_detail() 
     assert_eq!(mcp["range"], cli["range"]);
     assert_eq!(mcp["resolutionSeconds"], 3600);
     assert_eq!(mcp["resolutionSeconds"], cli["resolutionSeconds"]);
+    assert_eq!(cli["storage"]["report"]["folders"][0]["path"], "/cache");
+    assert_eq!(mcp["storage"], cli["storage"]);
     let cli_series = &cli["metrics"][0];
     let mcp_series = &mcp["series"][0];
     assert_eq!(mcp_series["unit"], "B/s");

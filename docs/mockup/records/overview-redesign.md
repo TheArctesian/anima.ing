@@ -16,8 +16,18 @@
 
 - Compared: `4cdb33bcc` (2026-12-15, TH232). Source comparison. Window review includes the staged version, local dates and zone. Cancellation requires confirmation for that window.
 
+- Compared: `c456cdc20` (2026-12-16, WS-01 to WS-11). The December study replaces the single wide chart with linked charts. The drive table and mobile trend remain available.
+- Compared: `e83f84fd1` (2026-12-16). Reviewed the source against the same layouts after aligning chart gutters and restoring WebKit keyboard navigation under NAV-005.
+- Compared: `f6c67b3d8` (2026-12-16). Storage adds measured folders to the allocation table, Logs counts the full interval and Projects uses daily totals with bounded file excerpts. Checked the existing desktop and phone layouts.
+- Compared: `6bad57c62` (2026-12-16). Storage keeps the capacity breakdown and adds an inline folder selection above it. Chromium and WebKit exercised selection, reload, pause, automatic restore and the narrow layout.
 - Compared: `14f800ca7` (2026-12-16, TH232). Compared the Remote Code status and refresh controls. The live page also shows when the enrolled runner needs an update for attachments.
 
 - Compared: `da35a26eb` (2026-12-16, TH232). The Code status shows how many open sessions need shared access renewed. The active update indicator comes from the same OS update panel.
 
 - Compared: `8dd5ed77a` (2026-12-16, TH232). Reviewed the enrollment panel on the device detail page. Remote devices retain Revoke daemon and the local action identifies this computer.
+
+- Compared: `7a101b1c2` (2026-12-16). Storage adds directory navigation inside Edit folders. Chromium and WebKit exercised a nested folder selection and the existing narrow layout.
+- Compared: `5078f5334` (2026-12-16). After merging dev, the overview refresh and mobile file controls match the upstream versions. The storage picker remains inside the existing capacity view.
+- Compared: `382b1911d` (2026-12-16). Folder controls keep the saved selection during pause. The Logs export follows filters and History checks all job pages. Chromium and WebKit exercised the workspace layouts.
+
+- Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.

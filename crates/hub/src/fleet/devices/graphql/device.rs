@@ -168,9 +168,46 @@ impl Device {
     /// needs no loader.
     async fn storage(&self, ctx: &Context<'_>) -> Result<Storage> {
         let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
-        metrics::storage(schema_dependency::<PgPool>(ctx)?, self.id, now)
+        let mut storage = metrics::storage(schema_dependency::<PgPool>(ctx)?, self.id, now)
             .await
-            .map_err(internal)
+            .map_err(internal)?;
+        if self.metrics_source == MetricsSource::Daemon
+            && let Some(feed) = ctx.data_opt::<metrics::Feed>()
+        {
+            storage.report = feed.report(self.id, now);
+        }
+        if ["folderIds", "savedFolderIds", "folderPaths"]
+            .iter()
+            .any(|name| ctx.look_ahead().field(name).exists())
+        {
+            let prefs =
+                crate::fleet::devices::folders::read(schema_dependency::<PgPool>(ctx)?, self.id)
+                    .await
+                    .map_err(internal)?;
+            storage.folder_ids = (!prefs.selected.is_empty()).then_some(prefs.selected);
+            storage.saved_folder_ids = storage.folder_ids.clone();
+            if prefs.paused {
+                storage.folder_ids = Some(vec![]);
+            }
+            storage.folder_paths = prefs.paths;
+        }
+        Ok(storage)
+    }
+
+    async fn storage_directory(
+        &self,
+        ctx: &Context<'_>,
+        parent_id: Option<String>,
+        #[graphql(default = 0)] offset: i32,
+    ) -> Result<Option<metrics::StorageDirectory>> {
+        crate::fleet::access::person_only(ctx)?;
+        if self.metrics_source != MetricsSource::Daemon {
+            return Ok(None);
+        }
+        Ok(schema_dependency::<metrics::Feed>(ctx)?
+            .browse
+            .list(self.id, parent_id, offset)
+            .await)
     }
 
     /// The device's GPUs by index (MET-006).

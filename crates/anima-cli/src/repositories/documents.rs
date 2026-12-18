@@ -53,3 +53,13 @@ pub struct RepositoryReleaseList;
     skip_serializing_none
 )]
 pub struct CommitStatusSet;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/repositories/report.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug",
+    skip_serializing_none
+)]
+pub struct CommitReport;

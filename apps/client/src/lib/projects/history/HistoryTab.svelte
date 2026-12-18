@@ -7,18 +7,19 @@
   import Branches from './Branches.svelte';
 
   interface Props {
+    builds?: import('../builds/api').SourceBuildApi | undefined;
     project: Project;
     api: ForgeApi;
     now?: () => Date;
   }
 
-  const { project, api, now = () => new Date() }: Props = $props();
+  const { builds, project, api, now = () => new Date() }: Props = $props();
 </script>
 
 <!-- The History tab (PRJ-031): the commits of a branch with their checks, then the releases and the branches. -->
 <RepositoryGate {project} {api}>
   {#snippet children(repository)}
-    <Commits {api} repository={repository.id} defaultBranch={repository.defaultBranch ?? 'main'} {now} />
+    <Commits {api} {builds} projectId={project.id} fullName={repository.fullName} repository={repository.id} defaultBranch={repository.defaultBranch ?? 'main'} {now} />
     <Releases {api} repository={repository.id} {now} />
     <Branches {api} repository={repository.id} {now} />
   {/snippet}

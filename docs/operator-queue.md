@@ -226,7 +226,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (416)
+## 4. Checks that only the operator can do (417)
 
 | Check | What |
 | --- | --- |
@@ -608,6 +608,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-446 | Local Chat and Code in the desktop model picker (CH23) |
 | HT-445 | First Chat registration on desktop (CH22) |
 | HT-441 | Additional local runners (C3-RUNNERS) |
+| HT-447 | Four client screens and Storage |
 | HT-444 | Desktop Chat discovery and OpenUI (CH21) |
 | HT-442 | Library on a phone and live accounts (XP-13) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |

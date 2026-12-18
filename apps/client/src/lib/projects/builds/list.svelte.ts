@@ -1,3 +1,4 @@
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import type { ProjectBuild, SourceBuildApi } from './api';
 
 /** The builds of one project as the hub lists them (`jobs(projectId:)`), with the log of the open row. */
@@ -10,18 +11,51 @@ export class ProjectBuildList {
   private generation = 0;
   private reading = false;
 
-  constructor(private api: SourceBuildApi, private project: string) {}
+  constructor(private api: SourceBuildApi, private project: string, private commit?: {fullName: string; sha: string}) {}
 
-  async refresh(): Promise<void> {
+  private matches(job:ProjectBuild) {
+    return job.type === 'build' && (!this.commit || (job.projectId === this.project &&
+            job.repository === this.commit.fullName && job.build?.commit === this.commit.sha &&
+            job.build.target !== ''));
+  }
+
+  private unavailable() {
+    this.available = false;
+    this.builds = [];
+    this.close();
+  }
+
+  private replaceBuilds(builds: ProjectBuild[], previous?: ProjectBuild) {
+    this.builds = builds;
+    this.available = true;
+    const current = builds.find(job => job.id === this.open);
+    if (!current || current.attempt !== previous?.attempt) this.close();
+  }
+
+  async refresh(signal?: AbortSignal): Promise<void> {
     if (this.reading) return;
     this.reading = true;
     try {
-      const result = await this.api.list(this.project);
-      this.available = result.ok;
-      const previous = this.builds.find((job) => job.id === this.open);
-      this.builds = result.ok ? result.value.jobs.nodes.filter((job) => job.type === 'build') : [];
-      const current = this.builds.find((job) => job.id === this.open);
-      if (!current || current.attempt !== previous?.attempt) this.close();
+      const previous = this.builds.find(job => job.id === this.open);
+      const matches = new SvelteMap<string,ProjectBuild>();
+      const cursors = new SvelteSet<string>();
+      let after: string | undefined;
+      do {
+        const result = await this.api.list(this.project, after);
+        if (signal?.aborted) return;
+        if (!result.ok) { this.unavailable(); return; }
+        const { nodes, pageInfo } = result.value.jobs;
+        for (const job of nodes) {
+          if (this.matches(job)) matches.set(job.id,job);
+        }
+        if (!this.commit || !pageInfo?.hasNextPage) break;
+        after = pageInfo.endCursor ?? undefined;
+        if (!after || cursors.has(after)) { this.unavailable(); return; }
+        cursors.add(after);
+      } while (after);
+      this.replaceBuilds([...matches.values()], previous);
+    } catch {
+      this.unavailable();
     } finally { this.reading = false; }
   }
 

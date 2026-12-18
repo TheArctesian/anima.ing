@@ -1,5 +1,7 @@
 //! Device inventory: sites, devices, tags and the SSH, RDP and VNC settings.
 
+#[path = "devices/storage/folders.rs"]
+pub(crate) mod folders;
 pub mod graphql;
 mod hub_device;
 mod loaders;

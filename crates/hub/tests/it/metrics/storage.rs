@@ -169,3 +169,129 @@ async fn met_029_storage_lists_each_drive_with_its_mounts_and_activity_and_the_c
     assert_eq!(drives[2]["mounts"], json!([]));
     assert_eq!(drives[2]["readBps"], Value::Null, "no activity yet");
 }
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn workspace_storage_from_accepted_push_only(pool: PgPool) {
+    let now = pushing_now(&pool).await;
+    let daemons = Daemons::served(&pool, now).await;
+    let token = daemons.token_for(PVE_01).await;
+    let query = "query($id:ID!){ device(id:$id){ storage{ report{ dockerMount folders{path mount bytes} } } } }";
+    let mut pushed = storage_batch(now - TimeDelta::seconds(20), Some(pop_os_drives()));
+    pushed["storage"] = json!({"sampledAt":now,"dockerMount":"/","folders":[{"path":"/cache","mount":"/","bytes":4096}]});
+    assert_eq!(
+        daemons.push(&token, &pushed).await.0,
+        StatusCode::NO_CONTENT
+    );
+    let read = daemons.operate(query, json!({"id":PVE_01})).await;
+    assert_eq!(
+        read["data"]["device"]["storage"]["report"]["folders"][0]["bytes"], 4096.0,
+        "{read}"
+    );
+    let mut older = storage_batch(now - TimeDelta::seconds(10), None);
+    older["storage"] =
+        json!({"sampledAt":now-TimeDelta::minutes(5),"dockerMount":null,"folders":[]});
+    assert_eq!(daemons.push(&token, &older).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(daemons.operate(query, json!({"id":PVE_01})).await, read);
+    daemons.clock.advance(TimeDelta::minutes(30));
+    let stale = daemons.operate(query, json!({"id":PVE_01})).await;
+    assert!(stale["data"]["device"]["storage"]["report"].is_null());
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn workspace_storage_folders_follow_this_device(pool: PgPool) {
+    use axum::{body::Body, http::Request};
+    let now = pushing_now(&pool).await;
+    let d = Daemons::served(&pool, now).await;
+    let token = d.token_for(PVE_01).await;
+    let edit = "mutation($id:ID!,$ids:[String!]){setStorageFolders(deviceId:$id,folderIds:$ids)}";
+    let read = "query($id:ID!){device(id:$id){storage{folderIds}}}";
+    let bad = d.operate(edit, json!({"id":PVE_01,"ids":["/etc"]})).await;
+    assert!(bad["errors"].is_array());
+    let id = daemon_core::wire::folder_id("/var/log");
+    for (seconds, selection) in [(40, json!([id])), (30, json!([])), (20, Value::Null)] {
+        let saved = d.operate(edit, json!({"id":PVE_01,"ids":selection})).await;
+        assert_eq!(saved["data"]["setStorageFolders"], true, "{saved}");
+        let result = d.operate(read, json!({"id":PVE_01})).await;
+        assert_eq!(
+            result["data"]["device"]["storage"]["folderIds"], selection,
+            "{result}"
+        );
+        let batch = storage_batch(now - TimeDelta::seconds(seconds), None);
+        let request = Request::post("/daemon/v1/push")
+            .header("content-type", "application/json")
+            .header("authorization", format!("Bearer {token}"))
+            .header("x-anima-storage", "1")
+            .body(Body::from(batch.to_string()))
+            .unwrap();
+        let (status, text) = d.send(request, crate::daemon::harness::PERMITTED).await;
+        assert_eq!(status, StatusCode::OK, "{text}");
+        let answer: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(answer["storageFolders"], json!({"selected":selection}));
+    }
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn workspace_browse_returns_one_device_page(pool: PgPool) {
+    use axum::{body::Body, http::Request};
+    let now = pushing_now(&pool).await;
+    let d = Daemons::served(&pool, now).await;
+    let token = d.token_for(PVE_01).await;
+    let query = "query($id:ID!){device(id:$id){storageDirectory{path more children{id path}}}}";
+    let read = d.operate(query, json!({"id":PVE_01}));
+    let reply = async {
+        let send = async |body: Value| {
+            let request = Request::post("/daemon/v1/push")
+                .header("content-type", "application/json")
+                .header("authorization", format!("Bearer {token}"))
+                .header("x-anima-storage", "1")
+                .body(Body::from(body.to_string()))
+                .unwrap();
+            let (status, text) = d.send(request, crate::daemon::harness::PERMITTED).await;
+            assert_eq!(status, StatusCode::OK, "{text}");
+            serde_json::from_str::<Value>(&text).unwrap()
+        };
+        tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+        let first = send(storage_batch(now - TimeDelta::seconds(20), None)).await;
+        let mut ticket = first["browseFolders"]["ticket"].clone();
+        for _ in 0..20 {
+            if ticket.is_string() {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            ticket=send(json!({"device":PVE_01,"storageDirectory":"poll"})).await["browseFolders"]["ticket"].clone();
+        }
+        assert!(ticket.is_string(), "{first}");
+        let page = json!({"parent":"/","children":["/builds"],"more":false});
+        send(json!({"device":PVE_01,"storageDirectory":{"reply":{"ticket":ticket,"page":page}}}))
+            .await;
+    };
+    let (result, ()) = tokio::join!(read, reply);
+    let child = &result["data"]["device"]["storageDirectory"]["children"][0];
+    assert_eq!(child["path"], "/builds", "{result}");
+    assert_eq!(child["id"], daemon_core::wire::folder_id("/builds"));
+    let edit = "mutation($id:ID!,$ids:[String!]){setStorageFolders(deviceId:$id,folderIds:$ids)}";
+    for ids in [json!([child["id"]]), json!([])] {
+        let result = d.operate(edit, json!({"id":PVE_01,"ids":ids})).await;
+        assert_eq!(result["data"]["setStorageFolders"], true, "{result}");
+    }
+    let saved = d
+        .operate(
+            "query($id:ID!){device(id:$id){storage{folderIds savedFolderIds folderPaths}}}",
+            json!({"id":PVE_01}),
+        )
+        .await;
+    assert_eq!(
+        saved["data"]["device"]["storage"],
+        json!({"folderIds":[],"savedFolderIds":[child["id"]],"folderPaths":["/builds"]}),
+        "{saved}"
+    );
+}

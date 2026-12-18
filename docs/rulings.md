@@ -9383,6 +9383,42 @@ selection under the existing work switch. Qualify local and paired
 serving separately. OD-C34 keeps the third machine behind the C4 review
 and a separate decision. This does not authorize deployment or a release.
 
+## R-894 — Read-only workspace reports (WS-04, WS-06, WS-07, WS-09)
+
+On 2026-12-16 the operator answered the following question under CON-001.
+
+> Anima’s CON-001 rule requires an explicit ruling to change the frozen hub and daemon contracts. Should I extend them for per-folder and Docker mount measurements, complete log interval counts, daily Git totals and bounded commit diffs?
+
+> Approve those read-only K1 and K8 extensions as a follow-up
+
+For OD-W65, K8 may report bounded device-configured folder measurements
+under MET-037 and verified Docker mount attribution. K1 may expose these reports,
+complete interval counts for Logs, daily repository totals and bounded commit diffs.
+Keep existing permissions and redaction. This approval grants no new writes.
+Implement these reads separately from the [client screens](plans/ui-site-language-plan.md#four-client-screens-and-device-storage).
+
+## R-892 — Automatic storage folders and hub preferences (WS-04)
+
+On 2026-12-16 the operator changed the device-only configuration in R-894.
+
+> why do I need to configure storage-folders.json on each machine? this should be automatic by default and editable from the hub like the rest of the app
+
+For MET-037 and CON-001, the daemon discovers common local folders by default.
+K1 allows the signed-in person to select measured folders, pause or restore automatic
+selection. K2 stores that choice per device. K8 returns the selection on the device's
+authenticated push. Keep the scan limits and MET-013. Only device-discovered IDs
+can select a folder. The hub cannot supply paths or request file contents.
+
+## R-891-browser — Browse custom storage folders (MET-037, WS-04)
+
+On 2026-12-16 the operator asked for custom folder selection from the hub.
+
+> why do I still need a json file for custom folders? I should be able to browse the folders on the device and add them from the hub as well
+
+Under CON-001, K1 and K8 support a live, personal directory picker. The daemon
+lists one directory at a time, returns directories only and resolves IDs locally.
+The saved selection reuses the per-device preference from R-892. No file
+contents, command execution or hub-supplied filesystem paths are part of this read.
 ## R-889 — Select a qualified runner per model and machine (C3-AUTO)
 
 On 2026-12-16 the operator asked for the remaining validation and automatic
@@ -9391,6 +9427,19 @@ the device policy and the qualification criteria of Section 12.6 of the
 [compute plan](plans/compute-plan.md). Use local measurements on the same
 model files. Preserve explicit choices and active requests. This does not
 authorize replacement weights, deployment or a release.
+
+## R-893 — Finish workspace reports (WS-04, WS-06, WS-07, WS-09)
+
+On 2026-12-16 the operator directed completion of the outstanding list.
+
+> I already said all of this needs to be finished. Go ahead and fix everything on that list and only leave real machine validation for the nightly
+
+Under CON-001, K1 and K2 retain selected directory names and IDs during a
+pause and across device disconnects. K8 can return hashed directory prefixes
+to recover a selection from the device's own directory listings. Windows
+participates in the same exchange. This grants no file content read or
+remote path input. Continue existing authorized reads across result pages
+for log export, project activity and matching builds.
 ## R-890 — Review source evidence, automatic builds and staging
 
 Operator, 2026-12-16, Projects and Hosting. OD-W62, OD-W63 and OD-W64 authorize

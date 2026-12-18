@@ -39,15 +39,19 @@ async function open(): Promise<void> {
 
 const texts = (selector: string) => [...document.querySelectorAll(selector)].map((each) => each.textContent.replace(/\s+/g, ' ').trim());
 
-it('PRJ-031: commits of the default branch show by day, with their checks in words beside the mark', async () => {
+it('PRJ-031: commits of the default branch show by day, and only an inspected commit asks for checks', async () => {
   await open();
   expect(hub.calls.find((call) => call.name === 'ForgeCommits')?.variables['ref']).toBe('main');
   expect(texts('ol[aria-label="Commits"] > li')).toEqual([
     'Today',
-    'Checks passed Commit a octo · 30 minutes ago aaaaaaa',
+    'Commit a octo · 30 minutes ago aaaaaaa',
     'Yesterday',
-    '1 failed Commit b octo · 1 day ago bbbbbbb',
+    'Commit b octo · 1 day ago bbbbbbb',
   ]);
+  expect(hub.calls.some(call => call.name === 'ForgeCommitDetail')).toBe(false);
+  document.querySelectorAll<HTMLButtonElement>('ol[aria-label="Commits"] button')[1]?.click();
+  await vi.waitFor(() => expect(document.body.textContent).toContain('1 failed'));
+  expect(hub.calls.find(call => call.name === 'ForgeCommitDetail')?.variables['sha']).toBe('b'.repeat(40));
 });
 
 it('PRJ-031: the releases and the branches show, the default and protected branch marked', async () => {

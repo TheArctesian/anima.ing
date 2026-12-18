@@ -193,3 +193,24 @@ pub(crate) fn single_name(file: &File) -> io::Result<bool> {
         .map_err(failure)?;
     Ok(properties.nNumberOfLinks == 1)
 }
+
+pub(crate) fn allocated(file: &File) -> io::Result<u64> {
+    use windows::Win32::Storage::FileSystem::{
+        FILE_STANDARD_INFO, FileStandardInfo, GetFileInformationByHandleEx,
+    };
+    let mut info = FILE_STANDARD_INFO::default();
+    // SAFETY: the borrowed file outlives the call and the buffer has the requested type and size.
+    unsafe {
+        GetFileInformationByHandleEx(
+            HANDLE(file.as_raw_handle()),
+            FileStandardInfo,
+            (&raw mut info).cast(),
+            u32::try_from(std::mem::size_of_val(&info)).map_err(|_| io::ErrorKind::InvalidData)?,
+        )
+    }
+    .map_err(failure)?;
+    if info.NumberOfLinks != 1 {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    u64::try_from(info.AllocationSize).map_err(|_| io::ErrorKind::InvalidData.into())
+}
