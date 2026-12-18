@@ -35,6 +35,11 @@ cp "$ROOT/link/bin/anima-link-linux-amd64" "$FOLDER/anima-link"
 
 said=$("$FOLDER/anima-daemon" --version)
 [ "$said" = "anima-daemon $VERSION" ] || refuse "anima-daemon reports '$said', not the release version $VERSION (ROL-051)"
+# A release program never holds the public key of a disposable test machine (R-900): the
+# feature test-release-key leaves this mark in the program, and a release build refuses the feature.
+if grep -qa 'anima-daemon-test-release-key' "$FOLDER/anima-daemon"; then
+    refuse "anima-daemon holds the test release key; build it without the feature test-release-key"
+fi
 for program in anima-daemon anima-link; do
     readelf -h "$FOLDER/$program" | grep -Eq 'Machine:[[:space:]]+Advanced Micro Devices X86-64' \
         || refuse "$program is not an x86-64 program"

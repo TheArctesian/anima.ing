@@ -245,6 +245,9 @@ async fn hold(
     jobs: &JobsProgram,
     job: &WorkJob,
 ) {
+    // A machine that runs a job does not start an update (ROL-028).
+    #[cfg(target_os = "linux")]
+    let _busy = crate::update::report::Busy::hold();
     let Some(session) = begin(dir, (target, token), jobs, job).await else {
         return;
     };

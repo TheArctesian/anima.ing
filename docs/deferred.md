@@ -28,7 +28,7 @@ Rules:
 | 4. Hub: access, logs and security | 7 | 24 | Before a hub is hosted for a different person, and at the next security review of access. |
 | 5. Hub: devices, checks and metrics | 9 | 20 | When the domain of the item is changed next. |
 | 6. Sessions and the gateway | 6 | 23 | With the native gateway work (S2), or when sessions change next. |
-| 7. Deployment, VPN, network and the agent | 5 | 25 | Before the next change to the VPS, and before the hosted launch. |
+| 7. Deployment, VPN, network and the agent | 6 | 26 | Before the next change to the VPS, and before the hosted launch. |
 | 8. Client | 19 | 57 | With the redesign of the interface (ui-redesign-plan.md). |
 | 9. Desktop shell | 2 | 9 | With the packaging of the one-click work. |
 | 10. Quality, gates and tests | 6 | 6 | Before the Phase 3 acceptance run, and at the next work on the gates. |
@@ -591,6 +591,17 @@ Added 2026-11-12.
 Added 2026-12-03.
 
 - [ ] **The daemon buffer of MET-022** (MET-014, MET-017, MET-022; R-569): the buffer file, 10-second points for the last hour and one point for each 60 seconds past it, up to 24 hours; the K8 change (`OUT_OF_RANGE` at 24 hours, a point older than 1 hour on a multiple of 60 seconds, Section 7 rewritten) in the same commit as the code; the hub's rule that no check or metric alert fires on a point more than 1 hour old. The reports of the watchdog (WDG-033) use the same file. Approved; a priority row or a plan task schedules it (PLN-007).
+
+### U6-daemon: the second unit (U11 review, F5)
+
+Added 2026-12-18.
+
+- [ ] **A limit of the tries of "Try again"** (ROL-032; daemon-and-hub-update-plan.md, task U6-daemon). The request file
+  comes from the daemon, so a daemon that an attacker controls can set `again: true` in each request, and the second unit
+  tries the same version again without limit. Each try is a rollback after at most 3 minutes, so the effect is a denial of
+  service of the daemon only: no program of a lower or an unsigned version is installed. A limit for each day in the state
+  of the second unit would refuse a "Try again" of the operator too, which is a rule that the operator sees; it needs a
+  ruling first.
 
 ## 8. Client
 
