@@ -1,3 +1,4 @@
+mod halt;
 mod instruction;
 mod membership;
 mod progress;

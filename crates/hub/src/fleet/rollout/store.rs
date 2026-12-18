@@ -6,7 +6,8 @@ mod rollouts;
 mod setting;
 
 pub use machines::{
-    Arrival, Recorded, ask_again, hold, machine, machine_in, machines, machines_of, record, told,
+    Arrival, Recorded, ask_again, hold, machine, machine_in, machines, machines_of, record,
+    spend_again, told,
 };
 pub use releases::{Held, held, needed, replace};
 pub use rollouts::{
