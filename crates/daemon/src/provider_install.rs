@@ -124,6 +124,22 @@ fn existing(name: &str) -> bool {
     }
 }
 
+fn repair_lock(dir: &Path, name: &str) -> Option<std::fs::File> {
+    let path = dir.join(format!("provider-{name}.lock"));
+    let mut options = std::fs::OpenOptions::new();
+    options.create(true).read(true).write(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        options
+            .mode(0o600)
+            .custom_flags(rustix::fs::OFlags::NOFOLLOW.bits().cast_signed());
+    }
+    let file = options.open(path).ok()?;
+    file.try_lock().ok()?;
+    Some(file)
+}
+
 async fn supply(home: &Home, name: &str, pkg: &'static Package) -> Option<()> {
     let id = uuid::Uuid::now_v7();
     let dest = root(home.dir(), id);
@@ -132,6 +148,12 @@ async fn supply(home: &Home, name: &str, pkg: &'static Package) -> Option<()> {
     }
     if dest.try_exists().ok()? || !approved(home, name, pkg) {
         return None;
+    }
+    // A desktop approval can coincide with the periodic repair. Only one
+    // verified download per package may be in flight for this home.
+    let _guard = repair_lock(home.dir(), name)?;
+    if provider(home, name).is_some() || existing(name) {
+        return Some(());
     }
     let file = archive::download(pkg, home.dir()).await?;
     let mut builder = tempfile::Builder::new();

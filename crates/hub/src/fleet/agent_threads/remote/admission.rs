@@ -272,7 +272,7 @@ pub(super) async fn eligible(
     pair: &Pair,
     at: DateTime<Utc>,
 ) -> Result<bool, Error> {
-    let parent = agent_threads::project::phone::parent(&pair.folder).map(|folder| Pair {
+    let parent = offered_parent(&pair.folder).map(|folder| Pair {
         folder: folder.to_owned(),
         ..pair.clone()
     });
@@ -290,4 +290,37 @@ pub(super) async fn eligible(
     .fetch_one(&mut *conn)
     .await?;
     Ok(offered && store::credential_is_live(conn, owner.device, at).await?)
+}
+
+// The parent must be an exact, live offer for the same project and program.
+// A manual target also requires an explicit local folder grant at execution.
+fn offered_parent(path: &str) -> Option<&str> {
+    use agent_threads::project::phone::{component, parent, workspace_name};
+    let (folder, child) = path.rsplit_once('/')?;
+    if folder.split('/').any(workspace_name) {
+        return parent(path);
+    }
+    (folder.starts_with('/')
+        && component(child)
+        && folder[1..]
+            .split('/')
+            .all(|part| !matches!(part, "" | "." | "..")))
+    .then_some(folder)
+}
+
+#[test]
+fn custom_parent_is_exact_and_does_not_bypass_workspace_limits() {
+    assert_eq!(
+        offered_parent("/Users/test/My Projects/Clock"),
+        Some("/Users/test/My Projects")
+    );
+    for path in [
+        "/Clock",
+        "/other/../Clock",
+        "/other/.git",
+        "/other//child",
+        "/Anima-Workspaces/1/2/3/4/5/6/7/8/9",
+    ] {
+        assert!(offered_parent(path).is_none());
+    }
 }

@@ -1,0 +1,1 @@
+query RemoteConnection($device:ID!){agentThreadConnection(device:$device){lastPollAt fresh files}}
