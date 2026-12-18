@@ -9580,7 +9580,7 @@ recommendation of the session first:
 
 ## R-906 — One monthly usage for each hosted plan
 
-The operator, 2026-12-18, in a side chat of the private site plan (its HUB-D48), in three answers, quoted as typed:
+The operator, 2026-12-18, in a side chat of the private site plan (its HUB-D48) and later in the main chat of the launch (answers 11 to 13), quoted as typed:
 
 1. "compute use is bundled in with the plan it is part of the monthly usage"
 2. "the compute, the hub any inference that we provide should all be under one usage plan that we price. Each product
@@ -9604,6 +9604,9 @@ The operator, 2026-12-18, in a side chat of the private site plan (its HUB-D48),
    horizontally scale their hubs".
 10. Asked how much monthly usage Solo Plus has now that it is the same hub as Solo (the private site's HUB-D58): "A",
     what is left of its price once its hub is run, as on Solo.
+11. Asked whether to keep Pay now at the cap (OFR-085; the private site's HUB-D59): "A, drop Pay now".
+12. Asked whether to keep the allowance reset (OFR-086; the private site's HUB-D60): "A, drop the reset".
+13. Asked whether to keep relay units and AI packs (OFR-087, OD-OFR20; the private site's HUB-D61): "A, drop both".
 
 So each hosted plan includes its hub and has one monthly usage for what the person turns on, shown only as a
 percentage. The hub takes none of it (answer 4). A service that is always on and added to a hub takes a fixed share of
@@ -9624,8 +9627,11 @@ This replaces the allowance for each resource and the use on top of OFR-042 to O
 [hosted-offering-plan.md](plans/hosted-offering-plan.md), and OFR-070 changes to match. OFR-042 no longer has the grace
 period of OD-OFR15 or the automatic billing of OD-OFR16: the pause of answer 3 and extra use up to the person's cap take
 their place. The starting cap (OD-OFR39) and what it counts (OD-OFR48) stay. The relay (OFR-015) and the storage above the
-included size (OFR-022) are outside the monthly usage for now. Pay now, the reset, relay units and AI packs (OFR-085 to
-OFR-087), the automatic upgrade (OD-OFR17) and the card of OF3 are not changed by these answers and wait for a decision.
+included size (OFR-022) are outside the monthly usage for now. Pay now, the allowance reset, relay units and AI packs
+are dropped (answers 11 to 13; OFR-085 to OFR-087): at the cap the person raises the cap to go on, extra use up to the
+cap is the one way to get more, AI runs on the monthly usage and extra use, and a relay above its allowance stays slowed
+and is never billed (OFR-015). OD-OFR18, OD-OFR20 and OD-OFR24 are superseded with them. The automatic upgrade
+(OD-OFR17) and the card of OF3 are not changed by these answers and wait for a decision.
 The budget of each plan, the share of each service and the cost of each product are decided in the private repositories
 and kept outside this one (R-434).
 ## R-900 — Answers on the reports of U6-daemon and U6-hub
