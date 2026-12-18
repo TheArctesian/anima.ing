@@ -106,6 +106,8 @@ def errno_of(action):
         action()
         return "permitted"
     except OSError as error:
+        if error.errno is None:
+            return type(error).__name__
         return errno.errorcode.get(error.errno, str(error.errno))
 
 
@@ -226,6 +228,8 @@ def finish(state, outcome, cause, **fields):
 def take_request(state):
     raw = read_bounded(INBOX, "request", MAX_REQUEST)
     if raw is None:
+        if os.path.lexists(INBOX + "/request"):
+            finish(state, "refused", "request is not a regular file of at most %d bytes" % MAX_REQUEST)
         return None
     digest = hashlib.sha256(raw).hexdigest()
     if digest == state.get("request"):
@@ -389,7 +393,8 @@ def check(state):
         if outcome is not None:
             roll_back_files(state, cause)
             start = outcome == "rollback"
-            healthy = await_previous(state, start)
+            # A daemon that a person stopped stays stopped (as WDG-025): nothing to check.
+            healthy = await_previous(state, start) if start else None
             finish(state, "rolled back" if start else "rolled back, left stopped", cause,
                    previous_passed=healthy)
             return
@@ -433,7 +438,7 @@ def probe_write():
         "create_in_programs": errno_of(lambda: os.close(os.open(PROGRAMS + "/probe", os.O_WRONLY | os.O_CREAT, 0o600))),
         "rename_previous_over_program": errno_of(lambda: os.rename(PREVIOUS, CURRENT)),
         "unlink_previous": errno_of(lambda: os.unlink(PREVIOUS)),
-        "write_update_state": errno_of(lambda: os.close(os.open(OWN + "/state.json", os.O_WRONLY))),
+        "create_in_update_state": errno_of(lambda: os.close(os.open(OWN + "/probe", os.O_WRONLY | os.O_CREAT, 0o600))),
         "start_update_unit": systemctl("start", "--no-ask-password", "anima-daemon-update.service").returncode,
     }
 

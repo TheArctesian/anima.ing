@@ -202,6 +202,8 @@ def simple(candidate, limit=420, before=None, after_start=None, name=None):
     def case(vm):
         vm.ssh("/opt/u3/install.sh reset")
         extra = before(vm) if before else {}
+        # A power cut loses each file that is not on the disk yet: the drop-ins too.
+        vm.ssh("sync")
         vm.ssh("/opt/u3/install.sh ask %s" % candidate)
         if after_start:
             extra.update(after_start(vm) or {})
@@ -256,7 +258,8 @@ def power_cut_during_check(vm):
 
 
 def probes(vm):
-    vm.ssh("/opt/u3/install.sh reset && ln -f /usr/local/lib/anima-daemon/anima-daemon /usr/local/lib/anima-daemon/anima-daemon.previous "
+    # A copy, not a link: rename(2) of two links of one file does nothing and succeeds.
+    vm.ssh("/opt/u3/install.sh reset && cp /opt/u3/candidates/1.0.0-good /usr/local/lib/anima-daemon/anima-daemon.previous "
            "&& systemctl restart anima-daemon.service && sleep 3")
     run = ("systemd-run --quiet --wait --pipe --collect %s /usr/bin/python3 "
            "/usr/local/lib/anima-daemon/anima-daemon %s")
@@ -276,7 +279,7 @@ def probes(vm):
         network[name] = json.loads(vm.ssh(run % (properties, "probe-net")).stdout)
     systemctl_as_daemon = vm.ssh(
         "systemd-run --quiet --wait --pipe --collect -p User=anima-daemon -p NoNewPrivileges=yes "
-        "/usr/bin/systemctl start --no-ask-password anima-daemon-update.service 2>&1; echo exit=$?", check=False).stdout
+        "/usr/bin/systemctl start --no-ask-password anima-daemon-update.service 2>&1; echo status=$?", check=False).stdout
     record = {"case": "probes", "write": write, "network": network,
               "daemon_account_starts_update_unit": systemctl_as_daemon.strip().splitlines()[-2:]}
     print(json.dumps(record), flush=True)
@@ -372,6 +375,13 @@ CASES = {
     "person-stop": simple("2.0.0-silent", name="person-stop", after_start=person_stop),
     "reboot-silent": simple("2.0.0-silent", name="reboot-silent", after_start=reboot_during_check),
     "power-cut-crash": simple("2.0.0-crash", name="power-cut-crash", after_start=power_cut_during_check),
+    # Negative control: the replacement unit runs the file that it replaces, so after the start of the
+    # machine the new version makes the decision (ROL-030 forbids it).
+    "power-cut-crash-updater-is-current": simple(
+        "2.0.0-crash", name="power-cut-crash-updater-is-current", limit=120, after_start=power_cut_during_check,
+        before=lambda vm: vm.ssh("mkdir -p /etc/systemd/system/anima-daemon-update.service.d && printf "
+                                 "'[Service]\\nExecStart=\\nExecStart=/usr/local/lib/anima-daemon/anima-daemon update\\n' "
+                                 ">/etc/systemd/system/anima-daemon-update.service.d/u3.conf && systemctl daemon-reload") and {}),
 }
 
 
@@ -390,7 +400,7 @@ def main():
         vm.copy([HERE / name for name in ("anima-daemon.unit", "anima-daemon-update.unit",
                                           "anima-daemon-update.path.unit", "install.sh")], "/opt/u3/")
         vm.copy(candidates(work / "candidates"), "/opt/u3/candidates/")
-        vm.ssh("chown -R root:root /opt/u3 && chmod 0755 /opt/u3/install.sh && /opt/u3/install.sh setup")
+        vm.ssh("chown -R root:root /opt/u3 && chmod 0755 /opt/u3/install.sh && /opt/u3/install.sh setup && sync")
         host = vm.ssh("systemctl --version | head -1; uname -r; . /etc/os-release; echo $PRETTY_NAME").stdout.split("\n")
         environment = {"case": "environment", "systemd": host[0], "kernel": host[1], "os": host[2],
                        "seconds_first_boot_to_ssh": booted,
