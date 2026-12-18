@@ -1,4 +1,4 @@
-//! `anima daemon status` (MET-018, R-122, R-364).
+//! `anima daemon status` (MET-018, R-122, R-364, R-897).
 
 use super::documents::{DaemonStatus, daemon_status};
 use crate::devices::get::resolve;
@@ -45,10 +45,17 @@ fn table(device: &daemon_status::DaemonStatusDevice) -> Table {
     table.pair("Device", device.name.as_str());
     table.pair("Metrics source", source.as_str());
     table.pair("Daemon", state);
-    table.pair(
-        "Daemon version",
-        version(source.as_str(), device.daemon_version.as_deref()),
-    );
+    if source == "DAEMON" {
+        let build = device.daemon_build.as_ref().map(|b| super::build::Build {
+            version_known: b.version_known,
+            commit: b.commit.as_deref(),
+            architecture: &b.architecture,
+            updater: enum_name(&b.updater),
+        });
+        super::build::rows(&mut table, device.daemon_version.as_deref(), build.as_ref());
+    } else {
+        table.pair("Daemon version", "-");
+    }
     if let Some(need) = &device.daemon_need {
         let words = super::need::need_words(&enum_name(need));
         table.pair("Daemon needs", Cell::toned(words, Tone::Bad));
@@ -61,13 +68,4 @@ fn table(device: &daemon_status::DaemonStatusDevice) -> Table {
             .map_or("-", |readings| readings.at.as_str()),
     );
     table
-}
-
-/// The daemon's version as its last batch gave it; a daemon older than R-122 gives none.
-fn version(source: &str, version: Option<&str>) -> Cell {
-    match (source, version) {
-        ("DAEMON", Some(version)) => Cell::from(version),
-        ("DAEMON", None) => Cell::toned("not reported", Tone::Muted),
-        _ => Cell::from("-"),
-    }
 }

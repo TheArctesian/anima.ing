@@ -229,6 +229,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
 ## 4. Checks that only the operator can do (420)
+## 4. Checks that only the operator can do (421)
 
 | Check | What |
 | --- | --- |
@@ -241,6 +242,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-186 | one VNC monitor at a time on iPad and desktop |
 | HT-171-touch | VNC and RDP with touch on iPadOS and Android |
 | HT-193 | the iPhone app is back on the network a few seconds after it comes back from the background |
+| HT-451 | the notice of a newer version on an iPhone and an Android phone with an older build (UPD-017, RLS-006, R-896; task U20) |
 | HT-194 | the scroll wheel of the trackpad and the motion of the connection steps on an iPhone |
 | HT-195 | the haptics of the trackpad wheel and of a session start on an iPhone |
 | HT-192 | a remote desktop on an iPhone fills the screen and shows the pointer |
@@ -613,6 +615,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-447 | Four client screens and Storage |
 | HT-444 | Desktop Chat discovery and OpenUI (CH21) |
 | HT-442 | Library on a phone and live accounts (XP-13) |
+| HT-450 | The build that a real daemon reports (U29, ROL-051, R-897, AOS-030) |
 | HT-449 | The restart into an update when idle (U18) |
 | HT-448 | The web page offers the new build and reloads by itself (U19, UPD-016) |
 | HT-NEW-u6daemon | The daemon replaces itself through the second unit (U6-daemon) |

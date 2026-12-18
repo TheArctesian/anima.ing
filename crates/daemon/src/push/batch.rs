@@ -2,8 +2,8 @@
 
 use chrono::{DateTime, TimeDelta, Utc};
 
-use super::{Pusher, VERSION, inventory};
-use daemon_core::wire::{Announcements, Batch, ContainerUsageBatch};
+use super::{Pusher, inventory};
+use daemon_core::wire::{Announcements, Batch, ContainerUsageBatch, DaemonBuild, Updater};
 
 const SAMPLE_AHEAD: TimeDelta = TimeDelta::seconds(60);
 
@@ -34,7 +34,25 @@ impl Pusher {
     #[cfg(target_os = "linux")]
     #[must_use]
     pub fn with_updates(self, updates: Option<crate::update::fetch::Updates>) -> Self {
-        Self { updates, ..self }
+        let mut pusher = Self { updates, ..self };
+        let distribution = pusher.announced.distribution.clone();
+        pusher.set_updater(distribution.as_deref());
+        pusher
+    }
+
+    /// The updater of this machine from `distribution` (its `/etc/os-release`) and its second
+    /// unit (R-897, AOS-030). On Anima OS the image replaces the daemon, so it fetches no update
+    /// (AOS-026).
+    pub(super) fn set_updater(&mut self, distribution: Option<&str>) {
+        #[cfg(target_os = "linux")]
+        let second_unit = self.updates.is_some();
+        #[cfg(not(target_os = "linux"))]
+        let second_unit = false;
+        self.updater = Updater::of(distribution, second_unit);
+        #[cfg(target_os = "linux")]
+        if self.updater == Updater::AnimaOs {
+            self.updates = None;
+        }
     }
 
     /// After a push that the hub accepted: the mark of this daemon's own check (ROL-029).
@@ -77,12 +95,14 @@ impl Pusher {
             agent_threads: self.thread_summaries.outgoing(self.marks.as_ref()),
             ..self.announced.clone()
         };
-        let mut batch = Batch::new(
-            self.device,
-            self.backlog.batch().first(count).points(),
-            announced,
-        )
-        .from_daemon(VERSION);
+        let mut batch = signed(
+            Batch::new(
+                self.device,
+                self.backlog.batch().first(count).points(),
+                announced,
+            ),
+            self.updater,
+        );
         if let Some(keys) = &self.keys {
             batch = batch.with_keys(keys.held());
         }
@@ -110,4 +130,20 @@ impl Pusher {
         }
         batch
     }
+}
+
+// What each batch says about this program: its release version, its commit, its architecture
+// and how it is replaced (R-122, R-897, ROL-051).
+
+/// The release version, which `build.rs` sets only for a build with `ANIMA_VERSION`. Without it
+/// the batch sends no `daemonVersion` and says that the version is unknown, never the crate
+/// version (ROL-051).
+const RELEASE: Option<&str> = option_env!("ANIMA_DAEMON_RELEASE");
+
+/// The source commit, which `build.rs` sets only for a build with `ANIMA_COMMIT`.
+const COMMIT: Option<&str> = option_env!("ANIMA_DAEMON_COMMIT");
+
+/// `batch`, signed with the build of this program and its release version when it has one.
+pub(super) fn signed(batch: Batch, updater: Updater) -> Batch {
+    batch.from_daemon(DaemonBuild::of(RELEASE, COMMIT, updater), RELEASE)
 }

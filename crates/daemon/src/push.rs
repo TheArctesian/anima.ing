@@ -47,9 +47,6 @@ use pacing::{Action, Backoff, RHYTHM};
 use unstored::Unstored;
 use usage::UsageBacklog;
 
-/// The version of this daemon, sent with each batch (R-122); `build.rs` sets it for a release.
-const VERSION: &str = env!("CARGO_PKG_VERSION");
-
 /// What the sampling side hands the pusher.
 pub enum Event {
     Point(Point),
@@ -131,6 +128,8 @@ pub struct Pusher {
     /// The update of this daemon (K8 Section 8); `None` where only a person replaces it (ROL-044).
     #[cfg(target_os = "linux")]
     updates: Option<crate::update::fetch::Updates>,
+    /// How this machine replaces the program, from its distribution (R-897, AOS-030).
+    updater: daemon_core::wire::Updater,
 }
 
 impl Pusher {
@@ -168,6 +167,7 @@ impl Pusher {
             device_keys: None,
             #[cfg(target_os = "linux")]
             updates: None,
+            updater: daemon_core::wire::Updater::None,
         }
     }
 
@@ -198,7 +198,10 @@ impl Pusher {
             Event::Inventory(inventory) => self.announced.inventory = Some(inventory),
             Event::Hardware(hardware) => self.announced.hardware = Some(hardware),
             Event::Containers(sample) => self.replace_containers(sample),
-            Event::Distribution(id) => self.announced.distribution = Some(id),
+            Event::Distribution(id) => {
+                self.set_updater(Some(&id));
+                self.announced.distribution = Some(id);
+            }
             Event::AgentUsage(report) => self.usage.take(report),
             #[cfg(unix)]
             Event::ThreadSummaries(batch) => self.thread_summaries.replace(batch),

@@ -9577,3 +9577,26 @@ recommendation of the session first:
    automaticly configure the time zone for that machine and use the time zone locally there are easy ways to do this".
    An Anima OS device finds its own time zone and uses it for its update window; the hub has no time zone setting, and no
    contract changes for it.
+
+## R-900 — Answers on the reports of U6-daemon and U6-hub
+
+Operator, 2026-12-18, first-hand in the same session as R-899, each question with the recommendation of the session
+first. The three questions came from the branches `updates/u6-daemon` and `updates/u6-hub` of
+[daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); those branches write them as decided when they
+merge.
+
+1. The signing keys of a daemon (the first decision of U6-daemon, on the nightly channel): each daemon build holds the
+   public key of the stable updater and the public key of the nightly updater, and accepts a release record that either
+   key signed. This was not the recommendation of the session, which was one key for the channel of the build. The
+   choice of channel stays with the hub: the hub sends a machine only a release of the channel of that machine, and the
+   daemon refuses a lower version (ROL-012).
+2. A test key for disposable machines (the second decision of U6-daemon): approved, as recommended. A build option that
+   is off by default puts the public half of a test key into the daemon, for the acceptance checks on disposable virtual
+   machines. A release build never holds it, and a gate proves that. The test key is made for the test run and is never a
+   production key; an agent may make and use it.
+3. The contracts of U6-hub (the open decision of U6-hub on contracts): (A), as recommended. The four changes are
+   permitted together (CON-001): K2, a new schema `rollout` in the free range 0940 to 0959 with the tables of ROL-022 to
+   ROL-032, ROL-046 and ROL-048; K3, the push routes of `metrics` import `rollout`, and `rollout` is a domain of `fleet`;
+   K7, one setting for the folder of the kept releases; K1, `Device.update`, one read of the updates for
+   `anima update status` and its MCP read, and the mutations start, pause, stop, roll back, hold, try again and the
+   setting, which refuse an API key (OD-ROL-9).

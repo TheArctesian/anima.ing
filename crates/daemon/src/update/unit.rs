@@ -106,6 +106,7 @@ impl Unit {
     /// [`UnitError`] when a file of the replacement cannot be written; systemd starts the unit
     /// again (`Restart=on-failure`), and it resumes.
     pub fn run(&self, machine: &mut impl Machine) -> Result<(), UnitError> {
+        self.settle_older()?;
         let resumed = files::read_own::<Trial>(&self.own(STATE_FILE))
             .filter(|trial| trial.phase != Phase::Done);
         if let Some(mut trial) = resumed {
@@ -298,6 +299,7 @@ impl Unit {
         let (current, previous) = (self.layout.current(), self.layout.previous());
         if digest_of(&current).as_deref() != Some(trial.sha256.as_str()) {
             if !files::same_file(&previous, &current) {
+                self.keep_older()?;
                 files::link_over(&current, &previous).map_err(io("keep the previous program"))?;
             }
             let candidate =

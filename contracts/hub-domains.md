@@ -598,6 +598,8 @@ pub struct CapabilityFilter { pub tool: Option<String>, pub build_target: Option
 pub async fn capabilities(db: &Db, filter: &CapabilityFilter) -> Result<Vec<Capabilities>, Error>;
 /// (R-122) The version of each device's daemon from its last batch; no entry when it sent none.
 pub async fn daemon_versions(db: &Db, devices: &[DeviceId]) -> Result<HashMap<DeviceId, String>, Error>;
+/// (R-897, ROL-051) The build of each device's daemon from its last batch; no entry when it sent none.
+pub async fn daemon_builds(db: &Db, devices: &[DeviceId]) -> Result<HashMap<DeviceId, DaemonBuild>, Error>;
 /// (R-364) What each device's daemon waits for from a person; no entry when nothing.
 /// metrics::graphql owns Mutation.setDaemonNeed (operator_only); the next accepted batch clears it.
 pub async fn daemon_needs(db: &Db, devices: &[DeviceId]) -> Result<HashMap<DeviceId, DaemonNeed>, Error>;

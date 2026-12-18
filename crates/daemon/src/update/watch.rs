@@ -73,6 +73,7 @@ impl Unit {
     fn passed(&self, trial: Trial, machine: &mut impl Machine) -> Result<(), UnitError> {
         let layout = &self.layout;
         files::link_over(&layout.current(), &layout.updater()).map_err(io("keep the updater"))?;
+        files::remove(&layout.older()).map_err(io("remove the older program"))?;
         let installed = Installed {
             version: trial.version,
             previous: Some(trial.left),
@@ -113,11 +114,35 @@ impl Unit {
         trial.phase = Phase::RolledBack;
         trial.ending = Some(ending);
         self.save(trial)?;
+        self.settle_older()?;
         eprintln!(
             "anima-daemon update: {} rolled back: {}",
             trial.version,
             ledger::code(cause_of(ending))
         );
+        Ok(())
+    }
+
+    /// Keeps the previous version aside before the program becomes the previous one (ROL-017).
+    pub(super) fn keep_older(&self) -> Result<(), UnitError> {
+        let layout = &self.layout;
+        if layout.previous().exists() {
+            files::link_over(&layout.previous(), &layout.older())
+                .map_err(io("keep the older program"))?;
+        }
+        Ok(())
+    }
+
+    /// Once the previous version is the program again, the version kept aside is the previous one
+    /// again. While the program and the previous file differ it does nothing, so it is safe at
+    /// each start of the second unit, also after a loss of power.
+    pub(super) fn settle_older(&self) -> Result<(), UnitError> {
+        let layout = &self.layout;
+        if layout.older().exists() && files::same_file(&layout.previous(), &layout.current()) {
+            files::link_over(&layout.older(), &layout.previous())
+                .map_err(io("put the older program back"))?;
+            files::remove(&layout.older()).map_err(io("put the older program back"))?;
+        }
         Ok(())
     }
 
@@ -167,6 +192,7 @@ impl Unit {
         let layout = &self.layout;
         files::link_over(&layout.previous(), &layout.current())
             .map_err(io("put the previous program back"))?;
+        self.settle_older()?;
         eprintln!(
             "anima-daemon update: the daemon was stopped during the check of {}; the previous version is back and stays stopped",
             trial.version

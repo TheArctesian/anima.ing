@@ -4,7 +4,7 @@
     python3 trial.py <work folder> <debian cloud image> <programs folder> <signer> <key folder>
 
 <programs folder> holds `anima-daemon-0.3.0`, `-0.4.0` and `-0.5.0`, built by the worktree with the feature
-`test-release-key` and the public half of the throwaway key in <key folder> (R-NEW-u6answers). <signer> makes
+`test-release-key` and the public half of the throwaway key in <key folder> (R-900). <signer> makes
 and signs the release records with that key (`signer sign <key folder> <version> <file> <out>`). The work
 folder holds the VM's keys, logs and results; keep it outside the repository. The image is opened with
 snapshot=on, so it never changes; a reset of the VM keeps the overlay, as a loss of power keeps the disk.
@@ -117,7 +117,9 @@ def last_is(run, version, result, cause=None, tries=None, daemon=None):
 def cases(run):
     took, push = run.wait("the first push with an update member", lambda: (
         (lambda row: row if row and row.get("update") is not None else None)(run.last_push("0.3.0"))), 180)
-    run.record("baseline", "0.3.0 reports the update member: the second unit is found", took, push)
+    if push.get("updater") != "unit":
+        raise RuntimeError("the batch does not say updater unit (U29): %s" % push)
+    run.record("baseline", "0.3.0 reports the update member and updater unit: the second unit is found", took, push)
 
     run.hub("want.json", {"version": "0.4.0"})
     took, push = run.wait("0.4.0 installed", last_is(run, "0.4.0", "installed", daemon="0.4.0"), 300)
@@ -134,8 +136,11 @@ def cases(run):
     took, push = run.wait("no_check, try 2", last_is(run, "0.5.0", "rolled_back", "no_check", 2), 600)
     run.record("no check, try 2", "the hub repeats the instruction; the second try ends the same", took, push)
     time.sleep(90)
-    run.record("tries spent", "no third try (ROL-032): 0.3.0 runs, tries stay 2", 90, run.last_push(),
-               "current: " + run.current())
+    kept = run.sh("/usr/local/lib/anima-daemon/anima-daemon.previous --version").strip()
+    run.record("tries spent", "no third try (ROL-032): 0.3.0 runs, tries stay 2, the previous file is still 0.4.0",
+               90, run.last_push(), "current: %s; previous file: %s" % (run.current(), kept))
+    if kept != "anima-daemon 0.4.0":
+        raise RuntimeError("a failed try lost the previous program (ROL-017): %s" % kept)
 
     run.hub("want.json", {"version": "0.6.0"})
     took, push = run.wait("start_failed", last_is(run, "0.6.0", "rolled_back", "start_failed", 1), 600)
@@ -166,6 +171,9 @@ def cases(run):
     took2, push = run.wait("0.5.0 installed after the power cut", last_is(run, "0.5.0", "installed", daemon="0.5.0"), 600)
     run.record("power cut in the check", "the trial continues after the boot and 0.5.0 passes", took + boot + took2,
                push, "before the cut: %s" % before)
+    previous = run.sh("/usr/local/lib/anima-daemon/anima-daemon.previous --version").strip()
+    if previous != "anima-daemon 0.3.0" or "older" in run.sh("ls /usr/local/lib/anima-daemon"):
+        raise RuntimeError("the previous program is %s" % previous)
 
 
 def main():

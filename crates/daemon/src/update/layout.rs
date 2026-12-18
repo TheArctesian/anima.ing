@@ -70,6 +70,13 @@ impl Layout {
         self.programs.join("anima-daemon.previous")
     }
 
+    /// The previous version, kept aside while a new version is checked, so that a failed try
+    /// leaves the machine with the previous version that it had before (ROL-017).
+    #[must_use]
+    pub fn older(&self) -> PathBuf {
+        self.programs.join("anima-daemon.older")
+    }
+
     /// The file that the second unit runs: the last version that passed its check (ROL-015).
     #[must_use]
     pub fn updater(&self) -> PathBuf {

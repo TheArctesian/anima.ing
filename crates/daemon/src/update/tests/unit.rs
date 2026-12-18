@@ -235,3 +235,44 @@ fn rol_028_a_machine_set_off_takes_no_request() {
     assert_eq!(bench.current(), "good 0.2.0\n");
     assert_eq!(machine.restarts, 0);
 }
+
+/// Found by the VM run of U6-daemon: a failed try must leave the previous version that the
+/// machine had before it, not a second copy of the program (ROL-017).
+#[test]
+fn rol_017_a_failed_try_keeps_the_previous_version_that_the_machine_had() {
+    let bench = Bench::new("0.2.0");
+    bench.stage("0.3.0", "good", 1);
+    bench
+        .unit()
+        .run(&mut TestMachine::new(&bench.layout))
+        .unwrap();
+    bench.stage("0.4.0", "exit0", 2);
+    bench
+        .unit()
+        .run(&mut TestMachine::new(&bench.layout))
+        .unwrap();
+    assert_eq!(bench.current(), "good 0.3.0\n", "0.4.0 is rolled back");
+    assert_eq!(
+        std::fs::read(bench.layout.previous()).unwrap(),
+        program("good", "0.2.0"),
+        "the previous version is still 0.2.0"
+    );
+    assert!(!bench.layout.older().exists(), "nothing is left aside");
+    assert_eq!(
+        bench.own(INSTALLED_FILE).unwrap(),
+        serde_json::json!({"version": "0.3.0", "previous": "0.2.0"})
+    );
+    bench.stage("0.4.0", "good", 3);
+    bench
+        .unit()
+        .run(&mut TestMachine::new(&bench.layout))
+        .unwrap();
+    assert_eq!(
+        std::fs::read(bench.layout.previous()).unwrap(),
+        program("good", "0.3.0")
+    );
+    assert!(
+        !bench.layout.older().exists(),
+        "a pass keeps one previous version only"
+    );
+}

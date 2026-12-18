@@ -6,6 +6,12 @@ query DaemonStatus($id: ID!) {
     metricsSource
     metricsStale
     daemonVersion
+    daemonBuild {
+      versionKnown
+      commit
+      architecture
+      updater
+    }
     daemonNeed
     readings {
       at

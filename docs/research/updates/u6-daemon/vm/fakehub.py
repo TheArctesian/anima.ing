@@ -86,6 +86,7 @@ class Hub(http.server.BaseHTTPRequestHandler):
             return self.answer(503, json.dumps({"error": "UNAVAILABLE"}).encode())
         accepted = instruction(batch)
         log({"at": time.time(), "route": "push", "daemonVersion": version, "update": batch.get("update"),
+             "updater": (batch.get("daemonBuild") or {}).get("updater"),
              "status": 200 if accepted else 204, "accepted": accepted})
         if accepted:
             return self.answer(200, json.dumps(accepted).encode())

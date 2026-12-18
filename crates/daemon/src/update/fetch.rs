@@ -107,6 +107,19 @@ impl Updates {
         })
     }
 
+    /// The update of a daemon with its second unit below `root`, for a test.
+    #[cfg(test)]
+    pub(crate) fn below(root: &Path, own: Version) -> Self {
+        Self {
+            layout: Layout::below(root),
+            target: Target::LinuxX8664,
+            own,
+            fetching: None,
+            asked: None,
+            marked: false,
+        }
+    }
+
     /// The `update` member of the next batch.
     #[must_use]
     pub fn member(&self) -> BatchUpdate {

@@ -1,4 +1,4 @@
-// R-NEW-u6answers: a daemon of a release never holds the public key of a disposable test machine.
+// R-900: a daemon of a release never holds the public key of a disposable test machine.
 // The feature `test-release-key` adds it; these tests prove that no release path can turn it on and
 // that the build of a release refuses a program that holds its mark.
 import { describe, expect, test } from "bun:test";

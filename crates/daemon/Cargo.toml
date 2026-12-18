@@ -28,7 +28,7 @@ mobile-inventory = []
 # of tests has it, also the debug `anima-daemon` that such a build leaves in `target/debug`; a
 # release build refuses it (`threads::runner::peer`), so a shipped daemon never has it.
 test-person = []
-# R-NEW-u6answers: the public half of a key made for one acceptance run on a disposable machine,
+# R-900: the public half of a key made for one acceptance run on a disposable machine,
 # from `ANIMA_DAEMON_TEST_RELEASE_KEY` at the build. Off by default; a release build refuses it
 # (`update::verify`), and `deploy/bin/daemon-build` refuses a program that holds its mark.
 test-release-key = []

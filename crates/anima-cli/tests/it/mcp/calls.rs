@@ -90,6 +90,30 @@ async fn r_122_device_get_in_detail_gives_the_daemon_version() {
 }
 
 #[tokio::test]
+async fn r_897_device_get_gives_how_the_daemon_program_is_replaced() {
+    let hub = hub().await;
+    let devices = fixture_devices();
+    let id = devices[0]["id"].as_str().expect("an id").to_owned();
+    let mut device = detail(&devices[0]);
+    device["data"]["device"]["metricsSource"] = json!("DAEMON");
+    device["data"]["device"]["daemonBuild"] = json!({ "versionKnown": false, "commit": null,
+        "architecture": "x86_64", "updater": "ANIMA_OS" });
+    let web = data(json!({ "device": { "id": id, "name": devices[0]["name"],
+        "webInterfaces": [], "webInterfaceSuggestions": [] } }));
+    hub.answer("DeviceGet", device).answer("WebList", web);
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, LOGIN_TOKEN, &[]).await;
+    let short = session
+        .call("anima_device_get", json!({ "device": id }))
+        .await;
+    assert_eq!(short["isError"], false, "{short}");
+    let build = &short["structuredContent"]["device"]["daemonBuild"];
+    assert_eq!(build["updater"], "ANIMA_OS", "in the short answer: {short}");
+    assert_eq!(build["versionKnown"], false);
+    session.finish().await;
+}
+
+#[tokio::test]
 async fn mcp_010_a_hub_not_found_is_a_tool_error_that_says_what_to_call_next() {
     let hub = hub().await;
     hub.answer("DeviceGet", refusal("NOT_FOUND", "No such device."));

@@ -21,11 +21,11 @@ pub const STABLE_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZX
 /// The updater public key of the nightly releases, the repository variable
 /// `NIGHTLY_UPDATER_PUBLIC_KEY` (the nightly workflow refuses a daemon whose constant is not the
 /// variable). Each daemon holds both keys and takes a record that either signed; the hub chooses
-/// the channel, and the version rules still hold (R-NEW-u6answers, ROL-012).
+/// the channel, and the version rules still hold (R-900, ROL-012).
 pub const NIGHTLY_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDIxODhCMEI2ODg5MENBNDgKUldSSXlwQ0l0ckNJSVNNejJqTWJEV0VZRkpvd0JTVXMxaTg1L2hiZTBJV1FqNFF5ZTU1NjE5eTkK";
 
 // The feature `test-release-key` adds the public half of a key made for one acceptance run on a
-// disposable machine (R-NEW-u6answers). It is off by default; a release build refuses it here, and
+// disposable machine (R-900). It is off by default; a release build refuses it here, and
 // `deploy/bin/daemon-build` refuses a program that holds its mark.
 #[cfg(all(feature = "test-release-key", not(debug_assertions)))]
 compile_error!(
