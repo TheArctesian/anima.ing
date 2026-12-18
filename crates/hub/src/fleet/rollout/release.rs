@@ -9,7 +9,7 @@ mod source;
 
 #[cfg(test)]
 pub(in crate::fleet::rollout) use fetch::Gathered;
-pub use fetch::{FetchError, ReleaseHost, Wanted, fetch};
+pub use fetch::{FETCH_DEADLINE, FetchError, ReleaseHost, Wanted, fetch};
 pub use kept::{Kept, MAX_SIGNATURE_BYTES, Shelf};
 pub use serving::{FileTurns, program_file, record_answer, served};
 pub use source::{PUBLIC_KEY, hub_release, public_key};

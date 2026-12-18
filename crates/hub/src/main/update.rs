@@ -9,7 +9,7 @@ use std::{collections::BTreeMap, path::Path};
 use anima_hub::{
     config,
     fleet::rollout::{
-        release::{ReleaseHost, Shelf, Wanted, fetch, hub_release, public_key},
+        release::{FETCH_DEADLINE, ReleaseHost, Shelf, Wanted, fetch, hub_release, public_key},
         target_named,
     },
 };
@@ -39,6 +39,7 @@ pub(super) async fn run(
     let host = ReleaseHost {
         http: &http,
         origin: &origin,
+        deadline: FETCH_DEADLINE,
     };
     let kept = fetch(host, Wanted { version, target }, &public, &shelf).await?;
     Ok(format!(

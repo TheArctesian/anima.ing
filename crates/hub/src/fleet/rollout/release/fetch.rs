@@ -4,7 +4,7 @@
 //! arrives. The program file is checked as it is written, and a release that fails a check leaves
 //! nothing in the folder (ROL-011).
 
-use std::io;
+use std::{io, time::Duration};
 
 use release_record::{
     Database, Expected, FileCheck, MAX_RECORD_BYTES, Program, RECORD_FILE, Refusal, SIGNATURE_FILE,
@@ -33,6 +33,9 @@ pub enum FetchError {
     Disk(io::ErrorKind),
     #[error("the release is older than the two releases of its target that the hub keeps")]
     Older,
+    /// The whole read took longer than the deadline of the host; nothing of it is kept.
+    #[error("the release host did not send the release in time")]
+    Late,
 }
 
 impl From<io::Error> for FetchError {
@@ -41,12 +44,19 @@ impl From<io::Error> for FetchError {
     }
 }
 
+/// The deadline of a read that the hub starts: 256 MiB, the largest file of ROL-010, at a little
+/// more than 150 KB/s. A host slower than that is refused and read again at the next turn.
+pub const FETCH_DEADLINE: Duration = Duration::from_mins(30);
+
 /// The release host and the client that reads it.
 #[derive(Clone, Copy)]
 pub struct ReleaseHost<'a> {
     pub http: &'a Client,
     /// An origin, such as `https://releases.anima.ing` (K7 `ANIMA_RELEASES_PUBLIC_BASE`).
     pub origin: &'a str,
+    /// The longest time that the read of one whole release may take. The timeout of the client
+    /// limits each read; this limits a host that sends a few bytes at a time.
+    pub deadline: Duration,
 }
 
 /// The release that the hub wants for one target.
@@ -174,9 +184,21 @@ async fn program_file(
 ///
 /// # Errors
 ///
-/// The host cannot be reached or did not answer 200, the check refused a part, or the folder
-/// cannot hold the release.
+/// The host cannot be reached or did not answer 200, the check refused a part, the folder
+/// cannot hold the release, or the read passed the deadline of the host.
 pub async fn fetch(
+    host: ReleaseHost<'_>,
+    wanted: Wanted,
+    public: &PublicKey,
+    shelf: &Shelf,
+) -> Result<Kept, FetchError> {
+    // At the deadline the read is dropped: its incoming folder goes with it (ROL-011).
+    tokio::time::timeout(host.deadline, read_and_keep(host, wanted, public, shelf))
+        .await
+        .map_err(|_| FetchError::Late)?
+}
+
+async fn read_and_keep(
     host: ReleaseHost<'_>,
     wanted: Wanted,
     public: &PublicKey,

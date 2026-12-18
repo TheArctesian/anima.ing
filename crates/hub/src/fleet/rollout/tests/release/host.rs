@@ -3,8 +3,15 @@
 
 use std::sync::{Arc, Mutex};
 
-use axum::{Router, extract::Path, http::StatusCode, routing::get};
+use axum::{
+    Router,
+    body::{Body, Bytes},
+    extract::Path,
+    http::StatusCode,
+    routing::get,
+};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
+use futures_util::StreamExt as _;
 use release_record::{Database, FORMAT, File, Program, Record, Target};
 use updater_signature::{PublicKey, SecretKey};
 
@@ -17,6 +24,8 @@ pub(super) struct Served {
     pub record: Vec<u8>,
     pub signature: String,
     pub file: Vec<u8>,
+    /// The host sends the headers of the program file and then nothing more.
+    pub stall_file: bool,
 }
 
 pub(super) fn key() -> (SecretKey, PublicKey) {
@@ -44,6 +53,7 @@ pub(super) fn signed(key: &SecretKey, version: &str, daemon: &[u8]) -> Served {
         record,
         signature,
         file: daemon.to_vec(),
+        stall_file: false,
     }
 }
 
@@ -65,13 +75,23 @@ impl Host {
                 let release = releases
                     .iter()
                     .find(|release| target == "linux-x86_64" && release.version == version);
-                let bytes = release.and_then(|release| match name.as_str() {
-                    "release-record.json" => Some(release.record.clone()),
-                    "release-record.json.sig" => Some(release.signature.clone().into_bytes()),
-                    "anima-daemon" => Some(release.file.clone()),
+                let body = release.and_then(|release| match name.as_str() {
+                    "release-record.json" => Some(Body::from(release.record.clone())),
+                    "release-record.json.sig" => {
+                        Some(Body::from(release.signature.clone().into_bytes()))
+                    }
+                    "anima-daemon" if release.stall_file => {
+                        let first = futures_util::stream::iter([Ok::<_, std::io::Error>(
+                            Bytes::from_static(b"a"),
+                        )]);
+                        Some(Body::from_stream(
+                            first.chain(futures_util::stream::pending()),
+                        ))
+                    }
+                    "anima-daemon" => Some(Body::from(release.file.clone())),
                     _ => None,
                 });
-                bytes.ok_or(StatusCode::NOT_FOUND)
+                body.ok_or(StatusCode::NOT_FOUND)
             }
         };
         let router = Router::new().route("/{target}/{version}/{name}", get(route));

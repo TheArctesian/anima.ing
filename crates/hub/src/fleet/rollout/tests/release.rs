@@ -4,7 +4,7 @@
 mod host;
 mod kept;
 
-use std::path::Path;
+use std::{path::Path, time::Duration};
 
 use updater_signature::PublicKey;
 
@@ -16,6 +16,9 @@ use crate::fleet::rollout::{
 };
 
 const DAEMON: &[u8] = b"the bytes of anima-daemon, as far as the hub cares";
+
+/// Long enough for a loopback host, short enough for a test that waits for it.
+const DEADLINE: Duration = Duration::from_secs(2);
 
 /// An empty folder.
 const NO_NAME: [&str; 0] = [];
@@ -38,6 +41,7 @@ async fn fetched(
     let release_host = ReleaseHost {
         http: &http,
         origin: &origin,
+        deadline: DEADLINE,
     };
     fetch(release_host, wanted(text), public, shelf).await
 }
@@ -181,6 +185,7 @@ async fn an_origin_with_a_path_a_query_or_a_fragment_is_not_a_release_host() {
         let host = ReleaseHost {
             http: &http,
             origin,
+            deadline: DEADLINE,
         };
         let refused = fetch(host, wanted("0.3.0"), &public, &shelf)
             .await
@@ -201,4 +206,23 @@ fn rol_007_the_public_key_in_the_program_is_the_key_of_the_application() {
     let pubkey = config["plugins"]["updater"]["pubkey"].as_str().unwrap();
     assert_eq!(crate::fleet::rollout::release::PUBLIC_KEY, pubkey);
     crate::fleet::rollout::release::public_key().unwrap();
+}
+
+#[tokio::test]
+async fn rol_011_a_host_that_stops_sending_the_file_passes_the_deadline_and_leaves_nothing() {
+    let (key, public) = host::key();
+    let mut release = signed(&key, "0.3.0", DAEMON);
+    release.stall_file = true;
+    let host = Host::start(vec![release]).await;
+    let root = tempfile::tempdir().unwrap();
+    let shelf = Shelf::open(root.path()).unwrap();
+    let refused = fetched(&host, "0.3.0", &public, &shelf).await.unwrap_err();
+    assert!(matches!(refused, FetchError::Late), "{refused}");
+    assert_eq!(names_in(root.path()), NO_NAME);
+}
+
+#[test]
+fn the_deadline_of_the_hub_lets_the_largest_file_come_at_150_kb_a_second() {
+    let largest = release_record::MAX_FILE_BYTES;
+    assert!(crate::fleet::rollout::release::FETCH_DEADLINE.as_secs() * 150_000 >= largest);
 }
