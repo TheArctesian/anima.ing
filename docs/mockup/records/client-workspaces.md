@@ -16,4 +16,4 @@
 - Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.
 - Compared: `d583ee82c` (2026-12-17, TH232). The Devices layout stays the same. Enrollment waits for the native preference before updating the existing control.
 
-- Compared: `cca9f8387` (2026-12-17, D18-ATLAS-RESOLVE). Compared the device layout by source. The automatic position sits in Device details. Storage, Logs and the tab order stay in place.
+- Compared: `7495e07bf` (2026-12-18, D18-ATLAS-RESOLVE). Compared the device layout by source. The automatic position sits in Device details. Storage, Logs and the tab order stay in place.

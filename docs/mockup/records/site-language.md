@@ -45,4 +45,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.
 - Compared: `d583ee82c` (2026-12-17, TH232). The Devices enrollment choice still uses the existing labels and page structure.
 
-- Compared: `cca9f8387` (2026-12-17, D18-ATLAS-RESOLVE). Compared the device layout by source. The location preview uses the existing form actions, status text and spacing.
+- Compared: `7495e07bf` (2026-12-18, D18-ATLAS-RESOLVE). Compared the device layout by source. The location preview uses the existing form actions, status text and spacing.

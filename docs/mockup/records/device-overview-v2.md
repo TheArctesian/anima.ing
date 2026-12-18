@@ -40,4 +40,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `38f73ac76` (2026-12-17, TH232). Code tools now explain the startup and five-minute repair schedule. Package details stay collapsed until requested.
 - Compared: `d583ee82c` (2026-12-17, TH232). Manage enrollment keeps the same control and waits for storage before showing a saved choice.
 
-- Compared: `cca9f8387` (2026-12-17, D18-ATLAS-RESOLVE). Compared the source with the new position below About. The manual pin stays above the measurement and its uncertainty.
+- Compared: `7495e07bf` (2026-12-18, D18-ATLAS-RESOLVE). Compared the source with the new position below About. The manual pin stays above the measurement and its uncertainty. Waiting for enrollment preferences does not move the overview or its provider controls.

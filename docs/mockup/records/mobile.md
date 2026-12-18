@@ -55,4 +55,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `38f73ac76` (2026-12-17, TH232). The phone picker shows the full destination and uses supervised folder creation for imports. At 320 pixels with enlarged text, the project fields wrap within the viewport.
 - Compared: `d583ee82c` (2026-12-17, TH232). Checked the folder picker, sign-in control and package details in WebKit at 320, 390 and 430 pixels. Enlarged labels wrap and the install button stays inside the card.
 
-- Compared: `cca9f8387` (2026-12-17, D18-ATLAS-RESOLVE). Compared the phone layout by source. Device details stacks the saved pin, automatic position and removal control. The globe stays on desktop.
+- Compared: `7495e07bf` (2026-12-18, D18-ATLAS-RESOLVE). Compared the phone layout by source. Device details stacks the saved pin, automatic position and removal control. The globe stays on desktop. Phone setup and recovery remain separate from the location controls.

@@ -38,4 +38,4 @@
 - Compared: `38f73ac76` (2026-12-17, TH232). The provider repair schedule is visible in the existing Code tools panel. No change to the Overview navigation.
 - Compared: `d583ee82c` (2026-12-17, TH232). Reporting and enrollment stay separate. The switch waits for persistence in the existing panel.
 
-- Compared: `cca9f8387` (2026-12-17, D18-ATLAS-RESOLVE). Compared the narrow Device details layout by source. Last known positions keep the pin removal button disabled.
+- Compared: `7495e07bf` (2026-12-18, D18-ATLAS-RESOLVE). Compared the narrow Device details layout by source. Last known positions keep the pin removal button disabled. Waiting for enrollment preferences does not move the overview or its provider controls.
