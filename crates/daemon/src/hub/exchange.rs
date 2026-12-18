@@ -13,7 +13,7 @@ use super::body::Body;
 use super::{Call, HubClient, cause, turns};
 use crate::device_key::SIGNER;
 pub(crate) use signature::observe_date;
-use signature::signature;
+pub(super) use signature::signature;
 
 impl HubClient {
     /// Sends `call` once, and once more with a new time and nonce when the hub refuses its

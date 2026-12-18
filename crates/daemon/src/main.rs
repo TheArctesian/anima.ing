@@ -34,6 +34,9 @@ use thread_commands::{serves_a_person, threads};
 use zeroize::Zeroizing;
 
 fn main() -> ExitCode {
+    // The second unit of ROL-015 (`anima-daemon update`) runs first and never returns.
+    #[cfg(target_os = "linux")]
+    anima_daemon::update::unit::dispatch();
     #[cfg(target_os = "linux")]
     if let Some(status) = anima_daemon::screen_sharing::wayvnc::exec_mode() {
         return status;

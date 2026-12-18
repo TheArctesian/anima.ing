@@ -99,3 +99,41 @@ async fn device_map_empty_success_cancels_discovery() {
     pusher.follow_accepted(&batch, None, now).await;
     assert!(pusher.witness.report(now).is_none());
 }
+
+/// R-897, AOS-026: a daemon with its second unit says `unit`; on Anima OS it says `anima_os`, and
+/// it stops sending the `update` member, so no hub can make it replace itself.
+#[cfg(target_os = "linux")]
+#[test]
+fn r897_aos_026_the_updater_follows_the_second_unit_and_anima_os_drops_the_update() {
+    use daemon_core::wire::Updater;
+    let dir = tempfile::tempdir().expect("a folder");
+    let home = Home::at(dir.path().join("home"));
+    let store = TokenStore::open(&home);
+    let hub = || {
+        HubClient::new(Url::parse("http://127.0.0.1:9").expect("url"), TIMEOUT).expect("a client")
+    };
+    let plain =
+        Pusher::new(hub(), Uuid::from_u128(1), credential(1), store.clone()).with_updates(None);
+    assert_eq!(plain.updater, Updater::None, "no second unit");
+    let updates =
+        crate::update::fetch::Updates::below(dir.path(), "0.3.0".parse().expect("a version"));
+    let mut pusher =
+        Pusher::new(hub(), Uuid::from_u128(1), credential(1), store).with_updates(Some(updates));
+    assert_eq!(pusher.updater, Updater::Unit);
+    assert!(
+        pusher.batch(1).update.is_some(),
+        "the update member goes out"
+    );
+    pusher.accept(super::Event::Distribution("debian".to_owned()));
+    assert_eq!(
+        pusher.updater,
+        Updater::Unit,
+        "a different distribution keeps the unit"
+    );
+    pusher.accept(super::Event::Distribution("anima".to_owned()));
+    assert_eq!(pusher.updater, Updater::AnimaOs);
+    assert!(
+        pusher.batch(1).update.is_none(),
+        "the image replaces the daemon"
+    );
+}

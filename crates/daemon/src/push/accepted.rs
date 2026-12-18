@@ -2,6 +2,8 @@
 //! salt, the receipts of the lists that the hub holds now, the screen-sharing setup and the keys.
 
 use chrono::{DateTime, Utc};
+#[cfg(target_os = "linux")]
+use daemon_core::wire::DaemonToken;
 use daemon_core::wire::{Batch, PushAccepted};
 
 use super::Pusher;
@@ -23,6 +25,12 @@ impl Pusher {
             self.estimate = anima_location::Estimate::default();
             return;
         };
+        #[cfg(target_os = "linux")]
+        if let (Some(updates), Some(instruction)) = (&mut self.updates, &accepted.update)
+            && let Some(token) = DaemonToken::parse(self.credential.token.expose())
+        {
+            updates.follow(instruction, self.hub.clone(), token);
+        }
         if let Some(request) = &accepted.browse_folders
             && request.valid()
         {

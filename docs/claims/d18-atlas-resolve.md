@@ -4,5 +4,5 @@ plan: docs/plans/ui-site-language-plan.md
 machine: Stephens-MacBook-Pro.local
 agent: Codex
 branch: feat/atlas-resolution
-started: 2026-12-17
+started: 2026-12-18
 ---

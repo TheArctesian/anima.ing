@@ -10,6 +10,13 @@ mod release_version;
 const COMMIT: &str = "ANIMA_COMMIT";
 
 fn main() {
+    // R-900: the test key is for disposable machines. `debug_assertions` alone does not prove a
+    // build is not a release (`-C debug-assertions`), so a release profile refuses the feature too.
+    let test_key = std::env::var_os("CARGO_FEATURE_TEST_RELEASE_KEY").is_some();
+    assert!(
+        !(test_key && std::env::var("PROFILE").as_deref() == Ok("release")),
+        "the feature test-release-key is for disposable test machines, never for a release profile"
+    );
     println!("cargo::rerun-if-env-changed={}", release_version::VARIABLE);
     println!("cargo::rerun-if-env-changed={COMMIT}");
     let release = std::env::var(release_version::VARIABLE)

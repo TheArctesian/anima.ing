@@ -29,8 +29,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.26 | Faster and smaller (speed bars, half the code, better shape) | Agent: the tasks W1 to W5 in faster-and-smaller.md Section 4, W1 first (its harness lands before each other task). Operator: the approval of the requirements FAS-001 to FAS-018 |
 | 4.4 | The engine (E0) | Agent: E0-6 T8 (one sign-in and the thread tokens) of extensions-plan.md Section 5.1 ("Tasks of E0-5, E0-6 and E0-7"); T1 to T4 of E0-7, E0-6 T3 and E0-5 T7 are built. Operator: HT-034, HT-035, HT-040, HT-043, HT-063 and HT-200. OD-E16 is decided (R-704): task T10 of E0-4 in extensions-plan.md builds TML-013 and MET-036 when OD-E34 is decided. Operator: OD-E34 (MET-036 and TML-013 give a different limit and text for the clock warning). OD-E17 is decided (R-731). OD-E4 is decided (R-743: the extraction uses no model of a different provider). OD-E7 is decided (R-716: Health reads Garmin through the Garmin bridge). OD-E33 is decided (R-705: the hub keeps a route for cloud models only). The launch briefs of XP-01 to XP-14 wait for E0-7 (R-156) |
 | 4.6 | Projects | Operator: HT-368 of PL3. Agent: nothing free now: PL4 has a claim, and PL5 of projects-and-builds-plan.md waits for PL4 and the address of a site. The parts that are not built wait for later plans: a hosting provider as a source (PRO-005, Q1), the Operations area of the project page (PRO-006, Q2) and a second forge (PRO-007, Q4); task W1 (PRO-006, Q3) is Done (R-209); see projects-and-builds-plan.md, "Results of task P0" |
-| 4.7 | Jobs, builds and AI agent runs | Operator: an administrator step on a Mac, the check HT-037 of task W0, and the steps of task B1 on his GitHub account. Agent: RT0 and RT2 in jobs.md, "Tasks of routing"; RT3 follows RT2, because W3 is in `dev`. HT-065 is Passed (2026-11-23), so W4 does not wait for it. The work item C7 (fine-tuning) is Not started. |
-| 4.9 | Hosted applications | Operator: the checks HT-032, HT-038, HT-039 and HT-042 on a machine that runs Docker; OD-HOST-66 (the design of task H30). OD-HOST-13 is decided (R-445). The choices of the two reads and the design for a Mac are decided (R-226 to R-238, R-246). Agent: hosted-applications-plan.md, tasks H10 and H37 (Not started); H57 follows H10, and H61 follows H19. H16, H19 and H58 are built and wait for HT-390, HT-391 and HT-392. Agent: Hosted applications, H63 (contract tests) and H64 (access design), both Not started. After H63 take H66, H72, H78, H84, H93, H104 or H108, then follow the Needs column through H121 and H127. H122 to H126 stay deferred. |
+| 4.7 | Jobs, builds and AI agent runs | Operator: an administrator step on a Mac, the check HT-037 of task W0, and the steps of task B1 on his GitHub account. Agent: A2ae, A5f and A2ah cover the R-906 reviews. RT0 and RT2 in jobs.md, "Tasks of routing"; RT3 follows RT2, because W3 is in `dev`. HT-065 is Passed (2026-11-23), so W4 does not wait for it. The work item C7 (fine-tuning) is Not started. |
+| 4.9 | Hosted applications | Operator: retain HT-032, HT-038, HT-039, HT-042, HT-390–HT-392, HT-411 and HT-429 under human checks. Agent: start H171–H176 independently. H37 retains its machine requirements. H61 needs H175 first. For Projects take A2ae, A5f or A2ah under R-906. H122–H126 remain deferred beyond approved reviews and fixtures. |
 | 4.10 | Standby copies of the coordinator database | Operator: the check HT-030 in need-human-testing.md. The standbys: the hosted launch. Nothing for an agent |
 | 4.11 | Bulk data on the operator's machines | Agent: BDP1 in bulk-data-placement-plan.md. Operator: nothing. E0-5 does not wait for it (R-145) |
 | 4.20 | The terminal screen (`anima tui`) | Operator: R8d, the first formula and the first crate version (HT-041), after R8a to R8c. OD-24 and OD-26 are decided (R-217, R-218), so no open decision blocks R8b and R8c. Agent: nothing until R8d is Done; then TU2 to TU10 of cli-mcp-plan.md Section 11.8 |
@@ -227,7 +227,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (434)
+## 4. Checks that only the operator can do (435)
 
 | Check | What |
 | --- | --- |
@@ -619,6 +619,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-450 | The build that a real daemon reports (U29, ROL-051, R-897, AOS-030) |
 | HT-449 | The restart into an update when idle (U18) |
 | HT-448 | The web page offers the new build and reloads by itself (U19, UPD-016) |
+| HT-465 | The daemon replaces itself through the second unit (U6-daemon) |
 | HT-455 | Anima OS updates itself with no person (OS5-A2, check 1) |
 | HT-459 | A job and a live session hold the restart (OS5-A3, check 2) |
 | HT-461 | A release that fails its gate falls back and is not tried again (OS5-A4, check 3) |

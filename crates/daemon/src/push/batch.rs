@@ -29,6 +29,44 @@ impl Pusher {
         }
     }
 
+    /// The same pusher with the update of this daemon: each batch says what it is (K8 Section
+    /// 8.1), and each answer that tells a version starts its fetch.
+    #[cfg(target_os = "linux")]
+    #[must_use]
+    pub fn with_updates(self, updates: Option<crate::update::fetch::Updates>) -> Self {
+        let mut pusher = Self { updates, ..self };
+        pusher.set_updater();
+        pusher
+    }
+
+    /// The distribution of this machine (its `/etc/os-release`), and the updater that it gives.
+    pub(super) fn announce_distribution(&mut self, id: String) {
+        self.announced.distribution = Some(id);
+        self.set_updater();
+    }
+
+    /// The updater of this machine from its distribution and its second unit (R-897, AOS-030).
+    /// On Anima OS the image replaces the daemon, so it fetches no update (AOS-026).
+    fn set_updater(&mut self) {
+        #[cfg(target_os = "linux")]
+        let second_unit = self.updates.is_some();
+        #[cfg(not(target_os = "linux"))]
+        let second_unit = false;
+        self.updater = Updater::of(self.announced.distribution.as_deref(), second_unit);
+        #[cfg(target_os = "linux")]
+        if self.updater == Updater::AnimaOs {
+            self.updates = None;
+        }
+    }
+
+    /// After a push that the hub accepted: the mark of this daemon's own check (ROL-029).
+    pub(super) fn update_accepted(&mut self) {
+        #[cfg(target_os = "linux")]
+        if let Some(updates) = &mut self.updates {
+            updates.accepted();
+        }
+    }
+
     pub(super) fn replace_containers(&mut self, sample: ContainerUsageBatch) {
         if self
             .containers
@@ -76,6 +114,10 @@ impl Pusher {
         if let Some(keys) = &self.keys {
             batch = batch.with_keys(keys.held());
         }
+        #[cfg(target_os = "linux")]
+        if let Some(updates) = &self.updates {
+            batch = batch.with_update(updates.member());
+        }
         #[cfg(unix)]
         {
             batch.session_references = self.revised.session_references.outgoing();
@@ -108,15 +150,6 @@ const RELEASE: Option<&str> = option_env!("ANIMA_DAEMON_RELEASE");
 
 /// The source commit, which `build.rs` sets only for a build with `ANIMA_COMMIT`.
 const COMMIT: Option<&str> = option_env!("ANIMA_DAEMON_COMMIT");
-
-/// No release installs the second unit of ROL-015 yet (tasks U6 and U28), so this program
-/// cannot update itself; the check of that unit replaces this value when it exists.
-const SECOND_UNIT: bool = false;
-
-/// The updater of a machine whose `/etc/os-release` names `distribution` (AOS-030).
-pub(super) fn updater(distribution: Option<&str>) -> Updater {
-    Updater::of(distribution, SECOND_UNIT)
-}
 
 /// `batch`, signed with the build of this program and its release version when it has one.
 pub(super) fn signed(batch: Batch, updater: Updater) -> Batch {
