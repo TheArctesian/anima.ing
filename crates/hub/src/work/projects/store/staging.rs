@@ -1,4 +1,6 @@
-//! A2t. The two staging tables exist only in the synthetic fixture.
+//! A2t and A2n. Staging storage exists only in disposable test databases.
+
+mod registration;
 
 use crate::ids::{DeviceId, OperatorId, ProjectId};
 use sqlx::PgConnection;
