@@ -3034,9 +3034,19 @@ Additional acceptance for the existing R7 and U2 scope:
 9. After an authorized release publishes, check U2 for each `linux-x86_64` and
    `darwin-universal` target. Retrieve the versioned `release-record.json`, its
    signature and its named program files from the release host. Record the version,
-   source commit, artifact URLs and hashes. Verify the record signature with the
-   shipped public updater key and compare every file's size and SHA-256 with the
-   record (ROL-002 to ROL-005). Expected: both targets have signed records and matching
+   source commit, artifact URLs and hashes. Put the three files of `linux-x86_64` in one
+   empty folder and run, on a checkout of the release commit,
+   `ANIMA_UPDATER_PUBLIC_KEY="$(jq -r .plugins.updater.pubkey apps/desktop/src-tauri/tauri.conf.json)" cargo run --release -p anima-hub -- release check-record linux-x86_64 <version> <folder>`.
+   It verifies the record signature with the shipped public updater key and compares every
+   file's size and SHA-256 with the record (ROL-002 to ROL-005, ROL-010). Expected: the line
+   `Checked: the release record of linux-x86_64 <version> and anima-daemon, anima-link`.
+   Change one byte of a copy of `anima-daemon` and run it again: expected a refusal.
+   Do the same for `darwin-universal`. Run `./anima-daemon --version` on a Linux x86-64
+   machine: expected `anima-daemon <version>`. The run of the release shows the jobs
+   `daemon-linux`, `record-linux` and `daemon-publish-linux` as passed even when a job of a
+   different platform failed (U2, R-897). For a nightly with `ANIMA_NIGHTLY_PUBLISH` on, do the
+   same with `https://nightly-releases.anima.ing` and the nightly public key (the repository
+   variable `NIGHTLY_UPDATER_PUBLIC_KEY`). Expected: both targets have signed records and matching
    files from the recorded release. Packaging alone is not publication, and this
    check does not establish U6 fleet installation or rollback.
 
