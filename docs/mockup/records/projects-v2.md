@@ -26,3 +26,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `18f253ccd` (2026-12-17). Frame 6 shows the local warning and actions after a missing source lookup. WebKit matched their order at 1280 px in light and dark. The controls fit at 360 and 390 px. Synthetic panel checks only. Native checks remain open.
 
 - Compared: `bfe32f03e` (2026-12-17). Frame 5 shows the inspection command for one confirmed source attempt. WebKit keyboard and copy checks passed at 360, 390 and 1280 px in both themes. On phones the action sits below the command. Synthetic data only. Native checks remain open.
+
+- Compared: `dd7f1a3ba` (2026-12-17). Projects v2 frame 5 keeps the source and target controls in order. The form clears the commit on a repository change. WebKit checked both themes at 1280 px, a conflicting pin at 390 px and unknown placement at 360 px. Synthetic data only. Native checks remain open.
+
+- Compared: `068aa9a5e` (2026-12-17). In frame 5 the selected node name and checkout details wrap together on narrow screens. WebKit showed one complete label at 390 px and a single line where it fit. The native control still receives input. Synthetic data only.

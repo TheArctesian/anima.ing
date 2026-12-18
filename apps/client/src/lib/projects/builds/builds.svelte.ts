@@ -10,6 +10,11 @@ function valid(receipt: BuildReceipt | null | undefined): receipt is BuildReceip
     && Number.isSafeInteger(receipt.attempt) && receipt.attempt >= 0;
 }
 
+export function browserStorage(): Storage | null {
+  try { return globalThis.localStorage ?? null; }
+  catch { return null; }
+}
+
 export class SourceBuilds {
   requests = $state<BuildIntent[]>([]);
   receipts = $state<Record<string, BuildReceipt | undefined>>({});
@@ -79,7 +84,7 @@ export class SourceBuilds {
     return true;
   }
 
-  async start(selection: Omit<BuildInput, 'request'>): Promise<boolean> {
+  async start(selection: Omit<BuildInput, 'request'>, current: () => boolean): Promise<boolean> {
     if (this.sending) return false;
     this.sending = true;
     this.error = '';
@@ -87,6 +92,10 @@ export class SourceBuilds {
       const epoch = this.epoch;
       if (!await this.restore() || epoch !== this.epoch) {
         this.error = 'Sign in to the Hub to save a source build request.';
+        return false;
+      }
+      if (!current()) {
+        this.error = 'The build selection changed. Review the current inputs before queueing.';
         return false;
       }
       this.reload();
