@@ -1,0 +1,2 @@
+2026-12-18T08:32:46.812Z
+`bun run quality:documents` failed on the merge commit: docs/mockup/records/mobile.md: screen-changed-after-mockup apps/client/src/routes/devices has 1 layout file(s) that changed after 57c9159eb; compare [mobile/index.html](mobile/index.html) again
