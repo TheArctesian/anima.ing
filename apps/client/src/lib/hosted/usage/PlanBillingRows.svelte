@@ -6,6 +6,7 @@
   import {
     ACCOUNT_PAGE,
     ESTIMATE_NOTE,
+    FURTHER_HUB,
     NOT_AVAILABLE,
     OWES,
     SIGNED_OUT,
@@ -36,7 +37,7 @@
     };
   });
 
-  const price = (usage: AccountUsage): string => (usage.price === null ? NOT_AVAILABLE : priceText(usage.price));
+  const price = (usage: AccountUsage): string => (usage.further ? FURTHER_HUB : usage.price === null ? NOT_AVAILABLE : priceText(usage.price));
   const soFar = (usage: AccountUsage): string => (usage.amount === null ? NOT_AVAILABLE : amountText(usage.amount));
   const sentences = (...parts: readonly (string | false)[]): string => parts.filter((part) => part !== false).join(' ');
   const useText = (usage: AccountUsage): string =>

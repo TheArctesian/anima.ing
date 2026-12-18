@@ -2,7 +2,7 @@
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import PlanBillingRows from './PlanBillingRows.svelte';
-import { ESTIMATE_NOTE, NOT_AVAILABLE, NOT_CHARGED, OWES, SIGNED_OUT, parseUsage, type UsageAnswer } from './usage';
+import { ESTIMATE_NOTE, FURTHER_HUB, NOT_AVAILABLE, NOT_CHARGED, OWES, SIGNED_OUT, parseUsage, type UsageAnswer } from './usage';
 import { POOL_ANSWER, withHub } from './usage.fixture';
 
 let app: ReturnType<typeof mount> | undefined;
@@ -58,6 +58,12 @@ describe('Plan and billing in Settings on a hosted hub (HM-T68)', () => {
     const shown = words();
     expect(shown).toContain(NOT_AVAILABLE);
     expect(shown).toContain('$4.12');
+  });
+
+  it('R-906: on a further hub, says that it draws on the monthly usage in the place of a price', async () => {
+    await rows(figures(withHub({ included: false })));
+    expect(words()).toContain(FURTHER_HUB);
+    expect(words()).not.toContain('$7 a month');
   });
 
   it('HM-T69: shows the monthly usage and the extra use between the month so far and the billing, and nothing new with no budget', async () => {

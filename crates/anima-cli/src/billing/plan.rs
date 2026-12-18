@@ -12,6 +12,8 @@ pub const NOT_CHARGED: &str = "Nothing is charged on this plan";
 pub const NOT_AVAILABLE: &str = "Not available just now";
 pub const OWES: &str = "Your account has an amount due from an earlier month.";
 pub const PAID_BY_ANOTHER: &str = "Another Anima.ing account pays for this hub.";
+/// In the place of the price of a further hub, which has none of its own (R-906).
+pub const FURTHER_HUB: &str = "This hub draws on your monthly usage.";
 
 const MONTHS: [&str; 12] = [
     "January",
@@ -37,6 +39,9 @@ pub struct HubPlan {
     /// with no prices, or from a pool before HM-D43.
     pub month_price: Option<(Money, Money)>,
     pub paid_by_another: bool,
+    /// A hub beside the one that the plan includes: it draws on the monthly usage (R-906). A pool
+    /// before contract 0.8 leaves `included` out, which is not further.
+    pub further: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -116,6 +121,7 @@ fn hub_plan(hub: &Value, priced: bool, currency: &str) -> Option<HubPlan> {
             .filter(|_| charged && priced)
             .map(|(running, asleep)| (money(running), money(asleep))),
         paid_by_another: hub.get("paid_by_another").and_then(Value::as_bool) == Some(true),
+        further: hub.get("included").and_then(Value::as_bool) == Some(false),
     })
 }
 

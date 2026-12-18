@@ -6,7 +6,8 @@ use serde::Serialize;
 use super::money::{Money, amount_text};
 use super::monthly::{self, MonthlyUsage};
 use super::plan::{
-    ESTIMATE_NOTE, NOT_AVAILABLE, NOT_CHARGED, OWES, Plan, billing_text, hours_text, price_text,
+    ESTIMATE_NOTE, FURTHER_HUB, NOT_AVAILABLE, NOT_CHARGED, OWES, Plan, billing_text, hours_text,
+    price_text,
 };
 
 /// The page of the account, where the plan changes and the invoices are.
@@ -25,6 +26,8 @@ pub struct HubSummary {
     /// The price in words, as Settings writes it.
     pub price: String,
     pub paid_by_another: bool,
+    /// A hub beside the one that the plan includes, which draws on the monthly usage (R-906).
+    pub further: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -59,9 +62,10 @@ pub struct Summary {
 }
 
 /// The price of one hub in words: the price, that nothing is charged, or that it is not known.
-fn price_words(charged: bool, price: Option<&(Money, Money)>) -> String {
+fn price_words(charged: bool, further: bool, price: Option<&(Money, Money)>) -> String {
     match (charged, price) {
         (false, _) => NOT_CHARGED.to_owned(),
+        (true, _) if further => FURTHER_HUB.to_owned(),
         (true, Some(price)) => price_text(price),
         (true, None) => NOT_AVAILABLE.to_owned(),
     }
@@ -101,8 +105,9 @@ pub fn summary(plan: &Plan) -> Summary {
                     running: running.minor,
                     asleep: asleep.minor,
                 }),
-            price: price_words(hub.charged, hub.month_price.as_ref()),
+            price: price_words(hub.charged, hub.further, hub.month_price.as_ref()),
             paid_by_another: hub.paid_by_another,
+            further: hub.further,
         })
         .collect();
     Summary {

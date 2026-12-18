@@ -113,3 +113,25 @@ fn hm_t68_an_answer_with_a_used_member_missing_or_of_another_kind_is_no_plan() {
         assert!(parse(&answer).is_none(), "{answer}");
     }
 }
+
+#[test]
+fn r_906_a_further_hub_says_it_draws_on_the_monthly_usage_in_the_place_of_a_price() {
+    let mut two = answer();
+    let mut further = two["hubs"][0].clone();
+    further["id"] = json!("h2");
+    further["included"] = json!(false);
+    two["hubs"].as_array_mut().expect("a list").push(further);
+    let summary = super::view::summary(&parse(&two).expect("parses"));
+    let prices: Vec<_> = summary
+        .hubs
+        .iter()
+        .map(|hub| (hub.further, hub.price.as_str()))
+        .collect();
+    assert_eq!(
+        prices,
+        [
+            (false, "$7 a month, plus tax"),
+            (true, super::plan::FURTHER_HUB)
+        ]
+    );
+}

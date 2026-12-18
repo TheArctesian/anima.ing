@@ -9580,7 +9580,7 @@ recommendation of the session first:
 
 ## R-906 — One monthly usage for each hosted plan
 
-The operator, 2026-12-18, in a side chat of the private site plan (its HUB-D48) and later in the main chat of the launch (answers 11 to 14), quoted as typed:
+The operator, 2026-12-18, in a side chat of the private site plan (its HUB-D48) and later in the main chat of the launch (answers 11 to 15), quoted as typed:
 
 1. "compute use is bundled in with the plan it is part of the monthly usage"
 2. "the compute, the hub any inference that we provide should all be under one usage plan that we price. Each product
@@ -9609,6 +9609,9 @@ The operator, 2026-12-18, in a side chat of the private site plan (its HUB-D48) 
 13. Asked whether to keep relay units and AI packs (OFR-087, OD-OFR20; the private site's HUB-D61): "A, drop both".
 14. Asked whether the app's Plan and billing should also show the monthly usage, extra use and the cap: "Yes, update
     the app".
+15. Asked what a further hub does once the monthly usage and the cap are both used up (the private site's HUB-D63):
+    "a", that it sleeps until the month starts again, or until extra use is turned on or the cap is raised, while the
+    first hub keeps running.
 
 So each hosted plan includes its hub and has one monthly usage for what the person turns on, shown only as a
 percentage. The hub takes none of it (answer 4). A service that is always on and added to a hub takes a fixed share of
@@ -9617,7 +9620,9 @@ pauses until the next month, unless the person turned on extra use up to a cap t
 that are always on keep running. Extra use goes on the one monthly invoice. The plan is the deal and the margin is
 made on extra use (answer 5): extra use costs more than the plan's own use (answers 5 and 6), and the pause itself
 offers to turn extra use on, with the cap, right there (answer 5). The plan includes one hub (answers 4 and 8); each
-further hub draws on the monthly usage as a just-in-time use does.
+further hub draws on the monthly usage as a just-in-time use does. Once the monthly usage and the cap are both used up,
+each further hub sleeps until the month starts again, or until extra use is turned on or the cap is raised; the first
+hub keeps running, and nothing is deleted (answer 15).
 
 There is one hub size (answer 9): Solo Plus is the same hub as Solo with more monthly usage (answers 9 and 10), and an
 account may run several hubs, in several regions. OFR-010 and OFR-011 change to match, and the Solo Plus column of the

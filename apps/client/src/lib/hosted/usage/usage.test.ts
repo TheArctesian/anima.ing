@@ -24,6 +24,12 @@ describe('the figures of the account (HMD-073, contracts/account-usage.md)', () 
     expect(parseUsage(POOL_ANSWER, 'hub')?.plan.name).toBe('Hobby');
   });
 
+  it('R-906: with several hubs and none named, takes the one the plan includes; a further hub has no price of its own', () => {
+    const two = { ...POOL_ANSWER, hubs: [POOL_ANSWER.hubs[0], { ...POOL_ANSWER.hubs[0], id: 'h2', included: false }] };
+    expect([parseUsage(two)?.further, parseUsage(two)?.price?.running.minor]).toEqual([false, 700]);
+    expect(parseUsage(two, 'h2')?.further).toBe(true);
+  });
+
   it('refuses an answer with a member missing or of the wrong kind', () => {
     for (const wrong of [null, {}, { ...POOL_ANSWER, until: 'now' }, { ...POOL_ANSWER, period: '11/2026' }, { ...POOL_ANSWER, total: 1.5 },
       { ...POOL_ANSWER, currency: 'dollars' }, { ...POOL_ANSWER, lines: [{ kind: 'running', seconds: -1 }] }, { ...POOL_ANSWER, hubs: [] },
