@@ -1,10 +1,20 @@
 import { expect, test } from '../../test-hub';
 import { DEVICE_IDS, openDevices } from '../screens';
 
-test.use({ signedIn: true });
+test.use({ signedIn: true, viewport: { width: 1440, height: 950 } });
+
+async function pinLab(page: import('@playwright/test').Page, id: string): Promise<void> {
+  const device = page.getByLabel('Device', { exact: true });
+  await page.getByRole('button', { name: 'Set location', exact: true }).click();
+  await device.selectOption(id);
+  await page.getByLabel('Location name').fill('Lab');
+  await page.getByLabel('Latitude').fill('53.35');
+  await page.getByLabel('Longitude').fill('-6.26');
+  await page.getByRole('button', { name: 'Save to hub' }).click();
+  await expect(device).toBeHidden();
+}
 
 test('D18-ATLAS: desktop opens with the map and keeps both inventory views and Logs', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 950 });
   await openDevices(page);
   const toggle = page.getByRole('button', { name: 'Map', exact: true });
   const list = page.getByRole('table', { name: 'Devices' });
@@ -32,7 +42,6 @@ test('D18-ATLAS: desktop opens with the map and keeps both inventory views and L
 });
 
 test('D18-ATLAS: a shared device position survives reload until a fresh preview replaces it', async ({ page, hub }) => {
-  await page.setViewportSize({ width: 1440, height: 950 });
   await openDevices(page);
   const edit = page.getByRole('button', { name: 'Set location', exact: true });
   await edit.click();
@@ -62,17 +71,10 @@ test('D18-ATLAS: a shared device position survives reload until a fresh preview 
 });
 
 test('D18-ATLAS-GROUPS: colocated machines group automatically and can be separated or restored', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 950 });
   await openDevices(page);
   const button = (name: string) => page.getByRole('button', { name, exact: true });
-  for (const id of [DEVICE_IDS.macMini, DEVICE_IDS.nas]) {
-    await button('Set location').click();
-    await page.getByLabel('Device', { exact: true }).selectOption(id);
-    await page.getByLabel('Location name').fill('Lab');
-    await page.getByLabel('Latitude').fill('53.35');
-    await page.getByLabel('Longitude').fill('-6.26');
-    await button('Save to hub').click();
-  }
+  await pinLab(page, DEVICE_IDS.macMini);
+  await pinLab(page, DEVICE_IDS.nas);
   const locations = page.locator('summary').filter({ hasText: 'Locations' });
   await locations.click();
   await expect(button('Lab · 2')).toBeVisible();
@@ -92,7 +94,6 @@ test('D18-ATLAS-GROUPS: colocated machines group automatically and can be separa
 });
 
 test('D18-ATLAS-REPORTS: fresh reports group without setup and reopen with a shared name', async ({ page, hub }) => {
-  await page.setViewportSize({ width: 1440, height: 950 });
   hub.position(DEVICE_IDS.macMini, 53.35, -6.26);
   hub.position(DEVICE_IDS.nas, 53.3501, -6.26);
   await openDevices(page);
@@ -113,7 +114,6 @@ test('D18-ATLAS-REPORTS: fresh reports group without setup and reopen with a sha
 });
 
 test('D18-ATLAS-AUTO: a hub opt-out applies only to the selected machine and survives reload', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 950 });
   await openDevices(page);
   const edit = page.getByRole('button', { name: 'Set location', exact: true });
   const device = page.getByLabel('Device', { exact: true });
@@ -141,15 +141,8 @@ test('D18-ATLAS-RESOLVE: clear clustered pins together and keep sharing consent 
   await openDevices(page);
   const edit = page.getByRole('button', { name: 'Set location', exact: true });
   const device = page.getByLabel('Device', { exact: true });
-  for (const id of [DEVICE_IDS.macMini, DEVICE_IDS.nas]) {
-    await edit.click();
-    await device.selectOption(id);
-    await page.getByLabel('Location name').fill('Lab');
-    await page.getByLabel('Latitude').fill('53.35');
-    await page.getByLabel('Longitude').fill('-6.26');
-    await page.getByRole('button', { name: 'Save to hub' }).click();
-    await expect(device).toBeHidden();
-  }
+  await pinLab(page, DEVICE_IDS.macMini);
+  await pinLab(page, DEVICE_IDS.nas);
   await edit.click();
   await device.selectOption(DEVICE_IDS.macMini);
   const share = page.getByRole('checkbox', { name: /Share measured positions/ });
