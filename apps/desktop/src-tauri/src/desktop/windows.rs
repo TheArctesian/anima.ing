@@ -42,7 +42,7 @@ pub fn run() {
             tauri::async_runtime::spawn(keystore::forget_retired_updater_key());
             stay_awake::start(app.handle());
             local_hub::update::at_start(&app.state::<local_hub::Changing>());
-            link::start(&app.state::<Arc<link::DeviceLink>>());
+            link::start(app.handle());
             Ok(())
         })
         .invoke_handler(commands())
@@ -51,7 +51,7 @@ pub fn run() {
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
                 app.state::<builder::Running>().cancel();
-                app.state::<Arc<link::DeviceLink>>().stop();
+                link::shutdown(&app.state::<Arc<link::DeviceLink>>());
                 app.state::<daemon::Installing>().stop();
                 if let Some(stay_awake) = app.try_state::<stay_awake::StayAwake>() {
                     stay_awake.release();

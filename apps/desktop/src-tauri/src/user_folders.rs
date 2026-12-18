@@ -1,6 +1,5 @@
-//! The folders of this app. Each release channel has its own folder, so the device link of the nightly
-//! is never the link of the stable app (R-764). The folder of the stable app follows the
-//! same rule as `Layout::for_user` of `anima-database`, and the local hub stays in it for each channel.
+//! Release channels keep separate app settings. The shared device link uses the selected
+//! enrollment in place. The local hub stays under the Stable application root (B8sharedlink).
 
 use std::{
     path::{Path, PathBuf},
@@ -104,9 +103,9 @@ pub fn of_channel(channel: Channel) -> Option<PathBuf> {
     ))
 }
 
-/// The folder of this app's channel.
+/// Both builds use the same device identity, program directory and service label.
 pub fn of_this_user() -> Option<PathBuf> {
-    of_channel(channel())
+    of_channel(crate::link::identity_channel().ok()?)
 }
 
 /// The folder whose hub the local hub runs: the stable app's, for each channel.

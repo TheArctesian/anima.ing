@@ -1,0 +1,3 @@
+mutation RemoteStop($input: AgentThreadStopInput!) {
+  stopAgentThread(input: $input) { command state cause }
+}

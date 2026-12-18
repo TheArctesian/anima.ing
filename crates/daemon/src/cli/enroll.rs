@@ -66,7 +66,7 @@ pub(super) async fn enrol(
 fn setup_workspace(home: &Home, user: &std::path::Path) {
     match start_here::first_workspace(home, user) {
         Ok(true) => eprintln!(
-            "Supervised remote Code and conversation sharing are enabled in ~/Anima-Workspaces. Turn off starts with anima-daemon threads here off."
+            "Supervised remote Code and conversation sharing are enabled in a new private Anima workspace. Turn off starts with anima-daemon threads here off."
         ),
         Ok(false) => eprintln!("Kept the existing Code settings or folder."),
         Err(error) => eprintln!("Could not set up the Code workspace: {error}"),

@@ -140,24 +140,25 @@ impl Policy {
     #[must_use]
     pub fn configured_targets(&self) -> Vec<Target> {
         let mut offered = self.targets(self.settings.targets.iter().cloned());
-        let Some(root) = &self.workspace else {
-            return offered;
-        };
-        let parents: Vec<_> = offered
+        let roots: std::collections::BTreeSet<_> = offered
             .iter()
-            .filter(|t| &t.folder == root)
-            .cloned()
+            .filter(|target| self.creation_root(target))
+            .map(|target| target.folder.clone())
             .collect();
-        if parents.is_empty() {
-            return offered;
-        }
-        for folder in projects::locations(&self.dir, root) {
-            for parent in &parents {
-                if self.eligible(&folder, parent.program).is_ok() {
-                    offered.push(Target {
-                        folder: folder.clone(),
-                        ..parent.clone()
-                    });
+        let locations = roots.iter().flat_map(|root| {
+            projects::locations(&self.dir, root)
+                .into_iter()
+                .map(move |path| (root, path))
+        });
+        let parents = offered.clone();
+        for (root, folder) in locations.take(24) {
+            for parent in parents.iter().filter(|t| &t.folder == root) {
+                let child = Target {
+                    folder: folder.clone(),
+                    ..parent.clone()
+                };
+                if self.eligible(&folder, parent.program).is_ok() && !offered.contains(&child) {
+                    offered.push(child);
                 }
             }
         }
@@ -198,7 +199,7 @@ impl Policy {
         if !targets.iter().any(|target| {
             target.project == project
                 && (target.folder == launch.folder
-                    || (self.workspace.as_ref() == Some(&target.folder)
+                    || (self.creation_root(target)
                         && projects::registered(&self.dir, &target.folder, &launch.folder)))
                 && target.program == launch.program
         }) {

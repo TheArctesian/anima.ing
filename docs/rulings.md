@@ -9488,3 +9488,62 @@ proposed:
 
 Tasks U18 to U21 of the plan are new; U10 is no longer deferred. Nothing is built by this ruling. The 15 minutes and the
 24 hours are values of the session that the operator can change.
+
+## R-896 — Answers on the update work of R-895 (U18 to U21)
+
+Operator, 2026-12-17, first-hand in the same session as R-895. The session asked eight questions one by one from the
+reports of tasks U18 to U21 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md). His answers:
+
+1. ROL-065 to ROL-070 and the change of ROL-064 of the U21 record are approved, as recommended. Tasks U22 to U27 can
+   start.
+2. OD-W66: option A, as recommended. The hub container runs `anima-local-hub` with only the hub and the
+   link, which holds the listening socket; PostgreSQL and `guacd` stay in their own containers.
+3. UPD-013: the list of what a restart stops also has the VPN exit of this computer, when other devices use it, and an
+   install of the daemon that runs, as recommended.
+4. UPD-003: when this computer runs the hub and the window is signed in to a different hub, the desktop shell asks the
+   hub on this computer directly for its live sessions and builds, as recommended.
+5. UPD-003: the verified download is kept in a file in the folder of the app, not only in memory, and its signature is
+   verified again before the install, as recommended.
+6. UPD-016: a hidden page also checks the build that the hub serves every 15 minutes, as recommended.
+7. UPD-017: until the application has a listing in the App Store, the release workflow writes a version feed for iOS
+   (`ios/latest.json` on the release host, a version and no file). This was not the recommendation (the
+   recommendation was to wait for the listing). RLS-006 changes: such a feed is in the bucket.
+8. UPD-017: Android uses the same kind of feed now (`android/latest.json`), and "Update" opens the stable APK until a
+   Google Play listing exists. This was not the recommendation (the recommendation was to wait for task M5-6).
+
+Nothing is built by this ruling. U18, U19 and U20 change on their branches.
+
+## R-897 — Automatic updates for every program, the daemon version report, and the production machines
+
+Operator, 2026-12-17, first-hand in a forked session (thread "Daemon Auto-Updates & Legacy Migration"). He asked for
+automatic daemon updates end to end, with the four production Linux machines that report `0.1.0` as the real case, and
+said: "daemon needs to be included and it should be the default for everything", "Treet this as my comnfirmatino", and,
+of the brief that the session wrote from it, "cool send it". The brief holds these decisions:
+
+1. Automatic updates are the default for each program: the desktop application, the web client, the phone
+   applications, the daemon and the hub. ROL-046 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md)
+   changes: the default is "Machines and hub" (R-895 set "Machines"). The operator can set "Off".
+2. A session may bootstrap and then update the four production Linux machines that report `0.1.0`, one at a time by
+   the canary policy, only after each acceptance check of the brief passes on disposable machines. Each other
+   production machine, the VPS, Headscale and each cloud account need a new question (VPS-005).
+3. ROL-051 changes: the daemon reports its release version, its build commit, its architecture and whether it can
+   update; a daemon with no release version says "unknown", not `0.1.0`. This approves the change of the frozen K8
+   contract (CON-001); the change is written in the branch that builds it (task U29).
+
+Tasks U28 (the bootstrap of a legacy daemon) and U29 (the version report) are new. U2 (the signed daemon release), U6,
+U7, U8, U9 and U11 are built in the order of the brief. Nothing is built by this ruling.
+## R-898 — One device link for Stable and Nightly
+
+The operator, 2026-12-17, in a coding session, approved one device identity on the computer, with
+Nightly first and automatic fallback to Stable. This replaces the separate desktop enrollments of
+R-764. It does not combine the apps' settings, sign-ins or update channels.
+
+B8sharedlink of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) keeps one link per
+OS user. Both apps use the existing device key, saved port and local access choices in place.
+Where both enrollments exist, use Nightly's. Stop the old Stable unit only after checking its
+folder. Keep the inactive files for recovery and never reactivate them on leave. The hub keeps
+its existing records. No key is copied and no hub record is automatically revoked.
+
+Only one app supervises the link. Nightly takes control when both run. Stable resumes when Nightly
+exits. On macOS, Stable also prefers the installed sibling Nightly link program after checking its
+path, Developer ID team and program identifier. A build without that trust uses its own program.
