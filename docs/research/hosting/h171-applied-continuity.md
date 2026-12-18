@@ -3,9 +3,9 @@
 | Item | Value |
 | --- | --- |
 | Document | A review record. It adds no requirement (PLN-010). |
-| Version | 1.0 |
+| Version | 1.1 |
 | Date | 2026-12-18 |
-| Status | Proposed design. It waits for the open decisions OD-NEW-h171check, OD-NEW-h171restore, OD-NEW-h171reasons, OD-NEW-h171trigger and OD-NEW-h171release (Section 9). The read stays unavailable on ordinary Hubs (R-907). |
+| Status | Proposed design. It waits for the open decisions OD-HOST-78, OD-HOST-79, OD-HOST-80, OD-HOST-81 and OD-HOST-82 (Section 9). The read stays unavailable on ordinary Hubs (R-907). |
 | Task | H171 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md) |
 | Reviewed | Branch `hosted/h171-continuity` from `dev` at `ba08c95e1`: the H87 read ([repository_source.rs](../../../crates/hub/src/work/jobs/repository_source.rs)), the H89 claim ([configuration.rs](../../../crates/hub/src/work/jobs/store/configuration.rs)), the claim path ([hosting.rs](../../../crates/hub/src/work/jobs/hosting.rs)), the report path ([reporting.rs](../../../crates/hub/src/work/jobs/reporting.rs)) and the restore test ([continuity.rs](../../../crates/hub/tests/it/projects/forge/code/compose_source/applied/continuity.rs)) |
 | Update owner | [daemon-and-hub-update-plan.md](../../plans/daemon-and-hub-update-plan.md) (ROL-034, ROL-036, ROL-064 to ROL-070) and "Rollback history release check" in [releases.md](../../procedures/releases.md) |
@@ -41,15 +41,25 @@ condition is true. Each condition reads a row of the Hub database.
 
 | Condition | Where it is kept | Who writes it |
 | --- | --- | --- |
-| A settled H87 record names the job, attempt, repository, path and commit | `jobs.application_repository_source` | The claim of an Apply (from 1133); a verified Done report settles it |
+| A settled H87 record names the job, attempt, repository, path and commit | `jobs.application_repository_source` | The claim of an Apply in a build with the switch `ENABLED` (test builds only); a verified Done report settles it |
 | The binding is installed and has the same history generation | `jobs.application_machines` | Claims and reports (from 1130) |
 | The H89 claim names the same job, attempt and generation | `jobs.application_configuration` | The claim of an Apply, Back or Remove (from 1131) |
 | The saved source has the same repository and path | `projects.application_sources` | The operator |
 
-The claim of an Apply, Back, Remove or catalogue override removes the H87 record of the
-installation. This fences each writer that has migration 1133. The H89 claim fences each writer that has migration 1131:
-a later claim replaces it, and the read then finds no match. A writer older than 1131 writes
-neither row. A restore writes both rows back.
+In a build with the switch, the claim of an Apply, Back, Remove or catalogue override removes the
+H87 record of the installation. The switch, not migration 1133, controls this:
+`repository_source::claimed` returns at once when `ENABLED` is false. Each shipped Hub has
+migration 1133, but it neither writes nor removes an H87 record. The H89 claim fences each writer
+that has migration 1131, but only for an Apply, Back or Remove (`affected()` in
+[configuration.rs](../../../crates/hub/src/work/jobs/store/configuration.rs)): a later claim
+replaces it, and the read then finds no match. A writer older than 1131 writes neither row. A
+restore writes both rows back.
+
+After the release that turns the read on (T8), the release before it is an old writer of this
+kind. Its Apply, Back and Remove write the H89 claim, so the H89 claim fences them. Its
+`catalogue_override_apply` writes no H89 claim and does not remove the H87 record. Today a
+catalogue override binds a new application (`bind_fresh`), so it cannot follow a repository
+Apply on the same installation. If that changes, only layer L fences it.
 
 ## 3. Reproduction
 
@@ -61,11 +71,12 @@ disposable schema `h171_backup` holds copies of the rows that a backup of the Hu
 
 | Route | Test | What the test restores | Current read | Proposed check |
 | --- | --- | --- | --- | --- |
-| Restore of both records after a settled Back | `h171_a_restore_revives_the_old_sha_and_only_the_receipt_sees_past_the_ledger` | Records | Old commit | `LATER_WORK` (the ledger) |
-| A writer without either stamp claims a Back | `h171_a_writer_without_either_stamp_shows_a_stale_sha_that_the_ledger_withholds` | Records, while the Back runs | Old commit, during the Back and after it | `WORK_PENDING`, then `LATER_WORK` |
+| Restore of both records after a settled Back, claimed one second after the Apply | `h171_a_restore_revives_the_old_sha_and_only_the_receipt_sees_past_the_ledger`, first part | Records | Old commit | `LATER_WORK` (the ledger) |
+| A writer without either stamp claims a Back at the same instant as the Apply (the tie case) | `h171_a_writer_without_either_stamp_shows_a_stale_sha_that_the_ledger_withholds` | Records, after the claim of the Back | Old commit while the Back is `claimed`, `finishing` and done | `WORK_PENDING` (`claimed`, then `finishing` with a `running` receipt), then `LATER_WORK` (equal claim times) |
 | A late Done for an attempt that the restore brought back | `h171_a_late_done_for_a_restored_attempt_settles_a_sha_that_the_receipt_withholds` | Records and ledger from the time when the Apply was finishing | Null, then the old commit after the current Hub accepts the Done again | `MACHINE_DIFFERS`. The ledger alone accepts it. |
-| Restore of the whole database after a settled Back | Same test, second part | Records and ledger | Old commit | `MACHINE_DIFFERS` (the receipt). The ledger alone accepts it: this is the negative control. |
-| Recovery, then a new repository Apply | `h171_after_recovery_only_a_new_settlement_with_its_own_receipt_qualifies` | Nothing; the recovery step retires both records | Null, then the new commit | `NO_REPOSITORY_APPLY` (also with an old receipt), `WORK_PENDING`, `MACHINE_DIFFERS`, then the new commit |
+| Restore of the whole database after a settled Back | `h171_a_restore_revives_the_old_sha_and_only_the_receipt_sees_past_the_ledger`, second part | Records and ledger | Old commit | `MACHINE_DIFFERS` (the receipt). The ledger alone accepts it: this is the negative control. |
+| The H87 record names a job that the ledger does not hold | Same test as the row above, third part | The row of the settled job is deleted | Old commit | `LATER_WORK` (fail closed) |
+| Recovery, then a new repository Apply | `h171_after_recovery_only_a_new_settlement_with_its_own_receipt_qualifies` | Nothing; the recovery step retires both records | The commit, null, then the new commit | Before recovery: `MACHINE_UNCONFIRMED` (no receipt), then the commit (the receipt agrees). After: `NO_REPOSITORY_APPLY` (also with an old receipt), `WORK_PENDING` (`running` receipt), `MACHINE_DIFFERS` (old receipt), then the new commit. A further Apply that only waits in the queue does not withhold the new commit. |
 
 The writer route shows that a Hub older than migration 1131 is a real risk: it changes the
 machine and leaves a matching pair in place. Today only the release procedure keeps such a Hub away from
@@ -83,14 +94,24 @@ since migrations 0980 to 0982: `kind`, `machine_id`, `parameters->>'application'
 `attempt` and `claimed_at`.
 
 1. No host job of the application and machine is `claimed`, `preparing`, `running` or
-   `finishing`. Else the reason is `WORK_PENDING`.
-2. No other host job of the application and machine has `attempt > 0` and a `claimed_at` at or
-   after the `claimed_at` of the settled job. A missing time and an equal time count as later.
-   Else the reason is `LATER_WORK`.
+   `finishing`. Else the reason is `WORK_PENDING`. The tests prove it for `claimed` and
+   `finishing` only.
+2. The ledger holds the settled job, and no other host job of the application and machine has
+   `attempt > 0` and a `claimed_at` at or after the `claimed_at` of the settled job. A missing
+   time and an equal time count as later. Else the reason is `LATER_WORK`. The H87 record has no
+   foreign key to `jobs.jobs`, so a settled job that the ledger does not hold also gives
+   `LATER_WORK` (fail closed). T3 keeps this rule.
 
 The read does these checks in the same `REPEATABLE READ READ ONLY` transaction as the
 current conditions. A job that only waits in the queue does not change the machine; it does not
-withhold the read. Layer L needs no migration. It cannot see a restore of the whole database.
+withhold the read. Each other host job that names the application counts, also a job that only
+reads, such as `application_admission`: it gives `LATER_WORK` until a new repository Apply
+settles (fail closed). Layer L needs no migration. It cannot see a restore of the whole database.
+
+Layer L uses the order of `claimed_at`. The Hub writes it from its own clock at the claim
+(`claimed` in [lifecycle.rs](../../../crates/hub/src/work/jobs/lifecycle.rs)). A step back of
+that clock, or two Hubs with different clocks on one database, can put a later claim before the
+settled job. Layer L then accepts it, and only layer M withholds the commit.
 
 ### 4.2 Layer M: the machine receipt
 
@@ -129,14 +150,19 @@ record. Else the reason is `MACHINE_UNCONFIRMED` (no receipt), `WORK_PENDING` (`
 **What it does not prove.** The receipt shows what the applications program ran last. It does
 not show that the containers still run that commit. A program that has the daemon token and key
 can send a false receipt, as with the adopted list (R-236). The Done report has the same limit.
-A restore of the disk of the machine also restores the receipt; the receipt then agrees with the
-restored folder of the application.
+"A restore of the Hub" in this record means a restore of the Hub database from its backup. A
+restore of the disk of the machine also restores the receipt; the receipt then agrees with the
+restored folder of the application. A whole-disk or virtual machine snapshot of a computer that
+runs both the Hub and the applications program restores the Hub and the receipt together. The
+check cannot see that restore.
 
 ### 4.3 Old writers, supervisors, sessions and workers
 
 | Actor | What it can do | Why the read stays safe |
 | --- | --- | --- |
-| A Hub older than 1131 or 1133 on the same database | It claims and settles without either record | Layer L sees its claim and its later work. Layer M sees the job that the machine ran. |
+| A Hub older than 1131 on the same database | It claims and settles without either record | Layer L sees its claim and its later work. Layer M sees the job that the machine ran. |
+| A shipped Hub without the switch (each release before T8) on the same database | It writes and removes no H87 record. Its Apply, Back and Remove write the H89 claim; its `catalogue_override_apply` writes neither | The H89 claim fences its Apply, Back and Remove. Layer L fences each of its host jobs, also a catalogue override. Layer M sees the job that the machine ran. |
+| Two Hubs with different clocks, or a step back of the Hub clock | A later claim can have an earlier `claimed_at` | Layer L can accept it. Only layer M withholds the commit. |
 | A Hub without layers L and M | It cannot give the result | `ENABLED` is false in each shipped build. Recommendation: only a build with L and M turns the read on, and the switch is a property of the build, not a setting that an older build reads. |
 | Two Hubs at once (ROL-064, ROL-067) | Each Hub has its own memory | Only the Hub that gets the claims has receipts. The other Hub gives `MACHINE_UNCONFIRMED`. Recommendation: a Hub in hand-over mode gives `RECOVERY_HOLD`. |
 | A supervisor that starts an old binary | The same as an old Hub | The same as an old Hub. The release procedure still applies. |
@@ -146,6 +172,12 @@ restored folder of the application.
 
 The layers do not replace the release procedure. They change what an old writer can cause: with
 L and M it can make the read unavailable, but it cannot make a stale commit visible.
+
+Today the release procedure has one ROL-036 exception in this area: "Rollback history release
+check" in [releases.md](../../procedures/releases.md). The first upgrade across migration 1134
+(H128) is incompatible with the previous Hub, excludes automatic rollout and needs a second
+confirmation. No exception covers the release that turns the H87 read on. OD-HOST-82 asks
+whether that release needs one, after T6 has run.
 
 ### 4.4 Pending work and leases
 
@@ -168,9 +200,9 @@ a new repository Apply settles and its receipt arrives. The last test shows that
 receipt cannot bring back a retired record.
 
 **An undetected restore.** The check does not detect a silent restore of the whole Hub database
-(as for Projects). It withholds the commit when the machine ran other work after the restored
-job. When the machine ran no work after it, the restored commit is the commit that the machine
-applied, and the read can show it. OD-NEW-h171restore asks whether this is acceptable.
+(as for Projects). It detects only a machine that differs: it withholds the commit when the
+machine ran other work after the restored job. When the machine ran no work after it, the restored commit is the commit that the machine
+applied, and the read can show it. OD-HOST-79 asks whether this is acceptable.
 
 **A restart of the Hub.** The receipts are lost. The read gives `MACHINE_UNCONFIRMED` until the
 next claim of the machine.
@@ -204,7 +236,7 @@ and the current settlement checks run in a Hub.
 | MCP | `anima_application_source` with `application_id` and `device_id` | `{"appliedSource": null}` |
 | Screen | [AppliedSource.svelte](../../../apps/client/src/lib/hosting/source/AppliedSource.svelte) | "Unavailable". A failed read shows "The Hub could not read the applied commit." and "Read applied commit again". |
 
-**Proposed, after OD-NEW-h171reasons.** The surfaces read the new status root (Section 7.1).
+**Proposed, after OD-HOST-80.** The surfaces read the new status root (Section 7.1).
 
 - CLI: "Applied repository commit: Unavailable" and one line "Reason: Work for this application
   runs on the machine." (one fixed sentence for each reason). JSON gives `state`, `reason`,
@@ -213,7 +245,7 @@ and the current settlement checks run in a Hub.
   fixed value, never text from the machine.
 - Screen: "Unavailable" and the same fixed sentence. The button "Read applied commit again" stays
   only for a failed read. Recommendation: the panel offers no action that applies or replays work.
-- Permission: the same as the current root. OD-NEW-h171reasons asks whether a read key gets the
+- Permission: the same as the current root. OD-HOST-80 asks whether a read key gets the
   reason.
 
 ## 7. Proposed contract diff (not applied, CON-001)
@@ -251,7 +283,7 @@ cannot carry a reason, so the reason needs the new root.
 - Optional: a trigger owned by the database owner on `jobs.jobs`. When a host job of an
   application becomes `claimed`, it deletes each H87 record of that application with another
   job. The runtime role cannot remove it, so it also fences a Hub binary that has no H87 code.
-  It does not help against a restore. OD-NEW-h171trigger asks for it.
+  It does not help against a restore. OD-HOST-81 asks for it.
 - Layer L needs no schema change. The receipts are never stored (Section 4.2).
 
 ### 7.3 K10 (`contracts/work-route.md`, version number at the merge)
@@ -276,52 +308,73 @@ Proposed text for Section 7, after "The adopted list":
 T1 to T8 are proposals. The coordinator gives the task numbers. Each task waits for the open
 decision that it names.
 
-1. **T1, K10 text** (OD-NEW-h171check). Write the applied receipts in K10 with a reviewer
+1. **T1, K10 text** (OD-HOST-78). Write the applied receipts in K10 with a reviewer
    separate from the writer.
-2. **T2, machine receipt** (OD-NEW-h171check, T1). The applications program writes the receipt
+2. **T2, machine receipt** (OD-HOST-78, T1). The applications program writes the receipt
    with atomic writes. The daemon sends it in claims with the capability. Tests in
    `anima-applications` and `daemon` for crash order, a full list and an older Hub.
-3. **T3, Hub check** (OD-NEW-h171check, T1). Accept and keep the receipts in memory with the time
+3. **T3, Hub check** (OD-HOST-78, T1). Accept and keep the receipts in memory with the time
    of the last host item. Add layer L and the receipt comparison to the read. Add
-   `settlement_signer` (migration: next free number). Replace the disposable model of this record
-   with tests of the real check, and then delete the model.
-4. **T4, status root** (OD-NEW-h171reasons). Add `applicationAppliedSourceStatus` to K1 and give
+   `settlement_signer` (migration: next free number). Keep the fail-closed rules of Section 4.1:
+   an equal or missing claim time and a settled job that the ledger does not hold withhold the
+   commit. Replace the disposable model of this record with tests of the real check, and then
+   delete the model.
+4. **T4, status root** (OD-HOST-80). Add `applicationAppliedSourceStatus` to K1 and give
    the fixed reasons in the CLI, the MCP tool and the screen. Update the Hosting parity inventory.
-5. **T5, owner recovery step** (OD-NEW-h171check). Add the retirement of the H87 records to the
+5. **T5, owner recovery step** (OD-HOST-78). Add the retirement of the H87 records to the
    restore procedure in `releases.md` and to an owner command. It refuses with unsettled host work
    and holds on a competing session.
-6. **T6, update owner case** (OD-NEW-h171release). Add a version-gate case to the update plan: an
-   older Hub on a newer database (ROL-070) while the read is on. Expected result: the read is
-   unavailable or correct.
-7. **T7, optional trigger** (OD-NEW-h171trigger). Only if the answer is A.
-8. **T8, turning the read on** (OD-NEW-h171release, T2 to T5). A separate ruling after an
+6. **T6, update owner case** (OD-HOST-82). Add a version-gate case to the update plan: an
+   older Hub on a newer database (ROL-070) while the read is on. The older Hub is the release
+   before T8: a shipped build without the switch, which writes no H87 record and, for a catalogue
+   override, no H89 claim (Section 2). Expected result: the read is unavailable or correct.
+7. **T7, optional trigger** (OD-HOST-81). Only if the answer is A.
+8. **T8, turning the read on** (OD-HOST-82, T2 to T5). A separate ruling after an
    independent review of T2 to T5.
 
 ## 9. Questions for the operator
 
 Each question is a row of the "Open decisions" table of
 [hosted-applications-plan.md](../../plans/hosted-applications-plan.md#open-decisions). The H87 row
-names OD-NEW-h171check for the activation of the read.
+names OD-HOST-78 for the activation of the read.
 
 The plan rows are the owners of these questions. This list repeats them for the reader.
 
-- **OD-NEW-h171check.** Is the protected check of R-907 the job ledger of the Hub (layer L) and a receipt that the machine keeps and sends in its signed claims (layer M, the K10 text of Section 7.3)? A: both layers; the Hub keeps the receipts in memory only. B: both layers; the Hub also stores the receipts, which loses the protection against a restore. C: layer L and the owner recovery step only; a restore of the whole database stays uncovered, so the read stays off. D: no more work; the read stays off. Recommendation: A.
-- **OD-NEW-h171restore.** After a restore that nobody detected, can the read show the restored commit when the machine receipt names the same job? A: yes; it is the commit that the machine applied. B: no; each restore needs the owner step first, and the Hub has no mark of a restore today. Recommendation: A.
-- **OD-NEW-h171reasons.** Approve the K1 status root of Section 7.1, and does a read key get the reason? A: yes to both; the reasons are fixed values with no text from the machine. B: the root, with only VERIFIED or UNAVAILABLE for a read key. C: no root; the read stays null with no reason. Recommendation: A.
-- **OD-NEW-h171trigger.** Add the trigger of the database owner that removes an H87 record at each claim of the application (Section 7.2)? A: yes, as more protection against an old writer. B: no; layers L and M are sufficient. Recommendation: A.
-- **OD-NEW-h171release.** For the update owner: with layers L and M, an old writer can only make the read unavailable. Does the release that turns the read on still need the ROL-036 exception? A: no for this read; the 1134 check of the release procedure stays. B: yes. Recommendation: A.
+- OD-HOST-78. Is the protected check of R-907 the job ledger of the Hub (layer L) and a receipt that the machine keeps and sends in its signed claims (layer M, the K10 text of Section 7.3)? A: both layers; the Hub keeps the receipts in memory only. It does not detect a restore of the whole database; it withholds the commit when the machine ran other work after the restored job. B: both layers; the Hub also stores the receipts, which loses that protection. C: layer L and the owner recovery step only; a restore of the whole database is then not covered at all, so the read stays off. D: no more work; the read stays off. Recommendation: A.
+- OD-HOST-79. After a restore that nobody detected, can the read show the restored commit when the machine receipt names the same job? A: yes; it is the commit that the machine applied. B: no; each restore needs the owner step first, and the Hub has no mark of a restore today. Recommendation: A.
+- OD-HOST-80. Approve the K1 status root of Section 7.1, and does a read key get the reason? A: yes to both; the reasons are fixed values with no text from the machine. B: the root, with only VERIFIED or UNAVAILABLE for a read key. C: no root; the read stays null with no reason. Recommendation: A.
+- OD-HOST-81. Add the trigger of the database owner that removes an H87 record at each claim of the application (Section 7.2)? A: yes, as more protection against an old writer. B: no; layers L and M are sufficient. Recommendation: A.
+- OD-HOST-82. For the update owner: does the release that turns the read on (T8) need a ROL-036 exception? Today the only exception in this area is the first upgrade across migration 1134 (Section 4.3). A: no for this read, if the T6 case passes: with layers L and M an old writer can only make the read unavailable. B: yes. Recommendation: A, only after T6 passes.
 
 ## 10. Tests and commands
 
 Run in the worktree with `DATABASE_URL` unset. `with-postgres.ts` starts a disposable cluster.
 
+Version 1.1 (2026-12-18), with `CARGO_INCREMENTAL=0`:
+
 | Command | Result |
 | --- | --- |
-| `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --no-fail-fast -E 'test(/h87_/)'` | Pass: 9 tests run, 9 passed (2026-12-18) |
-| `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --no-fail-fast -E 'test(/h171_/)'` | Pass: 4 tests run, 4 passed (2026-12-18) |
-| `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --no-fail-fast -E 'test(/h87_\|h171_/)'` | Pass: 13 tests run, 13 passed (2026-12-18) |
-| `bun run gates:changed` | Not complete. `documents`, `fmt` and `clippy` (`-p anima-hub -p anima-daemon -p anima-cli -p anima-app --all-targets -D warnings`) pass. `rust-test` (the whole `anima-hub` suite) did not finish on the shared machine: the first run stopped when the disk was full; the second ran 2241 of 5310 tests, 2239 passed and two timing tests (`not_004_a_test_to_a_silent_*_ends_within_the_time_limit`) failed at a load average above 40 and passed alone; the third was stopped at the 2,300th test when the disk was full again and test databases could not be made (`53100`, no space left on device). The gates after `rust-test` did not run. No failure is in a file that this task changed. |
-| `bun run quality:register`, then `bun run quality:documents` | `documents: ok` (2026-12-18) |
+| `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --no-fail-fast -E 'test(/h87_\|h171_/)'` | Pass: 13 tests run, 13 passed |
+| `cargo clippy -p anima-hub --tests -- -D warnings` | Pass |
+| `cargo fmt --check -p anima-hub` | Pass |
+| `bun run quality:limits` | `limits: ok` |
+| `bun run quality:register`, then `bun run quality:documents` | `documents: ok`; the operator queue lists OD-HOST-78 to OD-HOST-82 |
+
+Mutants of the model. Each was put in `candidate.rs`, run with
+`bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --no-fail-fast -E 'test(/h171_/)'`,
+and removed with `git checkout --`:
+
+| Mutant | Result |
+| --- | --- |
+| `later.claimed_at >= settled.claimed_at` becomes `=` | Killed: 3 passed, 1 failed. The restore test gives `Verified` where the ledger must give `LATER_WORK` (a Back claimed one second later). |
+| `AND later.attempt > 0` removed | Killed: 3 passed, 1 failed. The recovery test gives `LATER_WORK` where a queued Apply must not withhold the commit. |
+| The `NOT EXISTS` clause for a settled job that the ledger does not hold removed | Killed: 3 passed, 1 failed. The restore test gives `Verified` where a missing settled job must give `LATER_WORK`. |
+
+Version 1.0 (2026-12-18): `-E 'test(/h87_/)'` 9 passed; `-E 'test(/h171_/)'` 4 passed;
+`-E 'test(/h87_\|h171_/)'` 13 passed. `bun run gates:changed` was not complete: `documents`,
+`fmt` and `clippy` passed. The whole `anima-hub` suite did not finish on the shared machine. The
+disk was full twice, and two timing tests failed at a load average above 40 and passed alone. No
+failure was in a file of this task.
 
 ## 11. The model and the limits of this review
 
@@ -339,8 +392,14 @@ Its assumptions:
   the ledger copies the host jobs and three columns of the bindings. A writer without either stamp
   is the current claim with both records restored after it; the binding keeps what that claim
   wrote.
-- Host jobs of an installation have different claim times. The recovery test moves the clock by
-  one second between claims. Equal times count as later work.
+- The test Hub has a test clock that does not go back. The restore test and the late Done test
+  move it by one second before the claim of the Back. The recovery test moves it by one second
+  before the claim of the new Apply. The writer test keeps the Back at the same instant as the
+  Apply: the tie case, which counts as later work. No test moves the clock back.
+- The model reads the ledger in its own query after the GraphQL read, outside the
+  `REPEATABLE READ` snapshot of the read. T3 puts both in one transaction.
+- `WORK_PENDING` from the ledger is tested for `claimed` and `finishing` only, not for
+  `preparing` or `running`. No test has read-only host work such as `application_admission`.
 - The owner recovery step is the rehearsal of the restore test, not an owner command.
 
 Delete `witness.rs` and `candidate.rs` when the tests of T3 land.

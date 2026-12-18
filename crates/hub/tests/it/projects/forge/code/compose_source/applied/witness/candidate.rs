@@ -51,13 +51,16 @@ pub(super) enum Verdict {
 }
 
 /// The job ledger as each writer leaves it, for the job that the H87 record names. Work that
-/// was claimed at the same time or with no claim time counts as later work.
+/// was claimed at the same time or with no claim time counts as later work. So does a settled
+/// job that the ledger does not hold: the H87 record has no foreign key to `jobs.jobs`.
 const LEDGER: &str = "SELECT source.job_id, source.attempt,
     EXISTS (SELECT FROM jobs.jobs AS work
             WHERE work.kind = 'host' AND work.machine_id = source.device_id
               AND work.parameters->>'application' = source.application_id::text
               AND work.state IN ('claimed', 'preparing', 'running', 'finishing')),
-    EXISTS (SELECT FROM jobs.jobs AS later JOIN jobs.jobs AS settled ON settled.id = source.job_id
+    NOT EXISTS (SELECT FROM jobs.jobs AS settled WHERE settled.id = source.job_id
+                  AND settled.kind = 'host')
+    OR EXISTS (SELECT FROM jobs.jobs AS later JOIN jobs.jobs AS settled ON settled.id = source.job_id
             WHERE later.id <> settled.id AND later.kind = 'host'
               AND later.machine_id = source.device_id
               AND later.parameters->>'application' = source.application_id::text

@@ -1,7 +1,7 @@
 //! H171: reproduce the stale H87 SHA after a restore, with the real claim, report and read.
 //! The verdicts test a model of the proposed check (`candidate`), not production code. The
 //! model assumes a correct, current machine receipt, no other writer during a copy or restore,
-//! one Hub, and different claim times. Section 11 of
+//! one Hub, and a Hub clock that does not go back. Section 11 of
 //! docs/research/hosting/h171-applied-continuity.md lists each assumption. Delete this module
 //! when the tests of the real check land. The read stays disabled outside test builds.
 
@@ -27,12 +27,18 @@ async fn installed(pool: &PgPool) -> (Fixture, String, Receipt) {
     (fixture, app, Receipt::finished(&item))
 }
 
-async fn back(fixture: &Fixture, app: &str) -> Value {
+async fn queue_back(fixture: &Fixture, app: &str) {
     let queued = fixture.forge.kit.post(BACK, json!({"app": app})).await;
     assert!(
         queued["data"]["queueApplicationBack"]["id"].is_string(),
         "{queued}"
     );
+}
+
+/// A Back that the machine claims one second after the Apply, and runs to `finishing`.
+async fn later_back(fixture: &Fixture, app: &str) -> Value {
+    queue_back(fixture, app).await;
+    fixture.daemons.clock.advance(TimeDelta::seconds(1));
     fixture.start("application_back").await
 }
 
@@ -54,7 +60,7 @@ async fn h171_a_restore_revives_the_old_sha_and_only_the_receipt_sees_past_the_l
 ) {
     let (fixture, app, applied) = installed(&pool).await;
     back_up(&pool).await;
-    let rollback = back(&fixture, &app).await;
+    let rollback = later_back(&fixture, &app).await;
     fixture.done(&rollback).await;
     assert!(fixture.read(&app, PVE_01, None).await.is_null());
 
@@ -73,6 +79,20 @@ async fn h171_a_restore_revives_the_old_sha_and_only_the_receipt_sees_past_the_l
     // The machine keeps its receipt outside the restore, and it names the Back.
     let receipt = check(&pool, &fixture, &app, Some(Receipt::finished(&rollback))).await;
     assert_eq!(receipt, withheld(Withheld::MachineDiffers));
+
+    // The H87 record has no foreign key to the ledger. A settled job that the ledger does not
+    // hold withholds the commit.
+    sqlx::query(
+        "DELETE FROM jobs.jobs WHERE id = (SELECT job_id FROM jobs.application_repository_source
+         WHERE application_id = $1::uuid)",
+    )
+    .bind(&app)
+    .execute(&pool)
+    .await
+    .unwrap();
+    assert_eq!(fixture.read(&app, PVE_01, None).await["commit"], sha(7));
+    let unknown = check(&pool, &fixture, &app, Some(applied)).await;
+    assert_eq!(unknown, withheld(Withheld::LaterWork));
 }
 
 #[sqlx::test(
@@ -84,19 +104,25 @@ async fn h171_a_writer_without_either_stamp_shows_a_stale_sha_that_the_ledger_wi
 ) {
     let (fixture, app, applied) = installed(&pool).await;
     back_up(&pool).await;
-    let rollback = back(&fixture, &app).await;
-    // A Hub older than H89 and H87 claims the Back and writes neither record.
+    queue_back(&fixture, &app).await;
+    // The tie case: the Back is claimed at the same instant as the Apply.
+    let rollback = fixture.claim("application_back", false).await;
+    // A writer that has neither stamp claims the Back and writes neither record.
     restore_records(&pool).await;
     // Reproduction: the old SHA stays visible while the machine runs the Back.
     assert_eq!(fixture.read(&app, PVE_01, None).await["commit"], sha(7));
     let claimed = check(&pool, &fixture, &app, Some(applied)).await;
     assert_eq!(claimed, withheld(Withheld::WorkPending));
+    fixture
+        .advance_to_finishing("application_back", &rollback)
+        .await;
     let running = check(&pool, &fixture, &app, Some(Receipt::running(&rollback))).await;
     assert_eq!(running, withheld(Withheld::WorkPending));
 
     fixture.done(&rollback).await;
     // Reproduction: the old SHA stays visible after the machine finished the Back.
     assert_eq!(fixture.read(&app, PVE_01, None).await["commit"], sha(7));
+    // An equal claim time counts as later work.
     let finished = check(&pool, &fixture, &app, Some(applied)).await;
     assert_eq!(finished, withheld(Withheld::LaterWork));
 }
@@ -115,7 +141,7 @@ async fn h171_a_late_done_for_a_restored_attempt_settles_a_sha_that_the_receipt_
     // The backup holds the attempt while it finishes, with its lease.
     back_up(&pool).await;
     let report = fixture.done(&item).await;
-    let rollback = back(&fixture, &app).await;
+    let rollback = later_back(&fixture, &app).await;
     fixture.done(&rollback).await;
 
     restore_ledger(&pool).await;
@@ -169,4 +195,11 @@ async fn h171_after_recovery_only_a_new_settlement_with_its_own_receipt_qualifie
     assert_eq!(older, withheld(Withheld::MachineDiffers));
     let current = check(&pool, &fixture, &app, Some(Receipt::finished(&item))).await;
     assert_eq!(current, Verdict::Verified(sha(8)));
+
+    // Work that only waits in the queue has not changed the machine.
+    stage(&fixture.forge, &sha(9), COMPOSE);
+    requeue(&fixture, &app, &sha(9)).await;
+    assert_eq!(fixture.read(&app, PVE_01, None).await["commit"], sha(8));
+    let queued = check(&pool, &fixture, &app, Some(Receipt::finished(&item))).await;
+    assert_eq!(queued, Verdict::Verified(sha(8)));
 }
