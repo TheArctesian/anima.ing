@@ -9547,3 +9547,26 @@ its existing records. No key is copied and no hub record is automatically revoke
 Only one app supervises the link. Nightly takes control when both run. Stable resumes when Nightly
 exits. On macOS, Stable also prefers the installed sibling Nightly link program after checking its
 path, Developer ID team and program identifier. A build without that trust uses its own program.
+
+## R-NEW-updatechecks — Answers on the reports of U2, U3, U18, U20 and U29
+
+Operator, 2026-12-17, first-hand in the same session as R-895 to R-897, one question at a time, each with the
+recommendation of the session first:
+
+1. OD-ROL-25 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md): (A), as recommended. When a
+   person stops the daemon during the check of a new version, the second unit puts the previous version back and leaves
+   the daemon stopped; the stop does not count as a try.
+2. The two changes of the U3 system-unit record are confirmed, as recommended: ROL-015 (the second unit runs the last
+   version that passed its check, never the file that it replaces) and ROL-030 (`Restart=always`,
+   `StartLimitIntervalSec=0`, `reset-failed` before each start that it asks for, the count on disk, and the 3 minutes
+   counted only while the machine runs, across a restart).
+3. U2: the signature of the Linux daemon release waits only for the Linux gates, as recommended. The macOS daemon still
+   waits for the macOS gates.
+4. U2: the Linux daemon of a release is built on its own, not taken out of the AppImage, as recommended.
+5. U18: the device link reports whether other devices use this computer as a VPN exit, and the desktop application
+   waits for it before a restart by itself, as recommended. Task U30 is new.
+6. U20: until the App Store listing exists, "Update" on iOS opens the TestFlight application (`itms-beta://`). This was
+   not a recommendation of the session.
+7. R-897 also covers the neighbouring contract changes of U29, as recommended: the hub function
+   `metrics::daemon_builds` (K3), migration 0729 (K2, which only adds) and the row "Updated with Anima OS" of K8
+   Section 8.4. The contract change of the Anima OS work builds on that row and does not repeat it.
