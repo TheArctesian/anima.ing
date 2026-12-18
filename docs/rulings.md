@@ -9578,7 +9578,7 @@ recommendation of the session first:
    An Anima OS device finds its own time zone and uses it for its update window; the hub has no time zone setting, and no
    contract changes for it.
 
-## R-900 — One monthly usage for each hosted plan
+## R-905 — One monthly usage for each hosted plan
 
 The operator, 2026-12-18, in a side chat of the private site plan (its HUB-D48), in three answers, quoted as typed:
 
@@ -9590,12 +9590,24 @@ The operator, 2026-12-18, in a side chat of the private site plan (its HUB-D48),
 4. Later the same day (the private site's HUB-D51), asked how much of the usage the hub takes, the operator asked
    instead "should the hub not automaticly come and the extra coins are ontop of that things we can run", and then
    answered "yes go with hub included and extras jar".
+5. Later the same day (the private site's HUB-D55): "also the subscription price should be a really good deal, the
+   money should be made on the overchange", and, asked whether extra use should be offered at the pause and priced
+   well above the plan's own use, "Yes, do both".
+6. Asked how the plan's own use and extra use are each marked up on what the suppliers charge (the private site's
+   HUB-D56), the operator asked to "Look up what competitors due including what claude code does", and then answered
+   "D": the plan's own use near cost and extra use at the list price, as Claude does it.
+7. Asked what the cap starts at when extra use is turned on (the private site's HUB-D53): "A: $20", the starting cap
+   of OD-OFR39.
+8. Asked whether a hub after the first draws on the usage (the private site's HUB-D57): "A: first included".
 
 So each hosted plan includes its hub and has one monthly usage for what the person turns on, shown only as a
 percentage. The hub takes none of it (answer 4). A service that is always on and added to a hub takes a fixed share of
 it; a just-in-time use (compute, VPN exits, AI) takes what it costs. At 100%, just-in-time use
 pauses until the next month, unless the person turned on extra use up to a cap that they set; the hub and the services
-that are always on keep running. Extra use goes on the one monthly invoice.
+that are always on keep running. Extra use goes on the one monthly invoice. The plan is the deal and the margin is
+made on extra use (answer 5): extra use costs more than the plan's own use (answers 5 and 6), and the pause itself
+offers to turn extra use on, with the cap, right there (answer 5). The plan includes one hub (answers 4 and 8); each
+further hub draws on the monthly usage as a just-in-time use does.
 
 This replaces the allowance for each resource and the use on top of OFR-042 to OFR-044 of
 [hosted-offering-plan.md](plans/hosted-offering-plan.md), and OFR-070 changes to match. OFR-042 no longer has the grace
