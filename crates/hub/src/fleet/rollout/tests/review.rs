@@ -107,12 +107,13 @@ fn f2_a_device_on_0_2_3_that_claims_previous_0_3_0_is_not_served() {
     let facts = (None, Some(version(OLD)));
     assert_eq!(served(&request, facts, claims.said.as_ref(), &held), None);
     assert_eq!(
-        instruction(&claims, Aim::Back, &[release(NEW, "0.0.0")]),
+        instruction(&claims, Aim::Back { press: None }, &[release(NEW, "0.0.0")]),
         None,
         "a rollback never tells a higher version"
     );
     let below = with_said(machine(1), |said| said.previous = Some(version("0.2.0")));
-    let told = instruction(&below, Aim::Back, &[]).map(|told| told.version);
+    let told = instruction(&below, Aim::Back { press: None }, &[]);
+    let told = told.map(|told| told.version);
     assert_eq!(told, Some(version("0.2.0")));
 }
 

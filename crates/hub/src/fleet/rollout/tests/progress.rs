@@ -1,9 +1,12 @@
 use chrono::TimeDelta;
 
-use super::{NEW, at, device, machine, rolled_back, tried, updated, version, with_said};
+use super::{NEW, OLD, at, device, machine, rolled_back, tried, updated, version, with_said};
 use crate::fleet::rollout::{
     Cause, Machine, Next, Outcome, Pace, Reach, Rollout, Standing, Step, next, standing,
 };
+
+/// A release between the installed version and the version of the rollout (ROL-041).
+const MIDDLE: &str = "0.2.9";
 
 fn rollout(started: usize, pace: Pace) -> Rollout {
     let step = |index: usize, machines: &[u8]| Step {
@@ -195,4 +198,37 @@ fn rol_027_a_rollback_that_the_hub_asked_for_is_not_a_failed_machine() {
     assert_eq!(standing(&asked, version(NEW)), Standing::Left);
     let failed = rolled_back(machine(1), NEW, 1);
     assert_eq!(standing(&failed, version(NEW)), Standing::Failed);
+}
+
+/// U11 final pass H3 (ROL-027, ROL-041): a failed try of a release between stops the rollout.
+#[test]
+fn rol_027_a_refused_or_rolled_back_release_between_stops_the_rollout() {
+    let refused = tried(
+        machine(1),
+        MIDDLE,
+        Outcome::Refused(Cause::NotReplaceable),
+        1,
+    );
+    let rolled = rolled_back(machine(1), MIDDLE, 1);
+    for failed in [refused, rolled] {
+        assert_eq!(
+            next(&rollout(1, Pace::PRESSED), &[failed], at(60)),
+            Next::Stop(device(1))
+        );
+    }
+    let asked = tried(machine(1), MIDDLE, Outcome::RolledBack(Cause::Asked), 1);
+    assert_eq!(standing(&asked, version(NEW)), Standing::Pending);
+}
+
+/// U11 final pass H3 (ROL-027): an old failed try at or below the installed version stops nothing.
+#[test]
+fn rol_027_an_old_failed_try_at_or_below_the_installed_version_stops_nothing() {
+    let mut on_middle = machine(1);
+    on_middle.installed = Some(version(MIDDLE));
+    let below = rolled_back(on_middle, OLD, 2);
+    let at_installed = tried(on_middle, MIDDLE, Outcome::Refused(Cause::FetchFailed), 1);
+    for old in [below, at_installed] {
+        assert_eq!(standing(&old, version(NEW)), Standing::Pending);
+        assert_eq!(next(&rollout(1, Pace::PRESSED), &[old], at(60)), Next::Wait);
+    }
 }

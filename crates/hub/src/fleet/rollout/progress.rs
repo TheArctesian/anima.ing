@@ -53,7 +53,7 @@ pub enum Standing {
     Left,
     /// It updates, it checks, or it is busy and did not start (ROL-028).
     Pending,
-    /// It rolled back or refused the release (ROL-027).
+    /// It rolled back or refused the release, or a release between (ROL-027, ROL-041).
     Failed,
 }
 
@@ -71,6 +71,21 @@ pub fn standing(machine: &Machine, version: Version) -> Standing {
         .is_some_and(|installed| installed > version)
     {
         return Standing::Passed;
+    }
+    // A release between the installed version and `version` (ROL-041) fails the step as `version`
+    // does; a try at or below the installed version is an old one.
+    let failed_between = said.last.is_some_and(|tried| {
+        tried.version < version
+            && machine
+                .installed
+                .is_some_and(|installed| tried.version > installed)
+            && !matches!(
+                tried.outcome,
+                Outcome::Installed | Outcome::RolledBack(Cause::Asked)
+            )
+    });
+    if failed_between {
+        return Standing::Failed;
     }
     match said
         .last
