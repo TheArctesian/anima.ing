@@ -161,6 +161,13 @@ pub(super) async fn lookup(
     follow(invocation, load(path)?, checks, None).await
 }
 
+fn pending(state: &str) -> bool {
+    matches!(
+        state,
+        "queued" | "claimed" | "preparing" | "running" | "finishing"
+    )
+}
+
 pub(super) async fn follow(
     invocation: &Invocation,
     intent: Saved,
@@ -191,29 +198,15 @@ pub(super) async fn follow(
                 || status.attempt < 0
                 || !Uuid::parse_str(&status.id)
                     .is_ok_and(|v| !v.is_nil() && v.to_string() == status.id)
-                || !matches!(
-                    status.state.as_str(),
-                    "queued"
-                        | "claimed"
-                        | "preparing"
-                        | "running"
-                        | "finishing"
-                        | "done"
-                        | "failed"
-                        | "stopped"
-                )
+                || !(pending(&status.state)
+                    || matches!(status.state.as_str(), "done" | "failed" | "stopped"))
                 || binding.get_or_init(|| status.id.clone()) != &status.id
             {
                 return Err(uncertain());
             }
             Ok(status)
         },
-        |row| {
-            !matches!(
-                row.state.as_str(),
-                "queued" | "claimed" | "preparing" | "running" | "finishing"
-            )
-        },
+        |row| !pending(&row.state),
         checks,
         None,
     );
