@@ -6,7 +6,7 @@ use std::path::Path;
 use crate::update::layout::{
     Installation, Layout, UPDATE_PATH_FILE, UPDATE_UNIT_FILE, second_unit,
 };
-use crate::update::verify::{RELEASE_KEY, release_key};
+use crate::update::verify::{NIGHTLY_KEY, ReleaseKeys, STABLE_KEY};
 
 fn with_units(path: &Path) -> bool {
     path.ends_with(UPDATE_UNIT_FILE) || path.ends_with(UPDATE_PATH_FILE)
@@ -61,8 +61,12 @@ fn rol_007_rol_010_the_key_in_the_program_is_the_updater_key_of_the_releases() {
         "../../../../../apps/desktop/src-tauri/tauri.conf.json"
     ))
     .unwrap();
-    assert_eq!(config["plugins"]["updater"]["pubkey"], RELEASE_KEY);
-    assert!(release_key().is_some());
+    assert_eq!(config["plugins"]["updater"]["pubkey"], STABLE_KEY);
+    assert_ne!(NIGHTLY_KEY, STABLE_KEY, "the nightly has its own key");
+    assert!(
+        ReleaseKeys::built_in().is_some(),
+        "the stable and the nightly key read"
+    );
 }
 
 #[test]

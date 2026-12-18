@@ -18,6 +18,7 @@ use super::layout::Layout;
 use super::ledger::{INSTALLED_FILE, Installed};
 use super::request::Request;
 use super::unit::{RECORD_FILE, REQUEST_FILE, SIGNATURE_FILE, STAGED_FILE, Unit};
+use super::verify::ReleaseKeys;
 
 const TIME: u64 = 1_800_000_000;
 
@@ -104,7 +105,8 @@ impl Bench {
     fn unit(&self) -> Unit {
         Unit {
             layout: self.layout.clone(),
-            key: self.key.public_key(),
+            // The signing key second, as the nightly key is: a record that either key signed passes.
+            keys: ReleaseKeys::new(vec![key().public_key(), self.key.public_key()]),
             target: Target::LinuxX8664,
             built: None,
         }

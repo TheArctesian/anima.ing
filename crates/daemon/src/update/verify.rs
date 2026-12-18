@@ -1,4 +1,4 @@
-//! The check of ROL-010 by the machine itself, in its order: the signature of the record with the
+//! The check of ROL-010 by the machine itself, in its order: the signature of the record with a
 //! public key that this program holds, then the version, the target and the program in the record,
 //! then the size and the SHA-256 of the file as its bytes are copied, then the version rules
 //! (ROL-012, ROL-041). It uses `crates/release-record`, the same code as the hub (ROL-007) and the
@@ -12,16 +12,79 @@ use updater_signature::PublicKey;
 use super::ledger::Installed;
 use super::request::Request;
 
-/// The updater public key of the Anima releases, the `plugins.updater.pubkey` of the desktop
-/// application (`apps/desktop/src-tauri/tauri.conf.json`; a test holds the two equal). It is in the
-/// program, not in a configuration, so a change of a file of the machine cannot change it
-/// (ROL-007, ROL-010).
-pub const RELEASE_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU5NDNEQUVBNzA4NEU2NzcKUldSMzVvUnc2dHBEV1FrdklIYktINWhRZ0V6T1RYZ0svQzRpM0dOSGxQN2hwRklOUGRJY3ZpTG4K";
+/// The updater public key of the stable Anima releases, the `plugins.updater.pubkey` of the
+/// desktop application (`apps/desktop/src-tauri/tauri.conf.json`; a test holds the two equal). The
+/// keys are in the program, not in a configuration, so a change of a file of the machine cannot
+/// change them (ROL-007, ROL-010).
+pub const STABLE_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU5NDNEQUVBNzA4NEU2NzcKUldSMzVvUnc2dHBEV1FrdklIYktINWhRZ0V6T1RYZ0svQzRpM0dOSGxQN2hwRklOUGRJY3ZpTG4K";
 
-/// The key of [`RELEASE_KEY`]; `None` only if the constant breaks, which a test refuses.
-#[must_use]
-pub fn release_key() -> Option<PublicKey> {
-    PublicKey::from_key_file(RELEASE_KEY).ok()
+/// The updater public key of the nightly releases, the repository variable
+/// `NIGHTLY_UPDATER_PUBLIC_KEY` (the nightly workflow refuses a daemon whose constant is not the
+/// variable). Each daemon holds both keys and takes a record that either signed; the hub chooses
+/// the channel, and the version rules still hold (R-NEW-u6answers, ROL-012).
+pub const NIGHTLY_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDIxODhCMEI2ODg5MENBNDgKUldSSXlwQ0l0ckNJSVNNejJqTWJEV0VZRkpvd0JTVXMxaTg1L2hiZTBJV1FqNFF5ZTU1NjE5eTkK";
+
+// The feature `test-release-key` adds the public half of a key made for one acceptance run on a
+// disposable machine (R-NEW-u6answers). It is off by default; a release build refuses it here, and
+// `deploy/bin/daemon-build` refuses a program that holds its mark.
+#[cfg(all(feature = "test-release-key", not(debug_assertions)))]
+compile_error!(
+    "the feature test-release-key is for disposable test machines, never for a release build"
+);
+
+/// The public key of a test run, given at the build in `ANIMA_DAEMON_TEST_RELEASE_KEY`.
+#[cfg(feature = "test-release-key")]
+const TEST_KEY: &str = env!("ANIMA_DAEMON_TEST_RELEASE_KEY");
+
+/// The mark that `deploy/bin/daemon-build` looks for: a program that holds it holds a test key.
+#[cfg(feature = "test-release-key")]
+#[used]
+static TEST_KEY_MARK: [u8; 29] = *b"anima-daemon-test-release-key";
+
+/// The keys that this program trusts for a release record.
+#[derive(Clone, Debug)]
+pub struct ReleaseKeys(Vec<PublicKey>);
+
+impl ReleaseKeys {
+    /// The keys built into this program; `None` if one does not read, which a test refuses.
+    #[must_use]
+    pub fn built_in() -> Option<Self> {
+        #[cfg(not(feature = "test-release-key"))]
+        let texts = [STABLE_KEY, NIGHTLY_KEY];
+        #[cfg(feature = "test-release-key")]
+        let texts = [STABLE_KEY, NIGHTLY_KEY, TEST_KEY];
+        texts
+            .iter()
+            .map(|text| PublicKey::from_key_file(text).ok())
+            .collect::<Option<Vec<_>>>()
+            .map(Self)
+    }
+
+    /// Exactly `keys`, for a test.
+    #[must_use]
+    pub fn new(keys: Vec<PublicKey>) -> Self {
+        Self(keys)
+    }
+
+    /// The record checked with the first key whose signature is good.
+    ///
+    /// # Errors
+    ///
+    /// `RecordSignature` when no key signed it; else the refusal of the check of the record.
+    pub fn check(
+        &self,
+        record: &[u8],
+        signature: &str,
+        expected: Expected,
+    ) -> Result<Checked, Refusal> {
+        for key in &self.0 {
+            match release_record::check(record, signature, key, expected) {
+                Err(Refusal::RecordSignature) => {}
+                decided => return decided,
+            }
+        }
+        Err(Refusal::RecordSignature)
+    }
 }
 
 /// What the daemon stored: the record and the text of its signature file.
@@ -38,7 +101,7 @@ pub struct Stored<'a> {
 /// The [`Refusal`] of the first check that fails, in the order of ROL-010.
 pub fn admit(
     stored: Stored<'_>,
-    key: &PublicKey,
+    keys: &ReleaseKeys,
     (request, target): (Request, Target),
     installed: Installed,
 ) -> Result<(Checked, Admitted), Refusal> {
@@ -47,7 +110,7 @@ pub fn admit(
         target,
         program: Program::Daemon,
     };
-    let checked = release_record::check(stored.record, stored.signature, key, expected)?;
+    let checked = keys.check(stored.record, stored.signature, expected)?;
     let admitted = release_record::admits(&checked.record, installed.version, installed.previous)?;
     Ok((checked, admitted))
 }

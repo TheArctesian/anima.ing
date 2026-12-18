@@ -325,6 +325,10 @@ jobs:
           set -eu
           test "$(git rev-parse 'HEAD^{tree}')" = "$TREE"
           go -C link mod verify
+          # Each daemon holds the nightly updater key as a constant (R-NEW-u6answers): it must be this one.
+          test -n "$NIGHTLY_UPDATER_PUBLIC_KEY"
+          grep -qF "\"$NIGHTLY_UPDATER_PUBLIC_KEY\"" crates/daemon/src/update/verify.rs \
+            || { echo "crates/daemon/src/update/verify.rs does not hold NIGHTLY_UPDATER_PUBLIC_KEY" >&2; exit 1; }
           sh deploy/bin/daemon-build "$VERSION" daemon-nightly/linux-x86_64
           cargo build --release --locked --package anima-hub --bin anima-hub
           mkdir -p daemon-nightly/tool

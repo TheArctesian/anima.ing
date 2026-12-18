@@ -11,7 +11,6 @@ use std::path::PathBuf;
 use daemon_core::wire::{TryCause, TryResult};
 use release_record::{Admitted, Target, Version};
 use sha2::{Digest as _, Sha256};
-use updater_signature::PublicKey;
 
 use super::files::{self, Hostile, Unread};
 use super::layout::{Layout, own_target};
@@ -19,7 +18,7 @@ use super::ledger::{self, INSTALLED_FILE, Installed, Outcome, RESULT_FILE, TRIES
 use super::machine::{Machine, Systemd};
 use super::request::{self, MAX_REQUEST_BYTES, Request};
 use super::trial::{Kind, Moment, Phase, Trial};
-use super::verify::{self, Stored};
+use super::verify::{self, ReleaseKeys, Stored};
 use daemon_core::wire::{MAX_RECORD_BYTES, MAX_SIGNATURE_BYTES};
 
 /// The names of the daemon's files in its folder of the request.
@@ -36,7 +35,7 @@ const TAKEN_FILE: &str = "taken";
 /// Why the second unit stopped before a decision. Names a step, never a value of a file.
 #[derive(Debug, thiserror::Error)]
 pub enum UnitError {
-    #[error("the release key of this program does not read")]
+    #[error("a release key of this program does not read")]
     NoKey,
     #[error("this program has no release target")]
     NoTarget,
@@ -65,10 +64,10 @@ pub fn dispatch() {
 /// Runs the second unit on this machine: the exit status.
 fn run_system() -> i32 {
     rustix::process::umask(rustix::fs::Mode::from_raw_mode(0o022));
-    let unit = match (verify::release_key(), own_target()) {
-        (Some(key), Some(target)) => Unit {
+    let unit = match (ReleaseKeys::built_in(), own_target()) {
+        (Some(keys), Some(target)) => Unit {
             layout: Layout::system(),
-            key,
+            keys,
             target,
             built: super::own_version(),
         },
@@ -86,11 +85,11 @@ fn failed(error: &UnitError) -> i32 {
     1
 }
 
-/// The second unit: its folders, the key that it trusts, its target, and the version of this
+/// The second unit: its folders, the keys that it trusts, its target, and the version of this
 /// program, which is the installed version while `installed.json` does not exist yet.
 pub struct Unit {
     pub layout: Layout,
-    pub key: PublicKey,
+    pub keys: ReleaseKeys,
     pub target: Target,
     pub built: Option<Version>,
 }
@@ -235,8 +234,9 @@ impl Unit {
             record: &record,
             signature: &signature,
         };
-        let (checked, admitted) = verify::admit(stored, &self.key, (asked, self.target), installed)
-            .map_err(ledger::refused)?;
+        let (checked, admitted) =
+            verify::admit(stored, &self.keys, (asked, self.target), installed)
+                .map_err(ledger::refused)?;
         let Hostile::Open(staged) = files::open_hostile(inbox, STAGED_FILE, checked.file.size)
         else {
             return Err(TryCause::FileMismatch);

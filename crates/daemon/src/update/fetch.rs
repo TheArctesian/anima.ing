@@ -215,13 +215,15 @@ impl Fetch {
         std::fs::create_dir_all(&self.inbox).map_err(|_| Stop::Refused(TryCause::NoSpace))?;
         let asked = self.asked(request);
         let (record, signature) = self.record(&asked).await?;
-        let key = verify::release_key().ok_or(Stop::Refused(TryCause::RecordSignature))?;
+        let keys =
+            verify::ReleaseKeys::built_in().ok_or(Stop::Refused(TryCause::RecordSignature))?;
         let expected = Expected {
             version: request.version,
             target: self.target,
             program: Program::Daemon,
         };
-        let checked = release_record::check(&record, &signature, &key, expected)
+        let checked = keys
+            .check(&record, &signature, expected)
             .map_err(|refusal| Stop::Refused(super::ledger::refused(refusal)))?;
         self.file(&asked, &checked.file).await?;
         let write = |name: &str, bytes: &[u8]| {
