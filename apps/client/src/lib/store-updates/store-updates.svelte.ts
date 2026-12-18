@@ -1,5 +1,5 @@
 import { isCheckDue, noticeFor, shouldAskAutomaticUpdates, type StoreNotice } from './notice';
-import type { StorePort } from './store';
+import type { StorePort } from '$lib/desktop/store-updates/store';
 
 /** The state of the store notice for the window (UPD-017). */
 export class StoreUpdates {

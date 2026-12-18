@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { StorePort } from '../store';
+import type { StorePort } from '$lib/desktop/store-updates/store';
 import { StoreUpdates } from '../store-updates.svelte';
 import { STORE_CHECK_INTERVAL_MS } from '../notice';
 

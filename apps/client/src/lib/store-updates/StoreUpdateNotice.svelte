@@ -2,7 +2,7 @@
   import { fade } from '$lib/motion/roles/transitions';
   import { press } from '$lib/motion/roles/press';
   import { StoreUpdates } from './store-updates.svelte';
-  import { appStore } from './store';
+  import { appStore } from '$lib/desktop/store-updates/store';
 
   const updates = new StoreUpdates(appStore);
 

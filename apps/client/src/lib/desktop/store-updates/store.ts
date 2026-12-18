@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
-import { IOS_BUNDLE_ID, listingFrom, lookupUrl } from './app-store';
-import type { StoreListing } from './notice';
+import { IOS_BUNDLE_ID, listingFrom, lookupUrl } from '$lib/store-updates/app-store';
+import type { StoreListing } from '$lib/store-updates/notice';
 
 const ASKED_KEY = 'anima.store-updates.asked-automatic';
 
@@ -18,6 +18,7 @@ export interface StorePort {
 export const appStore: StorePort = {
   async listing() {
     try {
+      // eslint-disable-next-line no-restricted-globals -- The public App Store lookup is outside the hub API (UPD-017).
       const reply = await fetch(lookupUrl(IOS_BUNDLE_ID));
       return reply.ok ? listingFrom(await reply.json(), IOS_BUNDLE_ID) : null;
     } catch {
