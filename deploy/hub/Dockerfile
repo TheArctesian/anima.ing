@@ -39,7 +39,8 @@ COPY apps/desktop/phone-name ./apps/desktop/phone-name
 COPY apps/desktop/workspace-preview ./apps/desktop/workspace-preview
 # The release version tells the hub which daemon release is its own (ROL-051); empty: none.
 ARG ANIMA_RELEASE_VERSION=
-RUN ANIMA_VERSION=$ANIMA_RELEASE_VERSION cargo build --release --locked --bin anima-hub
+ENV ANIMA_VERSION=$ANIMA_RELEASE_VERSION
+RUN cargo build --release --locked --bin anima-hub
 
 FROM debian:bookworm-20261027-slim
 RUN apt-get update \
