@@ -46,7 +46,7 @@ impl Pairing {
         } else {
             Action::Replace
         });
-        let p = self.trust.propose((subject, tick), who, keys, action);
+        let p = Authorities::propose((subject, tick), self.trust.sessions(who), keys, action);
         sqlx::query("INSERT INTO pairing_lab.challenge(operation,digest) VALUES($1,$2)")
             .bind(p.operation)
             .bind(p.digest().to_vec())

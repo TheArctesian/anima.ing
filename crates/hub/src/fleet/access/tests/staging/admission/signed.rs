@@ -45,9 +45,8 @@ impl Authorities {
     }
 
     pub fn propose(
-        &self,
         state: (Subject, i32),
-        who: &Identity,
+        sessions: Sessions,
         keys: &Keys,
         action: Action,
     ) -> Challenge {
@@ -57,7 +56,7 @@ impl Authorities {
             operation: Uuid::now_v7(),
             nonce,
             subject: state.0,
-            sessions: self.sessions(who),
+            sessions,
             action,
             owner: public(&keys.owner),
             issued: i64::from(state.1),
