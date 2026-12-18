@@ -89,7 +89,7 @@ async fn daemon(args: Vec<String>) -> ExitCode {
     if matches!(command, Command::Version) {
         println!("{}", cli::version_line());
         // HMD-055 parses all of stdout as a single version line.
-        if let Some(revision) = option_env!("ANIMA_SOURCE_REVISION").filter(|s| !s.is_empty()) {
+        if let Some(revision) = option_env!("ANIMA_DAEMON_COMMIT") {
             eprintln!("source revision {revision}");
         }
         return ExitCode::SUCCESS;

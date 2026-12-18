@@ -89,6 +89,68 @@ async fn r_122_daemon_status_gives_the_version_the_daemon_reported() {
     assert_eq!(run.json()["daemonVersion"], "0.3.1");
 }
 
+fn built(version: &Value, build: &Value) -> Value {
+    data(
+        json!({ "device": { "id": DEVICE, "name": "nas", "metricsSource": "DAEMON",
+        "metricsStale": false, "daemonVersion": version, "daemonBuild": build,
+        "readings": null } }),
+    )
+}
+
+/// Each row of `stdout` that starts with a name of `rows` ends with the value given beside it.
+fn has_rows(stdout: &str, rows: &[(&str, &str)]) {
+    for (name, value) in rows {
+        let row = stdout.lines().find(|line| line.starts_with(name));
+        assert!(
+            row.is_some_and(|row| row.ends_with(value)),
+            "{name} should end with {value}: {stdout}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn r_897_daemon_status_gives_the_build_and_how_the_program_is_replaced() {
+    let hub = FakeHub::start().await;
+    let commit = "2f2b1b6490c3a1e5d7f8a9b0c1d2e3f4a5b6c7d8";
+    let unknown = json!({ "versionKnown": false, "commit": null, "architecture": "x86_64",
+        "updater": "NONE" });
+    let image = json!({ "versionKnown": true, "commit": commit, "architecture": "aarch64",
+        "updater": "ANIMA_OS" });
+    let unit = json!({ "versionKnown": true, "commit": commit, "architecture": "x86_64",
+        "updater": "UNIT" });
+    hub.answer("DaemonStatus", built(&Value::Null, &unknown))
+        .answer("DaemonStatus", built(&json!("0.8.26"), &image))
+        .answer("DaemonStatus", built(&json!("0.8.26"), &unit));
+    let status = format!("daemon status {DEVICE}");
+
+    let run = hub.operator(TOKEN).run(&status).await;
+    run.succeeds();
+    has_rows(
+        &run.stdout,
+        &[
+            ("Daemon version", "unknown: built with no release version"),
+            ("Daemon commit", "unknown"),
+            ("Daemon architecture", "x86_64"),
+            ("Daemon updates", "Needs a manual installation"),
+        ],
+    );
+
+    let run = hub.operator(TOKEN).run(&status).await;
+    has_rows(
+        &run.stdout,
+        &[
+            ("Daemon version", "0.8.26"),
+            ("Daemon commit", commit),
+            ("Daemon architecture", "aarch64"),
+            ("Daemon updates", "Updated with Anima OS"),
+        ],
+    );
+
+    let run = hub.operator(TOKEN).run(&format!("{status} --json")).await;
+    assert_eq!(run.json()["daemonBuild"]["updater"], "UNIT");
+    assert_eq!(run.json()["daemonBuild"]["commit"], commit);
+}
+
 #[tokio::test]
 async fn met_012_daemon_enrol_prints_the_one_time_code_and_its_expiry() {
     let hub = FakeHub::start().await;

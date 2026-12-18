@@ -615,6 +615,27 @@ enum MetricsSource {
   DAEMON
 }
 
+"What a device's daemon says about its own program in its last batch (R-897, ROL-051, K8 Section 4). Text from the device, held to fixed forms."
+type DaemonBuild {
+  "False when the daemon was built with no release version: its version is unknown, and Device.daemonVersion is null."
+  versionKnown: Boolean!
+  "The source commit of the build, 40 lower-case hexadecimal digits; null when the build did not know it."
+  commit: String
+  "The architecture that the program was built for, such as x86_64 or aarch64: 1 to 32 lower-case letters, digits and _."
+  architecture: String!
+  updater: DaemonUpdater!
+}
+
+"How the program of a machine is replaced (ROL-015, ROL-044, AOS-030)."
+enum DaemonUpdater {
+  "The second unit of ROL-015 is installed: the daemon can update itself."
+  UNIT
+  "No second unit: only a person replaces the program. The client shows Needs a manual installation (ROL-044)."
+  NONE
+  "The program is part of the Anima OS image and is replaced with it. Daemon rollouts leave the machine out, and the client shows Updated with Anima OS (AOS-030)."
+  ANIMA_OS
+}
+
 "What the daemon of a device waits for from a person at that device (R-364)."
 enum DaemonNeed {
   "macOS waits for the person to allow the daemon to read its token in the Keychain (R-322)."
@@ -794,8 +815,10 @@ type Device {
   metricsSource: MetricsSource!
   "True when the source is DAEMON and no batch came in the last 30 seconds (MET-018)."
   metricsStale: Boolean!
-  "The version of the device's daemon from its last batch; null unless the source is DAEMON and the daemon sent one (R-122, ROL-051)."
+  "The version of the device's daemon from its last batch; null unless the source is DAEMON and the daemon sent one (R-122, ROL-051). A daemon built with no release version sends none: daemonBuild.versionKnown is then false (R-897)."
   daemonVersion: String
+  "The build of the device's daemon from its last batch: a known version, the commit, the architecture and the updater. Null unless the source is DAEMON and the daemon sent one; a daemon older than R-897 sends none (ROL-051, K8 Section 4)."
+  daemonBuild: DaemonBuild
   "What the device's daemon waits for from a person at the device; null unless the source is DAEMON and the desktop app of that computer reported a need. The next accepted batch clears it (R-364)."
   daemonNeed: DaemonNeed
   "The confirmed and the waiting key of the device's daemon, the confirmed key first; empty unless the source is DAEMON (K10 Section 15.10)."

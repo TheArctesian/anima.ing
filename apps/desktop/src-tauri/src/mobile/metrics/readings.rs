@@ -103,6 +103,7 @@ pub(super) fn batch(device: Uuid, now: DateTime<Utc>, path: &Path) -> Option<Bat
         distribution: None,
         hardware: None,
         daemon_version: None,
+        daemon_build: None,
         agent_usage: None,
         agent_threads: None,
         keys: None,

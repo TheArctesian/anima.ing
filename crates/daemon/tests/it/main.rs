@@ -46,7 +46,7 @@ fn hmd_055_the_build_revision_and_runtime_environment_do_not_change_the_version_
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_anima-daemon"))
         .arg("--version")
         .env_clear()
-        .env("ANIMA_SOURCE_REVISION", "runtime-override")
+        .env("ANIMA_DAEMON_COMMIT", "runtime-override")
         .env("ANIMA_VERSION", "999.999.999")
         .output()
         .expect("the daemon runs");
@@ -55,7 +55,7 @@ fn hmd_055_the_build_revision_and_runtime_environment_do_not_change_the_version_
         String::from_utf8_lossy(&output.stdout),
         format!("anima-daemon {}\n", env!("CARGO_PKG_VERSION"))
     );
-    let revision = option_env!("ANIMA_SOURCE_REVISION").filter(|s| !s.is_empty());
+    let revision = option_env!("ANIMA_DAEMON_COMMIT");
     let expected = revision.map_or_default(|value| format!("source revision {value}\n"));
     assert_eq!(String::from_utf8_lossy(&output.stderr), expected);
 }

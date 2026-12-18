@@ -225,7 +225,7 @@ impl Workshop<'_> {
         let binaries: Vec<&str> = rust_programs::of(target)
             .map(|(_, binary)| binary)
             .collect();
-        self.rust_programs(target, version).await?;
+        self.rust_programs(target, version, commit).await?;
         self.stage(
             target,
             &rust_programs::copies(&self.clone, target),

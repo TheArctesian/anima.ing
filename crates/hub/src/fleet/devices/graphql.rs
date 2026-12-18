@@ -29,12 +29,12 @@ pub use self::{
     },
     ssh::CredentialStored,
     standing::{
-        BatteriesOf, ChecksOf, DaemonNeedOf, DaemonVersionOf, GpusOf, ReadingsOf, ResolvedIpOf,
-        StaleOf, StatusOf, SuggestionsOf, UptimeOf, WebInterfacesOf, batteries_loader,
-        credential_loader, daemon_need_loader, daemon_version_loader, device_loader,
-        devices_by_site_loader, gpus_loader, rdp_credential_loader, readings_loader, site_loader,
-        stale_loader, vnc_credential_loader, web_interface_suggestions_loader,
-        web_interfaces_loader, work_loader,
+        BatteriesOf, ChecksOf, DaemonBuildOf, DaemonNeedOf, DaemonVersionOf, GpusOf, ReadingsOf,
+        ResolvedIpOf, StaleOf, StatusOf, SuggestionsOf, UptimeOf, WebInterfacesOf,
+        batteries_loader, credential_loader, daemon_build_loader, daemon_need_loader,
+        daemon_version_loader, device_loader, devices_by_site_loader, gpus_loader,
+        rdp_credential_loader, readings_loader, site_loader, stale_loader, vnc_credential_loader,
+        web_interface_suggestions_loader, web_interfaces_loader, work_loader,
     },
 };
 pub(crate) use input::device_id;

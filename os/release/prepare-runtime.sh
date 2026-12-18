@@ -17,7 +17,7 @@ fi
 # R-201 uses the source history, independently of the signed OS update floor.
 revision=$(git rev-parse HEAD)
 daemon_version=$(sh deploy/bin/commit-version "$revision")
-ANIMA_VERSION="$daemon_version" ANIMA_COMMIT="$revision" ANIMA_SOURCE_REVISION="$revision" \
+ANIMA_VERSION="$daemon_version" ANIMA_COMMIT="$revision" \
   cargo build --locked --release -p anima-daemon
 mkdir -p os/payload
 install -m755 target/release/anima-daemon os/payload/anima-daemon

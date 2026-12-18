@@ -47,7 +47,9 @@ if [ "$MARKS_ONLY" = true ]; then
 fi
 
 cargo_build() {
-    ( cd "$ROOT" && ANIMA_VERSION=$VERSION cargo build --release --locked \
+    # The daemon reports the commit it was built from (ROL-051, R-897); with no git, it is unknown.
+    ( cd "$ROOT" && ANIMA_VERSION=$VERSION ANIMA_COMMIT=$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true) \
+        cargo build --release --locked \
         --package anima-cli --bin anima \
         --package anima-local-hub --bin anima-local-hub \
         --package anima-hub --bin anima-hub \

@@ -51,6 +51,12 @@ approved by R-770 (operator, 2026-12-08; CON-001; THR-264; OD-THR145 B, OD-THR14
 are new, so it needs no new version of this contract. The hub side is built by TH205; the daemon side by TH206.
 The `containers` member of Section 4 was added by R-820 (operator, 2026-12-05; HOST-018, task H10; CON-001).
 It is an optional member, so it needs no new version of this contract (Section 1).
+The `daemonBuild` member of Section 4, the rule that a daemon with no release version sends no `daemonVersion`,
+and the state "Updated with Anima OS" of Section 8.4 were added by R-897 (operator, 2026-12-17; ROL-051 as changed;
+CON-001; task U29 of [daemon-and-hub-update-plan.md](../docs/plans/daemon-and-hub-update-plan.md)). The state of an
+Anima OS machine is the one that AOS-030 of [spare-computer-os.md](../docs/proposals/spare-computer-os.md) names. The
+member is optional, a hub older than R-897 ignores it, and a daemon older than R-897 sends none, so the change needs
+no new version of this contract and no `/daemon/v2/` (Section 1).
 
 This contract and the work route contract K10 ([work-route.md](work-route.md); accepted by R-209, 2026-11-19) are the whole interface between `anima-daemon` and the hub. The daemon makes the requests of K8 and of K10 and no other.
 
@@ -433,8 +439,32 @@ Request:
   - A hub older than this member ignores it, so the change needs no `/daemon/v2/`.
 - `daemonVersion`: optional (R-122). The version of the `anima-daemon` that sent the batch, in each batch. It
   is 1 to 64 bytes of ASCII letters, digits, `.`, `-` and `+`, and starts with a digit; any other text is
-  `MALFORMED`. A release build carries the release version (`ANIMA_VERSION`, as `anima` does); any other build
-  carries the crate version. Absent means a daemon older than R-122, and a hub older than R-122 ignores it.
+  `MALFORMED`. A release build carries the release version (`ANIMA_VERSION`, as `anima` does). A build with no
+  release version sends no `daemonVersion` and says so in `daemonBuild` (R-897): its version is unknown, and it never
+  sends the crate version (`0.1.0`) in its place. Absent with no `daemonBuild` means a daemon older than R-122, or a
+  daemon older than R-897 that was built with no release version; a hub older than R-122 ignores it. A daemon older
+  than R-897 that was built with no release version sends the crate version, and the hub cannot tell it from a release.
+- `daemonBuild`: optional (R-897, ROL-051). What the daemon says about its own program, in each batch:
+
+  ```json
+  { "daemonBuild": { "versionKnown": true, "commit": "2f2b1b6490c3a1e5d7f8a9b0c1d2e3f4a5b6c7d8", "architecture": "x86_64", "updater": "none" } }
+  ```
+
+  - `versionKnown`: true when the program was built with a release version (`ANIMA_VERSION`); the batch then has
+    `daemonVersion`. False when it was built with none; the batch then has no `daemonVersion`, and a batch with both
+    is `MALFORMED`.
+  - `commit`: optional. The commit of the source that the program was built from (`ANIMA_COMMIT` at the build), 40
+    lower-case hexadecimal digits. Absent means that the build did not know its commit.
+  - `architecture`: the architecture that the program was built for (`x86_64`, `aarch64`), 1 to 32 bytes of
+    lower-case ASCII letters, digits and `_`.
+  - `updater`: how the program of this machine is replaced. `unit`: the second unit of ROL-015 is installed, so the
+    daemon can update itself; such a daemon also sends the `update` member (Section 8.1). `none`: no second unit is
+    installed; only a person can replace the program (ROL-044). `anima_os`: the program is part of the Anima OS
+    image (the `ID` of `/etc/os-release` is `anima`) and is replaced only with the image (AOS-030); no daemon
+    rollout includes the machine. A daemon that sends `none` or `anima_os` sends no `update` member. The hub reads
+    an `updater` that it does not know as `none`, so a newer daemon can talk to an older hub.
+  - A value that breaks these rules makes the batch `MALFORMED`. Absent means a daemon older than R-897, and a hub
+    older than R-897 ignores it. The member holds no path, no host name and no other text from the device.
 - `agentUsage`: optional (R-135; AIS-018, AIS-019). The use of the AI agent programs on the device: counts
   only, never the text of a session, a title, the path of a folder, a login, a token, or the identifier of an
   account (AIS-018, AIS-022). Its member `accounts` gives the key, the email address, the plan and the limits
@@ -596,6 +626,9 @@ The hub:
   changes nothing. Deleting the device deletes its sessions and its usage state;
 - keeps the `daemonVersion` of the newest accepted batch, or no version when that batch had none, and
   forgets it when it gives the device a new token (R-122). `Device.daemonVersion` serves it;
+- keeps the `daemonBuild` of the newest accepted batch, or none when that batch had none, and forgets it when it
+  gives the device a new token (R-897). `Device.daemonBuild` serves it, with `versionKnown`, `commit`,
+  `architecture` and `updater`;
 - with `update` present, keeps it as the update state of the device (Section 8), and forgets it when it gives
   the device a new token; with `update` absent, the device has no update function (ROL-044);
 - records the time of the last accepted batch for MET-018 (R-098 a). Any accepted batch resets it, even one
@@ -873,6 +906,7 @@ those of the client. This table is the order of the tests: the first row that is
 | State | True when |
 | --- | --- |
 | Enrol again | The daemon token of the device ended (MET-013, ROL-043) |
+| Updated with Anima OS | The newest accepted batch had `daemonBuild.updater` `anima_os` (AOS-030, R-897) |
 | Needs a manual installation | The newest accepted batch had no `update` member (ROL-044) |
 | Set off at the machine | `switch` is `off` |
 | Held | The operator holds the machine (ROL-028) |

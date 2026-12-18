@@ -2,8 +2,8 @@
 
 use chrono::{DateTime, TimeDelta, Utc};
 
-use super::{Pusher, VERSION, inventory};
-use daemon_core::wire::{Announcements, Batch, ContainerUsageBatch};
+use super::{Pusher, inventory};
+use daemon_core::wire::{Announcements, Batch, ContainerUsageBatch, DaemonBuild, Updater};
 
 const SAMPLE_AHEAD: TimeDelta = TimeDelta::seconds(60);
 
@@ -65,12 +65,14 @@ impl Pusher {
             agent_threads: self.thread_summaries.outgoing(self.marks.as_ref()),
             ..self.announced.clone()
         };
-        let mut batch = Batch::new(
-            self.device,
-            self.backlog.batch().first(count).points(),
-            announced,
-        )
-        .from_daemon(VERSION);
+        let mut batch = signed(
+            Batch::new(
+                self.device,
+                self.backlog.batch().first(count).points(),
+                announced,
+            ),
+            self.updater,
+        );
         if let Some(keys) = &self.keys {
             batch = batch.with_keys(keys.held());
         }
@@ -94,4 +96,29 @@ impl Pusher {
         }
         batch
     }
+}
+
+// What each batch says about this program: its release version, its commit, its architecture
+// and how it is replaced (R-122, R-897, ROL-051).
+
+/// The release version, which `build.rs` sets only for a build with `ANIMA_VERSION`. Without it
+/// the batch sends no `daemonVersion` and says that the version is unknown, never the crate
+/// version (ROL-051).
+const RELEASE: Option<&str> = option_env!("ANIMA_DAEMON_RELEASE");
+
+/// The source commit, which `build.rs` sets only for a build with `ANIMA_COMMIT`.
+const COMMIT: Option<&str> = option_env!("ANIMA_DAEMON_COMMIT");
+
+/// No release installs the second unit of ROL-015 yet (tasks U6 and U28), so this program
+/// cannot update itself; the check of that unit replaces this value when it exists.
+const SECOND_UNIT: bool = false;
+
+/// The updater of a machine whose `/etc/os-release` names `distribution` (AOS-030).
+pub(super) fn updater(distribution: Option<&str>) -> Updater {
+    Updater::of(distribution, SECOND_UNIT)
+}
+
+/// `batch`, signed with the build of this program and its release version when it has one.
+pub(super) fn signed(batch: Batch, updater: Updater) -> Batch {
+    batch.from_daemon(DaemonBuild::of(RELEASE, COMMIT, updater), RELEASE)
 }
