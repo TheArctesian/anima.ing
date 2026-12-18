@@ -303,13 +303,13 @@ Each question is a row of the "Open decisions" table of
 [hosted-applications-plan.md](../../plans/hosted-applications-plan.md#open-decisions). The H87 row
 names OD-NEW-h171check for the activation of the read.
 
-| Decision | Question | Recommendation |
-| --- | --- | --- |
-| OD-NEW-h171check | Is the protected check of R-907 the job ledger of the Hub (layer L) and a receipt that the machine keeps and sends in its signed claims (layer M, the K10 text of Section 7.3)? A: both layers; the Hub keeps the receipts in memory only. B: both layers; the Hub also stores the receipts, which loses the protection against a restore. C: layer L and the owner recovery step only; a restore of the whole database stays uncovered, so the read stays off. D: no more work; the read stays off. | A |
-| OD-NEW-h171restore | After a restore that nobody detected, can the read show the restored commit when the machine receipt names the same job? A: yes; it is the commit that the machine applied. B: no; each restore needs the owner step first, and the Hub has no mark of a restore today. | A |
-| OD-NEW-h171reasons | Approve the K1 status root of Section 7.1, and does a read key get the reason? A: yes to both; the reasons are fixed values with no text from the machine. B: the root, with only VERIFIED or UNAVAILABLE for a read key. C: no root; the read stays null with no reason. | A |
-| OD-NEW-h171trigger | Add the trigger of the database owner that removes an H87 record at each claim of the application (Section 7.2)? A: yes, as more protection against an old writer. B: no; layers L and M are sufficient. | A |
-| OD-NEW-h171release | For the update owner: with layers L and M, an old writer can only make the read unavailable. Does the release that turns the read on still need the ROL-036 exception? A: no for this read; the 1134 check of the release procedure stays. B: yes. | A |
+The plan rows are the owners of these questions. This list repeats them for the reader.
+
+- **OD-NEW-h171check.** Is the protected check of R-907 the job ledger of the Hub (layer L) and a receipt that the machine keeps and sends in its signed claims (layer M, the K10 text of Section 7.3)? A: both layers; the Hub keeps the receipts in memory only. B: both layers; the Hub also stores the receipts, which loses the protection against a restore. C: layer L and the owner recovery step only; a restore of the whole database stays uncovered, so the read stays off. D: no more work; the read stays off. Recommendation: A.
+- **OD-NEW-h171restore.** After a restore that nobody detected, can the read show the restored commit when the machine receipt names the same job? A: yes; it is the commit that the machine applied. B: no; each restore needs the owner step first, and the Hub has no mark of a restore today. Recommendation: A.
+- **OD-NEW-h171reasons.** Approve the K1 status root of Section 7.1, and does a read key get the reason? A: yes to both; the reasons are fixed values with no text from the machine. B: the root, with only VERIFIED or UNAVAILABLE for a read key. C: no root; the read stays null with no reason. Recommendation: A.
+- **OD-NEW-h171trigger.** Add the trigger of the database owner that removes an H87 record at each claim of the application (Section 7.2)? A: yes, as more protection against an old writer. B: no; layers L and M are sufficient. Recommendation: A.
+- **OD-NEW-h171release.** For the update owner: with layers L and M, an old writer can only make the read unavailable. Does the release that turns the read on still need the ROL-036 exception? A: no for this read; the 1134 check of the release procedure stays. B: yes. Recommendation: A.
 
 ## 10. Tests and commands
 
@@ -319,8 +319,9 @@ Run in the worktree with `DATABASE_URL` unset. `with-postgres.ts` starts a dispo
 | --- | --- |
 | `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --no-fail-fast -E 'test(/h87_/)'` | Pass: 9 tests run, 9 passed (2026-12-18) |
 | `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --no-fail-fast -E 'test(/h171_/)'` | Pass: 4 tests run, 4 passed (2026-12-18) |
-| `bun run gates:changed` | RESULT-GATES |
-| `bun run quality:documents` | RESULT-DOCUMENTS |
+| `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --no-fail-fast -E 'test(/h87_\|h171_/)'` | Pass: 13 tests run, 13 passed (2026-12-18) |
+| `bun run gates:changed` | Not complete. `documents`, `fmt` and `clippy` (`-p anima-hub -p anima-daemon -p anima-cli -p anima-app --all-targets -D warnings`) pass. `rust-test` (the whole `anima-hub` suite) did not finish on the shared machine: the first run stopped when the disk was full; the second ran 2241 of 5310 tests, 2239 passed and two timing tests (`not_004_a_test_to_a_silent_*_ends_within_the_time_limit`) failed at a load average above 40 and passed alone; the third was stopped at the 2,300th test when the disk was full again and test databases could not be made (`53100`, no space left on device). The gates after `rust-test` did not run. No failure is in a file that this task changed. |
+| `bun run quality:register`, then `bun run quality:documents` | `documents: ok` (2026-12-18) |
 
 ## 11. The model and the limits of this review
 
