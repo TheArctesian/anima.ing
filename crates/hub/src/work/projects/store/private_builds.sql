@@ -33,6 +33,7 @@ CREATE TABLE private_builds.consumed (
     reviewer uuid NOT NULL,
     authority uuid NOT NULL,
     epoch uuid NOT NULL,
+    fk_lock boolean GENERATED ALWAYS AS (true) STORED,
     CHECK (NOT ('00000000-0000-0000-0000-000000000000'::uuid = ANY
         (ARRAY[tenant,project,recipe_revision,decision,handle,reviewer,authority,epoch]))),
     CHECK (decision<>handle)
@@ -77,6 +78,11 @@ REVOKE ALL ON ALL TABLES IN SCHEMA private_builds FROM PUBLIC, anima_runtime;
 -- the external fence and independent continuity checks before reopening.
 REVOKE UPDATE, DELETE, TRUNCATE ON private_builds.consumed,
     private_builds.settled, private_builds.retired FROM CURRENT_USER;
+
+-- PostgreSQL checks referencing inserts with FOR KEY SHARE as the parent
+-- owner. It needs UPDATE on at least one column. Only this constant can be
+-- assigned DEFAULT. Keep every identity column immutable and runtime denied.
+GRANT UPDATE (fk_lock) ON private_builds.consumed TO CURRENT_USER;
 
 -- Future trusted callers must establish the current human session themselves.
 -- An opaque selector alone is never authority. No access to raw job records.
