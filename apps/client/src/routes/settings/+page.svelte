@@ -8,6 +8,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { useHub } from '$lib/hub/context';
+  import { isOnThisComputer } from '$lib/hub/hub';
   import HubRows from '$lib/hub-address/HubRows.svelte';
   import HubLinkRow from '$lib/link/HubLinkRow.svelte';
   import LinkDevicesSection from '$lib/link/LinkDevicesSection.svelte';
@@ -32,6 +33,7 @@
   import ThemeRow from '$lib/theme/ThemeRow.svelte';
   import TypefaceRows from '$lib/typeface/TypefaceRows.svelte';
   import DesktopRows from '$lib/updates/DesktopRows.svelte';
+  import MachineUpdatesSection from '$lib/updates/machines/MachineUpdatesSection.svelte';
   import VpnSection from '$lib/vpn/VpnSection.svelte';
   import PageHeader from '$lib/page/PageHeader.svelte';
   import { resolve as entrance } from '$lib/motion/roles/resolve';
@@ -143,6 +145,13 @@
 
   <div class="panel" hidden={active !== SECTIONS.retention.id}>
     <SettingsSection {...SECTIONS.retention}><RetentionSection /></SettingsSection>
+  </div>
+
+  <!-- A function of the hub: it shows on every platform (U7 of daemon-and-hub-update-plan.md). -->
+  <div class="panel" hidden={active !== SECTIONS.machineUpdates.id}>
+    <SettingsSection {...SECTIONS.machineUpdates}>
+      {#if active === SECTIONS.machineUpdates.id}<MachineUpdatesSection localHub={localHub && isOnThisComputer(hub.address)} />{/if}
+    </SettingsSection>
   </div>
 
   <!-- This computer (R-224). -->
