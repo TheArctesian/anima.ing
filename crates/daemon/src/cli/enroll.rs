@@ -1,6 +1,5 @@
 //! Personal daemon enrollment and initial workspace policy.
 use super::{CodeSource, ExitCode, Home, KeyStore, TokenStore, cli, failure, read_code, usage};
-#[cfg(unix)]
 use super::{serves_a_person, start_here};
 use anima_daemon::hub::{HubClient, TIMEOUT, enrolment::Enrolment};
 
@@ -36,7 +35,6 @@ pub(super) async fn enrol(
         Ok(current) => current.is_none(),
         Err(error) => return failure(&error),
     };
-    #[cfg(unix)]
     if !remote_code
         && serves_a_person(home.dir())
         && let Err(error) = start_here::turn_and_say(home, false)
@@ -49,16 +47,15 @@ pub(super) async fn enrol(
             if let Err(error) = KeyStore::open(home).forget() {
                 return failure(&error);
             }
-            #[cfg(unix)]
             if remote_code
                 && fresh
                 && serves_a_person(home.dir())
-                && let Some(user) = std::env::var_os("HOME")
+                && let Some(user) =
+                    std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
             {
                 setup_workspace(home, std::path::Path::new(&user));
             }
-            #[cfg(not(unix))]
-            let _ = (fresh, remote_code);
+
             eprintln!("Enrolled {name}. Start the daemon with `anima-daemon run`.");
             ExitCode::SUCCESS
         }
@@ -66,7 +63,6 @@ pub(super) async fn enrol(
     }
 }
 
-#[cfg(unix)]
 fn setup_workspace(home: &Home, user: &std::path::Path) {
     match start_here::first_workspace(home, user) {
         Ok(true) => eprintln!(

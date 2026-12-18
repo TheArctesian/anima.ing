@@ -15,7 +15,10 @@
   }
 
   const { job, lines, failed }: Props = $props();
-  const text = $derived(shownLines(lines));
+  let search = $state('');
+  let failures = $state(false);
+  const cleaned = $derived(shownLines(lines));
+  const text = $derived(cleaned.filter(line => (!failures || isFailureLine(line)) && line.toLowerCase().includes(search.trim().toLowerCase())));
 
   const FOLLOW_SLACK_PX = 24;
 
@@ -38,6 +41,8 @@
 
   $effect(() => {
     void job.id;
+    search = '';
+    failures = false;
     following = true;
   });
 
@@ -55,6 +60,8 @@
       {#if job.builderName}<span>on {job.builderName}</span>{/if}
       <span>{text.length === 1 ? '1 line' : `${String(text.length)} lines`}</span>
     </span>
+    <input type="search" placeholder="Find in output" aria-label="Find in output" bind:value={search} />
+    <button tabindex="0" type="button" aria-pressed={failures} onclick={() => failures = !failures}>Errors only</button>
   </header>
   {#if failed}
     <p class="problem" role="alert">Log did not load.</p>
@@ -62,7 +69,7 @@
     <!-- Always present, so a screen reader announces each new line politely (BLD-081). -->
     <div class="body" role="log" aria-live="polite" aria-label="Build log">
       {#if text.length === 0}
-        <p class="quiet">No log lines yet.</p>
+        <p class="quiet">{cleaned.length ? 'No matching lines.' : 'No log lines yet.'}</p>
       {:else}
         <!-- A scrolling log must be reachable by keyboard to be read (WCAG 2.1.1). -->
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -78,6 +85,10 @@
 </section>
 
 <style>
+  button { background: transparent; border: none; font: inherit; cursor: pointer; }
+  input { font: inherit; background: var(--surface-sunken); color: var(--text); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-sm); min-inline-size: 0; padding: var(--space-1); }
+  button { color: var(--accent); padding: var(--space-2); }
+  [aria-pressed=true] { background: var(--surface-selected); }
   .panel {
     display: flex;
     flex-direction: column;

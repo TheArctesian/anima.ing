@@ -101,8 +101,15 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         Ok(home) => home,
         Err(error) => return failure(&error),
     };
+    dispatch(command, home).await
+}
+
+async fn dispatch(command: Command, home: Home) -> ExitCode {
     match command {
         Command::Run { hosted_hub } => run(&home, hosted_hub).await,
+        Command::ProviderTools(value) => {
+            done(anima_daemon::provider_install::reconcile(&home, Some(&value)).await)
+        }
         Command::Threads => Box::pin(threads(home.dir().to_owned())).await,
         #[cfg(target_os = "linux")]
         Command::WorkspaceAuthCodex | Command::WorkspaceAuthClaude | Command::SourceArtifact => {
@@ -118,10 +125,19 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         Command::Stop => stop_unit(),
         Command::Work { on } => done(work_switch::turn_and_say(&home, on)),
         Command::WorkRepositories(entries) => work_switch::set_repositories(&home, &entries),
+        #[cfg(unix)]
+        Command::ShareModels(on) => done(start_here::share_models(&home, on)),
         Command::ThreadsHere { on } => done(start_here::turn_and_say(&home, on)),
         Command::ThreadsFolders(folders) => done(start_here::set_folders_and_say(&home, &folders)),
         Command::SignIns { program, allow } => done(sign_in_switch(&home, program, allow)),
+        #[cfg(windows)]
+        Command::Jobs { .. } | Command::Applications(_) | Command::ShareModels(_) => {
+            eprintln!("This Windows daemon supports personal Code sessions only.");
+            ExitCode::FAILURE
+        }
+        #[cfg(unix)]
         Command::Jobs { on } => units::turn_jobs(on, &home),
+        #[cfg(unix)]
         Command::Applications(ask) => units::turn_applications(ask),
         Command::KeyRead { name } => key_read(&name, &home),
         Command::Holder { .. } | Command::HolderPublicRoot(_) | Command::Version => {
@@ -279,6 +295,12 @@ async fn run(home: &Home, hosted_hub: Option<std::path::PathBuf>) -> ExitCode {
     #[cfg(unix)]
     if hosted_hub.is_none() {
         units::refresh::at_start(home);
+    }
+    if hosted_hub.is_none() && serves_a_person(home.dir()) {
+        let local = Home::at(home.dir().to_owned());
+        tokio::spawn(async move {
+            let _ = anima_daemon::provider_install::reconcile(&local, None).await;
+        });
     }
     let runner = (hosted_hub.is_none() && serves_a_person(home.dir()))
         .then(|| tokio::spawn(threads(home.dir().to_owned())));

@@ -2,6 +2,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import Conversation from './Conversation.svelte';
+import { PlainConversation } from './chat.svelte';
 import { chatKey } from './record';
 
 interface Request {
@@ -30,8 +31,8 @@ afterEach(async () => {
   document.body.replaceChildren();
 });
 
-function mountAt(origin: string, account = 'operator-one'): void {
-  app = mount(Conversation, { target: document.body, props: { origin, key: chatKey(origin, account) } });
+function mountAt(origin: string, account = 'operator-one', discover?: () => Promise<{ id: string }[]>): void {
+  app = mount(Conversation, { target: document.body, props: { origin, discover, key: chatKey(origin, account) } });
   flushSync();
 }
 
@@ -109,7 +110,7 @@ it('keeps a cancelled or failed prompt and discards its fragments before the nex
   button('Send').click();
   await vi.waitFor(() => expect(calls.sendChat.mock.calls).toHaveLength(1));
   const initial = sending();
-  expect(initial.input).toMatchObject({ origin: LOCAL, model: 'local-second', messages: [{ role: 'user', content: 'First line\nSecond line' }] });
+  expect(initial.input).toMatchObject({ origin: LOCAL, model: 'local-second', messages: [{ role: 'user', content: expect.stringMatching(/^Answer in Markdown.*OpenUI.*User request:\nFirst line\nSecond line$/s) }] });
   initial.receive('Partial answer');
   await vi.waitFor(() => expect(document.body.textContent).toContain('Partial answer'));
 
@@ -137,7 +138,7 @@ it('keeps a cancelled or failed prompt and discards its fragments before the nex
   button('Send').click();
   await vi.waitFor(() => expect(calls.sendChat.mock.calls).toHaveLength(3));
   expect(sending().input.messages).toEqual([
-    { role: 'user', content: 'First line\nSecond line' },
+    { role: 'user', content: expect.stringMatching(/^Answer in Markdown.*OpenUI.*User request:\nFirst line\nSecond line$/s) },
     { role: 'assistant', content: '**Safe** <em data-model-output="1">text</em>' },
     { role: 'user', content: 'Next message' },
   ]);
@@ -186,4 +187,83 @@ it('keeps an unreadable saved conversation intact and blocks partial replay', as
   button('Send').click();
   expect(calls.sendChat).not.toHaveBeenCalled();
   expect(localStorage.getItem(key)).toBe(raw);
+});
+
+it('lists hub models without granting send access until native registration succeeds', async () => {
+  calls.listChatModels.mockRejectedValueOnce('Register the model address for this hub first.')
+    .mockResolvedValue({ data: [{ id: 'ready' }] });
+  mountAt(LOCAL, 'operator-one', () => Promise.resolve([{ id: 'remote' }, { id: 'remote' }]));
+  await vi.waitFor(() => expect(alert()).toContain('register Chat automatically'));
+  expect(document.querySelector('select')?.value).toBe('remote');
+  expect(document.querySelectorAll('option')).toHaveLength(1);
+  type('Show me a summary');
+  button('Send').click();
+  expect(calls.sendChat).not.toHaveBeenCalled();
+  button('Refresh models').click();
+  await vi.waitFor(() => expect(document.querySelector('select')?.value).toBe('ready'));
+  expect(alert()).toBe('');
+  expect(button('Send').getAttribute('aria-disabled')).toBe('false');
+});
+
+it('keeps the draft and explains that automatic registration cannot restore access', async () => {
+  calls.listChatModels.mockRejectedValue('The hub did not allow first-time model registration.');
+  mountAt(LOCAL);
+  await vi.waitFor(() => expect(alert()).toContain('cannot restore revoked access'));
+  type('Keep this draft');
+  button('Refresh models').click();
+  await vi.waitFor(() => expect(calls.listChatModels).toHaveBeenCalledTimes(2));
+  expect(draft()).toBe('Keep this draft');
+  expect(button('Send').getAttribute('aria-disabled')).toBe('true');
+});
+
+it('opens the exact picker selection instead of the first available model', async () => {
+  calls.listChatModels.mockResolvedValue({ data: [{ id: 'first' }, { id: 'second' }] });
+  calls.sendChat.mockResolvedValue(undefined);
+  app = mount(Conversation, { target: document.body, props: { origin: LOCAL, key: null, selection: { model: 'second' } } });
+  await vi.waitFor(() => expect(document.querySelector('select')?.value).toBe('second'));
+  type('local only');
+  button('Send').click();
+  expect(sending().input.model).toBe('second');
+});
+
+
+it.each(['completion', 'cancellation'])('applies the latest picker handoff after reply %s', async (finish) => {
+  const reply = Promise.withResolvers<unknown>();
+  const stopped = Promise.withResolvers<undefined>();
+  calls.listChatModels.mockResolvedValue({ data: [{ id: 'first' }, { id: 'second' }, { id: 'third' }] });
+  calls.sendChat.mockReturnValue(reply.promise);
+  calls.cancelChat.mockReturnValue(stopped.promise);
+  const chat = new PlainConversation(LOCAL, null);
+  await chat.loadModels();
+  chat.draft = 'Original question';
+  const sent = chat.ask();
+  sending().receive('Original reply');
+  await chat.loadModels('second');
+  const cancelling = finish === 'cancellation' ? chat.stop() : undefined;
+  await chat.loadModels('third');
+  expect(chat.model).toBe('first');
+  expect(calls.listChatModels).toHaveBeenCalledTimes(1);
+  reply.resolve(undefined);
+  await sent;
+  stopped.resolve(undefined);
+  await cancelling;
+  await vi.waitFor(() => expect(chat.model).toBe('third'));
+  expect(chat.turns.map((turn) => turn.model)).toEqual(cancelling ? [] : ['first']);
+  expect(chat.draft).toBe(cancelling ? 'Original question' : '');
+  expect(calls.listChatModels).toHaveBeenCalledTimes(2);
+  chat.close();
+});
+
+it('does not redirect existing history to a different runtime during a partial refresh', async () => {
+  calls.listChatModels.mockResolvedValueOnce({ data: [{ id: 'hosted' }] }).mockResolvedValue({ data: [{ id: '@ollama/local' }] });
+  const chat = new PlainConversation(LOCAL, null);
+  await chat.loadModels();
+  chat.draft = 'Keep this local';
+  await chat.loadModels();
+  expect(chat.model).toBe('');
+  expect(chat.canSend).toBe(false);
+  expect(chat.listProblem).toContain('no longer available');
+  chat.model = '@ollama/local';
+  expect(chat.canSend).toBe(true);
+  chat.close();
 });

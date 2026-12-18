@@ -12,13 +12,27 @@
 
   interface Props {
     feed: LogFeed;
+    selection?: readonly import('../api').LogEvent[];
+    inspect?: (id: string) => void;
+    active?: string | undefined;
     now: () => Date;
     /** The clock of the loading thresholds; tests pass their own. */
     clock?: LoadingClock;
   }
 
-  const { feed, now, clock }: Props = $props();
-  const rows = $derived(feed.log?.rows ?? []);
+  const { feed, now, clock, selection, inspect, active }: Props = $props();
+  function navigate(event: KeyboardEvent, index: number) {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const button = event.currentTarget as HTMLButtonElement;
+    const next = index + (event.key === 'ArrowDown' ? 1 : -1);
+    const row = rows[next];
+    if (!row) return;
+    event.preventDefault();
+    button.closest('ol')?.querySelectorAll('button.message')[next]?.scrollIntoView({block:'nearest'});
+    button.closest('ol')?.querySelectorAll<HTMLButtonElement>('button.message')[next]?.focus();
+    inspect?.(row.id);
+  }
+  const rows = $derived(selection ?? feed.log?.rows ?? []);
   const loading = $derived(feed.log === null && feed.error === null);
   // The clock is fixed for the life of the list.
   // svelte-ignore state_referenced_locally
@@ -66,7 +80,9 @@
               href={resolve('/devices/[id]', { id: row.deviceId })}>{row.deviceName}</a
             >{:else}{deviceLabel(row.deviceName)}{/if}</span
         >
-        <span class="message">{row.message}</span>
+        {#if inspect}
+          <button tabindex="0" type="button" class="message" onkeydown={(event) => navigate(event,index)} aria-pressed={active === row.id} onclick={() => inspect?.(row.id)}>{row.message}</button>
+        {:else}<span class="message">{row.message}</span>{/if}
       </li>
     {:else}
       {#if feed.log !== null}<li class="none">No events</li>{/if}
@@ -97,6 +113,8 @@
 {/if}
 
 <style>
+  button.message { background: transparent; padding: 0; border: none; text-align: start; cursor: pointer; color: inherit; }
+  .row:has([aria-pressed=true]) { background: var(--surface-selected); }
   .stack {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

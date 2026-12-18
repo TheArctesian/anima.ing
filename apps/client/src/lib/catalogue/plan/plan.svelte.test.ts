@@ -4,9 +4,10 @@ import { buildSchema, getOperationAST, GraphQLError, graphqlSync, Kind, parse, v
 import { flushSync, mount, unmount } from 'svelte';
 import { expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
-import { createRequestHub, NO_HUB_ADDRESS } from '$lib/hub/hub';
+import { createRequestHub, NO_HUB_ADDRESS, UNREACHABLE } from '$lib/hub/hub';
 import schemaText from '../../../../../../contracts/schema.graphql?raw';
 import fixture from '../../../../../../crates/anima-cli/tests/it/catalogue/plan.json';
+import { RecipeReview } from './review.svelte';
 import { catalogueApi } from '../api';
 import CatalogueView from '../CatalogueView.svelte';
 import { ENTRIES } from '../fixtures/entries';
@@ -135,4 +136,19 @@ it('H73: the selected recipe and machine read observed ports separately from Ins
   } finally {
     await unmount(view);
   }
+});
+
+it('H164 ignores a late plan after changing machines and returning to the first', async () => {
+  const review = new RecipeReview(entry.id, undefined);
+  const load = vi.fn(async () => ({ ok: false as const, error: UNREACHABLE }));
+  review.choice = fixture.machine.id;
+  const first = review.refresh(fixture.machine.id, load);
+  const wrong = review.refresh(fixture.refused.id, load);
+  expect(load).toHaveBeenCalledTimes(1);
+  review.choice = fixture.refused.id;
+  review.choice = fixture.machine.id;
+  await Promise.all([first, wrong]);
+  expect(review.read).toBeNull();
+  await review.refresh(fixture.machine.id, load);
+  expect(review.read?.result).toEqual({ ok: false, error: UNREACHABLE });
 });

@@ -38,6 +38,7 @@ const MAX_VERSION_BYTES: usize = 64;
 /// tools this hub knows by name.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Accepted {
+    pub storage: Option<super::StorageReport>,
     pub location: Option<super::LocationReport>,
     pub points: Vec<Point>,
     pub gpus: Option<Vec<BatchGpu>>,
@@ -84,11 +85,7 @@ impl Batch {
             && gpus_fit(self.gpus.as_deref())
             && drives_fit(self.drives.as_deref())
             && batteries_fit(self.batteries.as_deref())
-            && self.reports_fit()
-            && self
-                .containers
-                .as_ref()
-                .is_none_or(ContainerUsageBatch::fits);
+            && self.reports_fit();
         if !shaped {
             return Err(RefusalCode::Malformed);
         }
@@ -123,6 +120,7 @@ impl Batch {
             batteries: self.batteries,
             inventory,
             hardware,
+            storage: self.storage.filter(|s| s.valid(now)),
             location: self.location.filter(|report| report.valid(now)),
             containers: self.containers,
             daemon_version: self.daemon_version,
@@ -140,7 +138,10 @@ impl Batch {
     /// version, its thread summaries, session references and sign-ins, the keys it holds and its
     /// update.
     fn reports_fit(&self) -> bool {
-        self.daemon_version.as_deref().is_none_or(is_version)
+        self.containers
+            .as_ref()
+            .is_none_or(ContainerUsageBatch::fits)
+            && self.daemon_version.as_deref().is_none_or(is_version)
             && self
                 .agent_threads
                 .as_ref()

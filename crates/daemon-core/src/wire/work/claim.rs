@@ -19,6 +19,7 @@ pub enum Switch {
 pub enum WorkOs {
     Linux,
     Macos,
+    Windows,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -36,6 +37,7 @@ impl WorkOs {
         match self {
             Self::Linux => "linux",
             Self::Macos => "macos",
+            Self::Windows => "windows",
         }
     }
 }

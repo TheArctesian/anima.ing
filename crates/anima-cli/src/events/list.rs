@@ -24,6 +24,12 @@ pub struct ListArgs {
     /// Only events at or after this time (RFC 3339, such as 2026-11-01T00:00:00Z).
     #[arg(long)]
     since: Option<String>,
+    /// Exclude events at or after this RFC 3339 instant.
+    #[arg(long)]
+    until: Option<String>,
+    /// Return complete severity counts for the interval, independent of event paging.
+    #[arg(long)]
+    timeline: bool,
     /// Only events whose message or device name holds this text, with case ignored (LOG-011).
     #[arg(long, value_name = "TEXT")]
     search: Option<String>,
@@ -65,6 +71,7 @@ impl ListArgs {
             .choices("--source", &self.source)
             .flag("--device", self.device.as_deref())
             .flag("--since", self.since.as_deref())
+            .flag("--until", self.until.as_deref())
             .flag("--search", self.search.as_deref())
     }
 
@@ -86,8 +93,13 @@ impl ListArgs {
                 .filter(|sources: &Vec<_>| !sources.is_empty()),
             device_id,
             since: self.since,
+            until: self.until,
             text: self.search,
         };
+        if self.timeline {
+            let bins = timeline(&hub, filter).await?;
+            return invocation.output.raw(&bins);
+        }
         let first = Some(page_size(self.limit, self.all, MAX_PAGE));
         let (hub, filter) = (&hub, &filter);
         let events = fetch(self.after, self.all, move |after| async move {
@@ -103,6 +115,39 @@ impl ListArgs {
         note_next(invocation, &events, "events", &command);
         Ok(())
     }
+}
+
+pub(crate) async fn timeline(
+    hub: &crate::hub::Hub,
+    filter: event_list::EventFilter,
+) -> Result<serde_json::Value, crate::hub::HubError> {
+    use super::documents::{EventTimeline, event_timeline};
+    let vars = event_timeline::Variables {
+        filter: Some(event_timeline::EventFilter {
+            device_id: filter.device_id,
+            since: filter.since,
+            until: filter.until,
+            text: filter.text,
+            severity: filter.severity.map(|v| {
+                v.into_iter()
+                    .map(|s| match s {
+                        event_list::Severity::INFO => event_timeline::Severity::INFO,
+                        event_list::Severity::WARNING => event_timeline::Severity::WARNING,
+                        event_list::Severity::ERROR => event_timeline::Severity::ERROR,
+                        event_list::Severity::Other(s) => event_timeline::Severity::Other(s),
+                    })
+                    .collect()
+            }),
+            source: filter.source.map(|v| {
+                v.into_iter()
+                    .map(|s| event_timeline::EventSource::Other(enum_name(&s)))
+                    .collect()
+            }),
+        }),
+    };
+    Ok(serde_json::json!(
+        hub.run::<EventTimeline>(vars).await?.events
+    ))
 }
 
 connection_page!(event_list::EventListEvents);

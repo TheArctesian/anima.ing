@@ -1,5 +1,5 @@
 import type { NodeCodeApi } from './api';
-import { continuationIntent, load, receipt, save, type Intent, type Receipt, type Workspace } from './receipts';
+import { continuationIntent, load, object, receipt, save, type Intent, type Receipt, type Workspace } from './receipts';
 
 /** Only routing identities survive reload; prompt and approval content never enters browser storage. */
 export class NodeSession {
@@ -8,6 +8,8 @@ export class NodeSession {
   error = $state('');
   busy = $state(false);
   private reading = false;
+  private checking = '';
+  rejected = $state(false);
   constructor(private api: NodeCodeApi, private storage: Storage | null, private key: string) {
     this.intents = load(storage, key);
   }
@@ -15,20 +17,24 @@ export class NodeSession {
     if (this.reading) return;
     this.reading = true;
     try {
-      const intents = active ? [...this.intents, active] : this.intents;
+      const intents = active && !this.intents.some((item) => item.request === active.request) ? [...this.intents, active] : this.intents;
+      let failed = '';
       for (const intent of intents) {
         const held = this.receipts[intent.request];
         if (held && ['completed','revoked','expired'].includes(held.state) && !(held.result?.outcome === 'started' && !held.hubThread)) continue;
         const result = await this.api.receipt(intent.request);
-        if (!result.ok) { this.error = result.error.message; break; }
+        if (!result.ok) { failed = result.error.message; break; }
         const value = result.value.managedCodeCommand;
-        this.receipts[intent.request] = value === null ? { state: 'not-found', result: null } : receipt(value) ?? { state: 'unresolved', result: null };
+        this.receipts[intent.request] = verifiedReceipt(intent, value);
       }
+      if (!this.error || this.error === this.checking) this.error = failed;
+      this.checking = failed;
     } finally { this.reading = false; }
   }
   async send(device: string, workspace: Workspace, action: Record<string, unknown>): Promise<boolean> {
     if (this.busy) return false;
     this.error = '';
+    this.rejected = false;
     const intent: Intent = { request: crypto.randomUUID(), device, workspace: workspace.workspace, generation: workspace.generation, kind: String(action.call) };
     if (typeof action.thread === 'string') intent.thread = action.thread;
     if (['start','send'].includes(String(action.call)) && this.intents.some((item) => item.device === device && item.workspace === workspace.workspace && item.generation === workspace.generation && !['completed','revoked','expired'].includes(this.receipts[item.request]?.state ?? ''))) {
@@ -49,10 +55,33 @@ export class NodeSession {
     this.busy = true;
     try {
       const result = await this.api.submit(device, intent.request, intent, action);
-      if (!result.ok) { this.error = `${result.error.message} Delivery will be checked; the command will not be repeated.`; return false; }
+      if (!result.ok) {
+        if (['CONFLICT', 'FORBIDDEN', 'UNAUTHENTICATED', 'VALIDATION', 'unserved'].includes(result.error.code)) {
+          return this.reject(intent, result.error.message);
+        }
+        this.error = result.error.message + ' Check delivery before trying again.';
+        this.checking = this.error;
+        return false;
+      }
+      if (result.value.queueManagedCodeCommand !== intent.request) {
+        this.error = 'The request ID did not match. Check delivery before trying again.';
+        this.checking = this.error;
+        return false;
+      }
       this.receipts[intent.request] = { state: 'queued', result: null };
       return true;
     } finally { this.busy = false; }
+  }
+  // Only explicit pre-commit refusals release a new intent. Lost responses
+  // keep their original identity until a receipt resolves delivery.
+  private reject(intent: Intent, message: string): false {
+    const kept = this.intents.filter((item) => item.request !== intent.request);
+    this.error = message;
+    if (save(this.storage, this.key, kept)) {
+      this.intents = kept;
+      this.rejected = true;
+    }
+    return false;
   }
   private keepsThread(intent: Intent): boolean {
     const result = this.receipts[intent.request]?.result;
@@ -86,4 +115,15 @@ export class NodeSession {
     }
     return thread;
   }
+}
+
+function verifiedReceipt(intent: Intent, value: unknown): Receipt {
+  if (value === null) return { state: 'not-found', result: null };
+  const row = object(value);
+  if (row?.request === intent.request && row.device === intent.device && row.workspace === intent.workspace
+      && row.generation === intent.generation) {
+    const held = receipt(row);
+    if (held) return held;
+  }
+  return { state: 'unresolved', result: null };
 }

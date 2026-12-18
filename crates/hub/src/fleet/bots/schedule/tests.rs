@@ -55,6 +55,7 @@ pub(super) fn bot(place: Place, schedule: Schedule) -> Bot {
         definition: Definition {
             name: "nightly".to_owned(),
             program: Program::Codex,
+            local_model: None,
             project: Uuid::now_v7().into(),
             repository: Uuid::now_v7().into(),
             place: place.clone(),

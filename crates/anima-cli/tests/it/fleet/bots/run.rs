@@ -2,7 +2,7 @@
 
 use serde_json::json;
 
-use super::{BOT, listed, sent, signed_in, trigger};
+use super::{BOT, TOKEN, listed, trigger};
 use crate::kit::fake_hub::{FakeHub, data};
 
 const REQUEST: &str = "0190a000-0000-7000-b000-0000000000aa";
@@ -15,12 +15,12 @@ async fn th193_bot_run_sends_one_request_and_shows_a_wait_as_its_answer() {
     waiting["kind"] = json!("MANUAL");
     waiting["reason"] = json!("RUNNER_NOT_READY");
     hub.answer("BotRun", data(json!({ "runBot": waiting })));
-    let run = signed_in()
-        .run(&["code", "bot", "run", "nightly", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains("RUNNER_NOT_READY"), "{run:?}");
-    let input = &sent(&hub, "BotRun")["input"];
+    hub.operator(TOKEN)
+        .run("code bot run nightly")
+        .await
+        .succeeds()
+        .prints(&["RUNNER_NOT_READY"]);
+    let input = &hub.sent("BotRun")["input"];
     assert_eq!(input["bot"], BOT);
     let request = input["request"].as_str().unwrap_or_default();
     assert!(uuid::Uuid::parse_str(request).is_ok(), "{input}");
@@ -34,21 +34,10 @@ async fn th193_bot_run_retries_with_the_request_that_it_is_given() {
         "BotRun",
         data(json!({ "runBot": trigger("STARTED", &json!("thread-1")) })),
     );
-    let run = signed_in()
-        .run(&[
-            "code",
-            "bot",
-            "run",
-            "nightly",
-            "--request",
-            REQUEST,
-            "--json",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("code bot run nightly --request {REQUEST} --json"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert_eq!(sent(&hub, "BotRun")["input"]["request"], REQUEST);
-    let shown: serde_json::Value = serde_json::from_str(&run.stdout).unwrap_or_default();
-    assert_eq!(shown["outcome"], "STARTED");
+    assert_eq!(run.succeeds().json()["outcome"], "STARTED");
+    assert_eq!(hub.sent("BotRun")["input"]["request"], REQUEST);
 }

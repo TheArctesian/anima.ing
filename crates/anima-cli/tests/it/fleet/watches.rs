@@ -7,17 +7,14 @@ use crate::kit::Anima;
 use crate::kit::subscription_hub::{Script, SubscriptionHub};
 
 const DEVICE: &str = "0190a000-0000-7000-8002-000000000001";
+const TOKEN: &str = "login-token-for-watch-tests";
 const CHECK: &str = "0190a000-0000-7000-8010-000000000001";
-
-fn signed_in() -> Anima {
-    Anima::new().with("ANIMA_TOKEN", "login-token-for-watch-tests")
-}
 
 async fn watch(words: &[&str], script: Vec<Value>) -> (crate::kit::Outcome, SubscriptionHub) {
     let hub = SubscriptionHub::start(Script::Next(script)).await;
     let mut args = words.to_vec();
     args.extend(["--hub", &hub.origin]);
-    let run = signed_in().run(&args).await;
+    let run = Anima::new().with("ANIMA_TOKEN", TOKEN).run(&args).await;
     (run, hub)
 }
 
@@ -28,7 +25,7 @@ async fn cmd_020_device_watch_prints_one_line_for_each_status_change() {
         json!({ "deviceStatusChanged": { "deviceId": DEVICE, "status": "UP", "at": "2026-11-13T08:05:00Z" } }),
     ];
     let (run, hub) = watch(&["device", "watch", "--device", DEVICE], changes.clone()).await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     let lines: Vec<&str> = run.stdout.lines().collect();
     assert_eq!(lines.len(), 2, "{}", run.stdout);
     assert!(
@@ -53,7 +50,7 @@ async fn cmd_020_device_metrics_watch_prints_each_reading() {
         "readings": { "cpuPercent": 12.34, "memoryPercent": null, "diskPercent": 60.0 },
     }})];
     let (run, hub) = watch(&["device", "metrics", DEVICE, "--watch"], readings).await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert!(
         run.stdout.contains("cpu 12.3%")
             && run.stdout.contains("memory -")
@@ -75,7 +72,7 @@ async fn cmd_020_check_watch_filters_by_check_and_device_and_prints_each_heartbe
         beats.clone(),
     )
     .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert!(
         run.stdout.contains("UP") && run.stdout.contains("12 ms"),
         "{}",
@@ -104,7 +101,7 @@ async fn cmd_020_session_watch_prints_each_start_and_end() {
         session(json!("2026-11-13T08:10:00Z"), json!("OPERATOR")),
     ];
     let (run, _) = watch(&["session", "watch"], changes).await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     let lines: Vec<&str> = run.stdout.lines().collect();
     assert_eq!(lines.len(), 2, "{}", run.stdout);
     assert!(
@@ -122,11 +119,11 @@ async fn cmd_020_s3_a_hostile_time_in_a_metrics_reading_never_reaches_the_termin
         "readings": { "cpuPercent": 1.0, "memoryPercent": null, "diskPercent": null },
     }})];
     let (run, _) = watch(&["device", "metrics", DEVICE, "--watch"], readings).await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert!(
         !run.stdout.contains(['\u{1b}', '\u{7}', '\u{202E}']),
         "{:?}",
         run.stdout
     );
-    assert!(run.stdout.contains("cpu 1.0%"), "{}", run.stdout);
+    run.prints(&["cpu 1.0%"]);
 }

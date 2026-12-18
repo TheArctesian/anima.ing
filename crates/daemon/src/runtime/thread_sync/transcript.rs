@@ -21,7 +21,7 @@ use crate::{
     token_store::Credential,
 };
 
-const SETTINGS: &str = "thread-sync.json";
+pub(super) const SETTINGS: &str = "thread-sync.json";
 const MAX_PENDING: usize = 384;
 const JOURNAL_ROOM: usize = (MAX_THREAD_ENTRY + 128) * MAX_PENDING + 128;
 const PAGE: usize = 64;

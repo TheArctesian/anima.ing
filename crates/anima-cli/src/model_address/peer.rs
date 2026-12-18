@@ -82,3 +82,31 @@ pub(super) async fn runtime(stream: &TcpStream, tree: &RuntimeTree) -> bool {
 
 #[cfg(test)]
 mod tests;
+
+/// Ollama's Linux service normally runs under a dedicated system account.
+pub(super) async fn runtime_owner(stream: &TcpStream, ollama: bool) -> bool {
+    if same_user(stream).await {
+        return true;
+    }
+    if !ollama || !cfg!(target_os = "linux") {
+        return false;
+    }
+    let Some(endpoint) = Endpoint::peer(stream) else {
+        return false;
+    };
+    let Some(owner) = system::uid(endpoint).await else {
+        return false;
+    };
+    tokio::fs::read_to_string("/etc/passwd")
+        .await
+        .is_ok_and(|users| {
+            users.lines().any(|line| {
+                line.starts_with("ollama:")
+                    && line
+                        .split(':')
+                        .nth(2)
+                        .and_then(|uid| uid.parse::<u32>().ok())
+                        == Some(owner)
+            })
+        })
+}

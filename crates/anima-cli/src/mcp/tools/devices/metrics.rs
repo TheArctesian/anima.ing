@@ -39,6 +39,11 @@ pub fn definition() -> Definition {
          no metrics.",
     )
     .returns(&[
+        (
+            "storage",
+            "object",
+            "Current device-configured folder sizes and Docker mount, when available.",
+        ),
         ("device", "object", "The device: id and name."),
         ("range", "string", "The selected HOUR, DAY or WEEK."),
         (
@@ -74,6 +79,7 @@ pub async fn metrics(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, 
     Ok(Value::Object(object([
         ("device", json!({ "id": device.id, "name": device.name })),
         ("series", Value::Array(series)),
+        ("storage", json!(device.storage)),
         ("range", json!(input.range)),
         ("resolutionSeconds", json!(input.range.resolution_seconds())),
     ])))

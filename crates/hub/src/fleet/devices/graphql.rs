@@ -168,6 +168,21 @@ impl Mutation {
     }
 
     #[graphql(guard = "Authenticated")]
+    async fn set_storage_folders(
+        &self,
+        ctx: &Context<'_>,
+        device_id: ID,
+        folder_ids: Option<Vec<String>>,
+    ) -> Result<bool> {
+        crate::fleet::access::person_only(ctx)?;
+        super::folders::edit(ctx, device_id, folder_ids, |id, key| {
+            ctx.data_opt::<crate::fleet::metrics::Feed>()?
+                .folder_path(id, key)
+        })
+        .await
+    }
+
+    #[graphql(guard = "Authenticated")]
     async fn set_device_group(
         &self,
         ctx: &Context<'_>,

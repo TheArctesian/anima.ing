@@ -11,7 +11,7 @@ it('R-223: an extension that the client has no sentence for says nothing more th
 });
 
 it('R-223: no sentence gives a date', () => {
-  for (const key of ['map', 'writing', 'secrets', 'people', 'money', 'history', 'health', 'documents', 'reminders', 'assistant_sessions', 'wardrobe', 'library', 'model_gateway']) {
+  for (const key of ['map', 'writing', 'secrets', 'people', 'money', 'history', 'health', 'documents', 'reminders', 'assistant_sessions', 'wardrobe', 'model_gateway']) {
     expect(willDo(key)).toMatch(/^It will /);
     expect(willDo(key)).not.toMatch(/\d{4}|next|soon after|week|month/);
   }

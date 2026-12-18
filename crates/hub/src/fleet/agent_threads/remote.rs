@@ -44,5 +44,7 @@ impl Error {
 }
 
 pub(in crate::fleet::agent_threads) use attempt::published;
-pub(in crate::fleet) use store::{clear_offers, launch_place, operator, takes_work_now};
+pub(in crate::fleet) use store::{
+    clear_offers, launch_place, local_models, operator, takes_work_now,
+};
 pub(in crate::fleet::agent_threads) use sweep::sweep;

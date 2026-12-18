@@ -64,17 +64,29 @@ impl IssuedModelAddressCredential {
 
 #[Object(name = "ModelAddressCredentialMutation")]
 impl Mutation {
-    /// Replaces the separate model-address credential for a device.
+    /// First use refuses any previous registration. Explicit registration replaces it.
     #[graphql(guard = "Authenticated")]
     async fn issue_model_address_credential(
         &self,
         ctx: &Context<'_>,
         device: ID,
+        first_use: Option<bool>,
     ) -> Result<IssuedModelAddressCredential> {
         let (device_id, operator) = operator_device(ctx, &device)?;
         let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
         let mut tx = begin(ctx).await?;
-        let value = super::issue(&mut tx, device_id, now)
+        let first = first_use.unwrap_or(false);
+        if !super::reserve_registration(&mut tx, device_id, now, first)
+            .await
+            .map_err(internal)?
+            && first
+        {
+            return Err(coded(
+                "Automatic registration is unavailable for this device.",
+                ErrorCode::Conflict,
+            ));
+        }
+        let value = super::issue(&mut tx, device_id, now, first)
             .await
             .map_err(internal)?
             .ok_or_else(|| coded("No such device.", ErrorCode::NotFound))?;

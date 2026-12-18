@@ -4,9 +4,7 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import MobileCode from '$lib/code/mobile/MobileCode.svelte';
   import { isMobile } from '$lib/platform/mobile';
-  import CodePage from '$lib/code/chat/CodePage.svelte';
   import DesktopModes from '$lib/code/mode/DesktopModes.svelte';
-  import { chatModeEnabled } from '$lib/code/mode/preference';
   import { keepFresh, threadsStore } from '$lib/agent-threads/watch.svelte';
   import { capabilities } from '$lib/platform/platform';
   import NodeCode from '$lib/code/nodes/NodeCode.svelte';
@@ -61,11 +59,8 @@
   /** The node that the start question chose; the node view opens on it (TH182). */
   let startOn = $state('');
   provideNodeChoice({ read: () => readNodes(hub, navigator.platform), choose: (device) => { startOn = device; showNodes(); } });
-  let chatEnabled = $state(here && chatModeEnabled());
   $effect(() => (here ? keepFresh(store) : undefined));
 </script>
-
-<svelte:window onstorage={() => (chatEnabled = here && chatModeEnabled())} />
 
 {#if remote && !(phone && page.url.searchParams.has('thread'))}
   <NodeCode {phone} {projectNode} {startOn} oncreatehere={here && store.live !== null && store.live.linked !== false ? createHere : undefined} onlocal={here || mobile ? () => (remote = false) : undefined} returnLabel={phone ? 'Close and return to Code' : 'Code on this computer'} />
@@ -73,11 +68,7 @@
 
 {#if here}
   <div hidden={remote} inert={remote} class="desktop-code">
-  {#if chatEnabled}
     <DesktopModes active={!remote} {store} {localProject} onnodes={showNodes} />
-  {:else}
-    <CodePage active={!remote} {store} {localProject} onnodes={showNodes} />
-  {/if}
   </div>
 {:else if !phone && !remote}
   <EmptyState title="Open Code in Anima" line="Code currently shows threads started by Anima on this computer. Open the desktop app on that computer.">

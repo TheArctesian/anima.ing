@@ -51,3 +51,7 @@ fragment RemoteCommandReceipt on AgentThreadCommandReceipt {
 mutation RemotePart($input: AgentThreadPartInput!) { uploadAgentThreadPart(input: $input) }
 
 query RemoteConnection($device:ID!){agentThreadConnection(device:$device){lastPollAt fresh files}}
+
+query RemoteModels($device: ID!) {
+  agentThreadLocalModels(device: $device)
+}

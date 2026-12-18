@@ -9,6 +9,10 @@ query JobDetail($id: ID!) {
   job(id: $id) { job { ...JobView } log }
 }
 
+query JobProgress($id: ID!) {
+  job(id: $id) { job { id state attempt } }
+}
+
 mutation JobStop($id: ID!) { stopJob(id: $id) }
 
 mutation ProjectBuildQueue($input: ProjectRecipeBuildInput!) {

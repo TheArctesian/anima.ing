@@ -94,16 +94,18 @@ pub fn run(daemon_run: &Run<'_>) -> Result<(), RunError> {
 ///
 /// # Errors
 /// [`RunError`] as [`run`]; [`RunError::Unreadable`] when the output cannot be read.
-#[cfg(unix)]
 pub fn output(daemon_run: &Run<'_>, limit: u64) -> Result<Vec<u8>, RunError> {
     use std::io::Read as _;
     let mut child = finish(daemon_run, true)?;
     let stdout = child.stdout.take().ok_or(RunError::Unreadable)?;
-    let flags = nix::fcntl::fcntl(&stdout, nix::fcntl::FcntlArg::F_GETFL)
-        .map_err(|_| RunError::Unreadable)?;
-    let flags = nix::fcntl::OFlag::from_bits_truncate(flags) | nix::fcntl::OFlag::O_NONBLOCK;
-    nix::fcntl::fcntl(&stdout, nix::fcntl::FcntlArg::F_SETFL(flags))
-        .map_err(|_| RunError::Unreadable)?;
+    #[cfg(unix)]
+    {
+        let flags = nix::fcntl::fcntl(&stdout, nix::fcntl::FcntlArg::F_GETFL)
+            .map_err(|_| RunError::Unreadable)?;
+        let flags = nix::fcntl::OFlag::from_bits_truncate(flags) | nix::fcntl::OFlag::O_NONBLOCK;
+        nix::fcntl::fcntl(&stdout, nix::fcntl::FcntlArg::F_SETFL(flags))
+            .map_err(|_| RunError::Unreadable)?;
+    }
     let mut out = Vec::new();
     match stdout.take(limit).read_to_end(&mut out) {
         Ok(_) => Ok(out),

@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<link rel="alternate" href="../client-workspaces/index.html#device" title="December client workspaces">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Device overview v2: mockup</title>
@@ -762,7 +763,22 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   <p>Codex · Native start available<br>Signed in · sharing allowed</p>
   <p>Claude<br>No confirmed sign-in<br>Authorized sources · 1</p>
   <button type="button">Refresh Code status</button>
-  <button type="button">Manage enrollment</button>
+  <details><summary>Manage enrollment</summary>
+    <p>Automatic enrollment is on for this computer.</p>
+    <details><summary>Code tools</summary>
+      <strong>Claude Code</strong>
+      <p>Missing</p>
+      <p>Install 2.1.352 from npm for your account. Anima restores it on startup if missing.</p>
+      <a href="https://www.anthropic.com/legal/consumer-terms">Anthropic terms</a>
+      <details><summary>Installation details</summary>
+        <p>Private user folder. No administrator access, open port or login service. Use your own account on your own computer. Terms reviewed November 29, 2026.</p>
+        <code style="overflow-wrap:anywhere">https://registry.npmjs.org/@anthropic-ai/claude-code-win32-x64/-/claude-code-win32-x64-2.1.352.tgz</code>
+        <code style="overflow-wrap:anywhere">SHA-256 8d9d1c3f1445568bf4fd2ce7ed74da46d2bf257200ac7d7ce56f03c157351ffd</code>
+      </details>
+      <button type="button">Install and repair</button>
+    </details>
+    <button type="button">Unenroll this computer</button>
+  </details>
 </section>
     <section class="card" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))" aria-label="Health">
       <div style="display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-4)"><span class="label">Checks</span><span><span class="st up">1 of 1 up</span></span><span class="note">Ping, every 60 s</span></div>

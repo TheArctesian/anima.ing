@@ -6,7 +6,7 @@ use super::{
 };
 use std::io::Read as _;
 
-fn index_archive() -> (Vec<u8>, String) {
+pub(super) fn index_archive() -> (Vec<u8>, String) {
     let (bytes, _) = image_archive();
     let mut src = tar::Archive::new(bytes.as_slice());
     let mut dest = tar::Builder::new(Vec::new());

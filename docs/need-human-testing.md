@@ -33,6 +33,9 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-447 | Device Storage, chart pinning, Projects, Builds and Logs | Desktop nightly with a reporting device and a connected project | Open |
+| HT-446 | Local Chat and Code in the desktop model picker (CH23) | Registered Linux or macOS desktop, Claude Code and a local model with Messages tool support | Open |
+| HT-442 | Library on a phone and live accounts (XP-13) | Camera, local model, Files and test accounts | Open |
 | HT-441 | Additional local runners (C3-RUNNERS) | Linux CUDA device, verified local artifacts and a user systemd session | Open |
 | HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
 | HT-438 | Local Hub update across rollback history migration 1134 (H128, ROL-036) | Isolated desktop, two reviewed builds, disposable local database, release reviewer and database owner | Open |
@@ -11167,8 +11170,15 @@ branch. Do not set the variable before step 3.
    `gh workflow run staging.yml --repo TheArctesian/anima.ing`. Expected: the job
    `nightly / build (darwin-universal, ...)` shows the runner name `anima-gate-...`, notarization is accepted, the
    jobs `nightly / sign` and `nightly / publish` pass, and `tart list` shows only `anima-gate-base` after the job.
-   The job `nightly / build (linux-x86_64, ...)` still runs on `ubuntu-22.04`.
+   With the Linux switch off, `nightly / build (linux-x86_64, ...)` still runs on `ubuntu-22.04`.
 10. Run `gh variable set ANIMA_MAC_NIGHTLY_RUNNER --body off --repo TheArctesian/anima.ing` if you do not keep it.
+11. For B8z (R-805, point 6), use the [builder guide](../deploy/gate-runner/README.md) to check both
+    Linux hosts. Observe the two jobs of Linux desktop builder check on distinct guests. Verify each
+    guest exits, its overlay disappears and GitHub lists a fresh runner in its place.
+12. On the next approved staging and stable runs with the desktop switches enabled, check that the
+    Linux AppImage starts, Apple accepts the notarization, and each build uses a different VM.
+    Confirm updater signing and publication still run on GitHub. Record run IDs and runner names only.
+    If a pool fails, disable its switches before the next run. Existing queued jobs keep their labels.
 
 Result: Open.
 
@@ -12329,6 +12339,12 @@ native window, the desktop sidebar or platform rendering of the Hugging Face ico
    failed health checks and the 15-minute default separately. With no verified
    record, the view must clear the service policies. Keep all settings unchanged.
 
+5. On a build containing H161 through H168, repeat the keyboard and width checks
+   for all ten destinations. Resize the inspector with arrow keys, collapse the
+   internal sidebar and open full details. Check the drawer with synthetic job logs.
+   Switch projects and confirm the previous selection and logs clear. At phone
+   width, close the sheet by touch. Keep all infrastructure unchanged.
+
 ## HT-432 — First request, model switch and recovery (C3-SERVE)
 
 Status: Open. See the [compute plan](plans/compute-plan.md) and [serving checks](research/compute/magnitude-pilot.md).
@@ -12562,6 +12578,52 @@ This check covers the installed WebView, the enrolled device label and trackpad 
     Test worldwide detail through a signed-in browser. Reopen recent streets offline,
     switch the option off and verify the tile cache clears.
 
+## HT-442 — The thread rows of the hub follow the runner with no 5 s clock (FAS-008, TH20)
+
+State: Open. Related: FAS-008 of [the proposal faster and smaller](proposals/faster-and-smaller.md), branch `perf/machine-runner-watch`.
+
+Built: on Linux the daemon no longer asks the runner for its threads each 5 s. It keeps one watch open on `runner.sock`. A change
+that the runner says, a new watch, a change of `agent-usage.json`, `thread-sync.json`, `remote-code-settings.json` or `daemon.json`
+(inotify on the daemon home), or a publication request of a remote launch runs the publication. Two cycles are at least 5 s apart.
+With no change, it runs once a minute (a removed thread, a refused upload). On macOS nothing changes: the cycle runs each 5 s.
+Code: `crates/daemon/src/runtime/thread_sync/wakes.rs` and `wakes/`.
+
+Not covered by the tests: the real desktop application, a real agent thread, a real hub and macOS. The tests use a fake runner
+socket, a temporary home and paused time. The macOS build is compiled only by the native gates (R-438).
+
+Use a disposable hub. Do not use the hub of the operator.
+
+1. On a Linux machine with the desktop application and the daemon of this branch, sign in to the disposable hub. Open the
+   threads of this computer in a second client (the client on a different machine, or `anima` against the hub).
+2. Start an agent thread in a shared repository from the desktop application. Expected: the thread is in the hub list in 10 s
+   or less. Send it a prompt. Expected: its state (working, then idle or needs you) changes in the hub list in 10 s or less.
+3. Stop the thread. Expected: the hub list shows it stopped in 10 s or less. Remove the thread in the desktop application.
+   Expected: it leaves the hub list in 70 s or less.
+4. Turn sharing off in the settings of agent usage. Expected: the hub list of this computer is empty in 10 s or less.
+   Turn it on again. Expected: the threads come back in 10 s or less.
+5. With no thread and no change, leave the machine for 5 minutes. Run `ss -xp | grep runner.sock`. Expected: one connection of
+   the daemon to `runner.sock`, the same during the 5 minutes (not a new one each 5 s).
+6. On a Mac with the same build, repeat steps 2 and 4. Expected: the same results as before this branch (the cycle runs each 5 s).
+## HT-443 — The guard of the runner on a Mac after the process lines (THR-049, R-315, FAS-008)
+
+State: Open. Built on `perf/machine-peer-lines`. On Linux the guard of the runner now reads the
+line of a client and of the runner from `/proc` (`crates/daemon/src/threads/tree/lines.rs`), and
+no `ps` starts for each client. On a Mac the guard still reads the whole table of `ps`, but the
+signature of `commands` in `crates/daemon/src/threads/runner/peer.rs` changed under
+`cfg(not(target_os = "linux"))`. Linux cannot compile or run that branch, and the gates of this
+branch ran on Linux only (R-438).
+
+1. On a Mac, in a worktree of the branch, run
+   `cargo clippy -p anima-daemon --all-targets -- -D warnings`. Expected: no warning.
+2. Run `cargo nextest run -p anima-daemon --lib -E 'test(thr_049)'`. Expected: each test passes;
+   the test of the table (`thr_049_the_lines_of_the_client_and_the_runner_answer_as_the_whole_table`)
+   runs; the Linux-only tests are not listed.
+3. With the installed desktop build of the branch, open Agents and answer one request of an agent.
+   Expected: the answer is accepted from the application, as before. In a thread, ask the agent to
+   run `anima agents approve` on its own request. Expected: the runner refuses it.
+
+Result: Open.
+
 ## HT-439 — The daemon at rest on a laptop with batteries (MET-014, MET-032, FAS-008)
 
 Status: Open. Related: FAS-008 of [the proposal faster and smaller](proposals/faster-and-smaller.md).
@@ -12580,6 +12642,15 @@ Not covered by the tests: a count of wakeups (it depends on the computer and on 
 Result: Open.
 
 ## HT-440 — Start Code from a phone on an enrolled computer (TH232)
+
+On a disposable Windows user profile, review each missing provider under
+Device settings → Code tools. Confirm the package address, version and digest.
+Check that only the selected package appears, an existing CLI still wins,
+and disabling repair keeps the installed copy usable. Repeat on macOS and Linux.
+Check provider sign-in using the official client. From a phone, start one new
+Ask project, send text and an image, answer a permission request and stop it.
+Verify the Windows job and descendants end. Attempt a reserved device name
+and a junction in place of the workspace and confirm that both are refused.
 
 Use a disposable owner and signed compatible hub, Link, daemon and AnimaOS images.
 Confirm enrollment on sign-in and that an explicit opt-out survives restart and sign-in.
@@ -12605,6 +12676,79 @@ file before starting and during a conversation. Check the provider can describe
 a unique detail. Disconnect during setup and confirm a single session on another
 phone. Test a revoked device, an expired enrollment and a pending renewal
 separately. Inspect large text, the safe area and Start with the keyboard open.
+On a disposable managed image, reopen a shared project from a second phone.
+Verify a current grant opens without another transfer. An invalid candidate
+must leave the existing file intact. After local expiry verify file absence,
+denied startup and explicit renewal without inspecting credential contents.
+Disconnect before the computer list loads, return to the app and confirm
+the original device and draft are recovered without another prompt.
+
+## HT-446 — Local Chat and Code in the desktop model picker (CH23)
+
+Status: Open. Chromium exercised a synthetic desktop. In a disposable project,
+Claude Code and Codex each edited a file through Anima’s private connection to
+Ollama with Gemma 4. On 2026-12-17 a Linux desktop debug build on Xvfb
+stored and cleared a disposable secret in a private GNOME keyring, isolated
+hub origins and accepted only configured local ports. Both tool APIs rejected
+malformed calls. A real LM Studio server served Chat and tool calls using
+a cached Qwen model. Chromium touch emulation covered model selection,
+manual entry and recovery. Verify the signed desktop, registered account,
+approvals and remote handoff on physical devices together.
+
+1. On a registered desktop, load a local model with Messages tool support. Open a new Code
+   thread in a disposable project with a text file. Type a draft. In the model picker, select
+   Local, the model and Open in Chat. The Chat composer shows the selected model. Send a
+   question. Expect a streamed reply and no project tools.
+2. Return to Code. The original draft must still be there. Choose the same model and Use in
+   Claude Code. After the tool check, expect the model name and Supervised. Ask for a summary of the
+   text file and a small edit. Confirm local inference in Hosting. Decline the edit and check
+   that the file has not changed. Approve a second edit and check the result.
+3. Try Use in Claude Code with a text-only runtime that cannot call tools. Expect the tool check to
+   fail. The previous Code choice must stay in place. Open in Chat must remain available.
+4. Repeat with Use in Codex. Verify the Responses tool check, a declined edit and an
+   accepted one. Try a child task. Confirm the child uses the same local runner and model.
+5. Switch models while idle. Confirm that the next turn uses the new model with the
+   existing history. Stop the runtime and verify that no vendor receives the prompt.
+6. Check Ollama and LM Studio with loaded and unloaded models. Compare reported context,
+   weights and capabilities. On a managed phone project, use an installed workspace model
+   such as `@ollama/gemma4:26b`. Check failure when only the host has the model.
+7. On a phone, select a shared computer and Supervised access. Select Ollama or LM Studio
+   and enter an installed model ID. Confirm the project runs on that computer. Repeat
+   against an older hub or daemon and verify the launch fails without a vendor request.
+
+8. Compare measured RAM and VRAM with the estimate and the displayed token count with
+   the loaded context. Try a smaller window than the model maximum and restart Code.
+9. Enable `anima-daemon threads share-models on` on the selected computer. Confirm the
+   list shows its installed models. Turn sharing off and check the next offer clears it.
+10. Import a session from that computer and resume it with the original model. Reject a
+    mismatched route. Schedule a bot on that node, turn off Takes work, and confirm it
+    waits. Restore Takes work and verify that project changes still require approval.
+11. Set `ANIMA_LOCAL_MODEL_PORTS=8080` for desktop and runner. Verify an OpenAI-compatible
+    loopback model appears, run Chat and a supported tool check, then remove the setting.
+    A saved selection must fail without sending the prompt to another provider.
+12. Open a local project thread while idle. Choose Continue in Codex or Continue in
+    Claude Code. Edit the excerpt, verify no new run starts before Send, and confirm
+    both the original conversation and the new supervised thread remain available.
+13. Try an Ollama download with enough storage. Back out before confirmation, cancel
+    a confirmed download, then complete it. Load and unload the installed model and
+    verify it stays in the list.
+
+## HT-445 — First Chat registration on desktop (CH22)
+
+Status: Open. The hub tests use a temporary database. The desktop tests use a temporary
+daemon folder. They cannot check a real sign-in and OS key store together.
+
+1. Sign in to an updated test hub on a Mac or Linux computer newly enrolled with that
+   hub. Prepare a validated local model. Leave the model address unregistered.
+2. Open Chat in two windows. Allow the OS key store prompt if shown. Expect one
+   credential issue in the hub audit log. Refresh models in both windows and send a
+   short message. Expect a reply and no second issue.
+3. Reopen Chat after restarting the app. Expect the same model without another issue.
+4. On this disposable test device only, run `anima model address revoke --device <id>`
+   for that hub. Reopen Chat and refresh models. Expect no new issue and no ability to
+   send. A visible hub catalogue does not grant access.
+5. Open Chat on a different hub where the computer is not enrolled. Expect no issue
+   there and no change to the first hub.
 
 ## HT-441 — Additional local runners (C3-RUNNERS)
 
@@ -12663,3 +12807,48 @@ reaches the card.
    answer. Press "Review in New bot". Expected: the phone sheet New bot opens with the draft in it.
 8. On the desktop, type a word in the search of the inbox, then press "Review in New bot" in the
    thread. Expected: the sheet New bot opens.
+## HT-447 — Four client screens and Storage
+
+Status: Open. [UI plan](plans/ui-site-language-plan.md#four-client-screens-and-device-storage), WS-11.
+
+1. On the desktop nightly, pin a point with the trackpad and keyboard. Open Logs and
+   verify the device and time. Pause and reconnect. Check the event selection and export.
+2. Compare Storage against two known mounts and a device with no Docker. Verify the
+   reported capacity and the last reading. No Docker row should add bytes to a drive.
+   Verify automatic discovery on Linux, Windows and macOS with no local file. Select one
+   nested folder through Browse folders, save, confirm from another client and restart
+   the daemon. Verify the folder is measured. Check that symbolic links and files do
+   not appear in the picker. Pause, edit while offline, resume and check recovery
+   after removing the disposable device index. Include a folder over 100,000 entries.
+   Restore automatic selection. Check
+   the next push after each change and restart the hub to verify persistence. Compare allocated
+   file blocks and the Docker mount against the daemon report. Check expiry after 30
+   minutes offline. Verify that missing permissions leave the measurement unavailable.
+   For a busy log compare the selected interval total with all pages for the same bounds.
+3. Open a busy project, change the branch, inspect a merge and return to the grid.
+   Verify full identities against the forge and check the activity coverage label.
+4. Read an existing failed release and a long live job on another target. Search the
+   output. Changing selection must not start, cancel or publish a job.
+## HT-444 — Desktop Chat discovery and OpenUI (CH21)
+
+Status: Open. The client tests simulate the model address. They cannot check the
+system key store or how a real model follows the OpenUI instructions.
+
+1. Sign in to a test hub that has a validated model, on a Mac or Linux computer
+   that is not yet enrolled. Open Code and select Chat. Expect the switch without a
+   settings change, a hub model and an enrolment notice. Enter a draft. Send must
+   stay unavailable.
+2. Enrol this computer with the test hub and prepare a validated local copy. Select
+   Refresh models. Expect automatic first registration (CH22), the draft to remain
+   and Send to become available.
+3. Ask the model to return exactly `root = Card("Computer", [["Memory","16 GB"]])`.
+   Expect a card if the model follows the format. Check that a normal prose reply
+   stays readable. Reopen Chat and check both replies.
+## HT-442 — Library on a phone and live accounts (XP-13)
+
+State: Open. See the [Library brief](plans/extensions/XP-13.md). The automated checks use synthetic images, exports and feeds. They cannot prove camera focus or a provider's acceptance of an operator grant.
+
+1. Enable Library on a test hub with Files and a local vision model. Photograph a barcode twice. Confirm that the second scan finds the first copy. Add a second copy explicitly.
+2. Photograph a shelf with retention on. Close Scan, reopen it and confirm one spine. Adjust its outline. Move the copy and check that the earlier photo is marked as historical. Repeat with retention off and check that Files has no new image.
+3. Approve the code for a Hardcover test application. Connect a Goodreads test shelf and a Letterboxd diary. Check the review queue, a unique ISBN and a film with two viewing dates. Refresh twice. Keep a local rating correction. Check the next scheduled run and then disconnect.
+4. Disable Library. Confirm that the account checks stop. Record the device, model, provider and result here. Omit credentials and personal reading data.

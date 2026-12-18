@@ -45,6 +45,10 @@ fn parameters(row: &Launch, account: Uuid) -> Value {
     let mut parameters = json!({
         "launch": row.id, "account": account, "program": row.program, "folder": row.folder, "access": row.access,
     });
+    if let Some(id) = &row.local_model {
+        parameters["access"] = json!("ask");
+        parameters["local_model"] = json!(id);
+    }
     if let Some(session) = &row.session {
         parameters["session"] = json!(session);
     }
@@ -70,7 +74,7 @@ mod tests {
         let until = "2026-11-25T17:23:45.123456Z"
             .parse::<DateTime<Utc>>()
             .unwrap();
-        let row = Launch {
+        let mut row = Launch {
             id: Uuid::from_u128(1),
             work_id: Uuid::from_u128(2),
             device_id: Some(Uuid::from_u128(3)),
@@ -81,6 +85,7 @@ mod tests {
             folder: "/synthetic/project".into(),
             program: "codex".into(),
             access: "read_only".into(),
+            local_model: None,
             session: None,
             unattended: false,
             deadline: until,
@@ -104,6 +109,12 @@ mod tests {
             retired: false,
         };
         let work = ThreadWork::for_launch(&row, Uuid::from_u128(6), until).unwrap();
+        assert!(work.parameters.get("local_model").is_none());
+        row.access = "local_ask".into();
+        row.local_model = Some("@ollama/demo:7b".into());
+        let local = super::parameters(&row, Uuid::from_u128(6));
+        assert_eq!(local["access"], "ask");
+        assert_eq!(local["local_model"], "@ollama/demo:7b");
         let body = serde_json::to_vec(&work).unwrap();
         let reply: ClaimLease = serde_json::from_slice(&body).unwrap();
         assert_eq!(

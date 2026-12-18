@@ -603,6 +603,18 @@ line; a session whose node is down opens to "On &lt;node&gt;, which is down", an
 <div class="v-comp"><div class="ph">Ask anything. @ files, $ skills, / commands</div><div class="bar"><span class="ib"><svg class="i"><use href="#plus"/></svg></span><span class="v-chip"><svg class="i"><use href="#grid"/></svg><span class="q">on</span>Any device</span><span class="v-chip"><svg class="i"><use href="#branch"/></svg>acme/anima</span><span class="model"><svg class="prog claude"><use href="#p-claude"/></svg>Claude Code default</span><span class="v-round"><svg class="i"><use href="#up"/></svg></span></div></div>
 </div></div>
 </div></div>
+<section class="v-pane" aria-label="Node bot model">
+  <details open><summary>Model · @ollama/gemma4:26b</summary>
+    <button>Provider</button> <button aria-pressed="true">Ollama</button> <button>LM Studio</button>
+    <label>Installed model ID <input value="gemma4:26b"></label>
+    <small>Runs on the selected computer with supervised tools. The hub receives the model ID.</small>
+  </details>
+</section>
+<section class="v-pane" aria-label="Resume local session">
+  <p>@ollama/gemma4:26b · Ask mode</p>
+  <textarea aria-label="Next prompt" placeholder="Continue this session…"></textarea>
+  <button disabled>Resume session</button>
+</section>
 <figcaption><b>Making bots and starting sessions (version 8, built: TH223).</b> The "+" of Bots opens a menu: Start from scratch,
 Open a bot file (an Anima bot file, in place of a list of templates), From a link (a GitHub file or folder) and Import from another
 app. New bot is a sheet: the mark and the name, the handle on GitHub, What it does, then the chips Program, Runs on and Repository,

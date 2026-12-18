@@ -1,5 +1,7 @@
 <script lang="ts">
   import './destinations.css';
+  import { programName } from '$lib/agent-threads/thread';
+  import { localPicker } from '../mode/local.svelte';
   import { untrack } from 'svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import { withSent } from '$lib/agent-threads/live/timeline';
@@ -41,7 +43,14 @@
   const saved = $derived([...projects, ...registered.filter((project) => !projects.some((known) => known.folder === project.folder)).map((project) => ({ ...project, count: 0 }))]);
   const known = $derived(draftProjects(saved, added));
   const heading = $derived(headingOf(draft.folder, known, draft.scratch));
-  const engine = $derived(draft.engine((action) => live.call(action), onStarted, models, loadModels));
+  const local = localPicker();
+  const engine = $derived.by(() => {
+    const base = draft.engine((action) => live.call(action), onStarted, models, () => {
+      loadModels();
+      void local?.refresh();
+    });
+    return local === undefined ? base : { ...base, catalogue: local.extend(base.catalogue) };
+  });
   /** The send docks the page as the thread will be: the prompt at the top, the composer at the foot (T3 Code). */
   const docked = $derived(draft.sent !== null);
   let dock = $state<HTMLElement>();
@@ -86,6 +95,7 @@
   // The account profiles (R-784): a draft whose runner cannot list them offers no choice, and its start uses the default.
   $effect(() => {
     const target = draft;
+    if (local) target.localOrigin = local.origin;
     // Code can replace the draft without remounting this component.
     added = null;
     untrack(loadProjects);
@@ -127,7 +137,12 @@
       <div class="sent"><Timeline entries={withSent([], { thread: '', ...draft.sent })} working onDecide={() => undefined} /></div>
     {:else}
     <div class="hero">
-      <h1>What should we work on?</h1>
+      {#if draft.handoff !== undefined}
+        <h1>Continue in {programName(draft.choice.program)}</h1>
+        <p class="sub">{#if draft.handoff}Review the excerpt and add your request before sending.{:else}No recent messages to copy. Enter your request below.{/if} The original thread stays separate.</p>
+      {:else}
+        <h1>What should we work on?</h1>
+      {/if}
       <div class="draft-destinations" role="group" aria-label="Project and computer">
         <div class="project">
           <ProjectPicker projects={known} folder={draft.folder}
@@ -164,7 +179,7 @@
         {/each}
       </div>
     {/if}
-    <div class="dock" bind:this={dock}>{#key draft}<Card {engine} title="New thread" />{/key}</div>
+    <div class="dock" bind:this={dock}>{#key draft}<Card {engine} start={draft.handoff ?? ''} title="New thread" />{/key}</div>
   </div>
 </div>
 

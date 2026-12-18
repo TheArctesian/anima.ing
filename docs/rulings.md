@@ -8195,14 +8195,19 @@ It decides:
    `build` of the workflow `nightly` (`.github/workflows/nightly.yml`) for the target `darwin-universal` may also run
    on the machines of the operator, under points 1 to 3, behind its own repository variable. That job holds the Apple
    signing certificate and the Apple notary account. They are in the new VM of the one job only, in the temporary
-   keychain of `deploy/bin/nightly-macos`, and are deleted with the VM. The Linux build, the signing of the updater
-   files and the publish stay on the machines of GitHub.
+   keychain of `deploy/bin/nightly-macos`, and are deleted with the VM. At that time, Linux builds, updater signing
+   and publication stayed on GitHub.
+6. On 2026-12-16 the operator extended this to stable desktop builds on pushes to main and the
+   nightly Linux desktop build (B8z). Each Mac signing job uses its own disposable VM and temporary
+   keychain. Each Linux job uses a new x86-64 KVM guest with its own Docker daemon. Only the controller
+   holds repository administration access. Each guest registers for one job. The switches and removal
+   procedure are in [the builder guide](../deploy/gate-runner/README.md).
+   Updater signing, publishing, TestFlight and other release jobs stay on GitHub. No shared job cache
+   or general runner registration for public projects is authorized. The separate Linux builder check
+   runs only the prerequisites in disposable guests without a checkout or repository permissions.
 
-The first build is the job `macos` on one Mac (task B8y): the variable `ANIMA_MAC_RUNNER` and the folder
-`deploy/gate-runner/`. A Linux job on a machine of the operator is a later task.
-
-It does not decide: a runner of Anima (task B2) for this repository, which R-757 still refuses; a job of any other
-workflow on a machine of the operator (the release and TestFlight builds included); a cache that two jobs share.
+The original Mac gate job (B8y) uses `ANIMA_MAC_RUNNER`. The Anima runner of task B2 remains
+outside this exception under R-757.
 
 ## R-792 — The mockup projects-v3 is approved: groups as glass folders, drag to group, the image of a project
 
@@ -9378,6 +9383,42 @@ selection under the existing work switch. Qualify local and paired
 serving separately. OD-C34 keeps the third machine behind the C4 review
 and a separate decision. This does not authorize deployment or a release.
 
+## R-894 — Read-only workspace reports (WS-04, WS-06, WS-07, WS-09)
+
+On 2026-12-16 the operator answered the following question under CON-001.
+
+> Anima’s CON-001 rule requires an explicit ruling to change the frozen hub and daemon contracts. Should I extend them for per-folder and Docker mount measurements, complete log interval counts, daily Git totals and bounded commit diffs?
+
+> Approve those read-only K1 and K8 extensions as a follow-up
+
+For OD-W65, K8 may report bounded device-configured folder measurements
+under MET-037 and verified Docker mount attribution. K1 may expose these reports,
+complete interval counts for Logs, daily repository totals and bounded commit diffs.
+Keep existing permissions and redaction. This approval grants no new writes.
+Implement these reads separately from the [client screens](plans/ui-site-language-plan.md#four-client-screens-and-device-storage).
+
+## R-892 — Automatic storage folders and hub preferences (WS-04)
+
+On 2026-12-16 the operator changed the device-only configuration in R-894.
+
+> why do I need to configure storage-folders.json on each machine? this should be automatic by default and editable from the hub like the rest of the app
+
+For MET-037 and CON-001, the daemon discovers common local folders by default.
+K1 allows the signed-in person to select measured folders, pause or restore automatic
+selection. K2 stores that choice per device. K8 returns the selection on the device's
+authenticated push. Keep the scan limits and MET-013. Only device-discovered IDs
+can select a folder. The hub cannot supply paths or request file contents.
+
+## R-891-browser — Browse custom storage folders (MET-037, WS-04)
+
+On 2026-12-16 the operator asked for custom folder selection from the hub.
+
+> why do I still need a json file for custom folders? I should be able to browse the folders on the device and add them from the hub as well
+
+Under CON-001, K1 and K8 support a live, personal directory picker. The daemon
+lists one directory at a time, returns directories only and resolves IDs locally.
+The saved selection reuses the per-device preference from R-892. No file
+contents, command execution or hub-supplied filesystem paths are part of this read.
 ## R-889 — Select a qualified runner per model and machine (C3-AUTO)
 
 On 2026-12-16 the operator asked for the remaining validation and automatic
@@ -9398,3 +9439,63 @@ This approves THR-295 and task TH233 of [agent-threads.md](proposals/agent-threa
 the person makes the bot, from the form; its terms wait for confirmation as before (THR-273).
 No K1 change, no hub root and no command: a terminal has no form to open, and
 `anima code bot make` stays the way to make a bot there (CMD-030).
+## R-893 — Finish workspace reports (WS-04, WS-06, WS-07, WS-09)
+
+On 2026-12-16 the operator directed completion of the outstanding list.
+
+> I already said all of this needs to be finished. Go ahead and fix everything on that list and only leave real machine validation for the nightly
+
+Under CON-001, K1 and K2 retain selected directory names and IDs during a
+pause and across device disconnects. K8 can return hashed directory prefixes
+to recover a selection from the device's own directory listings. Windows
+participates in the same exchange. This grants no file content read or
+remote path input. Continue existing authorized reads across result pages
+for log export, project activity and matching builds.
+## R-890 — Review source evidence, automatic builds and staging
+
+Operator, 2026-12-16, Projects and Hosting. OD-W62, OD-W63 and OD-W64 authorize
+contract review for development builds and disposable validation. Keep the current
+contracts in force until the exact changes have independent review and approval.
+
+- OD-W62. Review a machine-owner identity separate from the daemon key. Bind the
+  measured checkout, inputs, attempt, owner generation and exact image to the
+  original intake receipt. Replacement makes earlier proof ineligible. Keep R-884.
+- OD-W63. Review a change to PRO-021 for an automatic decision per approved recipe
+  revision and target platform for a project, repository and verified commit. Push
+  and poll must converge. A private automation identity must have explicit authority.
+  Preserve manual submissions. Hold unknown outcomes for reconciliation.
+- OD-W64. Review service registration and a fresh, separate opt-in by the sole
+  self-hosted operator. Confirm the exact installation in a browser. A linked CLI
+  may only inspect. Fence known restores and retire prior approvals before reopening.
+
+No real enrollment, automatic job, provider write, staging grant, secret delivery,
+deployment or new agent permission follows from this review.
+
+## R-895 — Updates occur by themselves when the device is idle, and the hub updates with no downtime
+
+Operator, 2026-12-17, first-hand in a session on update cycles. The session gave four questions: (1) does UPD-003
+(R-533) change so that the desktop application restarts by itself into a downloaded update when the computer is idle;
+(2) does the web client reload by itself in a hidden tab (UPD-016); (3) is the default of "Update automatically"
+"Machines" (ROL-046); (4) is stage C of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md)
+approved, with the new hub started beside the previous one and the live sessions kept on the previous one. His answer:
+"Change those rules thats stupid", and for the phone: "mobile makes sense, it should show up as the toast we currently
+have but if not acted upon it auto updates". The session takes this as yes to the four questions, with the values that it
+proposed:
+
+- UPD-003 of the design specification changes: the app restarts by itself into a downloaded update when its window had
+  no input for 15 minutes or is hidden, the list of UPD-013 is empty and no text is unsaved; when this computer runs the
+  hub, also when the hub has no live session and runs no build. It opens the same screen after the restart. "Restart to
+  update" stays. UPD-004 says "Restarts by itself when idle". UPD-013 is the rule for "idle". This changes R-533 and
+  R-659 in part; the install only at the restart or the quit (R-533) stays.
+- UPD-016 changes: the notice stays, and when the person does not act on it the page reloads by itself after 15
+  minutes hidden, with no live session and no unsaved text.
+- UPD-017 is new: the iOS and Android applications show the notice "Anima <version> is available" with "Update" to the
+  store, and the update then occurs through the automatic updates of the store.
+- ROL-046: the default is "Machines". OD-ROL-14 changes as UPD-003.
+- Stage C, deferred by R-139, is approved. ROL-064 is new: a hub updates with no downtime. The new hub starts beside
+  the previous one; new connections go to the new hub after its check; the previous hub keeps its live sessions for
+  at most 24 hours. It needs the gates of ROL-034 and ROL-037 (U9) first. ROL-049 changes: an automatic update of the
+  hub does not wait for live sessions. The pool plan in the private repository must take ROL-064 for hosted hubs.
+
+Tasks U18 to U21 of the plan are new; U10 is no longer deferred. Nothing is built by this ruling. The 15 minutes and the
+24 hours are values of the session that the operator can change.

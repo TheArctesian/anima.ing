@@ -35,7 +35,7 @@ const text = (selector: string) => [...document.querySelectorAll(selector)].map(
 
 it('HSE-019: each number opens its section with Needs you chosen', async () => {
   await overview();
-  expect(text('.figures a')).toEqual(['2 Machines online 1 needs you', '2 Applications running 1 needs you', '3 Routes verified 3 need you']);
+  expect(text('.figures a')).toEqual(['Machines online 2 1 needs you', 'Applications running 2 1 needs you', 'Routes verified 3 3 need you']);
   expect([...document.querySelectorAll('.figures a')].map((each) => each.getAttribute('href'))).toEqual(['/hosting/machines', '/hosting?show=needs-you', '/hosting/routes?show=needs-you']);
 });
 

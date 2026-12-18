@@ -6,7 +6,7 @@ import { fitsCapacity, inventory, uuid, type Action, type PhoneLabel, type Row }
 
 export type Program = 'codex' | 'claude_code';
 export interface Destination { project?: string; source?: string; device: string; program: Program; name: string }
-export interface OpenNode extends Destination { conversations?: Conversations; workspace: string; generation: number }
+export interface OpenNode extends Destination { model?: string; conversations?: Conversations; workspace: string; generation: number }
 export interface Setup {
   project?: string;
   label?: PhoneLabel;

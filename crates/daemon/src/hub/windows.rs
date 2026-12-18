@@ -1,4 +1,6 @@
-//! HTTP over native Windows `AF_UNIX`, preserving the same timeout and response bounds.
+//! HTTP over native Windows `AF_UNIX`, preserving the same timeout and response bounds. The
+//! kept connections of the Unix transport (`unix/kept.rs`) do not apply: the client of
+//! `hyper-util` keeps its own.
 use super::{
     Call,
     answer::{Answer, Cause, answer},
@@ -55,7 +57,9 @@ impl Local {
             request = request.header("x-anima-native-files", "1");
         }
         if call.route == "daemon/v1/push" {
-            request = request.header("x-anima-estimate", "1");
+            request = request
+                .header("x-anima-estimate", "1")
+                .header("x-anima-storage", "1");
         }
         if let Some(token) = call.bearer {
             request = request.header(AUTHORIZATION, format!("Bearer {}", token.expose()));
@@ -139,6 +143,7 @@ mod tests {
             }
             assert!(request.starts_with(b"POST /daemon/v1/push HTTP/1.1\r\n"));
             let headers = String::from_utf8(request).unwrap().to_ascii_lowercase();
+            assert!(headers.contains("\r\nx-anima-storage: 1\r\n"));
             assert!(headers.contains("\r\nhost: 127.0.0.1\r\n"));
             stream
                 .write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n")
@@ -153,7 +158,7 @@ mod tests {
             ok: &[204],
         };
         assert!(matches!(
-            local.post(call, |_, _| Some(())).await,
+            local.post((call, None), |_, _| Some(())).await,
             Answer::Accepted(())
         ));
         server.join().unwrap();

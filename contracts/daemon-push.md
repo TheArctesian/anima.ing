@@ -1528,3 +1528,117 @@ issues the ordinary one-use enrollment code with the same audit entry.
 The shell installs with that code for the same device. An expired token
 never authenticates a request. The ordinary pre-expiry renewal is unchanged.
 An older hub can refuse recovery without triggering unconditional enrollment.
+
+A signed-in desktop observes the automatic enrollment preference for its
+current hub. Turning it on runs a fresh local check. Turning it off or
+signing out cancels pending retries and prevents later create, code and
+install calls from the old attempt. A shell call already in progress can
+finish before the next attempt. Only one attempt can install at a time.
+
+The Link key must identify one record and no other key may hold the same
+normalized address. Each invitation checks its own key before concurrent
+requests share an add. If Link is late, the desktop keeps a recovery code
+in memory only for the bounded startup attempts on that same device.
+It discards the code when the attempt ends or the user leaves.
+
+On the local device the confirmed Unenroll action checks ownership again,
+saves the opt-out and asks the hub to revoke the daemon. A failure to
+confirm revocation leaves automatic enrollment off and displays a retry
+message. The action preserves files, Link membership and the device record.
+
+### Optional storage observation (MET-037, WS-04)
+
+R-894 permits the optional `storage` member of a Section 4 batch.
+Here is one observation.
+
+```json
+{
+  "storage": {
+    "sampledAt": "2026-12-16T00:00:00Z",
+    "dockerMount": "/data",
+    "folders": [
+      { "path": "/data/builds", "mount": "/data", "bytes": 4194304 },
+      { "path": "/cache", "mount": null, "bytes": null }
+    ]
+  }
+}
+```
+
+Unix and Windows daemons advertise `x-anima-storage: 1` on a push. The authenticated
+response carries `storageFolders: { "selected": null }` by default (R-892).
+The daemon waits for this field before scanning. An absent field does not change
+the last received choice. Null means all discovered folders, an empty array
+pauses folder measurements and one to ten distinct IDs select only matching
+folders. IDs are lowercase hexadecimal SHA-256 of the exact UTF-8 path bytes.
+The daemon matches locally and never opens a path from a hub response. Unselected
+folders remain available for selection with null mount and byte count. Docker
+mount detection is independent. A changed selection schedules a fresh scan.
+
+With no configuration file, the daemon discovers existing directories on each
+scan. Linux checks `/var/log`, `/var/cache`, `/srv`, `/opt`, `/usr/local`, `/data`,
+`/var/www`, `/var/lib`, `/home` and `/root`. macOS checks `/private/var/log`,
+`/private/var/db`, `/Library/Caches`, `/Library/Application Support`, `/Applications`,
+`/opt`, `/usr/local` and `/Users`. Windows checks user, program, data and log
+directories on drive-letter volumes and skips reparse points. K8 represents
+a drive as `/C:` and its folders as `/C:/Users` and so on. On a Mac a directory
+on the APFS data volume can name `/System/Volumes/Data` as its mount after
+the device numbers match, even when that path is outside its lexical parents.
+
+The signed-in person can also browse folders without a file (R-891-browser).
+K1 `Device.storageDirectory(parentId, offset)` queues one request per device for
+up to 22 seconds. A null parent starts at the root. The next accepted push can
+carry `browseFolders` with a unique ticket, the parent ID or null, and the offset.
+The Unix daemon answers on the same authenticated push route with a separate
+body containing `device` and `storageDirectory`. Its value is either `"poll"`
+or `{"reply":{"ticket":"…","page":{"parent":"/","children":["/srv"],"more":false}}}`.
+A null page means unavailable. The hub checks the token, device, signature as
+for metrics, ticket and page shape. This exchange never stores metrics. Its
+200 response may carry the next request. During browsing the daemon polls once
+a second until 30 idle polls. No browser session requires an SSH connection.
+
+Pages list up to 48 sorted direct subdirectories. The daemon skips links, files,
+invalid names and the trees under `/proc`, `/sys` and `/dev`. A listing stops at
+100,000 entries or four seconds between reads. The daemon maintains a private,
+bounded index of up to 2,048 recently offered paths, retaining selected entries.
+The hub keeps up to 8,192 recent device-scoped labels for selection, eligible for
+30 minutes. K1 exposes the effective `folderIds`, the underlying `savedFolderIds`
+and matching `folderPaths`. Saving an empty array pauses and preserves the choice.
+Restore it by saving the underlying IDs, or null for automatic. K8 may include
+`recovery` alongside `selected` (R-893). Each of up to ten
+chains has one SHA-256 ID per successive path prefix, at most 64, ending at a
+selected ID. A missing index entry is resolved by enumerating local directories
+from the root and matching each prefix in order. No path crosses back to the device.
+Selected custom folders take precedence over overlapping automatic candidates.
+Every walk reopens components without following links. Neither root itself nor a
+path supplied by a client is accepted for measurement.
+
+An optional private `storage-folders.json` next to `daemon.json` replaces the candidates.
+The owner can create it with mode 0600 and a JSON array such as
+`["/data/builds", "/cache"]`. There is no remote path input. The file may contain
+at most 16 KiB. Use up to ten distinct,
+non-overlapping absolute paths, excluding the root. A path is at most 1024 UTF-8
+bytes, without control characters, empty components, dot or dot-dot components.
+
+The first scan follows the first policy response. Subsequent scans run every 15 minutes on a
+separate worker with a 12 minute budget divided across enabled folders and
+64 directory levels. The walk yields every 100,000 entries and continues with
+the same open iterators. A policy change cancels further reads between entries. A blocked scan cannot start another one. The measure is
+allocated regular file blocks in bytes. The walk skips symlinks. A failed read,
+multiple hard links to a file, a mount boundary or a reached limit leaves bytes
+null. A missing mount also requires null bytes. A known mount is an ancestor or
+the folder itself. Only integer byte counts between zero and 2^53 are valid.
+
+On Linux the daemon checks the local system dockerd process, mount namespace
+and its open volume metadata database to identify the Docker data mount.
+On macOS and Windows, use a nonempty Docker Desktop backing image in the
+standard per-user location. Conflicting volumes or missing evidence leave
+the mount null. A backing image indicates storage, even if Desktop is stopped. The daemon never asks the
+Docker socket. Docker totals remain separate from file system allocation.
+
+The hub uses the observation only after accepting the authenticated device batch.
+A missing report leaves the last accepted report intact. A structurally parsed
+report outside the path or size limits, at least 30 minutes old or over 60 seconds
+ahead is ignored. Only a newer observation replaces the current one, including
+an empty folder list. K1 exposes the current observation at `Device.storage.report`
+only for daemon metrics. It expires 30 minutes after sampling. A hub restart clears
+this in-memory observation until the next scan. There is no history or new K2 table.

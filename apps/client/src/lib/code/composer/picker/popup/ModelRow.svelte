@@ -33,11 +33,11 @@
 <CodeIcon name={row.provider.icon} />
 <span class="name" role="presentation" onpointerenter={nameIfCut}>{model.label}<span class="unseen">, {row.provider.name}{model.can.can ? '' : `. ${model.can.reason}`}</span></span>
 {#if chosen}<span class="check"><CodeIcon name="check" /></span>{/if}
-{#if model.subLabel !== undefined}<span class="sub">{model.subLabel}</span>{/if}
+{#if !model.local && model.subLabel !== undefined}<span class="sub">{model.subLabel}</span>{/if}
 {#if model.isNew === true}<span class="badge new">New</span>{/if}
 {#if !model.can.can}<span class="badge">Unavailable</span>{/if}
 <span class="end">
-  {#if onFavourite !== undefined && model.can.can}
+  {#if onFavourite !== undefined && !model.local && model.can.can}
     <Tooltip text={words}>
       <button
         type="button"

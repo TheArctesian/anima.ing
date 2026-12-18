@@ -11,6 +11,10 @@
         ],
         "$description": "Interface text, the default typeface (UI-010, operator change 2026-11-12); the system font is the fallback (UI-021)"
       },
+      "book": {
+        "$value": ["Georgia", "Noto Serif", "Times New Roman", "serif"],
+        "$description": "Library jacket lettering and book titles (XP-13)"
+      },
       "mono": {
         "$value": [
           "IBM Plex Mono",

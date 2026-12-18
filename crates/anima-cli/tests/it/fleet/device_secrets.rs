@@ -5,7 +5,6 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, data, refusal};
 
 const TOKEN: &str = "login-token-for-device-secret-tests";
@@ -13,10 +12,6 @@ const DEVICE: &str = "0190a000-0000-7000-8002-000000000001";
 const PASSWORD: &str = "correct-horse-battery-staple-9x";
 const KEY: &str = "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAAbm9uZQ\n-----END OPENSSH PRIVATE KEY-----\n";
 const PASSPHRASE: &str = "key-passphrase-in-a-file-77";
-
-fn signed_in() -> Anima {
-    Anima::new().with("ANIMA_TOKEN", TOKEN)
-}
 
 fn secret_file(contents: &str, mode: u32) -> (TempDir, PathBuf) {
     let dir = tempfile::tempdir().expect("a folder");
@@ -32,14 +27,6 @@ fn ssh_stored(stored: bool) -> Value {
     }}))
 }
 
-fn variables(hub: &FakeHub, operation: &str) -> Value {
-    hub.seen()
-        .into_iter()
-        .find(|seen| seen.operation == operation)
-        .unwrap_or_else(|| panic!("no {operation} request"))
-        .variables
-}
-
 #[tokio::test]
 async fn cmd_025_an_ssh_password_from_a_file_reaches_the_hub_and_nothing_printed() {
     let hub = FakeHub::start().await;
@@ -47,27 +34,15 @@ async fn cmd_025_an_ssh_password_from_a_file_reaches_the_hub_and_nothing_printed
     let (_dir, path) = secret_file(&format!("{PASSWORD}\n"), 0o600);
     let path = path.to_str().expect("a path");
     for json_flag in [false, true] {
-        let mut args = vec![
-            "device",
-            "credential",
-            "set",
-            "ssh",
-            DEVICE,
-            "--from-file",
-            path,
-            "--hub",
-            &hub.origin,
-        ];
-        if json_flag {
-            args.push("--json");
-        }
-        let run = signed_in().run(&args).await;
-        assert_eq!(run.code, 0, "{run:?}");
+        let json = if json_flag { "--json" } else { "" };
+        let line = format!("device credential set ssh {DEVICE} --from-file {path} {json}");
+        let run = hub.operator(TOKEN).run(&line).await;
+        run.succeeds();
         run.assert_never_shows(PASSWORD);
         run.assert_never_shows(TOKEN);
         assert!(run.stdout.contains("stored") || run.json()["credentialStored"] == true);
     }
-    let sent = variables(&hub, "SshCredentialSet");
+    let sent = hub.sent("SshCredentialSet");
     assert_eq!(sent["deviceId"], DEVICE);
     assert_eq!(
         sent["credential"],
@@ -83,27 +58,18 @@ async fn cmd_025_a_password_from_standard_input_and_a_hub_refusal_never_show_it(
         "RdpCredentialSet",
         refusal("VALIDATION", "The credential was refused."),
     );
-    let run = signed_in()
+    let run = hub
+        .operator(TOKEN)
         .run_with_input(
-            &[
-                "device",
-                "credential",
-                "set",
-                "rdp",
-                DEVICE,
-                "--from-file",
-                "-",
-                "--hub",
-                &hub.origin,
-            ],
+            &format!("device credential set rdp {DEVICE} --from-file -"),
             &format!("{PASSWORD}\r\n"),
         )
         .await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert!(run.stderr.contains("The credential was refused."));
+    run.exits(2);
+    run.says("The credential was refused.");
     run.assert_never_shows(PASSWORD);
     assert_eq!(
-        variables(&hub, "RdpCredentialSet")["credential"],
+        hub.sent("RdpCredentialSet")["credential"],
         json!({ "password": PASSWORD })
     );
 }
@@ -114,27 +80,19 @@ async fn cmd_025_a_private_key_and_its_passphrase_go_as_the_one_of_input() {
     hub.answer("SshCredentialSet", ssh_stored(true));
     let (_key_dir, key) = secret_file(KEY, 0o600);
     let (_phrase_dir, phrase) = secret_file(PASSPHRASE, 0o600);
-    let run = signed_in()
-        .run(&[
-            "device",
-            "credential",
-            "set",
-            "ssh",
-            DEVICE,
-            "--private-key",
-            "--from-file",
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!(
+            "device credential set ssh {DEVICE} --private-key --from-file {} --passphrase-file {}",
             key.to_str().expect("a path"),
-            "--passphrase-file",
-            phrase.to_str().expect("a path"),
-            "--hub",
-            &hub.origin,
-        ])
+            phrase.to_str().expect("a path")
+        ))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     run.assert_never_shows(PASSPHRASE);
     run.assert_never_shows("b3BlbnNzaC1rZXktdjEAAAAAbm9uZQ");
     assert_eq!(
-        variables(&hub, "SshCredentialSet")["credential"],
+        hub.sent("SshCredentialSet")["credential"],
         json!({ "privateKey": { "key": KEY, "passphrase": PASSPHRASE } })
     );
 }
@@ -143,20 +101,14 @@ async fn cmd_025_a_private_key_and_its_passphrase_go_as_the_one_of_input() {
 async fn cmd_025_a_file_others_can_read_is_refused_without_reading_it_out() {
     let hub = FakeHub::start().await;
     let (_dir, path) = secret_file(PASSWORD, 0o644);
-    let run = signed_in()
-        .run(&[
-            "device",
-            "credential",
-            "set",
-            "vnc",
-            DEVICE,
-            "--from-file",
-            path.to_str().expect("a path"),
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!(
+            "device credential set vnc {DEVICE} --from-file {}",
+            path.to_str().expect("a path")
+        ))
         .await;
-    assert_eq!(run.code, 1, "{run:?}");
+    run.exits(1);
     crate::kit::file_access::assert_refused(&run.stderr);
     run.assert_never_shows(PASSWORD);
     assert!(
@@ -169,34 +121,19 @@ async fn cmd_025_a_file_others_can_read_is_refused_without_reading_it_out() {
 #[tokio::test]
 async fn cmd_023_without_a_terminal_a_secret_must_come_from_a_file() {
     let hub = FakeHub::start().await;
-    let run = signed_in()
-        .run(&[
-            "device",
-            "credential",
-            "set",
-            "rdp",
-            DEVICE,
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device credential set rdp {DEVICE}"))
         .await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert!(run.stderr.contains("--from-file"), "{}", run.stderr);
+    run.exits(2);
+    run.says("--from-file");
 
-    let run = signed_in()
-        .run(&[
-            "device",
-            "credential",
-            "set",
-            "ssh",
-            DEVICE,
-            "--private-key",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device credential set ssh {DEVICE} --private-key"))
         .await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert!(run.stderr.contains("--from-file"), "{}", run.stderr);
+    run.exits(2);
+    run.says("--from-file");
     assert!(
         hub.seen()
             .iter()
@@ -211,35 +148,20 @@ async fn cmd_024_clearing_a_credential_needs_yes() {
         "VncCredentialClear",
         data(json!({ "clearVncCredential": { "enabled": true, "port": 5900, "credentialStored": false } })),
     );
-    let run = signed_in()
-        .run(&[
-            "device",
-            "credential",
-            "clear",
-            "vnc",
-            DEVICE,
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device credential clear vnc {DEVICE}"))
         .await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert!(run.stderr.contains("--yes"));
+    run.exits(2);
+    run.says("--yes");
 
-    let run = signed_in()
-        .run(&[
-            "device",
-            "credential",
-            "clear",
-            "vnc",
-            DEVICE,
-            "--yes",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device credential clear vnc {DEVICE} --yes"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains("none"), "{}", run.stdout);
-    assert_eq!(variables(&hub, "VncCredentialClear")["deviceId"], DEVICE);
+    run.succeeds();
+    run.prints(&["none"]);
+    assert_eq!(hub.sent("VncCredentialClear")["deviceId"], DEVICE);
 }
 
 #[tokio::test]
@@ -249,17 +171,9 @@ async fn cmd_021_a_forbidden_credential_change_is_exit_5() {
         "SshCredentialClear",
         refusal("FORBIDDEN", "Only a login token may do this."),
     );
-    let run = signed_in()
-        .run(&[
-            "device",
-            "credential",
-            "clear",
-            "ssh",
-            DEVICE,
-            "--yes",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device credential clear ssh {DEVICE} --yes"))
         .await;
-    assert_eq!(run.code, 5, "{run:?}");
+    run.exits(5);
 }

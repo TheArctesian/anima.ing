@@ -10,6 +10,7 @@
   import { PLOT, slideOffset, lengthOf, valueScale, type TimeWindow, type ValueAxis } from './scales';
 
   interface Props {
+    fraction?: number | null;
     title: string;
     series: readonly ChartSeries[];
     span: TimeWindow;
@@ -29,6 +30,7 @@
   }
 
   const {
+    fraction = null,
     title,
     series,
     span,
@@ -86,6 +88,9 @@
               </g>
             {/each}
           </g>
+          {#if fraction !== null && fraction >= 0 && fraction <= 1}
+            <line x1={PLOT.width * fraction} x2={PLOT.width * fraction} y1="0" y2={PLOT.height} stroke="var(--accent)" vector-effect="non-scaling-stroke" />
+          {/if}
         </svg>
       </ChartFrame>
     </div>

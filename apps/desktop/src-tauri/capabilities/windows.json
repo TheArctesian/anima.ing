@@ -52,6 +52,7 @@
     "allow-mcp-agents-check",
     "allow-mcp-agents-change",
     "allow-daemon-bundled",
+    "allow-daemon-tools",
     "allow-daemon-install",
     "allow-daemon-remove",
     "allow-stay-awake-read",

@@ -64,6 +64,7 @@ pub(super) fn with_field_loaders(
         .data(checks::graphql::check_status_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::last_heartbeat_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::heartbeats_loader(pool.clone()).delay(BATCH_WINDOW))
+        .data(checks::graphql::recent_beats_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::check_uptime_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::check_notifications_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(notifications::graphql::last_delivery_loader(pool.clone()).delay(BATCH_WINDOW))

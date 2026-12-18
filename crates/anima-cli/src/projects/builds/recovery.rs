@@ -152,26 +152,68 @@ fn load(path: &Path) -> Result<Saved, Failure> {
     Ok(saved)
 }
 
-pub(super) async fn lookup(invocation: &Invocation, path: &Path) -> Result<(), Failure> {
+pub(super) async fn lookup(
+    invocation: &Invocation,
+    path: &Path,
+    checks: u16,
+) -> Result<(), Failure> {
     let intent = load(path)?;
     let hub = invocation.hub()?;
-    if intent.version != 1 || intent.origin != hub.origin().as_text() {
+    if hub.declares_agent() || intent.version != 1 || intent.origin != hub.origin().as_text() {
         return Err(uncertain());
     }
-    // Use this same authenticated client for both reads. Never send saved source inputs
-    // to an operator who has switched accounts on the same Hub.
-    if hub.run::<Me>(me::Variables).await?.me.id != intent.operator {
-        return Err(uncertain());
+    let binding = std::sync::OnceLock::new();
+    let follow = crate::hosting::watch_receipts(
+        || async {
+            // Authenticate before each disclosure of the saved source inputs.
+            if hub.run::<Me>(me::Variables).await?.me.id != intent.operator {
+                return Err(uncertain());
+            }
+            let answer = hub
+                .run::<SourceBuildRecovery>(Variables {
+                    input: intent.input.clone(),
+                })
+                .await?;
+            let status = answer.source_build_recovery.ok_or_else(uncertain)?;
+            if answer.me.id != intent.operator
+                || status.attempt < 0
+                || !Uuid::parse_str(&status.id)
+                    .is_ok_and(|v| !v.is_nil() && v.to_string() == status.id)
+                || !matches!(
+                    status.state.as_str(),
+                    "queued"
+                        | "claimed"
+                        | "preparing"
+                        | "running"
+                        | "finishing"
+                        | "done"
+                        | "failed"
+                        | "stopped"
+                )
+                || binding.get_or_init(|| status.id.clone()) != &status.id
+            {
+                return Err(uncertain());
+            }
+            Ok(status)
+        },
+        |row| {
+            !matches!(
+                row.state.as_str(),
+                "queued" | "claimed" | "preparing" | "running" | "finishing"
+            )
+        },
+        checks,
+        None,
+    );
+    // An unresolved later read must not return a stale, successful observation.
+    let status = if checks == 1 {
+        follow.await?
+    } else {
+        tokio::time::timeout(std::time::Duration::from_secs(25), follow)
+            .await
+            .map_err(|_| uncertain())??
     }
-    let answer = hub
-        .run::<SourceBuildRecovery>(Variables {
-            input: intent.input,
-        })
-        .await?;
-    if answer.me.id != intent.operator {
-        return Err(uncertain());
-    }
-    let status = answer.source_build_recovery.ok_or_else(uncertain)?;
+    .request;
     invocation.output.data(&status, |build| {
         record(&build.id, &build.state, build.attempt, None)
     })

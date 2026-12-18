@@ -47,3 +47,13 @@ pub struct EventAdded;
     skip_serializing_none
 )]
 pub struct AuditChain;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/events/timeline.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug, Clone",
+    skip_serializing_none
+)]
+pub struct EventTimeline;

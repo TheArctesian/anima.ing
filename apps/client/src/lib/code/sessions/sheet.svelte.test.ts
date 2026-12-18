@@ -46,3 +46,31 @@ it('THR-288: the content of a node is drawn as text, never as markup, and reads 
   [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Read more')?.click();
   await vi.waitFor(() => expect(content).toHaveBeenLastCalledWith('ref-1', '2'));
 });
+
+it('CH23 resumes with the original computer, program and local model and reuses the launch on retry', async () => {
+  const reference = aReference({ localModel: '@ollama/demo:7b', program: 'codex' });
+  const start = vi.fn().mockResolvedValueOnce({ ok: false, error: { message: 'Offline' } })
+    .mockResolvedValueOnce({ ok: true, value: { state: 'claimed', cause: null } });
+  const content = async () => ({ ok: true, value: { reference, state: 'READ', more: false, entries: [] } });
+  const sessions = new SessionsState({ start, content, choices: async () => ({ ok: false }) } as unknown as SessionsApi);
+  sessions.imported = [reference];
+  sessions.chosen = reference.id;
+  showScreen(SessionSheet, { sessions });
+  flushSync();
+  const prompt = document.querySelector<HTMLTextAreaElement>('[aria-label="Next prompt"]');
+  if (!prompt) throw new Error('Missing next prompt');
+  prompt.value = 'Review the changes';
+  prompt.dispatchEvent(new Event('input', { bubbles: true }));
+  flushSync();
+  const button = [...document.querySelectorAll('button')].find((node) => node.textContent.trim() === 'Resume session');
+  if (!button) throw new Error('Missing resume button');
+  button.click();
+  await vi.waitFor(() => expect(dialog()).toContain('Offline'));
+  button.click();
+  await vi.waitFor(() => expect(dialog()).toContain('The session starts'));
+  expect(start.mock.calls[0]).toEqual(start.mock.calls[1]);
+  expect(start).toHaveBeenCalledWith({
+    launch: expect.any(String), device: reference.deviceId, project: reference.repository, program: 'codex',
+    continues: reference.id, access: 'local_ask', localModel: reference.localModel, prompt: prompt.value,
+  });
+});

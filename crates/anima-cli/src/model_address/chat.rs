@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::hub::Origin;
 
-use super::command::{inventory_directory, registered_hub};
+use super::command::{inventory_directory, register_first, registered, registered_hub};
 use super::policy::{Endpoint, Refusal};
 use super::route;
 use super::{hub, protocol, usage};
@@ -41,10 +41,33 @@ impl From<Refusal> for ChatError {
     }
 }
 
-async fn open(origin: Origin) -> Result<crate::hub::Hub, ChatError> {
+pub(super) async fn open(origin: Origin) -> Result<crate::hub::Hub, ChatError> {
     tokio::task::spawn_blocking(move || registered_hub(origin))
         .await
         .map_err(|_| ChatError("The model-address credential could not be read.".into()))?
+        .map_err(|error| ChatError(error.to_string()))
+}
+
+/// Check the local store before asking the desktop for operator access.
+///
+/// # Errors
+/// A locked or unreadable entry is never treated as a missing registration.
+pub async fn has_registration(origin: Origin) -> Result<bool, ChatError> {
+    registered(origin)
+        .await
+        .map_err(|error| ChatError(error.to_string()))
+}
+
+/// Request first use only. The device must come from the local daemon enrolment.
+///
+/// # Errors
+/// A previous issue, lost enrolment or store failure needs operator attention.
+pub async fn first_registration(
+    operator: &crate::hub::Hub,
+    device: uuid::Uuid,
+) -> Result<(), ChatError> {
+    register_first(operator, device)
+        .await
         .map_err(|error| ChatError(error.to_string()))
 }
 
@@ -95,6 +118,18 @@ pub async fn send_with_progress(
     {
         return Err(Refusal::BODY_INVALID.into());
     }
+    if super::agent::direct::reserved(&model) {
+        let (_, name) = super::agent::direct::target(&model).ok_or(Refusal::UNSUPPORTED)?;
+        progress("load");
+        let reply = super::agent::direct::infer(
+            &model,
+            "/v1/chat/completions",
+            json!({"messages":messages,"stream":true}),
+            None,
+        )
+        .await?;
+        return read_text(reply.into_body(), name.to_owned(), emit).await;
+    }
     let hub = Arc::new(open(origin).await?);
     let directory = inventory_directory(None)
         .ok_or_else(|| ChatError("The model daemon runtime directory is unavailable.".into()))?;
@@ -104,6 +139,7 @@ pub async fn send_with_progress(
     };
     let reply = route::submit(
         route::Source {
+            pinned: None,
             hub: &hub,
             requests: &REQUESTS,
             progress: &progress,

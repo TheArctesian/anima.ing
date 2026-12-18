@@ -48,6 +48,38 @@ async fn aggregate(
     .execute(pool)
     .await
     .unwrap();
+    if table == "uptime_minute" {
+        mirror_in_hour(pool, id, bucket, counts).await;
+    }
+}
+
+/// Ingestion counts each beat in both tables, so a minute row that a test seeds has its hour row.
+async fn mirror_in_hour(
+    pool: &PgPool,
+    id: CheckId,
+    bucket: DateTime<Utc>,
+    (up, down, degraded, maintenance, unknown): Counts,
+) {
+    sqlx::query(
+        "INSERT INTO checks.uptime_hour (check_id, bucket, up_count, down_count, degraded_count, \
+                maintenance_count, unknown_count) \
+         VALUES ($1, date_trunc('hour', $2::timestamptz), $3, $4, $5, $6, $7) \
+         ON CONFLICT (check_id, bucket) DO UPDATE SET up_count = uptime_hour.up_count + $3, \
+                down_count = uptime_hour.down_count + $4, \
+                degraded_count = uptime_hour.degraded_count + $5, \
+                maintenance_count = uptime_hour.maintenance_count + $6, \
+                unknown_count = uptime_hour.unknown_count + $7",
+    )
+    .bind(id)
+    .bind(bucket)
+    .bind(up)
+    .bind(down)
+    .bind(degraded)
+    .bind(maintenance)
+    .bind(unknown)
+    .execute(pool)
+    .await
+    .unwrap();
 }
 
 async fn uptime(pool: &PgPool, window: UptimeWindow) -> HashMap<DeviceId, f64> {
@@ -119,8 +151,9 @@ fixture_test! {
         aggregate(&pool, "uptime_hour", (ping, now() - TimeDelta::days(20)), (3, 1, 0, 0, 0)).await;
         aggregate(&pool, "uptime_day", (ping, now() - TimeDelta::days(200)), (1, 4, 0, 0, 0)).await;
         assert_eq!(uptime(&pool, UptimeWindow::Day).await, only_pve(0.5));
-        assert!(uptime(&pool, UptimeWindow::Week).await.is_empty());
-        assert_eq!(uptime(&pool, UptimeWindow::Month).await, only_pve(0.75));
+        // The minute row of two hours ago has its hour row, as ingestion writes it.
+        assert_eq!(uptime(&pool, UptimeWindow::Week).await, only_pve(0.5));
+        assert_eq!(uptime(&pool, UptimeWindow::Month).await, only_pve(4.0 / 6.0));
         assert_eq!(uptime(&pool, UptimeWindow::Year).await, only_pve(0.2));
     }
 

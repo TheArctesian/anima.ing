@@ -160,7 +160,7 @@ impl Runner {
             side_chat_capable: false,
             tree: TreeStart::default(),
             program: parameters.program,
-            provider_address: None,
+            provider_address: parameters.local_model.clone().map(NewThread::direct),
             folder: parameters.folder.clone(),
             mode,
             model: None,
@@ -266,6 +266,7 @@ impl Runner {
                 |(_, word)| word,
             );
             self.note_from(HUB, (Kind::Refusal, Some(request.runner)), word);
+            self.remote_evidence(request);
             self.threads.remove(&request.runner);
             self.rights_now();
             self.save();

@@ -1,0 +1,1 @@
+query LibraryRegions($copyId:String!) { libraryRegions(copyId: $copyId) { batchId copyId placeId bounds ordinal captured } }

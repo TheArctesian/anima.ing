@@ -1,3 +1,5 @@
+import { exportEvents } from './export';
+import { eventCsv, histogram, inRange } from './timeline';
 import { describe, expect, it } from 'vitest';
 import type { EventPage, LogEvent } from './api';
 import {
@@ -187,4 +189,36 @@ describe('event log cap', () => {
     expect(next.rows.slice(-2).map((row) => row.id)).toEqual(['o0', 'o1']);
     expect(next).toMatchObject({ hasNextPage: false, endCursor: 'c1' });
   });
+});
+
+it('LOG-009: adjacent UTC buckets and the redacted CSV selection include each boundary event once', () => {
+  const start = Date.parse('2026-11-01T08:59:59.999Z');
+  const rows = [
+    event('left', { at: new Date(start).toISOString() }),
+    event('right', { at: new Date(start + 1).toISOString(), severity: 'ERROR', message: '=x,"y"\nnext' }),
+  ];
+  const [first, second] = histogram(rows, 2);
+  expect(first?.INFO).toBe(1);
+  expect(second?.ERROR).toBe(1);
+  const selected = inRange(rows, { start: start + 1, end: start + 2 });
+  expect(selected.map(row => row.id)).toEqual(['right']);
+  expect(eventCsv(selected)).toContain(`"'=x,""y""\nnext"`);
+  expect(eventCsv(selected)).not.toContain('left');
+});
+
+it('WS-06 exports beyond the live cap with one header and frozen filters',async () => {
+  const text = await exportEvents(async variables => {
+    expect(variables.filter?.until).toBe(NOW.toISOString());
+    expect(variables.filter?.text).toBe('test');
+    const offset = Number(variables.after ?? 0);
+    const ids = Array.from({length:50},(_,i) => String(offset+i));
+    return {ok:true,value:page(ids,offset < 500,String(offset+50))};
+  },{...DEFAULT_LOG_FILTER,text:'test'},NOW,{signal:new AbortController().signal,progress:()=>undefined});
+  const csv = await text.text();
+  expect(csv.split('\r\n')).toHaveLength(551);
+  expect(csv).toContain('"549"');
+});
+it('WS-06 never offers a partial export on stalled pagination',async () => {
+  await expect(exportEvents(async () => ({ok:true,value:page(['same'],true,'cursor')}),
+    DEFAULT_LOG_FILTER,NOW,{signal:new AbortController().signal,progress:()=>undefined})).rejects.toThrow('cursor');
 });

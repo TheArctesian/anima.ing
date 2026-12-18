@@ -52,6 +52,8 @@ export class ThreadDraft {
    * (`start` with an empty folder, THR-041). A draft with no folder starts so; choosing a project ends it.
    */
   scratch = $state(false);
+  localOrigin?: string;
+  handoff?: string;
   choice = $state<DraftChoice>(FIRST_CHOICE);
   /** The account profiles of this computer (R-784), as the runner listed them. */
   profiles = $state<readonly Profile[]>([]);
@@ -137,7 +139,8 @@ export class ThreadDraft {
       ...draftCatalogue(this.choice, models),
       ...(retry === undefined ? {} : { askModels: retry }),
       choose: (next) => {
-        this.choice = chosen(this.choice, next);
+        if (next.provider === 'local' && this.localOrigin === undefined) return refused('Local models are unavailable.')();
+        this.choice = chosen(this.choice, next, this.localOrigin);
         return Promise.resolve({ ok: true });
       },
       sources: SOURCES,
@@ -150,7 +153,10 @@ export class ThreadDraft {
     // Only a choice of this program is sent: a start that names none uses the runner's default (R-784).
     const profile = this.account?.program === program ? this.account.handle : undefined;
     return {
-      call: 'start', program, folder, mode, model, effort, prompt,
+      call: 'start', program, folder, mode, effort, prompt,
+      ...(this.choice.localOrigin === undefined || model === null ? { model } : {
+        model: null, provider_address: { local: { origin: this.choice.localOrigin, model } },
+      }),
       ...(speed === undefined ? {} : { speed }),
       ...(profile === undefined ? {} : { profile }),
       ...(attachments.length === 0 ? {} : { draft: this.#attachmentKey, attachments }),

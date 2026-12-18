@@ -30,6 +30,7 @@ mobile-inventory = []
 test-person = []
 
 [dependencies]
+redaction = { path = "../redaction" }
 # The protocols of the agent programs and the frames of the local socket of the runner.
 agent-threads = { path = "../agent-threads" }
 daemon-core = { path = "../daemon-core" }
@@ -77,6 +78,7 @@ reqwest = { workspace = true, features = ["stream"] }
 # The frames of the socket of the jobs program, and the settings of the native jobs of a Mac
 # (task W4).
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+anima-cli = { path = "../anima-cli" }
 anima-jobs = { path = "../anima-jobs" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -111,7 +113,6 @@ rustls.workspace = true
 tokio-rustls.workspace = true
 hmac.workspace = true
 model-relay = { path = "../model-relay" }
-redaction = { path = "../redaction" }
 rustix = { version = "1.1", features = ["fs", "process", "stdio", "termios", "pty", "thread"] }
 # The holder marks each descriptor it inherited close-on-exec (THR-040): `fcntl` on a raw
 # descriptor number, which rustix takes only through `unsafe`. Already in Cargo.lock. `user`: the

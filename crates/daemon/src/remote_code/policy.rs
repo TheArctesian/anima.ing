@@ -1,5 +1,6 @@
 //! TH33 local settings and the same sharing eligibility check used by the K8 publisher.
 
+#[cfg(unix)]
 pub(crate) mod projects;
 use std::path::{Path, PathBuf};
 
@@ -7,7 +8,11 @@ use agent_threads::drive::{Mode, Program};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+#[cfg(unix)]
 use super::wire::LaunchParameters;
+#[cfg(windows)]
+use crate::config::private_file;
+#[cfg(unix)]
 use crate::{
     config::{agent_usage::UsageSettings, home::Home, private_file},
     readers::agent_sessions::shared_repository,
@@ -64,6 +69,7 @@ pub struct Target {
 }
 
 /// Current owner configuration. Open a fresh snapshot at each authorization boundary.
+#[cfg(unix)]
 pub struct Policy {
     settings: Settings,
     sharing: Option<UsageSettings>,
@@ -75,6 +81,7 @@ pub struct Policy {
     takes_work: bool,
 }
 
+#[cfg(unix)]
 impl Policy {
     #[must_use]
     pub fn read(home: &Home, user: PathBuf) -> Self {
@@ -184,6 +191,9 @@ impl Policy {
         launch: &LaunchParameters,
         targets: &[Target],
     ) -> Result<Mode, Refusal> {
+        if !launch.valid_route() {
+            return Err(Refusal::ProgramNotPermitted);
+        }
         self.eligible(&launch.folder, launch.program)?;
         if !targets.iter().any(|target| {
             target.project == project
@@ -214,7 +224,13 @@ impl Policy {
         let (Some(session), Some(settings)) = (&launch.session, &self.sharing) else {
             return false;
         };
-        launch.session_start(Uuid::nil()).is_some()
+        crate::threads::runner::record::Routes::read(&self.dir).is_ok_and(|routes| {
+            routes.allows(
+                program_name(launch.program),
+                session.as_str(),
+                launch.local_model.as_deref(),
+            )
+        }) && launch.session_start(Uuid::nil()).is_some()
             && listed_folder(
                 &self.user,
                 settings,
@@ -249,6 +265,7 @@ impl Policy {
 }
 
 /// The name of `program` in the list of sessions (K8 Section 13).
+#[cfg(unix)]
 const fn program_name(program: Program) -> &'static str {
     match program {
         Program::ClaudeCode => "claude_code",
@@ -257,6 +274,7 @@ const fn program_name(program: Program) -> &'static str {
     }
 }
 
+#[cfg(unix)]
 fn read_settings(home: &Home) -> Option<Settings> {
     read_file(home.dir()).ok()
 }
@@ -288,6 +306,7 @@ pub(super) fn real(folder: &Path) -> Option<PathBuf> {
     real.is_dir().then_some(real)
 }
 
+#[cfg(unix)]
 pub(super) fn lower(left: Mode, right: Mode) -> Mode {
     let rank = |mode| match mode {
         Mode::Plan => 0,
@@ -302,5 +321,5 @@ pub(super) fn lower(left: Mode, right: Mode) -> Mode {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(unix, test))]
 mod tests;

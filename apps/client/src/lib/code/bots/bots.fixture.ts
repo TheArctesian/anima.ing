@@ -7,7 +7,7 @@ export const NODES: ReadonlyMap<string, string> = new Map([['dev-1', 'studio-mac
 
 export function aBot(change: Partial<Bot> = {}): Bot {
   return {
-    id: 'bot-1', name: 'triage', handle: '@anima-triage', program: 'claude_code', projectId: 'p1', repositoryId: 'r1',
+    id: 'bot-1', name: 'triage', handle: '@anima-triage', program: 'claude_code', localModel: null, projectId: 'p1', repositoryId: 'r1',
     instructions: 'Read the new issues and label them.', events: ['MENTION'], workers: 2, workerCaution: 16,
     state: 'ACTIVE', reason: null, reasonUntil: null, nextAt: '2026-12-08T09:00:00Z', upcoming: ['2026-12-08T09:00:00Z', '2026-12-09T09:00:00Z'],
     activeRun: null, activeWorkers: 0, skippedWhilePaused: 0, hubLoadWarning: false, revision: 3,

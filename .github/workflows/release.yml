@@ -413,7 +413,7 @@ jobs:
   macos:
     needs: commit
     if: needs.commit.outputs.release == 'true'
-    runs-on: macos-15
+    runs-on: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_MAC_RELEASE_RUNNER == 'on' && fromJSON('["self-hosted","macOS","ARM64","anima-vm"]') || 'macos-15' }}
     timeout-minutes: 180
     environment: release
     permissions:
@@ -546,7 +546,7 @@ jobs:
   linux:
     needs: commit
     if: needs.commit.outputs.release == 'true'
-    runs-on: ubuntu-22.04
+    runs-on: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_LINUX_RELEASE_RUNNER == 'on' && fromJSON('["self-hosted","Linux","X64","anima-linux-vm"]') || 'ubuntu-22.04' }}
     timeout-minutes: 120
     permissions:
       contents: read

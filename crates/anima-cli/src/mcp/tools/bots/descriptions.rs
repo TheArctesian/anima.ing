@@ -155,7 +155,7 @@ impl BotTool {
                 Access::Write,
                 Effect::Sets,
                 "Confirms the terms of one revision of a bot, so it may start runs with the \
-                 program and place it shows: full access to that folder or to the hub. The audit \
+                 program and place it shows: supervised tools for local models, full access otherwise. The audit \
                  entry names this client. Confirm only after the operator has read those terms \
                  and said so. Returns the bot.",
             )

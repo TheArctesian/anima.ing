@@ -6,7 +6,7 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 
-use super::{BOT, listed, sent, signed_in};
+use super::{BOT, TOKEN, listed};
 use crate::kit::fake_hub::{FakeHub, data};
 
 const SECRET: &str = "zq-made-up-secret-9051";
@@ -48,21 +48,15 @@ async fn th222_import_sends_only_the_files_of_the_source_and_no_secret() {
     let hub = FakeHub::start().await;
     hub.answer("BotImportPreview", preview());
     let root = repository();
-    let folder = root.path().to_string_lossy().into_owned();
-    let run = signed_in()
-        .run(&[
-            "code",
-            "bot",
-            "import",
-            "claude-code-agent",
-            &folder,
-            "--json",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!(
+            "code bot import claude-code-agent {} --json",
+            root.path().display()
+        ))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    let input = &sent(&hub, "BotImportPreview")["input"];
+    run.succeeds();
+    let input = &hub.sent("BotImportPreview")["input"];
     assert_eq!(input["source"], "CLAUDE_CODE_AGENT");
     assert_eq!(
         input["files"],
@@ -72,8 +66,8 @@ async fn th222_import_sends_only_the_files_of_the_source_and_no_secret() {
     for seen in hub.seen() {
         assert!(!seen.variables.to_string().contains(SECRET));
     }
-    assert!(!run.stdout.contains(SECRET) && !run.stderr.contains(SECRET));
-    let shown: Value = serde_json::from_str(&run.stdout).expect("JSON");
+    run.assert_never_shows(SECRET);
+    let shown = run.json();
     assert_eq!(shown["drafts"][0]["name"], "fix");
     let skipped = shown["skipped"].to_string();
     assert!(
@@ -92,28 +86,20 @@ async fn th222_import_prints_the_drafts_and_what_stays_behind() {
     let hub = FakeHub::start().await;
     hub.answer("BotImportPreview", preview());
     let root = repository();
-    let file = root.path().join(".claude/agents/fix.md");
-    let run = signed_in()
-        .run(&[
-            "code",
-            "bot",
-            "import",
-            "claude-code-agent",
-            &file.to_string_lossy(),
-            "--hub",
-            &hub.origin,
-        ])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    for shown in [
-        "fix.md",
-        "claude_code",
-        "model",
-        "notes.md",
-        "not imported: no instructions",
-    ] {
-        assert!(run.stdout.contains(shown), "{shown}: {}", run.stdout);
-    }
+    hub.operator(TOKEN)
+        .run(&format!(
+            "code bot import claude-code-agent {}/.claude/agents/fix.md",
+            root.path().display()
+        ))
+        .await
+        .succeeds()
+        .prints(&[
+            "fix.md",
+            "claude_code",
+            "model",
+            "notes.md",
+            "not imported: no instructions",
+        ]);
 }
 
 #[tokio::test]
@@ -121,20 +107,11 @@ async fn th222_import_reads_a_link_or_a_repository_through_the_hub_only() {
     let hub = FakeHub::start().await;
     hub.answer("BotImportPreview", preview());
     let link = "https://github.com/octo/tools/tree/main/.claude/agents";
-    let run = signed_in()
-        .run(&[
-            "code",
-            "bot",
-            "import",
-            "claude-code-agent",
-            "--link",
-            link,
-            "--hub",
-            &hub.origin,
-        ])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    let input = &sent(&hub, "BotImportPreview")["input"];
+    hub.operator(TOKEN)
+        .run(&format!("code bot import claude-code-agent --link {link}"))
+        .await
+        .succeeds();
+    let input = &hub.sent("BotImportPreview")["input"];
     assert_eq!(input["link"], link);
     assert_eq!(input["files"], json!([]));
     assert!(input["repositoryId"].is_null());
@@ -143,11 +120,11 @@ async fn th222_import_reads_a_link_or_a_repository_through_the_hub_only() {
 #[tokio::test]
 async fn th222_import_with_no_place_to_read_is_a_usage_failure() {
     let hub = FakeHub::start().await;
-    let run = signed_in()
-        .run(&["code", "bot", "import", "orca", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert!(hub.seen().is_empty());
+    hub.operator(TOKEN)
+        .run("code bot import orca")
+        .await
+        .exits(2);
+    assert_eq!(hub.operations(), Vec::<String>::new());
 }
 
 #[tokio::test]
@@ -156,42 +133,19 @@ async fn th222_export_prints_the_file_or_writes_a_new_one() {
     listed(&hub);
     let file = "{\n  \"format\": \"anima.bot/1\",\n  \"name\": \"nightly\"\n}";
     hub.answer("BotExport", data(json!({ "botExport": file })));
-    let printed = signed_in()
-        .run(&["code", "bot", "export", "nightly", "--hub", &hub.origin])
-        .await;
-    assert_eq!(printed.code, 0, "{printed:?}");
-    assert!(printed.stdout.contains("anima.bot/1"), "{printed:?}");
-    assert_eq!(sent(&hub, "BotExport")["id"], BOT);
-
+    let operator = hub.operator(TOKEN);
+    operator
+        .run("code bot export nightly")
+        .await
+        .succeeds()
+        .prints(&["anima.bot/1"]);
+    assert_eq!(hub.sent("BotExport")["id"], BOT);
     let folder = tempfile::tempdir().expect("temporary folder");
     let out = folder.path().join("nightly.json");
-    let out_text = out.to_string_lossy().into_owned();
-    let written = signed_in()
-        .run(&[
-            "code",
-            "bot",
-            "export",
-            "nightly",
-            "--out",
-            &out_text,
-            "--hub",
-            &hub.origin,
-        ])
-        .await;
-    assert_eq!(written.code, 0, "{written:?}");
+    let export = format!("code bot export nightly --out {}", out.display());
+    operator.run(&export).await.succeeds();
     assert_eq!(fs::read_to_string(&out).expect("file"), format!("{file}\n"));
-    let again = signed_in()
-        .run(&[
-            "code",
-            "bot",
-            "export",
-            "nightly",
-            "--out",
-            &out_text,
-            "--hub",
-            &hub.origin,
-        ])
-        .await;
+    let again = operator.run(&export).await;
     assert_ne!(
         again.code, 0,
         "an existing file is never replaced: {again:?}"

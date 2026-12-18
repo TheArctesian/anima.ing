@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import { targetHint } from './fit';
   import Icon from '$lib/icons/Icon.svelte';
   import Field from '$lib/forms/field/Field.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
@@ -189,7 +190,7 @@
                   </Select>
                 {/snippet}
               </Field>
-              <Field label="Target">
+              <Field label="Target" constraint={targetHint(pin, automaticTarget, selectedRepository?.private === true)}>
                 {#snippet children(link)}
                   {#if pinned?.target}
                     <Select {...link} value={pinned.target} disabled>

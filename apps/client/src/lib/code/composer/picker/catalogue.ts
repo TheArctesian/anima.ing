@@ -46,6 +46,7 @@ export interface Model {
   readonly label: string;
   /** The quiet words after the name: who serves the model. */
   readonly subLabel?: string;
+  readonly local?: { chat: () => void; check: (codex: boolean) => Promise<boolean> };
   /** It carries the "New" badge. */
   readonly isNew?: boolean;
   /** An older model: it stays under "Show more" unless it is a favourite. */
@@ -91,6 +92,8 @@ export interface Catalogue {
 
 /** What is picked now. */
 export interface Choice {
+  readonly localRunner?: 'codex' | 'claude_code';
+  readonly runningLocal?: boolean;
   readonly provider: string;
   readonly model: string;
   readonly effort: string | null;

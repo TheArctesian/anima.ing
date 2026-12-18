@@ -48,7 +48,7 @@ export function comesAcross(row: ReviewRow): readonly string[] {
 }
 
 const FIELD_WORDS: Readonly<Record<DraftField, string>> = {
-  name: 'name', project: 'repository', repository: 'repository', place: 'place', instructions: 'what it does', schedule: 'trigger', workers: 'workers',
+  name: 'name', project: 'repository', repository: 'repository', place: 'place', localModel: 'local model', instructions: 'what it does', schedule: 'trigger', workers: 'workers',
 };
 
 export type ImportRead =

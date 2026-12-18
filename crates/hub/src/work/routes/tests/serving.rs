@@ -105,9 +105,14 @@ async fn get(address: SocketAddr, name: &str, chains: &[String]) -> Vec<u8> {
         let der = rustls_pemfile_der(chain);
         roots.add(der.into()).unwrap();
     }
-    let config = ClientConfig::builder()
-        .with_root_certificates(roots)
-        .with_no_client_auth();
+    // Workspace builds on macOS can link both Rustls providers. Select the
+    // hub's provider locally, without changing the process-wide default.
+    let config =
+        ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_root_certificates(roots)
+            .with_no_client_auth();
     let tcp = TcpStream::connect(address).await.unwrap();
     let server = ServerName::try_from(name.to_owned()).unwrap();
     let Ok(mut tls) = TlsConnector::from(Arc::new(config))

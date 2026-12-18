@@ -20,6 +20,7 @@ pub(super) struct Row {
     pub(super) id: BotId,
     pub(super) name: String,
     pub(super) program: String,
+    pub(super) local_model: Option<String>,
     pub(super) project_id: Uuid,
     pub(super) repository_id: Uuid,
     pub(super) device_id: Option<DeviceId>,
@@ -110,6 +111,7 @@ impl Row {
             id: self.id,
             definition: Definition {
                 name: self.name,
+                local_model: self.local_model,
                 program: Program::parse(&self.program).ok_or(Error::Unreadable)?,
                 project: self.project_id.into(),
                 repository: self.repository_id.into(),

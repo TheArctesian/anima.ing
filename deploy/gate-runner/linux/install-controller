@@ -1,0 +1,21 @@
+#!/bin/bash
+# On the Mac that already administers this repository and the specified devices.
+set -eu
+(( $# > 0 )) || { echo 'Supply device-uuid:/absolute/folder for each host.' >&2; exit 2; }
+dir="$HOME/Library/Application Support/Anima-builders"
+name=ing.anima.linux-builders
+file="$HOME/Library/LaunchAgents/$name.plist"
+install -d -m 700 "$dir"
+install -m 700 "$(dirname "$0")/controller.py" "$dir/controller.py"
+python3 - "$file" "$name" "$dir" "$@" <<'PY'
+import os, plistlib, sys
+file, name, root, *hosts = sys.argv[1:]
+path = os.path.expanduser("~/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin")
+log = os.path.expanduser("~/Library/Logs/anima-linux-builders.log")
+with open(file, "xb") as output:
+    plistlib.dump(dict(Label=name, RunAtLoad=True, StartInterval=120,
+                      EnvironmentVariables={"PATH":path}, StandardErrorPath=log, StandardOutPath=log,
+                      ProgramArguments=[sys.executable, "-I", root+"/controller.py", *hosts]), output)
+PY
+plutil -lint "$file"
+launchctl bootstrap "gui/$(id -u)" "$file"

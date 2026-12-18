@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import Workspace from '$lib/hosting/workspace/Workspace.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import BrandMark from '$lib/brands/BrandMark.svelte';
   import EmptyState from '$lib/states/EmptyState.svelte';
@@ -7,8 +8,9 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import LoadingState from '$lib/states/LoadingState.svelte';
   import CatalogueEntryPane from './CatalogueEntryPane.svelte';
+  import { RecipeReview } from './plan/review.svelte';
   import CatalogueList from './CatalogueList.svelte';
-  import { entryMark, featured, TIER_LABELS } from './entry';
+  import { category, entryMark, featured, TIER_LABELS } from './entry';
   import { fits, installTarget, type CatalogueMachine } from './runs';
   import type { CatalogueStore } from './store.svelte';
 
@@ -26,6 +28,9 @@
   const shown = $derived(store.shown);
   const picks = $derived(picker || !store.unfiltered ? [] : featured(store.entries));
   let details = $state<HTMLElement>();
+  const position = $derived(store.groups.flatMap((group) => group.entries).map((entry) => entry.id));
+  const index = $derived(position.indexOf(shown?.id ?? ''));
+  const review = $derived(store.status === 'ready' && shown ? new RecipeReview(shown.id, installOn?.id) : null);
   let opener: { id: string; button: HTMLButtonElement } | undefined;
 
   async function viewRecipe(id: string, button: HTMLButtonElement): Promise<void> {
@@ -33,7 +38,8 @@
     store.select(id);
     await tick();
     if (details !== undefined) details.scrollTop = 0;
-    details?.focus();
+    // The narrow sheet focuses its own first action and keeps its heading in view.
+    if (details?.closest('[role="dialog"]') === null) details.focus({ preventScroll: true });
   }
   async function closeRecipe(): Promise<void> {
     const button = opener?.id === store.selected ? opener.button : undefined;
@@ -61,33 +67,45 @@
       {/snippet}
     </EmptyState>
   {:else}
-    {#if picks.length > 0}
-      <section class="featured" hidden={shown !== null} aria-label="Featured recipes">
-        <h3>Featured recipes</h3>
-        <ul class="picks">
-          {#each picks as recipe (recipe.id)}
-            <li>
-              <button type="button" aria-label="View {recipe.name} recipe" class="pick" onclick={(event) => void viewRecipe(recipe.id, event.currentTarget)}>
-                <BrandMark mark={entryMark(recipe)} />
-                <span class="recipe"><strong>{recipe.name}</strong><span>{recipe.description}</span></span>
-                <span class="tier">{TIER_LABELS[recipe.tier]} · {recipe.version}</span>
-                <span class="explore">View recipe <Icon name="carbon:arrow-right" size="sm" /></span>
-              </button>
-            </li>
-          {/each}
-        </ul>
-      </section>
-    {/if}
-    <div class="split" class:with-detail={shown !== null}>
-      <CatalogueList {store} {machines} refresh={!picker} onopen={picker ? undefined : (id, button) => void viewRecipe(id, button)} />
-      {#if shown !== null}
+    {#snippet recipe(full: boolean)}
+      {#if shown !== null && review}
         <div class="detail" bind:this={details} tabindex="-1" role="group" aria-label="{shown.name} recipe">
           {#key shown.id}
-            <CatalogueEntryPane entry={shown} {machineFits} {machines} fixedPlanTarget={installOn} loadPlan={(entry, device) => store.plan(entry, device)} loadOverrides={(entry) => store.overrideAvailable(entry)} installOn={installTarget(machineFits, installOn)} installs={store.installs} onclose={() => void closeRecipe()} />
+            <CatalogueEntryPane entry={shown} workspace={!picker} {full} {review} {machineFits} {machines} fixedPlanTarget={installOn} loadPlan={(entry, device) => store.plan(entry, device)} loadOverrides={(entry) => store.overrideAvailable(entry)} installOn={installTarget(machineFits, installOn)} installs={store.installs} onclose={() => void closeRecipe()} />
           {/key}
         </div>
       {/if}
-    </div>
+    {/snippet}
+    {#if picker}
+      <div class="split" class:with-detail={shown !== null}>
+        <CatalogueList {store} {machines} />
+        {@render recipe(false)}
+      </div>
+    {:else}
+      <Workspace title={shown?.name ?? ''} subtitle={shown ? category(shown) : ''} identity={shown?.id ?? ''}
+        open={shown !== null} onclose={() => void closeRecipe()} inspector={recipe}
+        previous={index > 0 ? () => store.move(-1) : undefined}
+        next={index >= 0 && index < position.length - 1 ? () => store.move(1) : undefined}>
+        {#if picks.length > 0}
+          <section class="featured" hidden={shown !== null} aria-label="Featured recipes">
+            <h3>Featured recipes</h3>
+            <ul class="picks">
+              {#each picks as recipe (recipe.id)}
+                <li>
+                  <button type="button" aria-label="View {recipe.name} recipe" class="pick" onclick={(event) => void viewRecipe(recipe.id, event.currentTarget)}>
+                    <BrandMark mark={entryMark(recipe)} />
+                    <span class="recipe"><strong>{recipe.name}</strong><span>{recipe.description}</span></span>
+                    <span class="tier">{TIER_LABELS[recipe.tier]} · {recipe.version}</span>
+                    <span class="explore">View recipe <Icon name="carbon:arrow-right" size="sm" /></span>
+                  </button>
+                </li>
+              {/each}
+            </ul>
+          </section>
+        {/if}
+        <CatalogueList {store} {machines} refresh onopen={(id, button) => void viewRecipe(id, button)} />
+      </Workspace>
+    {/if}
   {/if}
 </section>
 
@@ -102,11 +120,12 @@
 
   .explore {
     display: inline-flex;
-    grid-column: 2;
+    grid-column: 3;
+    grid-row: 1 / span 2;
     align-items: center;
-    align-self: end;
+    align-self: center;
     gap: var(--space-2);
-    margin-block-start: var(--space-2);
+
     color: var(--accent);
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
@@ -129,8 +148,8 @@
 
   .pick {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
     align-items: start;
     gap: var(--space-1) var(--space-3);
     inline-size: 100%;
@@ -138,11 +157,17 @@
     padding: var(--space-4);
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-lg);
-    background: linear-gradient(to bottom right, var(--accent-tint), var(--surface-raised));
+    background: var(--surface-raised);
     color: var(--text);
     font: inherit;
     text-align: start;
     cursor: pointer;
+  }
+
+  .picks li { container-type: inline-size; }
+  @container (max-width: 28rem) {
+    .pick { grid-template-columns: auto minmax(0, 1fr); }
+    .explore { grid-column: 2; grid-row: 3; margin-block-start: var(--space-1); }
   }
 
   .pick:hover {

@@ -149,6 +149,16 @@ const Targets = graphql(`
   }
 `);
 
+const LocalModels = graphql(`
+  query MobileRemoteModels($device: ID!) {
+    agentThreadLocalModels(device: $device)
+  }
+`);
+
+export async function remoteModels(hub: Hub, device: string) {
+  return select(await hub.request(LocalModels, { device }), 'agentThreadLocalModels');
+}
+
 const Launch = graphql(`
   query MobileRemoteLaunch($launch: ID!) {
     agentThreadLaunch(launch: $launch) { ...MobileLaunchReceipt }

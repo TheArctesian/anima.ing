@@ -5,6 +5,7 @@
   import Modal from '$lib/forms/modal/Modal.svelte';
   import { createConversation } from '../mobile/transcript.svelte';
   import type { SessionContent } from './api';
+  import ResumeLocal from './ResumeLocal.svelte';
   import type { SessionsState } from './sessions.svelte';
   import { nodeName, programWords, readWords, sessionTitle } from './words';
 
@@ -80,6 +81,9 @@
       {/each}
     </ol>
     {#if more}<FormButton size="sm" tone="ghost" disabled={busy} onclick={() => read(session.id, last)}>Read more</FormButton>{/if}
+    {#if session.listed && session.localModel}
+      {#key JSON.stringify([session.id, session.localModel])}<ResumeLocal {session} api={sessions.api} />{/key}
+    {/if}
   {/if}
   {#snippet footer()}
     <FormButton tone="ghost" onclick={() => (forgetting = true)}>Forget</FormButton>

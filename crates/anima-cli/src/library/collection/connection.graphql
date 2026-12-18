@@ -1,0 +1,1 @@
+mutation LibraryConnection($input:LibraryConnectionInput!) { manageLibraryConnection(input: $input) { id code } }

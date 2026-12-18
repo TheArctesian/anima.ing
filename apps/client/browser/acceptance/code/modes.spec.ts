@@ -4,18 +4,21 @@ import { EVERY_STATE } from '../../gallery/threads/scenario';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 
+// Local model IPC is available on the Linux and macOS desktop shells.
+test.use({ userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/145.0.0.0 Safari/537.36" });
+
 test('Settings shows the desktop Code shortcut reference', async ({ context, page }) => {
   await installDesktopShell(context, EVERY_STATE);
   const hub = await installSyntheticHub(context);
   await hub.signIn();
   await page.goto(`${HUB_ORIGIN}/settings#settings-code-shortcuts`);
   const keys = page.getByRole('region', { name: 'Code shortcuts' });
-  await expect(keys.getByRole('row', { name: /Switch between Code and Chat.*With Chat mode on/ })).toBeVisible();
+  await expect(keys.getByRole('row', { name: /Switch between Code and Chat.*On desktop/ })).toBeVisible();
   await expect(keys.getByRole('row', { name: /Split the terminal/ })).toHaveCount(0);
 });
 
-test('the desktop Code switch is opt-in and keeps each window in its own mode', async ({ context, page }) => {
-  const fixture = { model: 'local-model', prompt: 'Reply from local Chat', reply: 'The local model answered.' };
+test('the desktop Code switch is always available and keeps each window in its own mode', async ({ context, page }) => {
+  const fixture = { model: 'local-model', prompt: 'Reply from local Chat', reply: 'root = Card("Computer", [["Memory","16 GB"]])' };
   await installDesktopShell(context, { ...EVERY_STATE, plainChat: fixture });
   const hub = await installSyntheticHub(context, {});
   await hub.signIn();
@@ -26,15 +29,6 @@ test('the desktop Code switch is opt-in and keeps each window in its own mode', 
 
   await page.goto(`${HUB_ORIGIN}/code`);
   await expect(inbox).toBeVisible();
-  await page.keyboard.press(shortcut);
-  await expect(chat).toHaveCount(0);
-  await expect(inbox).toBeVisible();
-
-  await page.goto(`${HUB_ORIGIN}/settings#settings-code-appearance`);
-  const setting = page.getByRole('radiogroup', { name: 'Chat mode' });
-  await expect(setting.getByRole('radio', { name: 'Off' })).toBeChecked();
-  await setting.getByRole('radio', { name: 'On' }).click();
-  await page.goto(`${HUB_ORIGIN}/code`);
   await expect(code).toHaveAttribute('aria-pressed', 'true');
   const group = page.getByRole('group', { name: 'Code and Chat modes' });
   await expect(group.getByRole('button').first()).toHaveAccessibleName('Chat mode');
@@ -49,20 +43,20 @@ test('the desktop Code switch is opt-in and keeps each window in its own mode', 
   await expect(composer.getByRole('combobox', { name: 'Model' })).toHaveValue(fixture.model);
   await composer.getByRole('textbox', { name: 'Message' }).fill(fixture.prompt);
   await composer.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(page.getByText(fixture.reply)).toBeVisible();
+  await expect(page.getByText('16 GB', { exact: true })).toBeVisible();
   await expect(inbox).toHaveCount(0);
   await page.keyboard.press(shortcut.startsWith('Meta') ? 'Meta+k' : 'Control+k');
   const palette = page.getByRole('dialog', { name: 'Command palette' });
   await palette.getByRole('option', { name: /Switch between Code and Chat/ }).click();
   await expect(draft).toHaveText('Keep this Code draft');
   await chat.click();
-  await expect(page.getByText(fixture.reply)).toBeVisible();
+  await expect(page.getByText('16 GB', { exact: true })).toBeVisible();
 
   const other = await context.newPage();
   await other.goto(`${HUB_ORIGIN}/code`);
   await expect(other.getByRole('button', { name: 'Code mode', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.goto(`${HUB_ORIGIN}/settings#settings-code-appearance`);
-  await expect(setting.getByRole('radio', { name: 'On' })).toBeChecked();
+  await expect(page.getByRole('radiogroup', { name: 'Chat mode' })).toHaveCount(0);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Code(?:\s|$)/ }).click();
   await expect(page).toHaveURL(`${HUB_ORIGIN}/code`);
   await expect(chat).toHaveAttribute('aria-pressed', 'true');
@@ -86,8 +80,6 @@ function centerCanBePressed(locator: Locator): Promise<boolean> {
 }
 
 async function openChat(page: Page): Promise<void> {
-  await page.goto(`${HUB_ORIGIN}/settings#settings-code-appearance`);
-  await page.getByRole('radiogroup', { name: 'Chat mode' }).getByRole('radio', { name: 'On' }).click();
   await page.goto(`${HUB_ORIGIN}/code`);
   await page.getByRole('button', { name: 'Chat mode', exact: true }).click();
 }
@@ -169,4 +161,73 @@ test('retains the full local history at capacity and keeps a different account e
   await expect(replies).toHaveCount(0);
   await expect(message).toHaveText('');
   await expect(notice).toHaveCount(0);
+});
+
+test('shows the signed-in hub catalog when the desktop address cannot list models', async ({ context, page }) => {
+  await installDesktopShell(context, EVERY_STATE);
+  await (await installSyntheticHub(context)).signIn();
+  await page.route('**/graphql', async (route) => {
+    const request = route.request().postDataJSON() as { query?: string } | null;
+    if (!request?.query?.includes('query ChatCatalog')) return route.fallback();
+    await route.fulfill({ json: { data: { modelAddressModels: [{ id: 'hub-model' }] } } });
+  });
+  await openChat(page);
+  const composer = page.getByRole('form', { name: 'Chat composer' });
+  await expect(composer.getByRole('combobox')).toHaveValue('hub-model');
+  await expect(composer.getByRole('alert')).toContainText('Showing hub models only');
+  await composer.getByRole('textbox').fill('Keep this draft');
+  await expect(composer.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
+});
+
+test('the Local picker keeps a Code draft while opening Chat and selecting a supervised agent', async ({ context, page }) => {
+  const fixture = { model: 'lab/qwen:7b', prompt: 'Hello', reply: 'Hello.' };
+  await installDesktopShell(context, { ...EVERY_STATE, plainChat: fixture });
+  const hub = await installSyntheticHub(context, {});
+  await hub.signIn();
+  await page.goto(`${HUB_ORIGIN}/code`);
+  await page.getByRole('complementary', { name: 'Threads of this computer' }).getByRole('button', { name: 'New thread' }).click();
+  const draft = page.getByRole('textbox', { name: /message|prompt/i });
+  await draft.fill('Keep this draft');
+  const local = async () => {
+    await page.getByRole('button', { name: /^Claude Code default/ }).click();
+    await page.getByRole('button', { name: 'Local', exact: true }).click();
+    await page.getByRole('option', { name: /lab\/qwen/ }).click();
+  };
+  await local();
+  await page.getByRole('button', { name: 'Open in Chat' }).click();
+  await expect(page.getByRole('combobox', { name: 'Model' })).toHaveValue(fixture.model);
+  await page.getByRole('button', { name: 'Code mode' }).click();
+  await expect(draft).toHaveText('Keep this draft');
+  await local();
+  await page.getByRole('button', { name: 'Use in Claude Code' }).click();
+  await expect(page.getByRole('button', { name: fixture.model })).toBeVisible();
+  await expect(draft).toHaveText('Keep this draft');
+});
+
+test('a failed Messages check keeps the draft and leaves Codex available', async ({ context, page }) => {
+  const fixture = {
+    model: '@ollama/lab:7b', prompt: 'Hello', reply: 'Hello.', responsesOnly: true,
+    metadata: { runtime: 'Ollama', context: 8192, bytes: 4 * 1024 ** 3 },
+  };
+  await installDesktopShell(context, { ...EVERY_STATE, plainChat: fixture });
+  const hub = await installSyntheticHub(context, {});
+  await hub.signIn();
+  await page.goto(`${HUB_ORIGIN}/code`);
+  await page.getByRole('complementary', { name: 'Threads of this computer' }).getByRole('button', { name: 'New thread' }).click();
+  const draft = page.getByRole('textbox', { name: /message|prompt/i });
+  await draft.fill('Use Codex');
+  await page.getByRole('button', { name: /^Claude Code default/ }).click();
+  await page.getByRole('button', { name: 'Local', exact: true }).click();
+  await page.getByRole('option', { name: /lab:7b/ }).click();
+  await expect(page.getByRole('region', { name: 'Local model' })).toContainText('VRAM');
+  await expect(page.getByRole('button', { name: 'Unload', exact: true })).toBeVisible();
+  await page.getByLabel('Ollama model', { exact: true }).fill('fixture:7b');
+  await page.getByRole('button', { name: 'Download…' }).click();
+  await expect(page.getByRole('button', { name: 'Confirm download' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Use in Claude Code' }).click();
+  await expect(page.getByText(/Tool check failed.*Messages/)).toBeVisible();
+  await page.getByRole('button', { name: 'Use in Codex' }).click();
+  await expect(page.getByRole('button', { name: /lab:7b/ })).toBeVisible();
+  await expect(draft).toHaveText('Use Codex');
 });

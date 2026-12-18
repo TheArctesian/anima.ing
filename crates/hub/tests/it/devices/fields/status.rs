@@ -92,7 +92,7 @@ fixture_test! {
         }
         let devices = by_name(&result["devices"]);
         assert_eq!(devices["pve-01"]["day"], 0.5);
-        assert_eq!(devices["pve-01"]["week"], 0.8);
+        assert_eq!(devices["pve-01"]["week"], 5.0 / 7.0);
         assert_eq!(devices["pihole"]["day"], Value::Null);
     }
 

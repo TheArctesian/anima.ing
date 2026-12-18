@@ -101,7 +101,7 @@ export async function resetSample(): Promise<void> {
   await owner(`insert into devices.devices (id, site_id, name, host, kind, os, created_at, updated_at) values
     ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000001', 'nas', 'nas.lan', 'server', 'linux', now(), now()),
     ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-000000000001', 'mac', 'mac.lan', 'laptop', 'macos', now(), now())`);
-  await owner(`insert into devices.device_tags values ('00000000-0000-0000-0000-0000000000a1', 'storage')`);
+  await owner(`insert into devices.device_tags values ('00000000-0000-0000-0000-0000000000a1', 'storage-probe-tag')`);
   await appendLogs();
 }
 

@@ -22,23 +22,32 @@ pub(super) const MAX_ATTEMPT: TimeDelta = TimeDelta::seconds(120);
 pub(in crate::fleet) async fn replace_targets(
     conn: &mut PgConnection,
     owner: Owner,
-    (pairs, enabled): (&[Pair], bool),
+    (pairs, enabled, models): (&[Pair], bool, &[String]),
     at: DateTime<Utc>,
 ) -> Result<(), Error> {
-    if pairs.iter().any(|pair| !pair.valid()) {
+    let models = if enabled && !pairs.is_empty() {
+        models
+    } else {
+        &[]
+    };
+    if pairs.iter().any(|pair| !pair.valid())
+        || models.len() > 128
+        || models.iter().any(|id| !super::model::valid_local_model(id))
+    {
         return Err(Error::malformed());
     }
     sqlx::query(
-        "INSERT INTO agent_threads.start_offers (device_id, account_id, pairs, expires_at, enabled)
-         VALUES ($1,$2,$3,$4,$5) ON CONFLICT (device_id) DO UPDATE SET
+        "INSERT INTO agent_threads.start_offers (device_id, account_id, pairs, expires_at, enabled, local_models)
+         VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (device_id) DO UPDATE SET
          account_id = EXCLUDED.account_id, pairs = EXCLUDED.pairs, expires_at = EXCLUDED.expires_at,
-         enabled = EXCLUDED.enabled",
+         enabled = EXCLUDED.enabled, local_models = EXCLUDED.local_models",
     )
     .bind(owner.device)
     .bind(owner.account)
     .bind(serde_json::to_value(pairs)?)
     .bind(at + store::FRESH)
     .bind(enabled)
+    .bind(models)
     .execute(conn)
     .await?;
     Ok(())

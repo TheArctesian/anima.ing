@@ -1,0 +1,1 @@
+query LibraryIncoming($account:String!) { libraryIncoming(account: $account) { externalId title author isbn status rating finished released } }

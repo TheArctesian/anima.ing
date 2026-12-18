@@ -73,6 +73,8 @@ pub struct MakeInput {
     name: String,
     /// The agent program of each run.
     program: ProgramInput,
+    /// A local runtime and model on a specific node, e.g. @ollama/demo:7b. Tools stay supervised.
+    local_model: Option<String>,
     /// The ID of the hub project.
     project_id: String,
     /// The ID of a repository of that project.
@@ -102,6 +104,10 @@ pub struct ChangeInput {
     name: Option<String>,
     /// A new program.
     program: Option<ProgramInput>,
+    /// A local runtime and model on a specific node, e.g. @lmstudio/demo.
+    local_model: Option<String>,
+    /// True to return to the program's default provider and full access.
+    provider_default: Option<bool>,
     /// A different project.
     project_id: Option<String>,
     /// A different repository of the project.
@@ -149,6 +155,13 @@ pub fn change_input(
     let mut over = present(input);
     for key in ["bot", "onHub", "noSchedule", "anyDevice"] {
         over.remove(key);
+    }
+    over.remove("providerDefault");
+    if input.provider_default == Some(true) {
+        if input.local_model.is_some() {
+            return Err(ToolError::Refused("Choose one model source.".to_owned()));
+        }
+        over.insert("localModel".to_owned(), Value::Null);
     }
     let hub = input.on_hub == Some(true);
     let unscheduled = input.no_schedule == Some(true);

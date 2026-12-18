@@ -219,20 +219,20 @@ pub fn device_key_hub_learned(hub: uuid::Uuid) {
 
 /// The key identifier is public: the operator compares it with the one on the device's page
 /// before confirming the key (K10 Section 15.4).
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "each tracing macro expands into branches; the function has one match"
-)]
 pub fn device_key_given(state: daemon_core::wire::KeyState, key: &daemon_core::device_key::KeyId) {
     match state {
         daemon_core::wire::KeyState::Confirmed => {
             tracing::info!(%key, "the hub confirmed the device key");
         }
-        daemon_core::wire::KeyState::Waiting => tracing::warn!(
-            %key,
-            "the device key waits for you: compare this key identifier with the one on the device's page in Anima, then confirm it there; until then the hub gives this device no work"
-        ),
+        daemon_core::wire::KeyState::Waiting => device_key_waiting(key),
     }
+}
+
+fn device_key_waiting(key: &daemon_core::device_key::KeyId) {
+    tracing::warn!(
+        %key,
+        "the device key waits for you: compare this key identifier with the one on the device's page in Anima, then confirm it there; until then the hub gives this device no work"
+    );
 }
 
 pub fn device_key_refused(code: RefusalCode) {

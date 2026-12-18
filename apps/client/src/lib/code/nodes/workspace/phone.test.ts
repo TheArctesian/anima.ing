@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { rememberModel } from "./preference/model";
 import { mount, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
@@ -37,7 +38,10 @@ function fixture(enabled = true, target = device) {
     MobileRemoteOperator: { me: { id: 'person' } },
     CodeWorkspaceInventory: { managedNodeWorkspaces: { device: target, available: true, workspaces: rows } },
     CodeNodeWorkspaces: { managedCodeWorkspaces: offers },
-    CodeNodeSubmit: { queueManagedCodeCommand: true },
+    CodeNodeSubmit: { get queueManagedCodeCommand(): string {
+      const input = mock.requests.at(-1)?.variables['input'] as { request: string };
+      return input.request;
+    } },
   });
   hub = mock.hub;
   localStorage.setItem(key, workspace);
@@ -288,4 +292,19 @@ it('rechecks the same computer exactly once on reconnect and stops before provid
   await vi.waitFor(() => expect(next.listeners('CodeNodeProviderLogin')).toBe(1));
   expect(next.requests.filter((r) => r.operation === 'CodeWorkspaceInventory')).toHaveLength(2);
   expect(next.requests.some((r) => r.operation === 'CodeNodeSubmit')).toBe(false);
+});
+
+it.each(['', 'Build a clock'])('keeps the workspace runtime through project handoff without vendor login (%s)', async (task) => {
+  const { mock } = fixture();
+  const open = vi.fn();
+  const scope = recoveryScope(hub.address.http, 'person', remoteCodeApi(hub));
+  const target = { device, name: 'Node', program: 'codex' as const };
+  const model = '@ollama/gemma4:26b';
+  rememberModel(scope, target, model);
+  app = mount(PhoneProject, { target: document.body, props: { target, task, scope, cancel: vi.fn(), open } });
+  await vi.waitFor(() => expect(open).toHaveBeenCalledWith(expect.objectContaining({ model, program: 'codex' }), !!task));
+  expect(mock.subscriptions).toHaveLength(0);
+  const submissions = mock.requests.filter((item) => item.operation === 'CodeNodeSubmit');
+  if (task) expect(submissions[0]?.variables).toMatchObject({ device, input: { workspace, action: { model, program: 'codex', mode: 'ask' } } });
+  else expect(submissions).toHaveLength(0);
 });

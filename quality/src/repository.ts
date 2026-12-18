@@ -4,7 +4,7 @@ import { parseGeneratedList, withoutGenerated } from "./glob.ts";
 
 export const REPO_ROOT = resolve(import.meta.dir, "..", "..");
 
-function git(root: string, args: string[]): { ok: boolean; stdout: string } {
+export function git(root: string, args: string[]): { ok: boolean; stdout: string } {
   const run = Bun.spawnSync(["git", ...args], { cwd: root });
   return { ok: run.exitCode === 0, stdout: run.stdout.toString() };
 }

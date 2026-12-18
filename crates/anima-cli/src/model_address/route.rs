@@ -13,6 +13,7 @@ use super::{hub, inventory, protocol, usage};
 
 pub(super) struct Source<'a> {
     pub hub: &'a Arc<Hub>,
+    pub pinned: Option<(Uuid, Uuid)>,
     pub requests: &'a Requests,
     pub progress: &'a (dyn Fn(&'static str) + Sync),
     pub port: u16,
@@ -46,7 +47,15 @@ pub(super) async fn submit(
     let named_node = requested_node(headers)?;
     let wait = seconds(headers)?;
     let ticket = source.requests.begin(requested(headers)?, wait)?;
-    let mut tracking = usage::Tracking::new(source.usage, "chat_completions");
+    let openai = matches!(endpoint, Endpoint::Chat);
+    let endpoint_name = if matches!(endpoint, Endpoint::Responses) {
+        "responses"
+    } else if openai {
+        "chat_completions"
+    } else {
+        "messages"
+    };
+    let mut tracking = usage::Tracking::new(source.usage, endpoint_name);
     let readiness = ready(
         (source.hub, source.directory, source.port),
         (&name, named_node),
@@ -58,20 +67,13 @@ pub(super) async fn submit(
         ()=cancelled(ticket.signal())=>return Err(Refusal::CANCELLED),
         result=readiness=>result,
     };
-    let (server, route) = result.inspect_err(|refusal| {
-        ticket.fail(*refusal);
-        tracking.finish(refusal.code, protocol::Usage::default());
-    })?;
-    ticket.ready(&route.node.name, route.copy);
-    tracking.routed(&route);
-    tracking.placement(&server);
+    let (server, route) = accepted(result, source.pinned, &ticket, &mut tracking)?;
     let engine = (
         server.engine(),
         server.dispatch.as_ref().map(|stamp| stamp.peer_layers),
     );
     (source.progress)(engine.0);
-    let copy = route.copy;
-    let hide_usage = protocol::rewrite_request(&mut body, copy, matches!(endpoint, Endpoint::Chat));
+    let hide_usage = protocol::rewrite_request(&mut body, route.copy, openai);
     if let Some(model) = &server.model_id {
         body.insert("model".into(), Value::String(model.clone()));
     }
@@ -101,7 +103,30 @@ pub(super) async fn submit(
     Ok(response)
 }
 
+fn accepted(
+    result: Result<(inventory::Server, hub::Route), Refusal>,
+    pinned: Option<(Uuid, Uuid)>,
+    ticket: &Ticket,
+    tracking: &mut usage::Tracking,
+) -> Result<(inventory::Server, hub::Route), Refusal> {
+    result
+        .and_then(|(server, route)| {
+            if pinned.is_some_and(|pin| pin != (route.copy, route.server)) {
+                return Err(Refusal::NO_COPY);
+            }
+            ticket.ready(&route.node.name, route.copy);
+            tracking.routed(&route);
+            tracking.placement(&server);
+            Ok((server, route))
+        })
+        .inspect_err(|refusal| {
+            ticket.fail(*refusal);
+            tracking.finish(refusal.code, protocol::Usage::default());
+        })
+}
+
 fn stamp(response: &mut Response<Body>, route: &hub::Route, (engine, layers): (&str, Option<u16>)) {
+    response.extensions_mut().insert((route.copy, route.server));
     let (device, copy) = (route.node.id, route.copy);
     let headers = response.headers_mut();
     add_header(headers, "anima-node", &device.to_string());

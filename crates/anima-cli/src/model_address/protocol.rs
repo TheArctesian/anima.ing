@@ -79,6 +79,9 @@ fn restore_model(event: &mut Value, caller_model: &str) -> Result<(), RuntimeRep
     let object = event
         .as_object_mut()
         .ok_or(RuntimeReplyError::InvalidJson)?;
+    if let Some(model) = object.get_mut("response").and_then(|v| v.get_mut("model")) {
+        *model = json!(caller_model);
+    }
     if let Some(model) = object.get_mut("model") {
         *model = json!(caller_model);
     }
@@ -158,7 +161,7 @@ impl EventLines {
         let mut event: Value =
             serde_json::from_slice(data).map_err(|_| RuntimeReplyError::InvalidJson)?;
         self.usage.update(&event);
-        if let Some(message) = event.get("message") {
+        if let Some(message) = event.get("message").or_else(|| event.get("response")) {
             self.usage.update(message);
         }
         if self.hide_usage

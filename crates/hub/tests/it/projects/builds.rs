@@ -66,6 +66,7 @@ async fn connected_public_project_submits_a_pinned_source_job(pool: PgPool) {
         .await;
     assert_eq!(&status["data"]["sourceBuild"], job);
 }
+mod automatic;
 #[cfg(unix)]
 mod checkout;
 mod desktop;

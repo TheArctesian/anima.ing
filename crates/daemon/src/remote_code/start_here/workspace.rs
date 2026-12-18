@@ -1,7 +1,9 @@
 //! Initialize only a fresh personal enrollment. Never adopt an existing checkout.
 use super::{Home, SettingsError, StartHereError, policy, private_file};
 use agent_threads::drive::{Mode, Program};
-use std::{os::unix::fs::DirBuilderExt as _, path::Path};
+#[cfg(unix)]
+use std::os::unix::fs::DirBuilderExt as _;
+use std::path::Path;
 use uuid::Uuid;
 
 /// Create the private phone workspace without enabling global transcript sharing.
@@ -25,7 +27,11 @@ pub fn first_workspace(home: &Home, user: &Path) -> Result<bool, StartHereError>
         return Ok(false);
     };
     let folder = user.join("Anima-Workspaces");
-    if let Err(error) = std::fs::DirBuilder::new().mode(0o700).create(&folder) {
+    #[cfg(unix)]
+    let made = std::fs::DirBuilder::new().mode(0o700).create(&folder);
+    #[cfg(windows)]
+    let made = std::fs::create_dir(&folder).and_then(|()| anima_windows::files::protect(&folder));
+    if let Err(error) = made {
         if error.kind() == std::io::ErrorKind::AlreadyExists {
             return Ok(false);
         }

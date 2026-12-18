@@ -1,3 +1,4 @@
+import { memberships } from '../applications/membership';
 import type { Container } from '$lib/containers/api';
 import type { ModelCopy } from '$lib/model-copies/api';
 import type { Bar, BarReadings } from '$lib/metrics/bars/bars';
@@ -17,15 +18,9 @@ export const READING: Tally = { kind: 'reading' };
 /** The reason for the numbers that the hub reads through SSH on a machine that is down. */
 export const OFFLINE: Tally = { kind: 'unknown', reason: 'The machine is offline, so the hub cannot read it.' };
 
-/** The applications of a machine as Applications lists them: each Compose project is one, and each container with no project is one. */
-export function applicationCount(containers: readonly Pick<Container, 'composeProject'>[]): number {
-  const projects = new Set<string>();
-  let alone = 0;
-  for (const container of containers) {
-    if (container.composeProject === null) alone += 1;
-    else projects.add(container.composeProject);
-  }
-  return projects.size + alone;
+// Count by managed identity first, just like the workload links on the full page.
+export function applicationCount(containers: readonly Container[]): number {
+  return memberships(containers).length;
 }
 
 /** The number of model copies of each machine, by its identifier. */
