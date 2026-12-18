@@ -21,6 +21,8 @@ mod check;
 mod inventory;
 mod keys;
 mod refusal;
+#[path = "wire/location/resolution.rs"]
+pub mod resolution;
 mod screen_sharing;
 mod secrets;
 mod sign_ins;
