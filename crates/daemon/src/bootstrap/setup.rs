@@ -30,14 +30,17 @@ pub enum HomeError {
     File(PathBuf),
 }
 
-/// The user id of `name` in the text of `/etc/passwd`.
+/// The user and group numbers of the account `name` in the text of `/etc/passwd`.
 #[must_use]
-pub fn account_uid(passwd: &str, name: &str) -> Option<u32> {
+pub fn account_ids(passwd: &str, name: &str) -> Option<(u32, u32)> {
     passwd.lines().find_map(|line| {
-        let mut fields = line.split(':');
-        (fields.next() == Some(name))
-            .then(|| fields.nth(1).and_then(|uid| uid.parse().ok()))
-            .flatten()
+        let fields: Vec<&str> = line.split(':').collect();
+        match fields.as_slice() {
+            [found, _, uid, gid, ..] if *found == name => {
+                Some((uid.parse().ok()?, gid.parse().ok()?))
+            }
+            _ => None,
+        }
     })
 }
 

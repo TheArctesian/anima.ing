@@ -11,18 +11,17 @@ use super::{NEW_PROGRAM, VERSION, key, legacy_machine, me, release, version};
 use crate::bootstrap::check::Failure;
 use crate::bootstrap::journal::{self, Action, Phase};
 use crate::bootstrap::layout::{DAEMON_UNIT, Paths, UPDATE_PATH, UPDATE_UNIT};
-use crate::bootstrap::legacy::Refusal;
 use crate::bootstrap::release::{ReleaseError, ReleaseFolder};
 use crate::bootstrap::run::{Bootstrap, BootstrapError, Outcome};
 
-struct Bench {
+pub(super) struct Bench {
     _root: tempfile::TempDir,
-    paths: Paths,
-    run: Bootstrap,
-    fake: Fake,
+    pub(super) paths: Paths,
+    pub(super) run: Bootstrap,
+    pub(super) fake: Fake,
 }
 
-fn bench(new_daemon: NewDaemon) -> Bench {
+pub(super) fn bench(new_daemon: NewDaemon) -> Bench {
     let root = tempfile::tempdir().unwrap();
     let paths = legacy_machine(root.path());
     let folder = root.path().join("release");
@@ -295,44 +294,4 @@ fn u28_rol_018_a_folder_open_to_others_or_with_no_token_is_refused_before_any_ch
     let error = bench.run.run(&mut bench.fake, false).unwrap_err();
     assert!(matches!(error, BootstrapError::Home(_)), "{error}");
     assert!(!bench.paths.own.exists() && bench.fake.calls.is_empty());
-}
-
-#[test]
-fn u28_a_program_already_in_the_new_place_is_not_overwritten() {
-    let mut bench = bench(NewDaemon::Good);
-    std::fs::create_dir_all(&bench.paths.programs).unwrap();
-    std::fs::write(bench.paths.current(), b"someone else's").unwrap();
-    let error = bench.run.run(&mut bench.fake, false).unwrap_err();
-    assert!(
-        matches!(error, BootstrapError::Refused(Refusal::Occupied(_))),
-        "{error}"
-    );
-    assert_eq!(
-        std::fs::read(bench.paths.current()).unwrap(),
-        b"someone else's"
-    );
-}
-
-#[test]
-fn u28_f6_the_program_folder_is_made_closed_and_an_open_one_is_refused() {
-    let mut closed = bench(NewDaemon::Good);
-    closed.run.run(&mut closed.fake, false).unwrap();
-    let made = std::fs::symlink_metadata(&closed.paths.programs).unwrap();
-    assert_eq!((made.uid(), made.mode() & 0o7777), (me(), 0o755));
-
-    let mut open = bench(NewDaemon::Good);
-    std::fs::create_dir_all(&open.paths.programs).unwrap();
-    std::fs::set_permissions(
-        &open.paths.programs,
-        std::os::unix::fs::PermissionsExt::from_mode(0o777),
-    )
-    .unwrap();
-    let error = open.run.run(&mut open.fake, false).unwrap_err();
-    assert!(
-        matches!(error, BootstrapError::Refused(Refusal::ProgramFolder(_))),
-        "{error}"
-    );
-    assert!(!open.paths.current().exists());
-    assert!(!open.paths.journal().exists());
-    assert_eq!(open.fake.calls, Vec::<String>::new());
 }

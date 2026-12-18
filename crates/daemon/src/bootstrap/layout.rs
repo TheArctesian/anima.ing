@@ -8,6 +8,7 @@
 //! | `/etc/systemd/system/anima-daemon.service`, `anima-daemon-update.service`, `anima-daemon-update.path` | the bootstrap |
 //! | `/var/lib/anima-daemon/` | only the daemon: the bootstrap never writes there |
 //! | `/var/lib/anima-daemon-bootstrap/` (mode 0700, root) | only the bootstrap: its journal and the copy of the legacy unit |
+//! | `/var/lib/anima-daemon-bootstrap-release/` (mode 0700, the daemon's account) | the fetch of a release, during one run; root checks it, then removes it |
 
 use std::path::{Path, PathBuf};
 
@@ -31,6 +32,8 @@ pub struct Paths {
     pub update_state: PathBuf,
     /// The bootstrap's own folder.
     pub own: PathBuf,
+    /// The folder that the account of the daemon fills with a fetched release, for this run only.
+    pub fetched: PathBuf,
 }
 
 impl Paths {
@@ -42,6 +45,7 @@ impl Paths {
             units: PathBuf::from("/etc/systemd/system"),
             update_state: PathBuf::from("/var/lib/anima-daemon-update"),
             own: PathBuf::from("/var/lib/anima-daemon-bootstrap"),
+            fetched: PathBuf::from("/var/lib/anima-daemon-bootstrap-release"),
         }
     }
 
@@ -54,6 +58,7 @@ impl Paths {
             units: root.join("units"),
             update_state: root.join("update"),
             own: root.join("bootstrap"),
+            fetched: root.join("fetched"),
         }
     }
 

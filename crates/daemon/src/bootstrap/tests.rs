@@ -3,10 +3,12 @@
 //! and each folder of the layout is below a temporary root.
 
 mod check;
+mod fetch;
 mod journal;
 mod keys;
 mod legacy;
 mod machine;
+mod programs;
 mod run;
 
 use std::os::unix::fs::PermissionsExt as _;

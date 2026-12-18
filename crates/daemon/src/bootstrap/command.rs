@@ -1,26 +1,41 @@
-//! `anima-daemon bootstrap --version <version> [--from <folder>] [--plan]`: the edge of the
-//! bootstrap. It reads the arguments, the account and the user units of this machine, holds the
-//! lock, and says the outcome in one line on standard error.
+//! `anima-daemon bootstrap --version <version> [--from-release-host | --from <folder>] [--plan]`: the
+//! edge of the bootstrap. It reads the arguments, the account and the user units of this machine,
+//! holds the lock, has the account of the daemon fetch the release (from the machine's own hub by
+//! default), and says the outcome in one line on standard error.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use release_record::{Target, Version};
+use reqwest::Url;
 
 use super::files;
+use super::journal::Action;
 use super::layout::{ACCOUNT, Paths};
 use super::machine::Systemd;
+use super::release::fetch::{RELEASE_HOST, Source};
+use super::release::fetched::{self, Account, FETCH_COMMAND};
 use super::release::{ReleaseFolder, trusted_key};
 use super::run::{Bootstrap, Outcome};
 use super::setup;
 
-pub const USAGE: &str = "usage: anima-daemon bootstrap --version <version> [--from <folder>] [--plan]   (Linux, as root)";
+pub const USAGE: &str = "usage: anima-daemon bootstrap --version <version> [--from-release-host | --from <folder>] [--plan]   (Linux, as root)";
+
+/// Where the operator asked the release to come from.
+#[derive(Debug, PartialEq, Eq)]
+pub enum From {
+    /// The machine's own hub, over the routes of K8 Section 8.3 (the default).
+    Hub,
+    /// The release host; the command prints the SHA-256 of the program for the operator.
+    ReleaseHost,
+    /// A folder with the layout of the release host.
+    Folder(PathBuf),
+}
 
 /// What the operator asked for.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Asked {
     pub version: Version,
-    /// The release folder; the folder of this program when none is given.
-    pub from: Option<PathBuf>,
+    pub from: From,
     pub plan: bool,
 }
 
@@ -34,24 +49,27 @@ pub fn parse(args: &[String]) -> Option<Asked> {
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--version" if version.is_none() => version = Some(args.next()?.parse().ok()?),
-            "--from" if from.is_none() => from = Some(PathBuf::from(args.next()?)),
+            "--from" if from.is_none() => from = Some(From::Folder(PathBuf::from(args.next()?))),
+            "--from-release-host" if from.is_none() => from = Some(From::ReleaseHost),
             "--plan" if !plan => plan = true,
             _ => return None,
         }
     }
     Some(Asked {
         version: version?,
-        from,
+        from: from.unwrap_or(From::Hub),
         plan,
     })
 }
 
-/// `anima-daemon bootstrap`: runs the bootstrap and ends the process. Each other command line
-/// returns at once.
+/// `anima-daemon bootstrap` and its fetch process: runs it and ends the process. Each other
+/// command line returns at once.
 pub fn dispatch() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.first().map(String::as_str) != Some("bootstrap") {
-        return;
+    match args.first().map(String::as_str) {
+        Some(FETCH_COMMAND) => std::process::exit(fetched::child(&args[1..])),
+        Some("bootstrap") => {}
+        _ => return,
     }
     let Some(asked) = parse(&args[1..]) else {
         eprintln!("{USAGE}");
@@ -79,23 +97,15 @@ fn bootstrap(asked: &Asked) -> Result<String, String> {
     }
     let key = trusted_key().ok_or("the release key of this program does not read")?;
     let passwd = std::fs::read_to_string("/etc/passwd").map_err(|error| error.to_string())?;
-    let account = setup::account_uid(&passwd, ACCOUNT)
+    let (uid, gid) = setup::account_ids(&passwd, ACCOUNT)
         .ok_or_else(|| setup::HomeError::NoAccount.to_string())?;
-    let folder = match &asked.from {
-        Some(folder) => folder.clone(),
-        None => std::env::current_exe()
-            .ok()
-            .and_then(|program| program.parent().map(PathBuf::from))
-            .ok_or("give the release folder with --from")?,
-    };
-    let folder = folder
-        .canonicalize()
-        .map_err(|error| format!("{}: {error}", folder.display()))?;
     let paths = Paths::system();
-    let _lock = if asked.plan {
-        None
-    } else {
-        Some(lock(&paths)?)
+    let _lock = lock(&paths)?;
+    let folder = match &asked.from {
+        From::Folder(folder) => folder
+            .canonicalize()
+            .map_err(|error| format!("{}: {error}", folder.display()))?,
+        From::Hub | From::ReleaseHost => paths.fetched.clone(),
     };
     let run = Bootstrap {
         paths,
@@ -105,13 +115,61 @@ fn bootstrap(asked: &Asked) -> Result<String, String> {
             folder,
             version: asked.version,
         },
-        account,
+        account: uid,
         user_units: user_units(&passwd),
     };
-    let outcome = run
-        .run(&mut Systemd::new(), asked.plan)
+    let source = match asked.from {
+        From::Folder(_) => None,
+        From::Hub => Some(Source::Hub),
+        From::ReleaseHost => Some(Source::ReleaseHost(
+            Url::parse(RELEASE_HOST).map_err(|error| error.to_string())?,
+        )),
+    };
+    let said = match source {
+        Some(source) => fetch_then_run(&run, &source, Account { uid, gid }, asked.plan),
+        None => run_once(&run, asked.plan),
+    };
+    fetched::remove(&run.paths.fetched);
+    said
+}
+
+/// Fetches the release only when the bootstrap would install it, checks it, prints the SHA-256 of
+/// a program from the release host, then runs (or only plans).
+fn fetch_then_run(
+    run: &Bootstrap,
+    source: &Source,
+    account: Account,
+    plan: bool,
+) -> Result<String, String> {
+    let planned = run
+        .run(&mut Systemd::new(), true)
         .map_err(|error| error.to_string())?;
-    said(&outcome, asked.version)
+    if !matches!(
+        planned,
+        Outcome::Planned(Action::Begin { .. } | Action::RollBackFirst)
+    ) {
+        return run_once(run, plan);
+    }
+    fetched::as_account(source, run.release.version, account, &run.paths)
+        .map_err(|error| error.to_string())?;
+    let checked = run
+        .release
+        .verify(&run.key, run.target)
+        .map_err(|error| error.to_string())?;
+    if matches!(source, Source::ReleaseHost(_)) {
+        eprintln!(
+            "anima-daemon bootstrap: the SHA-256 of {} {} from {RELEASE_HOST} is {}: compare it with the value of the release from a second source",
+            checked.file.name, run.release.version, checked.file.sha256
+        );
+    }
+    run_once(run, plan)
+}
+
+fn run_once(run: &Bootstrap, plan: bool) -> Result<String, String> {
+    let outcome = run
+        .run(&mut Systemd::new(), plan)
+        .map_err(|error| error.to_string())?;
+    said(&outcome, run.release.version)
 }
 
 fn said(outcome: &Outcome, version: Version) -> Result<String, String> {
@@ -152,7 +210,7 @@ fn user_units(passwd: &str) -> Vec<PathBuf> {
     passwd
         .lines()
         .filter_map(|line| line.split(':').nth(5))
-        .map(|home| PathBuf::from(home).join(".config/systemd/user/anima-daemon.service"))
+        .map(|home| Path::new(home).join(".config/systemd/user/anima-daemon.service"))
         .filter(|unit| files::open_plain(unit, 64 * 1024).is_ok())
         .collect()
 }

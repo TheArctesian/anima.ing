@@ -4,6 +4,9 @@
 //! record, then its version, target and program, then the size and the SHA-256 of the file as its
 //! bytes are copied. The copy is what is installed, so a later change of the folder has no effect.
 
+pub mod fetch;
+pub mod fetched;
+
 use std::io::{self, Read as _, Write as _};
 use std::path::{Path, PathBuf};
 
