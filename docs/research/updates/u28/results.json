@@ -127,5 +127,904 @@
   "daemon_lines": [],
   "case": "plan",
   "seconds_case": 0.7
+ },
+ {
+  "process": {
+   "child": {
+    "pid": "1288",
+    "Uid": "999\t999\t999\t999",
+    "Gid": "989\t989\t989\t989",
+    "Groups": "",
+    "Threads": "2",
+    "NoNewPrivs": "1",
+    "session": "1288",
+    "tty_nr": "0",
+    "proc_owner": 999
+   },
+   "root": {
+    "pid": "1286",
+    "session": "1286",
+    "tty_nr": "34816"
+   },
+   "account_reads_environ": false,
+   "account_error": "cat: /proc/1288/environ: Permission denied"
+  },
+  "fetch_left_after_root_killed": "",
+  "home_kept": true,
+  "after": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/bin/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "44405385eccd48d89e68f72986dd3655"
+   },
+   "update_path": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "program": null,
+   "updater": null,
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": null
+  },
+  "case": "fetch_as_account",
+  "seconds_case": 4.1
+ },
+ {
+  "exit": 1,
+  "said": "anima-daemon bootstrap: the release is lower than this program: the bootstrap never installs a version lower than its own (ROL-012)",
+  "after": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/bin/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "44405385eccd48d89e68f72986dd3655"
+   },
+   "update_path": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "program": null,
+   "updater": null,
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": null
+  },
+  "home_kept": true,
+  "legacy_kept": true,
+  "case": "lower_version",
+  "seconds_case": 0.5
+ },
+ {
+  "release": "foreign",
+  "exit": 1,
+  "said": "anima-daemon bootstrap: the release was refused: the signature of the release record is not good",
+  "seconds": 0.1,
+  "before": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/bin/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "44405385eccd48d89e68f72986dd3655"
+   },
+   "update_path": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "program": null,
+   "updater": null,
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": null
+  },
+  "after": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/bin/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "44405385eccd48d89e68f72986dd3655"
+   },
+   "update_path": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "program": null,
+   "updater": null,
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": null
+  },
+  "home_kept": true,
+  "legacy_restarted": false,
+  "daemon_lines": [],
+  "case": "foreign_key",
+  "seconds_case": 0.6
+ },
+ {
+  "release": "tampered",
+  "exit": 1,
+  "said": "anima-daemon bootstrap: the release was refused: the file is not the file that the release record names",
+  "seconds": 0.1,
+  "before": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/bin/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "44405385eccd48d89e68f72986dd3655"
+   },
+   "update_path": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "program": null,
+   "updater": null,
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": null
+  },
+  "after": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/bin/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "44405385eccd48d89e68f72986dd3655"
+   },
+   "update_path": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "program": null,
+   "updater": null,
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": null
+  },
+  "home_kept": true,
+  "legacy_restarted": false,
+  "daemon_lines": [],
+  "case": "changed_program",
+  "seconds_case": 0.7
+ },
+ {
+  "release": "crash",
+  "exit": 1,
+  "said": "anima-daemon bootstrap: start_failed: the new daemon did not stay running (3 failed starts); the legacy daemon runs again and nothing of the daemon's folder changed",
+  "seconds": 30.8,
+  "before": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/bin/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "44405385eccd48d89e68f72986dd3655"
+   },
+   "update_path": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "program": null,
+   "updater": null,
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": null
+  },
+  "after": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/bin/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "74ba44a1350e43638b7d477355757ea6"
+   },
+   "update_path": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "program": null,
+   "updater": null,
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": "rolled_back"
+  },
+  "home_kept": true,
+  "legacy_restarted": true,
+  "daemon_lines": [
+   "new 0.9.0: crashes",
+   "new 0.9.0: crashes",
+   "new 0.9.0: crashes",
+   "legacy 0.1.0: enrolled files readable, invocation 74ba44a1350e43638b7d477355757ea6"
+  ],
+  "case": "crashes",
+  "seconds_case": 31.3
+ },
+ {
+  "release": "exit0",
+  "exit": 1,
+  "said": "anima-daemon bootstrap: start_failed: the new daemon did not stay running (3 failed starts); the legacy daemon runs again and nothing of the daemon's folder changed",
+  "seconds": 32.9,
+  "before": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/bin/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "74ba44a1350e43638b7d477355757ea6"
+   },
+   "update_path": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "program": null,
+   "updater": null,
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": "rolled_back"
+  },
+  "after": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/bin/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "c693f54afb614686b08851ce58793965"
+   },
+   "update_path": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "program": null,
+   "updater": null,
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": "rolled_back"
+  },
+  "home_kept": true,
+  "legacy_restarted": true,
+  "daemon_lines": [
+   "new 0.9.0: exits with 0",
+   "new 0.9.0: exits with 0",
+   "new 0.9.0: exits with 0",
+   "new 0.9.0: exits with 0",
+   "legacy 0.1.0: enrolled files readable, invocation c693f54afb614686b08851ce58793965"
+  ],
+  "case": "exits_with_0",
+  "seconds_case": 33.5
+ },
+ {
+  "release": "silent",
+  "exit": 1,
+  "said": "anima-daemon bootstrap: no_check: the new daemon did not pass its check in 3 minutes; the legacy daemon runs again and nothing of the daemon's folder changed",
+  "seconds": 181.5,
+  "before": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/bin/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "c693f54afb614686b08851ce58793965"
+   },
+   "update_path": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "program": null,
+   "updater": null,
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": "rolled_back"
+  },
+  "after": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/bin/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "d79a4f5649b9411bbb7db25ca5969bda"
+   },
+   "update_path": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": ""
+   },
+   "program": null,
+   "updater": null,
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": "rolled_back"
+  },
+  "home_kept": true,
+  "legacy_restarted": true,
+  "daemon_lines": [
+   "new 0.9.0: runs and never checks",
+   "legacy 0.1.0: enrolled files readable, invocation d79a4f5649b9411bbb7db25ca5969bda"
+  ],
+  "case": "never_checks",
+  "seconds_case": 182.1
+ },
+ {
+  "release": "good",
+  "exit": 0,
+  "said": "anima-daemon bootstrap: the run before had stopped; the legacy daemon is back\nanima-daemon bootstrap: the daemon 0.9.0 runs with the second unit; it can update itself. The new unit does not hold these lines of the legacy unit (its copy is in /var/lib/anima-daemon-bootstrap): Environment. Put the ones that you need in a drop-in file",
+  "seconds": 4.9,
+  "before": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/lib/anima-daemon/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "40da30d316c7464c9eaf12eece21cfb6"
+   },
+   "update_path": {
+    "ActiveState": "inactive",
+    "UnitFileState": "enabled"
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": "enabled"
+   },
+   "program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25535
+   },
+   "updater": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25535
+   },
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": "checking"
+  },
+  "after": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/lib/anima-daemon/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "f9d63fa414ae440c981d49fe01c8024b"
+   },
+   "update_path": {
+    "ActiveState": "active",
+    "UnitFileState": "enabled"
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": "enabled"
+   },
+   "program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25535
+   },
+   "updater": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25535
+   },
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": "kept"
+  },
+  "home_kept": true,
+  "legacy_restarted": true,
+  "daemon_lines": [
+   "legacy 0.1.0: enrolled files readable, invocation ef26e514843546ba9adb14218904435b",
+   "new 0.9.0: enrolled files readable, marked f9d63fa414ae440c981d49fe01c8024b"
+  ],
+  "cut": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/lib/anima-daemon/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "40da30d316c7464c9eaf12eece21cfb6"
+   },
+   "update_path": {
+    "ActiveState": "inactive",
+    "UnitFileState": "enabled"
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": "enabled"
+   },
+   "program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25535
+   },
+   "updater": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25535
+   },
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": "checking"
+  },
+  "plan_after_cut": {
+   "exit": 0,
+   "said": "anima-daemon bootstrap: --plan, nothing changed: RollBackFirst",
+   "seconds": 0.1
+  },
+  "case": "cut_then_good",
+  "seconds_case": 6.4
+ },
+ {
+  "release": "good",
+  "exit": 0,
+  "said": "anima-daemon bootstrap: this machine already has the second unit: nothing changed",
+  "seconds": 0.1,
+  "before": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/lib/anima-daemon/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "f9d63fa414ae440c981d49fe01c8024b"
+   },
+   "update_path": {
+    "ActiveState": "active",
+    "UnitFileState": "enabled"
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": "enabled"
+   },
+   "program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25535
+   },
+   "updater": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25535
+   },
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": "kept"
+  },
+  "after": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/lib/anima-daemon/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "f9d63fa414ae440c981d49fe01c8024b"
+   },
+   "update_path": {
+    "ActiveState": "active",
+    "UnitFileState": "enabled"
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": "enabled"
+   },
+   "program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25535
+   },
+   "updater": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25535
+   },
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": "kept"
+  },
+  "home_kept": true,
+  "legacy_restarted": false,
+  "daemon_lines": [],
+  "case": "second_run",
+  "seconds_case": 0.7
+ },
+ {
+  "before": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/lib/anima-daemon/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "f9d63fa414ae440c981d49fe01c8024b"
+   },
+   "update_path": {
+    "ActiveState": "active",
+    "UnitFileState": "enabled"
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": "enabled"
+   },
+   "program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25535
+   },
+   "updater": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25535
+   },
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": "kept"
+  },
+  "after": {
+   "home_digest": "2d93cef3aaf33198297b8fee82d2b1e56be8033622d9ce46d53ccf29ae51d7da",
+   "home_entries": 9,
+   "exec": "/usr/local/lib/anima-daemon/anima-daemon",
+   "daemon": {
+    "NRestarts": "0",
+    "ActiveState": "active",
+    "DropInPaths": "/etc/systemd/system/anima-daemon.service.d/site.conf",
+    "InvocationID": "44c0b4011feb4aee844486ba87049eab"
+   },
+   "update_path": {
+    "ActiveState": "active",
+    "UnitFileState": "enabled"
+   },
+   "update_unit": {
+    "ActiveState": "inactive",
+    "UnitFileState": "enabled"
+   },
+   "program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25535
+   },
+   "updater": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25535
+   },
+   "legacy_program": {
+    "mode": "0o755",
+    "uid": 0,
+    "inode": 25525
+   },
+   "home": {
+    "mode": "0o700",
+    "uid": 999,
+    "inode": 46
+   },
+   "token": {
+    "mode": "0o600",
+    "uid": 999,
+    "inode": 25518
+   },
+   "journal": "kept"
+  },
+  "seconds_to_ssh": 15.3,
+  "home_kept": true,
+  "update_unit_ran": "1",
+  "case": "reboot",
+  "seconds_case": 20.9
  }
 ]

@@ -5,7 +5,8 @@ Machine under test: a disposable VM, Debian 13 (trixie) `debian-13-genericcloud-
 against the Debian `SHA512SUMS`), systemd 257 (257.13-1~deb13u1), kernel 6.12.122+deb13-cloud-amd64, 2 processors,
 2 GiB, `snapshot=on`. It is the VM of the [U3 system-unit record](u3-system-unit.md).
 Status: measured research evidence for task U28. Run 2 (the same day) is the run after the fold of the bootstrap into
-the code of U6-daemon (section "Run 2"); `u28/results.json` holds run 2. The real check at a hub is HT-NEW-u28bootstrap.
+the code of U6-daemon (section "Run 2"). Run 3 (the same day) is the run after the corrections of the U11 review of
+U28, with two more cases (section "Run 3"); `u28/results.json` holds run 3. The real check at a hub is HT-NEW-u28bootstrap.
 Owner: [daemon and hub update plan](../../plans/daemon-and-hub-update-plan.md), task U28, rulings R-897 and R-900.
 Requirements: ROL-044, ROL-018, ROL-010, ROL-011, ROL-015, ROL-029, ROL-030. The steps for the operator are in the
 [procedure](../../procedures/daemon-bootstrap.md).
@@ -33,6 +34,13 @@ Written before the build.
   and finish or roll back; two runs at the same time must not both act.
 - **The state of the daemon.** The token, the device key, the configuration, the buffer and the workspaces must keep
   their bytes, their owner, their mode and their inode. The command must not open them.
+- **The account of the daemon is hostile (added for the U11 review).** A process of the account `anima-daemon` can
+  signal, trace or stop each process of that account, and it writes the daemon's folder. The fetch process runs as
+  that account while root waits with the lock held, and it starts from a root shell with a terminal. It must not
+  reach the terminal of the operator, be traced, keep root waiting, or outlive root.
+- **State from an earlier run.** A copy of the legacy unit, a journal or a folder of the bootstrap can be left by an
+  earlier run or made by a different account. A rollback must put back only what this run kept, as it was (mode,
+  owner, enabled state).
 - **What must never be logged (LOG-007).** The command writes no token, no record, no signature and no file content to
   its output; for dropped lines of the legacy unit it writes only the directive names. The fixture holds no real
   secret: the token and the key are random bytes made in the VM. The SSH host key of the VM is made in the work folder,
@@ -115,15 +123,36 @@ plan, foreign key, changed program and second run 0.1 s each; crashes 32.9 s; ne
 4.7 s; reboot 14.3 s to SSH. The home kept its digest (9 entries) in each case; the token kept mode 0600, owner 999
 and inode 25514; the new program and `anima-daemon.updater` were one inode (25532), owner root, mode 0755.
 
+## Run 3: after the corrections of the U11 review
+
+The same harness and image, on the tree with the corrections S1 to S6 of the U11 review of U28, with a new test key
+and two more cases. Each case of run 2 gave the answer of run 2. The times: plan, lower version, foreign key, changed
+program and second run 0.5 s to 0.7 s each; crashes 31.3 s; exits with 0 33.5 s; never checks 182.1 s; cut then good
+6.4 s; reboot 15.3 s to SSH. The home kept its digest (9 entries) in each case; the token kept mode 0600, owner 999
+and inode 25518; the new program and `anima-daemon.updater` were one inode (25535), owner root, mode 0755.
+
+- **The fetch process (S1).** The harness started `bootstrap --from-release-host` as root in a terminal (`script`),
+  with `releases.anima.ing` set to a listener in the VM that never answers, so no packet left the VM and the fetch
+  waited. Root read the fetch process: user and group of the account (999 and 989 for each of the four ids), no
+  groups, `NoNewPrivs: 1`, a session of its own (its own process id), terminal 0, while the root process had the
+  terminal 34816 (`pts/0`). The account could not read `/proc/<pid>/environ` of the fetch process ("Permission
+  denied"): the process is not dumpable, so the account cannot trace it either. After root was killed (`SIGKILL`),
+  no fetch process was left after 2 s: the kernel ended it (the signal at the end of root). The home kept its digest.
+  The deadline of 15 minutes is proved by a unit test with a stopped process, not on the VM.
+- **A lower version (S2).** A release of 0.0.7, signed with the test key, for a bootstrap of 0.1.0: "the release is
+  lower than this program: the bootstrap never installs a version lower than its own (ROL-012)", exit 1, the legacy
+  daemon kept its invocation, and no program was written. The other channel needs a record that the nightly key
+  signed, which a trial cannot make; a unit test proves the rule.
+
 ## What this record does not show
 
 - A real daemon. The new daemon is a stand-in that writes the mark of U6-daemon; the mark of a real daemon comes only
   after a hub accepts its first push (ROL-029). A real bootstrap passes only with a release that holds U6-daemon.
 - A real hub, a real enrolment and the version that the hub shows after the bootstrap (U29).
 - The stable key and the release host. The VM used a test key and a local folder (`--from`).
-- The fetch of the release (R-NEW-u28answers item 1), which was built after this trial: the second process as the
-  account `anima-daemon`, the hub routes of K8 Section 8.3 and the release host. Unit tests prove it with a fake hub
-  and a fake release host in one process (`crates/daemon/src/bootstrap/tests/fetch.rs`); a VM run is not made.
+- A whole fetch of the release (R-NEW-u28answers item 1): the hub routes of K8 Section 8.3 and the real release host.
+  Unit tests prove them with a fake hub and a fake release host in one process
+  (`crates/daemon/src/bootstrap/tests/fetch.rs`); run 3 shows only the second process while it waits.
 - A legacy daemon that writes its files during the check, and a rollback after a new daemon that wrote files in a
   new form (ROL-018).
 
