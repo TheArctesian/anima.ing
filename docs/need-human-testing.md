@@ -13282,3 +13282,45 @@ with `cargo build --release --locked --bin anima-hub`. Find a version whose daem
    line as in step 1, and the SHA-256 of the kept file is again the `sha256` of the record (step 2).
 7. Remove `/tmp/anima-releases`.
 
+
+## HT-NEW-u7machines — The updates of machines in the client on a real hub (U7)
+
+Status: Open. Task U7 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); ROL-022 to ROL-052,
+UPD-004, SET-005, SET-006.
+
+What is built: the Settings section "Machine updates" (the hub version, the checked releases, the versions in use,
+the read of the release host, "Update machines" with its confirmation, the rollout in progress, the list of machines
+with Hold and Try again, "Update automatically" and its window), the banner "Anima <version> is available for <n>
+machines" and the link "Update available" on the Daemon line of a device (`apps/client/src/lib/updates/machines/`).
+
+What the gates did not cover: a hub that holds a checked release and real machines in each state, the screens at 430
+and 1280 px in both themes, and a screen reader on the state words. The component tests use a fixture hub.
+
+Use a hub with at least four enrolled machines (one of them offline, one held) and a checked release that is higher
+than their daemons.
+
+1. Open Settings, Machine updates. Expected: the hub version, the checked releases, one sentence of the versions in
+   use ("5 machines have 0.2.4. 2 machines have 0.2.3."), one row for each machine with its version and its state in
+   words, and "Update machines".
+2. Look at the navigation corner. Expected: one banner "Anima <version> is available for <n> machines" with "Review
+   update", and the banner of the desktop application above or below it with no overlap. "Review update" opens the
+   section. Close the banner and reload: it stays closed for that version only.
+3. Open the Overview of one machine. Expected: the Daemon line has "Update available" as a link to the section.
+4. Select "Update machines". Expected: one sheet with the version, the number of machines, "Chosen by the hub" as
+   the first machine, only connected machines that are not the hub's computer in the list, the offline count ("1
+   machine is not connected. It updates when it connects."), the line about steps of a quarter, 10 minutes apart,
+   and no offer to restart the hub. Select "Update machines".
+5. Watch the rollout. Expected: the steps in order with the machines by name and the state of each in words, and the
+   time to the next step. Select "Pause", then "Continue". Select "Stop" and "Roll back" and cancel each
+   confirmation.
+6. Make one machine roll back (for example a daemon that cannot start the new version). Expected: the rollout stops
+   and names that machine and the cause in words, with "Continue" and "Roll back"; the row says "Rolled back: ..."
+   and has "Try again"; the device is in "Needs attention" through its update check.
+7. Hold a machine, then "Release hold". Expected: the state is "Held", then it changes back.
+8. Set "Update automatically" to each of "Off", "Machines" and "Machines and hub". Expected: "Saved" after each, and
+   the value stays after a reload. Set a window (days, start, hours, time zone) and select "Save changes". Expected:
+   the button is off until a field changes; the window stays after a reload.
+9. Repeat steps 1, 2 and 4 at 430 px and at 1280 px, in the dark and in the light theme. Expected: no text is cut
+   or covered, the sheet fits, and no state is shown by colour only.
+10. With VoiceOver, move through the list of machines and the banner. Expected: each row is read with the name,
+    the version and the state words; the banner is read when it appears.
