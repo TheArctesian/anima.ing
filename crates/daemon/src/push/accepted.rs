@@ -31,6 +31,11 @@ impl Pusher {
         }
         self.witness
             .follow(accepted.location_scope.map(|s| s.0), now);
+        self.witness.advertise(
+            accepted.location_sharing == Some(true) && accepted.location_enabled == Some(true),
+            batch.location_network,
+            now,
+        );
         self.estimate.follow(accepted.request_estimate, now);
         if let Some(enabled) = accepted.location_enabled {
             self.location_disabled = !enabled;

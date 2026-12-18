@@ -11,7 +11,10 @@ static GENERATION: AtomicU64 = AtomicU64::new(0);
 static LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 const WITHDRAWAL: &str = "ing.anima.mobile.withdrawal";
 
-async fn native(webview: &Webview, action: &str) -> Result<serde_json::Value, &'static str> {
+pub(super) async fn native(
+    webview: &Webview,
+    action: &str,
+) -> Result<serde_json::Value, &'static str> {
     webview.state::<Runner<tauri::Wry>>().location(action).await
 }
 
@@ -107,6 +110,10 @@ pub(super) async fn sharing(
     device: Uuid,
     enabled: bool,
 ) -> Result<(), &'static str> {
+    // Refresh policy before acquiring LOCK. A pending withdrawal also needs it to acknowledge.
+    if enabled && send(&webview, &origin, None).await.is_none() {
+        return Err("Location policy unavailable");
+    }
     let _guard = LOCK.lock().await;
     if enabled && !enrolled(&webview, &origin, device).await {
         return Err("Device link unavailable");
@@ -118,9 +125,23 @@ pub(super) async fn sharing(
         return stopped.map(|_| ());
     }
     stopped?;
+    let account = tokens::reporting_link(&webview, &origin)
+        .await
+        .ok_or("Device link unavailable")?;
+    if !super::ESTIMATE.lock().ok().is_some_and(|state| {
+        state
+            .as_ref()
+            .is_some_and(|(link, id, _, grant)| *link == account && *id == device && grant.enabled)
+    }) {
+        return Err("Automatic location disabled or unavailable");
+    }
     if let Err(error) = native(&webview, "start").await {
         withdraw(&webview, &origin, device).await?;
         return Err(error);
+    }
+    if GENERATION.load(Ordering::SeqCst) != revision {
+        native(&webview, "stop").await?;
+        return Err("Location policy changed");
     }
     tauri::async_runtime::spawn(report(webview, origin, device, revision));
     Ok(())

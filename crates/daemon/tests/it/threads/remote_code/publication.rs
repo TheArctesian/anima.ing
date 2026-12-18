@@ -105,6 +105,7 @@ async fn push(
         browse_folders: None,
         request_estimate: None,
         location_scope: None,
+        location_sharing: None,
         retry_location: None,
         location_enabled: None,
         agent_threads: Some(receipt),

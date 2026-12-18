@@ -1,5 +1,6 @@
 //! Foreground mobile reporting through the active link and the hub's device-scoped daemon API.
 
+mod discovery;
 mod location;
 mod readings;
 mod signing;
@@ -21,12 +22,8 @@ use zeroize::Zeroizing;
 
 use super::tokens;
 
-type Estimates = (
-    String,
-    Uuid,
-    anima_location::Estimate,
-    anima_location::Witness,
-);
+type Estimates = (String, Uuid, anima_location::Estimate, discovery::Discovery);
+static PUSH: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 static ESTIMATE: std::sync::Mutex<Option<Estimates>> = std::sync::Mutex::new(None);
 
 async fn response_body(mut response: reqwest::Response) -> Option<Vec<u8>> {
@@ -142,6 +139,7 @@ async fn send(
     origin: &str,
     location: Option<(Uuid, daemon_core::wire::LocationReport)>,
 ) -> Option<()> {
+    let turn = PUSH.lock().await;
     let account = tokens::reporting_link(webview, origin).await?;
     let enrolled = credential(webview, &account).await?;
     let withdrawal = if location.is_none() {
@@ -217,35 +215,49 @@ async fn send(
     } else {
         serde_json::from_slice::<daemon_core::wire::PushAccepted>(&body).ok()?
     };
+    if tokens::reporting_link(webview, origin).await.as_ref() != Some(&account)
+        || credential(webview, &account).await?.device != enrolled.device
+    {
+        return None;
+    }
+    apply_policy(webview, account, enrolled.device, &reply, now);
+    if reply.location_enabled == Some(false) {
+        location::stop_disabled(webview).await;
+    }
+    drop(turn);
     if reply.retry_location == Some(true) {
         return None;
     }
     if let Some(report) = withdrawal {
         location::acknowledge(webview, enrolled.device, report).await;
     }
-    if reply.location_enabled == Some(false) && sample.location.is_some_and(|r| r.fix.is_some()) {
-        location::stop_disabled(webview).await;
-    }
-    if tokens::reporting_link(webview, origin).await.as_ref() == Some(&account)
-        && let Ok(mut state) = ESTIMATE.lock()
-    {
+    Some(())
+}
+
+fn apply_policy(
+    webview: &Webview,
+    account: String,
+    device: Uuid,
+    reply: &daemon_core::wire::PushAccepted,
+    now: chrono::DateTime<chrono::Utc>,
+) {
+    if let Ok(mut state) = ESTIMATE.lock() {
         if !state
             .as_ref()
-            .is_some_and(|(link, id, _, _)| *id == enrolled.device && link == &account)
+            .is_some_and(|(link, id, _, _)| *id == device && link == &account)
         {
             *state = Some((
                 account,
-                enrolled.device,
+                device,
                 anima_location::Estimate::default(),
-                anima_location::Witness::default(),
+                discovery::Discovery::default(),
             ));
         }
         if let Some((_, _, estimate, witness)) = state.as_mut() {
             estimate.follow(reply.request_estimate, now);
-            witness.follow(reply.location_scope.map(|s| s.0), now);
+            witness.follow(webview, reply, now);
         }
     }
-    Some(())
 }
 
 /// A start requires a fresh acknowledgement from this device's hub. Neither

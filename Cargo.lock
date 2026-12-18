@@ -552,11 +552,13 @@ dependencies = [
 name = "anima-location"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "chrono",
  "daemon-core",
  "reqwest 0.12.28",
  "ring",
  "serde_json",
+ "socket2",
  "tokio",
  "uuid",
 ]

@@ -1544,7 +1544,18 @@ distinct agreeing donors, or one corroborated by the receiving device's assigned
 place with a known radius. Conflicting measurements veto inheritance. The hub
 computes inherited positions on read and never uses them as donors. Never infer
 membership from VPN, subnet, site assignment or egress alone. Reject ambiguous
-routes. If the OS hides the gateway, leave this evidence absent.
+routes. A missing gateway leaves evidence absent unless optional local discovery succeeds.
+
+Only an explicit sharing grant lets the hub send `locationSharing: true` alongside
+the enabled scope. Omission stops discovery. Sharing peers can announce two
+short-lived encrypted PTR names for `_anima-map._udp.local.` with no host,
+address record or listening service. Each pair carries one authenticated network
+token and timestamp under a domain-separated key for this hub. Never broadcast
+coordinates, device names, credentials or gateway identities. Phones can browse
+when sharing and the OS permit, at most once per minute. Reject missing, stale,
+ambiguous and unauthenticated pairs. Discovery denial never blocks direct
+positioning. A member can relay a recent invitation. Discovery alone cannot
+establish a position or make an unsigned observation eligible for inheritance.
 
 ### Expired desktop enrollment (TH232)
 

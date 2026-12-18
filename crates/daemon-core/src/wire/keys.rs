@@ -75,6 +75,12 @@ pub struct PushAccepted {
     pub location_scope: Option<super::NetworkScope>,
     #[serde(
         default,
+        rename = "locationSharing",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub location_sharing: Option<bool>,
+    #[serde(
+        default,
         rename = "browseFolders",
         skip_serializing_if = "Option::is_none"
     )]

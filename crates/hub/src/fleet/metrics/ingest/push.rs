@@ -129,6 +129,10 @@ async fn push(
     let agent_threads = confirmed_threads(accepted.agent_threads.as_ref(), signed);
     let wants_salt = wants_accounts(&accepted);
     let rows = samples::rows(&accepted.points);
+    let reports = (
+        accepted.location.as_ref(),
+        accepted.location_network.as_ref(),
+    );
     let gpus: Option<Vec<Gpu>> = converted(accepted.gpus);
     let drives: Option<Vec<Drive>> = converted(accepted.drives);
     let batteries: Option<Vec<Battery>> = converted(accepted.batteries);
@@ -144,11 +148,7 @@ async fn push(
         inventory: accepted.inventory.as_ref(),
         distribution: distribution.as_ref(),
         hardware: accepted.hardware.as_ref(),
-        position: position::Position {
-            capable: position::capable(headers),
-            report: accepted.location.as_ref(),
-            network: accepted.location_network.as_ref(),
-        },
+        position: position::Position::new(headers, reports.0, reports.1),
         containers: accepted.containers.as_ref(),
         daemon_version: accepted.daemon_version.as_deref(),
         agent_usage: accepted.agent_usage.as_ref(),
@@ -242,32 +242,11 @@ async fn answer(
         Signed::Confirmed => None,
     };
     let (browse_folders, storage_folders) = folders::settings(state, device, headers).await;
-    let capable = position::capable(headers);
-    let policy = if capable {
-        crate::fleet::devices::map::policy(&state.db, device, now).await
-    } else {
-        crate::fleet::devices::map::Policy::default()
-    };
-    let network = signed == Signed::Confirmed
-        && policy.enabled
-        && headers
-            .get("x-anima-location-network")
-            .is_some_and(|v| v == "1");
+    let location = position::policy(state, (device, signed), headers, now).await;
     let accepted = PushAccepted {
         browse_folders,
         storage_folders,
-        location_scope: if network {
-            policy
-                .scope
-                .try_into()
-                .ok()
-                .map(daemon_core::wire::NetworkScope)
-        } else {
-            None
-        },
         retry_location: receipts.retry_location.then_some(true),
-        location_enabled: capable.then_some(policy.enabled),
-        request_estimate: capable.then_some(policy.enabled && policy.estimate),
         keys,
         update: None,
         // This hub takes one account for each profile (K8 Section 8.2, R-784).
@@ -281,6 +260,7 @@ async fn answer(
         screen_sharing,
         rotate_key,
         hub,
+        ..location
     };
     Ok((accepted != PushAccepted::default()).then_some(accepted))
 }

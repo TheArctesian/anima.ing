@@ -20,12 +20,21 @@ async fn withdrawal_outlives_cleanup_and_replay_cannot_restore_sharing(pool: PgP
         }),
     };
     let mut db = pool.acquire().await.unwrap();
-    record(&mut db, id, &report).await.unwrap();
+    record(&mut db, id, &report, true).await.unwrap();
     sqlx::query("UPDATE devices.map_reporting SET share_location=true WHERE device_id=$1")
         .bind(id)
         .execute(&mut *db)
         .await
         .unwrap();
+    record(&mut db, id, &report, true).await.unwrap();
+    let eligible: bool = sqlx::query_scalar(
+        "SELECT signed_fix_at IS NOT NULL FROM devices.map_reporting WHERE device_id=$1",
+    )
+    .bind(id)
+    .fetch_one(&mut *db)
+    .await
+    .unwrap();
+    assert!(!eligible, "A replay cannot donate a pre-consent fix");
     let later = at + TimeDelta::minutes(5);
     expire(&pool, later).await.unwrap();
     let entries = resolution::entries(&mut db, later, None).await.unwrap();
@@ -35,7 +44,7 @@ async fn withdrawal_outlives_cleanup_and_replay_cannot_restore_sharing(pool: PgP
         at: later,
         fix: None,
     };
-    record(&mut db, id, &withdrawal).await.unwrap();
+    record(&mut db, id, &withdrawal, true).await.unwrap();
     let cleanup = later + TimeDelta::minutes(5);
     expire(&pool, cleanup).await.unwrap();
     for observed in [at, later] {
@@ -43,7 +52,7 @@ async fn withdrawal_outlives_cleanup_and_replay_cannot_restore_sharing(pool: PgP
             at: observed,
             ..report
         };
-        record(&mut db, id, &replay).await.unwrap();
+        record(&mut db, id, &replay, true).await.unwrap();
         let entries = resolution::entries(&mut db, cleanup, None).await.unwrap();
         assert_eq!(entries[0].location_status, "withdrawn");
         assert!(entries[0].latitude.is_none());
@@ -53,7 +62,7 @@ async fn withdrawal_outlives_cleanup_and_replay_cannot_restore_sharing(pool: PgP
         at: cleanup,
         ..report
     };
-    record(&mut db, id, &renewed).await.unwrap();
+    record(&mut db, id, &renewed, true).await.unwrap();
     let entries = resolution::entries(&mut db, cleanup, None).await.unwrap();
     assert_eq!(entries[0].location_status, "current");
     assert!(!entries[0].share_location);

@@ -23,9 +23,12 @@ gateway detection, isolation between installations or operating system confineme
 Use isolated test hubs and disposable accounts. Start each case from a clean snapshot.
 Use two distinct physical LANs, A and B. Leave sites unassigned and pins clear unless a step sets one.
 On A, enrol a GPS phone with access to physical gateway evidence, a second independent
-observer and two headless nodes. iOS and restricted Android devices cannot identify
-the physical gateway. Verify direct reporting and absence of donation there. Use
-a confirmed gpsd device as the first donor to check the remaining network cases.
+observer and two headless nodes. For restricted phones use a sharing desktop as
+the observer. Deny discovery first and verify direct reporting without donation.
+Then allow discovery, check both encrypted names on Wi-Fi and wait for a new
+measurement after the match. Repeat with multicast blocked, withdrawal, a VPN,
+handoff and a second hub. If a phone cannot browse, use a confirmed gpsd device
+as the first donor to check the remaining network cases.
 Do not record a phone donation pass from a gpsd test.
 Permit measurement and sharing on both observers. Wait for fresh signed reports after consent.
 Compare the map with the hub response for each device. Record the build, case, time, source, status,

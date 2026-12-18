@@ -12,7 +12,7 @@ const english = {
   allow: 'Allow automatic location',
   explain: 'Turning this off deletes automatic reports and stops sharing. Manual pins stay in place. Public IP estimates can follow a VPN.',
   share: 'Share measured positions with devices on the same trusted network',
-  explainSharing: 'The hub can use this device’s position to place other devices. Turn sharing off to revoke consent.',
+  explainSharing: 'The hub can use this position to place nearby devices. Sharing enables local network discovery. A phone may ask for permission. Turning sharing off stops discovery.',
   shared: 'Network sharing on',
   private: 'Network sharing off',
   failed: 'The hub could not save this setting.',

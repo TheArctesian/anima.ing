@@ -10,7 +10,7 @@ export const spanish = {
   allow: 'Permitir la ubicación automática',
   explain: 'Al desactivarla se eliminan los informes automáticos y se deja de compartir. Se conservan los marcadores manuales. Una VPN puede alterar la estimación por IP.',
   share: 'Compartir mediciones con dispositivos de la misma red de confianza',
-  explainSharing: 'El servidor puede usar esta posición para ubicar otros dispositivos. Desactiva la opción para retirar el permiso.',
+  explainSharing: 'El servidor puede usar esta posición para ubicar dispositivos cercanos. Compartir activa la detección en la red local. El teléfono puede pedir permiso. Desactiva la opción para detener la detección.',
   shared: 'Se comparte con la red',
   private: 'No se comparte con la red',
   failed: 'No se pudo guardar el cambio.',

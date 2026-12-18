@@ -26,7 +26,7 @@ struct Row {
     seen_at: Option<DateTime<Utc>>,
     withdrawn: bool,
     share_location: bool,
-    enrolled: bool,
+    enrolled: Option<DeviceId>,
     token: Option<Vec<u8>>,
     network_at: Option<DateTime<Utc>>,
     joined_at: Option<DateTime<Utc>>,
@@ -48,7 +48,7 @@ impl Row {
             } else {
                 "last-known"
             }
-        } else if !self.enrolled {
+        } else if self.enrolled.is_none() {
             "unavailable"
         } else if self.seen_at.is_none() {
             "waiting"
@@ -154,7 +154,7 @@ pub(super) async fn entries(
          f.source, f.observed_at, f.latitude, f.longitude, f.accuracy,
          r.capable, r.seen_at, COALESCE(r.withdrawn,false) AS withdrawn,
          COALESCE(r.share_location,false) AND disabled.device_id IS NULL AS share_location,
-         m.device_id IS NOT NULL AS enrolled,
+         m.device_id AS enrolled,
          n.token,n.observed_at AS network_at,n.joined_at,r.signed_fix_at,
          place.latitude AS site_lat,place.longitude AS site_lon,place.radius_m::float8 AS site_radius
          FROM devices.devices d

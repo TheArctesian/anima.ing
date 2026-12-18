@@ -59,17 +59,7 @@ async fn record(db: &mut PgConnection, push: &Push<'_>, now: DateTime<Utc>) -> s
         observe(db, id, network).await?;
     }
     if let Some(report) = position.report {
-        map::record(db, id, report).await?;
-        if confirmed && report.fix.is_some() {
-            sqlx::query(
-                "UPDATE devices.map_reporting SET signed_fix_at=$2
-                WHERE device_id=$1 AND reject_through=$2 AND NOT withdrawn AND share_location",
-            )
-            .bind(id)
-            .bind(report.at)
-            .execute(db)
-            .await?;
-        }
+        map::record(db, id, report, confirmed).await?;
     }
     Ok(())
 }
@@ -90,4 +80,48 @@ async fn observe(
          WHERE map_network.observed_at < $2",
     ).bind(id).bind(sample.at).bind(sample.token.as_ref().map(<[u8;32]>::as_slice)).execute(db).await?;
     Ok(())
+}
+
+impl<'a> Position<'a> {
+    pub fn new(
+        headers: &HeaderMap,
+        report: Option<&'a LocationReport>,
+        network: Option<&'a NetworkObservation>,
+    ) -> Self {
+        Self {
+            capable: capable(headers),
+            report,
+            network,
+        }
+    }
+}
+
+pub(super) async fn policy(
+    state: &super::DaemonState,
+    (device, signed): (DeviceId, super::Signed),
+    headers: &HeaderMap,
+    now: DateTime<Utc>,
+) -> super::PushAccepted {
+    let mut reply = super::PushAccepted::default();
+    if capable(headers) {
+        reply.request_estimate = Some(false);
+        if let Some(policy) = map::policy(&state.db, device, now).await {
+            reply.location_enabled = Some(policy.enabled);
+            reply.request_estimate = Some(policy.enabled && policy.estimate);
+            if signed == super::Signed::Confirmed
+                && policy.enabled
+                && headers
+                    .get("x-anima-location-network")
+                    .is_some_and(|v| v == "1")
+            {
+                reply.location_scope = policy
+                    .scope
+                    .try_into()
+                    .ok()
+                    .map(daemon_core::wire::NetworkScope);
+                reply.location_sharing = policy.sharing.then_some(true);
+            }
+        }
+    }
+    reply
 }

@@ -44,28 +44,30 @@ pub(super) struct DeviceMapEntry {
 pub(crate) struct Policy {
     pub enabled: bool,
     pub estimate: bool,
+    pub sharing: bool,
     pub scope: Vec<u8>,
 }
 
-pub(crate) async fn policy(db: &PgPool, id: DeviceId, now: DateTime<Utc>) -> Policy {
+pub(crate) async fn policy(db: &PgPool, id: DeviceId, now: DateTime<Utc>) -> Option<Policy> {
     sqlx::query_as(
         "SELECT NOT EXISTS (SELECT FROM devices.map_opt_out WHERE device_id=$1) AS enabled,
         NOT EXISTS (SELECT FROM devices.map_fixes WHERE device_id=$1 AND latitude IS NOT NULL
         AND observed_at > CASE WHEN source IN ('system','gps','cloud') THEN $3::timestamptz ELSE $2::timestamptz END) AS estimate,
-        scope FROM devices.map_scope",
+        EXISTS (SELECT FROM devices.map_reporting WHERE device_id=$1 AND share_location AND NOT withdrawn) AS sharing, scope FROM devices.map_scope",
     )
     .bind(id)
     .bind(now - TimeDelta::minutes(3))
     .bind(now - TimeDelta::minutes(5))
     .fetch_one(db)
     .await
-    .unwrap_or_default()
+    .ok()
 }
 
 pub(crate) async fn record(
     db: &mut PgConnection,
     id: DeviceId,
     report: &LocationReport,
+    confirmed: bool,
 ) -> sqlx::Result<()> {
     // The push and preference paths lock the same device before reading consent.
     sqlx::query("SELECT id FROM devices.devices WHERE id=$1 FOR UPDATE")
@@ -84,7 +86,8 @@ pub(crate) async fn record(
                  (source='cloud' AND $6='network' AND observed_at > $2 - interval '5 minutes')))
             ON CONFLICT (device_id) DO UPDATE SET
                 reject_through=EXCLUDED.reject_through, withdrawn=EXCLUDED.withdrawn,
-                share_location=map_reporting.share_location AND NOT EXCLUDED.withdrawn
+                share_location=map_reporting.share_location AND NOT EXCLUDED.withdrawn,
+                signed_fix_at=CASE WHEN $7 AND map_reporting.share_location AND NOT EXCLUDED.withdrawn THEN $2 END
             WHERE map_reporting.reject_through IS NULL OR map_reporting.reject_through < $2
                 OR (map_reporting.reject_through = $2 AND EXCLUDED.withdrawn)
             RETURNING device_id
@@ -101,6 +104,7 @@ pub(crate) async fn record(
     .bind(report.fix.map(|f| f.longitude))
     .bind(report.fix.map(|f| f.accuracy))
     .bind(report.fix.map(|f| f.source.label()))
+    .bind(confirmed)
     .execute(&mut *db)
     .await?;
     if report.fix.is_none() {

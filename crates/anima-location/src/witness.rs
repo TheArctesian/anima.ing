@@ -5,12 +5,24 @@ use tokio::sync::watch;
 
 #[derive(Default)]
 pub struct Witness {
+    advertiser: crate::proximity::Advertiser,
     grant: Option<[u8; 32]>,
     retry: Option<DateTime<Utc>>,
     pending: Option<watch::Receiver<Option<NetworkObservation>>>,
 }
 
 impl Witness {
+    /// Only publish an observation made under this same grant and already sent to the hub.
+    pub fn advertise(
+        &mut self,
+        sharing: bool,
+        sent: Option<NetworkObservation>,
+        now: DateTime<Utc>,
+    ) {
+        let scope = self.grant.filter(|_| sharing && self.report(now) == sent);
+        self.advertiser.follow(scope, sent, now);
+    }
+
     pub fn follow(&mut self, scope: Option<[u8; 32]>, now: DateTime<Utc>) {
         if scope != self.grant || scope.is_none() {
             *self = Self::default();
