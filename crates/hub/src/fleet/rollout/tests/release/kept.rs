@@ -80,6 +80,28 @@ async fn rol_008_a_kept_file_that_cannot_be_read_stays_and_the_check_of_the_fold
     assert_eq!(names_in(&root.path().join("linux-x86_64")), ["0.3.0"]);
 }
 
+/// U11 final pass, review of H4 (ROL-007, ROL-008): under the lock of the folder a missing file is
+/// a broken release, not a busy one: its folder is removed and the other releases stay held.
+#[tokio::test]
+async fn rol_008_a_release_whose_program_file_is_missing_is_removed() {
+    let (key, public) = key();
+    let releases = ["0.2.0", "0.3.0"].map(|text| signed(&key, text, DAEMON));
+    let host = Host::start(releases.to_vec()).await;
+    let root = tempfile::tempdir().unwrap();
+    let shelf = Shelf::open(root.path()).unwrap();
+    fetched(&host, "0.2.0", &public, &shelf).await.unwrap();
+    let broken = fetched(&host, "0.3.0", &public, &shelf).await.unwrap();
+    std::fs::remove_file(&broken.file).unwrap();
+    let held: Vec<String> = shelf
+        .held(&public)
+        .unwrap()
+        .iter()
+        .map(|kept| kept.release.version.to_string())
+        .collect();
+    assert_eq!(held, ["0.2.0"]);
+    assert_eq!(names_in(&root.path().join("linux-x86_64")), ["0.2.0"]);
+}
+
 /// U11 final pass H4 (ROL-017, U11 review F5): the check of the folder holds the lock of the
 /// folder, as the open, the keep and the prune do.
 #[tokio::test]

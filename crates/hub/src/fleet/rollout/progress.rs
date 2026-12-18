@@ -2,7 +2,10 @@
 
 use chrono::{DateTime, TimeDelta, Utc};
 
-use super::model::{Cause, Machine, Outcome, Reach};
+use super::{
+    model::{Cause, Machine, Outcome, Reach, Release},
+    path::next_hop,
+};
 use crate::{fleet::builds::Version, ids::DeviceId};
 
 /// The waits of a rollout (ROL-026, ROL-047; OD-ROL-6).
@@ -57,9 +60,10 @@ pub enum Standing {
     Failed,
 }
 
-/// The outcome of a try comes before the connection, as in the states of K8 Section 8.4.
+/// The outcome of a try comes before the connection, as in the states of K8 Section 8.4. `held` is
+/// each release that the hub holds, to find the release between that it tells now (ROL-041).
 #[must_use]
-pub fn standing(machine: &Machine, version: Version) -> Standing {
+pub fn standing(machine: &Machine, version: Version, held: &[Release]) -> Standing {
     let Some(said) = machine.said.filter(|said| said.switch_on) else {
         return Standing::Left;
     };
@@ -72,13 +76,16 @@ pub fn standing(machine: &Machine, version: Version) -> Standing {
     {
         return Standing::Passed;
     }
-    // A release between the installed version and `version` (ROL-041) fails the step as `version`
-    // does; a try at or below the installed version is an old one.
+    // The release between that the hub tells the machine now (ROL-041) fails the step as
+    // `version` does. The newest try stays until the next one ends, so a try of a different
+    // release is an old one and fails nothing.
+    let between = machine
+        .installed
+        .zip(said.target)
+        .and_then(|(installed, target)| next_hop(installed, target, version, held))
+        .filter(|hop| *hop < version);
     let failed_between = said.last.is_some_and(|tried| {
-        tried.version < version
-            && machine
-                .installed
-                .is_some_and(|installed| tried.version > installed)
+        Some(tried.version) == between
             && !matches!(
                 tried.outcome,
                 Outcome::Installed | Outcome::RolledBack(Cause::Asked)
@@ -113,14 +120,16 @@ pub enum Next {
     Wait,
 }
 
-/// A machine that is not in `machines` left its step.
+/// A machine that is not in `machines` left its step; `held` is each release that the hub holds.
 #[must_use]
-pub fn next(rollout: &Rollout, machines: &[Machine], now: DateTime<Utc>) -> Next {
+pub fn next(rollout: &Rollout, machines: &[Machine], held: &[Release], now: DateTime<Utc>) -> Next {
     let standing_of = |device: &DeviceId| {
         machines
             .iter()
             .find(|machine| machine.device == *device)
-            .map_or(Standing::Left, |machine| standing(machine, rollout.version))
+            .map_or(Standing::Left, |machine| {
+                standing(machine, rollout.version, held)
+            })
     };
     let started = rollout
         .steps

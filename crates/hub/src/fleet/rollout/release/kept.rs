@@ -5,8 +5,9 @@
 //! the folder of a release is whole or absent. The hub keeps the two highest versions of each
 //! target, and each version that a machine runs or keeps as its previous version: a rollback
 //! fetches the release of the version it goes back to (ROL-017, ROL-027). Each read checks the record and the file
-//! again with the public key, and a folder that the check refuses is removed: the folder is a copy
-//! of the release host, not a source of trust (ROL-007). A folder that cannot be read stays.
+//! again with the public key, and a folder that misses a file or that the check refuses is
+//! removed: the folder is a copy of the release host, not a source of trust (ROL-007). A folder
+//! that cannot be read stays.
 //!
 //! Two programs can use one folder (the hub and `anima-hub update fetch`, or a second hub). The
 //! open, the keep, the prune and the check hold a lock on the file `.lock` of the folder, and each
@@ -130,8 +131,19 @@ fn read_at_most(path: &Path, limit: usize) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
+/// `None` for a file of a release folder that is missing: the folder is broken, not busy, because
+/// each change of the folder holds its lock (U11 final pass H4).
+fn present<T>(opened: io::Result<T>) -> io::Result<Option<T>> {
+    match opened {
+        Ok(value) => Ok(Some(value)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
 /// The record of one release folder and its signature, checked with `public` (ROL-007); the
-/// program file is not read. `Ok(None)` when the check refuses the record or its signature.
+/// program file is not read. `Ok(None)` when the record or the signature is missing or the check
+/// refuses them.
 ///
 /// # Errors
 ///
@@ -142,8 +154,14 @@ fn record_of(
     target: Target,
     version: Version,
 ) -> io::Result<Option<(Kept, release_record::File)>> {
-    let record = read_at_most(&folder.join(RECORD_FILE), MAX_RECORD_BYTES)?;
-    let signature = read_at_most(&folder.join(SIGNATURE_FILE), MAX_SIGNATURE_BYTES)?;
+    let record = present(read_at_most(&folder.join(RECORD_FILE), MAX_RECORD_BYTES))?;
+    let signature = present(read_at_most(
+        &folder.join(SIGNATURE_FILE),
+        MAX_SIGNATURE_BYTES,
+    ))?;
+    let (Some(record), Some(signature)) = (record, signature) else {
+        return Ok(None);
+    };
     let Some(signature) = String::from_utf8(signature)
         .ok()
         .filter(|text| text.len() <= MAX_SIGNATURE_BYTES)
@@ -173,8 +191,8 @@ fn record_of(
     Ok(Some((kept, checked.file)))
 }
 
-/// The check of ROL-010 on one release folder; `Ok(None)` when the check refuses the record, the
-/// signature, the size or the SHA-256 of the program file.
+/// The check of ROL-010 on one release folder; `Ok(None)` when a file of it is missing, or the
+/// check refuses the record, the signature, the size or the SHA-256 of the program file.
 ///
 /// # Errors
 ///
@@ -188,7 +206,9 @@ fn checked(
     let Some((kept, entry)) = record_of(folder, public, target, version)? else {
         return Ok(None);
     };
-    let mut reader = fs::File::open(&kept.file)?;
+    let Some(mut reader) = present(fs::File::open(&kept.file))? else {
+        return Ok(None);
+    };
     let mut check = FileCheck::new(&entry);
     let mut chunk = vec![0; 64 * 1024];
     loop {
@@ -353,9 +373,9 @@ impl Shelf {
     }
 
     /// Each kept release, highest version first for each target, after its check of ROL-010, with
-    /// the lock of the folder. A folder that the check refuses is removed; a folder that cannot be
-    /// read stays (U11 final pass H4). It reads each program file whole, so a caller on a task of
-    /// the server runs it with `spawn_blocking`.
+    /// the lock of the folder. A folder that misses a file or that the check refuses is removed; a
+    /// folder that cannot be read stays (U11 final pass H4). It reads each program file whole, so
+    /// a caller on a task of the server runs it with `spawn_blocking`.
     ///
     /// # Errors
     ///

@@ -144,14 +144,19 @@ fn f3_a_first_step_whose_machine_got_no_push_through_its_download_waits() {
     let mut downloading = machine(1);
     downloading.reach = Reach::NotConnected;
     assert_eq!(
-        next(&first_step_started(), &[downloading, machine(2)], at(60)),
+        next(
+            &first_step_started(),
+            &[downloading, machine(2)],
+            &[],
+            at(60)
+        ),
         Next::Wait,
         "the reviewer's case: not Good(0)"
     );
-    assert_eq!(next(&first_step_started(), &[], at(60)), Next::Wait);
+    assert_eq!(next(&first_step_started(), &[], &[], at(60)), Next::Wait);
     let passed = updated(machine(1), NEW);
     assert_eq!(
-        next(&first_step_started(), &[passed, machine(2)], at(60)),
+        next(&first_step_started(), &[passed, machine(2)], &[], at(60)),
         Next::Good(0)
     );
 }

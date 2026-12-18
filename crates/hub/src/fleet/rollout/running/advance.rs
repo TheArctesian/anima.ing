@@ -77,7 +77,12 @@ pub async fn advance(db: &PgPool, bus: &Bus, tick: Tick) -> Result<(), Error> {
         return Ok(());
     };
     let may = !open.automatic || may_start(setting.window.as_ref(), now);
-    match next(&open.rollout(), &machines, now) {
+    let held: Vec<Release> = store::held(db)
+        .await?
+        .iter()
+        .map(|one| one.release)
+        .collect();
+    match next(&open.rollout(), &machines, &held, now) {
         Next::Start(position) if open.phase() == Phase::Running && may => {
             store::mark_step(db, open.id, StepMark::Started(position), now).await?;
         }
