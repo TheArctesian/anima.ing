@@ -1,19 +1,25 @@
 //! H178 model: revalidate a sealed Compose handoff where work is queued and files are released.
 //!
 //! These tests exercise a model, not a production check. The fixture `hosting_delivery.sql`
-//! adds a candidate receipt and a candidate check. Triggers attach that check to the real
-//! queue transaction and the real one-use file release of the H86 operator path. The tests
-//! then read only Hub tables and K10 answers: job rows, sealed files, bindings, audit entries,
-//! claims and `SECRET_REFUSED`.
+//! adds a candidate receipt, a handoff mark and a candidate check. Triggers attach that check
+//! to the real queue transaction and the real one-use file release of the H86 operator path.
+//! The tests then read only Hub tables and K10 answers: job rows, sealed files, bindings, audit
+//! entries, claims and `SECRET_REFUSED`.
 //!
 //! Assumptions of the model: the receipt row stands in for an H65 receipt with the H85 and
-//! H86 pins (the H65 tests prove the browser confirmation and the fresh code); the operator
-//! queue stands in for the handoff executor; the test keeps the model clock equal to the Hub
-//! clock; one Hub runs, with no older writer, supervisor or restore beside it; the daemon and
-//! its enrollment are synthetic; a refused queue answers `INTERNAL` and a refused release keeps
-//! the sealed rows (the proposed check answers `CONFLICT` and deletes them). Delete this module and the fixture when the reviewed
-//! executor and release check land with their own tests (T2 and T3 of
-//! docs/research/hosting/h178-delivery-revalidation.md).
+//! H86 pins and for the stamp of the job (the H65 tests prove the browser confirmation and the
+//! fresh code); the operator queue stands in for the handoff executor; the test keeps the model
+//! clock equal to the Hub clock; the check takes no lock; one Hub runs, with no older writer,
+//! supervisor or restore beside it; the daemon and its enrollment are synthetic; a refused
+//! queue answers `INTERNAL` and a refused release keeps the sealed rows (the proposed check
+//! answers `CONFLICT` and deletes them).
+//!
+//! The triggers depend on two details of the Hub: the release is the statement
+//! `DELETE ... RETURNING sealed` (matched with `current_query() ilike '%returning sealed%'`,
+//! `store/application_files.rs` `take`), and the enqueue inserts the Compose file after the
+//! job and its stamps (`application_apply/prepare.rs`). If either changes, change or delete the
+//! model. Delete this module and the fixture when the reviewed executor and release check land
+//! with their own tests (T2 and T3 of docs/research/hosting/h178-delivery-revalidation.md).
 
 mod queue;
 mod release;
@@ -202,7 +208,10 @@ impl Fixture {
     }
 
     async fn nothing_queued(&self, application: Uuid, queued: &Value, daemon: &str) {
-        assert!(queued["errors"][0].is_object(), "{queued}");
+        assert_eq!(
+            queued["errors"][0]["extensions"]["code"], "INTERNAL",
+            "{queued}"
+        );
         assert_eq!(self.custody(application).await, [0, 0, 0, 0, 0]);
         assert_eq!(self.claim(daemon).await.0, StatusCode::NO_CONTENT);
     }

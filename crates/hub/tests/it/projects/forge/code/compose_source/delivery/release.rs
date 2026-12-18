@@ -9,6 +9,7 @@ use super::{
 
 /// The one pin that changes between the queue and the release.
 enum Change {
+    Stamp,
     Owner,
     Requester,
     Installation,
@@ -41,6 +42,11 @@ async fn apply(
 ) -> Option<String> {
     let job: Uuid = item["id"].as_str().unwrap().parse().unwrap();
     let (statement, id) = match change {
+        // An older writer or a restore lost the handoff stamp of a marked job.
+        Change::Stamp => (
+            "DELETE FROM h178.receipts WHERE application_id = $1",
+            Some(application),
+        ),
         // A different account now holds the Hub: a reset or a restore gave a new account ID.
         Change::Owner => (
             "WITH gone AS (DELETE FROM access.operators RETURNING username)
@@ -102,6 +108,17 @@ async fn refused_after(pool: &PgPool, change: Change, reason: &str) {
     }
     let [jobs, sealed, _, released, _] = fixture.custody(application).await;
     assert_eq!([jobs, sealed, released], [1, 2, 0]);
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(
+        path = "../../../../../../fixtures",
+        scripts("devices", "hosting_delivery")
+    )
+)]
+async fn h178_release_refuses_a_marked_job_whose_stamp_is_lost(pool: PgPool) {
+    refused_after(&pool, Change::Stamp, "handoff_unproven").await;
 }
 
 #[sqlx::test(
@@ -178,17 +195,18 @@ async fn h178_release_refuses_after_the_five_minute_receipt(pool: PgPool) {
     )
 )]
 async fn h178_negative_control_an_ordinary_apply_reaches_a_replaced_enrollment(pool: PgPool) {
-    // With no receipt the candidate check stays out. The existing release path binds the
-    // device, holder and attempt, not the enrollment that existed when the work was queued.
+    // With no receipt there is no mark, and the candidate check stays out. The existing release
+    // path binds the device, holder and attempt, not the enrollment that claimed the attempt.
     let fixture = Fixture::new(&pool).await;
-    let (application, item, daemon) = changed(&fixture, Change::Enrollment).await;
-    sqlx::query("DELETE FROM h178.receipts WHERE application_id = $1")
-        .bind(application)
-        .execute(&pool)
-        .await
-        .unwrap();
-    let (status, body) = fixture.release(&daemon, &item, "compose_file").await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    assert_eq!(body["value"], COMPOSE);
+    stage(&fixture.forge, &sha(7), COMPOSE);
+    let queued = fixture.queue(Uuid::now_v7(), ENVIRONMENT).await;
+    assert!(queued["errors"].is_null(), "{queued}");
+    let item = fixture.preparing().await;
+    let daemon = fixture.replace_enrollment().await;
+    for (purpose, value) in [("compose_file", COMPOSE), ("environment_file", ENVIRONMENT)] {
+        let (status, body) = fixture.release(&daemon, &item, purpose).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["value"], value);
+    }
     assert_eq!(fixture.refusal().await, None);
 }

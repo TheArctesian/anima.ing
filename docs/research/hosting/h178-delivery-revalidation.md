@@ -3,11 +3,11 @@
 | Item | Value |
 | --- | --- |
 | Document | A review record. It adds no requirement (PLN-010). |
-| Version | 1.0 |
+| Version | 1.1 (corrections of the independent review) |
 | Date | 2026-12-18 |
-| Status | Proposed design. It waits for the open decisions OD-NEW-h178check, OD-NEW-h178branch, OD-NEW-h178artifact and OD-NEW-h178enrollment (Section 9) and for an independent K10 and custody review. |
+| Status | Proposed design. It waits for the open decisions OD-HOST-99, OD-HOST-100, OD-HOST-101 and OD-HOST-102 (Section 9) and for a K10 and custody review of the corrected proposal. |
 | Task | H178 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md) |
-| Reviewed | Branch `hosted/h178-delivery-revalidation` from `dev` at `a7fe0315e`: the H65 approval ([approval.rs](../../../crates/hub/src/work/hosting/approval.rs), [store.rs](../../../crates/hub/src/work/hosting/store.rs)), the H75 recheck ([placement.rs](../../../crates/hub/src/work/jobs/catalogue_overrides/placement.rs)), the apply queue and file release ([application_apply.rs](../../../crates/hub/src/work/jobs/application_apply.rs), [prepare.rs](../../../crates/hub/src/work/jobs/application_apply/prepare.rs), [application_files.rs](../../../crates/hub/src/work/jobs/store/application_files.rs), [secret_route.rs](../../../crates/hub/src/fleet/metrics/ingest/work/secret_route.rs)), the H86 install ([install.rs](../../../crates/hub/src/work/projects/compose_source/graphql/install.rs)), the enrollment change ([enrolment.rs](../../../crates/hub/src/fleet/metrics/ingest/store/enrolment.rs)), K10 Sections 6.4.6, 6.4.12 and 8, [hosting-requests.md](../../../contracts/hosting-requests.md) and [catalogue-overrides.md](../../../contracts/catalogue-overrides.md) |
+| Reviewed | Branch `hosted/h178-delivery-revalidation` from `dev` at `a7fe0315e`: the H65 approval ([approval.rs](../../../crates/hub/src/work/hosting/approval.rs), [store.rs](../../../crates/hub/src/work/hosting/store.rs)), the H75 recheck ([placement.rs](../../../crates/hub/src/work/jobs/catalogue_overrides/placement.rs)), the apply queue and file release ([application_apply.rs](../../../crates/hub/src/work/jobs/application_apply.rs), [prepare.rs](../../../crates/hub/src/work/jobs/application_apply/prepare.rs), [application_files.rs](../../../crates/hub/src/work/jobs/store/application_files.rs), [secret_route.rs](../../../crates/hub/src/fleet/metrics/ingest/work/secret_route.rs)), the H86 install ([install.rs](../../../crates/hub/src/work/projects/compose_source/graphql/install.rs)), the enrollment change ([enrolment.rs](../../../crates/hub/src/fleet/metrics/ingest/store/enrolment.rs)) and who can start it ([refused.rs](../../../crates/hub/src/fleet/access/guard/refused.rs), [computer.rs](../../../crates/hub/src/fleet/link/graphql/computer.rs)), K10 Sections 6.4.6, 6.4.12 and 8, [hosting-requests.md](../../../contracts/hosting-requests.md) and [catalogue-overrides.md](../../../contracts/catalogue-overrides.md) |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 
 The session that made this record approved nothing. It changed no contract, no migration, no
@@ -32,15 +32,30 @@ when the tests of the real implementation (T2 and T3 of Section 8) land.
 - **H75 is the precedent.** The catalogue override apply repeats one query at the claim, at the
   file release and during the lease. That query checks the requester, the request revision and
   digest, the device revision, the binding generation and the K8 credential deadline.
-- **The gap of the enrollment is real.** The H65 approval compares `devices.devices.updated_at`.
-  A new enrollment changes `metrics.daemons` and not that column. The negative control test
-  shows that the ordinary release path gives the Compose file to a replaced enrollment of the
-  same device.
+- **The gap of the enrollment is real, and narrow.** The H65 approval compares
+  `devices.devices.updated_at`. A new enrollment changes `metrics.daemons` and not that column.
+  The negative control test shows that the ordinary release path gives the Compose file and the
+  environment file to a replaced enrollment of the same device. Only this daemon can get them: a
+  daemon that redeems a fresh enrolment code within its 15 minutes, and that knows the job ID and
+  attempt of an apply that the old enrollment claimed and that is `preparing` or `running` under a
+  current lease. A code comes from `enrolDaemon` or `recoverExpiredDaemon`, which accept a login or
+  a browser session only and refuse an API key ([refused.rs](../../../crates/hub/src/fleet/access/guard/refused.rs)),
+  or from a link claim that the operator opened ([computer.rs](../../../crates/hub/src/fleet/link/graphql/computer.rs)).
+  An API key, an MCP tool and the old daemon cannot get the files this way. Since W7 step 1 the
+  secret route also needs the signature of an enrolled device key
+  ([secret_route.rs](../../../crates/hub/src/fleet/metrics/ingest/work/secret_route.rs)), so a
+  daemon token alone gets no file. The release obeys K10 Section 8 ("the device is the holder"):
+  this is a gap of hardening, not a breach of the contract. T5 (Section 8) closes it for H65
+  receipts only. An ordinary H85 or H86 apply and an H75 override apply still release to a
+  replaced enrollment: the H75 check reads the currency of the K8 token at the release
+  ([placement.rs](../../../crates/hub/src/work/jobs/catalogue_overrides/placement.rs) `current`),
+  not the generation that claimed the attempt. OD-HOST-102 asks how far to close it.
 - **Proposal.** One check runs in the same transaction at the claim, at the queue and at each
-  file release of a handoff job (Section 4). A refusal at the queue leaves no job, binding,
+  file release of a handoff job (Section 4). A handoff job carries a mark in its immutable
+  parameters, so a lost stamp makes the check refuse, not pass. A refusal at the queue leaves no job, binding,
   stamp, sealed file or queue audit entry. A refusal at a release gives no file and queues
   nothing more. The requester gets one fixed reason. The model tests prove the queue and release
-  parts against the real transactions of the Hub, and each of the nine reasons occurs in a test.
+  parts against the real transactions of the Hub, and each of the ten reasons occurs in a test.
   The fixed reason on the CLI, MCP and screen is design only.
 
 ## 2. Terms
@@ -92,12 +107,35 @@ value in clear.
 The check is one function of the receipt, the job and the Hub time, as `current()` of H75 is.
 It runs in the same transaction as the action that it guards, after the locks of that action.
 
+**The handoff mark.** The executor writes the member `handoff` (the request ID) into the
+parameters of the job in the same insert as the job. The parameters do not change after the
+insert. The check refuses a marked job that has no handoff stamp (`handoff_unproven`), so a writer
+or a restore that loses the stamp cannot turn the job into ordinary work. A job with no mark is
+ordinary operator work and keeps the K10 rules of today. The member changes K10 Section 6.4.6
+(Section 7.1). A daemon that does not know it refuses the item with `member_unknown` (K10 Section
+5), which also fails closed. The shared wire type `ApplicationApply` of `daemon-core` refuses a
+member that it does not know (`deny_unknown_fields`), so the member goes into that type too.
+
+**Locks.** The check takes no lock that the action before it can hold in the other order:
+
+- At the release, the order is the order of the secret route today
+  ([secret_route.rs](../../../crates/hub/src/fleet/metrics/ingest/work/secret_route.rs)): the
+  device (metrics source), then the daemon token of the asking enrollment, then the job and its
+  sealed files. A handoff job uses this K8 lock as a catalogue override apply does.
+- Then the check reads the stamp, the requester token, the owner, the binding and the daemon row
+  with `for share ... skip locked`, as H75 `current()` does
+  ([placement.rs](../../../crates/hub/src/work/jobs/catalogue_overrides/placement.rs)).
+- A row that a different transaction holds (a revocation, a re-enrollment or a review in progress)
+  is skipped. The check then finds no current row and refuses. It never waits for that row.
+  At the claim, a skipped row leaves the item queued for a later claim, as in H75. At a release,
+  the answer is `SECRET_REFUSED`, and the attempt fails with `secret_failed`.
+
 1. **Queue.** In the enqueue transaction, after the binding, the history stamp and the source stamp
    exist and before the commit. A refusal rolls back the job, the binding, the stamps, the sealed
    files and the factor step. The fresh provider read of H86 happens before this transaction; the
    check compares its result.
-2. **Claim.** The Hub does not give a handoff item whose check fails. It ends the item with a fixed
-   reason (as H75 `fit_claim`).
+2. **Claim.** The Hub does not give a handoff item whose check fails. A failed pin ends the item
+   with its fixed reason; a skipped lock leaves the item for a later claim (as H75 `fit_claim`).
 3. **Release.** In the file release transaction, before the delete of the sealed row. A refusal
    gives `SECRET_REFUSED` (K10 Section 8), as each other failed test of that section does.
 4. **Lease.** A report of a running handoff item checks the owner, the requester and the service
@@ -114,9 +152,10 @@ The check returns the first failed pin, in this order. The requester sees only t
 
 | Order | Reason | The check |
 | --- | --- | --- |
+| 0 | `handoff_unproven` | The job has the handoff mark, and its handoff stamp is missing. |
 | 1 | `expired` | The Hub time is at or after the receipt deadline. |
 | 2 | `owner_changed` | The owner account of the receipt does not exist, or the requester credential belongs to a different account. |
-| 3 | `requester_withdrawn` | The requester credential is revoked, expired, idle, read-only, or lost its grant. |
+| 3 | `requester_withdrawn` | The requester credential is revoked, expired, idle, read-only, or lost its grant. The kinds and rules are those of H75: an API key with the grant, or a login, linked CLI or browser credential. |
 | 4 | `service_changed` | The job is not stamped for the receipt application and device, or the binding generation is different. |
 | 5 | `machine_changed` | The device revision or the enrollment generation is different. |
 | 6 | `source_unproven` | A repository receipt has no exact-path source stamp for the job. |
@@ -135,7 +174,7 @@ The check returns the first failed pin, in this order. The requester sees only t
 3. The browser confirms with a fresh one-use code. In one transaction the Hub runs the check
    (Section 4.2 step 1), opens the staged inputs, seals them again in the job context of K10
    (`jobs.application_files:<job>:<device>:<purpose>`), deletes the staged rows and writes the
-   receipt, the job and the audit entry.
+   receipt, the job with its handoff mark, the handoff stamp and the audit entry.
 4. The machine claims the item. The Hub runs the check again.
 5. At each file release the Hub runs the check, deletes the sealed row, audits the job, purpose and
    device, never the value, and answers once.
@@ -152,14 +191,14 @@ second sealing of step 3, and steps 4, 6 and 7 are design.
 
 The release gives the bytes of the confirmed commit. A move of the branch after the queue changes
 no sealed byte. The recommendation is to release the confirmed commit and let H87 show the new
-head as a pending observation (OD-NEW-h178branch). The positive control test shows this
+head as a pending observation (OD-HOST-100). The positive control test shows this
 behaviour of the model.
 
 ## 5. Refusal matrix
 
 Each row is one change between the receipt and the delivery. "Today" is the existing Hub with no
-model, from the code review. The mutant run of Section 10 also shows that the existing Hub refuses
-none of the changes that the model refuses. "Proposed" is the model. Each refusal leaves no job row
+model, from the code review. The mutant run of Section 10 (version 1.0 of the model) also shows
+that the existing Hub refuses none of the eight changes that the model then refused. "Proposed" is the model. Each refusal leaves no job row
 (queue point), or no released file and no other queued job (release point).
 
 | Change | Point | Today | Proposed reason and answer | Retry rule | Test |
@@ -177,8 +216,9 @@ none of the changes that the model refuses. "Proposed" is the model. Each refusa
 | Path served from a sibling file | Queue | Queued with no source stamp | `source_unproven` | Prepare again | same test |
 | Environment changed | Queue | Queued | `environment_changed` | Confirm the new revision in the browser | same test |
 | Source stamp lost | Release | Released | `source_unproven`; `SECRET_REFUSED` | Prepare again | `h178_release_refuses_a_lost_source_stamp` |
+| Handoff stamp lost (the job keeps its mark) | Release | No handoff exists; an ordinary apply is released | `handoff_unproven`; `SECRET_REFUSED` | Prepare again | `h178_release_refuses_a_marked_job_whose_stamp_is_lost` |
 | Enrollment replaced | Queue | H65 queues (device revision is the same) | `machine_changed` | Prepare again for the new enrollment | `h178_queue_refuses_expiry_a_replaced_enrollment_and_a_withdrawn_requester` |
-| Enrollment replaced | Release | Released to the new enrollment | `machine_changed`; `SECRET_REFUSED` | Prepare again | `h178_release_refuses_a_replaced_enrollment`; negative control `h178_negative_control_an_ordinary_apply_reaches_a_replaced_enrollment` |
+| Enrollment replaced | Release | Both files released to the new enrollment (only reachable as Section 1 says) | `machine_changed`; `SECRET_REFUSED` | Prepare again | `h178_release_refuses_a_replaced_enrollment`; negative control `h178_negative_control_an_ordinary_apply_reaches_a_replaced_enrollment` (an apply with no receipt and no mark) |
 | No change | Both | Queued once, each file released once | Queued once, each file released once; a later branch move releases the confirmed bytes | — | `h178_unchanged_receipt_queues_once_and_releases_each_file_once` |
 
 Retry rules. A refusal for a changed pin is final for that receipt. The request keeps the fixed
@@ -192,7 +232,7 @@ runs again.
 
 ## 6. CLI, MCP and screen
 
-These are proposals for T4. They wait for OD-NEW-h178check and OD-NEW-h178artifact.
+These are proposals for T4. They wait for OD-HOST-99 and OD-HOST-101. With OD-HOST-101 C, no key or MCP tool prepares a Compose handoff, and only the Browser row applies.
 
 | Surface | Prepare | Status | Refusal |
 | --- | --- | --- | --- |
@@ -207,22 +247,52 @@ delivery state and the observed health apart.
 
 ### 7.1 K10 (`contracts/work-route.md`)
 
-- Section 6.4.12, the row of `application_apply`, column "An API key or an MCP tool": add
-  "Or an install or update from an H65 handoff receipt that a separate signed-in browser confirmed
-  with a fresh code. The key or the tool gives only identifiers of a repository source (or, with
-  OD-NEW-h178artifact B, the text of a Compose file). It never gives an environment file or a value
-  of a variable. The queued item is the act of the browser operator."
-- Section 4: "The hub gives no item that was queued from a handoff receipt when the delivery check
-  of [hosting-requests.md](../../../contracts/hosting-requests.md) fails. It ends that item with
-  the stop reason `operator`."
-- Section 8, after the list of tests: "For an item queued from a handoff receipt, the hub also runs
-  the delivery check in the transaction of the release. A failure is `SECRET_REFUSED`, ends the item
-  and deletes each sealed file of it."
+The diff has two parts. OD-HOST-99 asks about part 1. OD-HOST-101 asks about part 2. Part 1 alone
+adds no path that an agent starts: it applies only to a job that a Compose handoff receipt queued,
+and such a receipt exists only with OD-HOST-101 A or B.
+
+Part 1, the delivery check:
+
+- Section 6.4.6, the parameters of `application_apply`: add the optional member `handoff`, the
+  request ID of the Compose handoff receipt that queued the item. The hub writes it in the insert
+  of the item and never changes it.
+- Section 4: "The hub gives no item with the member `handoff` when the delivery check of
+  [hosting-requests.md](../../../contracts/hosting-requests.md) fails. It ends that item with the
+  stop reason `operator`. When a row of the check is locked by a different transaction, the hub
+  gives no item in that turn."
+- Section 8, after the list of tests: "For an item with the member `handoff`, the hub also runs
+  the delivery check in the transaction of the release, after the lock of the K8 token. A failure,
+  also a missing handoff stamp, is `SECRET_REFUSED`, ends the item and deletes each sealed file of
+  it."
 - Section 11: no new error code.
+
+Part 2, the actor table of Section 6.4.12, row `application_apply`, column "An API key or an MCP
+tool". Today the row permits only the first install of a tested catalogue entry, with no Compose
+file and no environment file.
+
+- OD-HOST-101 A: add "Or the preparation of an install or update from a Compose handoff receipt.
+  The key or the tool gives only identifiers of a repository source: device, application,
+  repository, branch, commit and path. It gives no Compose text, no environment file and no value
+  of a variable. A separate signed-in browser operator confirms the receipt with a fresh code and
+  gives the environment file. The queued item is the act of that operator."
+- OD-HOST-101 B: the text of A, but the key or the tool can also give the text of one Compose
+  file. It never gives an environment file or a value of a variable.
+- OD-HOST-101 C: no change. Part 1 then guards no job.
 
 ### 7.2 K1 (`contracts/schema.graphql`)
 
 ```graphql
+# Part 1 (OD-HOST-99)
+enum HostingDeliveryRefusal {
+  HANDOFF_UNPROVEN EXPIRED OWNER_CHANGED REQUESTER_WITHDRAWN SERVICE_CHANGED MACHINE_CHANGED
+  SOURCE_UNPROVEN SOURCE_MOVED SOURCE_SUBSTITUTED ENVIRONMENT_CHANGED
+}
+# Added to HostingRequest: deliveryRefusal: HostingDeliveryRefusal
+# Browser only, write scope, same origin:
+#   stageHostingEnvironment(id: ID!, revision: Int!, environmentFile: String!): HostingRequest!
+# Added to HostingApprovalInput: environmentSha256: String
+
+# Part 2 (OD-HOST-101 A or B)
 enum HostingAction { CATALOGUE_INSTALL COMPOSE_APPLY }
 
 input HostingComposeApplyInput {
@@ -232,31 +302,25 @@ input HostingComposeApplyInput {
   branch: String!
   commit: String!
   path: String!
-}
-
-enum HostingDeliveryRefusal {
-  EXPIRED OWNER_CHANGED REQUESTER_WITHDRAWN SERVICE_CHANGED MACHINE_CHANGED
-  SOURCE_UNPROVEN SOURCE_MOVED SOURCE_SUBSTITUTED ENVIRONMENT_CHANGED
+  # With OD-HOST-101 B only: composeFile: String
 }
 
 # Added to the oneof HostingRequestInput: composeApply: HostingComposeApplyInput
-# Added to HostingRequest: deliveryRefusal: HostingDeliveryRefusal
-# Browser only, write scope, same origin:
-#   stageHostingEnvironment(id: ID!, revision: Int!, environmentFile: String!): HostingRequest!
-# Added to HostingApprovalInput: environmentSha256: String
 ```
 
 ### 7.3 K2 (`contracts/database.md`, migration: next free number at implementation)
 
-- `hosting.requests.action` also permits `compose_apply`.
+- `hosting.requests.action` also permits `compose_apply` (part 2).
 - A new table of staged inputs: request ID, revision, purpose, sealed bytes, SHA-256 and deadline,
   deleted at the queue or by the sweep.
-- A new table `jobs.application_handoffs`: the job ID (cascade with the job), the request ID and
-  revision, and each pin of Section 4.1. It has no foreign key to `hosting.requests`: a deleted
-  receipt leaves the stamp, and the check fails closed.
+- A new table `jobs.application_handoffs`, the handoff stamp: the job ID (cascade with the job),
+  the request ID and revision, and each pin of Section 4.1. It has no foreign key to
+  `hosting.requests`: a deleted receipt leaves the stamp. A lost stamp leaves the mark `handoff`
+  in the parameters of the job, and the check refuses with `handoff_unproven`. Thus the check
+  fails closed in both cases.
 - The candidate SQL is the disposable fixture
   [hosting_delivery.sql](../../../crates/hub/tests/fixtures/hosting_delivery.sql). It is not a
-  migration.
+  migration. Section 11 gives where it differs from this proposal.
 
 ### 7.4 Hosting requests (`contracts/hosting-requests.md`)
 
@@ -269,12 +333,13 @@ The coordinator gives the numbers.
 
 | Task | Content | Needs |
 | --- | --- | --- |
-| T1 | Write the K1, K2 and K10 text of Section 7 and get an independent contract and security review of the custody chain. | OD-NEW-h178check, OD-NEW-h178artifact |
-| T2 | Build the release and claim check for handoff jobs, with the stop and the deletion of sealed rows. Replace the model tests of this record. | T1 and its ruling |
-| T3 | Build the `compose_apply` executor in the H65 approval: fresh H86 read, browser environment staging, re-sealing and the queue check. | T1, T2, H86 |
+| T1 | Write the K1, K2 and K10 text of Section 7 and get an independent contract and security review of the custody chain. | OD-HOST-99, OD-HOST-101 |
+| T2 | Build the release and claim check for handoff jobs, with the mark, the locks of Section 4.2, the stop and the deletion of sealed rows. Replace the model tests of this record. | T1 and its ruling |
+| T3 | Build the `compose_apply` executor in the H65 approval: fresh H86 read, browser environment staging, re-sealing, the mark and the queue check. | T1, T2, H86 |
 | T4 | CLI, MCP and browser surfaces of Section 6, with the fixed reasons. | T3, CMD-030 |
-| T5 | Bind the enrollment generation in the H65 catalogue receipt at preparation, approval and release. | OD-NEW-h178enrollment |
+| T5 | Bind the enrollment generation in the H65 catalogue receipt at preparation, approval and release. It covers H65 receipts only. | OD-HOST-102 A or B |
 | T6 | The sweep that deletes staged and sealed inputs after the deadline, with its audit. | T2 |
+| T7 | Stamp the enrollment generation that claims each `application_apply` and `catalogue_override_apply` attempt, and refuse a file release to a different generation (a K10 Section 8 change). It covers ordinary H85 and H86 applies and H75. | OD-HOST-102 B |
 
 No human check is added. Nothing in this review runs on a real machine.
 
@@ -282,16 +347,27 @@ No human check is added. Nothing in this review runs on a real machine.
 
 The rows are in the open decisions of the plan.
 
-- **OD-NEW-h178check.** Approve the delivery check of Section 4 at the claim, the queue and each
-  file release of a handoff job, with the fixed reasons of Section 4.3? Recommendation: yes.
-- **OD-NEW-h178branch.** When the branch moves after the queue, does the release give the confirmed
-  commit? Recommendation: yes; H87 shows the new head as pending.
-- **OD-NEW-h178artifact.** How does an agent hand off a Compose file for H85? A: only identifiers of
-  a repository source (H86); pasted text stays with the browser operator. B: the agent also stages
-  Compose text, never an environment file, with a K10 change. C: no agent handoff for H85.
-  Recommendation: A first.
-- **OD-NEW-h178enrollment.** The H65 catalogue receipt does not bind the enrollment. Bind it (T5)?
-  Recommendation: yes.
+- **OD-HOST-99.** Approve part 1 of Section 7: the delivery check of Section 4 at the claim, the
+  queue and each file release of a job with the handoff mark, with the ten fixed reasons of
+  Section 4.3, the locks of Section 4.2, and the K1 and K2 parts for it? A: yes. B: at the queue
+  and the claim only. C: no. A and B approve no path that an agent starts; OD-HOST-101 decides
+  that. Recommendation: A.
+- **OD-HOST-100.** When the branch moves after the queue, does the release give the confirmed
+  commit? A: yes; H87 shows the new head as pending. B: no; the release refuses with
+  `source_moved` and must read the provider. Recommendation: A.
+- **OD-HOST-101.** Part 2 of Section 7: what may an API key or an MCP tool give for a Compose
+  handoff? A: identifiers of a repository source only. B: also the text of one Compose file. C:
+  nothing; the actor table does not change, and H85 and H86 stay operator-only. Each option keeps
+  the environment file with the browser operator. Section 7.1 gives the exact text of the actor
+  table for each option. Recommendation: A first.
+- **OD-HOST-102.** A replaced enrollment of the same device can get the files of an apply that the
+  old enrollment claimed (Section 1 gives who can reach this). How far to close it? A: bind the
+  enrollment in the H65 receipt only (T5). B: also stamp the enrollment that claims each apply
+  attempt and refuse a release to a different one (T5 and T7). C: accept the gap; the release
+  obeys K10 Section 8, a fresh enrolment code needs the owner's login or browser session, and
+  since W7 step 1 a daemon token alone gets no file. Recommendation: B. The cost: an apply whose
+  daemon enrolls again during the attempt fails with `secret_failed`, and the operator applies
+  again.
 
 ## 10. Tests and commands
 
@@ -308,6 +384,19 @@ and `events.audit_log`, the K10 claim answer and the K10 secret answer.
 The commands ran in the worktree of the branch with `DATABASE_URL` unset. The wrapper
 `quality/bin/with-postgres.ts` gives each run its own throwaway PostgreSQL server.
 
+Version 1.1 (after the independent review):
+
+| Command | Result |
+| --- | --- |
+| `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub -E 'test(/h178/)' --no-fail-fast` | 12 tests run: 12 passed, 5310 skipped. The new test is `h178_release_refuses_a_marked_job_whose_stamp_is_lost`. The negative control now queues an apply with no receipt and no mark. |
+| `CARGO_INCREMENTAL=0 cargo clippy -p anima-hub --all-targets -- -D warnings` | Passed. |
+| `cargo fmt --check -p anima-hub` | Passed. |
+| `bun run quality:limits`, `quality:names`, `quality:register`, `quality:documents` | Each passed. The register now lists OD-HOST-99 to OD-HOST-102 in `docs/operator-queue.md`. |
+
+The mutant run was not repeated for version 1.1.
+
+Version 1.0:
+
 | Command | Result |
 | --- | --- |
 | `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it h178 --no-fail-fast` (at `42d8f27a5`) | 11 tests run: 11 passed, 2023 skipped. |
@@ -323,17 +412,27 @@ The commands ran in the worktree of the branch with `DATABASE_URL` unset. The wr
 The model is a test device. It is not the proposed implementation.
 
 - The receipt is a row of `h178.receipts` that the test writes. It stands in for an H65 receipt with
-  the pins of Section 4.1. The H65 tests prove the browser review, the same-origin check and the
-  fresh code. This model does not repeat them.
+  the pins of Section 4.1 and also for the handoff stamp of the job. The H65 tests prove the
+  browser review, the same-origin check and the fresh code. This model does not repeat them.
+- The handoff mark is a row of `h178.marks` that a trigger writes in the statement that inserts
+  the job, not a member of the parameters: the wire type `ApplicationApply` of the Hub refuses a
+  member that it does not know. The tests never delete a mark.
 - The operator mutation `queueApplicationApplyFromRepository` stands in for the executor of T3.
   It does the real fresh read of the branch and the file, the real sealing and the real queue.
 - Two triggers attach the candidate check to the real transactions: one before the insert of the
   sealed Compose file (the queue), and one before the delete of a sealed row by the one-use release.
-  The release trigger knows the release by its `RETURNING sealed` statement. A clean-up delete
-  passes.
-- The model raises an error at the queue. The tests check only that the mutation fails. By the
-  code review the Hub then answers `INTERNAL`. The real check answers `CONFLICT` with the fixed
+  The release trigger knows the release by its `RETURNING sealed` statement
+  (`store/application_files.rs` `take`). A clean-up delete passes. The queue trigger needs the
+  insert order of `application_apply/prepare.rs` (the job and its stamps before the files). If
+  either changes, change or delete the model.
+- The model raises an error at the queue. The Hub then answers `INTERNAL` ("Something went wrong
+  on the hub."); the tests check that code. The real check answers `CONFLICT` with the fixed
   reason.
+- The model takes no lock. Its check is one SQL function with outer joins, and `for share` cannot
+  lock the nullable side of an outer join. The real check takes the locks of Section 4.2.
+- The requester rules are those of H75 `current()`: write scope, an expiry that is null or later,
+  the idle limit, and an API key with the grant or a login, linked CLI or browser credential. A
+  requester credential of a different account gives `owner_changed`.
 - The model checks at the queue and at the release only. It does not check at the claim or during
   the lease (Section 4.2 steps 2 and 4).
 - A change of the owner before the queue is not tested: the operator mutation of the model needs
