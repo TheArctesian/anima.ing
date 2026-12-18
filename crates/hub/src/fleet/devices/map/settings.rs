@@ -49,7 +49,7 @@ async fn automatic(
         "INSERT INTO devices.map_reporting (device_id,reject_through)
          SELECT m.device_id,GREATEST($2,f.observed_at) FROM metrics.daemons m
          LEFT JOIN devices.map_fixes f USING(device_id) WHERE m.device_id=$1
-         ON CONFLICT (device_id) DO UPDATE SET share_location=false,signed_fix_at=NULL,
+         ON CONFLICT (device_id) DO UPDATE SET share_location=false,signed_fix_at=NULL,capable_since=NULL,
          reject_through=GREATEST(map_reporting.reject_through,EXCLUDED.reject_through)",
     )
     .bind(id)

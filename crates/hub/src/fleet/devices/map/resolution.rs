@@ -24,6 +24,7 @@ struct Row {
     accuracy: Option<f64>,
     capable: Option<bool>,
     seen_at: Option<DateTime<Utc>>,
+    capable_since: Option<DateTime<Utc>>,
     withdrawn: bool,
     share_location: bool,
     enrolled: Option<DeviceId>,
@@ -54,7 +55,11 @@ impl Row {
             "waiting"
         } else if self.capable == Some(false) {
             "unsupported"
-        } else if self.seen_at <= Some(now - TimeDelta::minutes(5)) {
+        } else if self.seen_at <= Some(now - TimeDelta::minutes(5))
+            || self
+                .capable_since
+                .is_some_and(|since| since <= now - TimeDelta::minutes(5))
+        {
             "unavailable"
         } else {
             "waiting"
@@ -152,7 +157,7 @@ pub(super) async fn entries(
         "SELECT d.id AS device_id, disabled.device_id IS NULL AS automatic_location,
          g.name, p.pin_name, p.pin_latitude, p.pin_longitude, p.category,
          f.source, f.observed_at, f.latitude, f.longitude, f.accuracy,
-         r.capable, r.seen_at, COALESCE(r.withdrawn,false) AS withdrawn,
+         r.capable, r.seen_at, r.capable_since, COALESCE(r.withdrawn,false) AS withdrawn,
          COALESCE(r.share_location,false) AND disabled.device_id IS NULL AS share_location,
          m.device_id AS enrolled,
          n.token,n.observed_at AS network_at,n.joined_at,r.signed_fix_at,

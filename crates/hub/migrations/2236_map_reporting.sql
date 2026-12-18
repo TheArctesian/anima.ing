@@ -3,6 +3,7 @@ CREATE TABLE devices.map_reporting (
     device_id uuid PRIMARY KEY REFERENCES metrics.daemons(device_id) ON DELETE CASCADE,
     capable boolean NOT NULL DEFAULT false,
     seen_at timestamptz,
+    capable_since timestamptz,
     share_location boolean NOT NULL DEFAULT false,
     reject_through timestamptz,
     withdrawn boolean NOT NULL DEFAULT false

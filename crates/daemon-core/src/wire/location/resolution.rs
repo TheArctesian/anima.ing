@@ -77,7 +77,10 @@ impl Position {
             return "low";
         }
         match self.provenance {
-            Provenance::Pin | Provenance::Gps | Provenance::System => "high",
+            Provenance::Pin => "high",
+            Provenance::Gps | Provenance::System if self.fix.accuracy > 500.0 => "low",
+            Provenance::Gps | Provenance::System if self.fix.accuracy > 100.0 => "medium",
+            Provenance::Gps | Provenance::System => "high",
             Provenance::Cloud | Provenance::Inherited | Provenance::VerifiedSite => "medium",
             Provenance::Network => "low",
         }
@@ -229,6 +232,16 @@ mod tests {
                 longitude,
                 accuracy: 100.0,
             }),
+        }
+    }
+
+    #[test]
+    fn coarse_native_readings_do_not_claim_high_confidence() {
+        let mut reading = report(System, 1.0, 0);
+        for (radius, expected) in [(20.0, "high"), (250.0, "medium"), (3000.0, "low")] {
+            reading.fix.as_mut().unwrap().accuracy = radius;
+            let resolved = resolve(NOW, &evidence(&[reading]));
+            assert_eq!(resolved.automatic.unwrap().confidence(), expected);
         }
     }
 

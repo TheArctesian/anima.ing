@@ -35,8 +35,10 @@ async fn record(db: &mut PgConnection, push: &Push<'_>, now: DateTime<Utc>) -> s
     let id = push.device;
     let position = &push.position;
     sqlx::query(
-        "INSERT INTO devices.map_reporting(device_id,capable,seen_at) VALUES ($1,$2,$3)
-         ON CONFLICT (device_id) DO UPDATE SET capable=$2,seen_at=$3
+        "INSERT INTO devices.map_reporting(device_id,capable,seen_at,capable_since)
+         VALUES ($1,$2,$3,CASE WHEN $2 THEN $3 END)
+         ON CONFLICT (device_id) DO UPDATE SET capable=$2,seen_at=$3,
+         capable_since=CASE WHEN $2 THEN COALESCE(map_reporting.capable_since,$3) END
          WHERE map_reporting.capable <> $2 OR map_reporting.seen_at IS NULL
          OR map_reporting.seen_at < $3 - interval '1 minute'",
     )
