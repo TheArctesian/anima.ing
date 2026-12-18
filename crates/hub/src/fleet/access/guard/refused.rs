@@ -63,6 +63,7 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 150] = [
     "setDeviceGroup",
     "setStorageFolders",
     "setDevicePlacement",
+    "clearDevicePins",
     "createApiKey",
     "revokeApiKey",
     "apiKeys",

@@ -735,8 +735,10 @@ type TransferPolicy {
 }
 
 input DevicePlacementInput {
-  "Set alone to change only automatic approximate reporting."
+  "Set alone. Disabling deletes automatic observations and revokes sharing."
   automaticLocation: Boolean
+  "Set alone to allow or revoke use of measured positions for trusted network placement."
+  shareLocation: Boolean
   pinName: String
   pinLatitude: Float
   pinLongitude: Float
@@ -746,6 +748,13 @@ input DevicePlacementInput {
 "The placement, group override and newest unexpired report from the enrolled machine."
 type DeviceMapEntry {
   automaticLocation: Boolean!
+  "Automatic position only. current, last-known, waiting, unsupported, unavailable, disabled or withdrawn."
+  locationStatus: String!
+  "End of freshness for a current fix or end of retention for a last-known fix."
+  expiresAt: DateTime
+  shareLocation: Boolean!
+  inherited: Boolean!
+  confidence: String!
   pinName: String
   pinLatitude: Float
   pinLongitude: Float
@@ -6653,7 +6662,7 @@ type Query {
   # Places (operator, 2026-11-18; R-148; K-E4 Section 8)
   "The places that are not merged, by name."
   places: [Place!]!
-  "Signed-in person only, never an API key. Rows with a group override or a current report."
+  "Signed-in person only, never an API key. Enrolled devices and devices with map settings."
   deviceMap: [DeviceMapEntry!]!
   "One place. A place that was merged gives the place it was merged into (PLC-004)."
   place(id: ID!): Place
@@ -7141,6 +7150,8 @@ type Mutation {
   setStorageFolders(deviceId: ID!, folderIds: [String!]): Boolean!
   "Signed-in person only, never an API key. Replace the shared position and category. Null restores automatic."
   setDevicePlacement(deviceId: ID!, input: DevicePlacementInput): Boolean!
+  "Signed-in person only. Atomically remove pins and keep categories if every device has a fresh automatic position."
+  clearDevicePins(deviceIds: [ID!]!): Boolean!
 
   # Operational keys (R-147; K-E5 Section 2.2). A value goes in and never comes out: only a daemon gets one (K8). Each change writes one audit entry and one event, neither with a value.
   "Makes the key with its first value as version 1. VALIDATION for a field or a value of a length a key cannot have; CONFLICT when a key, removed or not, has the name. Login or browser token only (D-23, R-147)."

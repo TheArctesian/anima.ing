@@ -70,7 +70,12 @@ pub async fn read(invocation: &Invocation) -> Result<(), Failure> {
     invocation.output.data(&answer, |data| {
         let mut table = Table::new(vec![
             "Device",
-            "Approximate",
+            "Automatic",
+            "Status",
+            "Expires",
+            "Sharing",
+            "Inherited",
+            "Confidence",
             "Group",
             "Pin",
             "Pin latitude",
@@ -97,6 +102,11 @@ pub async fn read(invocation: &Invocation) -> Result<(), Failure> {
                 } else {
                     "Off"
                 }),
+                Cell::new(&entry.location_status),
+                Cell::new(entry.expires_at.as_deref().unwrap_or("-")),
+                Cell::new(if entry.share_location { "On" } else { "Off" }),
+                Cell::new(if entry.inherited { "Yes" } else { "No" }),
+                Cell::new(&entry.confidence),
                 Cell::new(group),
                 Cell::new(entry.pin_name.as_deref().unwrap_or("-")),
                 number(entry.pin_latitude),
@@ -106,12 +116,7 @@ pub async fn read(invocation: &Invocation) -> Result<(), Failure> {
                 number(entry.latitude),
                 number(entry.longitude),
                 number(entry.accuracy),
-                Cell::from(
-                    entry
-                        .observed_at
-                        .as_ref()
-                        .map_or_else(|| "-".to_owned(), ToString::to_string),
-                ),
+                Cell::new(entry.observed_at.as_deref().unwrap_or("-")),
             ]);
         }
         table
@@ -130,7 +135,10 @@ pub struct SetDevicePlacement;
 #[derive(Debug, clap::Args)]
 pub struct Placement {
     device_id: String,
-    /// Change only automatic approximate reporting on the hub.
+    /// Allow this device to share its location with trusted network peers.
+    #[arg(long, value_name="true|false", conflicts_with_all=["automatic_location","name","latitude","longitude","category"])]
+    share_location: Option<bool>,
+    /// Disable to purge automatic positions and revoke sharing.
     #[arg(long, value_name="true|false", conflicts_with_all=["name","latitude","longitude","category"])]
     automatic_location: Option<bool>,
     #[arg(long, requires_all=["latitude","longitude"])]
@@ -153,6 +161,7 @@ impl Placement {
                 device_id: self.device_id,
                 input: Some(set_device_placement::DevicePlacementInput {
                     automatic_location: self.automatic_location,
+                    share_location: self.share_location,
                     pin_name: self.name,
                     pin_latitude: self.latitude,
                     pin_longitude: self.longitude,
@@ -163,6 +172,39 @@ impl Placement {
         invocation.output.data(&answer, |_| {
             let mut table = Table::record();
             table.pair("Placement", "Saved");
+            table
+        })
+    }
+}
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/devices/map.graphql",
+    response_derives = "Serialize"
+)]
+pub struct ClearDevicePins;
+
+#[derive(Debug, clap::Args)]
+pub struct ClearPins {
+    /// Select one or more devices with current automatic positions.
+    #[arg(required = true)]
+    device_ids: Vec<String>,
+}
+
+impl ClearPins {
+    /// # Errors
+    /// Returns the hub refusal if any selected device lacks a current position.
+    pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        let answer = invocation
+            .hub()?
+            .run::<ClearDevicePins>(clear_device_pins::Variables {
+                device_ids: self.device_ids,
+            })
+            .await?;
+        invocation.output.data(&answer, |_| {
+            let mut table = Table::record();
+            table.pair("Pins", "Cleared");
             table
         })
     }

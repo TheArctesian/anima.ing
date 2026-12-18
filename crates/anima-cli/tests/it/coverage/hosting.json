@@ -71,6 +71,7 @@
     "cli": {
       "device storage-folders": "Device storage folder preferences (WS-04, MET-037)",
       "device group": "Shared device map grouping (D18-ATLAS-REPORTS)",
+      "device clear-pins": "Personal map placement (D18-ATLAS-RESOLVE)",
       "device placement": "Shared personal placement (D18-ATLAS-COVERAGE)",
       "device map": "Personal device map observations (D18-ATLAS-REPORTS)",
       "device os-update": "Device OS management",

@@ -1,11 +1,15 @@
 query DeviceMap {
-  deviceMap { deviceId automaticLocation groupName pinName pinLatitude pinLongitude category source observedAt latitude longitude accuracy }
+  deviceMap { deviceId automaticLocation locationStatus expiresAt shareLocation inherited confidence groupName pinName pinLatitude pinLongitude category source observedAt latitude longitude accuracy }
 }
 
 mutation SetDeviceGroup($deviceIds: [ID!]!, $name: String) {
   setDeviceGroup(deviceIds: $deviceIds, name: $name)
 }
 
-  mutation SetDevicePlacement($deviceId: ID!, $input: DevicePlacementInput) {
-    setDevicePlacement(deviceId: $deviceId, input: $input)
-  }
+mutation SetDevicePlacement($deviceId: ID!, $input: DevicePlacementInput) {
+  setDevicePlacement(deviceId: $deviceId, input: $input)
+}
+
+mutation ClearDevicePins($deviceIds: [ID!]!) {
+  clearDevicePins(deviceIds: $deviceIds)
+}

@@ -157,6 +157,12 @@ pub struct Mutation;
 #[Object(name = "DevicesMutation")]
 impl Mutation {
     #[graphql(guard = "Authenticated")]
+    async fn clear_device_pins(&self, ctx: &Context<'_>, device_ids: Vec<ID>) -> Result<bool> {
+        crate::fleet::access::person_only(ctx)?;
+        map::clear(ctx, device_ids).await
+    }
+
+    #[graphql(guard = "Authenticated")]
     async fn set_device_placement(
         &self,
         ctx: &Context<'_>,

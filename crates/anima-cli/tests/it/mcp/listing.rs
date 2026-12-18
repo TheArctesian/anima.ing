@@ -121,6 +121,13 @@ async fn mcp_003_a_login_token_with_allow_write_gets_the_login_tools() {
     let desk = Desk::new();
     let (mut session, _) = desk.start(&hub, LOGIN_TOKEN, &["--allow-write"]).await;
     let names = session.tool_names().await;
+    for personal in [
+        "anima_device_map",
+        "anima_device_placement",
+        "anima_device_clear_pins",
+    ] {
+        assert!(!names.iter().any(|name| name == personal), "{personal}");
+    }
     for tool in [
         "anima_device_delete",
         "anima_retention_set",

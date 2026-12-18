@@ -83,3 +83,33 @@ async fn cmd_020_sites_and_devices_round_trip_through_the_hub(pool: PgPool) {
     let gone = anima.run(&words("device get vault")).await;
     assert_eq!(gone.code, 3, "{gone:?}");
 }
+
+#[tokio::test]
+async fn map_sharing_is_explicit_and_pin_removal_uses_one_request() {
+    use crate::kit::{
+        Anima,
+        fake_hub::{FakeHub, data},
+    };
+    use crate::mcp::session::LOGIN_TOKEN;
+    let hub = FakeHub::start().await;
+    let cli = Anima::new()
+        .with("ANIMA_HUB", &hub.origin)
+        .with("ANIMA_TOKEN", LOGIN_TOKEN);
+    hub.answer(
+        "SetDevicePlacement",
+        data(json!({"setDevicePlacement":true})),
+    )
+    .answer("ClearDevicePins", data(json!({"clearDevicePins":true})));
+    for line in [
+        "device placement a --share-location false",
+        "device clear-pins a b",
+    ] {
+        let result = cli.run(&words(line)).await;
+        assert_eq!(result.code, 0, "{result:?}");
+    }
+    let requests = hub.seen();
+    assert_eq!(requests.len(), 2);
+    assert_eq!(requests[0].variables["input"]["shareLocation"], false);
+    assert!(requests[0].variables["input"]["automaticLocation"].is_null());
+    assert_eq!(requests[1].variables, json!({"deviceIds":["a","b"]}));
+}

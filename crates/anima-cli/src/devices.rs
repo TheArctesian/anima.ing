@@ -32,7 +32,7 @@ pub enum DeviceCommand {
     OsUpdate(os_update::OsUpdateArgs),
     /// List devices, with filters and pages.
     List(list::ListArgs),
-    /// Show shared group overrides and fresh machine positions.
+    /// Show pins, automatic positions, freshness and sharing settings.
     Map,
     /// Set the shared map group of one or more devices.
     Group(map::Group),
@@ -40,6 +40,8 @@ pub enum DeviceCommand {
     StorageFolders(folders::Folders),
     /// Replace the shared pin and category. Omitted settings revert to automatic.
     Placement(map::Placement),
+    /// Remove pins together, keeping categories. Requires fresh automatic positions.
+    ClearPins(map::ClearPins),
     /// Show one device by ID or exact name.
     Get(get::GetArgs),
     /// Add a device to a site.
@@ -85,6 +87,7 @@ impl DeviceCommand {
             Self::Threshold(command) => command.run(invocation).await,
             Self::StorageFolders(args) => args.run(invocation).await,
             Self::Map => map::read(invocation).await,
+            Self::ClearPins(args) => args.run(invocation).await,
             Self::Placement(args) => args.run(invocation).await,
             Self::Group(args) => args.run(invocation).await,
             other => other.run_record(invocation).await,
@@ -108,6 +111,7 @@ impl DeviceCommand {
             Self::Map
             | Self::StorageFolders(_)
             | Self::Group(_)
+            | Self::ClearPins(_)
             | Self::Placement(_)
             | Self::Credential(_)
             | Self::Trust(_)
