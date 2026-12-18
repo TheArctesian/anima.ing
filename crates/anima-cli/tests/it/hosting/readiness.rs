@@ -1,5 +1,7 @@
 //! H68. Readiness uses independent observations from existing Hub reads.
 
+#[path = "readiness/setup.rs"]
+mod setup;
 #[path = "readiness/version.rs"]
 mod version;
 

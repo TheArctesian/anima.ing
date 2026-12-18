@@ -55,6 +55,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   if (app !== undefined) await unmount(app);
   app = undefined;
   document.body.replaceChildren();
@@ -88,6 +89,8 @@ async function open(id = 'm-pop', tools?: MachinePageCalls['tools']): Promise<Ma
 const section = (name: string) => document.querySelector(`section[aria-labelledby="machine-${name}"]`);
 const tiles = () => [...document.querySelectorAll('ul[aria-label="The last hour"] > li')].map((tile) => [...tile.querySelectorAll('.title, b, .peak')].map((part) => part.textContent.trim()).join(' | '));
 const button = (word: string) => [...document.querySelectorAll('button')].find((each) => each.textContent.trim() === word);
+const SAVED = { enabled: true, credentialStored: true, acceptedHostKey: true };
+const nextSteps = () => [...document.querySelectorAll('section[aria-labelledby="readiness"] dd.next')].map((step) => step.textContent.trim());
 
 it('HSE-018: the header has the name, the status words of the Devices page, the age of the reading and a link to the device page', async () => {
   await open();
@@ -217,11 +220,46 @@ it('H68 describes disabled SSH on the exact machine without probing Docker', asy
   const readiness = document.querySelector('section[aria-labelledby="readiness"]');
   expect(readiness?.textContent).toContain('SSH is turned off for this device.');
   expect(readiness?.querySelector('a[href$="/devices/m-pop?tab=settings&section=ssh"]')?.textContent).toBe('Open SSH settings');
+  expect(nextSteps()).toEqual(['Hub operator · Open SSH settings']);
   expect(readiness?.textContent).toContain('Not checked');
   expect(readiness?.textContent).toContain('Recently advertised');
   expect(hosting.containersAsked).toEqual([]);
   expect(hosting.storageAsked).toEqual([]);
   expect(document.querySelector('a[href$="/devices/m-pop"]')).not.toBeNull();
+});
+
+// H176: the fake Hub assumes that an off Hub work switch lists no Compose advertisement, which the Hub test
+// h176_the_advertisement_follows_the_hub_switch_and_not_the_build_switch proves.
+it('H176 asks the Hub operator first when the Hub work switch withholds the Compose advertisement', async () => {
+  hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'm-pop', name: 'pop-os', state: 'UP', setup: SAVED,
+    work: { onAtMachine: true, onInHub: false, heldOffUntil: null } }] });
+  vi.spyOn(hosting.apply, 'targets').mockResolvedValue({ ok: true, value: [] });
+  await open();
+  const readiness = document.querySelector('section[aria-labelledby="readiness"]');
+  expect(readiness?.textContent).toContain('No recent advertisement');
+  expect(readiness?.textContent).toContain('The Hub lists no advertisement while its work setting for this device is off.');
+  expect(nextSteps()).toEqual(['Hub operator · Review device work settings']);
+  expect(readiness?.querySelector('a[href$="/devices/m-pop?tab=settings#daemon"]')?.textContent).toBe('Review device work settings');
+});
+
+it('H176 gives the machine owner no Hosting step for a build switch that is off on the machine', async () => {
+  hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'm-pop', name: 'pop-os', state: 'UP', setup: SAVED,
+    work: { onAtMachine: false, onInHub: true, heldOffUntil: null } }] });
+  await open();
+  const readiness = document.querySelector('section[aria-labelledby="readiness"]');
+  expect(readiness?.textContent).toContain('Device off · Hub on');
+  expect(readiness?.textContent).toContain('Recently advertised');
+  expect(nextSteps()).toEqual([]);
+});
+
+it('H176 names the owner of each step for a failed Docker read and a missing advertisement', async () => {
+  hosting.failing = { 'm-pop': 'docker did not succeed on the device.' };
+  vi.spyOn(hosting.apply, 'targets').mockResolvedValue({ ok: true, value: [] });
+  await open();
+  expect(nextSteps()).toEqual([
+    'Hub operator · Open device connection check, then ask the machine owner to verify Docker access.',
+    'Machine owner · Check Hosting and the applications program on this machine.',
+  ]);
 });
 
 it('H68 reads Docker once for an explicitly selected down machine with saved SSH setup', async () => {
