@@ -37,3 +37,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.
 - Compared: `3937ea848` (2026-12-17, TH232). The desktop Code tools review remains under local enrollment, with wrapping hashes and a collapsible package list. Storage folder controls remain in Storage. Neither changes the mobile overview.
+- Compared: `692454e97` (2026-12-17, U29 of daemon-and-hub-update-plan.md), by source. The About card adds Build (architecture and short commit) and Updates ("Can update itself", "Needs a manual installation" or "Updated with Anima OS") after Daemon, only for a device whose metrics come from a daemon. The board adds the same two rows in Frames 1 and 2.
