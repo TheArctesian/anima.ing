@@ -76,8 +76,8 @@ pub(crate) async fn record(
         .await?;
     sqlx::query(
         "WITH accepted AS (
-            INSERT INTO devices.map_reporting (device_id, reject_through, withdrawn)
-            SELECT $1,$2,$3::float8 IS NULL
+            INSERT INTO devices.map_reporting (device_id, reject_through, withdrawn, network_reject_through)
+            SELECT $1,$2,$3::float8 IS NULL,CASE WHEN $3 IS NULL THEN $2 END
             WHERE NOT EXISTS (SELECT FROM devices.map_opt_out WHERE device_id=$1)
               AND NOT EXISTS (SELECT FROM devices.map_fixes WHERE device_id=$1 AND
                 (observed_at > $2 OR (observed_at = $2 AND $3 IS NOT NULL) OR
@@ -87,6 +87,7 @@ pub(crate) async fn record(
             ON CONFLICT (device_id) DO UPDATE SET
                 reject_through=EXCLUDED.reject_through, withdrawn=EXCLUDED.withdrawn,
                 share_location=map_reporting.share_location AND NOT EXCLUDED.withdrawn,
+                network_reject_through=GREATEST(map_reporting.network_reject_through, EXCLUDED.network_reject_through),
                 signed_fix_at=CASE WHEN $7 AND map_reporting.share_location AND NOT EXCLUDED.withdrawn THEN $2 END
             WHERE map_reporting.reject_through IS NULL OR map_reporting.reject_through < $2
                 OR (map_reporting.reject_through = $2 AND EXCLUDED.withdrawn)

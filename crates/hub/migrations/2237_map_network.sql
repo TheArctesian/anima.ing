@@ -13,4 +13,7 @@ CREATE TABLE devices.map_network (
 );
 CREATE INDEX map_network_token ON devices.map_network(token) WHERE token IS NOT NULL;
 
-ALTER TABLE devices.map_reporting ADD COLUMN signed_fix_at timestamptz;
+ALTER TABLE devices.map_reporting
+    ADD COLUMN signed_fix_at timestamptz,
+    ADD COLUMN network_reject_through timestamptz;
+UPDATE devices.map_reporting SET network_reject_through=reject_through WHERE withdrawn;

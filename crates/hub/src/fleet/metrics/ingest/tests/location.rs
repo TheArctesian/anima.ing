@@ -5,13 +5,18 @@ use daemon_core::device_key::HEADER;
 use serde_json::json;
 use tower::ServiceExt as _;
 
-async fn deliver(db: &PgPool, key: &Keyed, now: DateTime<Utc>, fix: Value) -> Value {
+async fn deliver(
+    db: &PgPool,
+    key: &Keyed,
+    now: DateTime<Utc>,
+    (fix, network): (Value, Value),
+) -> Value {
     let path = "/daemon/v1/push";
     let at = now.duration_trunc(TimeDelta::seconds(10)).unwrap();
     let body = json!({
         "device":pve(),"series":[{"kind":"cpu_percent"}],
         "points":[{"at":at,"mean":[4.0]}],
-        "locationNetwork":{"at":now,"token":vec![29u8;32]},
+        "locationNetwork":network,
         "location":{"at":now,"fix":fix}
     })
     .to_string();
@@ -54,7 +59,8 @@ async fn device_map_signed_grants_replay_and_failed_withdrawal(db: PgPool) {
     let now = database_now(&db).await;
     let key = keyed(&db, pve(), now, 41).await;
     let fix = json!({"latitude":10.0,"longitude":20.0,"accuracy":18.0,"source":"gps"});
-    let first = deliver(&db, &key, now, fix.clone()).await;
+    let network = json!({"at":now,"token":vec![29u8;32]});
+    let first = deliver(&db, &key, now, (fix.clone(), network.clone())).await;
     assert_eq!(first["locationEnabled"], true);
     assert!(first["locationSharing"].is_null());
     assert_eq!(first["locationScope"].as_array().map(Vec::len), Some(32));
@@ -64,23 +70,32 @@ async fn device_map_signed_grants_replay_and_failed_withdrawal(db: PgPool) {
         .execute(&db)
         .await
         .unwrap();
-    let replay = deliver(&db, &key, now, fix.clone()).await;
+    let replay = deliver(&db, &key, now, (fix.clone(), network.clone())).await;
     assert_eq!(replay["locationSharing"], true);
     assert!(!eligible(&db).await);
     let later = now + TimeDelta::seconds(10);
-    deliver(&db, &key, later, fix).await;
+    deliver(&db, &key, later, (fix, Value::Null)).await;
     assert!(eligible(&db).await);
+    let delayed = json!({"at":now+TimeDelta::seconds(5),"token":null});
+    let repeat = json!({"latitude":10.0,"longitude":20.0,"accuracy":18.0,"source":"gps"});
+    deliver(&db, &key, later, (repeat.clone(), delayed)).await;
+    assert!(
+        !eligible(&db).await,
+        "a newer fix cannot suppress network loss"
+    );
+    deliver(&db, &key, later, (repeat, network)).await;
+    assert!(!eligible(&db).await, "a stale network cannot undo loss");
     sqlx::query("ALTER TABLE devices.map_fixes ADD CONSTRAINT simulate_failure CHECK (latitude IS NOT NULL)")
         .execute(&db).await.unwrap();
     let withdrawn = later + TimeDelta::seconds(10);
-    let retry = deliver(&db, &key, withdrawn, Value::Null).await;
+    let retry = deliver(&db, &key, withdrawn, (Value::Null, Value::Null)).await;
     assert_eq!(retry["retryLocation"], true);
-    assert!(eligible(&db).await);
+    assert!(!eligible(&db).await);
     sqlx::query("ALTER TABLE devices.map_fixes DROP CONSTRAINT simulate_failure")
         .execute(&db)
         .await
         .unwrap();
-    let saved = deliver(&db, &key, withdrawn, Value::Null).await;
+    let saved = deliver(&db, &key, withdrawn, (Value::Null, Value::Null)).await;
     assert!(saved["retryLocation"].is_null());
     assert!(saved["locationSharing"].is_null());
     assert!(!eligible(&db).await);

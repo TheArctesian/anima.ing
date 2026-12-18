@@ -77,10 +77,9 @@ impl Position {
             return "low";
         }
         match self.provenance {
-            Provenance::Pin => "high",
             Provenance::Gps | Provenance::System if self.fix.accuracy > 500.0 => "low",
             Provenance::Gps | Provenance::System if self.fix.accuracy > 100.0 => "medium",
-            Provenance::Gps | Provenance::System => "high",
+            Provenance::Pin | Provenance::Gps | Provenance::System => "high",
             Provenance::Cloud | Provenance::Inherited | Provenance::VerifiedSite => "medium",
             Provenance::Network => "low",
         }

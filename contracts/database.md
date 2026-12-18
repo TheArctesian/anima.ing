@@ -260,7 +260,8 @@ and sharing grant. No position history.
 Migration 2237 creates an independent random namespace in devices.map_scope.
 devices.map_network holds at most one physical network observation per enrollment,
 with its arrival on this network and latest sample time. Exclude it after two minutes.
-Only signed measurements acquired on that network after consent can contribute.
+Order network samples independently of direct fixes. Both streams reject replay
+across opt-out or withdrawal. Only signed measurements acquired on that network after consent can contribute.
 No raw network identifiers or inherited coordinates are stored. Replacement deletes
 the reporting record and its dependent evidence. Revocation cascades from metrics.daemons.
 Pins, categories and explicit device opt-outs are independent of enrollment.

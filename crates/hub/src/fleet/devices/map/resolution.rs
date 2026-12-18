@@ -51,8 +51,6 @@ impl Row {
             }
         } else if self.enrolled.is_none() {
             "unavailable"
-        } else if self.seen_at.is_none() {
-            "waiting"
         } else if self.capable == Some(false) {
             "unsupported"
         } else if self.seen_at <= Some(now - TimeDelta::minutes(5))
@@ -157,7 +155,7 @@ pub(super) async fn entries(
         "SELECT d.id AS device_id, disabled.device_id IS NULL AS automatic_location,
          g.name, p.pin_name, p.pin_latitude, p.pin_longitude, p.category,
          f.source, f.observed_at, f.latitude, f.longitude, f.accuracy,
-         r.capable, r.seen_at, r.capable_since, COALESCE(r.withdrawn,false) AS withdrawn,
+         r.capable, COALESCE(r.seen_at,m.last_batch_at,d.created_at) AS seen_at, r.capable_since, COALESCE(r.withdrawn,false) AS withdrawn,
          COALESCE(r.share_location,false) AND disabled.device_id IS NULL AS share_location,
          m.device_id AS enrolled,
          n.token,n.observed_at AS network_at,n.joined_at,r.signed_fix_at,

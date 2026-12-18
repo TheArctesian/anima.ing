@@ -46,10 +46,12 @@ async fn automatic(
         return Ok(());
     }
     sqlx::query(
-        "INSERT INTO devices.map_reporting (device_id,reject_through)
-         SELECT m.device_id,GREATEST($2,f.observed_at) FROM metrics.daemons m
+        "INSERT INTO devices.map_reporting (device_id,reject_through,network_reject_through)
+         SELECT m.device_id,GREATEST($2,f.observed_at),GREATEST($2,n.observed_at) FROM metrics.daemons m
+         LEFT JOIN devices.map_network n USING(device_id)
          LEFT JOIN devices.map_fixes f USING(device_id) WHERE m.device_id=$1
          ON CONFLICT (device_id) DO UPDATE SET share_location=false,signed_fix_at=NULL,capable_since=NULL,
+         network_reject_through=GREATEST(map_reporting.network_reject_through,EXCLUDED.network_reject_through),
          reject_through=GREATEST(map_reporting.reject_through,EXCLUDED.reject_through)",
     )
     .bind(id)

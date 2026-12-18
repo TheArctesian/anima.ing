@@ -74,7 +74,7 @@ async fn observe(
     sqlx::query(
         "INSERT INTO devices.map_network(device_id,observed_at,token,joined_at)
          SELECT $1,$2,$3,$2 FROM devices.map_reporting r WHERE r.device_id=$1
-         AND (r.reject_through IS NULL OR r.reject_through < $2)
+         AND (r.network_reject_through IS NULL OR r.network_reject_through < $2)
          AND NOT EXISTS (SELECT FROM devices.map_opt_out WHERE device_id=$1)
          ON CONFLICT(device_id) DO UPDATE SET observed_at=$2,token=$3,
          joined_at=CASE WHEN map_network.token IS DISTINCT FROM $3 OR
