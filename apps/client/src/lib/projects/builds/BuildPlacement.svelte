@@ -34,17 +34,21 @@
             <option value="">{pin.reading ? 'Checking build nodes…' : 'Placement unavailable'}</option>
           </Select>
         {:else}
-          <Select {...link} bind:value={pin.selected}
-            title={selected ? label(selected) : undefined}
-            disabled={pin.reading || pin.saving}>
-            <option value="">Automatic placement</option>
-            {#if unavailable}
-              <option value={unavailable.id} disabled>{unavailable.name} · Build support unavailable</option>
+          <div class="choice" class:named={selected || unavailable}>
+            <Select {...link} bind:value={pin.selected}
+              disabled={pin.reading || pin.saving}>
+              <option value="">Automatic placement</option>
+              {#if unavailable}
+                <option value={unavailable.id} disabled>{unavailable.name} · Build support unavailable</option>
+              {/if}
+              {#each candidates as node (node.id)}
+                <option value={node.id}>{label(node)}</option>
+              {/each}
+            </Select>
+            {#if selected || unavailable}
+              <span aria-hidden="true" class="selection">{selected ? label(selected) : `${unavailable?.name} · Build support unavailable`}</span>
             {/if}
-            {#each candidates as node (node.id)}
-              <option value={node.id}>{label(node)}</option>
-            {/each}
-          </Select>
+          </div>
         {/if}
         <FormButton size="sm" disabled={!pin.hasChanges || pin.placement === null || pin.reading} busy={pin.saving}
           onclick={() => void pin.save()}>Save pin</FormButton>
@@ -65,9 +69,27 @@
     gap: var(--space-2);
   }
   .controls :global(.select) { inline-size: 100%; min-inline-size: 0; }
+  .choice { display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
+  .choice :global(.select), .selection { grid-area: 1 / 1; }
+  .choice :global(.select) { block-size: auto; min-block-size: var(--control-md); }
+  .selection {
+    position: relative;
+    pointer-events: none;
+    align-self: center;
+    overflow-wrap: anywhere;
+    padding: var(--space-1) calc(var(--space-3) + var(--icon-sm) + var(--space-2)) var(--space-1) var(--space-3);
+  }
+  .choice:has(:global(select:disabled)) .selection { opacity: var(--opacity-disabled); }
+  @media (forced-colors: none) {
+    .named :global(select) { color: transparent; }
+    .named :global(option) { color: var(--text); }
+  }
+  @media (forced-colors: active) {
+    .selection { display: none; }
+  }
   @container (width < 30rem) {
     .controls { grid-template-columns: auto 1fr; }
-    .controls :global(.select) { grid-column: 1 / -1; }
+    .controls > :global(.select), .choice { grid-column: 1 / -1; }
     .controls :global(button) { justify-self: start; }
   }
 </style>
