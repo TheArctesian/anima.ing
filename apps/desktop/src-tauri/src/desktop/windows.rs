@@ -7,6 +7,13 @@ use crate::{
 use std::sync::Arc;
 use tauri::Manager;
 
+#[path = "kept_update.rs"]
+mod kept_update;
+#[path = "restart_facts.rs"]
+mod restart_facts;
+#[path = "update.rs"]
+mod update;
+
 /// Starts the Windows desktop client with the shared account, device and session UI.
 pub fn run() {
     let context = tauri::generate_context!();
@@ -37,6 +44,7 @@ pub fn run() {
         .manage(link::exit::Exit::default())
         .manage(link::Changing::default())
         .manage(Arc::new(link::DeviceLink::default()))
+        .manage(update::Downloaded::default())
         .setup(|app| {
             fit_screen(app.handle());
             tauri::async_runtime::spawn(keystore::forget_retired_updater_key());
@@ -56,6 +64,8 @@ pub fn run() {
                 if let Some(stay_awake) = app.try_state::<stay_awake::StayAwake>() {
                     stay_awake.release();
                 }
+                // Last, as in `desktop.rs`: the bytes are installed after the link stops (UPD-003).
+                app.state::<update::Downloaded>().install();
             }
         });
 }
@@ -147,6 +157,8 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         web_view::commands::web_view_pop_out,
         web_view::commands::web_view_close,
         web_view::commands::web_certificate_read,
+        update::update_download,
+        restart_facts::update_restart_facts,
     ]
 }
 
