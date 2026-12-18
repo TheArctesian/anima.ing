@@ -154,4 +154,4 @@ Severity: must-fix, should-fix, information. "Corrected" names the commit of the
 The reviewers ran nothing, and the corrections are proved by unit tests with temporary folders and a fake systemd.
 The behaviour of systemd (a bind source with `-`, `NeedDaemonReload`, the continued lines) is from its source and its
 manual, not from a run. The VM trials of U6-daemon and U28 ran on the code before the corrections, on x86-64 with KVM,
-and must run again on the corrected code: HT-NEW-u11rerun. The fleet acceptance of U8 is a different check.
+and must run again on the corrected code: HT-471. The fleet acceptance of U8 is a different check.

@@ -13378,7 +13378,7 @@ than their daemons.
 10. With VoiceOver, move through the list of machines and the banner. Expected: each row is read with the name,
     the version and the state words; the banner is read when it appears.
 
-## HT-NEW-u11rerun — The VM trials of U6-daemon and U28 again, on the code of the final pass of U11
+## HT-471 — The VM trials of U6-daemon and U28 again, on the code of the final pass of U11
 
 Status: Open. Task U11 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); ROL-010, ROL-012,
 ROL-015, ROL-029, ROL-030, ROL-032. The [U11 record](research/updates/u11-stage-b.md) lists the corrections.

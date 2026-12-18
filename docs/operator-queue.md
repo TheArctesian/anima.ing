@@ -636,7 +636,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-456 | A daemon-only release is never offered to Anima OS (check 8) |
 | HT-464 | The hub reads, checks and keeps a published daemon release (U6-hub) |
 | HT-470 | The updates of machines in the client on a real hub (U7) |
-| HT-NEW-u11rerun | The VM trials of U6-daemon and U28 again, on the code of the final pass of U11 |
+| HT-471 | The VM trials of U6-daemon and U28 again, on the code of the final pass of U11 |
 | HT-NEW-u8fleet | An automatic rollout of a real daemon release on disposable machines (U8) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
