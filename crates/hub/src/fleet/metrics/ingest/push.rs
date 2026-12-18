@@ -27,7 +27,7 @@ use chrono::{DateTime, Utc};
 use daemon_core::{
     device_key::KeyId,
     readings::Drive,
-    wire::{Accepted, Batch, KeyVersion, PushAccepted, RefusalCode},
+    wire::{Accepted, Batch, KeyVersion, PushAccepted, RefusalCode, UpdateInstruction},
 };
 
 use super::{
@@ -42,7 +42,7 @@ use super::{
 };
 use crate::{
     fleet::metrics::{self, Battery, Gpu, MetricSample, MetricsAdded, Readings},
-    fleet::{agent_usage, devices::Distribution},
+    fleet::{agent_usage, devices::Distribution, rollout},
     ids::DeviceId,
 };
 use batch::{Push, Receipts, Written};
@@ -147,6 +147,7 @@ async fn push(
         containers: accepted.containers.as_ref(),
         daemon_version: accepted.daemon_version.as_deref(),
         daemon_build: accepted.daemon_build.as_ref(),
+        update: accepted.update.as_ref(),
         agent_usage: accepted.agent_usage.as_ref(),
         agent_threads,
         session_references: accepted.session_references.as_ref(),
@@ -238,13 +239,14 @@ async fn answer(
         Signed::Confirmed => None,
     };
     let (browse_folders, storage_folders) = folders::settings(state, device, headers).await;
+    let update = update(state, device, now).await?;
     let location = position::policy(state, (device, signed), headers, now).await;
     let accepted = PushAccepted {
         browse_folders,
         storage_folders,
         retry_location: receipts.retry_location.then_some(true),
         keys,
-        update: None,
+        update,
         // This hub takes one account for each profile (K8 Section 8.2, R-784).
         account_profiles: wants_salt.then_some(true),
         // This hub keeps the profile of each account (K8 Section 8.2, OD-E37).
@@ -259,6 +261,25 @@ async fn answer(
         ..location
     };
     Ok((accepted != PushAccepted::default()).then_some(accepted))
+}
+
+/// The version that the rollouts of the hub ask of the device (K8 Section 8.2); none when the hub
+/// keeps no releases (ROL-008).
+async fn update(
+    state: &DaemonState,
+    device: DeviceId,
+    now: DateTime<Utc>,
+) -> Result<Option<UpdateInstruction>, Stop> {
+    if state.releases.is_none() {
+        return Ok(None);
+    }
+    let told = rollout::push::instruct(&state.db, device, now)
+        .await
+        .map_err(|error| Stop::Failed(error.into()))?;
+    Ok(told.map(|told| UpdateInstruction {
+        version: told.version.to_string(),
+        again: told.again,
+    }))
 }
 
 /// The account salt of the hub in standard base64, for the daemon to make the keys of its

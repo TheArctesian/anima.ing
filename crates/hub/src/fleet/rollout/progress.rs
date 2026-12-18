@@ -2,7 +2,7 @@
 
 use chrono::{DateTime, TimeDelta, Utc};
 
-use super::model::{Machine, Outcome, Reach};
+use super::model::{Cause, Machine, Outcome, Reach};
 use crate::{fleet::builds::Version, ids::DeviceId};
 
 /// The waits of a rollout (ROL-026, ROL-047; OD-ROL-6).
@@ -77,6 +77,8 @@ pub fn standing(machine: &Machine, version: Version) -> Standing {
         .filter(|tried| tried.version == version)
         .map(|tried| tried.outcome)
     {
+        // A rollback that the hub asked for names the version that it left, and failed nothing.
+        Some(Outcome::RolledBack(Cause::Asked)) => Standing::Left,
         Some(Outcome::Refused(_) | Outcome::RolledBack(_)) => Standing::Failed,
         Some(Outcome::Installed) if machine.installed == Some(version) => Standing::Passed,
         _ if machine.reach != Reach::Connected => Standing::Left,
@@ -131,7 +133,18 @@ pub fn next(rollout: &Rollout, machines: &[Machine], now: DateTime<Utc>) -> Next
             .machines
             .iter()
             .any(|device| standing_of(device) == Standing::Pending);
-        return if waits { Next::Wait } else { Next::Good(index) };
+        // The first step proves the release: it is never good while none of its machines passed
+        // its check, also when each of them left it (ROL-026, U11 review F3).
+        let proved = index > 0
+            || step
+                .machines
+                .iter()
+                .any(|device| standing_of(device) == Standing::Passed);
+        return if waits || !proved {
+            Next::Wait
+        } else {
+            Next::Good(index)
+        };
     };
     if index + 1 == rollout.steps.len() {
         return Next::Finish;

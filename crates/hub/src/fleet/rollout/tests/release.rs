@@ -46,10 +46,12 @@ async fn fetched(
     fetch(release_host, wanted(text), public, shelf).await
 }
 
+/// The names in `folder`, without the lock file of the store (U11 F5), which is no release.
 fn names_in(folder: &Path) -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(folder)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .filter(|name| name != ".lock")
         .collect();
     names.sort();
     names

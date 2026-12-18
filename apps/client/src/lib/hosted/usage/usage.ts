@@ -1,10 +1,6 @@
 import { formatBytes } from '$lib/metrics/units';
-
-/** An amount before tax, in the smallest unit of its currency. */
-export interface Money {
-  readonly minor: number;
-  readonly currency: string;
-}
+import { amountText, isCurrency, type Money } from './money';
+import { parseMonthly, type MonthlyUsage } from './monthly';
 
 /** From the pool's answer (`contracts/account-usage.md`, HMD-073); the hub holds none of it. */
 export interface AccountUsage {
@@ -18,9 +14,13 @@ export interface AccountUsage {
   readonly amount: Money | null;
   /** The price of a month of the plan, from the pool's price list (HM-D43); `null` as `amount`, or from a pool without it. */
   readonly price: { readonly running: Money; readonly asleep: Money } | null;
+  /** A further hub: it draws on the monthly usage and has no price of its own (R-906). */
+  readonly further: boolean;
   /** Another account pays for this hub; never which one. */
   readonly paidByAnother: boolean;
   readonly disk: { readonly limitBytes: number; readonly usedBytes: number | null };
+  /** The monthly usage of the account (R-906, HM-T69); `null` from a pool that gives no `budget`, as with its budget switched off. */
+  readonly monthly: MonthlyUsage | null;
   readonly owes: boolean;
 }
 
@@ -48,6 +48,8 @@ interface PoolHub {
   readonly usedBytes: number | null;
   readonly monthPrice: { readonly running: number; readonly asleep: number } | null;
   readonly paidByAnother: boolean;
+  /** `false` for a further hub, which draws on the monthly usage; a pool before contract 0.8 leaves it out (R-906). */
+  readonly included: boolean;
 }
 
 /** A pool before HM-D43 sends no `month_price`: that is no price, not a broken answer. */
@@ -59,14 +61,16 @@ function poolHub(value: unknown): PoolHub | undefined {
   if (!isRecord(value) || !isName(value.id) || !isName(value.plan) || !isCount(value.disk_limit_bytes)) return undefined;
   if (value.disk_used_bytes !== null && !isCount(value.disk_used_bytes)) return undefined;
   const [monthly, paidByAnother] = [monthPrice(value.month_price), value.paid_by_another === true];
-  return { id: value.id, plan: value.plan, limitBytes: value.disk_limit_bytes, usedBytes: value.disk_used_bytes, monthPrice: monthly, paidByAnother };
+  const included = value.included !== false;
+  return { id: value.id, plan: value.plan, limitBytes: value.disk_limit_bytes, usedBytes: value.disk_used_bytes, monthPrice: monthly, paidByAnother, included };
 }
 
 function hubOfPage(value: unknown, hubId: string | undefined): PoolHub | undefined {
   if (!Array.isArray(value)) return undefined;
   const hubs = value.map(poolHub);
   if (hubs.some((hub) => hub === undefined)) return undefined;
-  return hubs.find((hub) => hub?.id === hubId) ?? (hubs.length === 1 ? hubs[0] : undefined);
+  const included = hubs.filter((hub) => hub?.included === true);
+  return hubs.find((hub) => hub?.id === hubId) ?? (hubs.length === 1 ? hubs[0] : included.length === 1 ? included[0] : undefined);
 }
 
 function seconds(value: unknown): { awake: number; asleep: number } | undefined {
@@ -87,7 +91,7 @@ export function parseUsage(value: unknown, hubId?: string): AccountUsage | undef
   if (!isRecord(value) || !isCount(value.until) || typeof value.period !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(value.period)) return undefined;
   const [hub, counted] = [hubOfPage(value.hubs, hubId), seconds(value.lines)];
   if (hub === undefined || counted === undefined || !isCount(value.total) || typeof value.prices_set !== 'boolean') return undefined;
-  if (typeof value.currency !== 'string' || !/^[a-zA-Z]{3}$/.test(value.currency)) return undefined;
+  if (!isCurrency(value.currency)) return undefined;
   const [charged, currency] = [hub.plan !== 'free', value.currency.toUpperCase()];
   const priced = charged && value.prices_set;
   const amount = priced ? { minor: value.total, currency } : null;
@@ -101,7 +105,9 @@ export function parseUsage(value: unknown, hubId?: string): AccountUsage | undef
     amount,
     price,
     paidByAnother: hub.paidByAnother,
+    further: !hub.included,
     disk: { limitBytes: hub.limitBytes, usedBytes: hub.usedBytes },
+    monthly: parseMonthly(value.budget),
     owes: value.owes === true,
   };
 }
@@ -109,12 +115,6 @@ export function parseUsage(value: unknown, hubId?: string): AccountUsage | undef
 export function hoursText(seconds: number): string {
   const hours = seconds / 3600;
   return hours < 10 ? `${(Math.floor(hours * 10) / 10).toString()} h` : `${Math.floor(hours).toString()} h`;
-}
-
-export function amountText(value: NonNullable<AccountUsage['amount']>, locale?: string): string {
-  const format = new Intl.NumberFormat(locale, { style: 'currency', currency: value.currency });
-  const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
-  return format.format(value.minor / 10 ** digits);
 }
 
 /** A price as the site writes it: "$19", and the cents only when it has some. */
@@ -141,6 +141,8 @@ function monthNames(month: string): readonly [string, string] {
   const [year, index] = [Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1];
   return [monthName(year, index), index === 11 ? monthName(year + 1, 0) : monthName(year, index + 1)];
 }
+
+export const FURTHER_HUB = 'This hub draws on your monthly usage.';
 
 export const PAID_BY_ANOTHER = 'Another Anima.ing account pays for this hub.';
 

@@ -906,9 +906,16 @@ Request of both routes:
 { "record": "<base64 of the bytes of the record>", "signature": "<the text of the signature file>" }
 ```
 
-- The hub gives the record and the file of a version only to a device to which it tells that version now, or
-  whose `previous` it is. Each other request is `404 NO_RELEASE`. A daemon token is thus no way to read the
-  release store.
+- The hub gives the record and the file of a version only to a device to which it tells that version now. A
+  rollback is such a version: the hub tells the `previous` of a device only after "Roll back", and only when it
+  is lower than the installed version (ROL-012). A `previous` that a device gives is no permission by itself (U11
+  review). Each other request is `404 NO_RELEASE`. A daemon token is thus no way to read the release store.
+- A device whose newest accepted batch has no `update` member (a daemon that cannot follow an instruction,
+  ROL-044) also gets the release that the hub would tell it: the highest verified release that the hub keeps
+  for the asked `target`. The hub gives it only if that version is not lower than the `daemonVersion` of the
+  newest accepted batch (ROL-012); a device with no accepted batch gets none. The record is signed and the
+  daemon checks it as each other release (R-908 item 4). A device whose newest accepted batch has
+  `daemonBuild.updater` `anima_os` gets none (AOS-030): the image updates it.
 - `record` is at most 64 KiB before base64. `signature` is at most 1 KiB of text.
 - `POST /daemon/v1/update/file` answers 200 with `Content-Type: application/octet-stream`, a `Content-Length`,
   and the bytes of the file that the record names for the program `anima-daemon`. The request names no file:
@@ -920,13 +927,18 @@ Request of both routes:
   network access, verifies them and replaces the program (ROL-010, ROL-015). It trusts neither the hub nor
   the part that made the download.
 - The limits of Section 6 apply. A file request holds the turn of its device and no turn on the database
-  while the bytes go out. The hub serves at most 2 files at once; a third request is `503 UNAVAILABLE`.
+  while the bytes go out. The hub serves at most 2 files at once. A third request waits at most 60 seconds for
+  a turn, then it is `503 UNAVAILABLE`. After the first 30 seconds of a file, the hub ends the file when its rate
+  is below the rate that the largest file needs in the 10 minutes of the deadline (256 MiB in 600 seconds, about
+  447 KB/s). A device that stops reading thus holds no turn. While a device waits for its file or gets it, the hub
+  reads it as connected (ROL-039), also when its pushes get `503` because the file holds the turn of the device
+  (U11 review).
 
 New refusal:
 
 | Status | Code | When | Daemon does |
 | --- | --- | --- | --- |
-| 404 | `NO_RELEASE` | The hub does not tell that version to this device, or does not hold that release for that target | Drops the instruction; waits for the next `Accepted` |
+| 404 | `NO_RELEASE` | The hub does not tell that version to this device, or the device has no `update` member and the version is not the highest kept release for that target or is lower than its `daemonVersion`, or the device is updated with Anima OS, or the hub does not hold that release for that target | Drops the instruction; waits for the next `Accepted` |
 
 ### 8.4 The states of a machine
 

@@ -10,6 +10,7 @@ mod renewal;
 mod stale;
 mod throttle;
 mod turns;
+mod update;
 
 use std::sync::Arc;
 

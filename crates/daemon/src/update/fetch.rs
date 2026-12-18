@@ -3,31 +3,71 @@
 //! hub with its daemon token, at most 3 times each, and only stores the bytes in its own folder; the
 //! second unit trusts neither (ROL-008, ROL-010). It checks the signature of the record first only so
 //! that it does not fetch a file for a record that the second unit would refuse.
+//!
+//! A hub that answers `UNAVAILABLE` on an update route is busy (its turns for files are taken), and
+//! the try did not fail: the fetch ends with no refusal and no try (ROL-032), and the next instruction
+//! fetches again after the wait of K8 Section 7. A hub that stays busy for [`BUSY_LIMIT`] ends the
+//! fetch as `fetch_failed` (U11 review of the hub, F1).
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
-use std::time::Duration;
 
-use daemon_core::wire::{
-    BatchUpdate, DaemonToken, RefusalCode, TryCause, TryResult, UpdateInstruction, UpdateRequest,
-};
-use release_record::{Expected, FileCheck, Program, Target, Version};
+use daemon_core::wire::{BatchUpdate, DaemonToken, TryCause, TryResult, UpdateInstruction};
+use release_record::{Target, Version};
 
-use super::files;
-use super::layout::{Installation, Layout, own_target, second_unit, target_text};
+use super::layout::{Installation, Layout, own_target, second_unit};
 use super::ledger::Outcome;
-use super::report::{self, REFUSED_FILE};
+use super::report;
 use super::request::Request;
-use super::unit::{RECORD_FILE, REQUEST_FILE, SIGNATURE_FILE, STAGED_FILE};
 use super::verify;
 use crate::hub::HubClient;
-use crate::hub::answer::Answer;
 use crate::push::pacing::Backoff;
+
+mod download;
+use download::{Fetch, Fetched, keep_refusal};
+use futures_util::FutureExt;
 
 /// The tries of each of the two requests for one instruction (K8 Section 8.3).
 const TRIES: u32 = 3;
 /// How long a request waits for its result before the daemon may ask again, in seconds.
 const ASKED_WAIT: i64 = 15 * 60;
+/// How long a busy hub may keep the daemon waiting, from its first `UNAVAILABLE`, in seconds.
+pub const BUSY_LIMIT: i64 = 30 * 60;
+/// The place of each wait in the spread of K8 Section 7: the middle, as the waits of one fetch.
+const SPREAD: f64 = 0.5;
+
+/// A hub that answered an update route `UNAVAILABLE`, and when the daemon may fetch again.
+#[derive(Clone, Copy, Debug)]
+pub struct HubBusy {
+    since: i64,
+    until: i64,
+    backoff: Backoff,
+}
+
+impl HubBusy {
+    /// After one more busy answer at `now` (seconds): the next wait of K8 Section 7, or `None` when
+    /// the hub has been busy for [`BUSY_LIMIT`]. Pure.
+    #[must_use]
+    pub fn after(previous: Option<Self>, now: i64) -> Option<Self> {
+        let mut busy = previous.unwrap_or(Self {
+            since: now,
+            until: now,
+            backoff: Backoff::default(),
+        });
+        if now - busy.since >= BUSY_LIMIT {
+            return None;
+        }
+        let wait = busy.backoff.failed(SPREAD).as_millis().div_ceil(1000);
+        busy.until = now.saturating_add(i64::try_from(wait).unwrap_or(i64::MAX));
+        Some(busy)
+    }
+
+    /// Whether the daemon still waits at `now`.
+    #[must_use]
+    pub const fn waits(&self, now: i64) -> bool {
+        now < self.until
+    }
+}
 
 /// The facts of one instruction.
 #[derive(Clone, Copy, Debug)]
@@ -80,8 +120,10 @@ pub struct Updates {
     layout: Layout,
     target: Target,
     own: Version,
-    fetching: Option<tokio::task::JoinHandle<()>>,
+    keys: verify::ReleaseKeys,
+    fetching: Option<tokio::task::JoinHandle<Fetched>>,
     asked: Option<(Version, i64)>,
+    busy: Option<HubBusy>,
     marked: bool,
 }
 
@@ -101,22 +143,38 @@ impl Updates {
             layout,
             target: own_target()?,
             own: super::own_version()?,
+            keys: verify::ReleaseKeys::built_in()?,
             fetching: None,
             asked: None,
+            busy: None,
             marked: false,
         })
     }
 
     /// The update of a daemon with its second unit below `root`, for a test.
     #[cfg(test)]
-    pub(crate) fn below(root: &Path, own: Version) -> Self {
+    pub(crate) fn below(root: &Path, own: Version, keys: verify::ReleaseKeys) -> Self {
         Self {
             layout: Layout::below(root),
             target: Target::LinuxX8664,
             own,
+            keys,
             fetching: None,
             asked: None,
+            busy: None,
             marked: false,
+        }
+    }
+
+    /// Waits for the fetch that runs, for a test.
+    #[cfg(test)]
+    pub(crate) async fn fetched(&self) {
+        while self
+            .fetching
+            .as_ref()
+            .is_some_and(|task| !task.is_finished())
+        {
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
         }
     }
 
@@ -147,6 +205,20 @@ impl Updates {
         token: DaemonToken,
     ) {
         let now = chrono::Utc::now().timestamp();
+        self.follow_at(instruction, (hub, token), now);
+    }
+
+    /// As [`Updates::follow`], at `now` (seconds since the Unix epoch).
+    pub(crate) fn follow_at(
+        &mut self,
+        instruction: &UpdateInstruction,
+        (hub, token): (Arc<HubClient>, DaemonToken),
+        now: i64,
+    ) {
+        self.settle_fetch(now);
+        if self.busy.is_some_and(|busy| busy.waits(now)) {
+            return;
+        }
         let fetching = self
             .fetching
             .as_ref()
@@ -170,8 +242,27 @@ impl Updates {
             token,
             inbox: self.layout.inbox.clone(),
             target: self.target,
+            keys: self.keys.clone(),
         };
         self.fetching = Some(tokio::spawn(job.run(request)));
+    }
+
+    /// Takes the end of a fetch that finished: a busy hub makes the next fetch wait, and ends as
+    /// `fetch_failed` after [`BUSY_LIMIT`]; each other end clears the wait.
+    fn settle_fetch(&mut self, now: i64) {
+        let Some(Ok(fetched)) = self.fetching.as_mut().and_then(FutureExt::now_or_never) else {
+            return;
+        };
+        self.fetching = None;
+        let Fetched::Busy(version) = fetched else {
+            self.busy = None;
+            return;
+        };
+        self.asked = None;
+        self.busy = HubBusy::after(self.busy, now);
+        if self.busy.is_none() {
+            keep_refusal(&self.layout.inbox, version, TryCause::FetchFailed);
+        }
     }
 }
 
@@ -181,126 +272,4 @@ impl Drop for Updates {
             task.abort();
         }
     }
-}
-
-/// One fetch, in a task of its own so the pushes go on.
-struct Fetch {
-    hub: Arc<HubClient>,
-    token: DaemonToken,
-    inbox: PathBuf,
-    target: Target,
-}
-
-/// What ended a fetch with no request to the second unit.
-enum Stop {
-    /// `NO_RELEASE`: the hub does not tell that version now; the next answer may.
-    Dropped,
-    Refused(TryCause),
-}
-
-impl Fetch {
-    async fn run(self, request: Request) {
-        if let Err(Stop::Refused(cause)) = self.stage(request).await {
-            self.keep_refusal(request.version, cause);
-        }
-    }
-
-    /// Writes the daemon's own refusal, which the next batches report.
-    fn keep_refusal(&self, version: Version, cause: TryCause) {
-        crate::report::update_refused(version, super::ledger::code(cause));
-        let at = chrono::Utc::now().timestamp();
-        let refused = Outcome::ended(at, version, (TryResult::Refused, cause), 1);
-        let bytes = serde_json::to_vec(&refused).unwrap_or_default();
-        if let Err(error) = files::durable(&self.inbox.join(REFUSED_FILE), &bytes, 0o600) {
-            crate::report::update_not_written("the refusal", error.kind());
-        }
-    }
-
-    fn asked(&self, request: Request) -> UpdateRequest {
-        UpdateRequest {
-            version: request.version.to_string(),
-            target: target_text(self.target).to_owned(),
-        }
-    }
-
-    /// The record, its signature and the file in the folder of the request, and the request last.
-    async fn stage(&self, request: Request) -> Result<(), Stop> {
-        std::fs::create_dir_all(&self.inbox).map_err(|_| Stop::Refused(TryCause::NoSpace))?;
-        let asked = self.asked(request);
-        let (record, signature) = self.record(&asked).await?;
-        let keys =
-            verify::ReleaseKeys::built_in().ok_or(Stop::Refused(TryCause::RecordSignature))?;
-        let expected = Expected {
-            version: request.version,
-            target: self.target,
-            program: Program::Daemon,
-        };
-        let checked = keys
-            .check(&record, &signature, expected)
-            .map_err(|refusal| Stop::Refused(super::ledger::refused(refusal)))?;
-        self.file(&asked, &checked.file).await?;
-        let write = |name: &str, bytes: &[u8]| {
-            files::durable(&self.inbox.join(name), bytes, 0o600)
-                .map_err(|_| Stop::Refused(TryCause::NoSpace))
-        };
-        write(RECORD_FILE, &record)?;
-        write(SIGNATURE_FILE, signature.as_bytes())?;
-        write(REQUEST_FILE, &request.bytes())
-    }
-
-    async fn record(&self, asked: &UpdateRequest) -> Result<(Vec<u8>, String), Stop> {
-        let mut backoff = Backoff::default();
-        for _ in 0..TRIES {
-            match self.hub.update_record(&self.token, asked).await {
-                Answer::Accepted(body) => {
-                    let (bytes, signature) = body
-                        .parts()
-                        .ok_or(Stop::Refused(TryCause::RecordMismatch))?;
-                    return Ok((bytes, signature.to_owned()));
-                }
-                Answer::Refused(RefusalCode::NoRelease) => return Err(Stop::Dropped),
-                Answer::Refused(_) | Answer::Failed(_) => wait(&mut backoff).await,
-            }
-        }
-        Err(Stop::Refused(TryCause::FetchFailed))
-    }
-
-    async fn file(&self, asked: &UpdateRequest, file: &release_record::File) -> Result<(), Stop> {
-        let staged = self.inbox.join(STAGED_FILE);
-        let mut backoff = Backoff::default();
-        for _ in 0..TRIES {
-            let (mut copy, temporary) =
-                files::create_next(&staged, 0o600).map_err(|_| Stop::Refused(TryCause::NoSpace))?;
-            let mut check = FileCheck::new(file);
-            let (mut mismatch, mut full) = (false, false);
-            let mut sink = |chunk: &[u8]| {
-                use std::io::Write as _;
-                mismatch = check.update(chunk).is_err();
-                full = !mismatch && copy.write_all(chunk).is_err();
-                !mismatch && !full
-            };
-            let answer = self.hub.update_file(&self.token, asked, &mut sink).await;
-            match answer {
-                _ if mismatch => return Err(Stop::Refused(TryCause::FileMismatch)),
-                _ if full => return Err(Stop::Refused(TryCause::NoSpace)),
-                Answer::Accepted(()) => {
-                    check
-                        .finish()
-                        .map_err(|_| Stop::Refused(TryCause::FileMismatch))?;
-                    return files::commit(&copy, &temporary, &staged)
-                        .map_err(|_| Stop::Refused(TryCause::NoSpace));
-                }
-                Answer::Refused(RefusalCode::NoRelease) => return Err(Stop::Dropped),
-                Answer::Refused(_) | Answer::Failed(_) => wait(&mut backoff).await,
-            }
-        }
-        Err(Stop::Refused(TryCause::FetchFailed))
-    }
-}
-
-/// The wait of K8 Section 7 after a failure, spread by the middle value: no two daemons fetch one
-/// release at the same instant, since their instructions came with their own pushes.
-async fn wait(backoff: &mut Backoff) {
-    let wait: Duration = backoff.failed(0.5);
-    tokio::time::sleep(wait).await;
 }

@@ -32,12 +32,21 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
         session_reads,
         sign_in_copies,
         runner,
+        file_turns,
         ..
     } = dependencies;
     let daemon = fleet::metrics::daemon_router(
         (pool.clone(), bus.clone(), clock.clone()),
         metrics_feed.clone(),
         vault.clone(),
+        (
+            dependencies
+                .config
+                .release_store
+                .as_deref()
+                .map(fleet::rollout::release::Shelf::at),
+            file_turns.clone(),
+        ),
     )
     .layer(axum::Extension(session_reads.clone()))
     .layer(axum::Extension(Arc::new(sign_in_copies::BotSignIns {

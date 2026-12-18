@@ -2,7 +2,9 @@
 
 use chrono::{DateTime, Utc};
 use daemon_core::wire::TokenHash;
-use sqlx::PgConnection;
+use std::collections::HashSet;
+
+use sqlx::{PgConnection, PgPool};
 
 use crate::ids::DeviceId;
 
@@ -82,4 +84,22 @@ pub(in crate::fleet::metrics) async fn recoverable(
     .fetch_optional(conn)
     .await?;
     Ok(eligible == Some(true))
+}
+
+/// The devices of `devices` whose daemon token and its renewal both ended at `now`: their daemon
+/// must enrol again (MET-013, ROL-043).
+pub(in crate::fleet::metrics) async fn ended_tokens(
+    db: &PgPool,
+    devices: &[DeviceId],
+    now: DateTime<Utc>,
+) -> Result<HashSet<DeviceId>, sqlx::Error> {
+    let rows: Vec<DeviceId> = sqlx::query_scalar(
+        "SELECT device_id FROM metrics.daemons WHERE device_id = ANY($1) AND expires_at <= $2 \
+             AND (next_expires_at IS NULL OR next_expires_at <= $2)",
+    )
+    .bind(devices)
+    .bind(now)
+    .fetch_all(db)
+    .await?;
+    Ok(rows.into_iter().collect())
 }

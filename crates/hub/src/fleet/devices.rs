@@ -103,6 +103,19 @@ pub async fn list(db: &PgPool) -> Result<Vec<Device>, Error> {
     store::all(db).await
 }
 
+/// The devices of kind `hub`: the computer that runs the hub (R-908 item 2).
+///
+/// # Errors
+/// `Database` when the query fails.
+pub async fn hub_computers(db: &PgPool) -> Result<Vec<DeviceId>, Error> {
+    let all = store::all(db).await?;
+    Ok(all
+        .into_iter()
+        .filter(|device| hub_device::is_hub_kind(&device.kind))
+        .map(|device| device.id)
+        .collect())
+}
+
 /// Every site, in name order (VPN-009).
 ///
 /// # Errors

@@ -1,0 +1,12 @@
+# `anima update set`: "Update automatically" and its window (ROL-046, ROL-048).
+mutation UpdateSettingSet($automatically: UpdateAutomatically!, $window: UpdateWindowInput) {
+  setUpdateSetting(automatically: $automatically, window: $window) {
+    automatically
+    window {
+      days
+      start
+      hours
+      timeZone
+    }
+  }
+}

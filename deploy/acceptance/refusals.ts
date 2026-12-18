@@ -141,6 +141,8 @@ export const REFUSED_ROOTS: readonly string[] = [
   "agentSignInSources",
   // The content of an agent session can hold a secret: a person reads it (THR-029, MCP-004).
   "agentSessionContent",
+  // A rollout, a hold, a new try and the update setting decide what the machines run (OD-ROL-9, ROL-052).
+  "startRollout", "pauseRollout", "stopRollout", "rollBackRollout", "holdDeviceUpdate", "tryDeviceUpdateAgain", "setUpdateSetting",
 ];
 
 /**

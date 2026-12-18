@@ -3,6 +3,7 @@
 //! Neither the path nor the token reaches a log or an error message (LOG-007).
 
 pub mod own;
+pub mod update;
 
 use std::{sync::Arc, time::Duration};
 

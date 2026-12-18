@@ -93,6 +93,13 @@ impl Folders {
         self.root.join("files")
     }
 
+    /// The hub's `ANIMA_RELEASE_STORE`: the checked daemon releases that it serves to its machines
+    /// (ROL-008). The hub makes it, mode 0700.
+    #[must_use]
+    pub fn daemon_releases(&self) -> PathBuf {
+        self.root.join("daemon-releases")
+    }
+
     /// The state folder of `anima-link hub`. It holds the link's key.
     #[must_use]
     pub fn link(&self) -> PathBuf {

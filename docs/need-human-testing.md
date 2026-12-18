@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-468 | A rollout of a real daemon release updates two machines and rolls one back (U6-hub) | A hub of this branch with `ANIMA_RELEASE_STORE`, two Linux machines with daemons of the U6-daemon branch, and a published daemon release above their version | Open |
 | HT-465 | The daemon replaces itself through the second unit with real releases and a real hub (U6-daemon) | A Linux x86_64 test machine with systemd, a hub with U6-hub, the installer of U28, two stable and two nightly daemon releases | Open |
 | HT-464 | The hub reads, checks and keeps a published daemon release (U6-hub) | A computer with an `anima-hub` program of this branch and network access to `releases.anima.ing` | Open |
 | HT-449 | The desktop app restarts by itself into a downloaded update when idle (U18) | A released build one version below a published one, on a Mac and on a Linux computer | Open |
@@ -13058,6 +13059,58 @@ Status: Open. The client tests use a fake clock, a fake `version.json` and a fak
 4. Repeat step 3 with a session tab open, and then with text typed in a field that you did not save. Expect no reload in both cases.
 5. Open the app on a computer (the desktop shell). Expect no such notice there.
 
+## HT-468 — A rollout of a real daemon release updates two machines and rolls one back (U6-hub)
+
+Status: Open. Task U6-hub of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The hub
+side of U6 as built (task U6-hub)"; ROL-006, ROL-008, ROL-009, ROL-017, ROL-023 to ROL-032; R-900, R-908.
+
+What is built: the hub reads the daemon releases at start and each 4 hours, keeps them in `ANIMA_RELEASE_STORE`,
+tells each machine the version of its step in the answer of a push, serves the record and the file on the two update
+routes, keeps each rollout and its steps, and gives the state through `anima update status` and
+`anima_update_status`. With R-908: one update check for each machine whose daemon updates itself, which goes down at
+a rollback or a halt and sends its notification as each check does; the hub's own computer in the last step; the
+releases that the release host does not have in `anima update status`; and the release for a daemon with no `update`
+member. The machine side is U6-daemon (HT-467).
+
+What the tests did not cover: the tests of the rules run on values, and the tests of the routes run against a database
+with an empty folder. No test runs a real daemon against a real hub over the link, a release signed with the real
+key, a rollout over more than one step, or a restart of the hub during a rollout.
+
+Do the steps with a hub on a test computer, never on a production machine. Use two disposable Linux machines (VMs are
+good) with the daemon of the branch `updates/u6-daemon` enrolled to that hub, at a version below a published daemon
+release.
+
+1. Start the hub with `ANIMA_RELEASE_STORE` set to an empty folder. After one minute run `anima update status`.
+   Expected: "Release" lines for the release of the version of the hub, "Release host" with "good", and "In use"
+   with the version of the two machines.
+2. Run `anima update status <machine>` for each machine. Expected: "update available" for each.
+3. Run `anima update set --automatically off`, then `anima update start <version>` with the version of the hub. Expected: a rollout
+   with two steps; the first machine updates, passes its check, and shows "up to date"; then the second does the same.
+4. In the folder, look at `linux-x86_64/`. Expected: the version of the hub and the previous version of the machines
+   are there.
+5. Run `anima update rollback <rollout id>`. Expected: both machines go back to the previous version; `anima update
+   status <machine>` shows "rolled back" with the cause `ASKED` and the version that the machine left; the rollout is
+   not halted for a machine, and the events say "rolled back from <version>, as the hub asked".
+6. Start a new rollout of the same version, and stop the hub during the first step for one minute. Expected: after the
+   start of the hub, the rollout continues at the same step, and no machine gets the version twice.
+7. Run `anima update start <version>` with an API key in place of the login token. Expected: the hub refuses it.
+8. Run `anima check list --device <machine>` for each machine. Expected: one check "Daemon update" of the kind `UPDATE`, up.
+   Make a notification channel for checks of that machine. Start a rollout of a release whose daemon fails its check
+   on the first machine (for example a build that exits at once). Expected: the machine rolls back, its "Daemon update"
+   check goes down, the channel gets one notification, and the rollout halts at that machine. Run
+   `anima update continue <rollout id>`. Expected: the check goes up again.
+9. Enrol a third machine with the device kind `hub` (the computer of the hub) and start a rollout. Expected: that
+   machine is never the first machine, and it updates alone in the last step.
+10. Start the hub with a machine that runs a version that is not on the release host (for example a local build).
+    Expected: `anima update status` prints "Missing on host" with that version and target.
+11. Enrol enough machines that a step after the first has three machines or more (`anima update status` shows the
+    steps of the rollout), and start a rollout of a daemon file of more than 100 MB. Expected: two machines get their file at once and the third waits up to one
+    minute for a turn; no machine shows "not connected" while it waits or downloads, and the step does not become
+    good before each machine passed its check (U11 review, F1 and F3).
+12. During a download, slow the link of one machine below 400 KB/s (for example `tc qdisc add dev <link> root tbf
+    rate 3mbit burst 32kbit latency 400ms` on the machine). Expected: after about 30 seconds the hub ends that file,
+    the other machines get their turns, and the slow machine tries again (U11 review, F1).
+
 ## HT-465 — The daemon replaces itself through the second unit (U6-daemon)
 
 Status: Open. Task U6-daemon of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); ROL-010, ROL-015
@@ -13090,6 +13143,38 @@ again with two nightly releases on a machine of the nightly channel.
 4. Update to N+1 again and run `systemctl reboot` in the first 3 minutes after the restart of the daemon. Expected:
    after the boot the hub shows N+1 "installed".
 
+## HT-466 — The monthly usage and extra use of a real account in Settings, the command line and MCP (HM-T69)
+
+Status: Open. Related: HM-T69 of [hosted-mode.md](proposals/hosted-mode.md), R-906 and
+[contracts/account-usage.md](../contracts/account-usage.md) Section 2.1.
+
+Built on the branch `plans/one-monthly-usage`: the rows "Monthly usage" and "Extra use" of "Plan and billing" in
+Settings (`apps/client/src/lib/hosted/usage/`), the same facts in `anima billing` and in the MCP tool
+`anima_billing_plan`. The pool gives them from the branch `usage/one-budget` of `anima-cloud`, with its budget
+switched on. The tests used sample answers. They did not prove: a real answer of the site and of the pool, the
+percentages that the account page shows, a pause at 100%, and the look of the rows in the Tauri window.
+
+Do these steps with an Anima.ing account that has one hosted hub on a paid plan, after the pool runs a build with
+the budget switched on and its costs set.
+
+1. Before the switch is on, open the hosted hub in the application, then Settings, then "Plan and billing".
+   Expected: no row "Monthly usage" and no row "Extra use".
+2. With the switch on, open the section again. Expected: "Monthly usage" with a percentage used and the day it
+   starts again, and "Extra use" "Off" with its hint. Compare the percentage with the account page on the site.
+   Expected: the same percentage.
+3. On the account page, turn on extra use with a cap of 20 dollars. Wait one minute, then open the section again.
+   Expected: "Extra use" "On, up to $20.00 a month" and "This month so far" with the extra use.
+4. Use just-in-time use, such as a VPN exit, until the monthly usage is used up and extra use reaches its cap.
+   Expected: "Monthly usage" "All used", with the words that just-in-time use is paused, that the hub keeps running
+   and that the cap can be raised in the account. The hub keeps running.
+5. Run `anima billing`, then `anima billing --json`. Expected: the same rows and words as Settings, and
+   `monthlyUsage` in the JSON.
+6. In an agent with `anima mcp`, ask for the plan. Expected: the tool `anima_billing_plan` gives the same
+   `monthlyUsage` as step 5.
+7. Open the section on an account on the free plan. Expected: "Monthly usage" "None", with the words that the plan
+   includes the hub, and no row "Extra use".
+
+Result: Open.
 ## HT-455 — Anima OS updates itself with no person (OS5-A2, check 1)
 
 Status: Open. Built: `crates/anima-os-update/src/unattended.rs`, `os/modules/updates.nix` (timer `anima-update-unattended`). The unit tests do not restart a real system. Record: [unattended updates](research/spare-computer-os/unattended-updates-2026-12-17.md). The harness `os/tests/vm/unattended_test.py` runs checks 1 to 4 and part of check 6 in one run of about 40 minutes.

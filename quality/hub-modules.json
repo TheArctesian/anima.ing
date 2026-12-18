@@ -96,7 +96,8 @@
       "agent_threads",
       "jobs",
       "artifacts",
-      "checkout"
+      "checkout",
+      "rollout"
     ],
     "notifications": [
       "events",
@@ -228,7 +229,10 @@
       "sources"
     ],
     "rollout": [
-      "builds"
+      "builds",
+      "checks",
+      "devices",
+      "events"
     ],
     "routes": [
       "devices",
@@ -254,7 +258,8 @@
       "checks",
       "metrics",
       "trust",
-      "web_interfaces"
+      "web_interfaces",
+      "rollout"
     ],
     "checks": [
       "access",
@@ -359,6 +364,11 @@
     ],
     "compute": [
       "access"
+    ],
+    "rollout": [
+      "access",
+      "maintenance",
+      "metrics"
     ]
   }
 }

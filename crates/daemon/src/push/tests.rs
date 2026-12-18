@@ -115,8 +115,11 @@ fn r897_aos_026_the_updater_follows_the_second_unit_and_anima_os_drops_the_updat
     let plain =
         Pusher::new(hub(), Uuid::from_u128(1), credential(1), store.clone()).with_updates(None);
     assert_eq!(plain.updater, Updater::None, "no second unit");
-    let updates =
-        crate::update::fetch::Updates::below(dir.path(), "0.3.0".parse().expect("a version"));
+    let updates = crate::update::fetch::Updates::below(
+        dir.path(),
+        "0.3.0".parse().expect("a version"),
+        crate::update::verify::ReleaseKeys::new(Vec::new()),
+    );
     let mut pusher =
         Pusher::new(hub(), Uuid::from_u128(1), credential(1), store).with_updates(Some(updates));
     assert_eq!(pusher.updater, Updater::Unit);
