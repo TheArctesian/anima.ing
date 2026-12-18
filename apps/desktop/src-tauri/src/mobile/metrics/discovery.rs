@@ -27,10 +27,10 @@ impl Discovery {
     }
 }
 
-async fn browse(webview: Webview, key: [u8; 32]) -> Option<[u8; 32]> {
+async fn browse(webview: Webview, key: [u8; 32]) -> Option<NetworkObservation> {
     let result = location::native(&webview, "discover").await.ok()?;
     let names = result["names"].as_array()?;
-    if names.len() > 64 {
+    if names.len() > 32 {
         return None;
     }
     let names = names

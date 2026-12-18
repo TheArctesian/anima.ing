@@ -65,7 +65,7 @@ fn open(
     nonce: Nonce,
     halves: [Option<Half>; 2],
     now: DateTime<Utc>,
-) -> Option<[u8; 32]> {
+) -> Option<NetworkObservation> {
     let [left, right] = halves;
     let mut body = [left?, right?].concat();
     let plain = key
@@ -83,13 +83,16 @@ fn open(
         at,
         token: Some(token),
     };
-    sample.valid(now).then_some(token)
+    sample.valid(now).then_some(sample)
 }
 
 /// Accept one distinct authenticated, fresh network across the browse snapshot.
 /// A replay during the observation lifetime is possible. Treat this as evidence only.
 #[must_use]
-pub fn decode(scope: [u8; 32], names: &[String], now: DateTime<Utc>) -> Option<[u8; 32]> {
+pub fn decode(scope: [u8; 32], names: &[String], now: DateTime<Utc>) -> Option<NetworkObservation> {
+    if names.len() > 32 {
+        return None;
+    }
     let key = key(scope)?;
     let mut pairs = HashMap::new();
     for (nonce, slot, half) in names.iter().filter_map(|name| fragment(name)) {
@@ -101,6 +104,11 @@ pub fn decode(scope: [u8; 32], names: &[String], now: DateTime<Utc>) -> Option<[
     let mut tokens = pairs
         .into_iter()
         .filter_map(|(nonce, pair)| open(&key, nonce, pair, now));
-    let token = tokens.next()?;
-    tokens.all(|other| other == token).then_some(token)
+    let first = tokens.next()?;
+    tokens.try_fold(first, |latest, other| {
+        if latest.token != other.token {
+            return None;
+        }
+        Some(if other.at > latest.at { other } else { latest })
+    })
 }

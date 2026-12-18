@@ -48,7 +48,7 @@ final class MapBeacons: NSObject {
               case let .service(name, _, _, _) = result.endpoint,
               (1...63).contains(name.utf8.count) else { continue }
         names.insert(name)
-        if names.count == 32 { break }
+        if names.count > 32 { return self.cancel() }
       }
       self.finish(Array(names))
     }

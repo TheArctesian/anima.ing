@@ -20,7 +20,10 @@ fn browse_snapshot_accepts_only_one_distinct_authenticated_network() {
     names.extend(duplicate);
     names.push("unknown".into());
     names.extend(seal::names([9; 32], sample(2)).unwrap());
-    assert_eq!(decode(SCOPE, &names, now), observation.token);
+    assert_eq!(decode(SCOPE, &names, now), Some(observation));
+    let mut overflow = names.clone();
+    overflow.resize(33, String::new());
+    assert_eq!(decode(SCOPE, &overflow, now), None);
     names.extend(seal::names(SCOPE, sample(2)).unwrap());
     assert_eq!(decode(SCOPE, &names, now), None);
 }
@@ -50,8 +53,8 @@ fn observation_expiry_and_clock_skew_apply_even_to_cached_answers() {
     let names = seal::names(SCOPE, observation).unwrap();
     for (age, expected) in [
         (-31, None),
-        (-30, observation.token),
-        (119, observation.token),
+        (-30, Some(observation)),
+        (119, Some(observation)),
         (120, None),
     ] {
         assert_eq!(
@@ -84,7 +87,7 @@ fn multicast_answers_and_withdrawals_contain_only_browsable_ptr_names() {
             records = rest;
         }
         assert_eq!(found.len(), 2);
-        assert_eq!(decode(SCOPE, &found, observation.at), observation.token);
+        assert_eq!(decode(SCOPE, &found, observation.at), Some(observation));
     }
 }
 

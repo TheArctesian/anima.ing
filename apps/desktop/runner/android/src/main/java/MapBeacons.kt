@@ -70,7 +70,7 @@ internal class MapBeacons(
     override fun onServiceFound(service: NsdServiceInfo) {
         if (finished || Build.VERSION.SDK_INT < 33 || service.network != network) return
         val name = service.serviceName ?: return
-        if (names.size < 32 && name.toByteArray().size in 1..63) names.add(name)
+        if (name.toByteArray().size in 1..63 && names.add(name) && names.size > 32) cancel()
     }
 
     override fun onServiceLost(service: NsdServiceInfo) { names.remove(service.serviceName) }

@@ -110,6 +110,7 @@ pub(super) async fn sharing(
     device: Uuid,
     enabled: bool,
 ) -> Result<(), &'static str> {
+    let requested = GENERATION.load(Ordering::SeqCst);
     // Refresh policy before acquiring LOCK. A pending withdrawal also needs it to acknowledge.
     if enabled && send(&webview, &origin, None).await.is_none() {
         return Err("Location policy unavailable");
@@ -118,7 +119,19 @@ pub(super) async fn sharing(
     if enabled && !enrolled(&webview, &origin, device).await {
         return Err("Device link unavailable");
     }
-    let revision = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
+    let revision = if enabled {
+        GENERATION
+            .compare_exchange(
+                requested,
+                requested.wrapping_add(1),
+                Ordering::SeqCst,
+                Ordering::SeqCst,
+            )
+            .map_err(|_| "Location request cancelled")?
+            .wrapping_add(1)
+    } else {
+        GENERATION.fetch_add(1, Ordering::SeqCst).wrapping_add(1)
+    };
     let stopped = native(&webview, "stop").await;
     if !enabled {
         withdraw(&webview, &origin, device).await?;
