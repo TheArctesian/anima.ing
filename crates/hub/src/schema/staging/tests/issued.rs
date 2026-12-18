@@ -1,6 +1,8 @@
 //! A2i. Read the actual A2u receipt through the disposable A2t GraphQL schema.
 //! The test supplies same-origin browser evidence. No CLI transport or real grant.
-use super::{Change, FixedClock, KEY, PgPool, Uuid, Value, access::StagingLab, change, json, read};
+use super::{
+    Change, FixedClock, KEY, PgPool, Uuid, Value, access::tests::StagingLab, change, json, read,
+};
 use std::sync::Arc;
 
 struct Inspection {
