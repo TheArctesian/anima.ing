@@ -149,7 +149,7 @@ finding. What they left open is in Section 8.
 
 | ID | Question | Recommendation |
 | --- | --- | --- |
-| OR-S12-1 | The hub stops for some seconds at the first start after an application update. Sessions of other devices through this hub end. | Accept. The operator selected "Restart to update" (UPD-003). S9 can add a prompt. |
+| OR-S12-1 | The hub stops for some seconds at the first start after an application update. Sessions of other devices through this hub end. | Accept. The operator selected "Restart to update" (UPD-003), or the app restarted by itself only when the hub had no live session (R-895). S9 can add a prompt. |
 | OR-S12-2 | A step back to an older release (`allowDowngrades`) gives an older application with a newer hub: `update` does not put older hub programs on the database (D-6). The older client then talks to the newer hub. | Accept until S9 gives a rule for the step back of the hub (a backup before each update, then a restore). |
 | OR-S12-3 | The tree's source archive is downloaded from `ftp.postgresql.org` at each release and checked against the pin. | Accept. A builder with no network can set `ANIMA_POSTGRESQL_SOURCE`; the builder does not pass it today. |
 
