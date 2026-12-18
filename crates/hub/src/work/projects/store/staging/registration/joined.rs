@@ -7,10 +7,7 @@ use crate::clock::FixedClock;
 use axum::http::{HeaderMap, header::ORIGIN};
 use chrono::{DateTime, Utc};
 
-pub(crate) async fn register_service(
-    pool: &PgPool,
-    (caller, now): (&Identity, DateTime<Utc>),
-) -> (Uuid, Uuid) {
+async fn prepare_issuer(pool: &PgPool, caller: &Identity) {
     sqlx::raw_sql(include_str!("tables.sql"))
         .execute(pool)
         .await
@@ -27,6 +24,13 @@ pub(crate) async fn register_service(
         .execute(pool)
         .await
         .unwrap();
+}
+
+pub(crate) async fn register_service(
+    pool: &PgPool,
+    (caller, now): (&Identity, DateTime<Utc>),
+) -> (Uuid, Uuid) {
+    prepare_issuer(pool, caller).await;
     let public = access::PublicOrigin::new("https://hub.example.invalid".into());
     let mut headers = HeaderMap::new();
     headers.insert(ORIGIN, public.as_str().parse().unwrap());

@@ -160,14 +160,7 @@ impl Lab {
         (&self.browser, at(FIRST))
     }
 
-    pub(crate) async fn supervise(&mut self) {
-        sqlx::raw_sql(include_str!(
-            "../../../../../tests/fixtures/staging_fence.sql"
-        ))
-        .execute(&mut *self.db)
-        .await
-        .unwrap();
-        let browser = self.browser.clone();
+    async fn check_setup_refusals(&mut self) {
         assert!(self.preview(1, "register", FIRST).await.is_none());
         assert!(self.preview(2, "register", FIRST).await.is_none());
         assert!(self.preview(2, "enable", FIRST).await.is_none());
@@ -180,6 +173,17 @@ impl Lab {
                 .unwrap();
         assert!(wrong.is_none());
         assert!(!self.can_propose(0).await);
+    }
+
+    pub(crate) async fn supervise(&mut self) {
+        sqlx::raw_sql(include_str!(
+            "../../../../../tests/fixtures/staging_fence.sql"
+        ))
+        .execute(&mut *self.db)
+        .await
+        .unwrap();
+        let browser = self.browser.clone();
+        self.check_setup_refusals().await;
         let enable = self.preview(1, "enable", FIRST).await.unwrap();
         assert!(self.confirm(&browser, enable, ("081804", FIRST)).await);
         let other: Option<Uuid> = sqlx::query_scalar("SELECT pg_temp.review(2,1,1)")
