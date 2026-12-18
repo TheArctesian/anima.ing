@@ -124,7 +124,7 @@ gate passed in 608 s, and each job of the run passed. It built the programs of 0
    `2234_storage_preferences`), as the U21 record (M13) said. ROL-070 is approved (R-896), but no task
    builds it. The check runs and reports in each run, and does not fail the gate (`WAITING` in
    `deploy/versions/gates.ts`), because it would fail each merge until a release of the hub holds the
-   change. The open decision of the U9 row asks the operator.
+   change. The operator decided (OD-W-NEW-rol070gate, A): the check stays a warning until U30 is released, then it becomes required.
 2. **The previous hub serves on the migrated database (ROL-034).** `anima-hub` (serve) checks only that
    the schema holds what it needs, so a start with no `migrate` works. `anima-local-hub` runs `migrate`
    before each start, so a local hub cannot go back until ROL-070 is built.
