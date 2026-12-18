@@ -2,6 +2,11 @@
 //! a temporary view. Only the other fixture tables participate in restore tests.
 //! A separate owner connection changes the source.
 //! This does not model a durable external witness or browser transport.
+mod interrupted;
+mod lab;
+mod restores;
+mod withdrawal;
+
 use sqlx::{Acquire as _, PgConnection, PgPool, Postgres, Transaction, pool::PoolConnection};
 use std::time::Duration;
 use uuid::Uuid;
