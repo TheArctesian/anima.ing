@@ -9,12 +9,14 @@ use super::check::Failure;
 use super::files;
 use super::journal::{self, Action, Journal, Phase};
 use super::layout::{DAEMON_UNIT, Paths, UPDATE_PATH_FILE, UPDATE_UNIT_FILE};
-use super::legacy::{self, Found, Refusal, UnitFacts};
+use super::legacy::{self, Refusal};
 use super::machine::{self, Machine};
 use super::release::{ReleaseError, ReleaseFolder};
 use super::rollback::{self, RollbackError};
 use super::setup::{self, HomeError};
 use crate::update::ReleaseKeys;
+
+mod installation;
 
 /// The facts of one machine and the release, which the command gathers at its edge.
 pub struct Bootstrap {
@@ -40,6 +42,9 @@ pub enum Outcome {
     AlreadyDone,
     /// The new daemon failed its check, and the legacy installation is back.
     RolledBack(Failure),
+    /// A run before stopped before its end: it is rolled back, with no release, and this run does
+    /// nothing more (U11 final pass, B2).
+    CutRunRolledBack,
     /// `--plan`: what a run would do; nothing changed.
     Planned(Action),
 }
@@ -101,15 +106,12 @@ impl Bootstrap {
         match (action, journal) {
             (Action::RollBackFirst, Some(before)) => {
                 rollback::roll_back(&self.paths, &before, machine)?;
-                eprintln!(
-                    "anima-daemon bootstrap: the run before had stopped; the legacy daemon is back"
-                );
-                self.run_with(machine, false, checked)
+                Ok(Outcome::CutRunRolledBack)
             }
             (Action::Begin { legacy_program }, _) => {
                 let checked = match checked {
                     Some(checked) => checked.clone(),
-                    None => self.release.verify(&self.keys, self.target)?,
+                    None => self.release.verify(&self.keys, self.target, None)?,
                 };
                 self.begin(legacy_program, &checked, machine)
             }
@@ -127,36 +129,6 @@ impl Bootstrap {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(_) => Err(BootstrapError::Journal(self.paths.journal())),
         }
-    }
-
-    /// The installation, from the unit that systemd loaded and its drop-in files.
-    fn found(&self, machine: &mut impl Machine) -> Result<Found, BootstrapError> {
-        let shown = machine
-            .show(DAEMON_UNIT)
-            .map_err(io("ask systemd for the daemon unit"))?;
-        let facts = if shown.fragment.is_empty() {
-            None
-        } else if std::path::Path::new(&shown.fragment) != self.paths.unit(DAEMON_UNIT) {
-            return Ok(Found::Refused(Refusal::Elsewhere(shown.fragment.into())));
-        } else {
-            let mut facts = unit_facts(&self.paths.unit(DAEMON_UNIT))?;
-            for drop_in in &shown.drop_ins {
-                let more = unit_facts(drop_in)?;
-                if let Some(directive) = more.reaches_new_unit {
-                    let file = drop_in.clone();
-                    return Ok(Found::Refused(Refusal::DropIn { file, directive }));
-                }
-                facts = facts.with(more);
-            }
-            Some(facts)
-        };
-        let update_units = setup::update_units(&self.paths);
-        Ok(legacy::classify(
-            facts.as_ref(),
-            &self.paths,
-            update_units,
-            &self.user_units,
-        ))
     }
 
     fn begin(
@@ -250,8 +222,11 @@ impl Bootstrap {
             return Err(Refusal::ProgramFolder(paths.update.programs.clone()).into());
         }
         files::make_folder(&paths.update.programs, 0o755).map_err(io("make the program folder"))?;
-        if !files::closed_folder(&paths.update.programs) {
-            return Err(Refusal::ProgramFolder(paths.update.programs.clone()).into());
+        // As `own_folder`: the folders above are checked again once the folder is there, also
+        // those that this made (U11 final pass, B8).
+        let programs = &paths.update.programs;
+        if !files::closed_path(programs) || !files::closed_folder(programs) {
+            return Err(Refusal::ProgramFolder(programs.clone()).into());
         }
         self.release
             .stage(checked, &paths.current())
@@ -285,8 +260,10 @@ impl Bootstrap {
         setup::put_daemon_unit(paths, new_unit).map_err(io("install the daemon unit"))?;
         systemctl(machine, &["daemon-reload"], "reload systemd")?;
         let _ = machine.systemctl(&["reset-failed", DAEMON_UNIT]);
-        let enable = ["enable", DAEMON_UNIT, UPDATE_UNIT_FILE, UPDATE_PATH_FILE];
-        systemctl(machine, &enable, "enable the units")?;
+        // Only the daemon unit: the units of the update are enabled after the check, so a cut run
+        // never leaves a second unit that acts on a version with no check at the next boot
+        // (U11 final pass, B1).
+        systemctl(machine, &["enable", DAEMON_UNIT], "enable the daemon unit")?;
         systemctl(machine, &["start", DAEMON_UNIT], "start the new daemon")
     }
 
@@ -296,13 +273,17 @@ impl Bootstrap {
         dropped: Vec<String>,
         machine: &mut impl Machine,
     ) -> Result<Outcome, BootstrapError> {
-        if let Err(error) = systemctl(
-            machine,
-            &["start", UPDATE_PATH_FILE],
-            "start the update path unit",
-        ) {
-            rollback::roll_back(&self.paths, journal, machine)?;
-            return Err(error);
+        for (args, step) in [
+            (
+                &["enable", "--now", UPDATE_PATH_FILE][..],
+                "start the update path unit",
+            ),
+            (&["enable", UPDATE_UNIT_FILE], "enable the second unit"),
+        ] {
+            if let Err(error) = systemctl(machine, args, step) {
+                rollback::roll_back(&self.paths, journal, machine)?;
+                return Err(error);
+            }
         }
         self.write(&Journal {
             phase: Phase::Kept,
@@ -330,11 +311,6 @@ pub fn own_folder(paths: &Paths) -> Result<(), BootstrapError> {
         return Err(Refusal::OwnFolder(paths.own.clone()).into());
     }
     Ok(())
-}
-
-fn unit_facts(path: &std::path::Path) -> Result<UnitFacts, BootstrapError> {
-    let bytes = files::read_plain(path, 64 * 1024).map_err(io("read the daemon unit"))?;
-    Ok(legacy::read_unit(&String::from_utf8_lossy(&bytes)))
 }
 
 fn systemctl(

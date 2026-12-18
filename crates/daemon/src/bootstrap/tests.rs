@@ -4,6 +4,7 @@
 
 mod check;
 mod fetch;
+mod final_review;
 mod hardening;
 mod journal;
 mod keys;
