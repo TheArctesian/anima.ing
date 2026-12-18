@@ -4,7 +4,7 @@ use chrono::{DateTime, Utc};
 use daemon_core::wire::{Announcements, Batch, RefusalCode};
 use std::time::Duration;
 
-use super::{Pusher, build, pacing::RHYTHM};
+use super::{Pusher, batch, pacing::RHYTHM};
 use crate::hub::answer::Answer;
 
 const BODY_LIMIT: usize = 512 * 1024;
@@ -41,7 +41,7 @@ impl Pusher {
         let Some(inventory) = self.announced.inventory.clone() else {
             return RHYTHM;
         };
-        let batch = build::signed(
+        let batch = batch::signed(
             Batch::new(
                 self.device,
                 [],

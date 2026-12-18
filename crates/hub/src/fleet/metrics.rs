@@ -5,6 +5,7 @@
 mod capabilities;
 mod collector;
 mod commands;
+mod daemon_build;
 mod feed;
 pub(crate) use feed::browse::StorageDirectory;
 mod gpu_label;
@@ -31,6 +32,7 @@ use sqlx::PgPool;
 pub use capabilities::{Capabilities, CapabilityFilter, DeviceCapabilities};
 pub(crate) use collector::os_release::Appliance;
 pub use collector::{Collecting, spawn_collector};
+pub use daemon_build::DaemonBuild;
 pub use daemon_core::{
     points::{MAX_LABELS, Sample, samples},
     readings::{Cpu, Disk, Interface, Load, Memory, Reading},
@@ -42,8 +44,8 @@ pub use ingest::{
     enrol_code, spawn_stale_watch,
 };
 pub use model::{
-    Battery, BatteryState, DaemonBuild, DaemonNeed, Gpu, GpuVendor, MetricKind, MetricPoint,
-    MetricRange, MetricSample, MetricSeries, MetricsAdded, Readings,
+    Battery, BatteryState, DaemonNeed, Gpu, GpuVendor, MetricKind, MetricPoint, MetricRange,
+    MetricSample, MetricSeries, MetricsAdded, Readings,
 };
 pub use retention::{Retention, Trimmed};
 pub(crate) use store::container_usage::current as current_container_usage;

@@ -15,6 +15,7 @@ mod batteries;
 mod bodies;
 mod build_recipes;
 mod check;
+#[path = "wire/batch/daemon_build.rs"]
 mod daemon_build;
 mod inventory;
 mod keys;

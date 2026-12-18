@@ -6,7 +6,6 @@
 mod accepted;
 pub mod accounts;
 mod batch;
-mod build;
 mod device_key;
 mod inventory;
 #[path = "push/location/receiver.rs"]
@@ -163,7 +162,7 @@ impl Pusher {
             estimate: anima_location::Estimate::default(),
             marked: false,
             device_keys: None,
-            updater: build::updater(None),
+            updater: batch::updater(None),
         }
     }
 
@@ -195,7 +194,7 @@ impl Pusher {
             Event::Hardware(hardware) => self.announced.hardware = Some(hardware),
             Event::Containers(sample) => self.replace_containers(sample),
             Event::Distribution(id) => {
-                self.updater = build::updater(Some(&id));
+                self.updater = batch::updater(Some(&id));
                 self.announced.distribution = Some(id);
             }
             Event::AgentUsage(report) => self.usage.take(report),

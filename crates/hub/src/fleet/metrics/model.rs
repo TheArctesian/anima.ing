@@ -339,45 +339,6 @@ pub struct MetricsAdded {
     pub readings: Readings,
 }
 
-/// What a device's daemon says about its own program in its last batch (R-897, ROL-051, K8
-/// Section 4).
-#[derive(Clone, Debug, PartialEq, Eq, SimpleObject)]
-pub struct DaemonBuild {
-    /// False when the daemon was built with no release version: its version is unknown.
-    pub version_known: bool,
-    /// The source commit, 40 lower-case hexadecimal digits; `None` when the build did not know it.
-    pub commit: Option<String>,
-    pub architecture: String,
-    pub updater: DaemonUpdater,
-}
-
-/// How the program of a machine is replaced (ROL-015, ROL-044, AOS-030).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Enum)]
-pub enum DaemonUpdater {
-    /// The second unit of ROL-015 is installed: the daemon can update itself.
-    Unit,
-    /// No second unit: only a person replaces the program (ROL-044).
-    None,
-    /// The program is part of the Anima OS image and is replaced with it (AOS-030).
-    AnimaOs,
-}
-
-impl From<daemon_core::wire::DaemonBuild> for DaemonBuild {
-    fn from(sent: daemon_core::wire::DaemonBuild) -> Self {
-        use daemon_core::wire::Updater;
-        Self {
-            version_known: sent.version_known,
-            commit: sent.commit,
-            architecture: sent.architecture,
-            updater: match sent.updater.known() {
-                Updater::Unit => DaemonUpdater::Unit,
-                Updater::AnimaOs => DaemonUpdater::AnimaOs,
-                Updater::None | Updater::Unknown => DaemonUpdater::None,
-            },
-        }
-    }
-}
-
 /// What the daemon of a device waits for from a person at the device (R-364).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Enum)]
 pub enum DaemonNeed {
