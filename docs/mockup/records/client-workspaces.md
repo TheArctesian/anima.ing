@@ -18,3 +18,5 @@
 - Compared: `18f253ccd` (2026-12-17). The Projects panel shows the source recovery row from Projects v2, frame 6, below the Hub history. Desktop releases keep their own controls. Synthetic panel checks only. Native checks remain open.
 
 - Compared: `bfe32f03e` (2026-12-17). The Projects build history uses Projects v2 frame 5 for exact source inspection. Synthetic WebKit checks only. Native checks remain open.
+
+- Compared: `dd7f1a3ba` (2026-12-17). Projects v2 frame 5 keeps the source and target controls in order. The form clears the commit on a repository change. WebKit checked both themes at 1280 px, a conflicting pin at 390 px and unknown placement at 360 px. Synthetic data only. Native checks remain open.
