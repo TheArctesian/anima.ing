@@ -54,3 +54,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.
 - Compared: `38f73ac76` (2026-12-17, TH232). The phone picker shows the full destination and uses supervised folder creation for imports. At 320 pixels with enlarged text, the project fields wrap within the viewport.
 - Compared: `0eb8737f4` (2026-12-17, CH24). Reviewed the custom port and model ID option in shared computer launches. Desktop-only settings remain hidden on mobile.
+- Compared: `87cd63294` (2026-12-17, CH24, TH232). The shared project picker retains supervised creation at eligible roots and the Custom runtime option. Both changes keep the destination visible.
