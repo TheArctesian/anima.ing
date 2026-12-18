@@ -238,6 +238,9 @@ impl QueueArgs {
             message: message.to_owned(),
             hint: None,
         };
+        if self.commit == "0000000000000000000000000000000000000000" {
+            return Err(usage("The all-zero Git ID does not identify a commit."));
+        }
         if self.version.is_some() || self.device.is_some() {
             return Err(usage(
                 "--version and --device are for a desktop build only.",

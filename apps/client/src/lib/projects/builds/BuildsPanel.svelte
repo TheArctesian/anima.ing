@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import { watchSessionReset } from '$lib/access/session';
   import { targetHint } from './fit';
   import Icon from '$lib/icons/Icon.svelte';
   import Field from '$lib/forms/field/Field.svelte';
@@ -28,7 +29,7 @@
   const { api, project }: Props = $props();
   const id = $props.id();
   const builds = untrack(() => new SourceBuilds(
-    api, browserStorage(), `anima-source-builds:${api.origin}:${project.id}`,
+    api, browserStorage(), project.id, (repo) => eligible.some((row) => row.id === repo),
   ));
   const pin = untrack(() => new BuildNodePin(api, project.id));
   let recipe = $state<keyof typeof recipeWords>('DESKTOP_RELEASE');
@@ -44,10 +45,12 @@
     : selectedRepository?.private && !pinned?.privateCheckout
       ? 'Pin a node with private checkout support to build this repository.'
       : undefined);
-  const shown = $derived(builds.requests.filter((entry) => entry.job === null || list.available === false));
+  const offPage = $derived(builds.recovered && !list.builds.some((row) => row.id === builds.recovered));
+  const shown = $derived(builds.requests.filter((entry) => eligible.some((row) => row.id === entry.input.repository)
+    && (entry.job === null || list.available === false || (offPage && builds.recovered === entry.job))));
   const stalePin = $derived(pin.placement !== null && pin.error !== '');
   const placementPending = $derived(pin.reading || pin.saving || pin.hasChanges || stalePin);
-  const pending = $derived(builds.requests.some((entry) => entry.job === null) || desktop.pending !== null);
+  const pending = $derived(shown.some((entry) => entry.job === null) || desktop.pending !== null);
   const sending = $derived(builds.sending || desktop.sending);
   let creating = $state(false);
   let desktopTarget = $state<keyof typeof desktopTargetWords>('LINUX_X86_64');
@@ -98,6 +101,7 @@
   async function refresh(): Promise<void> {
     await list.refresh();
     if (list.available === false) await builds.refresh();
+    else if (offPage) await builds.refresh(builds.recovered);
   }
 
   async function recover(): Promise<void> {
@@ -106,11 +110,19 @@
 
   onMount(() => {
     void pin.load();
+    const unsubscribe = watchSessionReset(() => builds.clear());
     void refresh();
+    void builds.restore().then((ready) => {
+      if (ready && list.available === false) void builds.refresh();
+    });
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') void refresh();
     }, 5000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      unsubscribe();
+      builds.clear();
+    };
   });
 </script>
 
@@ -223,7 +235,7 @@
         </div>
       </form>
     {/if}
-    {#if builds.error || desktop.error}
+    {#if (builds.error && !builds.unresolved) || desktop.error}
       <Notice tone="warning" title={desktop.error || builds.error} />
     {/if}
     {#if desktop.pending}
@@ -237,7 +249,9 @@
       <ProjectBuildListView {list} />
     {/if}
     {#if shown.length > 0}
-      <ul aria-label="Recent requests on this device">
+      <strong>Saved requests on this device</strong>
+      {#if builds.unresolved && builds.error}<Notice tone="warning" title={builds.error} />{/if}
+      <ul aria-label="Saved requests on this device">
         {#each shown as entry (entry.input.request)}
           {@const repo = project.repositories.find((row) => row.id === entry.input.repository)}
           {@const build = entry.job === null ? undefined : builds.receipts[entry.job]}
@@ -248,7 +262,15 @@
               {#if entry.job !== null}<code class="id" aria-label="Build ID">{entry.job}</code>{/if}
             </div>
             {#if entry.job === null}
-              <FormButton size="sm" busy={builds.sending} onclick={() => void builds.retry(entry)}>Recover build request</FormButton>
+              <div class="recover">
+                <FormButton size="sm" busy={builds.sending} onclick={async () => {
+                  if (await builds.recover(entry)) void list.refresh();
+                }}>Recover build request</FormButton>
+                {#if builds.unresolved === entry.input.request}
+                  <FormButton size="sm" tone="ghost" disabled={builds.sending}
+                    onclick={() => builds.forget(entry)}>Forget local request</FormButton>
+                {/if}
+              </div>
             {:else}
               <div class="facts status" role="status">
                 <span>{builds.unavailable[entry.job] ? 'Status unavailable' : stateWords(build)}</span>
