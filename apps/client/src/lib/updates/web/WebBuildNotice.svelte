@@ -1,14 +1,18 @@
 <script lang="ts">
   import { fade } from '$lib/motion/roles/transitions';
   import { press } from '$lib/motion/roles/press';
-  import type { WebBuild } from './web-build.svelte';
+  import { webBuildWatch } from './start';
 
-  const { build }: { build: WebBuild } = $props();
+  const { liveSessions }: { liveSessions: () => boolean } = $props();
+
+  // Only a page in a browser watches; the desktop shell has its own updates (UPD-001, UPD-016, R-895).
+  const build = webBuildWatch(() => liveSessions());
+  $effect(() => build?.start());
 </script>
 
 <!-- Always in the page, so screen readers announce it; fixed, so it never moves the content (UPD-004, UI-009). -->
 <div class="live" role="status">
-  {#if build.notice !== null}
+  {#if build?.notice != null}
     <div class="banner" transition:fade>
       <p>{build.notice}</p>
       <button type="button" tabindex="0" onclick={() => { build.reload(); }} {@attach press()}>Reload</button>

@@ -43,9 +43,7 @@
   import { applyTheme, storedTheme } from '$lib/theme/theme';
   import { applyTypefaces, storedTypefaces } from '$lib/typeface/typeface';
   import { provideDesktopUpdates } from '$lib/updates/desktop.svelte';
-  import UpdateBanner from '$lib/updates/UpdateBanner.svelte';
-  import { webBuildWatch } from '$lib/updates/web/start';
-  import WebBuildNotice from '$lib/updates/web/WebBuildNotice.svelte';
+  import UpdateNotices from '$lib/updates/UpdateNotices.svelte';
   import WindowStrip from '$lib/code/shell/WindowStrip.svelte';
   import AgentUsageModal from '$lib/agent-usage/modal/AgentUsageModal.svelte';
 
@@ -153,9 +151,6 @@
     };
     const sessions = createSessions(sessionsPort);
     provideSessions(sessions);
-    // A web page offers the build that the hub serves, and reloads when it is hidden and idle (UPD-016, R-895).
-    const webBuild = webBuildWatch(() => sessions.tabs.length > 0);
-    $effect(() => webBuild?.start());
     // A route change (link, back, goto) shows the pages; the session tabs stay open (D-11).
     $effect(() => {
       void page.url.pathname;
@@ -189,7 +184,7 @@
 
 
 
-    return { hub, api, clock, sessions, navigate, extensions, publishing, webBuild };
+    return { hub, api, clock, sessions, navigate, extensions, publishing };
   }
 </script>
 
@@ -203,7 +198,7 @@
     <main>{@render children()}</main>
   </div>
 {:else if shell !== null}
-  {@const { hub, api, clock, sessions, navigate, extensions, publishing, webBuild } = shell}
+  {@const { hub, api, clock, sessions, navigate, extensions, publishing } = shell}
   <CommandLineSync />
   <div class="shell">
     <Nav
@@ -239,8 +234,7 @@
         <SessionPanes {api} />
       </div>
     </main>
-    <UpdateBanner />
-    {#if webBuild !== null}<WebBuildNotice build={webBuild} />{/if}
+    <UpdateNotices />
     <InstalledLine />
     <!-- Agent usage opens over any page, from the Limits panel, the palette and a thread (AU-14). -->
     <AgentUsageModal />
