@@ -111,7 +111,7 @@ pub(super) async fn hub_usage(
     base: &str,
     access: &str,
 ) -> Result<serde_json::Value, CloudError> {
-    account_read(http, base, access, "usage", None).await
+    account_read(http.post(format!("{base}/v1/hub/usage")), access).await
 }
 
 #[cfg(not(mobile))]
@@ -121,34 +121,22 @@ pub(super) async fn hub_vpn(
     access: &str,
 ) -> Result<serde_json::Value, CloudError> {
     // Fix the workload here so the VPN command cannot query unrelated inventory.
-    account_read(
-        http,
-        base,
-        access,
-        "resources",
-        Some(r#"{"workload":"vpn"}"#),
-    )
-    .await
+    let request = http
+        .post(format!("{base}/v1/hub/resources"))
+        .header(reqwest::header::CONTENT_TYPE, "application/json")
+        .body(r#"{"workload":"vpn"}"#);
+    account_read(request, access).await
 }
 
 async fn account_read(
-    http: &Client,
-    base: &str,
+    request: reqwest::RequestBuilder,
     access: &str,
-    resource: &str,
-    filter: Option<&'static str>,
 ) -> Result<serde_json::Value, CloudError> {
-    let request = http
-        .post(format!("{base}/v1/hub/{resource}"))
+    let response = request
         .bearer_auth(access)
-        .timeout(USAGE_WAIT);
-    let request = match filter {
-        Some(body) => request
-            .header(reqwest::header::CONTENT_TYPE, "application/json")
-            .body(body),
-        None => request,
-    };
-    let response = request.send().await?;
+        .timeout(USAGE_WAIT)
+        .send()
+        .await?;
     let (status, body) = (response.status(), response.bytes().await?);
     if !status.is_success() {
         return Err(refusal(status, &body));
