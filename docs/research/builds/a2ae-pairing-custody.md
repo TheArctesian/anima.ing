@@ -40,7 +40,8 @@ Two gaps of the lab are design points, not defects of A2g or A2m:
 
 - The recovery read returns a generation only for a current Pair or Replace. It returns nothing for a withdrawal and
   nothing for a superseded receipt. Section 6.2 proposes a receipt with its present state.
-- After a withdrawal the subject stays not eligible. The lab has no reopen. Section 6.4 proposes an explicit reopen.
+- After a withdrawal the subject stays not eligible. The lab has no reopen action: a test sets `eligible` again by
+  hand. Section 6.4 proposes an explicit reopen.
 
 ## 3. Parties and key custody
 
@@ -60,7 +61,7 @@ The recommendation:
 2. The private part never goes to the Hub, to the daemon, to a log, to a command line, to a work folder or to a build.
 3. The user of the daemon and the user of each build cannot open the key. Proposed places:
 
-   | System | Hardware | File, when there is no such hardware |
+   | System | Hardware | Software store, when there is no such hardware |
    | --- | --- | --- |
    | AnimaOS | A TPM 2.0 key that the root execution broker holds | A root-only folder outside `/var/lib/anima-daemon`, mode `0700`, the key file `0600` |
    | Other Linux | A TPM 2.0 key of an administrator | The same root-only folder |
@@ -188,7 +189,7 @@ row. It does not say which field was different.
 | Condition | Where | Code and text (proposed) | Code used? | Retry | Test |
 | --- | --- | --- | --- | --- | --- |
 | Hosted Hub | Resolver | `FORBIDDEN` "Machine owner pairing is unavailable on a hosted Hub." | No | None | A2af |
-| API key, agent, MCP or linked CLI | Resolver | `FORBIDDEN` "Open the device in a signed-in browser." | No | Use the browser | `a2g_exact_signed_approval_and_current_enrollment_required` (linked CLI) |
+| API key, agent, MCP or linked CLI, on the two mutations or `machineOwnerPairing` | Resolver | `FORBIDDEN` "Open the device in a signed-in browser." | No | Use the browser | `a2g_exact_signed_approval_and_current_enrollment_required` (linked CLI) |
 | Not same origin | Resolver | `FORBIDDEN` "Submit the pairing from this hub's browser page." | No | Use the page | A2af |
 | Other browser or operator | Locks | `NOT_FOUND` "That pairing is unavailable." | No | Prepare again in this browser | `a2g_exact_signed_approval_and_current_enrollment_required` |
 | Session ended or changed | Locks | `FORBIDDEN` "Sign in to the browser again before pairing this machine." | No | Prepare again | `a2m_session_changes_and_uncertainty_require_new_reviews` |
@@ -209,9 +210,12 @@ row. It does not say which field was different.
 
 Two decisions for one subject wait on step 1 of Section 4.3, then on step 4. The first commits. The second reads the
 new subject after its wait and gets the `CONFLICT`. Its code stays unused when it fails before the claim. Proof:
-`a2g_only_one_replacement_survives_racing_source_requests` (two replacements) and
-`a2ae_racing_replace_and_withdraw_leave_exactly_one_outcome` (a replacement against a withdrawal). In each order,
-the readiness of the earlier generation ends, and the loser stays refused with a later unused code.
+`a2g_only_one_replacement_survives_racing_source_requests` (two replacements),
+`a2ae_a_replacement_that_wins_the_race_refuses_the_queued_withdrawal` and
+`a2ae_a_withdrawal_that_wins_the_race_refuses_the_queued_replacement`. The two A2ae tests force the order: the first
+decision holds the operator lock while it waits for a subject lock that the test holds, and the second decision queues
+behind it with the same code. In each order the readiness of generation 1 ends, and the loser stays refused with a
+later unused code.
 
 ### 6.2 Lost reply
 
@@ -221,9 +225,10 @@ the readiness of the earlier generation ends, and the loser stays refused with a
 - A refused confirmation does not consume the challenge. A retry with an unused code within the 300 seconds works.
 - A different browser gets nothing. A superseded receipt does not read as current.
 - Proof: `a2ae_lost_reply_reads_one_receipt_and_never_acts_twice`, with A2g and A2m.
-- Proposed (OD-W-NEW-ownerreceipt): the read returns the receipt and its present state (`CURRENT`, `SUPERSEDED`,
-  `WITHDRAWN`, `FENCED`) to the browser token that prepared it, while that token is live. A withdrawal has a receipt
-  too. The lab returns nothing for these cases now.
+- Proposed (OD-W-NEW-ownerreceipt): the read returns the pairing and its present state to the browser token that
+  prepared it, while that token is live. Before a decision the state is `PREPARED` or `EXPIRED`. After a decision the
+  receipt state is `CURRENT`, `SUPERSEDED`, `WITHDRAWN` or `FENCED`. These six are the K1 enum of Section 7.1. A
+  withdrawal has a receipt too. The lab returns nothing for a withdrawal or a superseded receipt now.
 - At the machine: a lost receipt leaves the candidate key as a candidate. The administrator program asks for the
   receipt of its own operation again. It never makes a second offer for the same operation.
 
@@ -239,14 +244,22 @@ the readiness of the earlier generation ends, and the loser stays refused with a
 ### 6.4 Restore
 
 - **A known restore of the Hub.** The restore procedure fences each owner subject before the Hub serves. The fence
-  rotates the epoch. Each restored challenge, receipt and readiness is then refused, also after a reopen. A key that
-  the restored rows retired never comes back. A fresh pairing with a new key is the only way back. Proof:
-  `a2ae_known_restore_fences_restored_approvals_until_a_fresh_pairing`.
+  rotates the epoch. Each restored challenge, receipt and readiness is then refused, also after a reopen. The Hub
+  refuses a key that the restored rows hold (the `first` key of the test). It cannot know a key whose decision the
+  restore erased (the `replace` key of the test): in the model that key can pair again after the reopen. Only the
+  retired-key list of the machine journal (Section 4.7, T3) can refuse it, and that list is not built. A fresh pairing
+  with a new key is thus the only safe way back, if the machine journal holds. Proof:
+  `a2ae_known_restore_fences_restored_approvals_until_a_fresh_pairing` (the Hub side only).
+- **Reopen (proposed for OD-W-NEW-ownerreopen).** After a withdrawal, a fence or a known restore, the operator reopens
+  the subject in a separate browser action with a fresh code. The reopen sets the subject eligible in a new epoch and
+  writes the audit action `Activate` (Section 4.5). The next pairing is a Replace with a new key that names the last
+  known owner as predecessor. The lab models the reopen only as `eligible` set again by hand.
 - **The machine after a Hub restore.** Its journal can hold a later generation and keys that the restored Hub does not
   know. The administrator program refuses a challenge with a lower generation unless the administrator confirms a
   restore notice that names the new epoch. It refuses each key of its retired list.
 - **A restore of the machine journal only.** The Hub holds a later generation. The restored machine offers an old
-  predecessor and gets the `CONFLICT`. A withdrawal with an old key is refused (`a2m_session_changes_and_uncertainty_require_new_reviews`).
+  predecessor and gets the `CONFLICT` of the row "Subject changed" of Section 5. Not rehearsed: the lab has no machine
+  journal (Section 8, T3).
 - **A silent restore of both stores to a matching past** can bring back a receipt and a key that were retired. Neither
   side can see it. This record does not claim to find it.
 - After a known restore, a generation number can come back. Section 4.4 thus binds the epoch and the owner fingerprint
@@ -264,8 +277,8 @@ After `input HostingApprovalInput { … }`:
 ```diff
 +"The action of a machine owner pairing (OD-W62, R-906)."
 +enum MachineOwnerAction { PAIR REPLACE WITHDRAW }
-+"The present state of a pairing receipt."
-+enum MachineOwnerReceiptState { PREPARED CURRENT SUPERSEDED WITHDRAWN FENCED EXPIRED }
++"The present state of a pairing: PREPARED or EXPIRED before a decision; CURRENT, SUPERSEDED, WITHDRAWN or FENCED for its receipt."
++enum MachineOwnerPairingState { PREPARED EXPIRED CURRENT SUPERSEDED WITHDRAWN FENCED }
 +input MachineOwnerConfirmation {
 +  operation: ID!
 +  "The Hub key identifier and the owner key identifier that the machine showed."
@@ -282,7 +295,7 @@ After `input HostingApprovalInput { … }`:
 +  ownerKeyId: String!
 +  previousKeyId: String
 +  expiresAt: DateTime!
-+  state: MachineOwnerReceiptState!
++  state: MachineOwnerPairingState!
 +}
 +"The current owner of a machine. Not secret."
 +type MachineOwner {
@@ -311,24 +324,56 @@ In `type Mutation`, after `approveHostingRequest(input: HostingApprovalInput!): 
 In `type Device`, after `deviceKeys: [DeviceKey!]!`:
 
 ```diff
-+  "The current machine owner, or null when there is none or the owner subject is fenced. Open to a read key and to a linked CLI."
++  "The current machine owner, or null when there is none or the owner subject is fenced. Not secret: a login, a linked CLI and an API key with read scope can read it."
 +  machineOwner: MachineOwner
 ```
 
-The browser checks, in this order: operator only; kind `browser`, a person, scope `WRITE`; `SameOrigin`;
-self-hosted (no hosted cloud key file); then the locks of Section 4.3. A linked CLI and a read key can read
-`Device.machineOwner` only. No MCP tool (MCP-005).
+The browser checks of the two mutations and of `machineOwnerPairing`, in this order: operator only; kind `browser`, a
+person, scope `WRITE`; `SameOrigin`; self-hosted (no hosted cloud key file); then the locks of Section 4.3. These three
+roots are for the self-hosted same-origin browser only: no API key, no agent, no MCP tool and no `anima` command.
+
+`Device.machineOwner` is a different case. It is a read that is not secret, as the key fields of a device in K10
+Section 15.10: a login, a linked CLI and an API key with read scope can read it, and a later `anima device show` and
+the MCP device tool may show it. MCP-005 forbids a tool that makes a trust decision. It does not forbid this read.
+
+CMD-031 needs a command for each root field of K1, or an exception with its reason. The proposed rows of
+`crates/anima-cli/tests/it/coverage/k1_exceptions.rs`, in the style of `Mutation.approveHostingRequest`, go in the code
+commit of A2af:
+
+```diff
++    (
++        "Query.machineOwnerPairing",
++        "the separate self-hosted browser that prepared the pairing reads its exact receipt after a lost reply; the administrator program reads its own receipt through the daemon (OD-W62)",
++    ),
++    (
++        "Mutation.prepareMachineOwnerPairing",
++        "the separate self-hosted browser operator prepares one five-minute pairing against the offer of the machine administrator (OD-W62, R-906)",
++    ),
++    (
++        "Mutation.confirmMachineOwnerPairing",
++        "the separate self-hosted browser operator confirms the compared fingerprints with a fresh action-bound factor (OD-W62, R-906)",
++    ),
+```
 
 ### 7.2 K2 (`contracts/database.md`): generations
 
 New row in "Ownership and ranges", in the `devices` range, with the next free number at implementation:
 
 ```diff
-+| next free in 0100–0199 (A2af, OD-W62, R-906) | devices | `devices` | `owner_subjects` (`device_id uuid pk fk -> devices.devices on delete cascade`, `enrollment uuid not null`, `epoch uuid not null`, `generation int not null default 0 check (generation >= 0)`, `eligible boolean not null`). `owner_offers` (`device_id uuid pk fk cascade`, `administrator_session uuid`, `administrator_key bytea`, `owner_key bytea`, `action`, `received_at`; one waiting offer per device). `owner_challenges` (`operation uuid pk`, `device_id fk cascade`, `operator_id uuid fk -> access.operators on delete cascade`, `browser_token uuid fk -> access.api_tokens on delete cascade`, the subject snapshot, the sessions, `owner_key`, `digest bytea unique` of 32 bytes, `issued_at`, `expires_at` checked to be at most 300 seconds after `issued_at`). `owner_decisions` (pk `(device_id, generation)`, `operation uuid unique fk -> owner_challenges`, `enrollment`, `epoch`, `owner_key bytea unique` for all devices, `operator_id`, `decided_at`). `owner_withdrawals` (pk `(device_id, generation)` fk -> `owner_decisions`, `operation uuid unique`, `decided_at`). The enrollment path of `metrics` changes `owner_subjects.enrollment` under the device lock. A change of `eligible` to false rotates `epoch`. A logical backup keeps these tables; a known restore fences them. |
++| next free in 0100–0199 (A2af, OD-W62, R-906) | devices | `devices` | `owner_subjects` (`device_id uuid pk fk -> devices.devices on delete cascade`, `enrollment uuid not null`, `epoch uuid not null`, `generation int not null default 0 check (generation >= 0)`, `eligible boolean not null`). `owner_offers` (`device_id uuid pk fk cascade`, `administrator_session uuid`, `administrator_key bytea`, `owner_key bytea`, `action`, `received_at`; one waiting offer per device). `owner_challenges` (`operation uuid pk`, `device_id fk cascade`, `operator_id uuid fk -> access.operators on delete cascade`, `browser_token uuid fk -> access.api_tokens on delete cascade`, the subject snapshot, the sessions, `owner_key`, `digest bytea unique` of 32 bytes, `issued_at`, `expires_at` checked to be at most 300 seconds after `issued_at`; no table refers to it). `owner_decisions` (pk `(device_id, generation)`, `operation uuid unique`, `hub`, `enrollment`, `epoch`, `action`, `owner_key bytea unique` for all devices, `previous_key`, `operator_id`, `browser_token`, `decided_at`; no foreign key: the device, the operation, the operator and the browser token are copied values). `owner_withdrawals` (pk `(device_id, generation)` fk -> `owner_decisions`, `operation uuid unique`, `operator_id`, `browser_token`, `decided_at`; copied values, as for a decision). The enrollment path of `metrics` changes `owner_subjects.enrollment` under the device lock. A change of `eligible` to false rotates `epoch`. A logical backup keeps these tables; a known restore fences them. |
 ```
 
-The lab table `pairing_lab.subject` is the model of `owner_subjects`. The foreign keys point only into `devices` and
-into `access` (a lower range), as the rule of K2 asks. The enrollment is a copy, not a foreign key into `metrics`.
+The lab table `pairing_lab.subject` is the model of `owner_subjects`. The subject, the offer and the challenge point only
+into `devices` and into `access` (a lower range), as the rule of K2 asks. The enrollment is a copy, not a foreign key
+into `metrics`.
+
+A decision and a withdrawal are also the receipts. They do not depend on the life of a browser token (R-890: a
+replacement makes earlier proof ineligible). They have no foreign key to a challenge, a browser token, an operator or a
+device: they copy these as values. Thus the prune of expired browser tokens (one `delete` in `prune` of
+`fleet/access/store.rs`), the removal of an operator and the deletion of a device never fail on them and never delete
+them. A challenge has no dependent row, so each of these deletes takes it. An owner key stays unique for all time,
+also after its device is deleted, so a retired key cannot pair again. The read of Section 6.2 compares the copied
+`browser_token` with the live token of the caller, so it returns nothing after that token ends.
 
 ### 7.3 K3 (`contracts/hub-domains.md`): locking and audit
 
@@ -409,14 +454,24 @@ assumptions of the model:
 - The test does the comparison of the fingerprints. No writer other than the test changes the lab.
 - There is no machine journal, no relay and no Hub-signed receipt.
 
-Delete these four tests when the A2af tests of the real store and mutations cover the same four cases.
+Delete these five tests when the A2af tests of the real store and mutations cover the same four cases.
 
 | Test | What it proves |
 | --- | --- |
-| `a2ae_racing_replace_and_withdraw_leave_exactly_one_outcome` | A replacement and a withdrawal race with the same code. Exactly one wins. The earlier readiness ends in each order. A later unused code cannot revive the loser. |
+| `a2ae_a_replacement_that_wins_the_race_refuses_the_queued_withdrawal` | The replacement holds the operator lock first; the withdrawal queues behind it with the same code. The replacement wins, the earlier readiness ends, and a later unused code cannot revive the withdrawal. The receipt of the winner reads the same. |
+| `a2ae_a_withdrawal_that_wins_the_race_refuses_the_queued_replacement` | The other order. The withdrawal wins, each readiness ends, and a later unused code cannot revive the replacement. |
 | `a2ae_revoke_that_wins_the_device_lock_refuses_the_waiting_replacement` | A revocation holds the device lock. The confirmation waits, then reads the new enrollment and is refused. The revoked owner cannot withdraw. A fresh pairing works. |
 | `a2ae_lost_reply_reads_one_receipt_and_never_acts_twice` | A wrong code keeps the challenge open. After a commit, a new code acts on nothing and stays unused. The read is the same each time and closed to another browser. A superseded receipt is not current. |
 | `a2ae_known_restore_fences_restored_approvals_until_a_fresh_pairing` | A restore to an earlier generation with a fence refuses a restored unsent challenge, the replayed lost decision, the restored receipt and readiness, also after the reopen. A fresh key pairs. A key that the restored rows retired stays refused. |
+
+A mutation check of the race tests, in place and then restored with `git checkout --`: the current-owner check of a
+withdrawal in `unavailable()` of `admission.rs` was changed to compare the next generation
+(`p.subject.generation + 1`). `a2ae_a_withdrawal_that_wins_the_race_refuses_the_queued_replacement` failed (it got
+`(None, Some(2))` for `(Some(1), None)`), and `a2m_withdrawal_retires_readiness_and_competing_operations` failed.
+`a2ae_a_replacement_that_wins_the_race_refuses_the_queued_withdrawal` and the nine other tests passed. Thus only the
+withdraw-first order of the race reaches that check with a current owner. In that order three guards refuse the
+loser together: the subject is not eligible, the withdrawal row exists and the epoch is new. This record did not
+mutate them one at a time.
 
 Commands and results are in Section 12.
 
@@ -429,11 +484,13 @@ Commands and results are in Section 12.
 | Confirm at the machine | Administrator program | Machine administrator | Local refusal: Hub key, generation, predecessor or retired key | Prepare again | A2af |
 | Confirm in the browser | `confirmMachineOwnerPairing` | The browser that prepared it, fresh code | Section 5 | Section 6 | A2ae, A2g, A2m |
 | Recover | `machineOwnerPairing` | The browser that prepared it | `null` | None needed | A2ae |
-| Inspect | `Device.machineOwner`, a later `anima device show` | Login, linked CLI, read key | None | None | A2af |
+| Inspect | `Device.machineOwner`, a later `anima device show` and the MCP device tool | Login, linked CLI, API key with read scope (not secret, K10 Section 15.10) | None | None | A2af |
 | Withdraw | `prepareMachineOwnerPairing(action: WITHDRAW)`, then confirm | As prepare and confirm; the current owner key signs | Section 5 | None after a commit | A2m, A2ae |
 | Fence and reopen | A later Hub command and browser action | Operator with a fresh code | Section 5 | Prepare after a reopen | A2ae (fence only) |
 
-No MCP tool, no API key and no agent can do any of these (MCP-005).
+The two mutations and the read `machineOwnerPairing` are for the self-hosted same-origin browser only: no API key, no
+agent, no MCP tool and no `anima` command (the K1 exceptions of Section 7.1). `Device.machineOwner` is a read that is
+not secret; an API key and the MCP device tool may show it (K10 Section 15.10). MCP-005 does not forbid that read.
 
 ## 10. Open decisions
 
@@ -463,6 +520,8 @@ The Needs cell of A2af names these five rows. `bun run quality:register` ran. It
 
 All runs used a throwaway PostgreSQL 17. `DATABASE_URL` was not set.
 
+The first version (commit `491e95899`), with four A2ae tests:
+
 | Command | Result |
 | --- | --- |
 | `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub a2ae` | 4 passed |
@@ -473,6 +532,26 @@ All runs used a throwaway PostgreSQL 17. `DATABASE_URL` was not set.
 | `bun run gates:changed`, run 2 | documents, fmt and clippy passed. rust-test stopped at 28 failures in 3933 tests. Each one is PostgreSQL "No space left on device" when it applied the migrations: the disk of this computer was full. The 4 A2ae tests passed |
 | The gates after rust-test, one at a time: `deploy-maps` (5 files), `docker-patches`, `quality:limits`, `quality:names`, `quality:imports`, `quality:baseline -- --base origin/dev` | each passed (98 deploy tests) |
 | `bun run quality:documents` | `documents: ok` |
+
+After the independent review (commit `67ff15103`, five A2ae tests). Each cargo command had `CARGO_INCREMENTAL=0`:
+
+- `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub -E 'test(/a2ae_|a2g_|a2m_/)'`: 12 passed (A2g 3,
+  A2m 4, A2ae 5). The first build of the two forced-order tests failed: they waited 8 seconds and stopped, because a
+  transaction keeps one snapshot of `pg_stat_activity`, so the holder never saw the second waiter. The helper now
+  clears the snapshot before each count.
+- The filter `test(/a2ae_/)` 3 times in a row: 5 passed in each.
+- The mutation of Section 8 (`--no-fail-fast`): 10 passed, 2 failed, as Section 8 says. The file was then restored
+  with `git checkout --`, and the 12 tests passed again.
+- `cargo fmt --check -p anima-hub`: pass.
+- `cargo clippy -p anima-hub --all-targets -- -D warnings`: pass, no warning.
+- `bun run quality:limits`: `limits: ok`. `bun run quality:names`: `names: ok`.
+- `BASE_REF=origin/dev bun run quality:clones`: fail, 3 violations. `custody.rs` is a clone of `races.rs` (88 shared
+  fingerprints, 48%) and of `controls.rs` (64, 39%); the hub lane has 3 pairs of changed files against 1 at the merge
+  base (`controls.rs` and `races.rs`, 35% on `dev`). The same two pairs, with the same counts, were in commit
+  `491e95899`; the review commit did not add them. The gate reads names as `N` and literals as `L`, so tests of one
+  harness share their steps. The harness has one owner (`Pairing` in `admission.rs`). This gate is not in
+  `bun run gates` or a workflow. The coordinator decides if the model tests must be restructured for it.
+- `bun run quality:documents` and `bun run quality:register`: `documents: ok`; the register wrote no change.
 
 ## 13. Follow-up tasks (proposed)
 
@@ -487,5 +566,6 @@ the relay, with disposable keys only. Its Needs cell names the open decisions of
 
 ## 14. What this record does not prove
 
-It does not prove the custody of a real key, a real enrollment, the relay, the Hub-signed receipt, the machine journal,
-a real restore, or the detection of a silent restore of both stores. Disposable tests only.
+It does not prove the custody of a real key, that each software store of Section 3.1 can keep the algorithm that
+OD-W-NEW-ownerkey picks, a real enrollment, the relay, the Hub-signed receipt, the machine journal and its
+retired-key list, a real restore, or the detection of a silent restore of both stores. Disposable tests only.
