@@ -2,7 +2,6 @@
   import { asset } from '$app/paths';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import ProviderSetup from '$lib/vpn/cloud/ProviderSetup.svelte';
   import Switch from '$lib/forms/switch/Switch.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import Icon from '$lib/icons/Icon.svelte';
@@ -55,12 +54,6 @@
         <span class="name">System VPN</span>
         <p class="hint">Connect through a trusted device or check Anima Cloud availability.</p>
         <span class="control"><FormButton size="sm" onclick={openVpn}>Open VPN</FormButton></span>
-      </li>
-      <li class="extension">
-        <span class="mark"><Icon name="carbon:bare-metal-server" size={view === 'grid' ? 'lg' : 'md'} /></span>
-        <span class="name">Vultr</span>
-        <p class="hint">Optional VPN rentals billed directly to your own provider account.</p>
-        <span class="control"><ProviderSetup /></span>
       </li>
     {/if}
     {#each rows as row (row.key)}

@@ -36,7 +36,6 @@
 
   const hub = useHub();
   const origin = hub.address.origin;
-  const provider = read(origin, '.provider') === 'on' || read(origin, '.vault') === 'yes';
   let inventory = $state.raw<ReadonlyMap<string, string>>(new Map());
   const typeOf = (node: LinkDevice) => nodeType(node, profiles, inventory);
   async function loadKinds(): Promise<void> {
@@ -46,11 +45,12 @@
     } catch { /* Profiles and rental names still work without inventory access. */ }
   }
   const favourite = (city: Location) => !!(profiles['city.' + city.id] === 'on' || profiles['country.' + city.country] === 'on');
-  let locations = $state<Location[]>(mapLocations());
+  const locations = mapLocations();
   let selected = $state<Location>();
   let tab = $state<'Nodes' | 'Locations' | 'Profiles' | 'Orders'>('Nodes');
   let query = $state('');
-  let another = $state(false);
+  let direct = $state(false);
+  let directLocations = $state<Location[]>([]);
   let protection = $state(false);
   let width = $state(0);
   let hidden = $state(false);
@@ -58,7 +58,7 @@
   const narrow = $derived(width < 680);
   const showMap = $derived(narrow ? mapOnly : !hidden);
   let failed = $state(false);
-  let loading = $state(provider);
+  let loading = $state(false);
   const match = (text: string): boolean => text.toLowerCase().includes(query.trim().toLowerCase());
   const cities = $derived(locations.filter((row) => match([row.city, row.nation, row.country, row.id].join(' '))).sort((a, b) => Number(favourite(b)) - Number(favourite(a))));
   const region = (item: LinkDevice): string | undefined => nodeRegion(item.name) ?? profiles[item.fingerprint];
@@ -80,20 +80,20 @@
     failed = false;
     try {
       const rows = await cloud<Region[]>({ action: 'regions' });
-      locations = rows.map(locationOf).sort((a, b) => a.nation.localeCompare(b.nation) || a.city.localeCompare(b.city));
+      directLocations = rows.map(locationOf).sort((a, b) => a.nation.localeCompare(b.nation) || a.city.localeCompare(b.city));
     } catch {
       failed = true;
     } finally {
       loading = false;
     }
   }
-  onMount(() => { if (provider) void load(); void loadKinds(); });
+  onMount(() => { void loadKinds(); });
 
   function browse(next: typeof tab): void {
     if (ordering) return;
     mapOnly = false;
     protection = false;
-    another = false;
+    direct = false;
     tab = next;
     query = '';
     selected = undefined;
@@ -148,11 +148,30 @@
           <div></div>
         {/if}
         <div class="exit-scroll">
-          {#if tab === 'Locations' && !selected && !protection}<ManagedAvailability {provider} />{/if}
+          {#if tab === 'Locations' && !selected && !protection}<ManagedAvailability />{/if}
           {#if protection}
             <Protection {profiles} {save} locked={held || locked} />
           {:else if tab === 'Profiles'}
             <Profiles {inventory} {nodes} {locations} {profiles} {save} locked={held || locked} />
+          {:else if tab === 'Orders' && direct}
+            <FormButton tone="ghost" icon="carbon:arrow-left" aria-disabled={ordering} onclick={() => browse('Orders')}>Back to orders</FormButton>
+            <p>Direct orders are billed to your own account, separately from Anima Cloud.</p>
+            {#if !held && !locked && !selected}
+              {#if loading}
+                <p>Loading locations…</p>
+              {:else if failed}
+                <p>Could not load locations.</p><FormButton onclick={() => void load()}>Retry</FormButton>
+              {:else if directLocations.length}
+                {#each directLocations as city (city.id)}
+                  <button class="exit-row" onclick={() => { selected = city; }}>{city.flag} {city.city}, {city.nation}</button>
+                {/each}
+              {:else}
+                <FormButton onclick={() => void load()}>Browse direct rentals</FormButton>
+              {/if}
+            {/if}
+            {#key selected?.id}
+              <CloudExit {selected} bind:ordering canRent={!locked && !held} {enroll} {created} />
+            {/key}
           {:else if tab === 'Orders' || selected}
             {#if selected}
               {@const city = selected}
@@ -166,20 +185,11 @@
               </div>
               <FormButton tone="ghost" size="sm" icon="carbon:arrow-left" aria-disabled={ordering} onclick={() => browse('Locations')}>All locations</FormButton>
               {#each here as item (item.key)}{@render nodeRow(item)}{/each}
+              <ManagedAvailability />
             {:else}
-              <b>Manage a cloud server order</b>
+              <ManagedAvailability />
+              <FormButton tone="ghost" onclick={() => { direct = true; }}>Manage direct orders</FormButton>
             {/if}
-            {#if selected && !provider}
-              <ManagedAvailability {provider} />
-              <p>Enable your own provider in Extensions to see rental plans.</p>
-            {:else if selected && here.length && !another}
-              {#if !held && !locked}<FormButton tone="ghost" onclick={() => { another = true; }}>Rent another cloud server</FormButton>{/if}
-            {:else}
-              {#key selected?.id}
-                <CloudExit {selected} bind:ordering canRent={!locked && !held} {enroll} {created} />
-              {/key}
-            {/if}
-            {#if selected && provider && held}<p>Disconnect to rent a cloud server.</p>{/if}
           {:else}
             {#if tab === 'Nodes'}
               {@const recent = query ? [] : read(origin, '.recent').split(',').flatMap((id) => visible.filter((n) => n.key === id)).slice(0, 3)}
@@ -191,16 +201,12 @@
               {/if}
               {#each rest as item (item.key)}{@render nodeRow(item)}{/each}
               {#if !visible.length}<p>{query ? 'No matching nodes.' : 'No nodes available. Open Locations for connection options.'}</p>{/if}
-            {:else if failed}
-              <p>Could not load locations.</p><FormButton onclick={() => void load()}>Retry</FormButton>
-            {:else if loading}
-              <p>Loading locations…</p>
             {:else}
               {#each cities as city (city.id)}
                 <button class="exit-row" onclick={() => choose(city)}>
                   <span class="node-symbol" aria-hidden="true">{city.flag}</span>
                   <span>{favourite(city) ? '★ ' : ''}{city.nation}<small>{city.city}</small></span>
-                  <small>{counts[city.id] ? counts[city.id] === 1 ? '1 node' : counts[city.id] + ' nodes' : provider ? 'Rent' : 'View'}</small><Icon name="carbon:chevron-right" size="sm" />
+                  <small>{counts[city.id] ? counts[city.id] === 1 ? '1 node' : counts[city.id] + ' nodes' : 'View'}</small><Icon name="carbon:chevron-right" size="sm" />
                 </button>
               {:else}<p>No matching cities.</p>{/each}
             {/if}
@@ -217,7 +223,7 @@
       </div>
     </div>
     {#if showMap}
-      <ExitGlobe {provider} stars={profiles.stars !== 'off'} {locations} {counts} {choose} selected={selected ?? locations.find((city) => city.id === activeRegion)} active={activeRegion} />
+      <ExitGlobe stars={profiles.stars !== 'off'} {locations} {counts} {choose} selected={selected ?? locations.find((city) => city.id === activeRegion)} active={activeRegion} />
     {/if}
   </div>
   {@render traffic()}

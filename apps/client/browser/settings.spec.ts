@@ -73,7 +73,7 @@ test('MOT-043: a switch follows the Reduce motion choice of Settings, also again
   expect(await choose('Off')).toBeGreaterThan(0);
 });
 
-test('LINK-EXIT-CLOUD: the Extensions grid opens the VPN globe without activating a paid provider', async ({ page }, info) => {
+test('LINK-EXIT-CLOUD: the Extensions grid opens the VPN globe without a supplier extension', async ({ page }, info) => {
   await page.setViewportSize({ width: 1280, height: 820 });
   await page.route('**/graphql', async (route) => {
     const request = route.request().postDataJSON() as { query: string };
@@ -99,6 +99,7 @@ test('LINK-EXIT-CLOUD: the Extensions grid opens the VPN globe without activatin
   }, BEARER_TOKEN);
   await link.click();
   await expect(page.locator('.rows.grid')).toContainText('System VPN');
+  await expect(page.locator('.rows.grid')).not.toContainText('Vultr');
   await page.getByRole('heading', {name:'Extensions'}).waitFor();
   await page.evaluate(async () => { await document.fonts.ready; });
   await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('h1')?.parentElement?.parentElement ?? document.body).opacity) > 0.99);

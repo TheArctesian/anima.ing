@@ -3,7 +3,6 @@
   import { onMount } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
 
-  const { provider }: { provider: boolean } = $props();
   let checking = $state(false);
   let message = $state('');
   async function check(): Promise<void> {
@@ -28,7 +27,6 @@
   <div>
     <strong>Anima Cloud</strong>
     <p role="status">{checking ? 'Checking managed VPN availability…' : message}</p>
-    {#if provider}<small>Locations below use your own provider account and separate billing.</small>{/if}
   </div>
   <FormButton size="sm" disabled={checking} onclick={() => void check()}>Refresh</FormButton>
 </section>

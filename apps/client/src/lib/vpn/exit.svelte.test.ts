@@ -117,11 +117,12 @@ it('enrolls a rented node and connects when it reports presence', async () => {
     }
     return args?.action === 'connect' ? { action: 'connect', value: label } : { action: 'stop', value: '' };
   });
-  localStorage.setItem('anima.vpn.last.https://mock.invalid.provider', 'on');
   const app = mount(InternetExit, { target: document.body });
   try {
     flushSync();
-    click('Locations');
+    click('Orders');
+    click('Manage direct orders');
+    click('Browse direct rentals');
     await vi.waitFor(() => expect(document.body.textContent).toContain('Frankfurt'));
     document.querySelector<HTMLButtonElement>('.exit-row')?.click();
     flushSync();
@@ -136,7 +137,6 @@ it('enrolls a rented node and connects when it reports presence', async () => {
     await vi.waitFor(() => expect(shell.invoke).toHaveBeenCalledWith('link_exit', { action: 'connect', value: 'private', options: expect.objectContaining({ node: label }) }), { timeout: 6500 });
     expect(document.body.textContent).not.toMatch(/one-use|private|SSH/);
   } finally {
-    localStorage.removeItem('anima.vpn.last.https://mock.invalid.provider');
     await unmount(app);
     vi.restoreAllMocks();
   }
@@ -202,7 +202,6 @@ it('groups nodes by city and keeps node types in Profiles', async () => {
     return { action: 'stop', value: '' };
   });
   const onback = vi.fn();
-  localStorage.setItem('anima.vpn.last.https://mock.invalid.provider', 'on');
   const app = mount(InternetExit, { target: document.body, props: { onback } });
   try {
     flushSync();
@@ -235,7 +234,6 @@ it('groups nodes by city and keeps node types in Profiles', async () => {
     document.querySelector<HTMLButtonElement>('[aria-label="Back to Extensions"]')?.click();
     expect(onback).toHaveBeenCalledOnce();
   } finally {
-    localStorage.removeItem('anima.vpn.last.https://mock.invalid.provider');
     await unmount(app);
     localStorage.removeItem(key);
     vi.restoreAllMocks();
