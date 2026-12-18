@@ -16,7 +16,7 @@ use crate::{
 // graphql_client sends the entire document. A field added by a newer
 // hub must not prevent an older one from validating an unrelated request.
 macro_rules! operations {
-    ($($name:ident => $path:tt),+ $(,)?) => {$(
+    ($($name:ident { query_path = $path:tt }),+ $(,)?) => {$(
         #[derive(GraphQLQuery)]
         #[graphql(
             schema_path = "schema.graphql",
@@ -29,17 +29,17 @@ macro_rules! operations {
 }
 
 operations!(
-    RemoteTargets => "src/agents/remote_threads/targets.graphql",
-    RemoteModels => "src/agents/remote_threads/models.graphql",
-    RemoteConnection => "src/agents/remote_threads/connection.graphql",
-    RemoteLaunchResult => "src/agents/remote_threads/launch_result.graphql",
-    RemoteCommandResult => "src/agents/remote_threads/command_result.graphql",
-    RemoteControl => "src/agents/remote_threads/control.graphql",
-    RemoteStart => "src/agents/remote_threads/start.graphql",
-    RemotePart => "src/agents/remote_threads/part.graphql",
-    RemotePrompt => "src/agents/remote_threads/prompt.graphql",
-    RemoteAnswer => "src/agents/remote_threads/answer.graphql",
-    RemoteStop => "src/agents/remote_threads/stop.graphql",
+    RemoteTargets { query_path = "src/agents/remote_threads/targets.graphql" },
+    RemoteModels { query_path = "src/agents/remote_threads/models.graphql" },
+    RemoteConnection { query_path = "src/agents/remote_threads/connection.graphql" },
+    RemoteLaunchResult { query_path = "src/agents/remote_threads/launch_result.graphql" },
+    RemoteCommandResult { query_path = "src/agents/remote_threads/command_result.graphql" },
+    RemoteControl { query_path = "src/agents/remote_threads/control.graphql" },
+    RemoteStart { query_path = "src/agents/remote_threads/start.graphql" },
+    RemotePart { query_path = "src/agents/remote_threads/part.graphql" },
+    RemotePrompt { query_path = "src/agents/remote_threads/prompt.graphql" },
+    RemoteAnswer { query_path = "src/agents/remote_threads/answer.graphql" },
+    RemoteStop { query_path = "src/agents/remote_threads/stop.graphql" },
 );
 
 #[derive(Debug, clap::Subcommand)]
