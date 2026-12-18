@@ -12,7 +12,7 @@ pub(super) async fn pin(
     if let Some(enabled) = p.automatic_location {
         automatic(db, id, enabled, now).await.map_err(internal)?;
     } else if let Some(share) = p.share_location {
-        sharing(db, id, share).await?;
+        sharing(db, id, share, now).await?;
     } else if p.pin_name.is_none() && p.category.is_none() {
         sqlx::query("DELETE FROM devices.map_placements WHERE device_id=$1")
             .bind(id)
@@ -50,7 +50,7 @@ async fn automatic(
          SELECT m.device_id,GREATEST($2,f.observed_at),GREATEST($2,n.observed_at) FROM metrics.daemons m
          LEFT JOIN devices.map_network n USING(device_id)
          LEFT JOIN devices.map_fixes f USING(device_id) WHERE m.device_id=$1
-         ON CONFLICT (device_id) DO UPDATE SET share_location=false,signed_fix_at=NULL,capable_since=NULL,
+         ON CONFLICT (device_id) DO UPDATE SET share_location=false,share_since=NULL,signed_fix_at=NULL,capable_since=NULL,
          network_reject_through=GREATEST(map_reporting.network_reject_through,EXCLUDED.network_reject_through),
          reject_through=GREATEST(map_reporting.reject_through,EXCLUDED.reject_through)",
     )
@@ -69,16 +69,17 @@ async fn automatic(
     Ok(())
 }
 
-async fn sharing(db: &mut PgConnection, id: Uuid, share: bool) -> Result<()> {
+async fn sharing(db: &mut PgConnection, id: Uuid, share: bool, now: DateTime<Utc>) -> Result<()> {
     let saved = sqlx::query(
-        "INSERT INTO devices.map_reporting (device_id,share_location)
-         SELECT device_id,$2 FROM metrics.daemons WHERE device_id=$1 AND
+        "INSERT INTO devices.map_reporting (device_id,share_location,share_since)
+         SELECT device_id,$2,$3 FROM metrics.daemons WHERE device_id=$1 AND
             (NOT $2 OR NOT EXISTS (SELECT FROM devices.map_opt_out WHERE device_id=$1))
-         ON CONFLICT (device_id) DO UPDATE SET share_location=$2,signed_fix_at=NULL
+         ON CONFLICT (device_id) DO UPDATE SET share_location=$2,share_since=$3,signed_fix_at=NULL
          WHERE NOT $2 OR NOT map_reporting.withdrawn",
     )
     .bind(id)
     .bind(share)
+    .bind(share.then_some(now))
     .execute(db)
     .await
     .map_err(internal)?;

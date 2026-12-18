@@ -254,7 +254,7 @@ current for five minutes. Migration 2236 retains a last known fix for at most se
 days. Reads apply the cutoff even before cleanup. A withdrawal clears coordinates.
 The timestamp watermark on devices.map_reporting survives cleanup until replacement
 or revocation. That row also records negotiated capability, when it began, last check-in, withdrawal
-and default-off permission to contribute a fix. Disabling placement removes the fix
+and the start of an explicit permission to contribute a fix. Earlier fixes cannot contribute. Disabling placement removes the fix
 and sharing grant. No position history.
 
 Migration 2237 creates an independent random namespace in devices.map_scope.

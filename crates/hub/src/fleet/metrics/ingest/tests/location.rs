@@ -65,11 +65,14 @@ async fn device_map_signed_grants_replay_and_failed_withdrawal(db: PgPool) {
     assert!(first["locationSharing"].is_null());
     assert_eq!(first["locationScope"].as_array().map(Vec::len), Some(32));
     assert!(!eligible(&db).await);
-    sqlx::query("UPDATE devices.map_reporting SET share_location=true WHERE device_id=$1")
-        .bind(pve())
-        .execute(&db)
-        .await
-        .unwrap();
+    sqlx::query(
+        "UPDATE devices.map_reporting SET share_location=true,share_since=$2 WHERE device_id=$1",
+    )
+    .bind(pve())
+    .bind(now)
+    .execute(&db)
+    .await
+    .unwrap();
     let replay = deliver(&db, &key, now, (fix.clone(), network.clone())).await;
     assert_eq!(replay["locationSharing"], true);
     assert!(!eligible(&db).await);
@@ -98,5 +101,52 @@ async fn device_map_signed_grants_replay_and_failed_withdrawal(db: PgPool) {
     let saved = deliver(&db, &key, withdrawn, (Value::Null, Value::Null)).await;
     assert!(saved["retryLocation"].is_null());
     assert!(saved["locationSharing"].is_null());
+    assert!(!eligible(&db).await);
+}
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
+)]
+async fn device_map_late_consent_and_withdrawal_barriers(db: PgPool) {
+    let now = database_now(&db).await;
+    let key = keyed(&db, pve(), now, 42).await;
+    let fix = json!({"latitude":10.0,"longitude":20.0,"accuracy":18.0,"source":"gps"});
+    let network = json!({"at":now,"token":vec![1u8;32]});
+    deliver(&db, &key, now, (fix.clone(), network.clone())).await;
+    sqlx::query(
+        "UPDATE devices.map_reporting SET share_location=true,share_since=$2 WHERE device_id=$1",
+    )
+    .bind(pve())
+    .bind(now + TimeDelta::seconds(4))
+    .execute(&db)
+    .await
+    .unwrap();
+    deliver(
+        &db,
+        &key,
+        now + TimeDelta::seconds(2),
+        (fix.clone(), Value::Null),
+    )
+    .await;
+    assert!(!eligible(&db).await);
+    let later = now + TimeDelta::seconds(10);
+    deliver(&db, &key, later, (fix.clone(), Value::Null)).await;
+    assert!(eligible(&db).await);
+    deliver(
+        &db,
+        &key,
+        now + TimeDelta::seconds(5),
+        (Value::Null, Value::Null),
+    )
+    .await;
+    deliver(&db, &key, later, (fix, network)).await;
+    let count: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM devices.map_network WHERE device_id=$1")
+            .bind(pve())
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(count, 0);
     assert!(!eligible(&db).await);
 }
