@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-u28bootstrap | The bootstrap of a real legacy daemon into the second unit of ROL-015, with its real check at the hub (U28, R-897) | A disposable Linux machine with a legacy daemon enrolled to a test hub, and a signed release that holds U6-daemon | Open |
 | HT-449 | The desktop app restarts by itself into a downloaded update when idle (U18) | A released build one version below a published one, on a Mac and on a Linux computer | Open |
 | HT-447 | Device Storage, chart pinning, Projects, Builds and Logs | Desktop nightly with a reporting device and a connected project | Open |
 | HT-446 | Local Chat and Code in the desktop model picker (CH23) | Registered Linux or macOS desktop, Claude Code and a local model with Messages tool support | Open |
@@ -12890,6 +12891,40 @@ carries its commit, or that a real Anima OS device sends the updater `anima_os`.
    "unknown: built with no release version" from `anima daemon status`. Expect no `0.1.0`.
 4. On an Anima OS device, wait for the second push after the start of the daemon. Expect
    "Updates: Updated with Anima OS" on the Overview and in `anima daemon status`.
+
+## HT-NEW-u28bootstrap — The bootstrap of a real legacy daemon (U28, R-897, ROL-044, ROL-018)
+
+State: Open. Built on branch `updates/u28-bootstrap` (task U28 of
+[daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md)): the command `anima-daemon bootstrap`
+(`crates/daemon/src/bootstrap/`) and the [procedure](procedures/daemon-bootstrap.md). The
+[U28 record](research/updates/u28-bootstrap.md) ran it on a disposable VM with a fake legacy install, shell programs
+in place of the daemon and a release signed with a test key (R-900 item 2).
+
+Not covered by the tests and the VM: a real legacy daemon (`0.1.0`) with a real enrolment, a real token and a real
+buffer; a real hub that accepts the first push of the new daemon (the check of ROL-029); a release signed with the
+stable key and fetched from the release host; the version and the updater that the hub shows after the bootstrap.
+The success of the check needs a daemon that writes the mark of its check, which is task U6-daemon. Do these steps
+only after that task is in a release. Do not use one of the four production machines before the steps pass on a
+disposable machine (R-897 item 2).
+
+1. On a disposable Linux machine (x86-64, systemd), install a legacy daemon as a system unit
+   (`sudo anima-daemon install --system`) and enrol it with a test hub. Wait for one push. Expected: the Device page
+   says "Updates: Needs a manual installation".
+2. Write the SHA-256 of `/var/lib/anima-daemon/token` and of each file of `/var/lib/anima-daemon` (as root, with
+   `find /var/lib/anima-daemon -type f -not -path '*/check/*' -exec sha256sum {} +`). Do not write the content of a file.
+3. Do the steps of the procedure with the release that holds U6-daemon. Expected: step 4 of the procedure answers
+   `Begin`, and step 5 answers "the daemon <version> runs with the second unit" in less than 4 minutes.
+4. Do step 2 again. Expected: the same digests, apart from files that the new daemon writes in its normal work (the
+   buffer). The device keeps its name and its history at the hub, and no new device is made.
+5. Open the Device page. Expected: the new version, and "Updates" says that the daemon updates itself (`unit`).
+6. Run the bootstrap command again. Expected: "this machine already has the second unit: nothing changed".
+7. Start a one-machine rollout to a later release from the client. Expected: the daemon updates through the second
+   unit, with no command on the machine.
+8. On a second disposable machine, do step 1, then start the bootstrap and switch off the network of the machine
+   for 4 minutes during the check. Expected: the command says `no_check` and that the legacy daemon runs again. The
+   Device page shows the legacy version when the network is back.
+
+Result: Open.
 
 ## HT-449 — The restart into an update when idle (U18)
 
