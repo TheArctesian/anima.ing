@@ -24,6 +24,18 @@ impl Witness {
     }
 
     pub fn follow(&mut self, scope: Option<[u8; 32]>, now: DateTime<Utc>) {
+        self.follow_with(scope, now, crate::physical::token);
+    }
+
+    /// Mobile discovery and local gateway checks share one lease and cancellation policy.
+    pub fn follow_with<F>(
+        &mut self,
+        scope: Option<[u8; 32]>,
+        now: DateTime<Utc>,
+        lookup: impl FnOnce([u8; 32]) -> F,
+    ) where
+        F: Future<Output = Option<[u8; 32]>> + Send + 'static,
+    {
         if scope != self.grant || scope.is_none() {
             *self = Self::default();
         }
@@ -38,10 +50,11 @@ impl Witness {
         self.retry = Some(now + TimeDelta::minutes(1));
         let (tx, rx) = watch::channel(None);
         self.pending = Some(rx);
+        let observation = lookup(key);
         tokio::spawn(async move {
             let token = tokio::select! {
                 () = tx.closed() => return,
-                result = tokio::time::timeout(std::time::Duration::from_secs(4), crate::physical::token(key)) => result.ok().flatten(),
+                result = tokio::time::timeout(std::time::Duration::from_secs(10), observation) => result.ok().flatten(),
             };
             tx.send_replace(Some(NetworkObservation {
                 at: Utc::now(),
