@@ -34,6 +34,35 @@ pub struct BotSignIns {
 
 #[async_trait]
 impl SignInCopies for BotSignIns {
+    async fn for_launch(
+        &self,
+        source: DeviceId,
+        name: &str,
+    ) -> Option<daemon_core::wire::SignInBytes> {
+        use crate::fleet::bots::{
+            model::Program,
+            sign_ins::requests::{Answer, LIFE},
+        };
+        let program = match name {
+            "codex" => Program::Codex,
+            "claude_code" => Program::ClaudeCode,
+            _ => return None,
+        };
+        let now = Instant::now();
+        let mut pending = self
+            .book
+            .ask((source, program), uuid::Uuid::new_v4(), now)
+            .ok()?;
+        let Answer::Sent(bytes) = tokio::time::timeout_at(now + LIFE, &mut pending.answer)
+            .await
+            .ok()?
+            .ok()?
+        else {
+            return None;
+        };
+        Some(bytes)
+    }
+
     async fn wait(&self, device: DeviceId, held: Duration) -> Option<Option<SignInRequest>> {
         self.book.wait(device, held).await
     }

@@ -276,3 +276,15 @@ fn response<A, B>(answer: Answer<A>, read: impl FnOnce(A) -> B) -> Answer<B> {
         Answer::Failed(cause) => Answer::Failed(cause),
     }
 }
+
+impl Delivery {
+    pub(crate) async fn provider_profile(
+        &self,
+        launch: uuid::Uuid,
+        check: bool,
+    ) -> Answer<Option<daemon_core::wire::SignInBytes>> {
+        self.commands
+            .provider_profile(&self.credential.token, launch, check)
+            .await
+    }
+}

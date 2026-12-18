@@ -7,8 +7,8 @@
   import type { Destination } from './phone';
   import type { RecoveryScope } from '../../mobile/remote/recovery';
 
-  let { target, machines, scope, selected = $bindable<string | null>(null), busy = $bindable(false) }: {
-    target: Destination;
+  let { native = false, target, machines, scope, selected = $bindable<string | null>(null), busy = $bindable(false) }: {
+    native?: boolean; target: Destination;
     machines: ReadonlyMap<string, string>;
     scope: RecoveryScope;
     selected: string | null;
@@ -27,7 +27,7 @@
   function choose(id: string) {
     chosen = id;
     selected = id;
-    scope.saveDraft(preference, id || 'local');
+    if (!native) scope.saveDraft(preference, id || 'local');
     error = '';
   }
 
@@ -41,7 +41,7 @@
     const preferred = scope.draft(preference);
     sources = list.ok ? list.value.filter((s) => s.deviceId !== target.device && s.program === target.program
       && s.state === 'SIGNED_IN' && s.copy === 'PERMITTED') : [];
-    if (preferred === 'local') choose('');
+    if (native || preferred === 'local') choose('');
     else if (!list.ok) error = 'Cannot check shared sign-ins. Retry or choose a sign-in on this computer.';
     else if (preferred && !sources.some((s) => s.deviceId === preferred)) {
       error = 'The saved sign-in is unavailable. Choosing another sign-in opens a separate workspace.';
@@ -73,7 +73,7 @@
     </span>
   </label>
   {#if chosen && !error}
-    <small>Renew within 8 hours. Other programs may keep access until the workspace stops.</small>
+    <small>{native ? 'Shares a temporary sign-in with this computer for up to 8 hours. Keep the source online.' : 'Renew within 8 hours. Other programs may keep access until the workspace stops.'}</small>
   {/if}
 {:else if busy}
   <small>Checking shared sign-ins…</small>
@@ -82,3 +82,10 @@
   <small role="alert">{error}</small>
   <button type="button" class="computer" onclick={() => void refresh()}>Retry sign-in check</button>
 {/if}
+
+<style>
+  label { display: grid; min-inline-size: 0; gap: var(--space-2); overflow-wrap: anywhere; }
+  .computer { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-block-size: var(--target-min-touch); border-radius: var(--radius-md); background: var(--surface-raised); padding: var(--space-2) var(--space-3); }
+  .computer select { position: absolute; inset: 0; opacity: 0; inline-size: 100%; block-size: 100%; cursor: pointer; }
+  .computer:focus-within { outline: var(--border-thin) solid var(--accent); }
+</style>

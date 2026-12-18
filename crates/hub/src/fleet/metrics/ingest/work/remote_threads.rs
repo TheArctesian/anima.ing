@@ -39,8 +39,11 @@ const CONTROL: &str = "/work/v1/thread-control";
 const COMMANDS: &str = "/work/v1/commands";
 const COMMAND_RESULT: &str = "/work/v1/command-result";
 
+mod profile;
+
 pub(super) fn routes() -> Router<DaemonState> {
     Router::new()
+        .route(profile::PATH, post(profile::serve))
         .route(DISPATCH, post(dispatch))
         .route(EVIDENCE, post(evidence))
         .route(CONTROL, post(control))

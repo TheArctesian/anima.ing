@@ -12643,6 +12643,15 @@ Result: Open.
 
 ## HT-440 — Start Code from a phone on an enrolled computer (TH232)
 
+On a disposable computer, disable enrollment, clear webview storage and sign in again.
+Check that enrollment stays off. Re-enable it and review a missing package
+from a phone. Check the digest and confirm installation without local prompts.
+Use test accounts to open a supervised thread with an authorized source.
+Check that withdrawing sharing stops only the delegated thread. Verify the
+normal local sign-in is unchanged. Use another phone to review a pending
+send, open the workspace model list and check for duplicate delivery.
+Test at 320 pixels with enlarged text and a long computer name.
+
 On a disposable Mac with an occupied default folder, check that enrollment
 leaves its contents alone. Test an explicitly allowed private custom root,
 a nested project and a repository import. Check the full path at large text.

@@ -88,9 +88,11 @@ fn thr_030_a_new_watch_gets_the_row_and_each_waiting_request_with_new_numbers() 
 fn shared_provider_binding_survives_restart_without_adopting_older_threads() {
     let mut thread = held_claude();
     thread.shared_provider = true;
+    thread.delegated = Some(uuid::Uuid::new_v4());
     let mut saved = serde_json::to_value(thread.saved()).expect("saved");
     let restore = |value| Thread::restore(serde_json::from_value(value).expect("reads"), None);
     assert!(restore(saved.clone()).shared_provider);
+    assert!(restore(saved.clone()).delegated.is_some());
     saved.as_object_mut().unwrap().remove("shared_provider");
     assert!(!restore(saved).shared_provider);
 }

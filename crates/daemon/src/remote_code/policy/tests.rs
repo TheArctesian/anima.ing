@@ -18,6 +18,7 @@ fn only_the_current_publishable_project_program_pair_can_start() {
         program: Program::ClaudeCode,
         folder: a.clone(),
         access: Mode::FullAccess,
+        shared_source: None,
         local_model: None,
         session: None,
         unattended: false,
@@ -116,6 +117,7 @@ fn local_agent_remote_launch_is_supervised_and_runtime_scoped() {
         program: Program::Codex,
         folder: "/synthetic".into(),
         access: Mode::Ask,
+        shared_source: None,
         local_model: Some("@ollama/fixture:7b".into()),
         session: None,
         unattended: false,
@@ -176,6 +178,7 @@ fn custom_creation_requires_the_exact_offered_private_root_and_current_grant() {
         program: Program::Codex,
         folder: root.join("Clock"),
         access: Mode::Ask,
+        shared_source: None,
         local_model: None,
         session: None,
         unattended: false,
@@ -192,9 +195,8 @@ fn custom_creation_requires_the_exact_offered_private_root_and_current_grant() {
     assert_eq!(run(&policy, &launch), Ok(Mode::Ask));
     assert!(launch.folder.is_dir());
     assert_eq!(policy.configured_targets().len(), 2);
-    let old = root.join("personal");
-    std::fs::create_dir(&old).unwrap();
-    launch.folder = old;
+    check_browsing(&policy, &root, project, &launch);
+    launch.folder = unshared(&root);
     assert!(run(&policy, &launch).is_err());
     launch.folder = root.join("Clock/nested");
     assert_eq!(run(&policy, &launch), Ok(Mode::Ask));
@@ -208,4 +210,39 @@ fn enable_sharing(home: &Home) {
         br#"{"shareTranscripts":true}"#,
     )
     .unwrap();
+}
+
+fn check_browsing(policy: &Policy, root: &Path, project: Uuid, template: &LaunchParameters) {
+    use std::os::unix::fs::{DirBuilderExt as _, symlink};
+    let folder = root.join("Existing");
+    let mut builder = std::fs::DirBuilder::new();
+    builder.mode(0o700).create(&folder).unwrap();
+    builder.create(root.join(".hidden")).unwrap();
+    symlink(&folder, root.join("link")).unwrap();
+    let targets = policy.configured_targets();
+    assert_eq!(targets.len(), 3);
+    assert!(targets.iter().any(|item| item.folder == folder));
+    let mut launch = template.clone();
+    launch.folder.clone_from(&folder);
+    assert_eq!(
+        policy.prepare_launch(project, &launch, &targets),
+        Ok(Mode::Ask)
+    );
+    assert!(!projects::registered(&policy.dir, root, &folder));
+    launch.folder = folder.join("Nested");
+    assert_eq!(
+        policy.prepare_launch(project, &launch, &targets),
+        Ok(Mode::Ask)
+    );
+    std::fs::rename(&folder, root.join("Moved")).unwrap();
+    symlink(root.join("Moved"), &folder).unwrap();
+    assert!(policy.prepare_launch(project, &launch, &targets).is_err());
+}
+
+fn unshared(root: &Path) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt as _;
+    let old = root.join("personal");
+    std::fs::create_dir(&old).unwrap();
+    std::fs::set_permissions(&old, std::fs::Permissions::from_mode(0o755)).unwrap();
+    old
 }
