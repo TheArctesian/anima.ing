@@ -1,0 +1,3 @@
+query RemoteModels($device: ID!) {
+  agentThreadLocalModels(device: $device)
+}

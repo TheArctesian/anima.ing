@@ -31,9 +31,12 @@
   let setup: Setup;
   let interrupted = $state(false);
   let connecting = false;
+  let beforeSend: Workspace | undefined;
 
   function resume() {
-    if (!document.hidden && interrupted && !connecting && !sending && !workspace && scope.active) void connect();
+    if (document.hidden || !interrupted || connecting || sending || !scope.active || stop.signal.aborted) return;
+    if (beforeSend) void launch(beforeSend);
+    else if (!workspace) void connect();
   }
 
   async function connect() {
@@ -98,7 +101,7 @@
     if (fresh.session?.request !== row.session?.request || fresh.session?.pending) {
       throw new Error('The conversation changed. Open the saved project before sending your draft.');
     }
-    if (!local && ((canReuse(row) && !grant) || (grant && (!grant.available || Date.parse(grant.expiresAt) <= Date.now())))) {
+    if (!local && ((target.source && !grant) || (grant && (!grant.available || !(Date.parse(grant.expiresAt) > Date.now()))))) {
       throw new Error('Sign-in access changed. Go back and reconnect before sending your draft.');
     }
   }
@@ -136,6 +139,10 @@
   async function launch(row: Workspace) {
     if (sending || stop.signal.aborted) return;
     sending = true;
+    interrupted = false;
+    error = '';
+    beforeSend = undefined;
+    let safe = true;
     status = 'Starting your project…';
     try {
       const fresh = await checkWorkspace(row);
@@ -145,6 +152,9 @@
         return;
       }
       const session = await authorizedSession();
+      // From the first file or command onwards delivery can be uncertain.
+      // Recover using the existing receipts. Never replay the submission.
+      safe = false;
       const upload = await attach(fresh);
       if (stop.signal.aborted) return;
       status = 'Sending your first prompt…';
@@ -158,6 +168,11 @@
       if (!accepted && session.rejected) throw new Error(session.error);
       if (!stop.signal.aborted) finish(session, fresh, accepted);
     } catch (cause) {
+      if (safe && cause instanceof SetupDisconnected && !stop.signal.aborted) {
+        beforeSend = row;
+        interrupted = true;
+        sending = false;
+      }
       error = cause instanceof Error ? cause.message : 'Check command delivery in Code.';
     }
   }

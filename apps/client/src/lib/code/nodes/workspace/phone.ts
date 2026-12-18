@@ -164,7 +164,17 @@ export async function prepare(setup: Setup): Promise<Workspace> {
   if (storage.getItem(key + ':enabled') === id) throw new Error('Code is disabled. Enable it in Manage workspaces.');
   await check(setup);
   const enabled = await api.enable(device, id, true);
-  if (!enabled.ok) throw new Error(enabled.error.message);
+  if (!enabled.ok && enabled.error.code !== 'unreachable') throw new Error(enabled.error.message);
+  // If the acknowledgement was lost, check the same generation. Do not
+  // repeat an enable that could override a later explicit disable.
+  if (!enabled.ok) {
+    storage.setItem(key + ':enabled', id);
+    setup.progress('Checking whether Code was enabled…');
+    await check(setup);
+    const observed = await current(setup, id, generation);
+    if (!observed?.enabled) throw new Error('Code is disabled. Enable it in Manage workspaces.');
+    return observed;
+  }
   storage.setItem(key + ':enabled', id);
   return waitFor(setup, async () => {
     const next = await current(setup, id, generation);

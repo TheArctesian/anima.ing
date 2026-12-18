@@ -142,3 +142,71 @@ fn local_agent_remote_launch_is_supervised_and_runtime_scoped() {
     old_claim.as_object_mut().unwrap().remove("local_model");
     assert!(serde_json::from_value::<LaunchParameters>(old_claim).is_err());
 }
+
+#[test]
+fn custom_creation_requires_the_exact_offered_private_root_and_current_grant() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let temp = tempfile::tempdir().unwrap();
+    let user = temp.path().canonicalize().unwrap();
+    let home = Home::at(user.join("daemon"));
+    home.ensure().unwrap();
+    let root = user.join("My Projects");
+    std::fs::create_dir(&root).unwrap();
+    std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let project = Uuid::now_v7();
+    let target = Target {
+        project,
+        folder: root.clone(),
+        program: Program::Codex,
+    };
+    private_file::write(
+        home.dir(),
+        "thread-sync.json",
+        br#"{"shareTranscripts":true}"#,
+    )
+    .unwrap();
+    let configure = |grant: &Path| {
+        let settings = Settings {
+            threads: true,
+            allowed_folders: vec![grant.to_owned()],
+            ceiling: Mode::Ask,
+            targets: vec![target.clone()],
+        };
+        private_file::write(
+            home.dir(),
+            SETTINGS,
+            &serde_json::to_vec(&settings).unwrap(),
+        )
+        .unwrap();
+        Policy::read(&home, user.clone())
+    };
+    let mut launch = LaunchParameters {
+        launch: Uuid::now_v7(),
+        account: Uuid::now_v7(),
+        program: Program::Codex,
+        folder: root.join("Clock"),
+        access: Mode::Ask,
+        local_model: None,
+        session: None,
+        unattended: false,
+    };
+    let run = |policy: &Policy, request: &LaunchParameters| {
+        policy.prepare_launch(project, request, &policy.configured_targets())
+    };
+    assert!(run(&configure(&user), &launch).is_err());
+    assert!(!launch.folder.exists());
+    let policy = configure(&root);
+    launch.unattended = true;
+    assert!(run(&policy, &launch).is_err());
+    launch.unattended = false;
+    assert_eq!(run(&policy, &launch), Ok(Mode::Ask));
+    assert!(launch.folder.is_dir());
+    assert_eq!(policy.configured_targets().len(), 2);
+    let old = root.join("personal");
+    std::fs::create_dir(&old).unwrap();
+    launch.folder = old;
+    assert!(run(&policy, &launch).is_err());
+    launch.folder = root.join("Clock/nested");
+    assert_eq!(run(&policy, &launch), Ok(Mode::Ask));
+    assert!(run(&configure(&user), &launch).is_err());
+}

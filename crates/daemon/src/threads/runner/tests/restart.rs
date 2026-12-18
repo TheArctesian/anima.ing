@@ -83,3 +83,14 @@ fn thr_030_a_new_watch_gets_the_row_and_each_waiting_request_with_new_numbers() 
         "what one new watch gets is not kept for the others"
     );
 }
+
+#[test]
+fn shared_provider_binding_survives_restart_without_adopting_older_threads() {
+    let mut thread = held_claude();
+    thread.shared_provider = true;
+    let mut saved = serde_json::to_value(thread.saved()).expect("saved");
+    let restore = |value| Thread::restore(serde_json::from_value(value).expect("reads"), None);
+    assert!(restore(saved.clone()).shared_provider);
+    saved.as_object_mut().unwrap().remove("shared_provider");
+    assert!(!restore(saved).shared_provider);
+}
