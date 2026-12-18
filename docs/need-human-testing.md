@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-469 | The bootstrap of a real legacy daemon into the second unit of ROL-015, with its real check at the hub (U28, R-897) | A disposable Linux machine with a legacy daemon enrolled to a test hub, and a signed release that holds U6-daemon | Open |
 | HT-468 | A rollout of a real daemon release updates two machines and rolls one back (U6-hub) | A hub of this branch with `ANIMA_RELEASE_STORE`, two Linux machines with daemons of the U6-daemon branch, and a published daemon release above their version | Open |
 | HT-465 | The daemon replaces itself through the second unit with real releases and a real hub (U6-daemon) | A Linux x86_64 test machine with systemd, a hub with U6-hub, the installer of U28, two stable and two nightly daemon releases | Open |
 | HT-464 | The hub reads, checks and keeps a published daemon release (U6-hub) | A computer with an `anima-hub` program of this branch and network access to `releases.anima.ing` | Open |
@@ -12997,6 +12998,57 @@ carries its commit, or that a real Anima OS device sends the updater `anima_os`.
 
 17 December 2026, Linux and Brave. Read-only checks found title and author fields across all seven Audible US pages, including titles without product links. Goodreads reached its displayed total with unique book IDs after scrolling. Letterboxd exposed stable viewing IDs, film titles, release years and watch dates throughout the signed-in diary. The Kindle Notebook empty message was present. The isolated companion tests use synthetic books. Check signed-in refresh after restart, an audible-cli profile, and scheduled Letterboxd refresh before closing HT-442. Leave StoryGraph and Kindle account support for a contributor with test accounts. No live data was sent to a hub.
 
+## HT-469 — The bootstrap of a real legacy daemon (U28, R-897, ROL-044, ROL-018)
+
+State: Open. Built on branch `updates/u28-bootstrap` (task U28 of
+[daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md)): the command `anima-daemon bootstrap`
+(`crates/daemon/src/bootstrap/`) and the [procedure](procedures/daemon-bootstrap.md). The
+[U28 record](research/updates/u28-bootstrap.md) ran it on a disposable VM with a fake legacy install, shell programs
+in place of the daemon and a release signed with a test key (R-900 item 2).
+
+The U11 review of U28 (S1 to S6) is corrected on the branch; the VM record has its run 3 (the fetch process with no
+terminal, as the account and not dumpable, and a lower version refused).
+
+Not covered by the tests and the VM: a real legacy daemon (`0.1.0`) with a real enrolment, a real token and a real
+buffer; a real hub that accepts the first push of the new daemon (the check of ROL-029); a release signed with the
+stable key; the fetch of the release as the account `anima-daemon` (the second process that the command starts) from
+a real hub and from the real release host, which the unit tests prove only with a fake hub and a fake release host in
+one process; the version and the updater that the hub shows after the bootstrap.
+The success of the check needs a daemon that writes the mark of its check, which is task U6-daemon. Do these steps
+only after that task is in a release. Do not use one of the four production machines before the steps pass on a
+disposable machine (R-897 item 2).
+
+1. Before the rollout, on one of the four production machines, run `systemctl list-unit-files 'anima*'` and, as the
+   user who installed the daemon, `systemctl --user list-unit-files 'anima*'` (R-909 item 2). This changes
+   nothing. Expected: the first lists `anima-daemon.service` and the second lists no unit of Anima. Write the result
+   here. If the second lists `anima-daemon.service`, stop: the machine has a user unit, which the bootstrap refuses.
+2. On a disposable Linux machine (x86-64, systemd), install a legacy daemon as a system unit
+   (`sudo anima-daemon install --system`) and enrol it with a test hub. Wait for one push. Expected: the Device page
+   says "Updates: Needs a manual installation".
+3. Write the SHA-256 of `/var/lib/anima-daemon/token` and of each file of `/var/lib/anima-daemon` (as root, with
+   `find /var/lib/anima-daemon -type f -not -path '*/check/*' -exec sha256sum {} +`). Do not write the content of a file.
+4. Do steps 2 to 4 of the procedure with no source flag (the fetch from the hub). Expected with a test hub that holds U6-hub
+   (R-908 item 4): `Begin`. Expected with a hub release before U6-hub: "the hub does not give this release to this
+   machine (404 NO_RELEASE) ... run again with --from-release-host", and step 3 gives the same digests. In each case
+   the output holds no hub address and no token.
+5. Do steps 4 and 5 of the procedure with no flag if step 4 answered `Begin`, else with `--from-release-host`, with the
+   release that holds U6-daemon. Run step 5 from an SSH session with a terminal (`ssh -t`). Expected: step 4 answers
+   `Begin` and makes no folder (`/var/lib/anima-daemon-bootstrap` is not made by it); with `--from-release-host`
+   step 5 first prints the SHA-256 of the program, the same as the value of `sha256sum` in step 3 of the procedure;
+   step 5 answers "the daemon <version> runs with the second unit" in less than 4 minutes. `/usr/local/lib/anima-daemon` is owned by `root:root` with mode 0755, and
+   `/var/lib/anima-daemon-bootstrap-release` does not exist.
+6. Do step 3 again. Expected: the same digests, apart from files that the new daemon writes in its normal work (the
+   buffer). The device keeps its name and its history at the hub, and no new device is made.
+7. Open the Device page. Expected: the new version, and "Updates" says that the daemon updates itself (`unit`).
+8. Run the bootstrap command again. Expected: "this machine already has the second unit: nothing changed".
+9. Start a one-machine rollout to a later release from the client. Expected: the daemon updates through the second
+   unit, with no command on the machine.
+10. On a second disposable machine, do step 2, then start the bootstrap and switch off the network of the machine
+    for 4 minutes during the check. Expected: the command says `no_check` and that the legacy daemon runs again. The
+    Device page shows the legacy version when the network is back.
+
+Result: Open.
+
 ## HT-449 — The restart into an update when idle (U18)
 
 Status: Open. Task U18 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); UPD-003, UPD-004,
@@ -13074,7 +13126,7 @@ routes, keeps each rollout and its steps, and gives the state through `anima upd
 `anima_update_status`. With R-908: one update check for each machine whose daemon updates itself, which goes down at
 a rollback or a halt and sends its notification as each check does; the hub's own computer in the last step; the
 releases that the release host does not have in `anima update status`; and the release for a daemon with no `update`
-member. The machine side is U6-daemon (HT-467).
+member. The machine side is U6-daemon (HT-465).
 
 What the tests did not cover: the tests of the rules run on values, and the tests of the routes run against a database
 with an empty folder. No test runs a real daemon against a real hub over the link, a release signed with the real
