@@ -250,14 +250,14 @@ functions owned by the owner role). Outbox rows are deleted 7 days after `sent_a
 
 devices.map_groups holds one override per device. Absence means automatic, an empty
 name means separate. devices.map_fixes holds one latest observation per enrolled daemon,
-current for five minutes. Migration 2235 retains a last known fix for at most seven
+current for five minutes. Migration 2236 retains a last known fix for at most seven
 days. Reads apply the cutoff even before cleanup. A withdrawal clears coordinates.
 The timestamp watermark on devices.map_reporting survives cleanup until replacement
 or revocation. That row also records negotiated capability, last check-in, withdrawal
 and default-off permission to contribute a fix. Disabling placement removes the fix
 and sharing grant. No position history.
 
-Migration 2236 creates an independent random namespace in devices.map_scope.
+Migration 2237 creates an independent random namespace in devices.map_scope.
 devices.map_network holds at most one physical network observation per enrollment,
 with its arrival on this network and latest sample time. Exclude it after two minutes.
 Only signed measurements acquired on that network after consent can contribute.

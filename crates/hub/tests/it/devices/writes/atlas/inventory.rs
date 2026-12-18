@@ -52,7 +52,7 @@ async fn legacy_upgrade_preserves_pins_without_granting_consent(pool: PgPool) {
     let legacy = Migrator {
         migrations: MIGRATIONS
             .iter()
-            .filter(|m| m.version < 2235 || matches!(m.version, 3300 | 3301))
+            .filter(|m| m.version < 2236 || matches!(m.version, 3300 | 3301))
             .cloned()
             .collect::<Vec<_>>()
             .into(),
@@ -73,6 +73,7 @@ async fn legacy_upgrade_preserves_pins_without_granting_consent(pool: PgPool) {
     let phone = entry(&rows, PVE_01);
     assert_eq!(phone["locationStatus"], "current");
     assert_eq!(phone["shareLocation"], false);
+    assert_eq!(phone["source"], "system");
     assert_eq!(phone["latitude"], 53.35);
     let disabled = entry(&rows, DOCKER_HOST);
     assert_eq!(disabled["locationStatus"], "disabled");
