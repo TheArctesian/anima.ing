@@ -3,8 +3,8 @@ task: B8qa
 plan: docs/plans/projects-and-builds-plan.md
 machine: Stephen’s MacBook Pro (2)
 agent: Codex
-branch: fix/nightly-mac-order
+branch: fix/nightly-doctor
 started: 2026-12-18
 ---
 
-Run macOS signature-sensitive tests before the bulk suite (TH111, THR-113).
+Synchronize the malformed MCP doctor response (MCP-039, MI7).
