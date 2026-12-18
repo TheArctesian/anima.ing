@@ -13139,6 +13139,38 @@ again with two nightly releases on a machine of the nightly channel.
 4. Update to N+1 again and run `systemctl reboot` in the first 3 minutes after the restart of the daemon. Expected:
    after the boot the hub shows N+1 "installed".
 
+## HT-466 — The monthly usage and extra use of a real account in Settings, the command line and MCP (HM-T69)
+
+Status: Open. Related: HM-T69 of [hosted-mode.md](proposals/hosted-mode.md), R-906 and
+[contracts/account-usage.md](../contracts/account-usage.md) Section 2.1.
+
+Built on the branch `plans/one-monthly-usage`: the rows "Monthly usage" and "Extra use" of "Plan and billing" in
+Settings (`apps/client/src/lib/hosted/usage/`), the same facts in `anima billing` and in the MCP tool
+`anima_billing_plan`. The pool gives them from the branch `usage/one-budget` of `anima-cloud`, with its budget
+switched on. The tests used sample answers. They did not prove: a real answer of the site and of the pool, the
+percentages that the account page shows, a pause at 100%, and the look of the rows in the Tauri window.
+
+Do these steps with an Anima.ing account that has one hosted hub on a paid plan, after the pool runs a build with
+the budget switched on and its costs set.
+
+1. Before the switch is on, open the hosted hub in the application, then Settings, then "Plan and billing".
+   Expected: no row "Monthly usage" and no row "Extra use".
+2. With the switch on, open the section again. Expected: "Monthly usage" with a percentage used and the day it
+   starts again, and "Extra use" "Off" with its hint. Compare the percentage with the account page on the site.
+   Expected: the same percentage.
+3. On the account page, turn on extra use with a cap of 20 dollars. Wait one minute, then open the section again.
+   Expected: "Extra use" "On, up to $20.00 a month" and "This month so far" with the extra use.
+4. Use just-in-time use, such as a VPN exit, until the monthly usage is used up and extra use reaches its cap.
+   Expected: "Monthly usage" "All used", with the words that just-in-time use is paused, that the hub keeps running
+   and that the cap can be raised in the account. The hub keeps running.
+5. Run `anima billing`, then `anima billing --json`. Expected: the same rows and words as Settings, and
+   `monthlyUsage` in the JSON.
+6. In an agent with `anima mcp`, ask for the plan. Expected: the tool `anima_billing_plan` gives the same
+   `monthlyUsage` as step 5.
+7. Open the section on an account on the free plan. Expected: "Monthly usage" "None", with the words that the plan
+   includes the hub, and no row "Extra use".
+
+Result: Open.
 ## HT-455 — Anima OS updates itself with no person (OS5-A2, check 1)
 
 Status: Open. Built: `crates/anima-os-update/src/unattended.rs`, `os/modules/updates.nix` (timer `anima-update-unattended`). The unit tests do not restart a real system. Record: [unattended updates](research/spare-computer-os/unattended-updates-2026-12-17.md). The harness `os/tests/vm/unattended_test.py` runs checks 1 to 4 and part of check 6 in one run of about 40 minutes.
