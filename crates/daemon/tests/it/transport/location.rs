@@ -60,7 +60,12 @@ async fn k8_1_a_daemon_with_the_old_link_origin_pushes_by_its_socket_and_sends_n
         "1"
     );
     assert_eq!(pushes[0].body["device"], batch().device.to_string());
-    assert!(pushes[0].bearer.as_deref() == Some(token().expose()));
+    assert!(
+        pushes[0]
+            .bearer
+            .as_deref()
+            .is_some_and(|v| v == token().expose())
+    );
     assert!(
         on_the_port.seen("push").is_empty(),
         "the token went to a TCP port"

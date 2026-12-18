@@ -56,8 +56,6 @@ fn hmd_055_the_build_revision_and_runtime_environment_do_not_change_the_version_
         format!("anima-daemon {}\n", env!("CARGO_PKG_VERSION"))
     );
     let revision = option_env!("ANIMA_SOURCE_REVISION").filter(|s| !s.is_empty());
-    let expected = revision
-        .map(|value| format!("source revision {value}\n"))
-        .unwrap_or_default();
+    let expected = revision.map_or_default(|value| format!("source revision {value}\n"));
     assert_eq!(String::from_utf8_lossy(&output.stderr), expected);
 }
