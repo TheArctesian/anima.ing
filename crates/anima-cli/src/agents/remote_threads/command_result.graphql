@@ -1,0 +1,3 @@
+query RemoteCommandResult($command: ID!) {
+  agentThreadCommand(command: $command) { command state cause }
+}

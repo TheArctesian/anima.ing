@@ -34,8 +34,12 @@ pub(in crate::fleet::agent_threads) async fn enqueue(
     }
     let inserted = sqlx::query(
         "INSERT INTO agent_threads.commands
-        (request,device_id,workspace,generation,principal,payload,state,created_at,expires_at)
-        VALUES ($1,$2,$3,$4,$5,$6,'queued',$7,$8) ON CONFLICT (request) DO NOTHING",
+        (request,device_id,workspace,generation,principal,payload,state,created_at,expires_at,provider_access)
+        VALUES ($1,$2,$3,$4,$5,$6,'queued',$7,$8,
+            (SELECT g.access_id FROM agent_threads.provider_grants g
+             WHERE g.device_id=$2 AND g.workspace=$3 AND g.generation=$4 AND g.principal=$5
+               AND $6::jsonb->'action'->>'call'='start' AND g.program=$6::jsonb->'action'->>'program'
+               AND coalesce($6::jsonb->'action'->>'model','') !~ '^@(ollama|lmstudio|local)/')) ON CONFLICT (request) DO NOTHING",
     )
     .bind(command.request)
     .bind(device)

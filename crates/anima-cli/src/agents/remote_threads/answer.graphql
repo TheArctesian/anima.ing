@@ -1,0 +1,3 @@
+mutation RemoteAnswer($input: AgentThreadAnswerInput!) {
+  answerAgentThreadRequest(input: $input) { command state cause }
+}

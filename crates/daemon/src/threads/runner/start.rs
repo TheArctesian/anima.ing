@@ -281,7 +281,9 @@ impl Runner {
         self.rights_copy(id, path.clone());
         let codex = self.codex_for_start(&row, &new, &path);
         self.silence.started(id, new.program, path);
-        self.threads.insert(id, thread_for_start(&new, row, codex));
+        let mut thread = thread_for_start(&new, row, codex);
+        thread.shared_provider = shares_sign_in(&new, &action);
+        self.threads.insert(id, thread);
         self.tree_start_kept(id, &new.tree);
         // The hold of the Git engine counts the roots of this thread before its agent starts,
         // and no root of its sandbox is shared with a different running thread (THR-050).
@@ -322,25 +324,6 @@ impl Runner {
         self.rights_now();
     }
 
-    /// Ends each thread that is still starting after [`super::silence::FIRST_ANSWER`]; its end
-    /// says which program at which path said nothing (TH97).
-    pub(super) async fn end_the_silent(&mut self) {
-        self.expire_side_chats().await;
-        let threads: Vec<_> = self
-            .threads
-            .values()
-            .map(|thread| (thread.row.id, thread.row.state, thread.row.started))
-            .collect();
-        for id in self.silence.overdue(&threads, chrono::Utc::now()) {
-            let stop = wire::Action::Stop {
-                thread: id.to_string(),
-            };
-            if self.command(stop).await.is_some() {
-                self.note(super::log::Kind::Stop, Some(id), "no first answer");
-            }
-        }
-    }
-
     /// Asks the login shell again for its environment, at most once in [`ASK_AGAIN`]: it may not
     /// have answered when the daemon started on a busy computer. The answer is kept only when it
     /// finds the program, so that a shell that does not answer does not take a good environment.
@@ -354,4 +337,17 @@ impl Runner {
             self.env = env;
         }
     }
+}
+
+fn shares_sign_in(new: &NewThread, action: &wire::Action) -> bool {
+    #[cfg(target_os = "linux")]
+    if new.managed_id.is_some()
+        && new.provider_address.is_none()
+        && let wire::Action::Start { env, .. } = action
+    {
+        return crate::workspace_auth::bound(new.program, env);
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = (new, action);
+    false
 }

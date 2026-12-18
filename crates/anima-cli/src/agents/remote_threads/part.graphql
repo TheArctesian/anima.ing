@@ -1,0 +1,1 @@
+mutation RemotePart($input: AgentThreadPartInput!) { uploadAgentThreadPart(input: $input) }
