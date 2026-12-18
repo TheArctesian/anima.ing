@@ -125,6 +125,9 @@ pub struct Pusher {
     marked: bool,
     /// The key of the device; `None` for a pusher that signs nothing.
     device_keys: Option<device_key::DeviceKeys>,
+    /// The update of this daemon (K8 Section 8); `None` where only a person replaces it (ROL-044).
+    #[cfg(target_os = "linux")]
+    updates: Option<crate::update::fetch::Updates>,
     /// How this machine replaces the program, from its distribution (R-897, AOS-030).
     updater: daemon_core::wire::Updater,
 }
@@ -162,7 +165,9 @@ impl Pusher {
             estimate: anima_location::Estimate::default(),
             marked: false,
             device_keys: None,
-            updater: batch::updater(None),
+            #[cfg(target_os = "linux")]
+            updates: None,
+            updater: daemon_core::wire::Updater::None,
         }
     }
 
@@ -193,10 +198,7 @@ impl Pusher {
             Event::Inventory(inventory) => self.announced.inventory = Some(inventory),
             Event::Hardware(hardware) => self.announced.hardware = Some(hardware),
             Event::Containers(sample) => self.replace_containers(sample),
-            Event::Distribution(id) => {
-                self.updater = batch::updater(Some(&id));
-                self.announced.distribution = Some(id);
-            }
+            Event::Distribution(id) => self.announce_distribution(id),
             Event::AgentUsage(report) => self.usage.take(report),
             #[cfg(unix)]
             Event::ThreadSummaries(batch) => self.thread_summaries.replace(batch),
@@ -270,6 +272,7 @@ impl Pusher {
                     self.usage.done();
                     self.limit = pacing::grown(count);
                     self.recovered();
+                    self.update_accepted();
                     if let Answer::Accepted(Some(accepted)) = answer {
                         self.follow_accepted(&batch, accepted, now).await;
                     }

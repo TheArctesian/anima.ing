@@ -1,0 +1,14 @@
+[package]
+name = "u6-test-signer"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+release-record = { path = "../../../../../../crates/release-record" }
+updater-signature = { path = "../../../../../../crates/updater-signature" }
+minisign = "0.10"
+base64 = "0.22"
+sha2 = "0.10"
+
+[workspace]

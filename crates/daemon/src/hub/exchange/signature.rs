@@ -10,7 +10,7 @@ use crate::device_key::{CLOCK, SIGNER};
 /// The header `Anima-Signature` of a call with a bearer, when the process has a signing key
 /// (K8 Section 12): the enrolment and a daemon with no key send none. A key of the TPM signs
 /// off the async threads.
-pub(super) async fn signature(call: &Call<'_>) -> Result<Option<String>, Cause> {
+pub(in crate::hub) async fn signature(call: &Call<'_>) -> Result<Option<String>, Cause> {
     let (Some(_), Some(signing)) = (call.bearer, SIGNER.current()) else {
         return Ok(None);
     };
