@@ -222,7 +222,7 @@ in pkgs.testers.runNixOSTest {
     machine.succeed("touch /persist/anima-admission/reservations/active")
     machine.succeed(f"date -s '@{start + 5}'; systemctl start anima-update-window.service")
     blocked = activation_window()
-    assert blocked["phase"] == "deferred" and "reservations are active" in blocked["reason"]
+    assert blocked["phase"] == "deferred" and "Waiting on a work reservation" in blocked["reason"], blocked
     machine.succeed(f"date -s '@{end + 5}'; rm /persist/anima-admission/reservations/active; systemctl start anima-update-window.service")
     assert activation_window()["phase"] == "expired"
     machine.succeed("test ! -e /persist/anima-updates/activation-window.armed")
@@ -246,8 +246,14 @@ in pkgs.testers.runNixOSTest {
     machine.succeed("test $(readlink -f /run/current-system) != '${candidate}'")
     interrupted = "import json,pathlib; p=pathlib.Path('/persist/anima-updates/state.json'); s=json.loads(p.read_text()); s['phase']='booting'; p.write_text(json.dumps(s))"
     machine.succeed("python3 -c " + shlex.quote(interrupted))
+    # The candidate entry still has its first count: the switch never happened, so the update
+    # stays staged once (OS5-A2). A second such start is a failure and quarantines the release.
+    kept = json.loads(machine.succeed(prefix + "health"))["value"]
+    assert kept["phase"] == "staged" and kept["interrupted"] == 1, kept
+    machine.succeed("python3 -c " + shlex.quote(interrupted))
     recovered = json.loads(machine.succeed(prefix + "health"))["value"]
     assert recovered["phase"] == "rolled-back" and recovered["highest"] == "20261121000000"
+    machine.succeed("jq -e '.versions == [\"20261121000000\"]' /persist/anima-updates/quarantine.json")
     held = json.loads(machine.succeed(prefix + "automatic"))["value"]
     assert held["phase"] == "held" and held["reason"] == "previous-rollback"
     assert json.loads(machine.succeed(prefix + "status"))["value"]["phase"] == "rolled-back"

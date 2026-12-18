@@ -6,6 +6,7 @@ use crate::{
     source_work::{Coordinator, Transfer},
     token_store::Credential,
 };
+use anima_os_maintenance::restart_locks::RestartLock;
 use chrono::Utc;
 use daemon_core::wire::RefusalCode;
 use daemon_core::{artifact::Receipt, wire::DaemonToken};
@@ -167,6 +168,8 @@ impl Delivery {
 #[derive(Default)]
 struct Uploads {
     active: Option<Uuid>,
+    /// Holds a restart of Anima OS until the upload ends (AOS-046).
+    restart_lock: Option<RestartLock>,
     task: JoinSet<(Transfer, Answer<Receipt>)>,
 }
 
@@ -177,6 +180,7 @@ impl Uploads {
         completed: Option<Result<(Transfer, Answer<Receipt>), tokio::task::JoinError>>,
     ) {
         self.active = None;
+        self.restart_lock = None;
         if let Some(Ok((transfer, Answer::Accepted(receipt)))) = completed
             && let Some(owner) = owner
             && owner.current().await
@@ -201,6 +205,16 @@ impl Uploads {
             let Ok(hub) = owner.hub(&target.hub) else {
                 return;
             };
+            let short = transfer.execution.simple().to_string();
+            let job = format!("artifact upload {}", short.get(..8).unwrap_or(&short));
+            // While a restart is being prepared no lock is given: the upload starts after it.
+            match RestartLock::hold(&job) {
+                Ok(lock) => self.restart_lock = lock,
+                Err(error) => {
+                    tracing::info!("The artifact upload waits for the device: {error}");
+                    return;
+                }
+            }
             self.active = Some(transfer.execution);
             self.task.spawn(async move {
                 let result = hub

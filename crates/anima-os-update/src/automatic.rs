@@ -1,4 +1,4 @@
-use crate::{Result, feed, state, update};
+use crate::{Result, feed, quarantine, state, update};
 use serde_json::{Value, json};
 
 /// Timer runs never activate a system or retry the release that last rolled back.
@@ -15,7 +15,8 @@ pub async fn run() -> Result<Value> {
     if checked["available"] == false {
         return Ok(json!({"phase":"current","version":release.version}));
     }
-    if retained["phase"] == "rolled-back" && retained["version"] == release.version {
+    let fell_back = retained["phase"] == "rolled-back" && retained["version"] == release.version;
+    if fell_back || quarantine::holds(&release.version)? {
         return Ok(json!({"phase":"held","reason":"previous-rollback","version":release.version}));
     }
     update::download_checked(checked).await

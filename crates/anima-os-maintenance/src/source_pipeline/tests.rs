@@ -32,7 +32,7 @@ async fn draining_holds_new_jobs_and_power_while_the_accepted_pipeline_changes_s
     assert_eq!(impact["sourceInProgress"], true);
     assert_eq!(impact["ready"], false);
     assert!(matches!(Lease::prepare(Operation::Restart).await,
-        Err(Error::Refused(message)) if message.contains("accepted source build")));
+        Err(Error::Waiting(jobs)) if jobs.contains("source build")));
 
     let admission = Admission::acquire().unwrap();
     assert!(

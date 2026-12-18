@@ -32,6 +32,32 @@ pub(super) fn count() -> Result<usize, Error> {
     Ok(count)
 }
 
+/// The work of each reservation, as "waiting on <job>" names it (AOS-046). A reservation that
+/// cannot be read still holds the restart.
+pub(super) fn named() -> Result<Vec<String>, Error> {
+    let mut names = Vec::new();
+    for entry in fs::read_dir(DIRECTORY)?.take(LIMIT + 1) {
+        if names.len() >= LIMIT {
+            return Err(Error::Refused(
+                "The agent and build reservation inventory exceeded its limit.",
+            ));
+        }
+        let name = match read::<Reservation>(&entry?.path()) {
+            Ok(reservation) => {
+                let short = reservation.run.simple().to_string();
+                let short = short.get(..8).unwrap_or(&short);
+                match reservation.runtime {
+                    RuntimeOwner::Docker => format!("agent workspace {short}"),
+                    RuntimeOwner::SystemdBuild => format!("build {short}"),
+                }
+            }
+            Err(_) => "a work reservation that needs reconciliation".to_owned(),
+        };
+        names.push(name);
+    }
+    Ok(names)
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum RuntimeOwner {

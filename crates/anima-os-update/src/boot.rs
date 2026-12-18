@@ -118,6 +118,11 @@ pub fn check_activation(candidate: &str, previous: &str) -> Result<()> {
     cutover::fallback(entries, previous, format)
 }
 
+/// The candidate entry still has its first count: the boot loader never tried it.
+pub fn candidate_untried() -> bool {
+    Path::new(ENTRIES).join("anima-candidate+2.conf").is_file()
+}
+
 pub fn check_rollback(previous: &str) -> Result<()> {
     require_entry(
         &Path::new(ENTRIES).join("anima-current.conf"),

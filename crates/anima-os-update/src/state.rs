@@ -117,6 +117,11 @@ pub fn reviewed_status() -> Result<Value> {
     let activate = review_revision("activate", &value, &boot)?;
     value["activationWindow"] =
         crate::window::status(&activate).unwrap_or_else(|_| json!({"phase":"unavailable"}));
+    value["unattended"] = crate::unattended::status();
+    value["restartDrain"] = anima_os_maintenance::drain_record::DrainRecord::read()
+        .ok()
+        .flatten()
+        .map_or(Value::Null, |record| json!(record));
     value["review"] = json!({
         "activate": activate,
         "rollback": review_revision("rollback", &value, &boot)?,
