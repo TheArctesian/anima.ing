@@ -92,6 +92,7 @@ x509-parser = "0.18"
 rand = "0.10"
 # The source App key (SRC-002, PRJ-018): an RS256 JWT signed with `ring`, the PEM read by `rustls-pki-types`.
 ring = "0.17"
+socket2 = { version = "0.6", features = ["all"] }
 rustls-pki-types = { version = "1", features = ["std"] }
 rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
 argon2 = { version = "0.6", default-features = false, features = ["alloc", "password-hash", "zeroize"] }

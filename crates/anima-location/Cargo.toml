@@ -9,6 +9,8 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+base64.workspace = true
+socket2.workspace = true
 chrono.workspace = true
 daemon-core = { path = "../daemon-core" }
 reqwest.workspace = true
@@ -16,3 +18,6 @@ serde_json.workspace = true
 ring.workspace = true
 tokio = { workspace = true, features = ["process"] }
 uuid.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }

@@ -2,6 +2,7 @@
 #[cfg(unix)]
 mod cloud;
 pub mod physical;
+pub mod proximity;
 mod witness;
 
 use chrono::{DateTime, TimeDelta, Utc};
