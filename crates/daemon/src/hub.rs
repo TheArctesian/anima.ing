@@ -31,6 +31,8 @@ mod sign_ins;
 mod turns;
 #[cfg(unix)]
 mod unix;
+#[cfg(target_os = "linux")]
+pub mod update;
 #[cfg(windows)]
 mod windows;
 pub mod work;
