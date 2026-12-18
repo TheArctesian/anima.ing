@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { POOL_ANSWER, withHub } from './usage.fixture';
-import { NOT_CHARGED, PAID_BY_ANOTHER, amountText, billingText, figuresTime, hoursText, hubDataBytes, parseUsage, planDiskText, priceText } from './usage';
+import { amountText } from './money';
+import { NOT_CHARGED, PAID_BY_ANOTHER, billingText, figuresTime, hoursText, hubDataBytes, parseUsage, planDiskText, priceText } from './usage';
 
 
 describe('the figures of the account (HMD-073, contracts/account-usage.md)', () => {
@@ -21,6 +22,12 @@ describe('the figures of the account (HMD-073, contracts/account-usage.md)', () 
     expect(parseUsage(two, 'h2')?.plan.name).toBe('Free');
     expect(parseUsage(two)).toBeUndefined();
     expect(parseUsage(POOL_ANSWER, 'hub')?.plan.name).toBe('Hobby');
+  });
+
+  it('R-906: with several hubs and none named, takes the one the plan includes; a further hub has no price of its own', () => {
+    const two = { ...POOL_ANSWER, hubs: [POOL_ANSWER.hubs[0], { ...POOL_ANSWER.hubs[0], id: 'h2', included: false }] };
+    expect([parseUsage(two)?.further, parseUsage(two)?.price?.running.minor]).toEqual([false, 700]);
+    expect(parseUsage(two, 'h2')?.further).toBe(true);
   });
 
   it('refuses an answer with a member missing or of the wrong kind', () => {
