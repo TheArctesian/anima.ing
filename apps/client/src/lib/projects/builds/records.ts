@@ -16,6 +16,12 @@ export function identity(value: unknown): value is string {
 }
 
 export function options(value: unknown): Omit<BuildInput, 'request'> | null {
+  const selection = parseSelection(value);
+  return selection?.commit === '0'.repeat(40) ? null : selection;
+}
+
+// Preserve old receipts for lookup even when new submissions would be refused.
+function parseSelection(value: unknown): Omit<BuildInput, 'request'> | null {
   const input = object(value);
   if (!input || !identity(input.repository) || typeof input.commit !== 'string' || !/^[0-9a-f]{40}$/iu.test(input.commit)) return null;
   const { target, strategy, memoryMib } = input;
@@ -29,24 +35,26 @@ function readIntent(value: unknown): BuildIntent | null {
   const row = object(value);
   const input = object(row?.input);
   const request = input?.request;
-  const selection = options(input);
+  const selection = parseSelection(input);
   if (!row || !identity(request) || !selection || !(row.job === null || identity(row.job))) return null;
   return { input: { request, ...selection }, job: row.job };
 }
 
-export function load(storage: Storage | null, key: string): BuildIntent[] {
+export function load(storage: Storage | null, key: string): BuildIntent[] | null {
   try {
     const raw = storage?.getItem(key);
-    if (!raw || raw.length > 8192) return [];
+    if (raw === null) return [];
+    if (!raw || raw.length > 8192) return null;
     const values: unknown = JSON.parse(raw);
-    if (!Array.isArray(values) || values.length > limit) return [];
+    if (!Array.isArray(values) || values.length > limit) return null;
     const unique = new Map<string, BuildIntent>();
     for (const value of values as unknown[]) {
       const intent = readIntent(value);
-      if (intent !== null) unique.set(intent.input.request, intent);
+      if (!intent || unique.has(intent.input.request)) return null;
+      unique.set(intent.input.request, intent);
     }
     return [...unique.values()];
-  } catch { return []; }
+  } catch { return null; }
 }
 
 export function save(storage: Storage | null, key: string, values: BuildIntent[]): boolean {
@@ -58,7 +66,7 @@ export function save(storage: Storage | null, key: string, values: BuildIntent[]
 const labels: Record<string, string> = {
   queued: 'Queued', claimed: 'Assigned', preparing: 'Preparing source',
   running: 'Building image', finishing: 'Verifying and retaining image',
-  done: 'Image ready', failed: 'Build failed', stopped: 'Stopped',
+  done: 'Build completed', failed: 'Build failed', stopped: 'Stopped',
 };
 
 export function stateWords(build: BuildReceipt | undefined): string {

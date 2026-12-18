@@ -4,6 +4,7 @@ mod admission;
 pub mod capacity;
 pub mod cutover;
 pub mod drain;
+pub mod drain_record;
 pub mod durable;
 pub mod hosting;
 mod observation;
@@ -11,9 +12,11 @@ pub mod pressure;
 mod reconcile;
 pub mod recovery;
 pub mod reservations;
+pub mod restart_locks;
 pub mod source_capture;
 pub mod source_pipeline;
 pub mod update_window;
+pub mod workloads;
 pub use admission::{WorkAdmission, work_admission};
 pub use observation::impact;
 pub use reconcile::{release, status};
@@ -45,9 +48,12 @@ pub enum Error {
     Io(#[from] std::io::Error),
     #[error("Maintenance state is invalid; reconcile it before retrying.")]
     Json(#[from] serde_json::Error),
+    /// Running work holds the restart; the restart is deferred, never forced (AOS-046).
+    #[error("Waiting on {0}.")]
+    Waiting(String),
 }
 
-#[derive(Clone, Copy, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Operation {
     Restart,
@@ -70,7 +76,9 @@ struct Receipt {
 pub struct Lease {
     _lock: File,
     _hosting: File,
+    closure: Option<restart_locks::Closure>,
     receipt: Receipt,
+    drain: drain_record::DrainRecord,
     retain: bool,
 }
 
@@ -234,20 +242,51 @@ impl Lease {
             ));
         }
         let hosting = hosting::exclude()?;
-        let lease = Self {
+        // No new restart lock from here, so the observation below is the last word (AOS-046).
+        let closure = restart_locks::Closure::close()?;
+        let id = Uuid::now_v7();
+        let mut lease = Self {
             _lock: lock,
             _hosting: hosting,
+            closure: Some(closure),
             retain: false,
             receipt: Receipt {
                 schema: 1,
-                id: Uuid::now_v7(),
+                id,
                 operation,
                 phase: "preparing".into(),
                 admission_closed: true,
             },
+            drain: drain_record::DrainRecord::begin(
+                id,
+                operation,
+                recovery::boot_id()?,
+                unix_now(),
+            ),
         };
         save(&lease.receipt)?;
-        observation::quiescent().await?;
+        lease.drain.save()?;
+        let observed = observation::observe().await?;
+        if !observed.holds.is_empty() {
+            lease.drain.waiting(&observed.holds, unix_now());
+            lease.drain.save()?;
+            return Err(Error::Waiting(observation::summary(&observed.holds)));
+        }
+        workloads::stop_off(&observed.workloads).await?;
+        let names = |strategy| {
+            observed
+                .workloads
+                .iter()
+                .filter(|workload| workload.strategy == strategy)
+                .map(|workload| workload.name.clone())
+                .collect::<Vec<_>>()
+        };
+        lease.drain.drained(
+            &names(workloads::Strategy::Off),
+            &names(workloads::Strategy::Restart),
+            unix_now(),
+        );
+        lease.drain.save()?;
         Ok(lease)
     }
 
@@ -257,17 +296,34 @@ impl Lease {
     pub fn dispatching(&mut self) -> Result<(), Error> {
         self.receipt.phase = "dispatching".into();
         save(&self.receipt)?;
+        self.drain
+            .step(drain_record::Phase::Dispatching, unix_now());
+        self.drain.save()?;
         self.retain = true;
+        if let Some(closure) = self.closure.take() {
+            closure.keep();
+        }
         Ok(())
     }
 }
 
+fn unix_now() -> u64 {
+    SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_secs())
+}
+
 impl Drop for Lease {
     fn drop(&mut self) {
-        if !self.retain
-            && let Err(error) = fs::remove_file(RECEIPT)
-        {
+        if self.retain {
+            return;
+        }
+        if let Err(error) = fs::remove_file(RECEIPT) {
             eprintln!("anima-os-maintenance: admission remains closed: {error}");
+        }
+        self.drain.step(drain_record::Phase::Reopened, unix_now());
+        if let Err(error) = self.drain.save() {
+            eprintln!("anima-os-maintenance: the drain record was not saved: {error}");
         }
     }
 }

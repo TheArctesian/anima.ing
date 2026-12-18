@@ -251,3 +251,41 @@ async fn library_two_print_copies_replay_and_move(pool: PgPool) {
         "{events}"
     );
 }
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn library_local_profiles_keep_credentials_off_hub(pool: PgPool) {
+    let (hub, token) = signed_in(&pool).await;
+    set(&hub, &token, "library", true).await;
+    let auth = Some(token.as_str());
+    let manage =
+        "mutation($input:LibraryConnectionInput!){manageLibraryConnection(input:$input){id}}";
+    for provider in ["Audible", "Goodreads", "StoryGraph", "Kindle", "Letterboxd"] {
+        let out = hub
+            .post(
+                auth,
+                manage,
+                json!({"input":{"action":"browser","provider":provider,"label":"home"}}),
+            )
+            .await;
+        let id = &out["data"]["manageLibraryConnection"]["id"];
+        assert!(id.is_string(), "{out}");
+        let mut row = json!({"external_id":"42","title":"One","author":"Example"});
+        if provider == "Letterboxd" {
+            row["finished"] = json!("2025-01-02");
+            row["released"] = json!(2012);
+        }
+        let send = |action: &str, rows: Value| {
+            hub.post(auth,manage,json!({"input":{"action":action,"provider":provider,"id":id,"value":rows.to_string()}}))
+        };
+        assert!(send("publish", json!([row, row])).await["errors"].is_array());
+        for action in ["publish", "retry", "refresh", "expired", "publish"] {
+            let result = send(action, json!([row])).await;
+            assert!(result["errors"].is_null(), "{result}");
+        }
+        let state:(bool,bool,i64)=sqlx::query_as("select secret_id is null,checked is not null and state='ready' and next_run>now()+interval '5 hours',(select count(*) from library.incoming) from library.connection")
+            .fetch_one(&pool).await.unwrap();
+        assert_eq!(state, (true, true, 1));
+        assert!(send("disconnect", Value::Null).await["errors"].is_null());
+        assert!(send("publish", json!([row])).await["errors"].is_array());
+    }
+}

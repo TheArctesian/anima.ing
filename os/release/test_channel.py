@@ -9,7 +9,8 @@ import unittest
 from unittest.mock import patch
 import channel
 import receipt
-from feed import EVERY, SETS, digest, feed_url, verify
+from feed import EVERY, SETS, digest, feed_url, verify, verify_listing
+from package import listing
 
 
 class Storage:
@@ -81,7 +82,8 @@ class Candidate(unittest.TestCase):
         self.storage = Storage()
         signed = lambda body, **kwargs: verify(body, public, **kwargs)
         for name, replacement in [('client', lambda _: self.storage), ('fetch', self.storage.fetch),
-                                  ('verify', signed)]:
+                                  ('verify', signed),
+                                  ('verify_listing', lambda body, **kwargs: verify_listing(body, public, **kwargs))]:
             patcher = patch.object(channel, name, replacement)
             patcher.start(); self.addCleanup(patcher.stop)
         verifier = patch.object(receipt, 'verify', signed)
@@ -100,10 +102,11 @@ class Candidate(unittest.TestCase):
         if profiles is not None:
             release['profiles'] = profiles
         self.sign(release, feed / 'latest.json')
+        self.sign(listing(release, 1795000000, []), feed / 'feed-2.json', 'feed-2-manifest.json')
         return release
 
-    def sign(self, release, envelope):
-        payload = envelope.parent / 'manifest.json'
+    def sign(self, release, envelope, name='manifest.json'):
+        payload = envelope.parent / name
         payload.write_text(json.dumps(release))
         signature = subprocess.check_output(['openssl', 'dgst', '-sha256', '-sign', str(self.key), str(payload)])
         envelope.write_text(json.dumps(dict(payload=base64.b64encode(payload.read_bytes()).decode(),
@@ -145,7 +148,9 @@ class Publication(Candidate):
     def test_complete_public_bytes_promote_each_set_then_the_legacy_feed_then_the_iso(self):
         channel.publish(self.folder, self.folder / 'credentials')
         sets = [channel.PREFIX + f'sets/{name}/latest.json' for name in sorted(SETS)]
-        self.assertEqual(self.storage.writes, sets + [channel.PREFIX+'latest.json', channel.PREFIX+'latest-iso.json'])
+        listings = [channel.PREFIX + f'sets/{name}/feed-2.json' for name in sorted(SETS)] + [channel.PREFIX + 'feed-2.json']
+        self.assertEqual(self.storage.writes,
+                         sets + [channel.PREFIX+'latest.json', channel.PREFIX+'latest-iso.json'] + listings)
         for name in SETS:
             archive = self.storage.objects[channel.PREFIX + f'sets/{name}/{self.version}/system.nar.xz']
             self.assertEqual(archive, b'signed system archive of ' + self.systems[name].encode())
@@ -156,6 +161,16 @@ class Publication(Candidate):
         self.assertEqual(legacy, self.release)
         self.assertNotIn('profiles', legacy)
         self.assertEqual(legacy['system'], self.systems[EVERY])
+
+    def test_each_format_2_feed_offers_the_release_of_its_format_1_feed(self):
+        channel.publish(self.folder, self.folder / 'credentials')
+        for name in [*SETS, None]:
+            prefix = channel.PREFIX + ('' if name is None else f'sets/{name}/')
+            offered = verify_listing(self.storage.objects[prefix + 'feed-2.json'], self.folder / 'public.pem',
+                                     now=1795000000, profiles=name)
+            legacy = verify(self.storage.objects[prefix + 'latest.json'], self.folder / 'public.pem', profiles=name)
+            self.assertEqual(offered['target']['sha256'], legacy['sha256'])
+            self.assertEqual(offered['withdrawn'], [])
 
     def test_a_candidate_without_each_set_cannot_publish(self):
         for name in ('base', EVERY):

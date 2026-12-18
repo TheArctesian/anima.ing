@@ -90,6 +90,16 @@ fn ais_019_a_source_or_state_the_hub_does_not_know_is_not_refused() {
 }
 
 #[test]
+fn au_20_a_grok_session_day_reaches_the_hub() {
+    let usage = checked(with_day(|day| day.source = "grok".to_owned()))
+        .unwrap()
+        .agent_usage
+        .unwrap();
+    assert_eq!(usage.session_days.len(), 1);
+    assert_eq!(usage.session_days[0].source, Source::Grok);
+}
+
+#[test]
 fn ais_024_a_daemon_that_cannot_read_sends_its_state_and_no_session_days() {
     for state in [UsageState::SystemUnit, UsageState::TurnedOff] {
         let usage = checked(|batch| batch.agent_usage = Some(BatchAgentUsage::new(state, &[])))

@@ -57,16 +57,17 @@ type Config struct {
 
 // Link is a running hub link.
 type Link struct {
-	hub     *tunnel.Hub
-	ownKey  tunnel.DeviceKey
-	target  target
-	log     *slog.Logger
-	devices *devices.Store
-	invites *invites.Store
-	now     func() time.Time
-	streams streams
-	present presence.Book
-	asked   dial.Desk
+	exitOrders sync.Mutex
+	hub        *tunnel.Hub
+	ownKey     tunnel.DeviceKey
+	target     target
+	log        *slog.Logger
+	devices    *devices.Store
+	invites    *invites.Store
+	now        func() time.Time
+	streams    streams
+	present    presence.Book
+	asked      dial.Desk
 
 	// enrolling limits the enrolments that run at one time; enrolments waits for them when the hub link stops.
 	enrolling  chan struct{}
@@ -218,7 +219,7 @@ func (l *Link) forward(stream net.Conn) {
 	defer l.streams.remove(device, stream)
 	// The list is asked after the stream is recorded, so a revocation either closes the stream or it is refused here.
 	address, permitted := l.devices.AddressOf(device)
-	if !permitted {
+	if !permitted || l.devices.ExitOnly(device) {
 		stream.Close()
 		return
 	}
@@ -299,7 +300,7 @@ func dialFault(err error) string {
 // InternetExit binds an operator request to the selected enrolled node.
 func (l *Link) InternetExit(ctx context.Context, target, caller tunnel.DeviceKey) (string, error) {
 	addr, ok := l.devices.AddressOf(target)
-	if !ok || !l.devices.Permits(caller) || target == caller {
+	if !ok || !l.devices.Permits(caller) || l.devices.ExitOnly(caller) || target == caller {
 		return "", dial.ErrRefused
 	}
 	ctx, cancel := context.WithTimeout(ctx, dial.AnswerLimit)

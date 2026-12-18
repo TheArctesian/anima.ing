@@ -15,6 +15,16 @@ CREATE TABLE pairing_lab.subject (
 );
 INSERT INTO pairing_lab.subject DEFAULT VALUES;
 
+-- A local loss of certainty fences the previous epoch even if eligibility
+-- later returns. Restoring all state silently is outside this lab's model.
+CREATE FUNCTION pairing_lab.fence() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF OLD.eligible AND NOT NEW.eligible THEN NEW.epoch := gen_random_uuid(); END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER hold BEFORE UPDATE OF eligible ON pairing_lab.subject
+FOR EACH ROW EXECUTE FUNCTION pairing_lab.fence();
+
 CREATE TABLE pairing_lab.challenge (
     operation uuid PRIMARY KEY,
     digest bytea NOT NULL UNIQUE CHECK(octet_length(digest)=32)
@@ -31,6 +41,11 @@ CREATE TABLE pairing_lab.decision (
     owner bytea NOT NULL UNIQUE CHECK(octet_length(owner)=32)
 );
 
+CREATE TABLE pairing_lab.withdrawal (
+    generation integer PRIMARY KEY REFERENCES pairing_lab.decision,
+    operation uuid UNIQUE NOT NULL REFERENCES pairing_lab.challenge
+);
+
 -- Opaque build attempts stand in for a trusted source request. Every readiness
 -- check compares the current owner and enrollment, even after a lost reply.
 CREATE TABLE pairing_lab.build (
@@ -44,6 +59,6 @@ CREATE VIEW pairing_lab.current_owner AS
 SELECT d.*
 FROM pairing_lab.subject s JOIN pairing_lab.decision d
 USING(hub, device, enrollment, epoch, generation)
-WHERE s.eligible;
+WHERE s.eligible AND NOT EXISTS (SELECT FROM pairing_lab.withdrawal w WHERE w.generation=s.generation);
 CREATE VIEW pairing_lab.ready AS
 SELECT b.* FROM pairing_lab.build b JOIN pairing_lab.current_owner USING(generation);

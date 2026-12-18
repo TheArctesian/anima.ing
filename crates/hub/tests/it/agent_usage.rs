@@ -2,6 +2,7 @@
 
 mod account_access;
 mod accounts;
+mod grok;
 mod guard;
 mod profiles;
 mod query;

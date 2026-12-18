@@ -25,6 +25,8 @@
 **/target
 **/node_modules
 **/.svelte-kit
+# These rules also match nested client source directories. Keep source outside
+# output folders so a local build and the web stage resolve the same imports.
 **/build
 **/dist
 **/.env*

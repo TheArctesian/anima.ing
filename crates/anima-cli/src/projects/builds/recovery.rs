@@ -22,18 +22,18 @@ use source_build_recovery::{SourceBuildInput, Variables};
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Saved {
+pub(super) struct Saved {
     version: u8,
     origin: String,
     operator: String,
     input: SourceBuildInput,
 }
 
-fn uncertain() -> Failure {
+pub(super) fn uncertain() -> Failure {
     Failure::Conflict {
         message: concat!(
             "Source build outcome is uncertain. Check the original Hub, operator and saved request. ",
-            "Recovery never queues a build."
+            "Use anima project build recover FILE with the saved request. Do not submit again."
         )
         .into(),
     }
@@ -49,7 +49,7 @@ pub(super) async fn save(
     hub: &Hub,
     path: &Path,
     input: &mut source_build_queue::SourceBuildInput,
-) -> Result<(), Failure> {
+) -> Result<Saved, Failure> {
     input.request = Some(Uuid::new_v4().to_string());
     let value = serde_json::to_value(input).map_err(|_| cannot_save())?;
     let input: SourceBuildInput = serde_json::from_value(value).map_err(|_| cannot_save())?;
@@ -74,7 +74,8 @@ pub(super) async fn save(
         input,
     };
     let contents = serde_json::to_vec(&intent).map_err(|_| cannot_save())?;
-    store(path, &contents)
+    store(path, &contents)?;
+    Ok(intent)
 }
 
 // Windows private directory checks require an absolute path. Do not canonicalize
@@ -157,12 +158,30 @@ pub(super) async fn lookup(
     path: &Path,
     checks: u16,
 ) -> Result<(), Failure> {
-    let intent = load(path)?;
+    follow(invocation, load(path)?, checks, None).await
+}
+
+fn pending(state: &str) -> bool {
+    matches!(
+        state,
+        "queued" | "claimed" | "preparing" | "running" | "finishing"
+    )
+}
+
+pub(super) async fn follow(
+    invocation: &Invocation,
+    intent: Saved,
+    checks: u16,
+    acknowledged: Option<String>,
+) -> Result<(), Failure> {
     let hub = invocation.hub()?;
     if hub.declares_agent() || intent.version != 1 || intent.origin != hub.origin().as_text() {
         return Err(uncertain());
     }
     let binding = std::sync::OnceLock::new();
+    if let Some(job) = acknowledged {
+        binding.set(job).map_err(|_| uncertain())?;
+    }
     let follow = crate::hosting::watch_receipts(
         || async {
             // Authenticate before each disclosure of the saved source inputs.
@@ -179,29 +198,15 @@ pub(super) async fn lookup(
                 || status.attempt < 0
                 || !Uuid::parse_str(&status.id)
                     .is_ok_and(|v| !v.is_nil() && v.to_string() == status.id)
-                || !matches!(
-                    status.state.as_str(),
-                    "queued"
-                        | "claimed"
-                        | "preparing"
-                        | "running"
-                        | "finishing"
-                        | "done"
-                        | "failed"
-                        | "stopped"
-                )
+                || !(pending(&status.state)
+                    || matches!(status.state.as_str(), "done" | "failed" | "stopped"))
                 || binding.get_or_init(|| status.id.clone()) != &status.id
             {
                 return Err(uncertain());
             }
             Ok(status)
         },
-        |row| {
-            !matches!(
-                row.state.as_str(),
-                "queued" | "claimed" | "preparing" | "running" | "finishing"
-            )
-        },
+        |row| !pending(&row.state),
         checks,
         None,
     );

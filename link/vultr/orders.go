@@ -119,7 +119,7 @@ func (r Request) Run(ctx context.Context, folder string) (any, error) {
 }
 
 func (r Request) manage(ctx context.Context, path string) (instance, error) {
-	if r.Action != "status" && r.Action != "destroy" {
+	if r.Action != "status" && r.Action != "destroy" && r.Action != "absent" {
 		return instance{}, errInput
 	}
 	saved, err := load(path)
@@ -128,6 +128,9 @@ func (r Request) manage(ctx context.Context, path string) (instance, error) {
 	}
 	if r.Label != "" && r.Label != saved.Label {
 		return instance{}, errUncertain
+	}
+	if r.Action == "absent" {
+		return r.absent(ctx, saved)
 	}
 	vm, err := r.find(ctx, saved)
 	if err != nil {
@@ -143,4 +146,25 @@ func (r Request) manage(ctx context.Context, path string) (instance, error) {
 		vm.Status = "deletion requested"
 	}
 	return vm, nil
+}
+
+// Require one complete inventory, including an explicit count. A missing
+// tag alone or a failed status lookup is never proof of removal.
+func (r Request) absent(ctx context.Context, saved order) (instance, error) {
+	if !identifier.MatchString(r.Confirm) || r.Label == "" {
+		return instance{}, errInput
+	}
+	data, err := r.call(ctx, http.MethodGet, "instances?per_page=500", nil)
+	if err != nil || data.Instances == nil || data.Meta.Total == nil ||
+		*data.Meta.Total != len(data.Instances) || data.Meta.Links.Next != "" {
+		return instance{}, errUncertain
+	}
+	seen := make(map[string]bool)
+	for _, vm := range data.Instances {
+		if !identifier.MatchString(vm.ID) || seen[vm.ID] || vm.ID == r.Confirm || slices.Contains(vm.Tags, saved.Tag) {
+			return instance{}, errUncertain
+		}
+		seen[vm.ID] = true
+	}
+	return instance{ID: r.Confirm, Region: saved.Region, Plan: saved.Plan, Status: "absent"}, nil
 }

@@ -39,6 +39,7 @@
   let pending = $state('');
   let deadline = 0;
   let error = $state('');
+  let discoveryError = $state('');
   let busy = $state(false);
   const title = $derived.by(() => {
     if (busy) return working ? 'Connecting' : 'Disconnecting';
@@ -135,14 +136,21 @@
   async function refreshNodes(): Promise<void> {
     const [local, all] = await Promise.all([readLink(), api.devices()]);
     if (busy || disposed) return;
-    if (!local.ok || !all.ok) throw new Error('Unavailable');
+    if (!local.ok || !all.ok) {
+      nodes = [];
+      if (!local.ok) discoveryError = local.message;
+      else if (!all.ok && all.error.code === 'UNAUTHENTICATED') discoveryError = 'Sign in to this hub again to load running nodes.';
+      else discoveryError = 'Could not load running nodes. Check this hub’s Link connection.';
+      return;
+    }
+    discoveryError = '';
     nodes = online(all.value, local.value.publicKey ?? '');
     const added = pending && nodes.find((item) => item.name === pending);
     if (added) {
       await connect(added.key);
     } else if (pending && Date.now() > deadline) {
       pending = '';
-      error = 'Node has not joined yet. Check the order in Vultr. Charges continue until deleted.';
+      error = 'Node has not joined yet. Check the order with your provider. Charges continue until deleted.';
     }
   }
 
@@ -154,7 +162,8 @@
       await refreshNodes();
     } catch {
       nodes = [];
-      error = 'Could not load running nodes. Check this hub’s Link connection.';
+      if (disposed) return;
+      discoveryError = 'Could not load running nodes. Check this hub’s Link connection.';
     } finally {
       loadingNodes = false;
     }
@@ -244,7 +253,7 @@
         <small><Icon name="carbon:renew" size="sm" />Auto-reconnect {options.autoReconnect ? 'on' : 'off'}</small>
         {#if options.bypass.length}<small>{options.bypass.length} bypass rules</small>{/if}
       </div>
-      {#if error}<span role="alert">{error}</span>{/if}
+      {#if error || discoveryError}<span role="alert">{error || discoveryError}</span>{/if}
     {/snippet}
     {#snippet traffic()}
       {#if active && status.traffic}

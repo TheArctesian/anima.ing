@@ -1,5 +1,6 @@
 import type { ThreadsStore } from '$lib/agent-threads/store.svelte';
 import { narrowed } from '$lib/agent-threads/thread';
+import type { Able } from './actions';
 import type { InboxEngine } from './engine';
 import { arranged, inOrder, inProjects, projectsOf, shownRows, SHELF_ORDER, type Arranging, type InboxRow, type ShelfKey } from './inbox';
 import { grouped } from './lineage/grouped';
@@ -195,6 +196,15 @@ export class InboxView {
     if (this.parts.snoozed.some((item) => item.row.id === id)) return 'snoozed';
     if (this.parts.settled.some((item) => item.row.id === id)) return 'settled';
     return 'list';
+  }
+
+  /** What the menu of `item` knows of the list: its shelf, the project filter and whether its program runs. */
+  menuFacts(item: InboxRow): Pick<Able, 'settled' | 'snoozed' | 'endable' | 'filtered'> {
+    const shelf = this.shelfOf(item.row.id);
+    const state = this.store.live?.threads.get(item.row.id)?.row.state;
+    const endable = state !== undefined && state !== 'stopped';
+    const filtered = item.row.folder !== null && this.projects.size === 1 && this.projects.has(item.row.folder);
+    return { settled: shelf === 'settled', snoozed: shelf === 'snoozed', endable, filtered };
   }
 
   toggleShelf(key: ShelfKey): void {

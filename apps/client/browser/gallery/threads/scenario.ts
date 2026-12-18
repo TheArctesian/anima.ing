@@ -122,8 +122,8 @@ const LISTINGS = [
   { thread: IDS.archivedB, pinned: false, archived: true, title: null, removed: false },
 ];
 
-const THREADS: Record<string, Record<string, unknown>> = Object.fromEntries(
-  ROWS.map((row) => [
+const transcript = (rows: readonly ReturnType<typeof file>[]): Record<string, Record<string, unknown>> => Object.fromEntries(
+  rows.map((row) => [
     row.id,
     {
       ...row,
@@ -137,15 +137,20 @@ const THREADS: Record<string, Record<string, unknown>> = Object.fromEntries(
     },
   ]),
 );
+const THREADS = transcript(ROWS);
 
 export const EVERY_STATE: Scenario = { rows: ROWS, threads: THREADS, running: RUNNING, listings: LISTINGS, updates: UPDATES };
 
 /** A folder whose project files run commands with no question (THR-046). */
 export const HOOKED_FOLDER = '/Users/you/anima-hooks';
 
-/** The start dialog meets a folder with hooks, then a copy of the program that does not answer (TH97). */
+/** A thread that worked in the folder with hooks, so that a new thread can choose that project. */
+const HOOKED_ROW = file({ id: id(15), program: 'claude_code', title: 'Lint each changed file', folder: HOOKED_FOLDER, tail: 'turn_ended', last: '@-60' });
+/** A new thread meets a folder with hooks, then a copy of the program that does not answer (TH97). */
 export const STARTS: Scenario = {
   ...EVERY_STATE,
+  rows: [...EVERY_STATE.rows, HOOKED_ROW],
+  threads: { ...EVERY_STATE.threads, ...transcript([HOOKED_ROW]) },
   notices: {
     [HOOKED_FOLDER]: [
       'The project files of this folder make Claude Code do these things with no question:',

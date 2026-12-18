@@ -38,9 +38,9 @@ export interface DayLines {
 }
 
 /** A program keeps its colour whatever the filter, so a line is never painted again (dataviz: colour follows the entity). */
-const PROGRAM_COLOURS: Readonly<Partial<Record<string, SeriesColour>>> = { CLAUDE_CODE: 1, CODEX: 5 };
+const PROGRAM_COLOURS: Readonly<Partial<Record<string, SeriesColour>>> = { CLAUDE_CODE: 1, CODEX: 5, GROK: 2 };
 const OTHER_COLOUR: SeriesColour = 3;
-const PROGRAM_ORDER = ['CLAUDE_CODE', 'CODEX'];
+const PROGRAM_ORDER = ['CLAUDE_CODE', 'CODEX', 'GROK'];
 
 function utcDays(firstDay: string, lastDay: string): number[] {
   const first = Date.parse(`${firstDay}T00:00:00Z`);

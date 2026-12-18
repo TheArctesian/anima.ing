@@ -1,3 +1,4 @@
+import { SvelteSet } from 'svelte/reactivity';
 import type { BuildPlacement, SourceBuildApi } from './api';
 
 export class BuildNodePin {
@@ -13,8 +14,18 @@ export class BuildNodePin {
     return this.selected !== (this.placement?.pinned?.id ?? '');
   }
 
+  get conflictingPin(): boolean {
+    const pinned = this.placement?.pinned;
+    return Boolean(pinned && this.placement?.candidates.some((node) => node.id === pinned.id
+      && (node.target !== pinned.target || node.privateCheckout !== pinned.privateCheckout)));
+  }
+
   private accept(placement: BuildPlacement): void {
-    this.placement = placement;
+    const ids = placement.candidates.map((node) => node.id);
+    if (new SvelteSet(ids).size !== ids.length) {
+      this.error = 'Duplicate build nodes reported. Refresh build nodes before queueing.';
+      this.placement = { pinned: placement.pinned, candidates: [] };
+    } else this.placement = placement;
     this.selected = placement.pinned?.id ?? '';
   }
 

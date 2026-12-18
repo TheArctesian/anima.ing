@@ -2,7 +2,8 @@
 //! starts the program by itself, as it does for the models (TH104), asks it only for its account
 //! and its limits, and ends it. `codex app-server` answers `account/read` and
 //! `account/rateLimits/read` with no thread; Claude Code names its account in its answer to
-//! `initialize` (R-785) and gives its limits only in a turn.
+//! `initialize` (R-785) and gives its limits in its answer to `get_usage`, with no turn, as T3
+//! Code asks it (AU-19).
 //!
 //! Each account profile of a program is asked with its folder in the variable of the program
 //! (R-784), so that it gives its own account.
@@ -14,7 +15,8 @@ use std::path::PathBuf;
 
 use agent_threads::control::{MAX_PROFILES, Outcome};
 use agent_threads::drive::{
-    AccountFacts, ClaudeInput, CodexInput, Program, claude_account, codex_account, codex_limits,
+    AccountFacts, ClaudeInput, CodexInput, Program, claude_account, claude_usage, codex_account,
+    codex_limits,
 };
 use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::Value;
@@ -34,6 +36,8 @@ const MOST_ASKS: usize = ASKED.len() + MAX_PROFILES;
 const FRESH: TimeDelta = TimeDelta::minutes(10);
 /// The ID of the `initialize` of Claude Code.
 const CLAUDE_CALL: &str = "account";
+/// The ID of the `get_usage` of Claude Code, after its `initialize`.
+const CLAUDE_USAGE_CALL: &str = "usage";
 /// The IDs of the two calls of Codex after `initialize` (ID 1).
 const ACCOUNT_CALL: i64 = 2;
 const LIMITS_CALL: i64 = 3;
@@ -147,7 +151,7 @@ impl Runner {
     }
 }
 
-/// Asks `program` for its account, and Codex also for its limits.
+/// Asks `program` for its account and its limits.
 async fn ask(
     program: Program,
     path: PathBuf,
@@ -155,7 +159,11 @@ async fn ask(
 ) -> Result<Option<AccountFacts>, Fault> {
     let asked = asking::Asked { program, path, env };
     if program == Program::ClaudeCode {
-        return asking::ask(asked, ClaudeInput::initialize(CLAUDE_CALL), claude_heard).await;
+        let mut account = None;
+        return asking::ask(asked, ClaudeInput::initialize(CLAUDE_CALL), |value| {
+            claude_heard(&mut account, value)
+        })
+        .await;
     }
     let mut gathered = Gathered::default();
     asking::ask(asked, CodexInput::initialize(1), |value| {
@@ -164,14 +172,25 @@ async fn ask(
     .await
 }
 
-/// One line of Claude Code: its answer to `initialize` ends the ask.
-fn claude_heard(value: &Value) -> Heard<Option<AccountFacts>> {
+/// One line of Claude Code: after its answer to `initialize`, kept in `account`, the call
+/// `get_usage`; its answer ends the ask. An error answer to `get_usage`, from a version that does
+/// not know it, gives the account with no limits.
+fn claude_heard(account: &mut Option<AccountFacts>, value: &Value) -> Heard<Option<AccountFacts>> {
     let response = &value["response"];
-    if value["type"] == "control_response" && response["request_id"] == CLAUDE_CALL {
-        Heard::Done(claude_account(&response["response"]["account"]))
-    } else {
-        Heard::Nothing
+    if value["type"] != "control_response" {
+        return Heard::Nothing;
     }
+    if response["request_id"] == CLAUDE_CALL {
+        *account = claude_account(&response["response"]["account"]);
+        return Heard::Write(vec![ClaudeInput::usage(CLAUDE_USAGE_CALL)]);
+    }
+    if response["request_id"] != CLAUDE_USAGE_CALL {
+        return Heard::Nothing;
+    }
+    let limits = (response["subtype"] == "success")
+        .then(|| claude_usage(&response["response"]))
+        .flatten();
+    Heard::Done(joined(account.take(), limits))
 }
 
 /// The answer to one of the two calls.
