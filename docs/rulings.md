@@ -9547,3 +9547,20 @@ its existing records. No key is copied and no hub record is automatically revoke
 Only one app supervises the link. Nightly takes control when both run. Stable resumes when Nightly
 exits. On macOS, Stable also prefers the installed sibling Nightly link program after checking its
 path, Developer ID team and program identifier. A build without that trust uses its own program.
+
+## R-NEW-osautoupdate — Unattended Anima OS updates on installed devices
+
+Operator, 2026-12-17, decisions given to a coding session through the brief of the main session (thread of R-897).
+
+1. Automatic updates are the default for every program, Anima OS included. An installed Anima OS device checks,
+   stages and activates a stable update with no person, when its work permits a restart and inside its window
+   (AOS-016, Decision 27). The operator can turn it off for each device.
+2. This ruling names the new task OS5-A2 (unattended activation) of
+   [spare-computer-os.md](proposals/spare-computer-os.md), so it may be built although the proposal is a Draft
+   (PLN-007). The same brief orders, as the parts that OS5-A2 needs, the local part of AOS-046 (task OS5-A3: restart
+   locks, deferral at the deadline, the drain record in `/persist` and the strategy of each workload) and the local
+   retries of the gate of AOS-026 (task OS5-A4). Contract changes (K8, K1) are not approved by this ruling: they wait
+   for one ruling of CON-001.
+3. Production Anima OS devices: a session may update them only after each acceptance check of the brief passes on
+   disposable VMs. Then one device at a time, the machine of the hub last. Each other production machine needs a new
+   question (VPS-005).
