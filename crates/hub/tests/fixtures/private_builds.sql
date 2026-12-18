@@ -18,6 +18,15 @@ SELECT tenant,epoch,1 FROM private_builds.consumed;
 DO $$
 DECLARE rel regclass;
 BEGIN
+    -- Check catalog grants even when the integration harness has superuser
+    -- privileges. A non-superuser FK check needs one harmless lock column.
+    IF (SELECT array_agg(a.attname ORDER BY a.attname)
+        FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid
+        CROSS JOIN LATERAL aclexplode(a.attacl) g
+        WHERE c.oid='private_builds.consumed'::regclass AND g.grantee=c.relowner
+            AND g.privilege_type='UPDATE' AND a.attgenerated='s')
+        IS DISTINCT FROM ARRAY['fk_lock']::name[]
+    THEN RAISE EXCEPTION 'missing owner FK lock column'; END IF;
     IF has_schema_privilege('anima_runtime','private_builds','CREATE,USAGE')
         OR has_function_privilege('anima_runtime','private_builds.summary(uuid,uuid)','EXECUTE')
     THEN RAISE EXCEPTION 'runtime gained automatic access'; END IF;
