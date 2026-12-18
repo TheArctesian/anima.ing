@@ -39,7 +39,7 @@ pub(super) fn offer(id: &str, model: &str, device: Option<&str>) -> Value {
 }
 
 /// Observed ten seconds ago, valid for one more minute.
-pub(super) fn page(now: u64, offers: Vec<Value>) -> Value {
+pub(super) fn page(now: u64, offers: &[Value]) -> Value {
     json!({
         "version": 1, "reason": "observed", "can_order": false, "hub": HUB, "revision": "r1",
         "observed_at": now - 10, "expires_at": now + 60, "offers": offers

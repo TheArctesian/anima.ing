@@ -89,7 +89,7 @@ async fn h174_owned_machines_rank_before_customer_capacity_with_every_field_boun
     let mut cheap = offer("cheap", "byoc", Some(PVE_01));
     cheap["monthly_usd_cents"] = json!(100);
     let rack = offer("rack", "owned", Some(DOCKER_HOST));
-    let offers = vec![
+    let offers = [
         cheap,
         offer("pool", "managed", None),
         rack.clone(),
@@ -97,7 +97,7 @@ async fn h174_owned_machines_rank_before_customer_capacity_with_every_field_boun
         offer("elsewhere", "owned", Some(OLLAMA)),
     ];
     let (now, context) = (now(), context(&fixture.public));
-    let compared = compare(now, &context, &placement, &page(now, offers)).unwrap();
+    let compared = compare(now, &context, &placement, &page(now, &offers)).unwrap();
     let chosen: Vec<_> = compared
         .choices
         .iter()
@@ -151,19 +151,19 @@ async fn h174_an_ambiguous_or_unbound_machine_or_hub_is_never_chosen(pool: PgPoo
     let placement = fixture.placement(&fixture.public).await;
     let (now, context) = (now(), context(&fixture.public));
     let rack = offer("rack", "owned", Some(DOCKER_HOST));
-    let twice = vec![rack.clone(), offer("rack-b", "owned", Some(DOCKER_HOST))];
-    let compared = compare(now, &context, &placement, &page(now, twice)).unwrap();
+    let twice = [rack.clone(), offer("rack-b", "owned", Some(DOCKER_HOST))];
+    let compared = compare(now, &context, &placement, &page(now, &twice)).unwrap();
     assert!(compared.choices.is_empty());
     let reasons: Vec<_> = compared.excluded.into_iter().map(|(_, why)| why).collect();
     assert_eq!(
         reasons,
         [Refusal::MachineAmbiguous, Refusal::MachineAmbiguous]
     );
-    let duplicate = vec![rack.clone(), offer("rack", "owned", Some(PVE_01))];
-    let compared = compare(now, &context, &placement, &page(now, duplicate)).unwrap();
+    let duplicate = [rack.clone(), offer("rack", "owned", Some(PVE_01))];
+    let compared = compare(now, &context, &placement, &page(now, &duplicate)).unwrap();
     let reasons: Vec<_> = compared.excluded.into_iter().map(|(_, why)| why).collect();
     assert_eq!(reasons, [Refusal::OfferAmbiguous, Refusal::OfferAmbiguous]);
-    let mut observed = page(now, vec![rack]);
+    let mut observed = page(now, &[rack]);
     observed.as_object_mut().unwrap().remove("hub");
     let unbound = compare(now, &context, &placement, &observed).err();
     assert_eq!(unbound, Some(Refusal::HubUnbound));
@@ -185,11 +185,11 @@ async fn h174_a_saved_choice_never_follows_a_moved_pin(pool: PgPool) {
         DOCKER_HOST
     );
     let (now, context) = (now(), context(&fixture.public));
-    let offers = vec![
+    let offers = [
         offer("cheap", "byoc", Some(PVE_01)),
         offer("rack", "owned", Some(DOCKER_HOST)),
     ];
-    let observed = page(now, offers);
+    let observed = page(now, &offers);
     let placement = fixture.placement(&fixture.public).await;
     let compared = compare(now, &context, &placement, &observed).unwrap();
     assert_eq!(
@@ -234,7 +234,7 @@ async fn h174_private_source_and_agent_keys_stop_before_any_comparison(pool: PgP
     let mut context = context(&fixture.private);
     context.private_source = true;
     let now = now();
-    let valid = page(now, vec![offer("rack", "owned", Some(DOCKER_HOST))]);
+    let valid = page(now, &[offer("rack", "owned", Some(DOCKER_HOST))]);
     for observed in [valid, json!({})] {
         let refused = compare(now, &context, &placement, &observed).err();
         assert_eq!(refused, Some(Refusal::PrivateSource));

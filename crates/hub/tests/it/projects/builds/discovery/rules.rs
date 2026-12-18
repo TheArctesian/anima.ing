@@ -36,7 +36,7 @@ fn first(now: u64, context: &Context, observed: &Value) -> Result<Binding, Refus
 fn h174_future_expired_and_long_lived_observations_are_refused() {
     let now = now();
     let timed = |observed_at: u64, expires_at: u64| {
-        let mut observed = page(now, vec![rack()]);
+        let mut observed = page(now, &[rack()]);
         observed["observed_at"] = json!(observed_at);
         observed["expires_at"] = json!(expires_at);
         first(now, &reader(), &observed).err()
@@ -51,8 +51,8 @@ fn h174_future_expired_and_long_lived_observations_are_refused() {
 #[test]
 fn h174_a_reused_revision_with_any_changed_field_or_timestamp_is_refused() {
     let (now, context) = (now(), reader());
-    let observed = page(now, vec![rack(), offer("spare", "owned", Some(PVE_01))]);
-    let saved = first(now, &context, &page(now, vec![rack()])).unwrap();
+    let observed = page(now, &[rack(), offer("spare", "owned", Some(PVE_01))]);
+    let saved = first(now, &context, &page(now, &[rack()])).unwrap();
     let again = recheck(now, &saved, &context, (&placement(), &observed));
     assert_eq!(again.map(|choice| choice.binding), Ok(saved.clone()));
     let changed = |change: &dyn Fn(&mut Value)| {
@@ -84,13 +84,13 @@ fn h174_a_reused_revision_with_any_changed_field_or_timestamp_is_refused() {
 #[test]
 fn h174_a_stale_choice_is_refreshed_and_chosen_again_before_comparison() {
     let (now, context) = (now(), reader());
-    let saved = first(now, &context, &page(now, vec![rack()])).unwrap();
+    let saved = first(now, &context, &page(now, &[rack()])).unwrap();
     let later = now + 61;
-    let mut refreshed = page(later, vec![offer("rack", "owned", Some(PVE_01))]);
+    let mut refreshed = page(later, &[offer("rack", "owned", Some(PVE_01))]);
     refreshed["revision"] = json!("r2");
     let stale = recheck(later, &saved, &context, (&placement(), &refreshed));
     assert_eq!(stale.err(), Some(Refusal::ChoiceStale));
-    let mut revised = page(now, vec![rack()]);
+    let mut revised = page(now, &[rack()]);
     revised["revision"] = json!("r2");
     let unexpired = recheck(now, &saved, &context, (&placement(), &revised));
     assert_eq!(unexpired.err(), Some(Refusal::ChoiceStale));
@@ -103,12 +103,7 @@ fn h174_a_stale_choice_is_refreshed_and_chosen_again_before_comparison() {
     assert_eq!(new, (PVE_01, "r2", later - 10));
     let mut other = reader();
     other.account = "account-sign-in-b";
-    let moved = recheck(
-        now,
-        &saved,
-        &other,
-        (&placement(), &page(now, vec![rack()])),
-    );
+    let moved = recheck(now, &saved, &other, (&placement(), &page(now, &[rack()])));
     assert_eq!(moved.err(), Some(Refusal::BindingChanged));
 }
 
@@ -118,7 +113,7 @@ fn h174_stock_workload_target_and_order_authority_grant_nothing() {
     let offered = |change: &dyn Fn(&mut Value)| {
         let mut offer = rack();
         change(&mut offer);
-        first(now, &reader(), &page(now, vec![offer])).err()
+        first(now, &reader(), &page(now, &[offer])).err()
     };
     let unavailable = |offer: &mut Value| offer["stock"] = json!("unavailable");
     assert_eq!(offered(&unavailable), Some(Refusal::StockUnavailable));
@@ -130,7 +125,7 @@ fn h174_stock_workload_target_and_order_authority_grant_nothing() {
     assert_eq!(offered(&arm), Some(Refusal::TargetMismatch));
     let mut review = reader();
     review.workload = "vpn";
-    let observed = page(now, vec![rack()]);
+    let observed = page(now, &[rack()]);
     assert_eq!(
         first(now, &review, &observed).err(),
         Some(Refusal::WorkloadNotPermitted)
