@@ -72,6 +72,7 @@ pub enum Tool {
     Bots(bots::BotTool),
     Secrets(secrets::SecretTool),
     Billing(billing::BillingTool),
+    Cloud(crate::cloud::CloudTool),
 }
 
 impl Tool {
@@ -112,6 +113,7 @@ impl Tool {
         tools.extend(bots::BotTool::ALL.map(Self::Bots));
         tools.extend(secrets::SecretTool::ALL.map(Self::Secrets));
         tools.extend(billing::BillingTool::ALL.map(Self::Billing));
+        tools.extend(crate::cloud::CloudTool::ALL.map(Self::Cloud));
         tools
     }
 
@@ -146,6 +148,7 @@ impl Tool {
             Self::Agents(_) => ToolSet::Agents,
             Self::Bots(_) => ToolSet::Bots,
             Self::Billing(_) => ToolSet::Billing,
+            Self::Cloud(_) => ToolSet::Cloud,
         }
     }
 
@@ -186,6 +189,7 @@ impl Tool {
             Self::Bots(tool) => tool.definition(),
             Self::Secrets(tool) => tool.definition(),
             Self::Billing(tool) => tool.definition(),
+            Self::Cloud(tool) => tool.definition(),
         }
     }
 
@@ -238,6 +242,7 @@ impl Tool {
             Self::Bots(tool) => tool.call(hub, arguments).await,
             Self::Secrets(tool) => tool.call(hub, arguments).await,
             Self::Billing(tool) => tool.call(account, arguments).await,
+            Self::Cloud(tool) => tool.call(account, arguments).await,
         }
     }
 }

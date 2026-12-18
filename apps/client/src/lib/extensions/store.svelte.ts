@@ -1,4 +1,5 @@
 import { createContext } from 'svelte';
+import { read, write } from '$lib/vpn/runtime/preferences';
 import type { Extension, ExtensionsApi } from './api';
 
 export type ExtensionsStatus = 'loading' | 'ready' | 'failed';
@@ -18,7 +19,20 @@ export class ExtensionsStore {
 
   readonly shown = $derived(this.#all.map((each) => ({ ...each, on: this.#pending[each.key] ?? each.on })));
 
-  constructor(private readonly api: ExtensionsApi) {}
+  vpnOn = $state(false);
+  sessionOnly = $state(false);
+
+  constructor(private readonly api: ExtensionsApi, private readonly origin?: string) {
+    if (origin) this.vpnOn = read(origin, '.extension') === 'on';
+  }
+
+  // Desktop navigation only. Never change an active tunnel or an order.
+  setVpn(on: boolean): void {
+    this.vpnOn = on;
+    const value = on ? 'on' : 'off';
+    if (this.origin) write(this.origin, '.extension', value);
+    this.sessionOnly = !this.origin || read(this.origin, '.extension') !== value;
+  }
 
   /** The hub's list with no change laid over it; EXT-011 asks about what is on now. */
   get settled(): readonly Extension[] {

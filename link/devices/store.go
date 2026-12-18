@@ -163,3 +163,11 @@ func (s *Store) saveWithout(next list, gone retired) error {
 	s.retired = gone
 	return s.save(next)
 }
+
+// ExitOnly identifies a leased peer that cannot initiate a connection to the Hub.
+func (s *Store) ExitOnly(key tunnel.DeviceKey) bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	device, found := s.current.holder(key)
+	return found && device.ExitOrder != ""
+}

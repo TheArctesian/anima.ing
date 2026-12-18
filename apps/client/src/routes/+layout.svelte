@@ -16,6 +16,7 @@
   import InstalledLine from '$lib/desktop/daemon/installed/InstalledLine.svelte';
   import { watchDaemonNeedHere } from '$lib/desktop/daemon/need';
   import { showDaemonHere } from '$lib/desktop/daemon/state.svelte';
+  import { supportsExit } from '$lib/desktop/link/exit';
   import { watchExit } from '$lib/vpn/exits/reconnect';
   import { provideHub } from '$lib/hub/context';
   import { createHub, desktopRecentCopy, type HubAddress } from '$lib/hub/hub';
@@ -126,7 +127,7 @@
     const hub = startHub(address);
     guardStart(page.url, hub);
     // Which extensions are on decides the bar's entries and Settings (EXT-002).
-    const extensions = new ExtensionsStore(extensionsApi(hub));
+    const extensions = new ExtensionsStore(extensionsApi(hub), hub.address.origin);
     provideExtensions(extensions);
     $effect(() => {
       if (!showsSignedOutPage(page.url)) void extensions.ensureLoaded();
@@ -183,8 +184,6 @@
       sessions.deselect();
     }
 
-
-
     return { hub, api, clock, sessions, navigate, extensions, publishing };
   }
 </script>
@@ -207,7 +206,7 @@
       now={clock.current}
       onnavigate={navigate}
       projectsOn={extensions.isOn('projects')} libraryOn={extensions.isOn('library')}
-      buildsOn={publishing.on}
+      buildsOn={publishing.on} vpnOn={extensions.vpnOn && supportsExit()}
       iconOnly={nav.iconOnly}
       {collapsed}
       canCollapse={!nav.compact}

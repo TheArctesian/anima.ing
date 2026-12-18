@@ -26,3 +26,42 @@ async fn hm_t68_with_no_sign_in_of_the_account_the_plan_tool_says_how_and_asks_t
     );
     session.finish().await;
 }
+
+#[tokio::test]
+async fn cloud_requires_explicit_toolset_and_cannot_order() {
+    let hub = hub().await;
+    let desk = Desk::new();
+    let mut default = desk.open(&hub, API_KEY, &["--allow-write"]).await;
+    assert!(
+        !default
+            .tool_names()
+            .await
+            .iter()
+            .any(|n| n.starts_with("anima_cloud_"))
+    );
+    default.finish().await;
+    let mut session = desk
+        .open(&hub, API_KEY, &["--toolsets", "cloud", "--read-only"])
+        .await;
+    let mut names = session.tool_names().await;
+    names.sort();
+    assert_eq!(names, ["anima_cloud_resources", "anima_cloud_status"]);
+    let before = hub.seen().len();
+    for (name, args) in [
+        ("anima_cloud_resources", json!({"workload":"vpn"})),
+        ("anima_cloud_status", json!({"request":"a".repeat(32)})),
+    ] {
+        let answer = session.call(name, args).await;
+        assert_eq!(answer["isError"], true);
+        assert!(answer.to_string().contains("anima billing login"));
+    }
+    let blocked = session
+        .call(
+            "anima_cloud_status",
+            json!({"request":"a".repeat(32),"action":"terminate"}),
+        )
+        .await;
+    assert_eq!(blocked["isError"], true);
+    assert_eq!(hub.seen().len(), before);
+    session.finish().await;
+}

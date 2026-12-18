@@ -36,7 +36,7 @@ pub fn definition() -> Definition {
         "anima_agents_sessions",
         Access::Read,
         Effect::Reads,
-        "The single sessions of the AI agent programs (Claude Code, Codex) that the Anima \
+        "The single sessions of the AI agent programs (Claude Code, Codex, Grok) that the Anima \
          daemons counted, the newest last use first: device, source, model, repository, \
          startedAt, lastUseAt, recent (used in the last 30 minutes; the daemon counts every 15 \
          minutes, so it does not say that the session runs now), prompts, toolCalls, the \
@@ -72,6 +72,7 @@ pub async fn sessions(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value,
         source: input.source.map(|source| match source {
             SourceInput::ClaudeCode => AgentSource::CLAUDE_CODE,
             SourceInput::Codex => AgentSource::CODEX,
+            SourceInput::Grok => AgentSource::GROK,
         }),
         repository: input.repository,
         first_day: input.first_day,

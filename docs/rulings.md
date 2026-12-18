@@ -9460,6 +9460,22 @@ contracts in force until the exact changes have independent review and approval.
 No real enrollment, automatic job, provider write, staging grant, secret delivery,
 deployment or new agent permission follows from this review.
 
+## R-906 — Self-hosted build and staging safeguards
+
+Operator, 2026-12-17. Extend R-890 only for the following development work after
+independent contract and security review. Keep all live operations disabled.
+
+- OD-W62. Allow opt-in pairing of a machine owner with a self-hosted Hub. The same
+  person may use separate machine administrator and Hub operator sessions. Compare
+  fingerprints and require a fresh single-use code. Replacement invalidates prior
+  evidence. No actual enrollment, signed build trust or deployment.
+- OD-W63. Allow private automatic job storage and restricted reads. Exclude those
+  records from ordinary job readers and controls. Fence older readers before
+  upgrading. No triggers, dispatch, agent grants or provider writes.
+- OD-W64. Allow registration of an exact project service and self-hosted staging
+  review. The operator opts in with a fresh code and separately confirms the exact
+  installation. A linked CLI may inspect only. Withhold access on uncertain restore.
+  No actual grants, secret access or deployment.
 ## R-895 — Updates occur by themselves when the device is idle, and the hub updates with no downtime
 
 Operator, 2026-12-17, first-hand in a session on update cycles. The session gave four questions: (1) does UPD-003
@@ -9489,6 +9505,37 @@ proposed:
 Tasks U18 to U21 of the plan are new; U10 is no longer deferred. Nothing is built by this ruling. The 15 minutes and the
 24 hours are values of the session that the operator can change.
 
+## R-904 — Grok in Agent usage, as T3 Code reads it
+
+The operator, 2026-12-17, first-hand in chat, relayed by the session that built AU-19 and AU-20: "go t3 code does it,
+but yet add grok". The session takes this as two decisions. AU-19: read the limits of Claude Code as T3 Code does.
+AU-20: add Grok as a third program of Agent usage, read as T3 Code reads it.
+
+- AIS-018 of [extensions-plan.md](plans/extensions-plan.md) changes: the daemon reads the session files of Claude Code,
+  Codex and Grok. For Grok it reads only `updates.jsonl` of each session folder of `~/.grok/sessions`, or of the folder
+  that `GROK_HOME` names.
+- K8 Section 4 (`contracts/daemon-push.md`) changes by this ruling (CON-001): the hub knows the source `grok`, and the
+  daemon reads the files above. A hub older than this ruling drops a session day of `grok`, so the contract keeps its
+  version.
+- K1 (`contracts/schema.graphql`) changes by this ruling: the enum `AgentSource` gets `GROK`.
+- K2 (`contracts/database.md`) changes by this ruling: migration 1025 lets the checks of the source of
+  `agent_usage.sessions` and `agent_usage.accounts` take `grok`.
+- The limits of a Grok plan are not part of this ruling. They wait for OD-E38 of the plan.
+
+## R-907 — Keep the applied commit unavailable when continuity is uncertain
+
+On 2026-12-17 the operator approved the R-857 read on `dev` after independent review and
+tested upgrade safeguards. Show only the Git SHA and settlement time of a verified successful
+repository Apply for the exact saved repository, path, commit, installation and machine.
+An incompatible writer or uncertain restore must leave the read unavailable.
+
+The disposable test uses the H89 claim to reject an older source record. Restoring both
+records can still reproduce a stale match. Until a protected check outside that restore
+can exclude incompatible writers and establish continuity, ordinary Hubs return no proof.
+The rehearsal assumes that old Hubs, supervisors, database sessions and workers are fenced,
+that outstanding work and leases are accounted for and that a compatible recovery build
+is ready. It retires both source records and queued source associations before reopening.
+No live upgrade, deployment, restore or change of access is approved here.
 ## R-896 — Answers on the update work of R-895 (U18 to U21)
 
 Operator, 2026-12-17, first-hand in the same session as R-895. The session asked eight questions one by one from the
@@ -9600,3 +9647,114 @@ merge.
    K7, one setting for the folder of the kept releases; K1, `Device.update`, one read of the updates for
    `anima update status` and its MCP read, and the mutations start, pause, stop, roll back, hold, try again and the
    setting, which refuse an API key (OD-ROL-9).
+## R-901 — The status page is a Cloudflare Worker with a cron (OD-OFR49)
+
+Operator, 2026-12-17, first-hand in the side session "Build the status page at status.anima.ing", which the session
+that builds the Terms of the account site started. Asked for the address of the status page that Section 3 of the new
+Terms names, the operator had answered there "don't have one yet bit irnoic make it". The side session found what runs:
+the door of the hubs and the hub service on `pool-hil-1`, and the account site (`www.anima.ing`, `cloud.anima.ing`);
+the relay of the hosted hubs is not deployed (pool task T41) and the inference gateway waits for OD-OFR4. It put one
+question alone, as a table with the competitors in its rows and a recommendation, for
+[hosted-offering-plan.md](plans/hosted-offering-plan.md).
+
+OD-OFR49 (8:33 PM PT): asked how the status page of OFR-081 runs, when it must not run on `pool-hil-1` or on anything
+that it watches, and not on AWS, GCP or Azure, with (A) a Cloudflare Worker with a cron in the private site repository,
+beside its Worker of the release counts, recommended because Cloudflare holds the DNS of `anima.ing` and sends its
+email already, its free plan allows the cron and the writes, and the page has the look of the site, against it that the
+code is ours to keep, that no alert is built, that every check comes from Cloudflare's network and that an outage of
+Cloudflare takes the page down with the DNS; (B) Better Stack, a hosted service whose free plan has 10 monitors, checks
+every 3 minutes and a page on our own subdomain, where it runs not found; (C) Upptime on GitHub Actions and GitHub
+Pages, whose runners GitHub documents on Azure, and some Linux jobs on AWS; or (D) Gatus or Uptime Kuma on a new small
+server, the operator answered "A" (8:33 PM PT). While the session built it, the operator said: "you can use claud in
+crhome to ue my brave browser to set up the cf working", which the session took as the yes for the deploy and for the
+DNS record of `status.anima.ing`.
+
+Thus OFR-081 is met by `https://status.anima.ing`, live since 2026-12-18 at 04:45 UTC: Worker `anima-status` in
+`deploy/status/` of the private site repository. Every 3 minutes it asks the door of the hubs, the hub service of the
+pool, the website and the account pages, each with no token, and it keeps 90 days. It shows only what runs; the relay
+and the gateway each get a part of the page when they run. Incidents are written by hand in the repository and deployed.
+Task OF15 is Done for the parts that run. The pricing page and the Terms link the page once their sessions set its
+address.
+## R-902 — The task state Testing for work on Nightly
+
+The operator, 2026-12-17, in a coding session, first-hand: "the human checks will be in nightly and i'll update if it's
+not ture change that to testing and also any other feature that says it's in progress but is on nightly being tested
+chnages itsn't status to testing".
+
+A task has a fifth state, Testing (PLN-007 of [rules.md](plan/rules.md)). A task is Testing when its work is in the tree
+of Nightly (`staging`, B8l) and it waits only for its human check (PLN-014). The operator does the checks on Nightly and
+says the result; a Failed check sets the task back to In progress, and each Passed check of the task makes it Done. On
+2026-12-17 the tasks that were In progress, whose commits are in `staging` at 5003f617f and that wait only for a human
+check, are set to Testing. A task that still names a part that is not built stays In progress.
+## R-903 — The daemon reads the Grok token for the plan limit (OD-E38)
+
+The operator, 2026-12-17, in a coding session, first-hand, decided OD-E38 of
+[extensions-plan.md](plans/extensions-plan.md) with "b": the daemon reads the token of the Grok sign-in and asks the
+billing address of Grok itself, as T3 Code asks it through its proxy. Task AU-21 builds it.
+
+This is an exception to the rule that no token is read for Agent usage (AIS-022) for this one token and this one
+address only. The token goes only to `https://cli-chat-proxy.grok.com/v1/billing` over HTTPS. It never goes to the hub,
+a log, an error, a report or a file of Anima.ing. A security review (CAP-025) comes before the merge of AU-21.
+
+- AIS-022 of [extensions-plan.md](plans/extensions-plan.md) changes: it names this exception, and the identifier of a
+  Grok account is the `user_id` of the grok.com sign-in, else its email address in lower case.
+- K8 Section 4 (`contracts/daemon-push.md`) changes by this ruling (CON-001): an entry of `accounts` can have the source
+  `grok`, with one limit of its plan, and the section says which file and fields the daemon reads and how it sends the
+  request. It uses a source and members that exist, so the contract keeps its version.
+
+## R-905 — Unattended Anima OS updates on installed devices
+
+Operator, 2026-12-17, decisions given to a coding session through the brief of the main session (thread of R-897).
+
+1. Automatic updates are the default for every program, Anima OS included. An installed Anima OS device checks,
+   stages and activates a stable update with no person, when its work permits a restart and inside its window
+   (AOS-016, Decision 27). The operator can turn it off for each device.
+2. This ruling names the new task OS5-A2 (unattended activation) of
+   [spare-computer-os.md](proposals/spare-computer-os.md), so it may be built although the proposal is a Draft
+   (PLN-007). The same brief orders, as the parts that OS5-A2 needs, the local part of AOS-046 (task OS5-A3: restart
+   locks, deferral at the deadline, the drain record in `/persist` and the strategy of each workload) and the local
+   retries of the gate of AOS-026 (task OS5-A4). Contract changes (K8, K1) are not approved by this ruling: they wait
+   for one ruling of CON-001.
+3. Production Anima OS devices: a session may update them only after each acceptance check of the brief passes on
+   disposable VMs. Then one device at a time, the machine of the hub last. Each other production machine needs a new
+   question (VPS-005).
+4. Operator, 2026-12-17, first-hand answers to the open decisions of the proposal, each with its recommendation:
+   - OD-AOS19: the contract change of Section 18.2 of the proposal is approved. This ruling is the ruling of CON-001
+     for it (K8 `osUpdate` and `Accepted.osUpdate`, K1 `Device.osUpdate`, `expectedOfflineUntil`, `AUTOMATIC_ON` and
+     `AUTOMATIC_OFF`, the K2 history, and the changes to NOT-010, MW-005 and DEV-006). It is built after U29 (R-897)
+     is on `dev`; the part for AOS-030 also waits for U6.
+   - OD-AOS20: the feed with withdrawn versions (AOS-027) is built before production Anima OS devices take unattended
+     updates (task OS5-A5).
+   - OD-AOS21: the window stays 03:00 for 120 minutes in device time. The device time zone comes from the location
+     of the hub, with UTC when there is none (task OS5-A6).
+   - OD-AOS22 (operator, 2026-12-17): "it should automatically configure the time zone for that machine and use the
+     time zone locally, there are easy ways to do this". The device finds its own time zone after it has a network,
+     with no hub setting and no contract change. It writes the zone to `/persist/anima-time-zone`, looks again each
+     day and at each network change, and keeps UTC until it knows. A zone that the owner sets always wins over the
+     detected zone. This replaces "from the location of the hub" in OD-AOS21 (task OS5-A6).
+
+## R-908 — Answers on the second reports of U6-hub and U28
+
+Operator, 2026-12-18, first-hand in the same session as R-900, each question with the recommendation of the session
+first. The questions came from the branches `updates/u6-hub` and `updates/u28-bootstrap` of
+[daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); those branches write them as decided when they
+merge.
+
+1. The notification of a rollback and of a stopped automatic rollout (ROL-031, ROL-050; OD-ROL-28 of U6-hub): (B). This
+   was not the recommendation of the session, which was a new kind of notification. Each machine with a daemon that can
+   update itself gets one check of a new kind, the update check. It goes down when the machine rolls back or when a
+   rollout stops at that machine, and up again at the next passed update or when the operator continues. The
+   notifications then come from the observations of that check, as for each other check. The hub makes and removes that
+   check by itself; the operator does not make it. The changes of K1 and K2 for the new kind of check are permitted
+   (CON-001).
+2. The computer of the hub under "Machines and hub" (ROL-046, R-897; OD-ROL-29 of U6-hub): the session of the
+   orchestrator proposed it and the operator approved it. The hub takes the device of kind `hub` as its own computer, and
+   the daemon of that device always goes in the last step of a rollout. No field of K8 is added. The update of the hub
+   program itself stays with stage C (ROL-064).
+3. A release that a machine runs or keeps as its previous version and that the release host does not have (OD-ROL-30 of
+   U6-hub): (B) now. This was not the recommendation of the session, which was later. The read of the updates (K1) lists
+   each such release, and `anima update status` and its MCP read show it. The change of K1 is permitted.
+4. The release for a daemon with no update function (the open decision of U28 on the route): the change of K8 Section
+   8.3 is approved, as recommended. The hub also gives a device whose newest batch has no `update` member the release that
+   it would tell that device, never lower than its `daemonVersion` (ROL-012). The release is signed and checked as each
+   other release. The hub side of the change lands with U6-hub.

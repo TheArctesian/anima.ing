@@ -4,6 +4,7 @@
 //! imported rows are compared. Replacement and restoration under the same
 //! identifiers require separate continuity evidence.
 //! No webhook, provider status, queue entry or real permission.
+mod recovery;
 mod reimport;
 mod statement;
 

@@ -11,9 +11,13 @@ mod feed;
 #[cfg(any(target_os = "linux", test))]
 mod link_request;
 #[cfg(target_os = "linux")]
+mod quarantine;
+#[cfg(target_os = "linux")]
 mod remote;
 #[cfg(target_os = "linux")]
 mod state;
+#[cfg(target_os = "linux")]
+mod unattended;
 #[cfg(target_os = "linux")]
 mod update;
 #[cfg(target_os = "linux")]
@@ -83,6 +87,9 @@ async fn run() -> Result<serde_json::Value> {
     if let Some(outcome) = window::dispatch(&args).await {
         return outcome;
     }
+    if let Some(outcome) = unattended::dispatch(&args).await {
+        return outcome;
+    }
     let (action, review) = match args.as_slice() {
         [action] => (action.as_str(), None),
         [action, flag, revision]
@@ -101,7 +108,7 @@ async fn run() -> Result<serde_json::Value> {
         }
         _ => {
             return Err(Error::Refused(
-                "Choose status, check, automatic, download, activate, rollback, schedule-activation, cancel-activation, health or failure.",
+                "Choose status, check, automatic, download, activate, rollback, schedule-activation, cancel-activation, unattended, health or failure.",
             ));
         }
     };

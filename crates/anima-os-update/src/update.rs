@@ -1,5 +1,6 @@
 mod floor;
 mod health;
+pub mod withdrawal;
 
 use crate::{Error, Result, boot, download, feed, state};
 use anima_os_maintenance::Admission;
@@ -8,10 +9,11 @@ use serde_json::{Value, json};
 use std::path::Path;
 
 pub async fn check() -> Result<Value> {
-    let release = feed::latest().await?;
+    let listing = feed::listing().await?;
     let previous = state::read()?;
     let current = boot::current()?;
     let installed = boot::release_version(&current)?;
+    let release = listing.choose(installed.as_deref());
     let mut known = Vec::new();
     if let Some(version) = installed.as_deref() {
         known.push(Known {
@@ -26,9 +28,11 @@ pub async fn check() -> Result<Value> {
         known.push(Known { version, system });
     }
     floor::admit(&release.version, &release.system, &known)?;
-    Ok(
-        json!({"available":release.system != current,"release":release,"current":current,"state":previous}),
-    )
+    let withdrawn = withdrawal::withdrawn(&listing, &previous).map(str::to_owned);
+    Ok(json!({
+        "available": release.system != current, "release": release, "current": current,
+        "state": previous, "stagedWithdrawn": withdrawn,
+    }))
 }
 
 async fn download() -> Result<Value> {
@@ -170,7 +174,9 @@ pub fn activation_target() -> Result<Value> {
     Ok(pending)
 }
 
+/// Each activation, by a person, a window or the unattended timer, reads the feed again first.
 pub async fn activate(mut pending: Value, mut lease: anima_os_maintenance::Lease) -> Result<Value> {
+    withdrawal::require_offered(&pending).await?;
     lease.dispatching()?;
     pending["phase"] = json!("booting");
     state::save(&pending)?;

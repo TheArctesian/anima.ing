@@ -284,6 +284,10 @@ describe("hub image build context", () => {
     }
   });
 
+  test("Hub web imports cannot come from excluded output directories", () => {
+    const hidden = new Bun.Glob("apps/client/src/**/{build,dist,target}/**/*");
+    expect([...hidden.scanSync({ cwd: ROOT })]).toEqual([]);
+  });
   test("SEC-001 Dockerfile.dockerignore is an allow-list", () => {
     const lines = readFileSync(join(ROOT, "deploy", "hub", "Dockerfile.dockerignore"), "utf8")
       .split("\n")

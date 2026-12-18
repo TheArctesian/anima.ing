@@ -6,6 +6,7 @@ use crate::linux::{builds, command, workspace};
 use anima_os_maintenance::{
     Error as AdmissionError, capacity::Resources, source_pipeline::Pipeline,
 };
+use daemon_core::source_jobs::evidence;
 use serde_json::json;
 use std::{num::NonZeroU64, time::Duration};
 use uuid::Uuid;
@@ -235,7 +236,12 @@ async fn checkout_source(id: Uuid, private: bool) -> Result<()> {
     let source = serde_json::from_value(
         json!({"repository":record.job.repository,"commit":record.job.parameters["commit"]}),
     )?;
-    workspace::checkout::checkout(record.workspace, 1, source, credential).await?;
+    let receipt = workspace::checkout::checkout(record.workspace, 1, source, credential).await?;
+    if evidence::checkout(&record.job, &receipt).is_none() {
+        return Err(Error::Refused(
+            "The completed checkout does not match the registered source.",
+        ));
+    }
     Ok(())
 }
 
@@ -286,6 +292,12 @@ fn finish(id: Uuid, result: &serde_json::Value) -> Result<()> {
     if record.phase != Phase::Building {
         return Err(Error::Refused(
             "Source execution lost its lease before completion.",
+        ));
+    }
+    let reserved = (record.workspace, record.context, record.build);
+    if evidence::built(&record.job, reserved, result).is_none() {
+        return Err(Error::Refused(
+            "The verified build does not match the registered source execution.",
         ));
     }
     record.result = Some(result.clone());

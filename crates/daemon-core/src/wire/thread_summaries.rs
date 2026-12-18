@@ -12,6 +12,15 @@ use uuid::Uuid;
 use crate::agent_usage::{Source, is_repository};
 
 const MOST_SUMMARIES: usize = 256;
+
+/// The programs of a thread summary and of a session reference: Claude Code and Codex only
+/// (K8 Sections 4 and 13). Grok is a source of the counts only (AU-20).
+pub(super) fn is_thread_program(text: &str) -> bool {
+    matches!(
+        Source::parse(text),
+        Some(Source::ClaudeCode | Source::Codex)
+    )
+}
 const MAX_REVISION: i64 = (1 << 53) - 1;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -66,7 +75,7 @@ impl ThreadSummaries {
 impl ThreadSummary {
     pub(super) fn fits(&self) -> bool {
         !self.runner_id.is_nil()
-            && Source::parse(&self.program).is_some()
+            && is_thread_program(&self.program)
             && matches!(
                 self.state.as_str(),
                 "starting" | "working" | "needs_you" | "idle" | "stopped" | "unknown"

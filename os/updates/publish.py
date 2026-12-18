@@ -10,7 +10,7 @@ import tempfile
 import boto3
 from boto3.s3.transfer import TransferConfig
 from botocore.exceptions import ClientError
-from feed import CHANNEL, digest, feed_url, fetch, folder, verify
+from feed import CHANNEL, choose, digest, feed_url, fetch, folder, listing_url, verify, verify_listing
 
 
 def client(path):
@@ -59,6 +59,15 @@ def publish(package, credentials, profiles=None):
     response=io.BytesIO();fetch(feed_url(profiles),response,65536)
     if verify(response.getvalue(),profiles=profiles)!=release:
         raise ValueError('Public feed did not return the published release')
+    # The format 2 feed of the same release, which the updaters with withdrawals read (AOS-027).
+    listing=verify_listing((local/'feed-2.json').read_bytes(),profiles=profiles)
+    if choose(listing,None)['version']!=release['version'] or listing['floors']:
+        raise ValueError('The format 2 feed does not offer the published release')
+    storage.put_object(Bucket=bucket,Key=prefix+'feed-2.json',Body=(local/'feed-2.json').read_bytes(),
+                       ContentType='application/json',CacheControl='no-cache')
+    response=io.BytesIO();fetch(listing_url(profiles),response,65536)
+    if verify_listing(response.getvalue(),profiles=profiles)!=listing:
+        raise ValueError('Public format 2 feed did not return the published release')
     print(json.dumps({'published':release['version'],'feed':feed_url(profiles),'sha256':release['sha256']}))
 
 

@@ -20,6 +20,7 @@ use crate::mcp::outcome::ToolError;
 pub enum SourceInput {
     ClaudeCode,
     Codex,
+    Grok,
 }
 
 /// K1 `AgentUsageDimension`.
@@ -56,7 +57,7 @@ pub fn definition() -> Definition {
         "anima_agents_usage",
         Access::Read,
         Effect::Reads,
-        "The use of the AI agent programs (Claude Code, Codex) on each device whose Anima \
+        "The use of the AI agent programs (Claude Code, Codex, Grok) on each device whose Anima \
          daemon counts it: sessions, prompts, tool calls and input, output, cache-read and \
          cache-write tokens, summed by the dimensions of by (DEVICE, SOURCE, MODEL, \
          REPOSITORY, DAY) over UTC days (the last 30 by default), with estimatedCostUsd: an \
@@ -120,6 +121,7 @@ pub async fn usage(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, To
         source: input.source.map(|source| match source {
             SourceInput::ClaudeCode => AgentSource::CLAUDE_CODE,
             SourceInput::Codex => AgentSource::CODEX,
+            SourceInput::Grok => AgentSource::GROK,
         }),
         repository: input.repository,
         first_day: input.first_day,

@@ -12,3 +12,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - TH229 (2026-12-12). The draft keeps one heading. The project and computer menus share a row with New project. The row wraps in a narrow pane and the selected name has a clear button.
 - Compared: `28b8dfcc1` (2026-12-16, CH23). Checked the node bot model selection, terms and imported session resume against source and component tests. The mockup shows the forms together for comparison.
+- Compared: `2563bca9c` (2026-12-17, THR-011). A choice of a row menu of the inbox acts again. The layout did not change. WebKit at 800, 1280 and 1600 px, dark and light, showed the menu of a working thread and the question of Remove (`apps/client/browser/gallery/threads/threads.gallery.ts`).
+- Compared: `d860fd4b7` (2026-12-17, THR-011). The facts of a row menu moved into the inbox view. The layout did not change. WebKit at 800, 1280 and 1600 px, dark and light, showed the row menus of the inbox and the question of Remove (`apps/client/browser/gallery/threads/threads.gallery.ts`, `code-shell/row-actions.gallery.ts`).

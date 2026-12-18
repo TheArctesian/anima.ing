@@ -1,4 +1,5 @@
 //! Account sessions use the hub credential vault. Refresh jobs are leased in PostgreSQL.
+mod browser;
 mod feeds;
 mod hardcover;
 mod reconcile;
@@ -82,7 +83,7 @@ pub(super) struct ReadingEntry {
 }
 
 pub(super) async fn accounts(db: &PgPool) -> Result<Vec<Account>> {
-    sqlx::query_as("select id::text,provider,label,state,checked::text,next_run::text from library.connection order by provider,label")
+    sqlx::query_as("select id::text,provider,label,case when secret_id is null then 'local-'||state else state end as state,checked::text,next_run::text from library.connection order by provider,label")
         .fetch_all(db).await.map_err(internal)
 }
 pub(super) async fn incoming(db: &PgPool, account: &str) -> Result<Vec<ReadingEntry>> {
@@ -100,13 +101,13 @@ pub(super) async fn incoming(db: &PgPool, account: &str) -> Result<Vec<ReadingEn
 pub(super) async fn manage(ctx: &Context<'_>, input: Input) -> Result<Connected> {
     operator_only(ctx, "manageLibraryConnection")?;
     on(ctx).await?;
-    if input.action == "connect" {
+    if matches!(input.action.as_str(), "connect" | "browser") {
         return register(ctx, input).await;
     }
     let account = id(input.id.as_deref().ok_or_else(|| bad("id"))?)?;
     let mut tx = begin(ctx).await?;
-    let secret: SourceSecretId =
-        sqlx::query_scalar("select secret_id from library.connection where id=$1 for update")
+    let (secret, provider): (Option<SourceSecretId>, String) =
+        sqlx::query_as("select secret_id,provider from library.connection where id=$1 for update")
             .bind(account)
             .fetch_optional(&mut *tx)
             .await
@@ -119,14 +120,17 @@ pub(super) async fn manage(ctx: &Context<'_>, input: Input) -> Result<Connected>
                 .execute(&mut *tx)
                 .await
                 .map_err(internal)?;
-            credentials::clear_source_secret(&mut tx, (secret, account.into()))
-                .await
-                .map_err(internal)?;
+            if let Some(secret) = secret {
+                credentials::clear_source_secret(&mut tx, (secret, account.into()))
+                    .await
+                    .map_err(internal)?;
+            }
         }
         "refresh" => {
             sqlx::query("update library.connection set next_run=now(),state='queued' where id=$1 and state in ('ready','retry')")
                 .bind(account).execute(&mut *tx).await.map_err(internal)?;
         }
+        _ if secret.is_none() => browser::update(&mut tx, account, &provider, &input).await?,
         _ => return Err(bad("action")),
     }
     audit(
@@ -147,6 +151,16 @@ async fn register(ctx: &Context<'_>, mut input: Input) -> Result<Connected> {
     if label.is_empty() || label.len() > 100 || label.chars().any(char::is_control) {
         return Err(bad("label"));
     }
+    if input.action == "browser" {
+        if !matches!(
+            provider,
+            "Audible" | "Goodreads" | "StoryGraph" | "Kindle" | "Letterboxd"
+        ) || input.value.is_some()
+        {
+            return Err(bad("provider"));
+        }
+        return connect(ctx, provider, label, None).await;
+    }
     let value = input.value.take().ok_or_else(|| bad("value"))?;
     let (grant, code) = match provider {
         "Goodreads" | "Letterboxd" => (
@@ -161,21 +175,31 @@ async fn register(ctx: &Context<'_>, mut input: Input) -> Result<Connected> {
         })?,
         _ => return Err(bad("provider")),
     };
-    connect(ctx, provider, label, (grant, code)).await
+    connect(ctx, provider, label, Some((grant, code))).await
 }
 async fn connect(
     ctx: &Context<'_>,
     provider: &str,
     label: &str,
-    (grant, code): (Grant, Option<String>),
+    session: Option<(Grant, Option<String>)>,
 ) -> Result<Connected> {
     let account = Uuid::now_v7();
     let mut tx = begin(ctx).await?;
-    let vault = ctx.data::<Vault>()?;
-    let secret = credentials::store_source_secret(&mut tx, vault, account.into(), grant.seal()?)
-        .await
-        .map_err(internal)?;
-    let state = if code.is_some() { "waiting" } else { "queued" };
+    let (secret, code) = if let Some((grant, code)) = session {
+        let vault = ctx.data::<Vault>()?;
+        let secret =
+            credentials::store_source_secret(&mut tx, vault, account.into(), grant.seal()?)
+                .await
+                .map_err(internal)?;
+        (Some(secret), code)
+    } else {
+        (None, None)
+    };
+    let state = if secret.is_none() || code.is_some() {
+        "waiting"
+    } else {
+        "queued"
+    };
     let result=sqlx::query("insert into library.connection(id,provider,label,secret_id,state,next_run) values($1,$2,$3,$4,$5,now()+interval '5 seconds') on conflict(provider,label) do nothing")
         .bind(account).bind(provider).bind(label).bind(secret).bind(state).execute(&mut *tx).await.map_err(internal)?;
     if result.rows_affected() == 0 {
