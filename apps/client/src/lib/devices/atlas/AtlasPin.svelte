@@ -4,6 +4,7 @@
   import { healthCounts } from './health';
   import type { MapPin } from './placements';
 
+  import { words } from './location/evidence/words';
   import Icon from '$lib/icons/Icon.svelte';
   import type { SharedMap } from './location/shared.svelte';
   import { categories, isHub } from './location/category';
@@ -27,7 +28,7 @@
   const single = $derived(kinds.length === 1 ? kinds[0] : undefined);
   const announced = $derived([`${label}, ${pin.ids.length} ${pin.ids.length === 1 ? 'device' : 'devices'}`,
     ...kinds.map((kind) => categories[kind].label), ...(hub ? ['Hub'] : []),
-    ...(pin.approximate ? ['Approximate location'] : []), ...counts.map((part) => part.label), ...(current ? ['includes this computer'] : [])].join(', '));
+    ...(pin.approximate ? [words.approximate] : []), ...(pin.lastKnown ? [words.lastMember] : []), ...counts.map((part) => part.label), ...(current ? ['includes this computer'] : [])].join(', '));
 </script>
 
 <div class="atlas-anchor" {@attach attach}>
@@ -41,6 +42,6 @@
     {#if hub}<span class="hub">Hub</span>{:else if single}
       <span class={single}><Icon name={categories[single].icon} size="sm" /></span>
     {/if}
-    <span>{pin.approximate ? '≈ ' : ''}{label}</span>
+    <span>{pin.approximate ? '≈ ' : ''}{label}{#if pin.lastKnown} · {pin.ids.length === 1 ? words.last : words.lastMember}{/if}</span>
   </button>
 </div>

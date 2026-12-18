@@ -1,24 +1,32 @@
 <script lang="ts">
   import type { SharedMap } from '../shared.svelte';
+  import { words } from '../evidence/words';
 
   let { shared, device }: { shared: SharedMap; device: string } = $props();
-  const enabled = $derived(shared.entries.find((row) => row.deviceId === device)?.automaticLocation ?? true);
+  const entry = $derived(shared.byId.get(device));
+  const enabled = $derived(entry?.automaticLocation ?? true);
+  const sharing = $derived(entry?.shareLocation ?? false);
   let busy = $state(false);
   let failed = $state(false);
 
-  async function change(): Promise<void> {
+  async function change(input: { automaticLocation: boolean } | { shareLocation: boolean }): Promise<void> {
     busy = true;
-    failed = !await shared.automatic(device, !enabled);
+    failed = !await shared.consent(device, input);
     busy = false;
   }
 </script>
 
 <div class="atlas-form-actions">
-  <label><input type="checkbox" checked={enabled} disabled={busy || shared.unavailable}
-    onchange={(event) => { event.currentTarget.checked = enabled; void change(); }} />
-    Automatic approximate location
+  <label><input type="checkbox" checked={enabled} disabled={busy || shared.loading || shared.unavailable}
+    onchange={(event) => { event.currentTarget.checked = enabled; void change({ automaticLocation: !enabled }); }} />
+    {words.allow}
   </label>
-  <span>Saved immediately on the hub for this device. Uses its cloud region or public IP via IP Guide.
-    A VPN can change the estimate. Precise sharing and saved pins are separate.</span>
-  {#if failed}<span role="alert">The hub could not save automatic location.</span>{/if}
+  <span>{words.explain}</span>
+  <label><input type="checkbox" checked={sharing}
+    disabled={busy || !entry || !enabled || (!sharing && entry.locationStatus === 'withdrawn')}
+    onchange={(event) => { event.currentTarget.checked = sharing; void change({ shareLocation: !sharing }); }} />
+    {words.share}
+  </label>
+  <span>{words.explainSharing}</span>
+  {#if failed}<span role="alert">{words.failed}</span>{/if}
 </div>

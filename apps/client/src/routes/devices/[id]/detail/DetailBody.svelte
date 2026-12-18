@@ -34,6 +34,7 @@
   import type { DeviceId } from '../device-id';
   import { Detail } from '../detail.svelte';
   import DeviceBar from '../header/DeviceBar.svelte';
+  import OverviewLocation from '$lib/devices/atlas/location/evidence/OverviewLocation.svelte';
   import OverviewPanel from '../overview/OverviewPanel.svelte';
   import OverviewSkeleton from '../overview/OverviewSkeleton.svelte';
   import SessionsPanel from '../sessions/SessionsPanel.svelte';
@@ -217,7 +218,9 @@
     {#if place.tab === 'overview'}
       <TabPanel name="overview" {loading} skeleton={overviewSkeleton}>
         {#if device !== null}
+          {#snippet location()}<OverviewLocation device={id} />{/snippet}
           <OverviewPanel
+            {location}
             {device}
             checks={detail.checks ?? []}
             checksPending={checksLoading}

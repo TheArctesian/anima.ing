@@ -23,6 +23,7 @@ function centre(points: readonly Placement[], first: Placement): Placement {
     longitude += ((point.longitude - first.longitude + 540) % 360) - 180;
   }
   return {
+    ...(points.some((p) => p.lastKnown) ? { lastKnown: true } : {}),
     ...(points.some((p) => p.approximate) ? { approximate: true } : {}),
     name: first.name, latitude: latitude / points.length,
     longitude: (first.longitude + longitude / points.length + 540) % 360 - 180,

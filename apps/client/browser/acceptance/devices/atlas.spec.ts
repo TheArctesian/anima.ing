@@ -31,7 +31,7 @@ test('D18-ATLAS: desktop opens with the map and keeps both inventory views and L
   await expect(page.getByRole('region', { name: 'Logs' })).toBeVisible();
 });
 
-test('D18-ATLAS: a shared device position survives reload and can be removed', async ({ page }) => {
+test('D18-ATLAS: a shared device position survives reload until a fresh preview replaces it', async ({ page, hub }) => {
   await page.setViewportSize({ width: 1440, height: 950 });
   await openDevices(page);
   const edit = page.getByRole('button', { name: 'Set location', exact: true });
@@ -50,8 +50,15 @@ test('D18-ATLAS: a shared device position survives reload and can be removed', a
   await page.getByLabel('Device', { exact: true }).selectOption(DEVICE_IDS.macMini);
   await expect(page.getByLabel('Category')).toHaveValue('cloud');
   await expect(page.getByLabel('Location name')).toHaveValue('Berkeley library');
-  await page.getByRole('button', { name: 'Remove location' }).click();
-  await expect(page.getByText(/^0 of \d+ mapped$/)).toBeVisible();
+  const remove = page.getByRole('button', { name: 'Remove pin and use automatic location' });
+  await expect(remove).toBeDisabled();
+  hub.position(DEVICE_IDS.macMini, 53.35, -6.26);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByText(/System location · High confidence/)).toBeVisible();
+  await remove.click();
+  await expect(page.getByLabel('Location name')).toHaveValue('');
+  await expect(page.getByLabel('Category')).toHaveValue('cloud');
+  await expect(page.getByText(/^1 of \d+ mapped$/)).toBeVisible();
 });
 
 test('D18-ATLAS-GROUPS: colocated machines group automatically and can be separated or restored', async ({ page }) => {
@@ -110,7 +117,7 @@ test('D18-ATLAS-AUTO: a hub opt-out applies only to the selected machine and sur
   await openDevices(page);
   const edit = page.getByRole('button', { name: 'Set location', exact: true });
   const device = page.getByLabel('Device', { exact: true });
-  const automatic = page.getByRole('checkbox', { name: 'Automatic approximate location' });
+  const automatic = page.getByRole('checkbox', { name: 'Allow automatic location' });
   await edit.click();
   await device.selectOption(DEVICE_IDS.macMini);
   await expect(automatic).toBeChecked();
@@ -125,4 +132,41 @@ test('D18-ATLAS-AUTO: a hub opt-out applies only to the selected machine and sur
   await device.selectOption(DEVICE_IDS.macMini);
   await automatic.click();
   await expect(automatic).toBeChecked();
+});
+
+test('D18-ATLAS-RESOLVE: clear clustered pins together and keep sharing consent separate', async ({ page, hub }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  hub.position(DEVICE_IDS.macMini, 51.51, -0.12);
+  hub.position(DEVICE_IDS.nas, 51.51, -0.12);
+  await openDevices(page);
+  const edit = page.getByRole('button', { name: 'Set location', exact: true });
+  const device = page.getByLabel('Device', { exact: true });
+  for (const id of [DEVICE_IDS.macMini, DEVICE_IDS.nas]) {
+    await edit.click();
+    await device.selectOption(id);
+    await page.getByLabel('Location name').fill('Lab');
+    await page.getByLabel('Latitude').fill('53.35');
+    await page.getByLabel('Longitude').fill('-6.26');
+    await page.getByRole('button', { name: 'Save to hub' }).click();
+    await expect(device).toBeHidden();
+  }
+  await edit.click();
+  await device.selectOption(DEVICE_IDS.macMini);
+  const share = page.getByRole('checkbox', { name: /Share measured positions/ });
+  await share.click();
+  await expect(share).toBeChecked();
+  await page.getByText(/Review manual pins/).click();
+  const clear = page.getByRole('button', { name: /Remove selected pins/ });
+  await expect(clear).toBeDisabled();
+  for (const name of [/^mac-mini/, /^nas/i]) await page.getByRole('checkbox', { name }).check();
+  await clear.click();
+  await expect(page.getByText(/Pins removed/)).toBeVisible();
+  await page.reload();
+  await edit.click();
+  await device.selectOption(DEVICE_IDS.macMini);
+  await expect(share).toBeChecked();
+  await expect(page.getByLabel('Location name')).toHaveValue('');
+  await device.selectOption(DEVICE_IDS.nas);
+  await expect(share).not.toBeChecked();
+  await expect(page.getByLabel('Location name')).toHaveValue('');
 });

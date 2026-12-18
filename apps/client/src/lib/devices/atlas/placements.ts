@@ -1,4 +1,5 @@
 export interface Placement {
+  readonly lastKnown?: boolean;
   readonly approximate?: boolean;
   readonly name: string;
   readonly latitude: number;

@@ -125,13 +125,31 @@ export function rootValue(state: HubState): Record<string, unknown> {
 }
 
 function mapFields(state: HubState): Record<string, unknown> {
+  const { sharing } = state;
   return {
-    deviceMap: () => [...new Set([...state.mapOptOut, ...state.placements.keys(), ...state.mapGroups.keys(), ...state.mapReports.keys()])].map((deviceId) => ({
-      deviceId, automaticLocation: !state.mapOptOut.has(deviceId), groupName: state.mapGroups.get(deviceId), ...state.mapReports.get(deviceId), ...state.placements.get(deviceId),
-    })),
+    deviceMap: () => state.fixtures.devices.map(({ id }) => {
+      const deviceId = String(id);
+      const report = state.mapReports.get(deviceId);
+      const automaticLocation = !state.mapOptOut.has(deviceId);
+      return {
+        deviceId, automaticLocation, groupName: state.mapGroups.get(deviceId), shareLocation: sharing.has(deviceId),
+        locationStatus: !automaticLocation ? 'disabled' : report ? 'current' : 'waiting',
+        inherited: false, confidence: report ? 'high' : 'unknown', ...report, ...state.placements.get(deviceId),
+      };
+    }),
+    clearDevicePins: ({ deviceIds }: { deviceIds: string[] }) => {
+      if (!deviceIds.every((id) => state.mapReports.has(id) && !state.mapOptOut.has(id))) return false;
+      for (const id of deviceIds) state.placements.set(id, { category: state.placements.get(id)?.category });
+      return true;
+    },
     setDevicePlacement: ({ deviceId, input }: { deviceId: string; input?: Record<string, unknown> | null }) => {
       if (input?.automaticLocation === true) state.mapOptOut.delete(deviceId);
-      else if (input?.automaticLocation === false) state.mapOptOut.add(deviceId);
+      else if (input?.automaticLocation === false) {
+        state.mapOptOut.add(deviceId);
+        state.mapReports.delete(deviceId);
+        sharing.delete(deviceId);
+      } else if (input?.shareLocation === true) sharing.add(deviceId);
+      else if (input?.shareLocation === false) sharing.delete(deviceId);
       else if (input) state.placements.set(deviceId, input);
       else state.placements.delete(deviceId);
       return true;

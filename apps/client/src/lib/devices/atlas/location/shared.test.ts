@@ -24,6 +24,7 @@ afterEach(() => {
 
 it('expires a remote fix independently of the group and preserves rules on a rejected edit', async () => {
   const entry = { deviceId: 'remote', groupName: 'Lab', latitude: 42, longitude: -71, accuracy: 6,
+    automaticLocation: true, locationStatus: 'current', expiresAt: new Date(Date.now() + 300_000).toISOString(),
     observedAt: new Date().toISOString() };
   const { hub } = fakeHub({ ReadDeviceMap: { deviceMap: [entry] } });
   const map = new SharedMap(hub);
@@ -109,17 +110,19 @@ it('stops after revocation and requires explicit consent to recover', async () =
 
 it('writes a shared category independently of the pin and restores a fresh observation', async () => {
   const entry = { deviceId: 'a', groupName: 'Home', latitude: 42, longitude: -71, accuracy: 6,
-    source: 'system', observedAt: new Date().toISOString() };
+    source: 'system', automaticLocation: true, locationStatus: 'current', expiresAt: new Date(Date.now() + 300_000).toISOString(),
+    observedAt: new Date().toISOString() };
   const { hub, requests } = fakeHub({ ReadDeviceMap: { deviceMap: [entry] },
-    EditDevicePlacement: { setDevicePlacement: true } });
+    EditDevicePlacement: { setDevicePlacement: true }, ClearDevicePins: { clearDevicePins: true } });
   const map = new SharedMap(hub);
   await map.refresh();
   const pin = { name: 'Shared', latitude: 48, longitude: 3 };
   expect(await map.place('a', pin, 'server')).toBe(true);
   expect(map.overrides.a).toEqual(pin);
-  expect(await map.place('a', null, 'server')).toBe(true);
-  expect(requests.at(-1)?.variables).toEqual({ deviceId: 'a',
-    input: { category: 'server', pinName: null, pinLatitude: null, pinLongitude: null } });
+  expect(await map.place('a', null, 'server')).toBe(false);
+  expect(await map.clear(['a'])).toBe(true);
+  expect(requests.at(-1)).toEqual({ operation: 'ClearDevicePins', variables: { deviceIds: ['a'] } });
+  expect(map.byId.get('a')?.category).toBe('server');
   expect(map.overrides.a).toBeUndefined();
   expect(map.rules.get('a')).toBe('Home');
   expect(map.reports(() => 'Device').a?.latitude).toBe(42);
@@ -149,19 +152,22 @@ it.each(['Android', 'iPhone'])('binds native background consent to the enrolled 
 });
 
 it('switches off remote estimates without replacing the pin or category', async () => {
-  const entry = { deviceId: 'remote', automaticLocation: true, pinName: 'Lab', pinLatitude: 12,
+  const entry = { deviceId: 'remote', pinName: 'Lab', pinLatitude: 12,
     pinLongitude: 24, category: 'server', latitude: 34, longitude: 56, accuracy: 100000,
-    source: 'network', observedAt: new Date().toISOString() };
+    source: 'network', automaticLocation: true, locationStatus: 'current', expiresAt: new Date(Date.now() + 300_000).toISOString(),
+    observedAt: new Date().toISOString() };
   const { hub, requests } = fakeHub({ ReadDeviceMap: { deviceMap: [entry] },
     EditDevicePlacement: { setDevicePlacement: true } });
   const map = new SharedMap(hub);
   await map.refresh();
   expect(map.reports(() => 'Host').remote?.approximate).toBe(true);
-  expect(await map.automatic('remote', false)).toBe(true);
-  expect(requests.at(-1)?.variables).toEqual({ deviceId: 'remote', input: { automaticLocation: false } });
+  entry.automaticLocation = false;
+  expect(await map.consent('remote', { automaticLocation: false })).toBe(true);
+  expect(requests.find(({ operation }) => operation === 'EditDevicePlacement')?.variables).toEqual({ deviceId: 'remote', input: { automaticLocation: false } });
   expect(map.reports(() => 'Host').remote).toBeUndefined();
   expect(map.overrides.remote?.name).toBe('Lab');
   expect(map.entries[0]?.category).toBe('server');
-  expect(await map.automatic('remote', true)).toBe(true);
+  entry.automaticLocation = true;
+  expect(await map.consent('remote', { automaticLocation: true })).toBe(true);
   expect(map.entries[0]?.automaticLocation).toBe(true);
 });

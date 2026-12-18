@@ -89,7 +89,8 @@ export async function installSyntheticHub(context: BrowserContext, options: Opti
   return {
     recording,
     position(id, latitude, longitude) {
-      state.mapReports.set(id, { latitude, longitude, accuracy: 10, observedAt: now().toISOString() });
+      state.mapReports.set(id, { latitude, longitude, accuracy: 10, source: 'system',
+        observedAt: now().toISOString(), expiresAt: new Date(now().getTime() + 300_000).toISOString() });
     },
     async signIn() {
       const expires = Math.floor(now().getTime() / 1000) + COOKIE_MAX_AGE_SECONDS;

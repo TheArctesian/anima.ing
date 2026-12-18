@@ -11,12 +11,15 @@
   import type { CardDevice } from '../api';
   import { reporter } from './location/reporter.svelte';
   import { SharedMap } from './location/shared.svelte';
+  import Preview from './location/evidence/Preview.svelte';
+  import RemovePins from './location/evidence/RemovePins.svelte';
+  import { words } from './location/evidence/words';
   import Background from './location/sharing/Background.svelte';
   import Grouping from './location/Grouping.svelte';
   import Locations from './location/Locations.svelte';
   import { clustersFor, groupsFor } from './location/groups';
   import { categories } from './location/category';
-  import { placement, type MapPin, type Placement } from './placements';
+  import { placement, type MapPin, type Placement, type Placements } from './placements';
   import { districtAt } from './projection';
   import './atlas.css';
 
@@ -40,8 +43,8 @@
   let online = $state(false);
   let tileError = $state(false);
   const reports = $derived(shared.reports((id) => byId.get(id)?.name ?? 'Reported position'));
-  const measured = $derived(Object.fromEntries(Object.entries(reports).filter(([, point]) => !point.approximate)));
-  const places = $derived({ ...reports, ...sites.inherited(devices), ...measured, ...overrides });
+  const inherited = $derived(sites.inherited(devices.filter(({ id }) => !shared.byId.has(id))));
+  const places: Placements = $derived(shared.loading || shared.unavailable ? {} : { ...inherited, ...reports, ...overrides });
   const selectedSite = $derived(devices.find((device) => device.id === deviceId)?.site);
   $effect(() => { globe?.worldwide(online); });
   function toggleTiles(): void {
@@ -49,7 +52,8 @@
     online = !online;
     try { localStorage.setItem(storageKey + '.online', String(online)); } catch { /* Session only. */ }
   }
-  let selection = $state<MapPin | null>(null);
+  let selectedId = $state('');
+  let selectedGroup = $state(false);
   let globe = $state.raw<Globe>();
   let zoom = $state(1);
   let unavailable = $state(false);
@@ -67,6 +71,7 @@
   const groups = $derived(groupsFor(mapped.map((device) => device.id), places, shared.rules));
   const level = $derived(Math.floor(zoom));
   const pins = $derived(clustersFor(groups, level));
+  const selection = $derived((selectedGroup ? groups : pins).find((pin) => pin.ids.includes(selectedId)) ?? null);
   const here = $derived(mapped.find((device) => device.id === currentId));
   const district = $derived(zoom < 9 ? null : districtAt(selection ?? undefined));
 
@@ -113,25 +118,27 @@
 
   function toggleEditor(): void {
     grouping = false;
+    if (!editing) edit('');
     editing = !editing;
     picking = false;
   }
 
   function reset(): void {
-    selection = null;
+    selectedId = '';
     globe?.reset();
     onScope(null);
   }
 
   function select(pin: MapPin, multiple = false): void {
-    selection = pin;
+    selectedId = pin.ids[0] ?? '';
+    selectedGroup = !multiple;
     globe?.focus(pin, multiple);
     surface.focus({ preventScroll: true });
   }
 
   function applyRules(): void {
     grouping = false;
-    selection = null;
+    selectedId = '';
     onScope(null);
   }
 
@@ -166,6 +173,10 @@
   function save(event: SubmitEvent): void {
     event.preventDefault();
     const next = placement(label, latitude ?? Number.NaN, longitude ?? Number.NaN);
+    if (!next && !label && latitude == null && longitude == null && overrides[deviceId]) {
+      message = words.pinRequired;
+      return;
+    }
     if (next !== null || (!label && latitude == null && longitude == null)) void update(next);
     else message = 'Enter a name and valid coordinates.';
   }
@@ -178,7 +189,7 @@
   <div class="atlas-toolbar">
     <div class="atlas-caption">
       <h2>{district?.name ?? 'Device map'}</h2>
-      <span>{mapped.length} of {devices.length} mapped</span>
+      <span role="status">{#if shared.loading}{words.loading}{:else if !shared.unavailable}{mapped.length} of {devices.length} mapped{/if}</span>
     </div>
     <div class="atlas-controls" role="group" aria-label="Map controls">
       {#if here !== undefined}
@@ -187,7 +198,7 @@
       <FormButton size="sm" tone="ghost" icon="carbon:subtract" label="Zoom out" aria-disabled={globe === undefined || zoom <= MIN_ZOOM} onclick={() => { globe?.zoomBy(-1); }} />
       <FormButton size="sm" tone="ghost" icon="carbon:add" label="Zoom in" aria-disabled={globe === undefined || zoom >= MAX_ZOOM} onclick={() => { globe?.zoomBy(1); }} />
       <FormButton size="sm" tone="ghost" onclick={reset}>World</FormButton>
-      <Locations {pins} {select} deviceName={(id) => byId.get(id)?.name ?? id} edit={() => { editing = false; picking = false; grouping = !grouping; }} />
+      <Locations {pins} {shared} {select} deviceName={(id) => byId.get(id)?.name ?? id} edit={() => { editing = false; picking = false; grouping = !grouping; }} />
       <FormButton size="sm" tone="secondary" aria-expanded={editing} onclick={toggleEditor}>Set location</FormButton>
     </div>
   </div>
@@ -204,7 +215,7 @@
     <p class="atlas-unavailable" role="status">The 3D map could not load. Devices are still available.</p>
   {/if}
   <div class="atlas-foot">
-    {#if shared.unavailable}<span role="status">Hub map unavailable</span>{/if}
+    {#if shared.unavailable}<span role="status">{words.offline}</span>{/if}
     {#if tileError}<span role="status">Some tiles unavailable. Cached areas still work.</span>{/if}
     {#if selection && !online && !districtAt(selection)}
       <FormButton size="sm" tone="ghost" onclick={() => { grouping = false; editing = true; }}>Enable worldwide detail…</FormButton>
@@ -215,7 +226,7 @@
       <FormButton size="sm" tone="ghost" onclick={() => { if (selection !== null) onScope(selection.ids); }}>
         Show {selection.ids.length} {selection.ids.length === 1 ? 'device' : 'devices'} here
       </FormButton>
-    {:else if mapped.length === 0}
+    {:else if !shared.loading && !shared.unavailable && mapped.length === 0}
       <span>Set a location to place a device on the map.</span>
     {/if}
     <a href="https://www.naturalearthdata.com/" tabindex="0">Natural Earth</a>
@@ -243,12 +254,13 @@
         </div>
       {/if}
       <label><span>Device</span>
-        <select aria-label="Device" value={deviceId} required onchange={(event) => { edit(event.currentTarget.value); }}>
+        <select disabled={shared.loading || shared.unavailable} aria-label="Device" value={deviceId} required onchange={(event) => { edit(event.currentTarget.value); }}>
           <option value="">Choose a device</option>
           {#each devices as device (device.id)}<option value={device.id}>{device.name}</option>{/each}
         </select>
       </label>
       {#if deviceId}
+        <div class="atlas-form-actions" role="status"><Preview {shared} device={deviceId} /></div>
         {#key deviceId}<Background {shared} device={deviceId} />{/key}
       {/if}
       <label>Category
@@ -257,12 +269,6 @@
           {#each Object.entries(categories) as [value, item] (value)}<option {value}>{item.label}</option>{/each}
         </select>
       </label>
-      {#if reports[deviceId]}
-        {@const entry = shared.entries.find((row) => row.deviceId === deviceId)}
-        <p>Reported by this device · {entry?.source ?? 'system'} ·
-          {#if reports[deviceId]?.approximate}Approximate region{:else}±{Math.ceil(entry?.accuracy ?? 0)} m{/if} · {entry?.observedAt}
-          {#if overrides[deviceId]} · Using shared pin{:else if places[deviceId] !== reports[deviceId]} · Using site{/if}</p>
-      {/if}
       {#if selectedSite}
         {#key selectedSite.id}<SiteAssignment {sites} site={selectedSite} />{/key}
       {/if}
@@ -270,16 +276,17 @@
       <label>Latitude <input type="number" bind:value={latitude} step="any" min="-85" max="85" /></label>
       <label>Longitude <input type="number" bind:value={longitude} step="any" min="-180" max="180" /></label>
       <div class="atlas-form-actions">
-        <FormButton size="sm" type="submit">Save to hub</FormButton>
+        <FormButton size="sm" type="submit" aria-disabled={shared.loading || shared.unavailable || !deviceId}>Save to hub</FormButton>
         {#if globe !== undefined && !unavailable && deviceId !== ''}
           <FormButton size="sm" tone="ghost" aria-pressed={picking} onclick={() => { picking = !picking; }}>
             {picking ? 'Cancel picking' : 'Pick on map'}
           </FormButton>
         {/if}
-        {#if Object.hasOwn(overrides, deviceId)}
-          <FormButton size="sm" tone="ghost" onclick={() => { void update(null); }}>Remove location</FormButton>
-        {/if}
       </div>
+      <RemovePins {shared} {devices} device={deviceId} cleared={(ids) => {
+        if (ids.includes(deviceId)) edit(deviceId);
+        reset();
+      }} />
       {#if selectedSite}
         {@const point = placement(label, latitude ?? Number.NaN, longitude ?? Number.NaN)}
         <div class="atlas-form-actions">

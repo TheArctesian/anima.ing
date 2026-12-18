@@ -645,7 +645,24 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </figure>
 <figure>
   <img src="atlas-neighborhood.webp" width="1440" height="930" alt="An angled neighborhood map behind the same inventory grid, with two site pins and status counts" style="max-width:100%;height:auto">
-  <figcaption>Frame 6. Shared pins and category overrides follow the signed-in operator. Approximate locations carry ≈ and stay at regional scale. A known site takes precedence over a regional estimate. The camera starts with a 12° bearing and tilts up to 60° near streets. A drag covers more distance at world scale. A city pin opens the neighborhood and reveals the individual sites. The inventory stays fixed. A site pin counts the devices by status. Enrolled machines estimate their region by default. Precise sharing needs permission. Devices fall back to shared site coordinates and group by proximity. Locations offers Edit groups to name a group, separate devices or restore automatic grouping across clients of this hub. Set location offers shared overrides and opt-in worldwide street detail on desktop and in the browser. Under the selected device, Automatic approximate location saves immediately on the hub.</figcaption>
+  <figcaption>Frame 6. Shared pins and category overrides follow the signed-in operator. Approximate locations carry ≈ and stay at regional scale. A known site takes precedence over a regional estimate. The camera starts with a 12° bearing and tilts up to 60° near streets. A drag covers more distance at world scale. A city pin opens the neighborhood and reveals the individual sites. The inventory stays fixed. A site pin counts the devices by status. Enrolled machines estimate their region by default. Precise sharing needs permission. Devices fall back to shared site coordinates and group by proximity. Locations offers Edit groups to name a group, separate devices or restore automatic grouping across clients of this hub. Set location offers shared overrides and opt-in worldwide street detail on desktop and in the browser. Automatic location and network sharing save separately on the hub.</figcaption>
+</figure>
+<figure>
+  <section aria-label="Set location" style="display:grid;gap:var(--space-3);padding:var(--space-4);background:var(--surface-raised)">
+    <label>Device <select><option>mac-mini</option></select></label>
+    <strong>Manual pin · Office · 53.35° / −6.26°</strong>
+    <span>Automatic location · Current<br>53.351° / −6.264° · ±12 m<br>System location · High confidence<br>Dec 17, 2026, 10:32:04 AM<br>Network sharing off</span>
+    <label><input type="checkbox" checked> Allow automatic location</label>
+    <label><input type="checkbox"> Share measured positions with devices on the same trusted network</label>
+    <button type="button" class="btn">Remove pin and use automatic location</button>
+    <details open><summary>Review manual pins (2)</summary>
+      <p>Each pin needs a current automatic position before removal.</p>
+      <label><input type="checkbox" checked> mac-mini · Office · Current · 53.351° / −6.264° · ±12 m</label><br>
+      <label><input type="checkbox" disabled> nas · Lab · Last known · 53.352° / −6.26° · ±50 m</label><br>
+      <button type="button" class="btn">Remove selected pins (1)</button>
+    </details>
+  </section>
+  <figcaption>Frame 7. The location editor shows the automatic position below the pin. The list keeps each device separate when the map combines its marker with another.</figcaption>
 </figure>
 </body>
 </html>

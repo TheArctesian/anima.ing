@@ -41,6 +41,7 @@
     device: OverviewDevice &
       SideDevice & { readonly status: DeviceStatus; readonly metricsSource: MetricsSource; readonly daemonNeed?: DaemonNeed | null };
     checks: readonly { readonly status: DeviceStatus; readonly name?: string; readonly paused?: boolean }[];
+    location?: Snippet;
     checksPending?: boolean;
     checksNotice?: Snippet | undefined;
     onStorage?: () => void;
@@ -69,7 +70,7 @@
   }
 
   let updating = $state(false);
-  const { device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, readCode, osUpdates, work, checksSummary, checksPending = false, checksNotice, onReviewChecks, onStorage }: Props = $props();
+  const { location, device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, readCode, osUpdates, work, checksSummary, checksPending = false, checksNotice, onReviewChecks, onStorage }: Props = $props();
   const hub = $derived(isHubDevice(device));
   const storage = $derived(!hub && hasMetrics(device.metricsSource));
   const fullest = $derived(storageRows(metrics.view?.drives ?? []).flatMap((drive) => drive.mounts)
@@ -117,6 +118,7 @@
           <ConnectCard {device} {onConnect} {onOpenWeb} onSettings={onSection} />
         {/if}
         <AboutCard {device} />
+        {@render location?.()}
         {#if work !== undefined && !hub && device.metricsSource === 'DAEMON'}<WorkCard calls={work} deviceId={device.id} {now} />{/if}
         {#if readCode && !hub}
           {#key device.id}<CodeReadiness read={readCode} windows={device.os === 'WINDOWS'} {updating} offline={device.status === 'DOWN'}
