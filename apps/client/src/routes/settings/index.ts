@@ -8,6 +8,8 @@ export interface IndexShown {
   readonly linkDevices?: boolean;
   readonly agentThreads?: boolean;
   readonly leave?: boolean;
+  /** A phone only: the phone bar has no place for the Logs page (MOB-010, MOB-013). */
+  readonly logs?: boolean;
   readonly stayAwake: boolean;
   readonly runnerReport?: boolean;
   readonly desktopRows: boolean;
@@ -40,10 +42,11 @@ export const SECTIONS = {
   codeShortcuts: { id: 'settings-code-shortcuts', title: 'Code shortcuts', icon: 'carbon:code', description: 'Keyboard shortcuts for Code on this device.' },
   notifications: { id: 'settings-notifications', title: 'Notifications', icon: 'carbon:notification', description: 'Where the hub sends alerts.' },
   checkDefaults: { id: 'settings-check-defaults', title: 'Default check settings', icon: 'carbon:settings-adjust', description: 'New checks start with these settings.' },
+  // On a phone only: the way to the Logs page, which a computer has as a panel on each page (MOB-010, MOB-013).
+  logs: { id: 'settings-logs', title: 'Logs', icon: 'carbon:catalog', description: 'Events from your devices and the hub.' },
   retention: { id: 'settings-retention', title: 'Data retention', icon: 'carbon:data-backup', description: 'How long the hub keeps records.' },
   updates: { id: 'settings-updates', title: 'App and tools', icon: 'carbon:update-now', description: "Version, command line tool, log and release builds." },
   apiKeys: { id: 'settings-api-keys', title: 'API keys', icon: 'carbon:api-key', description: "Keys for programs that call the hub's GraphQL API." },
-  // On a phone only: the way to the Extensions page, which a computer has in the bar (EXT-001, MOB-010).
   integrations: { id: 'settings-integrations', title: 'Integrations', icon: 'carbon:link', description: 'Where Anima.ing reads records from. Keys stay in the hub.' },
   mcp: { id: 'settings-mcp', title: 'MCP', icon: 'carbon:security', description: 'What coding agents may do through anima mcp on this computer.' },
   vpn: { id: 'settings-vpn', title: 'VPN', icon: 'carbon:connect', description: 'How the hub reaches each site, and when each VPN key expires.' },
@@ -57,9 +60,9 @@ const when = (flag: boolean | undefined, entry: IndexEntry): IndexEntry | false 
 
 /** WP-50 F-10, R-224. */
 export function indexOf(shown: IndexShown): readonly IndexEntry[] {
-  const { account, hub, billing, leave, remoteAccess, localHub, linkDevices, routes, stayAwake, appearance, codeAppearance, codeShortcuts, codeNotifications, runner, notifications, checkDefaults, retention, updates, apiKeys, integrations, mcp, vpn } = SECTIONS;
+  const { account, hub, billing, leave, logs, remoteAccess, localHub, linkDevices, routes, stayAwake, appearance, codeAppearance, codeShortcuts, codeNotifications, runner, notifications, checkDefaults, retention, updates, apiKeys, integrations, mcp, vpn } = SECTIONS;
   const groups: readonly (readonly [string, readonly (IndexEntry | false)[]])[] = [
-    [GROUPS.hub, [account, when(shown.billing, billing), when(shown.keyStore, hub), when(shown.linkDevices, linkDevices), routes, notifications, checkDefaults, retention]],
+    [GROUPS.hub, [account, when(shown.billing, billing), when(shown.keyStore, hub), when(shown.linkDevices, linkDevices), routes, notifications, checkDefaults, retention, when(shown.logs, logs)]],
     [GROUPS.computer, [when(shown.remoteAccess, remoteAccess), when(shown.localHub, localHub), when(shown.stayAwake, stayAwake), appearance, when(shown.runnerReport, runner), when(shown.desktopRows, updates), when(shown.mcpPermissions, mcp)]],
     [GROUPS.code, [codeAppearance, when(shown.agentThreads, codeShortcuts), when(shown.agentThreads, codeNotifications)]],
     [GROUPS.connections, [integrations, apiKeys, when(shown.vpn, vpn), when(shown.leave, leave)]],

@@ -12,6 +12,7 @@
   const pages = $derived(phonePages({ projects: store.isOn('projects'), library: store.isOn('library'), vpn: !hubIsHosted(hub.address.origin) }));
 </script>
 
+{#if pages.length > 0}
 <section class="open" aria-labelledby="open-pages">
   <h2 id="open-pages">Open</h2>
   <ul>
@@ -26,6 +27,7 @@
     {/each}
   </ul>
 </section>
+{/if}
 
 <style>
   .open {

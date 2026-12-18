@@ -59,7 +59,7 @@
   const desktopRows = updates || commandLine || processLog || builds;
   // The phone layout has the rows of mockup 7 for Account and Hub, and Leave hub at the end.
   const phone = $derived(phoneLayout());
-  const index = $derived(indexOf({ keyStore: phone || keyStore, agentThreads, leave: phone && keyStore, stayAwake, desktopRows, mcpPermissions, runnerReport, vpn: !hosted, billing: hosted, remoteAccess: localHub && keyStore, localHub: hubState?.status?.installed === true, linkDevices: linkDevicesShown }));
+  const index = $derived(indexOf({ keyStore: phone || keyStore, agentThreads, leave: phone && keyStore, logs: phone, stayAwake, desktopRows, mcpPermissions, runnerReport, vpn: !hosted, billing: hosted, remoteAccess: localHub && keyStore, localHub: hubState?.status?.installed === true, linkDevices: linkDevicesShown }));
   // Routes moved to Hosting (HSE-010): an old link to its place in Settings opens it there.
   $effect(() => {
     if (['#routes', '#settings-routes'].includes(location.hash)) void goto(resolve('/hosting/routes'), { replaceState: true });
@@ -237,6 +237,15 @@
       <SourcesSection />
     </SettingsSection>
   </div>
+
+  <!-- The phone bar has no place for the Logs page, so on a phone this section is the way to it (MOB-010, MOB-013). -->
+  {#if phone}
+    <div class="panel" hidden={active !== SECTIONS.logs.id}>
+      <SettingsSection {...SECTIONS.logs}>
+        <a class="phone-kv" href={resolve('/logs')}><span>Open Logs</span><span class="v"><Icon name="carbon:chevron-right" size="sm" /></span></a>
+      </SettingsSection>
+    </div>
+  {/if}
 
   <div class="panel" hidden={active !== SECTIONS.apiKeys.id}>
     <SettingsSection {...SECTIONS.apiKeys}>

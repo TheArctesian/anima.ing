@@ -17,6 +17,12 @@ it('HM-T68: the index has Plan and billing after Account on a hub that Anima.ing
   expect(matchingSections(hosted, 'invoice').map((entry) => entry.title)).toContain('Plan and billing');
 });
 
+it('MOB-010, MOB-013: a phone has a Logs section after Data retention, and a computer has none', () => {
+  const phone = indexOf({ ...DESKTOP, vpn: true, logs: true }).map((entry) => entry.title);
+  expect(phone.slice(phone.indexOf('Data retention'), phone.indexOf('Data retention') + 2)).toEqual(['Data retention', 'Logs']);
+  expect(indexOf({ ...DESKTOP, vpn: true }).map((entry) => entry.title)).not.toContain('Logs');
+});
+
 it('R-224, OD-THR61: the index is in four groups, and each entry names its group', () => {
   const entries = indexOf({ ...DESKTOP, vpn: true });
   expect(entries.map((entry) => entry.title)).toEqual(['Account', 'Hub', 'Routes in Hosting', 'Notifications', 'Default check settings', 'Data retention', 'Stay awake', 'Appearance', 'App and tools', 'MCP', 'Code appearance', 'Code shortcuts', 'Code notifications', 'Integrations', 'API keys', 'VPN']);

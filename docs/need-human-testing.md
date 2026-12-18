@@ -12854,8 +12854,9 @@ Status: Open. The client tests use a fake clock, a fake `version.json` and a fak
 Status: Open. Related: M2-17 of [mobile-plan.md](plans/mobile-plan.md), MOB-010, MOB-019.
 
 Built on the branch `mobile/phone-bar-order`: `apps/client/src/lib/nav/` (the phone bar shows Hosting, Code, Devices,
-Extensions and Settings) and `apps/client/src/lib/extensions/open/` (the list Open on the Extensions page of a phone). The
-client tests prove the order of the links and the pages in the list. They did not prove: the bar on a real iPhone and a
+Extensions and Settings) `apps/client/src/lib/extensions/open/` (the list Open on the Extensions page of a phone) and
+`apps/client/src/routes/settings/` (the phone section Logs). The client tests prove the order of the links, the pages in
+the list and the place of the section. They did not prove: the bar on a real iPhone and a
 real Android phone, the five items at the width of a small phone, and the open of each page from the list.
 
 Do these steps on a real iPhone with the TestFlight build, signed in to a hub that is not hosted, with Projects on.
@@ -12863,9 +12864,9 @@ Do these steps on a real iPhone with the TestFlight build, signed in to a hub th
 1. Open the application. Expected: the bar at the bottom shows Hosting, Code, Devices, Extensions and Settings, in that
    order, and Devices is marked. Each word fits on one line.
 2. Tap each item of the bar. Expected: its page opens and the mark moves to it.
-3. Tap Extensions. Expected: the list Open shows Projects, VPN and Logs above the switches of the extensions.
-4. Tap Projects, then go back and tap VPN, then go back and tap Logs. Expected: the Projects page, the VPN section of
-   Settings and the Logs page open.
-5. Repeat steps 1 to 4 on an Android phone. Expected: the same.
+3. Tap Extensions. Expected: the list Open shows Projects and VPN above the switches of the extensions.
+4. Tap Projects, then go back and tap VPN. Expected: the Projects page and the VPN section of Settings open.
+5. Tap Settings, then Logs, then Open Logs. Expected: the Logs page opens.
+6. Repeat steps 1 to 5 on an Android phone. Expected: the same.
 
 Result: Open.
