@@ -14,3 +14,5 @@
 - Compared: `382b1911d` (2026-12-16). Folder controls keep the saved selection during pause. The Logs export follows filters and History checks all job pages. Chromium and WebKit exercised the workspace layouts.
 
 - Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.
+
+- Compared: `18f253ccd` (2026-12-17). The Projects panel shows the source recovery row from Projects v2, frame 6, below the Hub history. Desktop releases keep their own controls. Synthetic panel checks only. Native checks remain open.

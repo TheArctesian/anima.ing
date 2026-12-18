@@ -7,6 +7,7 @@ import { sourceBuildApi } from './api';
 import BuildsPanel from './BuildsPanel.svelte';
 
 const repo = '0190a000-0000-7000-8002-000000000002';
+const me = { id: '0190a000-0000-7000-8002-000000000099' };
 const job = '0190a000-0000-7000-8002-000000000003';
 const privateRepo = '0190a000-0000-7000-8002-000000000004';
 const builder = { id: 'sample-node', name: 'Workshop', target: 'LINUX_AARCH64', privateCheckout: true };
@@ -51,6 +52,7 @@ function choose(label: string, value: string): void {
 
 it('recovers the same public build request after a lost reply and shows its accepted job', async () => {
   const answers: Record<string, unknown> = {
+    Me: { me },
     ProjectBuildPlacement: { projectBuildPlacement: { pinned: null, candidates: [] } },
   };
   const fake = fakeHub(answers);
@@ -78,26 +80,28 @@ it('recovers the same public build request after a lost reply and shows its acce
   app = open();
   await tick();
   expect(mutations()).toHaveLength(1);
-  answers['QueueProjectSourceBuild'] = { queueSourceBuild: { id: job, state: 'queued', attempt: 0 } };
+  answers['ProjectSourceBuildRecovery'] = { me, sourceBuildRecovery: { id: job, state: 'queued', attempt: 0 } };
+  await vi.waitFor(() => expect(button('Recover build request')).toBeDefined());
   button('Recover build request').click();
   await vi.waitFor(() => expect(document.body.textContent).toContain(job));
-  expect(mutations()).toHaveLength(2);
-  expect(mutations()[1]?.variables).toEqual(original);
+  expect(mutations()).toHaveLength(1);
+  expect(fake.requests.find(({ operation }) => operation === 'ProjectSourceBuildRecovery')?.variables).toEqual(original);
 
-  answers['ProjectSourceBuildStatus'] = { sourceBuild: { id: job, state: 'done', attempt: 1 } };
+  answers['ProjectSourceBuildStatus'] = { me, sourceBuild: { id: job, state: 'done', attempt: 1 } };
   button('Refresh builds').click();
   await vi.waitFor(() => expect(document.body.textContent).toContain('Image ready'));
-  expect(fake.requests.map(({ operation }) => operation).filter((operation) => !['ProjectBuildPlacement', 'ProjectBuildList'].includes(operation))).toEqual([
-    'QueueProjectSourceBuild', 'QueueProjectSourceBuild', 'ProjectSourceBuildStatus',
+  expect(fake.requests.map(({ operation }) => operation).filter((operation) => !['Me', 'ProjectBuildPlacement', 'ProjectBuildList'].includes(operation))).toEqual([
+    'QueueProjectSourceBuild', 'ProjectSourceBuildRecovery', 'ProjectSourceBuildStatus',
   ]);
 });
 
 it('queues a private repository only after saving a capable node pin and uses its architecture', async () => {
   const fake = fakeHub({
+    Me: { me },
     ProjectBuildPlacement: { projectBuildPlacement: { pinned: null, candidates: [builder] } },
     SetProjectBuildPin: { setProjectBuildPin: { pinned: builder, candidates: [builder] } },
     QueueProjectSourceBuild: { queueSourceBuild: { id: job, state: 'queued', attempt: 0 } },
-    ProjectSourceBuildStatus: { sourceBuild: { id: job, state: 'failed', attempt: 1, reason: 'limit_memory' } },
+    ProjectSourceBuildStatus: { me, sourceBuild: { id: job, state: 'failed', attempt: 1, reason: 'limit_memory' } },
   });
   app = mount(BuildsPanel, { target: document.body, props: { api: sourceBuildApi(fake.hub), project } });
   button('New build').click();
