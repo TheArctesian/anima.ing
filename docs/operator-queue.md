@@ -621,6 +621,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-449 | The restart into an update when idle (U18) |
 | HT-448 | The web page offers the new build and reloads by itself (U19, UPD-016) |
 | HT-465 | The daemon replaces itself through the second unit (U6-daemon) |
+| HT-466 | The monthly usage and extra use of a real account in Settings, the command line and MCP (HM-T69) |
 | HT-455 | Anima OS updates itself with no person (OS5-A2, check 1) |
 | HT-459 | A job and a live session hold the restart (OS5-A3, check 2) |
 | HT-461 | A release that fails its gate falls back and is not tried again (OS5-A4, check 3) |

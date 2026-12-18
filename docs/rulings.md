@@ -9625,6 +9625,73 @@ recommendation of the session first:
    An Anima OS device finds its own time zone and uses it for its update window; the hub has no time zone setting, and no
    contract changes for it.
 
+## R-906 — One monthly usage for each hosted plan
+
+The operator, 2026-12-18, in a side chat of the private site plan (its HUB-D48) and later in the main chat of the launch (answers 11 to 15), quoted as typed:
+
+1. "compute use is bundled in with the plan it is part of the monthly usage"
+2. "the compute, the hub any inference that we provide should all be under one usage plan that we price. Each product
+   is priced in a number of tokens ... each plan get x# of tokens a month but include it just as a precentage ... this
+   will use 20% of your usage to run this service. JIT stuff would use however much time it costs."
+3. At 100% of the usage: "A, pause JIT use".
+4. Later the same day (the private site's HUB-D51), asked how much of the usage the hub takes, the operator asked
+   instead "should the hub not automaticly come and the extra coins are ontop of that things we can run", and then
+   answered "yes go with hub included and extras jar".
+5. Later the same day (the private site's HUB-D55): "also the subscription price should be a really good deal, the
+   money should be made on the overchange", and, asked whether extra use should be offered at the pause and priced
+   well above the plan's own use, "Yes, do both".
+6. Asked how the plan's own use and extra use are each marked up on what the suppliers charge (the private site's
+   HUB-D56), the operator asked to "Look up what competitors due including what claude code does", and then answered
+   "D": the plan's own use near cost and extra use at the list price, as Claude does it.
+7. Asked what the cap starts at when extra use is turned on (the private site's HUB-D53): "A: $20", the starting cap
+   of OD-OFR39.
+8. Asked whether a hub after the first draws on the usage (the private site's HUB-D57): "A: first included".
+9. Asked in the private site's HUB-D54 whether the higher paid tier is a bigger hub or the same hub with more monthly
+   usage: "Probs more usage as it is also possible that some users might want multiple hubs around the globe or to
+   horizontally scale their hubs".
+10. Asked how much monthly usage Solo Plus has now that it is the same hub as Solo (the private site's HUB-D58): "A",
+    what is left of its price once its hub is run, as on Solo.
+11. Asked whether to keep Pay now at the cap (OFR-085; the private site's HUB-D59): "A, drop Pay now".
+12. Asked whether to keep the allowance reset (OFR-086; the private site's HUB-D60): "A, drop the reset".
+13. Asked whether to keep relay units and AI packs (OFR-087, OD-OFR20; the private site's HUB-D61): "A, drop both".
+14. Asked whether the app's Plan and billing should also show the monthly usage, extra use and the cap: "Yes, update
+    the app".
+15. Asked what a further hub does once the monthly usage and the cap are both used up (the private site's HUB-D63):
+    "a", that it sleeps until the month starts again, or until extra use is turned on or the cap is raised, while the
+    first hub keeps running.
+
+So each hosted plan includes its hub and has one monthly usage for what the person turns on, shown only as a
+percentage. The hub takes none of it (answer 4). A service that is always on and added to a hub takes a fixed share of
+it; a just-in-time use (compute, VPN exits, AI) takes what it costs. At 100%, just-in-time use
+pauses until the next month, unless the person turned on extra use up to a cap that they set; the hub and the services
+that are always on keep running. Extra use goes on the one monthly invoice. The plan is the deal and the margin is
+made on extra use (answer 5): extra use costs more than the plan's own use (answers 5 and 6), and the pause itself
+offers to turn extra use on, with the cap, right there (answer 5). The plan includes one hub (answers 4 and 8); each
+further hub draws on the monthly usage as a just-in-time use does. Once the monthly usage and the cap are both used up,
+each further hub sleeps until the month starts again, or until extra use is turned on or the cap is raised; the first
+hub keeps running, and nothing is deleted (answer 15).
+
+There is one hub size (answer 9): Solo Plus is the same hub as Solo with more monthly usage (answers 9 and 10), and an
+account may run several hubs, in several regions. OFR-010 and OFR-011 change to match, and the Solo Plus column of the
+table of OFR-002 with them. The places that assumed a bigger Solo Plus hub, the offer of Solo Plus to a busy hub
+(OFR-014, OD-OFR17, OD-OFR23, OF6), the size of the team hub (OD-OFR14) and the release order, are not changed by these
+answers and wait for a decision.
+
+This replaces the allowance for each resource and the use on top of OFR-042 to OFR-044 of
+[hosted-offering-plan.md](plans/hosted-offering-plan.md), and OFR-070 changes to match. OFR-042 no longer has the grace
+period of OD-OFR15 or the automatic billing of OD-OFR16: the pause of answer 3 and extra use up to the person's cap take
+their place. The starting cap (OD-OFR39) and what it counts (OD-OFR48) stay. The relay (OFR-015) and the storage above the
+included size (OFR-022) are outside the monthly usage for now. Pay now, the allowance reset, relay units and AI packs
+are dropped (answers 11 to 13; OFR-085 to OFR-087): at the cap the person raises the cap to go on, extra use up to the
+cap is the one way to get more, AI runs on the monthly usage and extra use, and a relay above its allowance stays slowed
+and is never billed (OFR-015). OD-OFR18, OD-OFR20 and OD-OFR24 are superseded with them. The automatic upgrade
+(OD-OFR17) and the card of OF3 are not changed by these answers and wait for a decision. Settings, `anima billing` and
+the MCP tool show the monthly usage, extra use and its cap (answer 14; HM-T69 of
+[hosted-mode.md](proposals/hosted-mode.md) and version 0.7 of
+[account-usage.md](../contracts/account-usage.md)); they change nothing, and the page of the account stays the place
+to change them.
+The budget of each plan, the share of each service and the cost of each product are decided in the private repositories
+and kept outside this one (R-434).
 ## R-900 — Answers on the reports of U6-daemon and U6-hub
 
 Operator, 2026-12-18, first-hand in the same session as R-899, each question with the recommendation of the session
