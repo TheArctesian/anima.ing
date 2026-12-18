@@ -274,6 +274,8 @@ async fn prepare(
         .with_device_key(crate::device_key::KeyStore::open(home))
         .with_marks(home.clone());
     #[cfg(target_os = "linux")]
+    let pusher = pusher.with_updates(crate::update::fetch::Updates::open(home.dir()));
+    #[cfg(target_os = "linux")]
     let pusher = pusher.with_screen_sharing(ScreenSharing::open(
         home,
         Host::of_this_user(|name| std::env::var(name).ok()),

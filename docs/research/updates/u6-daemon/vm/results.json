@@ -1,0 +1,425 @@
+[
+ {
+  "case": "baseline",
+  "expected": "0.3.0 reports the update member and updater unit: the second unit is found",
+  "seconds": 10.7,
+  "push": {
+   "at": 1797598096.1449037,
+   "route": "push",
+   "daemonVersion": "0.3.0",
+   "update": {
+    "target": "linux-x86_64",
+    "switch": "on",
+    "busy": false
+   },
+   "updater": "unit",
+   "status": 204,
+   "accepted": null
+  },
+  "state": [
+   "anima-daemon 25534 anima-daemon 0.3.0",
+   "anima-daemon.updater 25534 anima-daemon 0.3.0",
+   "active active restarts 0",
+   "installed.json ",
+   "result.json ",
+   "tries.json ",
+   "state.json ",
+   "mark 0.3.0 eb2a811f234f4b928c057cfa1566aa3b"
+  ],
+  "note": "",
+  "at": 51
+ },
+ {
+  "case": "update",
+  "expected": "0.4.0 installed after its check; previous 0.3.0; updater is 0.4.0",
+  "seconds": 29.6,
+  "push": {
+   "at": 1797598126.574295,
+   "route": "push",
+   "daemonVersion": "0.4.0",
+   "update": {
+    "target": "linux-x86_64",
+    "switch": "on",
+    "previous": "0.3.0",
+    "busy": false,
+    "last": {
+     "version": "0.4.0",
+     "result": "installed",
+     "tries": 1
+    }
+   },
+   "updater": "unit",
+   "status": 204,
+   "accepted": null
+  },
+  "state": [
+   "anima-daemon 25575 anima-daemon 0.4.0",
+   "anima-daemon.previous 25534 anima-daemon 0.3.0",
+   "anima-daemon.updater 25575 anima-daemon 0.4.0",
+   "active active restarts 0",
+   "installed.json {\"version\":\"0.4.0\",\"previous\":\"0.3.0\"}",
+   "result.json {\"at\":1797598116,\"version\":\"0.4.0\",\"result\":\"installed\",\"tries\":1}",
+   "tries.json {\"0.4.0\":1}",
+   "state.json {\"phase\":\"done\",\"kind\":\"update\",\"version\":\"0.4.0\",\"left\":\"0.3.0\",\"again\":false,\"sha256\":\"fc2d8376687f2f418dcbbdf6df1f4f612e8591268f231e92ff17de78a457ac89\",\"starts\":1,\"failed\":0,\"elapsed_ms\":10280,\"invocation\":\"0e197450340c46b4a3e2899ac96244a1\",\"ended\":false,\"boot\":\"d532f912-2aa7-4b65-a6e4-9c21f691a3",
+   "mark 0.4.0 0e197450340c46b4a3e2899ac96244a1"
+  ],
+  "note": "",
+  "at": 81
+ },
+ {
+  "case": "rollback asked",
+  "expected": "0.3.0 again; last names 0.4.0, the version left, rolled_back asked; the updater stays 0.4.0 (U11 F2)",
+  "seconds": 31.7,
+  "push": {
+   "at": 1797598156.9650095,
+   "route": "push",
+   "daemonVersion": "0.3.0",
+   "update": {
+    "target": "linux-x86_64",
+    "switch": "on",
+    "previous": "0.4.0",
+    "busy": false,
+    "last": {
+     "version": "0.4.0",
+     "result": "rolled_back",
+     "cause": "asked",
+     "tries": 1
+    }
+   },
+   "updater": "unit",
+   "status": 204,
+   "accepted": null
+  },
+  "state": [
+   "anima-daemon 25580 anima-daemon 0.3.0",
+   "anima-daemon.previous 25575 anima-daemon 0.4.0",
+   "anima-daemon.updater 25575 anima-daemon 0.4.0",
+   "active active restarts 0",
+   "installed.json {\"version\":\"0.3.0\",\"previous\":\"0.4.0\"}",
+   "result.json {\"at\":1797598147,\"version\":\"0.4.0\",\"result\":\"rolled_back\",\"cause\":\"asked\",\"tries\":1}",
+   "tries.json {\"0.4.0\":1}",
+   "state.json {\"phase\":\"done\",\"kind\":\"rollback\",\"version\":\"0.3.0\",\"left\":\"0.4.0\",\"again\":false,\"sha256\":\"3130033dd12fddf831db4fe8287f3dad1be00f1641844db01cfa549374679b7d\",\"starts\":1,\"failed\":0,\"elapsed_ms\":10261,\"invocation\":\"fe616372570b4779be9d636c29628203\",\"ended\":false,\"boot\":\"d532f912-2aa7-4b65-a6e4-9c21f691",
+   "mark 0.3.0 fe616372570b4779be9d636c29628203"
+  ],
+  "note": "",
+  "at": 113
+ },
+ {
+  "case": "no check, try 1",
+  "expected": "0.5.0 never has a push accepted: back to 0.3.0 after 3 minutes",
+  "seconds": 208.7,
+  "push": {
+   "at": 1797598367.376215,
+   "route": "push",
+   "daemonVersion": "0.3.0",
+   "update": {
+    "target": "linux-x86_64",
+    "switch": "on",
+    "previous": "0.4.0",
+    "busy": false,
+    "last": {
+     "version": "0.5.0",
+     "result": "rolled_back",
+     "cause": "no_check",
+     "tries": 1
+    }
+   },
+   "updater": "unit",
+   "status": 200,
+   "accepted": {
+    "update": {
+     "version": "0.5.0",
+     "again": false
+    }
+   }
+  },
+  "state": [
+   "anima-daemon 25578 anima-daemon 0.5.0",
+   "anima-daemon.previous 25580 anima-daemon 0.3.0",
+   "anima-daemon.updater 25575 anima-daemon 0.4.0",
+   "active active restarts 0",
+   "installed.json {\"version\":\"0.3.0\",\"previous\":\"0.4.0\"}",
+   "result.json {\"at\":1797598357,\"version\":\"0.5.0\",\"result\":\"rolled_back\",\"cause\":\"no_check\",\"tries\":1}",
+   "tries.json {\"0.4.0\":1,\"0.5.0\":1}",
+   "state.json {\"phase\":\"checking\",\"kind\":\"update\",\"version\":\"0.5.0\",\"left\":\"0.3.0\",\"again\":false,\"sha256\":\"a83e88e4407ba85119eeaec9c5b5cc6a80c4b01e19aa3c9ffa2607eb029465ab\",\"starts\":1,\"failed\":0,\"elapsed_ms\":113,\"invocation\":\"2c9c8c8129e8496a92dfaef0dbe55e19\",\"ended\":false,\"boot\":\"d532f912-2aa7-4b65-a6e4-9c21f691",
+   "mark 0.3.0 3b532e3b4fc448a391cd0baf7f3902a7"
+  ],
+  "note": "",
+  "at": 322
+ },
+ {
+  "case": "no check, try 2",
+  "expected": "the hub repeats the instruction; the second try ends the same",
+  "seconds": 201.5,
+  "push": {
+   "at": 1797598567.74784,
+   "route": "push",
+   "daemonVersion": "0.3.0",
+   "update": {
+    "target": "linux-x86_64",
+    "switch": "on",
+    "previous": "0.4.0",
+    "busy": false,
+    "last": {
+     "version": "0.5.0",
+     "result": "rolled_back",
+     "cause": "no_check",
+     "tries": 2
+    }
+   },
+   "updater": "unit",
+   "status": 204,
+   "accepted": null
+  },
+  "state": [
+   "anima-daemon 25580 anima-daemon 0.3.0",
+   "anima-daemon.previous 25575 anima-daemon 0.4.0",
+   "anima-daemon.updater 25575 anima-daemon 0.4.0",
+   "active active restarts 0",
+   "installed.json {\"version\":\"0.3.0\",\"previous\":\"0.4.0\"}",
+   "result.json {\"at\":1797598557,\"version\":\"0.5.0\",\"result\":\"rolled_back\",\"cause\":\"no_check\",\"tries\":2}",
+   "tries.json {\"0.4.0\":1,\"0.5.0\":2}",
+   "state.json {\"phase\":\"done\",\"kind\":\"update\",\"version\":\"0.5.0\",\"left\":\"0.3.0\",\"again\":false,\"sha256\":\"a83e88e4407ba85119eeaec9c5b5cc6a80c4b01e19aa3c9ffa2607eb029465ab\",\"starts\":1,\"failed\":0,\"elapsed_ms\":180055,\"invocation\":\"2c9c8c8129e8496a92dfaef0dbe55e19\",\"ended\":false,\"boot\":\"d532f912-2aa7-4b65-a6e4-9c21f691a",
+   "mark 0.3.0 5e26e398ba394c3e878a262cac4cfbf0"
+  ],
+  "note": "",
+  "at": 524
+ },
+ {
+  "case": "tries spent",
+  "expected": "no third try (ROL-032): 0.3.0 runs, tries stay 2, the previous file is still 0.4.0",
+  "seconds": 90,
+  "push": {
+   "at": 1797598657.7689946,
+   "route": "push",
+   "daemonVersion": "0.3.0",
+   "update": {
+    "target": "linux-x86_64",
+    "switch": "on",
+    "previous": "0.4.0",
+    "busy": false,
+    "last": {
+     "version": "0.5.0",
+     "result": "rolled_back",
+     "cause": "no_check",
+     "tries": 2
+    }
+   },
+   "updater": "unit",
+   "status": 204,
+   "accepted": null
+  },
+  "state": [
+   "anima-daemon 25580 anima-daemon 0.3.0",
+   "anima-daemon.previous 25575 anima-daemon 0.4.0",
+   "anima-daemon.updater 25575 anima-daemon 0.4.0",
+   "active active restarts 0",
+   "installed.json {\"version\":\"0.3.0\",\"previous\":\"0.4.0\"}",
+   "result.json {\"at\":1797598557,\"version\":\"0.5.0\",\"result\":\"rolled_back\",\"cause\":\"no_check\",\"tries\":2}",
+   "tries.json {\"0.4.0\":1,\"0.5.0\":2}",
+   "state.json {\"phase\":\"done\",\"kind\":\"update\",\"version\":\"0.5.0\",\"left\":\"0.3.0\",\"again\":false,\"sha256\":\"a83e88e4407ba85119eeaec9c5b5cc6a80c4b01e19aa3c9ffa2607eb029465ab\",\"starts\":1,\"failed\":0,\"elapsed_ms\":180055,\"invocation\":\"2c9c8c8129e8496a92dfaef0dbe55e19\",\"ended\":false,\"boot\":\"d532f912-2aa7-4b65-a6e4-9c21f691a",
+   "mark 0.3.0 5e26e398ba394c3e878a262cac4cfbf0"
+  ],
+  "note": "current: anima-daemon 0.3.0; previous file: anima-daemon 0.4.0",
+  "at": 615
+ },
+ {
+  "case": "start failed",
+  "expected": "a release that exits at once: back to 0.3.0 after 3 failed starts",
+  "seconds": 48.9,
+  "push": {
+   "at": 1797598708.5699043,
+   "route": "push",
+   "daemonVersion": "0.3.0",
+   "update": {
+    "target": "linux-x86_64",
+    "switch": "on",
+    "previous": "0.4.0",
+    "busy": false,
+    "last": {
+     "version": "0.6.0",
+     "result": "rolled_back",
+     "cause": "start_failed",
+     "tries": 1
+    }
+   },
+   "updater": "unit",
+   "status": 200,
+   "accepted": {
+    "update": {
+     "version": "0.6.0",
+     "again": false
+    }
+   }
+  },
+  "state": [
+   "anima-daemon 25554 #!/bin/sh # A release that cannot start.",
+   "anima-daemon.previous 25580 anima-daemon 0.3.0",
+   "anima-daemon.updater 25575 anima-daemon 0.4.0",
+   "active activating restarts 0",
+   "installed.json {\"version\":\"0.3.0\",\"previous\":\"0.4.0\"}",
+   "result.json {\"at\":1797598698,\"version\":\"0.6.0\",\"result\":\"rolled_back\",\"cause\":\"start_failed\",\"tries\":1}",
+   "tries.json {\"0.4.0\":1,\"0.5.0\":2,\"0.6.0\":1}",
+   "state.json {\"phase\":\"checking\",\"kind\":\"update\",\"version\":\"0.6.0\",\"left\":\"0.3.0\",\"again\":false,\"sha256\":\"c589951334361659534e240a9e936c8bb6ece01261eb7dd07890efaf0d3f662a\",\"starts\":1,\"failed\":1,\"elapsed_ms\":255,\"invocation\":\"21d5331d672f4687ae5ae7101016e305\",\"ended\":true,\"boot\":\"d532f912-2aa7-4b65-a6e4-9c21f691a",
+   "mark 0.3.0 50439cc5d7294965948852b7f14d822d"
+  ],
+  "note": "",
+  "at": 664
+ },
+ {
+  "case": "person stop",
+  "expected": "the previous version back, the daemon stays stopped, no try (R-899)",
+  "seconds": 42.5,
+  "push": {
+   "at": 1797598749.1008053,
+   "route": "push",
+   "daemonVersion": "0.3.0",
+   "update": {
+    "target": "linux-x86_64",
+    "switch": "on",
+    "previous": "0.4.0",
+    "busy": false,
+    "last": {
+     "version": "0.6.0",
+     "result": "rolled_back",
+     "cause": "start_failed",
+     "tries": 2
+    }
+   },
+   "updater": "unit",
+   "status": 200,
+   "accepted": {
+    "update": {
+     "version": "0.5.0",
+     "again": true
+    }
+   }
+  },
+  "state": [
+   "anima-daemon 25580 anima-daemon 0.3.0",
+   "anima-daemon.previous 25575 anima-daemon 0.4.0",
+   "anima-daemon.updater 25575 anima-daemon 0.4.0",
+   "active inactive restarts 0",
+   "installed.json {\"version\":\"0.3.0\",\"previous\":\"0.4.0\"}",
+   "result.json {\"at\":1797598739,\"version\":\"0.6.0\",\"result\":\"rolled_back\",\"cause\":\"start_failed\",\"tries\":2}",
+   "tries.json {\"0.4.0\":1,\"0.5.0\":2,\"0.6.0\":2}",
+   "state.json {\"phase\":\"done\",\"kind\":\"update\",\"version\":\"0.5.0\",\"left\":\"0.3.0\",\"again\":true,\"sha256\":\"a83e88e4407ba85119eeaec9c5b5cc6a80c4b01e19aa3c9ffa2607eb029465ab\",\"starts\":1,\"failed\":1,\"elapsed_ms\":7796,\"invocation\":\"e23937d139eb4fe5844020b53b78013f\",\"ended\":true,\"boot\":\"d532f912-2aa7-4b65-a6e4-9c21f691a325\"",
+   "mark 0.3.0 53f5bfb8e52c4d08a3b386e5af3b5c0a"
+  ],
+  "note": "active after 20 s: inactive",
+  "at": 732
+ },
+ {
+  "case": "power cut in the check",
+  "expected": "the trial continues after the boot and 0.5.0 passes",
+  "seconds": 57.7,
+  "push": {
+   "at": 1797598841.000187,
+   "route": "push",
+   "daemonVersion": "0.5.0",
+   "update": {
+    "target": "linux-x86_64",
+    "switch": "on",
+    "previous": "0.3.0",
+    "busy": false,
+    "last": {
+     "version": "0.5.0",
+     "result": "installed",
+     "tries": 1
+    }
+   },
+   "updater": "unit",
+   "status": 204,
+   "accepted": null
+  },
+  "state": [
+   "anima-daemon 25548 anima-daemon 0.5.0",
+   "anima-daemon.previous 25580 anima-daemon 0.3.0",
+   "anima-daemon.updater 25548 anima-daemon 0.5.0",
+   "active active restarts 0",
+   "installed.json {\"version\":\"0.5.0\",\"previous\":\"0.3.0\"}",
+   "result.json {\"at\":1797598831,\"version\":\"0.5.0\",\"result\":\"installed\",\"tries\":1}",
+   "tries.json {\"0.4.0\":1,\"0.5.0\":1,\"0.6.0\":2}",
+   "state.json {\"phase\":\"done\",\"kind\":\"update\",\"version\":\"0.5.0\",\"left\":\"0.3.0\",\"again\":true,\"sha256\":\"a83e88e4407ba85119eeaec9c5b5cc6a80c4b01e19aa3c9ffa2607eb029465ab\",\"starts\":2,\"failed\":1,\"elapsed_ms\":25304,\"invocation\":\"373c72f2d8df44f29339a81687606c53\",\"ended\":false,\"boot\":\"b1b6ef9a-1072-43ea-b1b5-478b3dc134d",
+   "mark 0.5.0 373c72f2d8df44f29339a81687606c53"
+  ],
+  "note": "before the cut: ['anima-daemon 25548 anima-daemon 0.5.0', 'anima-daemon.previous 25580 anima-daemon 0.3.0', 'anima-daemon.updater 25575 anima-daemon 0.4.0', 'active active restarts 0', 'installed.json {\"version\":\"0.3.0\",\"previous\":\"0.4.0\"}', 'result.json {\"at\":1797598739,\"version\":\"0.6.0\",\"result\":\"rolled_back\",\"cause\":\"start_failed\",\"tries\":2}', 'tries.json {\"0.4.0\":1,\"0.5.0\":2,\"0.6.0\":2}', 'state.json {\"phase\":\"checking\",\"kind\":\"update\",\"version\":\"0.5.0\",\"left\":\"0.3.0\",\"again\":true,\"sha256\":\"a83e88e4407ba85119eeaec9c5b5cc6a80c4b01e19aa3c9ffa2607eb029465ab\",\"starts\":1,\"failed\":0,\"elapsed_ms\":5078,\"invocation\":\"0c577876502d4826954aefe7eddc41a8\",\"ended\":false,\"boot\":\"d532f912-2aa7-4b65-a6e4-9c21f691', 'mark 0.3.0 649df52fde71403dbf8648ad8a4234be']",
+  "at": 796
+ },
+ {
+  "case": "killed before the rename",
+  "expected": "one rollback to 0.5.0; the previous version stays 0.3.0 (U11 F1)",
+  "seconds": 41.099999999999994,
+  "push": {
+   "at": 1797598883.054684,
+   "route": "push",
+   "daemonVersion": "0.5.0",
+   "update": {
+    "target": "linux-x86_64",
+    "switch": "on",
+    "previous": "0.3.0",
+    "busy": false,
+    "last": {
+     "version": "0.7.0",
+     "result": "rolled_back",
+     "cause": "no_check",
+     "tries": 1
+    }
+   },
+   "updater": "unit",
+   "status": 204,
+   "accepted": null
+  },
+  "state": [
+   "anima-daemon 25548 anima-daemon 0.5.0",
+   "anima-daemon.previous 25580 anima-daemon 0.3.0",
+   "anima-daemon.updater 25548 anima-daemon 0.5.0",
+   "active active restarts 0",
+   "installed.json {\"version\":\"0.5.0\",\"previous\":\"0.3.0\"}",
+   "result.json {\"at\":1797598873,\"version\":\"0.7.0\",\"result\":\"rolled_back\",\"cause\":\"no_check\",\"tries\":1}",
+   "tries.json {\"0.4.0\":1,\"0.5.0\":1,\"0.6.0\":2,\"0.7.0\":1}",
+   "state.json {\"phase\":\"done\",\"kind\":\"update\",\"version\":\"0.7.0\",\"left\":\"0.5.0\",\"again\":false,\"sha256\":\"12af1f9460df4785ac1ca4c11de6687c56aae49418d82348cd07000fafcef946\",\"starts\":1,\"failed\":0,\"elapsed_ms\":11759,\"invocation\":\"a45d9dd0e4334d94a8b9b13eef155f99\",\"ended\":false,\"boot\":\"b1b6ef9a-1072-43ea-b1b5-478b3dc134",
+   "mark 0.5.0 4aa0fd1cc4614b8a84ef4642adda64dd"
+  ],
+  "note": "",
+  "at": 838
+ },
+ {
+  "case": "killed after the rename",
+  "expected": "one rollback to 0.5.0; the previous version stays 0.3.0 (U11 F1)",
+  "seconds": 209.79999999999998,
+  "push": {
+   "at": 1797599093.404204,
+   "route": "push",
+   "daemonVersion": "0.5.0",
+   "update": {
+    "target": "linux-x86_64",
+    "switch": "on",
+    "previous": "0.3.0",
+    "busy": false,
+    "last": {
+     "version": "0.7.0",
+     "result": "rolled_back",
+     "cause": "no_check",
+     "tries": 2
+    }
+   },
+   "updater": "unit",
+   "status": 204,
+   "accepted": null
+  },
+  "state": [
+   "anima-daemon 25548 anima-daemon 0.5.0",
+   "anima-daemon.previous 25580 anima-daemon 0.3.0",
+   "anima-daemon.updater 25548 anima-daemon 0.5.0",
+   "active active restarts 0",
+   "installed.json {\"version\":\"0.5.0\",\"previous\":\"0.3.0\"}",
+   "result.json {\"at\":1797599083,\"version\":\"0.7.0\",\"result\":\"rolled_back\",\"cause\":\"no_check\",\"tries\":2}",
+   "tries.json {\"0.4.0\":1,\"0.5.0\":1,\"0.6.0\":2,\"0.7.0\":2}",
+   "state.json {\"phase\":\"done\",\"kind\":\"update\",\"version\":\"0.7.0\",\"left\":\"0.5.0\",\"again\":false,\"sha256\":\"12af1f9460df4785ac1ca4c11de6687c56aae49418d82348cd07000fafcef946\",\"starts\":1,\"failed\":0,\"elapsed_ms\":180061,\"invocation\":\"cb34078af8464d7dafe3a741eaa19971\",\"ended\":false,\"boot\":\"b1b6ef9a-1072-43ea-b1b5-478b3dc13",
+   "mark 0.5.0 d22cada269904fcab45875543b0940a3"
+  ],
+  "note": "",
+  "at": 1048
+ }
+]

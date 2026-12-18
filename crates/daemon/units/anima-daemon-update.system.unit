@@ -1,0 +1,68 @@
+# The second unit of the update (ROL-015, ROL-016, ROL-030, R-897, R-899; task U6-daemon), installed as
+# /etc/systemd/system/anima-daemon-update.service. Measured in docs/research/updates/u3-system-unit.md. It is a second unit of the same program, never a
+# child of anima-daemon.service, so a stop or a restart of the daemon does not touch it.
+# The daemon only asks: anima-daemon-update.path starts this unit when the daemon writes its request.
+# At the start of the machine it starts before the daemon when an update is pending, and it decides
+# from its own state on disk (3 failed starts, or 180 s of check with no good check), never from the
+# new version: it runs anima-daemon.updater, the last version that passed its check.
+[Unit]
+Description=Anima daemon update: replaces the daemon program, checks it and rolls it back
+ConditionPathExists=|/var/lib/anima-daemon-update/pending
+ConditionPathExists=|/var/lib/anima-daemon/update/request
+Before=anima-daemon.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+ExecStart=/usr/local/lib/anima-daemon/anima-daemon.updater update
+# A crash of the replacement resumes from its state on disk. A clean stop (shutdown) does not restart;
+# the next start of the machine resumes it.
+Restart=on-failure
+RestartSec=5
+RuntimeMaxSec=900
+TimeoutStartSec=60
+TimeoutStopSec=30
+StateDirectory=anima-daemon-update
+StateDirectoryMode=0755
+UMask=0022
+# The one folder that may change: the programs. The daemon unit has no write right there (ROL-016).
+ReadWritePaths=/usr/local/lib/anima-daemon
+# Root, for systemctl on the private socket and the folder of the programs. One capability: to read
+# the request and the check mark in the daemon's own folder (mode 0700, owner anima-daemon).
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+# The capability reaches only what the unit sees: below /var/lib an empty read-only folder with its
+# own state, and the daemon's folders of the request and of the check mark, read-only. Never the
+# daemon's token, buffer or workspaces (U11 review, F6). The daemon makes both folders before it
+# writes a request: the check folder at its first accepted push, the request folder with the request.
+TemporaryFileSystem=/var/lib:ro
+BindPaths=/var/lib/anima-daemon-update
+BindReadOnlyPaths=/var/lib/anima-daemon/update /var/lib/anima-daemon/check
+AmbientCapabilities=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+# No network (ROL-015): an own network namespace with only lo, no IP traffic, and no socket but AF_UNIX.
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+MemoryDenyWriteExecute=yes
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

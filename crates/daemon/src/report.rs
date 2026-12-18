@@ -248,3 +248,14 @@ pub fn device_key_refused(code: RefusalCode) {
 pub fn device_key_not_given(cause: Cause) {
     tracing::warn!(%cause, "the device key could not be given to the hub; trying again");
 }
+
+/// The daemon refused the update to `version` before it asked the second unit (K8 Section 8.1):
+/// a fixed cause, never text of the record.
+pub fn update_refused(version: impl std::fmt::Display, cause: &'static str) {
+    tracing::warn!(%version, cause, "the update of this daemon was refused");
+}
+
+/// A file of the update could not be written; `what` names it, never its content.
+pub fn update_not_written(what: &'static str, kind: std::io::ErrorKind) {
+    tracing::warn!(%kind, "{what} of the update could not be written");
+}

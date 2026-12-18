@@ -34,6 +34,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
 | HT-NEW-u6hubrollout | A rollout of a real daemon release updates two machines and rolls one back (U6-hub) | A hub of this branch with `ANIMA_RELEASE_STORE`, two Linux machines with daemons of the U6-daemon branch, and a published daemon release above their version | Open |
+| HT-465 | The daemon replaces itself through the second unit with real releases and a real hub (U6-daemon) | A Linux x86_64 test machine with systemd, a hub with U6-hub, the installer of U28, two stable and two nightly daemon releases | Open |
 | HT-464 | The hub reads, checks and keeps a published daemon release (U6-hub) | A computer with an `anima-hub` program of this branch and network access to `releases.anima.ing` | Open |
 | HT-449 | The desktop app restarts by itself into a downloaded update when idle (U18) | A released build one version below a published one, on a Mac and on a Linux computer | Open |
 | HT-447 | Device Storage, chart pinning, Projects, Builds and Logs | Desktop nightly with a reporting device and a connected project | Open |
@@ -13105,6 +13106,38 @@ release.
 12. During a download, slow the link of one machine below 400 KB/s (for example `tc qdisc add dev <link> root tbf
     rate 3mbit burst 32kbit latency 400ms` on the machine). Expected: after about 30 seconds the hub ends that file,
     the other machines get their turns, and the slow machine tries again (U11 review, F1).
+
+## HT-465 — The daemon replaces itself through the second unit (U6-daemon)
+
+Status: Open. Task U6-daemon of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); ROL-010, ROL-015
+to ROL-018, ROL-028, ROL-030, ROL-032 and K8 Section 8 (R-139, R-899, R-900).
+
+What is built: the daemon follows the `update` instruction of its hub, fetches and checks the signed record and the file
+(`crates/daemon/src/update/fetch.rs`, `crates/daemon/src/hub/update.rs`), and asks the second unit through its inbox. The
+second unit (`anima-daemon.updater update`, `crates/daemon/src/update/unit.rs` and `watch.rs`) checks the files again,
+replaces the program with one rename, checks the new daemon and puts the previous one back when the check fails. The
+units are in `crates/daemon/units/`.
+
+What the VM proved, and what it did not: the [U6-daemon VM record](research/updates/u6-daemon-vm.md) ran the real
+daemon on the shipped system units in a disposable Debian 13 VM, with a fake hub on the link socket and a test key
+(R-900): the update, the rollback that the hub asks for, `no_check` two times and then no third try, `start_failed`,
+the stop by a person and a loss of power during the check. It did not prove: a release build (the VM ran builds with
+debug assertions, which the test key needs), a record signed with the real stable or nightly key, the real hub of
+U6-hub with its rollout, a VPN or a real `anima-link`, the install of the units by the installer (U28) and a real
+machine. Do this check after U6-hub and U28 are merged.
+
+Do the steps as root on a disposable Linux x86_64 machine with systemd, installed by the installer of U28 and enrolled
+to a test hub that has U6-hub. Releases N and N+1 are two stable daemon releases, N+1 the higher. Then do steps 1 and 2
+again with two nightly releases on a machine of the nightly channel.
+
+1. Install release N. Expected: the Device page of the hub shows version N, and the daemon says that it can update
+   itself (`unit`).
+2. On the hub, update this machine to N+1. Expected: in a few minutes the hub shows N+1 with the result "installed";
+   `/usr/local/lib/anima-daemon/anima-daemon.previous` is release N; the device keeps its name, its checks and its
+   buffer (no new enrolment).
+3. On the hub, roll this machine back. Expected: version N runs, and the hub shows "rolled_back" with the cause "asked".
+4. Update to N+1 again and run `systemctl reboot` in the first 3 minutes after the restart of the daemon. Expected:
+   after the boot the hub shows N+1 "installed".
 
 ## HT-455 — Anima OS updates itself with no person (OS5-A2, check 1)
 
