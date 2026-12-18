@@ -12982,6 +12982,9 @@ carries its commit, or that a real Anima OS device sends the updater `anima_os`.
    "unknown: built with no release version" from `anima daemon status`. Expect no `0.1.0`.
 4. On an Anima OS device, wait for the second push after the start of the daemon. Expect
    "Updates: Updated with Anima OS" on the Overview and in `anima daemon status`.
+5. For each [local reading account](plans/extensions/XP-13.md#local-reading-accounts), sign in to a test profile. Compare the first and last rows with the provider. Verify a second page and a change after restart. Sign out, check that refresh pauses, then reconnect. Disconnect during a refresh and confirm no later writes. Run the profile removal command. Record only the provider, platform, date and result.
+
+17 December 2026, Linux and Brave. Read-only checks found title and author fields across all seven Audible US pages, including titles without product links. Goodreads reached its displayed total with unique book IDs after scrolling. Letterboxd exposed stable viewing IDs, film titles, release years and watch dates throughout the signed-in diary. The Kindle Notebook empty message was present. The isolated companion tests use synthetic books. Check signed-in refresh after restart, an audible-cli profile, and scheduled Letterboxd refresh before closing HT-442. Leave StoryGraph and Kindle account support for a contributor with test accounts. No live data was sent to a hub.
 
 ## HT-449 — The restart into an update when idle (U18)
 

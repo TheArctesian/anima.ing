@@ -34,7 +34,7 @@ pub(super) async fn prepare(
     if source.is_some_and(|s| {
         !matches!(
             s.provider.as_str(),
-            "Goodreads" | "Hardcover" | "Audible" | "StoryGraph" | "Texts"
+            "Goodreads" | "Hardcover" | "Audible" | "Kindle" | "StoryGraph" | "Texts"
         ) || s.account.trim().is_empty()
             || s.account.len() > 100
             || s.external_id.trim().is_empty()
