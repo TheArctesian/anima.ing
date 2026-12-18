@@ -27,3 +27,4 @@
 
 - Compared: `0e7fe7f03` (2026-12-16, TH232). Checked the current grant and reconnect states in both themes. Refresh reads the computer list after an initial outage and leaves the composer and receipt actions in place.
 - Compared: `28b8dfcc1` (2026-12-16, CH23). Reviewed phone launch by source after the enrollment merge. Local starts skip account selection and check the fresh workspace before delivery.
+- Compared: `38f73ac76` (2026-12-17, TH232). The existing workspace controls stay in place. The phone setup adds a renewal reminder and checks the selected source again before sending.
