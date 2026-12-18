@@ -139,13 +139,19 @@ it('EXT-012: a refused change puts the switch back and shows the hub words', asy
   expect(navHrefs()).toEqual(['/devices', '/hosting', '/extensions', '/settings']);
 });
 
-it('LINK-EXIT-CLOUD: desktop VPN opens from the default grid without a supplier extension', async () => {
-  const openVpn = vi.fn();
-  app = mount(ExtensionsHarness, { target: document.body, props: { store: new ExtensionsStore(extensionsApi(hub)), openVpn } });
+it('LINK-EXIT-CLOUD: the desktop switch remembers visibility only for this Hub', async () => {
+  const api = extensionsApi(hub);
+  const store = new ExtensionsStore(api, 'https://one.example');
+  app = mount(ExtensionsHarness, { target: document.body, props: { store, desktop: true } });
   await settled();
-  const cards = document.querySelectorAll('.rows.grid .extension');
-  expect(cards[0].textContent).toContain('System VPN');
+  expect(document.querySelector('.rows.grid .extension')?.textContent).toContain('System VPN');
   expect(document.body.textContent).not.toMatch(/Vultr|provider account/i);
-  cards[0].querySelector('button')?.click();
-  expect(openVpn).toHaveBeenCalledOnce();
+  expect(navHrefs()).not.toContain('/vpn');
+  await flip('vpn');
+  expect(navHrefs()).toContain('/vpn');
+  expect(new ExtensionsStore(api, 'https://one.example').vpnOn).toBe(true);
+  expect(new ExtensionsStore(api, 'https://two.example').vpnOn).toBe(false);
+  await flip('vpn');
+  expect(navHrefs()).not.toContain('/vpn');
+  expect(hub.sent).toEqual([]);
 });

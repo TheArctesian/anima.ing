@@ -103,8 +103,10 @@ test('LINK-EXIT-CLOUD: the Extensions grid opens the VPN globe without a supplie
   await page.getByRole('heading', {name:'Extensions'}).waitFor();
   await page.evaluate(async () => { await document.fonts.ready; });
   await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('h1')?.parentElement?.parentElement ?? document.body).opacity) > 0.99);
+  await page.getByRole('switch', { name: 'System VPN' }).click();
+  await expect(page.locator('a[href="/vpn"]')).toBeVisible();
   await page.screenshot({ path: info.outputPath('extensions.png'), animations:'disabled' });
-  await page.getByRole('button', { name: 'Open VPN' }).click();
+  await page.locator('a[href="/vpn"]').click();
   await expect(page.locator('.exit-scroll')).toContainText('Studio Mac');
   await expect(page.locator('.atlas')).toBeVisible();
   await expect(page.locator('.exit-panel.material-panel')).toBeVisible();

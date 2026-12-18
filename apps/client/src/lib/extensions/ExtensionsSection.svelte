@@ -1,7 +1,6 @@
 <script lang="ts">
   import { asset } from '$app/paths';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
-  import FormButton from '$lib/forms/FormButton.svelte';
   import Switch from '$lib/forms/switch/Switch.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import Icon from '$lib/icons/Icon.svelte';
@@ -10,7 +9,7 @@
   import { useExtensions } from './store.svelte';
 
   /** The rows as one tight list, or as tiles; the page keeps the choice (EXT-001). */
-  const { view = 'grid', openVpn }: { view?: 'list' | 'grid'; openVpn?: () => void } = $props();
+  const { view = 'grid', desktop = false }: { view?: 'list' | 'grid'; desktop?: boolean } = $props();
 
   // The Extensions page draws the heading; these are its rows. A change is saved at once (EXT-001).
   const store = useExtensions();
@@ -46,14 +45,19 @@
 {:else}
   <!-- One extension in each row or tile: its mark, its name, one line, and its switch or why it has none. The list
        and the grid hold the same parts in the same order; only the layout differs (operator, 2026-11-19). -->
-  {#if rows.length > 0}<p class="count">{openVpn ? 'Hub extensions · ' : ''}{countLine(rows)}</p>{/if}
+  {#if rows.length > 0}<p class="count">{desktop ? 'Hub extensions · ' : ''}{countLine(rows)}</p>{/if}
   <ul class="rows" class:grid={view === 'grid'} aria-busy={store.status === 'loading'}>
-    {#if openVpn}
+    {#if desktop}
       <li class="extension">
         <span class="mark"><Icon name="carbon:vpn" size={view === 'grid' ? 'lg' : 'md'} /></span>
-        <span class="name">System VPN</span>
-        <p class="hint">Connect through a trusted device or check Anima Cloud availability.</p>
-        <span class="control"><FormButton size="sm" onclick={openVpn}>Open VPN</FormButton></span>
+        <label class="name" for="extension-vpn">System VPN</label>
+        <p class="hint" id="extension-vpn-hint">
+          Show System VPN in this desktop’s sidebar. Hiding it keeps connections and rentals active.
+          {#if store.sessionOnly}This change lasts until you reload.{/if}
+        </p>
+        <span class="control">
+          <Switch id="extension-vpn" checked={store.vpnOn} describedby="extension-vpn-hint" onchange={(on) => store.setVpn(on)} />
+        </span>
       </li>
     {/if}
     {#each rows as row (row.key)}
