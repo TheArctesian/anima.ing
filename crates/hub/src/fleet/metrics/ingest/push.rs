@@ -129,10 +129,7 @@ async fn push(
     let agent_threads = confirmed_threads(accepted.agent_threads.as_ref(), signed);
     let wants_salt = wants_accounts(&accepted);
     let rows = samples::rows(&accepted.points);
-    let reports = (
-        accepted.location.as_ref(),
-        accepted.location_network.as_ref(),
-    );
+    let position = position::Position::new(headers, &accepted);
     let gpus: Option<Vec<Gpu>> = converted(accepted.gpus);
     let drives: Option<Vec<Drive>> = converted(accepted.drives);
     let batteries: Option<Vec<Battery>> = converted(accepted.batteries);
@@ -148,7 +145,7 @@ async fn push(
         inventory: accepted.inventory.as_ref(),
         distribution: distribution.as_ref(),
         hardware: accepted.hardware.as_ref(),
-        position: position::Position::new(headers, reports.0, reports.1),
+        position,
         containers: accepted.containers.as_ref(),
         daemon_version: accepted.daemon_version.as_deref(),
         agent_usage: accepted.agent_usage.as_ref(),

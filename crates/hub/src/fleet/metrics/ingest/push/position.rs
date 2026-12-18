@@ -5,10 +5,10 @@ use chrono::{DateTime, Utc};
 use daemon_core::wire::{LocationReport, NetworkObservation};
 use sqlx::{Acquire as _, PgConnection};
 
-pub(super) struct Position<'a> {
+pub(super) struct Position {
     pub capable: bool,
-    pub report: Option<&'a LocationReport>,
-    pub network: Option<&'a NetworkObservation>,
+    pub report: Option<LocationReport>,
+    pub network: Option<NetworkObservation>,
 }
 
 pub(super) fn capable(headers: &HeaderMap) -> bool {
@@ -58,10 +58,10 @@ async fn record(db: &mut PgConnection, push: &Push<'_>, now: DateTime<Utc>) -> s
         && position.capable
         && let Some(network) = position.network
     {
-        observe(db, id, network).await?;
+        observe(db, id, &network).await?;
     }
     if let Some(report) = position.report {
-        map::record(db, id, report, confirmed).await?;
+        map::record(db, id, &report, confirmed).await?;
     }
     Ok(())
 }
@@ -84,16 +84,12 @@ async fn observe(
     Ok(())
 }
 
-impl<'a> Position<'a> {
-    pub fn new(
-        headers: &HeaderMap,
-        report: Option<&'a LocationReport>,
-        network: Option<&'a NetworkObservation>,
-    ) -> Self {
+impl Position {
+    pub fn new(headers: &HeaderMap, batch: &super::Accepted) -> Self {
         Self {
             capable: capable(headers),
-            report,
-            network,
+            report: batch.location,
+            network: batch.location_network,
         }
     }
 }

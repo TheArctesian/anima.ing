@@ -58,7 +58,7 @@ pub(super) struct Push<'a> {
     pub(super) distribution: Option<&'a Distribution>,
     /// `None`: the hardware values are unchanged; `Some`: they replace the stored ones (CAP-032).
     pub(super) hardware: Option<&'a Hardware>,
-    pub(super) position: super::position::Position<'a>,
+    pub(super) position: super::position::Position,
     pub(super) containers: Option<&'a ContainerUsageBatch>,
     /// The version of the daemon that sent the batch; `None` from a daemon older than R-122.
     pub(super) daemon_version: Option<&'a str>,
