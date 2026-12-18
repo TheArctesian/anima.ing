@@ -6,7 +6,12 @@ async fn mi7_doctor_distinguishes_startup_failures_and_stops_a_stalled_child() {
         ("exit 4", "signed_out"),
         ("exit 7", "unavailable"),
         ("exit 1", "failed"),
-        ("echo not-json", "invalid_protocol"),
+        // A reply requires a successful initialize write. Leave the child for
+        // the probe to reap so a closed pipe cannot mask the malformed reply.
+        (
+            "read -r request && echo not-json && exec sleep 30",
+            "invalid_protocol",
+        ),
         ("exec sleep 30", "timed_out"),
     ] {
         let mut command = Command::new("/bin/sh");
