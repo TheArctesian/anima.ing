@@ -19,6 +19,8 @@ impl Pusher {
         accepted: Option<PushAccepted>,
         now: DateTime<Utc>,
     ) {
+        #[cfg(target_os = "linux")]
+        self.update_accepted();
         let Some(accepted) = accepted else {
             // K8: a 204 renews neither lookup nor discovery.
             self.witness = anima_location::Witness::default();
