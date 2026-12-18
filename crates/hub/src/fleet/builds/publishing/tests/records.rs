@@ -127,3 +127,82 @@ async fn rol_008_a_target_with_no_daemon_release_has_no_record() {
     );
     assert!(!folder.path().join(RECORD_FILE).exists());
 }
+
+const LINK: &[u8] = b"anima-link for linux";
+
+async fn check_record(
+    env: &BTreeMap<String, String>,
+    version: &str,
+    folder: &Path,
+) -> Result<String, String> {
+    let folder = folder.to_string_lossy();
+    let args = ["check-record", "linux-x86_64", version, &folder];
+    release_command(env, &args, &reqwest::Client::new())
+        .await
+        .map_err(|error| error.to_string())
+}
+
+/// A folder with the two programs and the record that the job writes, as the publish job has it.
+async fn recorded(keys: &Path, folder: &Path) -> BTreeMap<String, String> {
+    let (env, _) = settings(keys);
+    std::fs::write(folder.join("anima-daemon"), DAEMON).unwrap();
+    std::fs::write(folder.join("anima-link"), LINK).unwrap();
+    record(&env, folder).await.unwrap();
+    env
+}
+
+/// The check needs the public key only: no key file, no password, no time.
+fn public_only(env: &BTreeMap<String, String>) -> BTreeMap<String, String> {
+    let key = "ANIMA_UPDATER_PUBLIC_KEY";
+    BTreeMap::from([(key.to_owned(), env[key].clone())])
+}
+
+#[tokio::test]
+async fn u2_rol_010_the_check_of_a_machine_passes_on_the_folder_that_the_job_wrote() {
+    let (keys, folder) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let env = public_only(&recorded(keys.path(), folder.path()).await);
+    assert_eq!(
+        check_record(&env, "0.9.3", folder.path()).await,
+        Ok("Checked: the release record of linux-x86_64 0.9.3 and anima-daemon, anima-link, with the public key. Nothing is published.".to_owned())
+    );
+}
+
+#[tokio::test]
+async fn u2_rol_010_a_changed_byte_a_longer_or_a_missing_program_is_refused() {
+    let (keys, folder) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let env = public_only(&recorded(keys.path(), folder.path()).await);
+    let daemon = folder.path().join("anima-daemon");
+    let refused = Err("the file is not the file that the release record names".to_owned());
+    let mut changed = DAEMON.to_vec();
+    changed[3] ^= 1;
+    std::fs::write(&daemon, &changed).unwrap();
+    assert_eq!(check_record(&env, "0.9.3", folder.path()).await, refused);
+    std::fs::write(&daemon, [DAEMON, b"!"].concat()).unwrap();
+    assert_eq!(check_record(&env, "0.9.3", folder.path()).await, refused);
+    std::fs::write(&daemon, DAEMON).unwrap();
+    std::fs::remove_file(folder.path().join("anima-link")).unwrap();
+    assert_eq!(
+        check_record(&env, "0.9.3", folder.path()).await,
+        Err("anima-link is named by the release record and is not in the folder".to_owned())
+    );
+}
+
+#[tokio::test]
+async fn u2_rol_010_a_different_key_a_changed_record_or_a_different_version_is_refused() {
+    let (keys, folder) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let env = public_only(&recorded(keys.path(), folder.path()).await);
+    let refused = Err("the signature of the release record is not good".to_owned());
+    let (_, other, _) = tauri_key(None);
+    let wrong = BTreeMap::from([("ANIMA_UPDATER_PUBLIC_KEY".to_owned(), other)]);
+    assert_eq!(check_record(&wrong, "0.9.3", folder.path()).await, refused);
+    assert_eq!(check_record(&env, "0.9.4", folder.path()).await, refused);
+    let path = folder.path().join(RECORD_FILE);
+    let text = std::fs::read_to_string(&path).unwrap();
+    std::fs::write(&path, text.replace("\"0.0.0\"", "\"0.9.3\"")).unwrap();
+    assert_eq!(check_record(&env, "0.9.3", folder.path()).await, refused);
+    std::fs::write(&path, vec![b' '; 64 * 1024 + 1]).unwrap();
+    assert_eq!(
+        check_record(&env, "0.9.3", folder.path()).await,
+        Err("the release record is not the record of this version, target and program".to_owned())
+    );
+}
