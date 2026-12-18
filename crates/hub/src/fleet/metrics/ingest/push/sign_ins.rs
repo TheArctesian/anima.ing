@@ -49,6 +49,15 @@ pub(in crate::fleet::metrics::ingest) type Copies = Arc<dyn SignInCopies>;
 /// `bots` (K3).
 #[async_trait]
 pub trait SignInCopies: Send + Sync {
+    /// Only for an admitted, owner-selected supervised launch.
+    async fn for_launch(
+        &self,
+        _source: DeviceId,
+        _program: &str,
+    ) -> Option<daemon_core::wire::SignInBytes> {
+        None
+    }
+
     /// Holds the long request of `device` for at most `held`: `None` while another is open or
     /// the hub stops, else the request that came, if one did.
     async fn wait(&self, device: DeviceId, held: Duration) -> Option<Option<SignInRequest>>;

@@ -16,6 +16,7 @@ pub struct Advertised<'a> {
     kinds: Vec<&'static str>,
     thread_targets: Vec<&'a Target>,
     thread_models: Vec<String>,
+    missing_tools: Vec<String>,
 }
 
 // Flattening an unchanged existing Claim would duplicate the lists. Include its
@@ -56,6 +57,7 @@ impl<'a> Advertised<'a> {
             kinds,
             thread_targets: Vec::new(),
             thread_models: Vec::new(),
+            missing_tools: Vec::new(),
         };
         if threads == Switch::On {
             claim.pack(pairs);
@@ -98,6 +100,12 @@ impl<'a> Advertised<'a> {
         home: &crate::config::home::Home,
         config: &crate::config::Config,
     ) {
+        if self.threads == Switch::On && self.device() == config.device {
+            self.missing_tools = crate::provider_install::missing(home);
+            if self.encode().is_none() {
+                self.missing_tools.clear();
+            }
+        }
         if self.thread_targets.is_empty()
             || self.device() != config.device
             || !super::start_here::shares_models(home, config)
@@ -146,6 +154,9 @@ impl<'a> Advertised<'a> {
             thread_targets: &'a [&'a Target],
             #[serde(skip_serializing_if = "<[String]>::is_empty")]
             thread_models: &'a [String],
+            #[serde(skip_serializing_if = "<[String]>::is_empty")]
+            missing_tools: &'a [String],
+            native_profile: u8,
         }
         let wire = ClaimWire {
             device: self.base.device,
@@ -161,6 +172,14 @@ impl<'a> Advertised<'a> {
             unclean: self.base.unclean,
             thread_targets: &self.thread_targets,
             thread_models: &self.thread_models,
+            missing_tools: &self.missing_tools,
+            native_profile: if self.threads != Switch::On {
+                0
+            } else if cfg!(target_os = "linux") {
+                2
+            } else {
+                u8::from(cfg!(target_os = "macos"))
+            },
         };
         let bytes = zeroize::Zeroizing::new(serde_json::to_vec(&wire).ok()?);
         (bytes.len() <= LIMIT).then_some(bytes)

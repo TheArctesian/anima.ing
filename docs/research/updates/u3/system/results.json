@@ -1,0 +1,1350 @@
+[
+ {
+  "case": "fuzz",
+  "rounds": 20000,
+  "seed": 897,
+  "accepted_mutations": 4129,
+  "raised": 0,
+  "seconds_case": 0.2
+ },
+ {
+  "case": "probes",
+  "write": {
+   "daemon_unit_itself": {
+    "create_in_programs": "EROFS",
+    "create_in_update_state": "EROFS",
+    "open_program_for_write": "EACCES",
+    "rename_previous_over_program": "EROFS",
+    "start_update_unit": 1,
+    "uid": 999,
+    "unlink_previous": "EROFS"
+   },
+   "root_with_protect_system_strict": {
+    "create_in_programs": "EROFS",
+    "create_in_update_state": "EROFS",
+    "open_program_for_write": "EROFS",
+    "rename_previous_over_program": "EROFS",
+    "start_update_unit": 0,
+    "uid": 0,
+    "unlink_previous": "EROFS"
+   },
+   "daemon_account_without_sandbox": {
+    "create_in_programs": "EACCES",
+    "create_in_update_state": "EACCES",
+    "open_program_for_write": "EACCES",
+    "rename_previous_over_program": "EACCES",
+    "start_update_unit": 1,
+    "uid": 999,
+    "unlink_previous": "EACCES"
+   }
+  },
+  "network": {
+   "update_unit_itself": {
+    "inet": "EAFNOSUPPORT",
+    "inet6": "EAFNOSUPPORT",
+    "interfaces": [
+     "lo"
+    ],
+    "netlink": "EAFNOSUPPORT"
+   },
+   "no_sandbox": {
+    "inet": "permitted",
+    "inet6": "ECONNREFUSED",
+    "interfaces": [
+     "ens3",
+     "lo"
+    ],
+    "netlink": "permitted"
+   },
+   "private_network_only": {
+    "inet": "ENETUNREACH",
+    "inet6": "ECONNREFUSED",
+    "interfaces": [
+     "lo"
+    ],
+    "netlink": "permitted"
+   },
+   "ip_address_deny_only": {
+    "inet": "TimeoutError",
+    "inet6": "TimeoutError",
+    "interfaces": [
+     "ens3",
+     "lo"
+    ],
+    "netlink": "permitted"
+   },
+   "address_families_only": {
+    "inet": "EAFNOSUPPORT",
+    "inet6": "EAFNOSUPPORT",
+    "interfaces": [
+     "ens3",
+     "lo"
+    ],
+    "netlink": "EAFNOSUPPORT"
+   }
+  },
+  "daemon_account_starts_update_unit": [
+   "See system logs and 'systemctl status anima-daemon-update.service' for details.",
+   "status=1"
+  ],
+  "seconds_case": 18.9
+ },
+ {
+  "case": "hostile",
+  "outcomes": {
+   "malformed": {
+    "result": {
+     "cause": "malformed",
+     "elapsed": 0.0,
+     "failed": 0,
+     "previous": "1.0.0",
+     "starts": 0,
+     "state": "refused",
+     "version": null
+    },
+    "files": {
+     "anima-daemon": "1.0.0/good",
+     "anima-daemon.updater": "1.0.0/good"
+    },
+    "daemon": "1.0.0"
+   },
+   "extra_field": {
+    "result": {
+     "cause": "malformed",
+     "elapsed": 0.0,
+     "failed": 0,
+     "previous": "1.0.0",
+     "starts": 0,
+     "state": "refused",
+     "version": null
+    },
+    "files": {
+     "anima-daemon": "1.0.0/good",
+     "anima-daemon.updater": "1.0.0/good"
+    },
+    "daemon": "1.0.0"
+   },
+   "symlink_request": {
+    "result": {
+     "cause": "request is not a regular file of at most 4096 bytes",
+     "elapsed": 0.0,
+     "failed": 0,
+     "previous": null,
+     "starts": 0,
+     "state": "refused",
+     "version": null
+    },
+    "files": {
+     "anima-daemon": "1.0.0/good",
+     "anima-daemon.updater": "1.0.0/good"
+    },
+    "daemon": "1.0.0"
+   },
+   "fifo_request": {
+    "result": {
+     "cause": "request is not a regular file of at most 4096 bytes",
+     "elapsed": 0.0,
+     "failed": 0,
+     "previous": null,
+     "starts": 0,
+     "state": "refused",
+     "version": null
+    },
+    "files": {
+     "anima-daemon": "1.0.0/good",
+     "anima-daemon.updater": "1.0.0/good"
+    },
+    "daemon": "1.0.0"
+   },
+   "oversize": {
+    "result": {
+     "cause": "request is not a regular file of at most 4096 bytes",
+     "elapsed": 0.0,
+     "failed": 0,
+     "previous": null,
+     "starts": 0,
+     "state": "refused",
+     "version": null
+    },
+    "files": {
+     "anima-daemon": "1.0.0/good",
+     "anima-daemon.updater": "1.0.0/good"
+    },
+    "daemon": "1.0.0"
+   },
+   "wrong_digest": {
+    "result": {
+     "cause": "digest differs (ROL-010)",
+     "elapsed": 0.0,
+     "failed": 0,
+     "previous": "1.0.0",
+     "starts": 0,
+     "state": "refused",
+     "version": "2.0.0"
+    },
+    "files": {
+     "anima-daemon": "1.0.0/good",
+     "anima-daemon.updater": "1.0.0/good"
+    },
+    "daemon": "1.0.0"
+   },
+   "lower_version": {
+    "result": {
+     "cause": "not higher than 1.0.0 (ROL-012)",
+     "elapsed": 0.0,
+     "failed": 0,
+     "previous": "1.0.0",
+     "starts": 0,
+     "state": "refused",
+     "version": "0.9.0"
+    },
+    "files": {
+     "anima-daemon": "1.0.0/good",
+     "anima-daemon.updater": "1.0.0/good"
+    },
+    "daemon": "1.0.0"
+   },
+   "third_try": {
+    "result": {
+     "cause": "tried 2 times: waits for Try again (ROL-032)",
+     "elapsed": 0.0,
+     "failed": 0,
+     "previous": "1.0.0",
+     "starts": 0,
+     "state": "refused",
+     "version": "2.0.0"
+    },
+    "files": {
+     "anima-daemon": "1.0.0/good",
+     "anima-daemon.updater": "1.0.0/good"
+    },
+    "daemon": "1.0.0"
+   }
+  },
+  "seconds_case": 24.3
+ },
+ {
+  "case": "good",
+  "result": {
+   "cause": null,
+   "elapsed": 1.4,
+   "failed": 0,
+   "previous": "1.0.0",
+   "starts": 1,
+   "state": "updated",
+   "version": "2.0.0"
+  },
+  "files": {
+   "versions": {
+    "anima-daemon": "2.0.0/good",
+    "anima-daemon.previous": "1.0.0/good",
+    "anima-daemon.updater": "2.0.0/good"
+   },
+   "updater_is_current": true,
+   "updater_is_previous": false
+  },
+  "daemon_after": {
+   "NRestarts": "0",
+   "ActiveState": "active",
+   "SubState": "running",
+   "Mark": "2.0.0"
+  },
+  "seconds_request_to_finish": 1.4,
+  "seconds_rollback_to_previous_check": null,
+  "events": [
+   {
+    "event": "request taken",
+    "boot": 73.465,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "replaced",
+    "boot": 73.469,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "restart asked",
+    "boot": 73.498,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "start",
+    "boot": 73.751,
+    "boot_id": "3387d132",
+    "starts": 1
+   },
+   {
+    "event": "passed its check",
+    "boot": 74.853,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "finished",
+    "boot": 74.859,
+    "boot_id": "3387d132",
+    "outcome": "updated",
+    "cause": null
+   }
+  ],
+  "seconds_case": 5.2
+ },
+ {
+  "case": "exit0",
+  "result": {
+   "cause": "3 failed starts",
+   "elapsed": 21.1,
+   "failed": 3,
+   "previous": "1.0.0",
+   "previous_passed": true,
+   "starts": 3,
+   "state": "rolled back",
+   "version": "2.0.0"
+  },
+  "files": {
+   "versions": {
+    "anima-daemon": "1.0.0/good",
+    "anima-daemon.previous": "1.0.0/good",
+    "anima-daemon.updater": "1.0.0/good"
+   },
+   "updater_is_current": true,
+   "updater_is_previous": true
+  },
+  "daemon_after": {
+   "NRestarts": "0",
+   "ActiveState": "active",
+   "SubState": "running",
+   "Mark": "1.0.0"
+  },
+  "seconds_request_to_finish": 22.7,
+  "seconds_rollback_to_previous_check": 1.5,
+  "events": [
+   {
+    "event": "request taken",
+    "boot": 78.659,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "replaced",
+    "boot": 78.664,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "restart asked",
+    "boot": 78.713,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "start",
+    "boot": 78.787,
+    "boot_id": "3387d132",
+    "starts": 1
+   },
+   {
+    "event": "failed start",
+    "boot": 79.019,
+    "boot_id": "3387d132",
+    "failed": 1,
+    "substate": "auto-restart"
+   },
+   {
+    "event": "start",
+    "boot": 89.181,
+    "boot_id": "3387d132",
+    "starts": 2
+   },
+   {
+    "event": "failed start",
+    "boot": 89.413,
+    "boot_id": "3387d132",
+    "failed": 2,
+    "substate": "auto-restart"
+   },
+   {
+    "event": "start",
+    "boot": 99.555,
+    "boot_id": "3387d132",
+    "starts": 3
+   },
+   {
+    "event": "failed start",
+    "boot": 99.797,
+    "boot_id": "3387d132",
+    "failed": 3,
+    "substate": "auto-restart"
+   },
+   {
+    "event": "rolled back files",
+    "boot": 99.816,
+    "boot_id": "3387d132",
+    "cause": "3 failed starts"
+   },
+   {
+    "event": "restart of previous asked",
+    "boot": 99.955,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "previous passed its check",
+    "boot": 101.302,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "finished",
+    "boot": 101.322,
+    "boot_id": "3387d132",
+    "outcome": "rolled back",
+    "cause": "3 failed starts"
+   }
+  ],
+  "seconds_case": 26.2
+ },
+ {
+  "case": "exit0-restart-on-failure",
+  "result": {
+   "cause": "stopped by a person",
+   "elapsed": 2.5,
+   "failed": 1,
+   "previous": "1.0.0",
+   "previous_passed": null,
+   "starts": 1,
+   "state": "rolled back, left stopped",
+   "version": "2.0.0"
+  },
+  "files": {
+   "versions": {
+    "anima-daemon": "1.0.0/good",
+    "anima-daemon.previous": "1.0.0/good",
+    "anima-daemon.updater": "1.0.0/good"
+   },
+   "updater_is_current": true,
+   "updater_is_previous": true
+  },
+  "daemon_after": {
+   "NRestarts": "0",
+   "ActiveState": "inactive",
+   "SubState": "dead",
+   "Mark": "1.0.0"
+  },
+  "seconds_request_to_finish": 2.5,
+  "seconds_rollback_to_previous_check": null,
+  "events": [
+   {
+    "event": "request taken",
+    "boot": 105.962,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "replaced",
+    "boot": 105.973,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "restart asked",
+    "boot": 106.014,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "start",
+    "boot": 106.08,
+    "boot_id": "3387d132",
+    "starts": 1
+   },
+   {
+    "event": "failed start",
+    "boot": 106.331,
+    "boot_id": "3387d132",
+    "failed": 1,
+    "substate": "dead"
+   },
+   {
+    "event": "rolled back files",
+    "boot": 108.507,
+    "boot_id": "3387d132",
+    "cause": "stopped by a person"
+   },
+   {
+    "event": "finished",
+    "boot": 108.51,
+    "boot_id": "3387d132",
+    "outcome": "rolled back, left stopped",
+    "cause": "stopped by a person"
+   }
+  ],
+  "seconds_case": 7.3
+ },
+ {
+  "case": "crash",
+  "result": {
+   "cause": "3 failed starts",
+   "elapsed": 20.8,
+   "failed": 3,
+   "previous": "1.0.0",
+   "previous_passed": true,
+   "starts": 3,
+   "state": "rolled back",
+   "version": "2.0.0"
+  },
+  "files": {
+   "versions": {
+    "anima-daemon": "1.0.0/good",
+    "anima-daemon.previous": "1.0.0/good",
+    "anima-daemon.updater": "1.0.0/good"
+   },
+   "updater_is_current": true,
+   "updater_is_previous": true
+  },
+  "daemon_after": {
+   "NRestarts": "0",
+   "ActiveState": "active",
+   "SubState": "running",
+   "Mark": "1.0.0"
+  },
+  "seconds_request_to_finish": 22.1,
+  "seconds_rollback_to_previous_check": 1.3,
+  "events": [
+   {
+    "event": "request taken",
+    "boot": 112.114,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "replaced",
+    "boot": 112.127,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "restart asked",
+    "boot": 112.154,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "start",
+    "boot": 112.234,
+    "boot_id": "3387d132",
+    "starts": 1
+   },
+   {
+    "event": "failed start",
+    "boot": 112.455,
+    "boot_id": "3387d132",
+    "failed": 1,
+    "substate": "auto-restart"
+   },
+   {
+    "event": "start",
+    "boot": 122.37,
+    "boot_id": "3387d132",
+    "starts": 2
+   },
+   {
+    "event": "failed start",
+    "boot": 122.585,
+    "boot_id": "3387d132",
+    "failed": 2,
+    "substate": "auto-restart"
+   },
+   {
+    "event": "start",
+    "boot": 132.661,
+    "boot_id": "3387d132",
+    "starts": 3
+   },
+   {
+    "event": "failed start",
+    "boot": 132.872,
+    "boot_id": "3387d132",
+    "failed": 3,
+    "substate": "auto-restart"
+   },
+   {
+    "event": "rolled back files",
+    "boot": 132.878,
+    "boot_id": "3387d132",
+    "cause": "3 failed starts"
+   },
+   {
+    "event": "restart of previous asked",
+    "boot": 132.921,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "previous passed its check",
+    "boot": 134.189,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "finished",
+    "boot": 134.194,
+    "boot_id": "3387d132",
+    "outcome": "rolled back",
+    "cause": "3 failed starts"
+   }
+  ],
+  "seconds_case": 25.0
+ },
+ {
+  "case": "crash-default-start-limit",
+  "result": {
+   "cause": "3 failed starts",
+   "elapsed": 20.8,
+   "failed": 3,
+   "previous": "1.0.0",
+   "previous_passed": true,
+   "starts": 3,
+   "state": "rolled back",
+   "version": "2.0.0"
+  },
+  "files": {
+   "versions": {
+    "anima-daemon": "1.0.0/good",
+    "anima-daemon.previous": "1.0.0/good",
+    "anima-daemon.updater": "1.0.0/good"
+   },
+   "updater_is_current": true,
+   "updater_is_previous": true
+  },
+  "daemon_after": {
+   "NRestarts": "0",
+   "ActiveState": "active",
+   "SubState": "running",
+   "Mark": "1.0.0"
+  },
+  "seconds_request_to_finish": 22.4,
+  "seconds_rollback_to_previous_check": 1.5,
+  "events": [
+   {
+    "event": "request taken",
+    "boot": 137.099,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "replaced",
+    "boot": 137.102,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "restart asked",
+    "boot": 137.12,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "start",
+    "boot": 137.148,
+    "boot_id": "3387d132",
+    "starts": 1
+   },
+   {
+    "event": "failed start",
+    "boot": 137.361,
+    "boot_id": "3387d132",
+    "failed": 1,
+    "substate": "auto-restart"
+   },
+   {
+    "event": "start",
+    "boot": 147.334,
+    "boot_id": "3387d132",
+    "starts": 2
+   },
+   {
+    "event": "failed start",
+    "boot": 147.568,
+    "boot_id": "3387d132",
+    "failed": 2,
+    "substate": "auto-restart"
+   },
+   {
+    "event": "start",
+    "boot": 157.649,
+    "boot_id": "3387d132",
+    "starts": 3
+   },
+   {
+    "event": "failed start",
+    "boot": 157.896,
+    "boot_id": "3387d132",
+    "failed": 3,
+    "substate": "auto-restart"
+   },
+   {
+    "event": "rolled back files",
+    "boot": 157.961,
+    "boot_id": "3387d132",
+    "cause": "3 failed starts"
+   },
+   {
+    "event": "restart of previous asked",
+    "boot": 158.11,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "previous passed its check",
+    "boot": 159.484,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "finished",
+    "boot": 159.501,
+    "boot_id": "3387d132",
+    "outcome": "rolled back",
+    "cause": "3 failed starts"
+   }
+  ],
+  "seconds_case": 25.5
+ },
+ {
+  "case": "crash-tight-start-limit",
+  "result": {
+   "cause": "systemd gave up: signal",
+   "elapsed": 20.6,
+   "failed": 2,
+   "previous": "1.0.0",
+   "previous_passed": true,
+   "starts": 2,
+   "state": "rolled back",
+   "version": "2.0.0"
+  },
+  "files": {
+   "versions": {
+    "anima-daemon": "1.0.0/good",
+    "anima-daemon.previous": "1.0.0/good",
+    "anima-daemon.updater": "1.0.0/good"
+   },
+   "updater_is_current": true,
+   "updater_is_previous": true
+  },
+  "daemon_after": {
+   "NRestarts": "0",
+   "ActiveState": "active",
+   "SubState": "running",
+   "Mark": "1.0.0"
+  },
+  "seconds_request_to_finish": 22.0,
+  "seconds_rollback_to_previous_check": 1.4,
+  "events": [
+   {
+    "event": "request taken",
+    "boot": 163.243,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "replaced",
+    "boot": 163.259,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "restart asked",
+    "boot": 163.286,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "start",
+    "boot": 163.367,
+    "boot_id": "3387d132",
+    "starts": 1
+   },
+   {
+    "event": "failed start",
+    "boot": 163.607,
+    "boot_id": "3387d132",
+    "failed": 1,
+    "substate": "auto-restart"
+   },
+   {
+    "event": "start",
+    "boot": 173.618,
+    "boot_id": "3387d132",
+    "starts": 2
+   },
+   {
+    "event": "failed start",
+    "boot": 173.835,
+    "boot_id": "3387d132",
+    "failed": 2,
+    "substate": "auto-restart"
+   },
+   {
+    "event": "rolled back files",
+    "boot": 183.836,
+    "boot_id": "3387d132",
+    "cause": "systemd gave up: signal"
+   },
+   {
+    "event": "restart of previous asked",
+    "boot": 183.893,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "previous passed its check",
+    "boot": 185.217,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "finished",
+    "boot": 185.224,
+    "boot_id": "3387d132",
+    "outcome": "rolled back",
+    "cause": "systemd gave up: signal"
+   }
+  ],
+  "seconds_case": 26.0
+ },
+ {
+  "case": "crash-tight-start-limit-no-reset",
+  "result": {
+   "cause": "systemd gave up: signal",
+   "elapsed": 20.6,
+   "failed": 2,
+   "previous": "1.0.0",
+   "previous_passed": false,
+   "starts": 2,
+   "state": "rolled back",
+   "version": "2.0.0"
+  },
+  "files": {
+   "versions": {
+    "anima-daemon": "1.0.0/good",
+    "anima-daemon.previous": "1.0.0/good",
+    "anima-daemon.updater": "1.0.0/good"
+   },
+   "updater_is_current": true,
+   "updater_is_previous": true
+  },
+  "daemon_after": {
+   "NRestarts": "2",
+   "ActiveState": "failed",
+   "SubState": "failed",
+   "Mark": "1.0.0"
+  },
+  "seconds_request_to_finish": 81.0,
+  "seconds_rollback_to_previous_check": null,
+  "events": [
+   {
+    "event": "request taken",
+    "boot": 189.839,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "replaced",
+    "boot": 189.85,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "restart asked",
+    "boot": 189.883,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "start",
+    "boot": 189.95,
+    "boot_id": "3387d132",
+    "starts": 1
+   },
+   {
+    "event": "failed start",
+    "boot": 190.207,
+    "boot_id": "3387d132",
+    "failed": 1,
+    "substate": "auto-restart"
+   },
+   {
+    "event": "start",
+    "boot": 200.261,
+    "boot_id": "3387d132",
+    "starts": 2
+   },
+   {
+    "event": "failed start",
+    "boot": 200.493,
+    "boot_id": "3387d132",
+    "failed": 2,
+    "substate": "auto-restart"
+   },
+   {
+    "event": "rolled back files",
+    "boot": 210.608,
+    "boot_id": "3387d132",
+    "cause": "systemd gave up: signal"
+   },
+   {
+    "event": "restart of previous asked",
+    "boot": 210.701,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "finished",
+    "boot": 270.85,
+    "boot_id": "3387d132",
+    "outcome": "rolled back",
+    "cause": "systemd gave up: signal"
+   }
+  ],
+  "seconds_case": 87.6
+ },
+ {
+  "case": "silent",
+  "result": {
+   "cause": "no good check in 180 s",
+   "elapsed": 180.2,
+   "failed": 0,
+   "previous": "1.0.0",
+   "previous_passed": true,
+   "starts": 1,
+   "state": "rolled back",
+   "version": "2.0.0"
+  },
+  "files": {
+   "versions": {
+    "anima-daemon": "1.0.0/good",
+    "anima-daemon.previous": "1.0.0/good",
+    "anima-daemon.updater": "1.0.0/good"
+   },
+   "updater_is_current": true,
+   "updater_is_previous": true
+  },
+  "daemon_after": {
+   "NRestarts": "0",
+   "ActiveState": "active",
+   "SubState": "running",
+   "Mark": "1.0.0"
+  },
+  "seconds_request_to_finish": 181.7,
+  "seconds_rollback_to_previous_check": 1.5,
+  "events": [
+   {
+    "event": "request taken",
+    "boot": 280.272,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "replaced",
+    "boot": 280.305,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "restart asked",
+    "boot": 280.417,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "start",
+    "boot": 280.818,
+    "boot_id": "3387d132",
+    "starts": 1
+   },
+   {
+    "event": "rolled back files",
+    "boot": 460.446,
+    "boot_id": "3387d132",
+    "cause": "no good check in 180 s"
+   },
+   {
+    "event": "restart of previous asked",
+    "boot": 460.5,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "previous passed its check",
+    "boot": 461.929,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "finished",
+    "boot": 461.934,
+    "boot_id": "3387d132",
+    "outcome": "rolled back",
+    "cause": "no good check in 180 s"
+   }
+  ],
+  "seconds_case": 188.7
+ },
+ {
+  "case": "person-stop",
+  "result": {
+   "cause": "stopped by a person",
+   "elapsed": 8.2,
+   "failed": 1,
+   "previous": "1.0.0",
+   "previous_passed": null,
+   "starts": 1,
+   "state": "rolled back, left stopped",
+   "version": "2.0.0"
+  },
+  "files": {
+   "versions": {
+    "anima-daemon": "1.0.0/good",
+    "anima-daemon.previous": "1.0.0/good",
+    "anima-daemon.updater": "1.0.0/good"
+   },
+   "updater_is_current": true,
+   "updater_is_previous": true
+  },
+  "daemon_after": {
+   "NRestarts": "0",
+   "ActiveState": "inactive",
+   "SubState": "dead",
+   "Mark": "1.0.0"
+  },
+  "seconds_request_to_finish": 8.2,
+  "seconds_rollback_to_previous_check": null,
+  "events": [
+   {
+    "event": "request taken",
+    "boot": 465.357,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "replaced",
+    "boot": 465.362,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "restart asked",
+    "boot": 465.395,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "start",
+    "boot": 465.457,
+    "boot_id": "3387d132",
+    "starts": 1
+   },
+   {
+    "event": "failed start",
+    "boot": 471.368,
+    "boot_id": "3387d132",
+    "failed": 1,
+    "substate": "dead"
+   },
+   {
+    "event": "rolled back files",
+    "boot": 473.528,
+    "boot_id": "3387d132",
+    "cause": "stopped by a person"
+   },
+   {
+    "event": "finished",
+    "boot": 473.541,
+    "boot_id": "3387d132",
+    "outcome": "rolled back, left stopped",
+    "cause": "stopped by a person"
+   }
+  ],
+  "update_unit_after_daemon_stop": "active",
+  "seconds_case": 12.2
+ },
+ {
+  "case": "reboot-silent",
+  "result": {
+   "cause": "no good check in 180 s",
+   "elapsed": 180.0,
+   "failed": 1,
+   "previous": "1.0.0",
+   "previous_passed": true,
+   "starts": 2,
+   "state": "rolled back",
+   "version": "2.0.0"
+  },
+  "files": {
+   "versions": {
+    "anima-daemon": "1.0.0/good",
+    "anima-daemon.previous": "1.0.0/good",
+    "anima-daemon.updater": "1.0.0/good"
+   },
+   "updater_is_current": true,
+   "updater_is_previous": true
+  },
+  "daemon_after": {
+   "NRestarts": "0",
+   "ActiveState": "active",
+   "SubState": "running",
+   "Mark": "1.0.0"
+  },
+  "seconds_request_to_finish": null,
+  "seconds_rollback_to_previous_check": 1.2,
+  "events": [
+   {
+    "event": "request taken",
+    "boot": 477.004,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "replaced",
+    "boot": 477.021,
+    "boot_id": "3387d132",
+    "version": "2.0.0"
+   },
+   {
+    "event": "restart asked",
+    "boot": 477.054,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "start",
+    "boot": 477.133,
+    "boot_id": "3387d132",
+    "starts": 1
+   },
+   {
+    "event": "stopped while checking; resumes at the next start",
+    "boot": 514.557,
+    "boot_id": "3387d132"
+   },
+   {
+    "event": "resumed after a start of the machine",
+    "boot": 25.234,
+    "boot_id": "cac11d38",
+    "elapsed": 35.5,
+    "starts": 1,
+    "failed": 0
+   },
+   {
+    "event": "failed start",
+    "boot": 25.537,
+    "boot_id": "cac11d38",
+    "failed": 1,
+    "seen": "late"
+   },
+   {
+    "event": "start",
+    "boot": 25.545,
+    "boot_id": "cac11d38",
+    "starts": 2
+   },
+   {
+    "event": "rolled back files",
+    "boot": 169.802,
+    "boot_id": "cac11d38",
+    "cause": "no good check in 180 s"
+   },
+   {
+    "event": "restart of previous asked",
+    "boot": 169.831,
+    "boot_id": "cac11d38"
+   },
+   {
+    "event": "previous passed its check",
+    "boot": 170.995,
+    "boot_id": "cac11d38"
+   },
+   {
+    "event": "finished",
+    "boot": 171.01,
+    "boot_id": "cac11d38",
+    "outcome": "rolled back",
+    "cause": "no good check in 180 s"
+   }
+  ],
+  "seconds_reboot_to_ssh": 43.7,
+  "elapsed_before_reboot_s": 36.566697041999944,
+  "events_before_reboot": 4,
+  "ssh_wait": 38.7,
+  "update_unit_after_boot": "active",
+  "seconds_case": 224.6
+ },
+ {
+  "case": "power-cut-crash",
+  "result": {
+   "cause": "3 failed starts",
+   "elapsed": 10.7,
+   "failed": 3,
+   "previous": "1.0.0",
+   "previous_passed": true,
+   "starts": 3,
+   "state": "rolled back",
+   "version": "2.0.0"
+  },
+  "files": {
+   "versions": {
+    "anima-daemon": "1.0.0/good",
+    "anima-daemon.previous": "1.0.0/good",
+    "anima-daemon.updater": "1.0.0/good"
+   },
+   "updater_is_current": true,
+   "updater_is_previous": true
+  },
+  "daemon_after": {
+   "NRestarts": "0",
+   "ActiveState": "active",
+   "SubState": "running",
+   "Mark": "1.0.0"
+  },
+  "seconds_request_to_finish": null,
+  "seconds_rollback_to_previous_check": 1.3,
+  "events": [
+   {
+    "event": "request taken",
+    "boot": 174.113,
+    "boot_id": "cac11d38",
+    "version": "2.0.0"
+   },
+   {
+    "event": "replaced",
+    "boot": 174.119,
+    "boot_id": "cac11d38",
+    "version": "2.0.0"
+   },
+   {
+    "event": "restart asked",
+    "boot": 174.169,
+    "boot_id": "cac11d38"
+   },
+   {
+    "event": "start",
+    "boot": 174.234,
+    "boot_id": "cac11d38",
+    "starts": 1
+   },
+   {
+    "event": "failed start",
+    "boot": 174.456,
+    "boot_id": "cac11d38",
+    "failed": 1,
+    "substate": "auto-restart"
+   },
+   {
+    "event": "resumed after a start of the machine",
+    "boot": 17.568,
+    "boot_id": "6a93d5bc",
+    "elapsed": 0.3,
+    "starts": 1,
+    "failed": 1
+   },
+   {
+    "event": "start",
+    "boot": 18.12,
+    "boot_id": "6a93d5bc",
+    "starts": 2
+   },
+   {
+    "event": "failed start",
+    "boot": 18.122,
+    "boot_id": "6a93d5bc",
+    "failed": 2,
+    "substate": "auto-restart"
+   },
+   {
+    "event": "start",
+    "boot": 27.76,
+    "boot_id": "6a93d5bc",
+    "starts": 3
+   },
+   {
+    "event": "failed start",
+    "boot": 27.973,
+    "boot_id": "6a93d5bc",
+    "failed": 3,
+    "substate": "auto-restart"
+   },
+   {
+    "event": "rolled back files",
+    "boot": 27.98,
+    "boot_id": "6a93d5bc",
+    "cause": "3 failed starts"
+   },
+   {
+    "event": "restart of previous asked",
+    "boot": 28.013,
+    "boot_id": "6a93d5bc"
+   },
+   {
+    "event": "previous passed its check",
+    "boot": 29.269,
+    "boot_id": "6a93d5bc"
+   },
+   {
+    "event": "finished",
+    "boot": 29.271,
+    "boot_id": "6a93d5bc",
+    "outcome": "rolled back",
+    "cause": "3 failed starts"
+   }
+  ],
+  "seconds_power_cut_to_ssh": 22.4,
+  "update_unit_after_boot": "active",
+  "seconds_case": 37.7
+ },
+ {
+  "case": "environment",
+  "systemd": "systemd 257 (257.13-1~deb13u1)",
+  "kernel": "6.12.122+deb13-cloud-amd64",
+  "os": "Debian GNU/Linux 13 (trixie)",
+  "seconds_first_boot_to_ssh": 19.6,
+  "program_sha256": "5c89868b5d60aba920dbfba7cefd21a98b35d4242d627fc3e3b4203eebef11f1"
+ },
+ {
+  "case": "power-cut-crash-updater-is-current",
+  "result": null,
+  "files": {
+   "versions": {
+    "anima-daemon": "2.0.0/crash",
+    "anima-daemon.previous": "1.0.0/good",
+    "anima-daemon.updater": "1.0.0/good"
+   },
+   "updater_is_current": false,
+   "updater_is_previous": true
+  },
+  "daemon_after": {
+   "NRestarts": "11",
+   "ActiveState": "activating",
+   "SubState": "auto-restart",
+   "Mark": "1.0.0"
+  },
+  "seconds_request_to_finish": null,
+  "seconds_rollback_to_previous_check": null,
+  "events": [
+   {
+    "event": "request taken",
+    "boot": 23.968,
+    "boot_id": "27fcc963",
+    "version": "2.0.0"
+   },
+   {
+    "event": "replaced",
+    "boot": 23.972,
+    "boot_id": "27fcc963",
+    "version": "2.0.0"
+   },
+   {
+    "event": "restart asked",
+    "boot": 23.992,
+    "boot_id": "27fcc963"
+   },
+   {
+    "event": "start",
+    "boot": 24.033,
+    "boot_id": "27fcc963",
+    "starts": 1
+   },
+   {
+    "event": "failed start",
+    "boot": 24.253,
+    "boot_id": "27fcc963",
+    "failed": 1,
+    "substate": "auto-restart"
+   }
+  ],
+  "seconds_power_cut_to_ssh": 25.4,
+  "update_unit_after_boot": "activating",
+  "seconds_case": 151.1
+ }
+]

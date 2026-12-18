@@ -4,12 +4,10 @@ use agent_threads::{
 };
 
 use crate::{
-    config::home::Home,
     hub::answer::Answer,
     remote_code::{
         Store,
         launch::Progress,
-        policy::Policy,
         wire::{DispatchRequest, NotCreated},
     },
     threads::wire::{
@@ -154,31 +152,21 @@ impl Runner {
             login::executable,
             login::trusted,
         )?;
-        let new = NewThread {
-            managed_id: None,
-            side_chat: None,
-            side_chat_capable: false,
-            tree: TreeStart::default(),
-            program: parameters.program,
-            provider_address: parameters.local_model.clone().map(NewThread::direct),
-            folder: parameters.folder.clone(),
-            mode,
-            model: None,
-            effort: None,
-            speed: None,
-            prompt: String::new(),
-            program_path: None,
-            draft: None,
-            attachments: Vec::new(),
-            worktree: None,
-            // The sessions that the hub can name are those of the usual folders (K8 Section 4):
-            // a resumed one runs there; a new one runs with the default profile (R-784).
-            profile: parameters.session.as_ref().map(|_| USUAL.to_owned()),
-        };
+        let new = for_launch(parameters, mode);
         let (mut row, action) = self.prepared(&new, request.runner, &path).ok()?;
-        let Action::Start { program, env, .. } = action else {
+        let Action::Start {
+            program, mut env, ..
+        } = action
+        else {
             return None;
         };
+        if parameters.shared_source.is_some() {
+            self.remote.profiles.get_mut(&parameters.launch)?.bind(
+                request.runner,
+                parameters.program,
+                &mut env,
+            )?;
+        }
         // The thread continues the session that the hub named and the policy found in the list
         // of this computer (TH209): its row names that session from the start.
         let session = parameters.session.as_ref().map(|id| id.as_str().to_owned());
@@ -190,8 +178,9 @@ impl Runner {
             return None;
         };
         self.rights_copy(request.runner, path);
-        self.threads
-            .insert(request.runner, Thread::new(row, None, codex));
+        let mut thread = Thread::new(row, None, codex);
+        thread.delegated = parameters.shared_source.map(|_| parameters.launch);
+        self.threads.insert(request.runner, thread);
         self.rights_now();
         if self.shared_root(request.runner).is_some() {
             self.threads.remove(&request.runner);
@@ -285,31 +274,27 @@ impl Runner {
             self.remote.active = None;
         }
     }
-
-    pub(super) fn remote_home(&self) -> Home {
-        Home::at(self.dir.parent().unwrap_or(&self.dir).to_owned())
-    }
-
-    pub(super) fn remote_policy(&self, home: &Home) -> Option<Policy> {
-        let user = crate::readers::agent_sessions::user_home(|name| {
-            self.env
-                .iter()
-                .find(|(key, _)| key == name)
-                .map(|(_, value)| value.clone())
-        })?;
-        Some(Policy::read(home, user))
-    }
-
-    pub(super) fn remote_targets(
-        &self,
-        policy: &Policy,
-    ) -> Vec<crate::remote_code::policy::Target> {
-        policy
-            .configured_targets()
-            .into_iter()
-            .filter(|target| {
-                login::find(target.program, &self.env, login::executable, login::trusted).is_some()
-            })
-            .collect()
+}
+fn for_launch(parameters: &crate::remote_code::wire::LaunchParameters, mode: Mode) -> NewThread {
+    NewThread {
+        managed_id: None,
+        side_chat: None,
+        side_chat_capable: false,
+        tree: TreeStart::default(),
+        program: parameters.program,
+        provider_address: parameters.local_model.clone().map(NewThread::direct),
+        folder: parameters.folder.clone(),
+        mode,
+        model: None,
+        effort: None,
+        speed: None,
+        prompt: String::new(),
+        program_path: None,
+        draft: None,
+        attachments: Vec::new(),
+        worktree: None,
+        // The sessions that the hub can name are those of the usual folders (K8 Section 4):
+        // a resumed one runs there; a new one runs with the default profile (R-784).
+        profile: parameters.session.as_ref().map(|_| USUAL.to_owned()),
     }
 }

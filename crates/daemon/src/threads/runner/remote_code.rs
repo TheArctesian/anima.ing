@@ -5,6 +5,7 @@ mod control;
 mod files;
 mod launch;
 mod polling;
+mod profile;
 mod publication;
 
 use std::{collections::BTreeMap, time::Duration};
@@ -32,6 +33,7 @@ pub(super) struct Remote {
     threads: Option<daemon_core::wire::Switch>,
     due_claim: Option<Instant>,
     due_poll: Option<Instant>,
+    profiles: BTreeMap<Uuid, profile::Profile>,
     live: BTreeMap<Uuid, (DispatchRequest, ProcessIdentity)>,
     backed_off: crate::push::pacing::Backoff,
     publications: BTreeMap<Uuid, Instant>,
@@ -52,6 +54,7 @@ pub(super) enum Event {
     Tick,
     Claim {
         connection: u64,
+        profile: Option<Box<profile::Profile>>,
         result: Option<(Enrollment, [u8; 32], ClaimedLaunch)>,
     },
     Poll {

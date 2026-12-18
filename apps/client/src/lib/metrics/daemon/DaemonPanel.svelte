@@ -242,7 +242,7 @@
         if (!await shell?.ownsHost(host).catch(() => false)) {
           return { ok: false, error: { code: 'CONFLICT', message: 'The computer changed. Refresh Devices and check the name.' } };
         }
-        try { setAutomatic(origin, false); }
+        try { await setAutomatic(origin, false); }
         catch { return { ok: false, error: { code: 'CONFLICT', message: 'Could not save your choice. Check device storage.' } }; }
       }
       const done = await install.revoke();

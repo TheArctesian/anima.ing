@@ -99,6 +99,7 @@ fn request(bot: &Bot, launch: Uuid, folder: &str, prompt: String) -> remote::Sta
         }
         .to_owned(),
         prompt,
+        shared_source: None,
         local_model: bot.definition.local_model.clone(),
         resume: None,
         unattended: true,

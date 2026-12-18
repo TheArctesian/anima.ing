@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { interrupted as marker } from '../../mobile/recovery/project';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { useHub } from '$lib/hub/context';
   import type { RecoveryScope } from '../../mobile/remote/recovery';
@@ -64,6 +65,7 @@
       if (stop.signal.aborted) return;
       verifySelection(row);
       if (!task.trim() && row.session) {
+        scope.saveDraft(marker, '');
         open({ ...target, workspace: row.workspace, generation: row.generation }, false);
         return;
       }
@@ -148,6 +150,7 @@
       const fresh = await checkWorkspace(row);
       verifyDelivery(row, fresh);
       if (!task.trim()) {
+        scope.saveDraft(marker, '');
         open({ ...target, model, workspace: fresh.workspace, generation: fresh.generation }, false);
         return;
       }
@@ -182,9 +185,11 @@
       const draft = scope.conversations.forThread(device, row.workspace, row.generation, row.session?.request ?? null);
       draft.queued(intent.request, task, scope.files.files);
     }
+    if (accepted) scope.saveDraft(marker, '');
     open({ ...target, model, workspace: row.workspace, generation: row.generation }, accepted);
   }
   onMount(() => {
+    if (target.project) scope.saveDraft(marker, JSON.stringify(target));
     void connect();
     window.addEventListener('online', resume);
     document.addEventListener('visibilitychange', resume);
@@ -199,7 +204,7 @@
 </script>
 
 <section aria-label="Start project">
-  <button class="node-secondary" type="button" onclick={cancel}>{sending && !error ? 'Close and check progress later' : 'Back to project'}</button>
+  <button class="node-secondary" type="button" onclick={() => { if (!sending) scope.saveDraft(marker, ''); cancel(); }}>{sending && !error ? 'Close and check progress later' : 'Back to project'}</button>
   <h2>{target.name}</h2>
   {#if error}<p role="alert">{error}</p>
   {:else if !workspace || sending}<p role="status">{status}</p>{/if}

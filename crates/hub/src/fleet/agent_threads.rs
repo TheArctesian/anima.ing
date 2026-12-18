@@ -137,6 +137,7 @@ pub(in crate::fleet) async fn active_threads(
 /// # Errors
 /// Returns a store error if the sweep cannot complete.
 pub async fn sweep_remote(db: &sqlx::PgPool) -> Result<(), sqlx::Error> {
+    provisioning::expire_idle(db).await?;
     remote::sweep(db).await.map_err(|error| match error {
         remote::Error::Database(error) => error,
         _ => sqlx::Error::Protocol("remote thread sweep failed".to_owned()),

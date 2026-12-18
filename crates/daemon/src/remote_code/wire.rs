@@ -21,6 +21,8 @@ pub struct LaunchParameters {
     pub access: Mode,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub local_model: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shared_source: Option<Uuid>,
     /// The session of the program that this start continues (K10 Section 6.5, R-770).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub session: Option<SessionId>,
@@ -32,6 +34,13 @@ pub struct LaunchParameters {
 
 impl LaunchParameters {
     pub(crate) fn valid_route(&self) -> bool {
+        if let Some(source) = self.shared_source {
+            return !source.is_nil()
+                && !self.unattended
+                && self.session.is_none()
+                && self.access == Mode::Ask
+                && self.local_model.is_none();
+        }
         self.local_model.as_ref().is_none_or(|id| {
             self.access == Mode::Ask
                 && (!self.unattended || self.session.is_none())

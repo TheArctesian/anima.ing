@@ -1,6 +1,8 @@
 //! TH33 local settings and the same sharing eligibility check used by the K8 publisher.
 
 #[cfg(unix)]
+mod browse;
+#[cfg(unix)]
 pub(crate) mod projects;
 use std::path::{Path, PathBuf};
 
@@ -31,6 +33,15 @@ pub(crate) struct Settings {
     pub(super) allowed_folders: Vec<PathBuf>,
     pub(super) ceiling: Mode,
     pub(super) targets: Vec<Target>,
+}
+
+#[cfg(unix)]
+impl Settings {
+    pub(crate) fn offers(&self, program: Program) -> bool {
+        self.targets
+            .iter()
+            .any(|t| t.program == program && self.allowed_folders.contains(&t.folder))
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -148,6 +159,7 @@ impl Policy {
         let locations = roots.iter().flat_map(|root| {
             projects::locations(&self.dir, root)
                 .into_iter()
+                .chain(self.browse(root))
                 .map(move |path| (root, path))
         });
         let parents = offered.clone();
@@ -200,7 +212,8 @@ impl Policy {
             target.project == project
                 && (target.folder == launch.folder
                     || (self.creation_root(target)
-                        && projects::registered(&self.dir, &target.folder, &launch.folder)))
+                        && (projects::registered(&self.dir, &target.folder, &launch.folder)
+                            || self.existing(target, &launch.folder))))
                 && target.program == launch.program
         }) {
             return Err(Refusal::TargetUnavailable);

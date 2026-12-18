@@ -1,24 +1,18 @@
-use daemon_core::wire::{RefusalCode, Switch};
+use daemon_core::wire::RefusalCode;
 use tokio::time::Instant;
 
 use crate::{
     config::home::Home,
     hub::answer::{Answer, Cause},
-    remote_code::{
-        Store, claim::Advertised, delivery::Delivery, launch::Progress, wire::NotCreated,
-    },
+    remote_code::{Store, delivery::Delivery, launch::Progress, wire::NotCreated},
     threads::wire::remote_code::ToHolder,
 };
 
-use super::{
-    super::Runner,
-    Event,
-    claim::{claim, claimed},
-    request_of,
-};
+use super::{super::Runner, Event, request_of};
 
 impl Runner {
     pub(in crate::threads::runner) async fn remote_tick(&mut self) {
+        self.reap_profiles().await;
         let home = self.remote_home();
         if !super::super::serves_a_person(home.dir()) {
             return;
@@ -61,20 +55,12 @@ impl Runner {
 
     pub(in crate::threads::runner) async fn remote_event(&mut self, event: Event) {
         match event {
-            Event::Claim { connection, result } => {
-                self.remote.claiming = false;
-                if connection == self.remote.connection
-                    && let Some((enrollment, stamp, claim)) = result
-                    && self.remote.holder == super::Holder::Ready
-                    && !self.remote.busy()
-                    && enrolled(self.remote_home()).await.is_some_and(|current| {
-                        enrollment.matches(current.config()) && current.credential_stamp() == stamp
-                    })
-                {
-                    self.remote.reserving = true;
-                    self.remote_send(ToHolder::Reserve { enrollment, claim })
-                        .await;
-                }
+            Event::Claim {
+                connection,
+                result,
+                profile,
+            } => {
+                self.receive_claim(connection, result, profile).await;
             }
             Event::Poll {
                 connection,
@@ -140,51 +126,6 @@ impl Runner {
             _ => ToHolder::Reset { request },
         };
         self.remote_send(frame).await;
-    }
-
-    fn remote_claim(
-        &mut self,
-        home: &Home,
-        device: uuid::Uuid,
-        policy: &crate::remote_code::policy::Policy,
-    ) {
-        if self.remote.claiming || self.remote.busy() {
-            return;
-        }
-        let switch = if policy.starts_enabled() && self.remote.holder == super::Holder::Ready {
-            Switch::On
-        } else {
-            Switch::Off
-        };
-        let now = Instant::now();
-        if self.remote.due_claim.is_some_and(|due| now < due) && self.remote.threads == Some(switch)
-        {
-            return;
-        }
-        let Some(sender) = self.remote.events.clone() else {
-            return;
-        };
-        let home = home.clone();
-        let targets = self.remote_targets(policy);
-        let base = claim(
-            device,
-            self.may_start(0).is_ok() && self.remote.holder == super::Holder::Ready,
-        );
-        let cadence = Advertised::new(&base, Switch::Off, switch, &targets).cadence();
-        let connection = self.remote.connection;
-        self.remote.claiming = true;
-        self.remote.threads = Some(switch);
-        self.remote.due_claim = Some(now + cadence);
-        tokio::spawn(async move {
-            let result = if let Some(delivery) = enrolled(home.clone()).await {
-                let mut advert = Advertised::new(&base, Switch::Off, switch, &targets);
-                advert.discover(&home, delivery.config()).await;
-                claimed(&delivery, delivery.claim(&advert).await)
-            } else {
-                None
-            };
-            let _ = sender.send(Event::Claim { connection, result }).await;
-        });
     }
 
     fn remote_poll(&mut self) {

@@ -11,7 +11,7 @@
   import DeviceScreen from '$lib/devices/screen/DeviceScreen.svelte';
   import { readCloudDevice } from '$lib/desktop/cloud/device';
   import { hubIsHosted } from '$lib/hosted/mark';
-  import { automatic, setAutomatic, watchAutomatic } from '$lib/devices/enrollment/automatic';
+  import { automatic, enrollmentReady, setAutomatic, watchAutomatic } from '$lib/devices/enrollment/automatic';
   import { enrolAtAddress, type DeviceEnrolment } from '$lib/hosted/this-computer';
   import { enrolLinkedDevice } from '$lib/devices/enrollment/enrol-linked-device';
   import { enableMobileMetrics } from '$lib/metrics/mobile/report';
@@ -51,9 +51,9 @@
   const inventory = { hosts: devices.hosts, sites: devices.sites, createSite: devices.createSite, createDevice: devices.create };
   let enabled = $state(automatic(hub.address.origin));
   $effect(() => watchAutomatic(hub.address.origin, (value) => { enabled = value; }));
-  function toggleEnrollment(): void {
+  async function toggleEnrollment(): Promise<void> {
     try {
-      setAutomatic(hub.address.origin, !enabled);
+      await setAutomatic(hub.address.origin, !enabled);
       enabled = automatic(hub.address.origin);
     } catch { result = 'failed'; }
   }
@@ -113,7 +113,7 @@
     try {
       result = await enrollHere();
       if (platform.thisMachine && (result === 'added' || result === 'already-added')) {
-        setAutomatic(hub.address.origin, true);
+        await setAutomatic(hub.address.origin, true);
         enabled = true;
       }
       if (result === 'added' || result === 'metrics-failed') listVersion += 1;
@@ -149,7 +149,7 @@
   }
 
   async function enrollAfterSignIn(): Promise<void> {
-    if (!platform.deviceLink || (platform.thisMachine && !enabled)) return;
+    if (!platform.deviceLink || (platform.thisMachine && !await enrollmentReady(hub.address.origin))) return;
     const invitedKey = pendingEnrolment(sessionStorage, hub.address.origin);
     if (invitedKey !== undefined) {
       await enrollInvitedDevice(invitedKey);
