@@ -1,5 +1,5 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
-import { installedChannel } from '../updater';
+import { readInstalledChannel } from '$lib/updates/desktop.svelte';
 import { linkFailure, readLink } from './shell';
 
 export interface Access {
@@ -24,7 +24,7 @@ async function accessFailure(reason: unknown): Promise<never> {
   const link = await readLink();
   if (!link.ok) throw new Error(link.message);
   if (link.value.joined) throw new Error('The app could not access the device link folder.');
-  const channel = await installedChannel().catch(() => null);
+  const channel = await readInstalledChannel().catch(() => null);
   const app = channel === 'nightly' ? 'Anima.ing Nightly' : channel === 'stable' ? 'Anima.ing Stable' : 'this app';
   throw new Error(`This computer hasn’t joined a hub in ${app}. Choose “Join with an invite” on the welcome screen, then retry.`);
 }
