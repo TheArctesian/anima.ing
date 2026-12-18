@@ -1,10 +1,11 @@
-import { memoryEstimate, memoryUsage } from './memory';
+import { modelFacts, type ModelFacts } from '../facts';
+import { fitLabel, memoryEstimate, memoryUsage } from '../hardware/memory';
 import { FORMAT } from './openui';
 import { MAX_MODEL } from './record';
 import { cancelChat, listChatModels, sendChat } from '$lib/desktop/model-chat';
 
 export interface Message {
-  readonly role: 'user' | 'assistant';
+  readonly role: 'system' | 'user' | 'assistant';
   readonly content: string;
 }
 
@@ -56,7 +57,7 @@ function hubDetails(anima: object): string {
   return ['Anima', status, context, memoryEstimate(sizes, meta.contextLength), ...capabilities(meta.capabilities)].filter(Boolean).join(' · ');
 }
 
-function details(answer: unknown): Map<string, string> {
+function details(answer: unknown, facts: Map<string, ModelFacts>): Map<string, string> {
   const result = new Map<string, string>();
   if (!answer || typeof answer !== 'object' || !('data' in answer) || !Array.isArray(answer.data)) return result;
   for (const item of answer.data as Record<string, unknown>[]) {
@@ -68,6 +69,8 @@ function details(answer: unknown): Map<string, string> {
     if (typeof item.runtime !== 'string') continue;
     const info = [item.runtime];
     if (typeof item.loaded === 'boolean') info.push(item.loaded ? 'Loaded' : 'Not loaded');
+    const model = facts.get(item.id);
+    if (model?.fit) info.push(fitLabel(model.fit, model.availableRamBytes));
     if (typeof item.context === 'number') info.push(item.context.toLocaleString() + ' tokens');
     info.push(...memoryUsage(item), memoryEstimate([item.bytes], item.context));
     info.push(...capabilities(item.capabilities));
@@ -76,10 +79,12 @@ function details(answer: unknown): Map<string, string> {
   return result;
 }
 
-export async function models(origin: string, discover?: Discover): Promise<{ ids: string[]; problem: string; info?: Map<string, string> }> {
+export async function models(origin: string, discover?: Discover): Promise<{ ids: string[]; problem: string; info?: Map<string, string>; facts?: Map<string, ModelFacts> }> {
   try {
     const answer = await listChatModels(origin);
-    return { ids: modelIds(answer), problem: '', info: details(answer) };
+    const ids = modelIds(answer);
+    const facts = modelFacts(answer);
+    return { ids, problem: '', info: details(answer, facts), facts };
   } catch (error) {
     const problem = explain(error);
     if (!discover) return { ids: [], problem };
@@ -93,11 +98,12 @@ export async function models(origin: string, discover?: Discover): Promise<{ ids
 }
 
 export function send(
-  input: { readonly origin: string; readonly requestId: string; readonly model: string; readonly messages: readonly Message[] },
+  input: { readonly origin: string; readonly requestId: string; readonly model: string; readonly temperature?: number; readonly images?: readonly string[]; readonly messages: readonly Message[] },
   receive: (text: string) => void,
   progress: (stage: string) => void,
 ): Promise<void> {
-  const messages = input.messages.map((message, index) => index === 0 && message.role === 'user'
+  const firstUser = input.messages.findIndex(({ role }) => role === 'user');
+  const messages = input.messages.map((message, index) => index === firstUser
     ? { ...message, content: FORMAT + message.content } : message);
   return sendChat({ ...input, messages }, receive, progress);
 }

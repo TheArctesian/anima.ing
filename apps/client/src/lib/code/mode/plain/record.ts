@@ -7,14 +7,17 @@ export interface Turn {
   readonly answer: string;
 }
 
-export const MAX_TURNS = 24;
+// Bound rendered exchanges independently of the serialized history size. Never evict older turns.
+export const MAX_TURNS = 512;
 export const MAX_ANSWER = 512_000;
 export const MAX_MODEL = 1_024;
 const MAX_HISTORY = 1_100_000;
-const MAX_RECORD = MAX_HISTORY + LIMITS.promptChars * 6 + 32;
+export const MAX_SYSTEM = 8_192;
+const MAX_RECORD = MAX_HISTORY + (LIMITS.promptChars + MAX_SYSTEM) * 6 + 128;
 const PREFIX = 'anima.plain-chat.conversation.v1:';
 
 interface SavedChat {
+  readonly settings?: { system: string; temperature: number | null };
   readonly draft: string;
   readonly turns: readonly Turn[];
 }
@@ -44,15 +47,24 @@ function turn(value: unknown): value is Turn {
     && text(value['prompt'], LIMITS.promptChars) && text(value['answer'], MAX_ANSWER);
 }
 
+function validSettings(value: unknown): value is NonNullable<SavedChat['settings']> {
+  if (!record(value) || Object.keys(value).length !== 2) return false;
+  const { system, temperature } = value;
+  return typeof system === 'string' && system.length <= MAX_SYSTEM
+    && (temperature === null || (typeof temperature === 'number' && temperature >= 0 && temperature <= 2));
+}
+
 function decode(raw: string): SavedChat | null {
   if (raw.length > MAX_RECORD) return null;
   try {
     const value: unknown = JSON.parse(raw);
-    if (!record(value) || Object.keys(value).length !== 2) return null;
+    if (!record(value) || Object.keys(value).some((field) => !['draft', 'turns', 'settings'].includes(field))) return null;
     const { draft, turns } = value;
     if (typeof draft !== 'string' || draft.length > LIMITS.promptChars || !Array.isArray(turns) || turns.length > MAX_TURNS) return null;
     if (!turns.every(turn) || new Set(turns.map(({ id }) => id)).size !== turns.length || !fitsHistory(turns)) return null;
-    return { draft, turns };
+    const settings = value['settings'];
+    if (settings === undefined) return { draft, turns };
+    return validSettings(settings) ? { draft, turns, settings } : null;
   } catch {
     return null;
   }
@@ -71,7 +83,7 @@ export function readChat(key: string): Read {
 export function writeChat(key: string, expected: string | null, saved: SavedChat): Write {
   try {
     if (localStorage.getItem(key) !== expected) return { raw: expected, issue: 'changed' };
-    const raw = saved.draft === '' && saved.turns.length === 0 ? null : JSON.stringify(saved);
+    const raw = !saved.settings && saved.draft === '' && saved.turns.length === 0 ? null : JSON.stringify(saved);
     if (raw === expected) return { raw };
     if (raw === null) localStorage.removeItem(key);
     else localStorage.setItem(key, raw);

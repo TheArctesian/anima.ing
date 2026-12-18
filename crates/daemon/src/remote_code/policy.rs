@@ -204,7 +204,7 @@ impl Policy {
         launch: &LaunchParameters,
         targets: &[Target],
     ) -> Result<Mode, Refusal> {
-        if !launch.valid_route() {
+        if !launch.permitted_route() {
             return Err(Refusal::ProgramNotPermitted);
         }
         self.eligible(&launch.folder, launch.program)?;

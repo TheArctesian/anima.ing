@@ -142,7 +142,7 @@ fn read_secret<'de, D: serde::Deserializer<'de>>(
     String::deserialize(deserializer).map(Zeroizing::new)
 }
 
-fn private(file: &File, mode: u32, directory: bool) -> Result<(), Refusal> {
+pub(super) fn private(file: &File, mode: u32, directory: bool) -> Result<(), Refusal> {
     let metadata = file.metadata().map_err(|_| Refusal::NODE)?;
     if !no_grants(file).map_err(|_| Refusal::NODE)?
         || metadata.uid() != rustix::process::geteuid().as_raw()
@@ -160,7 +160,7 @@ fn private(file: &File, mode: u32, directory: bool) -> Result<(), Refusal> {
 
 pub(super) mod placement;
 
-fn private_bytes(folder: &Path, name: &str) -> Result<Zeroizing<Vec<u8>>, Refusal> {
+pub(super) fn private_bytes(folder: &Path, name: &str) -> Result<Zeroizing<Vec<u8>>, Refusal> {
     let flags = OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::RDONLY | OFlags::NONBLOCK;
     let dir = File::from(
         open(folder, flags | OFlags::DIRECTORY, Mode::empty()).map_err(|_| Refusal::NODE)?,

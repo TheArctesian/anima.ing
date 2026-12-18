@@ -203,7 +203,7 @@ it('shows the handoff in the editable prompt without starting a thread', async (
   const calls: Action[] = [];
   const draft = new ThreadDraft('/work/anima');
   draft.choice = { program: 'codex', model: 'gemma', mode: 'ask', effort: null, localOrigin: 'https://hub.example.test' };
-  draft.handoff = 'Recent conversation for context only\n\nUser: Check the lock';
+  draft.handoff = 'Conversation for context only\n\nUser: Check the lock';
   app = mount(DraftThread, { target: document.body, props: { draft, live: realRunner(calls), projects: [], onStarted: () => undefined } });
   flushSync();
   await tick();

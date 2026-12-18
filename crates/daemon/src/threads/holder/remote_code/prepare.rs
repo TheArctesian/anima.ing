@@ -47,7 +47,7 @@ pub(super) async fn prepare(
     };
     // A one-click hub on this computer: the run starts behind its wall, or not at all (R-782).
     let wall = crate::threads::program::wall_of(shared).ok()?;
-    if !start.fits() || !parameters.valid_route() {
+    if !start.fits() || !parameters.permitted_route() {
         return None;
     }
     let Some(model) = parameters.local_model.as_ref() else {

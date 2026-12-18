@@ -23,7 +23,7 @@
     try {
       const checked = model.id;
       const { runningLocal, localRunner } = value;
-      const supported = await model.local?.check(codex);
+      const supported = await model.local?.check?.(codex);
       if (!active || runningLocal !== value.runningLocal || localRunner !== value.localRunner) return;
       if (supported) onCode(codex ? 'codex' : 'claude_code', checked);
       else failed = true;
@@ -38,28 +38,32 @@
 <section bind:this={panel} aria-label="Local model">
   <strong title={model.label}>{model.label}</strong>
   {#if model.subLabel}<p>{model.subLabel}</p>{/if}
-  <FormButton size="sm" onclick={() => { close(); model.local?.chat(); }}>Open in Chat</FormButton>
-  <p>Chat keeps your Code draft separate.</p>
-  {#if !value.runningLocal || value.localRunner === 'claude_code'}
-    <FormButton size="sm" tone="primary" disabled={checking} onclick={() => void code()}>Use in Claude Code</FormButton>
-  {/if}
-  {#if !value.runningLocal || value.localRunner === 'codex'}
-    <FormButton size="sm" disabled={checking} onclick={() => void code(true)}>Use in Codex</FormButton>
-  {/if}
-  {#if value.runningLocal && canHandoff}
-    <FormButton size="sm" disabled={checking} onclick={() => void code(value.localRunner !== 'codex')}>
-      Continue in {value.localRunner === 'codex' ? 'Claude Code' : 'Codex'}…
-    </FormButton>
-    <p>Review recent messages in a new supervised draft before sending. This thread stays separate.</p>
-  {/if}
-  {#if failed}
-    <p role="alert">Tool check failed. Check {api} API support or use Chat.</p>
-  {:else if checking}
-    <p role="status">Checking {api} tools. The model may need to load…</p>
+  {#if !model.local?.check}
+    <FormButton size="sm" tone="primary" onclick={() => { close(); model.local?.chat(); }}>Use in Chat</FormButton>
   {:else}
-    <p>{value.runningLocal ? '“Use” switches the next turn and shares this history with the selected model.' : 'Checks tools before starting a supervised session.'}</p>
+    <FormButton size="sm" onclick={() => { close(); model.local?.chat(); }}>Open in Chat</FormButton>
+    <p>Chat keeps your Code draft separate.</p>
+    {#if !value.runningLocal || value.localRunner === 'claude_code'}
+      <FormButton size="sm" tone="primary" disabled={checking} onclick={() => void code()}>Use in Claude Code</FormButton>
+    {/if}
+    {#if !value.runningLocal || value.localRunner === 'codex'}
+      <FormButton size="sm" disabled={checking} onclick={() => void code(true)}>Use in Codex</FormButton>
+    {/if}
+    {#if value.runningLocal && canHandoff}
+      <FormButton size="sm" disabled={checking} onclick={() => void code(value.localRunner !== 'codex')}>
+        Continue in {value.localRunner === 'codex' ? 'Claude Code' : 'Codex'}…
+      </FormButton>
+      <p>Review visible messages in a new supervised draft before sending. This thread stays separate.</p>
+    {/if}
+    {#if failed}
+      <p role="alert">Tool check failed. Check {api} API support or use Chat.</p>
+    {:else if checking}
+      <p role="status">Checking {api} tools. The model may need to load…</p>
+    {:else}
+      <p>{value.runningLocal ? '“Use” switches the next turn and shares this history with the selected model.' : 'Checks tools before starting a supervised session.'}</p>
+    {/if}
+    {#if value.localRunner !== 'codex' || canHandoff}<p>Anthropic doesn’t support local models in Claude Code. Updates may break this setup.</p>{/if}
   {/if}
-  {#if value.localRunner !== 'codex' || canHandoff}<p>Anthropic doesn’t support local models in Claude Code. Updates may break this setup.</p>{/if}
 </section>
 
 <style>

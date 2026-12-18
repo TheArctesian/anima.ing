@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { models } from './native';
+import { models } from '../plain/native';
 
 const list = vi.hoisted(() => vi.fn<() => Promise<unknown>>());
 vi.mock('$lib/desktop/model-chat', () => ({ listChatModels: list, cancelChat: vi.fn(), sendChat: vi.fn() }));
@@ -38,4 +38,33 @@ it('keeps models selectable without inventing missing sizes or negative usage', 
   expect(info?.get('b')).not.toContain('RAM outside VRAM');
   expect(info?.get('b')).toContain('2.0 GiB VRAM in use');
   expect(info?.get('c')).toContain('Estimated 2.3 GiB RAM');
+});
+
+it('recommends local cold loads with room for the KV cache, overhead and 2 GiB reserve', async () => {
+  const small = { id: '@ollama/a', runtime: 'Ollama', bytes: 4 * GIB, context: 8192, loaded: false };
+  list.mockResolvedValue({ availableRamBytes: 7.25 * GIB, data: [
+    small,
+    { ...small, id: '@lmstudio/b', runtime: 'LM Studio', context: 16384 },
+    { ...small, id: '@ollama/c', bytes: small.bytes + 1 },
+    { ...small, id: '@ollama/d', loaded: true },
+    { ...small, id: 'hub', anima: { contextLength: 8192 } },
+    { ...small, id: '@local/custom' },
+  ] });
+  const { facts, info } = await models('local');
+  expect(facts?.get(small.id)?.fit).toBe('fits');
+  expect(info?.get(small.id)).toContain('Likely fits on CPU');
+  expect(facts?.get('@lmstudio/b')?.fit).toBe('tight');
+  expect(info?.get('@lmstudio/b')).toContain('try a smaller model or shorter context');
+  expect(facts?.get('@ollama/c')?.fit).toBe('tight');
+  for (const id of ['@ollama/d', 'hub', '@local/custom']) expect(facts?.get(id)?.fit).toBeUndefined();
+});
+
+it('does not recommend a model with missing or invalid measurements', async () => {
+  const model = { id: '@ollama/a', runtime: 'Ollama', bytes: GIB, context: 8192, loaded: false };
+  for (const change of [{ availableRamBytes: -1 }, { availableRamBytes: null }, { context: null }, { bytes: 0 }]) {
+    list.mockResolvedValue({ availableRamBytes: 8 * GIB, ...change, data: [{ ...model, ...change }] });
+    const { facts, info } = await models('local');
+    expect(facts?.get(model.id)?.fit).toBe('unknown');
+    expect(info?.get(model.id)).toContain('CPU fit unknown');
+  }
 });
