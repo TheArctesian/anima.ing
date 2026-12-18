@@ -7,8 +7,11 @@ export interface Offer {
   readonly takers: readonly Machine[];
 }
 
-/** The machine of the hub is the device of kind `hub`; it goes in the last step and cannot be first (ROL-025, R-908 item 2). */
-export const isHubComputer = (machine: Machine): boolean => machine.kind === 'hub';
+/**
+ * The machine of the hub is a device of kind `hub`, read as the hub reads it (spaces and case ignored); it goes in the last step
+ * and cannot be first (ROL-025, R-908 item 2).
+ */
+export const isHubComputer = (machine: Machine): boolean => machine.kind.trim().toLowerCase() === 'hub';
 
 /** The hub tells a stale machine nothing it can use, so the metrics decide (MET-018). */
 export const isConnected = (machine: Machine): boolean => machine.metricsSource === 'DAEMON' && !machine.metricsStale;

@@ -13304,7 +13304,8 @@ than their daemons.
    words, and "Update machines".
 2. Look at the navigation corner. Expected: one banner "Anima <version> is available for <n> machines" with "Review
    update", and the banner of the desktop application above or below it with no overlap. "Review update" opens the
-   section. Close the banner and reload: it stays closed for that version only.
+   section. Close the banner. Expected: it goes away for that version until the page loads again; a newer release
+   shows it again.
 3. Open the Overview of one machine. Expected: the Daemon line has "Update available" as a link to the section.
 4. Select "Update machines". Expected: one sheet with the version, the number of machines, "Chosen by the hub" as
    the first machine, only connected machines that are not the hub's computer in the list, the offline count ("1
@@ -13314,8 +13315,8 @@ than their daemons.
    time to the next step. Select "Pause", then "Continue". Select "Stop" and "Roll back" and cancel each
    confirmation.
 6. Make one machine roll back (for example a daemon that cannot start the new version). Expected: the rollout stops
-   and names that machine and the cause in words, with "Continue" and "Roll back"; the row says "Rolled back: ..."
-   and has "Try again"; the device is in "Needs attention" through its update check.
+   and names that machine and the cause in words, with "Continue", "Stop" and "Roll back"; the row says
+   "Rolled back: ..." and has "Try again"; the device is in "Needs attention" through its update check.
 7. Hold a machine, then "Release hold". Expected: the state is "Held", then it changes back.
 8. Set "Update automatically" to each of "Off", "Machines" and "Machines and hub". Expected: "Saved" after each, and
    the value stays after a reload. Set a window (days, start, hours, time zone) and select "Save changes". Expected:

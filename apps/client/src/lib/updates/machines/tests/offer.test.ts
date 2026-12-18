@@ -19,6 +19,9 @@ it('ROL-025: the machines that can be first are connected and are not the device
   const offer = offerFor(FIXTURE_MACHINES, null);
   if (offer === null) throw new Error('no offer');
   expect(firstChoices(offer).map((each) => each.name)).toEqual(['alpha', 'bravo']);
+  const spelled = offerFor([machine('a', 'alpha', 'AVAILABLE'), { ...machine('h', 'hub-two', 'AVAILABLE'), kind: ' Hub ' }], null);
+  if (spelled === null) throw new Error('no offer');
+  expect(firstChoices(spelled).map((each) => each.name)).toEqual(['alpha']);
 });
 
 it('ROL-039: the machines that are not connected are counted, with the words of the plan', () => {

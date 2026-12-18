@@ -77,13 +77,17 @@ export function stoppedLine(rollout: Rollout, machines: readonly Machine[]): str
   return `The rollout stopped for ${machine.name}. ${update == null ? 'It has no update state.' : `${stateLine(update.state, update.cause)}.`}`;
 }
 
-/** The buttons that a rollout state allows (ROL-022, ROL-027). */
+/**
+ * The buttons that a rollout state allows (ROL-022, ROL-027). A rollout that stopped for a machine is still open at the hub, so
+ * "Stop" ends it and keeps the machines that updated (OD-ROL-11).
+ */
 export function allowed(rollout: Rollout): { readonly pause: boolean; readonly continues: boolean; readonly stop: boolean; readonly rollBack: boolean } {
   const { state, stoppedFor } = rollout;
+  const halted = state === 'STOPPED' && stoppedFor != null;
   return {
     pause: state === 'RUNNING',
-    continues: state === 'PAUSED' || (state === 'STOPPED' && stoppedFor != null),
-    stop: state === 'RUNNING' || state === 'PAUSED',
+    continues: state === 'PAUSED' || halted,
+    stop: state === 'RUNNING' || state === 'PAUSED' || halted,
     rollBack: state === 'RUNNING' || state === 'PAUSED' || state === 'STOPPED',
   };
 }
