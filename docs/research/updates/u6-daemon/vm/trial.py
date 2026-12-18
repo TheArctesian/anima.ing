@@ -3,7 +3,7 @@
 
     python3 trial.py <work folder> <debian cloud image> <programs folder> <signer> <key folder>
 
-<programs folder> holds `anima-daemon-0.3.0`, `-0.4.0` and `-0.5.0`, built by the worktree with the feature
+<programs folder> holds `anima-daemon-0.3.0`, `-0.4.0`, `-0.5.0` and `-0.7.0`, built by the worktree with the feature
 `test-release-key` and the public half of the throwaway key in <key folder> (R-900). <signer> makes
 and signs the release records with that key (`signer sign <key folder> <version> <file> <out>`). The work
 folder holds the VM's keys, logs and results; keep it outside the repository. The image is opened with
@@ -36,7 +36,7 @@ def releases(work, programs, signer, key):
     broken.write_text(BROKEN)
     # 0.3.0 too: the hub serves the previous version of a machine for its rollback (K8 Section 8.3).
     for version, file in (("0.3.0", programs / "anima-daemon-0.3.0"), ("0.4.0", programs / "anima-daemon-0.4.0"), ("0.5.0", programs / "anima-daemon-0.5.0"),
-                          ("0.6.0", broken)):
+                          ("0.6.0", broken), ("0.7.0", programs / "anima-daemon-0.7.0")):
         subprocess.run([str(signer), "sign", str(key), version, str(file), str(folder / version)], check=True)
     shutil.copy(programs / "anima-daemon-0.3.0", work / "u6" / "anima-daemon-0.3.0")
     shutil.copytree(ROOT / "crates" / "daemon" / "units", work / "u6" / "units")
@@ -127,7 +127,11 @@ def cases(run):
 
     run.hub("want.json", {"version": "0.3.0"})
     took, push = run.wait("rolled back to 0.3.0", last_is(run, "0.4.0", "rolled_back", "asked", daemon="0.3.0"), 300)
-    run.record("rollback asked", "0.3.0 again; last names 0.4.0, the version left, rolled_back asked", took, push)
+    run.record("rollback asked", "0.3.0 again; last names 0.4.0, the version left, rolled_back asked; "
+               "the updater stays 0.4.0 (U11 F2)", took, push)
+    updater = run.sh("/usr/local/lib/anima-daemon/anima-daemon.updater --version").strip()
+    if updater != "anima-daemon 0.4.0":
+        raise RuntimeError("a rollback lowered the updater (U11 F2): %s" % updater)
 
     run.hub("refuse.txt", "0.5.0")
     run.hub("want.json", {"version": "0.5.0"})
@@ -174,6 +178,44 @@ def cases(run):
     previous = run.sh("/usr/local/lib/anima-daemon/anima-daemon.previous --version").strip()
     if previous != "anima-daemon 0.3.0" or "older" in run.sh("ls /usr/local/lib/anima-daemon"):
         raise RuntimeError("the previous program is %s" % previous)
+    crash_window(run)
+
+
+# The state of the trial as the second unit writes it just before the rename of a rollback.
+ROLLED_BACK = (
+    "python3 -c \"import json; p='/var/lib/anima-daemon-update/state.json'; s=json.load(open(p)); "
+    "s['phase']='rolled_back'; s['ending']='no_check'; open(p+'.t','w').write(json.dumps(s))\" "
+    "&& mv /var/lib/anima-daemon-update/state.json.t /var/lib/anima-daemon-update/state.json"
+)
+# The rename of a rollback, by hand, as the reviewed code did it before its state.
+RENAMED = ("cd /usr/local/lib/anima-daemon && ln -f anima-daemon.previous anima-daemon.link "
+           "&& mv -T anima-daemon.link anima-daemon")
+
+
+def kept_programs(run, case):
+    found = (run.current(), run.sh("/usr/local/lib/anima-daemon/anima-daemon.previous --version").strip(),
+             "older" in run.sh("ls /usr/local/lib/anima-daemon"))
+    if found != ("anima-daemon 0.5.0", "anima-daemon 0.3.0", False):
+        raise RuntimeError("%s: the programs are %s" % (case, found))
+
+
+def crash_window(run):
+    """U11 F1: the second unit is killed in the check of a silent 0.7.0 (systemd starts it again
+    after 5 s), once after it wrote `rolled_back` and before the rename, once after the rename and
+    before the state. Each must roll back once, to 0.5.0, and keep 0.3.0 as the previous version."""
+    run.hub("refuse.txt", "0.7.0")
+    for case, (between, cause) in (("killed before the rename", (ROLLED_BACK, "tries 1")),
+                                   ("killed after the rename", (RENAMED, "tries 2"))):
+        run.hub("want.json", {"version": "0.7.0"})
+        took, _ = run.wait("0.7.0 in its check", lambda: "0.7.0" in run.current(), 300)
+        time.sleep(5)
+        run.hub("want.json", None)
+        run.sh("systemctl kill -s KILL anima-daemon-update.service && " + between)
+        tries = int(cause.split()[1])
+        took2, push = run.wait(case, last_is(run, "0.7.0", "rolled_back", "no_check", tries, daemon="0.5.0"), 400)
+        run.record(case, "one rollback to 0.5.0; the previous version stays 0.3.0 (U11 F1)", took + 5 + took2, push)
+        kept_programs(run, case)
+    run.hub("refuse.txt", None)
 
 
 def main():

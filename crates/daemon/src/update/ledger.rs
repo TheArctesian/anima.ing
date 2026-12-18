@@ -13,6 +13,8 @@ use serde::{Deserialize, Serialize};
 pub const INSTALLED_FILE: &str = "installed.json";
 pub const RESULT_FILE: &str = "result.json";
 pub const TRIES_FILE: &str = "tries.json";
+/// The version of `anima-daemon.updater`, which only rises (ROL-015, ROL-031).
+pub const UPDATER_FILE: &str = "updater.json";
 
 /// The version of the program file and the previous version that the machine keeps.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

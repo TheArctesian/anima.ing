@@ -3,13 +3,14 @@
 //! previous one back and leave it stopped after a stop by a person (ROL-029 to ROL-032, R-899).
 
 use daemon_core::wire::{TryCause, TryResult};
+use release_record::Version;
 
 use super::files::{self, Unread};
 use super::ledger;
-use super::ledger::{INSTALLED_FILE, Installed, Outcome, TRIES_FILE, Tries};
+use super::ledger::{INSTALLED_FILE, Installed, Outcome, TRIES_FILE, Tries, UPDATER_FILE};
 use super::machine::Machine;
 use super::trial::{Ending, Kind, MAX_MARK_BYTES, Mark, Moment, Phase, Trial, Verdict};
-use super::unit::{Unit, UnitError, io};
+use super::unit::{Unit, UnitError, digest_of, io};
 
 /// The name of the check mark in the daemon's folder of the check.
 pub const MARK_FILE: &str = "good";
@@ -69,11 +70,11 @@ impl Unit {
         }
     }
 
-    /// The new version passed its check: it becomes the updater, and the installed version.
+    /// The new version passed its check: it becomes the installed version, and the updater when
+    /// it is higher than the updater.
     fn passed(&self, trial: Trial, machine: &mut impl Machine) -> Result<(), UnitError> {
-        let layout = &self.layout;
-        files::link_over(&layout.current(), &layout.updater()).map_err(io("keep the updater"))?;
-        files::remove(&layout.older()).map_err(io("remove the older program"))?;
+        self.raise_updater(&trial)?;
+        files::remove(&self.layout.older()).map_err(io("remove the older program"))?;
         let installed = Installed {
             version: trial.version,
             previous: Some(trial.left),
@@ -102,19 +103,35 @@ impl Unit {
         self.finish(trial, Some(&outcome))
     }
 
-    /// Puts the previous program back with one rename (ROL-016, ROL-031).
+    /// The updater is never lowered (ROL-015, ROL-031). The request comes from the daemon, which
+    /// can ask for a rollback and write its own check mark; an updater of a lower version would
+    /// bring back faults of the root unit that a higher version corrected. The version of the
+    /// updater is kept in the unit's own folder; until it is there, the updater is the version
+    /// that the first replacement left. The link comes before the write, so a stop between them
+    /// leaves a lower version on disk, and the check that passes again after the restart writes it.
+    fn raise_updater(&self, trial: &Trial) -> Result<(), UnitError> {
+        let known = files::read_own::<Version>(&self.own(UPDATER_FILE)).unwrap_or(trial.left);
+        if trial.version <= known {
+            return Ok(());
+        }
+        let layout = &self.layout;
+        files::link_over(&layout.current(), &layout.updater()).map_err(io("keep the updater"))?;
+        let bytes = serde_json::to_vec(&trial.version).unwrap_or_default();
+        files::durable(&self.own(UPDATER_FILE), &bytes, 0o644)
+            .map_err(io("write the version of the updater"))
+    }
+
+    /// Rolls the new version back: the state says so on disk first, then one rename puts the
+    /// previous program back (ROL-016, ROL-031), so a stop at each point resumes in `RolledBack`.
     pub(super) fn roll_back_files(
         &self,
         trial: &mut Trial,
         ending: Ending,
     ) -> Result<(), UnitError> {
-        let layout = &self.layout;
-        files::link_over(&layout.previous(), &layout.current())
-            .map_err(io("put the previous program back"))?;
         trial.phase = Phase::RolledBack;
         trial.ending = Some(ending);
         self.save(trial)?;
-        self.settle_older()?;
+        self.put_previous_back(trial)?;
         eprintln!(
             "anima-daemon update: {} rolled back: {}",
             trial.version,
@@ -133,9 +150,22 @@ impl Unit {
         Ok(())
     }
 
+    /// The rename of a rollback, done once: only while the program is still the new version of
+    /// `trial`. Then the version kept aside is the previous one again. A stop at each point
+    /// resumes here from the state `RolledBack`, and the second pass changes nothing.
+    pub(super) fn put_previous_back(&self, trial: &Trial) -> Result<(), UnitError> {
+        let layout = &self.layout;
+        if digest_of(&layout.current()).as_deref() == Some(trial.sha256.as_str()) {
+            files::link_over(&layout.previous(), &layout.current())
+                .map_err(io("put the previous program back"))?;
+        }
+        self.settle_older()
+    }
+
     /// Once the previous version is the program again, the version kept aside is the previous one
-    /// again. While the program and the previous file differ it does nothing, so it is safe at
-    /// each start of the second unit, also after a loss of power.
+    /// again. While the program and the previous file differ it does nothing. It runs after the
+    /// rename of a rollback, or when no trial is live; never while a version is in its check,
+    /// where the program and the previous file can be one file before the state says `RolledBack`.
     pub(super) fn settle_older(&self) -> Result<(), UnitError> {
         let layout = &self.layout;
         if layout.older().exists() && files::same_file(&layout.previous(), &layout.current()) {
@@ -147,11 +177,7 @@ impl Unit {
     }
 
     /// Starts the previous version, waits for its own check, and writes the result of the try.
-    pub(super) fn after_rollback(
-        &self,
-        trial: Trial,
-        machine: &mut impl Machine,
-    ) -> Result<(), UnitError> {
+    fn after_rollback(&self, trial: Trial, machine: &mut impl Machine) -> Result<(), UnitError> {
         machine.restart();
         let mut passed = false;
         for _ in 0..PREVIOUS_LOOKS {
@@ -186,18 +212,32 @@ impl Unit {
         self.finish(trial, Some(&outcome))
     }
 
+    /// A trial that a stop cut short in `RolledBack`: the rename again, then the start of the
+    /// previous version, or no start after a stop by a person (no ending).
+    pub(super) fn resume_rolled_back(
+        &self,
+        trial: Trial,
+        machine: &mut impl Machine,
+    ) -> Result<(), UnitError> {
+        self.put_previous_back(&trial)?;
+        match trial.ending {
+            Some(_) => self.after_rollback(trial, machine),
+            None => self.finish(trial, None),
+        }
+    }
+
     /// A person stopped the daemon: the previous version goes back and stays stopped. The stop is
-    /// not a try, so the result of the newest try stays as it was (R-899).
+    /// not a try, so the result of the newest try stays as it was (R-899). The state says
+    /// `RolledBack` with no ending on disk before the rename, as in a rollback.
     fn left_stopped(&self, mut trial: Trial) -> Result<(), UnitError> {
-        let layout = &self.layout;
-        files::link_over(&layout.previous(), &layout.current())
-            .map_err(io("put the previous program back"))?;
-        self.settle_older()?;
+        trial.phase = Phase::RolledBack;
+        trial.ending = None;
+        self.save(&trial)?;
+        self.put_previous_back(&trial)?;
         eprintln!(
             "anima-daemon update: the daemon was stopped during the check of {}; the previous version is back and stays stopped",
             trial.version
         );
-        trial.phase = Phase::RolledBack;
         self.finish(trial, None)
     }
 

@@ -6,6 +6,7 @@ mod fetch;
 mod hostile;
 mod layout;
 mod machine;
+mod review;
 mod trial;
 mod unit;
 

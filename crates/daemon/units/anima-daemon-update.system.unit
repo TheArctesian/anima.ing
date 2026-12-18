@@ -30,6 +30,13 @@ ReadWritePaths=/usr/local/lib/anima-daemon
 # Root, for systemctl on the private socket and the folder of the programs. One capability: to read
 # the request and the check mark in the daemon's own folder (mode 0700, owner anima-daemon).
 CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+# The capability reaches only what the unit sees: below /var/lib an empty read-only folder with its
+# own state, and the daemon's folders of the request and of the check mark, read-only. Never the
+# daemon's token, buffer or workspaces (U11 review, F6). The daemon makes both folders before it
+# writes a request: the check folder at its first accepted push, the request folder with the request.
+TemporaryFileSystem=/var/lib:ro
+BindPaths=/var/lib/anima-daemon-update
+BindReadOnlyPaths=/var/lib/anima-daemon/update /var/lib/anima-daemon/check
 AmbientCapabilities=
 NoNewPrivileges=yes
 ProtectSystem=strict

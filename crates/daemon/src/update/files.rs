@@ -16,22 +16,24 @@ use rustix::fs::{FileType, Mode, OFlags};
 pub enum Hostile {
     /// No file of that name.
     Absent,
-    /// A link, a FIFO, a folder, a file over the bound, or a folder that others can write.
+    /// A link, a FIFO, a folder, a file over the bound, a folder that others can write, a file
+    /// with a second name (a hard link from outside the folder), or a file of another owner.
     Refused,
     Open(File),
 }
 
 /// Opens `name` in `folder` for a read of at most `limit` bytes, following no link at either
-/// level, and refusing each file that is not regular.
+/// level, and refusing each file that is not regular, that has a second name, or that the owner
+/// of the folder does not own (ROL-010).
 pub fn open_hostile(folder: &Path, name: &str, limit: u64) -> Hostile {
     let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
     let Ok(dir) = rustix::fs::open(folder, flags | OFlags::DIRECTORY, Mode::empty()) else {
         return Hostile::Refused;
     };
-    match rustix::fs::fstat(&dir) {
-        Ok(stat) if stat.st_mode & 0o022 == 0 => {}
+    let owner = match rustix::fs::fstat(&dir) {
+        Ok(stat) if stat.st_mode & 0o022 == 0 => stat.st_uid,
         _ => return Hostile::Refused,
-    }
+    };
     let fd = match rustix::fs::openat(&dir, name, flags | OFlags::NONBLOCK, Mode::empty()) {
         Ok(fd) => fd,
         Err(rustix::io::Errno::NOENT) => return Hostile::Absent,
@@ -41,7 +43,8 @@ pub fn open_hostile(folder: &Path, name: &str, limit: u64) -> Hostile {
         return Hostile::Refused;
     };
     let size = u64::try_from(stat.st_size).unwrap_or(u64::MAX);
-    if FileType::from_raw_mode(stat.st_mode) != FileType::RegularFile || size > limit {
+    let regular = FileType::from_raw_mode(stat.st_mode) == FileType::RegularFile;
+    if !regular || size > limit || stat.st_nlink != 1 || stat.st_uid != owner {
         return Hostile::Refused;
     }
     Hostile::Open(File::from(fd))

@@ -37,7 +37,15 @@ describe("the test release key of the daemon", () => {
       const text = readFileSync(join(ROOT, path), "utf8");
       expect({ path, names: text.includes(FEATURE) && !text.includes(MARK) }).toEqual({ path, names: false });
       expect({ path, all: /cargo build[^\n]*--all-features/.test(text) }).toEqual({ path, all: false });
+      // `debug_assertions` is the guard of verify.rs; a release path must never turn it on.
+      expect({ path, assertions: /DEBUG_ASSERTIONS|debug-assertions/.test(text) }).toEqual({ path, assertions: false });
     }
+  });
+
+  test("the build script refuses the feature in a release profile", () => {
+    const build = read("crates", "daemon", "build.rs");
+    expect(build).toContain(`std::env::var_os("CARGO_FEATURE_TEST_RELEASE_KEY")`);
+    expect(build).toContain(`std::env::var("PROFILE").as_deref() == Ok("release")`);
   });
 
   test("the build of a release refuses a daemon that holds the mark", () => {

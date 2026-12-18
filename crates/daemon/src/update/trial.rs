@@ -180,6 +180,7 @@ pub struct Trial {
     pub ended: bool,
     pub boot: String,
     pub tick_ms: u64,
+    /// Why the new version was rolled back; `None` in `RolledBack` after a stop by a person.
     #[serde(default)]
     pub ending: Option<Ending>,
     /// A start was seen by this process; a stop before that is the start of the machine.

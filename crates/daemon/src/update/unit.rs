@@ -106,7 +106,6 @@ impl Unit {
     /// [`UnitError`] when a file of the replacement cannot be written; systemd starts the unit
     /// again (`Restart=on-failure`), and it resumes.
     pub fn run(&self, machine: &mut impl Machine) -> Result<(), UnitError> {
-        self.settle_older()?;
         let resumed = files::read_own::<Trial>(&self.own(STATE_FILE))
             .filter(|trial| trial.phase != Phase::Done);
         if let Some(mut trial) = resumed {
@@ -125,6 +124,7 @@ impl Unit {
             machine.ready();
             return self.carry_on(trial, machine);
         }
+        self.settle_older()?;
         machine.ready();
         match self.take(machine)? {
             Some(trial) => self.carry_on(trial, machine),
@@ -139,7 +139,7 @@ impl Unit {
         }
         match trial.phase {
             Phase::Checking => self.watch(trial, machine),
-            Phase::RolledBack => self.after_rollback(trial, machine),
+            Phase::RolledBack => self.resume_rolled_back(trial, machine),
             Phase::Replacing | Phase::Done => Ok(()),
         }
     }
@@ -314,7 +314,7 @@ impl Unit {
     }
 }
 
-fn digest_of(path: &std::path::Path) -> Option<String> {
+pub(super) fn digest_of(path: &std::path::Path) -> Option<String> {
     use std::io::Read as _;
     let mut file = std::fs::File::open(path).ok()?;
     let mut hash = Sha256::new();

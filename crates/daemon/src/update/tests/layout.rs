@@ -95,6 +95,9 @@ fn rol_015_rol_030_the_shipped_units_hold_the_measured_settings() {
         "ReadWritePaths=/usr/local/lib/anima-daemon",
         "StateDirectory=anima-daemon-update",
         "CapabilityBoundingSet=CAP_DAC_READ_SEARCH",
+        "TemporaryFileSystem=/var/lib:ro",
+        "BindPaths=/var/lib/anima-daemon-update",
+        "BindReadOnlyPaths=/var/lib/anima-daemon/update /var/lib/anima-daemon/check",
         "ProtectSystem=strict",
         "ConditionPathExists=|/var/lib/anima-daemon-update/pending",
     ] {
