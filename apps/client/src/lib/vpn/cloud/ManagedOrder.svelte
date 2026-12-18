@@ -84,6 +84,13 @@
   <article>
     {#if id}
       <strong role="status">{receipt ? labels[receipt.state] : 'Checking your order'}</strong>
+      {#if receipt && /^[a-f0-9]{32}$/.test(id)}
+        <details>
+          <summary>Follow in the CLI</summary>
+          <p>Use the same Anima account on this computer.</p>
+          <code>anima cloud status {id}</code>
+        </details>
+      {/if}
       {#if done}
         <FormButton size="sm" onclick={() => { write(origin, slot, ''); id = ''; receipt = undefined; reviewing = ''; }}>Done</FormButton>
       {:else}
@@ -124,5 +131,8 @@
 
 <style>
   article { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+  details { flex-basis: 100%; min-width: 0; }
+  summary { cursor: pointer; }
+  code { overflow-wrap: anywhere; user-select: all; }
   p, strong { flex-basis: 100%; margin: 0; }
 </style>

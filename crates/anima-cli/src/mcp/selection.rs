@@ -41,6 +41,15 @@ pub fn select(
 }
 
 fn state(entry: &Entry, token: Option<TokenKind>, saved: &Permissions, flags: &Flags) -> State {
+    // Account inventory is never inherited from the default read set or --allow-write.
+    if entry.set == ToolSet::Cloud
+        && !flags
+            .toolsets
+            .as_ref()
+            .is_some_and(|sets| sets.contains(&ToolSet::Cloud))
+    {
+        return State::Off;
+    }
     let kind = entry.kind();
     let choice = saved.choice(entry.name, kind);
     let raised = kind == Kind::Change

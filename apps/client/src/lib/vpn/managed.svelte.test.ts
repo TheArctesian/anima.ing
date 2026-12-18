@@ -50,6 +50,7 @@ it('rechecks the exact Cloud key before asking this Hub to connect', async () =>
     flushSync();
     click('Locations');
     await vi.waitFor(() => expect(document.body.textContent).toContain('Connect to server'));
+    expect(document.querySelector('details code')?.textContent).toBe('anima cloud status ' + order);
     click('Connect to server');
     await vi.waitFor(() => {
       expect(keys).toHaveLength(1);
