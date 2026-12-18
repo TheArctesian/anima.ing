@@ -86,6 +86,14 @@ pub(super) fn render(unit: Unit, program: &Program<'_>) -> Result<String, Render
     fill(&slot(unit), program)
 }
 
+/// The system unit text that starts `program`, for the bootstrap of task U28.
+///
+/// # Errors
+/// [`RenderError`] for a path that is not absolute and plain, or a broken template.
+pub(crate) fn system_unit(program: &Path) -> Result<String, RenderError> {
+    render(Unit::SystemdSystem, &Program::parse(program)?)
+}
+
 /// Whether the unit text `text` starts `program` where `unit` names its program.
 pub(super) fn starts(unit: Unit, text: &str, program: &Program<'_>) -> bool {
     let slot = slot(unit);

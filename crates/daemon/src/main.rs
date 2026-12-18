@@ -51,6 +51,9 @@ fn main() -> ExitCode {
         return anima_daemon::threads::thread_mcp::run(&args[1..]);
     }
     anima_daemon::readers::mobile::dispatch();
+    // `anima-daemon bootstrap` (task U28) runs as root before any runtime and never returns.
+    #[cfg(target_os = "linux")]
+    anima_daemon::bootstrap::dispatch();
     // The fixed modes run before any runtime or thread; each never returns.
     #[cfg(unix)]
     anima_daemon::model::modes::dispatch();
