@@ -51,7 +51,7 @@
     {#if globe}
       {#each locations as city (city.id)}
         {#if city.place}
-          {@const description = city.city + ', ' + city.nation + (counts[city.id] ? ' · View nodes' : ' · Rent')}
+          {@const description = city.city + ', ' + city.nation + (counts[city.id] ? ' · View nodes' : ' · View location')}
           <button class="pin" class:rent={!counts[city.id]} class:chosen={selected?.id === city.id || active === city.id}
             aria-label={description} title={description} onclick={() => choose(city)} {@attach marker(city)}>
             <i></i><span>{city.city}</span>
@@ -65,7 +65,7 @@
       <FormButton icon="carbon:earth" label="Reset globe" onclick={() => globe?.reset()} />
     </div>
     <div class="legend">
-      <span><i></i>Nodes</span><span class="rent"><i></i>Rent</span>
+      <span><i></i>Nodes</span><span class="rent"><i></i>Locations</span>
     </div>
     {#if zoom >= 5}
       <a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>

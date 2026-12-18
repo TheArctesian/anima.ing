@@ -15,6 +15,7 @@ import (
 type provider struct {
 	posts, deletes int
 	tag            string
+	inventory      string
 }
 
 func (p *provider) RoundTrip(req *http.Request) (*http.Response, error) {
@@ -32,7 +33,9 @@ func (p *provider) RoundTrip(req *http.Request) (*http.Response, error) {
 		p.deletes++
 		return &http.Response{StatusCode: 204, Body: http.NoBody}, nil
 	default:
-		if req.URL.Path == "/v2/plans" {
+		if p.inventory != "" {
+			body = p.inventory
+		} else if req.URL.Path == "/v2/plans" {
 			body = `{"plans":[{"id":"vc2-example","monthly_cost":5},{"id":"other","monthly_cost":3}]}`
 		} else if req.URL.Path == "/v2/instances" {
 			body = `{"instances":[{"id":"test-vm","region":"abc","plan":"vc2-example","tags":["` + p.tag + `"]}]}`
@@ -117,5 +120,23 @@ func TestPriceCeiling(t *testing.T) {
 	r.Ceiling = "500"
 	if e = r.checkPrice(t.Context()); e != nil {
 		t.Fatal(e)
+	}
+}
+
+func TestCompleteInventoryForRemoval(t *testing.T) {
+	cloud := &provider{}
+	previous := client.Transport
+	client.Transport = cloud
+	defer func() { client.Transport = previous }()
+	r := Request{Token: "fake", Confirm: "vm-1", Label: "test"}
+	for _, data := range []string{`{}`, `{"instances":[],"meta":{"total":1}}`, `{"instances":[{"id":"vm-1"}],"meta":{"total":1}}`, `{"instances":[{"id":"vm-2","tags":["bound"]}],"meta":{"total":1}}`} {
+		cloud.inventory = data
+		if _, err := r.absent(t.Context(), order{Tag: "bound"}); err == nil {
+			t.Fatal("unproven absence")
+		}
+	}
+	cloud.inventory = `{"instances":[],"meta":{"total":0}}`
+	if result, err := r.absent(t.Context(), order{Tag: "bound"}); err != nil || result.Status != "absent" {
+		t.Fatal("missing proof")
 	}
 }

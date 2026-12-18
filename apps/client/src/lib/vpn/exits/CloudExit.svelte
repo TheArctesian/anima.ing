@@ -101,7 +101,7 @@
         token = '';
       }
     } catch (reason) {
-      error = typeof reason === 'string' ? reason : 'Check this order in Vultr before retrying.';
+      error = typeof reason === 'string' ? reason.replace(/vultr/gi, 'your provider') : 'Check this order with your provider before retrying.';
     } finally {
       confirm = '';
       ordering = false;
@@ -119,7 +119,7 @@
           {item.name} · ~${cost(item, now)} {item.failed ? '· cleanup failed' : ''}
         </FormButton>
         {#if item.id.startsWith('pending:')}
-          <small>Unconfirmed purchase. Check Vultr before dismissing this reminder.</small>
+          <small>Unconfirmed purchase. Check your provider before dismissing this reminder.</small>
           <FormButton tone="ghost" onclick={() => { update(origin, item.id); history = rentals(origin); }}>Dismiss unconfirmed order</FormButton>
         {/if}
         {#if item.expiry}<small>Expires {new Date(item.expiry).toLocaleString()}</small>{/if}
@@ -128,7 +128,7 @@
     {/if}
     <Input aria-label="Order name"  placeholder="Order name" bind:value={name} oninput={() => { host = undefined; confirm = ''; }} />
     {#if !saved}
-      <Input aria-label="Vultr API key"  type="password" autocomplete="off" placeholder="Vultr API key" bind:value={token} />
+      <Input aria-label="Provider API key"  type="password" autocomplete="off" placeholder="Provider API key" bind:value={token} />
     {/if}
     <FormButton tone="ghost" aria-disabled={saved ? history.some((r) => r.onDisconnect || !!r.expiry) : !token}
       onclick={() => void credential()}>{saved ? 'Forget saved key' : 'Save key in system keychain'}</FormButton>
@@ -165,7 +165,7 @@
             <small>Save the API key to enable automatic deletion.</small>
           {/if}
           <label><input type="checkbox" checked={confirm === 'accept-charges'} onchange={(event) => { confirm = event.currentTarget.checked ? 'accept-charges' : ''; }} />
-            I accept Vultr’s charges for one {plan} instance in {selected.city} until I delete it.
+            I accept my provider’s charges for one {plan} instance in {selected.city} until I delete it.
           </label>
           <div><FormButton tabindex={0} aria-disabled={!/^[a-z0-9-]{1,40}$/.test(name) || !allowed || (!saved && !token) || confirm !== 'accept-charges'} onclick={() => void run('create')}>Rent and connect</FormButton></div>
         {/if}
