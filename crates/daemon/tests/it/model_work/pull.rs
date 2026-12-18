@@ -52,17 +52,20 @@ fn folder(root: &Path, relative: &str) -> OwnedFd {
 
 /// The pull process with `order` on its input and `variables` as its environment.
 fn child(order: &[u8], variables: &[(&str, &str)]) -> String {
+    // The child can reject its environment before reading stdin. Queue the
+    // small fixture first and keep the writer open until the child answers.
+    assert!(order.len() <= 4096, "the order must fit in an empty pipe");
+    let (reader, mut input) = std::io::pipe().expect("order pipe");
+    input.write_all(order).expect("order");
     let mut child = Command::new(DAEMON)
         .arg(PULL_MODE)
         .env_clear()
         .envs(variables.iter().copied())
-        .stdin(Stdio::piped())
+        .stdin(reader)
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
         .expect("started");
-    let mut input = child.stdin.take().expect("stdin");
-    input.write_all(order).expect("order");
     let mut reply = String::new();
     child
         .stdout
