@@ -178,7 +178,23 @@ async fn native_profile_requires_a_current_source_and_the_claimed_runner(pool: P
     use crate::daemon::harness::DOCKER_HOST;
     use crate::daemon::harness::{Daemons, pushing_now};
     super::session_starts::project(&pool).await;
-    let hub = Daemons::served(&pool, pushing_now(&pool).await).await;
+    let hub = Daemons::routed(&pool, pushing_now(&pool).await, |pool, clock| {
+        use anima_hub::fleet::{access, events::Bus};
+        let bus = Bus::new(64);
+        let edge = access::Edge::new(pool.clone(), bus.clone(), clock.clone());
+        let parts = crate::hub::dependencies(pool, clock, bus);
+        // A copy requires an online source. Model a completed poll so the fetch
+        // and the next authenticated poll can reach the hub in either order.
+        let device = uuid::Uuid::parse_str(DOCKER_HOST).unwrap().into();
+        drop(
+            parts
+                .sign_in_copies
+                .hold(device, tokio::time::Instant::now())
+                .unwrap(),
+        );
+        anima_hub::all_routes(parts, edge)
+    })
+    .await;
     let token = hub.token_for(PVE_01).await;
     let other = hub.token_for(DOCKER_HOST).await;
     let mut advert = offer();
