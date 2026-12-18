@@ -41,3 +41,12 @@ pub async fn screen_sharing(turn: anima_daemon::screen_sharing::switch::Turn) ->
         }
     }
 }
+
+/// HMD-055 parses stdout as a single version line. Send the optional revision to stderr.
+pub fn version() -> ExitCode {
+    println!("{}", anima_daemon::cli::version_line());
+    if let Some(revision) = option_env!("ANIMA_DAEMON_COMMIT") {
+        eprintln!("source revision {revision}");
+    }
+    ExitCode::SUCCESS
+}
