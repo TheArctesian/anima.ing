@@ -133,9 +133,10 @@ fn bootstrap(asked: &Asked) -> Result<String, String> {
             Url::parse(RELEASE_HOST).map_err(|error| error.to_string())?,
         )),
     };
-    let said = match source {
-        Some(source) if !asked.plan => fetch_then_run(&run, &source, Account { uid, gid }),
-        _ => run_once(&run, asked.plan, None),
+    let said = if asked.plan {
+        run_once(&run, true, None)
+    } else {
+        check_then_run(&run, source.as_ref(), Account { uid, gid })
     };
     if !asked.plan {
         fetched::remove(&run.paths.fetched);
@@ -143,27 +144,49 @@ fn bootstrap(asked: &Asked) -> Result<String, String> {
     said
 }
 
-/// Fetches the release only when the bootstrap would install it, checks it once, prints the
+/// The legacy program that a run with the plan `planned` replaces; `None` when it installs no
+/// release. The rollback of a cut run is such a run: it fetches nothing, so it needs no hub and
+/// installs no release (U11 final pass, B2).
+#[must_use]
+pub fn replaced_program(planned: &Outcome) -> Option<&Path> {
+    match planned {
+        Outcome::Planned(Action::Begin { legacy_program }) => Some(legacy_program),
+        _ => None,
+    }
+}
+
+/// Fetches the release from `source` (none for a folder of the operator) only when the bootstrap
+/// would install it, checks it once against this program and the legacy daemon, prints the
 /// SHA-256 of a program from the release host, then runs with that check.
-fn fetch_then_run(run: &Bootstrap, source: &Source, account: Account) -> Result<String, String> {
+fn check_then_run(
+    run: &Bootstrap,
+    source: Option<&Source>,
+    account: Account,
+) -> Result<String, String> {
     let planned = run
         .run(&mut Systemd::new(), true)
         .map_err(|error| error.to_string())?;
-    if !matches!(
-        planned,
-        Outcome::Planned(Action::Begin { .. } | Action::RollBackFirst)
-    ) {
+    let Some(legacy) = replaced_program(&planned) else {
         return run_once(run, false, None);
+    };
+    let mut legacy_version = None;
+    if let Some(source) = source {
+        fetched::as_account((source, run.release.version), legacy, account, &run.paths)
+            .map_err(|error| error.to_string())?;
+        legacy_version = run.release.legacy_version();
     }
-    fetched::as_account(source, run.release.version, account, &run.paths)
-        .map_err(|error| error.to_string())?;
+    if legacy_version.is_none() {
+        eprintln!(
+            "anima-daemon bootstrap: the version of the legacy daemon is unknown, so the release is checked only against the version of this program"
+        );
+    }
     let checked = run
         .release
-        .verify(&run.keys, run.target)
+        .verify(&run.keys, run.target, legacy_version)
         .map_err(|error| error.to_string())?;
-    if matches!(source, Source::ReleaseHost(_)) {
+    if matches!(source, Some(Source::ReleaseHost(_))) {
         eprintln!(
-            "anima-daemon bootstrap: the SHA-256 of {} {} from {RELEASE_HOST} is {}: compare it with the value of the release from a second source",
+            "anima-daemon bootstrap: the SHA-256 of {} {} from {RELEASE_HOST} is {}; this program checked it against the signed release record",
             checked.file.name, run.release.version, checked.file.sha256
         );
     }
@@ -192,6 +215,9 @@ fn said(outcome: &Outcome, version: Version) -> Result<String, String> {
         Outcome::RolledBack(failure) => Err(format!(
             "{failure}; the legacy daemon runs again and nothing of the daemon's folder changed"
         )),
+        Outcome::CutRunRolledBack => Err(
+            "the run before had stopped before its end: it is rolled back, and the legacy daemon runs again. Run the same command again to start the bootstrap".to_owned(),
+        ),
         Outcome::Planned(action) => Ok(format!("--plan, nothing changed: {action:?}")),
     }
 }

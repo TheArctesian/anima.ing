@@ -3,9 +3,12 @@
 //! itself before it does anything else (`account.rs`), and reads only the exit status of that
 //! process, which it stops after a deadline. Root then checks the files as it checks a folder of
 //! the operator (ROL-010), and removes the folder at the end. Thus the code that speaks to the
-//! network, and that holds the token, never runs as root, and root never reads the token.
+//! network, and that holds the token, never runs as root, and root never reads the token. The same
+//! process runs the legacy program with `--version`, so root never runs a program that the account
+//! may have changed, and leaves what it printed in the folder (U11 final pass, B3).
 
-use std::os::unix::fs::DirBuilderExt as _;
+use std::io::Read as _;
+use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
 use std::path::Path;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
@@ -16,6 +19,7 @@ use reqwest::Url;
 
 use super::account::{self, Account};
 use super::fetch::{self, FetchError, Source};
+use super::{LEGACY_VERSION_FILE, MAX_LEGACY_VERSION_BYTES};
 use crate::bootstrap::layout::Paths;
 use crate::config::home::{HOME_VARIABLE, Home};
 
@@ -39,14 +43,17 @@ pub const FETCH_DEADLINE: Duration = Duration::from_mins(15);
 /// How often root looks whether the fetch process ended.
 const POLL: Duration = Duration::from_millis(200);
 
+/// The longest time that the legacy program may take to print its version.
+const VERSION_DEADLINE: Duration = Duration::from_secs(10);
+
 /// Root: fetches `version` from `source` into the folder `paths.fetched`, as `account` with the
-/// daemon's folder `paths.home`.
+/// daemon's folder `paths.home`, with the version that the legacy program `legacy` prints.
 ///
 /// # Errors
 /// [`FetchError`] from the exit status of the fetch process; `Write` when the folder cannot be made.
 pub fn as_account(
-    source: &Source,
-    version: Version,
+    (source, version): (&Source, Version),
+    legacy: &Path,
     account: Account,
     paths: &Paths,
 ) -> Result<(), FetchError> {
@@ -64,6 +71,7 @@ pub fn as_account(
         .arg(from)
         .arg(version.to_string())
         .arg(folder)
+        .arg(legacy)
         .env_clear()
         .env(HOME_VARIABLE, home)
         .env("PATH", "/usr/sbin:/usr/bin")
@@ -127,11 +135,11 @@ fn empty_for(folder: &Path, account: Account) -> std::io::Result<()> {
 }
 
 /// The fetch process: `bootstrap-fetch <uid> <gid> <root pid> <hub | base address> <version>
-/// <folder>`. It takes on the account first, then fetches. Gives the exit status; it writes nothing
-/// to its output.
+/// <folder> <legacy program>`. It takes on the account first, then notes the version of the legacy
+/// program, then fetches. Gives the exit status; it writes nothing to its output.
 #[must_use]
 pub fn child(args: &[String]) -> i32 {
-    let [uid, gid, root, from, version, folder] = args else {
+    let [uid, gid, root, from, version, folder, legacy] = args else {
         return FetchError::Network.status();
     };
     let (Ok(uid), Ok(gid), Ok(root)) = (uid.parse(), gid.parse(), root.parse()) else {
@@ -140,6 +148,7 @@ pub fn child(args: &[String]) -> i32 {
     if account::take_on(Account { uid, gid }, root).is_err() {
         return FetchError::Write.status();
     }
+    note_legacy_version(Path::new(legacy), Path::new(folder), VERSION_DEADLINE);
     let source = if from == FROM_HUB {
         Source::Hub
     } else {
@@ -164,5 +173,49 @@ pub fn child(args: &[String]) -> i32 {
     match runtime.block_on(fetch::fetch(&source, &home, &asked, Path::new(folder))) {
         Ok(()) => 0,
         Err(error) => error.status(),
+    }
+}
+
+/// The account: runs the legacy program `program` with `--version`, with no shell, no environment
+/// but `PATH`, no input and `deadline`, and keeps at most [`MAX_LEGACY_VERSION_BYTES`] of what it
+/// printed in `folder`. A program that fails, does not end in time or cannot be read leaves no
+/// file, and root then takes the version as unknown; root parses the bytes as hostile.
+pub fn note_legacy_version(program: &Path, folder: &Path, deadline: Duration) {
+    let Ok(mut process) = Command::new(program)
+        .arg("--version")
+        .env_clear()
+        .env("PATH", "/usr/sbin:/usr/bin")
+        .current_dir("/")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+    else {
+        return;
+    };
+    let ended = wait_within(&mut process, deadline, POLL.min(deadline));
+    let Some(mut output) = process.stdout.take() else {
+        return;
+    };
+    // A child of the program can hold the pipe open: the read takes what is there and never
+    // waits. Its error only ends the read, and a short text does not parse as a version.
+    let mut printed = Vec::new();
+    if rustix::fs::fcntl_setfl(&output, rustix::fs::OFlags::NONBLOCK).is_ok() {
+        let bound = u64::try_from(MAX_LEGACY_VERSION_BYTES).unwrap_or(u64::MAX);
+        let _ = (&mut output).take(bound).read_to_end(&mut printed);
+    }
+    if !matches!(ended, Ok(Some(status)) if status.success()) || printed.is_empty() {
+        return;
+    }
+    let file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .custom_flags(rustix::fs::OFlags::NOFOLLOW.bits().cast_signed())
+        .open(folder.join(LEGACY_VERSION_FILE));
+    // A write that fails leaves no file or a short one, which root reads as hostile, as each file
+    // of the folder; a cut version is unknown or lower, never a stricter rule.
+    if let Ok(mut file) = file {
+        let _ = std::io::Write::write_all(&mut file, &printed);
     }
 }

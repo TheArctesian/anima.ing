@@ -142,7 +142,11 @@ async fn u28_the_release_from_the_hub_is_fetched_with_the_daemon_token_and_check
         version: version(VERSION),
     };
     let checked = folder
-        .verify(&ReleaseKeys::new(vec![served.public]), Target::LinuxX8664)
+        .verify(
+            &ReleaseKeys::new(vec![served.public]),
+            Target::LinuxX8664,
+            None,
+        )
         .unwrap();
     let staged = tempfile::tempdir().unwrap();
     folder
@@ -171,7 +175,11 @@ async fn u28_rol_011_a_file_from_the_hub_that_is_not_the_file_of_the_record_is_r
         version: version(VERSION),
     };
     let checked = folder
-        .verify(&ReleaseKeys::new(vec![served.public]), Target::LinuxX8664)
+        .verify(
+            &ReleaseKeys::new(vec![served.public]),
+            Target::LinuxX8664,
+            None,
+        )
         .unwrap();
     let staged = tempfile::tempdir().unwrap();
     assert!(matches!(
@@ -180,7 +188,7 @@ async fn u28_rol_011_a_file_from_the_hub_that_is_not_the_file_of_the_record_is_r
     ));
     let (_, foreign) = signed();
     assert!(matches!(
-        folder.verify(&ReleaseKeys::new(vec![foreign]), Target::LinuxX8664),
+        folder.verify(&ReleaseKeys::new(vec![foreign]), Target::LinuxX8664, None),
         Err(ReleaseError::Refused(RecordRefusal::RecordSignature))
     ));
 }
@@ -219,7 +227,7 @@ async fn u28_the_release_host_gives_the_three_files_and_a_redirect_is_not_follow
         version: version(VERSION),
     };
     let checked = folder
-        .verify(&ReleaseKeys::new(vec![public]), Target::LinuxX8664)
+        .verify(&ReleaseKeys::new(vec![public]), Target::LinuxX8664, None)
         .unwrap();
     assert_eq!(checked.file.name, "anima-daemon");
     let moved = tempfile::tempdir().unwrap();

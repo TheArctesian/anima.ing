@@ -34,9 +34,16 @@ CapabilityBoundingSet=CAP_DAC_READ_SEARCH
 # own state, and the daemon's folders of the request and of the check mark, read-only. Never the
 # daemon's token, buffer or workspaces (U11 review, F6). The daemon makes both folders before it
 # writes a request: the check folder at its first accepted push, the request folder with the request.
+# The account owns /var/lib/anima-daemon, so it can remove or rename both folders: with "-" systemd
+# skips a source that is missing, the unit still starts, and it reads no request and no mark (a live
+# trial then rolls back). Without "-" each start fails at the namespace (226/NAMESPACE), and a trial is
+# never resumed (U11 final pass, D3a). Left open (D3b): systemd follows a link at a source, so the
+# account can bind another folder here; the unit refuses a folder of root or one that others can
+# write, and reads each file as hostile. The durable fix is a parent folder of root for these two
+# folders, a change of the layout for later.
 TemporaryFileSystem=/var/lib:ro
 BindPaths=/var/lib/anima-daemon-update
-BindReadOnlyPaths=/var/lib/anima-daemon/update /var/lib/anima-daemon/check
+BindReadOnlyPaths=-/var/lib/anima-daemon/update -/var/lib/anima-daemon/check
 AmbientCapabilities=
 NoNewPrivileges=yes
 ProtectSystem=strict

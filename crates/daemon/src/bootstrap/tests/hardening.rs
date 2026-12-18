@@ -92,15 +92,15 @@ fn u28_s2_a_lower_version_or_the_other_channel_is_refused() {
     let lower = |result: Result<(), ReleaseError>| matches!(result, Err(ReleaseError::Lower));
     let other = |result: Result<(), ReleaseError>| matches!(result, Err(ReleaseError::Channel));
     let stable = version("0.8.26");
-    assert!(admits(version("0.8.26"), false, stable).is_ok());
-    assert!(admits(version("0.9.0"), false, stable).is_ok());
-    assert!(lower(admits(version("0.8.25"), false, stable)));
-    assert!(lower(admits(version("0.0.7"), true, stable)));
-    assert!(other(admits(version("0.9.0"), true, stable)));
+    assert!(admits(version("0.8.26"), false, stable, None).is_ok());
+    assert!(admits(version("0.9.0"), false, stable, None).is_ok());
+    assert!(lower(admits(version("0.8.25"), false, stable, None)));
+    assert!(lower(admits(version("0.0.7"), true, stable, None)));
+    assert!(other(admits(version("0.9.0"), true, stable, None)));
     let nightly = version("0.0.40");
-    assert!(admits(version("0.0.41"), true, nightly).is_ok());
-    assert!(lower(admits(version("0.0.39"), true, nightly)));
-    assert!(other(admits(version("0.8.26"), false, nightly)));
+    assert!(admits(version("0.0.41"), true, nightly, None).is_ok());
+    assert!(lower(admits(version("0.0.39"), true, nightly, None)));
+    assert!(other(admits(version("0.8.26"), false, nightly, None)));
 }
 
 /// S3: a rollback gives the legacy unit back its enabled state.

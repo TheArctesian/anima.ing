@@ -28,6 +28,9 @@ pub struct Shown {
     /// The unit file that systemd loaded; empty when it has none.
     pub fragment: String,
     pub drop_ins: Vec<PathBuf>,
+    /// A unit file or a drop-in file changed on the disk since systemd loaded them
+    /// (`NeedDaemonReload=yes`), so the loaded state is not what the disk holds.
+    pub needs_reload: bool,
 }
 
 pub trait Machine {
@@ -83,7 +86,7 @@ impl Machine for Systemd {
     }
 
     fn show(&mut self, unit: &str) -> io::Result<Shown> {
-        let properties = "--property=ActiveState,InvocationID,NRestarts,FragmentPath,DropInPaths";
+        let properties = "--property=ActiveState,InvocationID,NRestarts,FragmentPath,DropInPaths,NeedDaemonReload";
         let output = systemctl(&["show", properties, unit])
             .stderr(Stdio::null())
             .output()?;
@@ -118,6 +121,7 @@ pub fn parse_show(text: &str) -> Shown {
             "DropInPaths" => {
                 shown.drop_ins = value.split_whitespace().map(PathBuf::from).collect();
             }
+            "NeedDaemonReload" => shown.needs_reload = value == "yes",
             _ => {}
         }
     }

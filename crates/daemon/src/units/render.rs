@@ -86,10 +86,12 @@ pub(super) fn render(unit: Unit, program: &Program<'_>) -> Result<String, Render
     fill(&slot(unit), program)
 }
 
-/// The system unit text that starts `program`, for the bootstrap of task U28.
+/// The system unit text that starts `program`, for the bootstrap of task U28, which is built for
+/// Linux only.
 ///
 /// # Errors
 /// [`RenderError`] for a path that is not absolute and plain, or a broken template.
+#[cfg(target_os = "linux")]
 pub(crate) fn system_unit(program: &Path) -> Result<String, RenderError> {
     render(Unit::SystemdSystem, &Program::parse(program)?)
 }

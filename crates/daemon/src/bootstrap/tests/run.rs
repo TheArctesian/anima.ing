@@ -104,7 +104,7 @@ fn u28_rol_044_a_legacy_daemon_gets_the_layout_of_the_second_unit_and_keeps_its_
             .fake
             .calls
             .iter()
-            .any(|call| call == "start anima-daemon-update.path")
+            .any(|call| call == "enable --now anima-daemon-update.path")
     );
     let kept = journal::parse(&std::fs::read(paths.journal()).unwrap()).unwrap();
     assert_eq!((kept.phase, kept.version.as_str()), (Phase::Kept, VERSION));
@@ -190,7 +190,7 @@ fn u28_a_failed_start_of_the_new_daemon_puts_the_legacy_one_back() {
         matches!(
             error,
             BootstrapError::Io {
-                step: "enable the units",
+                step: "enable the daemon unit",
                 ..
             }
         ),
@@ -250,6 +250,9 @@ fn u28_a_run_that_a_stop_cut_short_is_rolled_back_then_done_again() {
         bench.run.run(&mut bench.fake, true).unwrap(),
         Outcome::Planned(Action::RollBackFirst)
     );
+    // The run after a cut run only rolls back (U11 final pass, B2); the next one starts again.
+    let outcome = bench.run.run(&mut bench.fake, false).unwrap();
+    assert_eq!(outcome, Outcome::CutRunRolledBack);
     let outcome = bench.run.run(&mut bench.fake, false).unwrap();
     assert_eq!(
         outcome,
