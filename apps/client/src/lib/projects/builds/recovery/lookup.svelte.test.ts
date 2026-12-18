@@ -95,11 +95,11 @@ it('preserves temporarily unavailable repository requests and refuses to evict u
     input: { ...selection, request: crypto.randomUUID(), repository: crypto.randomUUID() }, job: null,
   }));
   localStorage.setItem(key, JSON.stringify(hidden));
-  await builds.start(selection);
+  await builds.start(selection, () => true);
   expect(writes()).toEqual([]);
   expect(localStorage.getItem(key)).toBe(JSON.stringify(hidden));
   localStorage.setItem(key, JSON.stringify(hidden.slice(1)));
-  await builds.start(selection);
+  await builds.start(selection, () => true);
   expect(writes()).toHaveLength(1);
   expect(JSON.parse(localStorage.getItem(key) ?? '[]')).toEqual(expect.arrayContaining(hidden.slice(1)));
 });

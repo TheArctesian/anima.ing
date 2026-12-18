@@ -8,7 +8,12 @@
   const { pin }: { pin: BuildNodePin } = $props();
   const pinned = $derived(pin.placement?.pinned);
   const candidates = $derived(pin.placement?.candidates ?? []);
+  const selected = $derived(candidates.find((node) => node.id === pin.selected));
   const unavailable = $derived(pinned && !candidates.some((node) => node.id === pinned.id) ? pinned : null);
+  function label(node: (typeof candidates)[number]): string {
+    const target = node.target ? targetWords[node.target] : 'Unknown target';
+    return `${node.name} · ${target}${node.privateCheckout ? ' · Private checkout' : ''}`;
+  }
   const hint = $derived(pin.placement === null
     ? 'Source images only. Refresh to check the saved pin.'
     : pin.error && pin.hasChanges
@@ -29,13 +34,15 @@
             <option value="">{pin.reading ? 'Checking build nodes…' : 'Placement unavailable'}</option>
           </Select>
         {:else}
-          <Select {...link} bind:value={pin.selected} disabled={pin.reading || pin.saving}>
+          <Select {...link} bind:value={pin.selected}
+            title={selected ? label(selected) : undefined}
+            disabled={pin.reading || pin.saving}>
             <option value="">Automatic placement</option>
             {#if unavailable}
               <option value={unavailable.id} disabled>{unavailable.name} · Build support unavailable</option>
             {/if}
             {#each candidates as node (node.id)}
-              <option value={node.id}>{node.name} · {node.target ? targetWords[node.target] : 'Unknown target'}{node.privateCheckout ? ' · Private checkout' : ''}</option>
+              <option value={node.id}>{label(node)}</option>
             {/each}
           </Select>
         {/if}

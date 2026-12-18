@@ -1,6 +1,6 @@
 import type { BuildPlacement } from './api';
 import type { BuildNodePin } from './placement.svelte';
-import { targetWords } from './records';
+import { targetWords, versionForm } from './records';
 
 // The Hub lists last reported capabilities, including nodes excluded from automatic placement.
 export function targetHint(pin: BuildNodePin, target: keyof typeof targetWords, isPrivate: boolean): string {
@@ -28,4 +28,24 @@ function reportedSupport(candidates: BuildPlacement['candidates'], target: keyof
   return candidates.some((node) => node.target === other)
     ? `No match reported. Check whether your app supports ${targetWords[other]}.`
     : 'No node reported support for this target. The build may wait.';
+}
+
+export function sourcePlacementError(pin: BuildNodePin, isPrivate: boolean): string | undefined {
+  const pinned = pin.placement?.pinned;
+  if (pinned && !pinned.target) return 'Choose a build node with source build support or clear the pin.';
+  if (pin.conflictingPin) {
+    return 'The saved pin conflicts with the reported node. Refresh build nodes before queueing.';
+  }
+  return isPrivate && !pinned?.privateCheckout
+    ? 'Pin a node with private checkout support to build this repository.' : undefined;
+}
+
+export function submissionHint(pin: BuildNodePin, source: boolean, sha: string, version: string): string {
+  if (source && pin.placement && pin.error) return 'Refresh build nodes to confirm placement.';
+  if (source && pin.hasChanges) return 'Save the build node selection first.';
+  if (!sha) return 'Choose a commit to continue.';
+  if (!/^[0-9a-f]{40}$/iu.test(sha) || (source && /^0{40}$/u.test(sha))) return 'Check the commit SHA.';
+  if (!source && !versionForm(version)) return 'Enter a version to continue.';
+  if (source && !pin.placement && !pin.reading) return 'Placement unknown. The Hub will use its current settings.';
+  return 'Queueing a build does not deploy it.';
 }
