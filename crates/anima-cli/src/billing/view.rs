@@ -3,9 +3,11 @@
 
 use serde::Serialize;
 
+use super::money::{Money, amount_text};
+use super::monthly::{self, MonthlyUsage};
 use super::plan::{
-    ESTIMATE_NOTE, Money, NOT_AVAILABLE, NOT_CHARGED, OWES, Plan, amount_text, billing_text,
-    hours_text, price_text,
+    ESTIMATE_NOTE, FURTHER_HUB, NOT_AVAILABLE, NOT_CHARGED, OWES, Plan, billing_text, hours_text,
+    price_text,
 };
 
 /// The page of the account, where the plan changes and the invoices are.
@@ -24,6 +26,8 @@ pub struct HubSummary {
     /// The price in words, as Settings writes it.
     pub price: String,
     pub paid_by_another: bool,
+    /// A hub beside the one that the plan includes, which draws on the monthly usage (R-906).
+    pub further: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -49,15 +53,19 @@ pub struct Summary {
     pub so_far: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub estimate: Option<&'static str>,
+    /// The monthly usage and extra use (R-906, HM-T69); left out when the answer gives none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub monthly_usage: Option<MonthlyUsage>,
     pub billing: String,
     pub owes: bool,
     pub account_page: &'static str,
 }
 
 /// The price of one hub in words: the price, that nothing is charged, or that it is not known.
-fn price_words(charged: bool, price: Option<&(Money, Money)>) -> String {
+fn price_words(charged: bool, further: bool, price: Option<&(Money, Money)>) -> String {
     match (charged, price) {
         (false, _) => NOT_CHARGED.to_owned(),
+        (true, _) if further => FURTHER_HUB.to_owned(),
         (true, Some(price)) => price_text(price),
         (true, None) => NOT_AVAILABLE.to_owned(),
     }
@@ -97,8 +105,9 @@ pub fn summary(plan: &Plan) -> Summary {
                     running: running.minor,
                     asleep: asleep.minor,
                 }),
-            price: price_words(hub.charged, hub.month_price.as_ref()),
+            price: price_words(hub.charged, hub.further, hub.month_price.as_ref()),
             paid_by_another: hub.paid_by_another,
+            further: hub.further,
         })
         .collect();
     Summary {
@@ -111,6 +120,7 @@ pub fn summary(plan: &Plan) -> Summary {
         amount: plan.amount.as_ref().map(|amount| amount.minor),
         so_far: so_far(plan),
         estimate: plan.amount.is_some().then_some(ESTIMATE_NOTE),
+        monthly_usage: plan.monthly.as_ref().map(monthly::summary),
         billing: billing_text(plan),
         owes: plan.owes,
         account_page: ACCOUNT_PAGE,
@@ -143,6 +153,9 @@ pub fn rows(summary: &Summary) -> Vec<(String, String)> {
     rows.push(("Use".to_owned(), use_words));
     if let Some(note) = summary.estimate {
         rows.push(("Estimate".to_owned(), note.to_owned()));
+    }
+    if let Some(usage) = &summary.monthly_usage {
+        rows.extend(monthly::rows(usage));
     }
     rows.push(("Billing".to_owned(), summary.billing.clone()));
     if summary.owes {
