@@ -1,5 +1,6 @@
 //! `anima daemon`: the metrics daemon that runs on a device and pushes its readings (CMD-002).
 
+pub mod build;
 pub mod documents;
 pub mod enrol;
 pub mod install;

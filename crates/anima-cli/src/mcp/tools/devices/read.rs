@@ -102,9 +102,12 @@ pub fn definition(tool: DeviceTool) -> Definition {
              reading time (null when no recent reading), site, host, tags, maintenance, its \
              checks (id, name, type, status) with uptime of the last 24 hours, its \
              batteries (name, chargePercent, state; empty for a device with none), its web \
-             interfaces, access warnings, daemonNeed (KEYCHAIN or null) and work (onAtMachine, \
-             onInHub, heldOffUntil, excluded; null when the machine never asked for work). detail adds SSH, RDP and VNC settings (never \
-             a credential). Next: anima_check_get for a check, anima_device_metrics.",
+             interfaces, access warnings, daemonNeed (KEYCHAIN or null), daemonBuild (versionKnown: \
+             false when the daemon was built with no release version; commit; architecture; \
+             updater: UNIT can update itself, NONE needs a manual installation, ANIMA_OS is \
+             updated with Anima OS; null for a daemon older than R-897) and work (onAtMachine, \
+             onInHub, heldOffUntil, excluded; null when the machine never asked for work). detail adds \
+             daemonVersion and SSH, RDP and VNC settings (never a credential). Next: anima_check_get for a check, anima_device_metrics.",
         )
         .returns(&[
             ("device", "object", "The device."),
@@ -151,12 +154,13 @@ const SEARCH_KEYS: [&str; 9] = [
     "tags",
     "daemonNeed",
 ];
-const GET_KEYS: [&str; 17] = [
+const GET_KEYS: [&str; 18] = [
     "id",
     "name",
     "status",
     "metricsSource",
     "metricsStale",
+    "daemonBuild",
     "readings",
     "site",
     "host",

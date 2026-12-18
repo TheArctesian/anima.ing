@@ -6,6 +6,7 @@ use super::{Accepted, Announcements, Batch, RefusalCode};
 mod agent_usage;
 mod announcements;
 mod bodies;
+mod daemon_build;
 mod device_key;
 mod inventory;
 mod keys;

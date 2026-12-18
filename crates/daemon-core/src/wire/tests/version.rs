@@ -44,7 +44,9 @@ fn r_122_a_version_that_breaks_the_rule_is_malformed() {
 
 #[test]
 fn r_122_the_daemon_signs_its_batch_with_its_version_in_camel_case() {
-    let batch = Batch::new(device(), [], Announcements::default()).from_daemon("0.3.1");
+    let build = crate::wire::DaemonBuild::of(Some("0.3.1"), None, crate::wire::Updater::None);
+    let batch =
+        Batch::new(device(), [], Announcements::default()).from_daemon(build, Some("0.3.1"));
     let written = serde_json::to_value(&batch).unwrap();
     assert_eq!(written["daemonVersion"], "0.3.1");
     let unsigned =

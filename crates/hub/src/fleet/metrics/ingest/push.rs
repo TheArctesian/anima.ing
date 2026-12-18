@@ -146,6 +146,7 @@ async fn push(
         location: accepted.location.as_ref(),
         containers: accepted.containers.as_ref(),
         daemon_version: accepted.daemon_version.as_deref(),
+        daemon_build: accepted.daemon_build.as_ref(),
         agent_usage: accepted.agent_usage.as_ref(),
         agent_threads,
         session_references: accepted.session_references.as_ref(),

@@ -2,7 +2,7 @@
 
 use chrono::{DateTime, TimeDelta, Utc};
 
-use super::{Pusher, VERSION, inventory};
+use super::{Pusher, build, inventory};
 use daemon_core::wire::{Announcements, Batch, ContainerUsageBatch};
 
 const SAMPLE_AHEAD: TimeDelta = TimeDelta::seconds(60);
@@ -61,12 +61,14 @@ impl Pusher {
             agent_threads: self.thread_summaries.outgoing(self.marks.as_ref()),
             ..self.announced.clone()
         };
-        let mut batch = Batch::new(
-            self.device,
-            self.backlog.batch().first(count).points(),
-            announced,
-        )
-        .from_daemon(VERSION);
+        let mut batch = build::signed(
+            Batch::new(
+                self.device,
+                self.backlog.batch().first(count).points(),
+                announced,
+            ),
+            self.updater,
+        );
         if let Some(keys) = &self.keys {
             batch = batch.with_keys(keys.held());
         }

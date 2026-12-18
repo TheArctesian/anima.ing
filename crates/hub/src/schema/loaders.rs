@@ -44,6 +44,7 @@ pub(super) fn with_devices_loaders(
         .data(devices::graphql::batteries_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::stale_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::daemon_version_loader(pool.clone()).delay(BATCH_WINDOW))
+        .data(devices::graphql::daemon_build_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::daemon_need_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(
             devices::graphql::work_loader(Arc::new(jobs::MachineWork::new(

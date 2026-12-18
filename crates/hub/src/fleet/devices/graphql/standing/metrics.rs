@@ -1,4 +1,5 @@
-//! Batched metrics reads for `Device` (API-005, MET-004, MET-006, MET-018, MET-032, R-122, R-364).
+//! Batched metrics reads for `Device` (API-005, MET-004, MET-006, MET-018, MET-032, R-122, R-364,
+//! R-897).
 
 use std::{collections::HashMap, sync::Arc};
 
@@ -88,6 +89,24 @@ impl Loader<DeviceId> for DaemonVersionOf {
     }
 }
 
+/// The build of each daemon device's daemon, for `Device.daemonBuild` (R-897). Load only
+/// devices whose metrics source is `daemon`.
+pub struct DaemonBuildOf(PgPool);
+
+impl Loader<DeviceId> for DaemonBuildOf {
+    type Value = metrics::DaemonBuild;
+    type Error = Arc<Error>;
+
+    async fn load(
+        &self,
+        keys: &[DeviceId],
+    ) -> Result<HashMap<DeviceId, metrics::DaemonBuild>, Self::Error> {
+        metrics::daemon_builds(&self.0, keys)
+            .await
+            .map_err(Arc::new)
+    }
+}
+
 /// What each daemon device's daemon waits for, for `Device.daemonNeed` (R-364).
 /// Load only devices whose metrics source is `daemon`.
 pub struct DaemonNeedOf(PgPool);
@@ -130,6 +149,12 @@ pub fn stale_loader(pool: PgPool) -> DataLoader<StaleOf> {
 #[must_use]
 pub fn daemon_version_loader(pool: PgPool) -> DataLoader<DaemonVersionOf> {
     DataLoader::new(DaemonVersionOf(pool), tokio::spawn)
+}
+
+/// The loader behind `Device.daemonBuild`: one `metrics::daemon_builds` call per batch, no cache.
+#[must_use]
+pub fn daemon_build_loader(pool: PgPool) -> DataLoader<DaemonBuildOf> {
+    DataLoader::new(DaemonBuildOf(pool), tokio::spawn)
 }
 
 /// The loader behind `Device.daemonNeed`: one `metrics::daemon_needs` call per batch, no cache.

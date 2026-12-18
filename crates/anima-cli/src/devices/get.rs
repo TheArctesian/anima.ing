@@ -110,8 +110,17 @@ fn table(device: &device_get::DeviceGetDevice, charges: &[Option<f64>]) -> Table
     table.pair("Maintenance", if device.maintenance { "on" } else { "off" });
     access_rows(&mut table, device);
     table.pair("Metrics", enum_name(&device.metrics_source));
-    if let Some(version) = &device.daemon_version {
-        table.pair("Agent version", version.as_str());
+    if enum_name(&device.metrics_source) == "DAEMON" {
+        let build = device
+            .daemon_build
+            .as_ref()
+            .map(|b| crate::daemons::build::Build {
+                version_known: b.version_known,
+                commit: b.commit.as_deref(),
+                architecture: &b.architecture,
+                updater: enum_name(&b.updater),
+            });
+        crate::daemons::build::rows(&mut table, device.daemon_version.as_deref(), build.as_ref());
     }
     if let Some(need) = &device.daemon_need {
         let words = crate::daemons::need::need_words(&enum_name(need));

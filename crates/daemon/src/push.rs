@@ -6,6 +6,7 @@
 mod accepted;
 pub mod accounts;
 mod batch;
+mod build;
 mod device_key;
 mod inventory;
 #[path = "push/location/receiver.rs"]
@@ -46,9 +47,6 @@ use crate::token_store::{Credential, TokenStore};
 use pacing::{Action, Backoff, RHYTHM};
 use unstored::Unstored;
 use usage::UsageBacklog;
-
-/// The version of this daemon, sent with each batch (R-122); `build.rs` sets it for a release.
-const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// What the sampling side hands the pusher.
 pub enum Event {
@@ -128,6 +126,8 @@ pub struct Pusher {
     marked: bool,
     /// The key of the device; `None` for a pusher that signs nothing.
     device_keys: Option<device_key::DeviceKeys>,
+    /// How this machine replaces the program, from its distribution (R-897, AOS-030).
+    updater: daemon_core::wire::Updater,
 }
 
 impl Pusher {
@@ -163,6 +163,7 @@ impl Pusher {
             estimate: anima_location::Estimate::default(),
             marked: false,
             device_keys: None,
+            updater: build::updater(None),
         }
     }
 
@@ -193,7 +194,10 @@ impl Pusher {
             Event::Inventory(inventory) => self.announced.inventory = Some(inventory),
             Event::Hardware(hardware) => self.announced.hardware = Some(hardware),
             Event::Containers(sample) => self.replace_containers(sample),
-            Event::Distribution(id) => self.announced.distribution = Some(id),
+            Event::Distribution(id) => {
+                self.updater = build::updater(Some(&id));
+                self.announced.distribution = Some(id);
+            }
             Event::AgentUsage(report) => self.usage.take(report),
             #[cfg(unix)]
             Event::ThreadSummaries(batch) => self.thread_summaries.replace(batch),
