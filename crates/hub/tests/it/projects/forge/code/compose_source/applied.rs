@@ -1,5 +1,6 @@
 //! H87 exact transport verification using a synthetic repository and signed K10 reports.
 
+mod continuity;
 mod fences;
 
 use anima_hub::clock::Clock as _;
