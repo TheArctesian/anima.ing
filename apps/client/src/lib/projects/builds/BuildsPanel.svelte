@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { targetHint } from './fit';
+  import { watchSessionReset } from '$lib/access/session';
+  import { sourcePlacementError, submissionHint, targetHint } from './fit';
   import Icon from '$lib/icons/Icon.svelte';
   import Field from '$lib/forms/field/Field.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
@@ -11,13 +12,13 @@
   import type { Project } from '../api';
   import type { SourceBuildApi } from './api';
   import BuildPlacement from './BuildPlacement.svelte';
-  import { SourceBuilds } from './builds.svelte';
+  import { browserStorage, SourceBuilds } from './builds.svelte';
   import { DesktopBuilds } from './desktop.svelte';
   import { ProjectBuildList } from './list.svelte';
   import { BuildNodePin } from './placement.svelte';
   import ProjectBuildListView from './ProjectBuildList.svelte';
   import {
-    desktopTargetWords, options, recipeWords, stateWords, strategyWords, targetWords, versionForm,
+    desktopTargetWords, options, recipeWords, stateWords, strategyWords, targetWords,
   } from './records';
 
   interface Props {
@@ -28,7 +29,7 @@
   const { api, project }: Props = $props();
   const id = $props.id();
   const builds = untrack(() => new SourceBuilds(
-    api, browserStorage(), `anima-source-builds:${api.origin}:${project.id}`,
+    api, browserStorage(), project.id, (repo) => eligible.some((row) => row.id === repo),
   ));
   const pin = untrack(() => new BuildNodePin(api, project.id));
   let recipe = $state<keyof typeof recipeWords>('DESKTOP_RELEASE');
@@ -39,21 +40,29 @@
   const selectedRepository = $derived(eligible.find((repo) => repo.id === repository));
   const placementError = $derived(recipe === 'DESKTOP_RELEASE'
     ? selectedRepository?.private ? 'A desktop build needs a public repository.' : undefined
-    : pinned && !pinned.target
-    ? 'Choose a build node with source build support or clear the pin.'
-    : selectedRepository?.private && !pinned?.privateCheckout
-      ? 'Pin a node with private checkout support to build this repository.'
-      : undefined);
-  const shown = $derived(builds.requests.filter((entry) => entry.job === null || list.available === false));
+    : sourcePlacementError(pin, selectedRepository?.private === true));
+  const offPage = $derived(builds.recovered && !list.builds.some((row) => row.id === builds.recovered));
+  const shown = $derived(builds.requests.filter((entry) => eligible.some((row) => row.id === entry.input.repository)
+    && (entry.job === null || list.available === false || (offPage && builds.recovered === entry.job))));
   const stalePin = $derived(pin.placement !== null && pin.error !== '');
   const placementPending = $derived(pin.reading || pin.saving || pin.hasChanges || stalePin);
-  const pending = $derived(builds.requests.some((entry) => entry.job === null) || desktop.pending !== null);
+  const pending = $derived(shown.some((entry) => entry.job === null) || desktop.pending !== null);
   const sending = $derived(builds.sending || desktop.sending);
   let creating = $state(false);
   let desktopTarget = $state<keyof typeof desktopTargetWords>('LINUX_X86_64');
   let version = $state<string | number | null>('');
   let repository = $state('');
-  let commit = $state<string | number | null>('');
+  let desktopCommit = $state<string | number | null>('');
+  let draft = $state<{ source: string; value: string | number | null }>();
+  const source = $derived(JSON.stringify([project.id, selectedRepository?.id, selectedRepository?.fullName, selectedRepository?.private]));
+  const commit = $derived(recipe === 'DESKTOP_RELEASE' ? desktopCommit : draft?.source === source ? draft.value : '');
+  $effect(() => {
+    if (draft && draft.source !== source) draft = undefined;
+  });
+  function editCommit(value: string | number | null): void {
+    if (recipe === 'DESKTOP_RELEASE') desktopCommit = value;
+    else draft = { source, value };
+  }
   let strategy = $state<keyof typeof strategyWords>('AUTO');
   let automaticTarget = $state<keyof typeof targetWords>('LINUX_X86_64');
   let memoryMib = $state<string | number | null>(2048);
@@ -61,43 +70,36 @@
     repository, commit: typeof commit === 'string' ? commit.trim() : '', strategy,
     target: pinned?.target ?? automaticTarget, memoryMib,
   }));
-  const desktopSelection = $derived.by(() => {
-    const sha = typeof commit === 'string' ? commit.trim().toLowerCase() : '';
-    const wanted = typeof version === 'string' ? version.trim() : '';
-    if (!selectedRepository || !/^[0-9a-f]{40}$/u.test(sha) || !versionForm(wanted)) return null;
-    return { repository, recipe: 'DESKTOP_RELEASE', commit: sha, target: desktopTarget, version: wanted } as const;
-  });
+  const desktopSelection = $derived(selectedRepository && desktop.selection(repository, desktopCommit, desktopTarget, version));
   const ready = $derived(recipe === 'DESKTOP_RELEASE' ? desktopSelection !== null : selection !== null);
-
-  function browserStorage(): Storage | null {
-    try { return globalThis.localStorage ?? null; }
-    catch { return null; }
-  }
 
   function openForm(): void {
     if (!eligible.some((repo) => repo.id === repository)) repository = eligible[0]?.id ?? '';
     creating = !creating;
   }
 
-  async function queue(): Promise<boolean> {
-    if (recipe === 'DESKTOP_RELEASE') return desktopSelection !== null && await desktop.start(desktopSelection);
-    if (selection === null || placementPending) return false;
-    return await builds.start(selection);
-  }
-
   async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    if (!selectedRepository || placementError) return;
-    if (await queue()) {
-      commit = '';
-      creating = false;
-      void list.refresh();
-    }
+    if (!selectedRepository || placementError || sending || pending) return;
+    const requested = selection;
+    const placement = pin.placement;
+    const current = () => recipe === 'SOURCE_IMAGE' && selection === requested && !placementPending
+      && !placementError && pin.placement === placement;
+    const desktopRequest = recipe === 'DESKTOP_RELEASE';
+    if (desktopRequest) {
+      if (!desktopSelection || !await desktop.start(desktopSelection)) return;
+      desktopCommit = '';
+    } else if (!requested || !current() || !await builds.start(requested, current)) return;
+    void list.refresh();
+    if (!desktopRequest && !current()) return;
+    if (!desktopRequest) draft = undefined;
+    creating = false;
   }
 
   async function refresh(): Promise<void> {
     await list.refresh();
     if (list.available === false) await builds.refresh();
+    else if (offPage) await builds.refresh(builds.recovered);
   }
 
   async function recover(): Promise<void> {
@@ -106,11 +108,22 @@
 
   onMount(() => {
     void pin.load();
+    const unsubscribe = watchSessionReset(() => {
+      draft = undefined;
+      builds.clear();
+    });
     void refresh();
+    void builds.restore().then((ready) => {
+      if (ready && list.available === false) void builds.refresh();
+    });
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') void refresh();
     }, 5000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      unsubscribe();
+      builds.clear();
+    };
   });
 </script>
 
@@ -144,7 +157,7 @@
             <Icon name={recipe === 'SOURCE_IMAGE' ? 'carbon:bare-metal-server' : 'carbon:screen'} size="lg" />
             <div><span>{recipeWords[recipe]}</span>
               <strong>{recipe === 'DESKTOP_RELEASE' ? desktopTargetWords[desktopTarget]
-                : pinned && !pinned.target ? 'Target unavailable' : targetWords[pinned?.target ?? automaticTarget]}</strong>
+                : pinned && (!pinned.target || pin.conflictingPin) ? 'Target unavailable' : targetWords[pinned?.target ?? automaticTarget]}</strong>
             </div>
           </div>
         </div>
@@ -159,13 +172,13 @@
             </Field>
             <Field label="Repository" error={placementError}>
               {#snippet children(link)}
-                <Select {...link} bind:value={repository}>
+                <Select {...link} bind:value={() => repository, (value) => { repository = value; draft = undefined; }}>
                   {#each eligible as repo (repo.id)}<option value={repo.id}>{repo.fullName}</option>{/each}
                 </Select>
               {/snippet}
             </Field>
             <Field label="Git commit" constraint="Use the full 40-character SHA.">
-              {#snippet children(link)}<Input {...link} bind:value={commit} placeholder="Paste a commit SHA" spellcheck={false} autocomplete="off" required mono />{/snippet}
+              {#snippet children(link)}<Input {...link} bind:value={() => commit, editCommit} placeholder="Paste a commit SHA" spellcheck={false} autocomplete="off" required mono />{/snippet}
             </Field>
           </div>
           <div class="inputs">
@@ -211,19 +224,14 @@
         </div>
         {#if recipe === 'SOURCE_IMAGE'}<BuildPlacement {pin} />{/if}
         <div class="submit">
-          <span>{recipe === 'SOURCE_IMAGE' && stalePin ? 'Refresh build nodes to confirm placement.'
-            : recipe === 'SOURCE_IMAGE' && pin.hasChanges ? 'Save the build node selection first.'
-            : !commit ? 'Choose a commit to continue.'
-            : !/^[0-9a-f]{40}$/iu.test(String(commit).trim()) ? 'Check the commit SHA.'
-            : recipe === 'DESKTOP_RELEASE' && !versionForm(String(version).trim()) ? 'Enter a version to continue.'
-            : 'Queueing a build does not deploy it.'}</span>
+          <span>{submissionHint(pin, recipe === 'SOURCE_IMAGE', String(commit ?? '').trim(), String(version ?? '').trim())}</span>
           <FormButton tone="primary" icon="carbon:play" type="submit"
             disabled={!ready || pending || Boolean(placementError) || (recipe === 'SOURCE_IMAGE' && placementPending)}
             busy={sending}>Queue build</FormButton>
         </div>
       </form>
     {/if}
-    {#if builds.error || desktop.error}
+    {#if (builds.error && !builds.unresolved) || desktop.error}
       <Notice tone="warning" title={desktop.error || builds.error} />
     {/if}
     {#if desktop.pending}
@@ -237,7 +245,9 @@
       <ProjectBuildListView {list} />
     {/if}
     {#if shown.length > 0}
-      <ul aria-label="Recent requests on this device">
+      <strong>Saved requests on this device</strong>
+      {#if builds.unresolved && builds.error}<Notice tone="warning" title={builds.error} />{/if}
+      <ul aria-label="Saved requests on this device">
         {#each shown as entry (entry.input.request)}
           {@const repo = project.repositories.find((row) => row.id === entry.input.repository)}
           {@const build = entry.job === null ? undefined : builds.receipts[entry.job]}
@@ -248,7 +258,15 @@
               {#if entry.job !== null}<code class="id" aria-label="Build ID">{entry.job}</code>{/if}
             </div>
             {#if entry.job === null}
-              <FormButton size="sm" busy={builds.sending} onclick={() => void builds.retry(entry)}>Recover build request</FormButton>
+              <div class="recover">
+                <FormButton size="sm" busy={builds.sending} onclick={async () => {
+                  if (await builds.recover(entry)) void list.refresh();
+                }}>Recover build request</FormButton>
+                {#if builds.unresolved === entry.input.request}
+                  <FormButton size="sm" tone="ghost" disabled={builds.sending}
+                    onclick={() => builds.forget(entry)}>Forget local request</FormButton>
+                {/if}
+              </div>
             {:else}
               <div class="facts status" role="status">
                 <span>{builds.unavailable[entry.job] ? 'Status unavailable' : stateWords(build)}</span>

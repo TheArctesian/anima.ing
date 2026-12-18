@@ -4,7 +4,7 @@ UPDATE staging_lab.entitlement SET eligible=false;
 UPDATE pg_temp.recovery SET stamp=(SELECT fingerprint FROM staging_lab.seal);
 
 CREATE VIEW staging_lab.setup_available AS
-SELECT s.slot, change.action,
+SELECT s.slot, change.action, NULL::uuid AS required_browser,
     jsonb_build_array(s.project,s.service,s.app,s.generation,e.actor,e.generation,
                       s.registration,(SELECT epoch FROM staging_lab.identity)) AS target
 FROM staging_lab.service s JOIN staging_lab.entitlement e USING(project,service)
@@ -24,7 +24,7 @@ BEGIN
     IF NOT pg_temp.allowed() THEN RETURN NULL; END IF;
     INSERT INTO staging_lab.setup(browser,action,slot,target,issued)
     SELECT who,action,slot,target,tick FROM staging_lab.setup_available
-    WHERE slot=which AND action=change AND tick>=0 RETURNING id INTO proposal;
+    WHERE (required_browser IS NULL OR required_browser=who) AND slot=which AND action=change AND tick>=0 RETURNING id INTO proposal;
     UPDATE pg_temp.recovery SET stamp=(SELECT fingerprint FROM staging_lab.seal);
     RETURN proposal;
 END $$;
@@ -35,7 +35,7 @@ BEGIN
     IF NOT pg_temp.allowed() THEN RETURN NULL; END IF;
     RETURN (SELECT i.action FROM staging_lab.setup i
         JOIN staging_lab.setup_available USING(action,slot,target)
-        WHERE i.id=wanted AND i.browser=who AND NOT i.used
+        WHERE (required_browser IS NULL OR required_browser=who) AND i.id=wanted AND i.browser=who AND NOT i.used
         AND tick>=i.issued AND tick::bigint<i.issued::bigint+300);
 END $$;
 

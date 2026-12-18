@@ -1,76 +1,100 @@
-//! Typed synthetic messages only. No wire format or production key policy.
+//! Disposable fixtures only. Two separate authority keys are provisioned before
+//! the candidate owner appears. The test supplies the independent comparisons.
 use super::{Identity, Uuid, operator};
-use ring::signature::{ED25519, Ed25519KeyPair, KeyPair as _, UnparsedPublicKey};
-
-#[derive(Clone, Debug, PartialEq, Eq, sqlx::FromRow, serde::Serialize)]
-pub(super) struct Subject {
-    pub hub: Uuid,
-    pub device: Uuid,
-    pub enrollment: Uuid,
-    pub epoch: Uuid,
-    pub generation: i32,
-}
-
-#[derive(Clone, serde::Serialize)]
-pub(super) struct Challenge {
-    pub operation: Uuid,
-    pub nonce: [u8; 32],
-    pub subject: Subject,
-    pub operator: String,
-    pub browser: Uuid,
-    pub hub_key: Vec<u8>,
-    pub owner: Vec<u8>,
-    pub issued: i32,
-}
-
-impl Challenge {
-    pub fn new(subject: Subject, browser: &Identity, tick: i32, keys: &Keys) -> Self {
-        let mut nonce = [0; 32];
-        getrandom::fill(&mut nonce).unwrap();
-        Self {
-            operation: Uuid::now_v7(),
-            nonce,
-            subject,
-            operator: operator().id.to_string(),
-            browser: browser.token(),
-            hub_key: keys.hub.public_key().as_ref().to_vec(),
-            owner: keys.owner.public_key().as_ref().to_vec(),
-            issued: tick,
-        }
-    }
-
-    pub fn transcript(&self) -> Vec<u8> {
-        let action = if self.subject.generation == 0 {
-            "pair"
-        } else {
-            "replace"
-        };
-        serde_json::to_vec(&("test-owner-pairing/1", action, self, self.issued + 300)).unwrap()
-    }
-}
+pub(super) use daemon_core::pairing::Challenge;
+use daemon_core::pairing::{
+    Action, Confirmation, Fingerprints, Key, Proof, Role, Sessions, Subject,
+};
+use ring::signature::{Ed25519KeyPair, KeyPair as _};
 
 pub(super) struct Keys {
-    pub hub: Ed25519KeyPair,
     pub owner: Ed25519KeyPair,
 }
 
 impl Keys {
     pub fn ephemeral() -> Self {
+        Self { owner: key() }
+    }
+}
+
+pub(super) struct Authorities {
+    pub hub: Ed25519KeyPair,
+    pub admin: Ed25519KeyPair,
+    pub session: Uuid,
+    pub until: i64,
+}
+
+impl Authorities {
+    pub fn provision() -> Self {
         Self {
             hub: key(),
-            owner: key(),
+            admin: key(),
+            session: Uuid::now_v7(),
+            until: 3600,
         }
     }
 
-    // The two public fingerprints were compared independently in this model.
-    pub fn accept(&self, p: Challenge) -> Signed {
-        let bytes = p.transcript();
-        let hub = self.hub.sign(&bytes);
-        assert!(verifies(&p.hub_key, &bytes, hub.as_ref()));
-        assert_eq!(p.owner, self.owner.public_key().as_ref());
-        let proof = self.owner.sign(&bytes).as_ref().to_vec();
+    pub fn sessions(&self, who: &Identity) -> Sessions {
+        Sessions {
+            operator: operator().id.into(),
+            browser: who.token(),
+            administrator: self.session,
+            hub_key: public(&self.hub),
+            administrator_key: public(&self.admin),
+        }
+    }
+
+    pub fn propose(
+        state: (Subject, i32),
+        sessions: Sessions,
+        keys: &Keys,
+        action: Action,
+    ) -> Challenge {
+        let mut nonce = [0; 32];
+        getrandom::fill(&mut nonce).unwrap();
+        Challenge {
+            operation: Uuid::now_v7(),
+            nonce,
+            subject: state.0,
+            sessions,
+            action,
+            owner: public(&keys.owner),
+            issued: i64::from(state.1),
+        }
+    }
+
+    pub fn sign(&self, p: Challenge, keys: &Keys) -> Signed {
+        let pins = Fingerprints::of(public(&self.hub), public(&keys.owner));
+        self.confirm(p, keys, (pins, pins))
+    }
+
+    pub fn confirm(
+        &self,
+        p: Challenge,
+        keys: &Keys,
+        (browser, machine): (Fingerprints, Fingerprints),
+    ) -> Signed {
+        let proof = Proof {
+            hub: Confirmation {
+                compared: browser,
+                signature: sign(&self.hub, p.message(Role::Hub, browser)),
+            },
+            machine: Confirmation {
+                compared: machine,
+                signature: sign(&self.admin, p.message(Role::Administrator, machine)),
+            },
+            possession: sign(&keys.owner, p.message(Role::Owner, machine)),
+        };
         Signed { proposal: p, proof }
     }
+}
+
+fn sign(key: &Ed25519KeyPair, message: [u8; 32]) -> [u8; 64] {
+    key.sign(&message).as_ref().try_into().unwrap()
+}
+
+pub(super) fn public(key: &Ed25519KeyPair) -> Key {
+    key.public_key().as_ref().try_into().unwrap()
 }
 
 pub(super) fn key() -> Ed25519KeyPair {
@@ -78,21 +102,30 @@ pub(super) fn key() -> Ed25519KeyPair {
     Ed25519KeyPair::from_pkcs8(Ed25519KeyPair::generate_pkcs8(&seed).unwrap().as_ref()).unwrap()
 }
 
-fn verifies(key: &[u8], message: &[u8], proof: &[u8]) -> bool {
-    UnparsedPublicKey::new(&ED25519, key)
-        .verify(message, proof)
-        .is_ok()
-}
-
 #[derive(Clone)]
 pub(super) struct Signed {
     pub proposal: Challenge,
-    pub proof: Vec<u8>,
+    pub proof: Proof,
 }
 
-impl Signed {
-    pub fn valid(&self) -> bool {
-        let p = &self.proposal;
-        verifies(&p.owner, &p.transcript(), &self.proof)
+#[derive(sqlx::FromRow)]
+pub(super) struct Row {
+    hub: Uuid,
+    device: Uuid,
+    enrollment: Uuid,
+    epoch: Uuid,
+    generation: i32,
+}
+
+impl Row {
+    pub fn subject(self, previous: Option<Vec<u8>>) -> Subject {
+        Subject {
+            hub: self.hub,
+            device: self.device,
+            enrollment: self.enrollment,
+            epoch: self.epoch,
+            generation: self.generation,
+            previous: previous.map(|v| v.try_into().unwrap()),
+        }
     }
 }

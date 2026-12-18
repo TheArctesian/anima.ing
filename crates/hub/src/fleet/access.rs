@@ -23,7 +23,7 @@ mod recheck;
 pub(crate) mod retained;
 mod store;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 mod throttle;
 mod tokens;
 mod totp;
