@@ -30,7 +30,7 @@ pub struct HostingPrepare;
 #[graphql(
     schema_path = "schema.graphql",
     query_path = "src/hosting/status.graphql",
-    response_derives = "Debug, Serialize"
+    response_derives = "Debug, Serialize, Clone"
 )]
 pub struct HostingStatus;
 

@@ -136,13 +136,16 @@ async fn catalogue_revision(hub: &Hub, id: &str) -> Result<String, Failure> {
 }
 
 pub(crate) async fn status(hub: &Hub, id: &str) -> Result<Status, Failure> {
-    hub.run::<HostingStatus>(hosting_status::Variables { id: id.to_owned() })
+    let id = uuid::Uuid::parse_str(id).map_or_else(|_| id.to_owned(), |uuid| uuid.to_string());
+    let row = hub
+        .run::<HostingStatus>(hosting_status::Variables { id: id.clone() })
         .await?
         .hosting_request
         .ok_or_else(|| Failure::NotFound {
             message: "That Hosting request is unavailable.".to_owned(),
             hint: None,
-        })
+        })?;
+    polling::binding::checked(&id, row)
 }
 
 fn capability_table(rows: &Vec<Capability>) -> Table {
@@ -162,8 +165,8 @@ pub(crate) fn prepared_table(item: &Prepared) -> Table {
     let mut table = request_table(
         &item.id,
         &enum_name(&item.state),
-        &item.expires_at,
-        &item.review_path,
+        (&item.expires_at, &item.review_path),
+        item.blocker.as_ref().map(enum_name),
     );
     table.pair(
         "Machine",
@@ -180,8 +183,8 @@ fn status_table(item: &Status) -> Table {
     let mut table = request_table(
         &item.id,
         &enum_name(&item.state),
-        &item.expires_at,
-        &item.review_path,
+        (&item.expires_at, &item.review_path),
+        item.blocker.as_ref().map(enum_name),
     );
     if let Some(job) = &item.job_id {
         table.pair("Job", job.as_str());
@@ -206,6 +209,9 @@ fn watch_table(watch: &CatalogueWatchResult) -> Table {
             "Observed health",
             install.observed_health.unwrap_or("Unavailable"),
         );
+        if install.state.is_none() {
+            table.pair("Next step", "The apply result is unconfirmed. Check this request again before starting another install.");
+        }
         if let Some(failure) = install.failure {
             table.pair("Failure", failure);
             table.pair(
@@ -214,7 +220,7 @@ fn watch_table(watch: &CatalogueWatchResult) -> Table {
             );
         }
     }
-    if !watch.watch.terminal {
+    if !watch.watch.terminal && !polling::hosted_hold(&watch.watch.request) {
         table.pair(
             "Follow",
             "Run this watch again with the same request ID to resume.",
@@ -223,11 +229,31 @@ fn watch_table(watch: &CatalogueWatchResult) -> Table {
     table
 }
 
-fn request_table(id: &str, state: &str, expires: &str, review: &str) -> Table {
+fn request_table(
+    id: &str,
+    state: &str,
+    (expires, review): (&str, &str),
+    blocker: Option<String>,
+) -> Table {
     let mut table = Table::new(vec!["FIELD", "VALUE"]);
     table.pair("Request", id);
     table.pair("Handoff", state);
     table.pair("Expires", expires);
-    table.pair("Browser path", review);
+    match blocker.as_deref() {
+        Some("HOSTED_APPROVAL_UNAVAILABLE") => {
+            table.pair(
+                "Approval",
+                "Unavailable on this hosted Hub. No install has started.",
+            );
+        }
+        Some("OPERATOR_APPROVAL_REQUIRED") => {
+            table.pair(
+                "Approval",
+                "A signed-in operator must review this request in a separate browser.",
+            );
+            table.pair("Browser path", review);
+        }
+        _ => table.pair("Browser path", review),
+    }
     table
 }
