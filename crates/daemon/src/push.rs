@@ -154,7 +154,7 @@ impl Pusher {
             limit: BATCH_POINTS,
             stopped_until: None,
             renewal_tried: None,
-            spread: os_spread,
+            spread: pacing::os_spread,
             keys: None,
             #[cfg(target_os = "linux")]
             screen_sharing: None,
@@ -274,7 +274,7 @@ impl Pusher {
                     self.usage.done();
                     self.limit = pacing::grown(count);
                     self.recovered();
-                    if let Answer::Accepted(Some(accepted)) = answer {
+                    if let Answer::Accepted(accepted) = answer {
                         self.follow_accepted(&batch, accepted, now).await;
                     }
                     return Round::Sent;
@@ -346,16 +346,6 @@ impl Pusher {
         let wait = TimeDelta::from_std(pacing::REFUSED_RETRY).unwrap_or(TimeDelta::minutes(10));
         self.stopped_until = Some(now + wait);
         RHYTHM
-    }
-}
-
-/// A number from 0 to 1 from the OS random source; the middle, which keeps the step, when the
-/// source fails, since a retry wait need not be secret.
-fn os_spread() -> f64 {
-    let mut bytes = [0_u8; 4];
-    match getrandom::fill(&mut bytes) {
-        Ok(()) => f64::from(u32::from_le_bytes(bytes)) / f64::from(u32::MAX),
-        Err(_) => 0.5,
     }
 }
 

@@ -5,7 +5,7 @@ use daemon_core::wire::{NetworkObservation, PushAccepted};
 
 #[derive(Default)]
 pub(super) struct Discovery {
-    pub enabled: bool,
+    pub enabled: Option<bool>,
     witness: anima_location::Witness,
 }
 
@@ -21,7 +21,7 @@ impl Discovery {
                 reply.location_sharing == Some(true) && reply.location_enabled == Some(true)
             })
             .map(|s| s.0);
-        self.enabled = reply.location_enabled == Some(true);
+        self.enabled = reply.location_enabled;
         self.witness
             .follow_with(scope, now, |key| browse(webview.clone(), key));
     }

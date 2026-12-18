@@ -141,12 +141,14 @@ pub(super) async fn sharing(
     let account = tokens::reporting_link(&webview, &origin)
         .await
         .ok_or("Device link unavailable")?;
-    if !super::ESTIMATE.lock().ok().is_some_and(|state| {
-        state
-            .as_ref()
-            .is_some_and(|(link, id, _, grant)| *link == account && *id == device && grant.enabled)
-    }) {
-        return Err("Automatic location disabled or unavailable");
+    let policy = super::ESTIMATE.lock().ok().and_then(|state| {
+        let (link, id, _, grant) = state.as_ref()?;
+        (*link == account && *id == device).then_some(grant.enabled)?
+    });
+    match policy {
+        Some(true) => (),
+        Some(false) => return Err("Automatic location disabled"),
+        None => return Err("Location policy unavailable"),
     }
     if let Err(error) = native(&webview, "start").await {
         withdraw(&webview, &origin, device).await?;

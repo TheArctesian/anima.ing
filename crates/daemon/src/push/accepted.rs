@@ -14,9 +14,15 @@ impl Pusher {
     pub(super) async fn follow_accepted(
         &mut self,
         batch: &Batch,
-        accepted: PushAccepted,
+        accepted: Option<PushAccepted>,
         now: DateTime<Utc>,
     ) {
+        let Some(accepted) = accepted else {
+            // K8: a 204 renews neither lookup nor discovery.
+            self.witness = anima_location::Witness::default();
+            self.estimate = anima_location::Estimate::default();
+            return;
+        };
         if let Some(request) = &accepted.browse_folders
             && request.valid()
         {

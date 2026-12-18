@@ -70,3 +70,32 @@ async fn met_013_a_token_store_that_holds_the_current_token_keeps_the_one_that_w
     pusher.show_waits();
     assert!(home.dir().join(MARK).is_file(), "the mark stays");
 }
+
+#[tokio::test]
+async fn device_map_empty_success_cancels_discovery() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut pusher = waiting(&Home::at(dir.path().join("daemon")));
+    let now = Utc::now();
+    pusher
+        .witness
+        .follow_with(Some([1; 32]), now, |_| async move {
+            Some(daemon_core::wire::NetworkObservation {
+                at: now,
+                token: Some([2; 32]),
+            })
+        });
+    tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        while pusher.witness.report(now).is_none() {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    let batch = daemon_core::wire::Batch::new(
+        pusher.device,
+        [],
+        daemon_core::wire::Announcements::default(),
+    );
+    pusher.follow_accepted(&batch, None, now).await;
+    assert!(pusher.witness.report(now).is_none());
+}

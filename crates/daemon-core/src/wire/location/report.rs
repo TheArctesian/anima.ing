@@ -36,6 +36,8 @@ pub struct LocationFix {
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct LocationReport {
     pub at: DateTime<Utc>,
+    // Only an explicit null withdraws. A missing field is malformed.
+    #[serde(deserialize_with = "Deserialize::deserialize")]
     pub fix: Option<LocationFix>,
 }
 

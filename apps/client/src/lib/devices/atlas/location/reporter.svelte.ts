@@ -46,23 +46,33 @@ export class PositionReporter {
     this.#cancel();
     this.device = id;
     this.status = 'Waiting for system location…';
-    let active = true;
     if (isMobile(navigator)) {
+      let active = true;
+      let retry: ReturnType<typeof setTimeout> | undefined;
       this.#stop = () => {
         active = false;
+        clearTimeout(retry);
         void mobileSharing(origin, id, false).catch(() => {
           if (!this.device) this.status = 'Could not confirm stop. Check system location settings.';
         });
       };
-      void mobileSharing(origin, id, true).then(() => {
-        if (!active) return;
-        try { localStorage.setItem(key(origin), id); } catch { /* Session only. */ }
-        this.status = 'Sharing while the system allows background updates.';
-      }, () => {
-        if (!active) return;
-        this.disable(origin);
-        this.status = 'Check location permission and device enrollment.';
-      });
+      const resume = (): void => {
+        void mobileSharing(origin, id, true).then(() => {
+          if (!active) return;
+          try { localStorage.setItem(key(origin), id); } catch { /* Session only. */ }
+          this.status = 'Sharing while the system allows background updates.';
+        }, (error: unknown) => {
+          if (!active) return;
+          if (error === 'Location policy unavailable') {
+            this.status = 'Waiting for hub location policy. Retrying in one minute.';
+            retry = setTimeout(resume, 60_000);
+            return;
+          }
+          this.disable(origin);
+          this.status = 'Check location permission and device enrollment.';
+        });
+      };
+      resume();
       return;
     }
     this.#stop = watchPosition(origin, id, ask, (state) => { this.#reading(origin, id, state); });

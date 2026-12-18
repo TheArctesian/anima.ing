@@ -171,3 +171,28 @@ it('switches off remote estimates without replacing the pin or category', async 
   expect(await map.consent('remote', { automaticLocation: true })).toBe(true);
   expect(map.entries[0]?.automaticLocation).toBe(true);
 });
+
+it('keeps mobile consent while policy is unavailable and cancels a retry on disable', async () => {
+  vi.useFakeTimers();
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone');
+  const origin = 'https://hub.test';
+  const reporter = new PositionReporter();
+  localStorage.setItem('anima.share-machine-position.' + origin, 'phone');
+  vi.mocked(mobileSharing).mockRejectedValueOnce('Location policy unavailable');
+  reporter.start(origin);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(localStorage.length).toBe(1);
+  expect(mobileSharing).toHaveBeenCalledTimes(1);
+  expect(mobileSharing).toHaveBeenLastCalledWith(origin, 'phone', true);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(reporter.status).toContain('Sharing');
+  expect(mobileSharing).toHaveBeenCalledTimes(2);
+  reporter.disable(origin);
+  vi.mocked(mobileSharing).mockRejectedValueOnce('Location policy unavailable');
+  reporter.enable(origin, 'phone');
+  await vi.advanceTimersByTimeAsync(0);
+  reporter.disable(origin);
+  vi.clearAllMocks();
+  await vi.advanceTimersByTimeAsync(120_000);
+  expect(mobileSharing).not.toHaveBeenCalled();
+});

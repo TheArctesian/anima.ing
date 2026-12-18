@@ -92,6 +92,16 @@ impl Backoff {
     }
 }
 
+/// A number from 0 to 1 from the OS random source; the middle, which keeps the step, when the
+/// source fails, since a retry wait need not be secret.
+pub(super) fn os_spread() -> f64 {
+    let mut bytes = [0_u8; 4];
+    match getrandom::fill(&mut bytes) {
+        Ok(()) => f64::from(u32::from_le_bytes(bytes)) / f64::from(u32::MAX),
+        Err(_) => 0.5,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

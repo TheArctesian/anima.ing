@@ -61,6 +61,20 @@ mod tests {
     }
 
     #[test]
+    fn device_map_only_an_explicit_null_withdraws() {
+        let mut body = json!({
+            "device": uuid::Uuid::nil(), "series": [], "points": [],
+            "location": {"at": Utc::now()}
+        });
+        let parse = |body: &serde_json::Value| {
+            serde_json::from_str::<crate::wire::Batch>(&body.to_string()).unwrap()
+        };
+        assert!(parse(&body).location.is_none());
+        body["location"]["fix"] = serde_json::Value::Null;
+        assert!(parse(&body).location.unwrap().fix.is_none());
+    }
+
+    #[test]
     fn device_map_network_observation_is_short_lived_and_redacted() {
         let at = Utc::now();
         let value = NetworkObservation {
