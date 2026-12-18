@@ -1,7 +1,11 @@
 //! The lines of a Grok session file (`updates.jsonl`), read as T3 Code reads them (AU-20): a
 //! `turn_completed` update is one prompt with the tokens of each model of its `modelUsage`, or of
 //! its totals under the model `grok` when it names no model; a `tool_call` update is one tool
-//! call. No other field of a line is kept (AIS-018).
+//! call. No other field of a line is kept (AIS-018). The plan limit of a Grok account is read from
+//! the sign-in and the billing address of Grok ([`sign_in`], [`billing`], AU-21).
+
+pub mod billing;
+pub mod sign_in;
 
 use std::collections::BTreeMap;
 use std::path::Path;

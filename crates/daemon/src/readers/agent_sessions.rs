@@ -9,6 +9,7 @@
 //! of its counts is kept (AIS-008, AIS-023). Nothing read is logged.
 
 mod files;
+pub(crate) use files::open_no_link;
 mod git;
 #[cfg(all(test, unix))]
 mod grok_tests;
@@ -133,6 +134,13 @@ impl AgentSessions {
     pub fn with_grok_home(mut self, folder: PathBuf) -> Self {
         self.grok = folder;
         self
+    }
+
+    /// The configuration folder of Grok: `GROK_HOME` when it is absolute, else `~/.grok` (AU-20,
+    /// AU-21).
+    #[must_use]
+    pub fn grok_home(&self) -> &Path {
+        &self.grok
     }
 
     /// Whether the operator's settings send the accounts of the programs (THR-149, on by default).

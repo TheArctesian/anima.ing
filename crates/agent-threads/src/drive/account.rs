@@ -29,6 +29,13 @@ const MAX_FIELD: usize = 256;
 pub struct Private(String);
 
 impl Private {
+    /// A field that the daemon read itself, as the account of the Grok sign-in (AU-21); `None`
+    /// for a blank text.
+    #[must_use]
+    pub fn new(text: &str) -> Option<Self> {
+        Self::of(&Value::from(text))
+    }
+
     fn of(value: &Value) -> Option<Self> {
         let text = value.as_str().filter(|text| !text.trim().is_empty())?;
         Some(Self(crate::held(&shown(text), MAX_FIELD)))

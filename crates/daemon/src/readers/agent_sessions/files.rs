@@ -46,7 +46,7 @@ pub(super) struct Stamp {
 }
 
 /// `O_NOFOLLOW` refuses a link swapped in after the walk; `O_NONBLOCK` does not wait on a pipe.
-pub(super) fn open_no_link(path: &Path) -> io::Result<File> {
+pub(crate) fn open_no_link(path: &Path) -> io::Result<File> {
     #[cfg(unix)]
     use rustix::fs::{Mode, OFlags};
     #[cfg(unix)]

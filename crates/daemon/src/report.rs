@@ -91,6 +91,12 @@ pub fn agent_usage_settings_refused(error: &SettingsError) {
     tracing::error!(%error, "agent usage counts are off until the settings file is corrected");
 }
 
+/// The plan limit of Grok was not read in this read of the accounts (AU-21): the kind of the
+/// failure only, never the token, a byte of the sign-in file or of the answer (LOG-007).
+pub fn grok_limit_unread(error: &dyn std::error::Error) {
+    tracing::debug!(%error, "no plan limit of Grok in this read");
+}
+
 pub fn agent_usage_read_failed() {
     tracing::error!("reading the agent session files stopped: its task panicked");
 }

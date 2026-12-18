@@ -91,3 +91,32 @@ async fn au_20_the_tables_take_the_source_grok_and_refuse_an_unknown_one(pool: P
         .expect("grok is a source");
     assert!(session("gemini_cli").execute(&pool).await.is_err());
 }
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn au_21_a_grok_account_is_kept_with_its_weekly_plan_limit(pool: PgPool) {
+    use super::accounts::{ACCOUNTS, SHARED, push};
+
+    let now = pushing_now(&pool).await;
+    let daemons = Daemons::at(&pool, now).await;
+    let pve = Pusher::new(&daemons, PVE_01, now).await;
+    let grok = json!({ "source": "grok", "key": SHARED, "address": "person@example.com",
+        "limits": [{ "window": "weekly", "usedPercent": 37, "resetsAt": "2026-12-21T00:00:00Z", "reached": false }] });
+    assert_eq!(
+        push(&pve, 0, json!([grok])).await.0,
+        axum::http::StatusCode::OK
+    );
+    let answer = daemons.operate(ACCOUNTS, json!({})).await;
+    let accounts = answer["data"]["agentUsage"]["accounts"]
+        .as_array()
+        .unwrap_or_else(|| panic!("{answer}"));
+    assert_eq!(accounts.len(), 1, "{answer}");
+    assert_eq!(accounts[0]["source"], "GROK");
+    assert_eq!(accounts[0]["plan"], json!(null), "Grok states no plan name");
+    let limit = &accounts[0]["limits"][0];
+    assert_eq!(limit["window"], "weekly");
+    assert_eq!(limit["usedPercent"], 37);
+    assert_eq!(limit["reached"], false);
+}

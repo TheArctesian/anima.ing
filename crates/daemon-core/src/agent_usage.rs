@@ -15,6 +15,7 @@ mod tests;
 
 pub use codex::root_thread;
 pub use grok::working_folder as grok_working_folder;
+pub use grok::{billing as grok_billing, sign_in as grok_sign_in};
 pub use names::{is_model, is_repository, is_session_id, is_word, model_or_other};
 pub use session::Session;
 pub use tally::{Day, Tally};
@@ -39,7 +40,8 @@ pub const OTHER_MODEL: &str = "other";
 pub enum Source {
     ClaudeCode,
     Codex,
-    /// Only in the counts of `agentUsage` (AU-20): no thread, account or session reference has it.
+    /// In the counts and the accounts of `agentUsage` (AU-20, AU-21): no thread or session
+    /// reference has it.
     Grok,
 }
 
