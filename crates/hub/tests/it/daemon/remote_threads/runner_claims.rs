@@ -249,13 +249,8 @@ async fn copy_profile(hub: &crate::daemon::harness::Daemons, token: &str, other:
         reply = &mut first => (reply, second),
         reply = &mut second => (reply, first),
     };
-    assert_eq!(
-        busy,
-        (
-            StatusCode::SERVICE_UNAVAILABLE,
-            json!({"error":"UNAVAILABLE"})
-        )
-    );
+    assert_eq!(busy.0, StatusCode::SERVICE_UNAVAILABLE);
+    assert!(busy.1 == json!({"error":"UNAVAILABLE"}));
     let fetch = post(
         hub,
         token,
@@ -274,5 +269,6 @@ async fn copy_profile(hub: &crate::daemon::harness::Daemons, token: &str, other:
         );
     };
     let (response, ()) = tokio::join!(fetch, source);
-    assert_eq!(response, (StatusCode::OK, json!({})));
+    assert_eq!(response.0, StatusCode::OK);
+    assert!(response.1 == json!({}));
 }
