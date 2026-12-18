@@ -51,6 +51,14 @@ impl Account {
     /// [`CloudError::SignedOut`] with no sign-in here or one that `WorkOS` no longer takes; a
     /// store failure; or the refusal of the site.
     pub async fn figures(&self) -> Result<Value, AccountError> {
+        Ok(cloud::usage(&self.access().await?).await?)
+    }
+
+    pub(crate) async fn resources(&self, read: &crate::cloud::Read) -> Result<Value, AccountError> {
+        Ok(cloud::resources(&self.access().await?, read).await?)
+    }
+
+    async fn access(&self) -> Result<Zeroizing<String>, AccountError> {
         let entry = entry()?;
         let tokens = {
             let _lock = self.locked().await?;
@@ -59,7 +67,7 @@ impl Account {
             self.keep(&entry, &tokens)?;
             tokens
         };
-        Ok(cloud::usage(&tokens.access).await?)
+        Ok(tokens.access)
     }
 
     /// Signs in with a one-time code that `show` shows with the address of its page.

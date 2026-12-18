@@ -56,6 +56,7 @@ type page struct {
 	Available []string   `json:"available_plans"`
 	Instance  instance   `json:"instance"`
 	Meta      struct {
+		Total *int `json:"total"`
 		Links struct {
 			Next string `json:"next"`
 		} `json:"links"`

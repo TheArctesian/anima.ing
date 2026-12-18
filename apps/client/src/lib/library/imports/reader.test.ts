@@ -43,3 +43,9 @@ it('retains Texts copy identities and separate historical dates while flagging a
   expect(rows(JSON.stringify(book))[0]).toEqual(first);
   expect(() => rows(JSON.stringify({ ...book, original_date: 0 }))).toThrow();
 });
+
+it('gives Notebook titles an electronic copy without changing existing formats', () => {
+  const [row] = rows('ASIN,Title,Author\nB0001,One,Ada');
+  expect(imported(row, 'Kindle').format).toBe('ebook');
+  expect(imported(row, 'Kindle', { ...blank(), format: 'physical' }).format).toBe('physical');
+});

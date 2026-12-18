@@ -266,6 +266,15 @@ pub fn releases_from_env(env: &BTreeMap<String, String>) -> Result<Option<Releas
     releases::from_env(env)
 }
 
+/// The origin of the release host (`ANIMA_RELEASES_PUBLIC_BASE`), for the `anima-hub update`
+/// commands, which need no other setting of the hub (ROL-006).
+///
+/// # Errors
+/// Returns the variable when it is not an origin.
+pub fn release_host_from_env(env: &BTreeMap<String, String>) -> Result<String, Error> {
+    releases::public_base(env)
+}
+
 /// Build the configuration from `env`, applying defaults for unset variables.
 ///
 /// # Errors

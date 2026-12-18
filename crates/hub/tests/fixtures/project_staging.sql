@@ -13,6 +13,7 @@ CREATE TABLE projects.staging_scope (
     epoch uuid NOT NULL DEFAULT gen_random_uuid(),
     entitlement integer NOT NULL DEFAULT 1 CHECK (entitlement > 0),
     current_review uuid NOT NULL,
+    browser uuid,
     eligible boolean NOT NULL,
     settled boolean NOT NULL,
     PRIMARY KEY (project, service)

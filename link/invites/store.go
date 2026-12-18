@@ -36,6 +36,19 @@ func Open(dir *statedir.Dir) (*Store, error) {
 
 // Make makes an invite; the store keeps only the public half of its temporary key.
 func (s *Store) Make(hub tunnel.Address, name string, now time.Time, random io.Reader) (Invite, Record, error) {
+	return s.make(hub, Record{Name: name, Expires: now.Add(Life)}, now, random)
+}
+
+// MakeExit fixes the enrollment deadline and the peer lifetime to one order.
+func (s *Store) MakeExit(hub tunnel.Address, record Record, now time.Time, random io.Reader) (Invite, Record, error) {
+	if record.ExitOrder == "" || !record.Expires.After(now) || record.Expires.After(now.Add(Life)) {
+		return Invite{}, Record{}, ErrBadInvite
+	}
+	return s.make(hub, record, now, random)
+}
+
+func (s *Store) make(hub tunnel.Address, record Record, now time.Time, random io.Reader) (Invite, Record, error) {
+	name := record.Name
 	if name != "" {
 		if err := devices.ValidName(name); err != nil {
 			return Invite{}, Record{}, err
@@ -45,7 +58,7 @@ func (s *Store) Make(hub tunnel.Address, name string, now time.Time, random io.R
 	if err != nil {
 		return Invite{}, Record{}, err
 	}
-	record := Record{Key: invite.TemporaryKey().Public(), Name: name, Expires: now.Add(Life)}
+	record.Key = invite.TemporaryKey().Public()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := s.save(s.current.with(record, now)); err != nil {

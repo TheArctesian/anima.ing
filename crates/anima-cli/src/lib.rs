@@ -12,6 +12,7 @@ pub mod capabilities;
 pub mod catalogue;
 pub mod checks;
 pub mod cli;
+pub mod cloud;
 pub mod code;
 pub mod compute;
 pub mod containers;

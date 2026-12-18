@@ -24,7 +24,8 @@ the one source of truth; [docs/work-plan.md](docs/work-plan.md) is the entry poi
 3. **Find the task.** A row has work for you only if its "Waits for" says "Agent:" with a link. Open
    that plan or work item. Take the named task if its state is "Not started" and no open decision
    blocks it. Do not take a task that is "In progress" with no claim: its session may be alive; find
-   its branch or ask the operator. Do not build from a proposal, or from a plan whose state is Draft,
+   its branch or ask the operator. Do not take a task that is "Testing": it waits for the check of the
+   operator on Nightly (PLN-007). Do not build from a proposal, or from a plan whose state is Draft,
    Direction decided or Not checked, unless a ruling names the task (PLN-007). If the plan has no
    task row for the work, add the row first (PLN-013). If the operator gave an idea: first look in
    [docs/plan/ownership.md](docs/plan/ownership.md); if a plan owns the subject, say which
@@ -267,6 +268,8 @@ one list of such checks (PLN-014): a task that waits for a check is not done unt
 - Only the operator sets an entry to Passed or Failed. If the operator tells you the result,
   write it in the entry with the date.
 - When you correct a Failed entry, set it to Open again. Do not delete an entry.
+- A task whose work is in `staging` (Nightly) and that waits only for its check is Testing, not In
+  progress (PLN-007). When you see such a task, set it to Testing with the commit of `staging`.
 
 ## Gates
 

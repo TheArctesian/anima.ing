@@ -36,9 +36,9 @@ export type ExtensionsView = 'list' | 'grid';
 
 export function storedView(storage: Pick<Storage, 'getItem'> | undefined): ExtensionsView {
   try {
-    return storage?.getItem(VIEW_KEY) === 'grid' ? 'grid' : 'list';
+    return storage?.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid';
   } catch {
-    return 'list';
+    return 'grid';
   }
 }
 

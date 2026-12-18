@@ -27,7 +27,8 @@ These rules apply to each person and each agent (operator, 2026-11-15).
   - In progress: an approved plan with a task that is started. Done: each task is done, with evidence (PLN-009). Parked and Withdrawn: build nothing.
   - Not checked: no person or agent compared the document with the code. Build nothing until it is checked.
 
-  A task is Not started, In progress, Done or Cancelled. A task that is In progress and has no claim (PLN-022) is not free: find its branch or ask the operator, then claim it or set it to Not started.
+  A task is Not started, In progress, Testing, Done or Cancelled. A task that is In progress and has no claim (PLN-022) is not free: find its branch or ask the operator, then claim it or set it to Not started.
+  Testing (R-902): the work of the task is in the tree of Nightly (`staging`, B8l) and waits only for its human check (PLN-014). The operator does the check on Nightly. A session that finds an In progress task whose commits are in `staging` and that waits only for a human check sets it to Testing, with the commit of `staging` and the date. A Testing task is not free to take. When its check is Failed, the task goes back to In progress; when each of its checks is Passed, it is Done (PLN-009).
 - **PLN-008. Progress moves with the work.** Change the state of a task in the commit that does the work, or in its merge. Change Section 9 when the state of a plan changes.
 - **PLN-009. A state needs evidence.** "Done" must name a commit, an acceptance record or a ruling of the operator. Do not write "Done" for work that waits for a live check.
 - **PLN-010. Records are not plans.** A report, a log, a procedure or a review must not add a requirement. Put the requirement in its owner (Section 5).

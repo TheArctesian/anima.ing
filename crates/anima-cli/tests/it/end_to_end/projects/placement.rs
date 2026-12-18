@@ -140,3 +140,34 @@ async fn a2p_fit_counts_only_known_targets_and_never_substitutes_for_a_pin() {
         }
     }
 }
+
+#[tokio::test]
+async fn a2ac_null_commit_never_contacts_the_hub_or_saves_a_request() {
+    let hub = FakeHub::start().await;
+    let cli = Anima::new()
+        .with("ANIMA_HUB", &hub.origin)
+        .with("ANIMA_TOKEN", LOGIN_TOKEN);
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("request.json");
+    let null = "0".repeat(40);
+    let mut args = vec![
+        "project",
+        "build",
+        "queue",
+        "0190a000-0000-7000-8002-000000000002",
+        &null,
+        "--target",
+        "linux-x86_64",
+        "--json",
+    ];
+    for save in [false, true] {
+        if save {
+            args.extend(["--save-request", file.to_str().unwrap()]);
+        }
+        let result = cli.run(&args).await;
+        assert_ne!(result.code, 0);
+        assert!(result.stderr.contains("all-zero Git ID"), "{result:?}");
+        assert!(hub.seen().is_empty());
+        assert!(!file.exists());
+    }
+}

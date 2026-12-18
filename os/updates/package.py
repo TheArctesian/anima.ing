@@ -12,7 +12,11 @@ import os
 from pathlib import Path
 import re
 import subprocess
-from feed import EVERY, LONGEST_VALIDITY, digest, feed_url, folder, validate
+from feed import ENTRY, EVERY, LONGEST_VALIDITY, digest, feed_url, folder, listing_url, validate, validate_listing
+
+WITHDRAWN = Path(__file__).resolve().parents[1] / 'release/withdrawn.json'
+# A format 2 feed always signs a lifetime: an old signed feed must not hide a withdrawal (AOS-027).
+LISTING_DAYS = 90
 
 
 def lifetime(issued, days):
@@ -55,13 +59,31 @@ def export(system, archive):
     return unpacked
 
 
-def sign(release, directory, envelope, key):
+def sign(release, directory, envelope, key, name='manifest.json'):
     """Keep the signed payload in `directory` and write its signed envelope to `envelope`."""
-    payload = directory / 'manifest.json'
+    payload = directory / name
     payload.write_text(json.dumps(release, sort_keys=True))
     signature = subprocess.check_output(['openssl', 'dgst', '-sha256', '-sign', str(key), str(payload)])
     signed = {'payload': base64.b64encode(payload.read_bytes()).decode(), 'signature': base64.b64encode(signature).decode()}
     envelope.write_text(json.dumps(signed)+'\n')
+
+
+def withdrawn_versions(path=WITHDRAWN):
+    """The withdrawn versions of the channel, reviewed in the repository (AOS-027)."""
+    versions = json.loads(path.read_text())['versions']
+    if not isinstance(versions, list) or not all(isinstance(v, str) and re.fullmatch(r'[0-9]{14}', v) for v in versions):
+        raise ValueError('The withdrawn versions must be a list of 14-digit versions')
+    return sorted(set(versions))
+
+
+def listing(release, issued, withdrawn, days=LISTING_DAYS):
+    """The format 2 feed whose target is `release`. The publisher writes no floor yet."""
+    signed = {'format': 2, 'arch': release['arch'], 'channel': release['channel'],
+              **lifetime(issued, days), 'target': {name: release[name] for name in ENTRY},
+              'floors': [], 'withdrawn': withdrawn}
+    if 'profiles' in release:
+        signed['profiles'] = release['profiles']
+    return validate_listing(signed, issued, release.get('profiles'))
 
 
 def feeds(destination, profiles, legacy):
@@ -74,9 +96,13 @@ def feeds(destination, profiles, legacy):
     return [(profiles, destination / 'sets' / profiles)] + ([(None, destination)] if legacy else [])
 
 
-def build(system, destination, key, expires_in_days=None, chosen_version=None, profiles=None, legacy=False):
+def build(system, destination, key, expires_in_days=None, chosen_version=None, profiles=None, legacy=False,
+          withdrawn_file=WITHDRAWN):
     issued = datetime.now(timezone.utc)
     version = release_version(chosen_version, issued)
+    withdrawn = withdrawn_versions(withdrawn_file)
+    if version in withdrawn:
+        raise ValueError('The release version is withdrawn')
     served = feeds(destination, profiles, legacy)
     archive = None
     for name, root in served:
@@ -96,8 +122,10 @@ def build(system, destination, key, expires_in_days=None, chosen_version=None, p
             release['profiles'] = name
         validate(release, int(issued.timestamp()), name)
         sign(release, target, root / 'latest.json', key)
+        sign(listing(release, int(issued.timestamp()), withdrawn), root, root / 'feed-2.json', key,
+             name='feed-2-manifest.json')
     print(json.dumps({'version': version, 'artifact': str(archive), 'bytes': archive.stat().st_size,
-                      'feeds': [feed_url(name) for name, _ in served]}))
+                      'feeds': [url for name, _ in served for url in (feed_url(name), listing_url(name))]}))
 
 
 if __name__ == '__main__':
@@ -111,10 +139,12 @@ if __name__ == '__main__':
                         help='the release version chosen before the build; the installed system records it')
     parser.add_argument('--profiles',
                         help='the set of hardware profiles of the system; its devices follow sets/SET/latest.json')
+    parser.add_argument('--withdrawn', type=Path, default=WITHDRAWN,
+                        help='the withdrawn versions of the channel (default os/release/withdrawn.json)')
     parser.add_argument('--legacy', action='store_true',
                         help='also serve the legacy feed; only for the set with every profile')
     args = parser.parse_args()
     if args.legacy and args.profiles is None:
         parser.error('--legacy needs --profiles ' + EVERY)
     build(args.system.resolve(), args.destination, args.key, args.expires_in_days, args.version,
-          args.profiles, args.legacy)
+          args.profiles, args.legacy, args.withdrawn)

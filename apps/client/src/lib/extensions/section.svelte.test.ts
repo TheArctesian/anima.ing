@@ -138,3 +138,20 @@ it('EXT-012: a refused change puts the switch back and shows the hub words', asy
   expect(alerts).toEqual([hub.refuse.message]);
   expect(navHrefs()).toEqual(['/devices', '/hosting', '/extensions', '/settings']);
 });
+
+it('LINK-EXIT-CLOUD: the desktop switch remembers visibility only for this Hub', async () => {
+  const api = extensionsApi(hub);
+  const store = new ExtensionsStore(api, 'https://one.example');
+  app = mount(ExtensionsHarness, { target: document.body, props: { store, desktop: true } });
+  await settled();
+  expect(document.querySelector('.rows.grid .extension')?.textContent).toContain('System VPN');
+  expect(document.body.textContent).not.toMatch(/Vultr|provider account/i);
+  expect(navHrefs()).not.toContain('/vpn');
+  await flip('vpn');
+  expect(navHrefs()).toContain('/vpn');
+  expect(new ExtensionsStore(api, 'https://one.example').vpnOn).toBe(true);
+  expect(new ExtensionsStore(api, 'https://two.example').vpnOn).toBe(false);
+  await flip('vpn');
+  expect(navHrefs()).not.toContain('/vpn');
+  expect(hub.sent).toEqual([]);
+});
