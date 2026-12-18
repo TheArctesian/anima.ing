@@ -18,6 +18,8 @@ use shutdown::first_stop_signal;
 #[path = "main/busy.rs"]
 mod busy;
 mod operator;
+#[path = "main/update.rs"]
+mod update;
 mod upkeep;
 
 use std::{collections::BTreeMap, process::ExitCode, sync::Arc};
@@ -67,6 +69,10 @@ async fn run() -> Result<(), StartError> {
     // Before the hub's own settings are read: the release commands need none of them.
     if let ["release", rest @ ..] = args.as_slice() {
         return release(&env, rest).await;
+    }
+    if let ["update", rest @ ..] = args.as_slice() {
+        println!("{}", update::run(&env, rest).await?);
+        return Ok(());
     }
     let config = Arc::new(config::from_env(&env)?);
     match args.as_slice() {

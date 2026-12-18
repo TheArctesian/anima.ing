@@ -55,7 +55,8 @@ pub(super) enum StartError {
     #[error(
         "usage: anima-hub [migrate [--review-history | --check-history <cluster>] | operator set <username> | operator create <username> | \
          operator show | operator totp <username> [--disable | --new] | health | \
-         release <sign | check | publish> <target> <version> <folder>]"
+         release <sign | check | publish> <target> <version> <folder> | \
+         update fetch <target> <folder> [<version>]]"
     )]
     Usage,
     /// The enrolment URI holds the secret, so it is shown only on a terminal (LOG-007).
@@ -86,6 +87,15 @@ pub(super) enum StartError {
     Release(#[from] builds::ReleaseError),
     #[error("the HTTP client cannot start")]
     Http,
+    #[error("this hub was built with no release version: name the version to fetch")]
+    NoReleaseVersion,
+    #[error("the public key in this program is not a minisign public key")]
+    PublicKey,
+    #[error("the folder of the kept releases cannot be used ({0})")]
+    Folder(std::io::ErrorKind),
+    /// Names a part of the release or a refusal code, never bytes of it (ROL-011, LOG-007).
+    #[error("{0}")]
+    Fetch(#[from] anima_hub::fleet::rollout::release::FetchError),
     /// Names a key, never its bytes (VLT-003, LOG-007).
     #[error("the data keys cannot be used: {0}")]
     SealingKeys(#[from] anima_hub::engine::sealing_keys::SealingKeyError),
