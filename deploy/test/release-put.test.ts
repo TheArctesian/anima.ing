@@ -162,9 +162,9 @@ describe.skipIf(process.platform === "win32")("the refusals of the build of the 
     expect(existsSync(join(folder, "out"))).toBe(false);
   });
 
-  test("link/build.sh refuses a target that anima-link has not, before it builds", () => {
-    const result = Bun.spawnSync(["/bin/sh", join(ROOT, "link", "build.sh"), "plan9/amd64"], { stdout: "pipe", stderr: "pipe" });
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr.toString()).toContain("plan9/amd64 is not a target of anima-link");
+  test("daemon-build asks link/build.sh for a target that it knows", () => {
+    const named = /link\/build\.sh" (\S+)/.exec(readFileSync(join(ROOT, "deploy", "bin", "daemon-build"), "utf8"))?.[1];
+    expect(named).toBe("linux-amd64");
+    expect(readFileSync(join(ROOT, "link", "build.sh"), "utf8")).toContain(`  ${named}) targets=linux/amd64 ;;`);
   });
 });

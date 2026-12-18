@@ -12653,6 +12653,19 @@ Result: Open.
 
 ## HT-440 — Start Code from a phone on an enrolled computer (TH232)
 
+On a disposable Mac with an occupied default folder, check that enrollment
+leaves its contents alone. Test an explicitly allowed private custom root,
+a nested project and a repository import. Check the full path at large text.
+Interrupt setup after enablement and during upload. Recover the original
+workspace, verify the sign-in and check that the prompt appears only once.
+Remove an approved provider executable and check repair without restarting.
+
+On a disposable Linux workspace, withdraw sharing during a shared run.
+Confirm the affected thread stops on poll and a separate local run survives.
+Repeat offline through profile expiry. After reauthorization verify a new
+thread works and the old one still rejects a prompt.
+
+
 On a disposable Windows user profile, review each missing provider under
 Device settings → Code tools. Confirm the package address, version and digest.
 Check that only the selected package appears, an existing CLI still wins,
@@ -12835,3 +12848,13 @@ State: Open. See the [Library brief](plans/extensions/XP-13.md). The automated c
 2. Photograph a shelf with retention on. Close Scan, reopen it and confirm one spine. Adjust its outline. Move the copy and check that the earlier photo is marked as historical. Repeat with retention off and check that Files has no new image.
 3. Approve the code for a Hardcover test application. Connect a Goodreads test shelf and a Letterboxd diary. Check the review queue, a unique ISBN and a film with two viewing dates. Refresh twice. Keep a local rating correction. Check the next scheduled run and then disconnect.
 4. Disable Library. Confirm that the account checks stop. Record the device, model, provider and result here. Omit credentials and personal reading data.
+
+## HT-448 — The web page offers the new build and reloads by itself (U19, UPD-016)
+
+Status: Open. The client tests use a fake clock, a fake `version.json` and a fake reload. They cannot prove how a real browser times a hidden tab, or that a hub image that carries the release version serves the same name in `/_app/version.json` and in the open page.
+
+1. Open the web client of a test hub in a browser tab. Update the hub to a release with a new version. Switch to the tab. Expect the notice "Anima <version> is available" with the button "Reload" within a few seconds.
+2. Select Reload. Expect the page to open the same address with the new build, and the notice to be gone.
+3. Repeat step 1. Do not select Reload. Put the tab in the background for 16 minutes (a hidden page also checks the hub every 15 minutes, R-896; for a check of that, update the hub while the tab is hidden and shown no notice before) with no session tab open and no typed text. Expect the page to be the new build when you come back.
+4. Repeat step 3 with a session tab open, and then with text typed in a field that you did not save. Expect no reload in both cases.
+5. Open the app on a computer (the desktop shell). Expect no such notice there.

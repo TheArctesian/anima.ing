@@ -27,7 +27,7 @@ TARGET_FOLDER=${CARGO_TARGET_DIR:-$ROOT/target}
 
 # ANIMA_VERSION is the version that the daemon reports (ROL-051); without it the daemon says 0.1.0.
 (cd "$ROOT" && ANIMA_VERSION=$VERSION cargo build --release --locked --package anima-daemon --bin anima-daemon)
-/bin/sh "$ROOT/link/build.sh" linux/amd64
+/bin/sh "$ROOT/link/build.sh" linux-amd64
 
 mkdir -p "$FOLDER"
 cp "$TARGET_FOLDER/release/anima-daemon" "$FOLDER/anima-daemon"

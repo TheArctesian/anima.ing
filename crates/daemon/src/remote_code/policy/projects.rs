@@ -118,15 +118,48 @@ pub(super) fn locations(dir: &Path, root: &Path) -> Vec<std::path::PathBuf> {
 }
 
 impl Policy {
+    /// A scoped enrollment never falls back to the general folder list. For
+    /// manual sharing the exact private directory must itself be both a local
+    /// start grant and a published project, never just a permitted ancestor.
+    pub(super) fn creation_root(&self, target: &Target) -> bool {
+        if let Some(root) = &self.workspace {
+            return target.folder == *root;
+        }
+        let path = &target.folder;
+        path != &self.user
+            && path.parent().is_some()
+            && self.settings.targets.contains(target)
+            && self.roots.contains(path)
+            && private_file::folder_private(path).unwrap_or(false)
+            && self.publishable(path)
+    }
+
+    fn creation_parent<'a>(
+        &self,
+        project: Uuid,
+        launch: &LaunchParameters,
+        targets: &'a [Target],
+    ) -> Option<&'a Path> {
+        let base = launch.folder.parent()?;
+        targets
+            .iter()
+            .find(|t| {
+                t.program == launch.program
+                    && t.project == project
+                    && self.creation_root(t)
+                    && (base == t.folder || registered(&self.dir, &t.folder, base))
+            })
+            .map(|t| t.folder.as_path())
+    }
+
     pub(crate) fn prepare_launch(
         &self,
         project: Uuid,
         launch: &LaunchParameters,
         targets: &[Target],
     ) -> Result<agent_threads::drive::Mode, Refusal> {
-        if let Some(root) = self.workspace.as_deref()
+        if let Some(root) = self.creation_parent(project, launch, targets)
             && let Some(base) = launch.folder.parent()
-            && (base == root || registered(&self.dir, root, base))
             && !registered(&self.dir, root, &launch.folder)
         {
             if launch.unattended
