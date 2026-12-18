@@ -1,7 +1,7 @@
 { pkgs }:
 pkgs.stdenv.mkDerivation {
   pname = "anima-daemon-preview";
-  version = "0.1.0";
+  version = pkgs.lib.removeSuffix "\n" (builtins.readFile ../payload/DAEMON-VERSION);
   src = ../payload/anima-daemon;
   dontUnpack = true;
   nativeBuildInputs = [ pkgs.autoPatchelfHook ];
@@ -10,6 +10,7 @@ pkgs.stdenv.mkDerivation {
   installPhase = ''
     mkdir -p $out/bin $out/share/anima-build
     install -m755 $src $out/bin/anima-daemon
+    cp ${../payload/DAEMON-VERSION} $out/share/anima-build/DAEMON-VERSION
     cp ${../payload/BINARY-SHA256} $out/share/anima-build/BINARY-SHA256
   '';
   passthru.provenance = pkgs.runCommand "anima-os-source-provenance" {} ''

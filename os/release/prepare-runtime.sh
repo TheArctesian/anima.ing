@@ -14,11 +14,20 @@ if [[ "$(uname -s)/$(uname -m)" != Linux/x86_64 ]]; then
 fi
 # A local preview build using the repository's pinned Rust toolchain and lockfile.
 # Only explicit runtime sources, binaries and provenance enter the Nix payload.
-cargo build --locked --release -p anima-daemon
+# R-201 uses the source history, independently of the signed OS update floor.
+revision=$(git rev-parse HEAD)
+daemon_version=$(sh deploy/bin/commit-version "$revision")
+ANIMA_VERSION="$daemon_version" ANIMA_SOURCE_REVISION="$revision" \
+  cargo build --locked --release -p anima-daemon
 mkdir -p os/payload
 install -m755 target/release/anima-daemon os/payload/anima-daemon
 strip os/payload/anima-daemon
-git rev-parse HEAD > os/payload/SOURCE-REVISION
+if [[ "$(os/payload/anima-daemon --version)" != "anima-daemon $daemon_version" ]]; then
+  echo "Packaged daemon version differs from the source commit." >&2
+  exit 1
+fi
+printf '%s\n' "$revision" > os/payload/SOURCE-REVISION
+printf '%s\n' "$daemon_version" > os/payload/DAEMON-VERSION
 if [[ -n "$release_version" ]]; then
   printf '%s\n' "$release_version" > os/payload/RELEASE-VERSION
 fi

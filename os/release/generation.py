@@ -77,6 +77,9 @@ def record_inputs(destination, os_directory=Path('os'), fixture_key=None):
         raise ValueError('runtime payload source revision differs from the candidate')
     names = ('anima-daemon', 'anima-link', 'anima-exit-router', 'SOURCE-REVISION', 'SOURCE-SHA256',
              'CARGO-LOCK-SHA256', 'GO-SUM-SHA256', 'BINARY-SHA256', 'LINK-BINARY-SHA256')
+    # The pre-move upgrade fixture predates versioned daemon payloads.
+    if os_directory == Path('os'):
+        names += ('DAEMON-VERSION',)
     hashes = {}
     for name in names:
         with (payload / name).open('rb') as stream:

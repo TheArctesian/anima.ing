@@ -8,6 +8,23 @@ from pathlib import Path
 ABSENT_VOLUME_UUID = 'e7b4c51e-d8bc-4306-9b32-2ec9b8027faa'
 
 
+def check_confined_daemon(machine):
+    """Check the installed daemon and local gateway inputs in its mount namespace."""
+    machine.command(r"""pid=$(systemctl show -p MainPID --value anima-daemon)
+        test "$pid" -gt 0
+        grep -zqx 'ANIMA_LOCATION_NETWORK=0' "/proc/$pid/environ"
+        nsenter --target "$pid" --mount -- runuser -u anima-daemon -- sh -ec '
+            head -n1 /proc/net/route >/dev/null
+            head -n1 /proc/net/arp >/dev/null
+            test -r /sys/class/net && test -x /sys/class/net
+        '
+        version=$(cat /run/current-system/sw/share/anima-build/DAEMON-VERSION)
+        test "$(anima-daemon --version)" = "anima-daemon $version"
+        jq -es --arg version "$version" 'length > 0 and all(.[]; .daemonVersion == $version)' \
+            /var/lib/anima-daemon/fixture-pushes.jsonl >/dev/null
+    """)
+
+
 def storage_reporting(machine, output):
     script = base64.b64encode(Path(__file__).with_name('storage_probe.py').read_bytes()).decode()
     machine.command('test ! -e /var/lib/anima-daemon/daemon.json')
@@ -16,6 +33,7 @@ def storage_reporting(machine, output):
     try:
         machine.command("printf 'anima_enrol_AAAAAAAAAAAAAAAAAAAAAA\\n' | runuser -u anima-daemon -- env ANIMA_DAEMON_HOME=/var/lib/anima-daemon anima-daemon enrol - --hub unix:/var/lib/anima-daemon/link.sock; systemctl start anima-daemon")
         machine.command("timeout 120 sh -c 'until test -s /var/lib/anima-daemon/fixture-pushes.jsonl && jq -e -s \"any(.[]; (.drives // [] | length) > 0) and any(.[]; any(.series[]; .kind == \\\"disk_percent\\\"))\" /var/lib/anima-daemon/fixture-pushes.jsonl >/dev/null; do sleep 2; done'", timeout=125)
+        check_confined_daemon(machine)
         start = machine.offset
         machine.command("jq -s '[.[] | {drives,series}]' /var/lib/anima-daemon/fixture-pushes.jsonl")
         (output/'storage-wire.txt').write_text(machine.buffer[start:machine.offset])

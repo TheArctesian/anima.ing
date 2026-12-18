@@ -80,6 +80,8 @@ in {
     requires = [ "anima-root-lock.service" ];
     unitConfig.ConditionPathExists = "/var/lib/anima-daemon/daemon.json";
     environment.ANIMA_DAEMON_HOME = "/var/lib/anima-daemon";
+    # Read gateway evidence locally from procfs and sysfs. Do not query internet location providers.
+    environment.ANIMA_LOCATION_NETWORK = "0";
     path = [ pkgs.coreutils pkgs.util-linux ];
     serviceConfig = confine { addressFamilies = [ "AF_INET" "AF_INET6" "AF_UNIX" ]; unprivileged = true; } // {
       ExecStart = "${daemonPackage}/bin/anima-daemon run";
