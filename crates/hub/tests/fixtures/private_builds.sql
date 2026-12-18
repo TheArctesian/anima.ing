@@ -27,6 +27,11 @@ BEGIN
             AND g.privilege_type='UPDATE' AND a.attgenerated='s')
         IS DISTINCT FROM ARRAY['fk_lock']::name[]
     THEN RAISE EXCEPTION 'missing owner FK lock column'; END IF;
+    IF (SELECT count(*) FROM pg_class c
+        WHERE c.relnamespace='private_builds'::regnamespace AND c.relkind='r'
+            AND c.relrowsecurity AND NOT EXISTS (SELECT FROM pg_policy WHERE polrelid=c.oid))<>6
+        OR EXISTS (SELECT FROM pg_roles WHERE rolname='anima_runtime' AND (rolsuper OR rolbypassrls))
+    THEN RAISE EXCEPTION 'missing default-deny row security'; END IF;
     IF has_schema_privilege('anima_runtime','private_builds','CREATE,USAGE')
         OR has_function_privilege('anima_runtime','private_builds.summary(uuid,uuid)','EXECUTE')
     THEN RAISE EXCEPTION 'runtime gained automatic access'; END IF;
