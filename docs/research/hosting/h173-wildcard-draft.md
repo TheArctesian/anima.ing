@@ -289,3 +289,11 @@ person can use. The model is not Hub code.
 | `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it h173` | 10 passed, 0 failed |
 | The same command with the first mutation of the model | 5 passed, 5 failed (the five tests with a witness) |
 | `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it h173_outside_evidence h173_each_interrupted` with the second mutation | The exact-retry test failed on the changed snapshot |
+| `cargo fmt -p anima-hub --check` | Pass |
+| `cargo clippy -p anima-hub --all-targets -- -D warnings` | The first run found one `clippy::assert_is_empty` in `commit.rs`. After the correction, the run passes. |
+| `CARGO_INCREMENTAL=0 bun run gates:changed` | Documents, format and Clippy pass. The Hub tests stop at the first failure, in a timing test of a different domain: `sec_007_an_unreachable_rdp_port_is_503_gateway_error`. A previous run stopped at `not_004_a_test_to_a_silent_apprise_server_ends_within_the_time_limit`. The load average of the computer was between 30 and 140. |
+| `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --no-tests=pass --no-fail-fast` | 5316 tests run: 5315 passed, 1 failed, 4 skipped. The ten H173 tests pass. The failed test is `listening::bundled::db_002_r_016_the_hub_migrates_and_serves_on_the_bundled_database`. |
+| `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub -E` with the three failed tests | The two `sec_007` tests pass. `not_004` passed alone before. `db_002_r_016` fails again: after `migrate`, `migrate --check-history` replies "rollback history upgrade held". That test starts the `anima-hub` binary on the local PostgreSQL 17. This change edits no file that the test or the binary reads. The failure is not examined here. |
+| `bun test --timeout 30000` with the five deploy map tests of `quality/src/gates/tier.ts` | 98 passed, 0 failed |
+| `bun deploy/bin/docker-patches-check.ts`, `bun run quality:limits`, `bun run quality:names`, `bun run quality:imports`, `bun run quality:baseline -- --base origin/dev` | Pass |
+| `bun run quality:register`, then `bun run quality:documents` | The register writes no change to the queue. The `OD-NEW-h173` rows are not in `docs/operator-queue.md` until they get numbers. Documents: pass. |
