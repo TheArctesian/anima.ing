@@ -101,15 +101,18 @@ pub async fn advance(db: &PgPool, bus: &Bus, tick: Tick) -> Result<(), Error> {
     Ok(())
 }
 
-/// The machine rolled back or refused: no new step starts until the operator continues, the
-/// audit entry of the stop (actor Hub) and its event say so, and the update check of the machine
-/// goes Down (ROL-022, ROL-027, ROL-050, R-908 item 1).
+/// The machine rolled back or refused: the update check of the machine goes Down (ROL-050, R-908
+/// item 1), no new step starts until the operator continues, and the audit entry of the stop (actor
+/// Hub) and its event say so (ROL-022, ROL-027). The report comes first: when it fails, the halt is
+/// not kept, so the next pass halts and reports again and no notification is lost. When the halt
+/// fails after the report, the next pass reports Down once more.
 async fn halt(
     db: &PgPool,
     bus: &Bus,
     (rollout, device): (&RecordedRollout, DeviceId),
     now: DateTime<Utc>,
 ) -> Result<(), Error> {
+    stopped_at((db, bus), device, now).await?;
     let name = devices::get(db, device)
         .await
         .map_or_else(|_| device.to_string(), |found| found.name);
@@ -134,7 +137,7 @@ async fn halt(
         .write(&mut tx, entry)
         .await?;
     tx.commit().await?;
-    stopped_at((db, bus), device, now).await
+    Ok(())
 }
 
 /// Starts the automatic rollout of this program's own `version` once: only when each held record

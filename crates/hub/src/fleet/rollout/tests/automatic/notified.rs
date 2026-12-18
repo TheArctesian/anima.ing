@@ -10,7 +10,10 @@ use super::{Batch, fixture_device, hold_new, pass, push, rollouts, start_time, s
 use crate::{
     fleet::{
         events::Bus,
-        rollout::push::{CheckNote, follow},
+        rollout::{
+            Error,
+            push::{CheckNote, follow},
+        },
     },
     ids::DeviceId,
 };
@@ -22,6 +25,18 @@ async fn update_check(pool: &PgPool, device: DeviceId) -> Option<String> {
         .fetch_optional(pool)
         .await
         .unwrap()
+}
+
+/// The audit entries of a halt at `device` (U11 final pass H10a).
+async fn halts_at(pool: &PgPool, device: DeviceId) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM events.audit_log WHERE target_id = 'updates.rollout' \
+         AND change->>'device' = $1",
+    )
+    .bind(device.to_string())
+    .fetch_one(pool)
+    .await
+    .unwrap()
 }
 
 /// The daemon of `device` has its update check, as its push keeps it, and the automatic rollout
@@ -39,6 +54,23 @@ async fn first_step_started(pool: &PgPool, device: DeviceId, start: DateTime<Utc
     pass(pool, start).await.unwrap();
     assert_eq!(started(pool).await, [Some(start)]);
     assert!(rollouts(pool).await[0].automatic);
+}
+
+/// While `refused`, each change of a check fails in the database, as a fault of the checks store.
+async fn checks_store_fails(pool: &PgPool, refused: bool) {
+    let statements: &[&str] = if refused {
+        &[
+            "CREATE FUNCTION public.refuse_change() RETURNS trigger LANGUAGE plpgsql AS \
+             $$ BEGIN RAISE EXCEPTION 'the checks store is down'; END $$",
+            "CREATE TRIGGER refuse_change BEFORE UPDATE ON checks.checks \
+             FOR EACH ROW EXECUTE FUNCTION public.refuse_change()",
+        ]
+    } else {
+        &["DROP TRIGGER refuse_change ON checks.checks"]
+    };
+    for statement in statements {
+        sqlx::query(statement).execute(pool).await.unwrap();
+    }
 }
 
 #[sqlx::test(
@@ -60,4 +92,33 @@ async fn rol_050_an_automatic_rollout_that_halts_at_a_machine_puts_its_update_ch
     pass(&pool, back).await.unwrap();
     assert_eq!(rollouts(&pool).await[0].stopped_for, Some(machine));
     assert_eq!(update_check(&pool, machine).await.as_deref(), Some("down"));
+}
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
+)]
+async fn rol_050_a_halt_whose_report_failed_reports_down_at_the_next_pass(pool: PgPool) {
+    let machine = fixture_device(1);
+    let start = start_time();
+    first_step_started(&pool, machine, start).await;
+    let back = start + TimeDelta::minutes(4);
+    push(&pool, machine, Batch::RolledBack, back).await;
+    checks_store_fails(&pool, true).await;
+    let failed = pass(&pool, back).await;
+    assert!(
+        matches!(failed, Err(Error::Checks(_))),
+        "the fault reaches the caller, typed: {failed:?}"
+    );
+    checks_store_fails(&pool, false).await;
+    let later = back + TimeDelta::seconds(30);
+    push(&pool, machine, Batch::RolledBack, later).await;
+    pass(&pool, later).await.unwrap();
+    assert_eq!(rollouts(&pool).await[0].stopped_for, Some(machine));
+    assert_eq!(
+        update_check(&pool, machine).await.as_deref(),
+        Some("down"),
+        "the notification of the halt is not lost"
+    );
+    assert_eq!(halts_at(&pool, machine).await, 1, "one halt, kept once");
 }
