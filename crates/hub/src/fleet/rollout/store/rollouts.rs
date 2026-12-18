@@ -79,58 +79,68 @@ impl Recorded {
     }
 }
 
-type Head = (
-    Uuid,
-    String,
-    DateTime<Utc>,
-    String,
-    Option<Uuid>,
-    Option<DateTime<Utc>>,
-    Option<DateTime<Utc>>,
-    Option<Uuid>,
-    Option<DateTime<Utc>>,
-    Option<DateTime<Utc>>,
-    Vec<Uuid>,
-);
+#[derive(sqlx::FromRow)]
+struct Head {
+    id: Uuid,
+    version: String,
+    started_at: DateTime<Utc>,
+    actor_kind: String,
+    first_device_id: Option<Uuid>,
+    paused_at: Option<DateTime<Utc>>,
+    stopped_at: Option<DateTime<Utc>>,
+    stopped_for: Option<Uuid>,
+    rolled_back_at: Option<DateTime<Utc>>,
+    finished_at: Option<DateTime<Utc>>,
+    continued_after: Vec<Uuid>,
+}
+
+#[derive(sqlx::FromRow)]
+struct StepRow {
+    rollout_id: Uuid,
+    machines: Vec<Uuid>,
+    started_at: Option<DateTime<Utc>>,
+    good_at: Option<DateTime<Utc>>,
+}
 
 const HEAD: &str = "SELECT id, version, started_at, actor_kind, first_device_id, paused_at, \
      stopped_at, stopped_for, rolled_back_at, finished_at, continued_after FROM rollout.rollouts";
 
-async fn with_steps(conn: &mut PgConnection, heads: Vec<Head>) -> Result<Vec<Recorded>, sqlx::Error> {
-    let ids: Vec<Uuid> = heads.iter().map(|head| head.0).collect();
-    let steps: Vec<(Uuid, Vec<Uuid>, Option<DateTime<Utc>>, Option<DateTime<Utc>>)> =
-        sqlx::query_as(
-            "SELECT rollout_id, machines, started_at, good_at FROM rollout.steps \
+async fn with_steps(
+    conn: &mut PgConnection,
+    heads: Vec<Head>,
+) -> Result<Vec<Recorded>, sqlx::Error> {
+    let ids: Vec<Uuid> = heads.iter().map(|head| head.id).collect();
+    let steps: Vec<StepRow> = sqlx::query_as(
+        "SELECT rollout_id, machines, started_at, good_at FROM rollout.steps \
              WHERE rollout_id = ANY($1) ORDER BY rollout_id, position",
-        )
-        .bind(&ids)
-        .fetch_all(conn)
-        .await?;
+    )
+    .bind(&ids)
+    .fetch_all(conn)
+    .await?;
     let devices = |ids: Vec<Uuid>| ids.into_iter().map(DeviceId::from).collect::<Vec<_>>();
     Ok(heads
         .into_iter()
         .filter_map(|head| {
-            let (id, version, started_at, actor, first, paused, stopped, stopped_for, back, done, after) =
-                head;
+            let id = head.id;
             Some(Recorded {
                 id: RolloutId::from(id),
-                version: version.parse().ok()?,
-                started_at,
-                automatic: actor == "hub",
-                first_device: first.map(DeviceId::from),
-                paused_at: paused,
-                stopped_at: stopped,
-                stopped_for: stopped_for.map(DeviceId::from),
-                rolled_back_at: back,
-                finished_at: done,
-                continued_after: devices(after),
+                version: head.version.parse().ok()?,
+                started_at: head.started_at,
+                automatic: head.actor_kind == "hub",
+                first_device: head.first_device_id.map(DeviceId::from),
+                paused_at: head.paused_at,
+                stopped_at: head.stopped_at,
+                stopped_for: head.stopped_for.map(DeviceId::from),
+                rolled_back_at: head.rolled_back_at,
+                finished_at: head.finished_at,
+                continued_after: devices(head.continued_after),
                 steps: steps
                     .iter()
-                    .filter(|step| step.0 == id)
+                    .filter(|step| step.rollout_id == id)
                     .map(|step| Step {
-                        machines: devices(step.1.clone()),
-                        started_at: step.2,
-                        good_at: step.3,
+                        machines: devices(step.machines.clone()),
+                        started_at: step.started_at,
+                        good_at: step.good_at,
                     })
                     .collect(),
             })
@@ -157,7 +167,10 @@ pub async fn newest(db: &PgPool) -> Result<Vec<Recorded>, sqlx::Error> {
 /// # Errors
 ///
 /// The database failed.
-pub async fn by_id(conn: &mut PgConnection, id: RolloutId) -> Result<Option<Recorded>, sqlx::Error> {
+pub async fn by_id(
+    conn: &mut PgConnection,
+    id: RolloutId,
+) -> Result<Option<Recorded>, sqlx::Error> {
     let heads: Vec<Head> = sqlx::query_as(&format!("{HEAD} WHERE id = $1 FOR UPDATE"))
         .bind(id)
         .fetch_all(&mut *conn)
@@ -209,12 +222,14 @@ pub async fn begin(
     .execute(&mut *conn)
     .await?;
     for (position, machines) in begun.steps.iter().enumerate() {
-        sqlx::query("INSERT INTO rollout.steps (rollout_id, position, machines) VALUES ($1, $2, $3)")
-            .bind(id)
-            .bind(i32::try_from(position).unwrap_or(i32::MAX))
-            .bind(machines)
-            .execute(&mut *conn)
-            .await?;
+        sqlx::query(
+            "INSERT INTO rollout.steps (rollout_id, position, machines) VALUES ($1, $2, $3)",
+        )
+        .bind(id)
+        .bind(i32::try_from(position).unwrap_or(i32::MAX))
+        .bind(machines)
+        .execute(&mut *conn)
+        .await?;
     }
     Ok(Some(id))
 }

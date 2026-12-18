@@ -3,21 +3,22 @@
 //! only `release` reads the release host and its own folder.
 
 mod aim;
+pub mod graphql;
 mod instruction;
 mod membership;
 mod model;
 mod path;
 mod progress;
 pub mod push;
-pub mod running;
 pub mod release;
+pub mod running;
 mod said;
 mod state;
 mod steps;
 pub mod store;
-mod window;
 #[cfg(test)]
 mod tests;
+mod window;
 
 use crate::fleet::events;
 
@@ -50,5 +51,7 @@ pub use path::next_hop;
 pub use progress::{Next, Pace, Rollout, Standing, Step, next, standing};
 pub use said::{said, target_named};
 pub use state::{Aimed, State, state};
-pub use window::{Window, may_start};
 pub use steps::{first_machine, planned_steps, step_size, steps};
+/// What a push keeps of a batch, and the machine that the update routes read (K8 Sections 8.1, 8.3).
+pub use store::{Arrival, machine as recorded_machine};
+pub use window::{Window, may_start};

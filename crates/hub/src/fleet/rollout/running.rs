@@ -37,7 +37,11 @@ pub fn spawn(rollouts: &Rollouts) -> Vec<JoinHandle<()>> {
     vec![
         tokio::spawn(async move {
             let Ok(http) = reading::client() else {
-                tracing::warn!(job = "release_read", fault = "http client", "scheduled job failed");
+                tracing::warn!(
+                    job = "release_read",
+                    fault = "http client",
+                    "scheduled job failed"
+                );
                 return;
             };
             let mut ticks = tokio::time::interval(READ_EVERY);

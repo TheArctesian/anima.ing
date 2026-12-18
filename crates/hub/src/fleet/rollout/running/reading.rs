@@ -1,14 +1,20 @@
 //! One read of the release host (ROL-006 to ROL-008): the release of this program's own version
-//! for each target, checked and kept in the folder, then the folder checked whole and written to
-//! `rollout.releases`. The fault of the read is kept for the operator; it names no address.
+//! for each target, and each release that a machine runs or keeps as its previous version (a
+//! rollback fetches it, ROL-017), checked and kept in the folder; then the folder checked whole and
+//! written to `rollout.releases`. The fault of the read is kept for the operator; it names no
+//! address.
 
 use std::time::Duration;
+
+use updater_signature::PublicKey;
 
 use super::{
     super::{
         Error,
         model::Target,
-        release::{FETCH_DEADLINE, FetchError, ReleaseHost, Shelf, Wanted, fetch, hub_release, public_key},
+        release::{
+            FETCH_DEADLINE, FetchError, ReleaseHost, Shelf, Wanted, fetch, hub_release, public_key,
+        },
         store::{self, Fault, Held, HostRead},
     },
     Rollouts,
@@ -34,22 +40,26 @@ const fn fault_of(error: &FetchError) -> Fault {
         FetchError::Status { .. } => Fault::Status,
         FetchError::Refused(_) => Fault::Refused,
         FetchError::Disk(_) => Fault::Disk,
-        FetchError::Older => Fault::Older,
         FetchError::Late => Fault::Late,
     }
 }
 
-/// Reads the release of this program's version for each target that the folder does not hold.
-/// A build with no release version reads nothing (ROL-051).
+/// Reads each release that the folder does not hold: this program's version for each target,
+/// then each version that a machine needs. A build with no release version reads nothing (ROL-051).
 ///
 /// # Errors
 ///
-/// The database failed. A fault of the host or of the folder is kept, not returned.
+/// The database failed. A fault of the host or of the folder is kept, not returned; the fault of
+/// this program's version comes first.
 pub(super) async fn read(rollouts: &Rollouts, http: &reqwest::Client) -> Result<(), Error> {
     let Some(version) = hub_release() else {
         return Ok(());
     };
     let now = rollouts.clock.now();
+    let mut needed: Vec<Wanted> = [Target::LinuxX8664, Target::DarwinUniversal]
+        .map(|target| Wanted { version, target })
+        .to_vec();
+    needed.extend(store::needed(&rollouts.db).await?);
     let folder = rollouts.folder.clone();
     let opened = tokio::task::spawn_blocking(move || Shelf::open(&folder)).await;
     let (Ok(public), Ok(Ok(shelf))) = (public_key(), opened) else {
@@ -65,17 +75,16 @@ pub(super) async fn read(rollouts: &Rollouts, http: &reqwest::Client) -> Result<
         deadline: FETCH_DEADLINE,
     };
     let mut fault = None;
-    for target in [Target::LinuxX8664, Target::DarwinUniversal] {
-        let (look, key) = (shelf.clone(), public.clone());
-        let kept = tokio::task::spawn_blocking(move || look.release(&key, target, version)).await;
-        if matches!(kept, Ok(Some(_))) {
-            continue;
-        }
-        if let Err(error) = fetch(host, Wanted { version, target }, &public, &shelf).await {
+    for wanted in &needed {
+        if let Some(error) = missing(&shelf, public, host, *wanted).await {
             fault = fault.or(Some(fault_of(&error)));
         }
     }
-    let held = tokio::task::spawn_blocking(move || shelf.held(&public)).await;
+    let held = tokio::task::spawn_blocking(move || {
+        shelf.prune(&needed)?;
+        shelf.held(&public)
+    })
+    .await;
     match held {
         Ok(Ok(held)) => {
             let held: Vec<Held> = held
@@ -92,4 +101,21 @@ pub(super) async fn read(rollouts: &Rollouts, http: &reqwest::Client) -> Result<
     }
     store::write_read(&rollouts.db, HostRead { at: now, fault }).await?;
     Ok(())
+}
+
+/// Fetches `wanted` unless the folder holds it checked; the fault of the fetch, if any.
+async fn missing(
+    shelf: &Shelf,
+    public: PublicKey,
+    host: ReleaseHost<'_>,
+    wanted: Wanted,
+) -> Option<FetchError> {
+    let look = shelf.clone();
+    let kept =
+        tokio::task::spawn_blocking(move || look.release(&public, wanted.target, wanted.version))
+            .await;
+    if matches!(kept, Ok(Some(_))) {
+        return None;
+    }
+    fetch(host, wanted, &public, shelf).await.err()
 }

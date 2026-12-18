@@ -116,16 +116,7 @@ pub(super) async fn write(
     let Some(taken) = store::take_batch(&mut tx, push.device, push.token, now).await? else {
         return Ok(Written::Refused(RefusalCode::TokenRefused));
     };
-    store::record_version(&mut tx, push.device, push.daemon_version, now).await?;
-    store::build::record(&mut tx, push.device, push.daemon_build, now).await?;
-    let arrival = rollout::store::Arrival {
-        installed: push.daemon_version,
-        anima_os: push
-            .daemon_build
-            .is_some_and(|build| build.updater.known() == Updater::AnimaOs),
-        update: push.update,
-    };
-    rollout::push::record_batch(&mut tx, bus, (push.device, push.name), arrival, now).await?;
+    record_daemon(&mut tx, bus, &push, now).await?;
     let since = now - NEW_SERIES_SPAN;
     let created = metrics_store::created_series(&mut tx, push.device, since, &rows.series).await?;
     if created > MAX_NEW_SERIES {
@@ -246,6 +237,31 @@ async fn configure_access(
         changed |= devices::configure_private_access(tx, device, access).await?;
     }
     Ok(changed)
+}
+
+/// What the batch says about the daemon itself: its version, its build and its update (R-122,
+/// R-897, K8 Section 8.1).
+async fn record_daemon(
+    tx: &mut PgConnection,
+    bus: &Bus,
+    push: &Push<'_>,
+    now: DateTime<Utc>,
+) -> Result<(), Error> {
+    store::record_version(&mut *tx, push.device, push.daemon_version, now).await?;
+    store::build::record(&mut *tx, push.device, push.daemon_build, now).await?;
+    rollout::push::record_batch(tx, (bus, now), (push.device, push.name), arrival(push)).await?;
+    Ok(())
+}
+
+/// What the batch says that the rules of a rollout read (K8 Section 8.1).
+fn arrival<'a>(push: &Push<'a>) -> rollout::Arrival<'a> {
+    rollout::Arrival {
+        installed: push.daemon_version,
+        anima_os: push
+            .daemon_build
+            .is_some_and(|build| build.updater.known() == Updater::AnimaOs),
+        update: push.update,
+    }
 }
 
 /// The one event of a daemon that sends again after it was marked stale (MET-018).

@@ -165,3 +165,9 @@ fn rol_031_roll_back_tells_the_previous_version_until_the_machine_has_it() {
     let back = with_said(machine(1), |said| said.previous = Some(version(OLD)));
     assert_eq!(instruction(&back, Aim::Back, &[]), None);
 }
+
+#[test]
+fn rol_032_a_rollback_that_the_hub_asked_for_spends_no_try() {
+    let asked = tried(machine(1), NEW, Outcome::RolledBack(Cause::Asked), 2);
+    assert_eq!(told(&asked, false), Some(tell(NEW, false)));
+}

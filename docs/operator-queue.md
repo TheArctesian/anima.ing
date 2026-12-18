@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (143)
+## 2. Open decisions (146)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -53,6 +53,9 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-MI4 | Does the application set up the agents by itself at the first sign-in? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-C3 | Level 2, parked: which tolerances does the conformance test use? | Set them from the C4 measurements (RNG-032). | [plans/compute-plan.md](plans/compute-plan.md) |
 | OD-C4 | Level 2, parked: are the block adapters offered to the Shard project first? | Yes: offer them to the Shard project first. Keep them in `blocks/` only if Shard does not accept them. | [plans/compute-plan.md](plans/compute-plan.md) |
+| OD-ROL-28 | ROL-031 and ROL-050 ask for a notification when a machine rolls back and when an automatic rollout stops. The notifications of the hub come from the observation… | Open. | [plans/daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) |
+| OD-ROL-29 | "Machines and hub" (ROL-046, R-897) and the computer of the hub. No field tells the hub which device runs the hub program, so U6-hub treats the computer of the… | Open. | [plans/daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) |
+| OD-ROL-30 | A release that a machine runs or keeps as its previous version, and that the release host does not have (for example a build that was never published). The read… | Open. | [plans/daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) |
 | OD-E3 | Later sync only. Aggregator for the US accounts (BofA, Chase, Robinhood, Acorns) | SimpleFIN Bridge. It is for private persons and it is paid, each year. Check each institution on bridge.simplefin.org before payment. HSBC HK and Revolut use st… | [plans/extensions-plan.md](plans/extensions-plan.md) |
 | OD-E8 | Obsidian two-way sync | Read-only in this version (WRT-005). Decide after XP-03. | [plans/extensions-plan.md](plans/extensions-plan.md) |
 | OD-E10 | Later holdings only. Price source for holdings that the source does not price | IBKR, Coinbase and Gemini give their own prices. For MetaMask tokens and the SimpleFIN holdings, select one free price API. | [plans/extensions-plan.md](plans/extensions-plan.md) |
@@ -226,8 +229,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (420)
-## 4. Checks that only the operator can do (421)
+## 4. Checks that only the operator can do (423)
 
 | Check | What |
 | --- | --- |
@@ -616,6 +618,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-450 | The build that a real daemon reports (U29, ROL-051, R-897, AOS-030) |
 | HT-449 | The restart into an update when idle (U18) |
 | HT-448 | The web page offers the new build and reloads by itself (U19, UPD-016) |
+| HT-NEW-u6hubrollout | A rollout of a real daemon release updates two machines and rolls one back (U6-hub) |
 | HT-NEW-u6hubfetch | The hub reads, checks and keeps a published daemon release (U6-hub) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |

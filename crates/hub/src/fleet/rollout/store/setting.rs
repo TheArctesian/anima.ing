@@ -23,17 +23,15 @@ pub enum Fault {
     Status,
     Refused,
     Disk,
-    Older,
     Late,
 }
 
-const FAULTS: [(Fault, &str); 7] = [
+const FAULTS: [(Fault, &str); 6] = [
     (Fault::Address, "address"),
     (Fault::Unreachable, "unreachable"),
     (Fault::Status, "status"),
     (Fault::Refused, "refused"),
     (Fault::Disk, "disk"),
-    (Fault::Older, "older"),
     (Fault::Late, "late"),
 ];
 

@@ -282,6 +282,14 @@ pub fn release_host_from_env(env: &BTreeMap<String, String>) -> Result<String, E
     releases::public_base(env)
 }
 
+/// The origin of the release host, read only for a hub that keeps daemon releases (ROL-006).
+fn release_host(env: &BTreeMap<String, String>) -> Result<Option<String>, Error> {
+    match optional_root(env, RELEASE_STORE)? {
+        Some(_) => releases::public_base(env).map(Some),
+        None => Ok(None),
+    }
+}
+
 /// Build the configuration from `env`, applying defaults for unset variables.
 ///
 /// # Errors
@@ -339,10 +347,7 @@ pub fn from_env(env: &BTreeMap<String, String>) -> Result<Config, Error> {
         data_key_dir: optional_root(env, DATA_KEY_DIR)?,
         files_dir: optional_root(env, FILES_DIR)?,
         release_store: optional_root(env, RELEASE_STORE)?,
-        release_host: match optional_root(env, RELEASE_STORE)? {
-            Some(_) => Some(releases::public_base(env)?),
-            None => None,
-        },
+        release_host: release_host(env)?,
         artifact_storage: artifacts::from_env(env)?,
         routes: routes::from_env(env)?,
         runner: runner::from_env(env)?,

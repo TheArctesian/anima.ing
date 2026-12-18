@@ -38,7 +38,7 @@ pub use routes::daemon_router;
 pub use stale::spawn_stale_watch;
 pub(crate) use store::follow::FollowEnrollments;
 pub(super) use store::{
-    build::builds as daemon_builds, daemon_needs, daemon_versions, recoverable,
+    build::builds as daemon_builds, daemon_needs, daemon_versions, ended_tokens, recoverable,
 };
 
 use chrono::{DateTime, Utc};

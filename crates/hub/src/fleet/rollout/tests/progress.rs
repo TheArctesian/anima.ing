@@ -186,3 +186,11 @@ fn a_rollout_with_no_step_is_complete() {
     empty.steps.clear();
     assert_eq!(next(&empty, &[], at(0)), Next::Finish);
 }
+
+#[test]
+fn rol_027_a_rollback_that_the_hub_asked_for_is_not_a_failed_machine() {
+    let asked = tried(machine(1), NEW, Outcome::RolledBack(Cause::Asked), 1);
+    assert_eq!(standing(&asked, version(NEW)), Standing::Left);
+    let failed = rolled_back(machine(1), NEW, 1);
+    assert_eq!(standing(&failed, version(NEW)), Standing::Failed);
+}

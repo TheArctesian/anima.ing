@@ -68,6 +68,7 @@ pub mod snapshot;
 pub mod sources;
 pub mod tags;
 pub mod timeline;
+pub mod updates;
 pub mod vpn;
 pub mod web_interfaces;
 pub mod workflows;

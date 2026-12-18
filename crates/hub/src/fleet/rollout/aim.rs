@@ -126,5 +126,6 @@ pub fn again_spent(
     };
     installed == Some(again.version)
         || now - sent_at >= AGAIN_FOR
-        || (try_text(last) != again.from && last.is_some_and(|tried| tried.version == again.version))
+        || (try_text(last) != again.from
+            && last.is_some_and(|tried| tried.version == again.version))
 }

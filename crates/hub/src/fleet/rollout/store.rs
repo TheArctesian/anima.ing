@@ -5,8 +5,10 @@ mod releases;
 mod rollouts;
 mod setting;
 
-pub use machines::{Arrival, Recorded, ask_again, hold, machine, machine_in, machines, record, told};
-pub use releases::{Held, held, replace};
+pub use machines::{
+    Arrival, Recorded, ask_again, hold, machine, machine_in, machines, record, told,
+};
+pub use releases::{Held, held, needed, replace};
 pub use rollouts::{
     Begun, Mark, Recorded as RecordedRollout, StepMark, begin, by_id, mark, mark_step, newest,
 };

@@ -32,6 +32,7 @@ use crate::{
             warnings::{AccessWarning, access_warnings},
         },
         metrics::{self, Battery, DaemonNeed, Gpu, MetricRange, MetricSeries, Readings, Storage},
+        rollout,
         trust::graphql::{ServerCertificatesByDevice, VncCertificateKey},
         web_interfaces::{Suggestion, WebInterface},
     },
@@ -310,6 +311,17 @@ impl Device {
             .load_one(self.id)
             .await
             .map_err(internal)
+    }
+
+    /// The update of the device's daemon (K8 Section 8.4), when the source is DAEMON (R-900).
+    async fn update(&self, ctx: &Context<'_>) -> Result<Option<rollout::graphql::DeviceUpdate>> {
+        if self.metrics_source != MetricsSource::Daemon {
+            return Ok(None);
+        }
+        let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
+        rollout::graphql::device_update(schema_dependency::<PgPool>(ctx)?, self.id, now)
+            .await
+            .map(Some)
     }
 
     /// The `confirmed` and the `waiting` key of the device's daemon, the `confirmed` key first;

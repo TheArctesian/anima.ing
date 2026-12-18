@@ -5,7 +5,8 @@ use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
 use super::super::{
-    model::{Release, Target},
+    model::Release,
+    release::{Wanted, target_text},
     said::target_named,
 };
 
@@ -16,13 +17,6 @@ pub struct Held {
     /// An automatic rollout never takes it (ROL-036).
     pub restore_needed: bool,
     pub size: u64,
-}
-
-pub(super) const fn target_text(target: Target) -> &'static str {
-    match target {
-        Target::LinuxX8664 => "linux-x86_64",
-        Target::DarwinUniversal => "darwin-universal",
-    }
 }
 
 /// Keeps `held` as each release that the folder holds, in place of the releases before.
@@ -77,6 +71,31 @@ pub async fn held(db: &PgPool) -> Result<Vec<Held>, sqlx::Error> {
             })
         })
         .collect();
-    held.sort_by(|a, b| b.release.version.cmp(&a.release.version));
+    held.sort_by_key(|one| std::cmp::Reverse(one.release.version));
     Ok(held)
+}
+
+/// The version that each machine runs and the version that it keeps as its previous one, for the
+/// target that it said: the releases that a rollback needs (ROL-017, ROL-027).
+///
+/// # Errors
+///
+/// The database failed.
+pub async fn needed(db: &PgPool) -> Result<Vec<Wanted>, sqlx::Error> {
+    let rows: Vec<(String, String)> = sqlx::query_as(
+        "SELECT DISTINCT machines.target, version FROM rollout.machines \
+         CROSS JOIN LATERAL unnest(ARRAY[machines.installed, machines.previous]) AS version \
+         WHERE machines.said AND machines.target IS NOT NULL AND version IS NOT NULL",
+    )
+    .fetch_all(db)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .filter_map(|(target, version)| {
+            Some(Wanted {
+                version: version.parse().ok()?,
+                target: target_named(&target)?,
+            })
+        })
+        .collect())
 }

@@ -131,7 +131,6 @@ async fn push(
     let gpus: Option<Vec<Gpu>> = converted(accepted.gpus);
     let drives: Option<Vec<Drive>> = converted(accepted.drives);
     let batteries: Option<Vec<Battery>> = converted(accepted.batteries);
-    let held = accepted.keys;
     let distribution = accepted.distribution.as_deref().and_then(Distribution::new);
     let pushed = Push {
         device,
@@ -163,7 +162,7 @@ async fn push(
             if kept > 0 {
                 publish(state, device, &rows).await;
             }
-            let details = (held, wants_salt, receipts);
+            let details = (accepted.keys, wants_salt, receipts);
             answer(state, (device, signed), details, (now, headers)).await
         }
         Ok(Written::Refused(code)) => Err(refused(code)),

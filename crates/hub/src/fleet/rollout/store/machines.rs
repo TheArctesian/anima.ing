@@ -180,7 +180,10 @@ pub async fn record(
     .bind(update.map(|update| update.busy))
     .bind(last.map(|last| last.version.as_str()))
     .bind(last.map(|last| result_text(last.result)))
-    .bind(last.and_then(|last| last.cause).map(|code| cause_text(cause(code))))
+    .bind(
+        last.and_then(|last| last.cause)
+            .map(|code| cause_text(cause(code))),
+    )
     .bind(last.map(|last| i16::from(last.tries)))
     .execute(conn)
     .await?;
@@ -247,7 +250,7 @@ pub async fn machines(db: &PgPool) -> Result<Vec<Recorded>, sqlx::Error> {
 pub async fn told(
     db: &PgPool,
     device: DeviceId,
-    (version, again_sent, again_spent): (Option<Version>, bool, bool),
+    (version, sends_again, again_ended): (Option<Version>, bool, bool),
     now: DateTime<Utc>,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
@@ -257,11 +260,11 @@ pub async fn told(
     )
     .bind(device)
     .bind(version.map(|version| version.to_string()))
-    .bind(again_sent)
+    .bind(sends_again)
     .bind(now)
     .execute(db)
     .await?;
-    if again_spent {
+    if again_ended {
         sqlx::query(
             "UPDATE rollout.machines SET again_version = NULL, again_asked_at = NULL, \
                  again_sent_at = NULL, again_from = NULL WHERE device_id = $1",
@@ -279,7 +282,11 @@ pub async fn told(
 /// # Errors
 ///
 /// The database failed.
-pub async fn hold(conn: &mut PgConnection, device: DeviceId, held: bool) -> Result<(), sqlx::Error> {
+pub async fn hold(
+    conn: &mut PgConnection,
+    device: DeviceId,
+    held: bool,
+) -> Result<(), sqlx::Error> {
     sqlx::query(
         "INSERT INTO rollout.machines (device_id, held) VALUES ($1, $2) \
          ON CONFLICT (device_id) DO UPDATE SET held = EXCLUDED.held",

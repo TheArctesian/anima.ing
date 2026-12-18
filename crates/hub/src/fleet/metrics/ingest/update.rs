@@ -106,7 +106,7 @@ async fn released(
     let shelf = state.releases.clone().ok_or_else(no_release)?;
     let recorded = {
         let _request = state.turns.request().await.ok_or(Stop::Busy)?;
-        rollout::store::machine(&state.db, device)
+        rollout::recorded_machine(&state.db, device)
             .await
             .map_err(|error| Stop::Failed(Error::Rollout(error.into())))?
             .ok_or_else(no_release)?
@@ -123,8 +123,13 @@ async fn released(
     .ok()
     .flatten()
     .ok_or_else(no_release)?;
-    served(&asked, recorded.told, recorded.said.as_ref(), std::slice::from_ref(&kept))
-        .ok_or_else(no_release)?;
+    served(
+        &asked,
+        recorded.told,
+        recorded.said.as_ref(),
+        std::slice::from_ref(&kept),
+    )
+    .ok_or_else(no_release)?;
     Ok((kept, turn))
 }
 
@@ -149,10 +154,12 @@ async fn file_reply(
     };
     let held = (turn, permit);
     let ends = tokio::time::sleep(FILE_DEADLINE);
-    let stream = ReaderStream::new(opened).take_until(ends).map(move |chunk| {
-        let _held = &held;
-        chunk
-    });
+    let stream = ReaderStream::new(opened)
+        .take_until(ends)
+        .map(move |chunk| {
+            let _held = &held;
+            chunk
+        });
     let headers = [
         (header::CONTENT_TYPE, "application/octet-stream".to_owned()),
         (header::CONTENT_LENGTH, length.to_string()),

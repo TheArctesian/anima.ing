@@ -133,7 +133,7 @@ create table rollout.setting (
     window_time_zone text null check (char_length(window_time_zone) between 1 and 64),
     read_at timestamptz null,
     read_fault text null check (read_fault in (
-        'address', 'unreachable', 'status', 'refused', 'disk', 'older', 'late'
+        'address', 'unreachable', 'status', 'refused', 'disk', 'late'
     )),
     constraint setting_window_whole check (
         (window_days is null and window_start is null and window_hours is null

@@ -52,6 +52,12 @@ pub async fn instruct(
     let told = aim.and_then(|aim| instruction(&machine, aim, &held));
     let sends_again = matches!(aim, Some(Aim::Forward { again: true, .. }))
         && told.is_some_and(|told| told.again);
-    store::told(db, device, (told.map(|told| told.version), sends_again, spent), now).await?;
+    store::told(
+        db,
+        device,
+        (told.map(|told| told.version), sends_again, spent),
+        now,
+    )
+    .await?;
     Ok(told)
 }

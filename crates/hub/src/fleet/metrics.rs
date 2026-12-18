@@ -203,6 +203,19 @@ pub async fn stale_daemons(db: &PgPool, devices: &[DeviceId]) -> Result<HashSet<
     Ok(crate::fleet::devices::stale_reporters(db, devices).await?)
 }
 
+/// The devices whose daemon token and its renewal both ended: their daemon must enrol again
+/// (MET-013, ROL-043).
+///
+/// # Errors
+/// `Database` when the query fails.
+pub async fn ended_daemon_tokens(
+    db: &PgPool,
+    devices: &[DeviceId],
+    now: DateTime<Utc>,
+) -> Result<HashSet<DeviceId>, Error> {
+    Ok(ingest::ended_tokens(db, devices, now).await?)
+}
+
 /// The daemon version from each device's last batch; a device without one has no entry (R-122,
 /// ROL-051).
 ///

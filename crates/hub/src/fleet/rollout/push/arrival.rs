@@ -22,16 +22,17 @@ use crate::{
 /// The database failed.
 pub async fn record_batch(
     conn: &mut PgConnection,
-    bus: &Bus,
+    (bus, now): (&Bus, DateTime<Utc>),
     (device, name): (DeviceId, &str),
     arrival: Arrival<'_>,
-    now: DateTime<Utc>,
 ) -> Result<(), Error> {
     let before = store::record(&mut *conn, device, arrival, now).await?;
     let Some(after) = store::machine_in(&mut *conn, device).await? else {
         return Ok(());
     };
-    let last_before = before.and_then(|recorded| recorded.said).and_then(|said| said.last);
+    let last_before = before
+        .and_then(|recorded| recorded.said)
+        .and_then(|said| said.last);
     let last = after.said.and_then(|said| said.last);
     if let Some(tried) = last.filter(|_| try_text(last) != try_text(last_before)) {
         events::record(conn, bus, now, event(device, name, tried)).await?;
@@ -65,11 +66,21 @@ fn event(device: DeviceId, name: &str, tried: Try) -> NewEvent {
         ),
         Outcome::Refused(cause) => (
             Severity::Warning,
-            format!("The daemon on {name} refused {version}: {}.", cause_words(cause)),
+            format!(
+                "The daemon on {name} refused {version}: {}.",
+                cause_words(cause)
+            ),
+        ),
+        Outcome::RolledBack(Cause::Asked) => (
+            Severity::Info,
+            format!("The daemon on {name} rolled back from {version}, as the hub asked."),
         ),
         Outcome::RolledBack(cause) => (
             Severity::Error,
-            format!("The daemon on {name} rolled back from {version}: {}.", cause_words(cause)),
+            format!(
+                "The daemon on {name} rolled back from {version}: {}.",
+                cause_words(cause)
+            ),
         ),
     };
     NewEvent {

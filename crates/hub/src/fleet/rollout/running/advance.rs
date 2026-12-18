@@ -48,8 +48,12 @@ pub(super) async fn advance(db: &PgPool, bus: &Bus, now: DateTime<Utc>) -> Resul
         Next::Start(position) if open.phase() == Phase::Running && may => {
             store::mark_step(db, open.id, StepMark::Started(position), now).await?;
         }
-        Next::Good(position) => store::mark_step(db, open.id, StepMark::Good(position), now).await?,
-        Next::Stop(device) if open.stopped_for.is_none() => halt(db, bus, open, device, now).await?,
+        Next::Good(position) => {
+            store::mark_step(db, open.id, StepMark::Good(position), now).await?;
+        }
+        Next::Stop(device) if open.stopped_for.is_none() => {
+            halt(db, bus, (open, device), now).await?;
+        }
         Next::Finish => {
             let mut conn = db.acquire().await?;
             store::mark(&mut conn, open.id, Mark::Finished, now).await?;
@@ -64,8 +68,7 @@ pub(super) async fn advance(db: &PgPool, bus: &Bus, now: DateTime<Utc>) -> Resul
 async fn halt(
     db: &PgPool,
     bus: &Bus,
-    rollout: &RecordedRollout,
-    device: crate::ids::DeviceId,
+    (rollout, device): (&RecordedRollout, crate::ids::DeviceId),
     now: DateTime<Utc>,
 ) -> Result<(), Error> {
     let name = devices::get(db, device)

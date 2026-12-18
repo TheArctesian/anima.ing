@@ -1,3 +1,5 @@
+pub mod updates;
+
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

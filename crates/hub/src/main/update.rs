@@ -41,7 +41,12 @@ pub(super) async fn run(
         origin: &origin,
         deadline: FETCH_DEADLINE,
     };
-    let kept = fetch(host, Wanted { version, target }, &public, &shelf).await?;
+    let wanted = Wanted { version, target };
+    let kept = fetch(host, wanted, &public, &shelf).await?;
+    // The release just fetched stays; each other one below the two highest goes (ROL-008).
+    shelf
+        .prune(&[wanted])
+        .map_err(|error| StartError::Folder(error.kind()))?;
     Ok(format!(
         "Kept: anima-daemon {} for {named} of {} bytes, checked with the public key of this program.",
         kept.release.version, kept.size

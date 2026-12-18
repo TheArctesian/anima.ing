@@ -3,7 +3,8 @@
 //!
 //! A release comes in through a private folder of its own and gets its place with one rename, so
 //! the folder of a release is whole or absent. The hub keeps the two highest versions of each
-//! target: the current release and the release before it. Each read checks the record and the file
+//! target, and each version that a machine runs or keeps as its previous version: a rollback
+//! fetches the release of the version it goes back to (ROL-017, ROL-027). Each read checks the record and the file
 //! again with the public key, and a folder that fails the check is removed: the folder is a copy of
 //! the release host, not a source of trust (ROL-007).
 
@@ -20,14 +21,15 @@ use updater_signature::PublicKey;
 
 use super::{
     super::model::{Release, Target},
-    fetch::FetchError,
+    fetch::{FetchError, Wanted},
 };
 use crate::fleet::builds::Version;
 
 /// The most bytes of a signature file (K8 Section 8.3).
 pub const MAX_SIGNATURE_BYTES: usize = daemon_core::wire::MAX_SIGNATURE_BYTES;
 
-/// The releases that the hub keeps for each target: the current one and the one before (ROL-008).
+/// The highest releases that the hub keeps for each target: the current one and the one before
+/// (ROL-008).
 const KEPT_FOR_EACH_TARGET: usize = 2;
 
 /// The start of the name of a folder that a release comes in through.
@@ -59,7 +61,9 @@ pub(super) struct Incoming {
     folder: tempfile::TempDir,
 }
 
-pub(super) const fn target_text(target: Target) -> &'static str {
+/// The text of a target in K8 Section 8.1 and in the paths of the release host.
+#[must_use]
+pub const fn target_text(target: Target) -> &'static str {
     match target {
         Target::LinuxX8664 => "linux-x86_64",
         Target::DarwinUniversal => "darwin-universal",
@@ -225,13 +229,13 @@ impl Shelf {
         Ok(Incoming { folder })
     }
 
-    /// Gives `incoming` its place as the folder of `release`, then removes each release of the
-    /// target below the two highest. A folder of the same release that is there already is replaced,
-    /// because only `incoming` was checked now. Returns the folder of the release.
+    /// Gives `incoming` its place as the folder of `release`. A folder of the same release that is
+    /// there already is replaced, because only `incoming` was checked now. Returns the folder of
+    /// the release.
     ///
     /// # Errors
     ///
-    /// A rename or a removal failed; `Older` when the release is below the two that stay.
+    /// A rename failed.
     pub(super) fn keep(&self, incoming: Incoming, release: Release) -> Result<PathBuf, FetchError> {
         let target = self.root.join(target_text(release.target));
         fs::create_dir_all(&target)?;
@@ -242,19 +246,25 @@ impl Shelf {
         }
         fs::rename(incoming.folder.keep(), &place)?;
         drop(replaced);
-        let versions = versions_of(&target)?;
-        let stays = versions
-            .iter()
-            .take(KEPT_FOR_EACH_TARGET)
-            .any(|(version, _)| *version == release.version);
-        for (_, stale) in versions.into_iter().skip(KEPT_FOR_EACH_TARGET) {
-            fs::remove_dir_all(stale)?;
+        Ok(place)
+    }
+
+    /// Removes each release of a target below its two highest that `needed` does not name: the
+    /// version that a machine runs or keeps as its previous version stays (ROL-017).
+    ///
+    /// # Errors
+    ///
+    /// The folder cannot be read, or a removal failed.
+    pub fn prune(&self, needed: &[Wanted]) -> io::Result<()> {
+        for target in [Target::LinuxX8664, Target::DarwinUniversal] {
+            let versions = versions_of(&self.root.join(target_text(target)))?;
+            for (version, stale) in versions.into_iter().skip(KEPT_FOR_EACH_TARGET) {
+                if !needed.contains(&Wanted { version, target }) {
+                    fs::remove_dir_all(stale)?;
+                }
+            }
         }
-        if stays {
-            Ok(place)
-        } else {
-            Err(FetchError::Older)
-        }
+        Ok(())
     }
 
     /// Each kept release, highest version first for each target, after its check of ROL-010. A

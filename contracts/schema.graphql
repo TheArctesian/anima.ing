@@ -712,7 +712,6 @@ enum ReleaseHostFault {
   STATUS
   REFUSED
   DISK
-  OLDER
   LATE
 }
 
