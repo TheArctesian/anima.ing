@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+import { ON_TITLE } from '../code-shell/draft';
 import { installDesktopShell } from '../threads/desktop-shell';
 import { EVERY_STATE, IDS } from '../threads/scenario';
 
@@ -132,7 +133,7 @@ async function openStream(page: Page, context: BrowserContext): Promise<void> {
   });
   await (await installSyntheticHub(context)).signIn();
   await page.goto(`${HUB_ORIGIN}/code`);
-  await page.getByRole('button', { name: /Why does the gates run stop at limits/ }).first().click({ timeout: 5_000 });
+  await page.getByRole('button', { name: /Why does the gates run stop at limits/ }).first().click({ ...ON_TITLE, timeout: 5_000 });
   await expect(page.getByRole('region', { name: 'Conversation' }).getByText(/So the way out of a failed limit/)).toBeVisible();
   const initialRow = EVERY_STATE.running.find((row) => row['id'] === IDS.talked);
   expect(initialRow).toBeDefined();

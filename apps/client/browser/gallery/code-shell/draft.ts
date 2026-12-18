@@ -3,8 +3,11 @@ import { HEIGHT } from '../shots';
 
 export const card = (inbox: Locator, title: string): Locator => inbox.getByRole('button', { name: new RegExp(title) }).first();
 
+/** A pointer on a thread row aims at the start of its title: on hover the row's actions cover the middle of the row. */
+export const ON_TITLE = { position: { x: 24, y: 12 } } as const;
+
 export async function newThread(page: Page, inbox: Locator, picking: boolean): Promise<readonly Locator[]> {
-  await card(inbox, 'Review the sign-in flow').click();
+  await card(inbox, 'Review the sign-in flow').click(ON_TITLE);
   await inbox.getByRole('button', { name: 'New thread' }).click();
   await page.mouse.move(1000, HEIGHT / 2);
   const heading = page.getByRole('heading', { name: /What should we build in/ });

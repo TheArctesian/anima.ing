@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { installDesktopShell } from '../threads/desktop-shell';
+import { ON_TITLE } from '../code-shell/draft';
 import { EVERY_STATE, IDS } from '../threads/scenario';
 
 const TITLE = /Why does the gates run stop at limits/;
@@ -42,7 +43,7 @@ test('earlier runner pages preserve the visible turn and leave with their select
   });
   await (await installSyntheticHub(context)).signIn();
   await page.goto(`${HUB_ORIGIN}/code`);
-  await page.getByRole('button', { name: TITLE }).first().click();
+  await page.getByRole('button', { name: TITLE }).first().click(ON_TITLE);
   const conversation = page.getByRole('region', { name: 'Conversation' });
   const retainedPrompt = conversation.getByText(FIRST_VISIBLE, { exact: true });
   await expect(retainedPrompt).toBeAttached();
@@ -108,7 +109,7 @@ for (const provider of [
     });
     await (await installSyntheticHub(context)).signIn();
     await page.goto(`${HUB_ORIGIN}/code`);
-    await page.getByRole('button', { name: TITLE }).first().click();
+    await page.getByRole('button', { name: TITLE }).first().click(ON_TITLE);
     const conversation = page.getByRole('region', { name: 'Conversation' });
     await expect(conversation.getByText(FIRST_VISIBLE, { exact: true })).toBeAttached();
 

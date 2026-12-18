@@ -3,6 +3,7 @@ import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { installDesktopShell } from '../threads/desktop-shell';
 import { EVERY_STATE, IDS } from '../threads/scenario';
+import { ON_TITLE } from './draft';
 
 const PROJECT = 'a-very-long-project-name-for-the-device-dashboard';
 const TITLE = 'Why does the gates run stop at limits?';
@@ -44,7 +45,7 @@ for (const { width, textSize } of [{ width: 800, textSize: 100 }, { width: 1280,
     const restingProject = await horizontalEdges(project);
     const restingTitle = await horizontalEdges(title);
 
-    await thread.hover();
+    await thread.hover(ON_TITLE);
     await settle.click({ trial: true });
     expect(restingProject.right).toBeLessThanOrEqual((await horizontalEdges(snooze)).left);
     expect(await horizontalEdges(project)).toEqual(restingProject);

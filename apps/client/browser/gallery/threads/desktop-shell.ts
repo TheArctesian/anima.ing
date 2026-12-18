@@ -3,7 +3,7 @@ import { BEARER_TOKEN, HUB_ORIGIN } from '../../synthetic/access';
 
 /** A stand-in desktop shell for the Threads shots (THR-011); it reaches no runner, session file or key store of this computer. */
 
-/** A string `@<minutes>` is a time that many minutes from the shot (`@-10`). */
+/** A string `@<minutes>` is a time that many minutes from the shot (`@-10`, `@-0.7`); other strings that start with `@` stay text. */
 export interface Scenario {
   readonly rows: readonly Record<string, unknown>[];
   readonly threads: Readonly<Record<string, Record<string, unknown>>>;
@@ -43,7 +43,7 @@ interface Gallery {
 function seedRunner(made: Scenario): void {
   const now = Date.now();
   const timed = (value: unknown): unknown => {
-    if (typeof value === 'string' && /^@-?[0-9]+$/.test(value)) return new Date(now + Number(value.slice(1)) * 60_000).toISOString();
+    if (typeof value === 'string' && /^@-?[0-9]+(?:\.[0-9]+)?$/.test(value)) return new Date(now + Number(value.slice(1)) * 60_000).toISOString();
     if (Array.isArray(value)) return value.map(timed);
     if (typeof value === 'object' && value !== null) return Object.fromEntries(Object.entries(value).map(([key, each]) => [key, timed(each)]));
     return value;
