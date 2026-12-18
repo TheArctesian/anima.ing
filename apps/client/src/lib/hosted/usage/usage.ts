@@ -1,10 +1,6 @@
 import { formatBytes } from '$lib/metrics/units';
-
-/** An amount before tax, in the smallest unit of its currency. */
-export interface Money {
-  readonly minor: number;
-  readonly currency: string;
-}
+import { amountText, isCurrency, type Money } from './money';
+import { parseMonthly, type MonthlyUsage } from './monthly';
 
 /** From the pool's answer (`contracts/account-usage.md`, HMD-073); the hub holds none of it. */
 export interface AccountUsage {
@@ -21,6 +17,8 @@ export interface AccountUsage {
   /** Another account pays for this hub; never which one. */
   readonly paidByAnother: boolean;
   readonly disk: { readonly limitBytes: number; readonly usedBytes: number | null };
+  /** The monthly usage of the account (R-906, HM-T69); `null` from a pool that gives no `budget`, as with its budget switched off. */
+  readonly monthly: MonthlyUsage | null;
   readonly owes: boolean;
 }
 
@@ -87,7 +85,7 @@ export function parseUsage(value: unknown, hubId?: string): AccountUsage | undef
   if (!isRecord(value) || !isCount(value.until) || typeof value.period !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(value.period)) return undefined;
   const [hub, counted] = [hubOfPage(value.hubs, hubId), seconds(value.lines)];
   if (hub === undefined || counted === undefined || !isCount(value.total) || typeof value.prices_set !== 'boolean') return undefined;
-  if (typeof value.currency !== 'string' || !/^[a-zA-Z]{3}$/.test(value.currency)) return undefined;
+  if (!isCurrency(value.currency)) return undefined;
   const [charged, currency] = [hub.plan !== 'free', value.currency.toUpperCase()];
   const priced = charged && value.prices_set;
   const amount = priced ? { minor: value.total, currency } : null;
@@ -102,6 +100,7 @@ export function parseUsage(value: unknown, hubId?: string): AccountUsage | undef
     price,
     paidByAnother: hub.paidByAnother,
     disk: { limitBytes: hub.limitBytes, usedBytes: hub.usedBytes },
+    monthly: parseMonthly(value.budget),
     owes: value.owes === true,
   };
 }
@@ -109,12 +108,6 @@ export function parseUsage(value: unknown, hubId?: string): AccountUsage | undef
 export function hoursText(seconds: number): string {
   const hours = seconds / 3600;
   return hours < 10 ? `${(Math.floor(hours * 10) / 10).toString()} h` : `${Math.floor(hours).toString()} h`;
-}
-
-export function amountText(value: NonNullable<AccountUsage['amount']>, locale?: string): string {
-  const format = new Intl.NumberFormat(locale, { style: 'currency', currency: value.currency });
-  const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
-  return format.format(value.minor / 10 ** digits);
 }
 
 /** A price as the site writes it: "$19", and the cents only when it has some. */

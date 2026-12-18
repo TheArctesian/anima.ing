@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { POOL_ANSWER, withHub } from './usage.fixture';
-import { NOT_CHARGED, PAID_BY_ANOTHER, amountText, billingText, figuresTime, hoursText, hubDataBytes, parseUsage, planDiskText, priceText } from './usage';
+import { amountText } from './money';
+import { NOT_CHARGED, PAID_BY_ANOTHER, billingText, figuresTime, hoursText, hubDataBytes, parseUsage, planDiskText, priceText } from './usage';
 
 
 describe('the figures of the account (HMD-073, contracts/account-usage.md)', () => {

@@ -44,7 +44,8 @@ describe('Plan and billing in Settings on a hosted hub (HM-T68)', () => {
   });
 
   it('shows no price and no amount on the free plan, and says that nothing is charged', async () => {
-    await rows(figures(withHub({ plan: 'free', month_price: { running: 0, asleep: 0 } })));
+    const free = withHub({ plan: 'free', month_price: { running: 0, asleep: 0 } });
+    await rows(figures({ ...free, budget: { ...POOL_ANSWER.budget, state: 'no_budget' } }));
     const shown = words();
     expect(shown).toContain('Free');
     expect(shown).toContain(NOT_CHARGED);
@@ -57,6 +58,17 @@ describe('Plan and billing in Settings on a hosted hub (HM-T68)', () => {
     const shown = words();
     expect(shown).toContain(NOT_AVAILABLE);
     expect(shown).toContain('$4.12');
+  });
+
+  it('HM-T69: shows the monthly usage and the extra use between the month so far and the billing, and nothing new with no budget', async () => {
+    await rows(figures());
+    const shown = words();
+    const at = ['This month so far', 'Monthly usage', '42% used', 'Extra use', 'On, up to $20.00 a month', 'Billing'].map((text) => shown.indexOf(text));
+    expect(at.every((place, index) => place > (at[index - 1] ?? -1))).toBe(true);
+    if (app) await unmount(app);
+    await rows(figures({ ...POOL_ANSWER, budget: undefined }));
+    expect(words()).not.toMatch(/Monthly usage|Extra use/);
+    expect(words()).toContain('Billing');
   });
 
   it('points to the account when it owes, and says what to do with no sign-in or no answer', async () => {

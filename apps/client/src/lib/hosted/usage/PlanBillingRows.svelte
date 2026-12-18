@@ -1,13 +1,14 @@
 <script lang="ts">
   import Icon from '$lib/icons/Icon.svelte';
   import SettingRow from '$lib/settings/SettingRow.svelte';
+  import { amountText } from './money';
+  import { monthlyRows } from './monthly';
   import {
     ACCOUNT_PAGE,
     ESTIMATE_NOTE,
     NOT_AVAILABLE,
     OWES,
     SIGNED_OUT,
-    amountText,
     billingText,
     figuresTime,
     hoursText,
@@ -57,6 +58,14 @@
     {/snippet}
     {#if usage.plan.charged}<span class="value">{soFar(usage)}</span>{/if}
   </SettingRow>
+  {#if usage.monthly !== null}
+    {#each monthlyRows(usage.monthly) as row (row.label)}
+      <SettingRow label={row.label}>
+        {#snippet hint()}{#if row.hint !== null}<p class="hint">{row.hint}</p>{/if}{/snippet}
+        <span class="value">{row.value}</span>
+      </SettingRow>
+    {/each}
+  {/if}
   <SettingRow label="Billing">
     {#snippet hint()}<p class="hint">{sentences(billingText(usage), usage.owes && OWES)}</p>{/snippet}
     <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the account page on cloud.anima.ing, not a route of this app -->

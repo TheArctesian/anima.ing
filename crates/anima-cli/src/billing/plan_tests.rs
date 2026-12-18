@@ -1,13 +1,13 @@
 use serde_json::{Value, json};
 
+use super::money::{Money, amount_text};
 use super::plan::{
-    ESTIMATE_NOTE, Money, NOT_CHARGED, PAID_BY_ANOTHER, amount_text, billing_text, hours_text,
-    parse, price_text,
+    ESTIMATE_NOTE, NOT_CHARGED, PAID_BY_ANOTHER, billing_text, hours_text, parse, price_text,
 };
 
 /// The example of `contracts/account-usage.md`, with a sample price that is not one of
 /// Anima.ing (R-434).
-fn answer() -> Value {
+pub(super) fn answer() -> Value {
     json!({
         "version": 1, "account": "cus_test", "period": "2026-11", "until": 1_795_161_600_u64,
         "currency": "usd", "total": 412, "prices_set": true,

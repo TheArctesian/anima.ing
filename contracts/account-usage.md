@@ -1,6 +1,6 @@
 # The figures of an account for the page of a hosted hub
 
-Status: **proposed**, version 0.6, 2026-12-11. Version 0.6 adds `hubs[].month_price` (HM-D43, R-846) and the readers of task HM-T68: Settings, `anima billing` and the MCP tool `anima_billing_plan`. HMD-073 in form B of [hosted-mode.md](../docs/proposals/hosted-mode.md) Section 6.11 (approved, R-304) says that the page of the hub takes the figures of the account from the account, "in one form, which the contract defines once". This file is that form, as the sessions of the pool (`anima-cloud`), of the account site (`anima-site`) and of the hub agreed it on 2026-11-20. The body is the answer of the pool for an account and a month; the pool owns its members. It stays proposed until the route and the path are built; it changes only by a ruling after that (CON-001). Task HM-T39 builds the client against it.
+Status: **proposed**, version 0.7, 2026-12-18. Version 0.7 adds `budget`, the monthly usage of the month of now, and the words that Settings, `anima billing` and the MCP tool give it (R-906, HM-T69; Section 2.1). Version 0.6 adds `hubs[].month_price` (HM-D43, R-846) and the readers of task HM-T68: Settings, `anima billing` and the MCP tool `anima_billing_plan`. HMD-073 in form B of [hosted-mode.md](../docs/proposals/hosted-mode.md) Section 6.11 (approved, R-304) says that the page of the hub takes the figures of the account from the account, "in one form, which the contract defines once". This file is that form, as the sessions of the pool (`anima-cloud`), of the account site (`anima-site`) and of the hub agreed it on 2026-11-20. The body is the answer of the pool for an account and a month; the pool owns its members. It stays proposed until the route and the path are built; it changes only by a ruling after that (CON-001). Task HM-T39 builds the client against it.
 
 ## 1. Who answers, and to whom
 
@@ -30,6 +30,17 @@ The request names no account, no hub and no month: each way in answers only for 
   "hubs": [
     { "id": "h1", "state": "running", "size": "solo", "plan": "hobby", "paid_by_another": false, "disk_limit_bytes": 10000000000, "disk_used_bytes": 2500000000, "month_price": { "running": 700, "asleep": 700 } }
   ],
+  "budget": {
+    "version": 1,
+    "period": "2026-11",
+    "starts_again": 1796083200,
+    "costs_set": true,
+    "state": "open",
+    "used_percent": 42,
+    "warning": null,
+    "parts": [{ "part": "compute", "always_on": false, "percent": 42 }],
+    "extra": { "on": true, "cap": 2000, "used": 0, "currency": "usd" }
+  },
   "owes": false
 }
 ```
@@ -49,9 +60,40 @@ The request names no account, no hub and no month: each way in answers only for 
 | `hubs[].paid_by_another` | `true` when another account pays for the hub, never which account. A pool before this member leaves it out. | With `true`, the words say that another account pays, in the place of the words of the invoice. A missing member is `false`. |
 | `hubs[].disk_limit_bytes` | The disk limit of the plan. | "Disk used of the plan". |
 | `hubs[].disk_used_bytes` | The bytes that the quota counts as used: all that the hub refers to, the system of the image of the hub included. `null` until the server gives the pool these figures, and when the pool cannot read them. | With `null`, the page shows the limit and no percentage. This figure is not the "data of your hub" that the hub measures (HMD-072); the page shows the two apart. It is larger than the data of the hub by about the size of the system of the image, so the two figures differ even for a hub with almost no data of its own. |
+| `budget` | The monthly usage of the account for the month of now (R-906): where it stands, in percent, and the extra use, in the smallest unit of its currency. The pool gives it only while its budget is switched on, and only for the month of now. `null` when the pool cannot read it. | With no `budget`, nothing of the monthly usage is shown, as before version 0.7. Else the rows of Section 2.1. A `null`, a wrong `budget` or a `costs_set` that is not `true` is "Not available just now" for the monthly usage only: the rest of the answer stands. |
 | `owes` | Added by the site only (never by the door or the pool): `true` when the last payment of the account failed. No sum. The door leaves it out: the pool does not know it. | With `true`, the page points to the account page. A missing `owes` is `false`, so a browser shows no pointer. Whether the door adds it (from the claim of the hand-over that it holds) is an open decision. |
 
-A member that the client does not use (`account`, `lines[].size`, `lines[].hours`, `lines[].amount`, `hubs[].state`, `hubs[].size` and any new member) is ignored.
+A member that the client does not use (`account`, `lines[].size`, `lines[].hours`, `lines[].amount`, `hubs[].state`, `hubs[].size`, `budget.version`, `budget.account`, `budget.period`, `budget.parts` and any new member) is ignored.
+
+### 2.1 The monthly usage
+
+The members of `budget` that the client uses:
+
+| Member | Meaning |
+| --- | --- |
+| `state` | `no_budget` (the plan has no monthly usage, as the free plan), `open` (under 100%), `extra` (at 100% or above, and under the cap of extra use), `paused` (just-in-time use waits for the next month). Another word is a wrong `budget`. |
+| `used_percent` | The part of the monthly usage used, a whole number; it may be above 100. Not read with `no_budget`. |
+| `warning` | `80`, `100` or `null`: the level that the month has reached. |
+| `starts_again` | The start of the next month, in Unix seconds: when the monthly usage starts again. |
+| `costs_set` | `false` while the pool has no costs. |
+| `extra.on`, `extra.cap`, `extra.used`, `extra.currency` | Whether extra use is on, its cap a month and the extra use of the month so far, in the smallest unit of `extra.currency` (three letters, any case). Not read with `no_budget`. |
+
+Settings shows two rows after "This month so far": "Monthly usage", and "Extra use" except with `no_budget`. Each has a value and a hint. In the words, `{day}` is the day of `starts_again` in UTC, as "1 January"; `{cap}` and `{used}` are `extra.cap` and `extra.used` written as the amount of "This month so far" is.
+
+| Row | Case | Value | Hint |
+| --- | --- | --- | --- |
+| Monthly usage | `no_budget` | None | Your plan includes your hub, and no monthly usage for compute, VPN exits or AI inference. |
+| Monthly usage | `paused` | All used | Just-in-time use, such as compute, is paused until {day}. Your hub keeps running. With extra use on, then: You have reached your cap of extra use, {cap}. To go on now, raise the cap in your account. With it off, then: To go on now, turn on extra use in your account. |
+| Monthly usage | `extra` | All used | Your monthly usage is used up. Extra use is on: {used} so far this month, up to {cap}. |
+| Monthly usage | `open`, `warning` 80 | {n}% used | At 100%, just-in-time use, such as compute, pauses until {day}, unless extra use is on. Your hub keeps running. |
+| Monthly usage | `open` | {n}% used, or Less than 1% used at 0 | Your hub is included in your plan. Your monthly usage is for what you turn on, such as compute, and starts again on {day}. |
+| Monthly usage | Not available | Not available just now | No hint |
+| Extra use | `extra.on` | On, up to {cap} a month | This month so far: {used}. It goes on your monthly invoice, with your plan. |
+| Extra use | not `extra.on` | Off | Extra use costs more than your monthly usage. It goes on your monthly invoice, with your plan. Your hub keeps running either way. |
+
+`{n}` is `used_percent`; at 100 or above the value is "All used" in every state. "Open account" stays the one place to change the monthly usage and extra use: the client changes nothing.
+
+`anima billing` gives each row as one row of text, the value and the hint joined as two sentences. The MCP tool gives `monthlyUsage`, left out with no `budget`: `state` (one of the words of `state`, or `unavailable`), `usedPercent` (not with `no_budget` or `unavailable`), `startsAgain` (`YYYY-MM-DD`, not with `unavailable`), `used` and `note` (the value and the hint of "Monthly usage"; no `note` with `unavailable`), and `extra` (not with `no_budget` or `unavailable`): `on`, `cap`, `used`, `currency`, `words` and `note` (the value and the hint of "Extra use").
 
 The command line (`anima billing`) and its MCP tool read the answer of the site, with the sign-in of the account that the command line holds (R-845), and take the hub of their sign-in to the hub by the same rule as the page. They show the same members as Settings, with the same words. A body without a member that the page uses, or with such a member of another kind, is shown as "Not available just now".
 

@@ -226,7 +226,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (421)
+## 4. Checks that only the operator can do (422)
 
 | Check | What |
 | --- | --- |
@@ -615,6 +615,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-450 | The build that a real daemon reports (U29, ROL-051, R-897, AOS-030) |
 | HT-449 | The restart into an update when idle (U18) |
 | HT-448 | The web page offers the new build and reloads by itself (U19, UPD-016) |
+| HT-NEW-monthlyusage | The monthly usage and extra use of a real account in Settings, the command line and MCP (HM-T69) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

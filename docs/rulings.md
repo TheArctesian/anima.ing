@@ -9580,7 +9580,7 @@ recommendation of the session first:
 
 ## R-906 — One monthly usage for each hosted plan
 
-The operator, 2026-12-18, in a side chat of the private site plan (its HUB-D48) and later in the main chat of the launch (answers 11 to 13), quoted as typed:
+The operator, 2026-12-18, in a side chat of the private site plan (its HUB-D48) and later in the main chat of the launch (answers 11 to 14), quoted as typed:
 
 1. "compute use is bundled in with the plan it is part of the monthly usage"
 2. "the compute, the hub any inference that we provide should all be under one usage plan that we price. Each product
@@ -9607,6 +9607,8 @@ The operator, 2026-12-18, in a side chat of the private site plan (its HUB-D48) 
 11. Asked whether to keep Pay now at the cap (OFR-085; the private site's HUB-D59): "A, drop Pay now".
 12. Asked whether to keep the allowance reset (OFR-086; the private site's HUB-D60): "A, drop the reset".
 13. Asked whether to keep relay units and AI packs (OFR-087, OD-OFR20; the private site's HUB-D61): "A, drop both".
+14. Asked whether the app's Plan and billing should also show the monthly usage, extra use and the cap: "Yes, update
+    the app".
 
 So each hosted plan includes its hub and has one monthly usage for what the person turns on, shown only as a
 percentage. The hub takes none of it (answer 4). A service that is always on and added to a hub takes a fixed share of
@@ -9631,7 +9633,11 @@ included size (OFR-022) are outside the monthly usage for now. Pay now, the allo
 are dropped (answers 11 to 13; OFR-085 to OFR-087): at the cap the person raises the cap to go on, extra use up to the
 cap is the one way to get more, AI runs on the monthly usage and extra use, and a relay above its allowance stays slowed
 and is never billed (OFR-015). OD-OFR18, OD-OFR20 and OD-OFR24 are superseded with them. The automatic upgrade
-(OD-OFR17) and the card of OF3 are not changed by these answers and wait for a decision.
+(OD-OFR17) and the card of OF3 are not changed by these answers and wait for a decision. Settings, `anima billing` and
+the MCP tool show the monthly usage, extra use and its cap (answer 14; HM-T69 of
+[hosted-mode.md](proposals/hosted-mode.md) and version 0.7 of
+[account-usage.md](../contracts/account-usage.md)); they change nothing, and the page of the account stays the place
+to change them.
 The budget of each plan, the share of each service and the cost of each product are decided in the private repositories
 and kept outside this one (R-434).
 ## R-900 — Answers on the reports of U6-daemon and U6-hub
