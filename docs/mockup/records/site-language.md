@@ -44,3 +44,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.
 - Compared: `724d7a396` (2026-12-17, M2-17). By source. Only the phone Settings changed: it no longer has an Extensions section. The layouts that this mockup draws are unchanged.
+- Compared: `57c9159eb` (2026-12-17, M2-17). By source. Only the phone Settings changed: a Logs section. The layouts that this mockup draws are unchanged.

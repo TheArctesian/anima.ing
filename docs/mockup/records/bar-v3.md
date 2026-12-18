@@ -11,3 +11,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `2b239afdb` (2026-12-16, XP-13). Compared the navigation markup with the mockup and checked the optional destinations. Library appears before Projects when enabled. The Devices entry, live sessions and the controls at the foot keep their positions.
 - Compared: `724d7a396` (2026-12-17, M2-17). By source. Only the phone layout changed: the phone bar is Hosting, Code, Devices, Extensions and Settings (MOB-010). The desktop bar and the Extensions page that this mockup draws are unchanged.
+- Compared: `57c9159eb` (2026-12-17, M2-17). By source. Only the phone Extensions page changed. The desktop bar and Extensions page are unchanged.

@@ -22,3 +22,4 @@ HM-T41 design choice: a quiet utility dialog for this computer, with each connec
 - Compared: `d56ea33d3` (2026-12-13, M6-6), by source. The existing Runner capabilities row describes job execution and access to output.
 - Compared: `6ff4f5c63` (2026-12-13, M6-6), by source and component tests. The Android workload controls still precede the capability report in the Runner section.
 - Compared: `724d7a396` (2026-12-17, M2-17). By source. The phone Settings no longer has an Extensions section, because the phone bar holds Extensions (MOB-010). The desktop Settings is unchanged.
+- Compared: `57c9159eb` (2026-12-17, M2-17). By source. The phone Settings has a Logs section after Data retention, which opens the Logs page (MOB-010). The desktop Settings is unchanged.
