@@ -44,6 +44,7 @@
   import { applyTypefaces, storedTypefaces } from '$lib/typeface/typeface';
   import { provideDesktopUpdates } from '$lib/updates/desktop.svelte';
   import UpdateBanner from '$lib/updates/UpdateBanner.svelte';
+  import StoreUpdateGate from '$lib/store-updates/StoreUpdateGate.svelte';
   import WindowStrip from '$lib/code/shell/WindowStrip.svelte';
   import AgentUsageModal from '$lib/agent-usage/modal/AgentUsageModal.svelte';
 
@@ -235,12 +236,7 @@
       </div>
     </main>
     <UpdateBanner />
-    <!-- The iOS app only; the web and the desktop never load this code (UPD-017, MOB-007). -->
-    {#if capabilities().storeUpdates}
-      {#await import('$lib/store-updates/StoreUpdateNotice.svelte') then { default: StoreUpdateNotice }}
-        <StoreUpdateNotice />
-      {/await}
-    {/if}
+    <StoreUpdateGate />
     <InstalledLine />
     <!-- Agent usage opens over any page, from the Limits panel, the palette and a thread (AU-14). -->
     <AgentUsageModal />
