@@ -23,6 +23,9 @@ pub(super) async fn reserve(active: &Active, source: DeviceId) -> std::result::R
          WHERE d.device_id=$1 AND s.state='signed_in' AND s.copy='permitted'
            AND least(d.expires_at,f.expires_at)>statement_timestamp()
          ON CONFLICT (device_id,workspace,program) DO UPDATE SET
+         access_id=CASE WHEN old.generation=$3 AND old.confirmed AND NOT old.revoked
+           AND old.expires_at>statement_timestamp() AND old.source_enrollment=excluded.source_enrollment
+           AND old.target_enrollment=excluded.target_enrollment THEN old.access_id ELSE excluded.access_id END,
          generation=$3,principal=$4,source=$6,source_enrollment=excluded.source_enrollment,
          target_enrollment=excluded.target_enrollment,session=$7,confirmed=false,revoked=false,
          expires_at=excluded.expires_at,pending_until=excluded.pending_until

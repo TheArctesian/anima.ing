@@ -20,6 +20,9 @@ COPY apps/client/patches ./apps/client/patches
 RUN bun install --frozen-lockfile --filter @anima/client
 COPY apps/client ./apps/client
 COPY apps/desktop/src-tauri/icons/128x128.png ./apps/desktop/src-tauri/icons/128x128.png
+# The release version names the build of the web client (UPD-016). It comes last, so a new version builds only the client.
+ARG ANIMA_RELEASE_VERSION=
+ENV ANIMA_RELEASE_VERSION=$ANIMA_RELEASE_VERSION
 RUN bun run --cwd apps/client build
 
 FROM rust:1.100.0-bookworm AS build

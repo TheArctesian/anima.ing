@@ -18,6 +18,8 @@ pub(in super::super) use workflows::Workflows;
 /// What the runner writes to its record for a thread.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Saved {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    shared_provider: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     preview_root: Option<PreviewRoot>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -84,6 +86,7 @@ impl Thread {
             Driver::Claude(_) | Driver::Grok(_) => (None, None, Changed::default()),
         };
         Saved {
+            shared_provider: self.shared_provider,
             preview_root: self.preview_root,
             viewed: self.viewed.clone(),
             review: self.review.clone(),
@@ -205,6 +208,7 @@ impl Thread {
             codex
         });
         let mut thread = Self::new(saved.row, saved.effort, codex);
+        thread.shared_provider = saved.shared_provider;
         if thread.row.lineage.is_none() {
             thread.preview_root = saved.preview_root;
             thread.viewed = saved.viewed;

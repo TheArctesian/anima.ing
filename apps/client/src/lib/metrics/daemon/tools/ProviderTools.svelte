@@ -44,7 +44,7 @@
       <strong>{claude ? 'Claude Code' : 'Codex'}</strong>
       <span>{row.available ? 'Installed' : 'Missing'}{row.approved ? ' · Automatic repair on' : ''}</span>
       {#if !row.available}
-        <p>Install {row.version} from npm for your account. Anima restores it on startup if missing.</p>
+        <p>Install {row.version} from npm for your account. Anima checks at startup and every 5 minutes to restore a missing copy.</p>
         <a href={claude ? 'https://www.anthropic.com/legal/consumer-terms' : 'https://openai.com/policies/terms-of-use/'} target="_blank" rel="noreferrer">{claude ? 'Anthropic' : 'OpenAI'} terms</a>
         <details>
           <summary>Installation details</summary>

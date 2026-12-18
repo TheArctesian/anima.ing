@@ -269,3 +269,19 @@ it('keeps local off available on a headless machine when the selected hub differ
   expect(calls.localAccess).toHaveBeenLastCalledWith();
   expect(calls.publishAccess.mock.calls[0]?.[2]).toBe(5900);
 });
+
+it('shows the join instruction in Settings and recovers after enrollment without applying defaults', async () => {
+  const instruction = 'This computer hasn’t joined a hub in Anima.ing Nightly.';
+  calls.localAccess.mockRejectedValueOnce(new Error(instruction));
+  const target = document.createElement('div');
+  document.body.append(target);
+  app = mount(AccessSetup, { target, props: { inline: true } });
+  await settle();
+  expect(target.querySelector('[role="alert"]')?.textContent).toBe(instruction);
+  expect(calls.publishedAccess).not.toHaveBeenCalled();
+  [...target.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Retry status')?.click();
+  await settle();
+  expect(target.querySelector('[role="alert"]')).toBeNull();
+  expect(calls.localAccess.mock.calls).toEqual([[], []]);
+  expect(calls.publishAccess).not.toHaveBeenCalled();
+});

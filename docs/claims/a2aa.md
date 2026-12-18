@@ -1,8 +1,8 @@
 ---
-task: B8sharedlink
+task: A2aa
 plan: docs/plans/projects-and-builds-plan.md
 machine: Stephens-MacBook-Pro
-agent: Codex
-branch: fix/shared-desktop-link
+agent: Codex (Hosting A2aa)
+branch: projects/a2aa-compose
 started: 2026-12-17
 ---

@@ -83,3 +83,24 @@ impl Kept {
         result
     }
 }
+
+/// Retire only the previous Stable unit verified to serve the old enrollment. Keep all its files.
+pub(in crate::link) fn retire_stable(program: &Path) -> Result<(), LinkError> {
+    let application = crate::user_folders::of_channel(Channel::Stable).ok_or(LinkError::NoHome)?;
+    let folder = crate::link::LinkFolders::below(&application).device;
+    if !folder.is_dir() {
+        return Ok(());
+    }
+    let old = Kept {
+        program: program.to_owned(),
+        folder,
+        port: 0,
+        daemon_socket: None,
+        env: super::environment(|name| std::env::var_os(name)),
+        channel: Channel::Stable,
+    };
+    if old.keeps_this_folder() {
+        old.remove_because("Nightly enrollment takes precedence")?;
+    }
+    Ok(())
+}

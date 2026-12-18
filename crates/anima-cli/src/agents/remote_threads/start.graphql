@@ -1,0 +1,3 @@
+mutation RemoteStart($input: AgentThreadStartInput!) {
+  startAgentThread(input: $input) { launch state cause thread binding firstCommand }
+}

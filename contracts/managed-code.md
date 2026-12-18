@@ -793,7 +793,14 @@ Native starts keep the advertised project UUID and program. A personal
 `Anima-Workspaces` offer accepts a direct child with a validated name. A
 numeric user suffix on the workspace name is also accepted for an existing
 enrollment-bound grant. The person may pick an offered project as the parent
-up to seven levels below that root.
+up to seven levels below that root. If the default directory already exists,
+fresh enrollment can create the private user-suffixed alternative. It never
+takes ownership of either existing folder. A manually configured private folder
+can also serve as a root when it is explicitly allowed, offered for the same
+project and program and covered by active unscoped sharing. A scoped grant
+cannot expand to another root. Creation requires a supervised new session.
+Repository setup creates the named folder first and asks the agent to clone
+into it with review. The launch receipt does not prove that cloning succeeded.
 The phone restricts that list to the same device, program and project UUID.
 Each ancestor below the workspace root must still match its private registration.
 The daemon opens a nested parent relative to the root with no symlink following,
@@ -877,9 +884,18 @@ The provider status check must succeed before the app submits the task.
 The workspace is a trust boundary. Code running as the agent user can read the
 shared profile, so only trusted nodes and projects should use it. Stopping the
 workspace removes the memory-backed profile. Turning off sharing blocks future
-transfers after the hub receives the report. It does not revoke an existing
-provider session. The worker does not sync refreshed credentials back to the
+transfers after the hub receives the report. Each new shared start records the grant
+identity. Continuous renewal by the same source retains it. Withdrawal blocks
+follow-ups and the next worker poll requests a stop for the affected thread.
+A later grant cannot revive that thread. Local models, unrelated threads and
+legacy starts without a recorded grant are excluded from automatic stops. The worker does not sync refreshed credentials back to the
 hub or the source.
+
+Personal daemons reconcile approved provider installations at startup and
+every five minutes while serving a person. A package lock prevents concurrent
+repairs. A missing approval still requires review. The remote CLI sends one
+GraphQL operation per request so optional operations on newer hubs do not
+block older hubs from returning targets and receipts.
 
 ### Workspace deletion
 
@@ -971,8 +987,10 @@ startup of each provider and during its ten-second housekeeping cycle.
 Eight hours after installation it removes the fixed credential file and
 keeps a marker to prevent local fallback. A marker is a local cleanup aid.
 The hub remains responsible for authorization and can deny commands earlier.
-Expiry cannot end a session held in provider memory or invalidate a token
-at its issuer. Unmarked copies from an older image need a fresh transfer.
+The Linux runner also requests a stop for running threads that used the
+expired profile, including while offline. This binding survives runner restart.
+Stopping a thread cannot invalidate a token at its issuer or remove copies
+held by other programs. Unmarked copies from an older image need a fresh transfer.
 
 A new managed command rejected before commit releases its pending entry.
 An unknown delivery, transport failure or unexpected acknowledgement
