@@ -57,6 +57,18 @@ pub struct KeysCurrent {
 pub struct PushAccepted {
     #[serde(
         default,
+        rename = "retryLocation",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub retry_location: Option<bool>,
+    #[serde(
+        default,
+        rename = "locationEnabled",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub location_enabled: Option<bool>,
+    #[serde(
+        default,
         rename = "locationScope",
         skip_serializing_if = "Option::is_none"
     )]

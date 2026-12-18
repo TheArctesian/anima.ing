@@ -8,7 +8,11 @@ pub(super) fn position(
     now: DateTime<Utc>,
 ) -> Option<LocationReport> {
     let fix = LocationFix {
-        source: LocationSource::System,
+        source: if reading["gps"] == true {
+            LocationSource::Gps
+        } else {
+            LocationSource::System
+        },
         latitude: reading["latitude"].as_f64()?,
         longitude: reading["longitude"].as_f64()?,
         accuracy: reading["accuracy"].as_f64()?,

@@ -38,7 +38,7 @@ export class PositionReporter {
     this.status = '';
     try { localStorage.removeItem(key(origin)); } catch { this.status = 'Could not clear the saved preference.'; }
     if (id && !isMobile(navigator)) void withdrawPosition(origin, id).catch(() => {
-      if (!this.device) this.status = 'Sharing stopped. The last report expires within five minutes.';
+      if (!this.device) this.status = 'Local sharing stopped. The hub could not confirm deletion. Disable automatic location to remove the last report.';
     });
   }
 
@@ -69,6 +69,11 @@ export class PositionReporter {
   }
 
   #reading(origin: string, id: string, state: Reading): void {
+    if (state === 'disabled') {
+      this.disable(origin);
+      this.status = 'Automatic location is off on this hub.';
+      return;
+    }
     if (state === 'denied' || state === 'enrollment') {
       this.#cancel();
       this.device = null;

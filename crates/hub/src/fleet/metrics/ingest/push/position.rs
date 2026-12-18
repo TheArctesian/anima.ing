@@ -3,7 +3,7 @@ use super::{DeviceId, HeaderMap, Push, device_key};
 use crate::fleet::devices::map;
 use chrono::{DateTime, Utc};
 use daemon_core::wire::{LocationReport, NetworkObservation};
-use sqlx::{Acquire as _, PgConnection, PgPool};
+use sqlx::{Acquire as _, PgConnection};
 
 pub(super) struct Position<'a> {
     pub capable: bool,
@@ -15,37 +15,19 @@ pub(super) fn capable(headers: &HeaderMap) -> bool {
     headers.get("x-anima-estimate").is_some_and(|v| v == "1")
 }
 
-pub(super) async fn scope(db: &PgPool, device: DeviceId, headers: &HeaderMap) -> Option<[u8; 32]> {
-    if !capable(headers)
-        || headers
-            .get("x-anima-location-network")
-            .is_none_or(|v| v != "1")
-    {
-        return None;
-    }
-    sqlx::query_scalar::<_, Vec<u8>>(
-        "SELECT scope FROM devices.map_scope WHERE NOT EXISTS
-         (SELECT FROM devices.map_opt_out WHERE device_id=$1)",
-    )
-    .bind(device)
-    .fetch_optional(db)
-    .await
-    .ok()??
-    .try_into()
-    .ok()
-}
-
 pub(super) async fn save(
     db: &mut PgConnection,
     push: &Push<'_>,
     now: DateTime<Utc>,
-) -> sqlx::Result<()> {
+) -> sqlx::Result<bool> {
     let mut tx = db.begin().await?;
     if record(&mut tx, push, now).await.is_err() {
         tracing::warn!("Device map update failed. Retaining monitoring samples.");
-        tx.rollback().await
+        tx.rollback().await?;
+        Ok(false)
     } else {
-        tx.commit().await
+        tx.commit().await?;
+        Ok(true)
     }
 }
 

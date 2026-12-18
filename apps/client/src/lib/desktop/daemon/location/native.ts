@@ -1,7 +1,7 @@
 import { sendPosition } from './position';
 import { Channel, invoke } from '@tauri-apps/api/core';
 
-export type Reading = { readonly sent: number } | 'denied' | 'enrollment' | 'unavailable' | 'disconnected';
+export type Reading = { readonly sent: number } | 'denied' | 'disabled' | 'enrollment' | 'unavailable' | 'disconnected';
 
 export async function enrolledComputer(origin: string): Promise<string | null> {
   try {

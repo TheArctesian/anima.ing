@@ -109,12 +109,21 @@ pub(crate) fn enrolled_device(home: &std::path::Path, origin: &str) -> Result<Uu
     Ok(enrolled.device)
 }
 
-#[cfg(windows)]
 fn write_private(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write as _;
     let temporary = path.with_extension(Uuid::now_v7().to_string());
+    #[cfg(unix)]
+    let mut file = {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&temporary)?
+    };
+    #[cfg(windows)]
     let mut file = anima_windows::files::create_new(&temporary)?;
-    let written = file.write_all(bytes);
+    let written = file.write_all(bytes).and_then(|()| file.sync_all());
     drop(file);
     let result = written.and_then(|()| std::fs::rename(&temporary, path));
     if result.is_err() {
@@ -125,6 +134,10 @@ fn write_private(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
 
 fn send(home: &std::path::Path, device: Uuid, report: LocationReport) -> Result<(), DaemonError> {
     let bytes = serde_json::to_vec(&(device, report)).map_err(|_| DaemonError::Unavailable)?;
+    if report.fix.is_none() {
+        return write_private(&home.join("map-withdrawal"), &bytes)
+            .map_err(|_| DaemonError::Unavailable);
+    }
     #[cfg(windows)]
     write_private(&home.join("map-fix"), &bytes).map_err(|_| DaemonError::Unavailable)?;
     #[cfg(unix)]

@@ -46,6 +46,7 @@ pub(super) enum State {
     Unavailable,
     Disconnected,
     Enrollment,
+    Disabled,
 }
 
 fn observation(at: DateTime<Utc>, latitude: f64, longitude: f64, accuracy: f64) -> LocationReport {
@@ -130,7 +131,15 @@ impl Target {
 async fn run<R: Runtime>(view: Webview<R>, target: Target, mut ask: bool, wake: Arc<Notify>) {
     let mut source = platform::Source::default();
     loop {
-        let sample = if target.home().is_some() {
+        let sample = if let Some(home) = target.home() {
+            if std::fs::read(home.join("map-disabled"))
+                .is_ok_and(|bytes| bytes == target.device.as_bytes())
+            {
+                if target.stream.send(State::Disabled).is_err() {
+                    return;
+                }
+                return;
+            }
             timeout(Duration::from_secs(30), source.sample(&view, ask))
                 .await
                 .unwrap_or(Err(State::Unavailable))

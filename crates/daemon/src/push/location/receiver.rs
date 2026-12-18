@@ -17,8 +17,8 @@ pub(super) struct Receiver {
     precise_until: Option<DateTime<Utc>>,
     // Keep only a timestamp after acknowledgement. Delayed packets cannot undo a withdrawal.
     newest: Option<DateTime<Utc>>,
-    #[cfg(windows)]
     home: Home,
+    withdrawing: bool,
     #[cfg(unix)]
     socket: UnixDatagram,
     last: Option<LocationReport>,
@@ -45,8 +45,8 @@ impl Receiver {
         Some(Self {
             #[cfg(unix)]
             socket,
-            #[cfg(windows)]
             home: home.clone(),
+            withdrawing: false,
             last: None,
             precise_until: None,
             newest: None,
@@ -54,7 +54,47 @@ impl Receiver {
     }
 
     pub(super) fn acknowledge(&mut self) {
+        if self.withdrawing {
+            self.withdrawing = false;
+            remove(&self.home.dir().join("map-sending"));
+        }
         self.last = None;
+    }
+
+    pub(super) fn policy(&self, id: Uuid, enabled: bool) {
+        let path = self.home.dir().join("map-disabled");
+        if enabled {
+            if path.exists() {
+                remove(&path);
+            }
+        } else if !private_file::read(&path)
+            .ok()
+            .flatten()
+            .is_some_and(|v| v.as_slice() == id.as_bytes())
+            && private_file::write(self.home.dir(), "map-disabled", id.as_bytes()).is_err()
+        {
+            tracing::warn!("Could not persist location opt-out");
+        }
+    }
+
+    fn withdrawal(&mut self, id: Uuid, now: DateTime<Utc>) -> Option<LocationReport> {
+        let sending = self.home.dir().join("map-sending");
+        if !sending.exists() {
+            std::fs::rename(self.home.dir().join("map-withdrawal"), &sending).ok()?;
+        }
+        let bytes = private_file::read(&sending).ok()??;
+        if let Ok((device, report)) = serde_json::from_slice::<(Uuid, LocationReport)>(&bytes)
+            && device == id
+            && report.fix.is_none()
+            && report.valid(now)
+        {
+            self.withdrawing = true;
+            self.newest = Some(self.newest.map_or(report.at, |at| at.max(report.at)));
+            self.precise_until = None;
+            return Some(report);
+        }
+        remove(&sending);
+        None
     }
 
     fn accept(&mut self, report: LocationReport, now: DateTime<Utc>) {
@@ -71,6 +111,9 @@ impl Receiver {
     }
 
     fn latest(&mut self, id: Uuid, now: DateTime<Utc>) -> Option<LocationReport> {
+        if let Some(withdrawal) = self.withdrawal(id, now) {
+            return Some(withdrawal);
+        }
         #[cfg(windows)]
         {
             let path = self.home.dir().join("map-fix");
@@ -118,12 +161,27 @@ impl Receiver {
     }
 }
 
+fn remove(path: &std::path::Path) {
+    if let Err(error) = std::fs::remove_file(path)
+        && error.kind() != std::io::ErrorKind::NotFound
+    {
+        tracing::warn!("Could not retire location preference");
+    }
+}
+
 impl Pusher {
     pub(super) fn include_location(&mut self, batch: &mut Batch, now: DateTime<Utc>) {
         batch.location = self
             .location
             .as_mut()
             .and_then(|r| r.latest(self.device, now));
+        if self.location_disabled {
+            batch.location = None;
+            if let Some(receiver) = &mut self.location {
+                receiver.acknowledge();
+            }
+            return;
+        }
         if batch.location.is_none() && !self.location.as_ref().is_some_and(|r| r.measured(now)) {
             batch.location = self.estimate.report(now);
         }
@@ -138,6 +196,32 @@ mod tests {
     use super::*;
     use chrono::TimeDelta;
     use daemon_core::wire::LocationFix;
+    #[test]
+    fn device_map_withdrawal_survives_restart_until_acknowledged() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = Home::at(dir.path().join("private"));
+        home.ensure().unwrap();
+        let id = Uuid::from_u128(49);
+        let now = Utc::now();
+        let report = LocationReport {
+            at: now - TimeDelta::hours(4),
+            fix: None,
+        };
+        let bytes = serde_json::to_vec(&(id, report)).unwrap();
+        private_file::write(home.dir(), "map-withdrawal", &bytes).unwrap();
+        let mut first = Receiver::open(&home).unwrap();
+        assert_eq!(first.latest(id, now), Some(report));
+        drop(first);
+        let mut second = Receiver::open(&home).unwrap();
+        assert_eq!(second.latest(id, now), Some(report));
+        second.acknowledge();
+        assert!(second.latest(id, now).is_none());
+        second.policy(id, false);
+        assert!(home.dir().join("map-disabled").exists());
+        second.policy(id, true);
+        assert!(!home.dir().join("map-disabled").exists());
+    }
+
     #[test]
     fn device_map_prioritizes_measured_fixes() {
         let dir = tempfile::tempdir().unwrap();

@@ -69,7 +69,8 @@ async fn sample() -> Option<LocationReport> {
 
 pub(crate) async fn report(home: Home, id: Uuid) {
     loop {
-        if let Ok(Some(fix)) = timeout(Duration::from_secs(8), sample()).await
+        if !home.dir().join("map-disabled").exists()
+            && let Ok(Some(fix)) = timeout(Duration::from_secs(8), sample()).await
             && private_file::folder_private(home.dir()).unwrap_or(false)
             && let Ok(bytes) = serde_json::to_vec(&(id, fix))
             && let Ok(socket) = UnixDatagram::unbound()

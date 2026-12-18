@@ -90,6 +90,7 @@ class PositionService : Service(), LocationListener {
             put("latitude", fix.latitude)
             put("longitude", fix.longitude)
             put("accuracy", fix.accuracy.toDouble())
+            put("gps", fix.provider == LocationManager.GPS_PROVIDER)
             put("time", fix.time)
         }
     }

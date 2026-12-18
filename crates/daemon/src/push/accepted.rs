@@ -32,7 +32,14 @@ impl Pusher {
         self.witness
             .follow(accepted.location_scope.map(|s| s.0), now);
         self.estimate.follow(accepted.request_estimate, now);
-        if batch.location.is_some()
+        if let Some(enabled) = accepted.location_enabled {
+            self.location_disabled = !enabled;
+            if let Some(receiver) = &self.location {
+                receiver.policy(self.device, enabled);
+            }
+        }
+        if accepted.retry_location != Some(true)
+            && batch.location.is_some()
             && let Some(receiver) = &mut self.location
         {
             receiver.acknowledge();

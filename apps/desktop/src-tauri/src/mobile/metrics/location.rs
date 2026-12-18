@@ -94,6 +94,13 @@ async fn retry_withdrawal(webview: Webview, device: Uuid, stamp: String, revisio
     }
 }
 
+pub(super) async fn stop_disabled(webview: &Webview) {
+    GENERATION.fetch_add(1, Ordering::SeqCst);
+    if native(webview, "stop").await.is_err() {
+        eprintln!("Could not stop disabled location session");
+    }
+}
+
 pub(super) async fn sharing(
     webview: Webview,
     origin: String,

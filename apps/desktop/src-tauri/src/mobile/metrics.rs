@@ -212,11 +212,20 @@ async fn send(
     if !status.is_success() {
         return None;
     }
+    let reply = if body.is_empty() && status.as_u16() == 204 {
+        daemon_core::wire::PushAccepted::default()
+    } else {
+        serde_json::from_slice::<daemon_core::wire::PushAccepted>(&body).ok()?
+    };
+    if reply.retry_location == Some(true) {
+        return None;
+    }
     if let Some(report) = withdrawal {
         location::acknowledge(webview, enrolled.device, report).await;
     }
-    let reply =
-        serde_json::from_slice::<daemon_core::wire::PushAccepted>(&body).unwrap_or_default();
+    if reply.location_enabled == Some(false) && sample.location.is_some_and(|r| r.fix.is_some()) {
+        location::stop_disabled(webview).await;
+    }
     if tokens::reporting_link(webview, origin).await.as_ref() == Some(&account)
         && let Ok(mut state) = ESTIMATE.lock()
     {

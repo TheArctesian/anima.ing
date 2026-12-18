@@ -78,6 +78,7 @@ pub(super) struct Push<'a> {
 
 /// What a stored batch's optional members got, for the answer (K8 Sections 4.1 and 13.1).
 pub(super) struct Receipts {
+    pub(super) retry_location: bool,
     pub(super) threads: Option<ThreadSummariesReceipt>,
     pub(super) sessions: Option<SessionReferencesReceipt>,
     pub(super) sign_ins: Option<SignInsReceipt>,
@@ -210,7 +211,6 @@ async fn write_machine(
         )
         .await?;
     }
-    super::position::save(tx, push, now).await?;
     if let Some(hardware) = push.hardware {
         metrics_store::write_hardware(&mut *tx, push.device, hardware, now).await?;
     }
@@ -264,7 +264,9 @@ async fn record_agents(
         }
         _ => (None, None),
     };
+    let saved = super::position::save(tx, push, now).await?;
     Ok(Receipts {
+        retry_location: !saved && push.position.report.is_some(),
         threads,
         sessions,
         sign_ins,

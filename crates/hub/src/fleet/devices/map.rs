@@ -40,21 +40,26 @@ pub(super) struct DeviceMapEntry {
 }
 
 /// An authenticated check-in grants one estimate only when the previous fix needs refreshing.
-pub(crate) async fn request_estimate(
-    db: &PgPool,
-    id: DeviceId,
-    now: DateTime<Utc>,
-) -> sqlx::Result<bool> {
-    sqlx::query_scalar(
-        "SELECT NOT EXISTS (SELECT FROM devices.map_opt_out WHERE device_id=$1)
-        AND NOT EXISTS (SELECT FROM devices.map_fixes WHERE device_id=$1 AND latitude IS NOT NULL
-        AND observed_at > CASE WHEN source IN ('system','gps') THEN $3::timestamptz ELSE $2::timestamptz END)",
+#[derive(Default, sqlx::FromRow)]
+pub(crate) struct Policy {
+    pub enabled: bool,
+    pub estimate: bool,
+    pub scope: Vec<u8>,
+}
+
+pub(crate) async fn policy(db: &PgPool, id: DeviceId, now: DateTime<Utc>) -> Policy {
+    sqlx::query_as(
+        "SELECT NOT EXISTS (SELECT FROM devices.map_opt_out WHERE device_id=$1) AS enabled,
+        NOT EXISTS (SELECT FROM devices.map_fixes WHERE device_id=$1 AND latitude IS NOT NULL
+        AND observed_at > CASE WHEN source IN ('system','gps','cloud') THEN $3::timestamptz ELSE $2::timestamptz END) AS estimate,
+        scope FROM devices.map_scope",
     )
     .bind(id)
     .bind(now - TimeDelta::minutes(3))
-    .bind(now - TimeDelta::minutes(4))
+    .bind(now - TimeDelta::minutes(5))
     .fetch_one(db)
     .await
+    .unwrap_or_default()
 }
 
 pub(crate) async fn record(

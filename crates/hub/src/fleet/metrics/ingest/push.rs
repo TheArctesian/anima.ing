@@ -242,25 +242,32 @@ async fn answer(
         Signed::Confirmed => None,
     };
     let (browse_folders, storage_folders) = folders::settings(state, device, headers).await;
+    let capable = position::capable(headers);
+    let policy = if capable {
+        crate::fleet::devices::map::policy(&state.db, device, now).await
+    } else {
+        crate::fleet::devices::map::Policy::default()
+    };
+    let network = signed == Signed::Confirmed
+        && policy.enabled
+        && headers
+            .get("x-anima-location-network")
+            .is_some_and(|v| v == "1");
     let accepted = PushAccepted {
         browse_folders,
         storage_folders,
-        location_scope: if signed == Signed::Confirmed {
-            position::scope(&state.db, device, headers)
-                .await
+        location_scope: if network {
+            policy
+                .scope
+                .try_into()
+                .ok()
                 .map(daemon_core::wire::NetworkScope)
         } else {
             None
         },
-        request_estimate: if position::capable(headers) {
-            Some(
-                crate::fleet::devices::map::request_estimate(&state.db, device, now)
-                    .await
-                    .unwrap_or(false),
-            )
-        } else {
-            None
-        },
+        retry_location: receipts.retry_location.then_some(true),
+        location_enabled: capable.then_some(policy.enabled),
+        request_estimate: capable.then_some(policy.enabled && policy.estimate),
         keys,
         update: None,
         // This hub takes one account for each profile (K8 Section 8.2, R-784).

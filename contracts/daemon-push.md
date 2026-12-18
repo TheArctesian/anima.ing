@@ -1510,7 +1510,7 @@ error bound. Clients show these as approximate. No public IP is included in a fi
 An updated enrolled reporter advertises `X-Anima-Estimate: 1` on a metrics push.
 The successful 200 response includes `requestEstimate`. True requests one estimate
 when the device has no opt-out and no fresh fix. Estimates refresh after three
-minutes. Measured fixes defer estimates for four minutes.
+minutes. Measured and cloud fixes defer fallback estimates for five minutes.
 False or absence grants no lookup. Legacy requests keep their existing response.
 The device uses a known cloud region first, otherwise IP Guide over HTTPS using
 its public egress IP. No credentials, device names or coordinates go to that service.
@@ -1525,6 +1525,9 @@ On an authenticated push, `X-Anima-Estimate: 1` advertises approximate reporting
 independently of the version string. `X-Anima-Location-Network: 1` also advertises
 a local network collector. A hub can give an enabled, confirmed signer a
 `locationScope` of 32 bytes in the successful response. Omission cancels collection.
+The `locationEnabled` flag stops sending and collecting when false. A response with
+`retryLocation: true` acknowledges metrics only. Keep the queued observation,
+including a withdrawal, until acknowledged or outside its acceptance window.
 This scope is private to the hub. It is separate from all enrollment credentials.
 
 A subsequent signed batch can carry `locationNetwork` with UTC `at` and `token`.

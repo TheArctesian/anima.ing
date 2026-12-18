@@ -15,3 +15,6 @@ FROM devices.map_fixes;
 -- Earlier releases allowed measured fixes even after opting out of estimates.
 DELETE FROM devices.map_fixes USING devices.map_opt_out
 WHERE map_fixes.device_id = map_opt_out.device_id;
+
+-- K8 before migration 2226 accepted only system measurements.
+UPDATE devices.map_fixes SET source='system' WHERE latitude IS NOT NULL AND source IS NULL;
