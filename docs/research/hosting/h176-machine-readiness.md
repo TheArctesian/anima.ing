@@ -1,7 +1,7 @@
 # Record: machine readiness evidence for Phase 1A (H176)
 
 Version: 1. Date: 2026-12-18.
-Status: Reviewed; partly corrected with disposable tests only. The comparison covers the Hub, the CLI, the MCP server and the client on `dev` at `ba08c95e1`. Three guidance gaps are corrected, and a Hub test proves the evidence that the corrections use. The other gaps are proposed follow-up tasks and three open decisions of the plan (Sections 8 and 10). No live Hub, real machine, real credential or Anima Nightly build was used.
+Status: Reviewed. The setup guidance of the CLI, MCP and Machines is corrected (G1 to G3, `7390520dc`), and the corrections are proved with synthetic tests only. HT-414 stays open. The comparison covers the Hub, the CLI, the MCP server and the client on `dev` at `ba08c95e1`. A Hub test proves part of the evidence that the corrections use (G4). The other gaps are proposed follow-up tasks and four open decisions of the plan (Sections 8 and 10). No live Hub, real machine, real credential or Anima Nightly build was used.
 
 This document is a record (work plan, Section 9; PLN-010). It adds no requirement. The owners of the requirements are tasks H68, H69, H73, H129, H130, H134 and H135 of the [hosted applications plan](../../plans/hosted-applications-plan.md), K1 ([schema.graphql](../../../contracts/schema.graphql)) and K10 ([work-route.md](../../../contracts/work-route.md)). Task H177 uses this record.
 
@@ -93,24 +93,27 @@ The Hub field is `containers(deviceId)`. The Hub gives only `extensions.code` an
 | Unknown device | `NOT_FOUND` | Nobody: caller error |
 | Store failure | `INTERNAL` | Nobody yet |
 
-The code alone does not tell the owner. `CONFLICT` can belong to the machine owner (no Docker) or to the Hub operator (credential refused). The sentence names the correction in words, but no surface can choose the owner from data. See T1 and OD-NEW-h176dockerreason.
+The code alone does not tell the owner. `CONFLICT` can belong to the machine owner (no Docker) or to the Hub operator (credential refused). The sentence names the correction in words, but no surface can choose the owner from data. See T1 and OD-HOST-83.
 
 Tests: `h68_mcp_retains_a_docker_refusal_separately_from_a_compose_advertisement_and_hold`, `h68_cli_treats_empty_docker_inventory_as_readable_despite_unknown_target_and_probe`, the Hub unit tests of the sentences, and client `H176 names the owner of each step for a failed Docker read and a missing advertisement`.
 
 ### 4.5 Compose advertisement
 
-The Hub field is `applicationApplyTargets`. A machine is in the list when all three are true:
+The Hub field is `applicationApplyTargets`. The Hub keeps the container types of a claim only when the claim is from Linux, has `applications` on and has the kind `host` (`can_take` in [hosting.rs](../../../crates/hub/src/work/jobs/hosting.rs), used by `save_said` in [placements.rs](../../../crates/hub/src/work/jobs/store/placements.rs)). K10 says that `kinds` has `host` when `applications` is `on`. A machine is in the list when all of these are true:
 
 - its last claim is at most 30 s old (`placement::FRESH`);
-- the claim names the type `application_apply`;
+- that claim is from Linux (`os` is `linux`);
+- that claim has `applications` on and the kind `host`;
+- that claim names the type `application_apply`;
 - the work switch of the Hub is on (`NOT off_by_operator`).
 
-The claim must have `applications` on (K10, "Container types (version 0.4)"). The build and runner `switch` of the machine has no effect.
+The build and runner `switch` of the machine has no effect. The H176 Hub test proves the 30 s window, the Hub switch and the build switch. It sends no claim with `applications` off and no claim from a Mac. Those conditions come from the code and K10 only (T10).
 
 | State | JSON and table | Panel | Owner and step | Test |
 | --- | --- | --- | --- | --- |
 | In the list | `observed: true`; "Recently advertised · execution is checked by the machine" | "Recently advertised" | None | `h69_*`, H68 gallery |
 | Not in the list, Hub switch on or not set | `observed: false`; "No recent advertisement" | Same; "Machine owner · Check Hosting and the applications program on this machine." | Machine owner; step `compose_not_advertised` | `h69_cli_and_mcp_point_to_the_same_owner_and_machine_without_writes` |
+| Not in the list, machine not Linux (for example a Mac with **Manage applications** on) | Same | Same; "Machine owner · Check Hosting and the applications program on this machine." | Nobody yet: the Hub takes container work only from Linux until H62. The step names the machine owner, who cannot correct it (gap, T9) | No test |
 | Not in the list, Hub switch off | Same | Same; then "The Hub lists no advertisement while its work setting for this device is off." No machine-owner line | Hub operator only; step `work_off_in_hub` (gap G2, corrected) | Hub `h176_the_advertisement_follows_the_hub_switch_and_not_the_build_switch`; CLI and MCP `h176_the_hub_switch_and_not_the_machine_owner_explains_a_missing_advertisement`; client `H176 asks the Hub operator first ...` |
 | Read refused or older Hub | `unavailable` with its code; table "CODE · sentence" | "Advertisement unavailable" and "CODE · sentence" | No step | `h68_cli_treats_empty_docker_inventory_as_readable_despite_unknown_target_and_probe` |
 
@@ -122,7 +125,7 @@ A recent advertisement is not permission to run. The machine checks each item ag
 | --- | --- | --- | --- | --- |
 | `work` null | The machine never claimed and the Hub switch was never set | `work: null`; no table rows | "No work report" | None |
 | `onAtMachine` false | The build and runner switch. K10 says that it does not control container work | `work.onAtMachine`; "Work at device: Off" | "Device off · Hub on" | None (gap G1, corrected). The H68 observation stays |
-| `onInHub` false | The Hub withholds the advertisement and Hosting changes. The code still gives a container stop; no test proves it (T7) | `work.onInHub`; "Work in Hub: Off" | "Hub operator · Review device work settings" | Hub operator; step `work_off_in_hub`, `/devices/ID?tab=settings#daemon` |
+| `onInHub` false | The Hub withholds the advertisement and Hosting changes. The code still gives a container stop; no test proves it (T7) | `work.onInHub`; "Work in Hub: Off" | "Hub operator · Review device work settings" | Hub operator; step `work_off_in_hub`, `/devices/ID?tab=settings#daemon`. That path opens the daemon settings, but the switch is on the **Work** card of the **Overview** tab (T11) |
 | `heldOffUntil` set | The hold after failed work (K10 Section 11). Hosting claims do not read it | `work.heldOffUntil`; "Work hold until" | "Hold until TIME" | Nobody: it ends by itself |
 
 Before H176, the CLI, MCP and the panel gave the machine owner the step "Review work settings on the machine" for `onAtMachine` false. That step pointed to a switch that does not control Hosting. The machine-owner control for Hosting is **Manage applications**, which the Compose step already names.
@@ -176,7 +179,7 @@ The client has no capability view. A person in the browser reviews the request d
 | H134 `catalogue plan --also` | Also `OFFLINE` for `DOWN` and `DEVICE_UNAVAILABLE`; fit "Offline", "Port in use", "Can run" or "Not read" | `readAt`; `metricsStale` in each record | No |
 | H135 client machine list and Target plan | "Can run", "Port in use", "Not read" with the Hub sentence, "Offline", "Reading" | The plan gives read times | No |
 
-The single-machine plan does not mark `OFFLINE` and has no `metricsStale`. H134 says to keep the one-machine result, so this record does not change it (T4, OD-NEW-h176singleplan). An incomplete read never gives "Can run" (H135). The scope sentence says that host sockets, storage, binding paths and machine policy are not checked. H177 owns those checks.
+The single-machine plan does not mark `OFFLINE` and has no `metricsStale`. H134 says to keep the one-machine result, so this record does not change it (T4, OD-HOST-86). An incomplete read never gives "Can run" (H135). The scope sentence says that host sockets, storage, binding paths and machine policy are not checked. H177 owns those checks.
 
 Tests: `h73_catalogue_plan_reads_only_the_selected_machine_and_matches_cli_and_mcp`, `h73_refused_and_unknown_inventory_do_not_report_zero_overlap`, `h134_comparison_matches_across_cli_and_mcp`, `h134_incomplete_docker_inventory_never_recommends_a_machine`, client `runs.test.ts` (H135).
 
@@ -207,7 +210,7 @@ A retry never changes a setting. The operator or the machine owner acts first, a
 | Daemon version | Separate read; `unavailable` with `INTERNAL` in the CLI. The panel shows "Daemon version unavailable." with `INTERNAL` | Preserved. Gallery `verifyOlderHub` |
 | Compose advertisement, tool probe, Docker | Each is a separate read with its own `unavailable` | Preserved |
 | Device lookup | It selects `work`, which K1 has since 2026-12-05 (`6a039f0c3`). A Hub older than that refuses the whole read. The CLI exits with `INTERNAL`; MCP says "Retry once at most"; the Machines page shows the Hub sentence of the client for an older Hub. The catalogue plan uses the same lookup | Not preserved for a Hub older than 2026-12-05 (T2) |
-| `hostingCapabilities` | K1 has it since 2026-12-11. The CLI and MCP give `INTERNAL` | No "update the Hub" sentence in the CLI or MCP (T2, OD-NEW-h176cliresult) |
+| `hostingCapabilities` | K1 has it since 2026-12-11. The CLI and MCP give `INTERNAL` | No "update the Hub" sentence in the CLI or MCP (T2, OD-HOST-84) |
 
 The client maps an older Hub to the error `unserved` with the sentence "This hub is older than this application. Update the hub to use this." Its readiness code is `INTERNAL`. The CLI and MCP also give `INTERNAL`, but without the sentence. Thus the code agrees on all surfaces, and only the client tells the operator to update the Hub.
 
@@ -220,9 +223,9 @@ The client maps an older Hub to the error `unserved` with the sentence "This hub
 | G1. The machine owner got a step for the build and runner switch, which does not control Hosting (K10) | CLI, MCP, panel | The step `work_off_on_machine` is removed. The observation `onAtMachine` stays |
 | G2. The machine owner got the Compose step when the Hub switch was the cause | CLI, MCP, panel | When `onInHub` is false, only the Hub operator step is given. Its action says that the Hub lists no advertisement while the switch is off. The panel says the same under Compose |
 | G3. The panel links of the Hub operator had no owner, and the Docker link left out the machine owner | Panel | Each link has "Hub operator ·" before it. The Docker line ends "then ask the machine owner to verify Docker access", as in the CLI |
-| G4. No Hub test proved the Compose advertisement window and the Hub switch | Hub tests | `h176_the_advertisement_follows_the_hub_switch_and_not_the_build_switch` |
+| G4. No Hub test proved the 30 s window of the Compose advertisement, the Hub switch, or that the build switch has no effect | Hub tests | `h176_the_advertisement_follows_the_hub_switch_and_not_the_build_switch` proves these three. It sends no claim with `applications` off and no claim from a Mac (T10) |
 
-The JSON vocabulary has one value fewer: `work_off_on_machine` is gone. No value was added. HT-414 step 3 now checks the corrected steps.
+The JSON vocabulary has one value fewer: `work_off_on_machine` is gone. No value was added. HT-414 steps 3 to 7 check the corrected steps.
 
 ### 8.2 Proposed follow-up tasks
 
@@ -230,18 +233,21 @@ These are proposals. The coordinator gives them numbers. No task row is added in
 
 | Proposal | Gap | Work | Waits for |
 | --- | --- | --- | --- |
-| T1 | A Docker refusal gives no owner as data | Add `extensions.reason` to the `containers` errors (Section 9). Then let H69 choose the owner from it, in the order Hub, CLI, MCP, client | OD-NEW-h176dockerreason and a K1 ruling |
-| T2 | A Hub without `DeviceWork` (before 2026-12-05) fails the whole readiness and plan lookup. The CLI and MCP do not say "update the Hub" | Read `work` apart from the lookup, as H130 does for the version. Give the result that the decision selects | OD-NEW-h176cliresult, part a |
-| T3 | The readiness JSON gives no read time for Docker, Compose and the version | Add a read time to each observation | OD-NEW-h176cliresult, part b |
-| T4 | The one-machine `catalogue plan` has no `OFFLINE` and no `metricsStale`, but `--also` has both | Align the one-machine plan with H134 | OD-NEW-h176singleplan |
+| T1 | A Docker refusal gives no owner as data | Add `extensions.reason` to the `containers` errors (Section 9). Then let H69 choose the owner from it, in the order Hub, CLI, MCP, client | OD-HOST-83 and a K1 ruling |
+| T2 | A Hub without `DeviceWork` (before 2026-12-05) fails the whole readiness and plan lookup. The CLI and MCP do not say "update the Hub" | Read `work` apart from the lookup, as H130 does for the version. Give the result that the decision selects | OD-HOST-84 |
+| T3 | The readiness JSON gives no read time for Docker, Compose and the version | Add a read time to each observation | OD-HOST-85 |
+| T4 | The one-machine `catalogue plan` has no `OFFLINE` and no `metricsStale`, but `--also` has both | Align the one-machine plan with H134 | OD-HOST-86 |
 | T5 | `daemonNeed` can name the correction for `DAEMON_STALE`, but readiness does not show it | Show `daemonNeed` beside the stale version, with the existing R-364 words for the person at the machine | Nothing new: existing K1 field and words |
 | T6 | The catalogue surfaces (H73, H134, H135) give codes and sentences but no owner | Link each catalogue refusal to the H69 setup steps of the same machine, with the catalogue mockup (PLN-019) | Nothing new |
 | T7 | The code says that a container stop still goes while the Hub switch is off, but no test proves it | Add the Hub test. Then the `work_off_in_hub` step can say so | Nothing new |
 | T8 | No CLI or client test covers a machine with SSH on, a credential, and no accepted host key | Add the case to the readiness and setup tests | Nothing new |
+| T9 | The Hub takes container work only from Linux claims. A Mac whose owner turns on **Manage applications** is never advertised, but the panel, CLI and MCP tell the machine owner to "Check Hosting and the applications program on this machine". Nobody can correct it until H62 | Read the existing K1 field `device.os`. For a machine that is not Linux, give no machine-owner Compose step, and say that Hosting takes container work only from Linux machines now. First check that `device.os` agrees with the OS of the claim | Nothing new: an existing K1 field. H62 removes the limit for a Mac |
+| T10 | No Hub test sends a claim with `applications` off, or a claim from a Mac, to `applicationApplyTargets` | Hub test: a claim with `applications` off is not advertised. Add a claim from a Mac in the same test | Nothing new |
+| T11 | The Hub operator step `work_off_in_hub` links to `/devices/ID?tab=settings#daemon`, which opens the daemon settings in Monitoring. The Hub switch **Takes work** is on the **Work** card of the **Overview** tab. This path is from H69 | Link the step to the **Work** card in the CLI, MCP and the panel, with a test that the target holds the switch | Nothing new |
 
 MCP refusals are sentences only, with no code as data. H65 already holds that gap ([agent-parity.md](agent-parity.md)).
 
-H177 does not wait for these decisions. Its submission checks use the preview that exists now. A later change from T1 or T4 changes what H177 compares, so T1 and T4 name H177 in their review.
+H177 does not wait for these decisions. Its submission checks use the preview that exists now. A later change from T1, T4 or T9 changes what H177 compares, so T1, T4 and T9 name H177 in their review.
 
 ## 9. Proposed contract text (not adopted)
 
@@ -255,23 +261,24 @@ Proposed addition:
 
 > Each CONFLICT and UNAVAILABLE error also has `extensions.reason`, one of NO_DOCKER, DOCKER_FAILED, DOCKER_UNREADABLE, SSH_OFF, NO_CREDENTIAL, NO_HOST_KEY, HOST_KEY_CHANGED, TARGET_REFUSED, CREDENTIAL_REFUSED, UNREACHABLE, TIMED_OUT. A client must accept a missing or unknown reason.
 
-K1, a description for `applicationApplyTargets` (none today), stating the behaviour that the code and the H176 Hub test show:
+K1, a description for `applicationApplyTargets` (none today), stating the behaviour of the code. The H176 Hub test proves only the 30 s window and the Hub switch (T10):
 
-> The machines whose last work claim is at most 30 seconds old, names `application_apply` and has `applications` on, while the operator's work switch in the hub is on (`setDeviceWork`). The machine checks each item again.
+> The machines whose last work claim is at most 30 seconds old, is from Linux, has `applications` on with the kind `host`, and names `application_apply`, while the operator's work switch in the hub is on (`setDeviceWork`). The machine checks each item again.
 
 ## 10. Questions for the operator
 
-The questions are rows of the Open decisions table of the [hosted applications plan](../../plans/hosted-applications-plan.md#open-decisions). The generated operator queue lists only numbered decisions. These rows appear there when they have numbers.
+The questions are rows of the Open decisions table of the [hosted applications plan](../../plans/hosted-applications-plan.md#open-decisions), numbered OD-HOST-83 to OD-HOST-86. The generated operator queue lists them.
 
 | Row | Question | Recommendation |
 | --- | --- | --- |
-| OD-NEW-h176dockerreason | May K1 add `extensions.reason` to the `CONFLICT` and `UNAVAILABLE` errors of `containers` (Section 9), so that Hosting can name the owner of each Docker refusal? | A, yes. Until it is decided, the H69 step stays "Hub operator first, then the machine owner" |
-| OD-NEW-h176cliresult | a: What do the CLI and MCP give for an older Hub? b: Do the readiness observations get a read time? | a = A, a distinct older-Hub result with "Update the Hub"; b = A |
-| OD-NEW-h176singleplan | May the one-machine `catalogue plan` add `OFFLINE` and `metricsStale`, as the comparison does? | A, yes |
+| OD-HOST-83 | May K1 add `extensions.reason` to the `CONFLICT` and `UNAVAILABLE` errors of `containers` (Section 9), so that Hosting can name the owner of each Docker refusal? | A, yes. Until it is decided, the H69 step stays "Hub operator first, then the machine owner" |
+| OD-HOST-84 | What do the CLI and MCP give for an older Hub? | A, a distinct older-Hub result with "Update the Hub" |
+| OD-HOST-85 | Do the readiness observations get a read time? | A, yes |
+| OD-HOST-86 | May the one-machine `catalogue plan` add `OFFLINE` and `metricsStale`, as the comparison does? | A, yes |
 
 ## 11. Tests and gates
 
-The code commits are `7390520dc` and `148b67efb` (the second moves the H69 setup test beside the H176 tests and shares their helpers). All runs used synthetic data on 2026-12-18.
+The code commits are `7390520dc`, `148b67efb` and `08e409440`. The second moves the H69 setup test beside the H176 tests and shares their helpers. The third moves two client test helpers into fixture modules, because `148b67efb` put the Machines page test one line over the file limit. All runs used synthetic data on 2026-12-18.
 
 | Command | Result |
 | --- | --- |
@@ -281,7 +288,8 @@ The code commits are `7390520dc` and `148b67efb` (the second moves the H69 setup
 | `bun run check` (in `apps/client`) | 0 errors, 0 warnings |
 | `bun run lint` and `bunx vitest run src/lib/hosting src/lib/catalogue` (in `apps/client`), after the gate stopped | Lint clean; 47 files, 262 tests passed |
 | `bun run gates:changed` | documents, fmt and Clippy passed. The Rust tests stopped because the disk of this computer was full: PostgreSQL could not write ("No space left on device") and nextest could not write its output. Before the stop, 2075 tests passed and 27 failed. Each failure that nextest could print (five, in check repair and agent threads, which this task does not change) is a database error after the disk filled. The run was not repeated, because the disk stayed almost full. The run of `gates` on GitHub is the gate |
-| `bun run quality:limits`, `quality:names`, `quality:imports`, `quality:clones`, `quality:baseline -- --base origin/dev` | All ok. The first `quality:clones` run found the new setup tests too similar to the readiness tests; the second commit shares the helpers |
+| `bun run quality:limits`, `quality:names`, `quality:imports`, `quality:clones`, `quality:baseline -- --base origin/dev` | The first run was before `148b67efb`: all ok except `quality:clones`, which found the new setup tests too similar to the readiness tests. After `148b67efb`, `quality:limits` failed: `page.svelte.test.ts` had 301 code lines. After `08e409440`, see the next row |
+| Review round, after `08e409440` (no cargo command: the Rust tests above were not run again): in `apps/client`, `bunx vitest run src/lib/hosting/machines/page.svelte.test.ts src/lib/hosting/readiness`, `bun run lint`, `bun run check`; at the root, `bun run quality:limits`, `quality:names`, `quality:imports`, `quality:clones`, `quality:register`, `quality:documents` | 22 tests passed; lint clean; 0 errors and 0 warnings; limits, names, imports and clones ok; the register lists OD-HOST-83 to OD-HOST-86 in the operator queue; documents ok |
 | `bun run quality:register`, then `bun run quality:documents` | ok |
 
 Assumptions of the tests:
@@ -296,4 +304,6 @@ Assumptions of the tests:
 - No real machine, real Docker engine or real daemon was used. HT-414 stays open for Anima Nightly.
 - The WebKit gallery of H68 and H69 was not run again. Its assertions still hold for the fixture `cedar`, which has no work report.
 - The claim that a container stop still goes while the Hub switch is off comes from the code. No test proves it (T7).
+- The Linux, `applications` and `host` conditions of the advertisement come from the code and K10. No test sends a claim that fails one of them (T10). The step for a Mac is wrong (T9).
+- The link target of the Hub operator work step was read from the client code, not followed in a browser (T11).
 - The owner of each Docker cause in Section 4.4 comes from the Hub sentences. No surface shows it as data (T1).
