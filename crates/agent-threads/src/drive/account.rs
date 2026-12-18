@@ -1,7 +1,7 @@
 //! What a program says of the account that it uses: its name, its plan and its limits (THR-051,
 //! THR-115, THR-132). Codex gives them by `account/read`, the limit methods and their notices;
-//! Claude Code gives its account in its answer to `initialize` and its limits in
-//! `rate_limit_event`.
+//! Claude Code gives its account in its answer to `initialize`, and its limits in its answer to
+//! `get_usage` and in `rate_limit_event`.
 //!
 //! These facts stay at the machine in stage 1b: the runner keeps them in memory and gives them
 //! only to a client of the same user on the local socket. They go to no log, no notification, no
@@ -9,6 +9,10 @@
 //! read here.
 
 use std::fmt;
+
+mod claude_usage;
+
+pub use claude_usage::claude_usage;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -25,6 +29,13 @@ const MAX_FIELD: usize = 256;
 pub struct Private(String);
 
 impl Private {
+    /// A field that the daemon read itself, as the account of the Grok sign-in (AU-21); `None`
+    /// for a blank text.
+    #[must_use]
+    pub fn new(text: &str) -> Option<Self> {
+        Self::of(&Value::from(text))
+    }
+
     fn of(value: &Value) -> Option<Self> {
         let text = value.as_str().filter(|text| !text.trim().is_empty())?;
         Some(Self(crate::held(&shown(text), MAX_FIELD)))

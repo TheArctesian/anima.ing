@@ -9489,6 +9489,23 @@ proposed:
 Tasks U18 to U21 of the plan are new; U10 is no longer deferred. Nothing is built by this ruling. The 15 minutes and the
 24 hours are values of the session that the operator can change.
 
+## R-904 — Grok in Agent usage, as T3 Code reads it
+
+The operator, 2026-12-17, first-hand in chat, relayed by the session that built AU-19 and AU-20: "go t3 code does it,
+but yet add grok". The session takes this as two decisions. AU-19: read the limits of Claude Code as T3 Code does.
+AU-20: add Grok as a third program of Agent usage, read as T3 Code reads it.
+
+- AIS-018 of [extensions-plan.md](plans/extensions-plan.md) changes: the daemon reads the session files of Claude Code,
+  Codex and Grok. For Grok it reads only `updates.jsonl` of each session folder of `~/.grok/sessions`, or of the folder
+  that `GROK_HOME` names.
+- K8 Section 4 (`contracts/daemon-push.md`) changes by this ruling (CON-001): the hub knows the source `grok`, and the
+  daemon reads the files above. A hub older than this ruling drops a session day of `grok`, so the contract keeps its
+  version.
+- K1 (`contracts/schema.graphql`) changes by this ruling: the enum `AgentSource` gets `GROK`.
+- K2 (`contracts/database.md`) changes by this ruling: migration 1025 lets the checks of the source of
+  `agent_usage.sessions` and `agent_usage.accounts` take `grok`.
+- The limits of a Grok plan are not part of this ruling. They wait for OD-E38 of the plan.
+
 ## R-896 — Answers on the update work of R-895 (U18 to U21)
 
 Operator, 2026-12-17, first-hand in the same session as R-895. The session asked eight questions one by one from the
@@ -9639,4 +9656,19 @@ of Nightly (`staging`, B8l) and it waits only for its human check (PLN-014). The
 says the result; a Failed check sets the task back to In progress, and each Passed check of the task makes it Done. On
 2026-12-17 the tasks that were In progress, whose commits are in `staging` at 5003f617f and that wait only for a human
 check, are set to Testing. A task that still names a part that is not built stays In progress.
+## R-903 — The daemon reads the Grok token for the plan limit (OD-E38)
+
+The operator, 2026-12-17, in a coding session, first-hand, decided OD-E38 of
+[extensions-plan.md](plans/extensions-plan.md) with "b": the daemon reads the token of the Grok sign-in and asks the
+billing address of Grok itself, as T3 Code asks it through its proxy. Task AU-21 builds it.
+
+This is an exception to the rule that no token is read for Agent usage (AIS-022) for this one token and this one
+address only. The token goes only to `https://cli-chat-proxy.grok.com/v1/billing` over HTTPS. It never goes to the hub,
+a log, an error, a report or a file of Anima.ing. A security review (CAP-025) comes before the merge of AU-21.
+
+- AIS-022 of [extensions-plan.md](plans/extensions-plan.md) changes: it names this exception, and the identifier of a
+  Grok account is the `user_id` of the grok.com sign-in, else its email address in lower case.
+- K8 Section 4 (`contracts/daemon-push.md`) changes by this ruling (CON-001): an entry of `accounts` can have the source
+  `grok`, with one limit of its plan, and the section says which file and fields the daemon reads and how it sends the
+  request. It uses a source and members that exist, so the contract keeps its version.
 

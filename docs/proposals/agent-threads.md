@@ -1257,7 +1257,7 @@ Not approved. No R-nnn. Three choices that the Marketing Bot relayed on 2026-11-
 | What | Where | State |
 | --- | --- | --- |
 | Thread programs: Claude Code, Codex, Grok | `crates/agent-threads/src/drive/launch.rs:14-18` | Built |
-| Usage reader: Claude Code and Codex only | `crates/daemon-core/src/agent_usage.rs:37-40` | Built. Grok is dropped from accounts (`runner.rs:91-97`) |
+| Usage reader: Claude Code, Codex and Grok (R-904, the operator, 2026-12-17: "go t3 code does it, but yet add grok"; AU-20) | `crates/daemon-core/src/agent_usage.rs`, `crates/daemon-core/src/agent_usage/grok.rs` | Built on the branch `agents/agent-limits`: the counts of Grok, read as T3 Code reads them. Grok is still dropped from accounts (`runner.rs:91-97`): its limits wait for OD-E38 of [extensions-plan.md](../plans/extensions-plan.md) |
 | Model relay: Anthropic, OpenAI, ChatGPT | `crates/model-relay/src/upstream.rs:73-79`; `crates/daemon/src/threads/program/relay.rs:102-131` | Built, opt-in per thread. No client switch found |
 | `anima mcp install` writes an MCP entry, including Gemini CLI | `crates/anima-cli/src/mcp/install/agents.rs:70-167`, Gemini at `:141-152` | Built. It does not drive or read Gemini |
 | Codex `account/read` and `account/rateLimits/read` | `crates/agent-threads/src/drive/codex_in.rs:27-28,68-69`; `drive/account.rs:151-208` | Built (R-290, OD-THR3) |

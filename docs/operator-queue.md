@@ -226,7 +226,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (421)
+## 4. Checks that only the operator can do (424)
 
 | Check | What |
 | --- | --- |
@@ -544,6 +544,9 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-360 | The Agent usage dialog in the desktop application (AU-14) |
 | HT-361 | The accounts of Codex on several real computers, with no thread (DEF-019) |
 | HT-362 | The Claude Code accounts of real computers in By account (AU-15) |
+| HT-453 | The plan limit of a Grok account (AU-21) |
+| HT-454 | The use of tokens of Grok in Agent usage (AU-20) |
+| HT-452 | The limits of a Claude Code account with no thread (AU-19) |
 | HT-367 | The handle of a profile on each computer, and the use of tokens of a profile folder (AU-17, AU-18) |
 | HT-365 | Account profiles of Claude Code and Codex on one computer (AU-16) |
 | HT-364 | The recipes of Claude Code and Codex on real computers (BI2a, BI2b) |

@@ -7,6 +7,8 @@ use crate::wire::BatchAgentUsage;
 mod claude;
 mod codex;
 mod comparison;
+mod grok;
+mod grok_limits;
 mod repository;
 mod session;
 

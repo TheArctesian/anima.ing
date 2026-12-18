@@ -8,7 +8,7 @@ use daemon_core::agent_usage::{SessionDay, Source};
 use super::{AgentSessions, user_home};
 use crate::config::agent_usage::UsageSettings;
 
-const MARKER: &str = "MARKER-7f3a9c-SECRET";
+pub(super) const MARKER: &str = "MARKER-7f3a9c-SECRET";
 
 pub(super) fn claude_line(cwd: &Path, output: u64) -> String {
     format!(

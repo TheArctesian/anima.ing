@@ -6,7 +6,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use daemon_core::agent_usage::Source;
+use daemon_core::agent_usage::{Source, grok_working_folder};
 
 use super::session_folders::SessionFolder;
 
@@ -18,12 +18,19 @@ const SUB_AGENT_DEPTH: usize = 3;
 /// The deepest a rollout is under `.codex/sessions` (`YYYY/MM/DD/rollout-*.jsonl`).
 const CODEX_DEPTH: usize = 4;
 
+/// The one file of a Grok session that is read: `<working folder>/<session>/updates.jsonl` under
+/// `.grok/sessions` (AU-20). The other files beside it are never opened.
+const GROK_FILE: &str = "updates.jsonl";
+
 #[derive(Clone, Debug)]
 pub(super) struct Found {
     pub path: PathBuf,
     pub source: Source,
-    /// The Claude Code session the file counts in; `None` for Codex, named inside the file.
+    /// The Claude Code or Grok session the file counts in; `None` for Codex, named inside the file.
     pub session: Option<String>,
+    /// The working folder that the path of a Grok file names; `None` for the other programs,
+    /// whose lines name it. Checked against the exclusions and never sent (AU-20).
+    pub cwd: Option<String>,
     pub main: bool,
     pub stamp: Stamp,
     /// The handle of the account profile of the folder it was found in; `None` for the usual
@@ -39,7 +46,7 @@ pub(super) struct Stamp {
 }
 
 /// `O_NOFOLLOW` refuses a link swapped in after the walk; `O_NONBLOCK` does not wait on a pipe.
-pub(super) fn open_no_link(path: &Path) -> io::Result<File> {
+pub(crate) fn open_no_link(path: &Path) -> io::Result<File> {
     #[cfg(unix)]
     use rustix::fs::{Mode, OFlags};
     #[cfg(unix)]
@@ -75,6 +82,11 @@ pub(super) fn find(session_folders: &[SessionFolder]) -> Vec<Found> {
                     found.extend(file(entry, Source::Codex, None, true));
                 }
             }),
+            Source::Grok => {
+                for work in folders(&folder.path) {
+                    grok_sessions(&work, &mut found);
+                }
+            }
         }
         for one in &mut found[before..] {
             one.profile.clone_from(&folder.profile);
@@ -103,6 +115,35 @@ fn claude_entry(entry: &DirEntry, found: &mut Vec<Found>) {
     }
 }
 
+/// The `updates.jsonl` of each session folder of the working folder `work`, whose name encodes
+/// the working folder; none when the name does not decode.
+fn grok_sessions(work: &Path, found: &mut Vec<Found>) {
+    let Some(cwd) = work
+        .file_name()
+        .and_then(|name| name.to_str())
+        .and_then(grok_working_folder)
+    else {
+        return;
+    };
+    for session in folders(work) {
+        let Some(id) = session.file_name().and_then(|name| name.to_str()) else {
+            continue;
+        };
+        for entry in entries(&session) {
+            let updates = entry.file_name() == GROK_FILE
+                && entry.file_type().is_ok_and(|kind| kind.is_file());
+            if found.len() < MAX_FILES && updates {
+                found.extend(
+                    file(&entry, Source::Grok, Some(id.to_owned()), true).map(|file| Found {
+                        cwd: Some(cwd.clone()),
+                        ..file
+                    }),
+                );
+            }
+        }
+    }
+}
+
 fn file(entry: &DirEntry, source: Source, session: Option<String>, main: bool) -> Option<Found> {
     // `DirEntry::metadata` does not follow a link.
     let metadata = entry.metadata().ok()?;
@@ -110,6 +151,7 @@ fn file(entry: &DirEntry, source: Source, session: Option<String>, main: bool) -
         path: entry.path(),
         source,
         session,
+        cwd: None,
         main,
         stamp: Stamp {
             size: metadata.len(),

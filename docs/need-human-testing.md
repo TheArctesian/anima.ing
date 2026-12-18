@@ -39,6 +39,9 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-442 | Library on a phone and live accounts (XP-13) | Camera, local model, Files and test accounts | Open |
 | HT-441 | Additional local runners (C3-RUNNERS) | Linux CUDA device, verified local artifacts and a user systemd session | Open |
 | HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
+| HT-453 | The plan limit of a Grok account in Agent usage, read with the token of the Grok sign-in (AU-21, R-903) | A computer with Grok 1.0.106 or newer signed in at grok.com, the daemon of the branch `agents/agent-limits` as the systemd user unit or the launchd agent, a hub of that branch | Open |
+| HT-454 | The use of tokens of Grok in Agent usage, `anima agents usage` and `anima_agents_usage` (AU-20) | A computer with Grok 1.0.106 or newer signed in, the daemon of the branch `agents/agent-limits` as the systemd user unit or the launchd agent, a hub of that branch | Open |
+| HT-452 | The limits of a Claude Code account in Agent usage and in the Limits button of Code with no thread started (AU-19) | A computer with the daemon and the runner of threads of the branch `agents/agent-limits`, Claude Code 2.1.341 or newer signed in to a Claude subscription, a hub of that branch | Open |
 | HT-438 | Local Hub update across rollback history migration 1134 (H128, ROL-036) | Isolated desktop, two reviewed builds, disposable local database, release reviewer and database owner | Open |
 | HT-436 | The Devices load in the desktop shell no longer writes a long answer out as text only to drop it (FAS-004, FND-007, run "faster and smaller") | A debug or inspectable build of the desktop application signed in to a disposable hub with a fleet whose Devices answer is above 1,000,000 characters (about 20 devices with 10 checks each, or the fleet of the run), and the same build of the parent commit | Open |
 | HT-434 | The launch of the real Tauri window to real device rows (FAS-004, run "faster and smaller") | A computer with a graphical session or Xvfb, ffmpeg, a build of the desktop application signed in to a disposable hub that holds a fleet | Open |
@@ -11042,6 +11045,93 @@ Steps, with the hub, the daemon and the runner of threads of this branch:
    Codex card of that computer. Expected: it still shows; no push of that computer fails.
 5. Read the log of the daemon, of the runner of threads and of the hub. Expected: no email address and no name of an
    organization.
+
+Result: Open.
+
+## HT-453 — The plan limit of a Grok account (AU-21)
+
+Status: Open. Plan: AU-21 of [extensions-plan.md](plans/extensions-plan.md); AIS-022, R-903, OD-E38; K8
+Section 4.
+
+Built on the branch `agents/agent-limits`. Every 15 minutes, when `sendAccounts` is on, the daemon on Linux or macOS
+opens `auth.json` of the Grok folder (`GROK_HOME` when it is an absolute path, else `~/.grok`) with no link followed,
+only when it is a regular file of mode 0600 of its user and of at most 64 KiB. It reads only the entry
+`https://accounts.x.ai/sign-in`: its `key` (the token), `user_id`, `email` and `expires_at`. With a token that has not
+expired, it sends one request to `https://cli-chat-proxy.grok.com/v1/billing?format=credits` with the headers of the
+Grok program, over HTTPS, with no proxy and no redirect. It sends a Grok account to the hub: the key made from the
+`user_id`, the email address, and one limit (`weekly`, `monthly` or `subscription`) with the used share and the end of
+the period as the reset. The token goes to no other place. The layout of `auth.json` comes from the documentation
+inside Grok 1.0.106 (`."https://accounts.x.ai/sign-in".key`) and from the names of its fields in the program; nobody
+looked at a real `auth.json`, so it is not certain that the entry holds `user_id` or `email`. The tests used local
+servers and made-up files. They did not use a real Grok sign-in, the real billing address, a real daemon, a real hub,
+a different version of Grok, or the database of a hub (the tests of the hub that need PostgreSQL run on GitHub).
+
+Steps, with the hub and the daemon of this branch:
+
+1. On the computer, run `grok` and sign in at grok.com if it asks. In `grok`, run `/usage`. Expected: Grok shows the
+   used share of its weekly or monthly period and the time of its reset. Write them down.
+2. Restart the daemon, then wait 35 minutes (two reads of the accounts). Open Agent usage, the cards of By account.
+   Expected: a Grok card with the email address of the Grok account and one bar named for the period (for example
+   "Weekly" or "Monthly"), with the same share as step 1 (within 1 %) and the same reset.
+3. Run `anima agents usage`. Expected: the accounts part has the Grok account with the same window, share and reset.
+4. Run `grok logout`. Wait 35 minutes. Expected: the Grok card goes away, and the daemon logs no error for it.
+5. Sign in again in `grok`, then run `chmod 644 ~/.grok/auth.json`. Wait 35 minutes. Expected: no Grok card (a file
+   that others can read is refused). Run `chmod 600 ~/.grok/auth.json` again.
+6. Look in the logs of the daemon (with the level `debug` too) and of the hub, and in the hub database
+   (`select * from agent_usage.accounts where source = 'grok'`). Expected: no token, no part of `auth.json`, no
+   `user_id` of Grok and no text of the billing answer. The address is only in the column `address`.
+7. If step 2 shows no Grok card while step 1 shows a share: say so in the result. The entry of the sign-in then has
+   no `user_id` or `email`, or a different layout, and AU-21 must be changed.
+
+Result: Open.
+
+## HT-454 — The use of tokens of Grok in Agent usage (AU-20)
+
+Status: Open. Plan: AU-20 of [extensions-plan.md](plans/extensions-plan.md); AIS-018, R-904; K8 Section 4.
+
+Built on the branch `agents/agent-limits`. The daemon reads `updates.jsonl` in each session folder of
+`~/.grok/sessions` (or of the folder that `GROK_HOME` names), as T3 Code reads it: each `turn_completed` update is one
+prompt with the tokens of each model, and each `tool_call` update is one tool call. It sends the counts with the source
+`grok`. The hub keeps them (migration 1025) and gives them as `GROK`; the page, `anima agents usage --source grok` and
+the MCP tool `anima_agents_usage` name them "Grok". Grok has no public price in the table, so its tokens are in no
+estimate. The tests used lines with made-up values in the shape measured with Grok 1.0.106 on 2026-12-17. They did not
+use a real Grok session, a real daemon on a computer, a real hub, a different version of Grok, or the database of a
+hub (the tests of the hub that need PostgreSQL run on GitHub). The limits of a Grok plan are not built (OD-E38).
+
+Steps, with the hub and the daemon of this branch:
+
+1. On the computer, run `grok` in the folder of a git repository that has a remote `origin`, and send one prompt that
+   uses a tool (for example "list the files here"). Expected: Grok answers.
+2. Restart the daemon, or wait 15 minutes. Open Agent usage. Expected: the chart has a line "Grok", and the tab Model
+   has a row of the Grok model with its tokens, and "no price" in place of an estimate.
+3. Open the tab Device. Expected: the computer has a row with the program Grok.
+4. Open the tab Repository. Expected: the repository of step 1 has the use of Grok.
+5. Run `anima agents usage --source grok`. Expected: one row for each device that ran Grok, with the program "Grok",
+   at least 1 prompt and 1 tool call, and "no price" in the cost.
+6. Ask an agent to call the MCP tool `anima_agents_usage` with the source `GROK`. Expected: the same rows.
+7. Look in the hub database (`select * from agent_usage.sessions where source = 'grok'`) and in the logs of the daemon
+   and of the hub. Expected: no text of the prompt, no title, no folder path and no account of Grok.
+
+Result: Open.
+
+## HT-452 — The limits of a Claude Code account with no thread (AU-19)
+
+Status: Open. Plan: AU-19 of [extensions-plan.md](plans/extensions-plan.md); AIS-022, THR-149, DEF-019.
+
+Built on the branch `agents/agent-limits`. When the runner of threads asks Claude Code for its account, it now also sends
+the control request `get_usage` after `initialize`, as T3 Code does, and keeps the windows of the answer (`five_hour`,
+`seven_day`, `seven_day_opus`, `seven_day_sonnet` and the weekly window of each model). The tests used answers with
+made-up values in the shape measured with Claude Code 2.1.341 on 2026-12-17; they did not use a real account, a real hub,
+or a Claude Code version that does not know `get_usage`.
+
+Steps, with the hub, the daemon and the runner of threads of this branch:
+
+1. Restart the runner of threads. Start no thread of Claude Code. Wait 35 minutes.
+2. Open Agent usage and look at the Claude Code card of "By account". Expected: one bar for each limit window of the
+   plan (for example "7 days"), with the same percent as `/usage` in Claude Code, and its reset time.
+3. In Code, open the Limits button of the tool row. Expected: the Claude Code account shows the same bars.
+4. Run `anima agents usage`. Expected: the line of the Claude Code account names its windows, not "no limit reported".
+5. Read the log of the daemon and of the runner of threads. Expected: no email address and no name of an organization.
 
 Result: Open.
 
