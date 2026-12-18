@@ -50,7 +50,12 @@ fn verified(dir: &Path, base: &Path, child: &Path, opened: Option<&str>) -> bool
     })
 }
 
+#[cfg(test)]
 fn create(dir: &Path, root: &Path, folder: &Path) -> Option<()> {
+    make(dir, root, folder, None)
+}
+
+fn make(dir: &Path, root: &Path, folder: &Path, browse: Option<&Policy>) -> Option<()> {
     let base = folder.parent()?;
     let relative = base.strip_prefix(root).ok()?;
     let name = folder.file_name()?.to_str()?;
@@ -71,7 +76,12 @@ fn create(dir: &Path, root: &Path, folder: &Path) -> Option<()> {
         let fd = openat(&parent, part, flags, Mode::empty()).ok()?;
         let stat = fstat(&fd).ok()?;
         let opened = format!("{}:{}", stat.st_dev, stat.st_ino);
-        if !verified(dir, &previous, &next, Some(&opened)) {
+        if !verified(dir, &previous, &next, Some(&opened))
+            && !browse.is_some_and(|policy| {
+                policy.visible_child(root, &next)
+                    && identity(&previous, &next).is_some_and(|(_, value)| value == opened)
+            })
+        {
             return None;
         }
         parent = fd;
@@ -118,15 +128,50 @@ pub(super) fn locations(dir: &Path, root: &Path) -> Vec<std::path::PathBuf> {
 }
 
 impl Policy {
+    /// A scoped enrollment never falls back to the general folder list. For
+    /// manual sharing the exact private directory must itself be both a local
+    /// start grant and a published project, never just a permitted ancestor.
+    pub(super) fn creation_root(&self, target: &Target) -> bool {
+        if let Some(root) = &self.workspace {
+            return target.folder == *root;
+        }
+        let path = &target.folder;
+        path != &self.user
+            && path.parent().is_some()
+            && self.settings.targets.contains(target)
+            && self.roots.contains(path)
+            && private_file::folder_private(path).unwrap_or(false)
+            && self.publishable(path)
+    }
+
+    fn creation_parent<'a>(
+        &self,
+        project: Uuid,
+        launch: &LaunchParameters,
+        targets: &'a [Target],
+    ) -> Option<&'a Path> {
+        let base = launch.folder.parent()?;
+        targets
+            .iter()
+            .find(|t| {
+                t.program == launch.program
+                    && t.project == project
+                    && self.creation_root(t)
+                    && (base == t.folder
+                        || registered(&self.dir, &t.folder, base)
+                        || self.existing(t, base))
+            })
+            .map(|t| t.folder.as_path())
+    }
+
     pub(crate) fn prepare_launch(
         &self,
         project: Uuid,
         launch: &LaunchParameters,
         targets: &[Target],
     ) -> Result<agent_threads::drive::Mode, Refusal> {
-        if let Some(root) = self.workspace.as_deref()
+        if let Some(root) = self.creation_parent(project, launch, targets)
             && let Some(base) = launch.folder.parent()
-            && (base == root || registered(&self.dir, root, base))
             && !registered(&self.dir, root, &launch.folder)
         {
             if launch.unattended
@@ -135,10 +180,17 @@ impl Policy {
             {
                 return Err(Refusal::TargetUnavailable);
             }
+            if self.visible_child(root, &launch.folder)
+                && targets.iter().any(|t| {
+                    t.project == project && t.program == launch.program && t.folder == launch.folder
+                })
+            {
+                return self.check_launch(project, launch, targets);
+            }
             let mut parent = launch.clone();
             base.clone_into(&mut parent.folder);
             self.check_launch(project, &parent, targets)?;
-            create(&self.dir, root, &launch.folder).ok_or(Refusal::FolderNotPermitted)?;
+            make(&self.dir, root, &launch.folder, Some(self)).ok_or(Refusal::FolderNotPermitted)?;
         }
         self.check_launch(project, launch, targets)
     }

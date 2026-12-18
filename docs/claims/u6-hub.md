@@ -1,10 +1,10 @@
 ---
-task: U19
+task: U6-hub
 plan: docs/plans/daemon-and-hub-update-plan.md
 machine: framework
 agent: Claude Code
-branch: updates/u19-web-reload
-started: 2026-12-17
+branch: updates/u6-hub
+started: 2026-12-18
 ---
 
-R-895.
+R-897.

@@ -166,3 +166,9 @@ export function providerTools(request: string): Promise<unknown>;
 export function providerTools(request: string): Promise<unknown> {
   return invoke('daemon_tools', { request });
 }
+
+/** This command exists on Unix desktops only. A failed read must block enrollment. */
+export function computerEnrollment(origin: string, enabled?: boolean): Promise<boolean> | null {
+  if (typeof window === 'undefined' || !isTauri() || /Windows/i.test(navigator.userAgent)) return null;
+  return invoke<boolean>('daemon_enrollment', { origin, enabled });
+}

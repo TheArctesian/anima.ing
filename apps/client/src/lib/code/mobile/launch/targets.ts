@@ -35,13 +35,25 @@ export async function discover(hub: Hub) {
   return { nodes: result, projects: names, offline };
 }
 
+function sameProject(a: StartTarget, b: StartTarget) {
+  return a.device === b.device && a.project === b.project && a.program === b.program;
+}
+
+// Keep the enrollment directory first. Separate explicitly offered projects
+// on the same computer by their full paths, never by their display names.
+export function projectRoots(targets: readonly StartTarget[]): StartTarget[] {
+  const roots = targets.filter((item) => item.folder.startsWith('/') && item.folder.length > 1
+    && !targets.some((other) => sameProject(item, other) && item.folder.startsWith(other.folder + '/')));
+  return roots.sort((a, b) => Number(dedicated(b)) - Number(dedicated(a)));
+}
+
 /** Only a live offer in the same account project and provider can be a parent. */
 export function locations(targets: readonly StartTarget[], selected: StartTarget | null): StartTarget[] {
   if (!selected) return [];
   const matches = targets.filter((item) => item.device === selected.device
     && item.project === selected.project && item.program === selected.program);
-  const root = matches.find((item) => dedicated(item) && (item.folder === selected.folder
-    || selected.folder.startsWith(item.folder + '/')));
+  const root = projectRoots(matches).find((item) => item.folder === selected.folder
+    || selected.folder.startsWith(item.folder + '/'));
   if (!root) return [];
   const children = matches.filter((item) => {
     if (!item.folder.startsWith(root.folder + '/')) return false;
@@ -66,4 +78,17 @@ export function childNames(targets: readonly StartTarget[], selected: StartTarge
   return targets.filter((item) => item.device === selected.device && item.program === selected.program
     && item.project === selected.project && item.folder.slice(0, item.folder.lastIndexOf('/')) === selected.folder)
     .map((item) => item.folder.slice(selected.folder.length + 1));
+}
+
+// Navigation is an index over exact offers. An intermediate folder
+// never becomes a selectable project just because it has children.
+export function branches(rows: readonly StartTarget[], path: string) {
+  const prefix = path + '/';
+  const children = new Set<string>();
+  for (const { folder } of rows) {
+    if (!folder.startsWith(prefix)) continue;
+    const name = folder.slice(prefix.length).split('/')[0];
+    if (name && name !== '.' && name !== '..') children.add(prefix + name);
+  }
+  return [...children].sort((a, b) => a.localeCompare(b));
 }

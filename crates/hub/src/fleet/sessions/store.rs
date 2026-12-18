@@ -147,6 +147,14 @@ pub(super) async fn live_count<'e>(
     Ok(count)
 }
 
+/// Every live session of the hub, of each operator and each device (UPD-003).
+pub(super) async fn live_total<'e>(db: impl PgExecutor<'e>) -> Result<i64, Error> {
+    let count = sqlx::query_scalar("select count(*) from sessions.sessions where ended_at is null")
+        .fetch_one(db)
+        .await?;
+    Ok(count)
+}
+
 pub(super) async fn live_ids(
     conn: &mut PgConnection,
     device: DeviceId,

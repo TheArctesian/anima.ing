@@ -13,31 +13,33 @@ use crate::{
     invocation::Invocation,
 };
 
+// graphql_client sends the entire document. A field added by a newer
+// hub must not prevent an older one from validating an unrelated request.
 macro_rules! operations {
-    ($($name:ident),+ $(,)?) => {$(
+    ($($name:ident { query_path = $path:tt }),+ $(,)?) => {$(
         #[derive(GraphQLQuery)]
         #[graphql(
             schema_path = "schema.graphql",
-            query_path = "src/agents/remote_threads.graphql",
+            query_path = $path,
             response_derives = "Serialize",
-            variables_derives = "Deserialize",skip_serializing_none
+            variables_derives = "Deserialize", skip_serializing_none
         )]
         struct $name;
     )+};
 }
 
 operations!(
-    RemoteTargets,
-    RemoteModels,
-    RemoteConnection,
-    RemoteLaunchResult,
-    RemoteCommandResult,
-    RemoteControl,
-    RemoteStart,
-    RemotePart,
-    RemotePrompt,
-    RemoteAnswer,
-    RemoteStop,
+    RemoteTargets { query_path = "src/agents/remote_threads/targets.graphql" },
+    RemoteModels { query_path = "src/agents/remote_threads/models.graphql" },
+    RemoteConnection { query_path = "src/agents/remote_threads/connection.graphql" },
+    RemoteLaunchResult { query_path = "src/agents/remote_threads/launch_result.graphql" },
+    RemoteCommandResult { query_path = "src/agents/remote_threads/command_result.graphql" },
+    RemoteControl { query_path = "src/agents/remote_threads/control.graphql" },
+    RemoteStart { query_path = "src/agents/remote_threads/start.graphql" },
+    RemotePart { query_path = "src/agents/remote_threads/part.graphql" },
+    RemotePrompt { query_path = "src/agents/remote_threads/prompt.graphql" },
+    RemoteAnswer { query_path = "src/agents/remote_threads/answer.graphql" },
+    RemoteStop { query_path = "src/agents/remote_threads/stop.graphql" },
 );
 
 #[derive(Debug, clap::Subcommand)]
@@ -285,4 +287,18 @@ async fn targets(hub: &Hub) -> Result<impl Serialize, Failure> {
         .run::<RemoteTargets>(remote_targets::Variables)
         .await?
         .agent_thread_start_targets)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn targets_do_not_require_optional_hub_operations() {
+        let request = RemoteTargets::build_query(remote_targets::Variables);
+        assert!(request.query.contains("agentThreadStartTargets"));
+        assert_eq!(request.query.matches("query ").count(), 1);
+        assert!(!request.query.contains("agentThreadLocalModels"));
+        assert!(!request.query.contains("mutation "));
+    }
 }

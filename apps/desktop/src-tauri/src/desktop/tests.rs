@@ -2,7 +2,11 @@
 
 use std::collections::BTreeSet;
 
-const NOT_ON_WINDOWS: [(&str, &str); 13] = [
+const NOT_ON_WINDOWS: [(&str, &str); 14] = [
+    (
+        "daemon::enrollment::daemon_enrollment",
+        "stores the preference in the private Unix daemon configuration directory (TH232)",
+    ),
     (
         "daemon::manage_applications::daemon_applications_state",
         "reads Manage applications of this computer; the applications program runs on Linux only (H32)",

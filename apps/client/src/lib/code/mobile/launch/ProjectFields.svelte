@@ -6,7 +6,7 @@
   import type { RecoveryScope } from '../remote/recovery';
   import type { Destination } from '../../nodes/workspace/phone';
   import { programName } from '$lib/agent-threads/thread';
-  import { targetKey } from './targets';
+  import { dedicated, targetKey } from './targets';
 
   const projectId = $props.id();
   let { selected, node, scope, machines, roots, nodes, parents, suggestions, validName, locked, fetching,
@@ -31,7 +31,7 @@
               if (managed) chooseNode(managed);
             }}>
             {#each roots as target (targetKey(target))}
-              <option value={targetKey(target)}>{machines.get(target.device) ?? target.device} · {programName(target.program)}</option>
+              <option value={targetKey(target)}>{machines.get(target.device) ?? target.device} · {programName(target.program)} · {target.folder}</option>
             {/each}
             {#each nodes as item (JSON.stringify(item))}
               <option value={JSON.stringify(item)}>{item.name} · {programName(item.program)}</option>
@@ -47,7 +47,7 @@
         {#if selected && parents.length > 1}
           <label>Location
             <span class="computer">
-              <span aria-hidden="true" title={selected.folder}>{selected.folder === parents[0]?.folder ? 'Workspace' : selected.folder.slice((parents[0]?.folder.length ?? 0) + 1)}</span>
+              <span aria-hidden="true" title={selected.folder}>{!parents[0] || !dedicated(parents[0]) ? selected.folder : selected.folder === parents[0]?.folder ? 'Workspace' : selected.folder.slice((parents[0]?.folder.length ?? 0) + 1)}</span>
               <CodeIcon name="chevron-down" />
               <select aria-label="Project location" value={targetKey(selected)} disabled={locked || fetching || scope.files.files.length > 0}
                 onchange={(event) => {
@@ -63,7 +63,7 @@
         {/if}
         <div class="name-heading">
           <label for={projectId}>Project name</label>
-          {#if node}{#key node}<Model {scope} target={node} />{/key}{/if}
+          {#if node}{#key node}<Model {scope} target={{ ...node, project: projectName.trim(), source: sharedSource || undefined }} />{/key}{/if}
         </div>
         <input id={projectId} list="saved-projects" aria-label="Project name" bind:value={projectName} disabled={locked} placeholder="My project" autocapitalize="off" maxlength="80" />
         <datalist id="saved-projects">

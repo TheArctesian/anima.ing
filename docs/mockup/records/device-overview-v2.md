@@ -37,3 +37,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.
 - Compared: `3937ea848` (2026-12-17, TH232). The desktop Code tools review remains under local enrollment, with wrapping hashes and a collapsible package list. Storage folder controls remain in Storage. Neither changes the mobile overview.
+- Compared: `38f73ac76` (2026-12-17, TH232). Code tools now explain the startup and five-minute repair schedule. Package details stay collapsed until requested.
+- Compared: `d583ee82c` (2026-12-17, TH232). Manage enrollment keeps the same control and waits for storage before showing a saved choice.

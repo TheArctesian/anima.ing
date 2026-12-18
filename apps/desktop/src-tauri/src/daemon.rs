@@ -24,6 +24,9 @@ mod run;
 mod signature;
 #[cfg(target_os = "macos")]
 pub(crate) use signature::trusted_link;
+#[cfg(unix)]
+#[path = "daemon/tools/enrollment.rs"]
+pub mod enrollment;
 #[path = "daemon/tools/approval.rs"]
 pub mod tools;
 #[cfg(unix)]

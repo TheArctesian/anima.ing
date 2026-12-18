@@ -1,8 +1,9 @@
 import { createContext } from 'svelte';
 import type { UpdaterPort } from '$lib/desktop/updater';
+import type { IdleFacts } from './restart/idle';
 import { createUpdateSchedule, type Repeat, type UpdateLog, type UpdateSnapshot } from './schedule';
 
-const everyInterval: Repeat = (run, ms) => {
+export const everyInterval: Repeat = (run, ms) => {
   const timer = setInterval(run, ms);
   return () => {
     clearInterval(timer);
@@ -12,6 +13,10 @@ const everyInterval: Repeat = (run, ms) => {
 export class Updates {
   snapshot = $state<UpdateSnapshot>({ state: { kind: 'unchecked' }, nextCheckAt: null });
   current = $state<string | null>(null);
+  /** The person closed the banner; the restart at idle still occurs (UPD-004). */
+  closed = $state(false);
+  /** What the last look of the idle rule read, for the list of the banner (UPD-013); `null` before one or when unread. */
+  restartFacts = $state.raw<IdleFacts | null>(null);
 
   readonly #port: UpdaterPort;
   readonly #schedule: ReturnType<typeof createUpdateSchedule>;
@@ -40,9 +45,13 @@ export class Updates {
     return this.#schedule.checkNow();
   }
 
-  /** Call only from the operator's choice (UPD-003). */
+  /** From "Restart to update" or from the idle rule (UPD-003); the shell installs the update at the exit. */
   restart(): Promise<void> {
     return this.#port.restart();
+  }
+
+  close(): void {
+    this.closed = true;
   }
 
   /** Reads the running version; it stays `null` when the shell cannot say. */
