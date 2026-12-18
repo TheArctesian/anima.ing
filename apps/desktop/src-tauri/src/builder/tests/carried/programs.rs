@@ -12,15 +12,18 @@ use crate::builder::{
     carried::{link, rust_programs},
     environment::Environment,
     error::BuilderError,
-    job::{Target, Version},
+    job::{Commit, Target, Version},
     plan::Program,
     tools::{self, Tool},
 };
 
+const COMMIT: &str = "2f2b1b6490c3a1e5d7f8a9b0c1d2e3f4a5b6c7d8";
+
 #[test]
 fn ins_003_hmd_052_the_six_rust_programs_are_built_in_one_cargo_run_with_the_release_version() {
     let version = Version::parse("0.1.12").unwrap();
-    let linux = rust_programs::build(Path::new("/c"), Target::LinuxX86_64, &version);
+    let commit = Commit::parse(COMMIT).unwrap();
+    let linux = rust_programs::build(Path::new("/c"), Target::LinuxX86_64, &version, &commit);
     assert_eq!(linux.program, Program::Cargo);
     assert_eq!(linux.cwd, Path::new("/c"));
     assert_eq!(
@@ -63,8 +66,7 @@ fn ins_003_hmd_052_the_six_rust_programs_are_built_in_one_cargo_run_with_the_rel
             "anima-hosting-settings",
         ]
     );
-    assert_eq!(linux.env, [("ANIMA_VERSION", "0.1.12".to_owned())]);
-    let mac = rust_programs::build(Path::new("/c"), Target::DarwinUniversal, &version);
+    let mac = rust_programs::build(Path::new("/c"), Target::DarwinUniversal, &version, &commit);
     assert_eq!(args(&mac)[..35], args(&linux)[..]);
     assert_eq!(
         args(&mac)[35..],
@@ -76,6 +78,23 @@ fn ins_003_hmd_052_the_six_rust_programs_are_built_in_one_cargo_run_with_the_rel
         ]
     );
     assert_eq!(mac.env, linux.env);
+}
+
+#[test]
+fn rol_051_the_programs_are_built_with_the_release_version_and_the_commit() {
+    let version = Version::parse("0.1.12").unwrap();
+    let commit = Commit::parse(COMMIT).unwrap();
+    for target in [Target::LinuxX86_64, Target::DarwinUniversal] {
+        let run = rust_programs::build(Path::new("/c"), target, &version, &commit);
+        assert_eq!(
+            run.env,
+            [
+                ("ANIMA_VERSION", "0.1.12".to_owned()),
+                ("ANIMA_COMMIT", COMMIT.to_owned())
+            ],
+            "the daemon reports the release and the commit it was built from"
+        );
+    }
 }
 
 #[test]

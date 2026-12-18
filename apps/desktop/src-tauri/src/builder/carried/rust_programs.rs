@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use super::{staged_as, triples};
 use crate::builder::{
     artifact,
-    job::{Target, Version},
+    job::{Commit, Target, Version},
     plan::{Command, Program, command},
 };
 
@@ -25,6 +25,8 @@ pub const MANAGE_APPLICATIONS: [(&str, &str); 2] = [
 ];
 /// The variable `crates/anima-cli/build.rs` reads the release version from.
 const VERSION_VARIABLE: &str = "ANIMA_VERSION";
+/// The variable `crates/daemon/build.rs` reads the source commit from (ROL-051, R-897).
+const COMMIT_VARIABLE: &str = "ANIMA_COMMIT";
 
 /// Linux builds for the host, as `tauri build` does there, so its output has no target folder.
 fn built(clone: &Path, target: Target, triple: &str, binary: &str) -> PathBuf {
@@ -50,7 +52,7 @@ pub fn of(target: Target) -> impl Iterator<Item = (&'static str, &'static str)> 
 }
 
 /// One `cargo build` for every triple of `target` (OD-17).
-pub fn build(clone: &Path, target: Target, version: &Version) -> Command {
+pub fn build(clone: &Path, target: Target, version: &Version, commit: &Commit) -> Command {
     let mut args = vec!["build", "--release", "--locked"];
     for (package, binary) in of(target) {
         args.extend(["--package", package, "--bin", binary]);
@@ -64,6 +66,9 @@ pub fn build(clone: &Path, target: Target, version: &Version) -> Command {
     cargo
         .env
         .push((VERSION_VARIABLE, version.as_str().to_owned()));
+    cargo
+        .env
+        .push((COMMIT_VARIABLE, commit.as_str().to_owned()));
     if target == Target::WindowsX86_64 {
         cargo
             .env

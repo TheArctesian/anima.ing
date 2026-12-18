@@ -12858,6 +12858,24 @@ State: Open. See the [Library brief](plans/extensions/XP-13.md). The automated c
 2. Photograph a shelf with retention on. Close Scan, reopen it and confirm one spine. Adjust its outline. Move the copy and check that the earlier photo is marked as historical. Repeat with retention off and check that Files has no new image.
 3. Approve the code for a Hardcover test application. Connect a Goodreads test shelf and a Letterboxd diary. Check the review queue, a unique ISBN and a film with two viewing dates. Refresh twice. Keep a local rating correction. Check the next scheduled run and then disconnect.
 4. Disable Library. Confirm that the account checks stop. Record the device, model, provider and result here. Omit credentials and personal reading data.
+## HT-450 — The build that a real daemon reports (U29, ROL-051, R-897, AOS-030)
+
+State: Open. Built on branch `updates/u29-version-report` (task U29 of
+[daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md)). The tests sign a batch in
+the test process and push fixed batches to a test hub. They cannot prove that a release build
+carries its commit, or that a real Anima OS device sends the updater `anima_os`.
+
+1. Install a released daemon (Linux or Mac) on a test machine that is enrolled with a test hub.
+   Wait for one push. Run `anima daemon status <device>`. Expect the release version, a commit
+   of 40 hexadecimal digits that is the commit of the release, the architecture of the machine,
+   and "Daemon updates  Needs a manual installation".
+2. Open the Overview of that device. Expect "Build" with the architecture and the first seven
+   digits of the commit, and "Updates: Needs a manual installation".
+3. Build the daemon with `cargo build -p anima-daemon` and no `ANIMA_VERSION`. Enrol it and wait
+   for one push. Expect "Version unknown, not a release build" on the Overview and
+   "unknown: built with no release version" from `anima daemon status`. Expect no `0.1.0`.
+4. On an Anima OS device, wait for the second push after the start of the daemon. Expect
+   "Updates: Updated with Anima OS" on the Overview and in `anima daemon status`.
 
 ## HT-449 — The restart into an update when idle (U18)
 

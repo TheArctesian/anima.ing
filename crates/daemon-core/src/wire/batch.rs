@@ -10,7 +10,7 @@ use uuid::Uuid;
 
 use super::{
     BatchAgentUsage, BatchBattery, BatchInventory, BatchKeys, BatchUpdate, ContainerUsageBatch,
-    KeyVersion, SessionReferences, SignIns, ThreadSummaries,
+    DaemonBuild, KeyVersion, SessionReferences, SignIns, ThreadSummaries,
 };
 use crate::hardware::Hardware;
 use crate::points::{Point, SeriesKey};
@@ -66,6 +66,15 @@ pub struct Batch {
         skip_serializing_if = "Option::is_none"
     )]
     pub daemon_version: Option<String>,
+    /// What the daemon says about its own program: a known version, its commit, its architecture
+    /// and its updater (R-897, ROL-051). A daemon older than R-897 sends none, and a hub older
+    /// than R-897 ignores it.
+    #[serde(
+        rename = "daemonBuild",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub daemon_build: Option<DaemonBuild>,
     /// The use of the AI agent programs: the daemon's state and the session days whose counts
     /// changed; absent means nothing new (R-135, AIS-019). A daemon older than R-135 never
     /// sends it.
@@ -249,6 +258,7 @@ impl Batch {
             storage: announced.storage,
             containers: None,
             daemon_version: None,
+            daemon_build: None,
             agent_usage: announced.agent_usage,
             agent_threads: announced.agent_threads,
             session_references: None,
@@ -276,11 +286,13 @@ impl Batch {
         }
     }
 
-    /// This batch, signed with the version of the daemon that sends it (R-122).
+    /// This batch, signed with the build of the daemon that sends it, and with its release
+    /// version when the build has one (R-122, R-897).
     #[must_use]
-    pub fn from_daemon(self, version: &str) -> Self {
+    pub fn from_daemon(self, build: DaemonBuild, version: Option<&str>) -> Self {
         Self {
-            daemon_version: Some(version.to_owned()),
+            daemon_version: version.map(str::to_owned),
+            daemon_build: Some(build),
             ..self
         }
     }

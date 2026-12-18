@@ -226,7 +226,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (419)
+## 4. Checks that only the operator can do (420)
 
 | Check | What |
 | --- | --- |
@@ -611,6 +611,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-447 | Four client screens and Storage |
 | HT-444 | Desktop Chat discovery and OpenUI (CH21) |
 | HT-442 | Library on a phone and live accounts (XP-13) |
+| HT-450 | The build that a real daemon reports (U29, ROL-051, R-897, AOS-030) |
 | HT-449 | The restart into an update when idle (U18) |
 | HT-448 | The web page offers the new build and reloads by itself (U19, UPD-016) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |

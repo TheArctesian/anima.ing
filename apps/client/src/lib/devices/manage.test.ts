@@ -30,6 +30,7 @@ const DETAIL: DeviceDetail = {
   metricsSource: 'NONE',
   metricsStale: false,
   daemonVersion: null,
+  daemonBuild: null,
   daemonNeed: null,
   sessionLimit: null,
   accessWarnings: [],
