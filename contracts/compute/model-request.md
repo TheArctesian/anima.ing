@@ -667,8 +667,11 @@ The picker distinguishes measured memory use from estimated RAM for CPU
 inference or VRAM for full GPU offload. The estimate adds 128 KiB per token
 and 256 MiB or 768 MiB of overhead to model weights. Missing context defaults
 to 8,192 tokens for estimation only. Direct requests cap output at half the
-known context, respecting lower requested limits. Agent processes receive the
-launch window. Restart them to update compaction settings after a switch.
+known context, respecting lower requested limits. When a switch would put measured usage at 80% or more of the new
+window, compact first or choose a larger model. Accepted switches update
+the live meter and warning threshold. An unknown window clears the previous
+estimate. Native compaction thresholds in already running processes can
+still reflect the launch window.
 
 Select an installed Ollama model to load it for five minutes or unload it
 without removing the files. A download requires a library name and explicit
@@ -682,4 +685,6 @@ Code** or **Continue in Codex**. After the tool check a new supervised draft
 includes the visible prompts and replies, including loaded earlier messages.
 Review before sending. If the dialogue exceeds 120,000 characters the
 draft requests a summary instead of silently clipping the transcript. The original thread remains
-intact. Scratch projects get a fresh folder.
+intact. Scratch projects get a fresh folder. The review draft also
+carries an unsent request. The two sessions link to one another until the
+Code page closes.

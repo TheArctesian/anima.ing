@@ -132,7 +132,7 @@ fn inline_image(url: &str) -> bool {
         .is_ok_and(|bytes| bytes.len() <= 10 << 20)
 }
 
-fn request_messages(messages: Vec<ChatMessage>, images: Vec<String>) -> Result<Value, Refusal> {
+fn request_messages(messages: &[ChatMessage], images: Vec<String>) -> Result<Value, Refusal> {
     let size = messages
         .iter()
         .map(|message| message.content.len())
@@ -161,7 +161,7 @@ fn request_messages(messages: Vec<ChatMessage>, images: Vec<String>) -> Result<V
     Ok(wire)
 }
 
-fn request_body(messages: Vec<ChatMessage>, options: ChatOptions) -> Result<Value, Refusal> {
+fn request_body(messages: &[ChatMessage], options: ChatOptions) -> Result<Value, Refusal> {
     for (index, message) in messages.iter().enumerate() {
         if matches!(message.role, ChatRole::System)
             && (index != 0
@@ -193,7 +193,7 @@ pub async fn send_with_progress(
     emit: impl FnMut(String) -> bool,
     progress: impl Fn(&'static str) + Sync,
 ) -> Result<(), ChatError> {
-    let body = request_body(messages, options)?;
+    let body = request_body(&messages, options)?;
     if super::agent::direct::reserved(&model) {
         let (_, name) = super::agent::direct::target(&model).ok_or(Refusal::UNSUPPORTED)?;
         progress("load");
@@ -291,14 +291,14 @@ mod tests {
             temperature: Some(t),
             ..ChatOptions::default()
         };
-        let default = request_body(vec![user()], ChatOptions::default())?;
+        let default = request_body(&[user()], ChatOptions::default())?;
         assert!(default.get("temperature").is_none());
-        let body = request_body(vec![system(), user()], custom(0.0))?;
+        let body = request_body(&[system(), user()], custom(0.0))?;
         assert_eq!(body["temperature"], 0.0);
         assert_eq!(body["messages"][0]["role"], "system");
-        assert!(request_body(vec![user(), system()], custom(1.0)).is_err());
+        assert!(request_body(&[user(), system()], custom(1.0)).is_err());
         for t in [-0.1, 2.1, f64::NAN] {
-            assert!(request_body(vec![user()], custom(t)).is_err());
+            assert!(request_body(&[user()], custom(t)).is_err());
         }
         Ok(())
     }
@@ -310,7 +310,7 @@ mod tests {
             content: "describe".into(),
         };
         let url = "data:image/png;base64,iVBORw0KGgo=";
-        let request = request_messages(vec![prompt(), prompt()], vec![url.into()])?;
+        let request = request_messages(&[prompt(), prompt()], vec![url.into()])?;
         assert_eq!(request[0]["content"], "describe");
         assert_eq!(request[1]["content"][0]["text"], "describe");
         assert_eq!(request[1]["content"][1]["image_url"]["url"], url);
@@ -320,7 +320,7 @@ mod tests {
             "data:image/svg+xml;base64,AA==",
             "data:image/png;base64,?",
         ] {
-            assert!(request_messages(vec![prompt()], vec![invalid.into()]).is_err());
+            assert!(request_messages(&[prompt()], vec![invalid.into()]).is_err());
         }
         Ok(())
     }

@@ -123,7 +123,8 @@
     <div class="hero">
       {#if draft.handoff !== undefined}
         <h1>Continue in {programName(draft.choice.program)}</h1>
-        <p class="sub">{#if draft.handoff}Review the excerpt and add your request before sending.{:else}No recent messages to copy. Enter your request below.{/if} The original thread stays separate.</p>
+        {#if draft.handoffNotice}<p class="sub" role="status">{draft.handoffNotice}</p>{/if}
+        <p class="sub">{#if draft.handoff}Review the messages and add your request before sending. Tools, reasoning and attachments stay behind.{:else if !draft.handoffNotice}No messages to copy. Enter your request below.{/if} The original thread stays separate.</p>
       {:else}
         <h1>What should we work on?</h1>
       {/if}

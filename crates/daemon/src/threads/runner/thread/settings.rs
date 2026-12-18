@@ -49,11 +49,27 @@ pub struct Asked {
     /// The number of the last control request of a change, kept in the record so that an ID is
     /// never made two times.
     last: u64,
+    // Persist the selected window across daemon restarts, including unknown
+    // windows. The running program can continue reporting its launch window.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) selected: Option<LocalWindow>,
+    #[serde(skip)]
+    pub(super) selecting: Option<LocalWindow>,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub(super) struct LocalWindow {
+    pub(super) tokens: Option<u32>,
 }
 
 impl Thread {
     pub(in crate::threads::runner) fn can_select_local(&self) -> bool {
-        self.held && self.row.state == RunState::Idle && self.row.uses_local_model()
+        self.held
+            && self.pending == 0
+            && self.asked.selecting.is_none()
+            && self.row.lineage.is_none()
+            && self.row.state == RunState::Idle
+            && self.row.uses_local_model()
     }
 
     /// Changes the thread. Claude Code gets its control requests at once and the row changes

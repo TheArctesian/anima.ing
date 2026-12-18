@@ -66,6 +66,10 @@
     return target === thread && card?.addContext(target, context) === true;
   }
 
+  export function unsentText(): string {
+    return card?.unsentText() ?? '';
+  }
+
   export function addReplyImage(target: string, selection: ReplyImageSelection): boolean {
     return target === thread && card?.addReplyImage(target, selection) === true;
   }

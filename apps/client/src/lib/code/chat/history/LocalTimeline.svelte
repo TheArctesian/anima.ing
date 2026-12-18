@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { visibleTimelines } from './visible';
   import { onDestroy, untrack, type Snippet } from 'svelte';
   import { LocalHistory } from '$lib/agent-threads/live/history/local.svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
@@ -35,6 +36,10 @@
     seq !== undefined && seq >= (thread.firstSeq ?? Number.POSITIVE_INFINITY) && seq < (thread.entries[0]?.seq ?? 0)
   ).length);
   const notShown = $derived(Math.max(0, thread.dropped - recoveredDrops));
+  const timelines = visibleTimelines();
+  const owner = untrack(() => thread.row.id);
+  timelines?.set(owner, () => ({ ...thread, entries, dropped: notShown }));
+  onDestroy(() => { timelines?.delete(owner); });
   const mayHaveEarlier = $derived(thread.dropped > 0 || (thread.firstSeq ?? 0) > 1);
   const provider = $derived(thread.row.program);
   const canLoad = $derived(mayHaveEarlier && history.canLoad(thread));

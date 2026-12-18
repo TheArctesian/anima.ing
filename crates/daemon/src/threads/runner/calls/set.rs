@@ -116,13 +116,35 @@ impl Runner {
                 why: Refusal::BadValue,
             });
         }
+        let context = anima_cli::model_address::agent::direct::context_window(&name).await;
+        let Some(thread) = self.threads.get_mut(&id) else {
+            return Some(Outcome::Refused {
+                why: Refusal::UnknownThread,
+            });
+        };
+        if let Err(why) = thread.prepare_window(context) {
+            return Some(Outcome::Refused { why });
+        }
+        self.request_local((id, name), context, back).await
+    }
+
+    async fn request_local(
+        &mut self,
+        (id, name): (uuid::Uuid, String),
+        context: Option<u32>,
+        back: super::super::socket::Caller,
+    ) -> Option<Outcome> {
         let Some(command) = self
             .command(crate::threads::wire::Action::SelectLocal {
                 thread: id.to_string(),
                 model: name.clone(),
+                context,
             })
             .await
         else {
+            if let Some(thread) = self.threads.get_mut(&id) {
+                thread.finish_window(false);
+            }
             return Some(Outcome::Refused {
                 why: Refusal::Holder,
             });
@@ -145,6 +167,9 @@ impl Runner {
         name: String,
         accepted: bool,
     ) -> Outcome {
+        if let Some(thread) = self.threads.get_mut(&id) {
+            thread.finish_window(accepted);
+        }
         if !accepted {
             return Outcome::Refused {
                 why: Refusal::Holder,
