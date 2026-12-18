@@ -35,26 +35,7 @@ impl Pusher {
             self.announced.storage = None;
             self.folders.send_replace(Some(policy.clone()));
         }
-        self.witness
-            .follow(accepted.location_scope.map(|s| s.0), now);
-        self.witness.advertise(
-            accepted.location_sharing == Some(true) && accepted.location_enabled == Some(true),
-            batch.location_network,
-            now,
-        );
-        self.estimate.follow(accepted.request_estimate, now);
-        if let Some(enabled) = accepted.location_enabled {
-            self.location_disabled = !enabled;
-            if let Some(receiver) = &self.location {
-                receiver.policy(self.device, enabled);
-            }
-        }
-        if accepted.retry_location != Some(true)
-            && batch.location.is_some()
-            && let Some(receiver) = &mut self.location
-        {
-            receiver.acknowledge();
-        }
+        self.follow_location(batch, &accepted, now);
         self.follow_key((accepted.rotate_key, accepted.hub));
         self.usage.take_salt(accepted.account_salt.as_deref());
         if accepted.account_salt.is_some() {
@@ -79,6 +60,29 @@ impl Pusher {
         #[cfg(target_os = "linux")]
         self.follow_screen_sharing(&accepted, now).await;
         self.follow_keys(accepted, now).await;
+    }
+
+    fn follow_location(&mut self, batch: &Batch, accepted: &PushAccepted, now: DateTime<Utc>) {
+        self.witness
+            .follow(accepted.location_scope.map(|s| s.0), now);
+        self.witness.advertise(
+            accepted.location_sharing == Some(true) && accepted.location_enabled == Some(true),
+            batch.location_network,
+            now,
+        );
+        self.estimate.follow(accepted.request_estimate, now);
+        if let Some(enabled) = accepted.location_enabled {
+            self.location_disabled = !enabled;
+            if let Some(receiver) = &self.location {
+                receiver.policy(self.device, enabled);
+            }
+        }
+        if accepted.retry_location != Some(true)
+            && batch.location.is_some()
+            && let Some(receiver) = &mut self.location
+        {
+            receiver.acknowledge();
+        }
     }
 
     /// Updates the key cache from the hub's `Accepted`, when it named the keys.
