@@ -9459,3 +9459,20 @@ contracts in force until the exact changes have independent review and approval.
 
 No real enrollment, automatic job, provider write, staging grant, secret delivery,
 deployment or new agent permission follows from this review.
+
+## R-NEW-buildcontrols — Self-hosted build and staging safeguards
+
+Operator, 2026-12-17. Extend R-890 only for the following development work after
+independent contract and security review. Keep all live operations disabled.
+
+- OD-W62. Allow opt-in pairing of a machine owner with a self-hosted Hub. The same
+  person may use separate machine administrator and Hub operator sessions. Compare
+  fingerprints and require a fresh single-use code. Replacement invalidates prior
+  evidence. No actual enrollment, signed build trust or deployment.
+- OD-W63. Allow private automatic job storage and restricted reads. Exclude those
+  records from ordinary job readers and controls. Fence older readers before
+  upgrading. No triggers, dispatch, agent grants or provider writes.
+- OD-W64. Allow registration of an exact project service and self-hosted staging
+  review. The operator opts in with a fresh code and separately confirms the exact
+  installation. A linked CLI may inspect only. Withhold access on uncertain restore.
+  No actual grants, secret access or deployment.
