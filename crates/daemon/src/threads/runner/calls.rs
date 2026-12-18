@@ -60,6 +60,14 @@ impl Runner {
             );
             return;
         }
+        if managed_owner && matches!(action, Action::Models) {
+            let known = self.said.models.rows();
+            tokio::spawn(async move {
+                let local = anima_cli::model_address::agent::direct::builtin_inventory().await;
+                back.answer(agent_threads::managed::models::inventory(&known, &local));
+            });
+            return;
+        }
         if let Some(answer) = self.dispatch(action, back.clone(), agent).await {
             self.answer_call(&back, named, answer);
         }

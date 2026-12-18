@@ -138,6 +138,17 @@ pub fn checked_signer(carried: &Path) -> Signer {
     this_app
 }
 
+/// Only a Developer ID build may use a sibling bundle's link. Pin both team and executable.
+#[cfg(target_os = "macos")]
+pub(crate) fn trusted_link(path: &Path) -> bool {
+    let Signer::Team(team) = of_this_app() else {
+        return false;
+    };
+    let requirement = format!(r#"{} and identifier "anima-link""#, developer_id(&team));
+    codesign(&["--verify", "--strict", "-R", &requirement], path)
+        .is_some_and(|(success, _)| success)
+}
+
 /// For a team the seal must also be its Developer ID, so a program sealed by another signer fails.
 #[cfg(target_os = "macos")]
 pub fn sealed_by(path: &Path, signer: &Signer) -> bool {

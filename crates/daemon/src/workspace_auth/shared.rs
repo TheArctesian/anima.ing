@@ -64,18 +64,33 @@ pub(crate) fn bind(program: Program, env: &mut Vec<(String, String)>) -> io::Res
     Ok(())
 }
 
-pub(crate) fn expire() {
+/// Inspect the final invocation, after application of any named profile.
+pub(crate) fn bound(program: Program, env: &[(String, String)]) -> bool {
+    managed()
+        && profile(program).is_some_and(|(name, folder, _)| {
+            env.iter()
+                .any(|(key, value)| key == name && value == folder)
+        })
+}
+
+pub(crate) fn expire() -> Vec<Program> {
+    let mut expired = Vec::new();
     if !managed() {
-        return;
+        return expired;
     }
     for program in [Program::ClaudeCode, Program::Codex] {
         if let Some((_, folder, file)) = profile(program)
             && let Ok(directory) = verified(folder)
             && let Ok(_guard) = lease::lock(directory)
+            && !matches!(
+                lease::active(directory, file, std::time::SystemTime::now()),
+                Ok(true)
+            )
         {
-            let _ = lease::active(directory, file, std::time::SystemTime::now());
+            expired.push(program);
         }
     }
+    expired
 }
 
 fn invalid() -> io::Error {

@@ -1,0 +1,13 @@
+query RemoteControl($thread: ID!) {
+  agentThreadControl(thread: $thread) {
+    thread
+    offer {
+      process revision actions
+      stopTargets { kind process turn }
+      requests {
+        kind id subject details decisions rules { selector label }
+        questions { key text choices { id label } many freeText }
+      }
+    }
+  }
+}

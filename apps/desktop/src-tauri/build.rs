@@ -50,6 +50,7 @@ const APP_COMMANDS: &[&str] = &[
     "this_machine_read",
     "daemon_bundled",
     "daemon_tools",
+    "daemon_enrollment",
     "daemon_install",
     "daemon_location",
     "daemon_precedence",
@@ -106,6 +107,8 @@ const APP_COMMANDS: &[&str] = &[
     "web_view_pop_out",
     "web_view_close",
     "web_certificate_read",
+    "update_download",
+    "update_restart_facts",
 ];
 
 /// Links the Go device link that `link/build-phone.sh` built for this phone target (mobile plan M3-1,

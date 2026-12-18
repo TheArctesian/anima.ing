@@ -17,6 +17,7 @@ export type { TokenProvider } from './request';
 export type { LiveStatus } from './status/connection';
 export type { Connection, HubStatus } from './status/status';
 export { dataAge } from './status/age';
+export { fetchServedBuild } from './build/served';
 export type { Sink } from './socket/socket';
 export { draftStorage } from './recent/drafts';
 export { desktopRecentCopy, forgetRecentCopy } from './recent/desktop';

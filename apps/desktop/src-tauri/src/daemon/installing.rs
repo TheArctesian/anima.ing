@@ -39,6 +39,11 @@ impl Installing {
             .map_err(|_| DaemonError::Busy)
     }
 
+    /// Whether an install runs now; the exit stops it (UPD-013).
+    pub fn busy(&self) -> bool {
+        self.busy.load(Ordering::Acquire)
+    }
+
     pub fn stop(&self) {
         self.stop.store(true, Ordering::Release);
         let end = Instant::now() + STOP_PATIENCE;

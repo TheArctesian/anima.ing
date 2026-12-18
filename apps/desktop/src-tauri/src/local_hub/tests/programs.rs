@@ -6,7 +6,9 @@ use std::{
     time::Duration,
 };
 
-use super::super::{Changing, LocalHubError, carried, environment, install_args, parse_status};
+use super::super::{
+    Busy, Changing, LocalHubError, carried, environment, install_args, parse_busy, parse_status,
+};
 use crate::carried::{
     DevFolders,
     run::{self as program, Invocation, ProgramError},
@@ -241,4 +243,27 @@ fn each_error_has_its_own_code_and_fixed_text() {
         sent["message"],
         "another change of the hub on this computer is running"
     );
+}
+
+#[test]
+fn upd_003_the_hub_here_answers_null_or_its_counts_and_nothing_else() {
+    assert_eq!(parse_busy(b"null\n"), Ok(None));
+    assert_eq!(
+        parse_busy(b"{\"liveSessions\":3,\"builds\":1}\n"),
+        Ok(Some(Busy {
+            live_sessions: 3,
+            builds: 1
+        }))
+    );
+    for printed in [
+        &b""[..],
+        b"{\"liveSessions\":3}",
+        b"{\"liveSessions\":-3,\"builds\":0}",
+        b"{\"liveSessions\":1,\"builds\":0,\"operator\":\"a\"}",
+        b"[1,2]",
+    ] {
+        assert_eq!(parse_busy(printed), Err(LocalHubError::Failed));
+    }
+    let long = format!("{{\"liveSessions\":1,\"builds\":0}}{}", " ".repeat(300));
+    assert_eq!(parse_busy(long.as_bytes()), Err(LocalHubError::Failed));
 }

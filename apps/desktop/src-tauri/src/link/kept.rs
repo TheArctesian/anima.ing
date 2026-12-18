@@ -53,12 +53,11 @@ pub struct Kept {
     /// HMD-054; none when its folder cannot be a private one.
     pub daemon_socket: Option<PathBuf>,
     pub env: Vec<(&'static str, OsString)>,
-    /// Each channel has its own unit (R-764).
+    /// The unit label follows the saved identity, independent of the app supervising it.
     pub channel: Channel,
 }
 
-/// The socket of each channel's link, so that two links never take the same one; the daemon uses the
-/// socket of the link that it was enrolled with, the nightly's first (HMD-054, R-764).
+/// Keep the socket that the daemon already trusts (HMD-054).
 fn daemon_socket_name(channel: Channel) -> String {
     format!("{}.sock", channel.named("link", '-'))
 }
@@ -152,7 +151,7 @@ impl Kept {
                 .unwrap_or_else(PoisonError::into_inner)
                 .due(serving.is_some());
             if due {
-                let carried = crate::carried::program(super::PROGRAM);
+                let carried = super::shared::program();
                 let application = crate::user_folders::of_this_user();
                 if self.put_back(carried.as_deref(), application.as_deref()) {
                     log::warn!(
@@ -169,10 +168,10 @@ impl Kept {
     }
 }
 
-fn at(folder: &Path, port: u16) -> Result<Kept, LinkError> {
+pub(super) fn at(folder: &Path, port: u16) -> Result<Kept, LinkError> {
     let home = crate::user_folders::home().ok_or(LinkError::NoHome)?;
     let application = crate::user_folders::of_this_user().ok_or(LinkError::NoHome)?;
-    let channel = crate::user_folders::channel();
+    let channel = super::shared::identity()?;
     #[cfg(unix)]
     let daemon_socket = socket_of_user(&home, channel);
     #[cfg(windows)]
@@ -186,6 +185,8 @@ fn at(folder: &Path, port: u16) -> Result<Kept, LinkError> {
         channel,
     })
 }
+
+pub(super) use unit::retire_stable;
 
 pub fn now(folder: &Path, port: u16) -> Option<Kept> {
     at(folder, port)
@@ -311,10 +312,15 @@ pub fn hosted_hub_opened<R: Runtime>(webview: &Webview<R>, joined: bool) {
         log::info!("this hub is a hosted one: a unit of the user will keep the device link");
     }
     // Once for each run of the app: a second answer of the cloud starts no second hand-over.
-    if let Some(program) = crate::carried::program(super::PROGRAM).filter(|_| first) {
+    if let Some(program) = super::shared::program().filter(|_| first) {
         thread::spawn(move || {
             thread::sleep(HAND_OVER_AFTER);
-            hand_over(&device, program, &folders.device);
+            let Ok(_change) = super::shared::change() else {
+                return;
+            };
+            if super::shared::owner() && folder::wants_unit(&folders.device) {
+                hand_over(&device, program, &folders.device);
+            }
         });
     }
 }

@@ -1,24 +1,25 @@
 <script lang="ts">
-  const { prepare, disabled }: { prepare: (instruction: string) => void; disabled: boolean } = $props();
+  const { prepare, disabled }: { prepare: (name: string, instruction: string) => void; disabled: boolean } = $props();
   let source = $state('');
   const value = $derived(source.trim());
   const valid = $derived(/^[a-z\d][a-z\d-]{0,38}\/[a-z\d_][a-z\d._-]{0,99}$/i.test(value));
 
   function review(): void {
     if (!valid || disabled) return;
-    const request = `Clone https://github.com/${value} into a new subfolder here. Do not overwrite an existing folder or run setup scripts.`;
-    prepare(`${request} Stay inside the selected workspace. Confirm the folder before continuing.`);
+    const repo = value.slice(value.indexOf('/') + 1).replace(/\.git$/i, '');
+    const name = repo.replace(/^_/, 'project-').slice(0, 80);
+    prepare(name, `Clone https://github.com/${value} into the current directory only if it is empty. If it contains files, stop and ask me. Do not overwrite anything or run setup scripts.`);
   }
 </script>
 
 <details>
-  <summary>Set up a project with the agent</summary>
+  <summary>Import from GitHub</summary>
   <div>
     <label>GitHub repository
       <input bind:value={source} {disabled} autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="owner/repository" />
     </label>
     {#if value && !valid}<p role="status">Use owner/repository without a URL or credentials.</p>{/if}
-    <p class="remote-note">Review the first prompt before sending. The agent will ask for any needed approvals. Files stay on this computer.</p>
+    <p class="remote-note">Review the folder and prompt before starting. Anima prepares the folder first. The agent then requests the clone.</p>
     <button type="button" disabled={disabled || !valid} onclick={review}>Review supervised prompt</button>
   </div>
 </details>

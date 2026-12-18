@@ -94,6 +94,11 @@ impl Running {
         })
     }
 
+    /// Whether a build step runs now, which the exit cancels (BLD-026, UPD-013).
+    pub fn busy(&self) -> bool {
+        self.with_slot(|slot| slot.busy)
+    }
+
     pub fn cancel(&self) {
         self.with_slot(|slot| {
             if slot.busy {

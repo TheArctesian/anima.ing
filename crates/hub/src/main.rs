@@ -15,6 +15,8 @@ use startup_storage::artifact_store;
 use startup_storage::{file_store, release_bucket, vault};
 mod shutdown;
 use shutdown::first_stop_signal;
+#[path = "main/busy.rs"]
+mod busy;
 mod operator;
 mod upkeep;
 
@@ -75,6 +77,7 @@ async fn run() -> Result<(), StartError> {
         ["operator", "set", username] => operator::set(&config, username).await,
         ["operator", "create", username] => operator::create(&config, username).await,
         ["operator", "show"] => operator::show(&config).await,
+        ["busy"] => busy::show(&config).await,
         ["health"] => Ok(listen::check_health(config.listen, tls_files(&config)).await?),
         // Each flag is a valid username, so a flag alone is refused rather than enrolled.
         ["operator", "totp", "--disable" | "--new"] => Err(StartError::Usage),
