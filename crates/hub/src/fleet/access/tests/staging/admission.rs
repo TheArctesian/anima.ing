@@ -8,6 +8,7 @@ use daemon_core::pairing::{Action, Current, Subject};
 use signed::{Authorities, Challenge, Keys, Row, Signed};
 use sqlx::{PgConnection, Postgres, Transaction};
 mod controls;
+mod custody;
 mod races;
 mod signed;
 
