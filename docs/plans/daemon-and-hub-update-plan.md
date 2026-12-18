@@ -738,6 +738,27 @@ This section records how U28 builds ROL-044 for R-897. The requirements stay in 
   in place until the command runs again (finding 3 of the U28 record). The path unit of the second unit starts only
   after the check passes, so the second unit does not act on that version. A timer that rolls back by itself is not
   built.
+- **The final U11 pass (2026-12-18), the bootstrap.**
+  - B1 (ROL-015, ROL-030): the install enables only `anima-daemon.service`; the units of the update are enabled after
+    the check, so after a restart of the machine a cut run has no second unit that acts on a version with no check.
+    A rollback also removes `anima-daemon.previous` and `anima-daemon.older`, so the folder that the run made goes.
+  - B2: the run after a cut run only rolls back, with no fetch and no release, and says to run again
+    (`CutRunRolledBack`). The procedure keeps the printed SHA-256 as information only.
+  - B3 (ROL-012): the fetch process runs the legacy program with `--version` (no shell, no environment but `PATH`,
+    10 seconds, 64 bytes) and leaves what it printed in the release folder; root reads it as a hostile file, and a
+    release lower than that version is refused (`LowerThanLegacy`). An unknown version keeps the rule of the own
+    version, with one line that says so. With `--from <folder>` the version is unknown.
+  - B4: the unit text is read in lines as systemd reads them (an odd number of backslashes continues a line, a
+    comment line is dropped also inside a continued line, `\r` and `\0` end a line, a first byte order mark is
+    dropped); `NeedDaemonReload=yes` is refused, with the advice to reload systemd and look at the unit again.
+  - B5: step 3 of the procedure names the second source of the SHA-256 (the summary of the release run, or the check
+    by hand of `releases.md`) and reads the program with `sudo`.
+  - B6: a unit file or a drop-in file of the daemon, or its folder, that is not of root or that another account can
+    write is refused by its name.
+  - B8: the folders above `/usr/local/lib/anima-daemon` are checked again after the folder is made.
+  - B9: the fetch process makes itself not dumpable and stops when it holds a capability after the change of the
+    account.
+  - B10 (LOG-007): the list of dropped lines names only words of the form of a directive.
 
 ## The restart into an update as built (task U18)
 
@@ -1057,6 +1078,18 @@ The code is in `crates/daemon/src/update/` and `crates/daemon/src/hub/update.rs`
 - **The units.** `anima-daemon.system.unit` now has `Restart=always` and `StartLimitIntervalSec=0`, as the U3 record
   measured: with `on-failure` a version that exits with 0 stops the daemon for good, and the start limit of systemd
   stops the restarts before the second unit decides.
+- **The final U11 pass (2026-12-18), the daemon side.**
+  - D1 (ROL-030, ROL-032): a start of the second unit with no live trial removes a mark `pending` that a stop left
+    before the first state, so the daemon asks again.
+  - D2 (ROL-030): a state that does not write (a full disk) no longer ends the watch; a rollback puts the previous
+    program back first and gives the error of the state after.
+  - D3a (ROL-030): the two read-only binds start with `-`, so a missing folder of the daemon means no request and no
+    mark, not a unit that does not start; a folder of root in their place is refused, as the daemon never makes one.
+    Open (D3b): systemd follows a link at a bind source; the fix is a parent folder of root, a later change of the
+    layout.
+  - D5 (ROL-029): a check mark that did not write is written at the next accepted push.
+  - D9 (R-900): the code that takes the test key refers to its mark, so the linker keeps the mark that
+    `deploy/bin/daemon-build` looks for.
 
 ## Needs
 
