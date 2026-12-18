@@ -154,10 +154,13 @@ impl Bootstrap {
             made_update_units: !setup::update_units(&self.paths),
             made_update_state: !self.paths.update_state.exists(),
         };
+        // The copy is checked before the journal and before systemd is asked for anything, so a
+        // file that is not that of the record leaves the legacy daemon running (ROL-011).
+        let staged = self.stage(&checked, journal.made_programs)?;
         files::make_folder(&self.paths.own, 0o700)
             .map_err(io("make the folder of the bootstrap"))?;
         self.write(&journal)?;
-        let installed = self.install(&checked, &new_unit, machine);
+        let installed = self.install(staged, &new_unit, machine);
         let verdict = installed.and_then(|legacy| {
             self.write(&Journal {
                 phase: Phase::Checking,
@@ -178,17 +181,34 @@ impl Bootstrap {
         }
     }
 
+    /// The checked copy of the program, next to its place. A refused copy leaves no file.
+    fn stage(
+        &self,
+        checked: &release_record::Checked,
+        made_programs: bool,
+    ) -> Result<(std::fs::File, PathBuf), BootstrapError> {
+        let paths = &self.paths;
+        files::make_folder(&paths.programs, 0o755).map_err(io("make the program folder"))?;
+        self.release
+            .stage(checked, &paths.current())
+            .map_err(|error| {
+                let _ = files::remove(&files::next_to(&paths.current(), ".next"));
+                if made_programs {
+                    let _ = std::fs::remove_dir(&paths.programs);
+                }
+                error.into()
+            })
+    }
+
     /// Writes the layout and starts the new daemon; gives the text of the legacy unit.
     fn install(
         &self,
-        checked: &release_record::Checked,
+        staged: (std::fs::File, PathBuf),
         new_unit: &str,
         machine: &mut impl Machine,
     ) -> Result<String, BootstrapError> {
         let paths = &self.paths;
         let legacy = setup::keep_legacy_unit(paths).map_err(io("keep the legacy unit"))?;
-        files::make_folder(&paths.programs, 0o755).map_err(io("make the program folder"))?;
-        let staged = self.release.stage(checked, &paths.current())?;
         setup::put_programs(paths, staged).map_err(io("install the program"))?;
         setup::put_update_units(paths).map_err(io("install the update units"))?;
         systemctl(machine, &["stop", DAEMON_UNIT], "stop the legacy daemon")?;

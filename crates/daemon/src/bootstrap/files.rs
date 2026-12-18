@@ -69,7 +69,8 @@ pub fn read_plain(path: &Path, limit: usize) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
-fn next_to(path: &Path, suffix: &str) -> PathBuf {
+/// `path` with `suffix` after its file name.
+pub fn next_to(path: &Path, suffix: &str) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
     name.push(suffix);
     PathBuf::from(name)

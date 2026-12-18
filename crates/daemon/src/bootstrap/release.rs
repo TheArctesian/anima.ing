@@ -18,6 +18,10 @@ use super::files;
 /// The updater public key of the stable Anima releases: `plugins.updater.pubkey` of
 /// `apps/desktop/src-tauri/tauri.conf.json` (a test holds the two equal). It is in the program,
 /// not in a file of the machine (ROL-007, ROL-010). The four machines of R-897 are on stable.
+#[cfg_attr(
+    all(feature = "test-release-key", not(test)),
+    expect(dead_code, reason = "a build with the test key trusts only that key")
+)]
 pub const RELEASE_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU5NDNEQUVBNzA4NEU2NzcKUldSMzVvUnc2dHBEV1FrdklIYktINWhRZ0V6T1RYZ0svQzRpM0dOSGxQN2hwRklOUGRJY3ZpTG4K";
 
 // R-900 item 2: a build for disposable machines only. It takes the public half of a key that the

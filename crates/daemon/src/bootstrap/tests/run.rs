@@ -219,23 +219,14 @@ fn u28_rol_011_a_changed_program_or_a_foreign_key_installs_nothing() {
         } else {
             RecordRefusal::RecordSignature
         };
-        if change == "program" {
-            // The record is checked before any write; the file is checked as it is copied.
-            assert!(
-                matches!(&error, BootstrapError::Release(ReleaseError::Refused(r)) if *r == expected),
-                "{error}"
-            );
-            assert!(!bench.paths.programs.exists());
-        } else {
-            assert!(
-                matches!(&error, BootstrapError::Release(ReleaseError::Refused(r)) if *r == expected),
-                "{error}"
-            );
-            assert!(
-                !bench.paths.journal().exists(),
-                "a refused record changes nothing"
-            );
-        }
+        // The record is checked before any write, the file as it is copied: neither restarts the
+        // legacy daemon nor leaves a file.
+        assert!(
+            matches!(&error, BootstrapError::Release(ReleaseError::Refused(r)) if *r == expected),
+            "{error}"
+        );
+        assert!(!bench.paths.programs.exists() && !bench.paths.journal().exists());
+        assert!(bench.fake.calls.is_empty(), "{:?}", bench.fake.calls);
         assert_eq!(
             std::fs::read(bench.paths.unit(DAEMON_UNIT)).unwrap(),
             legacy

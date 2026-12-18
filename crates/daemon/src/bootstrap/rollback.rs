@@ -3,8 +3,6 @@
 //! finds its enrolment, its token and its files as it left them (ROL-018). Each step can run again:
 //! a rollback that a stop cut short is finished by the next run.
 
-use std::path::Path;
-
 use super::files;
 use super::journal::{self, Journal, Phase};
 use super::layout::{DAEMON_UNIT, Paths, UPDATE_PATH, UPDATE_UNIT};
@@ -76,8 +74,8 @@ fn remove_programs(paths: &Paths, made: bool) -> Result<(), RollbackError> {
     for path in [paths.current(), paths.updater()] {
         for name in [
             path.clone(),
-            with_suffix(&path, ".next"),
-            with_suffix(&path, ".link"),
+            files::next_to(&path, ".next"),
+            files::next_to(&path, ".link"),
         ] {
             files::remove(&name).map_err(|_| RollbackError::Step("remove the new program"))?;
         }
@@ -86,10 +84,4 @@ fn remove_programs(paths: &Paths, made: bool) -> Result<(), RollbackError> {
         std::fs::remove_dir(&paths.programs).map_err(|_| step)?;
     }
     Ok(())
-}
-
-fn with_suffix(path: &Path, suffix: &str) -> std::path::PathBuf {
-    let mut name = path.as_os_str().to_owned();
-    name.push(suffix);
-    name.into()
 }
