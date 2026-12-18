@@ -76,6 +76,17 @@ pub struct Machine {
     pub said: Option<Said>,
 }
 
+impl Machine {
+    /// The machine, marked as the computer of the hub when `hubs` names it (R-908 item 2).
+    #[must_use]
+    pub fn on_hubs(self, hubs: &[DeviceId]) -> Self {
+        Self {
+            with_hub: hubs.contains(&self.device),
+            ..self
+        }
+    }
+}
+
 /// One verified release that the hub holds for one target (ROL-003, ROL-007).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Release {

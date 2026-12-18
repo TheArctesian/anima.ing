@@ -4,7 +4,11 @@
 use chrono::{DateTime, NaiveTime, Utc, Weekday};
 use sqlx::{PgConnection, PgPool};
 
-use super::super::window::Window;
+use super::super::{
+    release::{Wanted, target_text},
+    said::target_named,
+    window::Window,
+};
 
 /// What the hub updates by itself (ROL-046). The default is `MachinesAndHub`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -73,11 +77,27 @@ pub struct Setting {
 }
 
 /// The newest read of the release host; `None` before the first.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HostRead {
     pub at: DateTime<Utc>,
     /// `None` when the read failed in no way.
     pub fault: Option<Fault>,
+    /// Each release that a machine runs or keeps as its previous version and that the release
+    /// host did not have (R-908 item 3).
+    pub missing: Vec<Wanted>,
+}
+
+/// `<target>/<version>`, the folder of the release on the release host (ROL-005).
+fn missing_text(wanted: &Wanted) -> String {
+    format!("{}/{}", target_text(wanted.target), wanted.version)
+}
+
+fn missing_of(text: &str) -> Option<Wanted> {
+    let (target, version) = text.split_once('/')?;
+    Some(Wanted {
+        version: version.parse().ok()?,
+        target: target_named(target)?,
+    })
 }
 
 type Row = (
@@ -88,6 +108,7 @@ type Row = (
     Option<String>,
     Option<DateTime<Utc>>,
     Option<String>,
+    Vec<String>,
 );
 
 fn window_of(
@@ -113,9 +134,9 @@ fn window_of(
 ///
 /// The database failed.
 pub async fn read(db: &PgPool) -> Result<(Setting, Option<HostRead>), sqlx::Error> {
-    let (automatic, days, start, hours, time_zone, read_at, fault): Row = sqlx::query_as(
+    let (automatic, days, start, hours, time_zone, read_at, fault, missing): Row = sqlx::query_as(
         "SELECT automatic, window_days, window_start, window_hours, window_time_zone, read_at, \
-             read_fault FROM rollout.setting",
+             read_fault, read_missing FROM rollout.setting",
     )
     .fetch_one(db)
     .await?;
@@ -126,6 +147,7 @@ pub async fn read(db: &PgPool) -> Result<(Setting, Option<HostRead>), sqlx::Erro
     let host = read_at.map(|at| HostRead {
         at,
         fault: fault.as_deref().and_then(|text| value_of(&FAULTS, text)),
+        missing: missing.iter().filter_map(|text| missing_of(text)).collect(),
     });
     Ok((setting, host))
 }
@@ -159,9 +181,11 @@ pub async fn write(conn: &mut PgConnection, setting: &Setting) -> Result<(), sql
 ///
 /// The database failed.
 pub async fn write_read(db: &PgPool, read: HostRead) -> Result<(), sqlx::Error> {
-    sqlx::query("UPDATE rollout.setting SET read_at = $1, read_fault = $2")
+    let missing: Vec<String> = read.missing.iter().map(missing_text).collect();
+    sqlx::query("UPDATE rollout.setting SET read_at = $1, read_fault = $2, read_missing = $3")
         .bind(read.at)
         .bind(read.fault.map(|fault| text_of(&FAULTS, fault)))
+        .bind(missing)
         .execute(db)
         .await?;
     Ok(())

@@ -20,7 +20,7 @@ pub mod store;
 mod tests;
 mod window;
 
-use crate::fleet::events;
+use crate::fleet::{checks, devices, events};
 
 /// A rollout could not be read or kept.
 #[derive(Debug, thiserror::Error)]
@@ -30,6 +30,12 @@ pub enum Error {
     Database(#[from] sqlx::Error),
     #[error("the event log cannot be written")]
     Events(#[from] events::Error),
+    /// The update check of a machine could not be kept or reported (R-908 item 1).
+    #[error("the update check cannot be kept")]
+    Checks(#[source] checks::Error),
+    /// The computer of the hub could not be read (R-908 item 2).
+    #[error("the devices cannot be read")]
+    Devices(#[source] devices::Error),
 }
 
 impl Error {
@@ -39,6 +45,8 @@ impl Error {
         match self {
             Self::Database(_) => "database",
             Self::Events(error) => error.fault(),
+            Self::Checks(error) => error.fault(),
+            Self::Devices(_) => "devices",
         }
     }
 }

@@ -1,6 +1,7 @@
 //! `POST /daemon/v1/update/record` and `POST /daemon/v1/update/file` (K8 Section 8.3; ROL-009,
 //! ROL-010). The daemon token is the credential; a release goes only to a device to which the hub
-//! tells its version now, or whose previous version it is (`rollout::release::served`). The record
+//! tells its version now, or whose previous version it is, or, for a daemon with no `update`
+//! member, the release that the hub would tell it (`rollout::release::served`, R-908 item 4). The record
 //! is checked again with the public key in the program before it goes out (ROL-007). A file request
 //! holds the turn of its device and one of the two file turns until its last byte went out, and no
 //! turn on the database. Neither the token nor the bytes reach a log (LOG-007).
@@ -111,24 +112,37 @@ async fn released(
             .map_err(|error| Stop::Failed(Error::Rollout(error.into())))?
             .ok_or_else(no_release)?
     };
+    // The program of an Anima OS machine is replaced only with the image (AOS-030).
+    if recorded.anima_os {
+        return Err(no_release());
+    }
     let (version, target) = (
         asked.version.parse().map_err(|_| no_release())?,
         rollout::target_named(&asked.target).ok_or_else(no_release)?,
     );
-    let kept = tokio::task::spawn_blocking(move || {
+    let legacy = recorded.said.is_none();
+    let looked = tokio::task::spawn_blocking(move || {
         let public = public_key().ok()?;
-        shelf.release(&public, target, version)
+        let asked = shelf.release(&public, target, version)?;
+        let newest = legacy.then(|| shelf.newest(&public, target)).flatten();
+        Some(
+            [Some(asked), newest]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<Kept>>(),
+        )
     })
     .await
     .ok()
     .flatten()
     .ok_or_else(no_release)?;
-    served(
+    let kept = served(
         &asked,
-        recorded.told,
+        (recorded.told, recorded.installed),
         recorded.said.as_ref(),
-        std::slice::from_ref(&kept),
+        &looked,
     )
+    .cloned()
     .ok_or_else(no_release)?;
     Ok((kept, turn))
 }

@@ -130,7 +130,9 @@ async fn run(
         CheckConfig::TailscalePing { target, .. } => {
             tailscale::probe(target.as_deref(), host, env.localapi.as_deref(), env).await
         }
-        CheckConfig::Push | CheckConfig::Group => ProbeResult::failed(&Failure::NotProbed),
+        CheckConfig::Push | CheckConfig::Group | CheckConfig::Update => {
+            ProbeResult::failed(&Failure::NotProbed)
+        }
         CheckConfig::Docker { .. } | CheckConfig::Systemd { .. } => {
             ProbeResult::failed(&Failure::NeedsLink)
         }

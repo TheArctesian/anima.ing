@@ -39,7 +39,8 @@ impl UpdateTool {
                 Effect::Reads,
                 "The updates of the daemons: the version of the hub, the daemon releases that it \
                  holds, the versions in use, the rollout in progress, the automatic setting and the \
-                 newest read of the release host. With deviceId: the update state of that device's \
+                 newest read of the release host, with each release that a machine runs or keeps \
+                 as its previous version and that the release host does not have. With deviceId: the update state of that device's \
                  daemon (told version, tries, held). A person starts, pauses, stops and rolls back a \
                  rollout with `anima update`; no tool does.",
             )

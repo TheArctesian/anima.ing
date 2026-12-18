@@ -105,7 +105,7 @@ async fn rol_023_a_batch_keeps_what_the_daemon_says_of_its_update(pool: PgPool) 
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
-async fn rol_009_a_device_that_said_nothing_of_its_update_gets_no_release(pool: PgPool) {
+async fn rol_009_r_908_a_device_with_no_batch_gets_no_release(pool: PgPool) {
     let now = database_now(&pool).await;
     let token = enrolled_pve(&pool, now, 42).await;
     for path in ["/daemon/v1/update/record", "/daemon/v1/update/file"] {
@@ -138,4 +138,49 @@ async fn rol_009_a_request_with_no_token_is_refused(pool: PgPool) {
     let stranger = DaemonToken::from_random([44; 32]);
     let (status, _) = asked(&pool, now, &stranger, "/daemon/v1/update/record").await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+/// The status of the update check of pve, and how many it has (R-908 item 1).
+async fn update_check(pool: &PgPool) -> (i64, Option<String>) {
+    sqlx::query_as(
+        "SELECT count(*), max(status) FROM checks.checks WHERE device_id = $1 AND type = 'update'",
+    )
+    .bind(pve())
+    .fetch_one(pool)
+    .await
+    .unwrap()
+}
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
+)]
+async fn r_908_a_rollback_of_the_daemon_puts_its_update_check_down(pool: PgPool) {
+    let now = database_now(&pool).await;
+    let token = enrolled_pve(&pool, now, 45).await;
+    assert!(push(&pool, now, &token, &batch(now)).await.is_success());
+    assert_eq!(update_check(&pool).await, (1, Some("down".to_owned())));
+
+    let later = now + chrono::TimeDelta::seconds(30);
+    assert!(push(&pool, later, &token, &batch(later)).await.is_success());
+    assert_eq!(
+        update_check(&pool).await.0,
+        1,
+        "one update check for each device"
+    );
+}
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
+)]
+async fn r_908_a_daemon_that_no_longer_updates_itself_loses_its_update_check(pool: PgPool) {
+    let now = database_now(&pool).await;
+    let token = enrolled_pve(&pool, now, 46).await;
+    assert!(push(&pool, now, &token, &batch(now)).await.is_success());
+    let later = now + chrono::TimeDelta::seconds(30);
+    let mut legacy = batch(later);
+    legacy.as_object_mut().unwrap().remove("update");
+    assert!(push(&pool, later, &token, &legacy).await.is_success());
+    assert_eq!(update_check(&pool).await, (0, None));
 }

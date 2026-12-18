@@ -121,15 +121,26 @@ fn group_table(updates: &update_status::UpdateStatusUpdates) -> Table {
         .as_ref()
         .map_or_else(|| "any time".to_owned(), window_words);
     table.pair("Window", window.as_str());
-    let host = updates.release_host.as_ref().map_or_else(
-        || "-".to_owned(),
-        |read| match &read.fault {
-            Some(fault) => format!("{}: {}", read.at, enum_name(fault).to_lowercase()),
-            None => format!("{}: good", read.at),
-        },
-    );
-    table.pair("Release host", host.as_str());
+    host_rows(&mut table, updates.release_host.as_ref());
     table
+}
+
+/// The newest read of the release host, and each release of a machine that the host does not
+/// have (R-908 item 3).
+fn host_rows(table: &mut Table, host: Option<&update_status::UpdateStatusUpdatesReleaseHost>) {
+    let Some(read) = host else {
+        table.pair("Release host", "-");
+        return;
+    };
+    let words = match &read.fault {
+        Some(fault) => format!("{}: {}", read.at, enum_name(fault).to_lowercase()),
+        None => format!("{}: good", read.at),
+    };
+    table.pair("Release host", words.as_str());
+    for missing in &read.missing {
+        let text = format!("{} {}", missing.target, missing.version);
+        table.pair("Missing on host", Cell::toned(text.as_str(), Tone::Bad));
+    }
 }
 
 fn rollout_words(rollout: &update_status::UpdateStatusUpdatesRollout) -> String {

@@ -1,7 +1,9 @@
 //! What the two update routes give a daemon (K8 Section 8.3): the record and the program file of a
 //! version only to a device to which the hub tells that version now, or whose previous version it is,
-//! and only for the target of that device. Each other request is `404 NO_RELEASE`, so a daemon token
-//! is no way to read the store. At most two files go out at once; a third request is `503 UNAVAILABLE`.
+//! and only for the target of that device. A device whose newest batch had no `update` member gets
+//! the release that the hub would tell it: the highest that it keeps for the asked target, never
+//! lower than the version that the device runs (ROL-012, R-908 item 4). Each other request is
+//! `404 NO_RELEASE`, so a daemon token is no way to read the store. At most two files go out at once; a third request is `503 UNAVAILABLE`.
 
 use std::{io, sync::Arc};
 
@@ -28,24 +30,39 @@ fn asked(request: &UpdateRequest) -> Option<(Version, Target)> {
     ))
 }
 
-/// The kept release that `request` may get, from what the hub tells the device now (`told`) and
-/// what the device said in its newest accepted batch; `None` is `404 NO_RELEASE`.
+/// The kept release that `request` may get, from what the hub tells the device now (`told`), the
+/// version that it runs (`installed`) and what it said in its newest accepted batch (`said`);
+/// `None` is `404 NO_RELEASE`. `kept` holds the asked release and, for a device with no `update`
+/// member, the highest that the hub keeps for the asked target.
 #[must_use]
 pub fn served<'k>(
     request: &UpdateRequest,
-    told: Option<Version>,
+    (told, installed): (Option<Version>, Option<Version>),
     said: Option<&Said>,
     kept: &'k [Kept],
 ) -> Option<&'k Kept> {
     let (version, target) = asked(request)?;
-    let said = said?;
-    let for_device =
-        said.target == Some(target) && (told == Some(version) || said.previous == Some(version));
+    let for_device = match said {
+        Some(said) => {
+            said.target == Some(target) && (told == Some(version) || said.previous == Some(version))
+        }
+        None => {
+            installed.is_some_and(|runs| version >= runs) && newest(kept, target) == Some(version)
+        }
+    };
     if !for_device {
         return None;
     }
     kept.iter()
         .find(|held| held.release.version == version && held.release.target == target)
+}
+
+/// The release that the hub would tell a device of `target` with no `update` member (R-908 item 4).
+fn newest(kept: &[Kept], target: Target) -> Option<Version> {
+    kept.iter()
+        .filter(|held| held.release.target == target)
+        .map(|held| held.release.version)
+        .max()
 }
 
 /// The answer of `POST /daemon/v1/update/record`.

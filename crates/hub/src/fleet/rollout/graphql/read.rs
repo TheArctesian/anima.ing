@@ -18,8 +18,8 @@ use super::{
         store::{self, Held, Recorded},
     },
     types::{
-        DaemonRelease, DaemonVersionCount, DeviceUpdate, DeviceUpdateState, ReleaseHostRead,
-        RolloutView, UpdateSetting, UpdateWindow, Updates, state_of,
+        DaemonRelease, DaemonVersionCount, DeviceUpdate, DeviceUpdateState, MissingRelease,
+        ReleaseHostRead, RolloutView, UpdateSetting, UpdateWindow, Updates, state_of,
     },
 };
 use crate::{fleet::maintenance::Weekday, ids::DeviceId};
@@ -162,6 +162,14 @@ pub(super) async fn updates(db: &PgPool, keeps: bool) -> Result<Updates, Error> 
         release_host: host.filter(|_| keeps).map(|read| ReleaseHostRead {
             at: read.at,
             fault: read.fault.map(Into::into),
+            missing: read
+                .missing
+                .iter()
+                .map(|wanted| MissingRelease {
+                    version: wanted.version.to_string(),
+                    target: target_text(wanted.target).to_owned(),
+                })
+                .collect(),
         }),
     })
 }

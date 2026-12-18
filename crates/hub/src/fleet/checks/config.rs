@@ -34,6 +34,9 @@ pub enum CheckType {
     Snmp,
     TailscalePing,
     DomainExpiry,
+    /// The update of a daemon that can update itself; the hub makes, reports and removes it
+    /// (ROL-031, ROL-050, R-908 item 1).
+    Update,
 }
 
 impl CheckType {
@@ -53,6 +56,7 @@ impl CheckType {
             Self::Snmp => "snmp",
             Self::TailscalePing => "tailscale_ping",
             Self::DomainExpiry => "domain_expiry",
+            Self::Update => "update",
         }
     }
 
@@ -71,6 +75,7 @@ impl CheckType {
             "snmp" => Self::Snmp,
             "tailscale_ping" => Self::TailscalePing,
             "domain_expiry" => Self::DomainExpiry,
+            "update" => Self::Update,
             _ => return None,
         })
     }
@@ -191,6 +196,9 @@ pub enum CheckConfig {
         #[serde(default = "rdap_timeout_ms")]
         timeout_ms: u32,
     },
+    /// Down when the daemon rolled back or a rollout stopped at its machine, Up at its next passed
+    /// update or when the operator continues; no probe runs it (R-908 item 1).
+    Update,
 }
 
 impl CheckConfig {
@@ -209,6 +217,7 @@ impl CheckConfig {
             Self::Snmp(_) => CheckType::Snmp,
             Self::TailscalePing { .. } => CheckType::TailscalePing,
             Self::DomainExpiry { .. } => CheckType::DomainExpiry,
+            Self::Update => CheckType::Update,
         }
     }
 
@@ -224,7 +233,7 @@ impl CheckConfig {
             | Self::DomainExpiry { timeout_ms, .. } => *timeout_ms,
             Self::Http(http) => http.timeout_ms,
             Self::Snmp(snmp) => snmp.timeout_ms,
-            Self::Dns { .. } | Self::Push | Self::Group => network_timeout_ms(),
+            Self::Dns { .. } | Self::Push | Self::Group | Self::Update => network_timeout_ms(),
         };
         Duration::from_millis(u64::from(ms))
     }
@@ -285,7 +294,7 @@ impl CheckConfig {
                 rules::warn_days("warnDays", *warn_days)?;
                 rules::timeout("timeoutMs", *timeout_ms)
             }
-            Self::Push | Self::Group => Ok(()),
+            Self::Push | Self::Group | Self::Update => Ok(()),
         }
     }
 }

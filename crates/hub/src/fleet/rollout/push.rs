@@ -3,6 +3,8 @@
 
 mod arrival;
 mod telling;
+mod update_check;
 
 pub use arrival::record_batch;
 pub use telling::instruct;
+pub use update_check::{CheckNote, continued, follow, reported, stopped_at};

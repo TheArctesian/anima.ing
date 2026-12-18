@@ -48,6 +48,8 @@ const BY_TYPE: Record<CheckFormValues['type'], readonly string[]> = {
   SNMP: ['port', 'version', 'oid', 'expected', 'community', 'username', 'authPassword', 'privacyPassword', 'timeoutMs'],
   TAILSCALE_PING: ['target', 'timeoutMs'],
   DOMAIN_EXPIRY: ['domain', 'warnDays', 'timeoutMs'],
+  // R-908: the hub makes the update check; no form makes or changes one.
+  UPDATE: [],
 };
 
 export function shownFields(values: CheckFormValues): Set<string> {

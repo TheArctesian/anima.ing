@@ -166,10 +166,20 @@ impl From<Fault> for ReleaseHostFault {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, SimpleObject)]
+#[derive(Clone, Debug, PartialEq, Eq, SimpleObject)]
 pub struct ReleaseHostRead {
     pub at: DateTime<Utc>,
     pub fault: Option<ReleaseHostFault>,
+    /// Each release that a machine runs or keeps as its previous version and that the release
+    /// host did not have at this read (R-908 item 3).
+    pub missing: Vec<MissingRelease>,
+}
+
+/// A release that the hub cannot keep because the release host does not have it (R-908 item 3).
+#[derive(Clone, Debug, PartialEq, Eq, SimpleObject)]
+pub struct MissingRelease {
+    pub version: String,
+    pub target: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, SimpleObject)]

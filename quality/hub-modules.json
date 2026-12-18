@@ -230,6 +230,7 @@
     ],
     "rollout": [
       "builds",
+      "checks",
       "devices",
       "events"
     ],

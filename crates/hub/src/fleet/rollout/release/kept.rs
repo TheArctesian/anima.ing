@@ -189,6 +189,16 @@ impl Shelf {
         record_of(&folder, public, target, version).map(|(kept, _)| kept)
     }
 
+    /// The highest kept release of `target` whose record and signature pass their check again, as
+    /// [`Shelf::release`] reads it; `None` when the hub keeps none.
+    #[must_use]
+    pub fn newest(&self, public: &PublicKey, target: Target) -> Option<Kept> {
+        let versions = versions_of(&self.root.join(target_text(target))).ok()?;
+        versions
+            .into_iter()
+            .find_map(|(version, _)| self.release(public, target, version))
+    }
+
     /// Opens the folder, made private when it is new, and removes what a stopped fetch left.
     ///
     /// # Errors

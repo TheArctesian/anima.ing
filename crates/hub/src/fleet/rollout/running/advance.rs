@@ -11,6 +11,7 @@ use super::super::{
     aim::Phase,
     model::{Machine, Release},
     progress::{Next, next},
+    push::stopped_at,
     release::hub_release,
     steps::planned_steps,
     store::{self, Automatically, Begun, Mark, Opening, RecordedRollout, StepMark},
@@ -28,10 +29,11 @@ use crate::fleet::{
 /// The database failed.
 pub(super) async fn advance(db: &PgPool, bus: &Bus, now: DateTime<Utc>) -> Result<(), Error> {
     let (setting, _) = store::read(db).await?;
+    let hubs = devices::hub_computers(db).await.map_err(Error::Devices)?;
     let machines: Vec<Machine> = store::machines(db)
         .await?
         .iter()
-        .map(|recorded| recorded.machine(now, false))
+        .map(|recorded| recorded.machine(now, false).on_hubs(&hubs))
         .collect();
     let rollouts = store::newest(db).await?;
     let open = rollouts
@@ -63,8 +65,8 @@ pub(super) async fn advance(db: &PgPool, bus: &Bus, now: DateTime<Utc>) -> Resul
     Ok(())
 }
 
-/// The machine rolled back or refused: no new step starts until the operator continues, and the
-/// event says so (ROL-027, ROL-050).
+/// The machine rolled back or refused: no new step starts until the operator continues, the
+/// event says so, and the update check of the machine goes Down (ROL-027, ROL-050, R-908 item 1).
 async fn halt(
     db: &PgPool,
     bus: &Bus,
@@ -89,7 +91,7 @@ async fn halt(
     };
     events::record(&mut tx, bus, now, event).await?;
     tx.commit().await?;
-    Ok(())
+    stopped_at((db, bus), device, now).await
 }
 
 /// Starts the automatic rollout of this program's own version once: only for a held release that

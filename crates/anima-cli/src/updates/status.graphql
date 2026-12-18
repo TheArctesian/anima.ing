@@ -37,6 +37,10 @@ query UpdateStatus {
     releaseHost {
       at
       fault
+      missing {
+        version
+        target
+      }
     }
   }
 }

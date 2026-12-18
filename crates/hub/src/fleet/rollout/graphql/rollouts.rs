@@ -7,6 +7,7 @@ use super::{
     super::{
         aim::Phase,
         model::{Machine, Release},
+        push::continued,
         steps::planned_steps,
         store::{self, Begun, Mark, Opening},
     },
@@ -14,11 +15,12 @@ use super::{
     types::RolloutView,
 };
 use crate::{
-    api_errors::{ErrorCode, begin, coded, commit},
+    api_errors::{ErrorCode, begin, coded, commit, schema_dependency},
     fleet::{
         access::person_only,
         builds::Version,
-        events::{AuditAction, AuditTarget, Severity, Source, Trail, TrailEntry},
+        devices,
+        events::{AuditAction, AuditTarget, Bus, Severity, Source, Trail, TrailEntry},
         metrics,
     },
     ids::{DeviceId, RolloutId},
@@ -54,9 +56,16 @@ async fn machines_now(
     let ended = metrics::ended_daemon_tokens(db, &devices, now)
         .await
         .map_err(crate::api_errors::internal)?;
+    let hubs = devices::hub_computers(db)
+        .await
+        .map_err(crate::api_errors::internal)?;
     Ok(recorded
         .iter()
-        .map(|machine| machine.machine(now, ended.contains(&machine.device)))
+        .map(|machine| {
+            machine
+                .machine(now, ended.contains(&machine.device))
+                .on_hubs(&hubs)
+        })
         .collect())
 }
 
@@ -173,6 +182,8 @@ pub(super) async fn change(ctx: &Context<'_>, id: &ID, change: Change) -> Result
         ),
         _ => return Err(conflict("The rollout is not in a state that permits this.")),
     };
+    let continued_past = rollout.stopped_for.filter(|_| mark == Mark::Continued);
+    let now = trail.now;
     store::mark(&mut tx, id, mark, trail.now)
         .await
         .map_err(failed)?;
@@ -183,8 +194,25 @@ pub(super) async fn change(ctx: &Context<'_>, id: &ID, change: Change) -> Result
         .map_err(failed)?;
     let after = store::by_id(&mut tx, id).await.map_err(failed)?;
     commit(tx).await?;
+    report_continued(ctx, continued_past, now).await?;
     after
         .as_ref()
         .map(RolloutView::from)
         .ok_or_else(|| coded("No such rollout.", ErrorCode::NotFound))
+}
+
+/// The update check of the machine that a continue went past goes Up (R-908 item 1).
+async fn report_continued(
+    ctx: &Context<'_>,
+    past: Option<DeviceId>,
+    now: chrono::DateTime<chrono::Utc>,
+) -> Result<()> {
+    let Some(device) = past else {
+        return Ok(());
+    };
+    let (db, bus) = (
+        schema_dependency::<sqlx::PgPool>(ctx)?,
+        schema_dependency::<Bus>(ctx)?,
+    );
+    continued((db, bus), device, now).await.map_err(failed)
 }

@@ -116,7 +116,7 @@ pub(super) async fn write(
     let Some(taken) = store::take_batch(&mut tx, push.device, push.token, now).await? else {
         return Ok(Written::Refused(RefusalCode::TokenRefused));
     };
-    record_daemon(&mut tx, bus, &push, now).await?;
+    let note = record_daemon(&mut tx, bus, &push, now).await?;
     let since = now - NEW_SERIES_SPAN;
     let created = metrics_store::created_series(&mut tx, push.device, since, &rows.series).await?;
     if created > MAX_NEW_SERIES {
@@ -146,7 +146,25 @@ pub(super) async fn write(
     }
     let receipts = record_agents(&mut tx, bus, &push, now).await?;
     tx.commit().await?;
+    follow_update_check((db, bus), note, now).await;
     Ok(Written::Kept(kept, receipts))
+}
+
+/// After the commit: the batch is kept, so a fault of the update check costs only its report
+/// (R-908 item 1).
+async fn follow_update_check(
+    (db, bus): (&PgPool, &Bus),
+    note: rollout::push::CheckNote,
+    now: DateTime<Utc>,
+) {
+    if let Err(error) = rollout::push::follow((db, bus), note, now).await {
+        let fault = error.fault();
+        tracing::warn!(
+            domain = "rollout",
+            fault,
+            "the update check of a machine was not kept"
+        );
+    }
 }
 
 async fn write_points(
@@ -240,17 +258,18 @@ async fn configure_access(
 }
 
 /// What the batch says about the daemon itself: its version, its build and its update (R-122,
-/// R-897, K8 Section 8.1).
+/// R-897, K8 Section 8.1), with the note for the update check of its machine.
 async fn record_daemon(
     tx: &mut PgConnection,
     bus: &Bus,
     push: &Push<'_>,
     now: DateTime<Utc>,
-) -> Result<(), Error> {
+) -> Result<rollout::push::CheckNote, Error> {
     store::record_version(&mut *tx, push.device, push.daemon_version, now).await?;
     store::build::record(&mut *tx, push.device, push.daemon_build, now).await?;
-    rollout::push::record_batch(tx, (bus, now), (push.device, push.name), arrival(push)).await?;
-    Ok(())
+    let note = rollout::push::record_batch(tx, (bus, now), (push.device, push.name), arrival(push))
+        .await?;
+    Ok(note)
 }
 
 /// What the batch says that the rules of a rollout read (K8 Section 8.1).

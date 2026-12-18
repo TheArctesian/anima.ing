@@ -10,12 +10,14 @@ use super::super::{
     model::{Cause, Outcome, Try},
     store::{self, Arrival},
 };
+use super::update_check::{CheckNote, reported};
 use crate::{
     fleet::events::{self, ActorKind, Bus, NewEvent, Severity},
     ids::DeviceId,
 };
 
-/// Keeps what the batch taken at `now` said; writes one event when its newest try is new.
+/// Keeps what the batch taken at `now` said; writes one event when its newest try is new. The
+/// note is for the update check of the machine, after the push committed ([`super::follow`]).
 ///
 /// # Errors
 ///
@@ -25,19 +27,25 @@ pub async fn record_batch(
     (bus, now): (&Bus, DateTime<Utc>),
     (device, name): (DeviceId, &str),
     arrival: Arrival<'_>,
-) -> Result<(), Error> {
+) -> Result<CheckNote, Error> {
+    let mut note = CheckNote {
+        device,
+        updates_itself: arrival.update.is_some(),
+        report: None,
+    };
     let before = store::record(&mut *conn, device, arrival, now).await?;
     let Some(after) = store::machine_in(&mut *conn, device).await? else {
-        return Ok(());
+        return Ok(note);
     };
     let last_before = before
         .and_then(|recorded| recorded.said)
         .and_then(|said| said.last);
     let last = after.said.and_then(|said| said.last);
+    note.report = reported(last_before, last);
     if let Some(tried) = last.filter(|_| try_text(last) != try_text(last_before)) {
         events::record(conn, bus, now, event(device, name, tried)).await?;
     }
-    Ok(())
+    Ok(note)
 }
 
 fn cause_words(cause: Cause) -> &'static str {

@@ -1,4 +1,5 @@
-//! The order of a rollout (ROL-023, ROL-025). The hub itself is not part of a rollout (R-139).
+//! The order of a rollout (ROL-023, ROL-025). The hub program is not part of a rollout (R-139), but
+//! the daemon on the computer of the hub is, always in the last step (R-908 item 2).
 
 use super::{
     membership::place,
@@ -41,8 +42,10 @@ pub fn steps(first: DeviceId, others: &[DeviceId]) -> Vec<Vec<DeviceId>> {
 }
 
 /// The steps of a new rollout of `version`: each machine that `place` includes, the first one
-/// alone. `first` is the choice of the operator, which must be included; `None` lets the hub choose
-/// (ROL-025). `None` when no first machine is included or qualifies.
+/// alone, and the computer of the hub alone in the last step (R-908 item 2). `first` is the choice
+/// of the operator, which must be included and must not be the computer of the hub unless no other
+/// machine is; `None` lets the hub choose (ROL-025). `None` when no first machine is included or
+/// qualifies.
 #[must_use]
 pub fn planned_steps(
     machines: &[Machine],
@@ -50,11 +53,18 @@ pub fn planned_steps(
     held: &[Release],
     first: Option<DeviceId>,
 ) -> Option<Vec<Vec<DeviceId>>> {
-    let included: Vec<Machine> = machines
+    let (hubs, included): (Vec<Machine>, Vec<Machine>) = machines
         .iter()
         .filter(|machine| place(machine, version, held).is_ok())
         .copied()
-        .collect();
+        .partition(|machine| machine.with_hub);
+    let hubs: Vec<DeviceId> = hubs.iter().map(|machine| machine.device).collect();
+    if included.is_empty() {
+        let alone = *hubs.first()?;
+        return first
+            .is_none_or(|chosen| chosen == alone)
+            .then(|| vec![hubs]);
+    }
     let first = match first {
         Some(chosen) => included
             .iter()
@@ -63,5 +73,9 @@ pub fn planned_steps(
         None => first_machine(&included)?,
     };
     let others: Vec<DeviceId> = included.iter().map(|machine| machine.device).collect();
-    Some(steps(first, &others))
+    let mut all = steps(first, &others);
+    if !hubs.is_empty() {
+        all.push(hubs);
+    }
+    Some(all)
 }

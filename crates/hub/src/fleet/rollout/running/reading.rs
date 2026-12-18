@@ -2,7 +2,7 @@
 //! for each target, and each release that a machine runs or keeps as its previous version (a
 //! rollback fetches it, ROL-017), checked and kept in the folder; then the folder checked whole and
 //! written to `rollout.releases`. The fault of the read is kept for the operator; it names no
-//! address.
+//! address. So is each release of a machine that the host does not have (R-908 item 3).
 
 use std::time::Duration;
 
@@ -56,9 +56,9 @@ pub(super) async fn read(rollouts: &Rollouts, http: &reqwest::Client) -> Result<
         return Ok(());
     };
     let now = rollouts.clock.now();
-    let mut needed: Vec<Wanted> = [Target::LinuxX8664, Target::DarwinUniversal]
-        .map(|target| Wanted { version, target })
-        .to_vec();
+    let own =
+        [Target::LinuxX8664, Target::DarwinUniversal].map(|target| Wanted { version, target });
+    let mut needed = own.to_vec();
     needed.extend(store::needed(&rollouts.db).await?);
     let folder = rollouts.folder.clone();
     let opened = tokio::task::spawn_blocking(move || Shelf::open(&folder)).await;
@@ -66,6 +66,7 @@ pub(super) async fn read(rollouts: &Rollouts, http: &reqwest::Client) -> Result<
         let read = HostRead {
             at: now,
             fault: Some(Fault::Disk),
+            missing: Vec::new(),
         };
         return Ok(store::write_read(&rollouts.db, read).await?);
     };
@@ -74,10 +75,13 @@ pub(super) async fn read(rollouts: &Rollouts, http: &reqwest::Client) -> Result<
         origin: &rollouts.origin,
         deadline: FETCH_DEADLINE,
     };
-    let mut fault = None;
+    let (mut fault, mut absent) = (None, Vec::new());
     for wanted in &needed {
         if let Some(error) = missing(&shelf, public, host, *wanted).await {
             fault = fault.or(Some(fault_of(&error)));
+            if not_on_host(&error) && !own.contains(wanted) {
+                absent.push(*wanted);
+            }
         }
     }
     let held = tokio::task::spawn_blocking(move || {
@@ -99,8 +103,18 @@ pub(super) async fn read(rollouts: &Rollouts, http: &reqwest::Client) -> Result<
         }
         _ => fault = Some(Fault::Disk),
     }
-    store::write_read(&rollouts.db, HostRead { at: now, fault }).await?;
+    let read = HostRead {
+        at: now,
+        fault,
+        missing: absent,
+    };
+    store::write_read(&rollouts.db, read).await?;
     Ok(())
+}
+
+/// The host answered 404 for the record or the file: it does not have the release (R-908 item 3).
+const fn not_on_host(error: &FetchError) -> bool {
+    matches!(error, FetchError::Status { status: 404, .. })
 }
 
 /// Fetches `wanted` unless the folder holds it checked; the fault of the fetch, if any.

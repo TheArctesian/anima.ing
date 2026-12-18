@@ -75,6 +75,10 @@ export function configInput(values: CheckFormValues): CheckConfigInput {
     }
     case 'PUSH':
       return { push: true };
+    case 'UPDATE':
+      // R-908: the hub makes the update check and K1 has no input for it. Both sides of
+      // `configChanged` give this, so it never goes out; the hub would refuse it as a change of type.
+      return { push: true };
     case 'GROUP':
       return { group: { childIds: [...values.group.childIds].sort() } };
     case 'DOMAIN_EXPIRY':

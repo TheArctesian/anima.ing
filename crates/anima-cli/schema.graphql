@@ -720,6 +720,15 @@ type ReleaseHostRead {
   at: DateTime!
   "Null when the read kept or already held the release of this hub."
   fault: ReleaseHostFault
+  "Each release that a machine runs or keeps as its previous version and that the release host did not have at this read (R-908 item 3)."
+  missing: [MissingRelease!]!
+}
+
+"A release that the hub cannot keep because the release host does not have it (R-908 item 3)."
+type MissingRelease {
+  version: String!
+  "linux-x86_64 or darwin-universal (OD-ROL-8)."
+  target: String!
 }
 
 "A daemon release that the hub checked with the public key in its program and keeps (ROL-007, ROL-008)."
@@ -1177,6 +1186,8 @@ enum CheckType {
   TAILSCALE_PING
   SYSTEMD
   DOMAIN_EXPIRY
+  "The update of a daemon that can update itself. The hub makes, reports and removes it; no probe runs it, and createCheck cannot make one (R-908 item 1)."
+  UPDATE
 }
 
 type Check {
@@ -1204,7 +1215,7 @@ type Check {
   uptime(window: UptimeWindow!): Float
 }
 
-union CheckConfig = IcmpConfig | TcpConfig | TlsConfig | HttpConfig | DnsConfig | PushConfig | GroupConfig | DockerConfig | SnmpConfig | TailscalePingConfig | SystemdConfig | DomainExpiryConfig
+union CheckConfig = IcmpConfig | TcpConfig | TlsConfig | HttpConfig | DnsConfig | PushConfig | GroupConfig | DockerConfig | SnmpConfig | TailscalePingConfig | SystemdConfig | DomainExpiryConfig | UpdateConfig
 
 "Up when running (and healthy, when a health check exists); Degraded when starting; else Down. Through the SSH link (D-3)."
 type DockerConfig {
@@ -1335,6 +1346,12 @@ type DomainExpiryConfig {
   domain: String!
   warnDays: Int!
   timeoutMs: Int!
+}
+
+"Down when the daemon rolled back or a rollout stopped at its machine, Up at its next passed update or when the operator continues (R-908 item 1, ROL-031, ROL-050)."
+type UpdateConfig {
+  "Always true: the hub makes, reports and removes this check by itself."
+  madeByHub: Boolean!
 }
 
 input CheckConfigInput @oneOf {

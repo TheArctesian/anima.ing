@@ -879,6 +879,12 @@ Request of both routes:
 - The hub gives the record and the file of a version only to a device to which it tells that version now, or
   whose `previous` it is. Each other request is `404 NO_RELEASE`. A daemon token is thus no way to read the
   release store.
+- A device whose newest accepted batch has no `update` member (a daemon that cannot follow an instruction,
+  ROL-044) also gets the release that the hub would tell it: the highest verified release that the hub keeps
+  for the asked `target`. The hub gives it only if that version is not lower than the `daemonVersion` of the
+  newest accepted batch (ROL-012); a device with no accepted batch gets none. The record is signed and the
+  daemon checks it as each other release (R-908 item 4). A device whose newest accepted batch has
+  `daemonBuild.updater` `anima_os` gets none (AOS-030): the image updates it.
 - `record` is at most 64 KiB before base64. `signature` is at most 1 KiB of text.
 - `POST /daemon/v1/update/file` answers 200 with `Content-Type: application/octet-stream`, a `Content-Length`,
   and the bytes of the file that the record names for the program `anima-daemon`. The request names no file:
@@ -896,7 +902,7 @@ New refusal:
 
 | Status | Code | When | Daemon does |
 | --- | --- | --- | --- |
-| 404 | `NO_RELEASE` | The hub does not tell that version to this device, or does not hold that release for that target | Drops the instruction; waits for the next `Accepted` |
+| 404 | `NO_RELEASE` | The hub does not tell that version to this device and it is not its `previous`, or the device has no `update` member and the version is not the highest kept release for that target or is lower than its `daemonVersion`, or the device is updated with Anima OS, or the hub does not hold that release for that target | Drops the instruction; waits for the next `Accepted` |
 
 ### 8.4 The states of a machine
 

@@ -149,6 +149,9 @@ create table rollout.setting (
         or (window_days is not null and window_start is not null and window_hours is not null
             and window_time_zone is not null)
     ),
+    -- Each release that a machine runs or keeps as its previous version and that the release host
+    -- did not have at the newest read (R-908 item 3), as `<target>/<version>`.
+    read_missing text[] not null default '{}' check (cardinality(read_missing) <= 256),
     constraint setting_fault_read check (read_fault is null or read_at is not null)
 );
 
