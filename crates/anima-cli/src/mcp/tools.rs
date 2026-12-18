@@ -51,7 +51,6 @@ pub enum Tool {
     Domains(domains::DomainTool),
     Models(model::ModelTool),
     Releases(releases::ReleaseTool),
-    Updates(releases::updates::UpdateTool),
     Vpn(vpn::VpnTool),
     Retention(retention::RetentionTool),
     Link(link::LinkTool),
@@ -92,7 +91,6 @@ impl Tool {
         tools.extend(domains::DomainTool::ALL.map(Self::Domains));
         tools.extend(model::ModelTool::ALL.map(Self::Models));
         tools.extend(releases::ReleaseTool::ALL.map(Self::Releases));
-        tools.extend(releases::updates::UpdateTool::ALL.map(Self::Updates));
         tools.extend(vpn::VpnTool::ALL.map(Self::Vpn));
         tools.extend(retention::RetentionTool::ALL.map(Self::Retention));
         tools.extend(link::LinkTool::ALL.map(Self::Link));
@@ -130,7 +128,7 @@ impl Tool {
             Self::Notifications(_) => ToolSet::Notifications,
             Self::Web(_) | Self::Routes(_) | Self::Domains(_) => ToolSet::Web,
             Self::Models(_) => ToolSet::Models,
-            Self::Releases(_) | Self::Updates(_) => ToolSet::Releases,
+            Self::Releases(_) => ToolSet::Releases,
             Self::Vpn(_) => ToolSet::Vpn,
             Self::Retention(_) => ToolSet::Retention,
             Self::Link(_) => ToolSet::Link,
@@ -168,7 +166,6 @@ impl Tool {
             Self::Domains(tool) => tool.definition(),
             Self::Models(tool) => tool.definition(),
             Self::Releases(tool) => tool.definition(),
-            Self::Updates(tool) => tool.definition(),
             Self::Vpn(tool) => tool.definition(),
             Self::Retention(tool) => tool.definition(),
             Self::Link(tool) => tool.definition(),
@@ -221,7 +218,6 @@ impl Tool {
             Self::Domains(tool) => tool.call(hub, arguments).await,
             Self::Models(tool) => tool.call(hub, arguments).await,
             Self::Releases(tool) => tool.call(hub, arguments).await,
-            Self::Updates(tool) => tool.call(hub, arguments).await,
             Self::Vpn(tool) => tool.call(hub, arguments).await,
             Self::Retention(tool) => tool.call(hub, arguments).await,
             Self::Link(tool) => tool.call(hub, arguments).await,
