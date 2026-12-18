@@ -3275,10 +3275,11 @@ input ModelKeepInput {
 }
 
 # The use of the AI agent programs (R-135; AIS-018 to AIS-024; K8 Section 4 agentUsage).
-"The AI agent program a session comes from (AIS-018)."
+"The AI agent program a session comes from (AIS-018; Grok: AU-20)."
 enum AgentSource {
   CLAUDE_CODE
   CODEX
+  GROK
 }
 
 "What a device's daemon can read of the sessions of the AI agent programs, as it sent last (AIS-024)."

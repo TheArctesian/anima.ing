@@ -121,6 +121,14 @@ async fn mcp_008_agents_usage_gives_device_text_cleaned_and_says_what_a_daemon_c
     session.call("anima_agents_usage", json!({})).await;
     let sent = hub.seen().pop().expect("a usage query");
     assert_eq!(sent.variables["by"], json!(["DEVICE", "SOURCE"]));
+
+    // AU-20: Grok is a source of the filter.
+    let called = session
+        .call("anima_agents_usage", json!({ "source": "GROK" }))
+        .await;
+    assert_eq!(called["isError"], false, "{called}");
+    let sent = hub.seen().pop().expect("a usage query");
+    assert_eq!(sent.variables["filter"]["source"], "GROK");
     let (printed, stderr) = session.finish().await;
     assert_protocol_only(&printed, &stderr, API_KEY);
 }

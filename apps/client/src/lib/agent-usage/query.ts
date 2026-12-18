@@ -25,6 +25,7 @@ export const COUNT_CHOICES: readonly { readonly value: Count; readonly label: st
 export const SOURCE_CHOICES: readonly { readonly value: AgentSource; readonly label: string }[] = [
   { value: 'CLAUDE_CODE', label: 'Claude Code' },
   { value: 'CODEX', label: 'Codex' },
+  { value: 'GROK', label: 'Grok' },
 ];
 
 export const DEFAULT_QUERY: UsageQuery = { days: 30, count: 'cost', device: null, source: null, repository: null };

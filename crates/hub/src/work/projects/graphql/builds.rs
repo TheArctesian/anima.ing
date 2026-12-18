@@ -129,6 +129,12 @@ impl Mutation {
                     ErrorCode::Forbidden,
                 )
             })?;
+        if input.commit == "0000000000000000000000000000000000000000" {
+            return Err(bad(
+                "commit",
+                "The all-zero Git ID does not identify a commit.",
+            ));
+        }
         let target = forge::target(ctx, &input.repository).await?;
         let wanted = request(&target, &input)?;
         let queue = Queue {
@@ -138,33 +144,29 @@ impl Mutation {
         let client = *schema_dependency::<ClientAddr>(ctx)?;
         let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
         let asker = (actor.clone(), client);
-        let result =
-            if input.request.is_some() || target.build_visibility == BuildVisibility::Private {
-                let checkout = checkout_source(&target)?;
-                let request = input.request.map_or_else(
-                    || Ok(uuid::Uuid::now_v7()),
-                    |request| {
-                        let request = request
-                            .parse::<uuid::Uuid>()
-                            .ok()
-                            .filter(|id| !id.is_nil())
-                            .ok_or_else(|| {
-                                bad("request", "Choose a nonempty build request identity.")
-                            })?;
-                        Ok::<_, async_graphql::Error>(request)
-                    },
-                )?;
-                let source = jobs::SourceSubmission {
-                    request,
-                    repository: target.repository,
-                    checkout,
-                    public_identity: public_identity(&target)?,
-                    replay: false,
-                };
-                jobs::enqueue_source(queue, (wanted, source), asker, now).await
-            } else {
-                jobs::enqueue(queue, wanted, asker, now).await
+        let result = if input.request.is_some()
+            || target.build_visibility == BuildVisibility::Private
+        {
+            let checkout = checkout_source(&target)?;
+            let request = match input.request {
+                None => uuid::Uuid::now_v7(),
+                Some(id) => id
+                    .parse::<uuid::Uuid>()
+                    .ok()
+                    .filter(|id| !id.is_nil())
+                    .ok_or_else(|| bad("request", "Choose a nonempty build request identity."))?,
             };
+            let source = jobs::SourceSubmission {
+                request,
+                repository: target.repository,
+                checkout,
+                public_identity: public_identity(&target)?,
+                replay: false,
+            };
+            jobs::enqueue_source(queue, (wanted, source), asker, now).await
+        } else {
+            jobs::enqueue(queue, wanted, asker, now).await
+        };
         result.map(Into::into).map_err(|error| match error {
             jobs::Error::NoFit(_) | jobs::Error::Invalid(_) => {
                 coded(error.to_string(), ErrorCode::Conflict)

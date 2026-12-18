@@ -9,7 +9,7 @@
   import { useExtensions } from './store.svelte';
 
   /** The rows as one tight list, or as tiles; the page keeps the choice (EXT-001). */
-  const { view = 'list' }: { view?: 'list' | 'grid' } = $props();
+  const { view = 'grid', desktop = false }: { view?: 'list' | 'grid'; desktop?: boolean } = $props();
 
   // The Extensions page draws the heading; these are its rows. A change is saved at once (EXT-001).
   const store = useExtensions();
@@ -45,8 +45,21 @@
 {:else}
   <!-- One extension in each row or tile: its mark, its name, one line, and its switch or why it has none. The list
        and the grid hold the same parts in the same order; only the layout differs (operator, 2026-11-19). -->
-  {#if rows.length > 0}<p class="count">{countLine(rows)}</p>{/if}
+  {#if rows.length > 0}<p class="count">{desktop ? 'Hub extensions · ' : ''}{countLine(rows)}</p>{/if}
   <ul class="rows" class:grid={view === 'grid'} aria-busy={store.status === 'loading'}>
+    {#if desktop}
+      <li class="extension">
+        <span class="mark"><Icon name="carbon:vpn" size={view === 'grid' ? 'lg' : 'md'} /></span>
+        <label class="name" for="extension-vpn">System VPN</label>
+        <p class="hint" id="extension-vpn-hint">
+          Show System VPN in this desktop’s sidebar. Hiding it keeps connections and rentals active.
+          {#if store.sessionOnly}This change lasts until you reload.{/if}
+        </p>
+        <span class="control">
+          <Switch id="extension-vpn" checked={store.vpnOn} describedby="extension-vpn-hint" onchange={(on) => store.setVpn(on)} />
+        </span>
+      </li>
+    {/if}
     {#each rows as row (row.key)}
       {@const picture = view === 'grid' ? pictureOf(row.key, row.kind !== 'unbuilt') : null}
       <li class="extension" class:unbuilt={row.kind === 'unbuilt'}>

@@ -149,6 +149,21 @@ pub async fn usage(access: &str) -> Result<serde_json::Value, CloudError> {
     figures(status, &body)
 }
 
+pub(crate) async fn resources(
+    access: &str,
+    read: &crate::cloud::Read,
+) -> Result<serde_json::Value, CloudError> {
+    let (path, body) = read.request();
+    let request = client()?
+        .post(format!("{CLOUD_URL}/v1/hub/{path}"))
+        .bearer_auth(access)
+        .timeout(USAGE_WAIT)
+        .header(reqwest::header::CONTENT_TYPE, "application/json")
+        .body(body.to_string());
+    let (status, body) = send(request).await?;
+    figures(status, &body)
+}
+
 fn client() -> Result<Client, CloudError> {
     Client::builder()
         .redirect(redirect::Policy::none())
