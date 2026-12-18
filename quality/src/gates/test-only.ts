@@ -55,13 +55,16 @@ export function testOwner(path: string, crates: readonly Member[], read: ReadFil
   return found.length > 0 && found.every(Boolean) ? crate.name : undefined;
 }
 
-/** No doctest: a doctest reads no `cfg(test)` code and no file of `tests/`. `pinning` is the test of the shell. */
+/**
+ * No doctest: a doctest reads no `cfg(test)` code and no file of `tests/`. `pinning` is the test of the shell.
+ * No version gates: they start the programs, which hold no test code (U9).
+ */
 export function crateGates(gates: readonly Gate[], crates: readonly string[]): Gate[] {
   const flags = crates.flatMap((crate) => ["-p", crate]);
   return gates.flatMap((gate): Gate[] => {
     if (gate.name === "clippy") return [{ ...gate, argv: ["cargo", "clippy", ...flags, "--all-targets", "--", "-D", "warnings"] }];
     if (gate.name === "rust-test") return [{ ...gate, argv: ["bun", "quality/bin/with-postgres.ts", "cargo", "nextest", "run", ...flags, "--no-tests=pass"] }];
-    if (gate.name === "doctest") return [];
+    if (gate.name === "doctest" || gate.name === "versions") return [];
     if (gate.name === "pinning" && !crates.includes("anima-app")) return [];
     return [gate];
   });

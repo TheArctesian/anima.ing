@@ -65,27 +65,25 @@ async fn stopping_while_the_old_holder_is_unavailable_interrupts_reconnection() 
     let link = link::HolderLink::connect(&dir).await.unwrap();
     let (peer, _) = listener.accept().await.unwrap();
     let mut runner = fixture(&dir, link);
-    // Produce an observable start attempt without leaving a replacement holder.
-    std::fs::write(&runner.program, b"#!/bin/sh\n: > \"$0.started\"\n").unwrap();
-    std::fs::set_permissions(&runner.program, std::fs::Permissions::from_mode(0o700)).unwrap();
-    let attempted = runner.program.with_extension("started");
+    // reach_patiently clears a previous diagnostic on entry, before the
+    // holder signature check. That check can itself be waiting when we stop.
+    let diagnostic = dir.join(agent_threads::startup::FILE);
+    std::fs::write(&diagnostic, b"{}").unwrap();
     drop(peer);
     drop(listener);
     std::fs::remove_file(address).unwrap();
-    // Process startup can queue behind other work on the builder. Measure cancellation
-    // only once we know the runner is trying to replace the unavailable holder.
     let (stop, stopped) = tokio::sync::oneshot::channel();
     let serving = runner.listen(None, async { stopped.await.unwrap() });
     tokio::pin!(serving);
     let started = async {
-        while !attempted.exists() {
+        while diagnostic.try_exists().unwrap() {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
     };
     tokio::select! {
         result = &mut serving => panic!("runner exited before stop: {result:?}"),
         result = tokio::time::timeout(Duration::from_secs(30), started) => {
-            result.expect("the replacement holder was started");
+            result.expect("the runner entered holder reconnection");
         }
     }
     stop.send(()).unwrap();

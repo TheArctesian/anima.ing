@@ -1,10 +1,10 @@
 ---
-task: U6
+task: U6-hub
 plan: docs/plans/daemon-and-hub-update-plan.md
 machine: framework
 agent: Claude Code
-branch: updates/u6-fleet-update
-started: 2026-12-17
+branch: updates/u6-hub
+started: 2026-12-18
 ---
 
 R-897.
