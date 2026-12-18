@@ -1,4 +1,4 @@
-import { buildChanged, mayReloadByItself, noticeText } from './reload-rule';
+import { buildChanged, hiddenCheckDue, mayReloadByItself, noticeText } from './reload-rule';
 import type { TypedText } from './typed-text';
 
 /** Everything outside the page that the watch touches, so a test gives its own (UPD-016). */
@@ -25,6 +25,7 @@ export class WebBuild {
   readonly #ports: WebBuildPorts;
   #hiddenSince: number | null = null;
   #checking = false;
+  #lastCheckAt: number | null = null;
 
   constructor(ports: WebBuildPorts) {
     this.#ports = ports;
@@ -38,7 +39,7 @@ export class WebBuild {
     this.#ports.reload();
   }
 
-  /** Checks when the page comes to the front, when the network comes back and when a file of the page does not load. */
+  /** Checks when the page comes to the front, when the network comes back, when a file of the page does not load and every 15 minutes while hidden. */
   start(): () => void {
     const { document, window } = this.#ports;
     this.#hiddenSince = document.hidden ? this.#ports.now() : null;
@@ -59,7 +60,7 @@ export class WebBuild {
     window.addEventListener('error', onFileFailure, true);
     window.addEventListener('vite:preloadError', onOnline);
     const stopRepeat = this.#ports.repeat(() => {
-      this.#reloadWhenIdle();
+      void this.#whileHidden();
     }, SELF_RELOAD_CHECK_MS);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
@@ -73,12 +74,19 @@ export class WebBuild {
   async check(): Promise<void> {
     if (this.#checking) return;
     this.#checking = true;
+    this.#lastCheckAt = this.#ports.now();
     try {
       const served = await this.#ports.served();
       this.offered = buildChanged(this.#ports.own, served) ? served : null;
     } finally {
       this.#checking = false;
     }
+  }
+
+  /** Each minute of a hidden page: ask for the build every 15 minutes (R-896), then reload when the rule allows. */
+  async #whileHidden(): Promise<void> {
+    if (hiddenCheckDue(this.#hiddenSince, this.#lastCheckAt, this.#ports.now())) await this.check();
+    this.#reloadWhenIdle();
   }
 
   #reloadWhenIdle(): void {

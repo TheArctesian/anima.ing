@@ -18,6 +18,12 @@ export function mayReloadByItself(facts: ReloadFacts, now: number): boolean {
   return now - facts.hiddenSince >= HIDDEN_RELOAD_MS;
 }
 
+/** A hidden page asks the hub for its build every 15 minutes, counted from its last check or from when it was hidden (UPD-016, R-896). */
+export function hiddenCheckDue(hiddenSince: number | null, lastCheckAt: number | null, now: number): boolean {
+  if (hiddenSince === null) return false;
+  return now - Math.max(hiddenSince, lastCheckAt ?? hiddenSince) >= HIDDEN_RELOAD_MS;
+}
+
 /** The build names differ, and the hub gave one (UPD-016). */
 export function buildChanged(own: string, served: string | null): served is string {
   return served !== null && served !== '' && served !== own;

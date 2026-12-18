@@ -12832,6 +12832,6 @@ Status: Open. The client tests use a fake clock, a fake `version.json` and a fak
 
 1. Open the web client of a test hub in a browser tab. Update the hub to a release with a new version. Switch to the tab. Expect the notice "Anima <version> is available" with the button "Reload" within a few seconds.
 2. Select Reload. Expect the page to open the same address with the new build, and the notice to be gone.
-3. Repeat step 1. Do not select Reload. Put the tab in the background for 16 minutes with no session tab open and no typed text. Expect the page to be the new build when you come back.
+3. Repeat step 1. Do not select Reload. Put the tab in the background for 16 minutes (a hidden page also checks the hub every 15 minutes, R-896; for a check of that, update the hub while the tab is hidden and shown no notice before) with no session tab open and no typed text. Expect the page to be the new build when you come back.
 4. Repeat step 3 with a session tab open, and then with text typed in a field that you did not save. Expect no reload in both cases.
 5. Open the app on a computer (the desktop shell). Expect no such notice there.

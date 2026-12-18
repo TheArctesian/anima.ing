@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { buildChanged, HIDDEN_RELOAD_MS, mayReloadByItself, noticeText, type ReloadFacts } from './reload-rule';
+import { buildChanged, HIDDEN_RELOAD_MS, hiddenCheckDue, mayReloadByItself, noticeText, type ReloadFacts } from './reload-rule';
 import { fetchServedBuild } from '$lib/hub/hub';
 import { trackTypedText } from './typed-text';
 import { WebBuild } from './web-build.svelte';
@@ -30,6 +30,18 @@ describe('UPD-016 the rule of the self-reload', () => {
     expect(buildChanged('0.8.26', '0.8.27')).toBe(true);
     expect(buildChanged('0.8.26', '0.8.26')).toBe(false);
     expect(buildChanged('0.8.26', null)).toBe(false);
+  });
+});
+
+describe('UPD-016 the check of a hidden page (R-896)', () => {
+  it('UPD-016: a hidden page is due 15 minutes after it was hidden or after its last check', () => {
+    expect(hiddenCheckDue(0, null, HIDDEN_RELOAD_MS - 1)).toBe(false);
+    expect(hiddenCheckDue(0, null, HIDDEN_RELOAD_MS)).toBe(true);
+    expect(hiddenCheckDue(0, HIDDEN_RELOAD_MS, HIDDEN_RELOAD_MS + 1000)).toBe(false);
+    expect(hiddenCheckDue(0, HIDDEN_RELOAD_MS, 2 * HIDDEN_RELOAD_MS)).toBe(true);
+  });
+  it('UPD-016: a page in front is never due', () => {
+    expect(hiddenCheckDue(null, null, 1e12)).toBe(false);
   });
 });
 
@@ -107,7 +119,11 @@ function harness(own = '0.8.26') {
     stop,
     hide,
     serve: (name: string | null) => { served = name; },
-    advance: (ms: number) => { clock += ms; run(); },
+    advance: async (ms: number) => {
+      clock += ms;
+      run();
+      await new Promise((done) => setTimeout(done, 0));
+    },
   };
 }
 
@@ -143,9 +159,9 @@ describe('UPD-016 the watch of the open page', () => {
     h.serve('0.8.27');
     await h.build.check();
     h.hide(true);
-    h.advance(HIDDEN_RELOAD_MS - 1000);
+    await h.advance(HIDDEN_RELOAD_MS - 1000);
     expect(h.state.reloads).toBe(0);
-    h.advance(1000);
+    await h.advance(1000);
     expect(h.state.reloads).toBe(1);
     h.stop();
   });
@@ -155,10 +171,10 @@ describe('UPD-016 the watch of the open page', () => {
     await h.build.check();
     h.hide(true);
     h.state.live = true;
-    h.advance(HIDDEN_RELOAD_MS);
+    await h.advance(HIDDEN_RELOAD_MS);
     h.state.live = false;
     h.state.text = true;
-    h.advance(1000);
+    await h.advance(1000);
     expect(h.state.reloads).toBe(0);
     h.stop();
   });
@@ -166,6 +182,31 @@ describe('UPD-016 the watch of the open page', () => {
     const h = harness();
     h.build.reload();
     expect(h.state.reloads).toBe(1);
+    h.stop();
+  });
+});
+
+describe('UPD-016 the hidden page (R-896)', () => {
+  it('UPD-016: a hidden page finds a new build by itself after 15 minutes, then the notice and the rule apply (R-896)', async () => {
+    const h = harness();
+    h.hide(true);
+    await h.advance(HIDDEN_RELOAD_MS - 1000);
+    expect(h.state.checks).toBe(0);
+    h.serve('0.8.27');
+    await h.advance(1000);
+    expect(h.state.checks).toBe(1);
+    expect(h.build.notice).toBe('Anima 0.8.27 is available');
+    expect(h.state.reloads).toBe(1);
+    h.stop();
+  });
+  it('UPD-016: a hidden page with a live session finds the build but does not reload (R-896)', async () => {
+    const h = harness();
+    h.state.live = true;
+    h.hide(true);
+    h.serve('0.8.27');
+    await h.advance(HIDDEN_RELOAD_MS);
+    expect(h.build.notice).toBe('Anima 0.8.27 is available');
+    expect(h.state.reloads).toBe(0);
     h.stop();
   });
 });
