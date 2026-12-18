@@ -66,6 +66,8 @@ func answer(stream net.Conn, reply invites.EnrolReply) {
 
 // join ends the invite first, so a second use fails even when this use fails later.
 func (l *Link) join(temporary tunnel.DeviceKey, request invites.EnrolRequest) (reply invites.EnrolReply, answered bool) {
+	l.exitOrders.Lock()
+	defer l.exitOrders.Unlock()
 	now := l.now()
 	invite, err := l.invites.Use(temporary, now)
 	if err != nil {
@@ -80,7 +82,11 @@ func (l *Link) join(temporary tunnel.DeviceKey, request invites.EnrolRequest) (r
 		l.log.Warn("an invite was used with a key that cannot be a device key", "name", name)
 		return invites.EnrolReply{Code: codeBadKey}, true
 	}
-	permitted, err := l.Permit(context.Background(), devices.Device{Key: device, Name: name, Permitted: now.UTC()})
+	entry := devices.Device{Key: device, Name: name, Permitted: now.UTC(), ExitOrder: invite.ExitOrder}
+	if invite.ExitOrder != "" {
+		entry.Expires = invite.Expires
+	}
+	permitted, err := l.Permit(context.Background(), entry)
 	if err != nil {
 		l.log.Warn("an invite was used, but the device was not permitted", "name", name, "cause", codeOf(err))
 		return invites.EnrolReply{Code: codeOf(err)}, true

@@ -33,6 +33,14 @@ type cancelRequest struct {
 
 func inviteVerbs(link *hublink.Link, open *invites.Store, now func() time.Time) map[string]control.Verb {
 	return map[string]control.Verb{
+		"vpn.peer": func(ctx context.Context, args json.RawMessage) (any, error) {
+			var request hublink.ExitRequest
+			if err := control.Arguments(args, &request); err != nil {
+				return nil, err
+			}
+			reply, err := link.ExitPeer(ctx, request)
+			return reply, refusalOf(err)
+		},
 		"invites.make": func(ctx context.Context, args json.RawMessage) (any, error) {
 			var request inviteRequest
 			if err := control.Arguments(args, &request); err != nil {

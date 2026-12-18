@@ -20,6 +20,8 @@ mod pkce;
 mod session;
 #[cfg(test)]
 mod tests;
+#[cfg(desktop)]
+pub mod vpn;
 mod workos;
 
 use std::{

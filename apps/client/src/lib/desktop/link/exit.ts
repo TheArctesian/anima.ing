@@ -68,8 +68,26 @@ export interface VpnOffer {
   stock: 'available' | 'unavailable' | 'unknown';
   monthly_usd_cents: number | null;
 }
+export interface VpnReview {
+  selection: { request: string; offer: string; revision: string; workload: 'vpn' };
+  expires_at: number;
+  remove_at: number;
+  maximum_usd_cents: number;
+}
+export interface ManagedReceipt {
+  version: number;
+  request: string;
+  state: string;
+  remove_at: number;
+  target_key?: string;
+}
+export function vpnOperation(operation: { action: 'status' | 'terminate'; request: string } |
+  { action: 'provision'; request: string; offer: string; revision: string }): Promise<ManagedReceipt> {
+  return invoke('cloud_vpn_operation', { operation });
+}
+
 export function managedVpnAvailability(): Promise<{
-  version: number; reason: string; offers: VpnOffer[]; expires_at: number; can_order: false;
+  version: number; reason: string; offers: VpnOffer[]; expires_at: number; vpn_review?: VpnReview; can_order: false;
 }> {
   return invoke('cloud_hub_vpn');
 }

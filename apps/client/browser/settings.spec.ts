@@ -73,8 +73,7 @@ test('MOT-043: a switch follows the Reduce motion choice of Settings, also again
   expect(await choose('Off')).toBeGreaterThan(0);
 });
 
-test('LINK-EXIT-CLOUD: the Extensions grid opens the VPN globe without a supplier extension', async ({ page }, info) => {
-  await page.setViewportSize({ width: 1280, height: 820 });
+async function openVpnExtensions(page: import('@playwright/test').Page): Promise<void> {
   await page.route('**/graphql', async (route) => {
     const request = route.request().postDataJSON() as { query: string };
     if (!request.query.includes('LinkDevices')) return route.fallback();
@@ -89,15 +88,33 @@ test('LINK-EXIT-CLOUD: the Extensions grid opens the VPN globe without a supplie
   await expect(link).toBeVisible();
   await page.evaluate((token) => {
     Reflect.set(window, 'isTauri', true);
-    Reflect.set(window, '__TAURI_INTERNALS__', { invoke: async (command: string) => {
+    Reflect.set(window, '__TAURI_INTERNALS__', { invoke: async (command: string, input?: {operation:{action:string}}) => {
       if (command === 'access_token_read') return token;
       if (command === 'link_status') return { joined: true, state: 'up', publicKey: 'desktop' };
       if (command === 'link_exit') return { action: 'stop', value: '' };
-      if (command === 'cloud_hub_vpn') return { version: 1, reason: 'capacity_unconfigured' };
+      const now = Math.floor(Date.now()/1000);
+      const request = 'a'.repeat(32);
+      if (command === 'cloud_hub_vpn') return {
+        version:1, reason:'observed', can_order:false, expires_at:now+120,
+        offers:[{id:'small',region:'sea',model:'managed',stock:'available',cpu:1,memory_mib:1024,disk_gib:25}],
+        vpn_review:{selection:{request,workload:'vpn',offer:'small',revision:'r1'},expires_at:now+60,
+          remove_at:now+600,maximum_usd_cents:25},
+      };
+      if (command === 'cloud_vpn_operation') {
+        const action = input?.operation.action;
+        if (action === 'provision') localStorage.setItem('starts',String(Number(localStorage.getItem('starts'))+1));
+        return { version:1, request, state:action === 'terminate' ? 'retired' : 'ready', remove_at:now+600,
+          target_key:'nodekey:'+'b'.repeat(64) };
+      }
       throw new Error('unexpected command');
     } });
   }, BEARER_TOKEN);
   await link.click();
+}
+
+test('LINK-EXIT-CLOUD: the Extensions grid opens the VPN globe without a supplier extension', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await openVpnExtensions(page);
   await expect(page.locator('.rows.grid')).toContainText('System VPN');
   await expect(page.locator('.rows.grid')).not.toContainText('Vultr');
   await page.getByRole('heading', {name:'Extensions'}).waitFor();
@@ -127,7 +144,20 @@ test('LINK-EXIT-CLOUD: the Extensions grid opens the VPN globe without a supplie
   await expect(page.locator('.atlas')).toBeVisible();
   await page.setViewportSize({ width: 630, height: 790 });
   await page.getByRole('button', { name: 'Locations', exact: true }).click();
-  await expect(page.locator('.exit-scroll')).toContainText('Managed VPN capacity');
+  const press = (name: string) => page.getByRole('button', { name, exact:true }).click();
+  await press('Review server');
+  await expect(page.locator('.exit-scroll')).toContainText('Maximum USD $0.25');
+  expect(await page.evaluate(() => localStorage.getItem('starts'))).toBeNull();
+  await press('Start VPN server');
+  await expect(page.locator('.exit-scroll')).toContainText('verified key');
+  await expect(page.getByRole('button', {name:'Connect to server'})).toHaveCount(0);
+  await press('Nodes');
+  await press('Locations');
+  await expect(page.locator('.exit-scroll')).toContainText('verified key');
+  expect(await page.evaluate(() => localStorage.getItem('starts'))).toBe('1');
+  await press('Remove server');
+  await press('Confirm removal');
+  await expect(page.locator('.exit-scroll')).toContainText('Server removed');
   await expect(page.locator('.exit-scroll')).not.toContainText('Vultr');
   await page.screenshot({ path: info.outputPath('locations.png') });
 });

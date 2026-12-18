@@ -23,7 +23,8 @@ cd /var/lib/anima-exit
 install -d -m 700 -o anima-exit state
 python3 - <<'PY'
 import urllib.request
-with urllib.request.urlopen("https://releases.anima.ing/linux-x86_64/%s/anima-link", timeout=90) as response:
+request = urllib.request.Request("https://releases.anima.ing/linux-x86_64/%s/anima-link",headers={"User-Agent":"Anima-Link (managed VPN enrollment)"})
+with urllib.request.urlopen(request, timeout=90) as response:
     with open("link.download","wb") as out:
         out.write(response.read(268435457))
 PY

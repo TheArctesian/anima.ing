@@ -18,7 +18,7 @@ func (l list) renewing(current, next tunnel.DeviceKey, now time.Time) (list, Dev
 	if !known || !now.Before(device.Expires) {
 		return nil, Device{}, ErrUnknown
 	}
-	if now.Before(device.Expires.Add(-RenewWindow)) {
+	if device.ExitOrder != "" || now.Before(device.Expires.Add(-RenewWindow)) {
 		return nil, Device{}, ErrNotDue
 	}
 	if next.IsZero() {

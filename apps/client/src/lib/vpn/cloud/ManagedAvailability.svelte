@@ -1,9 +1,15 @@
 <script lang="ts">
-  import { managedVpnAvailability, type VpnOffer } from '$lib/desktop/link/exit';
+  import { managedVpnAvailability, type VpnOffer, type VpnReview } from '$lib/desktop/link/exit';
+  import ManagedOrder from './ManagedOrder.svelte';
+  import type { LinkDevice } from '$lib/link/api';
   import { onMount } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
 
-  let { region }: { region?: string } = $props();
+  let { region, origin, nodes, connect, active, locked }: {
+    region?: string; origin: string; nodes: readonly LinkDevice[]; connect: (key: string) => Promise<void>;
+    active: string; locked: boolean;
+  } = $props();
+  let review = $state<VpnReview>();
   const labels = { managed: 'Anima Cloud', byoc: 'Connected cloud', owned: 'Your hardware' };
   let offers = $state<VpnOffer[]>([]);
   let local = $derived(offers.filter(o => !region || o.region === region));
@@ -15,6 +21,7 @@
     if (checking) return;
     clearTimeout(timer);
     offers = [];
+    review = undefined;
     checking = true;
     const unavailable = 'Could not verify availability. Check your Anima account sign-in.';
     try {
@@ -29,9 +36,11 @@
             break;
           }
           offers = result.offers;
+          review = result.vpn_review;
           message = '';
           timer = setTimeout(() => {
             offers = [];
+            review = undefined;
             message = 'Availability expired. Refresh to check again.';
           }, remaining);
           break;
@@ -57,7 +66,7 @@
       {#if checking}Checking managed VPN availability…
       {:else if message}{message}
       {:else if !local.length}No matching VPN plans here.
-      {:else}{local.filter(o => o.stock === 'available').length} of {local.length} plans available · View only
+      {:else}{local.filter(o => o.stock === 'available').length} of {local.length} plans available{review ? '' : ' · View only'}
       {/if}
     </p>
   </div>
@@ -73,6 +82,7 @@
       </article>
     {/each}
   {/if}
+  <ManagedOrder {origin} {nodes} {connect} {active} {locked} {review} offer={local.find(o => o.id === review?.selection.offer)} />
 </section>
 
 <style>

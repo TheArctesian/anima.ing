@@ -148,7 +148,7 @@
           <div></div>
         {/if}
         <div class="exit-scroll">
-          {#if tab === 'Locations' && !selected && !protection}<ManagedAvailability />{/if}
+          {#if tab === 'Locations' && !selected && !protection}<ManagedAvailability {origin} {nodes} {connect} {active} locked={locked || held} />{/if}
           {#if protection}
             <Protection {profiles} {save} locked={held || locked} />
           {:else if tab === 'Profiles'}
@@ -185,9 +185,9 @@
               </div>
               <FormButton tone="ghost" size="sm" icon="carbon:arrow-left" aria-disabled={ordering} onclick={() => browse('Locations')}>All locations</FormButton>
               {#each here as item (item.key)}{@render nodeRow(item)}{/each}
-              <ManagedAvailability region={city.id} />
+              <ManagedAvailability {origin} {nodes} {connect} {active} locked={locked || held} region={city.id} />
             {:else}
-              <ManagedAvailability />
+              <ManagedAvailability {origin} {nodes} {connect} {active} locked={locked || held} />
               <FormButton tone="ghost" onclick={() => { direct = true; }}>Manage direct orders</FormButton>
             {/if}
           {:else}

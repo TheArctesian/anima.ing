@@ -128,7 +128,7 @@ pub(super) async fn hub_vpn(
     account_read(request, access).await
 }
 
-async fn account_read(
+pub(super) async fn account_read(
     request: reqwest::RequestBuilder,
     access: &str,
 ) -> Result<serde_json::Value, CloudError> {
