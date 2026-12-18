@@ -4,7 +4,7 @@ use chrono::{DateTime, Utc};
 use daemon_core::wire::{Announcements, Batch, RefusalCode};
 use std::time::Duration;
 
-use super::{Pusher, VERSION, pacing::RHYTHM};
+use super::{Pusher, batch, pacing::RHYTHM};
 use crate::hub::answer::Answer;
 
 const BODY_LIMIT: usize = 512 * 1024;
@@ -41,15 +41,17 @@ impl Pusher {
         let Some(inventory) = self.announced.inventory.clone() else {
             return RHYTHM;
         };
-        let batch = Batch::new(
-            self.device,
-            [],
-            Announcements {
-                inventory: Some(inventory),
-                ..Announcements::default()
-            },
-        )
-        .from_daemon(VERSION);
+        let batch = batch::signed(
+            Batch::new(
+                self.device,
+                [],
+                Announcements {
+                    inventory: Some(inventory),
+                    ..Announcements::default()
+                },
+            ),
+            self.updater,
+        );
         if !fits(&batch) {
             tracing::warn!("inventory exceeds push body limit; retained; metrics continue");
             return RHYTHM;

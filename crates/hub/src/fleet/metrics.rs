@@ -5,6 +5,7 @@
 mod capabilities;
 mod collector;
 mod commands;
+mod daemon_build;
 mod feed;
 pub(crate) use feed::browse::StorageDirectory;
 mod gpu_label;
@@ -31,6 +32,7 @@ use sqlx::PgPool;
 pub use capabilities::{Capabilities, CapabilityFilter, DeviceCapabilities};
 pub(crate) use collector::os_release::Appliance;
 pub use collector::{Collecting, spawn_collector};
+pub use daemon_build::DaemonBuild;
 pub use daemon_core::{
     points::{MAX_LABELS, Sample, samples},
     readings::{Cpu, Disk, Interface, Load, Memory, Reading},
@@ -211,6 +213,24 @@ pub async fn daemon_versions(
     devices: &[DeviceId],
 ) -> Result<HashMap<DeviceId, String>, Error> {
     Ok(ingest::daemon_versions(db, devices).await?)
+}
+
+/// The build of each device's daemon from its last batch: a known version, the commit, the
+/// architecture and the updater; a device whose daemon sent none has no entry (R-897, ROL-051).
+///
+/// # Errors
+/// `Database` when the query fails; `Unreadable` for a stored updater this version does not know.
+pub async fn daemon_builds(
+    db: &PgPool,
+    devices: &[DeviceId],
+) -> Result<HashMap<DeviceId, DaemonBuild>, Error> {
+    let builds = ingest::daemon_builds(db, devices)
+        .await?
+        .ok_or(Error::Unreadable)?;
+    Ok(builds
+        .into_iter()
+        .map(|(device, build)| (device, build.into()))
+        .collect())
 }
 
 /// What each daemon waits for from a person at the device; a device without a need has no entry

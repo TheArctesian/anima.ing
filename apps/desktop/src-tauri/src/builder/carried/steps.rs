@@ -93,8 +93,9 @@ impl Workshop<'_> {
         &self,
         target: Target,
         version: &Version,
+        commit: &Commit,
     ) -> Result<(), BuilderError> {
-        self.run(&rust_programs::build(&self.clone, target, version))
+        self.run(&rust_programs::build(&self.clone, target, version, commit))
             .await
     }
 

@@ -1,5 +1,5 @@
 //! One accepted batch written in one transaction (K8 Section 4; MET-006, MET-015, MET-018,
-//! MET-032, CAP-029; R-098 a, b, e; R-122; R-135).
+//! MET-032, CAP-029; R-098 a, b, e; R-122; R-135; R-897).
 //! The device row is taken first, the order a device delete and a revoke use, so none deadlock.
 
 use chrono::{DateTime, TimeDelta, Utc};
@@ -9,7 +9,7 @@ use daemon_core::{
     hardware::Hardware,
     inventory::Inventory,
     readings::Drive,
-    wire::ContainerUsageBatch,
+    wire::{ContainerUsageBatch, DaemonBuild},
     wire::{
         RefusalCode, SessionReferences, SessionReferencesReceipt, SignIns, SignInsReceipt,
         ThreadSummaries, ThreadSummariesReceipt, TokenHash,
@@ -62,6 +62,8 @@ pub(super) struct Push<'a> {
     pub(super) containers: Option<&'a ContainerUsageBatch>,
     /// The version of the daemon that sent the batch; `None` from a daemon older than R-122.
     pub(super) daemon_version: Option<&'a str>,
+    /// The build of the daemon; `None` from a daemon older than R-897 (ROL-051).
+    pub(super) daemon_build: Option<&'a DaemonBuild>,
     /// `None`: nothing new; `Some`: its state and session days are stored (R-135, AIS-020).
     pub(super) agent_usage: Option<&'a AgentUsage>,
     pub(super) agent_threads: Option<&'a ThreadSummaries>,
@@ -112,6 +114,7 @@ pub(super) async fn write(
         return Ok(Written::Refused(RefusalCode::TokenRefused));
     };
     store::record_version(&mut tx, push.device, push.daemon_version, now).await?;
+    store::build::record(&mut tx, push.device, push.daemon_build, now).await?;
     let since = now - NEW_SERIES_SPAN;
     let created = metrics_store::created_series(&mut tx, push.device, since, &rows.series).await?;
     if created > MAX_NEW_SERIES {

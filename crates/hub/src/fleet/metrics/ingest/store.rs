@@ -1,6 +1,7 @@
 //! The only SQL on `metrics.daemons` and `metrics.enrolments` (K2 0710, 0712, 0716, 0717, 0718,
-//! 0722); lookups are by hash only.
+//! 0722, 0729); lookups are by hash only.
 
+pub(super) mod build;
 mod enrolment;
 #[cfg(test)]
 mod staging;
