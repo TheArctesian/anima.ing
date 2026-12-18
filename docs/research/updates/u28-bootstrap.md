@@ -4,7 +4,8 @@ Date: 2026-12-18. Host: framework, Linux x86-64, QEMU with KVM.
 Machine under test: a disposable VM, Debian 13 (trixie) `debian-13-genericcloud-amd64.qcow2` (SHA-512 checked
 against the Debian `SHA512SUMS`), systemd 257 (257.13-1~deb13u1), kernel 6.12.122+deb13-cloud-amd64, 2 processors,
 2 GiB, `snapshot=on`. It is the VM of the [U3 system-unit record](u3-system-unit.md).
-Status: measured research evidence for task U28. The real check at a hub is HT-NEW-u28bootstrap.
+Status: measured research evidence for task U28. Run 2 (the same day) is the run after the fold of the bootstrap into
+the code of U6-daemon (section "Run 2"); `u28/results.json` holds run 2. The real check at a hub is HT-NEW-u28bootstrap.
 Owner: [daemon and hub update plan](../../plans/daemon-and-hub-update-plan.md), task U28, rulings R-897 and R-900.
 Requirements: ROL-044, ROL-018, ROL-010, ROL-011, ROL-015, ROL-029, ROL-030. The steps for the operator are in the
 [procedure](../../procedures/daemon-bootstrap.md).
@@ -74,7 +75,7 @@ before and after (9 entries each time).
 | foreign_key | foreign | "the release was refused: the signature of the release record is not good" | 0.1 s | legacy runs, same invocation, no journal, no new folder | yes |
 | changed_program | tampered | "the release was refused: the file is not the file that the release record names" | 0.1 s | legacy runs, same invocation, no journal, no new folder | yes |
 | crashes | crash | `start_failed` (3 failed starts); "the legacy daemon runs again" | 32.9 s | legacy runs, new invocation; journal `rolled_back`; no program, no update units | yes |
-| exits_with_0 | exit0 | `stopped`; "the legacy daemon runs again" | 2.8 s | the same as crashes | yes |
+| exits_with_0 | exit0 | run 1: `stopped`, 2.8 s; run 2: `start_failed` (3 failed starts), 30.9 s; "the legacy daemon runs again" | see answer | the same as crashes | yes |
 | never_checks | silent | `no_check` (3 minutes); "the legacy daemon runs again" | 181.4 s | the same as crashes | yes |
 | cut_then_good | silent, killed; then good | the run killed with SIGKILL in phase `checking`; then `--plan` said `RollBackFirst`; then "the run before had stopped; the legacy daemon is back" and "the daemon 0.9.0 runs with the second unit ... these lines of the legacy unit: Environment" | 4.8 s | new program runs (`/usr/local/lib/anima-daemon/anima-daemon`, and `anima-daemon.updater` the same inode), the path unit active and enabled, the update service enabled; journal `kept`; drop-in kept | yes |
 | second_run | good | "this machine already has the second unit: nothing changed" | 0.1 s | the same invocation as before | yes |
@@ -90,9 +91,9 @@ the legacy program kept inode 25521.
    build checked the copy of the program after the journal; a test showed that a changed file then restarted the
    legacy daemon, and the build was changed (commit `5e6b7417f`).
 2. **Each failure of the new daemon rolled back to the legacy program** with the home kept: 3 crashes in 33 s, an exit
-   with status 0 in 3 s, and no mark in 3 minutes. The exit with status 0 is `stopped`, not a failed start, because
-   the unit of the template has `Restart=on-failure`; the unit of U6-daemon (`Restart=always`) would count it as a
-   start. Both roll back.
+   with status 0, and no mark in 3 minutes. In run 1 the exit with status 0 was `stopped` in 3 s, because the unit of
+   the template had `Restart=on-failure`. U6-daemon changed the template to `Restart=always` (commit `cbb83366d`), so
+   in run 2 the same exit is 3 failed starts, `start_failed`, in 31 s. Both roll back.
 3. **A cut run waits for the next run.** After the kill in phase `checking`, the new daemon that had not passed its
    check kept running, and the legacy daemon did not run, until the command ran again. Then it rolled back first and
    started again. The path unit was not started before the check passed, so the second unit could not act on a version
@@ -103,6 +104,16 @@ the legacy program kept inode 25521.
 5. **The layout survives a reboot.** After the reboot the new daemon and the path unit were active. The update service
    ran once at boot; in the VM that is the stand-in program, so the record shows only that systemd starts it.
 6. **A second run changes nothing** and makes no `systemctl` call that changes state (the invocation did not change).
+
+## Run 2: after the fold into the code of U6-daemon
+
+The same harness, the same image and the same cases, on the tree after U6-daemon was merged and the bootstrap used
+its code (the layout, the file reads and writes with the refusal of a file with a second name or of another owner
+than its folder, the check mark, the stable, nightly and test keys, and the checked copy). The fixture was made
+again with a new test key. Each answer was the answer of run 1, except the exit with status 0 (finding 2). The times:
+plan, foreign key, changed program and second run 0.1 s each; crashes 32.9 s; never checks 181.4 s; cut then good
+4.7 s; reboot 14.3 s to SSH. The home kept its digest (9 entries) in each case; the token kept mode 0600, owner 999
+and inode 25514; the new program and `anima-daemon.updater` were one inode (25532), owner root, mode 0755.
 
 ## What this record does not show
 
