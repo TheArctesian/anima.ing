@@ -310,11 +310,13 @@ The commands ran in the worktree of the branch with `DATABASE_URL` unset. The wr
 
 | Command | Result |
 | --- | --- |
-| `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it h178 --no-fail-fast` | 11 tests run: 11 passed, 2023 skipped. |
+| `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it h178 --no-fail-fast` (at `42d8f27a5`) | 11 tests run: 11 passed, 2023 skipped. |
 | The same command with both triggers changed to refuse nothing (a mutant of the fixture; restored after the run) | 11 tests run: 3 passed, 8 failed. The 8 refusal tests fail. The positive control, the control of the machine binding and the negative control pass. The refusal tests thus depend on the candidate check and not on a refusal of the existing Hub. |
-| `cargo fmt -p anima-hub -- --check` | Passed. |
-| `bun run quality:documents` | See the task row. |
-| `bun run gates:changed` | See the task row. |
+| `CARGO_INCREMENTAL=0 bun run gates:changed` (at `42d8f27a5`) | documents, fmt and Clippy (`anima-hub`, `anima-daemon`, `anima-cli`, `anima-app`) passed. `rust-test` (`cargo nextest run -p anima-hub`) stopped at the first failures: 2108 passed, 2 failed of 2110 run. The two failures are wall-clock limits of `fleet::notifications` (`not_004_a_test_to_a_silent_ntfy_server_ends_within_the_time_limit`, 11.75 s, and the apprise case), at a machine load near 60. This change does not touch that code. |
+| `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --lib not_004_a_test_to_a_silent` | 4 tests run: 4 passed. |
+| The rest of `gates:changed` by hand: `bun test` of the five deploy-map files, `bun deploy/bin/docker-patches-check.ts`, `bun run quality:limits`, `quality:names`, `quality:imports`, `quality:baseline -- --base origin/dev` | Each passed. |
+| `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --no-tests=pass --no-fail-fast` | Stopped by this session when the shared disk had 4.5 GB free: 3269 passed of 3297 run. The other 28 were the tests that ran at the stop; no test reported a failure before it. The run on GitHub is the gate (R-254). |
+| `bun run quality:register`, then `bun run quality:documents` | No generated file changed (the generator lists no `OD-NEW-` row). Documents: ok. |
 
 ## 11. The model and the limits of this review
 
