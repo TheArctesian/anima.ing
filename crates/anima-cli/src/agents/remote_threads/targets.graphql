@@ -1,0 +1,3 @@
+query RemoteTargets {
+  agentThreadStartTargets { device project folder program expiresAt }
+}

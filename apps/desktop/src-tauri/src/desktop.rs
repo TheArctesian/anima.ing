@@ -187,11 +187,7 @@ fn with_state(app: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         .setup(|app| {
             tauri::async_runtime::spawn(keystore::forget_retired_updater_key());
             stay_awake::start(app.handle());
-            link::start(&app.state::<Arc<link::DeviceLink>>());
-            #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-            link::rdp::restore(&app.state::<link::Changing>());
-            #[cfg(target_os = "linux")]
-            link::wayvnc::restore(app.handle());
+            link::start(app.handle());
             #[cfg(target_os = "linux")]
             command_line::refresh_at_start();
             local_hub::update::at_start(&app.state::<local_hub::Changing>());
@@ -217,7 +213,7 @@ fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
         link::wayvnc::close();
         app.state::<builder::Running>().cancel();
         app.state::<daemon::Installing>().stop();
-        app.state::<Arc<link::DeviceLink>>().stop();
+        link::shutdown(&app.state::<Arc<link::DeviceLink>>());
         if let Some(stay_awake) = app.try_state::<stay_awake::StayAwake>() {
             stay_awake.release();
         }

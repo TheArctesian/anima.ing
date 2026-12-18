@@ -4,7 +4,7 @@ mod forms;
 mod kept;
 mod ports;
 mod repairs;
-mod runs;
+pub(super) mod runs;
 mod sockets;
 mod swaps;
 mod updates;

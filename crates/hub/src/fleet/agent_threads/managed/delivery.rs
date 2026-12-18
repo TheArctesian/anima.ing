@@ -37,10 +37,12 @@ pub(in crate::fleet) async fn poll(
     #[cfg(unix)]
     super::super::handoffs::continuation::queue_agent(tx, device, now).await?;
     revoke_unavailable(tx, device).await?;
+    super::withdrawal::queue_stops(tx, device, now).await?;
     let next: Option<(Uuid, Value, DateTime<Utc>)> = sqlx::query_as(
         "SELECT c.request,c.payload,c.expires_at FROM agent_threads.commands c
          JOIN agent_threads.workspaces w USING(device_id,workspace)
          WHERE c.device_id=$1 AND c.state IN ('queued','offered') AND c.expires_at>$2
+           AND agent_threads.access_current(c)
            AND (NOT (c.payload ? 'action') OR agent_threads.provider_allowed(
                c.device_id,c.workspace,c.generation,c.principal,c.payload->'action'))
            AND (NOT (c.payload ? 'part') OR EXISTS (SELECT 1 FROM agent_threads.workspace_owners o
@@ -73,9 +75,9 @@ pub(in crate::fleet) async fn poll(
 }
 
 async fn revoke_unavailable(tx: &mut PgConnection, device: DeviceId) -> Result<()> {
-    sqlx::query("UPDATE agent_threads.commands SET state=CASE WHEN state='queued' THEN 'revoked' ELSE 'unresolved' END
+    sqlx::query("UPDATE agent_threads.commands AS c SET state=CASE WHEN state='queued' THEN 'revoked' ELSE 'unresolved' END
         WHERE device_id=$1 AND state IN ('queued','offered') AND payload ? 'action'
-          AND NOT agent_threads.provider_allowed(device_id,workspace,generation,principal,payload->'action')")
+          AND (NOT agent_threads.access_current(c) OR NOT agent_threads.provider_allowed(device_id,workspace,generation,principal,payload->'action'))")
         .bind(device).execute(tx).await?;
     Ok(())
 }

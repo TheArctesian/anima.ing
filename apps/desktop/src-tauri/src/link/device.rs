@@ -57,6 +57,13 @@ impl DeviceLink {
         self.pid.load(Ordering::Acquire)
     }
 
+    pub fn watching(&self) -> bool {
+        self.running
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .is_some()
+    }
+
     pub fn state(&self) -> DeviceState {
         *self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }

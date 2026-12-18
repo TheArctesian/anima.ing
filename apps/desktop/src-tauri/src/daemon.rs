@@ -22,6 +22,8 @@ mod request;
 mod run;
 #[cfg(unix)]
 mod signature;
+#[cfg(target_os = "macos")]
+pub(crate) use signature::trusted_link;
 #[path = "daemon/tools/approval.rs"]
 pub mod tools;
 #[cfg(unix)]
@@ -292,9 +294,12 @@ fn enrolled_hub(folder: &Path) -> Option<String> {
 #[tauri::command]
 pub async fn daemon_precedence<R: Runtime>(webview: Webview<R>) -> Result<Precedence, DaemonError> {
     from_main(webview.label())?;
+    if !crate::link::controls_link() {
+        return Ok(Precedence::Leave);
+    }
     let enrolled = crate::link::daemon_home().and_then(|folder| enrolled_hub(&folder));
     Ok(precedence(
-        crate::user_folders::channel(),
+        crate::link::identity_channel().map_err(|_| DaemonError::Failed)?,
         enrolled.as_deref(),
         crate::link::daemon_socket_of,
         crate::link::serves_daemon,

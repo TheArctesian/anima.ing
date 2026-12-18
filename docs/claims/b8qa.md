@@ -1,10 +1,10 @@
 ---
 task: B8qa
 plan: docs/plans/projects-and-builds-plan.md
-machine: Stephen’s MacBook Pro (2)
-agent: Codex
-branch: fix/nightly-mac-gates
+machine: Stephens-MacBook-Pro
+agent: Codex (Hosting train)
+branch: fix/b8qa-runner-start
 started: 2026-12-17
 ---
 
-Stabilise the macOS daemon checks and verify nightly builds.
+Allow a bounded macOS test startup wait for the authenticated holder retry (TH111, THR-113).
