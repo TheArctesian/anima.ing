@@ -382,20 +382,20 @@ From the [U21 record](../research/updates/u21-front-door.md) (M1 to M13 are its 
 task U21 proposes these requirements so that ROL-064 (R-895) can be built. They are not approved (PLN-007);
 tasks U22 to U27 build them after a ruling.
 
-- **ROL-065.** Not approved. Only one hub process at a time may run the background work of the hub: the
+- **ROL-065.** Approved (R-NEW-updateanswers). Only one hub process at a time may run the background work of the hub: the
   check scheduler, the metrics collector, the notification dispatcher, the reminders, the daily jobs, the
   lease sweeps, the certificates, the VPN reader and the other loops of `upkeep::spawn`. The hub that holds
   one lock in the database (a PostgreSQL session advisory lock on a connection of its own) runs them. A hub
   that does not hold it runs none of them and tries again. When the process of the holder ends, the database
   frees the lock. At the switch the previous hub stops its loops and frees the lock, and then the new hub
   takes it. Reason: with two hubs, each hub probed a slow check in each interval (M4).
-- **ROL-066.** Not approved. Each live session row must name the hub process that holds its tunnel, and that
+- **ROL-066.** Approved (R-NEW-updateanswers). Each live session row must name the hub process that holds its tunnel, and that
   process must renew a lease in the database. A hub that starts must end only the rows of a process whose
   lease ended. An end of a session that the operator asks for on one hub must reach the process that holds
   the tunnel. A change of a session that the previous hub writes must reach the subscribers of the hub that
   serves now. Reason: a hub that starts ends each live session row today, also the rows of a hub that runs
   (M2), and the bus of live updates is in one process (M5).
-- **ROL-067.** Not approved. The hub must have a hand-over mode. In it the hub stops accepting connections,
+- **ROL-067.** Approved (R-NEW-updateanswers). The hub must have a hand-over mode. In it the hub stops accepting connections,
   closes each request connection after its request, closes each GraphQL subscription with the WebSocket code
   1012, gives no new session ticket, keeps each session tunnel until it ends or for 24 hours, frees the lock
   of ROL-065, and then stops. The time comes from the clock of the hub, as a parameter. Only the owner of the
@@ -403,7 +403,7 @@ tasks U22 to U27 build them after a ruling.
   session again one time when the hub refuses its ticket during a hand-over; a ticket stays in the memory of
   the hub that made it (API-009). Reason: today a stop ends each session and each subscription at once,
   with the code 1006 (M7), and a ticket of the previous hub is not known to the new hub.
-- **ROL-068.** Not approved. `anima-local-hub` must be the front door. It must hold the listening socket of the
+- **ROL-068.** Approved (R-NEW-updateanswers). `anima-local-hub` must be the front door. It must hold the listening socket of the
   address of the hub and give it to the hub that serves, so that the peer address stays true (NET-002) and TLS
   stays in the hub (SEC-007). It must switch the link with an atomic rename of the socket of the new hub onto
   the target path of `anima-link`, so that the link and its key do not change. It must start the new hub beside
@@ -412,11 +412,11 @@ tasks U22 to U27 build them after a ruling.
   that it did not make. Reason: the rename and the hand-over of a listening socket switched with no failed
   connection (M9, M10); a proxy hides the peer address; a second hub on the same socket path takes the link at
   its start, before its check (M8). Where the front door of a hub on a server is: OD-W-NEW-frontdoor.
-- **ROL-069.** Not approved. A migration of a release for the update with no downtime must take only short
+- **ROL-069.** Approved (R-NEW-updateanswers). A migration of a release for the update with no downtime must take only short
   locks. Its gate (U9) runs the migration while the previous hub serves, and fails when an answer of the
   previous hub waits more than 1 s. A release that cannot obey this uses the update with a stop (ROL-036).
   Reason: a lock of 3 s stopped the answers of the previous hub for 2994 ms (M12).
-- **ROL-070.** Not approved. An older hub must be able to start on a database that a newer hub migrated, when
+- **ROL-070.** Approved (R-NEW-updateanswers). An older hub must be able to start on a database that a newer hub migrated, when
   the newer release obeys ROL-034. `migrate` must accept a ledger row of a newer release that obeys ROL-034,
   and must refuse each other row that it does not know. Reason: `migrate` refuses each row that it does not
   know, and `anima-local-hub` runs it before each start of the hub, so the previous hub cannot start again
@@ -557,7 +557,7 @@ programs. The operator must accept this again, or select a second key (OD-ROL-2)
 | OD-ROL-22 | A hub that more than one person uses. One person takes the nightly release on one device; the channel of the hub then changes for each person and each device. (A) Each person can move the hub. (B) Only an owner or an administrator of the hub can move it; the other persons see the channel. (C) A hub of more than one person stays stable. | B, recommended by the session that wrote this row. | Decided (R-789, operator, 2026-12-09): each thing moves together. One channel for the hub, each person who uses it and each device. |
 | OD-ROL-23 | A proposal of the session, not of the operator. The stable hub image job (`release.yml`, then `hub-image.yml`, U15) failed in 0.8.31, 0.8.32 and 0.8.34, and the stable desktop application still went out, so the application was ahead of the hub. Must a failed hub image stop the stable release? (A) Yes: the stable desktop feeds are not written until the hub image of the same commit is built and its smoke test passes. (B) No: the jobs stay separate, as today; B8u and its check on `dev` find the fault before the release. | A, recommended by the session: an application that needs a field of a newer hub shows "This hub is older than this application" on each hub that cannot get that hub. | Decided (R-789, operator, 2026-12-09): A. A failed hub image stops the stable release. Task U15-required. |
 | OD-ROL-24 | The nightly versions are `0.0.N`, lower than the stable `0.8.N` (R-764 leaves them open). A rollout refuses a lower version (ROL-012, ROL-041), so a daemon cannot go from stable to the nightly, and the lowest client version of ROL-061 compares across channels. (A) The rollout compares versions only inside one channel; a channel move is its own instruction, with the version of the hub. (B) The nightly gets versions above the stable versions (for example the next stable version with a suffix). | A, recommended by the session that wrote this row: it keeps the version of R-183 for stable and needs no change of the nightly feeds. | Decided (R-789, operator, 2026-12-09): a nightly is not lower than the stable version before it. The form `0.A.B-nightly.R` is the design of the session (section "The version of a nightly"). Task U17. |
-| OD-W-NEW-frontdoor | Where is the front door of ROL-068 for a hub on a server (stage C)? `deploy/compose.yaml` runs PostgreSQL, the migration, `guacd` and the hub in separate containers and publishes `ANIMA_HUB_ADDRESS:443` to the hub container; Docker cannot move a published port from one container to a second with no gap. The hosted hub already runs under `anima-local-hub` in its container. (A) The hub container runs `anima-local-hub` with a plan of only the hub and the link: it holds the address and starts the new hub beside the previous one in the same container; PostgreSQL and the gateway stay in their containers. (B) A separate proxy container holds the address and sends a PROXY v2 header; the hub takes the header only from that container. (C) The host holds the socket (a systemd socket unit) and gives it to the hub; no Docker for the hub. | A, recommended by the session of U21: one front door for each kind of hub, the peer address stays true, no new program and no new header to parse (U21 record, M6, M10). B adds a parser of hostile input on the address and a hop; C changes how a server runs the hub. | Open. |
+| OD-W-NEW-frontdoor | Where is the front door of ROL-068 for a hub on a server (stage C)? `deploy/compose.yaml` runs PostgreSQL, the migration, `guacd` and the hub in separate containers and publishes `ANIMA_HUB_ADDRESS:443` to the hub container; Docker cannot move a published port from one container to a second with no gap. The hosted hub already runs under `anima-local-hub` in its container. (A) The hub container runs `anima-local-hub` with a plan of only the hub and the link: it holds the address and starts the new hub beside the previous one in the same container; PostgreSQL and the gateway stay in their containers. (B) A separate proxy container holds the address and sends a PROXY v2 header; the hub takes the header only from that container. (C) The host holds the socket (a systemd socket unit) and gives it to the hub; no Docker for the hub. | A, recommended by the session of U21: one front door for each kind of hub, the peer address stays true, no new program and no new header to parse (U21 record, M6, M10). B adds a parser of hostile input on the address and a hop; C changes how a server runs the hub. | Decided (R-NEW-updateanswers, operator, 2026-12-17): option A. The hub container runs `anima-local-hub` with only the hub and the link; PostgreSQL and `guacd` stay in their own containers. |
 
 The tier of this proposal is decision OD-W23 of the work plan.
 
