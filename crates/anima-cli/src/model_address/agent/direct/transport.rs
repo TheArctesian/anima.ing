@@ -1,7 +1,7 @@
 //! One direct request on the same socket whose peer we verified.
 use super::{OLLAMA, Refusal, STUDIO, custom, endpoints, peer};
 use http_body_util::{BodyExt as _, Full, Limited};
-use hyper::{Request, Response, body::Bytes, header::HeaderValue};
+use hyper::{Method, Request, Response, body::Bytes, header::HeaderValue};
 use hyper_util::rt::TokioIo;
 use serde_json::Value;
 use std::net::Ipv4Addr;
@@ -46,6 +46,31 @@ pub(super) async fn exchange(
     data: Option<Value>,
     lookup: impl FnOnce(u16) -> Result<Option<HeaderValue>, endpoints::Failure> + Send + 'static,
 ) -> Result<(Response<hyper::body::Incoming>, Connection), Refusal> {
+    let method = if data.is_some() {
+        Method::POST
+    } else {
+        Method::GET
+    };
+    send(port, (method, path), data, lookup).await
+}
+
+pub(super) async fn delete_tag(path: &str, body: Value) -> Result<(), Refusal> {
+    let (_reply, _guard) = send(
+        OLLAMA,
+        (Method::DELETE, path),
+        Some(body),
+        endpoints::authorization,
+    )
+    .await?;
+    Ok(())
+}
+
+async fn send(
+    port: u16,
+    (method, path): (Method, &str),
+    data: Option<Value>,
+    lookup: impl FnOnce(u16) -> Result<Option<HeaderValue>, endpoints::Failure> + Send + 'static,
+) -> Result<(Response<hyper::body::Incoming>, Connection), Refusal> {
     let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port))
         .await
         .map_err(|_| Refusal::NODE)?;
@@ -61,7 +86,7 @@ pub(super) async fn exchange(
     };
     let mut req = Request::builder()
         .uri(path)
-        .method(if data.is_some() { "POST" } else { "GET" })
+        .method(method)
         .header("host", format!("127.0.0.1:{port}"))
         .header("content-type", "application/json")
         .body(Full::new(Bytes::from(

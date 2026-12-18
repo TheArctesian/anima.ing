@@ -1404,7 +1404,8 @@ await continueButton.click();</code></pre>
     <header class="fork-band"><h2>Local</h2></header>
     <div class="fork-conversation" style="display:flex;gap:var(--space-4);padding:var(--space-4)">
       <div><input aria-label="Search models" placeholder="Search models…"><p>@ollama/lab/qwen:7b</p>
-        <button class="btn sm">Load for 5 min</button> <button class="btn sm">Unload</button>
+        <button class="btn sm">Load for 5 min</button> <button class="btn sm">Unload</button> <button class="btn sm">Delete…</button>
+        <p>4.0 GiB on disk · Fits in available RAM</p>
         <p><select aria-label="Download with"><option>Ollama</option><option>LM Studio</option></select> <label>Ollama model <input placeholder="llama3.2:3b"></label> <button class="btn sm">Download…</button></p>
       </div>
       <div>
@@ -1447,7 +1448,7 @@ await continueButton.click();</code></pre>
         <button type="button" class="btn sm">Attach files</button>
         <details><summary>Chat settings</summary><label>System prompt <textarea></textarea></label><label>Temperature <select><option>Default</option><option>0.7</option></select></label></details>
         <div style="display:flex; flex-wrap:wrap; gap:var(--space-2); align-items:center">
-          <label>Model <select><option>Local model</option></select></label>
+          <button class="btn sm" type="button">Model · @ollama/lab/qwen:7b</button>
           <button class="btn sm" type="button">Refresh models</button>
           <button class="btn sm ghost" type="button" style="margin-inline-start:auto">Clear chat</button>
         </div>

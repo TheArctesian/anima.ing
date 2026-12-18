@@ -22,6 +22,8 @@ vi.mock('$lib/desktop/model-chat', () => calls);
 const LOCAL = 'https://local.example.test';
 let app: ReturnType<typeof mount> | undefined;
 beforeEach(() => {
+  window.matchMedia = (query: string) => ({ matches: false, media: query }) as MediaQueryList;
+  Element.prototype.animate ??= () => ({ cancel: () => undefined, finished: Promise.resolve() }) as unknown as Animation;
   localStorage.clear();
   vi.resetAllMocks();
 });
@@ -55,6 +57,10 @@ function button(name: string): HTMLButtonElement {
   return [...document.querySelectorAll('button')].find((each) => each.textContent.trim() === name) ?? expect.fail(`Missing ${name}`);
 }
 
+function picker(): HTMLButtonElement {
+  return document.querySelector<HTMLButtonElement>('button[aria-label^="Model, "]') ?? expect.fail('Missing picker');
+}
+
 function alert(): string {
   return document.querySelector('[role="alert"]')?.textContent ?? '';
 }
@@ -69,7 +75,7 @@ it('shows preparation outside the response and only explains known refusals', as
   calls.listChatModels.mockResolvedValue({ data: [{ id: 'local' }] });
   calls.sendChat.mockReturnValue(reply.promise);
   mountAt(LOCAL);
-  await vi.waitFor(() => expect(document.querySelector('select')?.value).toBe('local'));
+  await vi.waitFor(() => expect(picker().getAttribute('aria-label')).toBe('Model, local'));
   type('Try the local model');
   button('Send').click();
   await vi.waitFor(() => expect(calls.sendChat.mock.calls).toHaveLength(1));
@@ -98,14 +104,21 @@ it('keeps a cancelled or failed prompt and discards its fragments before the nex
   const second = Promise.withResolvers<unknown>();
   const third = Promise.withResolvers<unknown>();
   const pending = [first, second, third];
-  calls.listChatModels.mockResolvedValue({ data: [{ id: 'local-first' }, { id: 'local-second' }] });
+  calls.listChatModels.mockResolvedValue({ data: [{ id: 'local-first', runtime: 'Ollama', loaded: true }, { id: 'local-second' }] });
   calls.cancelChat.mockResolvedValue(undefined);
   calls.sendChat.mockImplementation(() => pending.shift()?.promise ?? Promise.reject(new Error('Unexpected send')));
   mountAt(LOCAL);
-  const chooser = document.querySelector('select') ?? expect.fail('Missing model selector');
-  await vi.waitFor(() => expect(chooser.options).toHaveLength(2));
-  chooser.value = 'local-second';
-  chooser.dispatchEvent(new Event('change', { bubbles: true }));
+  await vi.waitFor(() => expect(picker().getAttribute('aria-label')).toBe('Model, local-first'));
+  picker().click();
+  await vi.waitFor(() => expect(document.querySelectorAll('[role="option"]')).toHaveLength(2));
+  expect(document.querySelector('[aria-label="Local model"]')?.textContent).toContain('Ollama · Loaded');
+  expect(document.body.textContent).not.toContain('Use in Codex');
+  const field = document.querySelector('[role="combobox"]') ?? expect.fail('Missing search');
+  for (const key of ['ArrowDown', 'Enter']) {
+    field.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    flushSync();
+  }
+  await vi.waitFor(() => expect(picker().getAttribute('aria-label')).toBe('Model, local-second'));
   type('First line\nSecond line');
   button('Send').click();
   await vi.waitFor(() => expect(calls.sendChat.mock.calls).toHaveLength(1));
@@ -194,13 +207,12 @@ it('lists hub models without granting send access until native registration succ
     .mockResolvedValue({ data: [{ id: 'ready' }] });
   mountAt(LOCAL, 'operator-one', () => Promise.resolve([{ id: 'remote' }, { id: 'remote' }]));
   await vi.waitFor(() => expect(alert()).toContain('register Chat automatically'));
-  expect(document.querySelector('select')?.value).toBe('remote');
-  expect(document.querySelector('select')?.options).toHaveLength(1);
+  expect(picker().getAttribute('aria-label')).toBe('Model, remote');
   type('Show me a summary');
   button('Send').click();
   expect(calls.sendChat).not.toHaveBeenCalled();
   button('Refresh models').click();
-  await vi.waitFor(() => expect(document.querySelector('select')?.value).toBe('ready'));
+  await vi.waitFor(() => expect(picker().getAttribute('aria-label')).toBe('Model, ready'));
   expect(alert()).toBe('');
   expect(button('Send').getAttribute('aria-disabled')).toBe('false');
 });
@@ -220,7 +232,7 @@ it('opens the exact picker selection instead of the first available model', asyn
   calls.listChatModels.mockResolvedValue({ data: [{ id: 'first' }, { id: 'second' }] });
   calls.sendChat.mockResolvedValue(undefined);
   app = mount(Conversation, { target: document.body, props: { origin: LOCAL, key: null, selection: { model: 'second' } } });
-  await vi.waitFor(() => expect(document.querySelector('select')?.value).toBe('second'));
+  await vi.waitFor(() => expect(picker().getAttribute('aria-label')).toBe('Model, second'));
   type('local only');
   button('Send').click();
   expect(sending().input.model).toBe('second');
@@ -263,7 +275,9 @@ it('does not redirect existing history to a different runtime during a partial r
   expect(chat.model).toBe('');
   expect(chat.canSend).toBe(false);
   expect(chat.listProblem).toContain('no longer available');
-  chat.model = '@ollama/local';
+  await chat.loadModels();
+  expect(chat.canSend).toBe(false);
+  chat.selectModel('@ollama/local');
   expect(chat.canSend).toBe(true);
   chat.close();
 });

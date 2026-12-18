@@ -32,7 +32,7 @@ export function cancelChat(requestId: string): Promise<void> {
   return invoke('model_chat_cancel', { requestId });
 }
 
-export type ModelAction = 'download' | 'load' | 'unload';
+export type ModelAction = 'download' | 'load' | 'unload' | 'delete';
 
 export type ModelRuntime = 'ollama' | 'lmstudio';
 

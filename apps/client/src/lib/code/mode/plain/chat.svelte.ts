@@ -1,3 +1,6 @@
+import { localRows } from '../local.svelte';
+import type { Catalogue } from '../../composer/picker/catalogue';
+import { CAN } from '../../composer/draft';
 import { SvelteMap } from 'svelte/reactivity';
 import { Attachments } from './files/attachments.svelte';
 import type { ModelFacts } from '../facts';
@@ -40,18 +43,27 @@ function messageAfterFailure(refusal: string | undefined): string {
 export class PlainConversation {
   readonly files = new Attachments();
   draft = $state('');
-  system = $state('');
+  #system = $state('');
+  #systemModel = '';
+  get system(): string { return this.#system; }
+  set system(value: string) {
+    if (!this.#system.trim()) this.#systemModel = this.model;
+    this.#system = value;
+  }
+  sharing = $state('');
+
   temperature = $state<number | null>(null);
 
   get customized(): boolean {
     return this.system !== '' || this.temperature !== null;
   }
+  catalogue = $state.raw<Catalogue>({ providers: [{ id: 'local', name: 'Local', icon: 'laptop', can: CAN }], modes: [], models: [] });
   models = $state.raw<readonly string[]>([]);
   facts = $state.raw<ReadonlyMap<string, ModelFacts>>(new SvelteMap<string, ModelFacts>());
   model = $state('');
   listing = $state(false);
   #catalogProblem = $state('');
-  #missing = $state(false);
+  #missing = $state<string>();
 
   get listProblem(): string {
     if (this.#catalogProblem) return this.#catalogProblem;
@@ -101,6 +113,7 @@ export class PlainConversation {
       if (result.issue !== undefined) return false;
       this.#saved = result.raw;
     }
+    this.sharing = '';
     this.files.clear();
     this.turns = [];
     this.system = '';
@@ -135,25 +148,43 @@ export class PlainConversation {
 
   #requested: string | undefined;
 
+  selectModel(id: string): void {
+    if (this.pending || this.cancelling || this.#closed || !this.models.includes(id)) return;
+    this.sharing = '';
+    if (this.listing) this.#requested = id;
+    else {
+      this.#missing = undefined;
+      this.model = id;
+    }
+  }
+
   async loadModels(requested?: string): Promise<void> {
     if (requested !== undefined) this.#requested = requested;
     if (this.listing || this.pending || this.cancelling || this.#closed) return;
-    const selected = this.listProblem === '' && this.model !== '' ? this.model : undefined;
+    const selected = this.#catalogProblem ? this.#missing : this.model || this.#missing;
+    this.sharing = '';
     this.listing = true;
     this.#catalogProblem = '';
-    this.#missing = false;
-    const { ids, problem, facts } = await models(this.origin, this.discover);
+
+    const result = await models(this.origin, this.discover);
+    const { ids, problem, facts } = result;
     if (this.#closed) return;
     this.models = ids;
+    this.catalogue = { ...this.catalogue, models: localRows(result, (id) => { this.selectModel(id); }) };
     this.facts = facts ?? new SvelteMap<string, ModelFacts>();
     this.#catalogProblem = problem;
-    const wanted = this.#requested ?? selected;
-    if (wanted !== undefined) {
-      this.model = ids.includes(wanted) ? wanted : '';
-      this.#missing = !this.model;
-      this.#requested = undefined;
-    } else if (!ids.includes(this.model)) this.model = ids[0] ?? '';
+    this.#reconcile(this.#requested ?? selected);
+    this.#requested = undefined;
     this.listing = false;
+  }
+
+  #reconcile(wanted: string | undefined): void {
+    if (wanted === undefined) {
+      if (!this.models.includes(this.model)) this.model = this.models[0] ?? '';
+      return;
+    }
+    this.model = this.models.includes(wanted) ? wanted : '';
+    this.#missing = this.model && !this.#catalogProblem ? undefined : wanted;
   }
 
   #request(turn: Turn): Parameters<typeof send>[0] {
@@ -175,6 +206,22 @@ export class PlainConversation {
 
   async ask(): Promise<void> {
     if (!this.canSend || this.#closed) return;
+    const previous = this.turns.at(-1)?.model;
+    if ((previous !== undefined && previous !== this.model)
+      || (!previous && this.system.trim() && this.#systemModel !== this.model)) {
+      this.sharing = this.model;
+      return;
+    }
+    await this.#send();
+  }
+
+  async confirmShare(): Promise<void> {
+    const destination = this.sharing;
+    this.sharing = '';
+    if (destination && destination === this.model && this.canSend && !this.#closed) await this.#send();
+  }
+
+  async #send(): Promise<void> {
     this.save(this.draft, this.turns);
     if (this.historyBlocked) return;
     const turn = { id: crypto.randomUUID(), model: this.model, prompt: this.draft, answer: '' };

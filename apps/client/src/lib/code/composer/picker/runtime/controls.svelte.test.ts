@@ -16,10 +16,10 @@ afterEach(async () => {
   vi.resetAllMocks();
 });
 
-function show(model?: string, loaded?: boolean) {
+function show(model?: string, loaded?: boolean, bytes?: number) {
   const refresh = vi.fn();
   const changes = new RuntimeChanges('https://hub.example', refresh);
-  app = mount(RuntimeControls, { target: document.body, props: { changes, model, loaded } });
+  app = mount(RuntimeControls, { target: document.body, props: { changes, model, loaded, bytes } });
   flushSync();
   return { changes, refresh };
 }
@@ -73,6 +73,7 @@ it('refreshes after loading and reports an unload failure', async () => {
 it('never treats a custom model as an installed Ollama tag', () => {
   show('@local/11435/x');
   expect(document.body.textContent).not.toContain('Unload');
+  expect(document.body.textContent).not.toContain('Delete…');
 });
 
 it('reviews LM Studio catalog downloads without an inventory and tracks whole-job progress', async () => {
@@ -107,6 +108,7 @@ it('reviews LM Studio catalog downloads without an inventory and tracks whole-jo
 
 it.each(['Load', 'Unload'])('confirms %s for an LM Studio selection', async (label) => {
   show('@lmstudio/ibm/granite', label === 'Unload');
+  expect(document.body.textContent).not.toContain('Delete…');
   change.mockResolvedValueOnce(true);
   await click(label);
   await click('Back');
@@ -116,4 +118,39 @@ it.each(['Load', 'Unload'])('confirms %s for an LM Studio selection', async (lab
   expect(change.mock.calls[0]?.[0]).toMatchObject({
     runtime: 'lmstudio', model: 'ibm/granite', action: label.toLowerCase(), confirmed: true,
   });
+});
+
+it('reviews disk usage and deletes only the confirmed local Ollama tag', async () => {
+  const { changes, refresh } = show('@ollama/sample:7b', false, 4 * 2 ** 30);
+  expect(document.body.textContent).toContain('4.0 GiB on disk');
+  await changes.run('ollama', 'delete', 'sample:7b');
+  await changes.run('lmstudio', 'delete', 'sample:7b', true);
+  await click('Delete…');
+  expect(document.body.textContent).toContain('Delete sample:7b from Ollama');
+  expect(document.body.textContent).toContain('Shared layers');
+  await click('Back');
+  expect(change).not.toHaveBeenCalled();
+  await click('Delete…');
+  change.mockResolvedValueOnce(true);
+  await click('Confirm delete');
+  expect(change).toHaveBeenCalledOnce();
+  expect(change.mock.calls[0]?.[0]).toMatchObject({
+    runtime: 'ollama', model: 'sample:7b', action: 'delete', confirmed: true,
+  });
+  expect(document.body.textContent).toContain('Deleted sample:7b');
+  expect(refresh).toHaveBeenCalledOnce();
+});
+
+it('withdraws delete confirmation when the highlighted model changes', async () => {
+  const changes = new RuntimeChanges('https://hub.example', vi.fn());
+  const props = $state({ changes, model: '@ollama/first:7b', loaded: false });
+  app = mount(RuntimeControls, { target: document.body, props });
+  flushSync();
+  await click('Delete…');
+  props.model = '@ollama/second:7b';
+  await tick();
+  expect(document.body.textContent).toContain('Selection changed');
+  expect(document.body.textContent).not.toContain('Confirm delete');
+  await click('Back');
+  expect(change).not.toHaveBeenCalled();
 });

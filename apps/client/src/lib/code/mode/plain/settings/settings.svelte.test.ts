@@ -38,6 +38,9 @@ it('keeps settings with one chat and clears them with its history', async () => 
   await restored.loadModels();
   restored.draft = 'Hello';
   await restored.ask();
+  expect(calls.sendChat).not.toHaveBeenCalled();
+  expect(restored.sharing).toBe('local');
+  await restored.confirmShare();
   expect(calls.sendChat.mock.calls[0]?.[0]).toMatchObject({
     temperature: 0,
     messages: [{ role: 'system', content: 'Be brief' }, { role: 'user', content: FORMAT + 'Hello' }],

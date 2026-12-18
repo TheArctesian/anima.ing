@@ -2,6 +2,9 @@
   import { onMount, tick, untrack } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
+  import { localPicker } from '../local.svelte';
+  import { CAN, cannot } from '../../composer/draft';
+  import ModelPicker from '../../composer/picker/ModelPicker.svelte';
   import Editor from '../../composer/editor/Editor.svelte';
   import Files from './files/Files.svelte';
   import Settings from './settings/Settings.svelte';
@@ -12,7 +15,14 @@
 
   const { origin, key, selection, discover, onsaved }: { onsaved?: (draft: string, turns: readonly Turn[]) => void; selection?: { model: string } | undefined; discover?: Discover; origin: string; key: string | null } = $props();
   const chat = untrack(() => new PlainConversation(origin, key, discover));
-  const id = $props.id();
+  const desktop = localPicker();
+  let revision = desktop?.revision;
+  $effect(() => {
+    if (desktop && revision !== desktop.revision && !chat.listing && !chat.pending && !chat.cancelling) {
+      revision = desktop.revision;
+      untrack(() => { void chat.loadModels(); });
+    }
+  });
   let scroller = $state<HTMLElement>();
   let following = true;
   let clearing = $state(false);
@@ -109,11 +119,11 @@
 
   <form class="composer" aria-label="Chat composer" onsubmit={(event) => { event.preventDefault(); ask(); }}>
     <div class="catalog">
-      <label for="{id}-model">Model</label>
-      <select id="{id}-model" bind:value={chat.model} disabled={chat.models.length === 0 || chat.pending !== null || chat.cancelling}>
-        {#if chat.models.length === 0}<option value="">No model selected</option>{/if}
-        {#each chat.models as model (model)}<option value={model}>{model}</option>{/each}
-      </select>
+      <ModelPicker chatOnly catalogue={chat.catalogue}
+        value={{ provider: 'local', model: chat.model, effort: null, speed: null, toggles: [], mode: '' }}
+        can={chat.pending || chat.cancelling ? cannot('Wait for the reply to finish.') : CAN}
+        onChange={(next) => { chat.selectModel(next.model); }}
+        onAsk={() => { void chat.loadModels(); }} />
       <FormButton size="sm" disabled={chat.listing || chat.pending !== null || chat.cancelling} onclick={() => { void chat.loadModels(); }}>Refresh models</FormButton>
       <div class="clear">
         <FormButton size="sm" tone="ghost" disabled={chat.pending !== null || chat.cancelling || (chat.turns.length === 0 && !chat.customized && !chat.files.items.length && chat.draft === '' && chat.storageIssue !== 'unreadable')}
@@ -152,6 +162,17 @@
   </form>
 </section>
 
+<Modal open={chat.sharing !== ''} title="Share chat context?" preset="sm" onClose={() => (chat.sharing = '')}>
+  <p class="destination">Send your message and any attachments to <bdi>{chat.sharing}</bdi>?
+    This model will also receive
+    {chat.turns.length ? (chat.system.trim() ? 'the previous messages and the system prompt' : 'the previous messages') : 'the system prompt'}.
+  </p>
+  {#snippet footer()}
+    <FormButton data-autofocus onclick={() => (chat.sharing = '')}>Cancel</FormButton>
+    <FormButton tone="primary" onclick={() => { void chat.confirmShare(); }}>Share and send</FormButton>
+  {/snippet}
+</Modal>
+
 <Modal open={clearing} title="Clear this chat?" preset="sm" onClose={() => (clearing = false)}>
   <p>Remove this conversation, its settings and its draft from this computer.</p>
   {#if clearFailed}<p class="error" role="alert">Chat could not clear the saved conversation. Reload and try again.</p>{/if}
@@ -162,6 +183,7 @@
 </Modal>
 
 <style>
+  .destination { overflow-wrap: anywhere; }
   .setup { color: var(--text-secondary); font-size: var(--code-text-meta); overflow-wrap: anywhere; }
   .setup p { margin-block-start: var(--space-1); }
 
@@ -257,22 +279,6 @@
     justify-content: end;
   }
 
-  label {
-    font-size: var(--text-sm);
-  }
-
-  select {
-    box-sizing: border-box;
-    min-inline-size: 0;
-    max-inline-size: min(100%, 18rem);
-    padding: var(--space-2);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    background: var(--surface-raised);
-    color: var(--text);
-    font: inherit;
-  }
-
   .clear {
     margin-inline-start: auto;
   }
@@ -287,10 +293,6 @@
 
   .input:focus-within {
     border-color: var(--focus-ring);
-  }
-
-  select:focus-visible {
-    outline: var(--border-focus) solid var(--focus-ring);
   }
 
   .error {

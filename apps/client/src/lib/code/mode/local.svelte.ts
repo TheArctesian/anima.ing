@@ -15,16 +15,30 @@ export function localPicker(): LocalPicker | undefined {
   return getContext<LocalPicker | undefined>(LOCAL);
 }
 
+export function localRows(result: Awaited<ReturnType<typeof models>>, chat: (model: string) => void, codeOrigin?: string): Model[] {
+  return result.ids.map((id) => ({
+    id, label: id, provider: 'local', can: CAN, favourite: false, efforts: [], speeds: [], toggles: [],
+    subLabel: result.info?.get(id) ?? 'Anima',
+    local: {
+      facts: result.facts?.get(id),
+      chat: () => { chat(id); },
+      check: codeOrigin ? (codex) => checkChatTools(codeOrigin, id, codex) : undefined,
+    },
+  }));
+}
+
 class LocalPicker {
   #rows = $state.raw<readonly Model[]>([]);
   #notice = $state.raw<ModelsNotice>();
   #loading = false;
 
+  revision = $state(0);
   readonly changes: RuntimeChanges;
   #again = false;
 
   constructor(readonly origin: string, private readonly chat: (model: string) => void) {
     this.changes = new RuntimeChanges(origin, () => {
+      this.revision++;
       if (this.#loading) this.#again = true;
       else void this.refresh();
     });
@@ -35,12 +49,9 @@ class LocalPicker {
     this.#loading = true;
     this.#notice = { words: 'Loading local models…', failed: false };
     try {
-      const { ids, problem, info, facts } = await models(this.origin);
-      this.#rows = ids.map((id) => ({
-        id, label: id, provider: 'local', can: CAN, favourite: false, efforts: [], speeds: [], toggles: [],
-        subLabel: info?.get(id) ?? 'Anima',
-        local: { facts: facts?.get(id), chat: () => { this.chat(id); }, check: (codex) => checkChatTools(this.origin, id, codex) },
-      }));
+      const result = await models(this.origin);
+      const { ids, problem } = result;
+      this.#rows = localRows(result, this.chat, this.origin);
       this.#notice = ids.length ? undefined : { words: problem || 'Start Ollama or LM Studio, or add a model in Hosting → Models.', failed: true };
     } catch {
       this.#rows = [];

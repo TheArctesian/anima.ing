@@ -115,6 +115,9 @@ pub async fn run(
     if !confirmed {
         return Err(Failure::Confirmation);
     }
+    if action == Action::Delete {
+        return Err(Failure::Unsupported);
+    }
     if action == Action::Download {
         timeout(Duration::from_hours(6), download(name, progress)).await
     } else {
@@ -139,6 +142,10 @@ mod tests {
                 Err(Failure::Confirmation)
             ));
         }
+        assert!(matches!(
+            run("ibm/granite-4-micro", Action::Delete, true, |_| true).await,
+            Err(Failure::Unsupported)
+        ));
         assert!(catalog("ibm/granite-4-micro"));
         for bad in [
             "https://host/a",

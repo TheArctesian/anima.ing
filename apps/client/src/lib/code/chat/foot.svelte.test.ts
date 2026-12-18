@@ -161,7 +161,7 @@ it('opens either linked session without sending and restores each unsent request
   const original = live.threads.get(THREAD) ?? expect.fail();
   const source = { ...original, row: { ...original.row, id: 'link-original', program: 'codex' as const } };
   const child = { ...original, row: { ...original.row, id: 'link-child', program: 'claude_code' as const } };
-  live.threads = new Map([[source.row.id, source], [child.row.id, child]]);
+  live.threads = new Map<string, typeof original>([[source.row.id, source], [child.row.id, child]]);
   const props = $state({ live, id: source.row.id, thread: source as typeof original });
   const links = new HandoffLinks((id) => {
     props.id = id;

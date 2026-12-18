@@ -40,7 +40,7 @@ test('the desktop Code switch is always available and keeps each window in its o
   await expect(chat).toHaveAttribute('aria-pressed', 'true');
   await expect(chat).toBeFocused();
   const composer = page.getByRole('form', { name: 'Chat composer' });
-  await expect(composer.getByRole('combobox', { name: 'Model' })).toHaveValue(fixture.model);
+  await expect(composer.getByRole('button', { name: 'Model, ' + fixture.model, exact: true })).toBeVisible();
   await composer.getByRole('textbox', { name: 'Message' }).fill(fixture.prompt);
   await composer.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('16 GB', { exact: true })).toBeVisible();
@@ -97,7 +97,7 @@ test('restores completed turns and an unsent draft, sends their exact history an
   await openChat(page);
   const composer = page.getByRole('form', { name: 'Chat composer' });
   const shortcut = await page.evaluate(() => /Macintosh|Mac OS X/.test(navigator.userAgent) ? 'Meta' : 'Control');
-  await expect(composer.getByRole('combobox', { name: 'Model' })).toHaveValue(fixture.model);
+  await expect(composer.getByRole('button', { name: 'Model, ' + fixture.model, exact: true })).toBeVisible();
   await composer.getByRole('textbox', { name: 'Message' }).fill(fixture.prompt);
   await composer.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByRole('table').getByRole('cell', { name: 'Ready' })).toBeVisible();
@@ -135,7 +135,7 @@ test('restores more than 24 exchanges, continues the conversation and keeps a di
   const composer = page.getByRole('form', { name: 'Chat composer' });
   const message = composer.getByRole('textbox', { name: 'Message' });
   const send = composer.getByRole('button', { name: 'Send', exact: true });
-  await expect(composer.getByRole('combobox', { name: 'Model' })).toHaveValue(fixture.model);
+  await expect(composer.getByRole('button', { name: 'Model, ' + fixture.model, exact: true })).toBeVisible();
   const replies = page.getByRole('article', { name: 'Reply from ' + fixture.model }).getByText(fixture.reply, { exact: true });
   for (let count = 1; count <= 25; count += 1) {
     await message.fill(fixture.prompt);
@@ -175,7 +175,7 @@ test('shows the signed-in hub catalog when the desktop address cannot list model
   });
   await openChat(page);
   const composer = page.getByRole('form', { name: 'Chat composer' });
-  await expect(composer.getByRole('combobox')).toHaveValue('hub-model');
+  await expect(composer.getByRole('button', { name: 'Model, hub-model' })).toBeVisible();
   await expect(composer.getByRole('alert')).toContainText('Showing hub models only');
   await composer.getByRole('textbox').fill('Keep this draft');
   await expect(composer.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
@@ -197,7 +197,15 @@ test('the Local picker keeps a Code draft while opening Chat and selecting a sup
   };
   await local();
   await page.getByRole('button', { name: 'Open in Chat' }).click();
-  await expect(page.getByRole('combobox', { name: 'Model' })).toHaveValue(fixture.model);
+  await page.getByRole('button', { name: 'Model, ' + fixture.model, exact: true }).click();
+  const picker = page.getByRole('dialog', { name: 'Model' });
+  const search = picker.getByRole('combobox', { name: 'Search models' });
+  await search.fill('qwen');
+  await expect(picker.getByRole('listbox', { name: 'Models' }).getByRole('option')).toHaveCount(1);
+  await expect(picker.getByRole('button', { name: /Claude Code|Codex/ })).toHaveCount(0);
+  await expect(picker.getByRole('button', { name: 'Download…' })).toBeVisible();
+  await search.press('Enter');
+  await expect(picker).toHaveCount(0);
   await page.getByRole('button', { name: 'Code mode' }).click();
   await expect(draft).toHaveText('Keep this draft');
   await local();
