@@ -233,6 +233,29 @@ async fn native_profile_requires_a_current_source_and_the_claimed_runner(pool: P
 
 async fn copy_profile(hub: &crate::daemon::harness::Daemons, token: &str, other: &str) {
     use crate::daemon::harness::DOCKER_HOST;
+    // K8 allows one held poll per source. The second poll's refusal tells us the
+    // first is listening before the target asks for its single-use profile.
+    let poll = || {
+        post(
+            hub,
+            other,
+            "/daemon/v1/sign-ins/requests",
+            json!({"device":DOCKER_HOST}),
+        )
+    };
+    let (first, second) = (poll(), poll());
+    tokio::pin!(first, second);
+    let (busy, held) = tokio::select! {
+        reply = &mut first => (reply, second),
+        reply = &mut second => (reply, first),
+    };
+    assert_eq!(
+        busy,
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            json!({"error":"UNAVAILABLE"})
+        )
+    );
     let fetch = post(
         hub,
         token,
@@ -240,13 +263,7 @@ async fn copy_profile(hub: &crate::daemon::harness::Daemons, token: &str, other:
         json!({"launch":super::LAUNCH,"check":false}),
     );
     let source = async {
-        let (status, requests) = post(
-            hub,
-            other,
-            "/daemon/v1/sign-ins/requests",
-            json!({"device":DOCKER_HOST}),
-        )
-        .await;
+        let (status, requests) = held.await;
         assert_eq!(status, StatusCode::OK);
         let request = &requests["requests"][0];
         assert_eq!(request["program"], "codex");
