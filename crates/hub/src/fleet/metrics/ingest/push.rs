@@ -116,7 +116,6 @@ async fn push(
         name,
         turn: _turn,
     } = admit(state, &token, address, now).await?;
-    let refused = |code| Stop::Refused(code, Some(device));
     let (accepted, verified_key) = match signed_batch(state, (headers, body), device, now).await? {
         Ok(batch) => batch,
         Err(message) => return Ok(Some(folders::reply(state, device, message))),
@@ -133,7 +132,6 @@ async fn push(
     let gpus: Option<Vec<Gpu>> = converted(accepted.gpus);
     let drives: Option<Vec<Drive>> = converted(accepted.drives);
     let batteries: Option<Vec<Battery>> = converted(accepted.batteries);
-    let held = accepted.keys;
     let distribution = accepted.distribution.as_deref().and_then(Distribution::new);
     let pushed = Push {
         device,
@@ -164,10 +162,10 @@ async fn push(
             if kept > 0 {
                 publish(state, device, &rows).await;
             }
-            let details = (held, wants_salt, receipts);
+            let details = (accepted.keys, wants_salt, receipts);
             answer(state, (device, signed), details, (now, headers)).await
         }
-        Ok(Written::Refused(code)) => Err(refused(code)),
+        Ok(Written::Refused(code)) => Err(Stop::Refused(code, Some(device))),
         Err(error) => Err(Stop::Failed(error)),
     }
 }
