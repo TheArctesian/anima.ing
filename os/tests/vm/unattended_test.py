@@ -1,8 +1,9 @@
-"""Unattended Anima OS activation on disposable real-EFI VMs (OS5-A2, AOS-046, AOS-026).
+"""Unattended Anima OS activation on disposable real-EFI VMs (OS5-A2, AOS-046, AOS-026, AOS-027).
 
 The same fixture as update_boot_test.py: real kernels, systemd-boot with boot counting and a
-persistent ESP. Two signed releases carry the same candidate system: the test breaks the boot
-entry of the first, so it fails its gate, and the second is good. Each key, identity and work
+persistent ESP. Three signed releases carry the same candidate system: the test breaks the boot
+entry of the first, so it fails its gate, the feed withdraws the second after it is staged, and
+the third is good. Each key, identity and work
 record is synthetic. Nothing here touches a host disk, the network or a production device.
 """
 import argparse
@@ -31,23 +32,58 @@ def version(hours_ago):
     return (datetime.now(timezone.utc) - timedelta(hours=hours_ago)).strftime('%Y%m%d%H%M%S')
 
 
+def envelope(payload, key, path):
+    """Sign `payload` with `key` as the publisher does and write its envelope to `path`."""
+    data = path.with_suffix('.payload')
+    data.write_text(json.dumps(payload, sort_keys=True))
+    signature = subprocess.check_output(['openssl', 'dgst', '-sha256', '-sign', str(key), str(data)])
+    path.write_text(json.dumps({'payload': base64.b64encode(data.read_bytes()).decode(),
+                                'signature': base64.b64encode(signature).decode()}) + '\n')
+
+
 def releases(candidate, key, output):
-    """Release 1 from package.py; release 2 is the same archive under a newer signed version."""
-    first, second = version(2), version(1)
+    """Release 1 from package.py; releases 2 and 3 are the same archive under newer versions. The
+    format 2 feeds that the device reads (AOS-027): each later one is issued later."""
+    first, second, third = version(3), version(2), version(1)
     package = output / 'package'
     subprocess.run(['python3', str(Path(__file__).resolve().parents[2] / 'updates/package.py'),
                     candidate, str(package), '--key', str(key), '--version', first], check=True)
-    manifest = json.loads(base64.b64decode(json.loads((package / 'latest.json').read_text())['payload']))
-    (package / second).mkdir()
-    shutil.copy(package / first / 'system.nar.xz', package / second / 'system.nar.xz')
-    manifest.update(version=second, url=manifest['url'].replace(first, second))
-    payload = package / second / 'manifest.json'
-    payload.write_text(json.dumps(manifest, sort_keys=True))
-    signature = subprocess.check_output(['openssl', 'dgst', '-sha256', '-sign', str(key), str(payload)])
-    (package / 'latest-second.json').write_text(json.dumps({
-        'payload': base64.b64encode(payload.read_bytes()).decode(),
-        'signature': base64.b64encode(signature).decode()}) + '\n')
-    return package, first, second
+    listing = json.loads(base64.b64decode(json.loads((package / 'feed-2.json').read_text())['payload']))
+    for later in (second, third):
+        (package / later).mkdir()
+        shutil.copy(package / first / 'system.nar.xz', package / later / 'system.nar.xz')
+
+    def offering(target, issued, withdrawn=()):
+        entry = dict(listing['target'], version=target, url=listing['target']['url'].replace(first, target))
+        return dict(listing, target=entry, issuedAt=listing['issuedAt'] + issued, withdrawn=list(withdrawn))
+
+    envelope(offering(second, 1), key, package / 'feed-2-second.json')
+    envelope(offering(third, 2, [second]), key, package / 'feed-2-withdrawn.json')
+    # A feed with one changed byte of its payload, and a feed signed by a key that no device trusts.
+    corrupt = json.loads((package / 'feed-2-second.json').read_text())
+    payload = bytearray(base64.b64decode(corrupt['payload']))
+    payload[len(payload) // 2] ^= 1
+    corrupt['payload'] = base64.b64encode(bytes(payload)).decode()
+    (package / 'feed-2-corrupt.json').write_text(json.dumps(corrupt) + '\n')
+    stranger = output / 'stranger.pem'
+    subprocess.run(['openssl', 'genpkey', '-algorithm', 'RSA', '-pkeyopt', 'rsa_keygen_bits:2048',
+                    '-out', str(stranger)], check=True, capture_output=True)
+    envelope(offering(second, 1), stranger, package / 'feed-2-unsigned.json')
+    return package, first, second, third
+
+
+def offer(machine, name):
+    """Serve the format 2 feed `name` of the fixture origin in place of feed-2.json."""
+    machine.command(f'umount {FEED}/feed-2.json 2>/dev/null || true; mount --bind {FEED}/{name} {FEED}/feed-2.json')
+
+
+def hold(machine):
+    """Hold a restart lock in a unit of its own, as a job of the daemon does (AOS-046)."""
+    machine.command(
+        "systemd-run --unit=test-job --collect sh -c 'cd /run/anima-restart-locks; "
+        f"exec 9>.{LOCK_ID}.pending; flock -x 9; printf %s \\'{{\"schema\":1,\"job\":\"test job\"}}\\' >&9; "
+        f"mv .{LOCK_ID}.pending {LOCK_ID}.lock; exec sleep infinity'")
+    machine.command(f'timeout 10 sh -c "until test -e /run/anima-restart-locks/{LOCK_ID}.lock; do sleep 0.2; done"')
 
 
 def services(machine):
@@ -74,7 +110,7 @@ def run(fixture, output):
     disk, sentinel = prepare((fixture / 'anima.qcow2').resolve(), output)
     candidate = (fixture / 'system-b').read_text().strip()
     previous = (fixture / 'system-a').read_text().strip()
-    package, first, second = releases(candidate, fixture / 'keys/private.pem', output)
+    package, first, second, third = releases(candidate, fixture / 'keys/private.pem', output)
     update_fixture.prepare(package, output)
     machine = Machine(output, disk)
     results = []
@@ -98,11 +134,7 @@ def run(fixture, output):
         passed('outside-the-window-no-restart')
 
         # Each hold is in place before the window opens, so the timer can only defer.
-        machine.command(
-            "systemd-run --unit=test-job --collect sh -c 'cd /run/anima-restart-locks; "
-            f"exec 9>.{LOCK_ID}.pending; flock -x 9; printf %s \\'{{\"schema\":1,\"job\":\"test job\"}}\\' >&9; "
-            f"mv .{LOCK_ID}.pending {LOCK_ID}.lock; exec sleep infinity'")
-        machine.command(f'timeout 10 sh -c "until test -e /run/anima-restart-locks/{LOCK_ID}.lock; do sleep 0.2; done"')
+        hold(machine)
         owner(machine, '00:00', 1440)
         attempt(machine, 'waiting', '.waitingOn == ["test job"]')
         machine.command('cmp /boot/loader/loader.conf /run/loader-before; test ! -e /run/anima-os/maintenance.json')
@@ -144,18 +176,33 @@ def run(fixture, output):
         machine.command(f'test "$(readlink -f /run/current-system)" = {previous}')
         passed('the-quarantined-release-is-not-tried-again')
 
-        machine.command(f'mount --bind {FEED}/latest-second.json {FEED}/latest.json')
+        # Check 5: the lock keeps the timer from a restart while the feed is broken.
+        hold(machine)
+        offer(machine, 'feed-2-second.json')
         machine.command('systemctl start anima-update-check.service', timeout=900)
         machine.command(f"jq -e '.phase == \"staged\" and .version == \"{second}\"' {STATE}")
+        for broken in ('feed-2-corrupt.json', 'feed-2-unsigned.json'):
+            offer(machine, broken)
+            attempt(machine, 'deferred', '.reason | test("signature|envelope|invalid")')
+            machine.command(f"jq -e '.phase == \"staged\"' {STATE}; test -f /boot/loader/entries/anima-candidate+2.conf")
+        passed('a-corrupted-feed-and-an-unsigned-feed-are-refused-before-a-restart')
+        offer(machine, 'feed-2-withdrawn.json')
+        attempt(machine, 'withdrawn', f'.version == "{second}"')
+        machine.command(f"jq -e '.phase == \"withdrawn\" and .version == \"{second}\"' {STATE}")
+        machine.command('! ls /boot/loader/entries/anima-candidate*.conf 2>/dev/null; grep -qx "default anima-current.conf" /boot/loader/loader.conf')
+        passed('a-withdrawn-staged-release-is-removed-and-never-activated')
+        machine.command('systemctl start anima-update-check.service', timeout=900)
+        machine.command(f"jq -e '.phase == \"staged\" and .version == \"{third}\"' {STATE}")
         machine.command("systemd-run --unit=test-power-cut --collect sh -c "
                         "'until grep -q \"anima-\\*\" /boot/loader/loader.conf; do sleep 0.02; done; "
                         "echo ANIMA_LOADER_SWITCHED > /dev/ttyS0'")
-        # No command: the timer activates release 2; the power fails as the boot switch is made.
+        # No command: the timer activates release 3; the power fails as the boot switch is made.
+        machine.command('systemctl stop test-job.service')
         machine.expect('ANIMA_LOADER_SWITCHED', timeout=420)
         qmp(output, 'system_reset', {})
         ready_after_cut(machine)
         machine.command(f'test "$(readlink -f /run/current-system)" = {candidate}')
-        machine.command(f"jq -e '.phase == \"current\" and .version == \"{second}\"' {STATE}")
+        machine.command(f"jq -e '.phase == \"current\" and .version == \"{third}\"' {STATE}")
         machine.command("findmnt -n -o OPTIONS / | tr ',' '\\n' | grep -qx ro")
         machine.command('sha256sum -c /persist/retained.sha256; cmp /persist/identity-before /etc/machine-id')
         machine.command("jq -e '.phases | map(.phase) | index(\"restarted\") != null' /persist/anima-admission/restart-drain.json")
@@ -171,7 +218,7 @@ def run(fixture, output):
         results.append({'case': 'unselected-disk-unchanged', 'result': 'Passed' if after == sentinel else 'Failed'})
         (output / 'unattended-results.json').write_text(json.dumps({
             'seconds': round(time.monotonic() - started), 'candidate': candidate, 'previous': previous,
-            'releases': [first, second], 'results': results}, indent=2) + '\n')
+            'releases': [first, second, third], 'results': results}, indent=2) + '\n')
     if any(result['result'] != 'Passed' for result in results):
         raise RuntimeError('Unattended acceptance failed; see unattended-results.json')
 

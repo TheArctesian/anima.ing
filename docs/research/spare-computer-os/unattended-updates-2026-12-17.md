@@ -36,9 +36,10 @@ expects "Waiting on a work reservation", one interrupted start kept staged, and 
 
 ## Acceptance on disposable VMs
 
-The harness `os/tests/vm/unattended_test.py` runs checks 1 to 4 and the local part of check 6 on the real-EFI fixture
-`os/tests/nixos/update-boot-vm.nix`, in a new output folder, with no host network. It publishes two signed
-releases: the first one fails its gate (a masked unit), the second one is good. It gives each command to the timer,
+The harness `os/tests/vm/unattended_test.py` runs checks 1 to 5 and the local part of check 6 on the real-EFI fixture
+`os/tests/nixos/update-boot-vm.nix`, in a new output folder, with no host network. It publishes three signed
+releases: the first one fails its gate (a masked unit), the second one is withdrawn after it is staged, and the third one
+is good. It also serves a corrupted feed and a feed signed by an unknown key. It gives each command to the timer,
 not to a person.
 
 **Not run yet.** On 2026-12-17 the Nix daemon of the build computer was stopped and needs an administrator to start
@@ -50,7 +51,7 @@ it, so the fixture could not be built. The results go here when the run is done.
 | 2. A job and a live session hold the restart; it happens after they end, in the window | Harness | No | Not run |
 | 3. A gate failure falls back, is quarantined and is not tried again | Harness | No | Not run |
 | 4. A power loss during the activation and during the gate recovers | Harness | No | Not run |
-| 5. A corrupted feed, an unsigned release and a withdrawn version are refused | Steps of its entry; `update-rust-vm.nix` for the signature and hash | No; the withdrawn version needs AOS-027 (OD-AOS20) | Not run |
+| 5. A corrupted feed, an unsigned release and a withdrawn version are refused | Harness, with the format 2 feed of OS5-A5 | No | Not run |
 | 6. Identity, enrolment, networks, `/persist` and workloads stay, and the device reports Expected offline | Harness for the files; steps for enrolment | Yes, for Expected offline (OD-AOS19) | Not run |
 | 7. A fleet of three stops at the first failure | Not built | Yes, AOS-030 after U6 (OD-AOS19) | Waits |
 | 8. A daemon-only release is never offered to Anima OS | Not built | U29 (R-897) and U6 | Waits |

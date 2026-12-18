@@ -78,11 +78,11 @@ in pkgs.testers.runNixOSTest {
     machine.succeed("openssl x509 -req -in /run/update-origin/request.pem -CA /run/update-origin/ca.pem -CAkey /run/update-origin/ca-key.pem -CAcreateserial -days 1 -copy_extensions copy -out /run/update-origin/certificate.pem 2>/dev/null")
     machine.succeed("systemd-run --unit=update-fixture ${pkgs.python3}/bin/python3 ${server}")
     machine.wait_for_open_port(443, timeout=15)
-    script = "import json,hashlib,pathlib; p=pathlib.Path('/run/update-origin/os/preview/x86_64-linux/20261121000000/system.nar.xz'); r=dict(format=1,version='20261121000000',arch='x86_64-linux',channel='preview',system='${candidate}',sha256=hashlib.sha256(p.read_bytes()).hexdigest(),bytes=p.stat().st_size,unpackedBytes=pathlib.Path('/run/system.nar').stat().st_size,url='https://releases.anima.ing/os/preview/x86_64-linux/20261121000000/system.nar.xz'); pathlib.Path('/run/payload.json').write_text(json.dumps(r))"
+    script = "import json,hashlib,pathlib; p=pathlib.Path('/run/update-origin/os/preview/x86_64-linux/20261121000000/system.nar.xz'); import time; t=dict(version='20261121000000',system='${candidate}',sha256=hashlib.sha256(p.read_bytes()).hexdigest(),bytes=p.stat().st_size,unpackedBytes=pathlib.Path('/run/system.nar').stat().st_size,url='https://releases.anima.ing/os/preview/x86_64-linux/20261121000000/system.nar.xz'); now=int(time.time()); r=dict(format=2,arch='x86_64-linux',channel='preview',issuedAt=now-60,expiresAt=now+86400,target=t,floors=[],withdrawn=[]); pathlib.Path('/run/payload.json').write_text(json.dumps(r))"
     import shlex
     machine.succeed("python3 -c " + shlex.quote(script))
     machine.succeed("openssl dgst -sha256 -sign ${keys}/private.pem -out /run/signature /run/payload.json")
-    envelope = "import json,base64,pathlib; e={k:base64.b64encode(pathlib.Path(p).read_bytes()).decode() for k,p in [('payload','/run/payload.json'),('signature','/run/signature')]}; pathlib.Path('/run/update-origin/os/preview/x86_64-linux/latest.json').write_text(json.dumps(e))"
+    envelope = "import json,base64,pathlib; e={k:base64.b64encode(pathlib.Path(p).read_bytes()).decode() for k,p in [('payload','/run/payload.json'),('signature','/run/signature')]}; pathlib.Path('/run/update-origin/os/preview/x86_64-linux/feed-2.json').write_text(json.dumps(e))"
     machine.succeed("python3 -c " + shlex.quote(envelope))
     prefix = "SSL_CERT_FILE=/run/update-origin/ca.pem anima-os-update "
     checked = json.loads(machine.succeed(prefix + "check"))
@@ -123,7 +123,7 @@ in pkgs.testers.runNixOSTest {
     assert remote_state["system"] == "${candidate}"
     machine.wait_until_fails("systemctl is-active --quiet anima-update-remote-download.service")
     machine.succeed("rm /persist/anima-updates/state.json /boot/loader/entries/anima-candidate+2.conf")
-    partial = "import json,pathlib; r=json.loads(pathlib.Path('/run/payload.json').read_text()); pathlib.Path('/persist/anima-updates/download-'+r['sha256']+'.nar.xz').write_bytes(pathlib.Path('" + artifact + "').read_bytes()[:1000])"
+    partial = "import json,pathlib; r=json.loads(pathlib.Path('/run/payload.json').read_text()); pathlib.Path('/persist/anima-updates/download-'+r['target']['sha256']+'.nar.xz').write_bytes(pathlib.Path('" + artifact + "').read_bytes()[:1000])"
     machine.succeed("umask 077; python3 -c " + shlex.quote(partial))
     machine.succeed("systemctl start anima-update-check.service", timeout=120)
     staged = json.loads(machine.succeed(prefix + "status"))
@@ -257,7 +257,7 @@ in pkgs.testers.runNixOSTest {
     held = json.loads(machine.succeed(prefix + "automatic"))["value"]
     assert held["phase"] == "held" and held["reason"] == "previous-rollback"
     assert json.loads(machine.succeed(prefix + "status"))["value"]["phase"] == "rolled-back"
-    older = "import json,pathlib; p=pathlib.Path('/run/payload.json'); r=json.loads(p.read_text()); r['version']='20261120000000'; r['url']='https://releases.anima.ing/os/preview/x86_64-linux/20261120000000/system.nar.xz'; p.write_text(json.dumps(r))"
+    older = "import json,pathlib; p=pathlib.Path('/run/payload.json'); r=json.loads(p.read_text()); r['target']['version']='20261120000000'; r['target']['url']='https://releases.anima.ing/os/preview/x86_64-linux/20261120000000/system.nar.xz'; r['issuedAt']+=1; p.write_text(json.dumps(r))"
     machine.succeed("python3 -c " + shlex.quote(older))
     machine.succeed("openssl dgst -sha256 -sign ${keys}/private.pem -out /run/signature /run/payload.json")
     machine.succeed("python3 -c " + shlex.quote(envelope))

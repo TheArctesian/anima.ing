@@ -225,7 +225,7 @@ The top-right battery indicator in both interfaces reads present system batterie
 
 **Your own hub** accepts a reachable private HTTPS hub and an enrollment code supplied by its owner. Certificates must validate, the supported port is 443, and the machine must already have a network route to that hub. Existing ownership is never silently replaced. The code travels over standard input to the daemon rather than appearing in process arguments. Hosted sign-in uses a separate private browser profile with a compact header and no native command bridge on the remote page.
 
-**Settings → Updates** checks the signed feed of the set of hardware profiles of the device, `https://releases.anima.ing/os/preview/x86_64-linux/sets/<set>/latest.json`. A device installed before the profiles checks `https://releases.anima.ing/os/preview/x86_64-linux/latest.json` (see [One feed for each set](#one-feed-for-each-set)). It verifies the signed manifest with the public key embedded in the image, verifies the complete compressed system archive before import, and stages a separately bootable candidate while retaining the previous system. Downloading leaves the current system running. Restart requires explicit approval and clear workload checks. Persistent workload data survives an OS rollback.
+**Settings → Updates** checks the signed format 2 feed of the set of hardware profiles of the device, `https://releases.anima.ing/os/preview/x86_64-linux/sets/<set>/feed-2.json`. A device installed before the profiles checks `https://releases.anima.ing/os/preview/x86_64-linux/feed-2.json` (see [One feed for each set](#one-feed-for-each-set) and [Withdrawn versions](#withdrawn-versions-format-2)). Updaters before format 2 read `latest.json` at the same places. It verifies the signed manifest with the public key embedded in the image, verifies the complete compressed system archive before import, and stages a separately bootable candidate while retaining the previous system. Downloading leaves the current system running. Restart requires explicit approval and clear workload checks. Persistent workload data survives an OS rollback.
 
 **Schedule restart** approves a one-time window for the selected staged
 release. Pick start and end times in UTC. The window can start within the
@@ -260,6 +260,18 @@ Updaters before OS3-R15 refuse unknown fields, so the transition has three steps
 1. This release accepts the fields and enforces them when they are present. The publisher does not write them: `package.py` adds them only with `--expires-in-days N`.
 2. When every node runs an updater from step 1 or later, the release workflow passes `--expires-in-days`. From then on the channel must be signed again before `expiresAt`, or nodes refuse it and show that the feed has expired. A node that still runs an updater from before step 1 then refuses each feed and needs a reinstall or a manual update.
 3. A later release refuses a feed without the fields. Only then does a replayed feed without a lifetime stop being accepted.
+
+### Withdrawn versions (format 2)
+
+The updater reads only `feed-2.json` (AOS-027, OS5-A5). Its signed payload has `format` 2, `arch`, `channel`, the optional `profiles`, `issuedAt` and `expiresAt` (always present, at most 400 days apart), a `target`, a list `floors` and a list `withdrawn`. Each entry of `target` and `floors` has `version`, `system`, `sha256`, `bytes`, `unpackedBytes` and `url`, with the rules of a format 1 release. The updater ignores members that it does not know, so that the later parts of the same feed (AOS-031 mirrors, AOS-032 notes) need no new step.
+
+- The floors rise and are all below the target. No offered release is withdrawn. A feed that breaks a rule is refused as a whole.
+- A device takes the lowest floor above its installed version, else the target. A device that does not know its version takes the lowest floor.
+- A device refuses a signed feed that is older (`issuedAt`) than the newest one it read (`/persist/anima-updates/feed-seen.json`), so an old signed feed cannot hide a withdrawal.
+- Before each activation (by a person, a window or the unattended timer) the device reads the feed again. When its staged release is withdrawn, it removes the candidate boot entry, keeps the previous system as the default and shows the phase `withdrawn`. The automatic check then stages the newer target. A person's activation continues when the feed cannot be read; the unattended attempt defers.
+- `os/release/withdrawn.json` holds the withdrawn versions, reviewed in the repository. `package.py` signs a `feed-2.json` beside each `latest.json`, with those versions and a lifetime of 90 days, and it refuses to package a withdrawn version. `publish.py` and `channel.py publish` put each `feed-2.json` after the format 1 feeds and verify the public copy. The publisher writes no floors yet.
+- Because the lifetime is required, the channel must be signed again within 90 days, or devices refuse the feed and keep their current system until the next release.
+- The stepping stone: the devices in the field read only `latest.json`, and the release that carries this updater is published there as usual. Each device that runs it then reads `feed-2.json`. `crates/anima-os-update/tests/feed-2-cases.json` holds the format 2 cases; the updater and `os/updates/feed.py` decide each case the same way.
 
 ### One feed for each set
 

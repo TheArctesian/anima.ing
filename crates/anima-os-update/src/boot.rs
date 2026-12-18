@@ -90,6 +90,17 @@ pub async fn stage(system: &str) -> Result<String> {
         1,
     )?;
     select("anima-current.conf").await?;
+    remove_candidates()?;
+    entry(
+        system,
+        "anima-candidate+2.conf",
+        "Anima OS · preview update",
+        2,
+    )?;
+    Ok(current)
+}
+
+fn remove_candidates() -> Result<()> {
     for old in fs::read_dir(ENTRIES)? {
         let old = old?;
         let name = old.file_name();
@@ -98,13 +109,15 @@ pub async fn stage(system: &str) -> Result<String> {
             fs::remove_file(old.path())?;
         }
     }
-    entry(
-        system,
-        "anima-candidate+2.conf",
-        "Anima OS · preview update",
-        2,
-    )?;
-    Ok(current)
+    fs::File::open(ENTRIES)?.sync_all()?;
+    Ok(())
+}
+
+/// Take back a staged release: the previous system stays the default and no candidate entry
+/// remains (AOS-027). The retention of its kernels follows the next staging.
+pub async fn unstage() -> Result<()> {
+    select("anima-current.conf").await?;
+    remove_candidates()
 }
 
 pub fn check_activation(candidate: &str, previous: &str) -> Result<()> {

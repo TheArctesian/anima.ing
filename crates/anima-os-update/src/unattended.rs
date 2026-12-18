@@ -61,11 +61,20 @@ async fn attempt(observed_at: u64) -> Result<Value> {
         }
         Some(Moment::Open { closes_at }) => closes_at,
     };
-    // The signed feed is read again before each activation (AOS-027).
-    if let Err(error) = update::check().await {
-        return Ok(
-            json!({"phase":"deferred","version":version,"closesAt":closes_at,"reason":error.to_string()}),
-        );
+    // The signed feed is read again before each activation; a withdrawn release is removed (AOS-027).
+    match update::check().await {
+        Err(error) => {
+            return Ok(
+                json!({"phase":"deferred","version":version,"closesAt":closes_at,"reason":error.to_string()}),
+            );
+        }
+        Ok(checked) if !checked["stagedWithdrawn"].is_null() => {
+            let _admission = anima_os_maintenance::Admission::configuration()?;
+            let _lock = state::writer()?;
+            update::withdrawal::withdraw(state::read()?).await?;
+            return Ok(json!({"phase":"withdrawn","version":version}));
+        }
+        Ok(_) => {}
     }
     let ports = sessions::observe(&policy.session_ports)?;
     if !ports.is_empty() {

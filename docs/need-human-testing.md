@@ -12882,12 +12882,11 @@ Status: Open. Built: `health.rs` (`returned`), `boot.rs` (`candidate_untried`). 
 
 ## HT-NEW-osunattendedfeed — A corrupted feed, an unsigned release and a withdrawn version are refused (check 5)
 
-Status: Open. The unattended attempt reads the signed feed again before each activation (`update::check`). `os/tests/nixos/update-rust-vm.nix` proves the refusal of a bad signature and a bad hash for the download, not for the unattended attempt. A withdrawn version cannot be refused: the feed of AOS-027 is not built (OD-AOS20).
+Status: Open. Built: the signed format 2 feed with withdrawn versions (`crates/anima-os-update/src/feed/listing.rs`, `update/withdrawal.rs`, OS5-A5) and the new read of the feed before each activation. The unit tests and the shared cases (`tests/feed-2-cases.json`) do not run a device. A real channel that is signed again before its expiry is not covered.
 
-1. Do step 1 of HT-NEW-osunattendedactivate, then run `update_boot_test.py` until the release is staged, and stop it there (or use the VM of the harness after its first case).
-2. In the VM, replace `latest.json` of the fixture origin with a copy with one changed byte in `payload` (`mount --bind`). Run `systemctl start anima-update-unattended.service` in the window. Expect `jq .phase /persist/anima-updates/unattended-attempt.json` to be `deferred`, the reason to name the signature, and no restart.
-3. Repeat with a feed signed by a different key. Expect the same.
-4. Withdrawn version: waits for OD-AOS20.
+1. Do steps 1 and 2 of HT-NEW-osunattendedactivate.
+2. Expect Passed for `a-corrupted-feed-and-an-unsigned-feed-are-refused-before-a-restart`: with each of the two feeds, the unattended attempt is `deferred` with a reason about the signature, and the release stays staged.
+3. Expect Passed for `a-withdrawn-staged-release-is-removed-and-never-activated`: the phase is `withdrawn`, no candidate boot entry remains, and the next check stages the newer release, which then activates.
 
 ## HT-NEW-osunattendedsurvive — Identity, enrolment, networks and workloads stay; the hub shows Expected offline (check 6)
 

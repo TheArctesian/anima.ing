@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 from urllib.error import HTTPError
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'updates'))
-from feed import FEED, digest, feed_url, fetch, verify
+from feed import FEED, choose, digest, feed_url, fetch, listing_url, verify, verify_listing
 from publish import client, ClientError, TransferConfig
 from qualification import qualified_baseline
 from receipt import signed_candidate
@@ -21,6 +21,11 @@ VM_SET = 'base'
 def feed_name(profiles=None):
     """The object of the feed of a set, or of the legacy feed (None), under PREFIX."""
     return feed_url(profiles).removeprefix(BASE + '/')
+
+
+def listing_name(profiles=None):
+    """The object of the format 2 feed of a set, or of the legacy feed (None), under PREFIX (AOS-027)."""
+    return listing_url(profiles).removeprefix(BASE + '/')
 
 
 def public_json(name):
@@ -130,6 +135,20 @@ def promotion_conditions(storage, feeds, iso, baseline):
     return conditions
 
 
+def publish_listings(storage, package, feeds):
+    """The format 2 feed beside each format 1 feed, after it: each offers the same release (AOS-027)."""
+    for name, (profiles, desired) in feeds.items():
+        local = package / listing_name(profiles)
+        body = local.read_bytes()
+        if choose(verify_listing(body, profiles=profiles), None)['version'] != desired['version']:
+            raise ValueError('The format 2 feed does not offer the published release: ' + local.name)
+        storage.put_object(Bucket=BUCKET, Key=PREFIX + listing_name(profiles), Body=body,
+                           ContentType='application/json', CacheControl='no-store')
+        if verify_listing(json.dumps(public_json(listing_name(profiles))).encode(), profiles=profiles)['target'] \
+                != verify_listing(body, profiles=profiles)['target']:
+            raise ValueError('Public format 2 feed verification failed')
+
+
 def publish(folder, credentials):
     receipt, release, sets = signed_candidate(folder)
     baseline = qualified_baseline(folder, receipt, release, sets)
@@ -162,6 +181,7 @@ def publish(folder, credentials):
             raise ValueError('Public channel verification failed')
     if public_json('latest-iso.json') != iso:
         raise ValueError('Public channel verification failed')
+    publish_listings(storage, package, feeds)
     print(json.dumps({'published': version, 'sets': sorted(sets), 'source': receipt['sourceRevision']}))
 
 

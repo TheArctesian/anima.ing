@@ -1,0 +1,236 @@
+{
+  "about": "Format 2 feed rules (AOS-027) that the Rust updater (src/feed/listing.rs) and the Python publisher (os/updates/feed.py) must both decide the same way. Each case replaces or removes top-level members of the base, then decides at the Unix time 'now', as a device of the set 'feed', or of the legacy feed when there is none.",
+  "base": {
+    "format": 2,
+    "arch": "x86_64-linux",
+    "channel": "preview",
+    "issuedAt": 1795000000,
+    "expiresAt": 1797000000,
+    "target": {
+      "version": "20261121000000",
+      "system": "/nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-nixos-system-anima-Preview",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 1024,
+      "unpackedBytes": 4096,
+      "url": "https://releases.anima.ing/os/preview/x86_64-linux/20261121000000/system.nar.xz"
+    },
+    "floors": [],
+    "withdrawn": []
+  },
+  "cases": [
+    {
+      "name": "a format 2 feed with its lifetime is valid",
+      "set": {},
+      "accept": true,
+      "now": 1796000000
+    },
+    {
+      "name": "a format 2 feed without a lifetime is refused",
+      "remove": [
+        "issuedAt",
+        "expiresAt"
+      ],
+      "accept": false,
+      "now": 1796000000
+    },
+    {
+      "name": "a format 2 feed is refused at its expiry",
+      "set": {},
+      "now": 1797000000,
+      "accept": false
+    },
+    {
+      "name": "a lifetime longer than 400 days is refused",
+      "set": {
+        "expiresAt": 1829646400
+      },
+      "accept": false,
+      "now": 1796000000
+    },
+    {
+      "name": "a withdrawn target is refused",
+      "set": {
+        "withdrawn": [
+          "20261121000000"
+        ]
+      },
+      "accept": false,
+      "now": 1796000000
+    },
+    {
+      "name": "a withdrawn version that the feed does not offer is valid",
+      "set": {
+        "withdrawn": [
+          "20261120000000"
+        ]
+      },
+      "accept": true,
+      "now": 1796000000
+    },
+    {
+      "name": "a withdrawn version that is not 14 digits is refused",
+      "set": {
+        "withdrawn": [
+          "2026"
+        ]
+      },
+      "accept": false,
+      "now": 1796000000
+    },
+    {
+      "name": "floors that rise below the target are valid",
+      "set": {
+        "floors": [
+          {
+            "version": "20261101000000",
+            "system": "/nix/store/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-nixos-system-anima-Preview",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 1024,
+            "unpackedBytes": 4096,
+            "url": "https://releases.anima.ing/os/preview/x86_64-linux/20261101000000/system.nar.xz"
+          },
+          {
+            "version": "20261111000000",
+            "system": "/nix/store/cccccccccccccccccccccccccccccccc-nixos-system-anima-Preview",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 1024,
+            "unpackedBytes": 4096,
+            "url": "https://releases.anima.ing/os/preview/x86_64-linux/20261111000000/system.nar.xz"
+          }
+        ]
+      },
+      "accept": true,
+      "now": 1796000000
+    },
+    {
+      "name": "floors that fall are refused",
+      "set": {
+        "floors": [
+          {
+            "version": "20261111000000",
+            "system": "/nix/store/cccccccccccccccccccccccccccccccc-nixos-system-anima-Preview",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 1024,
+            "unpackedBytes": 4096,
+            "url": "https://releases.anima.ing/os/preview/x86_64-linux/20261111000000/system.nar.xz"
+          },
+          {
+            "version": "20261101000000",
+            "system": "/nix/store/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-nixos-system-anima-Preview",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 1024,
+            "unpackedBytes": 4096,
+            "url": "https://releases.anima.ing/os/preview/x86_64-linux/20261101000000/system.nar.xz"
+          }
+        ]
+      },
+      "accept": false,
+      "now": 1796000000
+    },
+    {
+      "name": "a floor at the target version is refused",
+      "set": {
+        "floors": [
+          {
+            "version": "20261121000000",
+            "system": "/nix/store/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-nixos-system-anima-Preview",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 1024,
+            "unpackedBytes": 4096,
+            "url": "https://releases.anima.ing/os/preview/x86_64-linux/20261121000000/system.nar.xz"
+          }
+        ]
+      },
+      "accept": false,
+      "now": 1796000000
+    },
+    {
+      "name": "a withdrawn floor is refused",
+      "set": {
+        "floors": [
+          {
+            "version": "20261101000000",
+            "system": "/nix/store/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-nixos-system-anima-Preview",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 1024,
+            "unpackedBytes": 4096,
+            "url": "https://releases.anima.ing/os/preview/x86_64-linux/20261101000000/system.nar.xz"
+          }
+        ],
+        "withdrawn": [
+          "20261101000000"
+        ]
+      },
+      "accept": false,
+      "now": 1796000000
+    },
+    {
+      "name": "a floor at a foreign address is refused",
+      "set": {
+        "floors": [
+          {
+            "version": "20261101000000",
+            "system": "/nix/store/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-nixos-system-anima-Preview",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 1024,
+            "unpackedBytes": 4096,
+            "url": "https://releases.anima.ing/os/preview/x86_64-linux/20261121000000/system.nar.xz"
+          }
+        ]
+      },
+      "accept": false,
+      "now": 1796000000
+    },
+    {
+      "name": "a member that the updater does not know is ignored",
+      "set": {
+        "notes": {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "accept": true,
+      "now": 1796000000
+    },
+    {
+      "name": "a later format is refused",
+      "set": {
+        "format": 3
+      },
+      "accept": false,
+      "now": 1796000000
+    },
+    {
+      "name": "format 1 at the format 2 address is refused",
+      "set": {
+        "format": 1
+      },
+      "accept": false,
+      "now": 1796000000
+    },
+    {
+      "name": "a target of another set is refused",
+      "set": {
+        "profiles": "amd"
+      },
+      "accept": false,
+      "now": 1796000000
+    },
+    {
+      "name": "the feed of a set needs its name",
+      "set": {
+        "profiles": "amd",
+        "target": {
+          "version": "20261121000000",
+          "system": "/nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-nixos-system-anima-Preview",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 1024,
+          "unpackedBytes": 4096,
+          "url": "https://releases.anima.ing/os/preview/x86_64-linux/sets/amd/20261121000000/system.nar.xz"
+        }
+      },
+      "feed": "amd",
+      "accept": true,
+      "now": 1796000000
+    }
+  ]
+}
