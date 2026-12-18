@@ -121,3 +121,14 @@ it('retires the source draft on session reset', async () => {
   expect(button('Queue build').disabled).toBe(true);
   expect(queues()).toHaveLength(0);
 });
+
+it('shows automatic placement when deselecting an unavailable saved node', async () => {
+  await open({ pinned: { ...builder, target: null }, candidates: [] });
+  expect(document.querySelector('.choice .selection')?.textContent).toContain('Build support unavailable');
+  await set('Build node', '');
+  const fieldNode = field('Build node');
+  if (!(fieldNode instanceof HTMLSelectElement)) throw new Error('Missing build node');
+  expect(fieldNode.selectedOptions[0].textContent).toBe('Automatic placement');
+  expect(document.querySelector('.choice .selection')).toBeNull();
+  expect(button('Save pin').disabled).toBe(false);
+});
