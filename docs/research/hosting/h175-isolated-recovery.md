@@ -370,8 +370,10 @@ Commands and results (2026-12-18, this computer, after the merge of `origin/dev`
 
 - `cargo nextest run -p anima-applications --test isolated_recovery`: 9 tests run, 9 passed.
 - `cargo clippy -p anima-applications --all-targets -- -D warnings`: no warning.
-- `bun run gates:changed`: the result is in the report of the session and in the H175 row. This
-  run is not the gate: the workflow `gates` on GitHub is (R-254).
+- `bun run gates:changed`: 10 of 10 pass (documents, fmt, clippy of `anima-applications`,
+  `cargo nextest run -p anima-applications` with 157 passed and 19 skipped, deploy-maps,
+  docker-patches, limits, names, imports, baseline), load about 50. This run is not the gate: the
+  workflow `gates` on GitHub is (R-254).
 - `bun run quality:documents`: ok.
 
 ## 11. Follow-up tasks
