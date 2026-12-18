@@ -4,7 +4,7 @@
 //! stops. The switch to the restored places is a different item with its own approval.
 
 use super::{
-    cause::Cause,
+    cause::{Cause, Outcome},
     engine::{Attempt, Engine, Place},
     transfer::{self, Check, Manifest, Measure},
     update::copy_of,
@@ -18,26 +18,45 @@ pub(crate) struct Restore {
     pub(crate) check: Check,
 }
 
+/// The result of [`in_place`], an `application_back` with `data` true.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct WayBack {
+    pub(crate) outcome: Outcome,
+    /// The result member `dataRestored` of K10 Section 6.4.9: each folder was copied back.
+    pub(crate) data_restored: bool,
+}
+
+impl WayBack {
+    const fn ended(outcome: Outcome) -> Self {
+        Self {
+            outcome,
+            data_restored: false,
+        }
+    }
+}
+
+/// The result of [`isolated`], the proposed `application_restore`.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Restored {
-    pub(crate) cause: Option<Cause>,
-    /// `dataRestored` for [`in_place`]; a verified isolated copy for [`isolated`].
-    pub(crate) done: bool,
+    pub(crate) outcome: Outcome,
+    /// The proposed result member `restore.verified`: each destination agrees with
+    /// `copies.json`. The live application still uses its own places.
+    pub(crate) verified: bool,
 }
 
 impl Restored {
-    const fn refused(cause: Cause) -> Self {
+    const fn ended(outcome: Outcome) -> Self {
         Self {
-            cause: Some(cause),
-            done: false,
+            outcome,
+            verified: false,
         }
     }
 }
 
 /// K10 version 0.6 Section 6.4.9 with `data` true.
-pub(crate) fn in_place(engine: &mut Engine, restore: &Restore) -> Restored {
+pub(crate) fn in_place(engine: &mut Engine, restore: &Restore) -> WayBack {
     let (Some(kept), Some(manifest)) = (engine.kept.clone(), engine.manifest.clone()) else {
-        return Restored::refused(Cause::NothingKept);
+        return WayBack::ended(Outcome::Refused(Cause::NothingKept));
     };
     engine.stop();
     // `up --no-start` of the kept version.
@@ -46,13 +65,13 @@ pub(crate) fn in_place(engine: &mut Engine, restore: &Restore) -> Restored {
         engine.empty(place);
         if let Err(stop) = transfer::copy(engine, (&copy_of(key), place), restore.deadline) {
             // The containers stay stopped; the copy and the kept version stay.
-            return Restored::refused(Cause::of(stop));
+            return WayBack::ended(Outcome::Failed(Cause::of(stop)));
         }
     }
     engine.start(&kept);
-    Restored {
-        cause: None,
-        done: true,
+    WayBack {
+        outcome: Outcome::Succeeded,
+        data_restored: true,
     }
 }
 
@@ -70,15 +89,17 @@ pub(crate) fn destination(attempt: &str, key: &str, source: &Place) -> Place {
 pub(crate) fn isolated(engine: &mut Engine, restore: &Restore) -> Restored {
     let manifest = match admitted(engine, restore) {
         Ok(manifest) => manifest,
-        Err(cause) => return Restored::refused(cause),
+        Err(cause) => return Restored::ended(Outcome::Refused(cause)),
     };
     retire_leftovers(engine);
     engine
         .attempts
         .insert(restore.attempt.to_owned(), Attempt::Started);
     let mut made = Vec::new();
-    let outcome = restored_into(engine, restore, &manifest, &mut made);
-    let state = if outcome.is_ok() {
+    let copied = restored_into(engine, restore, &manifest, &mut made);
+    // The containers first: Docker does not remove a volume that a container mounts.
+    engine.remove_helpers(restore.attempt);
+    let state = if copied.is_ok() {
         Attempt::Verified
     } else {
         for place in &made {
@@ -87,12 +108,12 @@ pub(crate) fn isolated(engine: &mut Engine, restore: &Restore) -> Restored {
         Attempt::Failed
     };
     engine.attempts.insert(restore.attempt.to_owned(), state);
-    match outcome {
+    match copied {
         Ok(()) => Restored {
-            cause: None,
-            done: true,
+            outcome: Outcome::Succeeded,
+            verified: true,
         },
-        Err(cause) => Restored::refused(cause),
+        Err(cause) => Restored::ended(Outcome::Failed(cause)),
     }
 }
 
@@ -131,9 +152,9 @@ fn admitted(engine: &Engine, restore: &Restore) -> Result<Manifest, Cause> {
     Ok(manifest)
 }
 
-/// Deletes the places of each earlier attempt that did not end verified, for example after the
-/// program stopped during a copy, and keeps its record as failed so that its ID stays used. A
-/// place that no attempt made is never deleted.
+/// Deletes the containers and then the places of each earlier attempt that did not end
+/// verified, for example after the program stopped during a copy, and keeps its record as
+/// failed so that its ID stays used. A place that no attempt made is never deleted.
 fn retire_leftovers(engine: &mut Engine) {
     let unverified: Vec<String> = engine
         .attempts
@@ -141,6 +162,9 @@ fn retire_leftovers(engine: &mut Engine) {
         .filter(|(_, state)| **state != Attempt::Verified)
         .map(|(attempt, _)| attempt.clone())
         .collect();
+    for attempt in &unverified {
+        engine.remove_helpers(attempt);
+    }
     let leftovers: Vec<Place> = engine
         .trees
         .iter()
@@ -169,6 +193,9 @@ fn restored_into(
         let target = destination(restore.attempt, key, source);
         made_new(engine, &target, restore.attempt)?;
         made.push(target.clone());
+        // A created container of the kept version, with the label of the attempt, that mounts
+        // only the destination and never starts.
+        engine.create_helper(restore.attempt, &target);
         transfer::copy(engine, (&copy_of(key), &target), restore.deadline).map_err(Cause::of)?;
         if !restore
             .check

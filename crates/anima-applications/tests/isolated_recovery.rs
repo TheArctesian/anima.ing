@@ -1,7 +1,11 @@
-//! Disposable tests of task H175 (HOST-054, R-689, K10 Sections 6.4.5, 6.4.6 and 6.4.9): models
-//! of the copy before an update and of the way back with data, on a synthetic engine. They run
-//! no part of the applications program and no Docker. The review record
+//! Disposable tests of task H175 (HOST-054, R-689, K10 Sections 6.4.5, 6.4.6 and 6.4.9). They
+//! test a model, not the applications program: the copy before an update and the way back with
+//! data, on a synthetic engine. They run no Docker and write no disk. The model has no live
+//! writer: the running application writes nothing while a copy or a restore runs, so a full
+//! disk comes only from the fault of a test. The review record
 //! `docs/research/hosting/h175-isolated-recovery.md` says what they prove and what they do not.
+//! Delete these tests when the tests of the real plan and executor land: H61 for the copy step,
+//! H190 for the isolated restore.
 
 #[path = "isolated_recovery/cause.rs"]
 mod cause;
@@ -89,6 +93,7 @@ fn machine() -> Engine {
         },
         kept: Some(EARLIER.to_owned()),
         manifest: Some(manifest),
+        helpers: BTreeMap::new(),
         attempts: BTreeMap::new(),
         faults: Faults::default(),
         ticks: 0,

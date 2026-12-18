@@ -18,6 +18,15 @@ pub(crate) enum Cause {
     RestoreUnverified,
 }
 
+/// The `outcome` of the result of an item with its `cause` (K10 Section 7): a refusal ends the
+/// item before it changed anything; a failure ends it after it started to change something.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Outcome {
+    Succeeded,
+    Refused(Cause),
+    Failed(Cause),
+}
+
 impl Cause {
     /// The cause of a copy that stopped: a full disk during the copy is a failed step, as K10
     /// Section 6.4.6 says of each copy that fails.

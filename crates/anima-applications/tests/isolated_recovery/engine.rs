@@ -79,6 +79,9 @@ pub(crate) enum Attempt {
 
 pub(crate) struct Engine {
     pub(crate) trees: BTreeMap<Place, Tree>,
+    /// The created containers that a restore copies through, by the label of their attempt,
+    /// each with the place that it mounts. They never start.
+    pub(crate) helpers: BTreeMap<String, Vec<Place>>,
     /// The free bytes of the file system that holds the volumes of the engine.
     pub(crate) free_volumes: u64,
     /// The free bytes of the file system that holds the folder of the application.
@@ -186,10 +189,30 @@ impl Engine {
         }
     }
 
+    /// `docker volume rm` or the removal of a folder. Docker refuses to remove a volume that a
+    /// container mounts, also a container that never started: the volume then stays.
     pub(crate) fn remove(&mut self, place: &Place) {
+        let in_use =
+            place.on_engine() && self.helpers.values().flatten().any(|mount| mount == place);
+        if in_use {
+            return;
+        }
         let freed = self.size_on_disk(place);
         *self.free_of(place) += freed;
         self.trees.remove(place);
+    }
+
+    /// `docker container create` with the label of the attempt and one mount.
+    pub(crate) fn create_helper(&mut self, attempt: &str, mount: &Place) {
+        self.helpers
+            .entry(attempt.to_owned())
+            .or_default()
+            .push(mount.clone());
+    }
+
+    /// `docker container rm` of each container with the label of the attempt.
+    pub(crate) fn remove_helpers(&mut self, attempt: &str) {
+        self.helpers.remove(attempt);
     }
 
     /// Moves the files of one folder to a new path, as one rename on the same file system.

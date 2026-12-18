@@ -3,7 +3,7 @@
 //! and start the new version; or delete the new copy and start the version that ran before.
 
 use super::{
-    cause::Cause,
+    cause::{Cause, Outcome},
     engine::{Engine, Place},
     transfer::{self, Check, Manifest, Measure},
 };
@@ -18,7 +18,8 @@ pub(crate) struct Update {
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Updated {
-    pub(crate) cause: Option<Cause>,
+    pub(crate) outcome: Outcome,
+    /// The result member `copied` of K10 Section 7.
     pub(crate) copied: bool,
 }
 
@@ -33,7 +34,7 @@ fn next_of(key: &str) -> Place {
 pub(crate) fn update(engine: &mut Engine, update: &Update) -> Updated {
     if let Err(cause) = disk_checked(engine, update.limit) {
         return Updated {
-            cause: Some(cause),
+            outcome: Outcome::Refused(cause),
             copied: false,
         };
     }
@@ -44,7 +45,7 @@ pub(crate) fn update(engine: &mut Engine, update: &Update) -> Updated {
             replace(engine, manifest, previous);
             engine.start(update.digests);
             Updated {
-                cause: None,
+                outcome: Outcome::Succeeded,
                 copied: true,
             }
         }
@@ -55,7 +56,7 @@ pub(crate) fn update(engine: &mut Engine, update: &Update) -> Updated {
             }
             engine.start(&previous);
             Updated {
-                cause: Some(cause),
+                outcome: Outcome::Failed(cause),
                 copied: false,
             }
         }

@@ -3,7 +3,7 @@
 
 use super::{
     BIND, LIMIT, NEWER, VOLUME,
-    cause::Cause,
+    cause::{Cause, Outcome},
     engine::{Engine, Place},
     live, machine,
     transfer::Check,
@@ -27,7 +27,7 @@ const LIVE_BYTES: u64 = 4000 + 28 + 2000 + 3000 + 1000;
 struct Case {
     name: &'static str,
     set: fn(&mut Engine, &mut Update),
-    cause: Cause,
+    outcome: Outcome,
     stops: usize,
 }
 
@@ -35,25 +35,25 @@ const CASES: [Case; 6] = [
     Case {
         name: "insufficient disk before the stop",
         set: |engine, _| engine.free_folders = LIVE_BYTES + LIMIT - 1,
-        cause: Cause::LimitDisk,
+        outcome: Outcome::Refused(Cause::LimitDisk),
         stops: 0,
     },
     Case {
         name: "a volume with no size",
         set: |engine, _| engine.faults.unmeasured = true,
-        cause: Cause::CopyNotPossible,
+        outcome: Outcome::Refused(Cause::CopyNotPossible),
         stops: 0,
     },
     Case {
         name: "timeout during the copy",
         set: |_, request| request.deadline = 2,
-        cause: Cause::LimitSeconds,
+        outcome: Outcome::Failed(Cause::LimitSeconds),
         stops: 1,
     },
     Case {
         name: "partial data: the copy command ends early",
         set: |engine, _| engine.faults.fail_after = Some(2),
-        cause: Cause::StepFailed,
+        outcome: Outcome::Failed(Cause::StepFailed),
         stops: 1,
     },
     Case {
@@ -62,13 +62,13 @@ const CASES: [Case; 6] = [
             engine.free_folders = LIVE_BYTES + LIMIT;
             engine.faults.taken_mid_copy = 15_000;
         },
-        cause: Cause::StepFailed,
+        outcome: Outcome::Failed(Cause::StepFailed),
         stops: 1,
     },
     Case {
         name: "failed verification: a file is missing from the copy",
         set: |engine, _| engine.faults.lost_file = Some("pg/wal/1"),
-        cause: Cause::StepFailed,
+        outcome: Outcome::Failed(Cause::StepFailed),
         stops: 1,
     },
 ];
@@ -84,7 +84,7 @@ fn h175_a_failed_copy_step_restarts_the_earlier_version_with_its_volumes_and_cop
         assert_eq!(
             updated,
             Updated {
-                cause: Some(case.cause),
+                outcome: case.outcome,
                 copied: false
             },
             "{}",
@@ -104,7 +104,7 @@ fn h175_a_checked_copy_replaces_the_old_copy_and_keeps_the_version_that_ran() {
     assert_eq!(
         updated,
         Updated {
-            cause: None,
+            outcome: Outcome::Succeeded,
             copied: true
         }
     );
@@ -135,7 +135,7 @@ fn k10_6_4_6_counts_and_bytes_accept_a_copy_with_a_changed_file_that_a_digest_re
                 engine.tree(&Place::volume(VOLUME))
             );
         } else {
-            assert_eq!(updated.cause, Some(Cause::StepFailed));
+            assert_eq!(updated.outcome, Outcome::Failed(Cause::StepFailed));
             assert_eq!(live(&engine), before);
         }
     }
