@@ -31,8 +31,9 @@ const EXIT_ORDER: Readonly<Record<ExitStop, number>> = {
   'build-step': 0,
   'device-link': 1,
   'vpn-exit': 2,
-  'daemon-install': 3,
-  'remote-desktop': 4,
+  'shared-exit': 3,
+  'daemon-install': 4,
+  'remote-desktop': 5,
 };
 
 export function restartStops({ shell, windowSessions, hubHere }: RestartFacts): Stop[] {
@@ -60,6 +61,8 @@ function lineOf(stop: Stop): string {
       return 'Stops the device link of this computer.';
     case 'vpn-exit':
       return 'Ends the system VPN of this computer.';
+    case 'shared-exit':
+      return 'Ends the VPN exit that other devices use through this computer.';
     case 'daemon-install':
       return 'Stops the install of the daemon that runs.';
     case 'remote-desktop':

@@ -114,6 +114,8 @@ export type ExitStop =
   | 'device-link'
   /** The system VPN of this computer through an exit (R-896). */
   | 'vpn-exit'
+  /** The VPN exit that this computer shares with other devices, while they use it or its link does not say (R-899). */
+  | 'shared-exit'
   /** An install of the daemon that runs (MET-019, R-896). */
   | 'daemon-install'
   /** A remote desktop that this computer hosts. */
@@ -124,6 +126,7 @@ export const EXIT_STOPS: readonly ExitStop[] = [
   'build-step',
   'device-link',
   'vpn-exit',
+  'shared-exit',
   'daemon-install',
   'remote-desktop',
 ];
