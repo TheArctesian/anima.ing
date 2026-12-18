@@ -97,6 +97,7 @@ export function event(id: string, deviceId: string | null, message: string): Log
 export function answers(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     Device: { device: device() },
+    ReadDeviceMap: { deviceMap: [] },
     DeviceChecks: { device: { id: ID, checks: [check()] } },
     ...overrides,
   };
