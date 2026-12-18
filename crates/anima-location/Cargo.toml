@@ -13,4 +13,6 @@ chrono.workspace = true
 daemon-core = { path = "../daemon-core" }
 reqwest.workspace = true
 serde_json.workspace = true
-tokio.workspace = true
+ring.workspace = true
+tokio = { workspace = true, features = ["process"] }
+uuid.workspace = true

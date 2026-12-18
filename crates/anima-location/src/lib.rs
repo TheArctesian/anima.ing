@@ -1,5 +1,6 @@
 //! One approximate observation for a requesting enrollment. No device credentials go to IP Guide.
 mod witness;
+pub mod physical;
 use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::wire::{LocationFix, LocationReport, LocationSource};
 use std::time::Duration;
