@@ -145,7 +145,8 @@ struct Heard {
 
 impl Heard {
     /// The accounts of this read; `None`, which keeps what the hub has, when neither the runner
-    /// nor Grok gave one and no Grok account went away.
+    /// nor Grok gave one and no Grok account went away, and while the runner has not answered once
+    /// since the start: a list with only Grok would delete the accounts of the runner at the hub.
     fn joined(
         &mut self,
         runner: Option<Vec<ProgramAccount>>,
@@ -154,7 +155,7 @@ impl Heard {
         let grok_gone = std::mem::replace(&mut self.grok, grok.is_some()) && grok.is_none();
         if runner.is_some() {
             self.runner = runner;
-        } else if grok.is_none() && !grok_gone {
+        } else if self.runner.is_none() || (grok.is_none() && !grok_gone) {
             return None;
         }
         let mut accounts = self.runner.clone().unwrap_or_default();
@@ -200,8 +201,8 @@ mod tests {
         let grok = || Some(program(Source::Grok));
         assert_eq!(
             heard.joined(None, grok()),
-            Some(vec![program(Source::Grok)]),
-            "no runner has answered yet"
+            None,
+            "no runner has answered since the start: the hub keeps the accounts of the runner"
         );
         let runner = Some(vec![program(Source::Codex)]);
         assert_eq!(

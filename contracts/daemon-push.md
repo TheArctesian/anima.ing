@@ -534,7 +534,7 @@ Request:
     of `CODEX_HOME`), the files `<grok>/sessions/<working folder>/<session>/updates.jsonl` (R-NEW-grokusage: `<grok>`
     is the folder that `GROK_HOME` names when it is an absolute path, else `~/.grok`; `<working folder>` is the
     working folder of the session, written with percent-encoding, and the daemon decodes it only to check the
-    exclusions and to find the repository; it never opens another file of `<grok>`), and of the nearest folder at or
+    exclusions and to find the repository; it opens no other file of `<grok>` but `auth.json`, below), and of the nearest folder at or
     above each working folder that has a `.git`, and is below the home folder, only its `.git` link, the
     `commondir` file of a worktree and the git `config` file (AIS-022). It never opens a credential or
     settings file of the programs, with one exception below. It opens each of these files without following a symbolic link
@@ -551,13 +551,13 @@ Request:
     `user_id`, its `email` and its `expires_at`; it skips each other entry and field. With a token that has not
     expired and an identifier, it sends one `GET https://cli-chat-proxy.grok.com/v1/billing?format=credits` with the
     headers of the Grok program (`Authorization: Bearer`, `x-xai-token-auth`, `x-grok-client-version`, `User-Agent`):
-    over HTTPS with the web roots of the system, with no proxy and no redirect, and it waits at most 15 seconds and
+    over HTTPS with the Mozilla web roots built into the daemon (not the store of the system), with no proxy and no redirect, and it waits at most 15 seconds and
     reads at most 64 KiB of the answer. The token goes to that host only: never in a batch, a log line, an error text
-    or a file, and it is wiped from memory after the request. Of the answer the daemon reads only
+    or a file, and the copies that the daemon holds are wiped from memory after the request. Of the answer the daemon reads only
     `config.creditUsagePercent` and `config.currentPeriod` (`type`, `start`, `end`), as T3 Code reads them: one limit
     whose `window` is the kind of the period, whose `usedPercent` is the share (0 for a weekly or monthly period with no
     share whose start is before its end) and whose `resetsAt` is the end. The entry has no `plan` and no `profile`. A
-    failed request sends the account with no limit; no usable sign-in sends no entry of `grok`.
+    failed request sends the account with no limit; no usable sign-in sends no entry of `grok`. Until its runner of threads has answered once since the start of the daemon, the daemon sends no list of accounts, so that a list with only Grok does not delete the accounts of the runner at the hub.
   - The folders of the profiles (R-788): the daemon reads the record of its runner only when it is a
     regular file of mode 0600 of its user, of at most 8 MiB, and takes at most 6 profiles that keep the rules of a
     profile (R-784). It leaves out a folder that does not exist and, on macOS, a folder under one of the guarded

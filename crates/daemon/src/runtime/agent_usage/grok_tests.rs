@@ -220,7 +220,7 @@ async fn au_21_a_failed_request_gives_the_account_with_no_limit_and_no_token_in_
 #[tokio::test]
 async fn au_21_a_server_whose_certificate_the_system_does_not_trust_gets_no_token() {
     let (_, heard, address) = trusted_server(b"HTTP/1.1 200 OK\r\n\r\n").await;
-    // The client of the daemon, which trusts the web roots of the system only.
+    // The client of the daemon, which trusts only the Mozilla web roots built into it.
     let error = ask(&resolving_to(address), sign_in().token())
         .await
         .expect_err("refused");

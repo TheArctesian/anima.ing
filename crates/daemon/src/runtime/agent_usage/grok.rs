@@ -57,7 +57,7 @@ pub(super) enum GrokLimitError {
     NoLimit,
 }
 
-/// The client of the billing address: HTTPS only, the system's web roots, no proxy, no redirect.
+/// The client of the billing address: HTTPS only, the Mozilla web roots built into the daemon, no proxy, no redirect.
 pub(super) fn client_builder() -> ClientBuilder {
     Client::builder()
         .https_only(true)
