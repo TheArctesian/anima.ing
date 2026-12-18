@@ -3,7 +3,7 @@ import { IOS_BUNDLE_ID, listingFrom, lookupUrl } from '$lib/store-updates/app-st
 import { feedUrl, feedVersionFrom, type PhoneTarget } from '$lib/store-updates/feed';
 import type { StoreListing } from '$lib/store-updates/notice';
 import { listingFor } from '$lib/store-updates/source';
-import { isAndroid } from '$lib/platform/mobile';
+import { isAndroid, type Agent } from '$lib/platform/mobile';
 
 const ASKED_KEY = 'anima.store-updates.asked-automatic';
 
@@ -28,7 +28,7 @@ async function readPublic(url: string): Promise<unknown> {
   }
 }
 
-export function storeTarget(agent: { readonly userAgent: string } = navigator): PhoneTarget {
+export function storeTarget(agent: Agent = navigator): PhoneTarget {
   return isAndroid(agent) ? 'android' : 'ios';
 }
 
