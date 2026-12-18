@@ -262,6 +262,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-294 | The site reads no hub as gone while the server for paid hubs does not answer | A test pool service with a server for paid hubs that can be stopped | Open |
 | HT-195 | The haptics of the trackpad wheel and of a session start on an iPhone | See the entry | Open |
 | HT-192 | A remote desktop on an iPhone fills the screen and shows the pointer | See the entry | Open |
+| HT-451 | The notice of a newer version on an iPhone and an Android phone with an older build (UPD-017, task U20) | See the entry | Open |
 | HT-166 | The application updates the daemon on each build (R-437, HMD-055) | See the entry | Open |
 | HT-064 | Read the native capability report in Anima.ing Settings | See the entry | Open |
 | HT-107 | The single sessions on the page Agent usage (AIS-025, AIS-026) | See the entry | Open |
@@ -589,6 +590,19 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - Open a VNC session. Switch to a different app for 5 seconds and come back. Expected: the session is still connected, and the pointer moves.
 - Turn Wi-Fi off, so that the iPhone uses the mobile network. Switch to a different app for 1 minute and come back. Expected: the same result as after the lock.
 - If the banner shows, read it. Expected: "Hosted by Anima.ing", not an address such as 127.0.0.1, and "Check this device's network".
+
+### HT-451: the notice of a newer version on an iPhone and an Android phone with an older build (UPD-017, RLS-006, R-896; task U20)
+
+- State: Open.
+- Built: the phone app shows "Anima <version> is available" with "Update" and "Close" when a source names a higher version than the running one. The source on iOS is the public App Store lookup (`itunes.apple.com/lookup?bundleId=ing.anima.mobile`) when the application has a listing, and else the version feed `https://releases.anima.ing/ios/latest.json` (written by the job `ios-record` of `release.yml`); "Update" opens the App Store page, or the TestFlight application at `itms-beta://testflight.apple.com/join/SwDsVg4Z` for the feed (R-899). The source on Android is `https://releases.anima.ing/android/latest.json` (written by the job `feed` of `android-release.yml`, with the stable `android/Anima.apk`); "Update" opens `https://releases.anima.ing/android/Anima.apk` until a Google Play listing exists. The app checks at start, when it comes to the front, and at most every 4 hours. The person can close the notice. Under the first notice the app says once to turn on the automatic updates of the store. The web and the desktop app never load this code. Files: `apps/client/src/lib/store-updates/`, `apps/client/src/lib/desktop/store-updates/store.ts`. The tests cover the version rule, the choice of source, the reading of the answers, the interval, the one ask and the opening of the page. They do not cover a real store, a real release host (including CORS of the lookup and of the feed in the web view of a phone), the opening of the store, TestFlight or the installer of Android, a real run of the two workflows, or the automatic update of a store.
+- Needs: an iPhone with a TestFlight build older than `ios/latest.json`, and an Android phone with an APK older than `android/latest.json` (a release that ran after this change wrote both). For the App Store path, an App Store listing of `ing.anima.mobile`.
+- Open the older app on each phone. Expected: within a few seconds the notice "Anima <version> is available" shows with "Update", "Close" and the line about automatic updates.
+- Select "Close". Expected: the notice goes, and it does not return before 4 hours or the next start.
+- Close the app fully and start it. Expected: the notice shows again, and the line about automatic updates does not.
+- iPhone: select "Update". Expected: TestFlight or the App Store opens on the page of Anima. Android: select "Update". Expected: the browser downloads `Anima.apk` and Android offers to install it; do not install it.
+- Install the new version, then start the app. Expected: no notice.
+- Open `https://releases.anima.ing/ios/latest.json` and `.../android/latest.json` in a browser. Expected: `{"version":"..."}` and nothing else, and a change shows at once (no cache).
+- If the notice never shows although a feed names a higher version, record it as Failed with the phone and OS version: the web view may refuse the read (CORS).
 
 ### HT-194: the scroll wheel of the trackpad and the motion of the connection steps on an iPhone
 

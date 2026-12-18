@@ -2,6 +2,7 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { fade } from '$lib/motion/roles/transitions';
   import { press } from '$lib/motion/roles/press';
+  import StoreUpdateGate from '$lib/store-updates/StoreUpdateGate.svelte';
   import { restartLines } from './restart/stops';
   import { useUpdates } from './updates.svelte';
 
@@ -44,6 +45,8 @@
     </div>
   {/if}
 </div>
+<!-- The store form of this notice, on the iOS app only (UPD-017). -->
+<StoreUpdateGate />
 
 <style>
   .live {
