@@ -3,8 +3,8 @@ task: B8qa
 plan: docs/plans/projects-and-builds-plan.md
 machine: Stephen’s MacBook Pro (2)
 agent: Codex
-branch: fix/nightly-mac-gates
+branch: fix/nightly-reconnect
 started: 2026-12-17
 ---
 
-Stabilise the macOS daemon checks and verify nightly builds.
+Verify that stop interrupts a holder retry under macOS runner load (THR-113).
