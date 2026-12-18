@@ -36,7 +36,7 @@ export function libraryPage(provider: Provider, url: URL) {
     case 'Kindle':
       return /^\/notebook\/?$/.test(url.pathname);
     case 'Letterboxd':
-      return /^\/[\w-]+\/films\/diary\/(page\/\d+\/)?$/.test(url.pathname);
+      return /^\/[\w-]+\/(?:films\/)?diary\/(page\/\d+\/)?$/.test(url.pathname);
   }
 }
 
@@ -148,12 +148,12 @@ function letterboxd(elements: Element[]): Entry[] {
     const text = (selector: string) => clean(el.querySelector(selector)?.textContent);
     const link = (selector: string) => el.querySelector(selector)?.getAttribute('href') ?? '';
 
-    const date = link('td.td-day a, .daydate a').match(/diary\/for\/(\d{4}\/\d\d\/\d\d)/)?.[1];
+    const date = link('.col-daydate a, td.td-day a, .daydate a').match(/diary\/(?:films\/)?for\/(\d{4}\/\d\d\/\d\d)/)?.[1];
     return {
       external_id: el.getAttribute('data-viewing-id') || el.id,
-      title: text('.td-film-details h2 a, .headline-3 a, .name a'),
+      title: text('.col-production .primaryname a, .td-film-details h2 a, .headline-3 a, .name a'),
       author: '',
-      released: Number(text('.td-released span, .td-released')),
+      released: Number(text('.col-releaseyear, .td-released span, .td-released')),
       finished: date?.replaceAll('/', '-'),
     };
   });

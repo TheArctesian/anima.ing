@@ -133,7 +133,7 @@
   <legend>Connect</legend>
   <label>
     Service<select bind:value={provider} onchange={() => {value = ''; local = false;}}>
-      {#each ['Audible','Goodreads','Hardcover','StoryGraph','Kindle','Letterboxd'] as name (name)}
+      {#each ['Audible','Goodreads','Hardcover','Letterboxd'] as name (name)}
         <option>{name}</option>
       {/each}
     </select>
@@ -145,8 +145,6 @@
   {#if browser}
     <p>Experimental · Requires the desktop companion and a local sign-in. Review the record count before sending to your hub.</p>
     {#if provider === 'Audible'}<p>Use Audible US in a dedicated browser or a named profile from the unofficial audible-cli.</p>{/if}
-    {#if provider === 'Kindle'}<p>Imports books with annotations from Notebook. Use My Clippings for passages.</p>{/if}
-    {#if provider === 'StoryGraph'}<p>Imports books from Books Read.</p>{/if}
   {:else if provider === 'Hardcover'}
     <label>Public OAuth client ID<input bind:value autocomplete="off" /></label>
   {:else}

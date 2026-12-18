@@ -170,3 +170,27 @@ void test('Audible waits for the pager and reads plain titles and alternate link
     await browser.close();
   }
 });
+
+void test('Letterboxd uses viewing identity for repeat watches in the current diary layout', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const rows = ['02', '03'].map(
+      (day) => `<tr class="diary-entry-row" data-viewing-id="watch-${day}">
+   <td class="col-daydate"><a href="/me/diary/films/for/2025/04/${day}/">${day}</a></td>
+   <td class="col-production"><h2 class="primaryname"><a href="/film/one/">One</a></h2></td>
+   <td class="col-releaseyear">1960</td></tr>`,
+    );
+    await page.route('**/*', (r) => r.fulfill({ contentType: 'text/html', body: '<table>' + rows.join('') + '</table>' }));
+    const films = await collect(page, 'Letterboxd', 'https://letterboxd.com/me/diary/');
+    assert.deepEqual(
+      films.map((f) => [f.external_id, f.title, f.released, f.finished]),
+      [
+        ['watch-02', 'One', 1960, '2025-04-02'],
+        ['watch-03', 'One', 1960, '2025-04-03'],
+      ],
+    );
+  } finally {
+    await browser.close();
+  }
+});
