@@ -398,6 +398,7 @@ or a builder.
 | Task | Work | State |
 | --- | --- | --- |
 | LINK-EXIT | Choose an online Link device for system routing. The hub authorizes the caller key and the desktop manages the routing adapter. Support existing nodes and Linux nodes on the operator's Vultr account. Test loss of a peer, name resolution, IPv4 and IPv6. Check OS routing separately from proxy traffic. | Done (736430f1e). Live route and Vultr verification remain open under Internet exits in [human testing](../../need-human-testing.md). |
+| LINK-EXIT-CLOUD | Default the VPN browser to a grid. Separate managed exit availability from customer provider setup in Extensions. Keep Quick Connect free of purchases and preserve existing orders. Operator request 2026-12-17. | Not started |
 
 ## 7. Risks
 
