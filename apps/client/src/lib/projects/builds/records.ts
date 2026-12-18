@@ -34,19 +34,21 @@ function readIntent(value: unknown): BuildIntent | null {
   return { input: { request, ...selection }, job: row.job };
 }
 
-export function load(storage: Storage | null, key: string): BuildIntent[] {
+export function load(storage: Storage | null, key: string): BuildIntent[] | null {
   try {
     const raw = storage?.getItem(key);
-    if (!raw || raw.length > 8192) return [];
+    if (raw === null) return [];
+    if (!raw || raw.length > 8192) return null;
     const values: unknown = JSON.parse(raw);
-    if (!Array.isArray(values) || values.length > limit) return [];
+    if (!Array.isArray(values) || values.length > limit) return null;
     const unique = new Map<string, BuildIntent>();
     for (const value of values as unknown[]) {
       const intent = readIntent(value);
-      if (intent !== null) unique.set(intent.input.request, intent);
+      if (!intent || unique.has(intent.input.request)) return null;
+      unique.set(intent.input.request, intent);
     }
     return [...unique.values()];
-  } catch { return []; }
+  } catch { return null; }
 }
 
 export function save(storage: Storage | null, key: string, values: BuildIntent[]): boolean {
@@ -58,7 +60,7 @@ export function save(storage: Storage | null, key: string, values: BuildIntent[]
 const labels: Record<string, string> = {
   queued: 'Queued', claimed: 'Assigned', preparing: 'Preparing source',
   running: 'Building image', finishing: 'Verifying and retaining image',
-  done: 'Image ready', failed: 'Build failed', stopped: 'Stopped',
+  done: 'Build completed', failed: 'Build failed', stopped: 'Stopped',
 };
 
 export function stateWords(build: BuildReceipt | undefined): string {
