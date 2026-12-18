@@ -3,8 +3,10 @@
 //! tells its version now, or whose previous version it is, or, for a daemon with no `update`
 //! member, the release that the hub would tell it (`rollout::release::served`, R-908 item 4). The record
 //! is checked again with the public key in the program before it goes out (ROL-007). A file request
-//! holds the turn of its device and one of the two file turns until its last byte went out, and no
-//! turn on the database. Neither the token nor the bytes reach a log (LOG-007).
+//! waits at most a minute for one of the two file turns, and holds it and the turn of its device
+//! until its last byte went out, no longer than 10 minutes and no slower than the rate of that
+//! deadline (`rollout::release::start_sending`, U11 review F1); it holds no turn on the database.
+//! Neither the token nor the bytes reach a log (LOG-007).
 
 use std::{net::IpAddr, time::Duration};
 
@@ -18,7 +20,7 @@ use axum::{
 };
 use chrono::{DateTime, Utc};
 use daemon_core::wire::{RefusalCode, UpdateRequest};
-use futures_util::StreamExt as _;
+use futures_util::{StreamExt as _, future::ready};
 use tokio_util::io::ReaderStream;
 
 use super::{
@@ -31,8 +33,11 @@ use super::{
 };
 use crate::fleet::rollout::{
     self,
-    release::{Kept, program_file, public_key, record_answer, served},
+    release::{
+        FILE_TURN_WAIT, Kept, program_file, public_key, record_answer, served, start_sending,
+    },
 };
+use crate::ids::DeviceId;
 
 pub(super) const RECORD_PATH: &str = "/daemon/v1/update/record";
 pub(super) const FILE_PATH: &str = "/daemon/v1/update/file";
@@ -77,22 +82,22 @@ async fn serve(state: DaemonState, request: Request, part: Part) -> Response {
         Part::File => Route::UpdateFile,
     };
     match released(&state, (&parts.headers, body), address, now).await {
-        Ok((kept, turn)) => match part {
+        Ok((kept, held)) => match part {
             Part::Record => record_reply(&kept),
-            Part::File => file_reply(&state, &kept, turn).await,
+            Part::File => file_reply(&state, &kept, held).await,
         },
         Err(Stop::Refused(RefusalCode::NoRelease, _)) => refusals::answer(RefusalCode::NoRelease),
         Err(stop) => state.stopped(stop, (route, client), now).await,
     }
 }
 
-/// The kept release that the device of the bearer may get, with the turn of its device.
+/// The kept release that the device of the bearer may get, with the device and its turn.
 async fn released(
     state: &DaemonState,
     (headers, body): (&HeaderMap, Body),
     address: Turn<IpAddr>,
     now: DateTime<Utc>,
-) -> Result<(Kept, Turn<crate::ids::DeviceId>), Stop> {
+) -> Result<(Kept, (DeviceId, Turn<DeviceId>)), Stop> {
     let token =
         credential::bearer(headers).ok_or(Stop::Refused(RefusalCode::TokenRefused, None))?;
     let Admitted { device, turn, .. } = admit(state, &token, address, now).await?;
@@ -144,7 +149,7 @@ async fn released(
     )
     .cloned()
     .ok_or_else(no_release)?;
-    Ok((kept, turn))
+    Ok((kept, (device, turn)))
 }
 
 fn record_reply(kept: &Kept) -> Response {
@@ -154,26 +159,23 @@ fn record_reply(kept: &Kept) -> Response {
     )
 }
 
-/// The bytes of the program file; the turn of the device and a file turn end with the last byte.
+/// The bytes of the program file; the turn of the device and a file turn end with the last byte,
+/// or earlier when the file goes too slowly or too long.
 async fn file_reply(
     state: &DaemonState,
     kept: &Kept,
-    turn: Turn<crate::ids::DeviceId>,
+    (device, turn): (DeviceId, Turn<DeviceId>),
 ) -> Response {
-    let Some(permit) = state.file_turns.take() else {
+    let Some(file_turn) = state.file_turns.take(device, FILE_TURN_WAIT).await else {
         return busy();
     };
     let Ok((opened, length)) = program_file(kept).await else {
         return refusals::answer(RefusalCode::NoRelease);
     };
-    let held = (turn, permit);
-    let ends = tokio::time::sleep(FILE_DEADLINE);
-    let stream = ReaderStream::new(opened)
-        .take_until(ends)
-        .map(move |chunk| {
-            let _held = &held;
-            chunk
-        });
+    let counted = start_sending((turn, file_turn), FILE_DEADLINE);
+    let stream = ReaderStream::new(opened).take_while(move |chunk| {
+        ready(counted.counts(chunk.as_ref().map_or(0, bytes::Bytes::len)))
+    });
     let headers = [
         (header::CONTENT_TYPE, "application/octet-stream".to_owned()),
         (header::CONTENT_LENGTH, length.to_string()),

@@ -14,6 +14,7 @@ use anima_hub::{
         access,
         events::Bus,
         metrics::{Feed, daemon_router},
+        rollout::release::FileTurns,
     },
     logged, router,
     schema::build_schema,
@@ -74,7 +75,7 @@ fn configured(pool: &PgPool, clock: Arc<dyn Clock>, config: Option<Config>) -> R
         (pool.clone(), bus.clone(), clock.clone()),
         Feed::new(),
         crate::hub::test_vault(),
-        None,
+        (None, FileTurns::default()),
     )
     .layer(axum::Extension(reads))
     .layer(axum::Extension(

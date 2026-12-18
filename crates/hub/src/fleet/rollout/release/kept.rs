@@ -7,9 +7,14 @@
 //! fetches the release of the version it goes back to (ROL-017, ROL-027). Each read checks the record and the file
 //! again with the public key, and a folder that fails the check is removed: the folder is a copy of
 //! the release host, not a source of trust (ROL-007).
+//!
+//! Two programs can use one folder (the hub and `anima-hub update fetch`, or a second hub). The
+//! open, the keep and the prune hold a lock on the file `.lock` of the folder, and each incoming
+//! folder holds a lock on its own `.lock` while its fetch runs, so an open removes only the
+//! incoming folder of a fetch that stopped (U11 review, F5).
 
 use std::{
-    fs,
+    fs::{self, TryLockError},
     io::{self, Read as _},
     path::{Path, PathBuf},
 };
@@ -35,6 +40,9 @@ const KEPT_FOR_EACH_TARGET: usize = 2;
 /// The start of the name of a folder that a release comes in through.
 const INCOMING: &str = ".incoming-";
 
+/// The lock file of the folder, and of each incoming folder.
+const LOCK: &str = ".lock";
+
 /// One verified release in the folder.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Kept {
@@ -56,9 +64,36 @@ pub struct Shelf {
     root: PathBuf,
 }
 
-/// A private folder in which one release comes in; dropped, it is removed.
-pub(super) struct Incoming {
+/// A private folder in which one release comes in; dropped, it is removed and its lock ends.
+pub(in crate::fleet::rollout) struct Incoming {
     folder: tempfile::TempDir,
+    _owner: fs::File,
+}
+
+/// Holds the lock of `folder` until the file is dropped; it waits for a different holder.
+fn locked(folder: &Path) -> io::Result<fs::File> {
+    let file = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(folder.join(LOCK))?;
+    file.lock()?;
+    Ok(file)
+}
+
+/// True when no fetch holds the incoming `folder`: it has no lock file, or nobody holds its lock.
+fn abandoned(folder: &Path) -> io::Result<bool> {
+    let file = match fs::File::open(folder.join(LOCK)) {
+        Ok(file) => file,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(true),
+        Err(error) => return Err(error),
+    };
+    match file.try_lock() {
+        Ok(()) => Ok(true),
+        Err(TryLockError::WouldBlock) => Ok(false),
+        Err(TryLockError::Error(error)) => Err(error),
+    }
 }
 
 /// The text of a target in K8 Section 8.1 and in the paths of the release host.
@@ -199,24 +234,26 @@ impl Shelf {
             .find_map(|(version, _)| self.release(public, target, version))
     }
 
-    /// Opens the folder, made private when it is new, and removes what a stopped fetch left.
+    /// Opens the folder, made private when it is new, and removes what a stopped fetch left; the
+    /// incoming folder of a fetch that runs stays.
     ///
     /// # Errors
     ///
-    /// The folder cannot be made or read.
+    /// The folder cannot be made, read or locked.
     pub fn open(root: &Path) -> io::Result<Self> {
         let mut builder = fs::DirBuilder::new();
         builder.recursive(true);
         #[cfg(unix)]
         std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
         builder.create(root)?;
+        let _folder = locked(root)?;
         for entry in fs::read_dir(root)? {
             let entry = entry?;
-            let stale = entry
+            let incoming = entry
                 .file_name()
                 .to_str()
                 .is_some_and(|name| name.starts_with(INCOMING));
-            if stale {
+            if incoming && abandoned(&entry.path())? {
                 fs::remove_dir_all(entry.path())?;
             }
         }
@@ -225,18 +262,28 @@ impl Shelf {
         })
     }
 
-    /// A new private folder for one release that comes in.
+    /// A new private folder for one release that comes in, locked until it is dropped or kept.
     ///
     /// # Errors
     ///
-    /// The folder cannot be made.
-    pub(super) fn incoming(&self) -> io::Result<Incoming> {
+    /// The folder cannot be made or locked.
+    pub(in crate::fleet::rollout) fn incoming(&self) -> io::Result<Incoming> {
+        let _folder = locked(&self.root)?;
+        self.fresh_incoming()
+    }
+
+    /// [`Shelf::incoming`] for a caller that holds the lock of the folder already.
+    fn fresh_incoming(&self) -> io::Result<Incoming> {
         let mut builder = tempfile::Builder::new();
         builder.prefix(INCOMING);
         #[cfg(unix)]
         builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o700));
         let folder = builder.tempdir_in(&self.root)?;
-        Ok(Incoming { folder })
+        let owner = locked(folder.path())?;
+        Ok(Incoming {
+            folder,
+            _owner: owner,
+        })
     }
 
     /// Gives `incoming` its place as the folder of `release`. A folder of the same release that is
@@ -247,14 +294,17 @@ impl Shelf {
     ///
     /// A rename failed.
     pub(super) fn keep(&self, incoming: Incoming, release: Release) -> Result<PathBuf, FetchError> {
+        let _folder = locked(&self.root)?;
         let target = self.root.join(target_text(release.target));
         fs::create_dir_all(&target)?;
         let place = target.join(release.version.to_string());
-        let replaced = self.incoming()?;
+        let replaced = self.fresh_incoming()?;
         if place.exists() {
             fs::rename(&place, replaced.path().join("before"))?;
         }
-        fs::rename(incoming.folder.keep(), &place)?;
+        fs::remove_file(incoming.path().join(LOCK))?;
+        let Incoming { folder, _owner } = incoming;
+        fs::rename(folder.keep(), &place)?;
         drop(replaced);
         Ok(place)
     }
@@ -266,6 +316,7 @@ impl Shelf {
     ///
     /// The folder cannot be read, or a removal failed.
     pub fn prune(&self, needed: &[Wanted]) -> io::Result<()> {
+        let _folder = locked(&self.root)?;
         for target in [Target::LinuxX8664, Target::DarwinUniversal] {
             let versions = versions_of(&self.root.join(target_text(target)))?;
             for (version, stale) in versions.into_iter().skip(KEPT_FOR_EACH_TARGET) {
@@ -299,7 +350,7 @@ impl Shelf {
 }
 
 impl Incoming {
-    pub(super) fn path(&self) -> &Path {
+    pub(in crate::fleet::rollout) fn path(&self) -> &Path {
         self.folder.path()
     }
 }

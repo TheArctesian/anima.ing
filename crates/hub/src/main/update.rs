@@ -2,7 +2,9 @@
 //! host, checks it with the public key in this program, and keeps it in the folder (ROL-006 to
 //! ROL-008). Without a version it reads the release of this hub (ROL-051). It needs no secret and
 //! no other setting of the hub; it prints the target, the version and the size, never bytes of the
-//! release.
+//! release. It removes no release: only the hub knows which versions its machines run or keep
+//! (ROL-017), so the hub removes them, and writes `rollout.releases`, at its next read of the
+//! release host (U11 review, F5).
 
 use std::{collections::BTreeMap, path::Path};
 
@@ -43,10 +45,6 @@ pub(super) async fn run(
     };
     let wanted = Wanted { version, target };
     let kept = fetch(host, wanted, &public, &shelf).await?;
-    // The release just fetched stays; each other one below the two highest goes (ROL-008).
-    shelf
-        .prune(&[wanted])
-        .map_err(|error| StartError::Folder(error.kind()))?;
     Ok(format!(
         "Kept: anima-daemon {} for {named} of {} bytes, checked with the public key of this program.",
         kept.release.version, kept.size

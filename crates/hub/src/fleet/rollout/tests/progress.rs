@@ -142,22 +142,24 @@ fn rol_039_the_rollout_can_finish_without_the_machines_that_are_not_connected() 
 }
 
 #[test]
-fn rol_028_a_step_does_not_wait_for_a_machine_that_the_hub_tells_nothing() {
-    let mut held = machine(1);
-    held.held = true;
-    let mut gone = machine(1);
-    gone.said = None;
-    let mut ended = machine(1);
-    ended.reach = Reach::TokenEnded;
-    let off = with_said(machine(1), |said| said.switch_on = false);
-    for left in [held, gone, ended, off] {
+fn rol_028_a_later_step_does_not_wait_for_a_machine_that_the_hub_tells_nothing() {
+    let leaving = |number: u8| {
+        let mut held = machine(number);
+        held.held = true;
+        let mut gone = machine(number);
+        gone.said = None;
+        let mut ended = machine(number);
+        ended.reach = Reach::TokenEnded;
+        let off = with_said(machine(number), |said| said.switch_on = false);
+        [held, gone, ended, off]
+    };
+    // The first step is proved by its machine; a first step with no pass waits (U11 F3, review.rs).
+    let first = good(rollout(2, Pace::PRESSED), 0, 0);
+    for (left, other) in leaving(2).into_iter().zip(leaving(3)) {
         assert_eq!(standing(&left, version(NEW)), Standing::Left);
-        assert_eq!(
-            next(&rollout(1, Pace::PRESSED), &[left], at(60)),
-            Next::Good(0)
-        );
+        let machines = [updated(machine(1), NEW), left, other];
+        assert_eq!(next(&first, &machines, at(60)), Next::Good(1));
     }
-    assert_eq!(next(&rollout(1, Pace::PRESSED), &[], at(60)), Next::Good(0));
 }
 
 #[test]

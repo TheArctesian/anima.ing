@@ -8,7 +8,7 @@ use axum::{
     body::Body,
     http::{Request, StatusCode},
 };
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, DurationRound as _, TimeDelta, Utc};
 use daemon_core::wire::DaemonToken;
 use http_body_util::BodyExt as _;
 use serde_json::{Value, json};
@@ -23,11 +23,13 @@ use crate::{
     },
 };
 
+/// A batch at `now` with an update member; its point is on the 10-second step of a batch (K8).
 fn batch(now: DateTime<Utc>) -> Value {
+    let at = now.duration_trunc(TimeDelta::seconds(10)).unwrap();
     json!({
         "device": pve().to_string(),
         "series": [{ "kind": "cpu_percent" }],
-        "points": [{ "at": now.format("%Y-%m-%dT%H:%M:%SZ").to_string(), "mean": [5.0] }],
+        "points": [{ "at": at.format("%Y-%m-%dT%H:%M:%SZ").to_string(), "mean": [5.0] }],
         "update": {
             "target": "linux-x86_64",
             "switch": "on",
@@ -161,7 +163,7 @@ async fn r_908_a_rollback_of_the_daemon_puts_its_update_check_down(pool: PgPool)
     assert!(push(&pool, now, &token, &batch(now)).await.is_success());
     assert_eq!(update_check(&pool).await, (1, Some("down".to_owned())));
 
-    let later = now + chrono::TimeDelta::seconds(30);
+    let later = now + TimeDelta::seconds(30);
     assert!(push(&pool, later, &token, &batch(later)).await.is_success());
     assert_eq!(
         update_check(&pool).await.0,
@@ -178,7 +180,7 @@ async fn r_908_a_daemon_that_no_longer_updates_itself_loses_its_update_check(poo
     let now = database_now(&pool).await;
     let token = enrolled_pve(&pool, now, 46).await;
     assert!(push(&pool, now, &token, &batch(now)).await.is_success());
-    let later = now + chrono::TimeDelta::seconds(30);
+    let later = now + TimeDelta::seconds(30);
     let mut legacy = batch(later);
     legacy.as_object_mut().unwrap().remove("update");
     assert!(push(&pool, later, &token, &legacy).await.is_success());

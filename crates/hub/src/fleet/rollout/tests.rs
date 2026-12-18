@@ -2,6 +2,7 @@ mod instruction;
 mod membership;
 mod progress;
 mod release;
+mod review;
 mod said;
 mod serving;
 mod state;

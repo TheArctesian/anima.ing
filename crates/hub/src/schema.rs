@@ -112,6 +112,9 @@ pub struct Dependencies {
     /// The hub's one book of requests for the copy of a sign-in (K8 Sections 14.3 to 14.5): the
     /// daemon routes get a clone of this same value, and `main.rs` closes it when the hub stops.
     pub sign_in_copies: bots::sign_ins::requests::CopyRequests,
+    /// The turns of the daemon file route (K8 Section 8.3): the daemon routes and the rollouts
+    /// get a clone of this same value, so a rollout sees which machines get a file now.
+    pub file_turns: crate::fleet::rollout::release::FileTurns,
 }
 
 /// Put each dependency into the schema data, with the devices loaders (WP-06 H-2);
@@ -157,6 +160,7 @@ fn schema_builder(dependencies: Dependencies) -> Builder {
         session_reads,
         bot_nodes,
         sign_in_copies,
+        file_turns: _,
     } = dependencies;
     let builder = harden(
         Schema::build(

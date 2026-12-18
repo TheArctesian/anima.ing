@@ -226,7 +226,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (436)
+## 4. Checks that only the operator can do (435)
 
 | Check | What |
 | --- | --- |
@@ -619,7 +619,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-449 | The restart into an update when idle (U18) |
 | HT-448 | The web page offers the new build and reloads by itself (U19, UPD-016) |
 | HT-NEW-u6hubrollout | A rollout of a real daemon release updates two machines and rolls one back (U6-hub) |
-| HT-464 | The hub reads, checks and keeps a published daemon release (U6-hub) |
 | HT-455 | Anima OS updates itself with no person (OS5-A2, check 1) |
 | HT-459 | A job and a live session hold the restart (OS5-A3, check 2) |
 | HT-461 | A release that fails its gate falls back and is not tried again (OS5-A4, check 3) |

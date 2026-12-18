@@ -19,5 +19,6 @@ pub fn spawn(dependencies: &Dependencies) -> Vec<JoinHandle<()>> {
         clock: dependencies.clock.clone(),
         folder: folder.clone(),
         origin: origin.clone(),
+        file_turns: dependencies.file_turns.clone(),
     })
 }

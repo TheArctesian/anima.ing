@@ -1,9 +1,12 @@
 //! One turn of the rollouts: the open rollout takes its next move (ROL-026, ROL-027, ROL-039), and
 //! the hub starts the automatic rollout of its own version when none is open (ROL-046, ROL-047).
 //! A rollout reads each machine from what its newest batch said; a machine with no batch in
-//! 30 seconds is not connected and leaves its step (ROL-039).
+//! 30 seconds is not connected and leaves its step (ROL-039), unless the hub sends it a file now.
+
+use std::net::{IpAddr, Ipv4Addr};
 
 use chrono::{DateTime, Utc};
+use serde_json::json;
 use sqlx::PgPool;
 
 use super::super::{
@@ -12,36 +15,63 @@ use super::super::{
     model::{Machine, Release},
     progress::{Next, next},
     push::stopped_at,
-    release::hub_release,
     steps::planned_steps,
     store::{self, Automatically, Begun, Mark, Opening, RecordedRollout, StepMark},
     window::may_start,
 };
-use crate::fleet::{
-    devices,
-    events::{self, ActorKind, Bus, NewEvent, Severity, Source},
+use crate::{
+    fleet::{
+        builds::Version,
+        devices,
+        events::{
+            self, ActorKind, AuditAction, AuditTarget, Bus, ClientAddr, NewEvent, Operator,
+            Severity, Source, Trail, TrailEntry,
+        },
+    },
+    ids::DeviceId,
 };
+
+/// The address of the audit entry of an automatic start: no person and no address asked (LOG-014).
+const HUB_CLIENT: ClientAddr = ClientAddr(IpAddr::V4(Ipv4Addr::LOCALHOST));
+
+/// What one turn reads from outside the database: the time, the release version of this program
+/// (ROL-051; `None` for a build with none), and the devices that ask for a file or get one now.
+#[derive(Clone, Debug)]
+pub struct Tick {
+    pub now: DateTime<Utc>,
+    pub hub_version: Option<Version>,
+    pub sending: Vec<DeviceId>,
+}
 
 /// Moves the open rollout one step, or starts the automatic one.
 ///
 /// # Errors
 ///
 /// The database failed.
-pub(super) async fn advance(db: &PgPool, bus: &Bus, now: DateTime<Utc>) -> Result<(), Error> {
+pub async fn advance(db: &PgPool, bus: &Bus, tick: Tick) -> Result<(), Error> {
+    let now = tick.now;
     let (setting, _) = store::read(db).await?;
     let hubs = devices::hub_computers(db).await.map_err(Error::Devices)?;
     let machines: Vec<Machine> = store::machines(db)
         .await?
         .iter()
-        .map(|recorded| recorded.machine(now, false).on_hubs(&hubs))
+        .map(|recorded| {
+            recorded
+                .machine(now, false)
+                .on_hubs(&hubs)
+                .sending(&tick.sending)
+        })
         .collect();
     let rollouts = store::newest(db).await?;
     let open = rollouts
         .iter()
         .find(|rollout| matches!(rollout.phase(), Phase::Running | Phase::Paused));
     let Some(open) = open else {
-        if setting.automatically != Automatically::Off {
-            start_automatic(db, &machines, &rollouts, now).await?;
+        if let (Some(version), true) = (
+            tick.hub_version,
+            setting.automatically != Automatically::Off,
+        ) {
+            start_automatic((db, bus), &machines, (&rollouts, version), now).await?;
         }
         return Ok(());
     };
@@ -70,7 +100,7 @@ pub(super) async fn advance(db: &PgPool, bus: &Bus, now: DateTime<Utc>) -> Resul
 async fn halt(
     db: &PgPool,
     bus: &Bus,
-    (rollout, device): (&RecordedRollout, crate::ids::DeviceId),
+    (rollout, device): (&RecordedRollout, DeviceId),
     now: DateTime<Utc>,
 ) -> Result<(), Error> {
     let name = devices::get(db, device)
@@ -94,24 +124,25 @@ async fn halt(
     stopped_at((db, bus), device, now).await
 }
 
-/// Starts the automatic rollout of this program's own version once: only for a held release that
-/// an automatic rollout may take (ROL-036), and never again for the same version (ROL-050).
+/// Starts the automatic rollout of this program's own `version` once: only when each held record
+/// of the version may be taken by an automatic rollout (ROL-036), and never again for the same
+/// version (ROL-050). The start writes its audit entry and its event in its own transaction
+/// (ROL-022, ROL-052, LOG-005).
 async fn start_automatic(
-    db: &PgPool,
+    (db, bus): (&PgPool, &Bus),
     machines: &[Machine],
-    rollouts: &[RecordedRollout],
+    (rollouts, version): (&[RecordedRollout], Version),
     now: DateTime<Utc>,
 ) -> Result<(), Error> {
-    let Some(version) = hub_release() else {
-        return Ok(());
-    };
     if rollouts.iter().any(|rollout| rollout.version == version) {
         return Ok(());
     }
     let held = store::held(db).await?;
-    let takes = held
+    let of_version: Vec<&store::Held> = held
         .iter()
-        .any(|one| one.release.version == version && !one.restore_needed);
+        .filter(|one| one.release.version == version)
+        .collect();
+    let takes = !of_version.is_empty() && of_version.iter().all(|one| !one.restore_needed);
     if !takes {
         return Ok(());
     }
@@ -128,6 +159,19 @@ async fn start_automatic(
     let mut tx = db.begin().await?;
     // A press that opened a rollout meanwhile wins; the transaction is dropped.
     if let Opening::Opened(_) = store::begin(&mut tx, begun, now).await? {
+        let count = steps.iter().map(Vec::len).sum::<usize>();
+        let entry = TrailEntry {
+            source: Source::Hub,
+            severity: Severity::Info,
+            device: None,
+            message: format!("Automatic rollout of daemon {version} started to {count} machines."),
+            action: AuditAction::Start,
+            target: AuditTarget::Setting("updates.rollout"),
+            change: json!({ "version": version.to_string(), "machines": count, "automatic": true }),
+        };
+        Trail::new(bus, (Operator::hub(), HUB_CLIENT), now)
+            .write(&mut tx, entry)
+            .await?;
         tx.commit().await?;
     }
     Ok(())

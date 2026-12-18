@@ -322,7 +322,8 @@ pub enum StepMark {
     Good(usize),
 }
 
-/// Keeps the start or the good end of one step (ROL-026).
+/// Keeps the start or the good end of one step (ROL-026), only while the rollout runs: a pause, a
+/// stop, a halt or a rollback that came after the turn read the rollout wins (ROL-027, U11 review F6).
 ///
 /// # Errors
 ///
@@ -339,7 +340,9 @@ pub async fn mark_step(
     };
     sqlx::query(&format!(
         "UPDATE rollout.steps SET {column} = COALESCE({column}, $3) \
-         WHERE rollout_id = $1 AND position = $2"
+         WHERE rollout_id = $1 AND position = $2 \
+         AND EXISTS (SELECT 1 FROM rollout.rollouts r WHERE r.id = $1 \
+             AND r.paused_at IS NULL AND r.stopped_at IS NULL AND r.rolled_back_at IS NULL)"
     ))
     .bind(id)
     .bind(i32::try_from(position).unwrap_or(i32::MAX))

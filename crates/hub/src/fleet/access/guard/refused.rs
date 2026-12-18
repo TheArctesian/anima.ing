@@ -205,7 +205,7 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 159] = [
     "agentSignInSources",
     // The content of an agent session can hold a secret: a person reads it (THR-029, MCP-004).
     "agentSessionContent",
-    // A rollout replaces the program of the machines of the hub, a hold and a "Try again" decide
+    // A rollout replaces the program of the machines of the hub, a hold and a new try decide
     // what a machine runs, and the setting starts rollouts by itself: a person only (OD-ROL-9,
     // ROL-052, R-900).
     "startRollout",

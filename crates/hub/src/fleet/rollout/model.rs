@@ -85,6 +85,20 @@ impl Machine {
             ..self
         }
     }
+
+    /// The machine, connected while it asks for a file or gets one: its file request holds the
+    /// turn of its device, so its pushes wait, and the hub knows it is there (U11 review, F3).
+    #[must_use]
+    pub fn sending(self, devices: &[DeviceId]) -> Self {
+        if self.reach == Reach::NotConnected && devices.contains(&self.device) {
+            Self {
+                reach: Reach::Connected,
+                ..self
+            }
+        } else {
+            self
+        }
+    }
 }
 
 /// One verified release that the hub holds for one target (ROL-003, ROL-007).

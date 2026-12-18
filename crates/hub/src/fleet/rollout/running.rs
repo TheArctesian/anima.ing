@@ -1,7 +1,7 @@
 //! The background work of the rollouts: the read of the release host every 4 hours (`reading`)
 //! and the turn that moves each open rollout and starts the automatic one (`advance`).
 
-mod advance;
+pub(in crate::fleet::rollout) mod advance;
 mod reading;
 
 use std::{path::PathBuf, sync::Arc, time::Duration};
@@ -9,6 +9,7 @@ use std::{path::PathBuf, sync::Arc, time::Duration};
 use sqlx::PgPool;
 use tokio::{task::JoinHandle, time::MissedTickBehavior};
 
+use super::release::{FileTurns, hub_release};
 use crate::{clock::Clock, fleet::events::Bus};
 
 /// The time between two reads of the release host (ROL-006).
@@ -27,6 +28,8 @@ pub struct Rollouts {
     pub folder: PathBuf,
     /// The origin of the release host (ROL-006).
     pub origin: String,
+    /// The turns of the file route, to see which machines get a file now (U11 review, F3).
+    pub file_turns: FileTurns,
 }
 
 /// Starts the read of the release host, the first one now, and the turns of the rollouts.
@@ -59,8 +62,12 @@ pub fn spawn(rollouts: &Rollouts) -> Vec<JoinHandle<()>> {
             ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
             loop {
                 ticks.tick().await;
-                let now = turning.clock.now();
-                if let Err(error) = advance::advance(&turning.db, &turning.bus, now).await {
+                let tick = advance::Tick {
+                    now: turning.clock.now(),
+                    hub_version: hub_release(),
+                    sending: turning.file_turns.sending(),
+                };
+                if let Err(error) = advance::advance(&turning.db, &turning.bus, tick).await {
                     let fault = error.fault();
                     tracing::warn!(job = "rollout_advance", fault, "scheduled job failed");
                 }

@@ -44,7 +44,8 @@ pub fn instruction(machine: &Machine, aim: Aim, held: &[Release]) -> Option<Inst
     let installed = machine.installed?;
     match aim {
         Aim::Back => {
-            let version = said.previous.filter(|previous| *previous != installed)?;
+            // A rollback goes only down (ROL-012), so a claimed higher `previous` gets nothing.
+            let version = said.previous.filter(|previous| *previous < installed)?;
             Some(Instruction {
                 version,
                 again: false,

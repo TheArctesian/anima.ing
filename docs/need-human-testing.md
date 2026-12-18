@@ -35,7 +35,6 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | --- | --- | --- | --- |
 | HT-NEW-u6hubrollout | A rollout of a real daemon release updates two machines and rolls one back (U6-hub) | A hub of this branch with `ANIMA_RELEASE_STORE`, two Linux machines with daemons of the U6-daemon branch, and a published daemon release above their version | Open |
 | HT-464 | The hub reads, checks and keeps a published daemon release (U6-hub) | A computer with an `anima-hub` program of this branch and network access to `releases.anima.ing` | Open |
-| HT-464 | The hub reads, checks and keeps a published daemon release (U6-hub) | A computer with an `anima-hub` program of this branch and network access to `releases.anima.ing` | Open |
 | HT-449 | The desktop app restarts by itself into a downloaded update when idle (U18) | A released build one version below a published one, on a Mac and on a Linux computer | Open |
 | HT-447 | Device Storage, chart pinning, Projects, Builds and Logs | Desktop nightly with a reporting device and a connected project | Open |
 | HT-446 | Local Chat and Code in the desktop model picker (CH23) | Registered Linux or macOS desktop, Claude Code and a local model with Messages tool support | Open |
@@ -13099,8 +13098,14 @@ release.
    machine is never the first machine, and it updates alone in the last step.
 10. Start the hub with a machine that runs a version that is not on the release host (for example a local build).
     Expected: `anima update status` prints "Missing on host" with that version and target.
+11. Enrol enough machines that a step after the first has three machines or more (`anima update status` shows the
+    steps of the rollout), and start a rollout of a daemon file of more than 100 MB. Expected: two machines get their file at once and the third waits up to one
+    minute for a turn; no machine shows "not connected" while it waits or downloads, and the step does not become
+    good before each machine passed its check (U11 review, F1 and F3).
+12. During a download, slow the link of one machine below 400 KB/s (for example `tc qdisc add dev <link> root tbf
+    rate 3mbit burst 32kbit latency 400ms` on the machine). Expected: after about 30 seconds the hub ends that file,
+    the other machines get their turns, and the slow machine tries again (U11 review, F1).
 
-## HT-464 — The hub reads, checks and keeps a published daemon release (U6-hub)
 ## HT-455 — Anima OS updates itself with no person (OS5-A2, check 1)
 
 Status: Open. Built: `crates/anima-os-update/src/unattended.rs`, `os/modules/updates.nix` (timer `anima-update-unattended`). The unit tests do not restart a real system. Record: [unattended updates](research/spare-computer-os/unattended-updates-2026-12-17.md). The harness `os/tests/vm/unattended_test.py` runs checks 1 to 4 and part of check 6 in one run of about 40 minutes.
