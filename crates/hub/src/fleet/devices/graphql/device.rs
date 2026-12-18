@@ -13,8 +13,8 @@ use super::{
     screen_sharing::ScreenSharingSetupOf,
     ssh::DeviceSsh,
     standing::{
-        BatteriesOf, ChecksOf, DaemonNeedOf, DaemonVersionOf, GpusOf, ReadingsOf, ResolvedIpOf,
-        StaleOf, StatusOf, SuggestionsOf, UptimeOf, WebInterfacesOf, WorkOf,
+        BatteriesOf, ChecksOf, DaemonBuildOf, DaemonNeedOf, DaemonVersionOf, GpusOf, ReadingsOf,
+        ResolvedIpOf, StaleOf, StatusOf, SuggestionsOf, UptimeOf, WebInterfacesOf, WorkOf,
     },
 };
 use crate::{
@@ -282,6 +282,19 @@ impl Device {
             return Ok(None);
         }
         schema_dependency::<DataLoader<DaemonVersionOf>>(ctx)?
+            .load_one(self.id)
+            .await
+            .map_err(internal)
+    }
+
+    /// The build of the device's daemon from its last batch, when the source is DAEMON: a known
+    /// version, the commit, the architecture and the updater; null for a daemon older than
+    /// R-897, one that has not pushed since its token was made, and any other source (ROL-051).
+    async fn daemon_build(&self, ctx: &Context<'_>) -> Result<Option<metrics::DaemonBuild>> {
+        if self.metrics_source != MetricsSource::Daemon {
+            return Ok(None);
+        }
+        schema_dependency::<DataLoader<DaemonBuildOf>>(ctx)?
             .load_one(self.id)
             .await
             .map_err(internal)

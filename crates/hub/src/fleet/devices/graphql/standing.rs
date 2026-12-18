@@ -14,8 +14,9 @@ pub use self::interfaces::{
 };
 pub use self::loaders::{ChecksOf, ResolvedIpOf, StatusOf, UptimeOf};
 pub use self::metrics::{
-    BatteriesOf, DaemonNeedOf, DaemonVersionOf, GpusOf, ReadingsOf, StaleOf, batteries_loader,
-    daemon_need_loader, daemon_version_loader, gpus_loader, readings_loader, stale_loader,
+    BatteriesOf, DaemonBuildOf, DaemonNeedOf, DaemonVersionOf, GpusOf, ReadingsOf, StaleOf,
+    batteries_loader, daemon_build_loader, daemon_need_loader, daemon_version_loader, gpus_loader,
+    readings_loader, stale_loader,
 };
 pub use self::work::{WorkOf, work_loader};
 pub(super) use self::{

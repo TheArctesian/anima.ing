@@ -17,6 +17,7 @@ const DEVICE: SideDevice = {
   metricsSource: 'DAEMON',
   metricsStale: false,
   daemonVersion: '0.8.14',
+  daemonBuild: null,
   sessionLimit: 4,
   ssh: { enabled: true, hostKey: { algorithm: 'ssh-ed25519', fingerprintSha256: 'abc', firstSeenAt: '2026-11-01T00:00:00Z' }, port: 22, username: 'okita' },
   rdp: { enabled: false, port: 3389 },
@@ -60,7 +61,13 @@ it('R-224, MET-018: the daemon line says the version and whether it sends, or wh
 });
 
 it('R-224, RA-036: the card About gives the system, the kind, the daemon and the session limit', () => {
-  expect(aboutFacts(DEVICE).map((fact) => fact.text)).toEqual(['Pop!_OS', 'Workstation', '0.8.14, sending metrics', 'At most 4 at once']);
+  expect(aboutFacts(DEVICE).map((fact) => fact.text)).toEqual([
+    'Pop!_OS',
+    'Workstation',
+    '0.8.14, sending metrics',
+    'Needs a manual installation',
+    'At most 4 at once',
+  ]);
   expect(aboutFacts({ ...DEVICE, sessionLimit: null }).at(-1)?.text).toBe('No limit');
 });
 

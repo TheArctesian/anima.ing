@@ -18,6 +18,12 @@ query DeviceGet($id: ID!) {
       at
     }
     daemonVersion
+    daemonBuild {
+      versionKnown
+      commit
+      architecture
+      updater
+    }
     daemonNeed
     deviceKeys {
       keyId
