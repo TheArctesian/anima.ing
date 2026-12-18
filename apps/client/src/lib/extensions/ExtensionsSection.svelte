@@ -2,7 +2,7 @@
   import { asset } from '$app/paths';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import ProviderSetup from '$lib/vpn/exits/ProviderSetup.svelte';
+  import ProviderSetup from '$lib/vpn/cloud/ProviderSetup.svelte';
   import Switch from '$lib/forms/switch/Switch.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import Icon from '$lib/icons/Icon.svelte';

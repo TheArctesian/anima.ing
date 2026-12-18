@@ -8,7 +8,7 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import ManagedAvailability from './ManagedAvailability.svelte';
+  import ManagedAvailability from '../cloud/ManagedAvailability.svelte';
   import Protection from './Protection.svelte';
   import Profiles from './Profiles.svelte';
   import CloudExit from './CloudExit.svelte';
