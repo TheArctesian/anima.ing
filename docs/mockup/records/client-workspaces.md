@@ -16,3 +16,5 @@
 - Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.
 
 - Compared: `18f253ccd` (2026-12-17). The Projects panel shows the source recovery row from Projects v2, frame 6, below the Hub history. Desktop releases keep their own controls. Synthetic panel checks only. Native checks remain open.
+
+- Compared: `bfe32f03e` (2026-12-17). The Projects build history uses Projects v2 frame 5 for exact source inspection. Synthetic WebKit checks only. Native checks remain open.
