@@ -183,8 +183,6 @@
       sessions.deselect();
     }
 
-
-
     return { hub, api, clock, sessions, navigate, extensions, publishing };
   }
 </script>
@@ -207,8 +205,7 @@
       now={clock.current}
       onnavigate={navigate}
       projectsOn={extensions.isOn('projects')} libraryOn={extensions.isOn('library')}
-      vpnOn={extensions.vpnOn && supportsExit()}
-      buildsOn={publishing.on}
+      buildsOn={publishing.on} vpnOn={extensions.vpnOn && supportsExit()}
       iconOnly={nav.iconOnly}
       {collapsed}
       canCollapse={!nav.compact}
