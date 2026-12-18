@@ -9587,9 +9587,13 @@ The operator, 2026-12-18, in a side chat of the private site plan (its HUB-D48),
    is priced in a number of tokens ... each plan get x# of tokens a month but include it just as a precentage ... this
    will use 20% of your usage to run this service. JIT stuff would use however much time it costs."
 3. At 100% of the usage: "A, pause JIT use".
+4. Later the same day (the private site's HUB-D51), asked how much of the usage the hub takes, the operator asked
+   instead "should the hub not automaticly come and the extra coins are ontop of that things we can run", and then
+   answered "yes go with hub included and extras jar".
 
-So each hosted plan has one monthly usage, shown only as a percentage. A service that is always on, such as the hub,
-takes a fixed share of it; a just-in-time use (compute, VPN exits, AI) takes what it costs. At 100%, just-in-time use
+So each hosted plan includes its hub and has one monthly usage for what the person turns on, shown only as a
+percentage. The hub takes none of it (answer 4). A service that is always on and added to a hub takes a fixed share of
+it; a just-in-time use (compute, VPN exits, AI) takes what it costs. At 100%, just-in-time use
 pauses until the next month, unless the person turned on extra use up to a cap that they set; the hub and the services
 that are always on keep running. Extra use goes on the one monthly invoice.
 
