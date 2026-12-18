@@ -16,13 +16,17 @@ CREATE TABLE staging_lab.withdrawn (
     revision int NOT NULL, withdrawn int NOT NULL
 );
 
--- The per-service evidence that the continuity record settles. Source sync is
--- not part of it: the review target already binds the source generations.
+-- A Jobs counter that each apply, back, remove and catalogue override raises
+-- outside a reservation. The review target does not bind it.
+ALTER TABLE staging_lab.installation ADD COLUMN history_ordinal int NOT NULL DEFAULT 0;
+
+-- The per-service evidence that the continuity record settles. Source sync and
+-- the Jobs installation are not part of it: Jobs and source sync write their
+-- rows outside a reservation, and the review target binds their generations.
 CREATE FUNCTION staging_lab.service_stamp(which int) RETURNS bytea LANGUAGE sql STABLE AS $$
 SELECT sha256(convert_to(jsonb_build_array(to_jsonb(s),
     (SELECT jsonb_agg(e ORDER BY actor) FROM staging_lab.entitlement e
         WHERE (e.project,e.service)=(s.project,s.service)),
-    (SELECT to_jsonb(i) FROM staging_lab.installation i WHERE i.app=s.app),
     (SELECT jsonb_agg(r ORDER BY revision) FROM staging_lab.reviews r WHERE r.slot=s.slot),
     (SELECT jsonb_agg(w ORDER BY revision) FROM staging_lab.withdrawn w WHERE w.slot=s.slot)
 )::text,'UTF8'))
@@ -37,7 +41,7 @@ SELECT (SELECT registration FROM staging_lab.service WHERE slot=which),
 $$;
 
 CREATE FUNCTION staging_lab.observe_all() RETURNS text LANGUAGE sql STABLE AS $$
-SELECT coalesce(jsonb_agg(jsonb_build_object('registration',s.registration,
+SELECT coalesce(jsonb_agg(jsonb_build_object('registration',s.registration,'service',s.service,
     'stamp',encode(staging_lab.service_stamp(s.slot),'hex')) ORDER BY s.slot),'[]')::text
 FROM staging_lab.service s
 $$;
@@ -76,7 +80,8 @@ BEGIN
 END $$;
 
 -- A supervised reconciliation after a known restore. It retires every earlier
--- session and approval. It never grants a new entitlement.
+-- session, entitlement and service confirmation. It never grants a new
+-- entitlement and writes no Jobs row: the new epoch is in every review target.
 CREATE FUNCTION staging_lab.reconcile(fresh_epoch uuid, fresh_session int)
 RETURNS boolean LANGUAGE plpgsql AS $$
 BEGIN
@@ -85,33 +90,36 @@ BEGIN
     UPDATE staging_lab.auth SET until_tick=0;
     UPDATE staging_lab.entitlement SET generation=generation+1, eligible=false;
     UPDATE staging_lab.service SET generation=generation+1, confirmed=false;
-    UPDATE staging_lab.installation SET continuity=continuity+1, settled=false;
     INSERT INTO staging_lab.auth VALUES (fresh_session,11,'browser',true,false,2000);
     RETURN true;
 END $$;
 
--- The continuity record. One tenant row with the recovery epoch and one row per
--- registration. A missing record is never created again by these functions.
+-- The continuity record. One tenant row with the tenant recovery epoch and one
+-- row per registration. A registration row keeps its project service, so a
+-- name stays reserved here even when a restore removes it from the staging
+-- store. A missing record is never created again by these functions.
 CREATE TABLE continuity_lab.tenant (
     tenant int PRIMARY KEY CHECK(tenant=1), epoch uuid NOT NULL,
     state text NOT NULL CHECK(state IN ('ready','hold')),
     reopen uuid, session int, issued int
 );
 CREATE TABLE continuity_lab.services (
-    registration uuid PRIMARY KEY, stamp bytea NOT NULL,
+    registration uuid PRIMARY KEY, service uuid NOT NULL, stamp bytea NOT NULL,
     state text NOT NULL CHECK(state IN ('ready','reserved','hold','retired')),
     operation uuid, until_tick int,
     CHECK((state='reserved')=(operation IS NOT NULL AND until_tick IS NOT NULL))
 );
 -- The test is the trusted initial writer of the record.
 INSERT INTO continuity_lab.tenant(tenant,epoch,state) SELECT 1,epoch,'ready' FROM staging_lab.identity;
-INSERT INTO continuity_lab.services(registration,stamp,state)
-SELECT registration,staging_lab.service_stamp(slot),'ready' FROM staging_lab.service;
+INSERT INTO continuity_lab.services(registration,service,stamp,state)
+SELECT registration,service,staging_lab.service_stamp(slot),'ready' FROM staging_lab.service;
 
 -- Any disagreement is sticky. A disagreement that names no exact registration
--- holds the tenant. A retired registration never becomes ready again. Only the
--- exact attempt that holds a live reservation may resume it.
-CREATE FUNCTION continuity_lab.verdict(seen uuid, epoch_seen uuid, stamp_seen bytea, op uuid, tick int)
+-- holds the tenant. A staging store that lost a registration the record names
+-- holds that service. A retired registration never becomes ready again. Only
+-- the exact attempt that holds a live reservation may resume it, and only on
+-- the reserved stamp.
+CREATE FUNCTION continuity_lab.verdict(wanted uuid, seen uuid, epoch_seen uuid, stamp_seen bytea, op uuid, tick int)
 RETURNS text LANGUAGE plpgsql AS $$
 DECLARE t continuity_lab.tenant%ROWTYPE; w continuity_lab.services%ROWTYPE;
 BEGIN
@@ -121,25 +129,32 @@ BEGIN
         UPDATE continuity_lab.tenant SET state='hold' WHERE tenant=1;
         RETURN 'tenant';
     END IF;
-    IF seen IS NULL THEN RETURN 'missing'; END IF;
+    IF seen IS NULL THEN
+        UPDATE continuity_lab.services SET state='hold',operation=NULL,until_tick=NULL
+        WHERE service=wanted AND state IN ('ready','reserved');
+        RETURN CASE WHEN EXISTS (SELECT FROM continuity_lab.services WHERE service=wanted)
+            THEN 'service' ELSE 'missing' END;
+    END IF;
     SELECT * INTO w FROM continuity_lab.services WHERE registration=seen FOR UPDATE;
     IF NOT FOUND THEN
-        INSERT INTO continuity_lab.services(registration,stamp,state) VALUES (seen,'\x','hold');
+        INSERT INTO continuity_lab.services(registration,service,stamp,state) VALUES (seen,wanted,'\x','hold');
         RETURN 'service';
     END IF;
-    IF w.state='reserved' AND tick<w.until_tick THEN
-        RETURN CASE WHEN w.operation=op THEN 'resume' ELSE 'busy' END;
+    IF w.state='reserved' AND tick<w.until_tick AND w.operation IS DISTINCT FROM op THEN
+        RETURN 'busy';
     END IF;
+    IF w.state='reserved' AND tick<w.until_tick AND w.stamp=stamp_seen THEN RETURN 'resume'; END IF;
     IF w.state='ready' AND w.stamp=stamp_seen THEN RETURN 'ready'; END IF;
     UPDATE continuity_lab.services SET state='hold',operation=NULL,until_tick=NULL
     WHERE registration=seen AND state<>'retired';
     RETURN 'service';
 END $$;
 
--- The first commit of a change. The reservation names the exact operation.
-CREATE FUNCTION continuity_lab.reserve(seen uuid, epoch_seen uuid, stamp_seen bytea, op uuid, tick int)
+-- The first commit of a change. The reservation names the exact operation and
+-- keeps the stamp that it reserved.
+CREATE FUNCTION continuity_lab.reserve(wanted uuid, seen uuid, epoch_seen uuid, stamp_seen bytea, op uuid, tick int)
 RETURNS text LANGUAGE plpgsql AS $$
-DECLARE v text := continuity_lab.verdict(seen,epoch_seen,stamp_seen,op,tick);
+DECLARE v text := continuity_lab.verdict(wanted,seen,epoch_seen,stamp_seen,op,tick);
 BEGIN
     IF v='ready' THEN
         UPDATE continuity_lab.services SET state='reserved',operation=op,until_tick=tick+30
@@ -148,23 +163,38 @@ BEGIN
     RETURN v;
 END $$;
 
--- The last commit of a change, inside the reservation. The stamp comes from the
--- staging transaction that committed the change. A new registration retires the
--- earlier one.
-CREATE FUNCTION continuity_lab.settle(seen uuid, op uuid, now_seen uuid, stamp_now bytea, tick int)
+-- The last commit of a change, inside the reservation. Both stamps come from the
+-- staging transaction of the change: the one before it and the one after it. A
+-- staging store that was not at the reserved stamp before the change holds the
+-- registration. A new registration retires the earlier one.
+CREATE FUNCTION continuity_lab.settle(seen uuid, op uuid, stamp_before bytea, now_seen uuid, stamp_now bytea, tick int)
 RETURNS boolean LANGUAGE plpgsql AS $$
+DECLARE w continuity_lab.services%ROWTYPE;
 BEGIN
+    SELECT * INTO w FROM continuity_lab.services
+    WHERE registration=seen AND state='reserved' AND operation=op AND tick<until_tick FOR UPDATE;
+    IF NOT FOUND THEN RETURN false; END IF;
+    IF stamp_before IS DISTINCT FROM w.stamp THEN
+        UPDATE continuity_lab.services SET state='hold',operation=NULL,until_tick=NULL
+        WHERE registration=seen;
+        RETURN false;
+    END IF;
     UPDATE continuity_lab.services
     SET state=CASE WHEN now_seen=seen THEN 'ready' ELSE 'retired' END,
         stamp=CASE WHEN now_seen=seen THEN stamp_now ELSE stamp END,
         operation=NULL, until_tick=NULL
-    WHERE registration=seen AND state='reserved' AND operation=op AND tick<until_tick;
-    IF NOT FOUND THEN RETURN false; END IF;
+    WHERE registration=seen;
     IF now_seen IS DISTINCT FROM seen AND now_seen IS NOT NULL THEN
-        INSERT INTO continuity_lab.services(registration,stamp,state) VALUES (now_seen,stamp_now,'ready');
+        INSERT INTO continuity_lab.services(registration,service,stamp,state)
+        VALUES (now_seen,w.service,stamp_now,'ready');
     END IF;
     RETURN true;
 END $$;
+
+-- A new registration needs a name that the record never named.
+CREATE FUNCTION continuity_lab.name_free(wanted uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+SELECT NOT EXISTS (SELECT FROM continuity_lab.services WHERE service=wanted)
+$$;
 
 -- An administrator fences the tenant before any caller can see restored rows.
 CREATE FUNCTION continuity_lab.fence(fresh_epoch uuid, fresh_session int, tick int)
@@ -192,8 +222,8 @@ BEGIN
     UPDATE continuity_lab.services w SET state='ready',stamp=decode(o->>'stamp','hex')
     FROM jsonb_array_elements(observed::jsonb) o
     WHERE w.registration=(o->>'registration')::uuid AND w.state='hold';
-    INSERT INTO continuity_lab.services(registration,stamp,state)
-    SELECT (o->>'registration')::uuid,decode(o->>'stamp','hex'),'ready'
+    INSERT INTO continuity_lab.services(registration,service,stamp,state)
+    SELECT (o->>'registration')::uuid,(o->>'service')::uuid,decode(o->>'stamp','hex'),'ready'
     FROM jsonb_array_elements(observed::jsonb) o
     ON CONFLICT (registration) DO NOTHING;
     RETURN true;

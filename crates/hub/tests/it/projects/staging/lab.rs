@@ -10,7 +10,8 @@
 //! Assumptions: one tenant and one operator. No live writer other than the
 //! test. Ticks are fixture inputs, not a clock. Both stores are schemas of one
 //! disposable database, and each commit is its own transaction. A restore
-//! copies one whole store while nothing else writes. Browser transport, fresh
+//! copies one whole store while nothing else writes. The test is the trusted
+//! first writer of a registration in both stores. Browser transport, fresh
 //! codes and lock waits are not modelled. Session and slot numbers index
 //! fixture rows only. They are not a proposed runtime key.
 use sqlx::{PgConnection, PgPool};
@@ -27,10 +28,9 @@ pub(super) const DISABLE: &str = "UPDATE staging_lab.entitlement SET eligible=fa
     generation=generation+1 WHERE service='00000000-0000-0000-0000-000000000007'";
 pub(super) const ENABLE: &str = "UPDATE staging_lab.entitlement SET eligible=true,
     generation=generation+1 WHERE service='00000000-0000-0000-0000-000000000007'";
-/// The service and installation confirmations of slot 1, without the operator's opt-in.
+/// The confirmation of slot 1 with its exact installation, without the operator's opt-in.
 pub(super) const CONFIRM: &str = "UPDATE staging_lab.service
-    SET confirmed=true, generation=generation+1 WHERE slot=1;
-    UPDATE staging_lab.installation SET settled=true WHERE app=31";
+    SET confirmed=true, generation=generation+1 WHERE slot=1";
 pub(super) const REREGISTER: &str = "UPDATE staging_lab.service
     SET registration=gen_random_uuid(), generation=generation+1 WHERE slot=1";
 
@@ -75,8 +75,17 @@ pub(super) enum Step {
     Run(&'static str),
 }
 
-/// What one staging transaction observes: registration, recovery epoch and service stamp.
+/// What one staging transaction observes: registration, tenant recovery epoch and service stamp.
 pub(super) type Seen = (Option<Uuid>, Option<Uuid>, Option<Vec<u8>>);
+/// What the staging transaction of a change observes: the stamp before it, then everything after it.
+pub(super) type Landed = (Option<Vec<u8>>, Seen);
+
+const VERDICT: &str = "SELECT continuity_lab.verdict($1,$2,$3,$4,$5,$6)";
+
+/// The project service that a request names. The request, not the staging store, gives it.
+pub(super) fn service(slot: i32) -> Uuid {
+    Uuid::from_u128(0x10 * u128::try_from(slot - 1).unwrap() + 7)
+}
 
 async fn observe(db: &mut PgConnection, slot: i32) -> Seen {
     sqlx::query_as("SELECT * FROM staging_lab.observe($1)")
@@ -89,10 +98,11 @@ async fn observe(db: &mut PgConnection, slot: i32) -> Seen {
 async fn ask(
     pool: &PgPool,
     sql: &'static str,
-    seen: Seen,
+    (slot, seen): (i32, Seen),
     (op, tick): (Option<Uuid>, i32),
 ) -> String {
     sqlx::query_scalar(sql)
+        .bind(service(slot))
         .bind(seen.0)
         .bind(seen.1)
         .bind(seen.2)
@@ -106,16 +116,15 @@ async fn ask(
 /// The continuity verdict for a read. Only `ready` lets a read go on.
 pub(super) async fn verdict(pool: &PgPool, slot: i32, tick: i32) -> String {
     let seen = observe(&mut pool.acquire().await.unwrap(), slot).await;
-    let sql = "SELECT continuity_lab.verdict($1,$2,$3,$4,$5)";
-    ask(pool, sql, seen, (None, tick)).await
+    ask(pool, VERDICT, (slot, seen), (None, tick)).await
 }
 
 /// The first commit. Returns the reserved registration or the refusal.
 pub(super) async fn reserve(pool: &PgPool, at: At) -> Result<Option<Uuid>, String> {
     let seen = observe(&mut pool.acquire().await.unwrap(), at.slot).await;
     let registration = seen.0;
-    let sql = "SELECT continuity_lab.reserve($1,$2,$3,$4,$5)";
-    match ask(pool, sql, seen, (Some(at.attempt), at.tick))
+    let sql = "SELECT continuity_lab.reserve($1,$2,$3,$4,$5,$6)";
+    match ask(pool, sql, (at.slot, seen), (Some(at.attempt), at.tick))
         .await
         .as_str()
     {
@@ -124,14 +133,16 @@ pub(super) async fn reserve(pool: &PgPool, at: At) -> Result<Option<Uuid>, Strin
     }
 }
 
-/// The staging commit with its own observation. `keep` false models a lost commit.
+/// The staging commit. It reads the stamp before the change and observes again
+/// after it. `keep` false models a lost commit.
 pub(super) async fn commit(
     pool: &PgPool,
     at: At,
     step: &Step,
     keep: bool,
-) -> (Option<String>, Seen) {
+) -> (Option<String>, Landed) {
     let mut tx = pool.begin().await.unwrap();
+    let before = observe(&mut tx, at.slot).await.2;
     let answer = apply(&mut tx, at, step).await;
     let now = observe(&mut tx, at.slot).await;
     if keep {
@@ -139,7 +150,7 @@ pub(super) async fn commit(
     } else {
         tx.rollback().await.unwrap();
     }
-    (answer, now)
+    (answer, (before, now))
 }
 
 async fn apply(db: &mut PgConnection, at: At, step: &Step) -> Option<String> {
@@ -172,11 +183,13 @@ async fn apply(db: &mut PgConnection, at: At, step: &Step) -> Option<String> {
     }
 }
 
-/// The last commit, with the stamp that the staging commit observed.
-pub(super) async fn settle(pool: &PgPool, at: At, seen: Option<Uuid>, now: Seen) -> bool {
-    sqlx::query_scalar("SELECT continuity_lab.settle($1,$2,$3,$4,$5)")
+/// The last commit, with the stamps that the staging commit observed.
+pub(super) async fn settle(pool: &PgPool, at: At, seen: Option<Uuid>, landed: Landed) -> bool {
+    let (before, now) = landed;
+    sqlx::query_scalar("SELECT continuity_lab.settle($1,$2,$3,$4,$5,$6)")
         .bind(seen)
         .bind(at.attempt)
+        .bind(before)
         .bind(now.0)
         .bind(now.2)
         .bind(at.tick)
@@ -216,24 +229,27 @@ pub(super) async fn review(pool: &PgPool, who: i32, slot: i32, tick: i32) -> Uui
     answer.unwrap().expect("a receipt").parse().unwrap()
 }
 
-/// A read needs a ready continuity verdict and then the exact current receipt.
+/// A read gives the page only with a ready verdict on the stamp of the same
+/// staging snapshot. One statement reads both, so they share one snapshot.
 pub(super) async fn inspect(
     pool: &PgPool,
     who: i32,
     (slot, review): (i32, Uuid),
     tick: i32,
 ) -> bool {
-    if verdict(pool, slot, tick).await != "ready" {
-        return false;
-    }
-    sqlx::query_scalar("SELECT staging_lab.inspectable($1,$2,$3,$4)")
+    let (registration, epoch, stamp, page): (Option<Uuid>, Option<Uuid>, Option<Vec<u8>>, bool) =
+        sqlx::query_as(
+            "SELECT o.*, staging_lab.inspectable($1,$2,$3,$4) FROM staging_lab.observe($2) o",
+        )
         .bind(who)
         .bind(slot)
         .bind(review)
         .bind(tick)
         .fetch_one(pool)
         .await
-        .unwrap()
+        .unwrap();
+    let seen = (registration, epoch, stamp);
+    ask(pool, VERDICT, (slot, seen), (None, tick)).await == "ready" && page
 }
 
 /// Copies every table of each store to a labelled snapshot.
@@ -258,7 +274,7 @@ async fn copy(pool: &PgPool, sql: &'static str, stores: &[&str], label: &str) {
 }
 
 /// The administrator's fence and reconciliation after a known restore.
-/// Returns the reopening confirmation and the fresh recovery epoch.
+/// Returns the reopening confirmation and the fresh tenant recovery epoch.
 pub(super) async fn fence(pool: &PgPool, tick: i32) -> (Uuid, Uuid) {
     let epoch = Uuid::now_v7();
     let confirmation: Uuid = sqlx::query_scalar("SELECT continuity_lab.fence($1,$2,$3)")

@@ -1,11 +1,13 @@
 //! A2ah model tests. The model and its assumptions are in `lab.rs`.
 //!
 //! Restores of either store, of both, and the administrator's fence. The
-//! continuity record notices a restore of one store. Nothing here notices a
-//! restore of both stores to a matching past, so a known restore needs a fence.
+//! continuity record notices a restore of one store, also inside a
+//! reservation and also when the restore removes a registration. Nothing here
+//! notices a restore of both stores to a matching past, so a known restore
+//! needs a fence.
 use super::lab::{
-    At, CONFIRM, CONTINUITY, ENABLE, FRESH, OWNER, STAGING, Step, change, fence, inspect, lab,
-    propose, reopen, reserve, restore, review, save, verdict,
+    At, CONFIRM, CONTINUITY, ENABLE, FRESH, OWNER, STAGING, Step, change, commit, fence, inspect,
+    lab, propose, reopen, reserve, restore, review, save, service, settle, verdict,
 };
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -56,6 +58,84 @@ async fn a2ah_restoring_either_store_holds_the_changed_service(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(rows, 0);
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn a2ah_a_restore_inside_a_reservation_holds_the_service(pool: PgPool) {
+    lab(&pool).await;
+    let first = review(&pool, OWNER, 1, 100).await;
+    let second = review(&pool, OWNER, 2, 100).await;
+    save(&pool, &[STAGING], "unwithdrawn").await;
+    for (slot, receipt) in [(1, first), (2, second)] {
+        let withdrawn = change(&pool, At::new(slot, 120), Step::Withdraw(OWNER, 1, receipt)).await;
+        assert_eq!(withdrawn, Ok(Some("true".to_owned())));
+    }
+    let settling = At::new(1, 130);
+    let resuming = At::new(2, 130);
+    let seen = reserve(&pool, settling).await.unwrap();
+    reserve(&pool, resuming).await.unwrap();
+    restore(&pool, &[STAGING], "unwithdrawn").await;
+
+    let stale = Step::Withdraw(OWNER, 2, first);
+    let (refused, landed) = commit(&pool, settling.at(131), &stale, true).await;
+    assert_eq!(
+        refused.as_deref(),
+        Some("false"),
+        "a refused change writes nothing"
+    );
+    assert!(
+        !settle(&pool, settling.at(131), seen, landed).await,
+        "the store was not at the reserved stamp before the change"
+    );
+    assert_eq!(
+        reserve(&pool, resuming.at(131)).await,
+        Err("service".to_owned()),
+        "nor for a resume of the exact attempt"
+    );
+    for (slot, receipt) in [(1, first), (2, second)] {
+        assert!(
+            !inspect(&pool, OWNER, (slot, receipt), 132).await,
+            "the withdrawal does not come back"
+        );
+        assert_eq!(verdict(&pool, slot, 200).await, "service", "until a fence");
+    }
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn a2ah_a_registration_lost_in_a_restore_holds_and_keeps_its_name(pool: PgPool) {
+    lab(&pool).await;
+    save(&pool, &[STAGING], "unregistered").await;
+    sqlx::raw_sql(
+        "INSERT INTO staging_lab.service(slot,project,service,repository,account,generation,confirmed,app)
+         SELECT 3,project,'00000000-0000-0000-0000-000000000027',repository,account,1,true,32
+         FROM staging_lab.service WHERE slot=2;
+         INSERT INTO continuity_lab.services(registration,service,stamp,state)
+         SELECT registration,service,staging_lab.service_stamp(slot),'ready'
+         FROM staging_lab.service WHERE slot=3",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    assert_eq!(verdict(&pool, 3, 110).await, "ready");
+
+    restore(&pool, &[STAGING], "unregistered").await;
+    assert_eq!(
+        verdict(&pool, 3, 120).await,
+        "service",
+        "a lost registration holds"
+    );
+    let free: bool = sqlx::query_scalar("SELECT continuity_lab.name_free($1)")
+        .bind(service(3))
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert!(!free, "the name stays reserved outside the restored store");
+    assert_eq!(verdict(&pool, 2, 120).await, "ready");
+    assert_eq!(
+        verdict(&pool, 4, 120).await,
+        "missing",
+        "a name never registered holds nothing"
+    );
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]

@@ -1,8 +1,10 @@
 //! A2ah model tests. The model and its assumptions are in `lab.rs`.
 //!
 //! A withdrawal names the exact current receipt and takes effect at once.
-//! Nothing revives it. No receipt moves to a sibling service, another sign-in
-//! or a new registration, and an orphaned registration stays held.
+//! Nothing revives it, and a re-enable revives no disabled receipt. No receipt
+//! moves to a sibling service, another sign-in, a new registration or a new
+//! installation binding, and an orphaned registration stays held. A Jobs write
+//! outside a reservation holds nothing.
 use super::lab::{
     At, DISABLE, ENABLE, FRESH, OWNER, REREGISTER, STAGING, Step, change, fence, inspect, lab,
     registration, reopen, restore, review, save, state, verdict,
@@ -21,6 +23,12 @@ async fn withdraw(pool: &PgPool, who: i32, (revision, receipt): (i32, Uuid), tic
     )
     .await;
     answer.unwrap().unwrap()
+}
+
+/// A Jobs write to the installation of slot 1, outside any reservation.
+async fn jobs(pool: &PgPool, change: &str) {
+    let sql = format!("UPDATE staging_lab.installation SET {change} WHERE app=31");
+    sqlx::raw_sql(&sql).execute(pool).await.unwrap();
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
@@ -58,18 +66,53 @@ async fn a2ah_a_withdrawal_binds_the_current_revision(pool: PgPool) {
     assert_eq!(tombstones, 1);
     assert!(inspect(&pool, OWNER, (2, sibling), 123).await);
 
-    for sql in [DISABLE, ENABLE] {
-        change(&pool, At::new(1, 130), Step::Run(sql))
-            .await
-            .unwrap();
-    }
-    assert!(!inspect(&pool, OWNER, (1, head), 131).await);
-    assert!(!inspect(&pool, OWNER, (1, older), 131).await);
     let newer = review(&pool, OWNER, 1, 140).await;
+    assert!(inspect(&pool, OWNER, (1, newer), 142).await);
+    change(&pool, At::new(1, 143), Step::Run(DISABLE))
+        .await
+        .unwrap();
     assert!(
-        inspect(&pool, OWNER, (1, newer), 142).await,
+        !inspect(&pool, OWNER, (1, newer), 144).await,
+        "a disable applies at once"
+    );
+    change(&pool, At::new(1, 145), Step::Run(ENABLE))
+        .await
+        .unwrap();
+    assert!(
+        !inspect(&pool, OWNER, (1, newer), 146).await,
+        "a re-enable revives no receipt"
+    );
+    let newest = review(&pool, OWNER, 1, 150).await;
+    assert!(
+        inspect(&pool, OWNER, (1, newest), 152).await,
         "only a new review gives access"
     );
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn a2ah_jobs_writes_hold_nothing_and_a_new_binding_needs_a_new_review(pool: PgPool) {
+    lab(&pool).await;
+    let receipt = review(&pool, OWNER, 1, 100).await;
+    jobs(&pool, "history_ordinal=history_ordinal+1").await;
+    assert_eq!(
+        verdict(&pool, 1, 110).await,
+        "ready",
+        "an apply holds nothing"
+    );
+    assert!(inspect(&pool, OWNER, (1, receipt), 110).await);
+
+    jobs(&pool, "enrollment=enrollment+1").await;
+    assert_eq!(
+        verdict(&pool, 1, 120).await,
+        "ready",
+        "an enrollment holds nothing"
+    );
+    assert!(
+        !inspect(&pool, OWNER, (1, receipt), 120).await,
+        "the review target binds the installation"
+    );
+    let fresh = review(&pool, OWNER, 1, 130).await;
+    assert!(inspect(&pool, OWNER, (1, fresh), 132).await);
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
