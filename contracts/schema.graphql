@@ -7150,7 +7150,7 @@ type Mutation {
   setStorageFolders(deviceId: ID!, folderIds: [String!]): Boolean!
   "Signed-in person only, never an API key. Replace the shared position and category. Null restores automatic."
   setDevicePlacement(deviceId: ID!, input: DevicePlacementInput): Boolean!
-  "Signed-in person only. Atomically remove pins and keep categories if every device has a fresh automatic position."
+  "Signed-in person only, never an API key. Atomically remove pins and keep categories if every device has a fresh automatic position."
   clearDevicePins(deviceIds: [ID!]!): Boolean!
 
   # Operational keys (R-147; K-E5 Section 2.2). A value goes in and never comes out: only a daemon gets one (K8). Each change writes one audit entry and one event, neither with a value.
