@@ -16,10 +16,13 @@ use super::{
 };
 use crate::{
     clock::FixedClock,
-    fleet::credentials::test_vault,
+    fleet::{
+        credentials::test_vault,
+        targets::tests::link_path::{COMPUTER, Link, link},
+    },
     work::routes::{
         self, Ordering,
-        door::{Connector, DeviceStreams, Door, IDLE_DEFAULT, Stream, answer},
+        door::{Connector, DeviceStreams, Door, IDLE_DEFAULT, Network, Stream, answer},
         proof::record_value,
     },
 };
@@ -168,6 +171,29 @@ db_test! {
         let other = ask(&door, &connect("0190a000-0000-7000-8009-0000000000ff")).await;
         assert_eq!(other.0, "refused");
         assert!(connector.reached.lock().unwrap().is_empty());
+    }
+}
+
+db_test! {
+    async fn h172_a_link_route_serves_no_byte_that_the_device_or_the_record_refuses(pool: PgPool) {
+        serving(&pool).await;
+        sqlx::query("UPDATE routes.route SET address = $1::inet")
+            .bind(COMPUTER)
+            .execute(&pool)
+            .await
+            .unwrap();
+        let (_folder, policy) = link(Link::Says("refused"));
+        let door = door(&pool, Arc::new(Network(policy)), 4);
+        let request = connect(&application().to_string());
+        let answered = ask(&door, &request).await;
+        let refused = ("unavailable".to_owned(), String::new());
+        assert_eq!(answered, refused, "the device refuses each port of an application");
+        sqlx::query("UPDATE routes.route SET application_recorded = false")
+            .execute(&pool)
+            .await
+            .unwrap();
+        let answered = ask(&door, &request).await;
+        assert_eq!(answered.0, "refused", "no trusted record of the application");
     }
 }
 
