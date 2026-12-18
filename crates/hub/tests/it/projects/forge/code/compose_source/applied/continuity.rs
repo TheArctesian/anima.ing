@@ -170,7 +170,9 @@ async fn h87_supervised_restore_refuses_unsettled_work_then_retires_both_records
         .unwrap();
     let busy = retire_restored_evidence(&pool).await.unwrap_err();
     assert_eq!(
-        busy.as_database_error().and_then(|e| e.code()).as_deref(),
+        busy.as_database_error()
+            .and_then(sqlx::error::DatabaseError::code)
+            .as_deref(),
         Some("55P03")
     );
     writer.rollback().await.unwrap();
