@@ -7,6 +7,7 @@ pub mod graphql;
 pub(in crate::fleet) mod previews;
 pub mod provider_login;
 mod store;
+mod withdrawal;
 pub(in crate::fleet) use delivery::poll;
 #[cfg(unix)]
 pub(super) use store::close_for_handoff;

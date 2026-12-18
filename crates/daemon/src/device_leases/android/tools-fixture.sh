@@ -32,7 +32,9 @@ case "$0" in
     [ "$1" = -avd ] && [ "$3" = -ports ] && [ "$5" = -no-window ] && [ "$6" = -no-snapshot ] || exit 100
     [ "$ADB_USB" = 0 ] && [ "$ADB_EMU" = 0 ] && [ "$ADB_MDNS" = 0 ] || exit 101
     printf '%s\n' emulator >> calls
-    printf '%s\n' "$2" > running
+    # A concurrent name probe must see either no file or a complete AVD name.
+    printf '%s\n' "$2" > running.tmp
+    mv running.tmp running
     exec /bin/sleep 180
     ;;
 */adb)

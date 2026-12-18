@@ -1,0 +1,70 @@
+# U3 proposal (ROL-015, ROL-016, ROL-030, R-897): the daemon system unit that U6 ships. It is the unit of
+# crates/daemon/units/anima-daemon.system.unit with three changes, each measured in u3-system-unit.md:
+# 1. The program is in /usr/local/lib/anima-daemon/, a folder that only anima-daemon-update.service can write
+#    (ReadWritePaths= there). This unit has no ReadWritePaths= and runs as a user that owns no program file.
+# 2. Restart=always: a new version that exits with status 0 is started again and counted as a failed start.
+#    With Restart=on-failure it stays stopped, and the replacement cannot tell it from a stop by a person.
+# 3. StartLimitIntervalSec=0: systemd never puts the unit in "failed" on its own, so the replacement unit
+#    (3 failed starts, ROL-030) always decides first, whatever the defaults of /etc/systemd/system.conf are.
+# Anima daemon as a systemd system unit (MET-019). The operator makes the `anima-daemon` user
+# and group first (`anima-daemon install --system` prints the `useradd` command); the installer
+# fills ExecStart in with the path of the binary it runs from. The daemon
+# reads /proc and /sys, runs `df` and the GPU tools, writes only its state directory, and
+# listens on no port (MET-002, MET-020). PrivateDevices stays off: nvidia-smi needs /dev/nvidia*.
+[Unit]
+Description=Anima daemon: pushes this computer's metrics to the hub
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=anima-daemon
+Group=anima-daemon
+Environment=ANIMA_DAEMON_HOME=/var/lib/anima-daemon
+Environment=PATH=/usr/sbin:/usr/bin
+ExecStart=/usr/local/lib/anima-daemon/anima-daemon run
+Restart=always
+RestartSec=10
+# The holder of the agent threads (THR-113) must outlive a stop or a restart of the daemon. Without
+# this line, the control-group mode of systemd kills the holder and each program that it runs. Probes
+# and `ps` end by their own deadlines. At the next start systemd logs "left-over process"; that is
+# expected.
+KillMode=process
+StateDirectory=anima-daemon
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+MemoryDenyWriteExecute=yes
+ProtectProc=invisible
+PrivateIPC=yes
+RemoveIPC=yes
+LimitCORE=0
+SocketBindDeny=any
+# The daemon reaches only this computer and the VPN ranges. The hub's name must therefore resolve
+# through a local stub (systemd-resolved at 127.0.0.53) or through a DNS server inside the VPN;
+# a resolver anywhere else is blocked here, and so is a hub that is not on the VPN.
+IPAddressDeny=any
+IPAddressAllow=localhost 100.64.0.0/10 fd7a:115c:a1e0::/48
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+# U3 proposal (ROL-015, R-897): installed as /etc/systemd/system/anima-daemon-update.path. The daemon
+# asks for an update by an atomic rename of its request into its own folder; systemd (not the daemon)
+# then starts anima-daemon-update.service. The daemon cannot start, stop or change that unit.
+[Unit]
+Description=Anima daemon update: waits for a request of the daemon
+
+[Path]
+PathChanged=/var/lib/anima-daemon/update/request
+Unit=anima-daemon-update.service
+
+[Install]
+WantedBy=paths.target

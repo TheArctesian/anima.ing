@@ -10,9 +10,9 @@
   import type { Mode } from '$lib/agent-threads/live/run';
   import { dedicated, targetKey } from './targets';
 
-  let { choosing = $bindable(), selected = $bindable(), hubTarget = $bindable(), access = $bindable(), prompt = $bindable(),
+  let { choosing = $bindable(), selected = $bindable(), hubTarget = $bindable(), access = $bindable(), prepareProject,
     setup, onnodes, targets, machines, scope, locked, fetching, failure, loadTargets }: {
-    choosing: boolean; selected: StartTarget | null; access: Mode | ''; prompt: string;
+    choosing: boolean; selected: StartTarget | null; access: Mode | ''; prepareProject: (target: StartTarget, name: string, instruction: string) => void;
     hubTarget: { project: string; program: StartTarget['program']; persistWorkspace?: true } | null;
     setup: boolean; onnodes?: (() => void) | undefined; targets: readonly StartTarget[];
     machines: ReadonlyMap<string, string>; scope: RecoveryScope; locked: boolean;
@@ -55,9 +55,9 @@
       {/if}
       {#if selected && dedicated(selected)}
         {#key targetKey(selected)}
-          <DesktopWorkspace disabled={locked || fetching || scope.files.files.length > 0} prepare={(instruction) => {
-            access = 'ask';
-            prompt = prompt ? instruction + '\n\n' + prompt : instruction;
+          <DesktopWorkspace disabled={locked || fetching || scope.files.files.length > 0} prepare={(name, instruction) => {
+            if (!selected) return;
+            prepareProject(selected, name, instruction);
             choosing = false;
           }} />
         {/key}

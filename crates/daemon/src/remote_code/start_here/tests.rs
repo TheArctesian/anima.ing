@@ -281,9 +281,7 @@ fn enrollment_does_not_take_over_existing_files_or_turn_on_sharing_again() {
             device_name: "test".into(),
         })
         .unwrap();
-    m.folder("Anima-Workspaces");
-    assert!(!first_workspace(&m.home, &m.user).unwrap());
-    assert!(!m.policy().starts_enabled());
+    projects::collision(&m);
     let m = machine();
     private_file::write(
         m.home.dir(),
