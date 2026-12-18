@@ -468,7 +468,10 @@ All runs used a throwaway PostgreSQL 17. `DATABASE_URL` was not set.
 | `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub a2ae` | 4 passed |
 | `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub a2g_ a2m_ a2ae_` | 11 passed (A2g 3, A2m 4, A2ae 4) |
 | The A2ae filter 8 times in a row, to look for a race that fails | 8 runs, 4 passed in each |
-| `bun run gates:changed` | GATES_CHANGED_RESULT |
+| `bun run gates:changed`, run 1 | documents, fmt and clippy passed. rust-test stopped at 1 failure in 1856 tests: MET-017 (`floods.rs:71`, 503 for 200) at a load of 60 on this computer. The 4 A2ae tests passed |
+| `bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub met_017_a_node_whose_two_turns` | 1 passed. The MET-017 failure was the load, not this change |
+| `bun run gates:changed`, run 2 | documents, fmt and clippy passed. rust-test stopped at 28 failures in 3933 tests. Each one is PostgreSQL "No space left on device" when it applied the migrations: the disk of this computer was full. The 4 A2ae tests passed |
+| The gates after rust-test, one at a time: `deploy-maps` (5 files), `docker-patches`, `quality:limits`, `quality:names`, `quality:imports`, `quality:baseline -- --base origin/dev` | each passed (98 deploy tests) |
 | `bun run quality:documents` | `documents: ok` |
 
 ## 13. Follow-up tasks (proposed)
