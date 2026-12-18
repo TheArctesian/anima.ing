@@ -107,7 +107,7 @@ func (l *Link) local() dial.Local {
 		}
 		d := net.Dialer{Timeout: dialLimit}
 		return d.DialContext(ctx, "unix", "/run/anima-update-link.sock")
-	}, Relay: func() tunnel.Relay { return l.identity().Hub.Relay() }, Service: l.service, Permit: l.permitPort, RDP: l.dialRDP, Hub: func(ctx context.Context) (net.Conn, error) {
+	}, Relay: func() tunnel.Relay { return l.identity().Hub.Relay() }, Service: l.service, Permit: l.permitPort, RDP: l.dialRDP, Exits: &l.exits, Hub: func(ctx context.Context) (net.Conn, error) {
 		ctx, cancel := context.WithTimeout(ctx, dialLimit)
 		defer cancel()
 		return l.tunnel().Dial(ctx, tunnel.OpenPort)

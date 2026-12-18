@@ -31,6 +31,8 @@ type deviceStatus struct {
 	LatencyMS float64 `json:"latencyMs"`
 	// OpenPorts is the local ports that the hub may reach (HMD-049).
 	OpenPorts []uint16 `json:"openPorts"`
+	// ExitPeers is the number of other devices that use this device as an exit now (UPD-013).
+	ExitPeers int `json:"exitPeers"`
 }
 
 type openPorts struct {
@@ -197,7 +199,7 @@ func deviceVerbs(link *devicelink.Link, dir *statedir.Dir, device identity.Devic
 			return deviceStatus{
 				Role: "device", Local: link.LocalAddr().String(), PublicKey: device.Key.Public(),
 				Path: string(path.Kind), LatencyMS: float64(path.Latency.Microseconds()) / 1000,
-				OpenPorts: append([]uint16{}, open...),
+				OpenPorts: append([]uint16{}, open...), ExitPeers: link.ExitPeers(),
 			}, err
 		},
 	}
