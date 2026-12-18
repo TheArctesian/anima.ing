@@ -144,6 +144,7 @@ rcgen.workspace = true
 rand.workspace = true
 
 [dev-dependencies]
+chrono.workspace = true
 # The mock runtime the updater proof runs the real updater plugin in (tests/updater).
 tauri = { workspace = true, features = ["unstable", "tray-icon", "test"] }
 rcgen.workspace = true

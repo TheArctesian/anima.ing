@@ -98,7 +98,8 @@ mod tests {
             withdrawal("0", now + TimeDelta::seconds(30)),
             Some(LocationReport { at: now, fix: None })
         );
-        assert!(withdrawal("0", now + TimeDelta::minutes(5)).is_none());
+        assert!(withdrawal("0", now + TimeDelta::hours(6)).is_some());
+        assert!(withdrawal("0", now + TimeDelta::days(7)).is_none());
         assert!(withdrawal("invalid", now).is_none());
     }
 }

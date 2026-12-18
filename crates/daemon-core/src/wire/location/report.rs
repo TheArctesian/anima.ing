@@ -48,7 +48,12 @@ impl std::fmt::Debug for LocationReport {
 impl LocationReport {
     #[must_use]
     pub fn valid(&self, now: DateTime<Utc>) -> bool {
-        now - self.at < TimeDelta::minutes(5)
+        now - self.at
+            < if self.fix.is_none() {
+                super::resolution::RETENTION
+            } else {
+                TimeDelta::minutes(5)
+            }
             && self.at - now <= TimeDelta::minutes(1)
             && self.fix.is_none_or(|fix| {
                 fix.latitude.abs() <= 85.0

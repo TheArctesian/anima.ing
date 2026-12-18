@@ -59,6 +59,9 @@ mod phone_resume;
 mod process_log;
 #[cfg(desktop)]
 mod settings_file;
+#[cfg(all(desktop, test))]
+#[path = "mobile/metrics/signing.rs"]
+mod signing;
 #[cfg(desktop)]
 mod stay_awake;
 #[cfg(desktop)]

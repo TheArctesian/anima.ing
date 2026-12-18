@@ -2,6 +2,7 @@
 
 mod location;
 mod readings;
+mod signing;
 
 #[cfg(target_os = "android")]
 mod announcement;
@@ -20,8 +21,13 @@ use zeroize::Zeroizing;
 
 use super::tokens;
 
-static ESTIMATE: std::sync::Mutex<Option<(String, Uuid, anima_location::Estimate)>> =
-    std::sync::Mutex::new(None);
+type Estimates = (
+    String,
+    Uuid,
+    anima_location::Estimate,
+    anima_location::Witness,
+);
+static ESTIMATE: std::sync::Mutex<Option<Estimates>> = std::sync::Mutex::new(None);
 
 async fn response_body(mut response: reqwest::Response) -> Option<Vec<u8>> {
     let mut body = Vec::new();
@@ -47,7 +53,7 @@ fn post(account: &str, origin: &str, action: &str) -> Option<RequestBuilder> {
     Some(client.post(format!("http://localhost/daemon/v1/{action}")))
 }
 
-async fn credential(webview: &Webview, account: &str) -> Option<Enrolled> {
+async fn credential(webview: &Webview, account: &str) -> Option<signing::Credential> {
     let value = Zeroizing::new(tokens::store(webview).read(SCOPE, account).await.ok()??);
     serde_json::from_str(&value).ok()
 }
@@ -79,9 +85,14 @@ pub async fn mobile_metrics_enrol(
     let account = tokens::reporting_link(&webview, &origin)
         .await
         .ok_or("no signed-in device link")?;
+    let key = daemon_core::device_key::FileKey::generate().ok_or("device key unavailable")?;
+    let offer = signing::offer(&key, &code).ok_or("device proof unavailable")?;
     let enrolled: Enrolled = post(&account, &origin, "enrol")
         .ok_or("device link changed")?
-        .json(&EnrolRequest { code, key: None })
+        .json(&EnrolRequest {
+            code,
+            key: Some(offer),
+        })
         .send()
         .await
         .and_then(reqwest::Response::error_for_status)
@@ -98,6 +109,10 @@ pub async fn mobile_metrics_enrol(
     }
     #[cfg(target_os = "android")]
     super::runner::stop(webview.app_handle()).await;
+    let enrolled = signing::Credential::new(enrolled, &key);
+    if let Ok(mut state) = ESTIMATE.lock() {
+        *state = None;
+    }
     let stored = Zeroizing::new(
         serde_json::to_string(&enrolled).map_err(|_| "could not encode reporting credential")?,
     );
@@ -145,7 +160,7 @@ async fn send(
     } else if withdrawal.is_some() {
         sample.location = withdrawal;
     } else if let Ok(state) = ESTIMATE.lock()
-        && let Some((link, id, estimate)) = state.as_ref()
+        && let Some((link, id, estimate, _)) = state.as_ref()
         && *id == enrolled.device
         && link == &account
     {
@@ -163,10 +178,18 @@ async fn send(
             last.prepare(&mut sample, std::time::Instant::now());
         }
     }
-    let response = post(&account, origin, "push")?
+    if let Ok(state) = ESTIMATE.lock()
+        && let Some((link, id, _, witness)) = state.as_ref()
+        && *id == enrolled.device
+        && link == &account
+    {
+        sample.location_network = witness.report(now);
+    }
+    let request = post(&account, origin, "push")?
         .header("x-anima-estimate", "1")
-        .bearer_auth(enrolled.token.expose())
-        .json(&sample)
+        .bearer_auth(enrolled.token.expose());
+    let response = enrolled
+        .push(request, serde_json::to_vec(&sample).ok()?, now)?
         .send()
         .await
         .ok()?;
@@ -192,24 +215,25 @@ async fn send(
     if let Some(report) = withdrawal {
         location::acknowledge(webview, enrolled.device, report).await;
     }
-    let request = serde_json::from_slice::<serde_json::Value>(&body)
-        .ok()
-        .and_then(|answer| answer["requestEstimate"].as_bool());
+    let reply =
+        serde_json::from_slice::<daemon_core::wire::PushAccepted>(&body).unwrap_or_default();
     if tokens::reporting_link(webview, origin).await.as_ref() == Some(&account)
         && let Ok(mut state) = ESTIMATE.lock()
     {
         if !state
             .as_ref()
-            .is_some_and(|(link, id, _)| *id == enrolled.device && link == &account)
+            .is_some_and(|(link, id, _, _)| *id == enrolled.device && link == &account)
         {
             *state = Some((
                 account,
                 enrolled.device,
                 anima_location::Estimate::default(),
+                anima_location::Witness::default(),
             ));
         }
-        if let Some((_, _, estimate)) = state.as_mut() {
-            estimate.follow(request, now);
+        if let Some((_, _, estimate, witness)) = state.as_mut() {
+            estimate.follow(reply.request_estimate, now);
+            witness.follow(reply.location_scope.map(|s| s.0), now);
         }
     }
     Some(())
