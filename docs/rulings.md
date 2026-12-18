@@ -9512,3 +9512,23 @@ reports of tasks U18 to U21 of [daemon-and-hub-update-plan.md](plans/daemon-and-
    Google Play listing exists. This was not the recommendation (the recommendation was to wait for task M5-6).
 
 Nothing is built by this ruling. U18, U19 and U20 change on their branches.
+
+## R-NEW-daemonupdates — Automatic updates for every program, the daemon version report, and the production machines
+
+Operator, 2026-12-17, first-hand in a forked session (thread "Daemon Auto-Updates & Legacy Migration"). He asked for
+automatic daemon updates end to end, with the four production Linux machines that report `0.1.0` as the real case, and
+said: "daemon needs to be included and it should be the default for everything", "Treet this as my comnfirmatino", and,
+of the brief that the session wrote from it, "cool send it". The brief holds these decisions:
+
+1. Automatic updates are the default for each program: the desktop application, the web client, the phone
+   applications, the daemon and the hub. ROL-046 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md)
+   changes: the default is "Machines and hub" (R-895 set "Machines"). The operator can set "Off".
+2. A session may bootstrap and then update the four production Linux machines that report `0.1.0`, one at a time by
+   the canary policy, only after each acceptance check of the brief passes on disposable machines. Each other
+   production machine, the VPS, Headscale and each cloud account need a new question (VPS-005).
+3. ROL-051 changes: the daemon reports its release version, its build commit, its architecture and whether it can
+   update; a daemon with no release version says "unknown", not `0.1.0`. This approves the change of the frozen K8
+   contract (CON-001); the change is written in the branch that builds it (task U29).
+
+Tasks U28 (the bootstrap of a legacy daemon) and U29 (the version report) are new. U2 (the signed daemon release), U6,
+U7, U8, U9 and U11 are built in the order of the brief. Nothing is built by this ruling.
