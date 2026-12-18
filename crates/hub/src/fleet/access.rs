@@ -62,6 +62,8 @@ pub use rebinding::loopback_names_layer;
 pub use recheck::{RECHECK_WINDOW, Recheck, recheck_totp};
 pub(crate) use recheck::{current_follow_session, source_recovery_session};
 pub(crate) use recheck::{fresh_hosting_totp, lock_factor_account, lock_hosting_browser};
+#[cfg(test)]
+pub(crate) use tests::StagingLab;
 pub use tokens::{Scope, TokenKind};
 
 use crate::{

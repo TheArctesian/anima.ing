@@ -148,3 +148,47 @@ async fn a2y_revoked_browser_cannot_replay_while_the_receipt_is_current(pool: Pg
     assert!(!lab.inspect(receipt, FIRST + 3).await);
     assert_eq!(lab.receipts().await, original);
 }
+
+// A2i. Use the registered service and the same credentials across the
+// disposable browser writer and the standalone inspection schema.
+impl Lab {
+    pub(crate) async fn supervised(pool: &PgPool) -> Self {
+        let mut lab = Self::registered(pool).await;
+        sqlx::raw_sql(include_str!(
+            "../../../../../tests/fixtures/staging_fence.sql"
+        ))
+        .execute(&mut *lab.db)
+        .await
+        .unwrap();
+        lab
+    }
+
+    pub(crate) async fn can_propose(&mut self, tick: i32) -> bool {
+        self.propose(1, tick).await.is_some()
+    }
+
+    pub(crate) async fn issue_review(&mut self, tick: i32) -> Uuid {
+        let actor = self.browser.clone();
+        let intent = self.propose(1, tick).await.unwrap();
+        self.approve(&actor, intent, tick + 1).await.unwrap()
+    }
+
+    pub(crate) async fn disable_staging(&mut self, tick: i32) {
+        let actor = self.browser.clone();
+        let disable = self.preview(1, "disable", FIRST + tick).await.unwrap();
+        assert!(self.confirm(&actor, disable, ("", FIRST + tick)).await);
+    }
+
+    pub(crate) fn reader(&self, tick: i32) -> (super::Identity, chrono::DateTime<chrono::Utc>) {
+        let reader = super::Identity::for_staging(
+            super::operator(),
+            super::TokenKind::CommandLine,
+            (
+                self.linked.token(),
+                crate::fleet::access::Declaration::default(),
+            ),
+            self.linked.expires_at().unwrap(),
+        );
+        (reader, at(FIRST + tick))
+    }
+}
