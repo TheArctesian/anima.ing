@@ -1,13 +1,11 @@
 <script lang="ts">
-  import type { Hub } from '$lib/hub/hub';
   import type { Sessions } from '$lib/sessions/sessions.svelte';
   import { provideDesktopUpdates } from '../desktop.svelte';
   import { useUpdates } from '../updates.svelte';
 
-  // The idle restart reads the hub only when this computer runs one; the probe has none.
-  const { hub = {} as Hub, sessions = { tabs: [] } }: { hub?: Hub; sessions?: Pick<Sessions, 'tabs'> } = $props();
+  const { sessions = { tabs: [] } }: { sessions?: Pick<Sessions, 'tabs'> } = $props();
   // svelte-ignore state_referenced_locally
-  provideDesktopUpdates(hub, sessions);
+  provideDesktopUpdates(sessions);
   const updates = useUpdates();
 </script>
 

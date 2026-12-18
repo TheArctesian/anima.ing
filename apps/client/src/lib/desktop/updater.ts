@@ -112,20 +112,50 @@ export type ExitStop =
   | 'build-step'
   /** The device link that the app runs and no unit keeps with the app closed. */
   | 'device-link'
+  /** The system VPN of this computer through an exit (R-896). */
+  | 'vpn-exit'
+  /** An install of the daemon that runs (MET-019, R-896). */
+  | 'daemon-install'
   /** A remote desktop that this computer hosts. */
   | 'remote-desktop';
 
 /** Every stop that the shell names, in the order of the banner. */
-export const EXIT_STOPS: readonly ExitStop[] = ['build-step', 'device-link', 'remote-desktop'];
+export const EXIT_STOPS: readonly ExitStop[] = [
+  'build-step',
+  'device-link',
+  'vpn-exit',
+  'daemon-install',
+  'remote-desktop',
+];
+
+/** The counts of the hub on this computer, which the shell asks of that hub itself (UPD-003, R-896). */
+export interface HubCounts {
+  readonly liveSessions: number;
+  readonly builds: number;
+}
 
 /** What the shell reads for a restart for an update. */
 export interface ShellFacts {
   /** The window is hidden or minimised (UPD-003). */
   readonly hidden: boolean;
   readonly stops: readonly ExitStop[];
+  /** `null` when no hub runs on this computer; `unknown` when it runs and did not answer. */
+  readonly hubHere: HubCounts | null | 'unknown';
 }
 
 const isExitStop = (value: unknown): value is ExitStop => (EXIT_STOPS as readonly unknown[]).includes(value);
+
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+
+/** The shell's `hubHere`; anything it does not know is `unknown`, so the app does not restart on a guess. */
+function hubHereOf(value: unknown): ShellFacts['hubHere'] {
+  if (typeof value !== 'object' || value === null || !('state' in value)) return 'unknown';
+  if (value.state === 'absent') return null;
+  if (value.state !== 'runs' || !('liveSessions' in value) || !('builds' in value)) return 'unknown';
+  const { liveSessions, builds } = value;
+  return isCount(liveSessions) && isCount(builds) ? { liveSessions, builds } : 'unknown';
+}
 
 /** The answer of `update_restart_facts`, or `null` for anything that is not one: a stop it does not know is not idle. */
 export function shellFactsOf(value: unknown): ShellFacts | null {
@@ -133,7 +163,8 @@ export function shellFactsOf(value: unknown): ShellFacts | null {
   const { hidden, stops } = value;
   if (typeof hidden !== 'boolean' || !Array.isArray(stops)) return null;
   const named: unknown[] = stops;
-  return named.every(isExitStop) ? { hidden, stops: named } : null;
+  if (!named.every(isExitStop)) return null;
+  return { hidden, stops: named, hubHere: hubHereOf('hubHere' in value ? value.hubHere : undefined) };
 }
 
 /** Asks the shell; `null` outside it or when it cannot say. The shell's error text is not kept (LOG-007). */

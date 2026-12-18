@@ -27,7 +27,13 @@ export type Stop =
  * they are the ones of this window.
  */
 /** The place of each stop of the exit on the banner; a `Record`, so a new stop of the shell must get one. */
-const EXIT_ORDER: Readonly<Record<ExitStop, number>> = { 'build-step': 0, 'device-link': 1, 'remote-desktop': 2 };
+const EXIT_ORDER: Readonly<Record<ExitStop, number>> = {
+  'build-step': 0,
+  'device-link': 1,
+  'vpn-exit': 2,
+  'daemon-install': 3,
+  'remote-desktop': 4,
+};
 
 export function restartStops({ shell, windowSessions, hubHere }: RestartFacts): Stop[] {
   const sessions = hubHere === null ? windowSessions : hubHere.liveSessions;
@@ -52,6 +58,10 @@ function lineOf(stop: Stop): string {
       return 'Cancels the build step that runs on this computer.';
     case 'device-link':
       return 'Stops the device link of this computer.';
+    case 'vpn-exit':
+      return 'Ends the system VPN of this computer.';
+    case 'daemon-install':
+      return 'Stops the install of the daemon that runs.';
     case 'remote-desktop':
       return 'Closes the remote desktop that this computer hosts.';
   }

@@ -2,6 +2,7 @@
 //! Nothing here knows what the hub does, and the hub does not know that this program started it.
 
 pub mod account;
+pub mod busy;
 mod child;
 mod folders;
 pub mod group;

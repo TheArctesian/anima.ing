@@ -59,7 +59,8 @@ it('UPD-004: a downloaded update shows a role=status banner with the version, th
   await updates.checkNow();
   flushSync();
   const banner = document.querySelector('[role="status"]');
-  expect(banner?.textContent).toContain('Anima.ing 1.2.0 is ready');
+  // The words of UPD-004, exactly.
+  expect(banner?.querySelector('p')?.textContent).toBe('Anima 1.2.0 is ready');
   expect(banner?.textContent).toContain('Restarts by itself when idle');
   expect(button('Restart to update')).toBeDefined();
 });
@@ -180,7 +181,7 @@ it('UPD-006: once downloaded the row says restart and the button is disabled', a
   const { updates } = show(UpdatesRow, port);
   await updates.checkNow();
   flushSync();
-  expect(document.body.textContent).toContain('Anima.ing 1.2.0 is ready — restart to update');
+  expect(document.body.textContent).toContain('Anima 1.2.0 is ready — restart to update');
   expect(button('Check for updates')?.disabled).toBe(true);
 });
 

@@ -144,6 +144,43 @@ fn parse_status(printed: &[u8]) -> Result<serde_json::Value, LocalHubError> {
     Ok(status)
 }
 
+/// The live sessions and the builds of the hub on this computer, which a restart of the app stops
+/// (UPD-003, R-896).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Busy {
+    pub live_sessions: u32,
+    pub builds: u32,
+}
+
+/// What the hub on this computer runs: `Ok(None)` when no hub runs here. Blocks for at most
+/// [`STATUS_LIMIT`]. It asks the hub of this computer, never the hub that the window uses.
+///
+/// # Errors
+/// A failed or unreadable answer: the caller cannot tell that the restart stops nothing.
+pub fn busy() -> Result<Option<Busy>, LocalHubError> {
+    let carried = match carried() {
+        Err(LocalHubError::NotCarried | LocalHubError::Unavailable) => return Ok(None),
+        found => found?,
+    };
+    parse_busy(&ask(&carried, &[&OsString::from("busy")], STATUS_LIMIT)?)
+}
+
+/// `null` or one line of counts; nothing else (the program's text is never trusted for a count).
+fn parse_busy(printed: &[u8]) -> Result<Option<Busy>, LocalHubError> {
+    if printed.len() > 256 {
+        return Err(LocalHubError::Failed);
+    }
+    // Only `null` or an object: serde would also take a list for the counts.
+    match serde_json::from_slice(printed).map_err(|_| LocalHubError::Failed)? {
+        serde_json::Value::Null => Ok(None),
+        object @ serde_json::Value::Object(_) => serde_json::from_value(object)
+            .map(Some)
+            .map_err(|_| LocalHubError::Failed),
+        _ => Err(LocalHubError::Failed),
+    }
+}
+
 /// The second wall after the capability (WEB-007).
 fn from_main(label: &str) -> Result<(), LocalHubError> {
     crate::web_view::caller(label).map_err(|_| LocalHubError::Caller)

@@ -7,6 +7,10 @@ use crate::{
 use std::sync::Arc;
 use tauri::Manager;
 
+#[path = "kept_update.rs"]
+mod kept_update;
+#[path = "restart_facts.rs"]
+mod restart_facts;
 #[path = "update.rs"]
 mod update;
 
@@ -154,7 +158,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         web_view::commands::web_view_close,
         web_view::commands::web_certificate_read,
         update::update_download,
-        update::update_restart_facts,
+        restart_facts::update_restart_facts,
     ]
 }
 

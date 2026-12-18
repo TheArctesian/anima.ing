@@ -25,7 +25,7 @@
   {#if shown.kind === 'ready' && !updates.closed}
     <div class="banner" transition:fade>
       <div class="words">
-        <p>Anima.ing {shown.version} is ready</p>
+        <p>Anima {shown.version} is ready</p>
         <p class="idle">Restarts by itself when idle</p>
         {#if stops.length > 0}
           <ul class="stops">

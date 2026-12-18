@@ -164,3 +164,27 @@ async fn d_43_a_claim_refused_as_not_enrolled_leaves_no_transaction_open(pool: P
     assert!(matches!(refused, Err(Error::Forbidden(_))), "{refused:?}");
     assert!(!transaction_left_open((*pool.connect_options()).clone()));
 }
+
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
+async fn upd_003_only_a_job_that_a_builder_holds_counts_as_a_running_build(pool: PgPool) {
+    queued_job(&pool, JOB).await;
+    assert_eq!(crate::fleet::builds::running_jobs(&pool).await.unwrap(), 0);
+    for (state, running) in [
+        ("claimed", 1),
+        ("building", 1),
+        ("uploading", 1),
+        ("published", 0),
+        ("cancelled", 0),
+    ] {
+        let lease = matches!(state, "claimed" | "building" | "uploading").then(now);
+        sqlx::query("update builds.jobs set state = $1, lease_ends_at = $2 where id = $3::uuid")
+            .bind(state)
+            .bind(lease)
+            .bind(JOB)
+            .execute(&pool)
+            .await
+            .unwrap();
+        let counted = crate::fleet::builds::running_jobs(&pool).await.unwrap();
+        assert_eq!(counted, running, "{state}");
+    }
+}

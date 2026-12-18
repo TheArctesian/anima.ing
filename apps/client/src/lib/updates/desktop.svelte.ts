@@ -1,14 +1,12 @@
 import { untrack } from 'svelte';
 import { goto } from '$app/navigation';
 import type { UpdaterPort } from '$lib/desktop/updater';
-import { readLocalHub } from '$lib/desktop/local-hub/shell';
 import { warnToProcessLog } from '$lib/desktop/process-log';
-import type { Hub } from '$lib/hub/hub';
 import { capabilities } from '$lib/platform/platform';
 import type { Sessions } from '$lib/sessions/sessions.svelte';
 import { isLocalBuild } from './local-build';
 import { watchActivity, type Activity } from './restart/activity';
-import { gatherFacts, readHubHere } from './restart/facts';
+import { gatherFacts } from './restart/facts';
 import { createIdleRestart } from './restart/idle-restart';
 import { forgetScreen, rememberScreen, screenToReopen } from './restart/screen';
 import { everyInterval, provideUpdates, Updates } from './updates.svelte';
@@ -40,7 +38,7 @@ export async function readInstalledChannel(): Promise<'stable' | 'nightly' | nul
 }
 
 /** The restart by itself (UPD-003); `start` watches the window from the start of the app, so the last input is true. */
-function idleRestartFor(updates: Updates, hub: Hub, sessions: Pick<Sessions, 'tabs'>) {
+function idleRestartFor(updates: Updates, sessions: Pick<Sessions, 'tabs'>) {
   let activity: Activity | null = null;
   const idle = createIdleRestart({
     ready: () => updates.snapshot.state.kind === 'ready',
@@ -49,7 +47,6 @@ function idleRestartFor(updates: Updates, hub: Hub, sessions: Pick<Sessions, 'ta
         ? null
         : gatherFacts({
             shell: async () => (await load()).readShellFacts(),
-            hubHere: () => readHubHere(hub, readLocalHub),
             windowSessions: () => sessions.tabs.filter((tab) => tab.sessionId !== null).length,
             activity,
           }),
@@ -87,13 +84,13 @@ function reopenScreen(): void {
  * Only a release build checks: dev shells and trial bundles have no updater plugin (UPD-001, DEF-001). It restarts by
  * itself into a downloaded update when idle (UPD-003).
  */
-export function provideDesktopUpdates(hub: Hub, sessions: Pick<Sessions, 'tabs'>): void {
+export function provideDesktopUpdates(sessions: Pick<Sessions, 'tabs'>): void {
   const updates = new Updates(keepingScreen, { warn: warnToProcessLog });
   provideUpdates(updates);
   const updating = capabilities().updates && !import.meta.env.DEV && !isLocalBuild();
   $effect(() => (updating ? updates.start() : undefined));
   if (!updating) return;
-  const idle = idleRestartFor(updates, hub, sessions);
+  const idle = idleRestartFor(updates, sessions);
   $effect(() => untrack(reopenScreen));
   $effect(() => untrack(idle.start));
   // The first look comes as soon as the update is ready, not a minute later.

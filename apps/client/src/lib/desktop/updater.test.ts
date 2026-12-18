@@ -106,10 +106,34 @@ describe('desktopUpdater failure reasons', () => {
 });
 
 describe('the restart facts of the shell (UPD-003, UPD-013)', () => {
-  it('UPD-013: the facts the shell gives are read as they are', async () => {
-    plugins.invoke.mockResolvedValue({ hidden: true, stops: ['build-step', 'remote-desktop'] });
-    await expect(readShellFacts()).resolves.toEqual({ hidden: true, stops: ['build-step', 'remote-desktop'] });
+  it('UPD-013, R-896: the facts the shell gives are read as they are, with the hub on this computer', async () => {
+    plugins.invoke.mockResolvedValue({
+      hidden: true,
+      stops: ['build-step', 'vpn-exit', 'daemon-install', 'remote-desktop'],
+      hubHere: { state: 'runs', liveSessions: 2, builds: 0 },
+    });
+    await expect(readShellFacts()).resolves.toEqual({
+      hidden: true,
+      stops: ['build-step', 'vpn-exit', 'daemon-install', 'remote-desktop'],
+      hubHere: { liveSessions: 2, builds: 0 },
+    });
     expect(plugins.invoke).toHaveBeenCalledExactlyOnceWith('update_restart_facts');
+  });
+
+  it('UPD-003, R-896: no hub here is null, and a hub here that the shell could not read is unknown', () => {
+    expect(shellFactsOf({ hidden: false, stops: [], hubHere: { state: 'absent' } })?.hubHere).toBeNull();
+    for (const hubHere of [
+      { state: 'unknown' },
+      undefined,
+      { state: 'runs' },
+      { state: 'runs', liveSessions: -1, builds: 0 },
+      { state: 'runs', liveSessions: 1.5, builds: 0 },
+      { state: 'runs', liveSessions: '2', builds: 0 },
+      { state: 'later' },
+      'absent',
+    ]) {
+      expect(shellFactsOf({ hidden: false, stops: [], hubHere })?.hubHere, JSON.stringify(hubHere)).toBe('unknown');
+    }
   });
 
   it('UPD-003: a shell that refuses gives no facts, so the app is not idle', async () => {

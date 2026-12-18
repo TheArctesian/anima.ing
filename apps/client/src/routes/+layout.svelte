@@ -151,7 +151,7 @@
     const sessions = createSessions(sessionsPort);
     provideSessions(sessions);
     // The idle restart reads the live sessions of this window and of the hub (UPD-003).
-    provideDesktopUpdates(hub, sessions);
+    provideDesktopUpdates(sessions);
     // A route change (link, back, goto) shows the pages; the session tabs stay open (D-11).
     $effect(() => {
       void page.url.pathname;

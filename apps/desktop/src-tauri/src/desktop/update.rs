@@ -1,17 +1,19 @@
-//! The update of this application that waits for the exit (UPD-003). The shell downloads it and
-//! holds its verified bytes, so the files of the running app do not change under it, and installs
-//! it at the exit, when the window that asked for it is gone. "Restart to update" and the restart
-//! when idle end through the same exit: `relaunch` is `AppHandle::request_restart`, which sends
-//! `RunEvent::Exit` before the new process starts (tauri 2.12.5 `app.rs`).
+//! The update of this application that waits for the exit (UPD-003). The shell downloads it,
+//! keeps its verified bytes in a file of the app's own folder (R-896), so the files of the running
+//! app do not change under it and a crash does not lose it, and installs it at the exit, when the
+//! window that asked for it is gone. "Restart to update" and the restart when idle end through the
+//! same exit: `relaunch` is `AppHandle::request_restart`, which sends `RunEvent::Exit` before the
+//! new process starts (tauri 2.12.5 `app.rs`).
 
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Mutex, PoisonError};
 
 use serde::{Serialize, Serializer, ser::SerializeStruct};
-use tauri::{Manager as _, ResourceId, Runtime, State, Webview};
+use tauri::{Manager as _, ResourceId, Runtime, Webview};
 use tauri_plugin_log::log;
 use tauri_plugin_updater::Update;
 
-use crate::{builder, link, web_view::MAIN};
+use super::kept_update::Kept;
+use crate::web_view::MAIN;
 
 /// The one downloaded update; a later download takes its place (UPD-005 stops the checks).
 #[derive(Default)]
@@ -19,7 +21,13 @@ pub struct Downloaded(Mutex<Option<Ready>>);
 
 struct Ready {
     update: Update,
-    bytes: Vec<u8>,
+    bytes: Bytes,
+}
+
+/// Where the verified bytes wait: in the file, or in memory when the file could not be written.
+enum Bytes {
+    Kept(Kept),
+    Held(Vec<u8>),
 }
 
 impl Downloaded {
@@ -31,12 +39,24 @@ impl Downloaded {
     /// after the programs of the bundle that the app runs have stopped.
     pub fn install(&self) {
         let ready = self.0.lock().unwrap_or_else(PoisonError::into_inner).take();
-        // The plugin verifies the signature again before it writes (UPD-002). Its error text is not
-        // kept: it can hold the address of the feed (LOG-007).
-        if let Some(Ready { update, bytes }) = ready
-            && update.install(&bytes).is_err()
-        {
-            log::warn!("the downloaded update could not be installed");
+        let Some(Ready { update, bytes }) = ready else {
+            return;
+        };
+        let (bytes, kept) = match bytes {
+            Bytes::Held(bytes) => (Some(bytes), None),
+            Bytes::Kept(kept) => (kept.read(&update.version), Some(kept)),
+        };
+        // `install` verifies the signature again before it writes (UPD-002, R-896). Its error
+        // text is not kept: it can hold the address of the feed (LOG-007).
+        match bytes {
+            None => log::warn!("the kept update could not be read"),
+            Some(bytes) if update.install(&bytes).is_err() => {
+                log::warn!("the downloaded update could not be installed");
+            }
+            Some(_) => {}
+        }
+        if let Some(kept) = kept {
+            kept.forget(&update.version);
         }
     }
 }
@@ -88,7 +108,7 @@ impl Serialize for UpdateError {
     }
 }
 
-fn from_main(label: &str) -> Result<(), UpdateError> {
+pub(super) fn from_main(label: &str) -> Result<(), UpdateError> {
     if label == MAIN {
         Ok(())
     } else {
@@ -96,13 +116,14 @@ fn from_main(label: &str) -> Result<(), UpdateError> {
     }
 }
 
-/// Downloads the update that the updater plugin's `check` gave this web view as `rid`, verifies
-/// its signature (UPD-002) and holds it for the exit. The script can name only an update of its
-/// own web view; the address, the key and the downgrade rule stay in the shell.
+/// Gives the verified bytes of the update that the updater plugin's `check` gave this web view as
+/// `rid`, and holds them for the exit. A download kept before a crash is used when its signature
+/// still verifies (UPD-002, R-896); otherwise the shell downloads and verifies it again. The script
+/// can name only an update of its own web view; the address, the key and the downgrade rule stay in
+/// the shell.
 #[tauri::command]
 pub async fn update_download<R: Runtime>(
     webview: Webview<R>,
-    downloaded: State<'_, Downloaded>,
     rid: ResourceId,
 ) -> Result<(), UpdateError> {
     from_main(webview.label())?;
@@ -112,78 +133,57 @@ pub async fn update_download<R: Runtime>(
         .get::<Update>(rid)
         .map_err(|_| UpdateError::Gone)?)
     .clone();
-    let bytes = update
-        .download(|_, _| {}, || {})
-        .await
-        .map_err(|error| refusal(&error))?;
-    downloaded.hold(Ready { update, bytes });
+    let kept = webview
+        .path()
+        .app_local_data_dir()
+        .ok()
+        .map(|folder| Kept::in_folder(&folder));
+    let bytes = match kept {
+        Some(kept) => from_kept_or_feed(&update, kept).await?,
+        None => Bytes::Held(from_feed(&update).await?),
+    };
+    webview.state::<Downloaded>().hold(Ready { update, bytes });
     Ok(())
 }
 
-/// What the exit stops on this computer, from the states that `on_run_event` stops (UPD-013).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum ExitStop {
-    /// A build step that runs; the exit cancels it (BLD-026).
-    BuildStep,
-    /// The device link that the app runs and no unit keeps with the app closed.
-    DeviceLink,
-    /// A remote desktop that this computer hosts.
-    RemoteDesktop,
+async fn from_feed(update: &Update) -> Result<Vec<u8>, UpdateError> {
+    update
+        .download(|_, _| {}, || {})
+        .await
+        .map_err(|error| refusal(&error))
 }
 
-/// Whether the window is out of sight, and what the restart for an update stops (UPD-003, UPD-013).
-#[derive(Debug, Serialize)]
-pub struct RestartFacts {
-    hidden: bool,
-    stops: Vec<ExitStop>,
+/// The file is read and written off the async threads; a file that does not verify is removed.
+async fn from_kept_or_feed(update: &Update, kept: Kept) -> Result<Bytes, UpdateError> {
+    let (version, reading) = (update.version.clone(), kept.clone());
+    let found = blocking(move || reading.read(&version)).await.flatten();
+    match found {
+        Some(bytes) if update.verify(&bytes).is_ok() => return Ok(Bytes::Kept(kept)),
+        Some(_) => kept.forget(&update.version),
+        None => {}
+    }
+    let bytes = from_feed(update).await?;
+    let (version, writing) = (update.version.clone(), kept.clone());
+    let written = blocking(move || writing.keep(&version, &bytes).map_err(|_| bytes)).await;
+    Ok(match written {
+        Some(Ok(())) => Bytes::Kept(kept),
+        Some(Err(bytes)) => {
+            log::warn!("the downloaded update could not be kept in a file; it waits in memory");
+            Bytes::Held(bytes)
+        }
+        None => return Err(UpdateError::Failed),
+    })
 }
 
-/// Reads [`RestartFacts`]. A window state that the system does not give counts as shown.
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Tauri hands a command its web view and state by value"
-)]
-#[tauri::command]
-pub fn update_restart_facts<R: Runtime>(
-    webview: Webview<R>,
-    running: State<'_, builder::Running>,
-    device_link: State<'_, Arc<link::DeviceLink>>,
-) -> Result<RestartFacts, UpdateError> {
-    from_main(webview.label())?;
-    let window = webview.window();
-    let hidden = !window.is_visible().unwrap_or(true) || window.is_minimized().unwrap_or(false);
-    let stops = [
-        (running.busy(), ExitStop::BuildStep),
-        (device_link.ends_with_app(), ExitStop::DeviceLink),
-        (hosts_remote_desktop(), ExitStop::RemoteDesktop),
-    ]
-    .into_iter()
-    .filter_map(|(stops, stop)| stops.then_some(stop))
-    .collect();
-    Ok(RestartFacts { hidden, stops })
-}
-
-/// The remote desktop that this computer hosts, which the exit closes.
-#[cfg_attr(
-    windows,
-    expect(
-        clippy::let_and_return,
-        reason = "Windows hosts no remote desktop; the other systems add theirs to the value"
-    )
-)]
-fn hosts_remote_desktop() -> bool {
-    let hosts = false;
-    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-    let hosts = hosts || link::rdp::running();
-    #[cfg(target_os = "linux")]
-    let hosts = hosts || link::wayvnc::running();
-    hosts
+pub(super) async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> T + Send + 'static,
+) -> Option<T> {
+    tauri::async_runtime::spawn_blocking(work).await.ok()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ExitStop, UpdateError, from_main, refusal};
+    use super::{UpdateError, from_main, refusal};
     use tauri_plugin_updater::Error;
 
     #[test]
@@ -215,17 +215,6 @@ mod tests {
             UpdateError::Failed
         );
         assert_eq!(refusal(&Error::ReleaseNotFound), UpdateError::Failed);
-    }
-
-    #[test]
-    fn upd_013_the_client_reads_each_stop_by_its_fixed_name() {
-        let names = serde_json::to_string(&[
-            ExitStop::BuildStep,
-            ExitStop::DeviceLink,
-            ExitStop::RemoteDesktop,
-        ])
-        .unwrap();
-        assert_eq!(names, r#"["build-step","device-link","remote-desktop"]"#);
     }
 
     #[test]

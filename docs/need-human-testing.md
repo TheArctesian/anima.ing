@@ -12830,36 +12830,55 @@ State: Open. See the [Library brief](plans/extensions/XP-13.md). The automated c
 ## HT-NEW-idlerestart — The restart into an update when idle (U18)
 
 Status: Open. Task U18 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); UPD-003, UPD-004,
-UPD-005 and UPD-013 of the design specification (R-533, R-659, R-895).
+UPD-005 and UPD-013 of the design specification (R-533, R-659, R-895, R-896).
 
 What is built: the client downloads an update with no prompt, through the shell command `update_download`
-(`apps/desktop/src-tauri/src/desktop/update.rs`). The shell keeps the bytes and installs them at the exit. The banner
-says "Anima.ing <version> is ready", "Restarts by itself when idle" and what the restart stops. When the window is idle
-(`apps/client/src/lib/updates/restart/`), the app restarts by itself and opens the same screen again.
+(`apps/desktop/src-tauri/src/desktop/update.rs`). The shell keeps the verified bytes in a file of the app's own folder
+(`update/<version>.bundle`, `apps/desktop/src-tauri/src/desktop/kept_update.rs`), verifies them again, and installs
+them at the exit. The banner says "Anima <version> is ready", "Restarts by itself when idle" and what the restart
+stops: also the system VPN of this computer and an install of the daemon that runs. The shell asks the hub on this
+computer itself for its live sessions and builds (`anima-local-hub busy`, `anima-hub busy`), also when the window is
+signed in to a different hub. When the window is idle (`apps/client/src/lib/updates/restart/`), the app restarts by
+itself and opens the same screen again.
 
-What the tests did not cover: a real feed and a real signature, the install of the bytes at the exit on macOS and on
-Linux, the start of the new version after the restart, a quit with an update held, the hidden and minimised state that
-the window system gives, the wait of 15 minutes, and the screen after the restart.
+What the tests did not cover: a real feed and a real signature, the install of the kept file at the exit on macOS and
+on Linux, the start of the new version after the restart, the kept file after a forced quit, the counts of a real hub
+on this computer, the hidden and minimised state that the window system gives, the wait of 15 minutes, and the screen
+after the restart.
 
 Do the steps on a Mac and on a Linux computer. Use an installed release build of the stable or the nightly channel, one
-version below the version that its feed publishes.
+version below the version that its feed publishes. The app's own folder is `~/Library/Application Support/<identifier>`
+on a Mac and `~/.local/share/<identifier>` on Linux.
 
 1. Start the app and sign in. Open Devices, then open one device. Expected: in a few minutes, Settings, "Updates" says
-   "Anima.ing <new version> is ready — restart to update". The banner says "Anima.ing <new version> is ready" and
-   "Restarts by itself when idle". The version in Settings is still the old version. No restart occurs.
+   "Anima <new version> is ready — restart to update". The banner says "Anima <new version> is ready" and
+   "Restarts by itself when idle". The version in Settings is still the old version. No restart occurs. The folder
+   `update` of the app's own folder holds one file, `<new version>.bundle`, that only you can read.
 2. Open a live session (SSH or a remote desktop) to a device. Expected: the banner says "Ends 1 live session in this
    window." and "Agent threads of the daemon continue."
 3. Leave the computer for 20 minutes with the session open. Expected: the app does not restart.
 4. Close the session. Type text in a field (for example the name of a device in its form) and do not save it. Leave the
    computer for 20 minutes. Expected: the app does not restart.
-5. Clear the field, or save the form. Select the close button of the banner. Expected: the banner goes away.
-6. Leave the computer for 20 minutes, or minimise the window. Expected: in at most 16 minutes (at once when minimised,
+5. Clear the field, or save the form. Connect the system VPN of this computer through an exit. Expected: the banner says
+   "Ends the system VPN of this computer." Leave the computer for 20 minutes. Expected: the app does not restart.
+   Disconnect the VPN.
+6. Select the close button of the banner. Expected: the banner goes away.
+7. Leave the computer for 20 minutes, or minimise the window. Expected: in at most 16 minutes (at once when minimised,
    in at most one minute), the app restarts by itself. The same device screen opens. Settings shows the new version.
-7. Repeat steps 1 and 6 with "Restart to update" in place of the wait. Expected: the app restarts into the new version
+   The folder `update` holds no file.
+8. Repeat steps 1 and 7 with "Restart to update" in place of the wait. Expected: the app restarts into the new version
    and opens the same screen.
-8. Repeat step 1, then quit the app (Cmd-Q on a Mac, the window close on Linux when no link keeps it). Start the app
+9. Repeat step 1, then quit the app (Cmd-Q on a Mac, the window close on Linux when no link keeps it). Start the app
    again by hand. Expected: the new version starts.
-9. On a computer where the app runs the hub (set up from the app on this computer, with the window signed in to that
-   hub), with an update ready, open a session from a second computer and leave the first computer for 20 minutes. Expected: the banner says that the hub on this
-   computer stops for the restart and that it ends 1 live session of the hub. The app does not restart. End the
-   session. Expected: the app restarts by itself in at most 16 minutes.
+10. Repeat step 1, then end the app by force (Activity Monitor, Force Quit, on a Mac; `kill -9` on Linux). Expected:
+    the file `<new version>.bundle` is still there. Turn off the network and start the app again. Expected: in a few
+    minutes after the network is on again, the banner says "Anima <new version> is ready", and the app did not download
+    the file again (the time of the file did not change). Select "Restart to update". Expected: the new version starts.
+11. Repeat step 1 and start an install of the daemon from the app. Expected: while it runs, the banner says "Stops the
+    install of the daemon that runs." and the app does not restart by itself.
+12. On a computer where the app runs the hub (set up from the app on this computer), sign the window in to a different
+    hub. With an update ready, open a session on the hub of this computer from a second computer, and leave the first
+    computer for 20 minutes. Expected: the banner says that the hub on this computer stops for the restart and that it
+    ends 1 live session of the hub, of each operator. The app does not restart. End the session. Expected: the app
+    restarts by itself in at most 16 minutes.
+13. Repeat step 12 with the window signed in to the hub of this computer. Expected: the same result.

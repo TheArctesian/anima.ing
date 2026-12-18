@@ -11,7 +11,7 @@ describe('describeUpdate', () => {
     expect(describeUpdate(snap({ kind: 'idle' }), time)).toBe('Up to date');
     expect(describeUpdate(snap({ kind: 'checking' }), time)).toBe('Checking…');
     expect(describeUpdate(snap({ kind: 'downloading', version: '1.2.0' }), time)).toBe('Downloading Anima.ing 1.2.0…');
-    expect(describeUpdate(snap({ kind: 'ready', version: '1.2.0' }), time)).toBe('Anima.ing 1.2.0 is ready — restart to update');
+    expect(describeUpdate(snap({ kind: 'ready', version: '1.2.0' }), time)).toBe('Anima 1.2.0 is ready — restart to update');
   });
 
   it('UPD-006: a failure names the time of the next check', () => {
