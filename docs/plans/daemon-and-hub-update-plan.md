@@ -1,21 +1,21 @@
 ---
 kind: Plan
 state: In progress
-evidence: Version 2.12 (2026-12-09): R-789 decides OD-ROL-20 to OD-ROL-24; ROL-012 gets the exception of a move back to stable; the section of the nightly channel gives the version of a nightly; tasks U15-required and U17 are new and not started. Version 2.11 (2026-12-09): R-790 gives the hub a nightly release and one channel for the hub and its devices; tasks U15-nightly and U16, and OD-ROL-20 to OD-ROL-24, are new and not started or open. Stage C stays deferred (R-139). Version 2.10 (2026-12-04): the operator decides OD-ROL-17 first-hand (R-733); a step waits for a busy machine, as built in U5. Version 2.9 (2026-12-02): the operator decides OD-ROL-19 first-hand (R-561); ROL-061 and ROL-063 are approved as changed. Version 2.8 (2026-12-02): the operator decides OD-ROL-18 first-hand (R-638); ROL-055 to ROL-060 are approved as changed, except the ramp of ROL-057. Version 2.7 records the release cycle for hub images (R-541). Version 2.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-139 approves stages A and B and defers stage C. U1 and the U4 contract are done. U2 is merged and daemon packaging ran. HT-036 is open. U3 has partial Linux evidence. U5 and U6-wire are merged. The fleet update and its compatibility gates are still to build. U13 is merged for the hub-side copy. R-193 withdrew the release server (U12). U14 is built on its branch for each hub, and the sign-in check HT-153 is open.
+evidence: Version 2.13 (2026-12-17): R-895 approves stage C with ROL-064 (no downtime), the default "Machines" and tasks U18 to U21. Version 2.12 (2026-12-09): R-789 decides OD-ROL-20 to OD-ROL-24; ROL-012 gets the exception of a move back to stable; the section of the nightly channel gives the version of a nightly; tasks U15-required and U17 are new and not started. Version 2.11 (2026-12-09): R-790 gives the hub a nightly release and one channel for the hub and its devices; tasks U15-nightly and U16, and OD-ROL-20 to OD-ROL-24, are new and not started or open. Stage C stays deferred (R-139). Version 2.10 (2026-12-04): the operator decides OD-ROL-17 first-hand (R-733); a step waits for a busy machine, as built in U5. Version 2.9 (2026-12-02): the operator decides OD-ROL-19 first-hand (R-561); ROL-061 and ROL-063 are approved as changed. Version 2.8 (2026-12-02): the operator decides OD-ROL-18 first-hand (R-638); ROL-055 to ROL-060 are approved as changed, except the ramp of ROL-057. Version 2.7 records the release cycle for hub images (R-541). Version 2.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-139 approves stages A and B and defers stage C. U1 and the U4 contract are done. U2 is merged and daemon packaging ran. HT-036 is open. U3 has partial Linux evidence. U5 and U6-wire are merged. The fleet update and its compatibility gates are still to build. U13 is merged for the hub-side copy. R-193 withdrew the release server (U12). U14 is built on its branch for each hub, and the sign-in check HT-153 is open.
 ---
 
 # Plan: update the daemon and the hub on each machine (one press, and automatic)
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
-Version: 2.12. Date: 2026-12-09. Version 2.12 records R-789: OD-ROL-20 to OD-ROL-24 are decided, ROL-012 changes, the section "The nightly channel of a hub" changes, and the tasks U15-required and U17 are new. Version 2.11 records R-790: the section "The nightly channel of a hub", the tasks U15-nightly and U16, and the open decisions OD-ROL-20 to OD-ROL-24. Version 2.10 records the decision of OD-ROL-17 (R-733). Version 2.9 records the decision of OD-ROL-19 (R-561). Version 2.8 records the decision of OD-ROL-18 (R-638). Version 2.7 records the release cycle for hub images (R-541). Version 2.6 adds ROL-055 to ROL-060 and OD-ROL-18 from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault); they are not approved. It also adds ROL-061 to ROL-063 and OD-ROL-19 from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers): the lowest client version in the hub API, and the count of running agent turns in the confirmation of a rollout. ROL-062 is withdrawn before approval: the behaviour of the clients is UPD-015 and UPD-016 of the design specification. None of them is approved. Version 2.5 (2026-11-28) records merged work and the evidence for packaging, the Linux prototype and the hosted hub copy. Version 2.4: task U5 is built (the pure rules of a rollout, `crates/hub/src/fleet/rollout/`), with the open decision OD-ROL-17 and the section "The rules of a rollout as built"; it also records how the hosted hub of the operator was updated on 2026-11-19 and how the tasks relate to that. Version 2.3: task U13 is built (the copy of a hub root and its check), with two more points for the pool plan. Version 2.2 records R-189 (OD-ROL-16 is decided: option B with three conditions), adds ROL-053 and ROL-054 and task U13, and says what the pool plan must take. Version 2.1 adds the section "The update of a hosted hub" and the open decision OD-ROL-16; it changes no requirement. Version 2 is of 2026-11-17. Version 1 (2026-11-16) was the proposal. Version 2 is the plan: R-139 approves stages A and B, defers stage C, and decides OD-ROL-1 to OD-ROL-14. It adds the section "The hub that the pool runs" and OD-ROL-15.
+Version: 2.13. Date: 2026-12-17. Version 2.13 records R-895: stage C is approved with the update with no downtime (ROL-064), the default of "Update automatically" is "Machines", ROL-049 and OD-ROL-14 change, U10 is not deferred, and tasks U18 to U21 are new. Version 2.12 is of 2026-12-09. Version 2.12 records R-789: OD-ROL-20 to OD-ROL-24 are decided, ROL-012 changes, the section "The nightly channel of a hub" changes, and the tasks U15-required and U17 are new. Version 2.11 records R-790: the section "The nightly channel of a hub", the tasks U15-nightly and U16, and the open decisions OD-ROL-20 to OD-ROL-24. Version 2.10 records the decision of OD-ROL-17 (R-733). Version 2.9 records the decision of OD-ROL-19 (R-561). Version 2.8 records the decision of OD-ROL-18 (R-638). Version 2.7 records the release cycle for hub images (R-541). Version 2.6 adds ROL-055 to ROL-060 and OD-ROL-18 from the all-in-one sweep of 2026-11-28 (the note "Ideas from All-in-One" of the business vault); they are not approved. It also adds ROL-061 to ROL-063 and OD-ROL-19 from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers): the lowest client version in the hub API, and the count of running agent turns in the confirmation of a rollout. ROL-062 is withdrawn before approval: the behaviour of the clients is UPD-015 and UPD-016 of the design specification. None of them is approved. Version 2.5 (2026-11-28) records merged work and the evidence for packaging, the Linux prototype and the hosted hub copy. Version 2.4: task U5 is built (the pure rules of a rollout, `crates/hub/src/fleet/rollout/`), with the open decision OD-ROL-17 and the section "The rules of a rollout as built"; it also records how the hosted hub of the operator was updated on 2026-11-19 and how the tasks relate to that. Version 2.3: task U13 is built (the copy of a hub root and its check), with two more points for the pool plan. Version 2.2 records R-189 (OD-ROL-16 is decided: option B with three conditions), adds ROL-053 and ROL-054 and task U13, and says what the pool plan must take. Version 2.1 adds the section "The update of a hosted hub" and the open decision OD-ROL-16; it changes no requirement. Version 2 is of 2026-11-17. Version 1 (2026-11-16) was the proposal. Version 2 is the plan: R-139 approves stages A and B, defers stage C, and decides OD-ROL-1 to OD-ROL-14. It adds the section "The hub that the pool runs" and OD-ROL-15.
 From: the operator's request of 2026-11-16 for two proposals: a watchdog
 ([watchdog.md](../proposals/watchdog.md)), and the update of the daemon and the hub.
 Status: the header of this document holds the state (PLN-020). History: a proposal until 2026-11-17. The
 operator decided its tier (OD-W23) and OD-ROL-8 on 2026-11-16, and approved it on 2026-11-17 (R-139).
 A requirement with the words "Not approved" has no ruling and is not built (PLN-007).
 Map: [work-plan.md](../work-plan.md), category Foundation, decision OD-W23.
-Identifiers: ROL-001 to ROL-063. The prefix `UPD` belongs to the desktop application (design
+Identifiers: ROL-001 to ROL-064. The prefix `UPD` belongs to the desktop application (design
 specification Section 3.9) and is not changed here.
 
 ## Problem
@@ -70,8 +70,8 @@ service makes from an image ([hosted-mode.md](../proposals/hosted-mode.md)). Thi
   a copy, a replacement; see "The update of a hosted hub".
 - A hub on the operator's computer updates with the desktop application (ROL-020). That stays.
 - A hub on a server that a person runs (the self-hosted setup of `deploy/`) is updated by hand, as
-  today. Stage C, which gave that work to a daemon on the server, is deferred (R-139). Its
-  requirements stay in this document with the words "Not approved".
+  today. Stage C, which gives that work to a daemon on the server, was deferred by R-139;
+  R-895 approves it, with the update with no downtime of ROL-064.
 - Thus a rollout updates machines only. It brings each machine to the version of its hub.
 - The pool updates a hub while its machines have the previous daemon. Thus ROL-034 and ROL-037 and
   their gates (task U9) are necessary for the pool also.
@@ -98,7 +98,7 @@ R-790 (operator, 2026-12-09) owns the decision; this section says what it change
 - The hub moves by the path that its kind has today: the pool for a hosted hub (R-189; the pool plan in the private
   repository must take the channel), the desktop application for the hub on the computer of the operator (ROL-020),
   and a person, by hand, for a self-hosted hub.
-- Stage C stays deferred (R-139). No daemon replaces a hub (ROL-019, U10), and the value "Machines and hub" of
+- Stage C is approved (R-895) and not built. No daemon replaces a hub yet (ROL-019, U10), and the value "Machines and hub" of
   OD-ROL-5 is not built.
 - A failed hub image stops the stable release (OD-ROL-23): the stable feeds are not written until the hub image of
   the same commit is built and passes its smoke test. Task U15-required builds it.
@@ -170,7 +170,7 @@ Not decided by R-189 (a recommendation of the session that wrote this section): 
 
 R-189 permits the operator to delete his own hub by hand for recreation at the next sign-in until option B is available. This permission is for his own hub. See the record of the operator’s hosted hub below for the later replacement.
 
-What R-189 adds to this plan: the requirements ROL-053 and ROL-054 (in "Requirements", "The copy of a hub before its replacement") and task U13. Stage C (a hub on a server that a person runs) stays deferred (R-139); the same three conditions would apply to it.
+What R-189 adds to this plan: the requirements ROL-053 and ROL-054 (in "Requirements", "The copy of a hub before its replacement") and task U13. Stage C (a hub on a server that a person runs) was deferred by R-139 and is approved by R-895; the same three conditions apply to it, and ROL-064 adds the update with no downtime.
 
 What the pool plan must take. The pool service is in the private repository, and no session of this repository changes it. Its plan must take these points from this section:
 
@@ -195,7 +195,7 @@ Two facts of the pool of 2026-11-18, as the orchestrating session relayed them (
   desktop application, `anima`, `anima-hub`, `anima-daemon`, `anima-gateway` and `anima-link`
   (INS-002 says this for two of them).
 - **ROL-002.** A release must publish `anima-daemon` for each target that a machine of the
-  operator has, and the hub for each target that runs a hub. Decision OD-ROL-8 gives the list. (The part for the hub is not approved: deferred with stage C, R-139.)
+  operator has, and the hub for each target that runs a hub. Decision OD-ROL-8 gives the list. (The part for the hub was deferred with stage C by R-139; R-895 approves it, with ROL-064.)
 - **ROL-003.** Each target of a release must have one release record. The record gives the
   version, the commit, the target, and the name, the program, the size and the SHA-256 of each
   file. It also gives the lowest version that this release can replace (ROL-041).
@@ -243,7 +243,7 @@ Two facts of the pool of 2026-11-18, as the orchestrating session relayed them (
   buffer) in a way that the previous version cannot read.
 - **ROL-019.** On a server, the hub is a container. The second unit of the daemon on that machine
   must replace it: load the image, compare its digest with the record, start the hub, and keep
-  the previous image. The container of the hub must never get the Docker socket. (Not approved: deferred with stage C, R-139.)
+  the previous image. The container of the hub must never get the Docker socket. (Deferred with stage C by R-139; approved by R-895, with ROL-064.)
 - **ROL-020.** A hub that runs as a background program on the operator's computer (S4) updates
   with the desktop application on that computer (UPD-003). A rollout must show it and must not
   replace it.
@@ -255,7 +255,7 @@ Two facts of the pool of 2026-11-18, as the orchestrating session relayed them (
 - **ROL-022.** The operator must be able to start a rollout with one press. The hub must write
   the start, each pause, each stop and each rollback to the audit log (LOG-005).
 - **ROL-023.** A rollout must update in this order: the hub, then one machine, then the other
-  machines in steps. Each step has at most a quarter of the machines, and at least one. (The part for the hub is not approved: deferred with stage C, R-139.)
+  machines in steps. Each step has at most a quarter of the machines, and at least one. (The part for the hub was deferred with stage C by R-139; R-895 approves it, with ROL-064.)
 - **ROL-024.** While a step replaces a program of Anima on a machine, the watchdog of that
   machine must not restart that program (WDG-030).
 - **ROL-025.** A policy must select the first machine: a machine that is connected, that is not
@@ -283,20 +283,20 @@ Two facts of the pool of 2026-11-18, as the orchestrating session relayed them (
 - **ROL-032.** A machine must try one version at most two times without the operator. After the
   second rollback, it waits for "Try again".
 - **ROL-033.** Before the hub is replaced, the machine of the hub must make a database backup
-  (DB-007) and must wait for its success. (Not approved: deferred with stage C, R-139.)
+  (DB-007) and must wait for its success. (Deferred with stage C by R-139; approved by R-895, with ROL-064.)
 - **ROL-034.** The hub of a release must be able to use the database of the release after it. A
   migration in one release can add; it must not remove or change what the previous hub reads. A
   gate must run the previous hub on the new database.
 - **ROL-035.** A new hub passes its check when, in 5 minutes: `anima-hub health` is good, the API
   gives the new version, and the hub accepts one push of a daemon. If not, the machine must start
-  the previous image. The database stays as it is (ROL-034). (Not approved: deferred with stage C, R-139.)
+  the previous image. The database stays as it is (ROL-034). (Deferred with stage C by R-139; approved by R-895, with ROL-064.)
 - **ROL-036.** A release that cannot obey ROL-034 must say so in its record. A rollout of it
   needs a second confirmation that names the restore procedure. An automatic rollout must never
   take it.
 - **ROL-037.** The hub and the daemon of a release must work with the daemon and the hub of the
   release before it. A gate must test each of the two pairs.
 - **ROL-038.** While the hub restarts, the client must show "The hub is updating", with the time
-  that it started. It must not show the error state of a lost hub (UI-030) for 5 minutes. (Not approved: deferred with stage C, R-139.)
+  that it started. It must not show the error state of a lost hub (UI-030) for 5 minutes. (Deferred with stage C by R-139; approved by R-895, with ROL-064.)
 
 ### A machine that is not connected
 
@@ -323,14 +323,33 @@ Two facts of the pool of 2026-11-18, as the orchestrating session relayed them (
 ### Automatic update
 
 - **ROL-046.** The setting "Update automatically" must have three values: "Off", "Machines" and
-  "Machines and hub". The default is "Off". (The part for the hub is not approved: deferred with stage C, R-139.)
+  "Machines and hub". The default is "Machines" (changed by R-895; the form before: "The default is \"Off\"."). (The part for the hub was deferred with stage C by R-139; R-895 approves it, with ROL-064.)
 - **ROL-047.** With the setting on, the hub must start a rollout by itself when it has verified a
   new release (ROL-007). The rules of the rollout stay the same, but the wait after the first
   machine is 1 hour.
 - **ROL-048.** The operator can set a window for automatic rollouts, as a rule with fields
   (MW-004). An automatic rollout must start a step only in the window.
-- **ROL-049.** An automatic update of the hub must start only when no session is live and no
-  build runs. If that does not occur in the window, the hub waits for the next window. (Not approved: deferred with stage C, R-139.)
+- **ROL-049.** An automatic update of the hub must start in the window of ROL-048 and must not wait
+  for live sessions: the previous hub keeps them (ROL-064). It must not start while a build runs on
+  the hub; then it waits for the end of the build (changed by R-895; the form before: "An automatic
+  update of the hub must start only when no session is live and no build runs. If that does not
+  occur in the window, the hub waits for the next window."). (Deferred with stage C by R-139; approved by R-895, with ROL-064.)
+- **ROL-064.** An update of a hub must not stop the hub for its clients and its machines (no
+  downtime). The new hub must start beside the previous hub, on the same state, after the copy of
+  ROL-054. The copy is made from an atomic snapshot or from a dump of the running hub with the key
+  files, so the hub does not stop for it (R-189, condition 1, permits an atomic snapshot). When the
+  new hub passes its check (ROL-035), each new connection must go to the new hub. The previous hub
+  must take no new connection, must keep each live session and each connection that it holds until
+  it ends or for 24 hours, and then stop. Until it stops, the way back is to send new connections to
+  it again; after it stops, the way back is the copy (R-189, condition 2). The address and the link
+  key of the hub must not change. One front door, in front of the two hubs, holds the address and
+  the link and gives each new connection to the hub that serves now. Two versions use one database at
+  the same time, so ROL-064 needs ROL-034 and ROL-037, and their gates (task U9), before its first use.
+  A release that cannot obey ROL-034 (ROL-036) must use the update with a stop, and the client says
+  so (ROL-038). ROL-064 applies to a hosted hub (the pool plan in the private repository must take it)
+  and to a hub on a server (stage C). A hub on the operator's computer stops with the desktop
+  application (ROL-020); the app restarts by itself only when that hub has no live session (UPD-003).
+  Approved (R-895). Not built: task U21 measures how the front door hands over.
 - **ROL-050.** An automatic rollout that stops (ROL-027) must send a notification. It must not
   start again for the same release without the operator.
 
@@ -397,7 +416,7 @@ turn: the holder survives it (THR-113), and the test
 `th98_an_older_holder_is_named_kept_while_a_thread_runs_and_replaced_after`
 (`crates/daemon/tests/it/threads/holder_update.rs:33`) proves that an older holder is kept while
 a thread runs. Thus "update only when no turn runs" is built for the daemon and is not proposed
-here. For the hub, "no session live" is already ROL-049 (deferred with stage C, R-139). Sources:
+here. For the hub, "no session live" is already ROL-049 (changed by R-895: the previous hub keeps live sessions, ROL-064). Sources:
 Agent Orchestrator keeps a lowest desktop version and asks for an update below it
 (`frontend/src/main/desktop-version-floor.ts@e04c206:1-30`; Apache-2.0; an idea: it reads the
 version from a file on GitHub, and here the hub gives it); HumanLayer counts the
@@ -419,7 +438,7 @@ The build order is CMD-030: the hub API, the `anima` command, permitted MCP read
 | The hub row, local hub | "The hub updates with the application on this computer" (ROL-020), with no button. |
 | Automatic update | A segmented control "Off", "Machines", and the window. Each saves at once (SET-005). |
 | Devices page and device detail | The Overview shows "Daemon 0.2.4", with "Update available" as a link to the Updates section. "Rolled back" puts the device in "Needs attention" (DEV-026), and the reason sentence of DEV-020 gives the cause. The Logs tab has the events of ROL-052. |
-| While the hub restarts | Deferred Stage C presentation (ROL-038); not part of U7. |
+| While the hub restarts | Stage C presentation (ROL-038, approved by R-895); only for an update with a stop (ROL-064); not part of U7. |
 | `anima` and MCP | `anima update status`, `start`, `pause`, `stop`, `rollback`, `hold`. MCP may read status. Start, stop and rollback have no MCP tool and refuse API keys (OD-ROL-9, INT-003). Any other tool must obey the exclusions of the CLI/MCP plan; this row grants no additional authority. |
 
 ## What depends on unfinished work
@@ -466,7 +485,7 @@ programs. The operator must accept this again, or select a second key (OD-ROL-2)
 | OD-ROL-2 | The signing key: the updater key of UPD-012 for each program, or a second key for the daemon and the hub | One key in the first version, with the program name in the signed record (ROL-013). It is one key to keep safe and to back up. A second key is correct if the operator wants a limit on the risk of R-117. | Decided (R-139): one key, with the program name in the signed record. OD-ROL-15 asks where the key is. |
 | OD-ROL-3 | The form of the published hub: an image file on the release host, an image in a registry, or a build from source on the machine of the hub | An image file on the release host, with its digest in the signed record. GitHub is not in the release path (R-107), and a build from source is slow and needs the tools on the VPS. | Decided (R-541) for manual updates: a versioned Docker archive and SHA-256 file on GitHub Releases. Stage C automatic self-hosted replacement stays deferred (R-139). |
 | OD-ROL-4 | The order of the build | Three stages. A: the versions show (ROL-051). B: the machines update with one press. C: the hub joins, after the restore procedure (FND-006) is written. Until C, the hub row shows the command for an update by hand. | Decided (R-139): stages A and B. Stage C is deferred. The hub row shows that the pool, the application or the person updates the hub. |
-| OD-ROL-5 | The values and the default of the automatic update | "Off" by default. "Machines" in stage B. "Machines and hub" only in stage C. | Decided (R-139): "Off" by default, and "Machines". The value "Machines and hub" is not built. |
+| OD-ROL-5 | The values and the default of the automatic update | "Off" by default. "Machines" in stage B. "Machines and hub" only in stage C. | Decided (R-139): "Off" by default, and "Machines". The value "Machines and hub" is not built. Changed by R-895 (operator, 2026-12-17): the default is "Machines", and "Machines and hub" is approved with stage C. |
 | OD-ROL-6 | The numbers: a quarter for each step, 10 minutes between steps, 1 hour after the first machine of an automatic rollout, 3 minutes and 5 minutes for the checks | As written. Fixed in the first version. | Decided (R-139): as written. |
 | OD-ROL-7 | Who selects the first machine | The policy, and the operator can change it in the confirmation (ROL-025). | Decided (R-139): the policy, and the operator can change it. |
 | OD-ROL-8 | The targets of the daemon and the hub | **Decided (operator, 2026-11-16): no Linux machine on ARM is in use ("don't have any").** The daemon: `linux-x86_64` and `darwin-universal`. The hub: `linux-x86_64`. Add a target only when the operator has such a machine and a builder for it (ETH-009). | Decided (operator, 2026-11-16). |
@@ -475,7 +494,7 @@ programs. The operator must accept this again, or select a second key (OD-ROL-2)
 | OD-ROL-11 | What a rollout does when it stops: only stop, or also roll back each updated machine | Only stop (ROL-027). The updated machines passed their check. The operator has "Roll back" for one and for all. | Decided (R-139): only stop. |
 | OD-ROL-12 | A release whose database change the previous hub cannot read | Forbid it in the gates (ROL-034). Permit an exception that the record names, with a second confirmation and no automatic rollout (ROL-036). | Decided (R-139): forbidden in the gates, with the exception that the record names. |
 | OD-ROL-13 | On a computer that has the desktop application, who updates the daemon: the rollout, or the application when it updates itself | The rollout only. The application installs the daemon only when the computer has none (MET-019). Two updaters for one program can roll each other back. | Decided (R-139): the rollout only. HMD-055 and R-437 later approved bundled daemon replacement at app start. How the two paths will work together remains part of U6. |
-| OD-ROL-14 | Is the desktop application part of a rollout? | No. UPD-001 to UPD-006 stay. The application installs with no prompt and waits for "Restart to update". | Decided (R-139): no. |
+| OD-ROL-14 | Is the desktop application part of a rollout? | No. UPD-001 to UPD-006 stay. The application installs with no prompt and waits for "Restart to update". | Decided (R-139): no. Changed by R-895 (operator, 2026-12-17): the application is still not part of a rollout, but it no longer waits for "Restart to update": it restarts by itself when the computer is idle (UPD-003 of the design specification). |
 | OD-ROL-15 | The operator's hub on the VPS holds the updater key and signs each release (R-117). When the operator uses only a hosted hub (R-130), which place holds the key and signs? The options A to E, with their risks, are in [release-four-platforms.md](../proposals/release-four-platforms.md) Section 5: (A) the VPS hub stays; (B) a small server that only makes releases, apart from the pool; (C) a server of the pool or a hosted hub; (D) the account service; (E) the computer of the operator. | Version 2 recommended keeping the VPS hub until a different design was approved. | Decided. R-158 selected a separate release server. R-173 moved signing to the workflow and R-193 withdrew the server (OD-W34). R-194 leaves the VPS key in place for now. |
 | OD-ROL-16 | A hosted hub has no update path: for a new image the pool deletes it and makes it again. The operator (2026-11-18): "this also needs a better method". Which method must the hub program of this repository support? The options A to D, with what the code shows, are in "The update of a hosted hub": (A) the pool puts new programs into the container that runs; (B) the state of a hub is on a volume of its own, the container is replaced, with a copy before each update and a rollout in steps; (C) the hub updates itself from the release feed; (D) delete and make again, with an export and an import. | B, with three conditions: the copy is of the whole root of a stopped hub or an atomic snapshot, with a `pg_dump` that can be checked; the way back is the copy, because the migrations go one way and no gate proves ROL-034 (task U9); the programs run from the image and not from the volume. | Decided (R-189, operator, 2026-11-18: "B: volume, copy, replace"), with the three conditions. Until it exists he deletes his own hub by hand. ROL-053, ROL-054, task U13. |
 | OD-ROL-17 | A machine that is connected and busy (it runs a job, a build or a job of a runner) does not start its update (ROL-028). Does its step wait for it? ROL-039 lets a step go on only without a machine that is not connected. | Yes, the step waits, with no limit, and the client shows that machine as the one that the rollout waits for; the operator can hold it, and a held machine leaves the step. A limit of time would update the other machines while one machine still has the old daemon and nobody decided that. Built this way in task U5; a different answer changes one line of `progress.rs`. | Decided (R-733, operator, 2026-12-04: "A"): the step waits with no time limit, as built in U5. The client shows the machine that the rollout waits for; the operator can hold it, and a held machine leaves the step. |
@@ -504,7 +523,7 @@ The task rows record what is merged, what has run and what still needs evidence.
 | U7 | Stage B in the client: the Updates group, the confirmation, the rollout, the list of machines. | U6; fleet acceptance also needs U9 and U11 Stage B | Not started | — |
 | U8 | The automatic update of machines (ROL-046 to ROL-050). | U6; fleet acceptance also needs U9 and U11 Stage B | Not started | — |
 | U9 | The gates of ROL-034 and ROL-037, and the release gate of FND-016 of [coordinator-standby.md](../proposals/coordinator-standby.md) (R-636): restore the dump of the previous release and a copy of ROL-054 on an empty setup, run the migrations, start the hub and ask `anima-hub health`. | A recorded previous released hub/daemon pair and candidate pair, with versions, source commits, artifacts and database fixtures. R7 supplies the released baseline; its separate installed-desktop check is not a prerequisite for writing these tests. | Not started | — |
-| U10 | Stage C: the image of the hub in the release, the replacement of the hub with the backup and the check (ROL-019, ROL-033, ROL-035). | Deferred (R-139): not approved. U6, U9; FND-006; the operator for the first installation on the VPS (VPS-005) | Deferred (R-139). Stage C is not approved. | — |
+| U10 | Stage C: the image of the hub in the release, the replacement of the hub with the copy and the check (ROL-019, ROL-033, ROL-035), with no downtime (ROL-064). | R-895 approves stage C. U6, U9, U21; FND-006; the operator for the first installation on the VPS (VPS-005) | Not started | — |
 | U11 | Security review of approved Stage B: release verification, replacement privilege and recovery (ROL-010, ROL-015, ROL-030). A later Stage C extension is separate. | Stage B after U6; Stage C only after a ruling approves U10 and its implementation exists. | Not started. Stage B can close independently of deferred Stage C. | — |
 | U12 | Former task: move release signing from the VPS hub to a separate release server (R-158). The former check required a start log showing publishing on, a release from the new server and an installed app update. See HT-036 for the workflow release and installed app check.  | R-173 places signing in the workflow. | Withdrawn (R-193, OD-W34). R-194 keeps the VPS key in place for now. | [R-193 and R-194](../rulings.md). |
 | U13 | The hub side of the update of a hosted hub (R-189; ROL-053, ROL-054): the test that the state is below one root and that the programs run from outside it; the command that makes a copy of the whole root of a stopped hub, and the command that checks a copy, in `anima-local-hub` with `anima-database` for the dump. It is a command of the hub programs on a server, not a function of the hub API, so no `anima` command and no MCP tool (CMD-030). The pool work is in the private repository and is not this task. | R-189 names this task | Done for the hub-side copy and check commands. Their integration tests cover a stopped hub, missing key files, a bad dump and a start from the copy. The restored hub needs the original socket folder. Linux integration tests passed in [run 44889797062](https://github.com/TheArctesian/anima.ing/actions/runs/44889797062/job/136803146611). The pool’s container replacement is owned by the private repository. | `6d9a90db`, merged in `8cdba76ac`, present in `dev` and `main`. |
@@ -515,6 +534,10 @@ The task rows record what is merged, what has run and what still needs evidence.
 | U16 | R-790: the channel of a hub. The hub keeps one channel (stable or nightly) and gives it; the hub API, then `anima`, then an MCP read (a change of the channel replaces programs, so it has no MCP tool and refuses API keys, as OD-ROL-9). The rollout of U6 takes the daemons of the hub to the channel and the version of the hub. A nightly device on a stable hub moves the hub and each device with no question (OD-ROL-20); the channel is one for each person and each device (OD-ROL-22). A move back to stable first warns the operator and names the functions and the data that the stable version does not support, then drops them (OD-ROL-21; ROL-012). The client shows the channel in the group "Hub and machines". It needs a ruling on K1 and K8 for the new fields (CON-001). | R-790; R-789; U6; U17; the K1 and K8 ruling. | Not started | — |
 | U15-required | R-789 (OD-ROL-23): a failed hub image stops the stable release. In `.github/workflows/release.yml` the job `hub-image` runs before the job `publish` and its smoke test is required: `publish` (and each job that writes a stable feed) needs it, so that no stable application goes out ahead of its hub. The publication of the archive to GitHub Releases can stay after `publish`. Ask before a change of the triggers of `release.yml` or `hub-image.yml` (B8u). | R-789; U15; B8u on `main`. | Not started | — |
 | U17 | R-789 (OD-ROL-24): the version of a nightly, `0.A.B-nightly.R`, as the section "The version of a nightly" gives it: `deploy/bin/commit-version`, `staging.yml` and `nightly.yml`, the two parsers of a version and their order, the release record, the macOS bundle version, the move of the nightly feeds from `0.0.N`, and the text of the design specification. Tests: the order `0.8.35 < 0.8.36-nightly.212 < 0.8.36-nightly.213 < 0.8.36`, and the refusal of each other suffix and of a second spelling. | R-789; B8l. A stable release with the new parser before the first nightly record that a stable daemon takes. | Not started | — |
+| U18 | R-895: the desktop application restarts by itself into a downloaded update when the computer is idle (UPD-003, UPD-004, UPD-013 of the design specification; the requirements stay there). Needs first the part of UPD-003 of R-533 that is not built: install only at the restart or the quit. A pure rule decides "idle" from the time since the last input, the state of the window, the list of UPD-013 and the unsaved text; the shell gives the facts; the window opens the same screen after the restart. No hub field: no `anima` command or MCP tool (CMD-030 does not apply). A human check of a real update on macOS and Linux. | R-895; UPD-013 (not built) | Not started | — |
+| U19 | R-895: the web client reloads by itself to the build that the hub serves when the page is hidden for 15 minutes, no session is live in it and no text is unsaved (UPD-016 of the design specification). No hub field. | R-895; UPD-016 (not built) | Not started | — |
+| U20 | R-895: the iOS and Android applications show the notice "Anima <version> is available" with "Update" to the store, and rely on the automatic updates of the store (UPD-017 of the design specification). | R-895; the mobile plan | Not started | — |
+| U21 | R-895: a measured spike of the front door of ROL-064 on one hub: two hub programs on one state, the hand-over of new connections, the drain of live sessions (SSH, VNC, subscriptions), and the link key held once. A record with measured results, and the change of this plan that follows. | R-895; U9 for the database part | Not started | — |
 
 U6 to U8 implementation and fleet acceptance are separate milestones. U9 must
 exercise ROL-034 and both mixed-version pairs of ROL-037; U11 covers the Stage B

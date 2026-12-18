@@ -9459,3 +9459,32 @@ contracts in force until the exact changes have independent review and approval.
 
 No real enrollment, automatic job, provider write, staging grant, secret delivery,
 deployment or new agent permission follows from this review.
+
+## R-895 — Updates occur by themselves when the device is idle, and the hub updates with no downtime
+
+Operator, 2026-12-17, first-hand in a session on update cycles. The session gave four questions: (1) does UPD-003
+(R-533) change so that the desktop application restarts by itself into a downloaded update when the computer is idle;
+(2) does the web client reload by itself in a hidden tab (UPD-016); (3) is the default of "Update automatically"
+"Machines" (ROL-046); (4) is stage C of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md)
+approved, with the new hub started beside the previous one and the live sessions kept on the previous one. His answer:
+"Change those rules thats stupid", and for the phone: "mobile makes sense, it should show up as the toast we currently
+have but if not acted upon it auto updates". The session takes this as yes to the four questions, with the values that it
+proposed:
+
+- UPD-003 of the design specification changes: the app restarts by itself into a downloaded update when its window had
+  no input for 15 minutes or is hidden, the list of UPD-013 is empty and no text is unsaved; when this computer runs the
+  hub, also when the hub has no live session and runs no build. It opens the same screen after the restart. "Restart to
+  update" stays. UPD-004 says "Restarts by itself when idle". UPD-013 is the rule for "idle". This changes R-533 and
+  R-659 in part; the install only at the restart or the quit (R-533) stays.
+- UPD-016 changes: the notice stays, and when the person does not act on it the page reloads by itself after 15
+  minutes hidden, with no live session and no unsaved text.
+- UPD-017 is new: the iOS and Android applications show the notice "Anima <version> is available" with "Update" to the
+  store, and the update then occurs through the automatic updates of the store.
+- ROL-046: the default is "Machines". OD-ROL-14 changes as UPD-003.
+- Stage C, deferred by R-139, is approved. ROL-064 is new: a hub updates with no downtime. The new hub starts beside
+  the previous one; new connections go to the new hub after its check; the previous hub keeps its live sessions for
+  at most 24 hours. It needs the gates of ROL-034 and ROL-037 (U9) first. ROL-049 changes: an automatic update of the
+  hub does not wait for live sessions. The pool plan in the private repository must take ROL-064 for hosted hubs.
+
+Tasks U18 to U21 of the plan are new; U10 is no longer deferred. Nothing is built by this ruling. The 15 minutes and the
+24 hours are values of the session that the operator can change.
