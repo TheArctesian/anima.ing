@@ -151,6 +151,8 @@ mod tests {
         let rows = run(TokenKind::Login, &Permissions::default(), &Flags::default());
         for row in &rows {
             let expected = match row.entry.kind() {
+                // Account infrastructure needs explicit selection even for a login token.
+                Kind::Read if row.entry.set == ToolSet::Cloud => State::Off,
                 Kind::Read if !row.entry.definition.access.requires_key() => State::Allow,
                 Kind::Read | Kind::Change => State::Off,
             };
