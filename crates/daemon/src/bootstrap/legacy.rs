@@ -58,6 +58,10 @@ pub enum Refusal {
         "the program is at {0}, but an update unit is missing: run the bootstrap of a release again"
     )]
     Partial(PathBuf),
+    #[error(
+        "{0} is not a folder of root that only root can write: correct its owner or its mode, then run the bootstrap again"
+    )]
+    ProgramFolder(PathBuf),
 }
 
 /// The facts of one unit text. Lines that end with `\` continue on the next line.

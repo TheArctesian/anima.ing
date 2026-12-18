@@ -135,6 +135,18 @@ pub fn fsync_folder(path: &Path) -> io::Result<()> {
 
 /// Makes the folder `path` with `mode` when it is not there; `true` when this made it. A folder
 /// that is there must be a real folder, not a link.
+/// Whether `path` is a real folder of the account that runs this program (root on a machine) that
+/// no other account can write (F6 of U11): the folder of the programs that root runs.
+#[must_use]
+pub fn closed_folder(path: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt as _;
+    std::fs::symlink_metadata(path).is_ok_and(|found| {
+        found.is_dir()
+            && found.uid() == rustix::process::geteuid().as_raw()
+            && found.mode() & 0o022 == 0
+    })
+}
+
 pub fn make_folder(path: &Path, mode: u32) -> io::Result<bool> {
     match std::fs::symlink_metadata(path) {
         Ok(found) if found.is_dir() => Ok(false),

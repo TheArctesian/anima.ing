@@ -189,6 +189,9 @@ impl Bootstrap {
     ) -> Result<(std::fs::File, PathBuf), BootstrapError> {
         let paths = &self.paths;
         files::make_folder(&paths.programs, 0o755).map_err(io("make the program folder"))?;
+        if !files::closed_folder(&paths.programs) {
+            return Err(Refusal::ProgramFolder(paths.programs.clone()).into());
+        }
         self.release
             .stage(checked, &paths.current())
             .map_err(|error| {
