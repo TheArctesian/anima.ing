@@ -145,6 +145,7 @@ it('keeps a cancelled or failed prompt and discards its fragments before the nex
   accepted.receive('**Safe** <em data-model-output="1">text</em>');
   second.resolve(undefined);
   await vi.waitFor(() => expect(document.querySelector('strong')?.textContent).toBe('Safe'));
+  expect(document.querySelector('article.answer details summary')?.textContent).toContain('First text in');
   expect(document.querySelector('[data-model-output]')).toBeNull();
 
   type('Next message');
@@ -309,11 +310,14 @@ it('refuses an oversized combined history without losing earlier turns or the la
   const saved = { turns, draft: 'A third question' };
   expect(writeChat(key, null, saved).issue).toBeUndefined();
   calls.listChatModels.mockResolvedValue({ data: [{ id: 'local' }] });
-  calls.sendChat.mockImplementation(async (_, receive) => receive('b'.repeat(MAX_ANSWER)));
+  calls.sendChat.mockImplementation(async (input, receive) => receive(JSON.stringify(input.messages).includes(saved.draft) ? 'b'.repeat(MAX_ANSWER) : 'Recap'));
   const chat = new PlainConversation(LOCAL, key);
   chat.restore();
   await chat.loadModels();
-  await chat.ask();
+  const sending = chat.ask();
+  await vi.waitFor(() => expect(chat.summary.review?.text).toBe('Recap'));
+  chat.summary.decide(true);
+  await sending;
   expect(chat.messageProblem).toContain('exceed the local history limit');
   expect(chat.draft).toBe(saved.draft);
   expect(chat.turns).toEqual(turns);

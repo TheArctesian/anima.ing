@@ -688,3 +688,31 @@ draft requests a summary instead of silently clipping the transcript. The origin
 intact. Scratch projects get a fresh folder. The review draft also
 carries an unsent request. The two sessions link to one another until the
 Code page closes.
+
+Before Chat sends prior messages or a saved system prompt to a different
+model, review the sharing prompt. Cancel keeps the draft. One-turn attachments
+are never replayed. The Code draft stays separate.
+
+For cold Ollama and LM Studio models, the picker compares estimated CPU
+memory with currently available RAM and leaves a 2 GiB reserve. This estimate
+does not predict GPU placement. **Suggest for this draft** ranks eligible
+local tool models by context, image support, memory fit and task size. It uses
+English task cues and weight size as heuristics. Review the choice and select
+a runner to start the normal structured tool check.
+
+Settings → Local models offers an optional benchmark. The server receives
+a fixed prompt about rain. Timing includes model startup. Estimated
+throughput uses four characters per token. Results stay on the settings
+page. Disk size per model can include shared layers. Confirming Delete on
+an installed Ollama tag removes it from that runtime and verifies its absence.
+
+Before sending, Chat estimates context at two UTF-8 bytes per token and
+1,024 tokens per image. It reserves a quarter for the reply and uses a
+window of up to 65,536 tokens, or 8,192 when unknown. If prior turns no
+longer fit, the selected model prepares a summary in bounded requests.
+Review it before continuing. Cancelling preserves the full history and draft.
+The approved summary stays in memory and applies only to that model.
+
+Chat shows estimated reply speed including startup, first text, elapsed
+time and available memory readings at model refresh. Code shows reported
+token usage and context. Replayed events do not measure generation time.

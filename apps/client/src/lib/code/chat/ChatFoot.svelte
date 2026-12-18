@@ -2,6 +2,7 @@
   import { visibleTimelines } from './history/visible';
   import { setContext, untrack } from 'svelte';
   import { HANDOFF, handoffDraft, type Handoff, type HandoffLinks } from '../composer/run/handoff';
+  import { codeStats } from '../mode/hardware/stats';
   import { localPicker } from '../mode/local.svelte';
   import type { ThreadDraft } from '../draft/thread-draft.svelte';
   import { SvelteSet } from 'svelte/reactivity';
@@ -176,6 +177,10 @@
         {link.source ? 'Back to' : 'Open continuation in'} {programName(link.row.program)} · {link.row.title || link.row.model}
       </button>
     {/each}
+  {/if}
+  {#if thread?.row.localModel && thread.row.id === id}
+    {@const stats = codeStats(thread.row.usage, local?.facts(thread.row.model))}
+    {#if stats}<p class="side">{stats}</p>{/if}
   {/if}
   <Composer bind:this={composer}
     row={thread?.row ?? null}

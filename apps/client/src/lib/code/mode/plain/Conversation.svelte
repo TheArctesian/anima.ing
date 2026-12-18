@@ -7,6 +7,7 @@
   import ModelPicker from '../../composer/picker/ModelPicker.svelte';
   import Editor from '../../composer/editor/Editor.svelte';
   import Files from './files/Files.svelte';
+  import Review from './context/Review.svelte';
   import Settings from './settings/Settings.svelte';
   import Reply from './Reply.svelte';
   import type { Discover } from './native';
@@ -96,20 +97,28 @@
   }
 </script>
 
-{#snippet exchange(model: string, prompt: string, answer: string, streaming = false)}
+{#snippet exchange(turn: Turn, streaming = false)}
+  {@const { model, prompt, answer } = turn}
+  {@const stats = chat.stats.get(turn.id)}
   <p class="user"><span class="sr-only">You: </span>{prompt}</p>
   <article class="answer" aria-label={'Reply from ' + model}>
     <p class="model-name">{model}</p>
     {#if answer !== ''}<Reply text={answer} {streaming} />{/if}
+    {#if stats}
+      <details class="quiet">
+        <summary>{stats.timing}</summary>
+        <p>{stats.details}</p>
+      </details>
+    {/if}
   </article>
 {/snippet}
 
 <section class="chat" aria-label="Chat">
   <div class="scroller" bind:this={scroller} onscroll={scroll}>
     <div class="lane">
-      {#each chat.turns as turn (turn.id)}{@render exchange(turn.model, turn.prompt, turn.answer)}{/each}
+      {#each chat.turns as turn (turn.id)}{@render exchange(turn)}{/each}
       {#if chat.pending !== null}
-        {@render exchange(chat.pending.model, chat.pending.prompt, chat.pending.answer, true)}
+        {@render exchange(chat.pending, true)}
         <p class="quiet" role="status">{chat.progress}</p>
       {:else if chat.turns.length === 0 && chat.models.length !== 0}
         <h2>Start a chat</h2>
@@ -143,6 +152,7 @@
     {:else if chat.storageIssue === 'unreadable'}<p class="error" role="alert">The saved chat could not be read. Clear chat to start over.</p>
     {:else if chat.storageIssue === 'unavailable'}<p class="error" role="alert">Chat could not save your latest changes on this computer.</p>
     {:else if key === null}<p class="quiet">This chat is temporary because the signed-in account could not be verified.</p>{/if}
+    <Review {chat} />
     <Settings {chat} />
     <div class="input">
       <Editor bind:this={editor} bind:value={chat.draft} label="Message" placeholder="Message the selected model" disabled={chat.pending !== null} onKey={keyboard} />

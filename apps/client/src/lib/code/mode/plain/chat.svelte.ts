@@ -1,3 +1,7 @@
+import { ReplyClock, type ReplyStats } from '../hardware/stats';
+import { STEPS, REFUSALS } from './progress';
+import { budget, historyCosts } from './context/budget';
+import { SummaryReview } from './context/summary.svelte';
 import { localRows } from '../local.svelte';
 import type { Catalogue } from '../../composer/picker/catalogue';
 import { CAN } from '../../composer/draft';
@@ -5,7 +9,7 @@ import { SvelteMap } from 'svelte/reactivity';
 import { Attachments } from './files/attachments.svelte';
 import type { ModelFacts } from '../facts';
 import { LIMITS } from '../../composer/attachments/attach';
-import { cancel, models, send, type Discover, type Message } from './native';
+import { cancel, models, send, type Discover } from './native';
 
 import { fitsHistory, MAX_ANSWER, MAX_TURNS, readChat, writeChat, type StorageIssue, type Turn } from './record';
 
@@ -15,32 +19,12 @@ const CANCEL_FAILED = 'Chat discarded the reply, but the model did not confirm t
 export const HISTORY_FULL = 'This chat has reached its local history limit. Clear it to start another conversation.';
 const PAINT_DELAY = 32;
 
-const STEPS = new Map([
-  ['report', 'Checking available memory and the local runtime…'],
-  ['load', 'Preparing the model. The first start can take several minutes.'],
-  ['validate', 'Checking the model with a test request…'],
-  ['llama.cpp', 'Waiting for the first token from llama.cpp…'],
-  ['magnitude', 'Waiting for the first token from Magnitude…'],
-  ['rustingstrata', 'Waiting for the first token from RustingStrata…'],
-]);
-
-const REFUSALS = new Map([
-  ['does_not_fit', 'This model exceeds the memory budget. Try a smaller variant.'],
-  ['memory_busy', 'Memory is in use. Wait for another request to finish.'],
-  ['load_failed', 'The model could not load. Check the runtime in Hosting → Models.'],
-  ['policy_stops', 'The machine’s compute policy prevents this request.'],
-  ['wait_timeout', 'The model did not become ready within 15 minutes.'],
-  ['queue_full', 'The local queue is full. Try again in a few seconds.'],
-  ['no_validated_copy', 'This machine has no usable copy. Check Hosting → Models.'],
-  ['hub_unreachable', 'Check the connection to the Hub and try again.'],
-  ['endpoint_unsupported', 'This runtime cannot answer chat requests.'],
-]);
-
 function messageAfterFailure(refusal: string | undefined): string {
   return refusal === undefined ? SEND_FAILED : `${refusal} Your message is still in the draft.`;
 }
 
 export class PlainConversation {
+  readonly stats = new SvelteMap<string, ReplyStats>();
   readonly files = new Attachments();
   draft = $state('');
   #system = $state('');
@@ -76,6 +60,13 @@ export class PlainConversation {
   storageIssue = $state<StorageIssue>();
   pending = $state.raw<Turn | null>(null);
 
+  readonly summary = new SummaryReview();
+  #costs = $derived(historyCosts(this.turns));
+  plan = $derived(budget(this.#costs, {
+    context: this.facts.get(this.model)?.context, system: this.system,
+    prompt: this.draft + this.files.text, images: this.files.images.length,
+  }));
+
   #closed = false;
   #saved: string | null = null;
   #paint: ReturnType<typeof setTimeout> | undefined;
@@ -88,11 +79,11 @@ export class PlainConversation {
     this.#saved = found.raw;
     this.storageIssue = found.issue;
     if (found.saved !== null) {
-      this.system = found.saved.settings?.system ?? '';
       this.temperature = found.saved.settings?.temperature ?? null;
       this.turns = found.saved.turns;
       this.draft = found.saved.draft;
       this.model = this.turns.at(-1)?.model ?? '';
+      this.system = found.saved.settings?.system ?? '';
     }
   }
 
@@ -115,6 +106,8 @@ export class PlainConversation {
     }
     this.sharing = '';
     this.files.clear();
+    this.summary.reset();
+    this.stats.clear();
     this.turns = [];
     this.system = '';
     this.temperature = null;
@@ -143,7 +136,7 @@ export class PlainConversation {
 
   get canSend(): boolean {
     return !this.listing && this.listProblem === '' && !this.historyBlocked && this.models.includes(this.model) && this.pending === null && !this.cancelling
-      && this.draft.trim() !== '' && !this.files.reading && !this.attachmentProblem;
+      && this.draft.trim() !== '' && !this.files.reading && !this.attachmentProblem && !this.plan.problem;
   }
 
   #requested: string | undefined;
@@ -153,7 +146,7 @@ export class PlainConversation {
     this.sharing = '';
     if (this.listing) this.#requested = id;
     else {
-      this.#missing = undefined;
+      this.#missing = this.#catalogProblem ? id : undefined;
       this.model = id;
     }
   }
@@ -188,10 +181,7 @@ export class PlainConversation {
   }
 
   #request(turn: Turn): Parameters<typeof send>[0] {
-    const messages = this.turns.flatMap(({ prompt, answer }): Message[] => [
-      { role: 'user', content: prompt },
-      { role: 'assistant', content: answer },
-    ]);
+    const messages = this.summary.messages(this.turns);
     if (this.system.trim()) messages.unshift({ role: 'system', content: this.system });
     messages.push({ role: 'user', content: turn.prompt + this.files.text });
     return {
@@ -208,7 +198,7 @@ export class PlainConversation {
     if (!this.canSend || this.#closed) return;
     const previous = this.turns.at(-1)?.model;
     if ((previous !== undefined && previous !== this.model)
-      || (!previous && this.system.trim() && this.#systemModel !== this.model)) {
+      || (this.system.trim() && this.#systemModel !== this.model)) {
       this.sharing = this.model;
       return;
     }
@@ -229,12 +219,18 @@ export class PlainConversation {
       this.messageProblem = HISTORY_FULL;
       return;
     }
+    const plan = this.plan;
     this.pending = turn;
     this.progress = 'Requesting a local model…';
     let refusal: string | undefined;
     this.draft = '';
     this.messageProblem = '';
     try {
+      if (!plan.count) this.summary.reset();
+      else if (!await this.summary.prepare(this, plan, this.origin) || this.pending?.id !== turn.id) return;
+      this.progress = 'Requesting a local model…';
+
+      const clock = new ReplyClock();
       await send(this.#request(turn), (text) => {
         if (this.pending?.id !== turn.id) return;
         if (turn.answer.length + text.length > MAX_ANSWER) {
@@ -242,6 +238,7 @@ export class PlainConversation {
           return;
         }
         this.progress = 'Generating reply…';
+        clock.receive(text);
         turn.answer += text;
         this.#paint ??= setTimeout(() => {
           this.#paint = undefined;
@@ -253,15 +250,8 @@ export class PlainConversation {
         refusal = REFUSALS.get(stage);
       });
       if (this.pending?.id !== turn.id) return;
-      const completed = [...this.turns, { ...turn }];
-      if (turn.answer.trim() === '' || !fitsHistory(completed)) {
-        this.draft = turn.prompt;
-        this.messageProblem = turn.answer.trim() === '' ? NO_REPLY
-          : 'This reply would exceed the local history limit. Your message is still in the draft.';
-      } else {
-        this.turns = completed;
-        this.files.clear();
-      }
+      const stats = clock.finish(turn.answer, this.facts.get(turn.model));
+      this.#complete(turn, stats);
     } catch {
       if (this.pending?.id !== turn.id) return;
       this.draft = turn.prompt;
@@ -271,15 +261,31 @@ export class PlainConversation {
     }
   }
 
+  #complete(turn: Turn, stats: ReplyStats): void {
+    const completed = [...this.turns, { ...turn }];
+    if (turn.answer.trim() === '' || !fitsHistory(completed)) {
+      this.draft = turn.prompt;
+      this.messageProblem = turn.answer.trim() === '' ? NO_REPLY
+        : 'This reply would exceed the local history limit. Your message is still in the draft.';
+    } else {
+      this.#systemModel = turn.model;
+      this.stats.set(turn.id, stats);
+      this.turns = completed;
+      this.files.clear();
+    }
+  }
+
   async stop(problem = ''): Promise<void> {
     const turn = this.pending;
     if (turn === null) return;
     this.cancelling = true;
     this.draft = turn.prompt;
     this.messageProblem = problem;
+    const active = this.summary.requestId || turn.id;
+    const reviewing = this.summary.review;
     this.#discard();
     try {
-      await cancel(turn.id);
+      if (!reviewing) await cancel(active);
     } catch {
       if (!this.#closed) this.messageProblem = CANCEL_FAILED;
     } finally {
@@ -293,7 +299,7 @@ export class PlainConversation {
   close(): void {
     this.#closed = true;
     this.files.clear();
-    const id = this.pending?.id;
+    const id = this.summary.review ? undefined : this.summary.requestId || this.pending?.id;
     this.#discard();
     if (id !== undefined) void cancel(id).catch(() => undefined);
   }
@@ -301,6 +307,8 @@ export class PlainConversation {
   #discard(): void {
     clearTimeout(this.#paint);
     this.#paint = undefined;
+    this.summary.requestId = '';
+    this.summary.decide(false);
     this.pending = null;
     this.#resumeSelection();
   }

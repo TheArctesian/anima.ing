@@ -65,6 +65,10 @@ class LocalPicker {
     }
   }
 
+  facts(model: string | null) {
+    return this.#rows.find((row) => row.id === model)?.local?.facts;
+  }
+
   running(base: Catalogue): Catalogue {
     const rows = this.#rows;
     const notice = this.#notice;

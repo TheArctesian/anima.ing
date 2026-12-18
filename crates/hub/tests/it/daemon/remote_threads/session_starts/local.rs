@@ -41,6 +41,16 @@ async fn local_session(pool: PgPool, model: &str) {
         )
         .await;
 
+    resume(&daemons, reference, model).await;
+    let (status, work) = post(&daemons, &token, "/work/v1/claim", claim("on")).await;
+    assert_eq!(status, StatusCode::OK, "{work}");
+    assert_eq!(work["parameters"]["session"], "s-019a");
+    assert_eq!(work["parameters"]["local_model"], model);
+    assert_eq!(work["parameters"]["access"], "ask");
+    assert!(work["parameters"].get("unattended").is_none());
+}
+
+async fn resume(daemons: &Daemons, reference: &Value, model: &str) {
     let launch = "00000000-0000-4000-8000-000000000d05";
     let mut extra = json!({"continues": reference});
     let missing = daemons.operate(START, start(launch, &extra)).await;
@@ -50,17 +60,11 @@ async fn local_session(pool: PgPool, model: &str) {
     let wrong = daemons.operate(START, start(launch, &extra)).await;
     assert_eq!(code(&wrong), "VALIDATION", "{wrong}");
     extra["localModel"] = json!(model);
-    let unattended = as_agent(&daemons, start(launch, &extra)).await;
+    let unattended = as_agent(daemons, start(launch, &extra)).await;
     assert_eq!(code(&unattended), "FORBIDDEN", "{unattended}");
     let continued = daemons.operate(START, start(launch, &extra)).await;
     assert_eq!(
         continued["data"]["startAgentSession"]["state"], "queued",
         "{continued}"
     );
-    let (status, work) = post(&daemons, &token, "/work/v1/claim", claim("on")).await;
-    assert_eq!(status, StatusCode::OK, "{work}");
-    assert_eq!(work["parameters"]["session"], "s-019a");
-    assert_eq!(work["parameters"]["local_model"], model);
-    assert_eq!(work["parameters"]["access"], "ask");
-    assert!(work["parameters"].get("unattended").is_none());
 }

@@ -4,6 +4,7 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
   import SettingRow from '$lib/settings/SettingRow.svelte';
+  import Benchmark from './Benchmark.svelte';
 
   const { origin }: { origin: string } = $props();
   let ports = $state<Ports>();
@@ -93,6 +94,8 @@
     </div>
   {/if}
 </SettingRow>
+
+<Benchmark {origin} />
 
 <style>
   .review {

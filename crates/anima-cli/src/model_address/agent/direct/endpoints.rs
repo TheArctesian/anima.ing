@@ -231,7 +231,7 @@ mod tests {
         assert_eq!(read.saved, [8080]);
         assert_eq!(read.environment, [9090]);
         run(Request::Remove { port: 8080 }).unwrap();
-        assert!(run(Request::Read).unwrap().saved.is_empty());
+        assert_eq!(run(Request::Read).unwrap().saved, Vec::<u16>::new());
     }
 
     #[test]

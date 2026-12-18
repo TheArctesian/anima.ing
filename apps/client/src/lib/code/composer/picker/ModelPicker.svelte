@@ -15,6 +15,7 @@
   import EffortColumn from './popup/EffortColumn.svelte';
   import LocalActions from './popup/LocalActions.svelte';
   import { localPicker } from '../../mode/local.svelte';
+  import SuggestLocal from './runtime/SuggestLocal.svelte';
   import RuntimeControls from './runtime/RuntimeControls.svelte';
   import ModelList from './popup/ModelList.svelte';
   import ModelsNotice from './popup/ModelsNotice.svelte';
@@ -22,6 +23,7 @@
   import ProviderRail from './popup/ProviderRail.svelte';
 
   interface Props {
+    draft?: import('./runtime/suggest').CodeDraft;
     chatOnly?: boolean;
     catalogue: Catalogue;
     value: Choice;
@@ -44,7 +46,7 @@
     onAsk?: (() => void) | undefined;
   }
 
-  let { chatOnly = false, catalogue, value, onChange, can, shortcut, open = $bindable(false), align = 'start', size = 'sm', effortDisplay = 'label', onFavourite, onAsk }: Props = $props();
+  let { draft, chatOnly = false, catalogue, value, onChange, can, shortcut, open = $bindable(false), align = 'start', size = 'sm', effortDisplay = 'label', onFavourite, onAsk }: Props = $props();
   const id = $props.id();
   const desktop = localPicker();
   const offeredHandoff = getContext<(() => Handoff | undefined) | undefined>(HANDOFF);
@@ -240,6 +242,9 @@
             bind:query
             bind:this={list}
           >
+            {#if draft && !chatOnly && tab === 'local' && !searching}
+              <SuggestLocal {draft} models={catalogue.models} highlight={local?.id} onPick={(model) => void pick(model)} />
+            {/if}
             {#if desktop && (tab === 'local' || local)}
               <RuntimeControls changes={desktop.changes} model={local?.id} bytes={local?.local?.facts?.bytes} loaded={local?.local?.facts?.loaded} />
             {/if}
@@ -326,14 +331,8 @@
 
   /* Under 640 px the columns stack: the list 224 px high, the effort column under it (03 A.2.2). */
   @media (width < 40rem) {
-    .popup {
-      inline-size: calc(100vw - var(--space-8));
-    }
-
-    .body {
-      flex-direction: column;
-      block-size: auto;
-    }
+    .popup { inline-size: calc(100vw - var(--space-8)); }
+    .body { flex-direction: column; block-size: auto; }
 
     .models {
       flex: none;
