@@ -317,3 +317,9 @@ Results on pop-os, 2026-12-18:
 | `cargo fmt --check -p anima-hub` | Pass |
 | Mutation: `Local.connect` falls back to loopback when `Service` fails | Four H172 tests fail, as they must |
 | Mutation: `Local.Give` does not check the permit after the stream to the hub opens | `TestH172AGrantWithdrawnWhileTheLinkReachesTheHubRefusesTheProvenStream` fails, as it must |
+| `bun run gates:changed`, run 1 | documents, fmt and Clippy (anima-hub, anima-daemon, anima-cli, anima-app) pass. The Rust tests did not start: the linker stopped with signal 7 (Bus error) while the disk of the shared machine was full |
+| `bun run gates:changed`, run 2 | documents, fmt and Clippy pass. Rust tests of anima-hub: 3905 passed, 25 failed, and nextest stopped at 3930 of 5307. Each of the 25 failures is "No space left on device" when the throwaway PostgreSQL applies the migrations (credentials and device-key tests, which this branch does not change) |
+| `bun quality/bin/gates.ts --changed --group go,quality --keep-going` | go-fmt, go-vet, staticcheck, revive, go-build, docker-patches, limits, names, imports and baseline pass. go-test fails only in `link/devicelink` (LNK-003 to LNK-005: "the hub did not answer" after 30 seconds); a run of these tests alone fails the same. This branch changes only test files of the package `dial`, which the test binary of `devicelink` does not compile; `link/dial` passes |
+| `bun run quality:documents` | Pass |
+
+The local gates are not the gate. The run of the workflow `gates` on GitHub is (R-254).
