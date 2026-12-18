@@ -86,7 +86,8 @@ describe("the gates workflow (gates.yml)", () => {
 
   test("each action is pinned to a commit, and no run script holds an expression", () => {
     for (const step of steps) {
-      if (step.uses !== undefined) expect(step.uses).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/);
+      // A sub-action (actions/cache/restore) is pinned as its repository is.
+      if (step.uses !== undefined) expect(step.uses).toMatch(/^[\w.-]+\/[\w.-]+(\/[\w.-]+)*@[0-9a-f]{40}$/);
       expect(step.run ?? "").not.toContain("${{");
     }
   });
