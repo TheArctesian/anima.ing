@@ -12997,6 +12997,9 @@ State: Open. Built on branch `updates/u28-bootstrap` (task U28 of
 [U28 record](research/updates/u28-bootstrap.md) ran it on a disposable VM with a fake legacy install, shell programs
 in place of the daemon and a release signed with a test key (R-900 item 2).
 
+The U11 review of U28 (S1 to S6) is corrected on the branch; the VM record has its run 3 (the fetch process with no
+terminal, as the account and not dumpable, and a lower version refused).
+
 Not covered by the tests and the VM: a real legacy daemon (`0.1.0`) with a real enrolment, a real token and a real
 buffer; a real hub that accepts the first push of the new daemon (the check of ROL-029); a release signed with the
 stable key; the fetch of the release as the account `anima-daemon` (the second process that the command starts) from
@@ -13020,9 +13023,10 @@ disposable machine (R-897 item 2).
    machine (404 NO_RELEASE) ... run again with --from-release-host", and step 3 gives the same digests. In each case
    the output holds no hub address and no token.
 5. Do steps 4 and 5 of the procedure with no flag if step 4 answered `Begin`, else with `--from-release-host`, with the
-   release that holds U6-daemon. Expected: step 4 answers `Begin`; with `--from-release-host` it also prints the SHA-256
-   of the program, the same as the value of `sha256sum` in step 3 of the procedure; step 5 answers "the daemon <version> runs with the
-   second unit" in less than 4 minutes. `/usr/local/lib/anima-daemon` is owned by `root:root` with mode 0755, and
+   release that holds U6-daemon. Run step 5 from an SSH session with a terminal (`ssh -t`). Expected: step 4 answers
+   `Begin` and makes no folder (`/var/lib/anima-daemon-bootstrap` is not made by it); with `--from-release-host`
+   step 5 first prints the SHA-256 of the program, the same as the value of `sha256sum` in step 3 of the procedure;
+   step 5 answers "the daemon <version> runs with the second unit" in less than 4 minutes. `/usr/local/lib/anima-daemon` is owned by `root:root` with mode 0755, and
    `/var/lib/anima-daemon-bootstrap-release` does not exist.
 6. Do step 3 again. Expected: the same digests, apart from files that the new daemon writes in its normal work (the
    buffer). The device keeps its name and its history at the hub, and no new device is made.

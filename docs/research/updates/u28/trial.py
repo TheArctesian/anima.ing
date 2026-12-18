@@ -30,6 +30,29 @@ u3.PORT, u3.SEED_PORT = 2228, 8128
 RESULTS = HERE / "results.json"
 BOOTSTRAP = "/opt/u28/bin/anima-daemon bootstrap --version 0.9.0"
 
+# S1 of the U11 review: what the fetch process is, read by root while it waits. The release host is
+# a listener in the VM that never answers (an entry of /etc/hosts), so no packet leaves the VM.
+LISTENER = ("import socket, time; s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); "
+            "s.bind(('127.0.0.1', 443)); s.listen(8); time.sleep(900)")
+PROCESS = r"""
+child=$(pgrep -f 'exe bootstrap-fetch' | head -1)
+root=$(ps -o ppid= -p "$child" | tr -d ' ')
+python3 - "$child" "$root" <<'PY'
+import json, os, subprocess, sys
+child, root = sys.argv[1], sys.argv[2]
+def status(pid):
+    lines = open("/proc/%s/status" % pid).read().splitlines()
+    return {k: v.strip() for k, v in (l.split(":", 1) for l in lines) if k in ("Uid", "Gid", "Groups", "NoNewPrivs", "Threads")}
+def stat(pid):
+    fields = open("/proc/%s/stat" % pid).read().rsplit(")", 1)[1].split()
+    return {"session": fields[3], "tty_nr": fields[4]}
+peek = subprocess.run(["runuser", "-u", "anima-daemon", "--", "cat", "/proc/%s/environ" % child], capture_output=True, text=True)
+print(json.dumps({"child": {"pid": child, **status(child), **stat(child), "proc_owner": os.stat("/proc/" + child).st_uid},
+                  "root": {"pid": root, **stat(root)},
+                  "account_reads_environ": peek.returncode == 0, "account_error": peek.stderr.strip()[-120:]}))
+PY
+"""
+
 
 def state(vm):
     return json.loads(vm.ssh("/opt/u28/machine.sh state").stdout)
@@ -73,6 +96,41 @@ def interrupted(vm):
     return record
 
 
+def fetch_as_account(vm):
+    """S1: a root bootstrap in a terminal (`script`) whose fetch waits; then root is killed (SIGKILL)."""
+    vm.ssh("grep -q releases.anima.ing /etc/hosts || echo '127.0.0.1 releases.anima.ing' >>/etc/hosts; "
+           "(setsid python3 -c \"%s\" >/dev/null 2>&1 </dev/null &)" % LISTENER)
+    before = state(vm)
+    vm.ssh("(setsid script -qfec '%s --from-release-host' /tmp/fetch.log >/dev/null 2>&1 </dev/null &)" % BOOTSTRAP)
+    seen = None
+    for _ in range(30):
+        time.sleep(1)
+        found = vm.ssh(PROCESS, check=False)
+        if found.returncode == 0 and found.stdout.strip():
+            seen = json.loads(found.stdout)
+            break
+    if seen is None:
+        raise RuntimeError("no fetch process: " + vm.ssh("cat /tmp/fetch.log", check=False).stdout[-600:])
+    vm.ssh("kill -KILL %s" % seen["root"]["pid"])
+    time.sleep(2)
+    left = vm.ssh("pgrep -f 'exe bootstrap-fetch' || true").stdout.strip()
+    vm.ssh("pkill -f 'socket.socket' || true; sed -i '/releases.anima.ing/d' /etc/hosts; "
+           "rm -rf /var/lib/anima-daemon-bootstrap-release")
+    after = state(vm)
+    return {"process": seen, "fetch_left_after_root_killed": left,
+            "home_kept": before["home_digest"] == after["home_digest"], "after": after}
+
+
+def lower_version(vm):
+    """S2: a signed release lower than the program that runs the bootstrap is refused."""
+    before = state(vm)
+    result = vm.ssh("/opt/u28/bin/anima-daemon bootstrap --version 0.0.7 --from /opt/u28/releases/low", check=False)
+    after = state(vm)
+    return {"exit": result.returncode, "said": result.stderr.strip()[-600:], "after": after,
+            "home_kept": before["home_digest"] == after["home_digest"],
+            "legacy_kept": before["daemon"]["InvocationID"] == after["daemon"]["InvocationID"]}
+
+
 def reboot(vm):
     before = state(vm)
     vm.ssh("systemctl reboot", check=False, timeout=10)
@@ -90,6 +148,8 @@ def reboot(vm):
 
 CASES = [
     ("plan", lambda vm: case(vm, "good", "--plan")),
+    ("fetch_as_account", fetch_as_account),
+    ("lower_version", lower_version),
     ("foreign_key", lambda vm: case(vm, "foreign")),
     ("changed_program", lambda vm: case(vm, "tampered")),
     ("crashes", lambda vm: case(vm, "crash")),

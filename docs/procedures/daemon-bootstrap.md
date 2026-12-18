@@ -1,6 +1,8 @@
 # Give a legacy daemon the update function (U28)
 
-Version 2, 2026-12-18. Version 2 records R-NEW-u28answers: the command fetches the release itself, from the hub
+Version 3, 2026-12-18. Version 3 records the corrections of the U11 review of U28: `--plan` only reads and
+fetches nothing, so step 4 no longer prints the SHA-256, and the table of hostile cases has the new refusals.
+Version 2 records R-NEW-u28answers: the command fetches the release itself, from the hub
 by default or from the release host, and the procedure confirms the form of the unit first. The owner of the requirements is
 [daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md) (task U28; R-897, ROL-044, ROL-018).
 This procedure adds no requirement.
@@ -78,17 +80,22 @@ is rolled back by the next run, and then the next run starts again.
    sha256sum /root/anima-bootstrap/anima-daemon
    ```
 
-4. Look at what the command will do. This fetches the release and checks it, and changes nothing else:
+4. Look at what the command will do. This reads the units and the journal only: it takes no lock, makes no folder
+   and fetches nothing:
 
    ```sh
    sudo /root/anima-bootstrap/anima-daemon bootstrap --version <version> --plan
    ```
 
-   With `--from-release-host` the command also prints
-   `the SHA-256 of anima-daemon <version> from https://releases.anima.ing/ is <digest>`. Compare it with the value
-   of step 3. The expected last answer is `--plan, nothing changed: Begin { legacy_program: "..." }`. Any other
+   The expected answer is `--plan, nothing changed: Begin { legacy_program: "..." }`. Any other
    answer is a refusal with its cause. Correct the cause, or stop here.
-5. Run the bootstrap, with the same source as in step 4. It takes up to 3 minutes and 30 seconds. Do not stop it.
+5. Run the bootstrap. It takes up to 3 minutes and 30 seconds after the fetch. Do not stop it. With
+   `--from-release-host` the command first prints
+   `the SHA-256 of anima-daemon <version> from https://releases.anima.ing/ is <digest>`, from the same check as the
+   release that it installs; compare it with the value of step 3. If the two differ, the release was refused
+   already, or stop the command at once (Ctrl-C) and run it again for the rollback.
+   If the connection is lost, connect again and run the same command at once: until then the new daemon can run
+   without its check, and the next run rolls it back and starts again:
    If the connection is lost, connect again and run the same command at once: until then the new daemon can run
    without its check, and the next run rolls it back and starts again:
 
@@ -118,7 +125,12 @@ is rolled back by the next run, and then the next run starts again.
 | A record that a different key signed, or a different version or target | "the release was refused: the signature of the release record is not good", or a different reason of the record; nothing changed |
 | A link, a pipe or a folder in place of a file of the release, the mark or the journal | Refused; the command follows no link |
 | The daemon's folder is a link, belongs to a different account or is open to others | Refused before any change |
-| A drop-in file that changes `ExecStart=`, `User=` or `ANIMA_DAEMON_HOME` | The effective unit decides; a form that is not one plain `<program> run` is refused |
+| A drop-in file that sets `ExecStart=`, `User=`, `Group=`, `DynamicUser=`, an empty `Environment=`, `UnsetEnvironment=` or `EnvironmentFile=` | Refused by the name of the file: a drop-in file stays and would change the new unit too. Move the line, then run again |
+| A release lower than the program that runs the bootstrap | "the release is lower than this program ..."; nothing changed |
+| A release of the other channel (a nightly for a stable program, or the reverse) | "the release is of the other channel than this program ..."; nothing changed |
+| `/var/lib/anima-daemon-bootstrap` open to other accounts, or a folder above `/usr/local/lib/anima-daemon` that another account can write | Refused before any change |
+| A copy of the legacy unit that is not the copy of the run that the journal names | The rollback stops at "its copy is not the one of this run"; nothing is put back from it |
+| A fetch that does not end, or that the account of the daemon stops | Stopped after 15 minutes; nothing changed |
 | A unit of a package (`/usr/lib/systemd/system`) | Refused |
 | A program in `/usr/local/lib/anima-daemon` that the unit does not start | Refused; it is not overwritten |
 | Two runs at the same time | The second is refused ("another bootstrap runs") |

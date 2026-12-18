@@ -46,13 +46,18 @@ pub fn key_pair() -> (SecretKey, String) {
 
 /// A signed release of `program` in `folder`, with the layout of the release host.
 pub fn release(folder: &Path, key: &SecretKey, program: &[u8]) -> PublicKey {
+    release_of(folder, key, program, version(VERSION))
+}
+
+/// [`release`] of the version `of`.
+pub fn release_of(folder: &Path, key: &SecretKey, program: &[u8], of: Version) -> PublicKey {
     std::fs::create_dir_all(folder).unwrap();
     let record = Record {
         format: FORMAT,
-        version: version(VERSION),
+        version: of,
         commit: "0123456789abcdef0123456789abcdef01234567".to_owned(),
         target: Target::LinuxX8664,
-        replaces_from: version("0.1.0"),
+        replaces_from: version("0.1.0").min(of),
         database: Database::Compatible,
         files: vec![File::of(Program::Daemon, program)],
     };
