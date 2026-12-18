@@ -1,7 +1,9 @@
-//! The folder of the kept releases: the two highest versions of a target, and no trust in its files (ROL-007, ROL-008).
+//! The folder of the kept releases: the two highest versions of a target and each version that a
+//! machine needs, and no trust in its files (ROL-007, ROL-008, ROL-017).
 
+use super::wanted;
 use super::{DAEMON, NO_NAME, fetched, host::Host, host::key, host::signed, names_in};
-use crate::fleet::rollout::release::{FetchError, Shelf};
+use crate::fleet::rollout::release::Shelf;
 
 #[tokio::test]
 async fn rol_008_the_hub_keeps_the_current_release_and_the_one_before_it() {
@@ -13,6 +15,7 @@ async fn rol_008_the_hub_keeps_the_current_release_and_the_one_before_it() {
     for text in ["0.1.0", "0.2.0", "0.3.0"] {
         fetched(&host, text, &public, &shelf).await.unwrap();
     }
+    shelf.prune(&[]).unwrap();
     assert_eq!(
         names_in(&root.path().join("linux-x86_64")),
         ["0.2.0", "0.3.0"]
@@ -24,8 +27,24 @@ async fn rol_008_the_hub_keeps_the_current_release_and_the_one_before_it() {
         .map(|kept| kept.release.version.to_string())
         .collect();
     assert_eq!(held, ["0.3.0", "0.2.0"]);
-    let older = fetched(&host, "0.1.0", &public, &shelf).await.unwrap_err();
-    assert!(matches!(older, FetchError::Older), "{older}");
+}
+
+#[tokio::test]
+async fn rol_017_a_release_that_a_machine_goes_back_to_stays_below_the_two_highest() {
+    let (key, public) = key();
+    let releases = ["0.1.0", "0.2.0", "0.3.0"].map(|text| signed(&key, text, DAEMON));
+    let host = Host::start(releases.to_vec()).await;
+    let root = tempfile::tempdir().unwrap();
+    let shelf = Shelf::open(root.path()).unwrap();
+    for text in ["0.3.0", "0.2.0", "0.1.0"] {
+        fetched(&host, text, &public, &shelf).await.unwrap();
+    }
+    shelf.prune(&[wanted("0.1.0")]).unwrap();
+    assert_eq!(
+        names_in(&root.path().join("linux-x86_64")),
+        ["0.1.0", "0.2.0", "0.3.0"]
+    );
+    shelf.prune(&[]).unwrap();
     assert_eq!(
         names_in(&root.path().join("linux-x86_64")),
         ["0.2.0", "0.3.0"]

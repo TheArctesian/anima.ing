@@ -1,0 +1,23 @@
+# `anima update hold`: hold a machine out of each rollout, or let it in again (ROL-028).
+mutation DeviceUpdateHold($deviceId: ID!, $held: Boolean!) {
+  holdDeviceUpdate(deviceId: $deviceId, held: $held) {
+    state
+    cause
+    told
+    available
+    tries
+    held
+  }
+}
+
+# `anima update try-again`: let a machine try again the version that it rolled back or refused (ROL-032).
+mutation DeviceUpdateTryAgain($deviceId: ID!) {
+  tryDeviceUpdateAgain(deviceId: $deviceId) {
+    state
+    cause
+    told
+    available
+    tries
+    held
+  }
+}

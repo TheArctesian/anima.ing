@@ -4,12 +4,17 @@
 
 mod fetch;
 mod kept;
+mod sending;
 mod serving;
 mod source;
 
 #[cfg(test)]
 pub(in crate::fleet::rollout) use fetch::Gathered;
 pub use fetch::{FETCH_DEADLINE, FetchError, ReleaseHost, Wanted, fetch};
-pub use kept::{Kept, MAX_SIGNATURE_BYTES, Shelf};
-pub use serving::{FileTurns, program_file, record_answer, served};
+pub use kept::{Kept, MAX_SIGNATURE_BYTES, Shelf, target_text};
+pub use sending::{
+    Counted, FILE_TURN_WAIT, FileTurn, FileTurns, RATE_GRACE, SLOWEST_BYTES_PER_SECOND,
+    start_sending, too_slow,
+};
+pub use serving::{program_file, record_answer, served};
 pub use source::{PUBLIC_KEY, hub_release, public_key};

@@ -31,8 +31,6 @@ pub enum FetchError {
     Refused(#[from] Refusal),
     #[error("the release cannot be kept ({0})")]
     Disk(io::ErrorKind),
-    #[error("the release is older than the two releases of its target that the hub keeps")]
-    Older,
     /// The whole read took longer than the deadline of the host; nothing of it is kept.
     #[error("the release host did not send the release in time")]
     Late,

@@ -781,7 +781,9 @@ export type CheckType =
   | 'SYSTEMD'
   | 'TAILSCALE_PING'
   | 'TCP'
-  | 'TLS';
+  | 'TLS'
+  /** The update of a daemon that can update itself. The hub makes, reports and removes it; no probe runs it, and createCheck cannot make one (R-908 item 1). */
+  | 'UPDATE';
 
 export type ChecksState =
   | 'FAILED'
@@ -2947,6 +2949,7 @@ export type CheckFieldsFragment = { id: string, type: CheckType, name: string, i
     | { __typename: 'TailscalePingConfig', target: string | null, timeoutMs: number }
     | { __typename: 'TcpConfig', port: number, timeoutMs: number }
     | { __typename: 'TlsConfig', port: number, serverName: string | null, timeoutMs: number }
+    | { __typename: 'UpdateConfig' }
    };
 
 export type DockerCheckConfigFragment = { __typename: 'DockerConfig', container: string, timeoutMs: number };
@@ -2987,6 +2990,7 @@ export type DeviceChecksQuery = { device: { id: string, checks: Array<{ id: stri
         | { __typename: 'TailscalePingConfig', target: string | null, timeoutMs: number }
         | { __typename: 'TcpConfig', port: number, timeoutMs: number }
         | { __typename: 'TlsConfig', port: number, serverName: string | null, timeoutMs: number }
+        | { __typename: 'UpdateConfig' }
        }> } | null };
 
 export type CheckHeartbeatsQueryVariables = Exact<{
@@ -3016,6 +3020,7 @@ export type CreateCheckMutation = { createCheck: { id: string, type: CheckType, 
       | { __typename: 'TailscalePingConfig', target: string | null, timeoutMs: number }
       | { __typename: 'TcpConfig', port: number, timeoutMs: number }
       | { __typename: 'TlsConfig', port: number, serverName: string | null, timeoutMs: number }
+      | { __typename: 'UpdateConfig' }
      } };
 
 export type UpdateCheckMutationVariables = Exact<{
@@ -3037,6 +3042,7 @@ export type UpdateCheckMutation = { updateCheck: { id: string, type: CheckType, 
       | { __typename: 'TailscalePingConfig', target: string | null, timeoutMs: number }
       | { __typename: 'TcpConfig', port: number, timeoutMs: number }
       | { __typename: 'TlsConfig', port: number, serverName: string | null, timeoutMs: number }
+      | { __typename: 'UpdateConfig' }
      } };
 
 export type DeleteCheckMutationVariables = Exact<{
@@ -3065,6 +3071,7 @@ export type SetCheckPausedMutation = { setCheckPaused: { id: string, type: Check
       | { __typename: 'TailscalePingConfig', target: string | null, timeoutMs: number }
       | { __typename: 'TcpConfig', port: number, timeoutMs: number }
       | { __typename: 'TlsConfig', port: number, serverName: string | null, timeoutMs: number }
+      | { __typename: 'UpdateConfig' }
      } };
 
 export type CheckNotificationsQueryVariables = Exact<{

@@ -23,6 +23,7 @@ pub(crate) use store::staging_enrollment;
 mod tests;
 mod throttle;
 mod turns;
+mod update;
 mod work;
 
 use chrono::TimeDelta;
@@ -37,7 +38,7 @@ pub use routes::daemon_router;
 pub use stale::spawn_stale_watch;
 pub(crate) use store::follow::FollowEnrollments;
 pub(super) use store::{
-    build::builds as daemon_builds, daemon_needs, daemon_versions, recoverable,
+    build::builds as daemon_builds, daemon_needs, daemon_versions, ended_tokens, recoverable,
 };
 
 use chrono::{DateTime, Utc};
@@ -100,6 +101,8 @@ pub enum Error {
     Jobs(#[source] crate::work::jobs::Error),
     #[error("the sign-in report cannot be stored")]
     SignIns(#[source] push::sign_ins::CopiesError),
+    #[error("the rollout cannot be read or kept")]
+    Rollout(#[from] crate::fleet::rollout::Error),
 }
 
 impl From<devices::Error> for Error {

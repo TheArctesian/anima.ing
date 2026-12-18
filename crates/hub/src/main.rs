@@ -220,6 +220,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
         reminders: reminders::Live::default(),
         session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
         sign_in_copies: copies.clone(),
+        file_turns: anima_hub::fleet::rollout::release::FileTurns::default(),
     };
     let background = upkeep::spawn(&dependencies, hosted);
     // Every route is behind the same permitted-networks check (K3, NET-002).

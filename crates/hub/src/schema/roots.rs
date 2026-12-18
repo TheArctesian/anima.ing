@@ -15,8 +15,8 @@ use crate::{
     },
     fleet::{
         access, agent_threads, agent_usage, bots, builds, checks, compute, credentials, devices,
-        events, link, maintenance, metrics, notifications, os_updates, retention, sessions, trust,
-        vpn, web_interfaces,
+        events, link, maintenance, metrics, notifications, os_updates, retention, rollout,
+        sessions, trust, vpn, web_interfaces,
     },
     work::{catalogue, containers, domains, hosting, jobs, projects, routes},
 };
@@ -102,6 +102,7 @@ struct FilesToSealedRecordsQuery(
     files::graphql::ProposalQuery,
     locations::graphql::Query,
     reminders::graphql::Query,
+    rollout::graphql::Query,
     sealed_records::graphql::Query,
 );
 
@@ -196,5 +197,6 @@ struct SourcesToSealedRecordsMutation(
     files::graphql::ProposalMutation,
     locations::graphql::Mutation,
     reminders::graphql::Mutation,
+    rollout::graphql::Mutation,
     sealed_records::graphql::Mutation,
 );

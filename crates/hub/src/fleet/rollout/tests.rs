@@ -2,10 +2,13 @@ mod instruction;
 mod membership;
 mod progress;
 mod release;
+mod review;
 mod said;
 mod serving;
 mod state;
 mod steps;
+mod store;
+mod update_check;
 
 use chrono::{DateTime, TimeZone as _, Utc};
 
