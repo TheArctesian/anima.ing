@@ -36,6 +36,7 @@ export interface Capabilities {
   readonly accountSession: boolean;
   /** The shell reads the sessions of Claude Code and Codex of this computer as threads (THR-011). */
   readonly agentThreads: boolean;
+  readonly localModels: boolean;
   /** The shell can read this device’s local runner capability report (OD-14). */
   readonly runnerReport: boolean;
   /** The shell plays the haptic feedback of iOS, which the web view cannot (mobile plan M4-4, MOT-050). */

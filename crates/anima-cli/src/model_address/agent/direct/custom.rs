@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use std::time::Duration;
 use tokio::time::timeout;
 
-fn configured(value: &str) -> Option<Vec<u16>> {
+pub(super) fn configured(value: &str) -> Option<Vec<u16>> {
     let mut ports = Vec::new();
     for field in value.split(',') {
         let port = field.parse::<u16>().ok()?;
@@ -21,7 +21,7 @@ fn configured(value: &str) -> Option<Vec<u16>> {
     Some(ports)
 }
 
-pub(super) fn ports() -> Vec<u16> {
+pub(super) fn environment() -> Vec<u16> {
     std::env::var("ANIMA_LOCAL_MODEL_PORTS")
         .ok()
         .and_then(|value| configured(&value))
@@ -41,6 +41,15 @@ pub(super) fn resolve<'a>(rest: &'a str, allowed: &[u16]) -> Option<(u16, &'a st
             .all(|b| b.is_ascii_alphanumeric() || b"._:/-".contains(&b))
         && !name.contains("://"))
     .then_some((*port, name))
+}
+
+pub(super) fn echoes(value: &Value, key: &str) -> bool {
+    match value {
+        Value::String(s) => s.contains(key),
+        Value::Object(map) => map.iter().any(|(k, v)| k.contains(key) || echoes(v, key)),
+        Value::Array(rows) => rows.iter().any(|v| echoes(v, key)),
+        _ => false,
+    }
 }
 
 fn row(port: u16, model: &Value) -> Option<Value> {
@@ -70,6 +79,10 @@ pub(super) async fn models(port: u16) -> Vec<Value> {
     let Some(list) = query(port, "/v1/models", None).await else {
         return vec![];
     };
+    rows(port, &list)
+}
+
+fn rows(port: u16, list: &Value) -> Vec<Value> {
     list["data"]
         .as_array()
         .into_iter()
@@ -81,7 +94,7 @@ pub(super) async fn models(port: u16) -> Vec<Value> {
 
 pub(super) async fn inventory() -> Vec<Value> {
     futures_util::future::join_all(
-        ports()
+        super::endpoints::ports()
             .into_iter()
             .map(|port| timeout(Duration::from_secs(5), models(port))),
     )
@@ -144,7 +157,7 @@ fn local_agent_custom_rows_exclude_cloud_and_unrelated_models() {
 
 #[tokio::test]
 async fn local_agent_custom_inventory_uses_an_uncredentialed_models_request() {
-    use http_body_util::Full;
+    use http_body_util::{BodyExt as _, Full};
     use hyper::{Request, Response, body::Incoming, server::conn::http1, service::service_fn};
     use hyper_util::rt::TokioIo;
     use std::{convert::Infallible, net::Ipv4Addr};
@@ -172,7 +185,15 @@ async fn local_agent_custom_inventory_uses_an_uncredentialed_models_request() {
             .await
             .unwrap();
     });
-    let rows = timeout(Duration::from_secs(8), models(port)).await.unwrap();
+    let (reply, _guard) = timeout(
+        Duration::from_secs(8),
+        super::transport::exchange(port, "/v1/models", None, |_| Ok(None)),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    let bytes = reply.into_body().collect().await.unwrap().to_bytes();
+    let rows = rows(port, &serde_json::from_slice(&bytes).unwrap());
     task.await.unwrap();
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0]["id"], format!("@local/{port}/org/demo"));

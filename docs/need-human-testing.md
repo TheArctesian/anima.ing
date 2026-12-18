@@ -38,7 +38,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-464 | The hub reads, checks and keeps a published daemon release (U6-hub) | A computer with an `anima-hub` program of this branch and network access to `releases.anima.ing` | Open |
 | HT-449 | The desktop app restarts by itself into a downloaded update when idle (U18) | A released build one version below a published one, on a Mac and on a Linux computer | Open |
 | HT-447 | Device Storage, chart pinning, Projects, Builds and Logs | Desktop nightly with a reporting device and a connected project | Open |
-| HT-446 | Local Chat and Code in the desktop model picker (CH23) | Registered Linux or macOS desktop, Claude Code and a local model with Messages tool support | Open |
+| HT-446 | Local Chat and Code in the desktop model picker (CH23, CH24) | Registered Linux or macOS desktop, Claude Code and a local model with Messages tool support | Open |
 | HT-442 | Library on a phone and live accounts (XP-13) | Camera, local model, Files and test accounts | Open |
 | HT-441 | Additional local runners (C3-RUNNERS) | Linux CUDA device, verified local artifacts and a user systemd session | Open |
 | HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
@@ -12829,7 +12829,7 @@ denied startup and explicit renewal without inspecting credential contents.
 Disconnect before the computer list loads, return to the app and confirm
 the original device and draft are recovered without another prompt.
 
-## HT-446 — Local Chat and Code in the desktop model picker (CH23)
+## HT-446 — Local Chat and Code in the desktop model picker (CH23, CH24)
 
 Status: Open. Chromium exercised a synthetic desktop. In a disposable project,
 Claude Code and Codex each edited a file through Anima’s private connection to
@@ -12873,11 +12873,19 @@ approvals and remote handoff on physical devices together.
     loopback model appears, run Chat and a supported tool check, then remove the setting.
     A saved selection must fail without sending the prompt to another provider.
 12. Open a local project thread while idle. Choose Continue in Codex or Continue in
-    Claude Code. Edit the excerpt, verify no new run starts before Send, and confirm
+    Claude Code. Edit the visible dialogue, verify no new run starts before Send, and confirm
     both the original conversation and the new supervised thread remain available.
 13. Try an Ollama download with enough storage. Back out before confirmation, cancel
     a confirmed download, then complete it. Load and unload the installed model and
     verify it stays in the list.
+14. On a signed desktop, use a disposable custom port and key. Verify the locked
+    keyring blocks requests. Remove the port and verify the route no longer works.
+15. Compare Chat and Code model details with a known local runtime. Test changing
+    models and cancelling before sharing history. Check a PDF, a picture, a saved
+    system prompt, a long chat and a summary. Switch chats and restart the app.
+16. Compare the memory recommendation with available RAM. Run the benchmark,
+    switch to a smaller context and check the warning. On a disposable runtime,
+    check LM Studio download progress and confirmed Ollama tag removal.
 
 ## HT-445 — First Chat registration on desktop (CH22)
 

@@ -40,7 +40,7 @@ test('the desktop Code switch is always available and keeps each window in its o
   await expect(chat).toHaveAttribute('aria-pressed', 'true');
   await expect(chat).toBeFocused();
   const composer = page.getByRole('form', { name: 'Chat composer' });
-  await expect(composer.getByRole('combobox', { name: 'Model' })).toHaveValue(fixture.model);
+  await expect(composer.getByRole('button', { name: 'Model, ' + fixture.model, exact: true })).toBeVisible();
   await composer.getByRole('textbox', { name: 'Message' }).fill(fixture.prompt);
   await composer.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('16 GB', { exact: true })).toBeVisible();
@@ -97,7 +97,7 @@ test('restores completed turns and an unsent draft, sends their exact history an
   await openChat(page);
   const composer = page.getByRole('form', { name: 'Chat composer' });
   const shortcut = await page.evaluate(() => /Macintosh|Mac OS X/.test(navigator.userAgent) ? 'Meta' : 'Control');
-  await expect(composer.getByRole('combobox', { name: 'Model' })).toHaveValue(fixture.model);
+  await expect(composer.getByRole('button', { name: 'Model, ' + fixture.model, exact: true })).toBeVisible();
   await composer.getByRole('textbox', { name: 'Message' }).fill(fixture.prompt);
   await composer.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByRole('table').getByRole('cell', { name: 'Ready' })).toBeVisible();
@@ -127,7 +127,7 @@ test('restores completed turns and an unsent draft, sends their exact history an
 
 });
 
-test('retains the full local history at capacity and keeps a different account empty', async ({ context, page }) => {
+test('restores more than 24 exchanges, continues the conversation and keeps a different account empty', async ({ context, page }) => {
   const fixture = { model: 'local-model', prompt: 'Keep every turn', reply: 'Saved local reply.' };
   await installDesktopShell(context, { ...EVERY_STATE, plainChat: fixture });
   await (await installSyntheticHub(context)).signIn();
@@ -135,21 +135,23 @@ test('retains the full local history at capacity and keeps a different account e
   const composer = page.getByRole('form', { name: 'Chat composer' });
   const message = composer.getByRole('textbox', { name: 'Message' });
   const send = composer.getByRole('button', { name: 'Send', exact: true });
-  await expect(composer.getByRole('combobox', { name: 'Model' })).toHaveValue(fixture.model);
+  await expect(composer.getByRole('button', { name: 'Model, ' + fixture.model, exact: true })).toBeVisible();
   const replies = page.getByRole('article', { name: 'Reply from ' + fixture.model }).getByText(fixture.reply, { exact: true });
-  for (let count = 1; count <= 24; count += 1) {
+  for (let count = 1; count <= 25; count += 1) {
     await message.fill(fixture.prompt);
     await send.click();
     await expect(replies).toHaveCount(count);
   }
   const notice = page.getByText('This chat has reached its local history limit.', { exact: false });
-  await expect(notice).toBeVisible();
-  await message.fill('Draft at capacity');
-  await expect(send).toHaveAttribute('aria-disabled', 'true');
+  await expect(notice).toHaveCount(0);
+  await message.fill(fixture.prompt);
   await page.reload();
-  await expect(replies).toHaveCount(24);
-  await expect(message).toHaveText('Draft at capacity');
-  await expect(notice).toBeVisible();
+  await expect(replies).toHaveCount(25);
+  await expect(message).toHaveText(fixture.prompt);
+  await expect(send).toHaveAttribute('aria-disabled', 'false');
+  await send.click();
+  await expect(replies).toHaveCount(26);
+  await message.fill('Private draft');
 
   await page.route('**/graphql', async (route) => {
     const request = route.request().postDataJSON() as { query?: string } | null;
@@ -173,7 +175,7 @@ test('shows the signed-in hub catalog when the desktop address cannot list model
   });
   await openChat(page);
   const composer = page.getByRole('form', { name: 'Chat composer' });
-  await expect(composer.getByRole('combobox')).toHaveValue('hub-model');
+  await expect(composer.getByRole('button', { name: 'Model, hub-model' })).toBeVisible();
   await expect(composer.getByRole('alert')).toContainText('Showing hub models only');
   await composer.getByRole('textbox').fill('Keep this draft');
   await expect(composer.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
@@ -195,7 +197,15 @@ test('the Local picker keeps a Code draft while opening Chat and selecting a sup
   };
   await local();
   await page.getByRole('button', { name: 'Open in Chat' }).click();
-  await expect(page.getByRole('combobox', { name: 'Model' })).toHaveValue(fixture.model);
+  await page.getByRole('button', { name: 'Model, ' + fixture.model, exact: true }).click();
+  const picker = page.getByRole('dialog', { name: 'Model' });
+  const search = picker.getByRole('combobox', { name: 'Search models' });
+  await search.fill('qwen');
+  await expect(picker.getByRole('listbox', { name: 'Models' }).getByRole('option')).toHaveCount(1);
+  await expect(picker.getByRole('button', { name: /Claude Code|Codex/ })).toHaveCount(0);
+  await expect(picker.getByRole('button', { name: 'Download…' })).toBeVisible();
+  await search.press('Enter');
+  await expect(picker).toHaveCount(0);
   await page.getByRole('button', { name: 'Code mode' }).click();
   await expect(draft).toHaveText('Keep this draft');
   await local();
@@ -230,4 +240,33 @@ test('a failed Messages check keeps the draft and leaves Codex available', async
   await page.getByRole('button', { name: 'Use in Codex' }).click();
   await expect(page.getByRole('button', { name: /lab:7b/ })).toBeVisible();
   await expect(draft).toHaveText('Use Codex');
+});
+
+test('keeps drafts separate and finds a saved conversation by reply text', async ({ context, page }) => {
+  const fixture = { model: 'local-model', prompt: 'First question', reply: 'A searchable detail.' };
+  await installDesktopShell(context, { ...EVERY_STATE, plainChat: fixture });
+  await (await installSyntheticHub(context)).signIn();
+  await openChat(page);
+  const composer = page.getByRole('form', { name: 'Chat composer' });
+  const message = composer.getByRole('textbox', { name: 'Message' });
+  await message.fill(fixture.prompt);
+  await composer.getByRole('button', { name: 'Send', exact: true }).click();
+  const reply = page.getByRole('article', { name: 'Reply from ' + fixture.model });
+  await expect(reply).toContainText(fixture.reply);
+  const sidebar = page.getByRole('complementary', { name: 'Conversations' });
+  await sidebar.getByRole('button', { name: 'New chat', exact: true }).click();
+  await expect(reply).toHaveCount(0);
+  await message.fill('Another draft');
+  await page.reload();
+  await expect(message).toHaveText('Another draft');
+  const search = sidebar.getByRole('searchbox');
+  await search.fill('searchable detail');
+  const saved = sidebar.getByRole('navigation').getByRole('button');
+  await expect(saved).toHaveCount(1);
+  await saved.click();
+  await expect(reply).toContainText(fixture.reply);
+  await expect(message).toHaveText('');
+  await search.clear();
+  await sidebar.getByRole('button', { name: 'Open chat Another draft' }).click();
+  await expect(message).toHaveText('Another draft');
 });

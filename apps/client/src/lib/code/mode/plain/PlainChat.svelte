@@ -2,6 +2,7 @@
   import { accessApi } from '$lib/access/api';
   import { useHub } from '$lib/hub/context';
   import { catalog } from '../api';
+  import Library from '../library/Library.svelte';
   import Conversation from './Conversation.svelte';
   import { chatKey } from './record';
 
@@ -26,8 +27,10 @@
 
 {#if account === undefined}
   <p class="checking" role="status">Opening local chat…</p>
+{:else if key === null}
+  <Conversation {selection} {origin} {key} discover={() => catalog(hub)} />
 {:else}
-  {#key key}<Conversation {selection} {origin} {key} discover={() => catalog(hub)} />{/key}
+  {#key key}<Library base={key} {selection} {origin} discover={() => catalog(hub)} />{/key}
 {/if}
 
 <style>

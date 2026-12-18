@@ -14,7 +14,9 @@ use tokio::sync::oneshot;
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
+pub mod endpoints;
 pub mod manage;
+mod memory;
 
 type Waiting = HashMap<Uuid, Option<oneshot::Sender<()>>>;
 static REQUESTS: LazyLock<Mutex<Waiting>> = LazyLock::new(|| Mutex::new(HashMap::new()));
@@ -25,6 +27,8 @@ pub struct ChatInput {
     origin: String,
     model: String,
     messages: Vec<ChatMessage>,
+    #[serde(flatten)]
+    options: chat::ChatOptions,
     request_id: Uuid,
 }
 
@@ -130,7 +134,7 @@ pub async fn model_chat_models<R: Runtime>(
         registered.await
     } else {
         let Ok(answer) = tokio::time::timeout(Duration::from_secs(2), registered).await else {
-            return Ok(serde_json::json!({"data":rows}));
+            return Ok(memory::inventory(rows).await);
         };
         answer
     };
@@ -147,7 +151,7 @@ pub async fn model_chat_models<R: Runtime>(
         Err(error) if rows.is_empty() => return Err(error),
         Err(_) => {}
     }
-    Ok(serde_json::json!({"data":rows}))
+    Ok(memory::inventory(rows).await)
 }
 
 #[tauri::command]
@@ -161,6 +165,7 @@ pub async fn model_chat_send<R: Runtime>(
     let (_request, stopped) = start(input.request_id)?;
     let answer = chat::send_with_progress(
         (origin, input.model, input.messages),
+        input.options,
         |text| on_event.send(ChatChunk::Text(text)).is_ok(),
         |stage| {
             // A closed channel is also observed by the text callback.

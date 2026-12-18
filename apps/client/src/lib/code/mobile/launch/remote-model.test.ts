@@ -12,7 +12,7 @@ const mock = fakeHub({
   MobileRemoteOperator: { me: { id: 'operator-a' } },
   MobileThreadInbox: { agentThreads: { nodes: [], pageInfo: { hasNextPage: false } } },
   MobileRemoteTargets: { agentThreadStartTargets: [target] },
-  MobileRemoteModels: { agentThreadLocalModels: ['@ollama/fixture:7b', '@lmstudio/other', '@ollama/invalid id'] },
+  MobileRemoteModels: { agentThreadLocalModels: ['@ollama/fixture:7b', '@lmstudio/other', '@ollama/invalid id', '@local/8080/org/model', '@local/1234/invalid'] },
   MobileRemoteStart: { code: 'unreachable', message: 'The response was lost.' },
 });
 vi.mock('$app/state', () => ({ page: { url: new URL('https://hub.test/code?new') } }));
@@ -46,7 +46,10 @@ it('keeps the supervised remote model on retries and blocks incomplete local sel
 });
 
 
-it('selects a shared model from the chosen computer without typing its ID', async () => {
+it.each([
+  ['Ollama', 'fixture:7b', '@ollama/fixture:7b'],
+  ['Custom', '8080/org/model', '@local/8080/org/model'],
+] as const)('selects a shared %s model without typing its ID', async (runtime, label, localModel) => {
   const app = mount(MobileCode, { target: document.body });
   try {
     await vi.waitFor(() => button('Project and access'));
@@ -57,13 +60,13 @@ it('selects a shared model from the chosen computer without typing its ID', asyn
     flushSync(() => document.querySelector<HTMLElement>('details summary')?.click());
     await vi.waitFor(() => button('@lmstudio/other'));
     expect(mock.requests).toContainEqual({ operation: 'MobileRemoteModels', variables: { device: 'd' } });
-    flushSync(() => button('Ollama').click());
+    flushSync(() => button(runtime).click());
     expect(document.body.textContent).not.toContain('other');
-    expect(document.body.textContent).not.toContain('invalid id');
-    flushSync(() => button('fixture:7b').click());
+    expect(document.body.textContent).not.toContain('invalid');
+    flushSync(() => button(label).click());
     button('Start thread').click();
     await vi.waitFor(() => expect(mock.requests.at(-1)?.variables['input']).toMatchObject({
-      device: 'd', access: 'local_ask', localModel: '@ollama/fixture:7b',
+      device: 'd', access: 'local_ask', localModel,
     }));
   } finally {
     await unmount(app);

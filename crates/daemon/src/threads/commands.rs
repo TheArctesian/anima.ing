@@ -57,18 +57,11 @@ async fn act(
         Action::Hello { version, git_reads } => hello(shared, version, git_reads),
         action @ Action::Start { .. } => start::run(shared, action).await,
         Action::RemoteCode { .. } => refused(Refusal::BadStart),
-        Action::SelectLocal { thread, model } => {
-            if locked(shared)
-                .threads
-                .get(&thread)
-                .and_then(|slot| slot.relay.as_ref())
-                .is_some_and(|r| r.select(model))
-            {
-                Outcome::Ok
-            } else {
-                refused(Refusal::RelayFailed)
-            }
-        }
+        Action::SelectLocal {
+            thread,
+            model,
+            context,
+        } => select_local(shared, &thread, model, context),
         Action::Write { thread, line } => write(shared, &thread, line),
         Action::CloseInput { thread } => {
             if close_input(shared, &thread) {
@@ -111,6 +104,25 @@ async fn act(
                 Outcome::Ok
             }
         }
+    }
+}
+
+fn select_local(
+    shared: &Arc<Mutex<Shared>>,
+    thread: &ThreadKey,
+    model: String,
+    context: Option<u32>,
+) -> Outcome {
+    if locked(shared)
+        .threads
+        .get_mut(thread)
+        .filter(|slot| slot.exit.is_none() && slot.input.is_some())
+        .and_then(|slot| slot.relay.as_mut())
+        .is_some_and(|relay| relay.select(model, context))
+    {
+        Outcome::Ok
+    } else {
+        refused(Refusal::RelayFailed)
     }
 }
 

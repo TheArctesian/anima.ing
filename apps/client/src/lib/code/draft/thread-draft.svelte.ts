@@ -2,6 +2,7 @@ import type { ProjectFormSource } from '../add-project/sources';
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
 import type { Action } from '$lib/agent-threads/live/run';
 import type { Profile } from '$lib/agent-threads/live/wire/profiles';
+import { LIMITS } from '../composer/attachments/attach';
 import { CAN, cannot } from '../composer/draft';
 import type { ComposerEngine, Message, Outcome } from '../composer/engine';
 import { builtInCommands } from '../composer/mentions/lists/commands';
@@ -54,6 +55,8 @@ export class ThreadDraft {
   scratch = $state(false);
   localOrigin?: string;
   handoff?: string;
+  linkHandoff?: (id: string, prompt: string) => void;
+  handoffNotice?: string;
   choice = $state<DraftChoice>(FIRST_CHOICE);
   /** The account profiles of this computer (R-784), as the runner listed them. */
   profiles = $state<readonly Profile[]>([]);
@@ -122,7 +125,9 @@ export class ThreadDraft {
     return {
       phase: 'idle',
       ended: null,
-      send: (message) => this.#start(message, call, started),
+      send: (message) => this.handoff !== undefined && message.prompt.length > LIMITS.promptChars
+        ? refused('Shorten the conversation or your request to fit the draft limit.')()
+        : this.#start(message, call, started),
       interrupt: () => Promise.resolve({ ok: true }),
       attach: CAN,
       upload: (file, mime, watch) => upload(attach, file, mime, watch),
@@ -190,6 +195,7 @@ export class ThreadDraft {
       return result;
     }
     if (result.outcome.outcome !== 'started') return { ok: false, words: NOT_STARTED };
+    this.linkHandoff?.(result.outcome.thread, prompt);
     started(result.outcome.thread);
     return { ok: true };
   }

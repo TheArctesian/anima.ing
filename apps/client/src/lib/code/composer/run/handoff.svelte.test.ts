@@ -7,7 +7,7 @@ import { MODELS_WAITING } from '../../draft/choice';
 import { CAN } from '../draft';
 import ModelPicker from '../picker/ModelPicker.svelte';
 import { catalogueOf } from './choice';
-import { HANDOFF, handoffDraft } from './handoff';
+import { HANDOFF, handoffDraft, HandoffLinks } from './handoff';
 
 const origin = 'https://hub.example.test';
 const row: RunRow = {
@@ -25,8 +25,8 @@ const thread: LiveThread = {
 };
 
 it('opens an editable supervised draft and starts only with the reviewed text in the same project', async () => {
-  const draft = handoffDraft(thread, 'claude_code', 'gemma', origin) ?? expect.fail('missing draft');
-  expect(draft.handoff).toBe('Recent conversation for context only\n\nUser: Fix it\n\nCodex: Check the lock\n\nNext request\n');
+  const draft = handoffDraft(thread, 'claude_code', 'gemma', { origin }) ?? expect.fail('missing draft');
+  expect(draft.handoff).toBe('Conversation for context only\n\nUser: Fix it\n\nCodex: Check the lock\n\nNext request\n');
   const calls: Action[] = [];
   const engine = draft.engine((action) => {
     calls.push(action);
@@ -43,9 +43,9 @@ it('opens an editable supervised draft and starts only with the reviewed text in
 });
 
 it('refuses working threads, children and same-runner handoffs', () => {
-  expect(handoffDraft(thread, 'codex', 'qwen', origin)).toBeNull();
-  expect(handoffDraft({ ...thread, row: { ...row, state: 'working' } }, 'claude_code', 'qwen', origin)).toBeNull();
-  expect(handoffDraft({ ...thread, row: { ...row, parent: 'root' } }, 'claude_code', 'qwen', origin)).toBeNull();
+  expect(handoffDraft(thread, 'codex', 'qwen', { origin })).toBeNull();
+  expect(handoffDraft({ ...thread, row: { ...row, state: 'working' } }, 'claude_code', 'qwen', { origin })).toBeNull();
+  expect(handoffDraft({ ...thread, row: { ...row, parent: 'root' } }, 'claude_code', 'qwen', { origin })).toBeNull();
 });
 
 let app: ReturnType<typeof mount> | undefined;
@@ -80,4 +80,59 @@ it.each([
   await vi.waitFor(() => expect(open).toHaveBeenCalledWith(target, row.model));
   expect(check.mock.calls).toEqual([[codex], [codex]]);
   expect(onChange).not.toHaveBeenCalled();
+});
+
+it('keeps all visible turns, long responses and indentation when moving from Claude Code', () => {
+  const long = '    ' + '📎'.repeat(1400) + '\nlast line';
+  const replies = Array.from({ length: 8 }, (_, index) => ({ kind: 'reply' as const, at: null, text: index === 0 ? long : String(index) }));
+  const draft = handoffDraft({
+    ...thread, row: { ...row, program: 'claude_code' }, entries: [...replies, ...thread.entries], dropped: 2,
+  }, 'codex', 'gemma', { origin });
+  expect(draft?.handoff).toEqual([
+    'Conversation for context only', ...replies.map(({ text }) => 'Claude Code: ' + text),
+    'User: Fix it', 'Claude Code: Check the lock', 'Next request\n',
+  ].join('\n\n'));
+  expect(draft?.handoffNotice).toContain('Earlier turns may be missing');
+});
+
+it('never silently clips a handoff or sends an oversized edit', async () => {
+  const prompt = 'x'.repeat(120_001);
+  const draft = handoffDraft({
+    ...thread, entries: [...thread.entries, { kind: 'reply', at: null, text: prompt }],
+  }, 'claude_code', 'gemma', { origin }) ?? expect.fail('missing draft');
+  expect(draft.handoff).toBe('');
+  expect(draft.handoffNotice).toContain('Nothing was copied');
+  const call = vi.fn();
+  const engine = draft.engine(call, () => undefined, MODELS_WAITING);
+  expect(await engine.send({ prompt, attachments: [] })).toMatchObject({ ok: false });
+  expect(call).not.toHaveBeenCalled();
+});
+
+it('links successful starts in both directions and carries each turn only once on the return trip', async () => {
+  const open = vi.fn();
+  const links = new HandoffLinks(open);
+  const request = 'Please check permissions';
+  const draft = handoffDraft(thread, 'claude_code', 'gemma', { origin, links, request }) ?? expect.fail();
+  const prompt = draft.handoff ?? expect.fail();
+  expect(prompt).toContain('Next request\n' + request);
+  const child: LiveThread = {
+    ...thread, row: { ...row, id: 'child', program: 'claude_code' },
+    entries: [{ kind: 'prompt', at: null, text: prompt, images: 0 }, { kind: 'reply', at: null, text: 'Done' }],
+  };
+  const threads = new Map([[row.id, thread], ['child', child]]);
+  const engine = draft.engine((action) => {
+    if (action.call === 'folder') return Promise.resolve({ ok: true, outcome: { outcome: 'folder', notice: [] } });
+    return Promise.resolve({ ok: true, outcome: { outcome: 'started', thread: 'child' } });
+  }, open, MODELS_WAITING);
+  expect(links.neighbours(row.id, threads)).toEqual([]);
+  await engine.send({ prompt, attachments: [] });
+  expect(open).toHaveBeenCalledWith('child');
+  expect(links.neighbours(row.id, threads)).toEqual([{ source: false, row: child.row }]);
+  expect(links.neighbours('child', threads)).toEqual([{ source: true, row }]);
+  expect(new HandoffLinks(open).neighbours('child', threads)).toEqual([]);
+  const back = handoffDraft(child, 'codex', 'qwen', { origin, links });
+  expect(back?.handoff).toBe([
+    'Conversation for context only', 'User: Fix it', 'Codex: Check the lock',
+    'User: ' + request, 'Claude Code: Done', 'Next request\n',
+  ].join('\n\n'));
 });

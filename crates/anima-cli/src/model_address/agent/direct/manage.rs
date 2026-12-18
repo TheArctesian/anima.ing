@@ -1,4 +1,5 @@
-//! Ollama changes are limited to library names on the built-in peer.
+//! Changes are limited to built-in peers.
+pub mod studio;
 use super::{OLLAMA, connected, identity};
 use futures_util::TryStreamExt as _;
 use http_body_util::BodyExt as _;
@@ -14,13 +15,24 @@ pub enum Action {
     Download,
     Load,
     Unload,
+    Delete,
 }
 
 #[derive(Debug, thiserror::Error)]
 pub enum Failure {
+    #[error("Enter an LM Studio catalog ID, such as ibm/granite-4-micro.")]
+    Catalog,
+    #[error(
+        "Check LM Studio’s local v1 server, storage and model status. A download may still be running."
+    )]
+    Studio,
+    #[error("The download is paused. Resume it in LM Studio.")]
+    Paused,
+    #[error("Refresh Local and check whether the LM Studio model is loaded.")]
+    Residency,
     #[error("Enter a local Ollama library name, such as llama3.2:3b.")]
     Name,
-    #[error("Confirm the download first.")]
+    #[error("Confirm the model change first.")]
     Confirmation,
     #[error("Start Ollama on this computer and check the model name and available storage.")]
     Runtime,
@@ -28,6 +40,10 @@ pub enum Failure {
     Missing,
     #[error("Ollama did not finish. Check the model, available memory and disk space.")]
     Incomplete,
+    #[error("Only installed local Ollama tags can be deleted.")]
+    Unsupported,
+    #[error("Could not verify deletion. Refresh Local and check the Ollama tag.")]
+    Deletion,
 }
 
 fn component(s: &str) -> bool {
@@ -60,7 +76,8 @@ fn payload(name: &str, action: Action, confirmed: bool) -> Result<(&'static str,
         return Err(Failure::Name);
     }
     match action {
-        Action::Download if !confirmed => Err(Failure::Confirmation),
+        Action::Download | Action::Delete if !confirmed => Err(Failure::Confirmation),
+        Action::Delete => Ok(("/api/delete", json!({"model":name}))),
         Action::Download => Ok(("/api/pull", json!({"model":name,"stream":true}))),
         Action::Load => Ok((
             "/api/generate",
@@ -73,11 +90,21 @@ fn payload(name: &str, action: Action, confirmed: bool) -> Result<(&'static str,
     }
 }
 
-/// Download from the Ollama library or change an installed model's residency.
+fn absent(tags: &Value, name: &str) -> bool {
+    tags["models"].as_array().is_some_and(|models| {
+        models.iter().all(|model| {
+            model["model"]
+                .as_str()
+                .is_some_and(|tag| !tag.is_empty() && tag != name)
+        })
+    })
+}
+
+/// Download from the Ollama library, remove a local tag or change residency.
 /// Progress is the percentage of the current layer. Returning false cancels.
 ///
 /// # Errors
-/// Refuses invalid names, unconfirmed pulls, unavailable peers, missing
+/// Refuses invalid names, unconfirmed pulls or deletions, unavailable peers, missing
 /// installations and runtime replies that do not report completion.
 pub async fn run(
     name: &str,
@@ -91,6 +118,15 @@ pub async fn run(
             identity(OLLAMA, name, &format!("@ollama/{name}"))
                 .await
                 .ok_or(Failure::Missing)?;
+        }
+        if action == Action::Delete {
+            super::transport::delete_tag(path, body)
+                .await
+                .map_err(|_| Failure::Deletion)?;
+            let tags = super::query(OLLAMA, "/api/tags", None)
+                .await
+                .ok_or(Failure::Deletion)?;
+            return absent(&tags, name).then_some(()).ok_or(Failure::Deletion);
         }
         let (reply, _guard) = connected(OLLAMA, path, Some(body))
             .await
@@ -198,6 +234,28 @@ mod tests {
                 json!({"model":name,"keep_alive":0,"stream":false})
             )
         );
+    }
+
+    #[test]
+    fn delete_requires_confirmation_and_verified_absence() {
+        let name = "sample:7b";
+        assert!(matches!(
+            payload(name, Action::Delete, false),
+            Err(Failure::Confirmation)
+        ));
+        assert!(matches!(
+            payload("sample:cloud", Action::Delete, true),
+            Err(Failure::Name)
+        ));
+        assert_eq!(
+            payload(name, Action::Delete, true).unwrap(),
+            ("/api/delete", json!({"model":name}))
+        );
+        assert!(!absent(&json!({"models":[{"model":name}]}), name));
+        assert!(!absent(&json!({"models":[{}]}), name));
+        assert!(!absent(&json!({}), name));
+        assert!(absent(&json!({"models":[{"model":"sample:other"}]}), name));
+        assert!(absent(&json!({"models":[]}), name));
     }
 
     #[tokio::test]

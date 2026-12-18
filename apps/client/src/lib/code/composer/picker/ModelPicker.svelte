@@ -15,13 +15,16 @@
   import EffortColumn from './popup/EffortColumn.svelte';
   import LocalActions from './popup/LocalActions.svelte';
   import { localPicker } from '../../mode/local.svelte';
-  import OllamaControls from './ollama/OllamaControls.svelte';
+  import SuggestLocal from './runtime/SuggestLocal.svelte';
+  import RuntimeControls from './runtime/RuntimeControls.svelte';
   import ModelList from './popup/ModelList.svelte';
   import ModelsNotice from './popup/ModelsNotice.svelte';
   import PickerFooter from './popup/PickerFooter.svelte';
   import ProviderRail from './popup/ProviderRail.svelte';
 
   interface Props {
+    draft?: import('./runtime/suggest').CodeDraft;
+    chatOnly?: boolean;
     catalogue: Catalogue;
     value: Choice;
     onChange: (next: Choice) => void;
@@ -43,7 +46,7 @@
     onAsk?: (() => void) | undefined;
   }
 
-  let { catalogue, value, onChange, can, shortcut, open = $bindable(false), align = 'start', size = 'sm', effortDisplay = 'label', onFavourite, onAsk }: Props = $props();
+  let { draft, chatOnly = false, catalogue, value, onChange, can, shortcut, open = $bindable(false), align = 'start', size = 'sm', effortDisplay = 'label', onFavourite, onAsk }: Props = $props();
   const id = $props.id();
   const desktop = localPicker();
   const offeredHandoff = getContext<(() => Handoff | undefined) | undefined>(HANDOFF);
@@ -108,6 +111,11 @@
   /* A pick keeps the popup open and moves focus to the levels of the picked model (03 A.2.5, docked). */
   async function pick(picked: Model): Promise<void> {
     if (!picked.can.can) return;
+    if (chatOnly) {
+      close();
+      onChange(pickModel(value, picked));
+      return;
+    }
     if (picked.local) {
       wanted = modelKey(picked);
       await tick();
@@ -128,21 +136,24 @@
 
   function onSearchKey(event: KeyboardEvent): void {
     if (composes(event)) return;
-    const intent = searchIntent(event, { query, caret: list?.caret() ?? null, rail: !searching });
+    const intent = searchIntent(event, { query, caret: list?.caret() ?? null, rail: !chatOnly && !searching });
     if (intent.to === 'type') return;
     event.preventDefault();
-    const litNow = highlighted;
     if (intent.to === 'move') wanted = nextRow(intent.key, lit, rows);
-    else if (intent.to === 'activate') activate(litNow);
+    else if (intent.to === 'activate') activate(highlighted);
     else if (intent.to === 'rail') rail?.focus();
-    else if (litNow?.kind === 'model' && litNow.key !== chosen && litNow.model.can.can) void pick(litNow.model);
+    else focusOptions(highlighted);
+  }
+
+  function focusOptions(row: Row | undefined): void {
+    if (!chatOnly && row?.kind === 'model' && row.key !== chosen && row.model.can.can) void pick(row.model);
     else (actions ?? column)?.focus();
   }
 
   function onPopupKey(event: KeyboardEvent): void {
     if (composes(event)) return;
     const intent = popupIntent(event);
-    if (intent.to === 'pass') return;
+    if (intent.to === 'pass' || (chatOnly && intent.to === 'tab')) return;
     event.preventDefault();
     event.stopPropagation();
     if (intent.to === 'close') close();
@@ -190,7 +201,7 @@
   <Control
     {size}
     open={open && can.can}
-    aria-label={[name, summary.detail].filter((part) => part !== '').join(', ')}
+    aria-label={chatOnly ? 'Model, ' + name : [name, summary.detail].filter((part) => part !== '').join(', ')}
     aria-haspopup="dialog"
     aria-expanded={open && can.can}
     aria-controls="{id}-popup"
@@ -214,7 +225,7 @@
     <div class="popup" id="{id}-popup" role="dialog" aria-label="Model" tabindex="-1" onkeydown={onPopupKey} transition:popover={{ from: trigger }} {@attach place}>
       <div class="body" class:local={local !== undefined}>
         <div class="models">
-          {#if !searching && catalogue.providers.length > 0}
+          {#if !chatOnly && !searching && catalogue.providers.length > 0}
             <ProviderRail providers={catalogue.providers} {tab} onTab={toTab} onSearch={() => list?.focus()} bind:this={rail} />
           {/if}
           <ModelList
@@ -231,8 +242,11 @@
             bind:query
             bind:this={list}
           >
+            {#if draft && !chatOnly && tab === 'local' && !searching}
+              <SuggestLocal {draft} models={catalogue.models} highlight={local?.id} onPick={(model) => void pick(model)} />
+            {/if}
             {#if desktop && (tab === 'local' || local)}
-              <OllamaControls ollama={desktop.ollama} model={local?.id} />
+              <RuntimeControls changes={desktop.changes} model={local?.id} bytes={local?.local?.facts?.bytes} loaded={local?.local?.facts?.loaded} />
             {/if}
           </ModelList>
         </div>
@@ -246,7 +260,7 @@
               }
             }} />
           {/key}
-        {:else}
+        {:else if !chatOnly}
           <EffortColumn {model} {value} {onChange} onSearch={() => list?.focus()} bind:this={column} />
         {/if}
       </div>
@@ -255,7 +269,7 @@
       {#if !local && tab !== 'local'}
         <PickerFooter {model} modes={catalogue.modes} {value} {onChange} />
       {/if}
-      <span class="unseen" role="status">{said}</span>
+      <span class="picker-announcement" role="status">{said}</span>
     </div>
   {/if}
 </span>
@@ -315,25 +329,10 @@
     border-inline-start: var(--border-thin) solid var(--code-composer-picker-line);
   }
 
-  .unseen {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   /* Under 640 px the columns stack: the list 224 px high, the effort column under it (03 A.2.2). */
   @media (width < 40rem) {
-    .popup {
-      inline-size: calc(100vw - var(--space-8));
-    }
-
-    .body {
-      flex-direction: column;
-      block-size: auto;
-    }
+    .popup { inline-size: calc(100vw - var(--space-8)); }
+    .body { flex-direction: column; block-size: auto; }
 
     .models {
       flex: none;

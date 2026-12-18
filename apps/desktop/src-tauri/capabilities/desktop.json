@@ -19,6 +19,7 @@
     "allow-model-chat-models",
     "allow-model-chat-send",
     "allow-model-chat-cancel",
+    "allow-model-chat-endpoints",
     "allow-model-chat-manage",
     "allow-mcp-agents-read",
     "allow-mcp-agents-check",

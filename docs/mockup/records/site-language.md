@@ -43,6 +43,8 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `382b1911d` (2026-12-16). Folder controls keep the saved selection during pause. The Logs export follows filters and History checks all job pages. Chromium and WebKit exercised the workspace layouts.
 
 - Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.
+- Compared: `0eb8737f4` (2026-12-17, CH24). The desktop Local models settings section leaves language selection and the site layout unchanged.
 - Compared: `d583ee82c` (2026-12-17, TH232). The Devices enrollment choice still uses the existing labels and page structure.
+- Compared: `530450644` (2026-12-18, CH24, TH232). Enrollment and local model settings retain independent labels and controls.
 
 - Compared: `7495e07bf` (2026-12-18, D18-ATLAS-RESOLVE). Compared the device layout by source. The location preview uses the existing form actions, status text and spacing.

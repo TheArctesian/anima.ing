@@ -609,7 +609,7 @@ The Hub checks the bound node, exact pending automatic job, pin and remaining
 waiters. Missing or stale ownership cannot cancel a newer load. These fields
 are optional on the wire for compatibility. They contain no caller input.
 
-### Local Code and Chat picker (CH23)
+### Local Code and Chat picker (CH23, CH24)
 
 The desktop combines the registered catalogue with models installed in
 Ollama and LM Studio. The reserved prefixes `@ollama/` and `@lmstudio/`
@@ -635,30 +635,84 @@ itself cannot run these local routes. The device owner can advertise its
 installed IDs with `anima-daemon threads share-models on`. See the
 [work route](../work-route.md) for visibility and expiry.
 
-To use an additional OpenAI-compatible server, set
-`ANIMA_LOCAL_MODEL_PORTS=8080,8081` for the desktop and its runner before
-starting them. Use up to eight unique ports from 1024 to 65535, excluding
-11434 and 1234. Only list servers you trust to keep prompts local. Anima
-checks the loopback peer and cannot determine where that program runs its
-inference. Each server must support an unauthenticated `GET /v1/models`.
-The picker identifies a model as `@local/8080/org/name`. No provider key is
-forwarded. The runtime needs the API for the chosen mode. Custom ports
-are unavailable for remote offers and managed workspaces.
+Use Settings → Local models to trust up to eight additional OpenAI-compatible
+servers on this computer. Environment entries from
+`ANIMA_LOCAL_MODEL_PORTS=8080,8081` remain read-only. Use ports 1024 through
+65535 except 11434 and 1234. Each server needs `GET /v1/models` and the
+API for the chosen mode. The picker identifies a model as
+`@local/8080/org/name`. Only trust programs you allow to receive prompts,
+files and code from all hubs. Anima checks the loopback peer but cannot
+determine where that program runs inference.
+
+An optional bearer token for a saved port lives in the OS keyring. The
+native client verifies the peer before using that credential on the same
+socket. A locked or missing key blocks the request. Remove the port and
+add it again to rotate the key. A failed key deletion can leave an unused
+entry in the keyring. The hub never receives this credential. A shared
+computer checks its own trusted ports. Managed workspaces keep the two
+built-in runtime addresses.
+
+Chat stores separate conversations by hub and account in browser storage on
+the desktop. Search includes titles, drafts and visible messages. Archiving
+hides a chat from the normal list and keeps it searchable. The history limit
+is 512 exchanges or 1,100,000 serialized characters, whichever comes first.
+Local storage can run out earlier. Anima warns when saving fails.
+A conversation can include a saved system prompt of up to 8,192 characters
+and a temperature from 0 to 2. Leaving these unset preserves runtime defaults.
+Files apply only to the current message. Text and selectable PDF content
+are extracted on the desktop. Image input requires a vision model. Only the
+typed prompt and answer go into history, so answers may include file content.
 
 The picker distinguishes measured memory use from estimated RAM for CPU
 inference or VRAM for full GPU offload. The estimate adds 128 KiB per token
 and 256 MiB or 768 MiB of overhead to model weights. Missing context defaults
 to 8,192 tokens for estimation only. Direct requests cap output at half the
-known context, respecting lower requested limits. Agent processes receive the
-launch window. Restart them to update compaction settings after a switch.
+known context, respecting lower requested limits. When a switch would put measured usage at 80% or more of the new
+window, compact first or choose a larger model. Accepted switches update
+the live meter and warning threshold. An unknown window clears the previous
+estimate. Native compaction thresholds in already running processes can
+still reflect the launch window.
 
 Select an installed Ollama model to load it for five minutes or unload it
 without removing the files. A download requires a library name and explicit
 confirmation. It can replace an existing tag. Cancellation closes the request
-and can leave partial files in Ollama.
+and can leave partial files in Ollama. LM Studio v1 accepts catalog
+downloads and explicit load or unload requests. Stop tracking ends polling.
+The job can continue in LM Studio.
 
 To change programs in an idle local root thread, choose **Continue in Claude
 Code** or **Continue in Codex**. After the tool check a new supervised draft
-opens with up to six recent prompts and replies, each limited to 2,000
-characters. Review the excerpt before sending. The original thread remains
-intact. Scratch projects get a fresh folder.
+includes the visible prompts and replies, including loaded earlier messages.
+Review before sending. If the dialogue exceeds 120,000 characters the
+draft requests a summary instead of silently clipping the transcript. The original thread remains
+intact. Scratch projects get a fresh folder. The review draft also
+carries an unsent request. The two sessions link to one another until the
+Code page closes.
+
+Before Chat sends prior messages or a saved system prompt to a different
+model, review the sharing prompt. Cancel keeps the draft. One-turn attachments
+are never replayed. The Code draft stays separate.
+
+For cold Ollama and LM Studio models, the picker compares estimated CPU
+memory with currently available RAM and leaves a 2 GiB reserve. This estimate
+does not predict GPU placement. **Suggest for this draft** ranks eligible
+local tool models by context, image support, memory fit and task size. It uses
+English task cues and weight size as heuristics. Review the choice and select
+a runner to start the normal structured tool check.
+
+Settings → Local models offers an optional benchmark. The server receives
+a fixed prompt about rain. Timing includes model startup. Estimated
+throughput uses four characters per token. Results stay on the settings
+page. Disk size per model can include shared layers. Confirming Delete on
+an installed Ollama tag removes it from that runtime and verifies its absence.
+
+Before sending, Chat estimates context at two UTF-8 bytes per token and
+1,024 tokens per image. It reserves a quarter for the reply and uses a
+window of up to 65,536 tokens, or 8,192 when unknown. If prior turns no
+longer fit, the selected model prepares a summary in bounded requests.
+Review it before continuing. Cancelling preserves the full history and draft.
+The approved summary stays in memory and applies only to that model.
+
+Chat shows estimated reply speed including startup, first text, elapsed
+time and available memory readings at model refresh. Code shows reported
+token usage and context. Replayed events do not measure generation time.
