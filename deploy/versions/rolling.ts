@@ -9,7 +9,7 @@ import { newSetup, type Setup } from "./database.ts";
 import { CHECKS, type Check, type GateRun } from "./gates.ts";
 import { healthy, migrate, startHub, type Hub } from "./hub.ts";
 import { createOperator, signInAs, type Operator } from "./operator.ts";
-import { tail, until } from "./processes.ts";
+import { stopEach, tail, until } from "./processes.ts";
 import type { Programs } from "./programs.ts";
 
 const OPERATOR = "gate";
@@ -73,7 +73,7 @@ async function addMachine(fleet: Fleet, programs: Programs, name: string): Promi
   const deviceId = await addDevice(fleet.session, fleet.siteId, name);
   const code = await enrolmentCode(fleet.session, deviceId);
   const device = fleet.daemons.length + 1;
-  const daemon = await startDaemon(programs, join(fleet.run.folder, `d${device}`), { device, hubSocket: () => serving(fleet).linkSocket }, code);
+  const daemon = await startDaemon(programs, join(fleet.run.folder, `d${device}`), { device, hubSocket: () => fleet.hub?.linkSocket }, code);
   fleet.daemons.push(daemon);
   return { deviceId, daemon };
 }
@@ -175,7 +175,8 @@ export async function rolling(run: GateRun, dump: (database: PreviousDatabase) =
       run.report(check, `the previous release did not serve with its daemon: ${message(error)}`);
     }
   } finally {
-    await fleet?.hub?.serving.stop();
+    // Each hub and daemon of this part, also one that a failed start left: the restore needs none.
+    await stopEach();
     for (const daemon of fleet?.daemons ?? []) await stopDaemon(daemon);
   }
 }

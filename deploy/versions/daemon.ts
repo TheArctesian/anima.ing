@@ -25,7 +25,7 @@ function environment(folder: string): Record<string, string> {
  * The code goes to the daemon on its standard input only. `hubSocket` names the hub that the link
  * reaches for each new connection, so the daemon can stay while its hub changes.
  */
-export async function startDaemon(programs: Programs, folder: string, link: { device: number; hubSocket: () => string }, code: string): Promise<Daemon> {
+export async function startDaemon(programs: Programs, folder: string, link: { device: number; hubSocket: () => string | undefined }, code: string): Promise<Daemon> {
   for (const each of [folder, join(folder, "home"), join(folder, "daemon"), join(folder, "link")]) privateFolder(each);
   const socket = join(folder, "link", "link.sock");
   const standIn = await startLink(socket, link.device, link.hubSocket);

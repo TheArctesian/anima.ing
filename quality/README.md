@@ -14,32 +14,33 @@ Repository checks that Clippy and ESLint do not cover. Run with bun from `qualit
 ## Local gates
 
 `bun run gates` (from the repository root) is the gate entry point. The gates run on the machine that makes the change; the workflow `gates` runs the same list on GitHub (see "The gates on GitHub").
-It runs twenty-two gates as separate processes, in this order, and stops at the first failure (exit code of that gate, 1 if killed by a signal):
+It runs twenty-three gates as separate processes, in this order, and stops at the first failure (exit code of that gate, 1 if killed by a signal):
 
 1. `cargo fmt --check`
 2. `cargo clippy --all-targets -- -D warnings`
 3. `cargo nextest run --workspace` (through `bin/with-postgres.ts`)
 4. `cargo test --workspace --doc`
 5. `cargo test --workspace --test pinning`
-6. `bun quality/bin/go-format.ts` (`gofmt -l` on each Go file; any output fails)
-7. `go -C link vet ./...`
-8. `go -C link tool staticcheck ./...`
-9. `go -C link tool revive -config revive.toml -set_exit_status ./...`
-10. `go -C link test -race ./...`
-11. `go -C link build -o /dev/null ./...`
-12. `bun install --frozen-lockfile`
-13. `bun run lint`
-14. `bun run check`
-15. `bun run test`
-16. `bun run --cwd apps/client build`
-17. `bun deploy/bin/docker-patches-check.ts` (each bun patch file of `patchedDependencies` is copied into the hub image before the first `bun install` of its stage)
-18. `bun run quality:limits`
-19. `bun run quality:names`
-20. `bun run quality:imports`
-21. `bun run quality:documents`
-22. `bun run quality:baseline -- --base <BASE_REF>`
+6. `bun deploy/bin/version-gates.ts` (through `bin/with-postgres.ts`): the version gates of U9 (ROL-034, ROL-037, ROL-069, ROL-070, FND-016). They build the newest `hub-` tag from its source and this tree, and run both on one database; the fast tier leaves them to the job `versions` of the workflow
+7. `bun quality/bin/go-format.ts` (`gofmt -l` on each Go file; any output fails)
+8. `go -C link vet ./...`
+9. `go -C link tool staticcheck ./...`
+10. `go -C link tool revive -config revive.toml -set_exit_status ./...`
+11. `go -C link test -race ./...`
+12. `go -C link build -o /dev/null ./...`
+13. `bun install --frozen-lockfile`
+14. `bun run lint`
+15. `bun run check`
+16. `bun run test`
+17. `bun run --cwd apps/client build`
+18. `bun deploy/bin/docker-patches-check.ts` (each bun patch file of `patchedDependencies` is copied into the hub image before the first `bun install` of its stage)
+19. `bun run quality:limits`
+20. `bun run quality:names`
+21. `bun run quality:imports`
+22. `bun run quality:documents`
+23. `bun run quality:baseline -- --base <BASE_REF>`
 
-Gates 6 to 11 are for the Go module `link/`. Go must be on `PATH` (`brew install go`). `staticcheck` and
+Gates 7 to 12 are for the Go module `link/`. Go must be on `PATH` (`brew install go`). `staticcheck` and
 `revive` are `tool` lines in `link/go.mod` and run with `go tool`, so they are not installed system-wide.
 `link/revive.toml` holds the function limits (60 lines, 4 parameters, complexity 15, nesting 4). revive counts
 every line of a function, blanks and comments included, so it is a little stricter than "code lines". Complexity
@@ -110,7 +111,7 @@ lines and its last line say so: that run is not a gate, the run on GitHub is (R-
 | What the change names | Not busy | Busy |
 | --- | --- | --- |
 | A crate | `fmt`, `clippy`, `rust-test` for the crate | The same |
-| Each Rust package | The whole Rust group | `fmt` and `clippy`; no `rust-test`, `doctest`, `pinning` |
+| Each Rust package | The whole Rust group, except `versions` | `fmt` and `clippy`; no `rust-test`, `doctest`, `pinning` |
 | A bun package | `lint`, `check`, `test` of the package | `lint`, `check`; the changed test files of the package, or its tests when no test file changed |
 | Each bun package | The whole bun group | `install`, `lint`, `check`; no `test`, no `build` |
 | `.github/` | The tests of `@anima/deploy` | The test files whose name has "workflow" |
@@ -144,10 +145,11 @@ gate of a merge.
 
 `.github/workflows/gates.yml` runs the full list on `ubuntu-24.04` machines of GitHub for each pushed branch
 with the exclusions in its push trigger (R-254, WIN3). For `dev`, a train and a run started by hand, it also runs
-the tests that only a Mac runs (below). No pull request starts it. The job `base` reads the commit of `dev`; then four
+the tests that only a Mac runs (below). No pull request starts it. The job `base` reads the commit of `dev`; then five
 jobs run at the same time, each on the branch as merged with that commit (`gates-merge.sh`): `rust-lint`
-(`fmt`, `clippy`), `rust-test` (`rust-test`, `doctest`, `pinning`), `go`, and `bun` (the bun gates and the
-quality gates). The job `passed` passes when each passed. A run for `dev`, and a run that a workflow calls
+(`fmt`, `clippy`), `rust-test` (`rust-test`, `doctest`, `pinning`), `versions` (the version gates of U9;
+the programs of the previous release come from the cache that the workflow `rust-cache` writes under `main`,
+or are built from the source of its tag), `go`, and `bun` (the bun gates and the quality gates). The job `passed` passes when each passed. A run for `dev`, and a run that a workflow calls
 with `ref`, tests the commit as it is. `deploy/test/gates-workflow.test.ts` checks that the jobs
 together run each gate one time, that the file holds no secret and no token that can write, that each
 action is pinned to a commit, and that no pull request starts it. A different workflow that needs the
@@ -367,7 +369,7 @@ not a gate: the run on GitHub is.
 
 ### Throwaway PostgreSQL (R-009, R-019)
 
-Gate 3 runs through `bin/with-postgres.ts`, and so do the deploy tests in gate 9. It starts a throwaway PostgreSQL 17 on a Unix socket in a temporary folder, sets `DATABASE_URL`, runs the tests and deletes the folder. Set `DATABASE_URL` yourself only for a server that no other worktree uses at the same time (R-019). If PostgreSQL 17 is not installed, the gate fails; database tests never skip.
+Gate 3 runs through `bin/with-postgres.ts`, and so do the version gates (gate 6) and the deploy tests in gate 16. It starts a throwaway PostgreSQL 17 on a Unix socket in a temporary folder, sets `DATABASE_URL`, runs the tests and deletes the folder. Set `DATABASE_URL` yourself only for a server that no other worktree uses at the same time (R-019). If PostgreSQL 17 is not installed, the gate fails; database tests never skip.
 
 Files come from `git ls-files --cached --others --exclude-standard`, minus the globs in `generated.txt` (CQ-012).
 

@@ -53,19 +53,25 @@ function joined(daemon: Socket, hub: Socket): void {
 /**
  * Listens at `socket` (its folder must be the daemon's own, mode 0700) and sends each connection to
  * the hub socket that `hubSocket` names at the time of the connection, so that the gate can move
- * the daemon from one hub to the next.
+ * the daemon from one hub to the next. Undefined: no hub serves now.
  */
-export async function startLink(socket: string, device: number, hubSocket: () => string): Promise<StandInLink> {
+export async function startLink(socket: string, device: number, hubSocket: () => string | undefined): Promise<StandInLink> {
   let port = 40000;
   const open = new Set<Socket>();
   const server: Server = createServer((daemon) => {
-    port = port >= LARGEST_PORT ? 40000 : port + 1;
-    const hub = createConnection(hubSocket());
-    hub.write(linkHeader(device, port));
-    for (const each of [daemon, hub]) {
-      open.add(each);
-      each.on("close", () => open.delete(each));
+    open.add(daemon);
+    daemon.on("close", () => open.delete(daemon));
+    const target = hubSocket();
+    // No hub serves between two hubs: the daemon sees a closed connection, as through the link.
+    if (target === undefined) {
+      daemon.destroy();
+      return;
     }
+    port = port >= LARGEST_PORT ? 40000 : port + 1;
+    const hub = createConnection(target);
+    hub.write(linkHeader(device, port));
+    open.add(hub);
+    hub.on("close", () => open.delete(hub));
     joined(daemon, hub);
   });
   await new Promise<void>((resolve, reject) => {

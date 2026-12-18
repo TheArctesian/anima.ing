@@ -106,6 +106,22 @@ describe("ROL-037: the header of the stand-in link names a link device", () => {
   });
 });
 
+test("ROL-037: with no hub, the link closes the connection of the daemon and stays up", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "u9-link-"));
+  const link = await startLink(join(folder, "link.sock"), 9, () => undefined);
+  try {
+    const closed = await new Promise<boolean>((resolve) => {
+      const daemon = createConnection(join(folder, "link.sock"));
+      daemon.on("close", () => resolve(true));
+      daemon.on("error", () => resolve(true));
+    });
+    expect(closed).toBe(true);
+  } finally {
+    await link.stop();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
 describe("ROL-069: an answer of the previous hub waits at most 1 s while the candidate migrates", () => {
   test("answers within the limit pass", () => {
     expect(refusal(counted(counted(NO_ANSWERS, 20), 1000))).toBeUndefined();

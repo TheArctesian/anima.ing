@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { clusterOf, installRoles, ROOT } from "../versions/database.ts";
 import { summary, WAITING, type Verdict } from "../versions/gates.ts";
+import { endProcessesOf, stopEach } from "../versions/processes.ts";
 import { candidatePrograms, findPrevious, previousPrograms } from "../versions/programs.ts";
 import { candidateVersion } from "../versions/release.ts";
 import { backup, restoreCopy, restoreDump, type TakenDump } from "../versions/restore.ts";
@@ -48,6 +49,8 @@ async function main(): Promise<number> {
     await restoreDump(gate, taken);
     await restoreCopy(gate);
   } finally {
+    await stopEach();
+    endProcessesOf(folder);
     if (process.env["ANIMA_VERSIONS_KEEP"] === "1") console.log(`versions: the folder of the run stays at ${folder}`);
     else rmSync(folder, { recursive: true, force: true });
   }
