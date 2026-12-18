@@ -4,11 +4,13 @@
 
 mod check;
 mod fetch;
+mod hardening;
 mod journal;
 mod keys;
 mod legacy;
 mod machine;
 mod programs;
+mod review;
 mod run;
 
 use std::os::unix::fs::PermissionsExt as _;

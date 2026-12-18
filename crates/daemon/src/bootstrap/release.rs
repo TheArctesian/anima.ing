@@ -4,6 +4,7 @@
 //! record, then its version, target and program, then the size and the SHA-256 of the file as its
 //! bytes are copied. The copy is what is installed, so a later change of the folder has no effect.
 
+pub mod account;
 pub mod fetch;
 pub mod fetched;
 
@@ -16,7 +17,7 @@ use release_record::{
 };
 
 use super::files;
-use crate::update::{CopyError, ReleaseKeys, copy_checked};
+use crate::update::{CopyError, ReleaseKeys, copy_checked, is_nightly};
 
 /// The largest signature file that is read.
 const MAX_SIGNATURE_BYTES: usize = 4 * 1024;
@@ -37,6 +38,40 @@ pub enum ReleaseError {
     Refused(Refusal),
     #[error("the program could not be copied: {0}")]
     Copy(io::ErrorKind),
+    #[error(
+        "the release is lower than this program: the bootstrap never installs a version lower than its own (ROL-012)"
+    )]
+    Lower,
+    #[error(
+        "the release is of the other channel than this program (stable or nightly): the bootstrap never changes the channel"
+    )]
+    Channel,
+}
+
+/// The version of this program: that of its release, or that of the crate in a build that is not
+/// a release (a test).
+#[must_use]
+pub fn own_version() -> Option<Version> {
+    crate::update::own_version().or_else(|| env!("CARGO_PKG_VERSION").parse().ok())
+}
+
+/// Whether the bootstrap that runs as `own` may install `release`, signed with the nightly key or
+/// not (S2 of the U28 review). R-900 item 1 lets the second unit take a record of either key, as
+/// the hub chooses the channel; the bootstrap has no hub to choose, so it keeps the channel of its
+/// own program and never goes lower. A nightly is `0.0.N` today (the section "The version of a
+/// nightly" of the plan); task U17 changes that form, and this rule with it.
+///
+/// # Errors
+/// [`ReleaseError::Lower`] or [`ReleaseError::Channel`].
+pub fn admits(release: Version, signed_by_nightly: bool, own: Version) -> Result<(), ReleaseError> {
+    let first_stable: Version = "0.1.0".parse().map_err(|_| ReleaseError::Lower)?;
+    if release < own {
+        return Err(ReleaseError::Lower);
+    }
+    if signed_by_nightly != (own < first_stable) {
+        return Err(ReleaseError::Channel);
+    }
+    Ok(())
 }
 
 impl ReleaseFolder {
@@ -49,7 +84,7 @@ impl ReleaseFolder {
         files::read_plain(&path, limit).map_err(|_| ReleaseError::Missing(path))
     }
 
-    /// The record of the asked version, checked with `keys` for `target`.
+    /// The record of the asked version, checked with `keys` for `target`, then by [`admits`].
     ///
     /// # Errors
     /// [`ReleaseError`] for a file that is missing or the first check that fails.
@@ -63,8 +98,12 @@ impl ReleaseFolder {
             target,
             program: Program::Daemon,
         };
-        keys.check(&record, &signature, expected)
-            .map_err(ReleaseError::Refused)
+        let (checked, signer) = keys
+            .check_signed(&record, &signature, expected)
+            .map_err(ReleaseError::Refused)?;
+        let own = own_version().ok_or(ReleaseError::Lower)?;
+        admits(checked.record.version, is_nightly(&signer), own)?;
+        Ok(checked)
     }
 
     /// Copies the program of `checked` to a new file next to `target` (mode 0755) through the check

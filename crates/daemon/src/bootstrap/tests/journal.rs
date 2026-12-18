@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::bootstrap::journal::{Action, Journal, Phase, decide, parse, render};
+use crate::bootstrap::journal::{Action, Journal, KeptUnit, Phase, decide, parse, render};
 use crate::bootstrap::legacy::{Found, Refusal};
 
 fn journal(phase: Phase) -> Journal {
@@ -13,6 +13,13 @@ fn journal(phase: Phase) -> Journal {
         made_programs: true,
         made_update_units: true,
         made_update_state: true,
+        legacy_unit: KeptUnit {
+            sha256: "0".repeat(64),
+            mode: 0o644,
+            uid: 0,
+            gid: 0,
+            enabled: true,
+        },
     }
 }
 

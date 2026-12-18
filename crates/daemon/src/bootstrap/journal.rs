@@ -34,6 +34,21 @@ pub struct Journal {
     pub made_programs: bool,
     pub made_update_units: bool,
     pub made_update_state: bool,
+    /// The copy of the legacy unit that this run wrote before this journal, which a rollback puts
+    /// back as it was.
+    pub legacy_unit: KeptUnit,
+}
+
+/// The legacy daemon unit as this run found it: the SHA-256 of its copy, its mode, its owner and
+/// whether it was enabled. A rollback refuses a copy with another SHA-256 (S4 of the U28 review).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct KeptUnit {
+    pub sha256: String,
+    pub mode: u32,
+    pub uid: u32,
+    pub gid: u32,
+    pub enabled: bool,
 }
 
 /// What a run of the bootstrap does.

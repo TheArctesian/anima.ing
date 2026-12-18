@@ -55,6 +55,9 @@ pub enum FetchError {
     Network,
     #[error("the fetched files could not be written")]
     Write,
+    /// Root stopped the fetch process at its deadline; never an exit status.
+    #[error("the fetch did not end within 15 minutes, so it was stopped: run again")]
+    Late,
 }
 
 impl FetchError {

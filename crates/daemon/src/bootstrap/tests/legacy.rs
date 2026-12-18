@@ -78,28 +78,62 @@ fn u28_a_unit_that_this_cannot_read_plainly_is_refused() {
 }
 
 #[test]
-fn u28_a_drop_in_file_wins_over_the_unit_as_in_systemd() {
+fn u28_a_drop_in_file_wins_over_the_unit_as_in_systemd_and_one_that_reaches_the_new_unit_is_refused()
+ {
     let unit = read_unit(&legacy_unit(&paths(), "/usr/local/bin/anima-daemon"));
-    let reset = read_unit("[Service]\nExecStart=\nExecStart=/opt/other run\n");
-    let merged = unit.clone().with(reset);
-    assert_eq!(
-        classify(Some(&merged), &paths(), false, &[]),
-        Found::Legacy {
-            program: PathBuf::from("/opt/other")
-        }
-    );
-    let added = unit
-        .clone()
-        .with(read_unit("[Service]\nExecStart=/opt/second run\n"));
-    assert_eq!(
-        classify(Some(&added), &paths(), false, &[]),
-        Found::Refused(Refusal::ExecStart)
-    );
-    let user = unit.with(read_unit("[Service]\nUser=root\n"));
-    assert_eq!(
-        classify(Some(&user), &paths(), false, &[]),
-        Found::Refused(Refusal::Account)
-    );
+    let refused = |directive| {
+        Found::Refused(Refusal::DropIn {
+            file: paths().drop_ins(),
+            directive,
+        })
+    };
+    // The merge follows systemd: an empty ExecStart= drops the list of the unit before.
+    let merged = unit.clone().with(read_unit(
+        "[Service]\nExecStart=\nExecStart=/opt/other run\n",
+    ));
+    assert_eq!(merged.exec, Some(vec!["/opt/other run".to_owned()]));
+    // A drop-in file stays when the unit is replaced, so each that sets the command, the account
+    // or the environment of the daemon is refused (S5 of the U28 review).
+    for (text, directive) in [
+        (
+            "[Service]\nExecStart=\nExecStart=/opt/other run\n",
+            "ExecStart",
+        ),
+        ("[Service]\nExecStart=/opt/second run\n", "ExecStart"),
+        ("[Service]\nUser=root\n", "User"),
+        ("[Service]\nGroup=root\n", "Group"),
+        ("[Service]\nDynamicUser=yes\n", "DynamicUser"),
+        ("[Service]\nEnvironment=\n", "Environment"),
+        (
+            "[Service]\nUnsetEnvironment=ANIMA_DAEMON_HOME\n",
+            "UnsetEnvironment",
+        ),
+        (
+            "[Service]\nEnvironmentFile=-/etc/default/anima\n",
+            "EnvironmentFile",
+        ),
+    ] {
+        let facts = unit.clone().with(read_unit(text));
+        assert_eq!(
+            classify(Some(&facts), &paths(), false, &[]),
+            refused(directive),
+            "{text}"
+        );
+    }
+    // A drop-in file that only adds a variable, or a limit, changes neither.
+    for text in [
+        "[Service]\nEnvironment=HTTPS_PROXY=http://proxy:3128\n",
+        "[Service]\nMemoryMax=1G\n",
+    ] {
+        let facts = unit.clone().with(read_unit(text));
+        assert!(
+            matches!(
+                classify(Some(&facts), &paths(), false, &[]),
+                Found::Legacy { .. }
+            ),
+            "{text}"
+        );
+    }
     // A line outside [Service] is not a fact of the service.
     let other = read_unit("[Unit]\nUser=anima-daemon\n");
     assert_eq!(other, UnitFacts::default());

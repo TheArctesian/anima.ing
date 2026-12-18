@@ -30,6 +30,8 @@ pub struct Fake {
     pub now_ms: u64,
     /// `systemctl` answers each call with a failure from this call on (by its words).
     pub fails: Option<&'static str>,
+    /// Whether the daemon unit is enabled (`systemctl is-enabled`).
+    pub enabled: bool,
 }
 
 impl Fake {
@@ -44,6 +46,7 @@ impl Fake {
             starts: 0,
             now_ms: 1_000,
             fails: None,
+            enabled: true,
         }
     }
 
@@ -71,6 +74,9 @@ impl Machine for Fake {
             return Ok(false);
         }
         match args {
+            ["is-enabled", DAEMON_UNIT] => return Ok(self.enabled),
+            ["enable", DAEMON_UNIT, ..] => self.enabled = true,
+            ["disable", DAEMON_UNIT] => self.enabled = false,
             ["stop", DAEMON_UNIT] => self.running = None,
             ["start", DAEMON_UNIT] => {
                 self.running = self.unit_program();

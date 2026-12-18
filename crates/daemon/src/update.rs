@@ -40,7 +40,7 @@ mod watch;
 // The bootstrap of a legacy daemon (U28) installs the layout of the second unit and checks the new
 // daemon with the same keys and the same mark.
 #[cfg(target_os = "linux")]
-pub(crate) use verify::{CopyError, ReleaseKeys, copy_checked};
+pub(crate) use verify::{CopyError, ReleaseKeys, copy_checked, is_nightly};
 #[cfg(target_os = "linux")]
 pub(crate) use watch::MARK_FILE;
 

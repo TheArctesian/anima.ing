@@ -3,9 +3,10 @@
 //! holds the lock, has the account of the daemon fetch the release (from the machine's own hub by
 //! default), and says the outcome in one line on standard error.
 
+use std::os::unix::fs::OpenOptionsExt as _;
 use std::path::{Path, PathBuf};
 
-use release_record::{Target, Version};
+use release_record::{Checked, Target, Version};
 use reqwest::Url;
 
 use super::files;
@@ -13,9 +14,10 @@ use super::journal::Action;
 use super::layout::{ACCOUNT, Paths};
 use super::machine::Systemd;
 use super::release::ReleaseFolder;
+use super::release::account::Account;
 use super::release::fetch::{RELEASE_HOST, Source};
-use super::release::fetched::{self, Account, FETCH_COMMAND};
-use super::run::{Bootstrap, Outcome};
+use super::release::fetched::{self, FETCH_COMMAND};
+use super::run::{self, Bootstrap, Outcome};
 use super::setup;
 use crate::update::ReleaseKeys;
 
@@ -101,7 +103,12 @@ fn bootstrap(asked: &Asked) -> Result<String, String> {
     let (uid, gid) = setup::account_ids(&passwd, ACCOUNT)
         .ok_or_else(|| setup::HomeError::NoAccount.to_string())?;
     let paths = Paths::system();
-    let _lock = lock(&paths)?;
+    // `--plan` only reads: it takes no lock, makes no folder and fetches nothing.
+    let _lock = if asked.plan {
+        None
+    } else {
+        Some(lock(&paths)?)
+    };
     let folder = match &asked.from {
         From::Folder(folder) => folder
             .canonicalize()
@@ -117,7 +124,7 @@ fn bootstrap(asked: &Asked) -> Result<String, String> {
             version: asked.version,
         },
         account: uid,
-        user_units: user_units(&passwd),
+        user_units: user_units(&passwd, &mounts()),
     };
     let source = match asked.from {
         From::Folder(_) => None,
@@ -127,21 +134,18 @@ fn bootstrap(asked: &Asked) -> Result<String, String> {
         )),
     };
     let said = match source {
-        Some(source) => fetch_then_run(&run, &source, Account { uid, gid }, asked.plan),
-        None => run_once(&run, asked.plan),
+        Some(source) if !asked.plan => fetch_then_run(&run, &source, Account { uid, gid }),
+        _ => run_once(&run, asked.plan, None),
     };
-    fetched::remove(&run.paths.fetched);
+    if !asked.plan {
+        fetched::remove(&run.paths.fetched);
+    }
     said
 }
 
-/// Fetches the release only when the bootstrap would install it, checks it, prints the SHA-256 of
-/// a program from the release host, then runs (or only plans).
-fn fetch_then_run(
-    run: &Bootstrap,
-    source: &Source,
-    account: Account,
-    plan: bool,
-) -> Result<String, String> {
+/// Fetches the release only when the bootstrap would install it, checks it once, prints the
+/// SHA-256 of a program from the release host, then runs with that check.
+fn fetch_then_run(run: &Bootstrap, source: &Source, account: Account) -> Result<String, String> {
     let planned = run
         .run(&mut Systemd::new(), true)
         .map_err(|error| error.to_string())?;
@@ -149,7 +153,7 @@ fn fetch_then_run(
         planned,
         Outcome::Planned(Action::Begin { .. } | Action::RollBackFirst)
     ) {
-        return run_once(run, plan);
+        return run_once(run, false, None);
     }
     fetched::as_account(source, run.release.version, account, &run.paths)
         .map_err(|error| error.to_string())?;
@@ -163,12 +167,12 @@ fn fetch_then_run(
             checked.file.name, run.release.version, checked.file.sha256
         );
     }
-    run_once(run, plan)
+    run_once(run, false, Some(&checked))
 }
 
-fn run_once(run: &Bootstrap, plan: bool) -> Result<String, String> {
+fn run_once(run: &Bootstrap, plan: bool, checked: Option<&Checked>) -> Result<String, String> {
     let outcome = run
-        .run(&mut Systemd::new(), plan)
+        .run_with(&mut Systemd::new(), plan, checked)
         .map_err(|error| error.to_string())?;
     said(&outcome, run.release.version)
 }
@@ -192,13 +196,16 @@ fn said(outcome: &Outcome, version: Version) -> Result<String, String> {
     }
 }
 
-/// Holds the lock of the bootstrap's folder for this run, so that two runs never overlap.
+/// Holds the lock of the bootstrap's folder for this run, so that two runs never overlap. The
+/// folder must be closed to each other account (S6 of the U28 review).
 fn lock(paths: &Paths) -> Result<std::fs::File, String> {
-    files::make_folder(&paths.own, 0o700).map_err(|error| error.to_string())?;
+    run::own_folder(paths).map_err(|error| error.to_string())?;
     let file = std::fs::OpenOptions::new()
         .create(true)
         .truncate(false)
         .write(true)
+        .mode(0o600)
+        .custom_flags(rustix::fs::OFlags::NOFOLLOW.bits().cast_signed())
         .open(paths.lock())
         .map_err(|error| error.to_string())?;
     rustix::fs::flock(&file, rustix::fs::FlockOperation::NonBlockingLockExclusive)
@@ -206,12 +213,52 @@ fn lock(paths: &Paths) -> Result<std::fs::File, String> {
     Ok(file)
 }
 
+/// The mount table of this machine; empty when it does not read, so that no home is skipped.
+fn mounts() -> String {
+    std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default()
+}
+
 /// The user units of the daemon in the home folder of each account, so that a refusal can name one.
-fn user_units(passwd: &str) -> Vec<PathBuf> {
+/// A home on a file system of the network, or one that is mounted on use, is not read: a server
+/// that does not answer would stop the bootstrap (S6 of the U28 review).
+fn user_units(passwd: &str, mountinfo: &str) -> Vec<PathBuf> {
     passwd
         .lines()
         .filter_map(|line| line.split(':').nth(5))
-        .map(|home| Path::new(home).join(".config/systemd/user/anima-daemon.service"))
+        .map(Path::new)
+        .filter(|home| !remote(mountinfo, home))
+        .map(|home| home.join(".config/systemd/user/anima-daemon.service"))
         .filter(|unit| files::open_plain(unit, 64 * 1024).is_ok())
         .collect()
+}
+
+/// The types of file system that the user-unit scan does not read, with each type of FUSE.
+const REMOTE: [&str; 11] = [
+    "nfs",
+    "nfs4",
+    "cifs",
+    "smb3",
+    "smbfs",
+    "autofs",
+    "afs",
+    "ceph",
+    "9p",
+    "glusterfs",
+    "fuse",
+];
+
+/// Whether `home` is at or below a mount point of `mountinfo` (the text of `/proc/self/mountinfo`)
+/// of a file system of the network, one that is mounted on use, or one of FUSE.
+#[must_use]
+pub fn remote(mountinfo: &str, home: &Path) -> bool {
+    mountinfo.lines().any(|line| {
+        let Some((before, after)) = line.split_once(" - ") else {
+            return false;
+        };
+        let (Some(point), Some(kind)) = (before.split(' ').nth(4), after.split(' ').next()) else {
+            return false;
+        };
+        let family = kind.split('.').next().unwrap_or(kind);
+        REMOTE.contains(&family) && home.starts_with(point.replace("\\040", " "))
+    })
 }

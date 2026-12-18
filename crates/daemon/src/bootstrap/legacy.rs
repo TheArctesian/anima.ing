@@ -15,9 +15,27 @@ pub struct UnitFacts {
     /// An empty `ExecStart=` came: in a drop-in file, the list of the unit before is dropped.
     pub exec_reset: bool,
     pub user: Option<String>,
-    /// `ANIMA_DAEMON_HOME` of an `Environment=` line; `Some("")` for a line that does not read.
+    /// `ANIMA_DAEMON_HOME` of an `Environment=` line; `Some("")` for a line that does not read, or
+    /// for an `EnvironmentFile=`, which may set it; `None` again after a reset of it.
     pub home: Option<String>,
+    /// The first directive of this text that would change the new unit too if a drop-in file
+    /// held it: the account, the command, or the environment of the daemon.
+    pub reaches_new_unit: Option<&'static str>,
+    /// The first such directive of a drop-in file that [`UnitFacts::with`] took.
+    pub drop_in: Option<&'static str>,
 }
+
+/// The directives that a drop-in file must not hold (S5 of the U28 review): a drop-in file stays
+/// when the unit is replaced, so it changes the new unit as it changed the legacy one.
+const REACH_NEW_UNIT: [&str; 7] = [
+    "ExecStart",
+    "User",
+    "Group",
+    "DynamicUser",
+    "Environment",
+    "UnsetEnvironment",
+    "EnvironmentFile",
+];
 
 /// The installation that the bootstrap found.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -62,6 +80,17 @@ pub enum Refusal {
         "{0} is not a folder of root that only root can write: correct its owner or its mode, then run the bootstrap again"
     )]
     ProgramFolder(PathBuf),
+    #[error(
+        "{0} is not a folder of root that only root can read and write: correct its owner or its mode, then run the bootstrap again"
+    )]
+    OwnFolder(PathBuf),
+    #[error(
+        "the drop-in file {file} sets {directive}=, which would change the new daemon unit too: move that line out of it, then run the bootstrap again"
+    )]
+    DropIn {
+        file: PathBuf,
+        directive: &'static str,
+    },
 }
 
 /// The facts of one unit text. Lines that end with `\` continue on the next line.
@@ -90,6 +119,11 @@ pub fn read_unit(text: &str) -> UnitFacts {
 
 impl UnitFacts {
     fn take(&mut self, key: &str, value: &str) {
+        let reaching = REACH_NEW_UNIT.iter().find(|name| **name == key);
+        // `Environment=` with a value is the line of the home; only its reset reaches the new unit.
+        if key != "Environment" || value.is_empty() {
+            self.reaches_new_unit = self.reaches_new_unit.or(reaching.copied());
+        }
         match key {
             "ExecStart" if value.is_empty() => {
                 self.exec = Some(Vec::new());
@@ -100,11 +134,15 @@ impl UnitFacts {
                 .get_or_insert_with(Vec::new)
                 .push(value.to_owned()),
             "User" => self.user = Some(value.to_owned()),
+            // An empty assignment resets the list of variables (systemd).
+            "Environment" if value.is_empty() => self.home = None,
             "Environment" => {
                 if let Some(home) = environment_home(value) {
                     self.home = Some(home);
                 }
             }
+            "UnsetEnvironment" if value.contains("ANIMA_DAEMON_HOME") => self.home = None,
+            "EnvironmentFile" => self.home = Some(String::new()),
             _ => {}
         }
     }
@@ -123,6 +161,7 @@ impl UnitFacts {
         }
         self.user = drop_in.user.or(self.user);
         self.home = drop_in.home.or(self.home);
+        self.drop_in = self.drop_in.or(drop_in.reaches_new_unit);
         self
     }
 }
@@ -211,6 +250,12 @@ pub fn classify(
             |user| Refusal::UserUnit(user.clone()),
         ));
     };
+    if let Some(directive) = unit.drop_in {
+        return Found::Refused(Refusal::DropIn {
+            file: paths.drop_ins(),
+            directive,
+        });
+    }
     let Some(program) = program_of(unit.exec.as_deref()) else {
         return Found::Refused(Refusal::ExecStart);
     };

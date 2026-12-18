@@ -3,11 +3,12 @@
 //! (ROL-018), and no file in it is opened, so the token never passes through this program.
 
 use std::fs::File;
-use std::io;
+use std::io::{self, Read as _};
 use std::os::unix::fs::MetadataExt as _;
 use std::path::{Path, PathBuf};
 
 use super::files;
+use super::journal::KeptUnit;
 use super::layout::{DAEMON_UNIT, Paths, UPDATE_PATH_FILE, UPDATE_UNIT_FILE};
 
 /// The second unit and its path unit of task U6-daemon, as the U3 system-unit record measured them.
@@ -91,14 +92,47 @@ pub fn daemon_unit(paths: &Paths) -> Result<String, crate::units::render::Render
 /// The line of the template that names the daemon's folder, which is the folder of `paths`.
 pub const HOME_LINE: &str = "Environment=ANIMA_DAEMON_HOME=/var/lib/anima-daemon\n";
 
-/// Keeps the legacy daemon unit in the bootstrap's own folder, for a rollback.
+/// The largest unit file that is read.
+pub const MAX_UNIT_BYTES: u64 = 64 * 1024;
+
+/// Keeps the legacy daemon unit in the bootstrap's own folder, for a rollback, and gives its text
+/// and what the journal keeps of it. The facts are those of the one file that is read.
 ///
 /// # Errors
 /// The I/O error of the read or of the write.
-pub fn keep_legacy_unit(paths: &Paths) -> io::Result<String> {
-    let bytes = files::read_plain(&paths.unit(DAEMON_UNIT), 64 * 1024)?;
+pub fn keep_legacy_unit(paths: &Paths, enabled: bool) -> io::Result<(String, KeptUnit)> {
+    let mut file = files::open_plain(&paths.unit(DAEMON_UNIT), MAX_UNIT_BYTES)?;
+    let found = file.metadata()?;
+    let mut bytes = Vec::new();
+    (&mut file)
+        .take(MAX_UNIT_BYTES + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > MAX_UNIT_BYTES {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
     files::durable(&paths.legacy_unit(), &bytes, 0o600)?;
-    String::from_utf8(bytes).map_err(|_| io::ErrorKind::InvalidData.into())
+    let kept = KeptUnit {
+        sha256: sha256_of(&bytes),
+        mode: found.mode() & 0o777,
+        uid: found.uid(),
+        gid: found.gid(),
+        enabled,
+    };
+    let text = String::from_utf8(bytes).map_err(|_| io::Error::from(io::ErrorKind::InvalidData))?;
+    Ok((text, kept))
+}
+
+/// The SHA-256 of `bytes`, in lower-case hex.
+#[must_use]
+pub fn sha256_of(bytes: &[u8]) -> String {
+    use sha2::Digest as _;
+    use std::fmt::Write as _;
+    sha2::Sha256::digest(bytes)
+        .iter()
+        .fold(String::with_capacity(64), |mut hex, byte| {
+            let _ = write!(hex, "{byte:02x}");
+            hex
+        })
 }
 
 /// Puts the checked copy at the name of the program and gives it the name of the updater.

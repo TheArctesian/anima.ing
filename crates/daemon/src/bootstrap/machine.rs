@@ -1,10 +1,17 @@
-//! What the bootstrap asks of systemd and of the clock: the only processes that it starts and
-//! the only time that it reads. A test gives its own [`Machine`].
+//! What the bootstrap asks of systemd and of the clock, and the watch of the new daemon through
+//! them: the only time that the bootstrap reads. A test gives its own [`Machine`].
 
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
+
+use release_record::Version;
+
+use super::check::{Check, Failure, Observation, Verdict};
+use super::files;
+use super::layout::DAEMON_UNIT;
+use crate::update::trial::{MAX_MARK_BYTES, Mark};
 
 const SYSTEMCTL: &str = "/usr/bin/systemctl";
 /// The search path of `systemctl`: the caller's environment is not passed on.
@@ -115,4 +122,34 @@ pub fn parse_show(text: &str) -> Shown {
         }
     }
     shown
+}
+
+/// Watches the new daemon of `version` through `machine` and its mark at `mark` until its check
+/// ends; `None` when it passed.
+///
+/// # Errors
+/// The error of a question to systemd.
+pub fn watch(
+    machine: &mut impl Machine,
+    mark: &Path,
+    version: Version,
+) -> io::Result<Option<Failure>> {
+    let mut check = Check::new(version, machine.now_ms());
+    loop {
+        let shown = machine.show(DAEMON_UNIT)?;
+        let read = files::read_plain(mark, MAX_MARK_BYTES)
+            .ok()
+            .and_then(|bytes| Mark::parse(&bytes));
+        let seen = Observation {
+            state: &shown.state,
+            invocation: &shown.invocation,
+            restarts: shown.restarts,
+            mark: read.as_ref(),
+        };
+        match check.observe(machine.now_ms(), seen) {
+            Verdict::Waiting => machine.pause(),
+            Verdict::Passed => return Ok(None),
+            Verdict::Failed(failure) => return Ok(Some(failure)),
+        }
+    }
 }

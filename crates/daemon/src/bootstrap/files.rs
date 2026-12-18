@@ -89,6 +89,44 @@ pub fn closed_folder(path: &Path) -> bool {
     })
 }
 
+/// Whether `path` is a real folder of the account that runs this program that no other account can
+/// read or write: the bootstrap's own folder, with its lock, its journal and the copy of the legacy
+/// unit (S6 of the U28 review).
+#[must_use]
+#[expect(
+    clippy::verbose_bit_mask,
+    reason = "a mask of the permission bits reads as the mode"
+)]
+pub fn private_folder(path: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt as _;
+    closed_folder(path)
+        && std::fs::symlink_metadata(path).is_ok_and(|found| found.mode() & 0o077 == 0)
+}
+
+/// Whether no account but root, or the account that runs this program, can change the folder
+/// `path` or a folder above it: each is a real folder of one of them that no other account can
+/// write, or one with the sticky bit, in which no other account can rename or remove an entry of
+/// root (`/tmp`). The path is first made canonical, from the deepest part that is there, so a
+/// link above it is followed to the folder that it names, which is then checked.
+#[must_use]
+pub fn closed_path(path: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt as _;
+    let me = rustix::process::geteuid().as_raw();
+    let Some(there) = path.ancestors().find(|part| part.exists()) else {
+        return false;
+    };
+    let Ok(canonical) = there.canonicalize() else {
+        return false;
+    };
+    canonical.ancestors().all(|part| {
+        std::fs::symlink_metadata(part).is_ok_and(|found| {
+            found.is_dir()
+                && (found.uid() == 0 || found.uid() == me)
+                && (found.mode() & 0o022 == 0 || found.mode() & 0o1000 != 0)
+        })
+    })
+}
+
 /// Makes the folder `path` with `mode` when it is not there; `true` when this made it. A folder
 /// that is there must be a real folder, not a link.
 pub fn make_folder(path: &Path, mode: u32) -> io::Result<bool> {
