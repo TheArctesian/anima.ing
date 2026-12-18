@@ -1,13 +1,15 @@
 //! ROL-050: a rollout of a release that stopped does not start again by itself. After the operator
 //! stops the automatic rollout or rolls it back, the later passes start no second automatic
 //! rollout of the version and succeed, also when more rollouts are newer than the 20 that
-//! `store::newest` reads.
+//! `store::newest` reads. A rollout that a person started and stopped keeps the hub from starting
+//! the version by itself in the same way.
 
 use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::PgPool;
 
 use super::{
-    Batch, automatic_of_new, fixture_device, hold_new, pass, push, rollouts, start_time, version,
+    Batch, NEW, automatic_of_new, fixture_device, hold_new, pass, push, rollouts, start_time,
+    version,
 };
 use crate::{
     fleet::rollout::store::{self, Begun, Mark, Opening},
@@ -117,4 +119,27 @@ async fn rol_050_after_the_operator_rolls_back_a_halted_automatic_rollout_its_ve
     pool: PgPool,
 ) {
     ended_by_the_operator(pool, Mark::RolledBack).await;
+}
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
+)]
+async fn rol_050_a_rollout_of_the_version_that_a_person_stopped_keeps_the_hub_from_starting_it(
+    pool: PgPool,
+) {
+    let start = start_time();
+    push(&pool, fixture_device(MACHINE), Batch::Before, start).await;
+    hold_new(&pool, start).await;
+    let id = pressed(&pool, NEW, start).await;
+    marked(&pool, id, Mark::Stopped, start + TimeDelta::minutes(1)).await;
+    later_passes(&pool, start + TimeDelta::minutes(2)).await;
+    assert_eq!(automatic_of_new(&pool).await, (0, 0));
+    newer_rollouts(&pool, start + TimeDelta::minutes(10)).await;
+    later_passes(&pool, start + TimeDelta::minutes(20)).await;
+    assert_eq!(
+        automatic_of_new(&pool).await,
+        (0, 0),
+        "with {NEWER} newer rollouts"
+    );
 }

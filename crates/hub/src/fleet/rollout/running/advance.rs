@@ -72,7 +72,7 @@ pub async fn advance(db: &PgPool, bus: &Bus, tick: Tick) -> Result<(), Error> {
             tick.hub_version,
             setting.automatically != Automatically::Off,
         ) {
-            start_automatic((db, bus), &machines, (&rollouts, version), now).await?;
+            start_automatic((db, bus), &machines, version, now).await?;
         }
         return Ok(());
     };
@@ -138,16 +138,17 @@ async fn halt(
 }
 
 /// Starts the automatic rollout of this program's own `version` once: only when each held record
-/// of the version may be taken by an automatic rollout (ROL-036), and never again for the same
-/// version (ROL-050). The start writes its audit entry and its event in its own transaction
-/// (ROL-022, ROL-052, LOG-005).
+/// of the version may be taken by an automatic rollout (ROL-036), and only when no rollout of the
+/// version ever started (ROL-050). The read of the earlier rollouts has no limit, so a pass after
+/// many newer rollouts tries no insert that `rollouts_automatic_once` refuses each time. The start
+/// writes its audit entry and its event in its own transaction (ROL-022, ROL-052, LOG-005).
 async fn start_automatic(
     (db, bus): (&PgPool, &Bus),
     machines: &[Machine],
-    (rollouts, version): (&[RecordedRollout], Version),
+    version: Version,
     now: DateTime<Utc>,
 ) -> Result<(), Error> {
-    if rollouts.iter().any(|rollout| rollout.version == version) {
+    if store::ever_started(db, version).await? {
         return Ok(());
     }
     let held = store::held(db).await?;
