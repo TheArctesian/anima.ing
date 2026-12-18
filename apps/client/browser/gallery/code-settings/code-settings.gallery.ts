@@ -25,8 +25,10 @@ async function prepare(page: Page, mode: Mode, reader: Partial<Reader> = {}): Pr
   await hub.signIn();
 }
 
+/** Settings shows one section at a time; the index opens Code appearance (SET-004). */
 async function openSettingsAtCode(page: Page): Promise<void> {
   await page.goto(`${HUB_ORIGIN}/settings`);
+  await page.getByRole('link', { name: 'Code appearance', exact: true }).click();
   await expect(section(page, 'Code appearance')).toBeVisible();
 }
 
