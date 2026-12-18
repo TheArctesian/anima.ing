@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { branches } from '../launch/targets';
   import CodeIcon from '../../icons/CodeIcon.svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import { programName } from '$lib/agent-threads/thread';
@@ -13,6 +14,8 @@
     disabled: boolean;
   } = $props();
   let query = $state('');
+  let path = $state<string | null>(null);
+  const browsing = $derived(path !== null && !query.trim());
   const groups = $derived.by(() => {
     const result = new SvelteMap<string, StartTarget[]>();
     const terms = query.toLocaleLowerCase().trim().split(/\s+/);
@@ -30,13 +33,30 @@
 
 <div class="search">
   <CodeIcon name="search" size="md" />
-  <input aria-label="Find a project" type="search" bind:value={query} placeholder="Computer, folder or agent" />
+  <input aria-label="Find a project" type="search" bind:value={query} placeholder="Find a project" />
 </div>
+{#if !query.trim()}
+  <div class="browse">
+    <button type="button" {disabled} onclick={() => { path = browsing ? null : ''; }}>{browsing ? 'Show all projects' : 'Browse folders'}</button>
+    {#if browsing && path}
+      <button type="button" {disabled} onclick={() => { path = path?.slice(0, path.lastIndexOf('/')) ?? ''; }}>Up one folder</button>
+      <span dir="auto">{path}</span>
+    {/if}
+  </div>
+{/if}
 <div class="targets">
   {#each groups as [device, rows] (device)}
+    {@const folders = browsing ? branches(rows, path ?? '') : []}
+    {@const matches = browsing ? rows.filter((row) => row.folder === path) : rows}
+    {#if folders.length || matches.length}
     <div class="machine" role="group" aria-label={machines.get(device) ?? device}>
       <div class="name"><CodeIcon name="laptop" size="md" />{machines.get(device) ?? device}</div>
-      {#each rows as target (target)}
+      {#each folders as folder (folder)}
+        <button type="button" {disabled} aria-label={folder.slice(folder.lastIndexOf('/') + 1)} onclick={() => { path = folder; }}>
+          <span>{folder.slice(folder.lastIndexOf('/') + 1)}</span><span aria-hidden="true">›</span>
+        </button>
+      {/each}
+      {#each matches as target (target)}
         <button type="button" {disabled} aria-pressed={selected === target} onclick={() => {
           choose(target);
           playHaptic('selection');
@@ -47,11 +67,12 @@
         </button>
       {/each}
     </div>
+    {/if}
   {:else}
     <p role="status">No matches. Try another computer, folder or agent.</p>
   {/each}
 </div>
-{#if selected && !groups.get(selected.device)?.includes(selected)}
+{#if selected && (!groups.get(selected.device)?.includes(selected) || (browsing && path !== selected.folder))}
   <p role="status">Selected · {machines.get(selected.device) ?? selected.device} · {selected.folder} · {programName(selected.program)}</p>
 {/if}
 
@@ -68,6 +89,8 @@
     font-size: var(--text-lg);
     border: 0;
   }
+  .browse { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); overflow-wrap: anywhere; }
+  .browse button { min-block-size: var(--target-min-touch); font: inherit; color: var(--accent); background: transparent; border: 0; }
   .targets { min-inline-size: 0; }
   input::placeholder { color: var(--text-secondary); opacity: 1; }
   .name { overflow-wrap: anywhere; padding: var(--space-3) 0 var(--space-2); font-size: var(--text-md); font-weight: var(--weight-medium); }

@@ -1,3 +1,4 @@
+mod pending;
 use super::{Error, Result};
 use crate::ids::DeviceId;
 use agent_threads::managed::Command;
@@ -21,6 +22,9 @@ pub(in crate::fleet::agent_threads) async fn enqueue(
     }
     ready(tx, device, command, now).await?;
     check_access(tx, device, command).await?;
+    if let agent_threads::control::Action::Send { thread, .. } = &command.action {
+        pending::check(tx, device, command, *thread).await?;
+    }
     if matches!(command.action, agent_threads::control::Action::Start { .. }) {
         check_phone_start(tx, device, command).await?;
     }
@@ -192,7 +196,10 @@ pub(super) async fn workspaces(
           FROM agent_threads.provider_grants g LEFT JOIN agent_threads.live_provider_grants v
           ON v.session=g.session AND v.confirmed WHERE w.enabled AND g.principal=$3
             AND g.workspace=w.workspace AND g.device_id=w.device_id AND g.generation=w.generation),
-        'session', (SELECT jsonb_build_object('request',c.request,'program',c.program,'pending',c.pending)
+        'session', (SELECT jsonb_build_object('request',c.request,'program',c.program,'pending',c.pending OR EXISTS (
+            SELECT FROM agent_threads.pending_phone_deliveries p
+            WHERE p.device_id=c.device_id AND p.workspace=c.workspace AND p.generation=c.generation
+              AND p.principal=c.principal AND p.thread=c.request::text))
           FROM agent_threads.active_code_sessions c
           WHERE w.enabled AND c.device_id=w.device_id AND c.workspace=w.workspace
             AND c.generation=w.generation AND c.principal=$3
@@ -236,10 +243,10 @@ async fn ready(
             "Enable a connected, ready workspace before sending a command.",
         ));
     }
-    if command.uses_files() && !sqlx::query_scalar::<_,bool>(
+    if (command.uses_files() || matches!(command.action, agent_threads::control::Action::Models)) && !sqlx::query_scalar::<_,bool>(
         "SELECT EXISTS (SELECT 1 FROM agent_threads.workspace_owners WHERE device_id=$1 AND workspace=$2 AND principal=$3 AND NOT deleted)"
     ).bind(device).bind(command.workspace).bind(command.principal).fetch_one(&mut *tx).await? {
-        return Err(Error::Refused("Only the workspace owner can transfer files."));
+        return Err(Error::Refused("Only the workspace owner can transfer files or check models."));
     }
     let count: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM agent_threads.commands WHERE device_id=$1 AND workspace=$2",

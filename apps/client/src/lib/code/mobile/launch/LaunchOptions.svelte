@@ -29,7 +29,7 @@
         access = 'ask';
         choosing = false;
       }} />
-      {#if !fetching}<Computers {targets} expanded={setup} />{/if}
+      {#if !fetching}<Computers refresh={loadTargets} {targets} expanded={setup} />{/if}
       {#if targets.length > 0}
         <TargetPicker {targets} {machines} {selected} disabled={locked || fetching || scope.files.files.length > 0} choose={(target) => {
           hubTarget = null;

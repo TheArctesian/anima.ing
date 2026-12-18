@@ -228,3 +228,31 @@ fn present_authorization<'de, D: serde::Deserializer<'de>>(
 ) -> Result<Option<Uuid>, D::Error> {
     Uuid::deserialize(decoder).map(Some)
 }
+
+impl HubClient {
+    pub(crate) async fn provider_profile(
+        &self,
+        token: &DaemonToken,
+        launch: Uuid,
+        check: bool,
+    ) -> Answer<Option<daemon_core::wire::SignInBytes>> {
+        use daemon_core::wire::{MAX_SIGN_IN_BYTES, SignInBytes, is_one_object};
+        self.post(
+            Call {
+                route: "work/v1/thread-profile",
+                bearer: Some(token),
+                body: super::json(&json!({"launch":launch,"check":check})),
+                ok: &[200, 204],
+                response_limit: MAX_SIGN_IN_BYTES,
+            },
+            |status, data| match (check, status) {
+                (true, 204) => Some(None),
+                (false, 200) if is_one_object(data) => {
+                    SignInBytes::new(zeroize::Zeroizing::new(data.to_vec())).map(Some)
+                }
+                _ => None,
+            },
+        )
+        .await
+    }
+}

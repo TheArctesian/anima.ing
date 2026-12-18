@@ -2,6 +2,14 @@
 
 pub const EXCEPTIONS: &[(&str, &str)] = &[
     (
+        "Query.agentThreadTools",
+        "only a Login or Browser session may review private device package offers (TH232)",
+    ),
+    (
+        "Mutation.installAgentThreadTool",
+        "only a Login or Browser session may approve the exact package shown on the phone (TH232)",
+    ),
+    (
         "Mutation.recoverExpiredDaemon",
         "only a signed-in human using a Login or Browser session may renew an expired enrollment on the local computer (TH232, MET-013)",
     ),
