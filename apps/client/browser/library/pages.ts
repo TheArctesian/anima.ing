@@ -6,6 +6,12 @@ export const sites = {
   Kindle: 'https://read.amazon.com/notebook',
   Letterboxd: 'https://letterboxd.com/diary/',
 };
+// Some services only expose the library under an account-specific path.
+export const signInPages = {
+  ...sites,
+  StoryGraph: 'https://app.thestorygraph.com/users/sign_in',
+  Letterboxd: 'https://letterboxd.com/',
+};
 export type Provider = keyof typeof sites;
 export interface Entry {
   external_id: string;
@@ -49,18 +55,26 @@ function audible(elements: Element[]): Entry[] {
     const text = (selector: string) => clean(el.querySelector(selector)?.textContent);
     const link = (selector: string) => el.querySelector(selector)?.getAttribute('href') ?? '';
 
-    const a = 'a[href*="/pd/"]';
+    const a = 'a[href*="/pd/"], a[href*="/ac/"]';
+    const title = Array.from(el.querySelectorAll(a), (x) => clean(x.textContent)).find(Boolean);
     const asin =
       el.getAttribute('data-asin') ||
       el.querySelector('[data-asin]')?.getAttribute('data-asin') ||
       link(a).match(/\/([A-Z0-9]{10})(?:[/?#]|$)/)?.[1];
-    const progress = text('.bc-progress-bar-label, .adbl-library-progress, [data-testid="progress"]');
+    const progress =
+      Array.from(
+        el.querySelectorAll(
+          '.bc-progress-bar-label, .adbl-library-progress, [data-testid="progress"], span.bc-color-secondary:not(.bc-pub-hidden)',
+        ),
+        (x) => clean(x.textContent),
+      ).find((s) => /^(finished|completed|(?:[0-9]+[hms]\s*)+ left)$/i.test(s)) ?? '';
+    const authors = el.querySelectorAll('.authorLabel a');
     return {
       external_id: asin ?? '',
-      title: text('h3 a, .bc-heading a, .adbl-library-content-title') || text(a),
-      author: Array.from(el.querySelectorAll('a[href*="/author/"], a[href*="searchAuthor="]'), (x) => clean(x.textContent)).join(
-        ', ',
-      ),
+      title: title || text('li .bc-size-headline3, h3 a, .bc-heading a, .adbl-library-content-title'),
+      author: Array.from(authors.length ? authors : el.querySelectorAll('a[href*="/author/"], a[href*="searchAuthor="]'), (x) =>
+        clean(x.textContent),
+      ).join(', '),
       status: /^(finished|completed)$/i.test(progress) ? 'finished' : /\bleft\b/i.test(progress) ? 'reading' : undefined,
     };
   });
@@ -81,7 +95,7 @@ function goodreads(elements: Element[]): Entry[] {
     const a = '.field.title a[href*="/book/show/"]';
     const stars = el.querySelectorAll('.field.rating .staticStar.p10, .field.rating .star.on').length;
     const shelf = text('.field.shelves .value');
-    const finished = day(text('.field.date_read .date_read_value, .field.date_read .value'));
+    const finished = day(text('.field.date_read .date_read_value') || text('.field.date_read .value'));
     const raw = text('.field.isbn13 .value') || text('.field.isbn .value');
     return {
       external_id: link(a).match(/book\/show\/(\d+)/)?.[1] ?? '',

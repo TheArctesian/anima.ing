@@ -5,9 +5,10 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { audibleLibrary } from './audible.ts';
 import { chromium } from '@playwright/test';
-import { collect, LoginRequired } from './collect.ts';
-import { sites, libraryPage, type Provider, type Entry } from './pages.ts';
+import { collect, LoginRequired, EmptyNotebook } from './collect.ts';
+import { sites, signInPages, libraryPage, type Provider, type Entry } from './pages.ts';
 
 interface Account {
   id: string;
@@ -34,7 +35,7 @@ function account(id: string) {
   return found;
 }
 async function signIn(page: import('@playwright/test').Page, provider: Provider) {
-  await page.goto(sites[provider], { waitUntil: 'domcontentloaded' });
+  await page.goto(signInPages[provider], { waitUntil: 'domcontentloaded' });
   const prompt = createInterface({ input: process.stdin, output: process.stdout });
   try {
     await prompt.question(
@@ -42,39 +43,63 @@ async function signIn(page: import('@playwright/test').Page, provider: Provider)
     );
     const url = new URL(page.url());
     if (!libraryPage(provider, url)) throw new LoginRequired();
-    const rows = await collect(page, provider, url.origin + url.pathname);
+    const start = provider === 'Goodreads' ? sites.Goodreads : url.origin + url.pathname;
+    const rows = await collect(page, provider, start);
     const ok = await prompt.question(
       'Send ' + String(rows.length) + ' records to the current Anima hub and enable refresh? [y/N] ',
     );
-    return ok.trim().toLowerCase() === 'y' ? { rows, start: url.origin + url.pathname } : undefined;
+    return ok.trim().toLowerCase() === 'y' ? { rows, start } : undefined;
   } finally {
     prompt.close();
   }
 }
-async function sync(a: Account, profile: string, interactive: boolean) {
+async function browserRows(a: Account, profile: string, interactive: boolean, path: string) {
   const context = await chromium.launchPersistentContext(profile, { headless: !interactive, acceptDownloads: false });
   try {
     const page = context.pages()[0] ?? (await context.newPage());
-    const path = join(profile, 'anima-library');
-    const preview = interactive ? await signIn(page, a.provider) : undefined;
-    if (interactive && !preview) return false;
+    if (!interactive) return await collect(page, a.provider, readFileSync(path, 'utf8'));
+    const preview = await signIn(page, a.provider);
     if (preview) writeFileSync(path, preview.start, { mode: 0o600 });
-    const rows = preview?.rows ?? (await collect(page, a.provider, readFileSync(path, 'utf8')));
+    return preview?.rows;
+  } finally {
+    await context.close();
+  }
+}
+
+async function sync(a: Account, profile: string, interactive: boolean, api?: string) {
+  try {
+    const path = join(profile, 'anima-library');
+    const source = api ?? (!interactive && existsSync(path) ? readFileSync(path, 'utf8') : '');
+    const useApi = source.startsWith('audible:');
+    if (useApi && a.provider !== 'Audible') throw new Error('Wrong provider');
+    const rows = useApi ? audibleLibrary(source.slice('audible:'.length)) : await browserRows(a, profile, interactive, path);
+    if (!rows) return false;
+    if (api) {
+      const prompt = createInterface({ input: process.stdin, output: process.stdout });
+      try {
+        const ok = await prompt.question(
+          'Sync ' + String(rows.length) + ' titles from this Audible profile to your Anima hub? [y/N] ',
+        );
+        if (ok.trim().toLowerCase() !== 'y') return false;
+      } finally {
+        prompt.close();
+      }
+      writeFileSync(path, api, { mode: 0o600 });
+    }
     push(a, 'publish', rows);
     console.log('Refreshed ' + a.provider + ' · ' + String(rows.length) + ' records');
     return true;
   } catch (error) {
+    if (error instanceof EmptyNotebook) console.error('Kindle Notebook has no annotated books. No saved books were changed.');
     push(a, error instanceof LoginRequired ? 'expired' : 'retry');
     throw error;
-  } finally {
-    await context.close();
   }
 }
 function folder(id: string, mode: string) {
   if (
     !id ||
     !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id) ||
-    !['--watch', '--once', '--forget', '--login'].includes(mode)
+    !['--watch', '--once', '--forget', '--login', '--audible'].includes(mode)
   ) {
     throw new Error('Invalid options');
   }
@@ -83,6 +108,10 @@ function folder(id: string, mode: string) {
 async function tick(id: string, profile: string, mode: string) {
   const a = account(id);
   if (!a) return false;
+  if (mode === '--audible') {
+    if (a.provider !== 'Audible' || !process.argv[4]) throw new Error('Select an Audible account and local profile');
+    return sync(a, profile, false, 'audible:' + process.argv[4]);
+  }
   const login = ['local-waiting', 'local-expired'].includes(a.state) || !existsSync(join(profile, 'anima-library'));
   if (login && mode === '--once') throw new LoginRequired();
   const interactive = login || mode === '--login';

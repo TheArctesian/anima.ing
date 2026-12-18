@@ -49,3 +49,11 @@ test-group = "model-cgroups"
 platform = 'cfg(target_os = "macos")'
 filter = "package(anima-daemon) & binary(it) & test(/^threads::/)"
 threads-required = "num-cpus"
+
+# The bundled hub starts PostgreSQL, checks its startup timestamp, then stops
+# and restores it. Concurrent migrations caused history and shutdown failures
+# on Linux. Reserve runner slots without relaxing either safety check.
+[[profile.default.overrides]]
+platform = 'cfg(target_os = "linux")'
+filter = "package(anima-hub) & binary(it) & test(/^listening::bundled::db_002_r_016_/)"
+threads-required = "num-cpus"

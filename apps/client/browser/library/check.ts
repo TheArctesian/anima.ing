@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { chromium } from '@playwright/test';
-import { collect, LoginRequired } from './collect.ts';
+import { collect, LoginRequired, EmptyNotebook } from './collect.ts';
 import { sites, type Provider, type Entry } from './pages.ts';
 
 const samples: [Provider, string, Partial<Entry>][] = [
@@ -61,6 +61,111 @@ void test('local reading accounts', async (t) => {
       body = '<input type="password">';
       await assert.rejects(collect(page, 'Audible'), LoginRequired);
     });
+  } finally {
+    await browser.close();
+  }
+});
+
+void test('Audible ignores cover links, tracking parameters and the disabled final pager', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const visits: string[] = [];
+    await page.route('**/*', (route) => {
+      const url = new URL(route.request().url());
+      visits.push(url.search);
+      const last = url.searchParams.get('page') === '2';
+      const href = '/pd/One/' + (last ? 'B012345678' : 'A012345678');
+      const body = `<div class="adbl-library-content-row">
+       <a href="${href}"><img alt="Cover"></a><ul><li><a href="${href}">One</a></li></ul>
+       <span class="authorLabel"><a href="/author/test">Ada</a></span>
+       <span class="bc-color-secondary bc-pub-hidden">Finished</span>
+       <span class="bc-color-secondary">${last ? 'Finished' : '7h 22m left'}</span></div>
+       <span class="nextButton ${last ? 'bc-button-disabled' : ''}"><a href="?page=2&ref=test">Next</a></span>`;
+      return route.fulfill({ contentType: 'text/html', body });
+    });
+    const rows = await collect(page, 'Audible');
+    assert.deepEqual(visits, ['', '?page=2']);
+    assert.deepEqual(
+      rows.map((r) => [r.title, r.author, r.status]),
+      [
+        ['One', 'Ada', 'reading'],
+        ['One', 'Ada', 'finished'],
+      ],
+    );
+  } finally {
+    await browser.close();
+  }
+});
+
+void test('Goodreads stops at the declared total despite a stale hidden link', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route('**/*', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<title>My books (2 books)</title>
+    <a hidden class="next_page" href="?page=2">next</a>
+    <table id="books"><tbody><tr class="bookalike"><td class="field title"><a href="/book/show/1">One</a></td>
+    <td class="field date_read"><span class="date_read_value">Jan 2025</span></td></tr></tbody></table>
+    <script>document.addEventListener('keydown',e=>{if(e.key==='End') document.querySelector('tbody').insertAdjacentHTML('beforeend',
+    '<tr class="bookalike"><td class="field title"><a href="/book/show/2">Two</a></td></tr>')})</script>`,
+      }),
+    );
+    const rows = await collect(page, 'Goodreads');
+    assert.deepEqual(
+      rows.map((r) => r.external_id),
+      ['1', '2'],
+    );
+    assert.equal(rows[0]?.finished, undefined);
+  } finally {
+    await browser.close();
+  }
+});
+
+void test('Kindle distinguishes an empty notebook from an expired login', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route('**/*', (r) =>
+      r.fulfill({
+        contentType: 'text/html',
+        body: '<meta charset="utf-8"><div hidden><input type="password"></div><p>It looks like you haven’t created any notes just yet.</p>',
+      }),
+    );
+    await assert.rejects(collect(page, 'Kindle'), EmptyNotebook);
+  } finally {
+    await browser.close();
+  }
+});
+
+void test('Audible waits for the pager and reads plain titles and alternate links', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route('**/*', async (route) => {
+      if (route.request().resourceType() === 'script') {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        await route.fulfill({
+          contentType: 'text/javascript',
+          body: `document.body.insertAdjacentHTML('beforeend','<span class="nextButton"><a href="?page=2">Next</a></span>')`,
+        });
+        return;
+      }
+      const body = route.request().url().endsWith('page=2')
+        ? '<div class="adbl-library-content-row"><a href="/ac/book/C012345678">Alternate</a></div>'
+        : '<div class="adbl-library-content-row" data-asin="D012345678"><ul><li><span class="bc-size-headline3">Plain</span></li></ul></div><script async src="/pager.js"></script>';
+      await route.fulfill({ contentType: 'text/html', body });
+    });
+    const books = await collect(page, 'Audible');
+    assert.deepEqual(
+      books.map((b) => [b.title, b.external_id]),
+      [
+        ['Plain', 'D012345678'],
+        ['Alternate', 'C012345678'],
+      ],
+    );
   } finally {
     await browser.close();
   }
