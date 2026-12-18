@@ -21,6 +21,8 @@ use crate::readings::{self, Drive};
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Batch {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub storage: Option<super::StorageReport>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub location: Option<super::LocationReport>,
     /// The device from `Enrolled`; it must be the token's device (MET-017).
     pub device: Uuid,
@@ -105,6 +107,7 @@ pub struct Batch {
 /// The lists a batch announces besides its points, each `None` when unchanged (K8 Section 4).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Announcements {
+    pub storage: Option<super::StorageReport>,
     pub gpus: Option<Vec<BatchGpu>>,
     pub drives: Option<Vec<BatchDrive>>,
     pub batteries: Option<Vec<BatchBattery>>,
@@ -243,6 +246,7 @@ impl Batch {
             distribution: announced.distribution,
             hardware: announced.hardware,
             location: None,
+            storage: announced.storage,
             containers: None,
             daemon_version: None,
             agent_usage: announced.agent_usage,

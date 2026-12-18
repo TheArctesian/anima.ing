@@ -3,6 +3,7 @@
 mod changes;
 mod graphql;
 mod omitted;
+mod reports;
 mod views;
 
 pub(super) use self::{changes::Mutation, graphql::Query};

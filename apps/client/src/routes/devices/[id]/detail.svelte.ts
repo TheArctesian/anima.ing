@@ -117,7 +117,7 @@ export class Detail {
   showMetrics(tab: TabName, range: MetricRange): void {
     const source = this.device?.metricsSource ?? null;
     const key = `${range}:${source ?? ''}`;
-    if (tab !== 'overview') {
+    if (tab !== 'overview' && tab !== 'storage') {
       if (this.#metricsKey !== '') this.metrics.stop();
       this.#metricsKey = '';
       return;

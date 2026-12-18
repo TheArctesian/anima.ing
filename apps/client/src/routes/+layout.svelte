@@ -222,7 +222,7 @@
       <SessionTabs />
       <div class="stage">
         <!-- The pages stay mounted under a selected session tab (WP-14 E-2, R-044). -->
-        <div class="pages" class:covered={sessions.active !== null} inert={sessions.active !== null}>
+        <div class="pages" class:workspace={/^\/(devices\/[^/]+|projects(?:\/[^/]+)?|logs|builds)\/?$/u.test(page.url.pathname)} class:covered={sessions.active !== null} inert={sessions.active !== null}>
           <!-- A page that showed the copy of an earlier answer loads again when the hub answers again (FND-007). -->
           {#key `${page.url.pathname} ${String(hub.status.current.copyEnds ?? 0)}`}
             <!-- A new page replaces the old one at once: a fade of the whole page, header and buttons included, read as lag. -->
@@ -339,15 +339,13 @@
   }
 
   /* One column that may shrink below its content, so neither the pages nor a session widen the document (UI-009). */
-  .stage,
-  .pages {
+  .stage, .pages {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     min-inline-size: 0;
   }
 
-  .pages,
-  .page {
+  .pages, .page {
     grid-area: 1 / 1;
     min-inline-size: 0;
   }
@@ -357,6 +355,8 @@
     --page-room: max(0px, calc((100vw - var(--nav-inline-size) - var(--page-gutter) * 2 - var(--content-page)) / 2));
     padding-inline: var(--page-room);
   }
+
+  .pages.workspace { --page-room: 0px; }
 
   /* Covered pages stay mounted but give the stage no height, so a session pane is sized by the window (D-7). */
   .covered {

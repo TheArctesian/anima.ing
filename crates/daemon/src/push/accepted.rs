@@ -17,6 +17,18 @@ impl Pusher {
         accepted: PushAccepted,
         now: DateTime<Utc>,
     ) {
+        if let Some(request) = &accepted.browse_folders
+            && request.valid()
+        {
+            self.browse.send_replace(Some(request.clone()));
+        }
+        if let Some(policy) = &accepted.storage_folders
+            && policy.valid()
+            && self.folders.borrow().as_ref() != Some(policy)
+        {
+            self.announced.storage = None;
+            self.folders.send_replace(Some(policy.clone()));
+        }
         self.estimate.follow(accepted.request_estimate, now);
         if batch.location.is_some()
             && let Some(receiver) = &mut self.location

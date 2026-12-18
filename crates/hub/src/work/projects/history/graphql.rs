@@ -61,6 +61,22 @@ impl Query {
             .await?
             .ok_or_else(|| missing("branch or commit"))?;
         let commits = forge::parsed(&reply, github_commits::list_parse)?;
+        let activity = if ctx.look_ahead().field("activity").exists() {
+            let head = if after.is_some() {
+                let first = github_commits::list_request(&asked.target.name, git_ref.as_deref(), 1);
+                let first = forge::read(ctx, &asked.target, first, COMMITS.fresh(asked.fresh))
+                    .await?
+                    .ok_or_else(|| missing("branch or commit"))?;
+                forge::parsed(&first, github_commits::list_parse)?
+                    .into_iter()
+                    .next()
+            } else {
+                commits.first().cloned()
+            };
+            Some(super::reports::activity(ctx, &asked, head.as_ref(), reply.stale()).await?)
+        } else {
+            None
+        };
         let parents = forge::parsed(&reply, omitted::parents)?;
         let cut = cut(place, size, commits.len(), commits.len() >= GITHUB_PAGE);
         let rows = commits.into_iter().zip(parents).collect();
@@ -69,6 +85,7 @@ impl Query {
             node: commit(found, parents, asked.clone()),
         });
         Ok(CommitConnection {
+            activity,
             edges,
             page_info,
             read: forge::stamp(&reply),
@@ -149,6 +166,9 @@ impl Query {
 
 #[ComplexObject]
 impl CommitView {
+    async fn diff(&self, ctx: &Context<'_>) -> Result<Option<super::reports::CommitDiff>> {
+        super::reports::diff(ctx, &self.asked, &self.sha).await
+    }
     /// Costs two GitHub requests for each commit when selected.
     async fn checks(&self, ctx: &Context<'_>) -> Result<Option<CommitChecksView>> {
         let asked = &self.asked;

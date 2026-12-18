@@ -6,6 +6,7 @@ mod capabilities;
 mod collector;
 mod commands;
 mod feed;
+pub(crate) use feed::browse::StorageDirectory;
 mod gpu_label;
 pub mod graphql;
 mod ingest;

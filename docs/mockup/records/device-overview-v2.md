@@ -18,6 +18,10 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `4cdb33bcc` (2026-12-15, TH232). Source comparison. Schedule a restart appears for a staged release with Link window support. Pending windows replace immediate restarts and show cancellation.
 
+- Compared: `c456cdc20` (2026-12-16, WS-01 to WS-11). Overview keeps current readings. Wide panels align the charts and show health beside them. The Storage tab uses reported bytes only.
+- Compared: `e83f84fd1` (2026-12-16). Reviewed the source against the same layouts after aligning chart gutters and restoring WebKit keyboard navigation under NAV-005.
+- Compared: `f6c67b3d8` (2026-12-16). Storage adds measured folders to the allocation table, Logs counts the full interval and Projects uses daily totals with bounded file excerpts. Checked the existing desktop and phone layouts.
+- Compared: `6bad57c62` (2026-12-16). Storage keeps the capacity breakdown and adds an inline folder selection above it. Chromium and WebKit exercised selection, reload, pause, automatic restore and the narrow layout.
 - Compared: `14f800ca7` (2026-12-16, TH232). Compared the Remote Code card. The device report and authenticated Code check-in are distinct. The latter can be overdue while the former is fresh.
 
 - Compared: `da35a26eb` (2026-12-16, TH232). Compared the Code card and update status. The card distinguishes software updates, an unavailable computer, an unsupported platform and a missing project offer.
@@ -26,3 +30,9 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `d3e3d9917` (2026-12-17, TH232). Code tools is under the local device enrollment controls. Checked the actual panel in WebKit with an isolated package response at 320, 390 and 780 CSS pixels, 150% text. The first opening initially showed an empty panel. The revised toggle reads the native open state and loads the review on the first click. The URL and SHA-256 wrap and the approval button remains inside the panel.
 
 - Compared: `bc77d98a3` (2026-12-17, TH232). The local package divider uses the subtle border from the design system. No change to the overview layout.
+
+- Compared: `7a101b1c2` (2026-12-16). Storage adds directory navigation inside Edit folders. Chromium and WebKit exercised a nested folder selection and the existing narrow layout.
+- Compared: `5078f5334` (2026-12-16). After merging dev, the overview refresh and mobile file controls match the upstream versions. The storage picker remains inside the existing capacity view.
+- Compared: `382b1911d` (2026-12-16). Folder controls keep the saved selection during pause. The Logs export follows filters and History checks all job pages. Chromium and WebKit exercised the workspace layouts.
+
+- Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.

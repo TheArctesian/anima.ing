@@ -13,3 +13,12 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `8dd5ed77a` (2026-12-16, TH232). Checked automatic enrollment opt-out and opt-in while the device picker is open. A local preference change starts reconciliation directly.
 
 - Compared: `2b239afdb` (2026-12-16, XP-13). Compared the navigation markup with the mockup and checked the optional destinations. Library appears before Projects when enabled. The Devices entry, live sessions and the controls at the foot keep their positions.
+
+- Compared: `c456cdc20` (2026-12-16, WS-01 to WS-11). The Logs title opens the full event timeline. The list, map and drawer controls remain available.
+- Compared: `e83f84fd1` (2026-12-16). Reviewed the source against the same layouts after aligning chart gutters and restoring WebKit keyboard navigation under NAV-005.
+- Compared: `f6c67b3d8` (2026-12-16). Storage adds measured folders to the allocation table, Logs counts the full interval and Projects uses daily totals with bounded file excerpts. Checked the existing desktop and phone layouts.
+- Compared: `6bad57c62` (2026-12-16). Storage keeps the capacity breakdown and adds an inline folder selection above it. Chromium and WebKit exercised selection, reload, pause, automatic restore and the narrow layout.
+- Compared: `7a101b1c2` (2026-12-16). Storage adds directory navigation inside Edit folders. Chromium and WebKit exercised a nested folder selection and the existing narrow layout.
+- Compared: `382b1911d` (2026-12-16). Folder controls keep the saved selection during pause. The Logs export follows filters and History checks all job pages. Chromium and WebKit exercised the workspace layouts.
+
+- Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.

@@ -24,6 +24,12 @@ const Events = graphql(`
   }
 `);
 
+export const EVENT_COUNTS = graphql(`
+  query IntervalCounts($filter: EventFilter) {
+    events(filter: $filter, first: 1) { timeline { start end info warning error } }
+  }
+`);
+
 const EventAdded = graphql(`
   subscription EventAdded($minSeverity: Severity) {
     eventAdded(minSeverity: $minSeverity) {

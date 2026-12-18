@@ -55,6 +55,7 @@ pub enum Event {
     Point(Point),
     /// The GPUs found at start or at a discovery; sent in the next batch (K8 Section 4).
     Gpus(Vec<BatchGpu>),
+    Storage(daemon_core::wire::StorageReport),
     /// The drives read at start or after a change; sent in the next batch (MET-027).
     Drives(Vec<BatchDrive>),
     /// The batteries read at start or after one came, went or changed its state (MET-032).
@@ -92,6 +93,8 @@ pub struct Pusher {
     store: TokenStore,
     backlog: Backlog,
     /// The GPUs, drives, batteries and inventory waiting to ride along with the next batch.
+    pub(crate) browse: tokio::sync::watch::Sender<Option<daemon_core::wire::directory::Request>>,
+    pub(crate) folders: tokio::sync::watch::Sender<Option<daemon_core::wire::FolderPolicy>>,
     announced: Announcements,
     containers: Option<ContainerUsageBatch>,
     inventory_deferred: bool,
@@ -136,6 +139,8 @@ impl Pusher {
             credential,
             store,
             backlog: Backlog::new(),
+            browse: tokio::sync::watch::Sender::new(None),
+            folders: tokio::sync::watch::Sender::new(None),
             announced: Announcements::default(),
             containers: None,
             inventory_deferred: false,
@@ -161,16 +166,6 @@ impl Pusher {
         }
     }
 
-    #[cfg(unix)]
-    pub(crate) fn runtime_target(&self) -> crate::runtime::HubTarget {
-        crate::runtime::HubTarget {
-            hub: self.hub.clone(),
-            device: self.device,
-            origin: self.credential.hub.clone(),
-            tokens: self.store.clone(),
-        }
-    }
-
     /// The same pusher with the operational key cache of `keeper`: each batch says what it
     /// holds, and each answer that names the keys updates it (K-E5 Section 2.1).
     #[must_use]
@@ -192,6 +187,7 @@ impl Pusher {
         match event {
             Event::Point(point) => self.backlog.push(point),
             Event::Gpus(gpus) => self.announced.gpus = Some(gpus),
+            Event::Storage(report) => self.announced.storage = Some(report),
             Event::Drives(drives) => self.announced.drives = Some(drives),
             Event::Batteries(batteries) => self.announced.batteries = Some(batteries),
             Event::Inventory(inventory) => self.announced.inventory = Some(inventory),
