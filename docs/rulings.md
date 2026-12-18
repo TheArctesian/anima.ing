@@ -9578,7 +9578,7 @@ recommendation of the session first:
    An Anima OS device finds its own time zone and uses it for its update window; the hub has no time zone setting, and no
    contract changes for it.
 
-## R-905 — One monthly usage for each hosted plan
+## R-906 — One monthly usage for each hosted plan
 
 The operator, 2026-12-18, in a side chat of the private site plan (its HUB-D48), in three answers, quoted as typed:
 
@@ -9599,6 +9599,11 @@ The operator, 2026-12-18, in a side chat of the private site plan (its HUB-D48),
 7. Asked what the cap starts at when extra use is turned on (the private site's HUB-D53): "A: $20", the starting cap
    of OD-OFR39.
 8. Asked whether a hub after the first draws on the usage (the private site's HUB-D57): "A: first included".
+9. Asked in the private site's HUB-D54 whether the higher paid tier is a bigger hub or the same hub with more monthly
+   usage: "Probs more usage as it is also possible that some users might want multiple hubs around the globe or to
+   horizontally scale their hubs".
+10. Asked how much monthly usage Solo Plus has now that it is the same hub as Solo (the private site's HUB-D58): "A",
+    what is left of its price once its hub is run, as on Solo.
 
 So each hosted plan includes its hub and has one monthly usage for what the person turns on, shown only as a
 percentage. The hub takes none of it (answer 4). A service that is always on and added to a hub takes a fixed share of
@@ -9608,6 +9613,12 @@ that are always on keep running. Extra use goes on the one monthly invoice. The 
 made on extra use (answer 5): extra use costs more than the plan's own use (answers 5 and 6), and the pause itself
 offers to turn extra use on, with the cap, right there (answer 5). The plan includes one hub (answers 4 and 8); each
 further hub draws on the monthly usage as a just-in-time use does.
+
+There is one hub size (answer 9): Solo Plus is the same hub as Solo with more monthly usage (answers 9 and 10), and an
+account may run several hubs, in several regions. OFR-010 and OFR-011 change to match, and the Solo Plus column of the
+table of OFR-002 with them. The places that assumed a bigger Solo Plus hub, the offer of Solo Plus to a busy hub
+(OFR-014, OD-OFR17, OD-OFR23, OF6), the size of the team hub (OD-OFR14) and the release order, are not changed by these
+answers and wait for a decision.
 
 This replaces the allowance for each resource and the use on top of OFR-042 to OFR-044 of
 [hosted-offering-plan.md](plans/hosted-offering-plan.md), and OFR-070 changes to match. OFR-042 no longer has the grace
