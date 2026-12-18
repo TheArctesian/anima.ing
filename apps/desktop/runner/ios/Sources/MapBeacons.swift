@@ -37,7 +37,7 @@ final class MapBeacons: NSObject {
       }
     }
     scan.start(queue: .main)
-    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self, weak scan] in
+    DispatchQueue.main.asyncAfter(deadline: .now() + 7) { [weak self, weak scan] in
       guard let self = self, let scan = scan, self.browser === scan else { return }
       guard self.wifi(monitor.currentPath) == radio, case .ready = scan.state else {
         return self.cancel()

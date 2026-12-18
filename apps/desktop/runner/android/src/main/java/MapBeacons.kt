@@ -46,9 +46,9 @@ internal class MapBeacons(
     }
 
     fun start() {
-        main.postDelayed(timeout, 3000)
+        main.postDelayed(timeout, 7000)
         // Bound the bridge call even if an OS binder transaction stalls.
-        main.postDelayed(deadline, 3500)
+        main.postDelayed(deadline, 7500)
         worker.execute {
             try {
                 val radio = wifi()
