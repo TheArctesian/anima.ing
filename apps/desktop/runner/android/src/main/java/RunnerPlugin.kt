@@ -35,11 +35,11 @@ class RunnerPlugin(private val activity: Activity) : Plugin(activity) {
                     else requestPermissionForAlias("position", invoke, "startPosition")
                 "stop" -> {
                     activity.stopService(Intent(activity, PositionService::class.java))
-                    PositionService.latest = null
+                    PositionService.clear()
                     invoke.resolve(JSObject())
                 }
-                "read" -> if (PositionService.allowed(activity)) invoke.resolve(PositionService.latest ?: JSObject())
-                    else invoke.reject("Location permission denied.")
+                "read" -> PositionService.read(activity)?.let { invoke.resolve(it) }
+                    ?: invoke.reject("Location session unavailable.")
                 else -> invoke.reject("Unknown location operation.")
             }
         }

@@ -129,6 +129,11 @@ async fn send(
 ) -> Option<()> {
     let account = tokens::reporting_link(webview, origin).await?;
     let enrolled = credential(webview, &account).await?;
+    let withdrawal = if location.is_none() {
+        location::pending(webview, enrolled.device).await
+    } else {
+        None
+    };
     let now = chrono::Utc::now();
     let path = webview.path().app_local_data_dir().ok()?;
     let mut sample = readings::batch(enrolled.device, now, &path)?;
@@ -137,6 +142,8 @@ async fn send(
             return None;
         }
         sample.location = Some(report);
+    } else if withdrawal.is_some() {
+        sample.location = withdrawal;
     } else if let Ok(state) = ESTIMATE.lock()
         && let Some((link, id, estimate)) = state.as_ref()
         && *id == enrolled.device
@@ -181,6 +188,9 @@ async fn send(
     }
     if !status.is_success() {
         return None;
+    }
+    if let Some(report) = withdrawal {
+        location::acknowledge(webview, enrolled.device, report).await;
     }
     let request = serde_json::from_slice::<serde_json::Value>(&body)
         .ok()
