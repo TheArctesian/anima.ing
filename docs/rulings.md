@@ -9564,3 +9564,12 @@ Operator, 2026-12-17, decisions given to a coding session through the brief of t
 3. Production Anima OS devices: a session may update them only after each acceptance check of the brief passes on
    disposable VMs. Then one device at a time, the machine of the hub last. Each other production machine needs a new
    question (VPS-005).
+4. Operator, 2026-12-17, first-hand answers to the open decisions of the proposal, each with its recommendation:
+   - OD-AOS19: the contract change of Section 18.2 of the proposal is approved. This ruling is the ruling of CON-001
+     for it (K8 `osUpdate` and `Accepted.osUpdate`, K1 `Device.osUpdate`, `expectedOfflineUntil`, `AUTOMATIC_ON` and
+     `AUTOMATIC_OFF`, the K2 history, and the changes to NOT-010, MW-005 and DEV-006). It is built after U29 (R-897)
+     is on `dev`; the part for AOS-030 also waits for U6.
+   - OD-AOS20: the feed with withdrawn versions (AOS-027) is built before production Anima OS devices take unattended
+     updates (task OS5-A5).
+   - OD-AOS21: the window stays 03:00 for 120 minutes in device time. The device time zone comes from the location
+     of the hub, with UTC when there is none (task OS5-A6).
