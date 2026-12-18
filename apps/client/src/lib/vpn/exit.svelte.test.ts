@@ -254,6 +254,12 @@ it('checks managed capacity without requesting a provider key or making an order
     flushSync();
     click('Locations');
     await vi.waitFor(() => expect(document.body.textContent).toContain('Managed VPN capacity is not configured'));
+    shell.invoke.mockImplementation(async (command: string) => command === 'cloud_hub_vpn' ? {
+      version: 1, reason: 'observed', expires_at: Math.floor(Date.now() / 1000) + 60, can_order: false,
+      offers: [{ id: 'small', stock: 'available' }, { id: 'medium', stock: 'unknown' }],
+    } : { action: 'stop', value: '' });
+    click('Refresh');
+    await vi.waitFor(() => expect(document.body.textContent).toContain('1 of 2 plans available'));
     expect(document.body.textContent).not.toMatch(/Vultr|Rent and connect/);
     expect(shell.invoke.mock.calls.some(([command]) => command === 'exit_cloud')).toBe(false);
   } finally {

@@ -58,6 +58,18 @@ export function trayCommands(command: (value: string) => Promise<void>) {
 }
 
 /** Read the signed-in account's managed VPN eligibility. Never accepts a hub or account ID. */
-export function managedVpnAvailability(): Promise<{ version: number; reason: string }> {
+export interface VpnOffer {
+  id: string;
+  region: string;
+  model: 'managed' | 'owned' | 'byoc';
+  cpu: number;
+  memory_mib: number;
+  disk_gib: number;
+  stock: 'available' | 'unavailable' | 'unknown';
+  monthly_usd_cents: number | null;
+}
+export function managedVpnAvailability(): Promise<{
+  version: number; reason: string; offers: VpnOffer[]; expires_at: number; can_order: false;
+}> {
   return invoke('cloud_hub_vpn');
 }

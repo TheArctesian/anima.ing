@@ -185,7 +185,7 @@
               </div>
               <FormButton tone="ghost" size="sm" icon="carbon:arrow-left" aria-disabled={ordering} onclick={() => browse('Locations')}>All locations</FormButton>
               {#each here as item (item.key)}{@render nodeRow(item)}{/each}
-              <ManagedAvailability />
+              <ManagedAvailability region={city.id} />
             {:else}
               <ManagedAvailability />
               <FormButton tone="ghost" onclick={() => { direct = true; }}>Manage direct orders</FormButton>
