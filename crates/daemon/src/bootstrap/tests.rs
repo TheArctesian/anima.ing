@@ -9,6 +9,7 @@ mod hardening;
 mod journal;
 mod keys;
 mod legacy;
+mod legacy_version;
 mod machine;
 mod programs;
 mod review;
