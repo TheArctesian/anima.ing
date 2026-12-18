@@ -46,7 +46,7 @@ pub enum FetchError {
     #[error("the daemon's configuration or token does not read: is the daemon enrolled?")]
     NotEnrolled,
     #[error(
-        "the hub does not give this release to this machine (404 NO_RELEASE): today K8 Section 8.3 gives a release only to a daemon that has the update function; run again with --from-release-host"
+        "the hub does not give this release to this machine (404 NO_RELEASE): the hub may not hold U6-hub yet, or this version is not the one that it would tell this machine; run again with --from-release-host"
     )]
     NoRelease,
     #[error("the hub refused the token of this daemon: enrol it again")]

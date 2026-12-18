@@ -46,9 +46,9 @@ is rolled back by the next run, and then the next run starts again.
 - The release must hold the update function (task U6-daemon). The check waits for the mark that only
   such a daemon writes. With an older release, each run rolls back after 3 minutes.
 - The machine can reach `https://releases.anima.ing`, for the program that starts the bootstrap.
-- The fetch from the hub waits for a change of K8 (OD-W-NEW-bootstraproute in the plan). Until then the hub answers
-  each fetch of a legacy daemon with 404 `NO_RELEASE`, and the command says to run again with
-  `--from-release-host`. Use `--from-release-host` in steps 4 and 5 until the plan says that the change is made.
+- The fetch from the hub needs a hub release that holds U6-hub (R-908 item 4). A hub without it answers
+  404 `NO_RELEASE`: the command changes nothing and says to run again with `--from-release-host`. Then use
+  `--from-release-host` in steps 4 and 5.
 - You have a root shell on the machine. The command never calls `sudo` itself.
 
 ## Steps

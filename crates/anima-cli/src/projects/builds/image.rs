@@ -59,8 +59,19 @@ impl PublishArgs {
             .await?;
         invocation.output.data(&result, |result| {
             let mut table = Table::record();
+            table.pair("Build", result.job.to_string());
+            table.pair("Attempt", result.attempt.to_string());
             table.pair("Image", result.reference.as_str());
             table.pair("Receipt", result.receipt.to_string());
+            table.pair("Compose", format!(r#"image: "{}""#, result.reference));
+            table.pair(
+                "Target",
+                "The machine needs pull access to this private registry.",
+            );
+            table.pair(
+                "Next",
+                "Review the Compose service and approve deployment separately in Hosting.",
+            );
             table
         })
     }

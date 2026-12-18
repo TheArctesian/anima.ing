@@ -59,3 +59,11 @@ threads-required = "num-cpus"
 # Start with the authenticated runners. After the process-heavy suite even a
 # single runner repeatedly timed out verifying its signature (run 50248216233).
 priority = 100
+
+# The bundled hub starts PostgreSQL, checks its startup timestamp, then stops
+# and restores it. Concurrent migrations caused history and shutdown failures
+# on Linux. Reserve runner slots without relaxing either safety check.
+[[profile.default.overrides]]
+platform = 'cfg(target_os = "linux")'
+filter = "package(anima-hub) & binary(it) & test(/^listening::bundled::db_002_r_016_/)"
+threads-required = "num-cpus"

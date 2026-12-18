@@ -1,0 +1,252 @@
+//! The folder in which the hub keeps the verified daemon releases (ROL-008): one folder
+//! `<target>/<version>/` for each release, with the record, its signature and `anima-daemon`.
+//!
+//! A release comes in through a private folder of its own and gets its place with one rename, so
+//! the folder of a release is whole or absent. The hub keeps the two highest versions of each
+//! target: the current release and the release before it. Each read checks the record and the file
+//! again with the public key, and a folder that fails the check is removed: the folder is a copy of
+//! the release host, not a source of trust (ROL-007).
+
+use std::{
+    fs,
+    io::{self, Read as _},
+    path::{Path, PathBuf},
+};
+
+use release_record::{
+    Database, Expected, FileCheck, MAX_RECORD_BYTES, Program, RECORD_FILE, SIGNATURE_FILE,
+};
+use updater_signature::PublicKey;
+
+use super::{
+    super::model::{Release, Target},
+    fetch::FetchError,
+};
+use crate::fleet::builds::Version;
+
+/// The most bytes of a signature file (K8 Section 8.3).
+pub const MAX_SIGNATURE_BYTES: usize = daemon_core::wire::MAX_SIGNATURE_BYTES;
+
+/// The releases that the hub keeps for each target: the current one and the one before (ROL-008).
+const KEPT_FOR_EACH_TARGET: usize = 2;
+
+/// The start of the name of a folder that a release comes in through.
+const INCOMING: &str = ".incoming-";
+
+/// One verified release in the folder.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Kept {
+    pub release: Release,
+    /// The release cannot obey ROL-034: an automatic rollout must never take it (ROL-036).
+    pub restore_needed: bool,
+    /// The bytes of the record as they were signed (ROL-004).
+    pub record: Vec<u8>,
+    /// The text of the signature file.
+    pub signature: String,
+    /// The program file `anima-daemon` and its size in the record.
+    pub file: PathBuf,
+    pub size: u64,
+}
+
+/// The folder of the kept releases.
+#[derive(Clone, Debug)]
+pub struct Shelf {
+    root: PathBuf,
+}
+
+/// A private folder in which one release comes in; dropped, it is removed.
+pub(super) struct Incoming {
+    folder: tempfile::TempDir,
+}
+
+pub(super) const fn target_text(target: Target) -> &'static str {
+    match target {
+        Target::LinuxX8664 => "linux-x86_64",
+        Target::DarwinUniversal => "darwin-universal",
+    }
+}
+
+pub(super) const fn record_target(target: Target) -> release_record::Target {
+    match target {
+        Target::LinuxX8664 => release_record::Target::LinuxX8664,
+        Target::DarwinUniversal => release_record::Target::DarwinUniversal,
+    }
+}
+
+/// Writes a new file that only the hub's user can read.
+pub(super) fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    io::Write::write_all(&mut options.open(path)?, bytes)
+}
+
+/// At most `limit` bytes of `path`, and one more when the file is longer, so that the check refuses it.
+fn read_at_most(path: &Path, limit: usize) -> io::Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    fs::File::open(path)?
+        .take(u64::try_from(limit).unwrap_or(u64::MAX).saturating_add(1))
+        .read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+
+/// The check of ROL-010 on one release folder; `None` when one part of it fails.
+fn checked(folder: &Path, public: &PublicKey, target: Target, version: Version) -> Option<Kept> {
+    let record = read_at_most(&folder.join(RECORD_FILE), MAX_RECORD_BYTES).ok()?;
+    let signature = read_at_most(&folder.join(SIGNATURE_FILE), MAX_SIGNATURE_BYTES).ok()?;
+    let signature = String::from_utf8(signature)
+        .ok()
+        .filter(|text| text.len() <= MAX_SIGNATURE_BYTES)?;
+    let expected = Expected {
+        version,
+        target: record_target(target),
+        program: Program::Daemon,
+    };
+    let checked = release_record::check(&record, &signature, public, expected).ok()?;
+    let file = folder.join(Program::Daemon.name());
+    let mut reader = fs::File::open(&file).ok()?;
+    let mut check = FileCheck::new(&checked.file);
+    let mut chunk = vec![0; 64 * 1024];
+    loop {
+        let read = reader.read(&mut chunk).ok()?;
+        if read == 0 {
+            break;
+        }
+        check.update(&chunk[..read]).ok()?;
+    }
+    check.finish().ok()?;
+    Some(Kept {
+        release: Release {
+            version,
+            target,
+            replaces_from: checked.record.replaces_from,
+        },
+        restore_needed: checked.record.database == Database::RestoreNeeded,
+        record,
+        signature,
+        file,
+        size: checked.file.size,
+    })
+}
+
+fn versions_of(folder: &Path) -> io::Result<Vec<(Version, PathBuf)>> {
+    let mut versions = Vec::new();
+    let entries = match fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(versions),
+        Err(error) => return Err(error),
+    };
+    for entry in entries {
+        let entry = entry?;
+        let version = entry
+            .file_name()
+            .to_str()
+            .and_then(|name| name.parse().ok());
+        if let (Some(version), true) = (version, entry.file_type()?.is_dir()) {
+            versions.push((version, entry.path()));
+        }
+    }
+    versions.sort_by_key(|(version, _)| std::cmp::Reverse(*version));
+    Ok(versions)
+}
+
+impl Shelf {
+    /// Opens the folder, made private when it is new, and removes what a stopped fetch left.
+    ///
+    /// # Errors
+    ///
+    /// The folder cannot be made or read.
+    pub fn open(root: &Path) -> io::Result<Self> {
+        let mut builder = fs::DirBuilder::new();
+        builder.recursive(true);
+        #[cfg(unix)]
+        std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+        builder.create(root)?;
+        for entry in fs::read_dir(root)? {
+            let entry = entry?;
+            let stale = entry
+                .file_name()
+                .to_str()
+                .is_some_and(|name| name.starts_with(INCOMING));
+            if stale {
+                fs::remove_dir_all(entry.path())?;
+            }
+        }
+        Ok(Self {
+            root: root.to_owned(),
+        })
+    }
+
+    /// A new private folder for one release that comes in.
+    ///
+    /// # Errors
+    ///
+    /// The folder cannot be made.
+    pub(super) fn incoming(&self) -> io::Result<Incoming> {
+        let mut builder = tempfile::Builder::new();
+        builder.prefix(INCOMING);
+        #[cfg(unix)]
+        builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o700));
+        let folder = builder.tempdir_in(&self.root)?;
+        Ok(Incoming { folder })
+    }
+
+    /// Gives `incoming` its place as the folder of `release`, then removes each release of the
+    /// target below the two highest. A folder of the same release that is there already is replaced,
+    /// because only `incoming` was checked now. Returns the folder of the release.
+    ///
+    /// # Errors
+    ///
+    /// A rename or a removal failed; `Older` when the release is below the two that stay.
+    pub(super) fn keep(&self, incoming: Incoming, release: Release) -> Result<PathBuf, FetchError> {
+        let target = self.root.join(target_text(release.target));
+        fs::create_dir_all(&target)?;
+        let place = target.join(release.version.to_string());
+        let replaced = self.incoming()?;
+        if place.exists() {
+            fs::rename(&place, replaced.path().join("before"))?;
+        }
+        fs::rename(incoming.folder.keep(), &place)?;
+        drop(replaced);
+        let versions = versions_of(&target)?;
+        let stays = versions
+            .iter()
+            .take(KEPT_FOR_EACH_TARGET)
+            .any(|(version, _)| *version == release.version);
+        for (_, stale) in versions.into_iter().skip(KEPT_FOR_EACH_TARGET) {
+            fs::remove_dir_all(stale)?;
+        }
+        if stays {
+            Ok(place)
+        } else {
+            Err(FetchError::Older)
+        }
+    }
+
+    /// Each kept release, highest version first for each target, after its check of ROL-010. A
+    /// folder that fails the check is removed. It reads each program file whole, so a caller on a
+    /// task of the server runs it with `spawn_blocking`.
+    ///
+    /// # Errors
+    ///
+    /// The folder cannot be read, or a failed folder cannot be removed.
+    pub fn held(&self, public: &PublicKey) -> io::Result<Vec<Kept>> {
+        let mut held = Vec::new();
+        for target in [Target::LinuxX8664, Target::DarwinUniversal] {
+            for (version, folder) in versions_of(&self.root.join(target_text(target)))? {
+                match checked(&folder, public, target, version) {
+                    Some(kept) => held.push(kept),
+                    None => fs::remove_dir_all(&folder)?,
+                }
+            }
+        }
+        Ok(held)
+    }
+}
+
+impl Incoming {
+    pub(super) fn path(&self) -> &Path {
+        self.folder.path()
+    }
+}

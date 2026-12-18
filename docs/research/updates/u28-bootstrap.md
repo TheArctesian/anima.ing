@@ -120,5 +120,7 @@ the legacy program kept inode 25521.
 
 - A run that is cut and never repeated leaves the unchecked new daemon in place (finding 3). A timer that the command
   starts before the check (`systemd-run --on-active=`) could roll back by itself; it is not built.
-- OD-W-NEW-bootstraproute of the plan: the hub gives a legacy daemon no release until K8 Section 8.3 changes.
-  R-NEW-u28answers decides OD-W-NEW-bootstrapsource and OD-W-NEW-bootstrapuser.
+- The fetch from the hub needs a hub release that holds U6-hub, which builds the change of K8 Section 8.3 of
+  R-908 item 4. A hub without it answers 404 `NO_RELEASE`, and the command says to run again with
+  `--from-release-host`. R-NEW-u28answers decides OD-W-NEW-bootstrapsource and OD-W-NEW-bootstrapuser, and R-908
+  item 4 decides OD-W-NEW-bootstraproute.

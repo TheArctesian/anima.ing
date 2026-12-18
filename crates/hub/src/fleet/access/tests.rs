@@ -28,6 +28,7 @@ mod scope;
 mod second_factor;
 mod signed_out;
 mod staging;
+pub(crate) use staging::Lab as StagingLab;
 mod timing;
 mod totp;
 

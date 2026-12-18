@@ -56,3 +56,38 @@ export function trayCommands(command: (value: string) => Promise<void>) {
   }).catch(() => undefined);
   return () => { void off.then((remove) => remove?.()); };
 }
+
+/** Read the signed-in account's managed VPN eligibility. Never accepts a hub or account ID. */
+export interface VpnOffer {
+  id: string;
+  region: string;
+  model: 'managed' | 'owned' | 'byoc';
+  cpu: number;
+  memory_mib: number;
+  disk_gib: number;
+  stock: 'available' | 'unavailable' | 'unknown';
+  monthly_usd_cents: number | null;
+}
+export interface VpnReview {
+  selection: { request: string; offer: string; revision: string; workload: 'vpn' };
+  expires_at: number;
+  remove_at: number;
+  maximum_usd_cents: number;
+}
+export interface ManagedReceipt {
+  version: number;
+  request: string;
+  state: string;
+  remove_at: number;
+  target_key?: string;
+}
+export function vpnOperation(operation: { action: 'status' | 'terminate'; request: string } |
+  { action: 'provision'; request: string; offer: string; revision: string }): Promise<ManagedReceipt> {
+  return invoke('cloud_vpn_operation', { operation });
+}
+
+export function managedVpnAvailability(): Promise<{
+  version: number; reason: string; offers: VpnOffer[]; expires_at: number; vpn_review?: VpnReview; can_order: false;
+}> {
+  return invoke('cloud_hub_vpn');
+}

@@ -51,7 +51,7 @@ async fn a2r_saved_request_recovers_in_a_new_cli_process(pool: PgPool) {
             .unwrap();
     let file = folder.path().join("request.json");
     let path = file.to_str().unwrap();
-    let queued = queue(&cli, &repository, path).await;
+    let queued = follow::submit(&cli, &repository, path).await;
     assert_eq!(queued.code, 0, "{queued:?}");
     let saved = std::fs::read_to_string(&file).unwrap();
     assert!(!saved.contains(&token));

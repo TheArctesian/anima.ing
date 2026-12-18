@@ -49,12 +49,16 @@ fn th200_a_list_of_references_fits() {
 fn th200_a_reference_with_a_bad_field_is_refused() {
     let mut bad_program = reference("a1", "t");
     bad_program["program"] = json!("cursor");
+    // Grok is a source of the counts of AU-20 only: K8 Section 13 names two programs.
+    let mut grok = reference("a1", "t");
+    grok["program"] = json!("grok");
     let mut backwards = reference("a1", "t");
     backwards["activityAt"] = json!("2026-11-08T08:00:00Z");
     let mut path = reference("a1", "t");
     path["repository"] = json!("/home/someone/work/app");
     for row in [
         bad_program,
+        grok,
         backwards,
         path,
         reference("a/b", "t"),

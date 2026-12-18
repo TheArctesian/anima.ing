@@ -131,6 +131,23 @@ async fn ais_020_agents_usage_sends_the_filter_and_days_and_prints_k1_json() {
 }
 
 #[tokio::test]
+async fn au_20_agents_usage_takes_the_source_grok_and_names_its_rows_grok() {
+    let hub = FakeHub::start().await;
+    let mut answer = usage();
+    answer["agentUsage"]["rows"] = json!([row(Some((MAC, "mac-office-1")), Some("GROK"), None)]);
+    hub.answer("AgentUsage", data(answer));
+    let run = hub.operator(TOKEN).run("agents usage --source grok").await;
+    run.succeeds();
+    let lines: Vec<&str> = run.stdout.lines().collect();
+    assert!(
+        lines[1].contains("Grok") && lines[1].contains("no price"),
+        "{}",
+        run.stdout
+    );
+    assert_eq!(hub.sent("AgentUsage")["filter"]["source"], json!("GROK"));
+}
+
+#[tokio::test]
 async fn ais_020_agents_usage_refuses_days_with_since_or_a_bad_until() {
     let hub = FakeHub::start().await;
     for flags in [

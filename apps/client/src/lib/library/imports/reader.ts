@@ -123,7 +123,7 @@ export function imported(row: Row, provider: string, existing?: Book): Book {
         ...blank(),
         title: row.title,
         author: row.author,
-        format: provider === 'Audible' ? 'audio' : 'physical',
+        format: provider === 'Audible' ? 'audio' : provider === 'Kindle' ? 'ebook' : 'physical',
         isbn: row.isbn || null,
         ...(provider === 'Texts' ? row.details : {}),
       };

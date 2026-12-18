@@ -6,11 +6,12 @@ import subprocess
 import tempfile
 import unittest
 import re
-from feed import EVERY, FEED, SETS, USER_AGENT, feed_url, validate, verify
+from feed import EVERY, FEED, SETS, USER_AGENT, choose, feed_url, listing_url, validate, validate_listing, verify
 from package import lifetime
 
 ROOT = Path(__file__).resolve().parents[2]
 CASES = json.loads((ROOT/'crates/anima-os-update/tests/feed-cases.json').read_text())
+LISTING = json.loads((ROOT/'crates/anima-os-update/tests/feed-2-cases.json').read_text())
 
 
 class SharedRules(unittest.TestCase):
@@ -26,6 +27,28 @@ class SharedRules(unittest.TestCase):
                 except (ValueError, KeyError, TypeError):
                     accepted = False
                 self.assertEqual(accepted, case['accept'])
+
+    def test_the_publisher_decides_each_shared_format_2_case_as_the_updater_does(self):
+        for case in LISTING['cases']:
+            payload = dict(LISTING['base'], **case.get('set', {}))
+            for field in case.get('remove', []):
+                del payload[field]
+            with self.subTest(case['name']):
+                try:
+                    validate_listing(payload, case['now'], case.get('feed'))
+                    accepted = True
+                except (ValueError, KeyError, TypeError):
+                    accepted = False
+                self.assertEqual(accepted, case['accept'])
+
+    def test_a_format_2_device_takes_the_lowest_floor_above_it_else_the_target(self):
+        floor = dict(LISTING['base']['target'], version='20261101000000',
+                     url=FEED.rsplit('/', 1)[0] + '/20261101000000/system.nar.xz')
+        listing = dict(LISTING['base'], floors=[floor])
+        self.assertEqual(choose(listing, '20261001000000')['version'], '20261101000000')
+        self.assertEqual(choose(listing, '20261101000000')['version'], '20261121000000')
+        self.assertEqual(choose(listing, None)['version'], '20261101000000')
+        self.assertEqual(listing_url(), 'https://releases.anima.ing/os/preview/x86_64-linux/feed-2.json')
 
     def test_the_publisher_names_itself_as_the_device_updater_does(self):
         source = (ROOT/'crates/anima-os-update/src/feed.rs').read_text()

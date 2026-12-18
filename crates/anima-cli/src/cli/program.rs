@@ -14,6 +14,8 @@ pub enum ProgramCommand {
     },
     /// The plan of your Anima.ing account, its price, this month's use and the invoice (login, logout).
     Billing(billing::BillingArgs),
+    /// Discover owned, connected and managed resources or follow an existing order.
+    Cloud(crate::cloud::CloudArgs),
     /// Named hubs (list, add, use, remove).
     Context {
         #[command(subcommand)]
@@ -36,6 +38,7 @@ impl ProgramCommand {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
             Self::Auth { command } => command.run(invocation).await,
+            Self::Cloud(args) => args.run(invocation).await,
             Self::Billing(args) => args.run(invocation).await,
             Self::Context { command } => command.run(invocation),
             Self::Api(args) => args.run(invocation).await,

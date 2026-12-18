@@ -210,6 +210,7 @@ const fn source_name(source: &AgentSource) -> &'static str {
     match source {
         AgentSource::CLAUDE_CODE => "Claude Code",
         AgentSource::CODEX => "Codex",
+        AgentSource::GROK => "Grok",
         AgentSource::Other(_) => "other",
     }
 }
