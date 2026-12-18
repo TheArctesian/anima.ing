@@ -38,6 +38,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-442 | Library on a phone and live accounts (XP-13) | Camera, local model, Files and test accounts | Open |
 | HT-441 | Additional local runners (C3-RUNNERS) | Linux CUDA device, verified local artifacts and a user systemd session | Open |
 | HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
+| HT-NEW-claudelimits | The limits of a Claude Code account in Agent usage and in the Limits button of Code with no thread started (AU-19) | A computer with the daemon and the runner of threads of the branch `agents/agent-limits`, Claude Code 2.1.341 or newer signed in to a Claude subscription, a hub of that branch | Open |
 | HT-438 | Local Hub update across rollback history migration 1134 (H128, ROL-036) | Isolated desktop, two reviewed builds, disposable local database, release reviewer and database owner | Open |
 | HT-436 | The Devices load in the desktop shell no longer writes a long answer out as text only to drop it (FAS-004, FND-007, run "faster and smaller") | A debug or inspectable build of the desktop application signed in to a disposable hub with a fleet whose Devices answer is above 1,000,000 characters (about 20 devices with 10 checks each, or the fleet of the run), and the same build of the parent commit | Open |
 | HT-434 | The launch of the real Tauri window to real device rows (FAS-004, run "faster and smaller") | A computer with a graphical session or Xvfb, ffmpeg, a build of the desktop application signed in to a disposable hub that holds a fleet | Open |
@@ -11017,6 +11018,27 @@ Steps, with the hub, the daemon and the runner of threads of this branch:
    Codex card of that computer. Expected: it still shows; no push of that computer fails.
 5. Read the log of the daemon, of the runner of threads and of the hub. Expected: no email address and no name of an
    organization.
+
+Result: Open.
+
+## HT-NEW-claudelimits — The limits of a Claude Code account with no thread (AU-19)
+
+Status: Open. Plan: AU-19 of [extensions-plan.md](plans/extensions-plan.md); AIS-022, THR-149, DEF-019.
+
+Built on the branch `agents/agent-limits`. When the runner of threads asks Claude Code for its account, it now also sends
+the control request `get_usage` after `initialize`, as T3 Code does, and keeps the windows of the answer (`five_hour`,
+`seven_day`, `seven_day_opus`, `seven_day_sonnet` and the weekly window of each model). The tests used answers with
+made-up values in the shape measured with Claude Code 2.1.341 on 2026-12-17; they did not use a real account, a real hub,
+or a Claude Code version that does not know `get_usage`.
+
+Steps, with the hub, the daemon and the runner of threads of this branch:
+
+1. Restart the runner of threads. Start no thread of Claude Code. Wait 35 minutes.
+2. Open Agent usage and look at the Claude Code card of "By account". Expected: one bar for each limit window of the
+   plan (for example "7 days"), with the same percent as `/usage` in Claude Code, and its reset time.
+3. In Code, open the Limits button of the tool row. Expected: the Claude Code account shows the same bars.
+4. Run `anima agents usage`. Expected: the line of the Claude Code account names its windows, not "no limit reported".
+5. Read the log of the daemon and of the runner of threads. Expected: no email address and no name of an organization.
 
 Result: Open.
 
