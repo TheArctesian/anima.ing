@@ -9575,3 +9575,9 @@ This is an exception to the rule that no token is read for Agent usage (AIS-022)
 address only. The token goes only to `https://cli-chat-proxy.grok.com/v1/billing` over HTTPS. It never goes to the hub,
 a log, an error, a report or a file of Anima.ing. A security review (CAP-025) comes before the merge of AU-21.
 
+- AIS-022 of [extensions-plan.md](plans/extensions-plan.md) changes: it names this exception, and the identifier of a
+  Grok account is the `user_id` of the grok.com sign-in, else its email address in lower case.
+- K8 Section 4 (`contracts/daemon-push.md`) changes by this ruling (CON-001): an entry of `accounts` can have the source
+  `grok`, with one limit of its plan, and the section says which file and fields the daemon reads and how it sends the
+  request. It uses a source and members that exist, so the contract keeps its version.
+

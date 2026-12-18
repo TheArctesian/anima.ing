@@ -35,6 +35,9 @@ They are optional members and a wider read of the same files, so they need no ne
 The source `grok` of `agentUsage` and the read of the session files of Grok (Section 4) were added by R-NEW-grokusage
 (the operator, 2026-12-17: "go t3 code does it, but yet add grok"; AU-20; CON-001). A hub older than it drops a session
 day of a source that it does not know, so they need no new version of this contract.
+The account of Grok in `agentUsage.accounts`, with the limit of its plan, and the read of the token of the Grok sign-in for
+that one billing address (Section 4) were added by R-NEW-groklimits (the operator, 2026-12-17: "b"; OD-E38, AU-21;
+CON-001). They use a source and members that exist, so they need no new version of this contract.
 Section 12 (the key of a device: the member `hub` of `Enrolled`, the member `key` of the enrolment and of the
 renewal, the route `POST /daemon/v1/device-key`, the member `rotateKey` of `Accepted`, the header `Anima-Signature`
 on each route after the enrolment, and the refusal `SIGNATURE_REFUSED`) was added by R-750 (operator, 2026-12-05;
@@ -440,7 +443,8 @@ Request:
   carries the crate version. Absent means a daemon older than R-122, and a hub older than R-122 ignores it.
 - `agentUsage`: optional (R-135; AIS-018, AIS-019). The use of the AI agent programs on the device: counts
   only, never the text of a session, a title, the path of a folder, a login, a token, or the identifier of an
-  account (AIS-018, AIS-022). Its member `accounts` gives the key, the email address, the plan and the limits
+  account (AIS-018, AIS-022). The token of the Grok sign-in that the daemon reads for the limit of a Grok plan
+  (R-NEW-groklimits, below) is never in it. Its member `accounts` gives the key, the email address, the plan and the limits
   of an account, and nothing else of it (THR-149). Absent means "nothing new": a daemon older than R-135 sends none and a hub
   older than R-135 ignores it, so the change needs no `/daemon/v2/`.
   - `state` says what the daemon can read: `reading` (it reads the session files of its user),
@@ -494,7 +498,8 @@ Request:
       `<source>:<identifier>` with the account salt as the key, where `<identifier>` is the identifier that
       the vendor gives the account (Codex: `account/read` or `creator_account_id` of a rollout; Claude
       Code, R-785: the `email` of the member `account` of its answer to `initialize`, in lower
-      case, a line feed, and the `organization` of the same member, as Claude Code gives it). Never the
+      case, a line feed, and the `organization` of the same member, as Claude Code gives it; Grok,
+      R-NEW-groklimits: the `user_id` of the grok.com sign-in below, else its `email` in lower case). Never the
       identifier itself, and never the organization of a Claude Code account. The key is the
       stable identifier of the account at the hub: the hub groups devices by it.
     - `address`: optional (THR-149), the email address that the program is signed in with, as the program
@@ -510,7 +515,8 @@ Request:
       an error text or diagnostics (LOG-007); the hub deletes it with its account.
     - `plan`: optional, 1 to 32 bytes of `[A-Za-z0-9 ._-]`: the name of the plan as the program states it.
     - `limits` holds 0 to 8 entries with unique `window` names: `window`, 1 to 32 bytes of
-      `[a-z0-9_ ]` (`five_hour`, `seven_day`, `300 min`); `usedPercent`, optional, a whole number from 0
+      `[a-z0-9_ ]` (`five_hour`, `seven_day`, `300 min`; for Grok `weekly`, `monthly` or `subscription`, the kind
+      of its current period); `usedPercent`, optional, a whole number from 0
       to 100; `resetsAt`, optional, a K8 time (Section 1); `reached`, true when the program said that the
       limit is reached.
     - Each entry replaces the earlier report of the same device, `source` and `key`. A present list is the whole
@@ -531,13 +537,27 @@ Request:
     exclusions and to find the repository; it never opens another file of `<grok>`), and of the nearest folder at or
     above each working folder that has a `.git`, and is below the home folder, only its `.git` link, the
     `commondir` file of a worktree and the git `config` file (AIS-022). It never opens a credential or
-    settings file of the programs. It opens each of these files without following a symbolic link
+    settings file of the programs, with one exception below. It opens each of these files without following a symbolic link
     (`O_NOFOLLOW`), and only a regular file. It follows the folder that a `gitdir:` line or a
     `commondir` file names only when that folder is below the home folder, outside the guarded folders
     below, and is the same folder when every link on its path is resolved (AU-5 security review);
     else the session has no `repository`. On macOS it reads no git file under `~/Documents`,
     `~/Desktop`, `~/Downloads` or `~/Library/Mobile Documents`, so the system asks the operator for no
     access; such a session has no `repository`.
+  - The account of Grok (R-NEW-groklimits, OD-E38, AU-21): when `sendAccounts` is true, once in each read of the
+    accounts (every 15 minutes) a daemon on Linux or macOS opens `<grok>/auth.json`, with no link followed, only when
+    it is a regular file of mode 0600 of its user and of at most 64 KiB. Of it the daemon reads only the entry
+    `https://accounts.x.ai/sign-in` (the grok.com sign-in, as Grok 1.0.106 documents it): its `key` (the token), its
+    `user_id`, its `email` and its `expires_at`; it skips each other entry and field. With a token that has not
+    expired and an identifier, it sends one `GET https://cli-chat-proxy.grok.com/v1/billing?format=credits` with the
+    headers of the Grok program (`Authorization: Bearer`, `x-xai-token-auth`, `x-grok-client-version`, `User-Agent`):
+    over HTTPS with the web roots of the system, with no proxy and no redirect, and it waits at most 15 seconds and
+    reads at most 64 KiB of the answer. The token goes to that host only: never in a batch, a log line, an error text
+    or a file, and it is wiped from memory after the request. Of the answer the daemon reads only
+    `config.creditUsagePercent` and `config.currentPeriod` (`type`, `start`, `end`), as T3 Code reads them: one limit
+    whose `window` is the kind of the period, whose `usedPercent` is the share (0 for a weekly or monthly period with no
+    share whose start is before its end) and whose `resetsAt` is the end. The entry has no `plan` and no `profile`. A
+    failed request sends the account with no limit; no usable sign-in sends no entry of `grok`.
   - The folders of the profiles (R-788): the daemon reads the record of its runner only when it is a
     regular file of mode 0600 of its user, of at most 8 MiB, and takes at most 6 profiles that keep the rules of a
     profile (R-784). It leaves out a folder that does not exist and, on macOS, a folder under one of the guarded
