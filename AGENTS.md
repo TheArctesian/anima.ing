@@ -349,7 +349,8 @@ under `main`, the one branch whose caches each branch can read; they write no ca
 
 The gates run in this order and stop at the first failure: `cargo fmt --check`,
 `cargo clippy --all-targets -- -D warnings`, `cargo nextest run --workspace` (with a throwaway PostgreSQL 17, R-009),
-`cargo test --workspace --doc`, `cargo test --workspace --test pinning`, the six Go gates of `link/`
+`cargo test --workspace --doc`, `cargo test --workspace --test pinning`, the version gates of U9
+(`bun deploy/bin/version-gates.ts`, with a throwaway PostgreSQL 17; `gates:fast` leaves them to GitHub), the six Go gates of `link/`
 (`gofmt`, `go vet`, `staticcheck`, `revive`, `go test -race`, `go build`), `bun install --frozen-lockfile`,
 `bun run lint`, `bun run check`, `bun run test`, `bun run --cwd apps/client build`,
 `bun run quality:limits`, `bun run quality:names`, `bun run quality:imports`, `bun run quality:documents`,

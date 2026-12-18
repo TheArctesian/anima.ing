@@ -160,6 +160,14 @@ pub async fn close_stale(db: &PgPool, now: DateTime<Utc>) -> Result<u64, Error> 
     end::close_stale(db, now).await
 }
 
+/// The number of live sessions of the hub, of each operator: a restart of the hub ends them (UPD-003, ROL-020).
+///
+/// # Errors
+/// A failed query.
+pub async fn live_total(db: &PgPool) -> Result<i64, Error> {
+    store::live_total(db).await
+}
+
 /// Ends what a previous process left open before it returns the `Live` that issues tickets (R-040, D-13).
 ///
 /// # Errors

@@ -139,3 +139,21 @@ async fn log_006_r_016_runtime_role_reads_and_writes_session_tables(pool: PgPool
         .unwrap();
     assert_eq!(page.rows.len(), 2);
 }
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../tests/fixtures", scripts("devices"))
+)]
+async fn upd_003_each_live_session_of_the_hub_counts_and_an_ended_one_does_not(pool: PgPool) {
+    assert_eq!(crate::fleet::sessions::live_total(&pool).await.unwrap(), 0);
+    let mut conn = pool.acquire().await.unwrap();
+    let ended = start(&mut conn, 4, 0).await;
+    start(&mut conn, 5, 1).await;
+    start(&mut conn, 6, 2).await;
+    let end = SessionEnd {
+        at: now() + TimeDelta::minutes(3),
+        reason: EndReason::Operator,
+    };
+    assert!(store::end(&mut *conn, ended, end).await.unwrap().is_some());
+    assert_eq!(crate::fleet::sessions::live_total(&pool).await.unwrap(), 2);
+}

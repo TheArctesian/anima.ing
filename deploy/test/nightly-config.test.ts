@@ -47,7 +47,8 @@ test("the staging call forwards every nightly credential by name", () => {
   const caller = Bun.YAML.parse(staging) as {
     jobs: Record<string, { uses?: string; secrets?: Record<string, string> }>;
   };
-  const { publish, ...calledJobs } = called.jobs;
+  // The two jobs that mint the nightly session hold the parent token of the bucket (task U2 adds the daemon).
+  const { publish, "daemon-publish": daemonPublish, ...calledJobs } = called.jobs;
   const names = [...new Set(Array.from(JSON.stringify(calledJobs).matchAll(/\bsecrets\.([A-Z][A-Z0-9_]+)\b/g), (match) => match[1]))].sort();
   const call = Object.values(caller.jobs).find((job) => job.uses === "./.github/workflows/nightly.yml");
   const bindings = call?.secrets ?? {};
@@ -55,11 +56,13 @@ test("the staging call forwards every nightly credential by name", () => {
   const parent = ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"];
   expect(Object.keys(called.on.workflow_call.secrets ?? {}).sort()).toEqual([...names, ...parent].sort());
   expect(Object.keys(bindings).sort()).toEqual([...names, ...parent].sort());
-  expect(publish.environment).toBe("release-publish");
-  const parentSteps = publish.steps?.map((step) =>
-    parent.filter((name) => Object.values(step.env ?? {}).some((value) => value.includes(`secrets.${name}`))),
-  ).filter((step) => step.length > 0);
-  expect(parentSteps).toEqual([parent]);
+  for (const holder of [publish, daemonPublish]) {
+    expect(holder?.environment).toBe("release-publish");
+    const parentSteps = holder?.steps?.map((step) =>
+      parent.filter((name) => Object.values(step.env ?? {}).some((value) => value.includes(`secrets.${name}`))),
+    ).filter((step) => step.length > 0);
+    expect(parentSteps).toEqual([parent]);
+  }
   for (const name of Object.keys(bindings)) {
     expect(bindings[name]?.replace(/\s/g, "")).toBe("$" + "{{secrets." + name + "}}");
   }

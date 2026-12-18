@@ -56,6 +56,7 @@ fn main() -> ExitCode {
         Command::Update { place, tree } => update(&place, tree),
         Command::Remove(place) => remove(&place),
         Command::Status(place) => status(&place),
+        Command::Busy(place) => busy(&place),
         Command::Start(place) => start_or_stop(&place, true),
         Command::Stop(place) => start_or_stop(&place, false),
         Command::Copy { place, tree, to } => copy(&place, tree, &to),
@@ -248,6 +249,13 @@ fn status(place: &Place) -> Result<ExitCode, Failure> {
         last: state::read(&folders.state_file()),
     };
     println!("{}", serde_json::to_string(&status)?);
+    Ok(ExitCode::SUCCESS)
+}
+
+/// One JSON line of counts, or `null` when the hub does not run (UPD-003).
+fn busy(place: &Place) -> Result<ExitCode, Failure> {
+    let busy = anima_local_hub::busy::read(&place.folders()?)?;
+    println!("{}", serde_json::to_string(&busy)?);
     Ok(ExitCode::SUCCESS)
 }
 
