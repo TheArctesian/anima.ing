@@ -70,5 +70,6 @@ mod automatic;
 #[cfg(unix)]
 mod checkout;
 mod desktop;
+mod privacy;
 
 mod recovery;
