@@ -12,9 +12,9 @@ it('ROL-022: one row for each device with an update, by name, with its version a
 
 it('ROL-028: Hold becomes Release hold on a held machine; a machine of Anima OS takes no hold', () => {
   const [held, os, rolled] = machineRows([
-    machine('h', 'h', 'HELD', {}, { held: true }),
+    machine('h', 'h', 'HELD', { held: true }),
     machine('o', 'o', 'UPDATED_WITH_ANIMA_OS'),
-    machine('r', 'r', 'ROLLED_BACK', {}, { cause: 'NO_CHECK' }),
+    machine('r', 'r', 'ROLLED_BACK', { cause: 'NO_CHECK' }),
   ]);
   expect(held?.holdLabel).toBe('Release hold');
   expect(os?.holdLabel).toBeNull();
@@ -22,7 +22,7 @@ it('ROL-028: Hold becomes Release hold on a held machine; a machine of Anima OS 
 });
 
 it('ROL-032: Try again shows for Rolled back and Refused only, with the cause in the state', () => {
-  const rows = machineRows([machine('r', 'r', 'ROLLED_BACK', {}, { cause: 'START_FAILED' }), machine('f', 'f', 'REFUSED', {}, { cause: 'NO_SPACE' }), machine('u', 'u', 'UPDATING')]);
+  const rows = machineRows([machine('r', 'r', 'ROLLED_BACK', { cause: 'START_FAILED' }), machine('f', 'f', 'REFUSED', { cause: 'NO_SPACE' }), machine('u', 'u', 'UPDATING')]);
   expect(rows.map((row) => [row.name, row.canTryAgain, row.state])).toEqual([
     ['f', true, 'Refused: there is no space for the new file'],
     ['r', true, 'Rolled back: the new version did not start'],

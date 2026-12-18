@@ -43,7 +43,7 @@ const button = (label: string, root: ParentNode = document.body): HTMLButtonElem
   return found;
 };
 const sent = (operation: string) => hub.sent.filter((request) => request.operation === operation);
-const text = (root: ParentNode = document.body) => root.textContent.replace(/\s+/g, ' ');
+const text = (root: Element = document.body) => root.textContent.replace(/\s+/g, ' ');
 const dialog = (): HTMLElement => {
   const found = document.querySelector<HTMLElement>('[role="dialog"]');
   if (found === null) throw new Error('no dialog');
@@ -162,7 +162,7 @@ it('ROL-022: Pause sends the pause, and Stop and Roll back each ask first', asyn
 });
 
 it('ROL-027: a rollout that stopped for a machine names it and its cause, and offers Continue and Roll back', async () => {
-  const machines = [machine('b', 'bravo', 'ROLLED_BACK', {}, { cause: 'START_FAILED' })];
+  const machines = [machine('b', 'bravo', 'ROLLED_BACK', { cause: 'START_FAILED' })];
   const target = await open({
     MachineUpdates: read({ rollout: rollout({ state: 'STOPPED', stoppedFor: 'b' }) }, machines),
     PauseRollout: ok({ pauseRollout: rollout() }),
@@ -185,7 +185,7 @@ it('ROL-039: after the end, the last rollout stays with one summary line', async
 });
 
 it('ROL-028, ROL-032: a row has Hold, or Release hold, and Try again for a rolled-back machine, each sent to the hub', async () => {
-  const machines = [machine('r', 'rolled', 'ROLLED_BACK', {}, { cause: 'NO_CHECK' }), machine('h', 'held', 'HELD', {}, { held: true })];
+  const machines = [machine('r', 'rolled', 'ROLLED_BACK', { cause: 'NO_CHECK' }), machine('h', 'held', 'HELD', { held: true })];
   const target = await open({
     MachineUpdates: read({}, machines),
     HoldDeviceUpdate: ok({ holdDeviceUpdate: machines[0]?.update }),

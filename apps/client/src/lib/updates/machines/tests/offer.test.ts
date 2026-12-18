@@ -4,7 +4,7 @@ import { bannerLine } from '../banner/banner';
 import { FIXTURE_MACHINES, machine, rollout } from './machines.fixture';
 
 it('ROL-022: the offer is the highest release that a machine shows as "Update available", and its machines', () => {
-  const offer = offerFor([...FIXTURE_MACHINES, machine('n', 'newer', 'AVAILABLE', {}, { available: '0.3.0' })], null);
+  const offer = offerFor([...FIXTURE_MACHINES, machine('n', 'newer', 'AVAILABLE', { available: '0.3.0' })], null);
   expect(offer?.version).toBe('0.3.0');
   expect(offer?.takers.map((each) => each.name)).toEqual(['newer']);
   expect(offerFor(FIXTURE_MACHINES, null)?.takers.map((each) => each.name)).toEqual(['alpha', 'bravo', 'charlie', 'hub-box']);
@@ -39,5 +39,5 @@ it('UPD-004: the banner says the version and the number of machines, only while 
 
 it('UPD-004: closing the banner hides it for that version, and a newer release shows it again', () => {
   expect(bannerLine(FIXTURE_MACHINES, null, '0.2.5')).toBeNull();
-  expect(bannerLine([machine('n', 'newer', 'AVAILABLE', {}, { available: '0.3.0' })], null, '0.2.5')?.version).toBe('0.3.0');
+  expect(bannerLine([machine('n', 'newer', 'AVAILABLE', { available: '0.3.0' })], null, '0.2.5')?.version).toBe('0.3.0');
 });

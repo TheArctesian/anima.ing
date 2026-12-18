@@ -47,7 +47,7 @@ it('ROL-026: while the step before has not passed its check, the line says so; a
 
 it('ROL-027: a rollout that stopped for a machine says which machine and why, and offers Continue and Roll back', () => {
   const stopped = rollout({ state: 'STOPPED', stoppedFor: 'b' });
-  const list = [machine('b', 'bravo', 'ROLLED_BACK', {}, { cause: 'NO_CHECK' })];
+  const list = [machine('b', 'bravo', 'ROLLED_BACK', { cause: 'NO_CHECK' })];
   expect(stoppedLine(stopped, list)).toBe('The rollout stopped for bravo. Rolled back: the new version passed no check in 3 minutes.');
   expect(stoppedLine(rollout(), list)).toBeNull();
   expect(allowed(stopped)).toEqual({ pause: false, continues: true, stop: false, rollBack: true });

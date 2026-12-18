@@ -10,7 +10,8 @@ export function update(state: MachineUpdate['state'], extra: Partial<MachineUpda
   return { state, cause: null, told: null, available: null, tries: null, held: false, ...extra };
 }
 
-export function machine(id: string, name: string, state: MachineUpdate['state'], extra: Partial<Machine> = {}, more: Partial<MachineUpdate> = {}): Machine {
+/** `more` changes the update of the machine; spread the result to change another field. */
+export function machine(id: string, name: string, state: MachineUpdate['state'], more: Partial<MachineUpdate> = {}): Machine {
   const available = state === 'AVAILABLE' ? '0.2.5' : null;
   return {
     id,
@@ -21,7 +22,6 @@ export function machine(id: string, name: string, state: MachineUpdate['state'],
     daemonVersion: '0.2.4',
     daemonBuild: { versionKnown: true, updater: 'UNIT' },
     update: update(state, { available, ...more }),
-    ...extra,
   };
 }
 
@@ -57,8 +57,8 @@ export const FIXTURE_UPDATES: Updates = {
 export const FIXTURE_MACHINES: readonly Machine[] = [
   machine('a', 'alpha', 'AVAILABLE'),
   machine('b', 'bravo', 'AVAILABLE'),
-  machine('c', 'charlie', 'AVAILABLE', { metricsStale: true }),
-  machine('h', 'hub-box', 'AVAILABLE', { kind: 'hub' }),
+  { ...machine('c', 'charlie', 'AVAILABLE'), metricsStale: true },
+  { ...machine('h', 'hub-box', 'AVAILABLE'), kind: 'hub' },
   machine('d', 'delta', 'UP_TO_DATE'),
   { ...machine('x', 'no-daemon', 'UP_TO_DATE'), update: null },
 ];
