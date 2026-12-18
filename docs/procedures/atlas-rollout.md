@@ -78,3 +78,52 @@ A shared IP or an assigned site alone cannot verify a physical position.
    Do not roll a hub back to code that ignores consent watermarks while reporters
    are active. Keep the new schema, pause reporting and restore compatible code
    before resuming. Never restore old observations over a withdrawal.
+
+## How the evidence reaches the map
+
+A successful authenticated monitoring push carries the reporter's capabilities.
+The hub answers with the current policy. An old reporter can keep sending metrics.
+A capable reporter samples off the monitoring path and submits the original
+observation time. A location failure rolls back to a savepoint. The response tells
+the reporter to retry the location even when it acknowledges the metrics.
+
+The hub retains a direct observation for five minutes as current and up to seven
+days as last known. Retention starts at measurement. Disabling automatic location
+purges the observation. The enrollment-bound watermark prevents replay. Replacement
+and revocation retire dependent evidence. Pin and site records remain separate.
+The automatic preview orders fresh GPS, system, cloud, trusted network, assigned
+Place and public network evidence ahead of stale fixes. A radius describes
+uncertainty. Neither a cloud region nor a network estimate identifies a building.
+
+The hub matches short-lived gateway tokens within its own random namespace.
+A consenting phone without gateway access can browse on foreground Wi-Fi for
+encrypted announcements from a consenting desktop on that network. Check that
+denying optional local discovery leaves direct phone measurement available.
+No listener, public IP lookup or systemd exception is needed on a receiving
+AnimaOS node. An isolated phone without an announcing peer cannot prove membership.
+A recent announcement can be relayed, so a match alone never establishes location.
+Withdrawal or loss of corroboration removes inheritance. There is no persistent
+copy of another person's coordinates on the receiving device. If a receiver lacks
+any other evidence, it can become unmapped. Never clear a pin on the strength
+of an intermittent match.
+
+## Workstream record
+
+| Owner | Delivered |
+| --- | --- |
+| 1. Resolution | Timed evidence, confidence, movement, precedence and a preview independent of pins |
+| 2. Desktop | Core Location, Windows location, GeoClue, optional loopback gpsd and private daemon delivery |
+| 3. Mobile | Native Android and Apple reports, consent, movement, retry, secure signing and optional foreground browsing |
+| 4. Networks | Physical gateway checks, scoped tokens, corroboration and encrypted short-lived announcements |
+| 5. AnimaOS | Confined lookup policy, source and version packaging, image test assertions |
+| 6. Hosting | Region aliases, protected placement files, guarded metadata and the separate Incus image change |
+| 7. Hub and CLI | Migrations, map reads, consent, retention, atomic pin removal and personal-session restrictions |
+| 8. Security | Reviewed authorization, signature, replay, retention, sharing and enrollment boundaries |
+| 9. Experience | Map and device overview, previews, accessible bulk controls and English and Spanish evidence labels |
+| 10. Compatibility | Direct push negotiation, legacy checks and version output compatible with the updater |
+| 11. Acceptance | Disposable PostgreSQL fixtures, a thousand-device case and the 22-case installed matrix |
+| 12. Review | Independent implementation and follow-up reviews of withdrawal, stale state, mobile opt-out and donor replay |
+
+The lead integrated these changes, connected signing and policy to the map, added
+a signed failure-injection test and retained all production overrides. No paid
+services, production writes or releases were used for this work.
