@@ -13696,3 +13696,20 @@ on, never the hub of production.
    `crates/catalogue/entries/immich/` with its example environment file and generated values. Expected: Immich
    starts, and in Administration, Jobs, "Smart Search" runs with the log of `immich-machine-learning` naming
    `CUDAExecutionProvider`.
+
+## HT-480 — A nightly client lists, shows, adds and changes the devices of an older hub (OS5-A7)
+
+Status: Open. Task OS5-A7 of [spare-computer-os.md](proposals/spare-computer-os.md), Section 18.3; R-790; DEV-001,
+DEV-006, MW-005.
+
+What the gates did not cover: a real hub that is older than OS5-A7 (for example 0.8.41 or older) and the nightly
+application that holds this change. Use a test device. Never change a production machine.
+
+1. Open the nightly application on a hub that is older than OS5-A7. Expected: the Devices page lists the devices,
+   with no "This hub is older than this application".
+2. Open a device. Expected: the device page loads; it shows no "Expected offline".
+3. Change the name of a test device, then change it back. Expected: each save succeeds once, and the name changes.
+4. Add a test device, then delete it. Expected: the device is added once.
+5. Stop the checks of a test device so that its status changes. Expected: the status changes, and no notice says
+   that the hub is older than this application.
+6. Write the results, with the versions of the hub and of the application, in the record of OS5-A7.

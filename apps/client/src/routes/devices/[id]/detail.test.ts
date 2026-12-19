@@ -14,6 +14,7 @@ function deviceId(text: string): DeviceId {
 
 const DEVICE = deviceId(ID);
 const NOW = () => new Date('2026-11-05T09:05:00Z');
+const UNSERVED = { code: 'unserved', message: 'This hub is older than this application. Update the hub to use this.' } as const;
 
 async function settle(): Promise<void> {
   for (let turn = 0; turn < 4; turn += 1) await Promise.resolve();
@@ -45,6 +46,18 @@ describe('Detail Expected offline (MW-005)', () => {
     await settle();
     expect(detail.device).toMatchObject({ status: 'DOWN', expectedOfflineUntil: null });
     expect(detail.liveError?.message).toBe('The hub did not answer.');
+  });
+
+  it('R-790: a hub older than this client shows the device without the newer members, and a status change is no error', async () => {
+    const newer = ['expectedOfflineUntil', 'daemonBuild', 'update'];
+    const older = Object.fromEntries(Object.entries(device({ name: 'nas' })).filter(([member]) => !newer.includes(member)));
+    const { fake, detail } = await started({ Device: UNSERVED, DeviceOnOlderHub: { device: older }, ExpectedOfflineOf: UNSERVED });
+    expect(detail.error).toBeNull();
+    expect(detail.device).toMatchObject({ name: 'nas', expectedOfflineUntil: null, daemonBuild: null, update: null });
+    fake.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: ID, status: 'DOWN', at: 'now' } });
+    await settle();
+    expect(detail.device).toMatchObject({ status: 'DOWN', expectedOfflineUntil: null });
+    expect(detail.liveError).toBeNull();
   });
 });
 
