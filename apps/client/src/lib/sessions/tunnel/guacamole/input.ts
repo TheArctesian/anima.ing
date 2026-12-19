@@ -62,6 +62,9 @@ export function paneKeyboard(pane: HTMLElement): PaneKeyboard {
       bound = undefined;
       // `reset` also stops the key-repeat timer, which would otherwise call the handlers after they are null.
       if (keyboard.onkeyup !== null) keyboard.reset();
+      // `reset` releases the keys but keeps its record of the modifiers, so the next key would not press again a modifier
+      // that is still down. A new record makes the next key send the state of the modifiers again (RA-061).
+      keyboard.modifiers = new Guacamole.Keyboard.ModifierState();
       keyboard.onkeydown = null;
       keyboard.onkeyup = null;
     },

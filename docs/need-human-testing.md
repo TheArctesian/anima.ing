@@ -13970,6 +13970,51 @@ Use a hub with Anima's gateway, a Windows device with RDP and a device with VNC;
    preset is still `balanced` in `anima device get`.
 5. On a hub with guacd, set the preset to `low` and open an RDP session. Expected: 16-bit colour and the effects of
    step 2; the Windows display scale is 100 %. The notice "connection unstable" does not offer "Use Low".
+## HT-NEW-heldkeys — No key stays down on the device after a session drops (RA-061)
+
+Status: Open. Task TRL-T9 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-061, R-NEW-trlbuildall.
+
+What is built: the relay of the hub records each key and each button that the client sends as down, and before it
+closes its connection to the gateway, for any reason, it sends their releases and then `disconnect`
+(`crates/hub/src/fleet/sessions/tunnel/relay/held.rs`, K4 Section 5). The client gives the keyboard a new record of
+the modifiers when the pane stops listening, so the next key after a reconnect or after the tab comes back sends
+the modifiers that are down again (`apps/client/src/lib/sessions/tunnel/guacamole/input.ts`).
+
+What the gates did not cover: a real device, a real phone and a real drop of the network. The tests use a fake
+guacd and a client that drops its socket.
+
+Use a Linux device with xrdp and a Linux device with x11vnc (the lab of RA-076 found that both keep a key down
+after a connection closes), a phone with the client, and a computer with the desktop client.
+
+1. On the phone, open a remote desktop session to the xrdp device and open a text editor there. Hold Shift on the
+   keyboard of the phone and turn on flight mode while you hold it. Wait until the session ends. Expected: on the
+   device, from a second session or at its own keyboard, letters you type are lower case.
+2. Do step 1 again with the x11vnc device. Expected: the same.
+3. On the computer, open a session to the xrdp device. Press the left mouse button on the title of a window, hold
+   it, and pull the network cable or turn off Wi-Fi. Wait until the session ends. Expected: on the device, the
+   window does not follow the pointer, and a click selects text as usual.
+4. On the computer, open a session. Hold Shift, switch to a different browser tab and back while you hold it, then
+   press Enter in a text editor of the device. Expected: the device gets Shift+Enter (for example, a line break in a
+   chat field that sends on Enter).
+
+## HT-NEW-relayqueue — The relay of the VPN keeps a burst of a remote screen (TRL-T10, OD-TRL2)
+
+Status: Open. Task TRL-T10 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); R-NEW-trlbuildall.
+
+What is built: `deploy/headscale/compose.yaml` sets `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024`. The relay of
+Headscale then keeps 1024 packets for each client in place of 32 before it drops a packet.
+
+What the gates did not cover: the VPS, a relayed path and a remote display. The tests read only the compose file.
+
+Do these steps only after the operator said yes to the change of the VPS in chat (VPS-005).
+
+1. On the VPS, in `/opt/anima/headscale`, run `docker compose up -d` and then
+   `docker compose exec headscale printenv TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH`. Expected: `1024`.
+2. Run `docker compose ps`. Expected: the service is `healthy` within 1 minute.
+3. On two devices whose path is "Relayed" (block UDP between them), open a remote desktop session and play a video
+   on the device in full screen for 1 minute. Expected: "Quality" in the session bar shows no lost frames that come
+   from the relay, and the picture does not stop for more than 1 second.
+
 ## HT-473 — The cloud places of a catalogue application with a real Anima.ing account (H195, H196)
 
 Status: Open. Tasks H195 and H196 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-060,
