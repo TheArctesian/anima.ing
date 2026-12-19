@@ -1,5 +1,7 @@
 # Immich 4.0.0: docker-compose.yml of the release v4.0.0 of immich-app/immich (commit 5442733f5),
 # read on 2026-12-19, changed only where the rules of a catalogue Compose file require it.
+# The digest of the database image is the pin of docker/docker-compose.yml at the same tag;
+# the release file names the tag only.
 services:
   immich-server:
     image: ghcr.io/immich-app/immich-server@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0
@@ -61,7 +63,7 @@ services:
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
   database:
-    image: ghcr.io/immich-app/postgres@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3
+    image: ghcr.io/immich-app/postgres@sha256:863f1c5e9c787db7f8f3e3317eec2207d64d56e4798ef66b5cc7462f11e5cef4
     environment:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_USER: ${DB_USERNAME}
