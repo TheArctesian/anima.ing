@@ -1,0 +1,20 @@
+# `anima update plan`: the steps that `anima update start` would keep now (OD-W72; ROL-023, ROL-025).
+query UpdatePlan($version: String!, $firstDeviceId: ID) {
+  rolloutPlan(version: $version, firstDeviceId: $firstDeviceId) {
+    version
+    refusal
+    steps {
+      machines {
+        deviceId
+        deviceName
+        connected
+        hubComputer
+      }
+    }
+    leftOut {
+      deviceId
+      deviceName
+      reason
+    }
+  }
+}

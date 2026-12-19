@@ -6,22 +6,19 @@ use serde_json::json;
 use super::{
     super::{
         aim::Phase,
-        model::{Machine, Release},
         push::continued,
-        steps::planned_steps,
+        steps::{Refusal, press},
         store::{self, Begun, Mark, Opening},
     },
     failed,
+    plan::{Facts, pressed},
     types::RolloutView,
 };
 use crate::{
     api_errors::{ErrorCode, begin, coded, commit, schema_dependency},
     fleet::{
         access::person_only,
-        builds::Version,
-        devices,
         events::{AuditAction, AuditTarget, Bus, Severity, Source, Trail, TrailEntry},
-        metrics,
     },
     ids::{DeviceId, RolloutId},
 };
@@ -45,65 +42,30 @@ fn entry(action: AuditAction, message: String, change: serde_json::Value) -> Tra
     }
 }
 
-/// `CONFLICT` while a rollout runs or is paused: one rollout at a time.
-/// Each machine as the rules read it at `now`, with the daemon tokens that ended (ROL-043).
-async fn machines_now(
-    db: &sqlx::PgPool,
-    now: chrono::DateTime<chrono::Utc>,
-) -> Result<Vec<Machine>> {
-    let recorded = store::machines(db).await.map_err(failed)?;
-    let devices: Vec<DeviceId> = recorded.iter().map(|machine| machine.device).collect();
-    let ended = metrics::ended_daemon_tokens(db, &devices, now)
-        .await
-        .map_err(crate::api_errors::internal)?;
-    let hubs = devices::hub_computers(db)
-        .await
-        .map_err(crate::api_errors::internal)?;
-    Ok(recorded
-        .iter()
-        .map(|machine| {
-            machine
-                .machine(now, ended.contains(&machine.device))
-                .on_hubs(&hubs)
-        })
-        .collect())
+/// The sentence of a refused press (ROL-022, ROL-025).
+fn refused(refusal: Refusal) -> async_graphql::Error {
+    match refusal {
+        Refusal::NoRelease => conflict("The hub holds no checked release of this version."),
+        Refusal::NoMachine | Refusal::FirstMachine => {
+            conflict("No machine can take this release now.")
+        }
+    }
 }
 
 /// Starts a rollout of `version` to each machine that can take it; the first machine is
-/// `first`, or the one that ROL-025 chooses.
+/// `first`, or the one that ROL-025 chooses. `CONFLICT` while a rollout runs or is paused: one
+/// rollout at a time.
 pub(super) async fn start(
     ctx: &Context<'_>,
     version: &str,
     first: Option<&ID>,
 ) -> Result<RolloutView> {
     person_only(ctx)?;
-    let version: Version = version.parse().map_err(|_| {
-        coded(
-            "The version is not MAJOR.MINOR.PATCH.",
-            ErrorCode::Validation,
-        )
-    })?;
-    let first = first
-        .map(|id| id.parse::<DeviceId>())
-        .transpose()
-        .map_err(|_| coded("No such device.", ErrorCode::NotFound))?;
+    let (version, first) = pressed(version, first)?;
     let trail = Trail::from_context(ctx)?;
     let db = crate::api_errors::pool(ctx)?;
-    let releases: Vec<Release> = store::held(db)
-        .await
-        .map_err(failed)?
-        .into_iter()
-        .map(|held| held.release)
-        .collect();
-    if !releases.iter().any(|release| release.version == version) {
-        return Err(conflict(
-            "The hub holds no checked release of this version.",
-        ));
-    }
-    let machines = machines_now(db, trail.now).await?;
-    let Some(steps) = planned_steps(&machines, version, &releases, first) else {
-        return Err(conflict("No machine can take this release now."));
-    };
+    let facts = Facts::read(db, trail.now).await?;
+    let steps = press(&facts.machines, version, &facts.held, first).map_err(refused)?;
     let mut tx = begin(ctx).await?;
     let begun = Begun {
         version,
