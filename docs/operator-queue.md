@@ -230,7 +230,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (445)
+## 4. Checks that only the operator can do (450)
 
 | Check | What |
 | --- | --- |
@@ -643,6 +643,11 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-NEW-openingwaits | The stages of a slow opening and Reconnect with no picture (TRL-006) |
 | HT-NEW-ownscreen | The desktop app asks before it shows its own screen (TRL-008) |
 | HT-NEW-copydetails | "Copy details" in the end panel (TRL-009) |
+| HT-NEW-sidebuttons | The Back and Forward buttons of a mouse do not end a session |
+| HT-NEW-inputmethod | Keys reach the device while an input method is on |
+| HT-NEW-devicepaste | A paste in the session keeps the device's own clipboard |
+| HT-NEW-rdpsmallest | An RDP session in a small pane has room for its windows |
+| HT-NEW-onewindow | A display session is open in one tab or window of the web client |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |
