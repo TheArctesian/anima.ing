@@ -5,7 +5,7 @@
 //! with synthetic rows, synthetic daemon reports and one synthetic public GGUF listing with complete hashes: no
 //! network, no file read and no download. A test that pins a gap says so in its assertion; a correction must change
 //! it. The tests also feed facts to [`evidence`], which is a MODEL of the proposed rule and not production code (its
-//! assumptions are in that file). Delete this module when the tests of T1 to T4 of the record land.
+//! assumptions are in that file). Delete this module when the tests of T1, T2, T4 and T5 of the record land.
 
 mod collisions;
 mod evidence;

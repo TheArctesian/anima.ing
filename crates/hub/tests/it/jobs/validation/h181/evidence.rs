@@ -11,7 +11,7 @@
 //! - The window is the 60 seconds of `MAX_REPORT_AGE` of the model-address route.
 //! - No K11 report reads the keep file of a node, so a persisted policy is never known.
 //!
-//! Delete this file with its module when the tests of T2 to T4 of the record land.
+//! Delete this file with its module when the tests of T2, T4 and T5 of the record land.
 
 use chrono::{DateTime, TimeDelta, Utc};
 use uuid::Uuid;
