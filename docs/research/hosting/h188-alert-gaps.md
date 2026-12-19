@@ -6,7 +6,7 @@
 | Version | 1 |
 | Date | 2026-12-18 |
 | Status | Review done. Disposable tests only. One question is the row OD-NEW-thresholdopenaftermute in the open decisions of the plan. The source, clock, delivery and permission reviews of Section 7 are not done: each is a proposed follow-up task (Section 9). |
-| Reviewed at | Branch `hosted/h188-alert-gaps` from `origin/hosted/h178-delivery-revalidation` at `8ea4e6c44` |
+| Reviewed at | Branch `hosted/h188-alert-gaps` from `origin/hosted/h178-delivery-revalidation` at `8ea4e6c44`, then merged with it at `170e964d7` (H193 to H196; no threshold file changed) |
 | Needs of the row | R-868 (accepted) and the H125 disposable tests (on the branch, all pass) |
 | Scope | R-868, R-906 and R-907: review and disposable tests. No external delivery, no host process access, no live CLI or MCP call, no contract change, no migration, no product code change. |
 | Language | ASD-STE100 Simplified Technical English (STE) |
@@ -302,6 +302,7 @@ The commands ran in the worktree with `DATABASE_URL` unset. The wrapper
 | `bun install --frozen-lockfile` | Passed (1470 packages). |
 | `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it -E 'test(/k8_threshold\|h188_/)' --no-fail-fast` | 34 tests run: 34 passed, 2038 skipped (the 24 H125 tests and the 10 H188 tests). Two earlier runs did not compile (an import of the test crate); the fault was corrected before this run. |
 | `CARGO_INCREMENTAL=0 cargo clippy -p anima-hub --tests -- -D warnings` | Passed, no warning. |
+| The same nextest command after the merge with `170e964d7` | 34 tests run: 34 passed, 2039 skipped. |
 | `cargo fmt --check -p anima-hub`, `git diff --check` | Passed. |
 | `bun run quality:limits`, `quality:names`, `quality:imports`, `quality:register`, `quality:documents` | Each passed. The register does not list OD-NEW-thresholdopenaftermute before the merge gives it a number. |
 | `df -h /` before each build | 112 GB to 143 GB free. |
