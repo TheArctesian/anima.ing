@@ -76,3 +76,35 @@ async fn k8_only_a_newer_valid_device_sample_replaces_the_last_observation(pool:
     assert_eq!(daemons.push(&token, &batch).await.0, StatusCode::NO_CONTENT);
     assert_eq!(stored(&pool).await, Some((latest, latest, json!([]))));
 }
+
+/// H180 negative control, not a guard: the latest observation names no enrollment. A new
+/// enrollment of the device keeps the sample of the replaced one, and a successor whose clock is
+/// behind cannot replace it, so the read stays unavailable after the 90 seconds. Change this test
+/// when a history contract binds the enrollment (Section 8 of the H180 record).
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn h180_a_new_enrollment_keeps_the_old_sample_and_an_earlier_clock_cannot_replace_it(
+    pool: PgPool,
+) {
+    let first = pushing_now(&pool).await;
+    let daemons = Daemons::at(&pool, first).await;
+    let replaced = daemons.token_for(PVE_01).await;
+    let item = json!({ "id": "a".repeat(64), "cpuPercent": 1.15, "memoryBytes": 23, "memoryLimitBytes": null });
+    let mut batch = cpu_batch(PVE_01, first, 5.0);
+    batch["containers"] = json!({ "at": time(first), "items": [item] });
+    assert_eq!(daemons.push(&replaced, &batch).await.0, StatusCode::NO_CONTENT);
+    let kept = Some((first, first, json!([item])));
+
+    let successor = daemons.token_for(PVE_01).await;
+    assert_ne!(replaced, successor);
+    assert_eq!(stored(&pool).await, kept);
+    // After 90 seconds by the Hub receipt time the kept sample is no longer current.
+    daemons.clock.advance(TimeDelta::seconds(100));
+    let mut batch = cpu_batch(PVE_01, first + TimeDelta::seconds(100), 6.0);
+    let behind = first - TimeDelta::seconds(10);
+    batch["containers"] = json!({ "at": time(behind), "items": [] });
+    assert_eq!(daemons.push(&successor, &batch).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(stored(&pool).await, kept);
+}
