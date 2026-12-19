@@ -18,6 +18,9 @@ pub(super) enum StartError {
         "rollback history upgrade held. Follow ROL-036 in docs/procedures/releases.md before running migrate --review-history"
     )]
     HistoryHold,
+    /// Names the version of the ledger row, never its SQL (ROL-070, LOG-007).
+    #[error("{0}: the way back to this release is the copy made before the update (ROL-036)")]
+    NewerLedger(#[from] anima_hub::fleet::rollout::ledger::Refusal),
     #[error("the database migrations failed")]
     Migrate(#[from] sqlx::migrate::MigrateError),
     #[error("invalid log setup")]
