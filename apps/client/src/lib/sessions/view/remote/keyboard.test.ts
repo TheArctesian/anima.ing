@@ -52,6 +52,44 @@ describe('The Back and the Forward button of a mouse over the pane', () => {
   });
 });
 
+describe('An input method on the computer (Japanese, Chinese, Korean)', () => {
+  const COMPOSING = { keyCode: 229 };
+
+  it('a key-down that the input method holds sends its physical key, and the key-up releases it', async () => {
+    const { target } = show();
+    const socket = await connectRemote();
+    const pane = remotePaneOf(target);
+    const down = keyOn(pane, 'keydown', { ...COMPOSING, key: 'Process', code: 'KeyK' });
+    keyOn(pane, 'keyup', { key: 'k', code: 'KeyK', keyCode: 75 });
+    keyOn(pane, 'keydown', { ...COMPOSING, key: 'Process', code: 'Space' });
+    keyOn(pane, 'keyup', { ...COMPOSING, key: 'Process', code: 'Space' });
+    expect(down.defaultPrevented).toBe(true);
+    expect(keysOf(socket)).toEqual([
+      [1, 0x6b],
+      [0, 0x6b],
+      [1, 0x20],
+      [0, 0x20],
+    ]);
+  });
+
+  it('a key with no keysym stays with the input method, and a key still held is released when the pane loses the keyboard', async () => {
+    const { target } = show();
+    const socket = await connectRemote();
+    const pane = remotePaneOf(target);
+    keyOn(pane, 'keydown', { ...COMPOSING, key: 'Process', code: 'Lang1' });
+    expect(keysOf(socket)).toEqual([]);
+    keyOn(pane, 'keydown', { ...COMPOSING, key: 'Process', code: 'KeyA', shiftKey: true });
+    remoteFlags.focused = false;
+    flushSync();
+    expect(keysOf(socket)).toEqual([
+      [1, 0x41],
+      [0, 0x41],
+    ]);
+    keyOn(pane, 'keyup', { key: 'A', code: 'KeyA', keyCode: 65 });
+    expect(keysOf(socket)).toHaveLength(2);
+  });
+});
+
 describe('D-8: the keyboard is bound only while visible, focused and connected', () => {
   it('D-8: a connected, visible and focused pane takes the focus and sends a press and its release', async () => {
     const { target } = show();

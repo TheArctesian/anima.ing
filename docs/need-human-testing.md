@@ -13533,3 +13533,28 @@ What the gates did not cover: a real mouse with side buttons, and what each brow
 1. With a mouse that has Back and Forward buttons, open an RDP session in the web client in Chrome. Press Back over
    the display, then Forward. Expected: the page stays, and the session stays open.
 2. Do step 1 in Firefox, in Safari, and in the desktop app on macOS and on Linux. Expected: the same result.
+
+## HT-NEW-inputmethod — Keys reach the device while an input method is on
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
+session (TailRemote `df80a73`); D-8.
+
+What is built: Guacamole.Keyboard 1.5.5 drops each key-down with `keyCode` 229, which a browser gives while an input
+method of the computer holds the key. The pane of an RDP or VNC session then sends the physical key itself, from
+`KeyboardEvent.code`: letters (capitals with Shift or Caps Lock), digits, the signs of the main block as on a US
+layout without Shift, Space, Enter, Backspace, Tab, Escape, Delete, Insert, Home, End, Page Up, Page Down and the
+arrows; and the release at its key-up (`apps/client/src/lib/sessions/tunnel/input-method/keys.ts`,
+`paneKeyboard` in `apps/client/src/lib/sessions/tunnel/guacamole/input.ts`). The input method of the device then
+makes the text. Other keys stay with the input method of the computer. Component tests with key-downs of `keyCode`
+229 prove the keys and their releases.
+
+What the gates did not cover: real input methods, which differ in each operating system and browser.
+
+1. On macOS, turn on the Japanese input method (Romaji). Open an RDP session to a Windows device in the web client in
+   Chrome, and open Notepad on the device. Type `konnichiha` and Enter. Expected: the letters reach the device (with
+   the Japanese input method of the device on, it makes the text there).
+2. Do step 1 in Safari and in the desktop app. Expected: the same result.
+3. On Windows, turn on the Microsoft IME (Japanese or Chinese Pinyin) and do step 1 in Edge. Expected: the same
+   result.
+4. With the input method on, type digits, Backspace and the arrows. Expected: each key works on the device once.
+5. Turn the input method off and type. Expected: typing works as before, each letter once.

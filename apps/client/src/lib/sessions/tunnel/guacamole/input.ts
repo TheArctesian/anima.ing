@@ -1,3 +1,4 @@
+import { HELD_BY_INPUT_METHOD, physicalKeysym } from '../input-method/keys';
 import Guacamole from '../vendor/guacamole.js';
 import type { SessionTunnel } from './tunnel';
 
@@ -16,16 +17,49 @@ export interface PaneKeyboard {
   unbind(): void;
 }
 
+/**
+ * With an input method on (Japanese, Chinese, Korean), each key-down has `keyCode` 229 and Guacamole drops it, so no
+ * key would reach the device. The pane sends the physical key of such a key-down itself, and its release.
+ */
+function heldByInputMethod(pane: HTMLElement, route: () => KeyRoute | undefined) {
+  const held = new Map<string, number>();
+  pane.addEventListener('keydown', (event) => {
+    const target = route();
+    if (target === undefined || event.keyCode !== HELD_BY_INPUT_METHOD) return;
+    const keysym = held.get(event.code) ?? physicalKeysym(event);
+    if (keysym === undefined) return;
+    held.set(event.code, keysym);
+    if (!target.down(keysym)) event.preventDefault();
+  });
+  pane.addEventListener('keyup', (event) => {
+    const keysym = held.get(event.code);
+    if (keysym === undefined) return;
+    held.delete(event.code);
+    route()?.up(keysym);
+  });
+  return {
+    releaseAll: () => {
+      for (const keysym of held.values()) route()?.up(keysym);
+      held.clear();
+    },
+  };
+}
+
 export function paneKeyboard(pane: HTMLElement): PaneKeyboard {
   const keyboard = new Guacamole.Keyboard(pane);
+  let bound: KeyRoute | undefined;
+  const inputMethod = heldByInputMethod(pane, () => bound);
   return {
     bind: (route) => {
+      bound = route;
       keyboard.onkeydown = (keysym) => route.down(keysym);
       keyboard.onkeyup = (keysym) => {
         route.up(keysym);
       };
     },
     unbind: () => {
+      inputMethod.releaseAll();
+      bound = undefined;
       // `reset` also stops the key-repeat timer, which would otherwise call the handlers after they are null.
       if (keyboard.onkeyup !== null) keyboard.reset();
       keyboard.onkeydown = null;
