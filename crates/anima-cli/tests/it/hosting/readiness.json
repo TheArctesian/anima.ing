@@ -44,6 +44,14 @@
       "docker": { "state": "unavailable", "code": "CONFLICT", "reason": "Docker was not read: the device's SSH user finds no docker command in PATH. Check that Docker is installed and its command is in PATH for non-interactive SSH commands." },
       "composeAdvertisement": false,
       "tools": [{ "name": "podman", "usable": true, "version": "5.6.2", "reason": null }]
+    },
+    {
+      "device": { "id": "0190a000-0000-7000-8002-000000000187", "name": "gum", "os": "LINUX", "metricsSource": "DAEMON", "daemonVersion": "1.2.3", "status": "UP", "metricsStale": false,
+        "ssh": { "enabled": true, "credentialStored": true, "hostKey": null },
+        "work": { "onAtMachine": true, "onInHub": true, "heldOffUntil": null } },
+      "docker": { "state": "not_checked", "reason": "Anima has no accepted SSH host key for this device." },
+      "composeAdvertisement": true,
+      "tools": [{ "name": "docker", "usable": true, "version": "28.4.1", "reason": null }]
     }
   ]
 }

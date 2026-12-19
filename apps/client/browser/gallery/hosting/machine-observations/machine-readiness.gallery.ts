@@ -140,10 +140,11 @@ for (const mode of modes) {
     const reads = await attach(page);
     await page.goto(`${HUB_ORIGIN}/hosting/machines`);
     const fleet = page.locator('dl[aria-label="Hosting readiness"]');
-    await expect(fleet.locator('dd')).toHaveText(['6 of 6', '2', '2']);
+    await expect(fleet.locator('dd')).toHaveText(['7 of 7', '2', '3']);
     const machine = scenario.machines.find(({ device }) => device.name === 'elm');
     if (machine === undefined) throw new Error('The synthetic scene needs elm.');
-    expect(reads.toSorted()).toEqual(machines.filter((device) => device.ssh.enabled && device.ssh.credentialStored).map((device) => device.id).toSorted());
+    // H226: gum has a credential and no accepted host key, so its Docker is not read either.
+    expect(reads.toSorted()).toEqual(machines.filter(({ ssh }) => ssh.enabled && ssh.credentialStored && ssh.hostKey !== null).map((device) => device.id).toSorted());
     mkdirSync(FOLDER, { recursive: true });
     await page.evaluate(() => document.fonts.ready);
     const atlas = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'atlas', exact: true }) });

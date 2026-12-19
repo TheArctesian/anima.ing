@@ -3,13 +3,15 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
 import { fakeCalls as fakeRoutes } from '$lib/application-routes/tests/routes.fixture';
 import { fakeCalls as fakeCatalogue } from '$lib/containers/containers.fixture';
+import type { Hub } from '$lib/hub/hub';
 import { fakeCopies } from '$lib/model-copies/tests/copies.fixture';
-import type { Machine } from '../api';
+import scenario from '../../../../../../crates/anima-cli/tests/it/hosting/readiness.json';
+import { hostingApi, type Machine } from '../api';
 import { fakeHosting, popWithWork } from '../hosting.fixture';
 import { MachinePageStore } from '../machines/page.svelte';
 import { LINUX_ONLY, advertisementNext } from './advertisement';
 import MachineReadiness from './MachineReadiness.svelte';
-import { nextSteps } from './readiness.fixture';
+import { nextSteps, rowLines } from './readiness.fixture';
 
 const LISTED = { ok: true, value: [{ id: 'm-pop', name: 'pop-os' }] } as const;
 const UNLISTED = { ok: true, value: [] } as const;
@@ -52,7 +54,31 @@ it('H227: the panel of a Mac gives its owner no Compose step and says that Hosti
   await store.load();
   panel = mount(MachineReadiness, { target: document.body, props: { machine: mac, store } });
   flushSync();
-  const compose = [...document.querySelectorAll('dl > div')].find((row) => row.querySelector('dt')?.textContent === 'Compose advertisement');
-  expect([...(compose?.querySelectorAll('dd') ?? [])].map((line) => line.textContent.trim())).toEqual(['No recent advertisement', LINUX_ONLY]);
+  expect(rowLines('Compose advertisement')).toEqual(['No recent advertisement', LINUX_ONLY]);
   expect(nextSteps()).toEqual([]);
+});
+
+// H226, T8 of H176: gum of the CLI scenario, as the Hub answers it. SSH is on and a credential is stored, but the Hub has
+// accepted no host key; its daemon is on the Compose list.
+it('H226: a machine with a credential and no accepted host key gets the SSH step of the Hub operator and no Docker read', async () => {
+  const gum = scenario.machines.find(({ device }) => device.name === 'gum')?.device;
+  if (gum === undefined) throw new Error('The scenario needs gum.');
+  const page = { devices: { pageInfo: { hasNextPage: false, endCursor: null }, edges: [{ node: { ...gum, host: 'gum.example', readings: null } }] } };
+  const hosting = fakeHosting();
+  hosting.machines = hostingApi({ request: (() => Promise.resolve({ ok: true, value: page })) as Hub['request'] }).machines;
+  vi.spyOn(hosting.apply, 'targets').mockResolvedValue({ ok: true, value: [{ id: gum.id, name: gum.name }] });
+  const metrics = { series: () => Promise.resolve({ ok: true, value: null } as const) };
+  const store = new MachinePageStore(gum.id, { hosting, metrics, copies: fakeCopies(), routes: fakeRoutes([]), catalogue: fakeCatalogue() }, false);
+  await store.load();
+  if (store.machine === null) throw new Error(store.problem);
+  panel = mount(MachineReadiness, { target: document.body, props: { machine: store.machine, store } });
+  flushSync();
+  expect(rowLines('Saved SSH setup')).toEqual(['Anima has no accepted SSH host key for this device.', 'Hub operator · Open SSH settings']);
+  expect(rowLines('Docker access')).toEqual(['Not checked']);
+  expect(rowLines('Compose advertisement')).toEqual(['Recently advertised']);
+  expect(nextSteps()).toEqual(['Hub operator · Open SSH settings']);
+  // The same path as the step ssh_host_key_unaccepted of `anima hosting setup`.
+  expect(document.querySelector('dd.next a')?.getAttribute('href')).toBe(`/devices/${gum.id}?tab=settings&section=ssh`);
+  expect(hosting.containersAsked).toEqual([]);
+  expect(hosting.storageAsked).toEqual([]);
 });
