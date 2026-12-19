@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CatalogueOverrideProposalInput } from '$lib/hub/generated/graphql';
-import type { Plan, SlotValue } from './api';
-import { exactPlan } from './values';
+import type { Plan, Review, SlotValue } from './api';
+import { exactPlan, preparedAnswer } from './values';
 
 const port = (publishedPort: number): SlotValue => ({
   __typename: 'CatalogueOverridePortValue', service: 'relay', publishedPort, containerPort: 8080, protocol: 'TCP', bindScope: 'LOOPBACK_IPV4',
@@ -57,5 +57,32 @@ describe('exactPlan', () => {
   it('refuses a requested value that only a different slot has', () => {
     const requested = { ...PROPOSAL, changes: [{ slot: 'theme', value: { environmentChoice: 'debug' } }] };
     expect(exactPlan(PLAN, requested)).toBe(false);
+  });
+});
+
+describe('preparedAnswer', () => {
+  const REQUEST = '0190a000-0000-7000-8002-000000000011';
+  const RECEIPT: Review = {
+    id: REQUEST, revision: 1, expiresAt: '2026-12-19T12:10:00.000Z', state: 'PENDING_REVIEW', blocker: 'OPERATOR_APPROVAL_REQUIRED',
+    reviewPath: `/hosting/catalogue/overrides/${REQUEST}`, applicationId: '0190a000-0000-7000-8002-000000000014', plan: PLAN,
+    admission: { state: 'NOT_CHECKED', reason: null, readAt: null, expiresAt: null }, jobId: null, jobState: null, outcome: null, health: null,
+  };
+  const REVIEWED = { plan: PLAN, proposal: PROPOSAL };
+
+  it('gives a receipt for the reviewed plan as the prepared request', () => {
+    expect(preparedAnswer(RECEIPT, REVIEWED)).toEqual({ kind: 'matching', request: RECEIPT });
+  });
+
+  it('treats a missing answer as lost, so that the same key can be sent again', () => {
+    expect(preparedAnswer(null, REVIEWED)).toEqual({ kind: 'lost' });
+  });
+
+  it.each<[string, Partial<Review>]>([
+    ['another effective value', { plan: { ...PLAN, effective: effective('local-port', port(41002)) } }],
+    ['another machine', { plan: { ...PLAN, deviceId: '0190a000-0000-7000-8002-000000000099' } }],
+    ['another plan digest', { plan: { ...PLAN, digest: 'e'.repeat(64) } }],
+    ['the review path of another request', { reviewPath: '/hosting/catalogue/overrides/0190a000-0000-7000-8002-000000000099' }],
+  ])('treats a receipt with %s as changed, so that the operator previews again for a new key', (_, change) => {
+    expect(preparedAnswer({ ...RECEIPT, ...change }, REVIEWED)).toEqual({ kind: 'changed' });
   });
 });

@@ -34,12 +34,13 @@ export function setting(slot: Slot, value: string): CatalogueOverrideChangeInput
   }
 }
 
+/** The plan is for the same entry, machine and recipe revision, and its digest has the form of a lowercase SHA-256. */
 function sameTarget(next: Plan, target: Pick<Plan, 'entryId' | 'deviceId' | 'recipeRevision'>): boolean {
   return next.entryId === target.entryId && next.deviceId === target.deviceId && next.recipeRevision === target.recipeRevision
     && /^[0-9a-f]{64}$/.test(next.digest);
 }
 
-function applies(effective: SlotValue, requested: CatalogueOverrideValueInput): boolean {
+function matchesChange(effective: SlotValue, requested: CatalogueOverrideValueInput): boolean {
   switch (effective.__typename) {
     case 'CatalogueOverridePortValue': return requested.publishedPort === effective.publishedPort;
     case 'CatalogueOverrideBooleanValue': return requested.environmentBoolean === effective.enabled;
@@ -51,7 +52,17 @@ function applies(effective: SlotValue, requested: CatalogueOverrideValueInput): 
 /** The plan binds the proposal: its target, and each requested value as the effective value of its slot (the CLI `plan_matches`). */
 export function exactPlan(next: Plan, proposal: CatalogueOverrideProposalInput): boolean {
   return sameTarget(next, proposal) && proposal.changes.every((change) =>
-    next.effective.some((slot) => slot.slot === change.slot && applies(slot.effective, change.value)));
+    next.effective.some((slot) => slot.slot === change.slot && matchesChange(slot.effective, change.value)));
+}
+
+type PreparedAnswer = { kind: 'lost' } | { kind: 'changed' } | { kind: 'matching'; request: Review };
+
+/** The same key gets the first request again, so only a lost answer is sent again; a changed one needs a new preview (H177 Section 5). */
+export function preparedAnswer(receipt: Review | null, reviewed: { plan: Plan; proposal: CatalogueOverrideProposalInput }): PreparedAnswer {
+  if (receipt === null) return { kind: 'lost' };
+  const bound = exactPlan(receipt.plan, reviewed.proposal) && receipt.plan.digest === reviewed.plan.digest
+    && receipt.reviewPath === `/hosting/catalogue/overrides/${receipt.id}`;
+  return bound ? { kind: 'matching', request: receipt } : { kind: 'changed' };
 }
 
 export function sameReview(left: Review, right: Review): boolean {
