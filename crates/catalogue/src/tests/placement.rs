@@ -1,11 +1,14 @@
-//! The needs of an entry and the licence of its upstream project (HOST-058, HOST-059).
+//! The needs of an entry and the licence of its upstream project (HOST-058, HOST-059), and the
+//! GPU forms of a recipe (task H280, R-916).
 
+use compose_rules::{Refusal, Rule};
 use serde_json::{Value as Json, json};
 
-use super::{ENTRY, codes, sound};
+use super::{COMPOSE, ENTRY, codes, replaced, sound};
 use crate::{
-    Code, Recipe,
+    Code, Privilege, Recipe,
     entry::{Entry, Gpu},
+    gpu::{Backend, GpuForm},
 };
 
 fn with_anima(key: &str, value: Json) -> Recipe {
@@ -108,4 +111,125 @@ fn host_058_059_a_generated_entry_gives_neither() {
         ..sound()
     };
     assert_eq!(codes(&with_needs), [Code::PlacementNotDescribed]);
+}
+
+const CUDA_IMAGE: &str =
+    "example/notes-cuda@sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
+
+/// The entry with a graphics processor that is optional and the image of its CUDA form.
+fn gpu_entry(gpu: &str) -> String {
+    let needs = format!(
+        r#""needs": {{ "memory_mib": 512, "gpu": "{gpu}" }},
+    "generated": ["NOTES_SECRET"],"#
+    );
+    let images = format!(
+        r#"      }},
+      {{
+        "service": "notes",
+        "image": "{CUDA_IMAGE}",
+        "tag": "1.2.3-cuda",
+        "resolved": "2026-11-20"
+      }}
+    ],"#
+    );
+    let entry = replaced(ENTRY, r#""generated": ["NOTES_SECRET"],"#, &needs);
+    replaced(&entry, "      }\n    ],", &images)
+}
+
+fn cuda_form() -> String {
+    let image = replaced(
+        COMPOSE,
+        "example/notes@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        CUDA_IMAGE,
+    );
+    replaced(&image, "    cap_drop:\n", "    gpus: all\n    cap_drop:\n")
+}
+
+fn with_form(entry: String, compose: String) -> Recipe {
+    Recipe {
+        entry: Some(entry),
+        gpu_forms: vec![GpuForm {
+            backend: Backend::Cuda,
+            compose,
+        }],
+        ..sound()
+    }
+}
+
+#[test]
+fn h280_a_gpu_form_with_the_services_and_ports_of_the_recipe_passes() {
+    assert_eq!(codes(&with_form(gpu_entry("optional"), cuda_form())), []);
+    let rocm = replaced(
+        &cuda_form(),
+        "    gpus: all\n",
+        "    devices: [/dev/kfd, /dev/dri]\n",
+    );
+    let recipe = Recipe {
+        gpu_forms: vec![GpuForm {
+            backend: Backend::Rocm,
+            compose: rocm,
+        }],
+        ..with_form(gpu_entry("required"), cuda_form())
+    };
+    assert_eq!(codes(&recipe), []);
+}
+
+#[test]
+fn h280_a_gpu_form_needs_the_setting_and_matches_the_recipe() {
+    let plain = replaced(&cuda_form(), "    gpus: all\n", "");
+    assert_eq!(
+        codes(&with_form(gpu_entry("optional"), plain)),
+        [Code::GpuFormNotNeeded(Backend::Cuda)]
+    );
+    let moved = replaced(&cuda_form(), "published: 8080", "published: 8090");
+    assert_eq!(
+        codes(&with_form(gpu_entry("optional"), moved)),
+        [Code::GpuFormNotMatched(Backend::Cuda)]
+    );
+    assert_eq!(
+        codes(&with_form(gpu_entry("none"), cuda_form())),
+        [Code::GpuFormNotPermitted]
+    );
+}
+
+#[test]
+fn h280_each_rule_of_a_recipe_applies_to_its_gpu_form() {
+    let kept = replaced(&cuda_form(), "    cap_drop:\n      - ALL\n", "");
+    assert_eq!(
+        codes(&with_form(gpu_entry("optional"), kept)),
+        [Code::InGpuForm(
+            Backend::Cuda,
+            Box::new(Code::PrivilegeNotPermitted(Privilege::CapabilitiesKept))
+        )]
+    );
+    let device = replaced(&cuda_form(), "    gpus: all\n", "    devices: [/dev/sda]\n");
+    assert_eq!(
+        codes(&with_form(gpu_entry("optional"), device)),
+        [
+            Code::InGpuForm(
+                Backend::Cuda,
+                Box::new(Code::ComposeRefused(Refusal::File {
+                    rule: Rule::ValueNotPermitted,
+                    service: Some(0)
+                }))
+            ),
+            // A refused form uses no image.
+            Code::ImageNotUsed
+        ]
+    );
+    let unused = Recipe {
+        gpu_forms: Vec::new(),
+        ..with_form(gpu_entry("optional"), cuda_form())
+    };
+    assert_eq!(codes(&unused), [Code::ImageNotUsed]);
+}
+
+#[test]
+fn h280_the_report_names_the_file_of_the_form() {
+    let kept = replaced(&cuda_form(), "    cap_drop:\n      - ALL\n", "");
+    let findings = crate::check(&with_form(gpu_entry("optional"), kept));
+    assert_eq!(
+        findings.iter().map(ToString::to_string).collect::<Vec<_>>(),
+        ["notes (compose.cuda.yaml): privilege_not_permitted (capabilities_kept)"]
+    );
 }

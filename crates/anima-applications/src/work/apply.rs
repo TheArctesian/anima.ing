@@ -158,13 +158,14 @@ pub(crate) fn final_form_of(
 ) -> Result<FinalForm, Refusal> {
     let project = project_of(&prepared.application);
     let binds = facts.paths.application(&prepared.application).binds();
-    let own = facts.settings.limits.own(&facts.machine);
+    let own = facts.settings.limits.own(facts.machine);
     let frame = Frame {
         project: &project,
         binds: &binds,
         own: &own,
         open_to_network: facts.settings.open_to_network,
         digests,
+        device_groups: &facts.machine.device_groups,
     };
     final_form::formed(&prepared.checked, &frame)
 }

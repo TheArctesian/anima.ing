@@ -20,6 +20,8 @@ pub struct Listed {
     /// The example environment file. It holds no secret: the install gives each variable of
     /// `generated` a new value (task H60).
     pub environment: String,
+    /// The GPU forms of the recipe (task H280). They hold no secret, as `compose`.
+    pub gpu_forms: Vec<catalogue::gpu::GpuForm>,
 }
 
 impl Listed {

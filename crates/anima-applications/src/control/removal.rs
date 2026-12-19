@@ -146,7 +146,7 @@ fn planned(
         inventory: &inventory,
         records: &records,
         pair: PairFile::Missing,
-        machine,
+        machine: &machine,
         busy: false,
     };
     let plan = removal::removed(removal, &facts).map_err(refused)?;

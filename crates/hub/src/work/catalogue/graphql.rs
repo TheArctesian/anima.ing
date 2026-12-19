@@ -295,4 +295,12 @@ impl Listed {
     async fn paid_hosting(&self) -> Option<EntryPaidHosting<'_>> {
         self.entry.anima.paid_hosting.as_ref().map(EntryPaidHosting)
     }
+
+    /// The kinds of graphics processor of the GPU forms of the recipe (task H280).
+    async fn gpu_forms(&self) -> Vec<&'static str> {
+        self.gpu_forms
+            .iter()
+            .map(|form| form.backend.name())
+            .collect()
+    }
 }
