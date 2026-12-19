@@ -13439,3 +13439,33 @@ and a terminal with `anima billing login` done.
 5. Open the same entry in the Anima app in a web browser. Expected: no part "Run in the cloud".
 6. Repeat step 4 at 430 px and at 1280 px, in the dark and in the light theme. Expected: no text is cut or covered.
 
+## HT-472 — An automatic rollout of a real daemon release on disposable machines (U8)
+
+Status: Open. Task U8 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The automatic
+update of machines as built (task U8)"; ROL-046 to ROL-048, ROL-050; R-897, R-908 item 1.
+
+What is built: with the setting "Update automatically" on, the hub starts a rollout of its own version by itself, once
+for each version, waits 1 hour after the first step, starts a step only in the window, and puts the update check of a
+machine down when the rollout halts at it. Tests run the minute pass of the hub against PostgreSQL with a moving time.
+
+What the tests did not cover: real daemons over the link, a release signed with the real key, the real time and a
+window in a time zone other than UTC, and a notification channel that receives the down report.
+
+Do the steps with a hub on a test computer, never on a production machine (R-897 item 2). Use three disposable
+x86-64 Linux machines (VMs on a computer with KVM) with a daemon that updates itself (U6-daemon) enrolled to that hub,
+at a version below the daemon release of the version of the hub, as in HT-468. Give the hub one notification channel.
+
+1. Run `anima update set --automatically off`, then start the hub with `ANIMA_RELEASE_STORE` set to an empty folder.
+   After one minute run `anima update status`. Expected: no rollout, and the release of the version of the hub.
+2. Run `anima update set --automatically machines --days <today> --start <now, HH:MM> --hours 2 --time-zone <the
+   zone of the test computer>`. Expected: within one minute `anima update status` shows an automatic rollout of the
+   version of the hub, and its first machine updates and passes its check.
+3. Look at the time to the next step. Expected: the second step starts no earlier than 1 hour after the first step
+   was good; the next step starts 10 minutes after the step before it was good.
+4. While a step waits, run the command of step 2 with `--start` two hours before now and `--hours 1`. Expected: no new
+   step starts until the window opens again.
+5. Make the daemon of the last machine fail its check (for example a full disk). Expected: the rollout stops at that
+   machine, its update check is down, and the channel receives one notification.
+6. Run `anima update stop <rollout id>`, then wait 5 minutes. Expected: the hub starts no second rollout of the same
+   version.
+7. Write the results, with the versions and the times, in a record of task U8.

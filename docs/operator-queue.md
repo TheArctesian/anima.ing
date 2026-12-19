@@ -53,6 +53,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-MI4 | Does the application set up the agents by itself at the first sign-in? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-C3 | Level 2, parked: which tolerances does the conformance test use? | Set them from the C4 measurements (RNG-032). | [plans/compute-plan.md](plans/compute-plan.md) |
 | OD-C4 | Level 2, parked: are the block adapters offered to the Shard project first? | Yes: offer them to the Shard project first. Keep them in `blocks/` only if Shard does not accept them. | [plans/compute-plan.md](plans/compute-plan.md) |
+| OD-TRL1 | The changes of the contracts K1, K2, K4 and K8 and of the requests of the link that the tasks need: R-911 permits them (CON-001). Each detail that a task choose… | Open until the review of TRL-T8 | [plans/connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) |
 | OD-W72 | The confirmation of "Update machines" must give "the first machine by name, then the remaining steps" (section "In the client"). The hub plans the steps only wh… | Open. | [plans/daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) |
 | OD-W73 | The list of machines must have the row actions "Update now", "Roll back" and "Hold" (section "In the client"). The hub API has "Hold" (`holdDeviceUpdate`) and "… | Open. | [plans/daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) |
 | OD-W74 | The setting "Update automatically" is set to "Off" while an automatic rollout is open. As built (U6-hub), the hub starts no new automatic rollout, and the open… | Open. | [plans/daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) |
@@ -639,6 +640,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-470 | The updates of machines in the client on a real hub (U7) |
 | HT-471 | The VM trials of U6-daemon and U28 again, on the code of the final pass of U11 |
 | HT-NEW-cloudplaces | The cloud places of a catalogue application with a real Anima.ing account (H195, H196) |
+| HT-472 | An automatic rollout of a real daemon release on disposable machines (U8) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |
