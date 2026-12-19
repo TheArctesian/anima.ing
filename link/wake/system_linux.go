@@ -1,0 +1,33 @@
+package wake
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// netClass is where Linux describes each interface.
+const netClass = "/sys/class/net"
+
+func kindOf(name string) Kind { return kindIn(netClass, name) }
+
+// kindIn reads the kind from the description of the system: a card has the type Ethernet (ARPHRD_ETHER, also for
+// Wi-Fi) and a device folder. A bridge, a veth, a Docker network or a WireGuard interface has no device folder, and
+// a tunnel or a loopback has another type.
+func kindIn(root, name string) Kind {
+	if name == "" || strings.ContainsAny(name, "/\x00") || name == "." || name == ".." {
+		return KindUnknown
+	}
+	folder := filepath.Join(root, name)
+	kind, err := os.ReadFile(filepath.Join(folder, "type"))
+	if err != nil {
+		return KindUnknown
+	}
+	if strings.TrimSpace(string(kind)) != "1" {
+		return KindVirtual
+	}
+	if _, err := os.Stat(filepath.Join(folder, "device")); err != nil {
+		return KindVirtual
+	}
+	return KindPhysical
+}

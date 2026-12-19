@@ -21,6 +21,7 @@ import (
 	"github.com/TheArctesian/anima/link/relaykeys"
 	"github.com/TheArctesian/anima/link/statedir"
 	"github.com/TheArctesian/anima/link/tunnel"
+	"github.com/TheArctesian/anima/link/wake"
 	"github.com/TheArctesian/anima/link/workspaceauth"
 	"github.com/TheArctesian/anima/link/workspacepreview"
 )
@@ -326,4 +327,10 @@ func (l *Link) OpenProvider(ctx context.Context, device netip.Addr, login worksp
 // OpenUpdate asks the enrolled node for its fixed OS update socket.
 func (l *Link) OpenUpdate(ctx context.Context, device netip.Addr) (net.Conn, func(), error) {
 	return l.asked.OpenUpdate(ctx, device, func(line string) error { return l.present.Write(device, line) })
+}
+
+// Wake asks a device to send a Wake-on-LAN packet for mac on its local network (TRL-004). The errors are those of
+// Desk.Wake.
+func (l *Link) Wake(ctx context.Context, device netip.Addr, mac wake.MAC) error {
+	return l.asked.Wake(ctx, device, mac, func(line string) error { return l.present.Write(device, line) })
 }
