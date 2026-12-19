@@ -1,6 +1,9 @@
 -- A5f (OD-W63). Model of the candidate fence check, run by the database owner on the old
 -- database before the backup is taken. One row for each refusal. No rows
--- means that no non-owner role holds a session or can open a new one. Owner
+-- means that no session of a non-owner role is open and that no role but the
+-- owner holds CONNECT or TEMPORARY. A superuser or a member of the owner role
+-- can still connect without CONNECT: G1 stops such programs, and the restore
+-- check refuses such a login among the readers that reopening admits. Owner
 -- sessions are the operator's own and are accounted for separately.
 WITH db AS (
     SELECT oid, datdba AS owner, coalesce(datacl, acldefault('d', datdba)) AS acl

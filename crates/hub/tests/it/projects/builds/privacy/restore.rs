@@ -10,14 +10,16 @@
 mod clients;
 mod cluster;
 mod partial;
+mod refusals;
 
 use anima_hub::fleet::events::check_runtime_role;
 use sqlx::{Connection as _, PgConnection, PgPool};
+use uuid::Uuid;
 
 use clients::Clients;
 use cluster::{
-    Site, code, codes, dump, eventually, execute, fence_check, fenced, options, pool_as, refused,
-    restore, restore_check,
+    Site, code, codes, dump, epoch, eventually, execute, fence_check, fenced, options, pool_as,
+    refused, restore, restore_check,
 };
 
 /// Each refuses a runtime login (42501): reads, the summary, emptying and new objects.
@@ -37,15 +39,15 @@ const SUMMARY: &str = "SELECT count(*) FROM private_builds.consumed d, \
 async fn a5f_private_jobs_stay_denied_from_the_fence_through_reopening(pool: PgPool) {
     let site = Site::new(&pool).await;
     let clients = Clients::enrol(&pool, &site).await;
-    open_store(&pool).await;
+    let old = open_store(&pool).await;
     fence(&pool, &site).await;
     let archive = site.file("store.dump");
     let dumped = dump(None, &site.source, &archive, &[]);
     assert!(dumped.status.success(), "{dumped:?}");
     let restored = restore_closed(&pool, &site).await;
-    hold(&restored).await;
-    verify(&restored, &site, &clients).await;
-    reopen(&restored, &site, &clients).await;
+    hold(&restored, old).await;
+    verify(&restored, &site, &clients, old).await;
+    reopen(&restored, &site, &clients, old).await;
     restored.close().await;
     site.remove(&pool).await;
 }
@@ -55,7 +57,8 @@ async fn count(pool: &PgPool, query: &str) -> i64 {
 }
 
 /// The A5e store with one result that its summary serves, so the archive holds an open store.
-async fn open_store(pool: &PgPool) {
+/// Its epoch is the one the restore must replace.
+async fn open_store(pool: &PgPool) -> Uuid {
     super::isolated(pool).await;
     execute(
         pool,
@@ -64,6 +67,24 @@ async fn open_store(pool: &PgPool) {
     )
     .await;
     assert_eq!(count(pool, SUMMARY).await, 1);
+    epoch(pool).await
+}
+
+/// A replication slot holds the fence until it is dropped. Only this test reads the fence, so
+/// the slot, which the whole cluster sees, affects no other test.
+async fn slot_holds_the_fence(pool: &PgPool) {
+    let slot = format!("anima_test_{}", Uuid::now_v7().simple());
+    execute(
+        pool,
+        &format!("SELECT pg_create_physical_replication_slot('{slot}')"),
+    )
+    .await;
+    let held = fence_check(pool).await;
+    execute(pool, &format!("SELECT pg_drop_replication_slot('{slot}')")).await;
+    assert!(
+        held.contains(&("replication_slot".to_owned(), slot)),
+        "{held:?}"
+    );
 }
 
 /// Revoking CONNECT leaves a live session open, so the fence also ends it and proves that
@@ -72,6 +93,7 @@ async fn fence(pool: &PgPool, site: &Site) {
     let older = pool_as(Some(&site.hub), &site.source).await;
     let jobs = "SELECT count(*) FROM jobs.jobs";
     assert_eq!(count(&older, jobs).await, 2);
+    slot_holds_the_fence(pool).await;
     assert_eq!(
         codes(&fence_check(pool).await),
         ["open_session", "reader_connect"]
@@ -144,33 +166,30 @@ async fn restore_closed(pool: &PgPool, site: &Site) -> PgPool {
 
 /// The archive restores the store as it was, open. The guard holds it and replaces the epoch,
 /// so no decision from before the restore is served again.
-async fn hold(restored: &PgPool) {
+async fn hold(restored: &PgPool, old: Uuid) {
     assert_eq!(count(restored, SUMMARY).await, 1);
-    let open = restore_check(restored, &[]).await;
-    assert_eq!(
-        open,
-        [("continuity_not_held".to_owned(), "continuity".to_owned())]
-    );
+    let open = restore_check(restored, &[], old).await;
+    assert_eq!(codes(&open), ["continuity_not_held", "epoch_not_replaced"]);
     execute(
         restored,
         "UPDATE private_builds.continuity \
         SET held = true, older_readers_fenced = false, epoch = gen_random_uuid()",
     )
     .await;
-    let held = restore_check(restored, &[]).await;
+    let held = restore_check(restored, &[], old).await;
     assert!(held.is_empty(), "{held:?}");
     assert_eq!(count(restored, SUMMARY).await, 0);
 }
 
 /// This build checks the restore through its own login while the hub login stays refused.
-async fn verify(restored: &PgPool, site: &Site, clients: &Clients) {
+async fn verify(restored: &PgPool, site: &Site, clients: &Clients, old: Uuid) {
     let (database, check) = (&site.restored, &site.check);
     execute(
         restored,
         &format!("GRANT CONNECT ON DATABASE {database} TO {check}"),
     )
     .await;
-    let extra = restore_check(restored, &[check]).await;
+    let extra = restore_check(restored, &[check], old).await;
     assert_eq!(extra, [("extra_connect".to_owned(), check.clone())]);
     refused(&site.hub, database).await;
     let verifier = pool_as(Some(check), database).await;
@@ -187,14 +206,14 @@ async fn verify(restored: &PgPool, site: &Site, clients: &Clients) {
 
 /// The database reopens to runtime logins with the store still held. A client that
 /// reconnects cannot find, count, stop or export a private job.
-async fn reopen(restored: &PgPool, site: &Site, clients: &Clients) {
+async fn reopen(restored: &PgPool, site: &Site, clients: &Clients, old: Uuid) {
     let database = &site.restored;
     execute(
         restored,
         &format!("GRANT CONNECT ON DATABASE {database} TO anima_runtime"),
     )
     .await;
-    let open = restore_check(restored, &[&site.hub]).await;
+    let open = restore_check(restored, &[&site.hub], old).await;
     assert!(open.is_empty(), "{open:?}");
     let reader = pool_as(Some(&site.hub), database).await;
     check_runtime_role(&reader).await.unwrap();

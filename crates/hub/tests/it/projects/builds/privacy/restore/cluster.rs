@@ -10,9 +10,10 @@ use std::{
 };
 
 use sqlx::{
-    Connection as _, PgConnection, PgPool,
+    Connection as _, PgConnection, PgExecutor, PgPool,
     postgres::{PgConnectOptions, PgPoolOptions},
 };
+use uuid::Uuid;
 
 use crate::{listening::postgres_folder, start::url_for};
 
@@ -33,7 +34,7 @@ impl Site {
         // A test database name has 63 characters in both cases, so the destination gets its own.
         let source = pool.connect_options().get_database().unwrap().to_owned();
         Self {
-            restored: format!("anima_test_{}_restored", uuid::Uuid::now_v7().simple()),
+            restored: format!("anima_test_{}_restored", Uuid::now_v7().simple()),
             source,
             hub: login(pool, "hub").await,
             check: login(pool, "check").await,
@@ -73,7 +74,7 @@ impl Site {
 
 /// A LOGIN role in `anima_runtime`, as a deployment's hub login is (R-016).
 async fn login(pool: &PgPool, purpose: &str) -> String {
-    let role = format!("anima_test_{}_{purpose}", uuid::Uuid::now_v7().simple());
+    let role = format!("anima_test_{}_{purpose}", Uuid::now_v7().simple());
     execute(
         pool,
         &format!("CREATE ROLE {role} LOGIN PASSWORD '{role}' IN ROLE anima_runtime"),
@@ -131,11 +132,25 @@ pub async fn eventually(pool: &PgPool, condition: &str) {
     }
 }
 
-/// The candidate restore check as the owner runs it: code and object of each refusal.
-pub async fn restore_check(pool: &PgPool, admitted: &[&str]) -> Vec<(String, String)> {
+/// The candidate restore check as the owner runs it, with the epoch of the old database:
+/// code and object of each refusal.
+pub async fn restore_check<'c>(
+    db: impl PgExecutor<'c>,
+    admitted: &[&str],
+    old: Uuid,
+) -> Vec<(String, String)> {
     sqlx::query_as(RESTORE_CHECK)
         .bind(admitted)
-        .fetch_all(pool)
+        .bind(old)
+        .fetch_all(db)
+        .await
+        .unwrap()
+}
+
+/// The epoch of the store, read by the owner.
+pub async fn epoch(pool: &PgPool) -> Uuid {
+    sqlx::query_scalar("SELECT epoch FROM private_builds.continuity")
+        .fetch_one(pool)
         .await
         .unwrap()
 }
@@ -176,7 +191,9 @@ pub fn restore(database: &str, file: &Path, args: &[&str]) -> Command {
     command
 }
 
-/// A program of the PostgreSQL 17 install with no inherited environment.
+/// A program of the PostgreSQL 17 install with no inherited environment. With no `HOME`, libpq
+/// still finds a password, service or system file, so each points where no file can be, as
+/// the sealed command of `anima-database` does.
 fn program(name: &str, role: Option<&str>, database: &str) -> Command {
     let options = options(role, database);
     let host = options.get_socket().map_or_else(
@@ -187,6 +204,10 @@ fn program(name: &str, role: Option<&str>, database: &str) -> Command {
     command
         .env_clear()
         .env("LC_ALL", "C")
+        .env("TZ", "UTC")
+        .env("PGPASSFILE", "/dev/null/none")
+        .env("PGSERVICEFILE", "/dev/null/none")
+        .env("PGSYSCONFDIR", "/dev/null")
         .arg(format!(
             "--dbname=host='{host}' port={} dbname='{database}' user='{}'",
             options.get_port(),
