@@ -3,7 +3,7 @@
 # crates/anima-gateway/tests/it/lab/.
 #
 #   lab.sh up       build the images and start the servers
-#   lab.sh test     start them and run the tests of the lab, one at a time
+#   lab.sh test     start them and run the tests of the lab, one at a time, in a release build
 #   lab.sh logs     print what each server wrote
 #   lab.sh down     stop the servers
 #   lab.sh remove   stop the servers and remove the images that this script built
@@ -63,8 +63,10 @@ case "${1:-}" in
     test)
         up
         shift
-        ANIMA_GATEWAY_LAB=1 cargo nextest run --locked -p anima-gateway --test-threads 1 \
-            --no-fail-fast -E 'test(/^lab::/)' "$@"
+        # An optimised build: the numbers of the bench are those of the gateway, not of a build
+        # for debugging, and the test that reads the frames keeps up with them.
+        ANIMA_GATEWAY_LAB=1 cargo nextest run --locked --release -p anima-gateway \
+            --test-threads 1 --no-fail-fast -E 'test(/^lab::/)' "$@"
         ;;
     logs)
         for server in "${servers[@]}"; do
