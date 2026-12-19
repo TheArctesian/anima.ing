@@ -49,6 +49,8 @@ type bench struct {
 	wake      func(wake.MAC) error
 	awake     func(uint16) func()
 	failed    func(uint16, error)
+	service   func(uint16) (net.Conn, error)
+	beforeHub func()
 	from      netip.Addr
 	asked     chan string
 	delivered atomic.Int32
@@ -86,7 +88,11 @@ func (b *bench) ask(line string) error {
 	if !valid {
 		return nil
 	}
-	local := dial.Local{Update: b.update, Permit: b.permit, RDP: b.rdp, Wake: b.wake, Awake: b.awake, Failed: b.failed, Hub: func(ctx context.Context) (net.Conn, error) {
+	beforeHub := b.beforeHub
+	local := dial.Local{Update: b.update, Permit: b.permit, RDP: b.rdp, Service: b.service, Wake: b.wake, Awake: b.awake, Failed: b.failed, Hub: func(ctx context.Context) (net.Conn, error) {
+		if beforeHub != nil {
+			beforeHub()
+		}
 		var dialer net.Dialer
 		return dialer.DialContext(ctx, "tcp", b.openPort.String())
 	}}

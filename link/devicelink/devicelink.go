@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/TheArctesian/anima/link/exit"
 	"github.com/TheArctesian/anima/link/identity"
 	"github.com/TheArctesian/anima/link/sleep"
 	"github.com/TheArctesian/anima/link/tunnel"
@@ -97,6 +98,7 @@ type Link struct {
 	wake       func(wake.MAC) error
 	failed     func(port uint16, err error)
 	giving     chan struct{}
+	exits      exit.Peers
 	// woke has a value when the computer slept since the last keepalive (LNK-017).
 	woke chan struct{}
 }
@@ -201,6 +203,9 @@ func (l *Link) Path() tunnel.Path {
 	defer l.mu.Unlock()
 	return l.path
 }
+
+// ExitPeers is the number of other devices that use this device as an exit now (UPD-013).
+func (l *Link) ExitPeers() int { return l.exits.Now() }
 
 // Close stops the device link and its streams.
 func (l *Link) Close() error {

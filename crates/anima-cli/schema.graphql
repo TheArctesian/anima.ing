@@ -2540,6 +2540,36 @@ type CatalogueOptionalPart {
   needsMachineSetting: Boolean!
 }
 
+"Whether an application uses a graphics processor (HOST-058). NONE: it does not. OPTIONAL: it runs without one, and faster with one. REQUIRED: it does not run without one."
+enum CatalogueGpu {
+  NONE
+  OPTIONAL
+  REQUIRED
+}
+
+"The least that a machine gives an application (HOST-058, task H193). A person read the values; a generated entry has none."
+type CatalogueNeeds {
+  "System memory, in MiB."
+  memoryMib: Int!
+  "Free disk, in GiB; null when the upstream project names none."
+  diskGib: Int
+  gpu: CatalogueGpu!
+  "Video memory, in MiB; null when the entry names none."
+  gpuMemoryMib: Int
+}
+
+"The licence of the upstream project of an entry, as a person read it (HOST-059, task H193)."
+type CataloguePaidHosting {
+  "The SPDX identifier of the licence, or its own name."
+  license: String!
+  "True when the licence lets Anima.ing run the application for a fee, on Anima Cloud."
+  allowed: Boolean!
+  "A condition in words, for example to keep the branding of the project; null when there is none."
+  note: String
+  "The day (YYYY-MM-DD) of the read of the licence file of the upstream project."
+  read: String!
+}
+
 "A port on the network that an entry needs (a NETWORK_PORT mark)."
 type CatalogueNetworkPort {
   port: Int!
@@ -2849,6 +2879,10 @@ type CatalogueEntry {
   environmentVariables: [String!]!
   "Recipe-approved settings for separate Catalogue override review."
   overrideSlots: [CatalogueOverrideSlot!]!
+  "What the application needs of a machine; null when nobody read it, and then the fit checks no memory, disk or graphics processor (HOST-058)."
+  needs: CatalogueNeeds
+  "Whether the licence of the upstream project allows paid hosting; null when nobody read it, which counts as not allowed (HOST-059)."
+  paidHosting: CataloguePaidHosting
 }
 
 # Catalogue overrides (H75, catalogue-overrides.md).

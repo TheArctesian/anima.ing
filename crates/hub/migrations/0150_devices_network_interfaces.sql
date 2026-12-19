@@ -14,8 +14,8 @@ create table devices.network_interfaces (
 
 -- True only while the stored address is the one that the hub took from a report; a typed
 -- address of the operator sets it to false.
+-- No check ties the mark to mac_address: the hub of the release before this one clears and types
+-- addresses and knows no mark, so a check would refuse its writes (ROL-034). The hub gives no
+-- source when mac_address is null (`MacAddressSource::of`).
 alter table devices.devices
     add column mac_address_reported boolean not null default false;
-alter table devices.devices
-    add constraint devices_mac_address_reported_check
-    check (not mac_address_reported or mac_address is not null);

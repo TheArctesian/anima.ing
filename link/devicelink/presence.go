@@ -110,7 +110,8 @@ func (l *Link) local() dial.Local {
 			return d.DialContext(ctx, "unix", "/run/anima-update-link.sock")
 		},
 		Relay:   func() tunnel.Relay { return l.identity().Hub.Relay() },
-		Service: l.service, Permit: l.permitPort, RDP: l.dialRDP, Awake: l.awake, Wake: l.wake, Failed: l.failed,
+		Service: l.service, Permit: l.permitPort, RDP: l.dialRDP, Exits: &l.exits,
+		Awake: l.awake, Wake: l.wake, Failed: l.failed,
 		Hub: func(ctx context.Context) (net.Conn, error) {
 			ctx, cancel := context.WithTimeout(ctx, dialLimit)
 			defer cancel()

@@ -36,6 +36,8 @@ type deviceStatus struct {
 	OpenPorts []uint16 `json:"openPorts"`
 	// LocalFailures is the last failed connection of each local port since the link started, with a fixed reason.
 	LocalFailures []ports.Failure `json:"localFailures"`
+	// ExitPeers is the number of other devices that use this device as an exit now (UPD-013).
+	ExitPeers int `json:"exitPeers"`
 }
 
 type openPorts struct {
@@ -243,7 +245,7 @@ func (r runningDevice) verbs() map[string]control.Verb {
 			return deviceStatus{
 				Role: "device", Local: r.link.LocalAddr().String(), PublicKey: r.device.Key.Public(),
 				Path: string(path.Kind), LatencyMS: float64(path.Latency.Microseconds()) / 1000,
-				OpenPorts: append([]uint16{}, open...), LocalFailures: r.failures.Last(),
+				OpenPorts: append([]uint16{}, open...), LocalFailures: r.failures.Last(), ExitPeers: r.link.ExitPeers(),
 			}, err
 		},
 	}

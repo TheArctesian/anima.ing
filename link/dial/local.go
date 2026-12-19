@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/TheArctesian/anima/link/exit"
 	"github.com/TheArctesian/anima/link/tunnel"
 	"github.com/TheArctesian/anima/link/wake"
 	"github.com/TheArctesian/anima/link/workspaceauth"
@@ -32,6 +33,8 @@ type Local struct {
 	Wake func(wake.MAC) error
 	// Failed gets the error of each failed connection to a permitted local port. Nil keeps none.
 	Failed func(port uint16, err error)
+	// Exits counts the exits that this device gives other devices (UPD-013). Nil gives none, so no exit runs uncounted.
+	Exits *exit.Peers
 }
 
 // Give answers one hub request, dialling the loopback port only when it is open.

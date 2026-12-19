@@ -215,3 +215,5 @@ async fn h75_ordinary_keys_and_off_policy_have_no_override_prepare() {
             .all(|call| matches!(call.operation.as_str(), "Me" | "KeyPermissions"))
     );
 }
+
+mod receipt;

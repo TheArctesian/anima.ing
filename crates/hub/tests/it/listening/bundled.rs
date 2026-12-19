@@ -36,7 +36,8 @@ fn private_folder() -> tempfile::TempDir {
     folder
 }
 
-fn tree() -> Tree {
+/// The PostgreSQL 17 install: `ANIMA_POSTGRES_TREE`, else a known folder.
+pub(crate) fn postgres_folder() -> PathBuf {
     let named = std::env::var_os("ANIMA_POSTGRES_TREE").map(PathBuf::from);
     let known = [
         "/opt/homebrew/opt/postgresql@17",
@@ -45,17 +46,21 @@ fn tree() -> Tree {
     ]
     .map(PathBuf::from);
     named
-        .iter()
-        .chain(&known)
-        .find_map(|folder| Tree::at(folder).ok())
+        .into_iter()
+        .chain(known)
+        .find(|folder| Tree::at(folder).is_ok())
         .expect("no PostgreSQL 17 found: install it or set ANIMA_POSTGRES_TREE")
+}
+
+fn tree() -> Tree {
+    Tree::at(&postgres_folder()).unwrap()
 }
 
 fn text(path: &Path) -> &str {
     path.to_str().unwrap()
 }
 
-fn serve(envs: &[(&str, &str)]) -> (Running, SocketAddr) {
+pub(super) fn serve(envs: &[(&str, &str)]) -> (Running, SocketAddr) {
     let mut hub = spawn(&[], envs);
     let stdout = hub.0.stdout.take().unwrap();
     let (lines, received) = mpsc::channel();

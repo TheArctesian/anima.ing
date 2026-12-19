@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fits, installTarget, repository, runsOn, type CatalogueMachine } from './runs';
+import { fits, installTarget, repository, runsOn, type CatalogueMachine, type MachineHardware, type Needs } from './runs';
 import { requirements } from './plan/requirements';
 
 describe('repository', () => {
@@ -101,5 +101,42 @@ describe('fits (HSE-023)', () => {
     expect(installTarget(machineFits, null)).toEqual({ id: 'm-nas', name: 'nas' });
     expect(installTarget(machineFits, { id: 'm-mini', name: 'mini' })).toEqual({ id: 'm-mini', name: 'mini' });
     expect(installTarget([], null)).toBeNull();
+  });
+});
+
+describe('fits with the needs of the entry (HOST-060)', () => {
+  const MIB = 1024 * 1024;
+  const GIB = 1024 * MIB;
+  const sent = (change: Partial<MachineHardware> = {}): MachineHardware => ({ memoryBytes: 16 * GIB, freeDiskBytes: 100 * GIB, videoMemoryBytes: null, gpu: false, ...change });
+  const entry = (needs: Needs) => ({ composeFile: 'services:\n  app:\n    image: example/app@sha256:aa\n', needs });
+  const words = (needs: Needs, hardware: MachineHardware) => fits(entry(needs), [machine({})], new Map([['m-pop', hardware]])).map((fit) => [fit.word, fit.reason]);
+
+  it('says Too little memory, Too little disk or No GPU with the values', () => {
+    expect(words({ memoryMib: 32768, diskGib: null, gpu: 'NONE', gpuMemoryMib: null }, sent())).toEqual([
+      ['Too little memory', 'The entry needs 32768 MiB of memory. The machine has 16384 MiB.'],
+    ]);
+    expect(words({ memoryMib: 2048, diskGib: 200, gpu: 'NONE', gpuMemoryMib: null }, sent())[0]?.[0]).toBe('Too little disk');
+    expect(words({ memoryMib: 2048, diskGib: null, gpu: 'REQUIRED', gpuMemoryMib: null }, sent())).toEqual([
+      ['No GPU', 'The entry needs an NVIDIA or AMD GPU that the machine can use.'],
+    ]);
+    expect(words({ memoryMib: 2048, diskGib: null, gpu: 'REQUIRED', gpuMemoryMib: 24576 }, sent({ gpu: true, videoMemoryBytes: 8 * GIB }))[0]?.[0]).toBe('No GPU');
+  });
+
+  it('runs an entry whose needs the machine meets, and an optional GPU asks nothing', () => {
+    expect(words({ memoryMib: 2048, diskGib: 20, gpu: 'OPTIONAL', gpuMemoryMib: 4096 }, sent())[0]?.[0]).toBe('Can run');
+    expect(words({ memoryMib: 8192, diskGib: null, gpu: 'REQUIRED', gpuMemoryMib: 8192 }, sent({ gpu: true, videoMemoryBytes: 12 * GIB }))[0]?.[0]).toBe('Can run');
+  });
+
+  it('refuses no machine that sent no hardware, and says so', () => {
+    const [fit] = fits(entry({ memoryMib: 999999, diskGib: null, gpu: 'REQUIRED', gpuMemoryMib: null }), [machine({})]);
+    expect(fit?.word).toBe('Can run');
+    expect(fit?.reason).toContain('The hardware of the machine is not read.');
+    expect(fits(entry(null), [machine({})], new Map([['m-pop', sent({ memoryBytes: 1 })]]))[0]?.word).toBe('Can run');
+  });
+
+  it('keeps the checks of the ports and of the machine first', () => {
+    const busy = machine({ containers: [{ name: 'web', image: 'x', ports: ['0.0.0.0:8084->80/tcp'] }] });
+    const result = fits({ composeFile: COMPOSE, needs: { memoryMib: 999999, diskGib: null, gpu: 'NONE', gpuMemoryMib: null } }, [busy], new Map([['m-pop', sent()]]));
+    expect(result[0]?.word).toBe('Port in use');
   });
 });

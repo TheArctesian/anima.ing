@@ -1,5 +1,7 @@
+mod automatic;
 mod halt;
 mod instruction;
+mod ledger;
 mod membership;
 mod progress;
 mod release;

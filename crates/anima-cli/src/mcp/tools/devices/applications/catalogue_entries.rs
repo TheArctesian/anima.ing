@@ -130,8 +130,11 @@ fn show_definition() -> Definition {
              documentationUrl, networkPorts (port and protocols), origin (publisher and read, \
              null for a tested entry), reviewedBy and reviewedOn (the person who reviewed a \
              generated entry and the day; null when no person did), streams (port and protocols), optionalParts (kind, path, \
-             on, needsMachineSetting), digests, install (refusal, reason, needsOpenToNetwork) \
-             and environmentVariables (names only).",
+             on, needsMachineSetting), digests, install (refusal, reason, needsOpenToNetwork), \
+             environmentVariables (names only), needs (memoryMib, diskGib, gpu NONE, OPTIONAL or \
+             REQUIRED, gpuMemoryMib; null when nobody read them) and paidHosting (license, \
+             allowed, note, read; null when nobody read the licence, which counts as not \
+             allowed on Anima Cloud).",
         ),
         (
             "composeFile",
