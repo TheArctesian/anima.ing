@@ -594,7 +594,7 @@ decimal number; `mode` is a text of 3 or 4 octal digits; a truth value is `true`
 | `networks` of a service | Names of networks of this file; or, for each, `aliases` |
 | `configs` of a service | Only the long form: `source`, `target`, `mode`, with a source of this file and the rule of a `target` above |
 | `gpus` (version 0.11) | Only the text `all`: each NVIDIA graphics processor that the engine can give. With "Graphics processors" off, the file is refused (`not_at_machine`). The program writes it as the device request `deploy.resources.reservations.devices` with the driver `nvidia`, the count `all` and the capability `gpu`, which each version of Compose reads |
-| `devices` (version 0.11) | `/dev/dri` (the render nodes of a graphics processor) and `/dev/kfd` (the compute interface of AMD), each one time, as one text or a list. No other path and no `:`. With "Graphics processors" off, the file is refused (`not_at_machine`). The program writes each at the same path in the container |
+| `devices` (version 0.11) | `/dev/dri` (the render nodes of a graphics processor) and `/dev/kfd` (the compute interface of AMD), each one time, as one text or a list. No other path and no `:`. With "Graphics processors" off, the file is refused (`not_at_machine`). The program writes each at the same path in the container. It also writes `group_add` with the group of each file of the device on the machine, other than the group root, so that a user of the container that is not root can open it. A file never gives `group_add` |
 | `shm_size` (version 0.11) | A size above zero. The program writes the lower of it and the memory limit of the service (OD-HOST-51, R-803) |
 
 **What the program adds, and the limits (SF-029, SF-044).** It adds to each service

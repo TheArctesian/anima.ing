@@ -23,11 +23,15 @@ fn with_graphics(lines: &str) -> String {
     COMPOSE.replacen(anchor, &format!("{anchor}{lines}"), 1)
 }
 
+/// The groups of the graphics devices of the machine of the tests.
+const DEVICE_GROUPS: [(&str, u32); 3] = [("/dev/dri", 44), ("/dev/dri", 109), ("/dev/kfd", 109)];
+
 fn form_of(file: &str, settings: &Settings) -> Value {
     let own = Limits::after_install().own(&Machine {
         memory_bytes: 8 << 30,
         processors: 4,
         free_disk_bytes: 0,
+        device_groups: Vec::new(),
     });
     let checked = check(file, ENVIRONMENT, &settings.of_a_file()).expect("the file passes");
     let digests = digests();
@@ -37,6 +41,7 @@ fn form_of(file: &str, settings: &Settings) -> Value {
         own: &own,
         open_to_network: false,
         digests: &digests,
+        device_groups: &DEVICE_GROUPS,
     };
     let form = formed(&checked, &frame).expect("a final form");
     serde_json::from_str(&form.text).expect("the final form is JSON")
@@ -92,7 +97,20 @@ fn k10_6_4_4_the_final_form_gives_the_graphics_processors_that_the_file_names() 
     );
     assert_eq!(small["services"]["app"]["shm_size"], 64 << 20);
     let plain = form_of(COMPOSE, &graphics_on());
-    for key in ["deploy", "devices", "shm_size"] {
+    for key in ["deploy", "devices", "shm_size", "group_add"] {
         assert!(plain["services"]["app"].get(key).is_none(), "{key}");
     }
+}
+
+#[test]
+fn k10_6_4_4_a_service_with_a_device_gets_the_groups_of_the_device_on_the_machine() {
+    let both = form_of(
+        &with_graphics("    devices: [/dev/kfd, /dev/dri]\n"),
+        &graphics_on(),
+    );
+    assert_eq!(both["services"]["app"]["group_add"], json!([44, 109]));
+    let kfd = form_of(&with_graphics("    devices: /dev/kfd\n"), &graphics_on());
+    assert_eq!(kfd["services"]["app"]["group_add"], json!([109]));
+    let nvidia = form_of(&with_graphics("    gpus: all\n"), &graphics_on());
+    assert!(nvidia["services"]["app"].get("group_add").is_none());
 }

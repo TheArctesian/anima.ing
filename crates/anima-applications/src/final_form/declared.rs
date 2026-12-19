@@ -292,6 +292,6 @@ pub(super) fn formed(node: &Node, image: String, frame: &Frame<'_>) -> Formed {
         ),
         ("logging".to_owned(), logging(node)),
     ]);
-    members.extend(graphics::members(node, memory)?);
+    members.extend(graphics::members(node, memory, frame.device_groups)?);
     Ok(Json::Record(members))
 }

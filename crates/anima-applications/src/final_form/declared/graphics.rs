@@ -42,9 +42,35 @@ fn present<'a>(node: &'a Node, key: &str) -> Option<&'a Node> {
     node.get(key).filter(|value| **value != Node::Null)
 }
 
+/// The groups of the machine of the devices that the service names, each once: a user of the
+/// container that is not root opens a device by its group.
+fn groups(named: &Node, device_groups: &[(&str, u32)]) -> Json {
+    let named: Vec<&str> = match named {
+        Node::List(items) => items.iter().filter_map(Node::text).collect(),
+        _ => named.text().into_iter().collect(),
+    };
+    let mut groups: Vec<u32> = Vec::new();
+    for (device, group) in device_groups {
+        if named.contains(device) && !groups.contains(group) {
+            groups.push(*group);
+        }
+    }
+    Json::List(
+        groups
+            .into_iter()
+            .map(|group| Json::Whole(group.into()))
+            .collect(),
+    )
+}
+
 /// The members that give the service the graphics processors, and its shared memory, which is
-/// not more than `memory`, the memory limit of the service.
-pub(super) fn members(node: &Node, memory: u64) -> Result<Vec<(String, Json)>, Unsound> {
+/// not more than `memory`, the memory limit of the service. `device_groups` are the groups of
+/// the graphics devices of the machine.
+pub(super) fn members(
+    node: &Node,
+    memory: u64,
+    device_groups: &[(&str, u32)],
+) -> Result<Vec<(String, Json)>, Unsound> {
     let mut members = Vec::new();
     if let Some(gpus) = present(node, "gpus") {
         if gpus.text() != Some("all") {
@@ -54,6 +80,10 @@ pub(super) fn members(node: &Node, memory: u64) -> Result<Vec<(String, Json)>, U
     }
     if let Some(found) = present(node, "devices") {
         members.push(("devices".to_owned(), devices(found)?));
+        let groups = groups(found, device_groups);
+        if groups != Json::List(Vec::new()) {
+            members.push(("group_add".to_owned(), groups));
+        }
     }
     if let Some(size) = present(node, "shm_size") {
         let size = size.text().and_then(bytes).filter(|size| *size > 0);

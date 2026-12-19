@@ -24,6 +24,18 @@
         "resolved": "2026-12-19"
       },
       {
+        "service": "immich-machine-learning",
+        "image": "ghcr.io/immich-app/immich-machine-learning@sha256:32c589803e46cfbc8bab0994e4974a6d3266e79abf65c4ae7394d5efd58128d8",
+        "tag": "v4.0.0-cuda",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "immich-machine-learning",
+        "image": "ghcr.io/immich-app/immich-machine-learning@sha256:ac1d45101d1d1316a4c4a78f5eb01243b43354e2d71181eeabf3964f7bd523fa",
+        "tag": "v4.0.0-rocm",
+        "resolved": "2026-12-19"
+      },
+      {
         "service": "redis",
         "image": "valkey/valkey@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7",
         "tag": "9",

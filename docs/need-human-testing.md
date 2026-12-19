@@ -13618,9 +13618,9 @@ Use a test hub, never the hub of production.
 5. Run a release from before U30 on the database of B. Expected: "rollback history upgrade held"; the way back to
    that release is the copy.
 
-## HT-NEW-gpus — A graphics processor in an application from the hub (H279)
+## HT-NEW-gpus — A graphics processor in an application from the hub (H279, H282, H284)
 
-Status: Open. Task H279 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); K10 Sections 6.4.2 and
+Status: Open. Tasks H279, H282 and H284 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); K10 Sections 6.4.2 and
 6.4.4, version 0.11; R-NEW-gpuapps.
 
 What was built: the setting "Graphics processors" of the applications program, its switch
@@ -13640,3 +13640,11 @@ on, never the hub of production.
    memory of 1 GiB.
 5. Run `sudo anima-hosting-settings --graphics-processors off /var/lib/anima/applications`, and queue the apply of
    step 2 again. Expected: refused with `not_at_machine`; the application that runs keeps running.
+6. On the AMD machine, with the setting on, queue the apply of `compose.rocm.yaml` of
+   `crates/catalogue/entries/kokoro/` (its service runs as uid 1000) with its example environment file. Expected:
+   `docker inspect` of the container shows in `GroupAdd` the group of `/dev/kfd` and of the files of `/dev/dri` on
+   the machine (`stat -c %g`), and the log of Kokoro names the ROCm device, not the processor.
+7. On the NVIDIA machine, with the setting on, queue the apply of `compose.cuda.yaml` of
+   `crates/catalogue/entries/immich/` with its example environment file and generated values. Expected: Immich
+   starts, and in Administration, Jobs, "Smart Search" runs with the log of `immich-machine-learning` naming
+   `CUDAExecutionProvider`.

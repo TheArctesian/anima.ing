@@ -119,6 +119,7 @@ impl World {
                 memory_bytes: 8 << 30,
                 processors: 4,
                 free_disk_bytes: 100 << 30,
+                device_groups: Vec::new(),
             },
             busy: false,
         }
@@ -131,7 +132,7 @@ impl World {
             inventory: &self.inventory,
             records: &self.records,
             pair: self.pair.as_ref().map_or(PairFile::Missing, PairFile::Read),
-            machine: self.machine,
+            machine: &self.machine,
             busy: self.busy,
         }
     }

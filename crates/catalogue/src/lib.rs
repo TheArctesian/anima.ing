@@ -7,6 +7,7 @@ mod example;
 mod fields;
 mod file;
 mod folder;
+pub mod gpu;
 pub mod linuxserver;
 pub mod overrides;
 pub mod postgresql;
@@ -25,7 +26,7 @@ use entry::{Entry, MachineTest};
 /// The ports of Anima on a machine, which no recipe publishes (SF-252).
 pub const ANIMA_PORTS: [u16; 4] = [4822, 8443, 41641, 3478];
 
-/// The three texts of one recipe folder. A file that is not in the folder is `None`.
+/// The texts of one recipe folder. A file that is not in the folder is `None`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Recipe {
     /// The name of the folder, which is the identifier of the entry.
@@ -33,6 +34,8 @@ pub struct Recipe {
     pub entry: Option<String>,
     pub compose: Option<String>,
     pub environment: Option<String>,
+    /// The GPU forms of the folder, in the order of [`gpu::Backend::ALL`] (task H280).
+    pub gpu_forms: Vec<gpu::GpuForm>,
 }
 
 /// The fixed code of one failure of the static test.
@@ -72,6 +75,9 @@ pub enum Code {
     SecretInExample,
     /// A generated variable is not marked "generated at install" with no value, or the reverse.
     GeneratedNotMarked,
+    /// A length of `generated_bytes` is for a variable that is not generated, or is not 16 to
+    /// 64 bytes (task H283).
+    GeneratedLengthNotPermitted,
     /// The last test on a machine failed: the entry leaves the list.
     MachineTestFailed,
     /// The fields about a database are not complete: a server of kind `database`, or the
@@ -106,12 +112,21 @@ pub enum Code {
     /// The needs or the paid hosting of the entry have a zero, an empty text or video memory
     /// with no graphics processor, or a generated entry gives them (HOST-058, HOST-059).
     PlacementNotDescribed,
+    /// The folder has a GPU form, and the needs of the entry name no graphics processor (task
+    /// H280).
+    GpuFormNotPermitted,
+    /// The GPU form passes with "Graphics processors" off: it is not a GPU form.
+    GpuFormNotNeeded(gpu::Backend),
+    /// The services or the published ports of the GPU form are not those of `compose.yaml`.
+    GpuFormNotMatched(gpu::Backend),
+    /// A finding of the GPU form of this backend.
+    InGpuForm(gpu::Backend, Box<Code>),
 }
 
 impl Code {
     /// The code as the report writes it.
     #[must_use]
-    pub const fn code(&self) -> &'static str {
+    pub fn code(&self) -> &'static str {
         match self {
             Self::EntryNotReadable => "entry_not_readable",
             Self::IdNotPermitted => "id_not_permitted",
@@ -130,6 +145,7 @@ impl Code {
             Self::VolumeNotDescribed => "volume_not_described",
             Self::SecretInExample => "secret_in_example",
             Self::GeneratedNotMarked => "generated_not_marked",
+            Self::GeneratedLengthNotPermitted => "generated_length_not_permitted",
             Self::MachineTestFailed => "machine_test_failed",
             Self::DatabaseNotDescribed => "database_not_described",
             Self::DatabasePortPublished => "database_port_published",
@@ -144,13 +160,17 @@ impl Code {
             Self::NotReviewed => "not_reviewed",
             Self::ReviewerNotPermitted => "reviewer_not_permitted",
             Self::PlacementNotDescribed => "placement_not_described",
+            Self::GpuFormNotPermitted => "gpu_form_not_permitted",
+            Self::GpuFormNotNeeded(_) => "gpu_form_not_needed",
+            Self::GpuFormNotMatched(_) => "gpu_form_not_matched",
+            Self::InGpuForm(_, code) => code.code(),
         }
     }
 
     /// The fixed second part of a code: the rule of a refused Compose file, the mark, or the
     /// privilege.
     #[must_use]
-    pub const fn detail(&self) -> Option<&'static str> {
+    pub fn detail(&self) -> Option<&'static str> {
         match self {
             Self::ComposeRefused(compose_rules::Refusal::File { rule, .. }) => Some(rule.code()),
             Self::ComposeRefused(compose_rules::Refusal::NotAtMachine { .. }) => {
@@ -158,6 +178,10 @@ impl Code {
             }
             Self::MarkNotPermitted(mark) => Some(entry::mark_name(mark)),
             Self::PrivilegeNotPermitted(privilege) => Some(privilege.code()),
+            Self::GpuFormNotNeeded(backend) | Self::GpuFormNotMatched(backend) => {
+                Some(backend.name())
+            }
+            Self::InGpuForm(_, code) => code.detail(),
             _ => None,
         }
     }
@@ -172,7 +196,11 @@ pub struct Finding {
 
 impl std::fmt::Display for Finding {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(formatter, "{}: {}", self.recipe, self.code.code())?;
+        write!(formatter, "{}", self.recipe)?;
+        if let Code::InGpuForm(backend, _) = &self.code {
+            write!(formatter, " ({})", backend.file())?;
+        }
+        write!(formatter, ": {}", self.code.code())?;
         match self.code.detail() {
             Some(detail) => write!(formatter, " ({detail})"),
             None => Ok(()),
@@ -208,6 +236,28 @@ pub fn published(recipe: &Recipe) -> Vec<u16> {
         .map_or_else(|_| Vec::new(), |checked| file::published(&checked.unfilled))
 }
 
+/// `compose.yaml` and each GPU form; each image of the entry is used by one of them.
+fn compose_files(
+    anima: &entry::Anima,
+    recipe: &Recipe,
+    compose: &str,
+    environment: &str,
+) -> Vec<Code> {
+    let plain = file::check(anima, compose, environment, false);
+    let mut used = plain.used.clone();
+    let mut codes = plain.codes.clone();
+    for form in &recipe.gpu_forms {
+        let (found, form_used) = gpu::check(anima, &plain, form, environment);
+        codes.extend(found);
+        used.extend(form_used);
+    }
+    codes.extend(gpu::permitted(anima, &recipe.gpu_forms));
+    if plain.passed && !file::each_image_used(anima, &used) {
+        codes.push(Code::ImageNotUsed);
+    }
+    codes
+}
+
 fn codes(recipe: &Recipe) -> Vec<Code> {
     let Some(entry) = recipe
         .entry
@@ -226,7 +276,11 @@ fn codes(recipe: &Recipe) -> Vec<Code> {
         return codes;
     };
     codes.extend(example::check(environment, &entry.anima.generated));
-    codes.extend(file::check(&entry.anima, compose, environment));
+    codes.extend(example::lengths(
+        &entry.anima.generated,
+        &entry.anima.generated_bytes,
+    ));
+    codes.extend(compose_files(&entry.anima, recipe, compose, environment));
     if !entry.anima.override_slots.is_empty()
         && overrides::validate_recipe(&entry.anima, compose, environment).is_err()
     {

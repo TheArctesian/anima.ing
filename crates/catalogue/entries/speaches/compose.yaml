@@ -1,0 +1,30 @@
+services:
+  speaches:
+    image: ghcr.io/speaches-ai/speaches@sha256:21e3df06d842fb7802ab470dd77c25f0e8c0d22950e8d8c6ae886e851af53ef8
+    environment:
+      API_KEY: ${API_KEY}
+      LOOPBACK_HOST_URL: http://localhost:8000
+      CHAT_COMPLETION_BASE_URL: ${CHAT_COMPLETION_BASE_URL:-https://api.openai.com/v1}
+      CHAT_COMPLETION_API_KEY: ${CHAT_COMPLETION_API_KEY}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "curl", "--silent", "--output", "/dev/null", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+    ports:
+      - target: 8000
+        published: 8010
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: cache
+        target: /home/ubuntu/.cache/huggingface/hub
+volumes:
+  cache:

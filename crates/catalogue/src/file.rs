@@ -1,5 +1,10 @@
 //! The Compose file of a recipe against its entry (task H28).
 
+mod images;
+
+pub(crate) use images::each_image_used;
+use images::{images, used};
+
 use compose_rules::{Node, Settings, forms::whole};
 
 use crate::{
@@ -10,24 +15,6 @@ use crate::{
 
 const LONGEST_TEST: u32 = 900;
 const LOCAL: &str = "127.0.0.1";
-
-fn is_pinned(image: &str) -> bool {
-    let Some((repository, digest)) = image.split_once('@') else {
-        return false;
-    };
-    let hex = digest.strip_prefix("sha256:").unwrap_or_default();
-    let tagless = !repository
-        .rsplit('/')
-        .next()
-        .unwrap_or_default()
-        .contains(':');
-    compose_rules::forms::is_image(image)
-        && tagless
-        && hex.len() == 64
-        && hex
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
-}
 
 fn services(document: &Node) -> &[(String, Node)] {
     document
@@ -96,38 +83,23 @@ fn marked_ports(marks: &[Mark]) -> Vec<(u64, Protocol)> {
     marked
 }
 
-fn images(anima: &Anima, document: &Node) -> Vec<Code> {
-    let used: Vec<(&str, Option<&str>)> = services(document)
-        .iter()
-        .map(|(name, service)| (name.as_str(), service.get("image").and_then(Node::text)))
-        .collect();
-    let mut codes = Vec::new();
-    let pinned = used
-        .iter()
-        .map(|(_, image)| image.unwrap_or_default())
-        .chain(anima.images.iter().map(|listed| listed.image.as_str()))
-        .all(is_pinned);
-    if !pinned {
-        codes.push(Code::ImageNotPinned);
-    }
-    let listed = used.iter().all(|(service, image)| {
-        anima
-            .images
-            .iter()
-            .any(|listed| listed.service == *service && Some(listed.image.as_str()) == *image)
-    });
-    if !listed {
-        codes.push(Code::ImageNotListed);
-    }
-    let each_used = anima.images.iter().all(|listed| {
-        used.iter().any(|(service, image)| {
-            listed.service == *service && Some(listed.image.as_str()) == *image
-        })
-    });
-    if !each_used {
-        codes.push(Code::ImageNotUsed);
-    }
-    codes
+/// What the check of one Compose file of a recipe found.
+pub(crate) struct Checked {
+    pub codes: Vec<Code>,
+    /// The rules of a Compose file passed the file.
+    pub passed: bool,
+    /// The names of the services, in the order of the file.
+    pub services: Vec<String>,
+    /// The ports of the machine that the file publishes.
+    pub published: Vec<u16>,
+    /// The service and the image of each service.
+    pub used: Vec<(String, String)>,
+}
+
+/// `compose` passes the check of `compose.yaml` with no other form of the recipe.
+pub(crate) fn sound_alone(anima: &Anima, compose: &str, environment: &str) -> bool {
+    let checked = check(anima, compose, environment, false);
+    checked.codes.is_empty() && each_image_used(anima, &checked.used)
 }
 
 fn volumes_described(anima: &Anima, document: &Node) -> bool {
@@ -249,7 +221,40 @@ fn written(anima: &Anima, unfilled: &Node) -> Vec<Code> {
     codes
 }
 
-pub(crate) fn check(anima: &Anima, compose: &str, environment: &str) -> Vec<Code> {
+/// The findings in a file that the rules of a Compose file passed.
+fn of_the_document(anima: &Anima, document: &Node, unfilled: &Node) -> Vec<Code> {
+    let mut codes = written(anima, unfilled);
+    codes.extend(images(anima, document));
+    let failed = [
+        (
+            !volumes_described(anima, document),
+            Code::VolumeNotDescribed,
+        ),
+        (
+            !streams_published(anima, document),
+            Code::StreamNotPublished,
+        ),
+        (publishes_anima_port(document), Code::AnimaPortPublished),
+        (
+            anima.kind == Kind::Database && publishes(document),
+            Code::DatabasePortPublished,
+        ),
+        (
+            !test_complete(&anima.test, anima.kind, document),
+            Code::TestNotComplete,
+        ),
+    ];
+    codes.extend(
+        failed
+            .into_iter()
+            .filter_map(|(failed, code)| failed.then_some(code)),
+    );
+    codes
+}
+
+/// The static test of one Compose file of a recipe; `graphics` is the setting "Graphics
+/// processors" that the file is for (`compose.yaml`: off; a GPU form: on).
+pub(crate) fn check(anima: &Anima, compose: &str, environment: &str, graphics: bool) -> Checked {
     let mut codes: Vec<Code> = anima
         .marks
         .iter()
@@ -260,39 +265,42 @@ pub(crate) fn check(anima: &Anima, compose: &str, environment: &str) -> Vec<Code
     let settings = Settings {
         open_to_network: !marked.is_empty(),
         label_prefixes: Vec::new(),
-        graphics_processors: false,
+        graphics_processors: graphics,
     };
     let (document, unfilled) = match compose_rules::check(compose, environment, &settings) {
         Ok(checked) => (checked.document, checked.unfilled),
         Err(refusal) => {
             codes.push(Code::ComposeRefused(refusal));
-            return codes;
+            return Checked {
+                codes,
+                passed: false,
+                services: Vec::new(),
+                published: Vec::new(),
+                used: Vec::new(),
+            };
         }
     };
     if settings.open_to_network {
-        if compose_rules::check(compose, environment, &Settings::default()).is_ok() {
+        let closed = Settings {
+            graphics_processors: graphics,
+            ..Settings::default()
+        };
+        if compose_rules::check(compose, environment, &closed).is_ok() {
             codes.push(Code::MarkNotNeeded);
         }
         if open_ports(&document) != marked {
             codes.push(Code::MarkNotMatched);
         }
     }
-    codes.extend(written(anima, &unfilled));
-    codes.extend(images(anima, &document));
-    if !volumes_described(anima, &document) {
-        codes.push(Code::VolumeNotDescribed);
+    codes.extend(of_the_document(anima, &document, &unfilled));
+    Checked {
+        codes,
+        passed: true,
+        services: services(&document)
+            .iter()
+            .map(|(name, _)| name.clone())
+            .collect(),
+        published: published(&document),
+        used: used(&document),
     }
-    if !streams_published(anima, &document) {
-        codes.push(Code::StreamNotPublished);
-    }
-    if publishes_anima_port(&document) {
-        codes.push(Code::AnimaPortPublished);
-    }
-    if anima.kind == Kind::Database && publishes(&document) {
-        codes.push(Code::DatabasePortPublished);
-    }
-    if !test_complete(&anima.test, anima.kind, &document) {
-        codes.push(Code::TestNotComplete);
-    }
-    codes
 }

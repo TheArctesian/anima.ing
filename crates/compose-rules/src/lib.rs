@@ -5,6 +5,7 @@ mod declared;
 pub mod forms;
 mod keys;
 mod mounts;
+pub use mounts::GRAPHICS_DEVICES;
 mod project;
 pub mod published;
 mod variables;

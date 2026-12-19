@@ -43,6 +43,7 @@ fn k10_6_4_2_the_limits_after_the_install_are_those_of_the_table() {
         memory_bytes: 16 << 30,
         processors: 8,
         free_disk_bytes: 0,
+        device_groups: Vec::new(),
     };
     let limits = Limits::after_install();
     let own = limits.own(&machine);

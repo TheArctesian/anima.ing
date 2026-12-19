@@ -13,7 +13,8 @@ const LOWEST_PORT: u64 = 1024;
 const EACH_GPU: &str = "all";
 /// The devices that a file may name: the render nodes of a graphics processor, and the
 /// compute interface of AMD.
-const GRAPHICS_DEVICES: [&str; 2] = ["/dev/dri", "/dev/kfd"];
+/// The graphics devices that a service may name in `devices` (K10 Section 6.4.4, version 0.11).
+pub const GRAPHICS_DEVICES: [&str; 2] = ["/dev/dri", "/dev/kfd"];
 
 fn items<'a>(service: &Declared<'a>, key: &str) -> &'a [Node] {
     match service.node.get(key) {

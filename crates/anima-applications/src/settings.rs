@@ -133,12 +133,15 @@ pub struct Limits {
     pub free_disk_bytes: u64,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Machine {
     pub memory_bytes: u64,
     pub processors: u64,
     /// The free disk where the engine keeps its images.
     pub free_disk_bytes: u64,
+    /// Each graphics device of [`compose_rules::GRAPHICS_DEVICES`] with the group of one of its
+    /// files, other than the group root (K10 Section 6.4.4, version 0.11).
+    pub device_groups: Vec<(&'static str, u32)>,
 }
 
 /// The limits of one service, each with a value.
