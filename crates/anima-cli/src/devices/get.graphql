@@ -12,6 +12,7 @@ query DeviceGet($id: ID!) {
     maintenance
     status
     macAddress
+    macAddressSource
     metricsSource
     metricsStale
     readings {

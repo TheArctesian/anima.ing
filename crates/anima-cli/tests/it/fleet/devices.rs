@@ -51,7 +51,7 @@ pub fn page(nodes: &[Value], next: Option<&str>, total: usize) -> Value {
 pub fn detail(node: &Value) -> Value {
     let mut device = node.clone();
     let extra = json!({
-        "distribution": "debian", "macAddress": null,
+        "distribution": "debian", "macAddress": null, "macAddressSource": null,
         "daemonVersion": null, "sessionLimit": null, "accessWarnings": [],
         "ssh": { "enabled": true, "port": 22, "username": "operator", "credentialStored": true,
                  "hostKey": { "algorithm": "ssh-ed25519", "fingerprintSha256": "SHA256:abc" } },

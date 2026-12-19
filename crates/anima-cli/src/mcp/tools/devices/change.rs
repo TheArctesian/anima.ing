@@ -115,10 +115,15 @@ pub fn definition(tool: DeviceTool) -> Definition {
             "anima_device_wake",
             Access::Write,
             Effect::Acts,
-            "Sends a Wake-on-LAN packet to a device from its site's wake relay. Returns when \
-             and from which relay. The device may need a minute; then call anima_device_get.",
+            "Sends a Wake-on-LAN packet to a device: through a device of the link on the same \
+             network, else from its site's wake relay. Returns when, from which device and which \
+             way. The device may need a minute; then call anima_device_get.",
         )
-        .returns(&[("wake", "object", "sentAt and relayName.")]),
+        .returns(&[(
+            "wake",
+            "object",
+            "sentAt, relayName (the device that sent it) and route (LINK_DEVICE or SITE_RELAY).",
+        )]),
         DeviceTool::Update => Definition::new::<UpdateInput>(
             "anima_device_update",
             Access::Login,
