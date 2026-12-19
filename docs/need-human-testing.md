@@ -13431,3 +13431,89 @@ that limits the upload of the client computer to about 1 Mbit/s.
    released.
 3. Type a word while you move the mouse. Expected: each letter arrives once, in order.
 4. Do steps 1 to 3 again in a VNC session. Expected: the same results.
+
+## HT-NEW-sessionreconnect — A session connects again by itself after a real drop (RA-054, RA-060)
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-054, RA-060.
+
+What is built: after a drop that can be retried, an SSH, RDP or VNC tab that was ready connects again by itself
+(`apps/client/src/lib/sessions/view/reconnect/`). The first try waits 1.5 s after the drop and then 250 ms; the next
+tries wait 500 ms, 1 s, 2 s, 3.5 s and 5 s, then 5 s each, each spread by 20 %; after 10 tries the Reconnect button
+stays. Each try asks for a new ticket. A try waits while the page or the tab is hidden and while the system has no
+network; on a desktop, the `online` event and the page or the tab coming back start it at once. On a phone the try
+reads the link status of the phone each second (MOB-058 is not built). The hub socket waits with the same helper, each
+wait spread by 20 %. Tests with fake timers prove the steps, the limit, the rules and the triggers.
+
+What the gates did not cover: a real network that goes and comes back, a computer that sleeps, a real phone link.
+
+1. Open an RDP session from the web client on a laptop. Turn Wi-Fi off for 20 s, then on. Expected: the tab says
+   "Reconnecting…", then "Reconnecting: try N of 10" under the steps of each failed try; within about 5 s after
+   Wi-Fi is back, the session shows the desktop again with no press of a button.
+2. Do step 1 with an SSH session. Expected: a new shell opens by itself (the old shell is gone).
+3. With a session open, close the lid of the laptop for 1 minute, then open it. Expected: the session connects again
+   by itself within about 5 s after the desktop of the laptop shows.
+4. Turn Wi-Fi off and keep it off for 2 minutes. Expected: no try runs while the system is offline; when Wi-Fi is
+   on again, the next try starts at once.
+5. Drop the network while the tab of the session is not selected (another tab of the strip is), then bring the
+   network back. Expected: no try runs until you select the tab of the session again; then it connects.
+6. Stop the hub for 2 minutes while a session is open. Expected: after 10 tries the tab says "Not connected after 10
+   tries" and shows Reconnect; Reconnect works once the hub runs again.
+7. On a phone that joined a hub through the link, open a session, put the phone in flight mode for 20 s, then turn
+   flight mode off. Expected: the session connects again by itself after the link is back.
+
+## HT-NEW-openingwaits — The stages of a slow opening and Reconnect with no picture (TRL-006)
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-006.
+
+What is built: when a remote session waits 4 s at one stage, the line under the steps says which stage it waits for:
+"Still connecting to the hub", "Still waking <device>", "Still reaching <device>" or "Still waiting for the first
+picture" (`apps/client/src/lib/sessions/view/opening/`). 15 s after the gateway is ready with no picture, the tab says
+so and offers Reconnect, which ends the opening and starts a new one with a new ticket. The offer of the Low preset of
+RA-069 is not built: `NoPicture.svelte` has the snippet `presetOffer` for it. Component tests with a fake tunnel prove
+the texts and the times.
+
+What the gates did not cover: a real computer that sleeps, a real gateway that sends no picture.
+
+1. Put a computer that has Wake-on-LAN to sleep. Open an RDP session to it. Expected: after 4 s the line says "Still
+   waking <device>"; when the computer answers, the steps go on and the desktop shows.
+2. Open a session to a device that is off and cannot wake. Expected: after 4 s, "Still waking <device>" or "Still
+   reaching <device>"; the session then ends with its reason, as before.
+3. Open a VNC session to a macOS computer whose screen is locked with the display off. Expected: if no picture comes
+   15 s after the gateway step is done, the tab says that no picture came and shows Reconnect; Reconnect starts a new
+   opening.
+
+## HT-NEW-ownscreen — The desktop app asks before it shows its own screen (TRL-008)
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-008.
+
+What is built: before the first start of an RDP or VNC tab, the desktop app compares the address of the device with
+the address of this computer on the hub: its link address, else its VPN address (`currentComputerHost`). When they are
+the same, the tab says that the session shows the screen of this computer, as a mirror with no end, and connects only
+after "Connect anyway" (`apps/client/src/lib/sessions/view/own-screen/`). A device that the hub knows by a LAN address
+or a local name of this computer is not found. Tests with a fake check prove that nothing connects before the press.
+
+What the gates did not cover: the real shell of the desktop app and a real device record of this computer.
+
+1. In the desktop app on a computer that is a device of the hub (joined through the link or the VPN), open a VNC or
+   RDP session to this computer. Expected: the tab says "<device> is this computer" and does not connect; "Connect
+   anyway" starts the session.
+2. Open a session to a different device. Expected: it connects at once, with no question.
+3. Open a session to this computer in the web client. Expected: no question (the web client cannot read the computer).
+
+## HT-NEW-copydetails — "Copy details" in the end panel (TRL-009)
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-009.
+
+What is built: the end panel of a session has "Copy details". It copies fixed text: the version of the client, the
+protocol, the gateway, the path and the relay, the numbers of RA-067, the reason of the end and the time
+(`apps/client/src/lib/sessions/view/details/`). Until the work of RA-067 gives them, the gateway, the path and the
+numbers read "Unknown" or "Not measured". A test proves that the text holds no address, key, token or session text.
+"Copy details" beside the line of RA-067 is not built: that line is not built yet.
+
+What the gates did not cover: the clipboard of a real browser and of the desktop app.
+
+1. End an RDP session, then select "Copy details" and paste the text in a text editor. Expected: the button says
+   "Copied"; the text has the lines Client, Protocol, Gateway, Path, the numbers, End, Opened and Time, and no IP
+   address, host name, key or token.
+2. Do step 1 in the desktop app and in the web client in Safari. Expected: the same text; if the browser refuses the
+   clipboard, the button says "Could not copy".

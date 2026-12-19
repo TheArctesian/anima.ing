@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installBlankCanvas } from '../../tunnel/fake/canvas.fixture';
 import { FakeTunnelSocket } from '../../tunnel/fake/socket.fixture';
 import { RESIZE_SETTLE_MS } from '../display';
+import { SETTLE_MS } from '../reconnect/retry';
 import { FakeResizeObserver, installBrowserFakes, settle } from '../view.fixture.svelte';
 import { displayScale } from './fit';
 import { connectRemote, remoteFlags, sentOf, showRemote } from './remote.fixture.svelte';
@@ -125,7 +126,7 @@ describe('VNC reconnect', () => {
     first.closeWith(4002);
     await settle();
     expect(target.textContent).toContain('Reconnecting');
-    await vi.advanceTimersByTimeAsync(1250);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS + 300);
     const second = FakeTunnelSocket.latest();
     expect(second).not.toBe(first);
     second.open();

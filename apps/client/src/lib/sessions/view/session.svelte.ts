@@ -4,6 +4,7 @@ import { ending, recordedEnding, type EndingTarget, type SessionEnding, type Tun
 import type { TunnelRefusal } from '../tunnel/state';
 import type { TerminalLink } from '../tunnel/terminal/link';
 import type { SessionPolicy } from '../transfer';
+import type { StartRefusal } from './reconnect/retry';
 import type { ViewStartResult } from './start';
 import type { Progress } from './steps/steps';
 
@@ -43,6 +44,8 @@ export type Stage<Tunnel = TerminalLink, State extends FollowedState = FollowedS
       readonly hostKeyChanged: boolean;
       /** A 4003 close or a recorded `SERVER_CERTIFICATE_MISMATCH`: the RDP certificate changed (K4 §3, §5). */
       readonly certificateChanged: boolean;
+      /** Why the start was refused before a tunnel opened; the automatic reconnect reads it (RA-054). */
+      readonly refusal?: StartRefusal;
     };
 
 export interface ConnectionEvents<State> {
@@ -101,6 +104,8 @@ export class SessionConnection<Tunnel extends FollowedTunnel<State>, State exten
   readonly #conflict: string | undefined;
   readonly #target: EndingTarget | undefined;
   #stoppedWith: string | undefined;
+  /** The display of the attempt that `restart` starts once the hub recorded the end of the one before. */
+  #restartWith: SessionDisplay | undefined;
 
   constructor(
     start: ConnectionStart<Tunnel, State>,
@@ -154,6 +159,16 @@ export class SessionConnection<Tunnel extends FollowedTunnel<State>, State exten
     this.stage.tunnel.close();
   }
 
+  /**
+   * Ends the open attempt with `text`, then starts a new one with a new ticket once the hub recorded the end, as
+   * Reconnect does after an end (TRL-006).
+   */
+  restart(text: string, display: SessionDisplay): void {
+    if (this.stage.kind !== 'open') return;
+    this.#restartWith = display;
+    this.stop(text);
+  }
+
   /** The hub records the end (K4 §5). */
   close(): void {
     this.#closed = true;
@@ -167,7 +182,8 @@ export class SessionConnection<Tunnel extends FollowedTunnel<State>, State exten
       // A tunnel refusal comes after the ticket was issued; a hub refusal is the ticket request itself.
       const ticketed = 'problem' in result.error;
       const progress = { ticketed, waking: result.wakeSent === true, opened: false, connected: false, stopped: true };
-      this.stage = { kind: 'ended', ending: refused, progress, hostKeyChanged: false, certificateChanged: false };
+      const refusal = 'problem' in result.error ? result.error.problem : result.error.code;
+      this.stage = { kind: 'ended', ending: refused, progress, hostKeyChanged: false, certificateChanged: false, refusal };
       this.#onended(refused);
       return;
     }
@@ -207,5 +223,8 @@ export class SessionConnection<Tunnel extends FollowedTunnel<State>, State exten
     const certificateChanged = state.closeCode === CERTIFICATE_CLOSE || final.reason === 'SERVER_CERTIFICATE_MISMATCH';
     this.stage = { kind: 'ended', ending: final, progress, hostKeyChanged, certificateChanged };
     this.#onended(final);
+    const display = this.#restartWith;
+    this.#restartWith = undefined;
+    if (display !== undefined) void this.connect(display);
   }
 }

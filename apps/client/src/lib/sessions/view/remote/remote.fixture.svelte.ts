@@ -93,7 +93,11 @@ export const remoteFlags = $state({ visible: true, focused: true });
 
 export const REMOTE_DEVICE = { id: 'device-1', name: 'desk' };
 
-export function showRemote(protocol: RemoteProtocol = 'RDP', device: { readonly id: string; readonly name: string; readonly os?: OperatingSystem } = REMOTE_DEVICE) {
+export function showRemote(
+  protocol: RemoteProtocol = 'RDP',
+  device: { readonly id: string; readonly name: string; readonly os?: OperatingSystem } = REMOTE_DEVICE,
+  ownScreen?: (deviceId: string) => Promise<boolean>,
+) {
   const { api, calls, answers } = remoteApi();
   const heard = { ended: [] as SessionEnding[], clients: [] as Client[], gone: 0 };
   const target = document.createElement('div');
@@ -118,6 +122,7 @@ export function showRemote(protocol: RemoteProtocol = 'RDP', device: { readonly 
           heard.gone += 1;
         };
       },
+      ownScreen,
     },
   });
   flushSync();

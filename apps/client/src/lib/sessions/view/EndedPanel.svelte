@@ -2,6 +2,7 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { press } from '$lib/motion/roles/press';
   import type { SessionEnding } from '../ending';
+  import CopyDetails from './details/CopyDetails.svelte';
 
   interface Props {
     ending: SessionEnding;
@@ -15,10 +16,14 @@
     underSteps?: boolean;
     /** The last picture of the display lies under it (RA-088): it stands in the middle, on a solid card. */
     over?: boolean;
+    /** The text of "Copy details" for an end at `at` (TRL-009); no button without it. */
+    details?: ((at: Date) => string) | undefined;
   }
 
-  const { ending, settled, reconnecting = false, onreconnect, certificateChanged = false, underSteps = false, over = false }: Props = $props();
+  const { ending, settled, reconnecting = false, onreconnect, certificateChanged = false, underSteps = false, over = false, details }: Props = $props();
   let action: HTMLButtonElement | undefined = $state();
+  /** The panel shows when the attempt stops, so this is the time of the end. */
+  const endedAt = new Date();
 
   /** The button, for a caller whose dialog gives focus back to it. */
   export function actionButton(): HTMLButtonElement | undefined {
@@ -32,10 +37,13 @@
     <Icon name="carbon:unlink" />
     <span data-reason={ending.reason ?? 'unknown'}>{ending.text}</span>
   </p>
-  <button type="button" bind:this={action} disabled={!settled} onclick={onreconnect} {@attach press()}>
-    <Icon name="carbon:renew" />
-    <span>{certificateChanged ? 'Check certificate' : reconnecting ? 'Reconnecting…' : 'Reconnect'}</span>
-  </button>
+  <div class="actions">
+    <button type="button" bind:this={action} disabled={!settled} onclick={onreconnect} {@attach press()}>
+      <Icon name="carbon:renew" />
+      <span>{certificateChanged ? 'Check certificate' : reconnecting ? 'Reconnecting…' : 'Reconnect'}</span>
+    </button>
+    {#if details !== undefined && settled}<CopyDetails text={() => details(endedAt)} />{/if}
+  </div>
 </div>
 
 <style>
@@ -71,6 +79,17 @@
 
   .over:not(.under-steps) {
     margin-block: auto;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .under-steps .actions,
+  .over .actions {
+    justify-content: center;
   }
 
   .reason {

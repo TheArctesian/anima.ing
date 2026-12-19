@@ -1,0 +1,34 @@
+import type { Backoff, HubError } from '$lib/hub/hub';
+import type { SessionEnding, SessionEndReason } from '../../ending';
+import type { TunnelRefusal } from '../../tunnel/state';
+
+/** Why a start was refused before its tunnel opened: the hub's code, or the client's own problem. */
+export type StartRefusal = HubError['code'] | TunnelRefusal['problem'];
+
+/** At most this many tries after one drop; then the Reconnect button of RA-007 (RA-054). */
+export const MOST_TRIES = 10;
+
+/** The waits between the tries: the steps of TailRemote, then each 5 s, with the jitter of RA-054. */
+export const RECONNECT_BACKOFF: Backoff = { steps: [250, 500, 1000, 2000, 3500, 5000], steady: 5000, jitter: 0.2 };
+
+/** The first try waits this long after the drop, as TailRemote waits after its state "disconnected". */
+export const SETTLE_MS = 1500;
+
+/** The ends that the hub gives to a session that a new try can open again (RA-054). */
+const RETRYABLE_REASONS: ReadonlySet<SessionEndReason> = new Set(['TIMEOUT', 'HUB_SHUTDOWN', 'GATEWAY_ERROR']);
+
+/**
+ * Refusals of a try that a later try can pass: no answer, a hub that cannot start a session now, and CONFLICT,
+ * which is the session limit of RA-036 while the dropped session is still live. A refused token
+ * (UNAUTHENTICATED, "Sign in again") and each other refusal stop the tries.
+ */
+const RETRYABLE_REFUSALS: ReadonlySet<StartRefusal> = new Set(['unreachable', 'UNAVAILABLE', 'CONFLICT']);
+
+/**
+ * Whether a new try may follow this end (RA-054). An end with no reason is a connection to the hub that was lost,
+ * or a tunnel that did not open: both can pass on a later try. The reasons and the refusals decide each other end.
+ */
+export function canRetry(ending: SessionEnding, refusal: StartRefusal | undefined): boolean {
+  if (refusal !== undefined) return RETRYABLE_REFUSALS.has(refusal);
+  return ending.reason === undefined || RETRYABLE_REASONS.has(ending.reason);
+}
