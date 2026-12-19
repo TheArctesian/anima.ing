@@ -3,6 +3,9 @@ use super::{
     COMPOSE, ENVIRONMENT, PVE_01, PgPool, StatusCode, Work, final_report, hosting, json, preparing,
 };
 
+/// `mac-office-1` of the device fixture, whose OS is macOS.
+const MAC_OFFICE_1: &str = "0190a000-0000-7000-8002-00000000000a";
+
 #[sqlx::test(
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
@@ -138,13 +141,6 @@ async fn h176_the_advertisement_follows_the_hub_switch_and_not_the_build_switch(
         claim["switch"], "off",
         "the build and runner switch is off at the machine"
     );
-    let targets = async || {
-        let answer = work
-            .daemons
-            .operate("{ applicationApplyTargets { id } }", json!({}))
-            .await;
-        answer["data"]["applicationApplyTargets"].clone()
-    };
     let switch = async |on: bool| {
         let answer = work
             .daemons
@@ -158,10 +154,10 @@ async fn h176_the_advertisement_follows_the_hub_switch_and_not_the_build_switch(
     let advertised = json!([{ "id": PVE_01 }]);
 
     assert_eq!(work.claim(&daemon, &claim).await.0, StatusCode::NO_CONTENT);
-    assert_eq!(targets().await, advertised);
+    assert_eq!(targets(&work).await, advertised);
     work.daemons.clock.advance(chrono::TimeDelta::seconds(31));
     assert_eq!(
-        targets().await,
+        targets(&work).await,
         json!([]),
         "an advertisement older than 30 s"
     );
@@ -169,10 +165,55 @@ async fn h176_the_advertisement_follows_the_hub_switch_and_not_the_build_switch(
     switch(false).await;
     assert_eq!(work.claim(&daemon, &claim).await.0, StatusCode::NO_CONTENT);
     assert_eq!(
-        targets().await,
+        targets(&work).await,
         json!([]),
         "the Hub switch withholds a fresh claim"
     );
     switch(true).await;
-    assert_eq!(targets().await, advertised);
+    assert_eq!(targets(&work).await, advertised);
+}
+
+/// H228: a fresh claim that names `application_apply` and the kind `host` is not advertised
+/// when its `applications` is off (K10 Section 4), or when it is from a Mac: the Hub takes
+/// container work only from Linux claims until H62.
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn h228_a_claim_with_applications_off_or_from_a_mac_is_not_advertised(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let linux = work.daemons.token_for(PVE_01).await;
+    let mac = work.daemons.token_for(MAC_OFFICE_1).await;
+    let on = hosting(PVE_01, &json!([]));
+    let mut off = on.clone();
+    off["applications"] = json!("off");
+    let mut from_mac = hosting(MAC_OFFICE_1, &json!([]));
+    from_mac["os"] = json!("macos");
+    from_mac["architecture"] = json!("aarch64");
+    let only_linux = json!([{ "id": PVE_01 }]);
+
+    assert_eq!(work.claim(&linux, &on).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(targets(&work).await, only_linux);
+    assert_eq!(work.claim(&linux, &off).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(
+        targets(&work).await,
+        json!([]),
+        "a fresh claim with applications off withdraws the advertisement"
+    );
+
+    assert_eq!(work.claim(&linux, &on).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(work.claim(&mac, &from_mac).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(
+        targets(&work).await,
+        only_linux,
+        "a fresh claim from a Mac is not advertised"
+    );
+}
+
+async fn targets(work: &Work) -> serde_json::Value {
+    let answer = work
+        .daemons
+        .operate("{ applicationApplyTargets { id } }", json!({}))
+        .await;
+    answer["data"]["applicationApplyTargets"].clone()
 }
