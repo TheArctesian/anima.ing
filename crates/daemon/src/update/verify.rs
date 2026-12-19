@@ -51,8 +51,14 @@ impl ReleaseKeys {
     pub fn built_in() -> Option<Self> {
         #[cfg(not(feature = "test-release-key"))]
         let texts = [STABLE_KEY, NIGHTLY_KEY];
+        // The code that takes the test key refers to its mark, so the linker keeps the mark in each
+        // program that holds the key: `#[used]` alone does not hold against `--gc-sections`
+        // (U11 final pass, D9).
         #[cfg(feature = "test-release-key")]
-        let texts = [STABLE_KEY, NIGHTLY_KEY, TEST_KEY];
+        let texts = {
+            std::hint::black_box(&TEST_KEY_MARK);
+            [STABLE_KEY, NIGHTLY_KEY, TEST_KEY]
+        };
         texts
             .iter()
             .map(|text| PublicKey::from_key_file(text).ok())
@@ -77,14 +83,36 @@ impl ReleaseKeys {
         signature: &str,
         expected: Expected,
     ) -> Result<Checked, Refusal> {
+        self.check_signed(record, signature, expected)
+            .map(|(checked, _)| checked)
+    }
+
+    /// [`ReleaseKeys::check`], and the key whose signature is good: the bootstrap of a legacy
+    /// daemon (U28) keeps the channel of its own program by it.
+    ///
+    /// # Errors
+    ///
+    /// The errors of [`ReleaseKeys::check`].
+    pub fn check_signed(
+        &self,
+        record: &[u8],
+        signature: &str,
+        expected: Expected,
+    ) -> Result<(Checked, PublicKey), Refusal> {
         for key in &self.0 {
             match release_record::check(record, signature, key, expected) {
                 Err(Refusal::RecordSignature) => {}
-                decided => return decided,
+                decided => return decided.map(|checked| (checked, *key)),
             }
         }
         Err(Refusal::RecordSignature)
     }
+}
+
+/// Whether `key` is the key of the nightly releases ([`NIGHTLY_KEY`]).
+#[must_use]
+pub fn is_nightly(key: &PublicKey) -> bool {
+    PublicKey::from_key_file(NIGHTLY_KEY).is_ok_and(|nightly| nightly == *key)
 }
 
 /// What the daemon stored: the record and the text of its signature file.

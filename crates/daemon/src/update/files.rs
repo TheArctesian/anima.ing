@@ -5,7 +5,7 @@
 
 use std::fs::File;
 use std::io::{self, Read as _, Write as _};
-use std::os::fd::AsFd;
+use std::os::fd::{AsFd, OwnedFd};
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 
@@ -14,7 +14,7 @@ use rustix::fs::{FileType, Mode, OFlags};
 /// What a hostile file is.
 #[derive(Debug)]
 pub enum Hostile {
-    /// No file of that name.
+    /// No file of that name, or no folder.
     Absent,
     /// A link, a FIFO, a folder, a file over the bound, a folder that others can write, a file
     /// with a second name (a hard link from outside the folder), or a file of another owner.
@@ -22,19 +22,44 @@ pub enum Hostile {
     Open(File),
 }
 
-/// Opens `name` in `folder` for a read of at most `limit` bytes, following no link at either
-/// level, and refusing each file that is not regular, that has a second name, or that the owner
-/// of the folder does not own (ROL-010).
+const READ: OFlags = OFlags::RDONLY
+    .union(OFlags::NOFOLLOW)
+    .union(OFlags::CLOEXEC);
+
+/// Opens `name` in the daemon's folder `folder` (its folder of the request or of the check mark)
+/// for a read of at most `limit` bytes, following no link at either level, and refusing each file
+/// that is not regular, that has a second name, or that the owner of the folder does not own
+/// (ROL-010). The daemon never makes a folder of root, so a folder of root at that place is not
+/// the daemon's and is refused; a folder that is not there holds no file, as when systemd skipped
+/// the bind of a folder that the daemon removed (U11 final pass, D3a).
 pub fn open_hostile(folder: &Path, name: &str, limit: u64) -> Hostile {
-    let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
-    let Ok(dir) = rustix::fs::open(folder, flags | OFlags::DIRECTORY, Mode::empty()) else {
-        return Hostile::Refused;
+    let dir = match open_folder(folder) {
+        Ok(dir) => dir,
+        Err(unread) => return unread.into(),
     };
-    let owner = match rustix::fs::fstat(&dir) {
+    match rustix::fs::fstat(&dir) {
+        Ok(stat) if stat.st_uid != 0 => open_in(&dir, name, limit),
+        _ => Hostile::Refused,
+    }
+}
+
+fn open_folder(folder: &Path) -> Result<OwnedFd, Unread> {
+    match rustix::fs::open(folder, READ | OFlags::DIRECTORY, Mode::empty()) {
+        Ok(dir) => Ok(dir),
+        Err(rustix::io::Errno::NOENT) => Err(Unread::Absent),
+        Err(_) => Err(Unread::Refused),
+    }
+}
+
+/// [`open_hostile`] of `name` in a folder that is already open, with an owner of any account, for
+/// a caller that reached the folder by its own walk (the bootstrap, U28) or for the unit's own
+/// folder.
+pub fn open_in(dir: &OwnedFd, name: &str, limit: u64) -> Hostile {
+    let owner = match rustix::fs::fstat(dir) {
         Ok(stat) if stat.st_mode & 0o022 == 0 => stat.st_uid,
         _ => return Hostile::Refused,
     };
-    let fd = match rustix::fs::openat(&dir, name, flags | OFlags::NONBLOCK, Mode::empty()) {
+    let fd = match rustix::fs::openat(dir, name, READ | OFlags::NONBLOCK, Mode::empty()) {
         Ok(fd) => fd,
         Err(rustix::io::Errno::NOENT) => return Hostile::Absent,
         Err(_) => return Hostile::Refused,
@@ -57,14 +82,28 @@ pub enum Unread {
     Refused,
 }
 
-/// The bytes of a hostile file of at most `limit` bytes.
+impl From<Unread> for Hostile {
+    fn from(unread: Unread) -> Self {
+        match unread {
+            Unread::Absent => Self::Absent,
+            Unread::Refused => Self::Refused,
+        }
+    }
+}
+
+/// The bytes of a hostile file of the daemon's folder, of at most `limit` bytes.
 pub fn read_hostile(folder: &Path, name: &str, limit: usize) -> Result<Vec<u8>, Unread> {
     let bound = u64::try_from(limit).unwrap_or(u64::MAX);
-    let file = match open_hostile(folder, name, bound) {
+    read_bounded(open_hostile(folder, name, bound), limit)
+}
+
+fn read_bounded(opened: Hostile, limit: usize) -> Result<Vec<u8>, Unread> {
+    let file = match opened {
         Hostile::Open(file) => file,
         Hostile::Absent => return Err(Unread::Absent),
         Hostile::Refused => return Err(Unread::Refused),
     };
+    let bound = u64::try_from(limit).unwrap_or(u64::MAX);
     let mut bytes = Vec::new();
     match file.take(bound + 1).read_to_end(&mut bytes) {
         Ok(_) if bytes.len() <= limit => Ok(bytes),
@@ -72,14 +111,19 @@ pub fn read_hostile(folder: &Path, name: &str, limit: usize) -> Result<Vec<u8>, 
     }
 }
 
-/// A file of the unit's own folder, in its JSON form; `None` when it is absent or does not read.
+/// A file of the unit's own folder (a folder of root), or of the daemon's folder read by the daemon
+/// itself, in its JSON form; `None` when it is absent or does not read.
 pub fn read_own<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
+    const LIMIT: usize = 64 * 1024;
     let (folder, name) = (path.parent()?, path.file_name()?.to_str()?);
-    let bytes = read_hostile(folder, name, 64 * 1024).ok()?;
+    let dir = open_folder(folder).ok()?;
+    let bound = u64::try_from(LIMIT).unwrap_or(u64::MAX);
+    let bytes = read_bounded(open_in(&dir, name, bound), LIMIT).ok()?;
     serde_json::from_slice(&bytes).ok()
 }
 
-fn next_to(path: &Path, suffix: &str) -> PathBuf {
+/// `path` with `suffix` after its file name: the names of the temporary files of a write.
+pub fn next_to(path: &Path, suffix: &str) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
     name.push(suffix);
     PathBuf::from(name)

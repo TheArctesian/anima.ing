@@ -46,3 +46,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0eb8737f4` (2026-12-17, CH24). The desktop Local models settings section leaves language selection and the site layout unchanged.
 - Compared: `d583ee82c` (2026-12-17, TH232). The Devices enrollment choice still uses the existing labels and page structure.
 - Compared: `530450644` (2026-12-18, CH24, TH232). Enrollment and local model settings retain independent labels and controls.
+- Compared: `f43a387b8ea80cca5525eea63752938c929061d6` (2026-12-18, U7), by source and component tests. The Daemon line of the About card gets the link "Update available", and Settings gets the section Machine updates. Labels of the enrollment and the models stay as they are.
