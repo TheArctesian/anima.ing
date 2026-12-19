@@ -164,10 +164,12 @@ func (e *protectedEnd) stop() {
 }
 
 // check stands in Local.Service: it reaches only the protected end of the recorded launch, and
-// never a TCP port.
+// never a TCP port. It expects the proof for the fingerprint of its own hub, not the one that the
+// record names, so a launch that the owner recorded for a different hub fails the proof.
 func check(record launchRecord, path string) func(uint16) (net.Conn, error) {
+	record.hub = theHub
 	return func(port uint16) (net.Conn, error) {
-		if port != record.port || record.hub != theHub || !onlyTraversal(filepath.Dir(path)) {
+		if port != record.port || !onlyTraversal(filepath.Dir(path)) {
 			return nil, errNoProof
 		}
 		conn, err := net.DialTimeout("unix", path, time.Second)

@@ -51,11 +51,12 @@ func TestH172EachFalseProofIsRefusedBeforeAnyApplicationByte(t *testing.T) {
 			old.port = record.port
 			*record = old
 		}},
-		{name: "a record for a different hub", change: func(_ *testing.T, record *launchRecord, _ *protectedEnd) {
+		{name: "a launch that the owner recorded for a different hub", proves: func(record launchRecord) func([]byte) string {
 			record.hub = anotherHub
+			return record.proof
 		}},
 		{name: "a reserved folder that others can list", change: func(t *testing.T, _ *launchRecord, end *protectedEnd) {
-			if err := os.Chmod(end.reserved, 0o511); err != nil {
+			if err := os.Chmod(end.reserved, 0o115); err != nil {
 				t.Fatal(err)
 			}
 		}},
@@ -155,7 +156,7 @@ func admitOnlyTheNextLaunch(t *testing.T, b *bench, earlier launchRecord, deploy
 }
 
 func TestH172AGrantWithdrawnWhileTheLinkReachesTheHubRefusesTheProvenStream(t *testing.T) {
-	port, _ := echo(t)
+	port, substitute := echo(t)
 	record := newRecord("deployment-1", "launch-1", uint16(port))
 	end := startEnd(t, record.proof, nil)
 	grant, withdraw := context.WithCancel(context.Background())
@@ -167,10 +168,13 @@ func TestH172AGrantWithdrawnWhileTheLinkReachesTheHubRefusesTheProvenStream(t *t
 		t.Fatalf("Open: %v, want ErrRefused", err)
 	}
 	endedWithin(t, end, 5*time.Second)
+	if substitute.Load() != 0 {
+		t.Fatal("the link fell back to the TCP port of the application")
+	}
 }
 
 func TestH172AProvenStreamThatComesAfterTheHubGaveUpIsDiscarded(t *testing.T) {
-	port, _ := echo(t)
+	port, substitute := echo(t)
 	record := newRecord("deployment-1", "launch-1", uint16(port))
 	hold := make(chan struct{})
 	end := startEnd(t, record.proof, hold)
@@ -187,6 +191,9 @@ func TestH172AProvenStreamThatComesAfterTheHubGaveUpIsDiscarded(t *testing.T) {
 			t.Fatal("the desk did not drop the late stream within 5 s")
 		}
 		time.Sleep(10 * time.Millisecond)
+	}
+	if substitute.Load() != 0 {
+		t.Fatal("the link fell back to the TCP port of the application")
 	}
 }
 

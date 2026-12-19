@@ -40,7 +40,7 @@ func TestH172AnOlderLinkRefusesARequestThatNamesOnlyAnApplication(t *testing.T) 
 		t.Fatal("a request that names only an application reached a device")
 	}
 	id := strings.Repeat("0a", 16)
-	if _, valid := dial.ParseRequest("application " + id + " " + anApplication); valid {
+	if _, valid := dial.ParseRequest("application " + anApplication + " " + id); valid {
 		t.Fatal("the device read a line that names only an application as a request")
 	}
 }

@@ -18,7 +18,7 @@ use crate::{
     clock::FixedClock,
     fleet::{
         credentials::test_vault,
-        targets::tests::link_path::{COMPUTER, Link, link},
+        targets::{AddressPolicy, tests::link_path::COMPUTER},
     },
     work::routes::{
         self, Ordering,
@@ -182,19 +182,43 @@ db_test! {
             .execute(&pool)
             .await
             .unwrap();
-        let (_folder, policy) = link(Link::Says("refused"));
+        let (_folder, policy, asked) = link_saying("refused");
         let door = door(&pool, Arc::new(Network(policy)), 4);
         let request = connect(&application().to_string());
         let answered = ask(&door, &request).await;
         let refused = ("unavailable".to_owned(), String::new());
         assert_eq!(answered, refused, "the device refuses each port of an application");
+        let line = format!("dial {COMPUTER} 3000\n");
+        let first = asked.lock().unwrap().clone();
+        assert_eq!(first, std::slice::from_ref(&line), "the hub asks the link by port");
         sqlx::query("UPDATE routes.route SET application_recorded = false")
             .execute(&pool)
             .await
             .unwrap();
         let answered = ask(&door, &request).await;
         assert_eq!(answered.0, "refused", "no trusted record of the application");
+        assert_eq!(*asked.lock().unwrap(), [line], "the link is not asked again");
     }
+}
+
+/// A fake dial socket of the link (HM-T12) that keeps each request line and answers `word`.
+fn link_saying(word: &'static str) -> (tempfile::TempDir, AddressPolicy, Arc<Mutex<Vec<String>>>) {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("dial.sock");
+    let listener = tokio::net::UnixListener::bind(&path).unwrap();
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let kept = Arc::clone(&asked);
+    tokio::spawn(async move {
+        while let Ok((stream, _)) = listener.accept().await {
+            let mut stream = BufReader::new(stream);
+            let mut line = String::new();
+            let _read = stream.read_line(&mut line).await;
+            kept.lock().unwrap().push(line);
+            let _sent = stream.write_all(format!("{word}\n").as_bytes()).await;
+        }
+    });
+    let policy = AddressPolicy::default().reaching_link(Some(path));
+    (folder, policy, asked)
 }
 
 db_test! {
