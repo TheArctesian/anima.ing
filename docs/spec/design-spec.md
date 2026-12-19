@@ -1129,14 +1129,14 @@ Each device row or tile shows:
   | Order | Status | When |
   | --- | --- | --- |
   | 1 | Maintenance | The device is inside a maintenance window. |
-  | 2 | Expected offline | The device said that it restarts, and the deadline of its notice is ahead (`Device.expectedOfflineUntil`; AOS-046, MW-005, R-905). The status shows the deadline. At the deadline the device takes its other status again. |
+  | 2 | Expected offline | The device said that it restarts, and the deadline of its notice is ahead (`Device.expectedOfflineUntil`; AOS-046, MW-005, R-905). The device is Expected offline only while no batch came after the notice for the stale time of MET-018. A device that sends batches is not Expected offline. The status shows the deadline. At the deadline the device takes its other status again. |
   | 3 | Down | Any enabled check is Down. |
   | 4 | Warning | A security warning is open (host key or certificate changed), or a certificate or domain expires inside the shortest NOT-006 threshold. |
   | 5 | Degraded | Any check is Degraded, or a metric is over its threshold. |
   | 6 | Up | At least one enabled check is Up and nothing above applies. |
   | 7 | Unknown | No enabled check has a result, or every check is paused. |
 
-  Order 2 was added by R-905 (OD-AOS19, 2026-12-17), and the orders after it moved down by one.
+  Order 2 was added by R-905 (OD-AOS19, 2026-12-17), and the orders after it moved down by one. The condition of the stale time was added under the same ruling for OS5-A7: before it, a daemon that renewed its notice in each batch was never shown as Down.
 
 - **DEV-007.** The grid must fill the width with cards of at least 18 rem. The table must fit its columns at 1280 px without a horizontal scroll bar; the heartbeat column shrinks before any text column.
 - **DEV-008.** The toolbar must be one row on a wide window: search, the status filter, the tag filter, the view switch, and "Add device" as the primary button at the trailing end.
@@ -1425,7 +1425,7 @@ A maintenance window is a period when Anima does not show a Down status and does
 - **MW-002.** A window can continue past midnight.
 - **MW-003.** The operator must be able to apply a window to one or more devices, checks or tags.
 - **MW-004.** The hub must keep a window as a rule with fields. Do not keep a window as a raw cron text.
-- **MW-005.** Monitoring mode. Approved (R-499, OD-28; monitoring sweep of 2026-11-28, as CHK-015 says). Each device has a mode: Normal, Expected offline, Muted or Retired. A window ends at a time; a mode stays until the operator changes it. Expected offline sends no device-offline notification (NOT-010) and shows the device as Offline, not as a problem. Muted shows each status and sends no notification for the device. Retired keeps the history, stops the checks and the metrics collection of the device, and hides the device behind a filter. The audit log records each change of mode. The device can also be Expected offline for a time that it sets: a restart notice of its daemon (AOS-046; K8 Section 4 `osUpdate.restart`) makes it Expected offline until the deadline of the notice, which the hub serves as `Device.expectedOfflineUntil`; then the mode that the operator set applies again. The deadline is at most 30 minutes after the batch that carried it (R-905). R-115 put "muting alerts for a set time" in its later list; this mode is the form with no end time. (Sweep idea 23. Source: Pulse `internal/unifiedresources/resource_operator_state.go:15-75` and `internal/alerts/intent_policy.go:24-45` at `rcourtman/Pulse@e6d4b3a`, MIT, copy with the notice.)
+- **MW-005.** Monitoring mode. Approved (R-499, OD-28; monitoring sweep of 2026-11-28, as CHK-015 says). Each device has a mode: Normal, Expected offline, Muted or Retired. A window ends at a time; a mode stays until the operator changes it. Expected offline sends no device-offline notification (NOT-010) and shows the device as Offline, not as a problem. Muted shows each status and sends no notification for the device. Retired keeps the history, stops the checks and the metrics collection of the device, and hides the device behind a filter. The audit log records each change of mode. The device can also be Expected offline for a time that it sets: a restart notice of its daemon (AOS-046; K8 Section 4 `osUpdate.restart`) makes it Expected offline until the deadline of the notice, which the hub serves as `Device.expectedOfflineUntil`; then the mode that the operator set applies again. The device is Expected offline only while no batch came after the notice for the stale time of MET-018, so a daemon that sends batches is never Expected offline. The deadline is at most 30 minutes after the batch that carried it (R-905). R-115 put "muting alerts for a set time" in its later list; this mode is the form with no end time. (Sweep idea 23. Source: Pulse `internal/unifiedresources/resource_operator_state.go:15-75` and `internal/alerts/intent_policy.go:24-45` at `rcourtman/Pulse@e6d4b3a`, MIT, copy with the notice.)
 
 ### 6.6 Resource metrics
 

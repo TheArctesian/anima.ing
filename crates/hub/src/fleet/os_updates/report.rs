@@ -1,14 +1,18 @@
 //! The rules of the report of the Anima OS updater (R-905): what K1 serves of an accepted
-//! `osUpdate` member, until when a device is expected offline (AOS-046), when a report adds an
-//! entry to the update history (AOS-034), and the releases of the fleet. Pure: the hub's clock is
-//! a parameter (CQ-021).
+//! `osUpdate` member, from when and until when a device is expected offline (AOS-046), when a
+//! report adds an entry to the update history (AOS-034), and the releases of the fleet. Pure: the
+//! hub's clock is a parameter (CQ-021).
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::wire::BatchOsUpdate;
 
 use super::model::{
     DeviceOsUpdate, OsRestartNotice, OsUnattended, OsUpdateOutcome, OsUpdateResult, OsUpdateWindow,
 };
+
+/// Three push intervals with no batch: the device is stale (MET-018). The stale mark of `metrics`
+/// uses the same time; this domain cannot read it, because `metrics` writes the reports here.
+const STALE_AFTER: TimeDelta = TimeDelta::seconds(30);
 
 /// An entry that a report adds to the history of its device.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -58,14 +62,21 @@ pub fn served(report: &BatchOsUpdate, received_at: DateTime<Utc>) -> DeviceOsUpd
     }
 }
 
-/// The deadline of the restart notice of `report` while it is after `now`; then the device is
-/// Expected offline (AOS-046, MW-005, DEV-006) and NOT-010 waits for it. The K8 check keeps the
-/// deadline at most 30 minutes after the batch that carried it.
+/// The deadline of the restart notice of `report` while the device is silent and the deadline is
+/// after `now`; then the device is Expected offline (AOS-046, MW-005, DEV-006) and NOT-010 waits
+/// for it. Silent: no batch came for the stale time of MET-018 after `report.received_at`, the
+/// batch that carried the notice, as each accepted batch replaces or clears the report. So a
+/// device that pushes is never Expected offline, also when each batch renews its notice, and a
+/// silent one is Expected offline at most until its deadline, which the K8 check keeps at most 30
+/// minutes after that batch.
 #[must_use]
 pub fn expected_offline_until(
     report: &DeviceOsUpdate,
     now: DateTime<Utc>,
 ) -> Option<DateTime<Utc>> {
+    if now - report.received_at <= STALE_AFTER {
+        return None;
+    }
     report
         .restart
         .as_ref()
@@ -141,12 +152,17 @@ mod tests {
         serde_json::from_value(report).unwrap()
     }
 
-    /// AOS-046, NOT-010: the device is expected offline only while its deadline is ahead.
+    /// AOS-046, MW-005, NOT-010: the device is expected offline only once it is stale (MET-018)
+    /// after the batch of its notice, and only while its deadline is ahead.
     #[test]
-    fn aos_046_expected_offline_ends_at_the_deadline() {
+    fn aos_046_expected_offline_starts_at_the_stale_time_and_ends_at_the_deadline() {
         let deadline = now() + TimeDelta::minutes(10);
         let kept = served(&report("current", Some(deadline.timestamp())), now());
-        assert_eq!(expected_offline_until(&kept, now()), Some(deadline));
+        assert_eq!(expected_offline_until(&kept, now()), None, "it pushes");
+        let stale = now() + TimeDelta::seconds(30);
+        assert_eq!(expected_offline_until(&kept, stale), None, "not yet stale");
+        let silent = stale + TimeDelta::seconds(1);
+        assert_eq!(expected_offline_until(&kept, silent), Some(deadline));
         assert_eq!(expected_offline_until(&kept, deadline), None);
         assert_eq!(
             expected_offline_until(&kept, deadline + TimeDelta::seconds(1)),
@@ -154,7 +170,7 @@ mod tests {
         );
         let ready = served(&report("current", None), now());
         assert_eq!(
-            expected_offline_until(&ready, now()),
+            expected_offline_until(&ready, silent),
             None,
             "no notice: ready"
         );

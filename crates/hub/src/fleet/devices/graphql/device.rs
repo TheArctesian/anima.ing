@@ -347,8 +347,9 @@ impl Device {
         os_updates::graphql::device_report(ctx, self).await
     }
 
-    /// The deadline of the device's restart notice while it is ahead: the device is Expected
-    /// offline until then (AOS-046, MW-005, DEV-006, NOT-010).
+    /// The deadline of the device's restart notice while it is ahead and no batch came for the
+    /// stale time of MET-018: the device is Expected offline until then (AOS-046, MW-005, DEV-006,
+    /// NOT-010).
     async fn expected_offline_until(&self, ctx: &Context<'_>) -> Result<Option<DateTime<Utc>>> {
         os_updates::graphql::expected_offline_until(ctx, self).await
     }

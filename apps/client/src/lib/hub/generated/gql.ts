@@ -217,6 +217,7 @@ type Documents = {
     "\n  mutation SetDevicePolicy($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      sessionLimit\n    }\n  }\n": typeof types.SetDevicePolicyDocument,
     "\n  mutation SetUpScreenSharing($deviceId: ID!) {\n    setUpScreenSharing(deviceId: $deviceId) {\n      state\n      message\n    }\n  }\n": typeof types.SetUpScreenSharingDocument,
     "\n  query ScreenSharingSetupOf($id: ID!) {\n    device(id: $id) {\n      screenSharingSetup {\n        state\n        message\n      }\n    }\n  }\n": typeof types.ScreenSharingSetupOfDocument,
+    "\n  query ExpectedOfflineOf($id: ID!) {\n    device(id: $id) {\n      expectedOfflineUntil\n    }\n  }\n": typeof types.ExpectedOfflineOfDocument,
     "\n  query MachineWork($id: ID!) {\n    device(id: $id) {\n      work {\n        onAtMachine\n        onInHub\n        heldOffUntil\n        excluded\n      }\n    }\n  }\n": typeof types.MachineWorkDocument,
     "\n  mutation SetMachineWork($id: ID!, $on: Boolean!) {\n    setDeviceWork(deviceId: $id, on: $on)\n  }\n": typeof types.SetMachineWorkDocument,
     "\n  mutation SetMachineWorkExcluded($id: ID!, $excluded: Boolean!) {\n    setDeviceWorkExcluded(deviceId: $id, excluded: $excluded)\n  }\n": typeof types.SetMachineWorkExcludedDocument,
@@ -674,6 +675,7 @@ const documents: Documents = {
     "\n  mutation SetDevicePolicy($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      sessionLimit\n    }\n  }\n": types.SetDevicePolicyDocument,
     "\n  mutation SetUpScreenSharing($deviceId: ID!) {\n    setUpScreenSharing(deviceId: $deviceId) {\n      state\n      message\n    }\n  }\n": types.SetUpScreenSharingDocument,
     "\n  query ScreenSharingSetupOf($id: ID!) {\n    device(id: $id) {\n      screenSharingSetup {\n        state\n        message\n      }\n    }\n  }\n": types.ScreenSharingSetupOfDocument,
+    "\n  query ExpectedOfflineOf($id: ID!) {\n    device(id: $id) {\n      expectedOfflineUntil\n    }\n  }\n": types.ExpectedOfflineOfDocument,
     "\n  query MachineWork($id: ID!) {\n    device(id: $id) {\n      work {\n        onAtMachine\n        onInHub\n        heldOffUntil\n        excluded\n      }\n    }\n  }\n": types.MachineWorkDocument,
     "\n  mutation SetMachineWork($id: ID!, $on: Boolean!) {\n    setDeviceWork(deviceId: $id, on: $on)\n  }\n": types.SetMachineWorkDocument,
     "\n  mutation SetMachineWorkExcluded($id: ID!, $excluded: Boolean!) {\n    setDeviceWorkExcluded(deviceId: $id, excluded: $excluded)\n  }\n": types.SetMachineWorkExcludedDocument,
@@ -1754,6 +1756,10 @@ export function graphql(source: "\n  mutation SetUpScreenSharing($deviceId: ID!)
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query ScreenSharingSetupOf($id: ID!) {\n    device(id: $id) {\n      screenSharingSetup {\n        state\n        message\n      }\n    }\n  }\n"): (typeof documents)["\n  query ScreenSharingSetupOf($id: ID!) {\n    device(id: $id) {\n      screenSharingSetup {\n        state\n        message\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ExpectedOfflineOf($id: ID!) {\n    device(id: $id) {\n      expectedOfflineUntil\n    }\n  }\n"): (typeof documents)["\n  query ExpectedOfflineOf($id: ID!) {\n    device(id: $id) {\n      expectedOfflineUntil\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

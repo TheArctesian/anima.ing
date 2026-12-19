@@ -61,7 +61,8 @@ pub async fn device_report(ctx: &Context<'_>, device: &Device) -> Result<Option<
         .map_err(internal)
 }
 
-/// The deadline of the restart notice of `device` while it is after the hub's clock (AOS-046).
+/// The deadline of the restart notice of `device` while the device is stale (MET-018) and the
+/// deadline is after the hub's clock (AOS-046, MW-005).
 ///
 /// # Errors
 /// The database failed.

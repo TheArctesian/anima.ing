@@ -202,3 +202,25 @@ it.each([
   expect(document.querySelector('.pill')?.textContent.trim()).toBe('Down');
   expect(row()).not.toContain('Restarting');
 });
+
+it('MW-005, DEV-006: a status change reads expectedOfflineUntil again, so a device that went silent shows Expected offline', async () => {
+  const until = new Date(Date.now() + 10 * 60_000).toISOString();
+  await show([device('a'), device('b')], CARDS, { ExpectedOfflineOf: { device: { expectedOfflineUntil: until } } });
+  fake.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: 'a', status: 'DOWN', at: 'now' } });
+  // Two rounds: the status shows first, and the read of expectedOfflineUntil answers after it.
+  await settle();
+  await settle();
+  const asked = fake.requests.filter((request) => request.operation === 'ExpectedOfflineOf');
+  expect(asked.map((request) => request.variables)).toEqual([{ id: 'a' }]);
+  expect(document.querySelector('article')?.querySelector('.pill')?.textContent.trim()).toBe('Expected offline');
+});
+
+it('MW-005: a device that pushes again is not Expected offline after its next status change', async () => {
+  const until = new Date(Date.now() + 10 * 60_000).toISOString();
+  await show([device('a', { status: 'DOWN', expectedOfflineUntil: until })], CARDS, { ExpectedOfflineOf: { device: { expectedOfflineUntil: null } } });
+  expect(document.querySelector('.pill')?.textContent.trim()).toBe('Expected offline');
+  fake.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: 'a', status: 'UP', at: 'now' } });
+  await settle();
+  await settle();
+  expect(document.querySelector('.pill')?.textContent.trim()).toBe('Up');
+});

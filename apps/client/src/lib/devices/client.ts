@@ -26,6 +26,7 @@ import {
 } from './api';
 import { ClearRdpCredential, ClearSshCredential, ClearVncCredential, SetSshCredential, type StoredCredential } from './credentials/api';
 import { readHosts } from './address/api';
+import { readExpectedOffline } from './status/api';
 import { ScreenSharingSetupOf, SetUpScreenSharing, type ScreenSharingSetup } from './screen-sharing/api';
 
 /** The hub refuses a subnet that overlaps another site's (VPN-001). */
@@ -80,6 +81,8 @@ function liveCalls(hub: Hub) {
           sink.next(value.deviceStatusChanged);
         },
       }),
+    /** Read again at each status change: the hub serves it only once the device is silent (MW-005, MET-018). */
+    expectedOfflineUntil: (id: string): Promise<HubResult<string | null>> => readExpectedOffline(hub, id),
     /** MET-004. */
     watchReadings: (sink: Sink<ReadingsChange>): (() => void) =>
       hub.subscribe(CardReadingsAdded, {}, {

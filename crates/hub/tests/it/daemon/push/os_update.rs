@@ -9,8 +9,14 @@ use sqlx::PgPool;
 
 use super::{DOCKER_HOST, Daemons, PVE_01, cpu_batch, pushing_now, refusal};
 
+mod expected_offline;
+
 const RELEASE: &str = "20261217033000";
 const STAGED: &str = "20261218033000";
+
+/// The stale time of MET-018, 30 seconds with no batch, and one second more: a device silent for
+/// that long is stale.
+const SILENT: TimeDelta = TimeDelta::seconds(31);
 
 /// A batch of `device` at `at` from a daemon whose updater is `updater`, with `report`.
 fn reported(device: &str, at: DateTime<Utc>, updater: &str, report: Option<Value>) -> Value {
@@ -73,6 +79,8 @@ async fn aos_046_the_report_is_served_and_the_device_is_expected_offline_until_i
     );
     assert_eq!(daemons.push(&token, &batch).await.0, StatusCode::NO_CONTENT);
 
+    // The device restarts: no batch comes for the stale time of MET-018.
+    daemons.clock.advance(SILENT);
     let device = device_report(&daemons, PVE_01).await;
     assert_eq!(device["expectedOfflineUntil"], json!(rfc3339(deadline)));
     assert_eq!(
@@ -152,6 +160,7 @@ async fn r_905_a_report_from_another_daemon_or_with_a_far_deadline_is_malformed(
         daemons.push(&token, &at_limit).await.0,
         StatusCode::NO_CONTENT
     );
+    daemons.clock.advance(SILENT);
     assert_eq!(
         device_report(&daemons, PVE_01).await["expectedOfflineUntil"],
         json!(rfc3339(near))
