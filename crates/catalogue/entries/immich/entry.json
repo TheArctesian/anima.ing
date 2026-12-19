@@ -4,7 +4,7 @@
   "description": "A library of your photos and videos, with the backup of the photos of your phone, a search by what a photo shows and the recognition of faces. A machine learning service does the search and the faces on the processor of the machine; this entry has no hardware acceleration.",
   "version": "4.0.0",
   "author": "Immich",
-  "tags": ["photos", "videos"],
+  "tags": ["photos", "videos", "machine-learning"],
   "compose_url": "compose.yaml",
   "env_url": "environment.example",
   "documentation_url": "https://docs.immich.app/install/docker-compose",

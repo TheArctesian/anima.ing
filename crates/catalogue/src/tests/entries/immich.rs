@@ -161,3 +161,12 @@ fn host_047_the_machine_test_asks_the_server_for_its_ping() {
         )
     );
 }
+
+#[test]
+fn r_915_immich_is_listed_with_the_applications_that_use_machine_learning() {
+    // Its search by what a photo shows and its faces come from its machine learning service.
+    assert_eq!(
+        entry(&recipe("immich")).tags,
+        ["photos", "videos", "machine-learning"]
+    );
+}
