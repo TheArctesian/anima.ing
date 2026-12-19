@@ -31,7 +31,9 @@ folder and in a throwaway PostgreSQL.
    needs new text in K10, in the link request text (HMD-048, task HM-T12) and in K1. The handoff
    does not say which component binds the socket, holds the key and answers the proof; Section 4.3
    names one and gives the other as an open part of the question. A check of the exact connection
-   after the connect (Section 4.8) is the one variant that might keep R-801. Section 8 gives the
+   after the connect (Section 4.8) is the one variant that keeps the TCP path of R-801, but it
+   needs rights for the link or a new request on the socket of the applications program, which
+   R-801 point 3 removed. Section 8 gives the
    question for the operator (OD-HOST-87).
 3. **A port check or a copied TLS key cannot prove the listener.** The R-801 check (B) reads the
    owner of a listener and then dials. A different program can take the port between the check and
@@ -42,8 +44,11 @@ folder and in a throwaway PostgreSQL.
    wait in K1; no context for `Local.Service`; live streams that outlive the loss of the hub; a door
    that ends a stream only after 300 seconds idle; and no code for the R-802 mark.
 5. **The record recommends that the incompatible workloads stay pending.** A root service, a service that holds the socket of
-   the engine, an image with no digest, an engine of a user in a virtual machine and an adopted
-   project with no application identifier stay pending, with a structured reason (Section 5).
+   the engine, an image with no digest, an engine of a user (a rootless Docker, or Docker Desktop in
+   a virtual machine), a service on the network of the host (`network_mode: host`), a service that
+   shares its network namespace with another container (`network_mode: service:` or `container:`)
+   and an adopted project with no application identifier stay pending, with a structured reason
+   (Section 5).
 
 ## 2. What exists on `dev`
 
@@ -117,10 +122,14 @@ that can answer a proof. So the design must name the component. This record prop
 - The applications program starts one forwarder for each launch that it verified. The forwarder runs
   as a pinned user of the applications program: not root, not the user of the container.
 - The forwarder joins only the network namespace of the exact container. The applications program
-  finds it from the container identifier that it verified, through a process handle (pidfd) of
-  that container, so a reused process number cannot move it to a different container. Joining a
-  namespace needs root, so the applications program joins it for the forwarder and then changes
-  to the pinned user before the forwarder reads a byte.
+  reads the process number of the container from the engine and opens a process handle (pidfd)
+  for it. The number can be used again before `pidfd_open`, so after it opens the handle, the
+  program checks again that the process belongs to the container (its control group, or a second
+  inspect of the container). Only after that check can a reused process number not move the
+  forwarder to a different container. Joining a namespace needs root, so the applications program
+  joins it for the forwarder and then changes to the pinned user before the forwarder reads a
+  byte. On an engine of a user, the applications program runs as that user and never as the
+  administrator (K10 Section 6.4.1, R-246), so this step cannot run there (M21).
 - The forwarder binds the transient socket in one reserved folder of the host that the applications
   program owns and that no mount, volume or bind uses. The folder never enters the container. After
   the bind, the folder permits traversal only, and the socket permits connection only to the group
@@ -129,11 +138,23 @@ that can answer a proof. So the design must name the component. This record prop
   The key is not in the image, the files or the environment of the container.
 - After the proof, the forwarder connects to the port of the application in the container (the
   target of the publish rule, not the published port of the host) on the loopback address of the
-  network namespace of the container. Only a process in that namespace can listen there, and a
-  program of the host can join it only as root, so a program of the host cannot take the port.
+  network namespace of the container. When the container has a network namespace of its own on a
+  system engine, only a process in that namespace can listen there, and a program of the host can
+  join it only as root, so a program of the host cannot take the port. This is not true in three
+  cases, which stay pending:
+  - `network_mode: host`: the namespace is that of the host, so each program of the host can take
+    the port (SF-454 again; M26).
+  - `network_mode: service:` or `container:`: a different container shares the namespace and can
+    listen on its loopback address (M27).
+  - An engine of a user (a rootless Docker): the step as root cannot run, and each program of that
+    user can enter the namespace (M21).
 - The link checks the mode of the folder and `SO_PEERCRED` before it reads a byte. `SO_PEERCRED`
-  proves the user of the forwarder. It does not prove the container: the network namespace that the
-  owner chose and the proof of the launch do.
+  gives only the pinned user of the forwarders, which each forwarder has. The proof of the launch
+  binds the forwarder that holds the key of that launch. It does not bind the process that listens
+  in the namespace. The listener rests only on the choice of the namespace when the forwarder
+  starts. Example: the process of the application ends, a different process in the same container
+  takes the port, and the proof still passes. So variant (i) binds the stream to the container,
+  which R-835 names, and not to one process in it.
 - The socket exists only while the launch runs. A stop, a removal or a new launch removes it.
 - Only a pinned, non-root service that holds no socket of the engine gets a forwarder.
 
@@ -180,10 +201,15 @@ withdraws as Section 4.5 says.
 
 - R-802: keep the local-trust mark. A machine test shows that a request from the gateway address
   gets the sign-in. The hub refuses a public route to a marked entry with no such test.
+- Under variant (i), each request of the hub reaches the application from `127.0.0.1` in its own
+  namespace, not from the gateway address. An application that trusts local addresses trusts the
+  loopback address most. So variant (i) also needs the R-802 sign-in test from the loopback
+  address. This is a cost of variant (i) (OD-HOST-87 part b).
 - The link gives the application no caller address. The design assumes that the application does
   not trust the address that the link connects from; R-802 tests that assumption.
 - The reserved folder is not in the reach of the container terminal (K10 Section 6.4.14) or of the
   log follow (`container_follow`). The link logs no nonce, no proof, no key and no stream ID.
+- HT-382 and SF-463 stay open for H22. This review changes nothing of the certificates.
 
 ### 4.8 The other variant: check the exact connection after the connect (option D)
 
@@ -203,14 +229,20 @@ dial is found. But:
 - It trusts the proxy and the NAT entries of the engine, which run as root.
 - A container address can be used again after a restart, so the engine must be asked after the
   connect.
-- A container on the network of the host has no proxy and no NAT entry, and an engine in a virtual
-  machine (Docker Desktop) shows neither. Those stay pending.
+- The check needs rights that the link does not have. To find which process holds the server end
+  of the connection, the link reads `/proc/<pid>/fd` of the proxy of the engine, a process of root.
+  To read the NAT entry (conntrack), it needs `CAP_NET_ADMIN`. Without these rights, the link must
+  ask the applications program, which is a new request on the socket of that program. R-801 point
+  3 removed that request ("this path needs no change of contract K10"), so D also needs a change of
+  K10 or rights for the link.
+- A container on the network of the host has no proxy and no NAT entry; an engine in a virtual
+  machine (Docker Desktop) shows neither; and a rootless engine forwards the port with the port
+  driver of rootlesskit (R-246), whose records the link cannot read. Those stay pending.
 - R-801 says that the link dials "only after a check". This order is the other way, so it needs at
   least an answer of the operator. R-835 also needs a security review that accepts the records of
   the engine as an identity guarantee.
 
 No test of this task models option D.
-- HT-382 and SF-463 stay open for H22. This review changes nothing of the certificates.
 
 ## 5. Compatibility and refusal matrix
 
@@ -240,11 +272,13 @@ visitor connection asks again.
 | M18 | The hub starts again | Door streams end with the process; the device presents again | Fresh admission for each stream | `not_connected` until the device presents | The proxy asks again | None for the hub restart; M13 covers a new launch |
 | M19 | A root service, or one that holds the socket of the engine | Pending: no trusted record (SF-331); `publicPorts` refuses the socket | The owner refuses to record it | K1 `APPLICATION_RECORD` | After the owner changes the service | None in this task |
 | M20 | An image with no digest (not pinned) | Pending: no record | The owner refuses to record it | K1 `APPLICATION_RECORD` | After an apply with a digest | None in this task |
-| M21 | An engine of a user in a virtual machine (Docker Desktop on a Mac) | Pending | Pending: the host cannot check the peer or the mount | K1 `LISTENER_IDENTITY` (proposed) | No retry on that engine | None in this task |
+| M21 | An engine of a user: a rootless Docker, or Docker Desktop in a virtual machine | Pending | Pending: the applications program runs as that user, never as the administrator (R-246), so it cannot join the namespace as root, and each program of that user can enter the namespace; in a virtual machine the host also cannot check the peer | K1 `LISTENER_IDENTITY` (proposed) | No retry on that engine | None in this task |
 | M22 | An adopted project with no application identifier | Pending (K10 Section 6.4.2) | Unchanged | K1 `APPLICATION_RECORD` | After the hub records it | None in this task |
 | M23 | A public route with no consent of the machine, or with consent removed | Pending, `MACHINE_CONSENT` | Unchanged; a removal also withdraws live streams (M13) | K1 `MACHINE_CONSENT` | After `--public` again | M13 models the settings change |
 | M24 | A marked entry (R-802) with no gateway sign-in test | Not built | The hub refuses the public route | proposed K1 value or a refusal of the consent screen | After the test passes | None: a gap (F5) |
 | M25 | UDP to a link address | Refused when the route is added (OD-HOST-48); the door also refuses | Unchanged | `UdpThroughLink`; door `refused` | No retry | existing `udp_never_goes_through_the_link` (H40) |
+| M26 | A service on the network of the host (`network_mode: host`) | Pending: no trusted record | Pending: the namespace is that of the host, so each program of the host can take the port (SF-454) | K1 `LISTENER_IDENTITY` (proposed) | After the service gets a network namespace of its own | None in this task |
+| M27 | A service that shares its network namespace with a different container (`network_mode: service:` or `container:`) | Pending: no trusted record | Pending: the other container can listen on the same loopback address | K1 `LISTENER_IDENTITY` (proposed) | After the service gets a network namespace of its own | None in this task |
 
 ## 6. Findings
 
@@ -272,7 +306,7 @@ install), per application, that the administrator sets with the settings writer.
 record of Section 4.2; the forwarder, the reserved folder and the socket of Section 4.3 (or the
 form that OD-HOST-87 part b chooses); the rule that the
 applications program withdraws before Stop, Apply, Back, a restore and each settings change and
-waits until each stream is closed (limit 5 seconds); the incompatible workloads of M19 to M22.
+waits until each stream is closed (limit 5 seconds); the incompatible workloads of M19 to M22, M26 and M27.
 
 **K10 Section 6.4.14 and `container_follow`.** One sentence each: the reserved folder is not in their
 reach, and no proof, nonce or key is in a log line.
@@ -322,8 +356,14 @@ The questions are the rows OD-HOST-87 and OD-HOST-88 of the open decisions of th
   folder, the form of the handoff (Section 4.3).
 
   The recommendation is A and (i): it works with an unchanged image of the catalogue and keeps the
-  key out of the container. D is the other candidate; it trusts the engine and leaves more
-  workloads pending. H112 names this row in its column "Needs", so that H112 waits for the answer.
+  key out of the container. Its costs: the R-802 sign-in test must also run from the loopback
+  address (Section 4.7); it binds the container, not one process in it; and services on the
+  network of the host, services that share a network namespace and engines of a user stay pending
+  (M21, M26, M27). D is the other candidate. Services on the network of the host stay pending under
+  A and under D. D also leaves rootless engines and engines in a virtual machine pending, trusts the
+  records of the engine, and needs root rights or `CAP_NET_ADMIN` for the link, or a new request on
+  the socket of the applications program, which R-801 point 3 removed. H112 names this row in its
+  column "Needs", so that H112 waits for the answer.
 - **OD-HOST-88.** Two contract details (a detail that this review chose goes to the operator
   first). a: a new K1 value `LISTENER_IDENTITY` of `ApplicationRouteWait` (A), or the hub reports
   the wait as `APPLICATION_RECORD` with no change of K1 (B). b: a new device word `unproven` for a
@@ -346,9 +386,9 @@ This is a recommendation for the plan, not a rule (PLN-010, CON-001).
   admission (M18).
 - **T4.** Applications program: the owner record, the component that OD-HOST-87 part b chooses
   (the forwarder of variant (i) is proposed), the reserved folder and socket, the withdrawal before
-  each step, and the refusals M19 to M22. Its tests also replace the model tests.
+  each step, and the refusals M19 to M22, M26 and M27. Its tests also replace the model tests.
 - **T5.** R-802: the mark (H36), the refusal of a public route (H21) and the gateway sign-in test of
-  the machine (F5). That test needs a real application on a real machine, so its build adds a human
+  the machine (F5); with variant (i), the same test from the loopback address of the container. That test needs a real application on a real machine, so its build adds a human
   check.
 
 ## 10. Tests and commands
