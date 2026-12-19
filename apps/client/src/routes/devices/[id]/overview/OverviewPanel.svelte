@@ -3,7 +3,7 @@
   import CodeReadiness from './CodeReadiness.svelte';
   import OsUpdatePanel from '$lib/os-updates/OsUpdatePanel.svelte';
   import type { OsUpdateCalls } from '$lib/os-updates/api';
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { isHubDevice } from '$lib/devices/actions/actions';
   import type { DeviceStatus } from '$lib/devices/card/card';
   import type { DaemonNeed, MetricsSource } from '$lib/hub/generated/graphql';
@@ -64,13 +64,19 @@
     osUpdates?: OsUpdateCalls | undefined;
     /** The switch "takes work"; the card is drawn only for a device whose daemon reports (USE-004, USE-008). */
     work?: MachineWorkCalls | undefined;
+    /** True when the page was opened at the fragment `WORK_CARD`: Device details opens and the Work card takes focus, where the card is drawn. */
+    revealWork?: boolean;
     readKept?: (() => Promise<HubKept>) | undefined;
     checksSummary?: Snippet | undefined;
   }
 
   let updating = $state(false);
-  const { device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, readCode, osUpdates, work, checksSummary, checksPending = false, checksNotice, onReviewChecks, onStorage }: Props = $props();
+  const { device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, readCode, osUpdates, work, revealWork = false, checksSummary, checksPending = false, checksNotice, onReviewChecks, onStorage }: Props = $props();
   const hub = $derived(isHubDevice(device));
+  const workCard = $derived(work !== undefined && !hub && device.metricsSource === 'DAEMON');
+  // Read once: a later move of the URL (a range, a tab) leaves the disclosure as the person set it. Without the card
+  // it stays closed, because the fragment has no target there.
+  const detailsOpen = untrack(() => revealWork && workCard);
   const storage = $derived(!hub && hasMetrics(device.metricsSource));
   const fullest = $derived(storageRows(metrics.view?.drives ?? []).flatMap((drive) => drive.mounts)
     .reduce<{ path: string; percent: number } | null>((highest, mount) =>
@@ -117,7 +123,7 @@
           <ConnectCard {device} {onConnect} {onOpenWeb} onSettings={onSection} />
         {/if}
         <AboutCard {device} />
-        {#if work !== undefined && !hub && device.metricsSource === 'DAEMON'}<WorkCard calls={work} deviceId={device.id} {now} />{/if}
+        {#if work !== undefined && workCard}<WorkCard calls={work} deviceId={device.id} {now} reveal={revealWork} />{/if}
         {#if readCode && !hub}
           {#key device.id}<CodeReadiness read={readCode} windows={device.os === 'WINDOWS'} {updating} offline={device.status === 'DOWN'}
             daemon={device.metricsSource === 'DAEMON'} stale={device.metricsStale}
@@ -136,7 +142,7 @@
     {#if hub}
       <aside aria-label="Hub details">{@render deviceDetails()}</aside>
     {:else}
-      <details class="device-details">
+      <details class="device-details" open={detailsOpen}>
         <summary>Device details</summary>
         {@render deviceDetails()}
       </details>
