@@ -10,6 +10,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use uuid::Uuid;
 
 use super::batteries::batteries_fit;
+use super::network::accepted_interfaces;
 use super::{
     Batch, BatchBattery, BatchDrive, BatchGpu, BatchPoint, BatchSeries, BatchUpdate,
     ContainerUsageBatch, DaemonBuild, GpuVendor, KeyVersion, RefusalCode, SessionReferences,
@@ -22,6 +23,7 @@ use crate::points::{
     Kind, MAX_GPU_INDEX, MAX_LABELS, MAX_POINTS, MAX_SERIES, Point, SeriesKey, Summary, ceiling,
     is_label, is_window_end,
 };
+use crate::readings::NetworkInterface;
 
 /// The oldest a point may be on the hub's clock (MET-017).
 const OLDEST: TimeDelta = TimeDelta::hours(1);
@@ -45,6 +47,8 @@ pub struct Accepted {
     pub drives: Option<Vec<BatchDrive>>,
     /// The batteries, when the batch has them (MET-032).
     pub batteries: Option<Vec<BatchBattery>>,
+    /// The network interfaces, when the batch has them (RA-075, TRL-004).
+    pub network_interfaces: Option<Vec<NetworkInterface>>,
     pub inventory: Option<Inventory>,
     pub distribution: Option<String>,
     /// The hardware values, when the batch has them, with the backends this hub knows (CAP-032).
@@ -92,6 +96,7 @@ impl Batch {
         if !shaped {
             return Err(RefusalCode::Malformed);
         }
+        let network_interfaces = accepted_interfaces(self.network_interfaces.as_deref())?;
         let inventory = match self.inventory {
             Some(sent) => Some(sent.accepted().ok_or(RefusalCode::Malformed)?),
             None => None,
@@ -121,6 +126,7 @@ impl Batch {
             gpus: self.gpus,
             drives: self.drives,
             batteries: self.batteries,
+            network_interfaces,
             inventory,
             hardware,
             storage: self.storage.filter(|s| s.valid(now)),

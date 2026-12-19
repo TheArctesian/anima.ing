@@ -18,6 +18,16 @@ pub const BACKOFF_MAX: Duration = Duration::from_secs(60);
 /// How far a wait after a failure may move from its step, either way (K8 Section 7).
 pub const JITTER: f64 = 0.2;
 
+/// A number from 0 to 1 from the OS random source; the middle, which keeps the step, when the
+/// source fails, since a retry wait need not be secret.
+pub(super) fn os_spread() -> f64 {
+    let mut bytes = [0_u8; 4];
+    match getrandom::fill(&mut bytes) {
+        Ok(()) => f64::from(u32::from_le_bytes(bytes)) / f64::from(u32::MAX),
+        Err(_) => 0.5,
+    }
+}
+
 /// How long a refused token waits before the daemon tries it again (K8 Section 6).
 pub const REFUSED_RETRY: Duration = Duration::from_mins(10);
 

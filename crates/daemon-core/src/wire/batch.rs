@@ -9,8 +9,8 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::{
-    BatchAgentUsage, BatchBattery, BatchInventory, BatchKeys, BatchUpdate, ContainerUsageBatch,
-    DaemonBuild, KeyVersion, SessionReferences, SignIns, ThreadSummaries,
+    BatchAgentUsage, BatchBattery, BatchInterface, BatchInventory, BatchKeys, BatchUpdate,
+    ContainerUsageBatch, DaemonBuild, KeyVersion, SessionReferences, SignIns, ThreadSummaries,
 };
 use crate::hardware::Hardware;
 use crate::points::{Point, SeriesKey};
@@ -40,6 +40,14 @@ pub struct Batch {
     /// sends it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub batteries: Option<Vec<BatchBattery>>,
+    /// The network interfaces of the device, sent after start and when they change; absent
+    /// means unchanged (RA-075, TRL-004). A daemon older than R-911 never sends it.
+    #[serde(
+        rename = "networkInterfaces",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub network_interfaces: Option<Vec<BatchInterface>>,
     /// The device's tool inventory, sent after start and when a probe result changes; absent
     /// means unchanged (CAP-027, CAP-029). A daemon older than the inventory never sends it.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -120,6 +128,7 @@ pub struct Announcements {
     pub gpus: Option<Vec<BatchGpu>>,
     pub drives: Option<Vec<BatchDrive>>,
     pub batteries: Option<Vec<BatchBattery>>,
+    pub network_interfaces: Option<Vec<BatchInterface>>,
     pub inventory: Option<BatchInventory>,
     pub distribution: Option<String>,
     pub hardware: Option<Hardware>,
@@ -251,6 +260,7 @@ impl Batch {
             gpus: announced.gpus,
             drives: announced.drives,
             batteries: announced.batteries,
+            network_interfaces: announced.network_interfaces,
             inventory: announced.inventory,
             distribution: announced.distribution,
             hardware: announced.hardware,

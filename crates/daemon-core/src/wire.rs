@@ -19,6 +19,8 @@ mod check;
 mod daemon_build;
 mod inventory;
 mod keys;
+#[path = "wire/batch/network.rs"]
+mod network;
 mod refusal;
 mod screen_sharing;
 mod secrets;
@@ -55,6 +57,7 @@ pub use keys::{
     BatchKeys, FetchedKey, KeyFetch, KeyValue, KeyVersion, KeysCurrent, MAX_KEYS, MAX_VALUE_BYTES,
     PushAccepted, is_key_name, versions_fit,
 };
+pub use network::{BatchInterface, BatchInterfaceKind};
 pub use refusal::{Refusal, RefusalCode};
 pub use screen_sharing::{
     ScreenSharingAsk, VNC_PASSWORD_CHARS, VncOutcome, VncPassword, VncReport,

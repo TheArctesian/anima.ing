@@ -10,6 +10,7 @@ use crate::{
         drives::DriveWatch,
         gpu::Discovery,
         inventory::{InventoryWatch, Watch as Announced},
+        network::NetworkWatch,
     },
 };
 use chrono::Utc;
@@ -27,6 +28,10 @@ const SAMPLE_EVERY: Duration = Duration::from_secs(2);
 const PROBE_EVERY: Duration = Duration::from_mins(15);
 const ACCESS_PROBE_EVERY: Duration = Duration::from_secs(30);
 
+/// The time between two reads of the network interfaces (RA-075): a moved laptop or a new
+/// address reaches the hub within a minute.
+const NETWORK_EVERY: Duration = Duration::from_mins(1);
+
 pub(super) fn source(hosted_hub: Option<PathBuf>) -> Source {
     hosted_hub.map_or(Source::Machine(Platform::current()), |data| {
         let processors = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
@@ -41,6 +46,7 @@ pub(super) async fn sample(mut source: Source, events: mpsc::Sender<Event>) {
     let mut sampler = Sampler::new();
     let mut drives = DriveWatch::new();
     let mut batteries = BatteryWatch::new();
+    let mut network = Network::of(&source);
     let mut watch = Watch::start(discover(mac, gpus, &events).await, Instant::now());
     let mut ticks = interval(SAMPLE_EVERY);
     ticks.set_missed_tick_behavior(MissedTickBehavior::Skip);
@@ -48,6 +54,14 @@ pub(super) async fn sample(mut source: Source, events: mpsc::Sender<Event>) {
         ticks.tick().await;
         if watch.due(Instant::now()) {
             watch.replace(discover(mac, gpus, &events).await, Instant::now());
+        }
+        if let Some(changed) = network.due_change(Instant::now()).await
+            && events
+                .send(Event::NetworkInterfaces(changed))
+                .await
+                .is_err()
+        {
+            return;
         }
         let found = &watch.found;
         let now = Utc::now();
@@ -131,6 +145,37 @@ async fn refresh_inventory(
             readers::refresh_remote_access(found).await;
         }
         last.clone()
+    }
+}
+
+/// The read of the network interfaces of the machine, each [`NETWORK_EVERY`]; never in the
+/// container of a hosted hub, whose interfaces are the server's (HMD-074).
+struct Network {
+    platform: Option<Platform>,
+    watch: NetworkWatch,
+    next: Instant,
+}
+
+impl Network {
+    fn of(source: &Source) -> Self {
+        let platform = match source {
+            Source::Machine(platform) => Some(*platform),
+            Source::HostedHub(_) => None,
+        };
+        Self {
+            platform,
+            watch: NetworkWatch::new(),
+            next: Instant::now(),
+        }
+    }
+
+    async fn due_change(&mut self, now: Instant) -> Option<Vec<daemon_core::wire::BatchInterface>> {
+        let platform = self.platform?;
+        if now < self.next {
+            return None;
+        }
+        self.next = now + NETWORK_EVERY;
+        self.watch.changed(readers::network(platform).await)
     }
 }
 
