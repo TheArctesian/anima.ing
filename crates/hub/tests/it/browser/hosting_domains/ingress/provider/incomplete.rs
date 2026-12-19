@@ -20,6 +20,7 @@ fn missing_parts() -> [(Change, Part); 8] {
         (|a| a.account = None, Part::Account),
         (|a| a.token = None, Part::Token),
         (|a| a.credential = None, Part::Credential),
+        // This case depends on option A of item c of OD-HOST-118. With option B, delete it.
         (
             |a| a.token.as_mut().unwrap().expires_at = None,
             Part::Expiry,

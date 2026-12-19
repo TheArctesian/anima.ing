@@ -1,11 +1,11 @@
 //! H184 rotation and revocation. The credential revisions, challenges and receipts are the model of
-//! `review.rs`. The H116 receipt, the H117 preview and the revocation of the requester key are real
-//! Hub calls.
+//! `review.rs`. The H116 receipt, the H117 preview, the key without the permission and the revocation
+//! of the requester key are real Hub calls.
 
 use chrono::TimeDelta;
 
 use super::{
-    Fixture, PgPool,
+    Fixture, PgPool, agent_key,
     attestation::Verifier,
     challenged,
     checks::Refusal,
@@ -95,6 +95,12 @@ async fn h184_a_revoked_token_or_requester_gets_no_receipt(pool: PgPool) {
     let verifier = Verifier::new("verifier-1");
     let review = enrolled(&pool, &hub, Mode::Zone, &verifier).await;
     assert_lifetime_refusals(&review, &hub, &verifier).await;
+    // A current key of the operator without `HOSTING_DOMAIN_REQUEST` gets no challenge.
+    let (other, _) = agent_key(&hub.hub, &hub.login, "provider reader", false).await;
+    let refused = review
+        .challenge(hub.connection_id, other.parse().unwrap(), start())
+        .await;
+    assert_eq!(refused, Err(Refusal::RequesterUnavailable));
 
     let pending = challenged(&review, &hub, 1, start()).await;
     hub.revoke().await;

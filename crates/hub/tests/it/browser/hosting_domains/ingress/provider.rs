@@ -6,7 +6,8 @@
 //! each assumption. The keys, the connection, the selected zone, the H116 receipt, the H117 preview
 //! and each refusal of the provider modes are real Hub calls. No test calls a provider, reads a real
 //! token or changes DNS. Delete the model, its fixture and the model tests when the tests of a real
-//! provider enrollment land (T2 of the record). Keep `manual.rs` until a provider mode opens.
+//! provider enrollment land (T2 of the record). Keep the real-path part of `manual.rs` until a
+//! provider mode opens. A test case that depends on an open decision says which in a comment.
 
 mod attestation;
 mod broad;

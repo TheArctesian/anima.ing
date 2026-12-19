@@ -33,6 +33,11 @@ async fn h184_an_old_or_replayed_attestation_never_gets_a_new_receipt(pool: PgPo
     predated.observed_at = start();
     let early = review.submit(&verifier.sign(&predated), minutes(2)).await;
     assert_eq!(early, Err(Refusal::Stale));
+    // An attestation observed after the Hub time was not made by this observation.
+    let mut ahead = challenged(&review, &hub, 1, minutes(1)).await;
+    ahead.observed_at = minutes(2);
+    let future = review.submit(&verifier.sign(&ahead), minutes(1)).await;
+    assert_eq!(future, Err(Refusal::Stale));
     // A challenge that this Hub never issued.
     let unknown = Attestation::narrow(Uuid::new_v4(), 1, ZONE, minutes(2));
     let foreign = review.submit(&verifier.sign(&unknown), minutes(2)).await;

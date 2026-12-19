@@ -73,6 +73,7 @@ pub(super) fn complete(evidence: &Attestation, tunnel: bool) -> Result<Facts<'_>
         .credential
         .as_deref()
         .ok_or(Refusal::Incomplete(Part::Credential))?;
+    // A token without expiry is incomplete only with option A of item c of OD-HOST-118.
     let expires_at = token.expires_at.ok_or(Refusal::Incomplete(Part::Expiry))?;
     let policy = evidence
         .policy
@@ -137,25 +138,23 @@ pub(super) fn lifetime(facts: &Facts<'_>, now: DateTime<Utc>) -> Result<(), Refu
     Ok(())
 }
 
-/// Each allow statement names only the selected zone and only the permitted reads. A deny
-/// statement never makes a broad allow statement narrow.
+/// Each allow statement names only the selected zone, then each names only the permitted reads. The
+/// resources of all statements come first, so the first failed check is the reason. A deny statement
+/// never makes a broad allow statement narrow.
 pub(super) fn scope(facts: &Facts<'_>) -> Result<(), Refusal> {
-    for statement in facts
-        .policy
-        .iter()
-        .filter(|statement| statement.effect == Effect::Allow)
-    {
-        let zone_only = |resource: &Resource| *resource == Resource::Zone(facts.zone.id.clone());
-        if !statement.resources.iter().all(zone_only) {
-            return Err(Refusal::BroadResource);
-        }
-        if !statement
-            .permissions
+    let allowed = || {
+        facts
+            .policy
             .iter()
-            .all(|name| PERMITTED.contains(&name.as_str()))
-        {
-            return Err(Refusal::ExtraPermission);
-        }
+            .filter(|statement| statement.effect == Effect::Allow)
+    };
+    let zone_only = |resource: &Resource| *resource == Resource::Zone(facts.zone.id.clone());
+    if !allowed().all(|statement| statement.resources.iter().all(zone_only)) {
+        return Err(Refusal::BroadResource);
+    }
+    let read_only = |name: &String| PERMITTED.contains(&name.as_str());
+    if !allowed().all(|statement| statement.permissions.iter().all(read_only)) {
+        return Err(Refusal::ExtraPermission);
     }
     Ok(())
 }

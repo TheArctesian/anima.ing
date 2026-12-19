@@ -47,6 +47,14 @@ fn policies() -> Vec<(Vec<Statement>, Refusal)> {
             vec![allow(&[ZONE_READ, DNS_READ, DNS_EDIT], here())],
             Refusal::ExtraPermission,
         ),
+        // The resources of each statement come before the permissions of any statement.
+        (
+            vec![
+                allow(&[ZONE_READ, DNS_EDIT], here()),
+                allow(&reads, account()),
+            ],
+            Refusal::BroadResource,
+        ),
     ]
 }
 
