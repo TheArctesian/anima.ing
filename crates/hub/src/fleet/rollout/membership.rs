@@ -1,7 +1,7 @@
 //! Which machines a rollout includes (ROL-028, ROL-043, ROL-044).
 
 use super::model::{Machine, Reach, Release};
-use crate::fleet::builds::Version;
+use crate::{fleet::builds::Version, ids::DeviceId};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LeftOut {
@@ -49,4 +49,22 @@ pub fn place(machine: &Machine, version: Version, held: &[Release]) -> Result<()
         return Err(LeftOut::UpToDate);
     }
     Ok(())
+}
+
+/// Each machine that a rollout to `version` leaves out, with the reason of [`place`], in the order
+/// of `machines`.
+#[must_use]
+pub fn left_out(
+    machines: &[Machine],
+    version: Version,
+    held: &[Release],
+) -> Vec<(DeviceId, LeftOut)> {
+    machines
+        .iter()
+        .filter_map(|machine| {
+            place(machine, version, held)
+                .err()
+                .map(|reason| (machine.device, reason))
+        })
+        .collect()
 }

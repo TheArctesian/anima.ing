@@ -1,9 +1,11 @@
 //! The automatic update of machines through the minute pass, with PostgreSQL (ROL-046 to ROL-050):
 //! the setting "Update automatically" (`setting`), the waits of an automatic rollout (`pace`), its
-//! window (`window`), the notification of a halt (`notified`) and one automatic rollout for each
-//! release (`once`). Each machine is a device of the devices fixture whose daemon pushes as a test
-//! says, and the hub runs the release that it holds.
+//! window (`window`), the hold of an open one while the setting is "Off" (`held`), the notification
+//! of a halt (`notified`) and one automatic rollout for each release (`once`). Each machine is a
+//! device of the devices fixture whose daemon pushes as a test says, and the hub runs the release
+//! that it holds.
 
+mod held;
 mod notified;
 mod once;
 mod pace;

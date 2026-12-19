@@ -7,17 +7,8 @@ use sqlx::{PgConnection, PgPool};
 use super::super::{
     release::{Wanted, target_text},
     said::target_named,
-    window::Window,
+    window::{Automatically, Window},
 };
-
-/// What the hub updates by itself (ROL-046). The default is `MachinesAndHub`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Automatically {
-    Off,
-    Machines,
-    /// The machines, and the hub by the path of its kind (stage B of the plan, R-189).
-    MachinesAndHub,
-}
 
 /// Why the newest read of the release host kept nothing new (`FetchError`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

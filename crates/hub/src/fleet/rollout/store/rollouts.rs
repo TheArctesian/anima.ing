@@ -215,6 +215,19 @@ pub enum Opening {
 const OPEN: &str = "rolled_back_at IS NULL AND finished_at IS NULL \
      AND (stopped_at IS NULL OR stopped_for IS NOT NULL)";
 
+/// True while a rollout is open, as [`begin`] checks it: a start now gets `OneInProgress`.
+///
+/// # Errors
+///
+/// The database failed.
+pub async fn any_open(db: &PgPool) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(&format!(
+        "SELECT EXISTS (SELECT 1 FROM rollout.rollouts WHERE {OPEN})"
+    ))
+    .fetch_one(db)
+    .await
+}
+
 /// Keeps a new rollout with its steps when none is open. The check and the insert are in the
 /// transaction of `conn`, and the unique indexes of migration 0940 refuse the second of two starts
 /// at the same moment; after `OneInProgress` or `AutomaticDone` the caller drops the transaction.

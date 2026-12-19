@@ -122,20 +122,24 @@ fn steps(machine: &Readiness) -> Vec<Step> {
 
 /// The Hub keeps container work by the operating system of the claim, which K1 does not give.
 /// The daemon reports its tool inventory from the same build as its claims, so that row comes
-/// first. Without it (none sent, or the read refused), the Hub's device record counts, except
-/// its default Other, which is never set from a claim.
+/// first. Without it (none sent, or the read refused), the Hub's device record counts. Its
+/// default Other, which is never set from a claim, and a value that this build does not know
+/// leave the system unknown.
 fn known_os(machine: &Readiness) -> KnownOs {
     if let Observation::Observed { value } = &machine.daemon_tools {
-        return if value.os() == "linux" {
-            KnownOs::Linux
-        } else {
-            KnownOs::NotLinux
+        return match value.os() {
+            "linux" => KnownOs::Linux,
+            "macos" | "windows" | "android" => KnownOs::NotLinux,
+            _ => KnownOs::Unknown,
         };
     }
     match machine.os {
         OperatingSystem::LINUX => KnownOs::Linux,
+        OperatingSystem::MACOS
+        | OperatingSystem::WINDOWS
+        | OperatingSystem::IPADOS
+        | OperatingSystem::ANDROID => KnownOs::NotLinux,
         OperatingSystem::OTHER | OperatingSystem::Other(_) => KnownOs::Unknown,
-        _ => KnownOs::NotLinux,
     }
 }
 

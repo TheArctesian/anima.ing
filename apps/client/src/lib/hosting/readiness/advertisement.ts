@@ -29,15 +29,23 @@ export interface AdvertisementLine {
 
 type KnownOs = 'linux' | 'not-linux' | 'unknown';
 
+/** The systems other than Linux that the device record and the tool inventory can name; any other value says nothing. */
+const RECORDED_NOT_LINUX: ReadonlySet<string> = new Set(['MACOS', 'WINDOWS', 'IPADOS', 'ANDROID']);
+const REPORTED_NOT_LINUX: ReadonlySet<string> = new Set(['macos', 'windows', 'android']);
+
 /**
  * The Hub keeps container work by the operating system of the claim, which K1 does not give. The daemon reports its tool
- * inventory from the same build as its claims, so that comes first. Without it, the Hub's device record counts, except
- * its default Other, which is never set from a claim.
+ * inventory from the same build as its claims, so that comes first. Without it, the Hub's device record counts. Its
+ * default Other, which is never set from a claim, and a value that this build does not know leave the system unknown.
  */
 function knownOs({ recordOs, capabilityOs }: AdvertisementEvidence): KnownOs {
-  if (capabilityOs !== null) return capabilityOs === 'linux' ? 'linux' : 'not-linux';
-  if (recordOs === 'LINUX') return 'linux';
-  return recordOs === undefined || recordOs === 'OTHER' ? 'unknown' : 'not-linux';
+  if (capabilityOs !== null) return systemOf(capabilityOs, 'linux', REPORTED_NOT_LINUX);
+  return recordOs === undefined ? 'unknown' : systemOf(recordOs, 'LINUX', RECORDED_NOT_LINUX);
+}
+
+function systemOf(os: string, linux: string, notLinux: ReadonlySet<string>): KnownOs {
+  if (os === linux) return 'linux';
+  return notLinux.has(os) ? 'not-linux' : 'unknown';
 }
 
 /** The whole guidance of the row. A machine on the Compose list was claimed from Linux (`save_said` in the Hub), so it has none. */

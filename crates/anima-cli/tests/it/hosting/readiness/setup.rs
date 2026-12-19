@@ -109,6 +109,8 @@ async fn h227_without_an_inventory_the_record_decides_and_other_keeps_the_step()
         ("LINUX", vec!["compose_not_advertised"], Value::Null),
         ("MACOS", vec![], json!(LINUX_ONLY)),
         ("OTHER", vec!["compose_not_advertised"], json!(LINUX_ONLY)),
+        ("PLAN9", vec!["compose_not_advertised"], json!(LINUX_ONLY)),
+        ("IPADOS", vec![], json!(LINUX_ONLY)),
     ] {
         let mut scene = fixture();
         scene["machines"][1]["device"]["os"] = json!(os);
@@ -132,6 +134,12 @@ async fn h227_the_inventory_of_the_daemon_outranks_the_record() {
             Value::Null,
         ),
         ("LINUX", json!("macos"), vec![], json!(LINUX_ONLY)),
+        (
+            "LINUX",
+            json!("freebsd"),
+            vec!["compose_not_advertised"],
+            json!(LINUX_ONLY),
+        ),
         ("MACOS", json!("refused"), vec![], json!(LINUX_ONLY)),
         (
             "OTHER",
