@@ -8,7 +8,7 @@ use std::{
 
 use serde_json::json;
 
-use super::{absent, http::Connection, name_filter, names};
+use super::{absent_count, http::Connection, name_filter, names};
 
 #[test]
 fn h253_the_count_is_the_prior_names_that_the_read_after_the_removal_does_not_find() {
@@ -22,7 +22,7 @@ fn h253_the_count_is_the_prior_names_that_the_read_after_the_removal_does_not_fi
         (before.clone(), Some(0)),
         (set(&["shared", "unknown"]), None),
     ] {
-        assert_eq!(absent(&before, &after), count, "{after:?}");
+        assert_eq!(absent_count(&before, &after), count, "{after:?}");
     }
 }
 
@@ -59,7 +59,14 @@ fn h107_retained_connection_reads_the_same_prior_names_across_two_snapshots() {
         .volumes(&name_filter(&before))
         .and_then(|body| names(&body, None))
         .unwrap();
-    assert_eq!(absent(&before, &after), Some(1));
+    assert_eq!(
+        before
+            .difference(&after)
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        ["anima-photos-old"]
+    );
+    assert_eq!(absent_count(&before, &after), Some(1));
     engine.join().unwrap();
     assert!(connection.volumes(&name_filter(&before)).is_none());
 }

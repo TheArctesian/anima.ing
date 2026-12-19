@@ -67,13 +67,13 @@ impl Measurement {
         if !self.engine.current() || !self.http.time_left() {
             return None;
         }
-        absent(&self.before, &after)
+        absent_count(&self.before, &after)
     }
 }
 
-/// The R-849 count: the prior names that the complete read after the removal does not find. A
-/// name outside the prior set makes the read ambiguous, so it gives no count.
-fn absent(before: &BTreeSet<String>, after: &BTreeSet<String>) -> Option<u64> {
+/// The R-849 count: the number of prior names absent from the complete read after the removal.
+/// A name outside the prior set makes the read ambiguous, so it gives no count.
+fn absent_count(before: &BTreeSet<String>, after: &BTreeSet<String>) -> Option<u64> {
     if !after.is_subset(before) {
         return None;
     }
