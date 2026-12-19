@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (194)
+## 2. Open decisions (205)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -47,6 +47,20 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-W35 | What does "C: my hosted hub" (R-174) mean now? R-174 said: his hosted hub holds the Anima project and its runners, and the release server only checks, signs and… | Open. Recommendation: (A), with (A) of OD-W33 and OD-W34. It is the smallest set of parts: one hub, his runners, and the secrets of one environment. | [plan/decisions.md](plan/decisions.md) |
 | OD-W37 | The Builds path of today (the Builds view, the builder of the desktop application) still signs through a hub that holds the key (R-117, BLD-045), and the only s… | Not removed now (R-194, operator, 2026-11-18: "B: leave it for now"; the letter is that of the question card, and its meaning is "leave", not choice (B) of this… | [plan/decisions.md](plan/decisions.md) |
 | OD-W51 | Can a branch that changes only documents land in `dev` with the document gates alone, with no run of the full list on GitHub? R-254 says that the full list of 2… | Open. Recommendation: yes, for a branch whose changed paths are all documents by the rule of the fast tier (`quality/src/gates/tier.ts`); the job `base` of `gat… | [plan/decisions.md](plan/decisions.md) |
+| OD-W75 | May task A2af take the contract changes of Section 7 of the A2ae record (OD-W62, R-906, CON-001)? K1: `prepareMachineOwnerPairing`, `confirmMachineOwnerPairing`… | Open. Recommendation: accept, with the exact K1 names fixed in the code commit (CON-002). | [plan/decisions.md](plan/decisions.md) |
+| OD-W76 | Which algorithm and which place does the owner key of a machine use (OD-W62, R-890)? The A2g and A2m checks use Ed25519 file keys. K10 Section 15.2 uses ES256 b… | Open. Recommendation: (A). The daemon user and each build user cannot open the key in each case. | [plan/decisions.md](plan/decisions.md) |
+| OD-W79 | How do the offer, the challenge and the receipt move between the administrator program and the Hub (OD-W62)? (A) Three daemon routes of K8, each signed by the c… | Open. Recommendation: (A). A relay that changes a value fails the comparison of the fingerprints or the owner signature. | [plan/decisions.md](plan/decisions.md) |
+| OD-W77 | What does the read after a lost reply return (OD-W62)? The A2g lab returns the generation only while the pairing is current, and nothing for a withdrawal. (A) T… | Open. Recommendation: (A). | [plan/decisions.md](plan/decisions.md) |
+| OD-W78 | How does a machine owner pair again after a withdrawal, a fence or a known restore, and what does the removal of the approving operator do (OD-W62)? Proposed: t… | Open. Recommendation: accept the proposal; bind the full tuple and do not take the generation from the machine. | [plan/decisions.md](plan/decisions.md) |
+| OD-W82 | May task A5g add the private store as the K2 change and the inert migration of the A5f record propose (Sections 4 and 5, OD-W63, R-906, CON-001)? The schema `pr… | Open. Recommendation: yes, as proposed. The migration gets the next free number in 2200–2299 at implementation. The fence is then necessary before a restore and… | [plan/decisions.md](plan/decisions.md) |
+| OD-W81 | How is a database with the private store restored and opened again (OD-W63)? Three questions. a: each restore follows the guard G1 to G9 of the A5f record (Sect… | Open. Recommendation: A for a, b and c. Until a decision, the proposed follow-up tasks T1 to T4 of the record and each later reader of the store wait. | [plan/decisions.md](plan/decisions.md) |
+| OD-W80 | May a database login and the backup manifest show the row counts of the private tables (OD-W63)? PostgreSQL shows approximate counts (`pg_class.reltuples`, `pg_… | Open. Recommendation: yes for these two. No hub code, API, log or client reads or shows them, and task A5g tests the hub side. | [plan/decisions.md](plan/decisions.md) |
+| OD-W83 | Where does the staging continuity record of task A2ah live at run time, so that a restore of the hub database does not restore it too (R-907)? The choices: (A)… | Open. Recommendation: (A) for development, with the access-class generation and the binding generations. Each choice still cannot detect a restore of both store… | [plan/decisions.md](plan/decisions.md) |
+| OD-W84 | When the continuity record names the exact registration that disagrees, may the hub hold only that project service and keep its siblings available? An epoch dis… | Open. Recommendation: yes. The Hosting plan has the same rule for one uncertain hostname. | [plan/decisions.md](plan/decisions.md) |
+| OD-W88 | May any current same-origin browser session of the reviewing operator withdraw a staging review with no fresh code? The withdrawal is a compare and set on the e… | Open. Recommendation: yes. A withdrawal only removes authority, so it must not wait for a code. | [plan/decisions.md](plan/decisions.md) |
+| OD-W85 | Do all staging writes take their locks in this order: (1) `access.operators`, the operator row, `FOR NO KEY UPDATE`; (2) `access.api_tokens`, the browser sessio… | Open. Recommendation: yes to both. Add a deadlock test with source synchronization and with daemon enrollment. | [plan/decisions.md](plan/decisions.md) |
+| OD-W86 | Is the key of a staging authority the triple of project, service UUID and registration UUID, with the repository association in the review target only? Does a r… | Open. Recommendation: yes to both. A new registration never gets an earlier receipt. | [plan/decisions.md](plan/decisions.md) |
+| OD-W87 | Which K1 names, K2 tables and K7 error codes does task A2ai use for staging? Section 9 of a2ah-staging-authority.md proposes the mutations, the six `projects` t… | Open. Recommendation: accept Section 9 as the draft for a ruling (CON-001). | [plan/decisions.md](plan/decisions.md) |
 | OD-MI1 | Does "Set up all" also replace an entry `anima` that a person wrote and that starts a different program (state `different`)? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-MI2 | Which agents are in the first build: the eight of 12.2? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-MI3 | May the command run the own program of an agent (`claude`, `codex`, `gemini`) to set it up, or must it only write files? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
@@ -54,9 +68,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-C3 | Level 2, parked: which tolerances does the conformance test use? | Set them from the C4 measurements (RNG-032). | [plans/compute-plan.md](plans/compute-plan.md) |
 | OD-C4 | Level 2, parked: are the block adapters offered to the Shard project first? | Yes: offer them to the Shard project first. Keep them in `blocks/` only if Shard does not accept them. | [plans/compute-plan.md](plans/compute-plan.md) |
 | OD-TRL1 | The changes of the contracts K1, K2, K4 and K8 and of the requests of the link that the tasks need: R-911 permits them (CON-001). Each detail that a task choose… | Open until the review of TRL-T8 | [plans/connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) |
-| OD-W72 | The confirmation of "Update machines" must give "the first machine by name, then the remaining steps" (section "In the client"). The hub plans the steps only wh… | Open. | [plans/daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) |
-| OD-W73 | The list of machines must have the row actions "Update now", "Roll back" and "Hold" (section "In the client"). The hub API has "Hold" (`holdDeviceUpdate`) and "… | Open. | [plans/daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) |
-| OD-W74 | The setting "Update automatically" is set to "Off" while an automatic rollout is open. As built (U6-hub), the hub starts no new automatic rollout, and the open… | Open. | [plans/daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) |
 | OD-E3 | Later sync only. Aggregator for the US accounts (BofA, Chase, Robinhood, Acorns) | SimpleFIN Bridge. It is for private persons and it is paid, each year. Check each institution on bridge.simplefin.org before payment. HSBC HK and Revolut use st… | [plans/extensions-plan.md](plans/extensions-plan.md) |
 | OD-E8 | Obsidian two-way sync | Read-only in this version (WRT-005). Decide after XP-03. | [plans/extensions-plan.md](plans/extensions-plan.md) |
 | OD-E10 | Later holdings only. Price source for holdings that the source does not price | IBKR, Coinbase and Gemini give their own prices. For MetaMask tokens and the SimpleFIN holdings, select one free price API. | [plans/extensions-plan.md](plans/extensions-plan.md) |
@@ -277,7 +288,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (442)
+## 4. Checks that only the operator can do (443)
 
 | Check | What |
 | --- | --- |
@@ -687,6 +698,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-471 | The VM trials of U6-daemon and U28 again, on the code of the final pass of U11 |
 | HT-473 | The cloud places of a catalogue application with a real Anima.ing account (H195, H196) |
 | HT-472 | An automatic rollout of a real daemon release on disposable machines (U8) |
+| HT-474 | The restart by itself waits while another device uses this computer as a VPN exit (U31) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

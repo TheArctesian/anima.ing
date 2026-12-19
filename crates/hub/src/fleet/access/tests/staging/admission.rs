@@ -8,6 +8,7 @@ use daemon_core::pairing::{Action, Current, Subject};
 use signed::{Authorities, Challenge, Keys, Row, Signed};
 use sqlx::{PgConnection, Postgres, Transaction};
 mod controls;
+mod custody;
 mod races;
 mod signed;
 
@@ -128,6 +129,34 @@ impl Pairing {
         tx.commit().await.unwrap();
         result.rows_affected() == 1
     }
+}
+
+/// Waits until `sessions` sessions of this test database wait for a lock.
+async fn blocked(db: &mut PgConnection, sessions: i64) {
+    loop {
+        // A transaction keeps one snapshot of the sessions unless it is cleared.
+        sqlx::query("SELECT pg_stat_clear_snapshot()")
+            .execute(&mut *db)
+            .await
+            .unwrap();
+        let waiting: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM pg_stat_activity
+             WHERE datname=current_database() AND cardinality(pg_blocking_pids(pid)) > 0",
+        )
+        .fetch_one(&mut *db)
+        .await
+        .unwrap();
+        if waiting >= sessions {
+            return;
+        }
+        tokio::task::yield_now().await;
+    }
+}
+
+/// Commits `tx` once `sessions` sessions of this test database wait for a lock.
+async fn commit_when_blocking(mut tx: Transaction<'_, Postgres>, sessions: i64) {
+    blocked(&mut tx, sessions).await;
+    tx.commit().await.unwrap();
 }
 
 async fn lock(tx: &mut Transaction<'_, Postgres>, who: &Identity) -> Option<(Subject, i32)> {

@@ -9923,3 +9923,39 @@ Not decided here:
 
 - The order of the models and the name of the workload for a build (the open decisions of task H174).
 - The supplier of the GPU machines of Anima Cloud (OD-HOST-103). R-910 applies.
+## R-913 — How an older migrate knows a ledger row of a newer release (U30)
+
+Operator, 2026-12-18, first-hand in a coding session. The session of U8 and U11 had added OD-W89 with
+three options and asked whether to decide it with option (A), so that it could build U30 after the hold of the
+release. The operator wrote: "yes and start the rest the human review requires it being on the nightly realise".
+
+Thus:
+
+1. OD-W89: (A), as recommended. Each release from U30 on keeps, in the transaction of its migrations, one
+   row for each of its migrations that obeys ROL-034 in a new table. An older `anima-hub migrate` accepts a ledger
+   row that it does not hold only when that table names the row with the same checksum. It refuses each other row
+   (ROL-070).
+2. This ruling permits the change of K2 that (A) needs: the new table, the migration that makes it and the rows that
+   each release writes in it (CON-001). The name and the columns of the table are as the decision row gives them, or
+   as K2 records them in the same commit.
+3. The session also starts OS5-A7 (approved by R-905). The human checks of U30, U31 and OS5-A7 run on a nightly
+   release, so each of these tasks is merged into `dev` when its gates pass.
+
+## R-914 — The planned steps, the row actions and "Off" during an automatic rollout (OD-W72 to OD-W74)
+
+Operator, 2026-12-19, first-hand in a coding session. The session of U8 and U11 had listed what was left, with
+OD-W72, OD-W73 and OD-W74 open and its recommendations in the plan. The operator wrote: "your recommendations are
+good build it and get it on dev".
+
+Thus:
+
+1. OD-W72: (A), as recommended. The hub gives a read of the steps that `startRollout` would keep for a version and an
+   optional first machine (for example `rolloutPlan(version, firstDeviceId)`), with its `anima` command and an MCP
+   read (CMD-030). The confirmation of "Update machines" shows the first machine by name, then the remaining steps.
+   This ruling permits that change of K1 (CON-001).
+2. OD-W73: (C), as recommended. The list of machines keeps "Hold", "Release hold" and "Try again"; the rollout keeps
+   "Roll back" for all machines (ROL-027). No mutation updates or rolls back one machine outside a rollout.
+3. OD-W74: (A), as recommended. An open automatic rollout starts no new step while "Update automatically" is "Off".
+   It goes on when the setting is on again, and the operator can stop it or roll it back.
+4. The session builds items 1 and 3 (tasks U7 and U8) and merges them into `dev` when their gates pass.
+
