@@ -13526,3 +13526,25 @@ that can use A as its VPN exit. Do not use a production machine.
    Expected: the banner still names the exit and A does not restart. Then run `kill -CONT <pid>`.
 8. While B uses the exit, select "Restart to update" on A. Expected: A restarts at once and the exit of B drops; the
    button is not blocked.
+
+## HT-475 — The way back to a release that holds U30 keeps the database (U30)
+
+Status: Open. Task U30 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The way
+back across a newer ledger as built (task U30)"; ROL-070, ROL-034, ROL-036; R-913.
+
+What the gates did not cover: two real releases, the way back through `anima-local-hub`, a hub on a server, macOS.
+Use a test hub, never the hub of production.
+
+1. Install a nightly A that holds U30. As the owner of the database, run
+   `SELECT count(*) FROM public.anima_compatible_migrations WHERE version = 1134` and
+   `SELECT count(*) FROM public.anima_compatible_migrations`. Expected: 0, and the number of migrations of A less 1.
+2. Make the copy (ROL-033, ROL-054). Update to a nightly B that adds at least one migration. Expected: the table
+   names each new migration of B, with release B.
+3. Stop B. Run `anima-hub migrate --check-history` of A (through `anima-local-hub` on a desktop hub), then
+   `anima-hub migrate` of A, then start A. Expected: the check says ready, `migrate` ends with exit 0, the health
+   check of A is good, the devices of before show, and the rows of `_sqlx_migrations` do not change.
+4. On a copy of that database, delete the name of one new migration of B
+   (`DELETE FROM public.anima_compatible_migrations WHERE version = <v>`) and run `anima-hub migrate` of A.
+   Expected: exit 1, a message that names `<v>` and ROL-070, and no change of the ledger.
+5. Run a release from before U30 on the database of B. Expected: "rollback history upgrade held"; the way back to
+   that release is the copy.
