@@ -228,3 +228,50 @@ it('says why the list is short on a line of its own under the list, with the who
   notice.querySelector<HTMLButtonElement>('button')?.click();
   expect(retried).toBe(1);
 });
+
+it('offers separate Chat and Code actions and requires a successful tool check for Code', async () => {
+  let chat = false;
+  let tools = false;
+  const picks: Choice[] = [];
+  const model = {
+    provider: 'local', id: 'local/q:7b', label: 'local/q:7b', can: CAN, efforts: [], speeds: [], toggles: [], favourite: false,
+    local: { chat: () => { chat = true; }, check: () => Promise.resolve(tools) },
+  };
+  const suggested = { ...model, id: '@ollama/coder', label: 'Coder', local: {
+    ...model.local, facts: { context: 8192, capabilities: ['tools'], loaded: true },
+  } };
+  const draft = { prompt: 'Refactor this', context: [], attachments: [] };
+  const catalogue = {
+    ...pickerCatalogue,
+    providers: [...pickerCatalogue.providers, { id: 'local', icon: 'laptop' as const, name: 'Local', can: CAN }],
+    models: [...pickerCatalogue.models, model, suggested],
+  };
+  app = mount(ModelPicker, { target: document.body, props: { draft, catalogue, value: pickerChoice, can: CAN, open: true, onChange: (choice: Choice) => picks.push(choice) } });
+  flushSync();
+  one('[aria-label="Local"]').click();
+  await settle();
+  expect(one('[role="option"]').textContent).toContain(model.id);
+  const action = (label: string) => [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === label) ?? expect.fail(label);
+  action('Suggest for this draft').click();
+  await settle();
+  expect(one('section[aria-label="Local model"] strong').textContent).toBe('Coder');
+  expect(picks).toEqual([]);
+  action('Use in Claude Code').click();
+  await settle();
+  expect(one('[role="alert"]').textContent).toContain('Tool check failed');
+  expect(picks).toEqual([]);
+  action('Open in Chat').click();
+  await settle();
+  expect(chat).toBe(true);
+  expect(picks).toEqual([]);
+  one('button[aria-haspopup="dialog"]').click();
+  await settle();
+  one('[aria-label="Local"]').click();
+  await settle();
+  action('Suggest for this draft').click();
+  await settle();
+  tools = true;
+  action('Use in Codex').click();
+  await settle();
+  expect(picks).toMatchObject([{ provider: 'local', localRunner: 'codex', model: suggested.id, effort: null }]);
+});

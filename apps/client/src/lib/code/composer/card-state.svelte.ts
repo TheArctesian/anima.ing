@@ -19,7 +19,8 @@ const FAILED_FILE = 'Remove the attachment that failed, then send.';
 
 /** Two choices that say the same model, effort and mode. */
 function same(a: Choice, b: Choice | null): boolean {
-  return b !== null && a.model === b.model && a.effort === b.effort && a.mode === b.mode;
+  return b !== null && a.provider === b.provider && a.runningLocal === b.runningLocal && a.localRunner === b.localRunner
+    && a.model === b.model && a.effort === b.effort && a.mode === b.mode;
 }
 
 /**

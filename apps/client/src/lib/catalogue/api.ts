@@ -1,9 +1,10 @@
 import { graphql } from '$lib/hub/generated';
-import type { CatalogueEntriesQuery, CatalogueInstallEntryMutation } from '$lib/hub/generated/graphql';
+import type { CatalogueEntriesQuery, CatalogueHardwareQuery, CatalogueInstallEntryMutation } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
 import type { ApplyStatus } from '$lib/hosting/compose/api';
 import { overrideApi } from './overrides/api';
 import { readPlan, type Plan } from './plan/api';
+import type { MachineHardware } from './runs';
 
 const CATALOGUE_ENTRIES = graphql(`
   query CatalogueEntries {
@@ -49,6 +50,38 @@ const CATALOGUE_ENTRIES = graphql(`
       environmentVariables
       composeFile
       digests
+      needs {
+        memoryMib
+        diskGib
+        gpu
+        gpuMemoryMib
+      }
+      paidHosting {
+        license
+        allowed
+        note
+        read
+      }
+    }
+  }
+`);
+
+/** HOST-060: the hardware values that the daemon of each machine last sent (CAP-001 to CAP-005). */
+const HARDWARE = graphql(`
+  query CatalogueHardware {
+    capabilities {
+      device {
+        id
+      }
+      hardware {
+        systemMemoryBytes
+        dedicatedMemoryBytes
+        freeDiskBytes
+        backends {
+          name
+          usable
+        }
+      }
     }
   }
 `);
@@ -80,6 +113,20 @@ export interface CatalogueCalls {
   entries(): Promise<HubResult<readonly CatalogueEntry[]>>;
   install(entryId: string, deviceId: string, digest: string | null): Promise<HubResult<CatalogueInstall>>;
   apply(id: string): Promise<HubResult<ApplyStatus | null>>;
+  /** HOST-060: the hardware of each machine that sent it, by the identifier of the device. */
+  hardware?(): Promise<HubResult<ReadonlyMap<string, MachineHardware>>>;
+}
+
+type Sent = NonNullable<CatalogueHardwareQuery['capabilities'][number]['hardware']>;
+
+/** A GPU that a model or an application can use: a usable CUDA or ROCm backend. */
+function machineHardware(sent: Sent): MachineHardware {
+  return {
+    memoryBytes: sent.systemMemoryBytes,
+    freeDiskBytes: sent.freeDiskBytes ?? null,
+    videoMemoryBytes: sent.dedicatedMemoryBytes ?? null,
+    gpu: sent.backends.some((backend) => backend.usable && (backend.name === 'cuda' || backend.name === 'rocm')),
+  };
 }
 
 export function catalogueApi(hub: Pick<Hub, 'request'>): CatalogueCalls {
@@ -97,6 +144,12 @@ export function catalogueApi(hub: Pick<Hub, 'request'>): CatalogueCalls {
     apply: async (id) => {
       const result = await hub.request(APPLY, { id });
       return result.ok ? { ok: true, value: result.value.applicationApply ?? null } : result;
+    },
+    hardware: async () => {
+      const result = await hub.request(HARDWARE, {});
+      if (!result.ok) return result;
+      const sent = result.value.capabilities.flatMap(({ device, hardware }) => (hardware ? [[device.id, machineHardware(hardware)] as const] : []));
+      return { ok: true, value: new Map(sent) };
     },
   };
 }

@@ -43,6 +43,7 @@ pub fn reference(
     let activity = thread.last.or(modified)?;
     let started = thread.started.unwrap_or(activity).min(activity);
     Some(SessionReference {
+        local_model: None,
         program: program_name(source).to_owned(),
         id: id.to_owned(),
         repository: None,

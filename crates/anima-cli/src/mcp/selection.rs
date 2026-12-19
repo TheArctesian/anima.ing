@@ -41,6 +41,15 @@ pub fn select(
 }
 
 fn state(entry: &Entry, token: Option<TokenKind>, saved: &Permissions, flags: &Flags) -> State {
+    // Account inventory is never inherited from the default read set or --allow-write.
+    if entry.set == ToolSet::Cloud
+        && !flags
+            .toolsets
+            .as_ref()
+            .is_some_and(|sets| sets.contains(&ToolSet::Cloud))
+    {
+        return State::Off;
+    }
     let kind = entry.kind();
     let choice = saved.choice(entry.name, kind);
     let raised = kind == Kind::Change
@@ -142,6 +151,8 @@ mod tests {
         let rows = run(TokenKind::Login, &Permissions::default(), &Flags::default());
         for row in &rows {
             let expected = match row.entry.kind() {
+                // Account infrastructure needs explicit selection even for a login token.
+                Kind::Read if row.entry.set == ToolSet::Cloud => State::Off,
                 Kind::Read if !row.entry.definition.access.requires_key() => State::Allow,
                 Kind::Read | Kind::Change => State::Off,
             };

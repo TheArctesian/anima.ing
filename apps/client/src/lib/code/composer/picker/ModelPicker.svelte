@@ -1,25 +1,30 @@
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
+  import { getContext, tick, untrack } from 'svelte';
+  import { HANDOFF, type Handoff } from '../run/handoff';
   import './picker.css';
-  import CodeIcon from '../../icons/CodeIcon.svelte';
+  import ChoiceLabel from './popup/ChoiceLabel.svelte';
   import { menuPlace } from '../../kit/menu';
   import Tooltip from '../../kit/Tooltip.svelte';
   import { popover } from '$lib/motion/roles/transitions';
   import { isMac } from '$lib/platform/mac';
   import Control from '../Control.svelte';
   import type { Can } from '../draft';
-  import Bolt from './Bolt.svelte';
-  import { FAVOURITES, chosenModel, describeEffort, jumpKeys, litRow, modelKey, nextRow, nextTab, openingTab, pickModel, rowsOf, shortName } from './catalogue';
+  import { FAVOURITES, chosenModel, describeEffort, jumpKeys, litRow, modelKey, nextRow, nextTab, openingTab, pickModel, rowsOf } from './catalogue';
   import type { Catalogue, Choice, Model, Row } from './catalogue';
-  import EffortGlyph from './EffortGlyph.svelte';
   import { composes, jumpLabel, popupIntent, searchIntent } from './keys';
   import EffortColumn from './popup/EffortColumn.svelte';
+  import LocalActions from './popup/LocalActions.svelte';
+  import { localPicker } from '../../mode/local.svelte';
+  import SuggestLocal from './runtime/SuggestLocal.svelte';
+  import RuntimeControls from './runtime/RuntimeControls.svelte';
   import ModelList from './popup/ModelList.svelte';
   import ModelsNotice from './popup/ModelsNotice.svelte';
   import PickerFooter from './popup/PickerFooter.svelte';
   import ProviderRail from './popup/ProviderRail.svelte';
 
   interface Props {
+    draft?: import('./runtime/suggest').CodeDraft;
+    chatOnly?: boolean;
     catalogue: Catalogue;
     value: Choice;
     onChange: (next: Choice) => void;
@@ -41,14 +46,18 @@
     onAsk?: (() => void) | undefined;
   }
 
-  let { catalogue, value, onChange, can, shortcut, open = $bindable(false), align = 'start', size = 'sm', effortDisplay = 'label', onFavourite, onAsk }: Props = $props();
+  let { draft, chatOnly = false, catalogue, value, onChange, can, shortcut, open = $bindable(false), align = 'start', size = 'sm', effortDisplay = 'label', onFavourite, onAsk }: Props = $props();
   const id = $props.id();
+  const desktop = localPicker();
+  const offeredHandoff = getContext<(() => Handoff | undefined) | undefined>(HANDOFF);
+  const handoff = $derived(offeredHandoff?.());
   const mac = typeof navigator !== 'undefined' && isMac(navigator.userAgent);
   let root: HTMLElement | undefined;
   let panel: HTMLElement | undefined;
   let trigger = $state<HTMLButtonElement>();
   let rail = $state<ProviderRail>();
   let list = $state<ModelList>();
+  let actions = $state<LocalActions>();
   let column = $state<EffortColumn>();
   let tab = $state(untrack(() => openingTab(catalogue, value)));
   let query = $state('');
@@ -61,9 +70,11 @@
   const chosen = $derived(modelKey({ provider: value.provider, id: value.model }));
   const summary = $derived(describeEffort(model, value, effortDisplay));
   const searching = $derived(query.trim() !== '');
-  const notice = $derived(catalogue.notice ?? (searching ? undefined : catalogue.providers.find((one) => one.id === tab)?.notice));
+  const notice = $derived(tab === 'local' && !searching ? catalogue.providers.find((one) => one.id === tab)?.notice : catalogue.notice ?? (searching ? undefined : catalogue.providers.find((one) => one.id === tab)?.notice));
   const rows = $derived(rowsOf(catalogue, { tab, query, expanded }));
   const lit = $derived(litRow(rows, wanted));
+  const highlighted = $derived(rows.find((row) => row.key === lit));
+  const local = $derived(highlighted?.kind === 'model' && highlighted.model.local ? highlighted.model : undefined);
   const jumps = $derived(new Map(jumpKeys(rows).map((key, index) => [key, jumpLabel(index, mac)])));
   const empty = $derived(tab === FAVOURITES && !searching ? 'No favorites yet' : 'No models found');
   const name = $derived(model?.label ?? 'Choose model');
@@ -100,6 +111,17 @@
   /* A pick keeps the popup open and moves focus to the levels of the picked model (03 A.2.5, docked). */
   async function pick(picked: Model): Promise<void> {
     if (!picked.can.can) return;
+    if (chatOnly) {
+      close();
+      onChange(pickModel(value, picked));
+      return;
+    }
+    if (picked.local) {
+      wanted = modelKey(picked);
+      await tick();
+      actions?.focus();
+      return;
+    }
     if (modelKey(picked) !== chosen) onChange(pickModel(value, picked));
     said = `Model: ${picked.label}`;
     await tick();
@@ -114,21 +136,24 @@
 
   function onSearchKey(event: KeyboardEvent): void {
     if (composes(event)) return;
-    const intent = searchIntent(event, { query, caret: list?.caret() ?? null, rail: !searching });
+    const intent = searchIntent(event, { query, caret: list?.caret() ?? null, rail: !chatOnly && !searching });
     if (intent.to === 'type') return;
     event.preventDefault();
-    const litNow = rows.find((row) => row.key === lit);
     if (intent.to === 'move') wanted = nextRow(intent.key, lit, rows);
-    else if (intent.to === 'activate') activate(litNow);
+    else if (intent.to === 'activate') activate(highlighted);
     else if (intent.to === 'rail') rail?.focus();
-    else if (litNow?.kind === 'model' && litNow.key !== chosen && litNow.model.can.can) void pick(litNow.model);
-    else column?.focus();
+    else focusOptions(highlighted);
+  }
+
+  function focusOptions(row: Row | undefined): void {
+    if (!chatOnly && row?.kind === 'model' && row.key !== chosen && row.model.can.can) void pick(row.model);
+    else (actions ?? column)?.focus();
   }
 
   function onPopupKey(event: KeyboardEvent): void {
     if (composes(event)) return;
     const intent = popupIntent(event);
-    if (intent.to === 'pass') return;
+    if (intent.to === 'pass' || (chatOnly && intent.to === 'tab')) return;
     event.preventDefault();
     event.stopPropagation();
     if (intent.to === 'close') close();
@@ -176,7 +201,7 @@
   <Control
     {size}
     open={open && can.can}
-    aria-label={[name, summary.detail].filter((part) => part !== '').join(', ')}
+    aria-label={chatOnly ? 'Model, ' + name : [name, summary.detail].filter((part) => part !== '').join(', ')}
     aria-haspopup="dialog"
     aria-expanded={open && can.can}
     aria-controls="{id}-popup"
@@ -185,15 +210,7 @@
     bind:element={trigger}
     onclick={onTrigger}
   >
-    {#if provider !== undefined}<CodeIcon name={provider.icon} />{/if}
-    <span class="name">{shortName(name)}</span>
-    {#if summary.word !== null || summary.bars !== null || summary.bolt !== null}
-      <span class="suffix" class:sm={size === 'sm'}>
-        {#if summary.word !== null}<span class="word">{summary.word}</span>{:else if summary.bars !== null}<EffortGlyph bars={summary.bars} {size} />{/if}
-        {#if summary.bolt !== null}<Bolt kind={summary.bolt} />{/if}
-      </span>
-    {/if}
-    {#if model?.can.can === false}<span class="badge">Unavailable</span>{/if}
+    <ChoiceLabel {provider} {name} {summary} {size} unavailable={model?.can.can === false} />
   </Control>
 {/snippet}
 
@@ -206,9 +223,9 @@
   <Tooltip text={can.can ? [name, summary.detail, shortcut ?? ''].filter((part) => part !== '').join(' · ') : can.reason}>{@render chip()}</Tooltip>
   {#if open && can.can}
     <div class="popup" id="{id}-popup" role="dialog" aria-label="Model" tabindex="-1" onkeydown={onPopupKey} transition:popover={{ from: trigger }} {@attach place}>
-      <div class="body">
+      <div class="body" class:local={local !== undefined}>
         <div class="models">
-          {#if !searching && catalogue.providers.length > 0}
+          {#if !chatOnly && !searching && catalogue.providers.length > 0}
             <ProviderRail providers={catalogue.providers} {tab} onTab={toTab} onSearch={() => list?.focus()} bind:this={rail} />
           {/if}
           <ModelList
@@ -224,14 +241,35 @@
             {onFavourite}
             bind:query
             bind:this={list}
-          />
+          >
+            {#if draft && !chatOnly && tab === 'local' && !searching}
+              <SuggestLocal {draft} models={catalogue.models} highlight={local?.id} onPick={(model) => void pick(model)} />
+            {/if}
+            {#if desktop && (tab === 'local' || local)}
+              <RuntimeControls changes={desktop.changes} model={local?.id} bytes={local?.local?.facts?.bytes} loaded={local?.local?.facts?.loaded} />
+            {/if}
+          </ModelList>
         </div>
-        <EffortColumn {model} {value} {onChange} onSearch={() => list?.focus()} bind:this={column} />
+        {#if local}
+          {#key local.id}
+            <LocalActions canHandoff={handoff !== undefined} model={local} bind:this={actions} {close} {value} onCode={(localRunner, checked) => {
+              if (open && local?.id === checked) {
+                if (value.runningLocal && value.localRunner !== localRunner) handoff?.(localRunner, checked);
+                else onChange({ ...pickModel(value, local), localRunner });
+                close();
+              }
+            }} />
+          {/key}
+        {:else if !chatOnly}
+          <EffortColumn {model} {value} {onChange} onSearch={() => list?.focus()} bind:this={column} />
+        {/if}
       </div>
       <!-- Why the list is short, on a line of its own under the list with the whole reason, never inside a row. -->
       {#if notice !== undefined}<ModelsNotice {notice} onRetry={onAsk} />{/if}
-      <PickerFooter {model} modes={catalogue.modes} {value} {onChange} />
-      <span class="unseen" role="status">{said}</span>
+      {#if !local && tab !== 'local'}
+        <PickerFooter {model} modes={catalogue.modes} {value} {onChange} />
+      {/if}
+      <span class="picker-announcement" role="status">{said}</span>
     </div>
   {/if}
 </span>
@@ -240,43 +278,6 @@
   .root {
     display: inline-flex;
     min-inline-size: 0;
-  }
-
-  .name {
-    max-inline-size: var(--code-composer-picker-label-max);
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  /* The effort after the name: a word space closer on the wide chip, whose gap is wider than one (03 A.3.1). */
-  .suffix {
-    display: flex;
-    flex: none;
-    gap: var(--code-composer-picker-rule-gap);
-    align-items: center;
-  }
-
-  .suffix.sm {
-    margin-inline-start: calc(var(--code-composer-picker-frame) * -1);
-  }
-
-  .word {
-    max-inline-size: var(--code-composer-picker-word-max);
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .badge {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    block-size: var(--space-5);
-    padding: 0 var(--space-1);
-    border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    font-weight: var(--weight-medium);
-    font-size: var(--code-text-meta);
-    line-height: 1;
   }
 
   /* A picker that cannot be used: dimmed as a disabled chip is, but it keeps focus so that its tip can say why. */
@@ -314,6 +315,8 @@
     border-start-end-radius: var(--radius-md);
   }
 
+  .body.local { border-radius: var(--radius-md); }
+
   .models {
     display: flex;
     inline-size: var(--code-composer-picker-list);
@@ -326,25 +329,10 @@
     border-inline-start: var(--border-thin) solid var(--code-composer-picker-line);
   }
 
-  .unseen {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   /* Under 640 px the columns stack: the list 224 px high, the effort column under it (03 A.2.2). */
   @media (width < 40rem) {
-    .popup {
-      inline-size: calc(100vw - var(--space-8));
-    }
-
-    .body {
-      flex-direction: column;
-      block-size: auto;
-    }
+    .popup { inline-size: calc(100vw - var(--space-8)); }
+    .body { flex-direction: column; block-size: auto; }
 
     .models {
       flex: none;

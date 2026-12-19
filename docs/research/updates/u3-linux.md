@@ -3,6 +3,7 @@
 Date: 2026-11-23. Machine: framework, Omarchy 4.5.0, Linux x86-64.
 Status: partial research evidence, not a production updater or a completed U3.
 Owner: [daemon update plan](../../plans/daemon-and-hub-update-plan.md), U3.
+The trials on systemd system units (2026-12-17) are in [u3-system-unit.md](u3-system-unit.md).
 
 ## Measured
 
@@ -34,7 +35,8 @@ The observable contract is recovery of a running old process after a bad replace
 rename, restart, health deadline, or rollback breaks these trials. Existing pure rollout tests
 cannot exercise the systemd lifecycle. No production test seam was added.
 
-These are user services under one UID. They do not prove the privilege separation of ROL-015:
+These are user services under one UID. They do not prove the privilege separation of ROL-015
+(the [system-unit record](u3-system-unit.md) measures it):
 a compromised process of the same user could still write user-owned files. A system installation
 needs a separately privileged installer and a daemon that cannot modify its program or pending
 state. Signature verification, tampered input, a real doctor check, accepted hub push, boot-time

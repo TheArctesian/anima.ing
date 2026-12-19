@@ -2,7 +2,11 @@
 
 use std::collections::BTreeSet;
 
-const NOT_ON_WINDOWS: [(&str, &str); 12] = [
+const NOT_ON_WINDOWS: [(&str, &str); 15] = [
+    (
+        "daemon::enrollment::daemon_enrollment",
+        "stores the preference in the private Unix daemon configuration directory (TH232)",
+    ),
     (
         "daemon::manage_applications::daemon_applications_state",
         "reads Manage applications of this computer; the applications program runs on Linux only (H32)",
@@ -42,6 +46,14 @@ const NOT_ON_WINDOWS: [(&str, &str); 12] = [
     (
         "model_chat::model_chat_send",
         "the model address uses same-user model runtimes on macOS and Linux",
+    ),
+    (
+        "model_chat::endpoints::model_chat_endpoints",
+        "local model ports require same-user peer checks on macOS and Linux",
+    ),
+    (
+        "model_chat::manage::model_chat_manage",
+        "model management requires a verified local Ollama process on macOS or Linux",
     ),
     (
         "model_chat::model_chat_cancel",

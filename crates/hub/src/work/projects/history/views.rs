@@ -69,6 +69,7 @@ pub struct CommitEdge {
 #[derive(SimpleObject)]
 #[graphql(name = "CommitConnection")]
 pub struct CommitConnection {
+    pub(super) activity: Option<super::reports::CommitActivity>,
     pub edges: Vec<CommitEdge>,
     pub page_info: PageEnd,
     pub read: ForgeRead,

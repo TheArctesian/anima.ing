@@ -15,7 +15,7 @@ afterEach(async () => {
 });
 
 function open(path: string, online: number | null) {
-  const props = $state({ current: sectionOf(path), online });
+  const props = $state({ current: sectionOf(path), online, projectsOn: true });
   app = mount(HostingSections, { target: document.body, props });
   flushSync();
   return props;
@@ -32,17 +32,17 @@ function links() {
   return Array.from(document.querySelectorAll('nav a'), (link) => [link.getAttribute('href'), link.getAttribute('aria-label')]);
 }
 
-it('H129: compact navigation keeps all eight named links and restores the Models disclosure', () => {
+it('H129: compact navigation keeps all ten named links and restores the Models disclosure', () => {
   open('/hosting/catalogue', 2);
   const expected = HOSTING_SECTIONS.map(({ path, title }) => [path, title]);
   expect(links()).toEqual(expected);
   toggle('Model sections');
-  expect(links()).toHaveLength(6);
+  expect(links()).toHaveLength(8);
   toggle('Collapse Hosting sidebar');
   expect(links()).toEqual(expected);
   expect(document.querySelector('a[aria-current="page"]')?.getAttribute('href')).toBe('/hosting/catalogue');
   toggle('Expand Hosting sidebar');
-  expect(links()).toHaveLength(6);
+  expect(links()).toHaveLength(8);
   toggle('Model sections');
   expect(links()).toEqual(expected);
 });
@@ -87,12 +87,12 @@ it('H129: a new page in the same window keeps compact mode and the Models prefer
   toggle('Collapse Hosting sidebar');
   if (app !== undefined) await unmount(app);
   open('/hosting/routes', 2);
-  expect(links()).toHaveLength(8);
+  expect(links()).toHaveLength(10);
   toggle('Expand Hosting sidebar');
-  expect(links()).toHaveLength(6);
+  expect(links()).toHaveLength(8);
   if (app !== undefined) await unmount(app);
   open('/hosting/library', 2);
-  expect(links()).toHaveLength(8);
+  expect(links()).toHaveLength(10);
   expect(document.querySelector('a[aria-current="page"]')?.getAttribute('href')).toBe('/hosting/library');
 });
 
@@ -105,4 +105,16 @@ it('H148 keeps the phone menu separate from the saved desktop width', () => {
   expect(document.querySelector('nav')?.classList.contains('compact')).toBe(false);
   toggle('Hosting menu');
   expect(menu?.getAttribute('aria-expanded')).toBe('false');
+});
+
+it('H168 keeps both development links behind the Projects extension in either sidebar state', () => {
+  const props = open('/hosting', 1);
+  props.projectsOn = false;
+  flushSync();
+  expect(links()).toHaveLength(8);
+  toggle('Collapse Hosting sidebar');
+  expect(links().some(([path]) => path === '/hosting/projects' || path === '/hosting/builds')).toBe(false);
+  props.projectsOn = true;
+  flushSync();
+  expect(links()).toHaveLength(10);
 });

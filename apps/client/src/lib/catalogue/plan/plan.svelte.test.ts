@@ -4,9 +4,10 @@ import { buildSchema, getOperationAST, GraphQLError, graphqlSync, Kind, parse, v
 import { flushSync, mount, unmount } from 'svelte';
 import { expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
-import { createRequestHub, NO_HUB_ADDRESS } from '$lib/hub/hub';
+import { createRequestHub, NO_HUB_ADDRESS, UNREACHABLE } from '$lib/hub/hub';
 import schemaText from '../../../../../../contracts/schema.graphql?raw';
 import fixture from '../../../../../../crates/anima-cli/tests/it/catalogue/plan.json';
+import { RecipeReview } from './review.svelte';
 import { catalogueApi } from '../api';
 import CatalogueView from '../CatalogueView.svelte';
 import { ENTRIES } from '../fixtures/entries';
@@ -61,6 +62,7 @@ function syntheticHub() {
         return fixture.containers;
       },
       applicationApplyTargets: () => [fixture.machine],
+      capabilities: () => [],
     };
     return Promise.resolve(Response.json(graphqlSync({ schema, source: wire.query, variableValues: wire.variables, rootValue })));
   };
@@ -102,7 +104,7 @@ it('H73: the selected recipe and machine read observed ports separately from Ins
     if (plan === null || select == null) throw new Error('Target plan and machine choice must be visible.');
     const read = button(plan, 'Read plan');
     expect(read.getAttribute('aria-disabled')).toBe('true');
-    expect(seen).toEqual([['CatalogueEntries', {}]]);
+    expect(seen).toEqual([['CatalogueEntries', {}], ['CatalogueHardware', {}]]);
 
     choose(select, fixture.machine.id);
     expect(button(document, 'Install on Atlas').getAttribute('aria-disabled')).toBe('true');
@@ -118,7 +120,7 @@ it('H73: the selected recipe and machine read observed ports separately from Ins
     expect(plan.textContent).toContain('Required · machine setting unchecked');
     expect(plan.textContent).not.toContain('synthetic-bind-canary');
     expect(plan.querySelectorAll('time')).toHaveLength(4);
-    expect(seen.slice(1)).toEqual([['CatalogueOverrideDiscovery', { id: entry.id }], ...requests(fixture.machine.id)]);
+    expect(seen.slice(2)).toEqual([['CatalogueOverrideDiscovery', { id: entry.id }], ...requests(fixture.machine.id)]);
     expect(document.querySelector('a[href*="catalogue/settings"]')).toBeNull();
 
     choose(select, fixture.refused.id);
@@ -131,8 +133,23 @@ it('H73: the selected recipe and machine read observed ports separately from Ins
     });
     expect(plan.textContent).toContain('FORBIDDEN');
     expect(plan.textContent).not.toContain('No matching Docker-published port');
-    expect(seen.slice(6)).toEqual(requests(fixture.refused.id));
+    expect(seen.slice(7)).toEqual(requests(fixture.refused.id));
   } finally {
     await unmount(view);
   }
+});
+
+it('H164 ignores a late plan after changing machines and returning to the first', async () => {
+  const review = new RecipeReview(entry.id, undefined);
+  const load = vi.fn(async () => ({ ok: false as const, error: UNREACHABLE }));
+  review.choice = fixture.machine.id;
+  const first = review.refresh(fixture.machine.id, load);
+  const wrong = review.refresh(fixture.refused.id, load);
+  expect(load).toHaveBeenCalledTimes(1);
+  review.choice = fixture.refused.id;
+  review.choice = fixture.machine.id;
+  await Promise.all([first, wrong]);
+  expect(review.read).toBeNull();
+  await review.refresh(fixture.machine.id, load);
+  expect(review.read?.result).toEqual({ ok: false, error: UNREACHABLE });
 });

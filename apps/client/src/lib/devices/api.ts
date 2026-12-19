@@ -138,7 +138,16 @@ void graphql(`
     metricsSource
     metricsStale
     daemonVersion
+    daemonBuild {
+      versionKnown
+      commit
+      architecture
+      updater
+    }
     daemonNeed
+    update {
+      state
+    }
     sessionLimit
     accessWarnings
     rdp {

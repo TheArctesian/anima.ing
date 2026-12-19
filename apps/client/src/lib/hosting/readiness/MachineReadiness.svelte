@@ -11,6 +11,8 @@
   const tools = $derived(store.tools);
   const targets = $derived(store.targets);
   const devicePath = $derived(`/devices/${encodeURIComponent(machine.id)}` as const);
+  // The Hub lists no advertisement for a machine whose Hub work switch is off, so its operator acts first.
+  const hubWorkOff = $derived(machine.work?.onInHub === false);
   const composeMissing = $derived(targets?.ok === true && !targets.value.some((target) => target.id === machine.id));
 </script>
 
@@ -44,7 +46,7 @@
         <dt>Saved SSH setup</dt>
         <dd>{savedSetupText(machine.setup)}</dd>
         {#if store.dockerSetupProblem !== null}
-          <dd class="next"><a href={resolve(`${devicePath}?tab=settings&section=ssh`)}>Open SSH settings</a></dd>
+          <dd class="next">Hub operator · <a href={resolve(`${devicePath}?tab=settings&section=ssh`)}>Open SSH settings</a></dd>
         {/if}
       </div>
       <div class:failed={docker?.status === 'failed' || store.dockerSetupProblem !== null}>
@@ -53,25 +55,23 @@
         {:else if docker?.status === 'ready'}<dd>Docker readable · {docker.containers.length} containers</dd>
         {:else if docker?.status === 'failed'}
           <dd>{docker.problemCode} · {docker.problem}</dd>
-          <dd class="next"><a href={resolve(`${devicePath}?tab=settings&section=test`)}>Open device connection check</a></dd>
+          <dd class="next">Hub operator · <a href={resolve(`${devicePath}?tab=settings&section=test`)}>Open device connection check</a>, then ask the machine owner to verify Docker access.</dd>
         {:else}<dd>Reading Docker…</dd>{/if}
       </div>
       <div>
         <dt>Compose advertisement</dt>
         <dd>{composeAdvertisement(targets, machine.id)}</dd>
         {#if targets !== null && !targets.ok}<dd class="secondary">{refusalCode(targets.error)} · {targets.error.message}</dd>{/if}
-        {#if composeMissing}<dd class="next">Machine owner · Check Hosting and the applications program on this machine.</dd>{/if}
+        {#if composeMissing && hubWorkOff}<dd class="secondary">The Hub lists no advertisement while its work setting for this device is off.</dd>
+        {:else if composeMissing}<dd class="next">Machine owner · Check Hosting and the applications program on this machine.</dd>{/if}
       </div>
       <div>
         <dt>Work controls</dt>
         {#if machine.work == null}<dd>No work report</dd>
         {:else}
           <dd>Device {machine.work.onAtMachine ? 'on' : 'off'} · Hub {machine.work.onInHub ? 'on' : 'off'}</dd>
-          {#if !machine.work.onInHub}
-            <dd class="next"><a href={resolve(`${devicePath}?tab=settings#daemon`)}>Review device work settings</a></dd>
-          {/if}
-          {#if !machine.work.onAtMachine}
-            <dd class="next">Machine owner · Review the local work setting.</dd>
+          {#if hubWorkOff}
+            <dd class="next">Hub operator · <a href={resolve(`${devicePath}?tab=settings#daemon`)}>Review device work settings</a></dd>
           {/if}
           {#if machine.work.heldOffUntil != null}<dd class="secondary">Hold until <time datetime={machine.work.heldOffUntil}>{machine.work.heldOffUntil}</time></dd>{/if}
         {/if}
@@ -98,35 +98,25 @@
 </section>
 
 <style>
-  .panel {
-    container-type: inline-size;
-    margin-block: var(--space-6);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-  }
-
+  .panel { container-type: inline-size; min-inline-size: 0; }
   header {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    border-block-end: var(--border-thin) solid var(--border-subtle);
   }
-
-  h3, dl, dd { margin: 0; }
   h3 { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-medium); }
-  dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); padding: var(--space-4); }
-  dt { margin-block-end: var(--space-1); font-weight: var(--weight-medium); }
-  dd { margin: 0; overflow-wrap: anywhere; color: var(--text-secondary); }
+  dl { margin: var(--space-2) 0 0; }
+  dl div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-1) var(--space-3); padding-block: var(--space-2); }
+  dt { color: var(--text-secondary); }
+  dd { grid-column: 2; margin: 0; overflow-wrap: anywhere; text-align: end; font-weight: var(--weight-medium); }
   .failed dt { color: var(--status-warning-text); }
   .secondary code { font-size: var(--text-xs); }
-  .next { margin-block-start: var(--space-2); color: var(--text); }
+  .next, .secondary { font-size: var(--text-sm); font-weight: var(--weight-regular); color: var(--text-secondary); }
   .next a { color: var(--accent); }
-  .secondary { color: var(--text-secondary); font-size: var(--text-sm); }
-
-  @container (max-width: 36rem) {
-    dl { grid-template-columns: 1fr; }
+  @container (width < 24rem) {
+    dl div { display: block; }
+    dd { text-align: start; }
   }
 </style>

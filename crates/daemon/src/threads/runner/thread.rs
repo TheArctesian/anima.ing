@@ -80,6 +80,8 @@ enum Driver {
 #[derive(Debug)]
 pub struct Thread {
     pub row: ThreadRow,
+    pub(super) shared_provider: bool,
+    pub(super) delegated: Option<uuid::Uuid>,
     pub(super) preview_root: Option<super::calls::PreviewRoot>,
     pub(super) viewed: Vec<super::git::Mark>,
     pub(super) review: Review,
@@ -128,6 +130,8 @@ impl Thread {
         let claude_queue_replay = matches!(driver, Driver::Claude(_));
         Self {
             row,
+            shared_provider: false,
+            delegated: None,
             preview_root: None,
             viewed: Vec::new(),
             review: Review::default(),
@@ -355,10 +359,6 @@ impl Thread {
             state,
             row: Box::new(self.row.clone()),
         }))
-    }
-
-    pub(super) fn thread_mcp_ready(&self) -> bool {
-        matches!(&self.driver, Driver::Codex(codex) if codex.thread_mcp_ready())
     }
 
     /// The program of the thread.

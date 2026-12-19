@@ -24,6 +24,10 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `4cdb33bcc` (2026-12-15, TH232). Compared the phone form with the shared control language. The header picker uses native selection and the update review keeps explicit action labels.
 
+- Compared: `c456cdc20` (2026-12-16, WS-01 to WS-11). The four screens use the page width. Device Overview and Storage share the existing device header.
+- Compared: `e83f84fd1` (2026-12-16). Reviewed the source against the same layouts after aligning chart gutters and restoring WebKit keyboard navigation under NAV-005.
+- Compared: `f6c67b3d8` (2026-12-16). Storage adds measured folders to the allocation table, Logs counts the full interval and Projects uses daily totals with bounded file excerpts. Checked the existing desktop and phone layouts.
+- Compared: `6bad57c62` (2026-12-16). Storage keeps the capacity breakdown and adds an inline folder selection above it. Chromium and WebKit exercised selection, reload, pause, automatic restore and the narrow layout.
 - Compared: `14f800ca7` (2026-12-16, TH232). Reviewed the phone composer at both widths and in both themes. Continue, Run tests and Explain fit on one line at 320 CSS pixels.
 
 - Compared: `da35a26eb` (2026-12-16, TH232). Reviewed the renewal prompt, disabled Start action, source name wrapping and button sizing on narrow WebKit screens.
@@ -33,3 +37,13 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0e7fe7f03` (2026-12-16, TH232). Checked the access and destination change messages. A fresh refusal leaves the draft for review. An uncertain delivery retains the original request.
 
 - Compared: `8dd5ed77a` (2026-12-16, TH232). Reviewed the enrollment opt-out, cancellation and failed revocation states. A failed revocation explains the remaining access risk and offers a retry.
+
+- Compared: `7a101b1c2` (2026-12-16). Storage adds directory navigation inside Edit folders. Chromium and WebKit exercised a nested folder selection and the existing narrow layout.
+- Compared: `5078f5334` (2026-12-16). After merging dev, the overview refresh and mobile file controls match the upstream versions. The storage picker remains inside the existing capacity view.
+- Compared: `382b1911d` (2026-12-16). Folder controls keep the saved selection during pause. The Logs export follows filters and History checks all job pages. Chromium and WebKit exercised the workspace layouts.
+
+- Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.
+- Compared: `0eb8737f4` (2026-12-17, CH24). The desktop Local models settings section leaves language selection and the site layout unchanged.
+- Compared: `d583ee82c` (2026-12-17, TH232). The Devices enrollment choice still uses the existing labels and page structure.
+- Compared: `530450644` (2026-12-18, CH24, TH232). Enrollment and local model settings retain independent labels and controls.
+- Compared: `f43a387b8ea80cca5525eea63752938c929061d6` (2026-12-18, U7), by source and component tests. The Daemon line of the About card gets the link "Update available", and Settings gets the section Machine updates. Labels of the enrollment and the models stay as they are.

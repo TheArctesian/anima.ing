@@ -1324,6 +1324,34 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 <figcaption>Frame 3, light: Hosting, section Routes (HSE-005, HSE-010). The section that Settings holds today, moved into Hosting; its filters, Check all and Add a route are unchanged. The target column now names the application and links to its page. The certificate stays in the row of its route: no separate tab of certificates (HSE-006). The selected domain links to <a href="../routes/index.html#manual-ingress-review">manual ingress review</a> (H116). Reviewed manual ingress links to the <a href="../routes/index.html#manual-wildcard-preview">wildcard DNS preview</a> (H117).</figcaption>
 </figure>
+<figure id="route-inspection">
+  <div class="v2" data-theme="light" style="display:grid;grid-template-columns:minmax(0,2fr) minmax(18rem,1fr);width:1050px;height:auto;padding:var(--space-5);gap:var(--space-6)">
+    <section>
+      <div class="toolbar"><h2 class="grow">Routes</h2><button class="btn" type="button">Connect a domain</button></div>
+      <p><b>2 / 3</b> DNS proven　 <b>2</b> private　 <b>1</b> public　 <b>1</b> needs DNS</p>
+      <div class="toolbar"><span class="grow">Routes　 Redirects　 Certificates</span><button type="button" class="btn">Check all</button><button class="btn" type="button">Add a route</button></div>
+      <p>All　 Needs you　 DNS proven　 Public　 Private</p><p>Find a route　 |　 All machines</p>
+      <p>1 serving, 2 waiting</p>
+      <table style="width:100%;text-align:left">
+        <tr><th>Name and access</th><th>Target</th><th>Proof and certificate</th><th>Traffic</th></tr>
+        <tr><td>go.example.test<br>Redirect · Private</td><td>Redirect to<br>docs.example.test</td><td>Proven<br>No certificate yet</td><td>Not serving</td></tr>
+        <tr style="background:var(--surface-selected)"><td>photos.example.test<br>Web · Public</td><td>On atlas<br>port 2283</td><td>Name lost<br>Certificate ended</td><td>Not serving<br>9 refused</td></tr>
+        <tr><td>stream.example.test<br>TCP stream · Private</td><td>On atlas<br>port 25465</td><td>Proven<br>No certificate</td><td>0 requests</td></tr>
+      </table>
+    </section>
+    <aside style="border-inline-start:1px solid var(--border-subtle);padding-inline-start:var(--space-5)">
+      <h2>photos.example.test　×</h2><p>Web · Public</p>
+      <p>Not serving · Name lost　 <button type="button" class="btn">Check now</button></p>
+      <p style="background:var(--status-warning-tint);padding:var(--space-3)">Compare DNS guidance with the provider. Checking DNS can start or stop serving if other requirements are met.</p>
+      <h3>Route readiness</h3>
+      <p>DNS proof　 Name lost</p><p>Consent at the machine　 Given</p><p>Record of the application　 Not checked yet</p><p>Certificate　 Certificate ended</p>
+      <h3>Destination</h3><p>On atlas, port 2283</p>
+      <details><summary>Target identifiers</summary>Route, application and device IDs</details>
+      <p>Full details →</p>
+    </aside>
+  </div>
+  <figcaption>Frame 3b, route inventory and inspection (H167). Use a narrow sheet on phones. Full details pair readiness with destination and measured traffic, then show available DNS instructions, access restrictions and removal review. Inspection does not initiate a DNS check.</figcaption>
+</figure>
 <figure>
 <div class="v2" data-theme="light" style="max-width: 1050px; padding: var(--space-5)">
   <section style="display: grid; gap: var(--space-4); width: 100%">
@@ -1418,13 +1446,38 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           <span class="sec">This generated recipe requires a person to confirm the image digest.</span>
           <button class="btn sm primary dim" type="button" aria-disabled="true">Install on nas</button>
         </div>
-        <div class="pane-head" style="min-height: var(--space-8)"><b style="color: var(--text)">Docker and published-port fit</b></div>
+        <div class="pane-head" style="min-height: var(--space-8)"><b style="color: var(--text)">Fit on your machines</b></div>
         <ul>
-          <li class="fitrow"><b class="mono">pop-os</b><span class="sec">Docker answered, and no container of the machine uses a port of the entry.</span><span class="tag up">Can run</span></li>
+          <li class="fitrow"><b class="mono">pop-os</b><span class="sec">The entry needs 2048 MiB of memory. The machine has 1024 MiB.</span><span class="tag down">Too little memory</span></li>
           <li class="fitrow"><b class="mono">nas</b><span class="sec">Port 5432/tcp is in use by the container postgres.</span><span class="tag down">Port in use</span></li>
           <li class="fitrow"><b class="mono">atlas</b><span class="sec">Docker was not read: the device's SSH user finds no docker command in PATH.</span><span class="tag down">Not read</span></li>
           <li class="fitrow"><b class="mono">mini</b><span class="sec">The machine is offline, so the hub cannot read it.</span><span class="tag">Offline</span></li>
         </ul>
+        <section aria-label="Run in the cloud" style="display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-4) var(--space-4); font-size: var(--t-sm)">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-2)"><b style="color: var(--text)">Run in the cloud</b><button class="btn sm ghost" type="button">Refresh</button></div>
+          <h5 class="sec" style="margin: 0">Your hardware</h5>
+          <ul style="display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none">
+            <li style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2)"><span class="mono">home · 4 CPU · 8 GiB memory · 120 GiB disk</span><span style="color: var(--text)">Price unknown</span></li>
+          </ul>
+          <h5 class="sec" style="margin: 0">Connected cloud</h5>
+          <ul style="display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none">
+            <li style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2)"><span class="mono">fsn1 · 2 CPU · 4 GiB memory · 40 GiB disk</span><span style="color: var(--text)">USD 6.49/month estimated</span></li>
+          </ul>
+          <h5 class="sec" style="margin: 0">Anima Cloud</h5>
+          <ul style="display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none">
+            <li style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2)"><span class="mono">sea · 2 CPU · 4 GiB memory · 80 GiB disk</span><span style="color: var(--text)">USD 12.00/month estimated</span></li>
+          </ul>
+          <details>
+            <summary class="sec">1 left out</summary>
+            <ul style="display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none">
+              <li style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2)"><span>Connected cloud</span><span class="sec">Too little memory.</span></li>
+            </ul>
+          </details>
+          <div style="display: flex; align-items: center; gap: var(--space-2)">
+            <button class="btn sm dim" type="button" aria-disabled="true">Order</button>
+            <span class="sec">Ordering a machine for an application is not built (HOST-062).</span>
+          </div>
+        </section>
         <details style="padding: var(--space-4)">
           <summary>Recipe details and image digests</summary>
         <dl class="facts">
@@ -1447,7 +1500,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </main>
 </div>
-<figcaption>Frame 4, dark, Catalogue recipe (H146, H55, HSE-004, HSE-022). Machine observations and refusal reasons appear before the expandable evidence. The list and recipe share a 1280 px window. When the available pane narrows to 46 rem, the recipe moves below the list. Close returns focus to the opening control.</figcaption>
+<figcaption>Frame 4, dark, Catalogue recipe (H146, H55, HSE-004, HSE-022). Machine observations and refusal reasons appear before the expandable evidence. The list and recipe share a 1280 px window. When the available pane narrows to 46 rem, the recipe moves below the list. Close returns focus to the opening control. HOST-060 (H194): a row also says Too little memory, Too little disk or No GPU from the hardware that the daemon of the machine sent. HOST-061 (H196): when no row says Can run, the desktop app shows Run in the cloud: your hardware, then a connected cloud account, then Anima Cloud, with the monthly estimate or Price unknown. Anima Cloud only when the licence of the application allows paid hosting. Order is off, with its reason. Each group is a heading over its offers; the offers that cannot take the entry are in a closed list, n left out, with their reasons.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 1120px;">
@@ -1536,6 +1589,41 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 
 </div>
 <figcaption>Frame 5b, dark: Volume details (H105, S02). The attached volume shows a partial observation, with one exact container inventory link and two reported references. The protected mounts remain in operator Details.</figcaption>
+</figure>
+<figure id="storage-inspection">
+  <div class="v2" data-theme="dark" style="display:grid; grid-template-columns:minmax(0,2fr) minmax(18rem,1fr); width:1050px; height:auto; padding:var(--space-5); gap:var(--space-6)">
+    <section>
+      <div class="toolbar"><h2 class="grow">Storage</h2><button class="btn" type="button">Review cleanup</button></div>
+      <p>All 5　 Volumes 2　 Images 3　 Not used 2　 |　 Find a resource</p>
+      <h3>gpu-box</h3>
+      <p><b>921.6 MB</b> images　　 <b>1.433 GB</b> local volumes</p>
+      <div style="display:grid;grid-template-columns:55% 1fr;grid-template-rows:42% 34% 24%;height:280px;gap:var(--space-1);color:var(--graphite-white)">
+        <div style="grid-row:span 3;background:var(--graphite-aurora-12-deep);padding:var(--space-4);outline:2px solid currentColor">
+          old-data<h2>1.2 GB</h2><p>Volume · Not used</p>
+        </div>
+        <div style="padding:var(--space-3);background:var(--graphite-frost-10)">postgres:17<br>438 MB</div>
+        <div style="padding:var(--space-3);background:var(--graphite-frost-10)">example/tracks:0.36<br>350 MB</div>
+        <div style="padding:var(--space-3);background:var(--graphite-light-text-secondary)">ollama-data　232.9 MB</div>
+      </div>
+      <p>Largest four · Volume sizes and unique image layers · Small items enlarged</p>
+      <details><summary>Docker disk usage</summary><p>Includes shared image layers and Docker’s reclaimable estimates.</p></details>
+      <table style="width:100%;text-align:left">
+        <tr><th>Name</th><th>Type</th><th>Used by</th><th>Size</th></tr>
+        <tr style="background:var(--surface-selected)"><td>old-data</td><td>Volume</td><td>Not used</td><td>1.2 GB</td></tr>
+        <tr><td>ollama-data</td><td>Volume</td><td>ollama</td><td>232.9 MB</td></tr>
+      </table>
+    </section>
+    <aside style="border-inline-start:1px solid var(--border-subtle);padding-inline-start:var(--space-5)">
+      <h2>old-data　×</h2><p>gpu-box</p>
+      <h3>Volume usage</h3><p>Size　 1.2 GB</p><p>Used by　 Not used</p>
+      <h3>Cleanup</h3><p>No container references this volume in the report. Cleanup always keeps volumes and their data.</p>
+      <a href="#volume-evidence">Open volume details</a>
+      <h3>Machine</h3><p>gpu-box</p>
+      <h3>Docker estimates</h3><p>Reclaimable volumes　 1.2 GB (83%)</p><p>Reclaimable images　 13.6 MB (1%)</p>
+      <p>Full details →</p>
+    </aside>
+  </div>
+  <figcaption>Frame 5c, Storage workspace (H166). Inspect a reported size from the map or the resource list. The table includes zero and unknown sizes. Full details include the machine totals and image layers. The narrow sheet keeps the same links and returns to the selected resource.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="light" style="display: block; width: 390px; height: auto; padding: 16px; box-sizing: border-box">
@@ -2876,5 +2964,134 @@ zoo</pre>
 </div>
 <figcaption>Frame 29, light, 390 px (M6-6). The machine page shows the service type. The fleet table shows the machine name beside each service and groups controls under Route or controls. All 3 includes Alpine jobs. Machines counts the two installed servers. Visible controls check the phone every five seconds.</figcaption>
 </figure>
+<section id="h163">
+<h2>Applications and containers · H163</h2>
+<figure>
+<div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1rem">
+<div>Hosting › Applications　　Applications | Containers　　＋ Deploy Compose
+<p>Machines online <b>2</b>　 Applications running <b>4</b>　 Routes verified <b>1</b></p>
+All　 Needs you　 Unmanaged　　Find an application　　All machines
+<hr>
+<table><thead><tr><th>Application</th><th>Machine</th><th>State</th><th>CPU</th><th>Memory</th><th>Route</th></tr></thead>
+<tbody><tr><th>Garden</th><td>Kitchen</td><td>● Running</td><td>0 %</td><td>380 MiB</td><td>garden.example</td></tr>
+<tr><th>Reader</th><td>Studio</td><td>○ Stopped</td><td>—</td><td>—</td><td>—</td></tr></tbody></table>
+</div>
+<aside style="border-inline-start:1px solid currentColor;padding-inline:1rem"><strong>Garden</strong>　×
+<p>Kitchen / Compose project</p><hr>Resource use<br>CPU 0 % · Memory 380 MiB<hr>
+Connections<br>Kitchen · Up<hr>Runtime<br>2 of 2 running<hr>Full details →</aside>
+</div>
+<figcaption>H163, desktop and narrow. At wide sizes the application inspector shares the inventory. At narrow sizes a sheet retains the controls. Full details adds activity for managed applications and logs on request. Example observations are illustrative.</figcaption>
+</figure>
+<figure><div style="max-width:40rem;padding:1rem;border:1px solid currentColor">
+<strong>Review deployment</strong><hr>Target machine　Kitchen<hr>Application　New application<hr>Images　Pull images<hr>Environment file　Attached<hr>Edit draft　 Queue apply</div>
+<figcaption>The deployment review shows exact identifiers, previous-version choice and file presence. Repository previews distinguish branch head from a pinned commit. Neither preview reveals environment values.</figcaption></figure>
+<p>Comparison with the December 16 Applications reference. The inventory uses flat rows and a selected wash, separate resource columns and a persistent machine filter. Resource reads remain explicit. Partial observations replace estimates and no synthetic history is drawn. Deploy Compose retains the operator’s existing queue confirmation.</p>
+</section>
+<section id="h165">
+<h2>Models, Library and Hugging Face · H165</h2>
+<figure>
+<div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1rem">
+<div>
+<strong>Hosting › Models</strong>　 Browse library →
+<p>3 model copies　 2 machines with copies　 1 last reported in memory</p>
+All　 In memory　 Needs you　　 Find a model
+<hr>
+<table><thead><tr><th>Model</th><th>State</th><th>Machine</th></tr></thead>
+<tbody><tr><th>fern:8b</th><td>Runtime validated</td><td>Studio</td></tr>
+<tr><th>fern:8b</th><td>Downloading 40 %</td><td>Office</td></tr>
+<tr><th>pine:4b</th><td>Failed</td><td>Studio</td></tr></tbody></table>
+</div>
+<aside style="border-inline-start:1px solid currentColor;padding-inline:1rem">
+<strong>fern:8b</strong>　×<p>Open Office →</p><hr>Transferred<br>2 GiB of 5 GiB<hr>Memory policy<br>Persisted policy　Unknown<hr>Full details →
+</aside>
+</div>
+<figcaption>H165a. Match a model copy by identity and machine. File state, runtime validation and last observed memory policy remain separate.</figcaption>
+</figure>
+<figure>
+<div>Hosting › Library　　Hugging Face →<hr>All　 Fits a machine　　 Find a model or variant
+<hr>Fern　 8B, 32K context　 2 variants　 Fits on the GPU
+<hr>Variant files　 Selected revision　 Fit by machine　 Pull to Studio</div>
+<figcaption>H165b. Library uses the available model and variant inventory. Fit and speed are estimates. Changing the variant changes its files and pull target.</figcaption>
+</figure>
+<figure>
+<div>Hosting › Hugging Face　　 Search　　 ＋ Add repository
+<hr>Search scope　 Sort　 Limit
+<hr>All　 Approved　 Unapproved
+<hr>Example/Fern-GGUF　　 Licence unknown　　 Unapproved
+<hr>Trust review　　 Review repository</div>
+<figcaption>H165c. Search and inspect individual repositories. Filtering publisher status does not change community policy. Review and approval are distinct from pulling files.</figcaption>
+</figure>
+<p>Comparison with the December 16 reference. Models use copy size and last observed load. Resident memory, context and runtime activity do not appear without supporting observations. Library preserves the fit comparison, exact files and placement controls. Hugging Face retains explicit community search and unapproved-publisher review. All three lists share the inspector, narrow sheet and full detail navigation.</p>
+</section>
+<section id="h161">
+<h2>Hosting workspace · H161</h2>
+<figure><div style="display:grid;grid-template-columns:12rem 1fr 32%;border:1px solid currentColor">
+<nav>Hosting ‹<hr>Machines<br>Applications<br>Catalogue<hr>Models<br>　Library<br>　Hugging Face<hr>Storage<br>Routes</nav>
+<main>Hosting › Applications<hr>Search applications<hr><strong>Garden</strong> • Running<hr>Reader • Stopped</main>
+<aside style="border-left:1px solid currentColor;padding:1em">Garden　×<br>Full details →<hr>Machine　Kitchen<br>Running</aside>
+<footer style="grid-column:2/-1">▸ Logs　Garden</footer></div>
+<figcaption>Keep the app sidebar flush against Hosting. Drag the divider or use arrow keys. At narrow widths open the same detail in a sheet. Full details retains the list and selection. Show logs only for supported records.</figcaption></figure>
+</section>
+<section id="h168">
+<h2>Development · Projects and Builds</h2>
+<figure>
+<div style="display:grid;grid-template-columns:1fr 2fr 1fr;border:1px solid currentColor;padding:1rem">
+<nav>Storage<br>Routes<hr>Development<br>Projects<br><strong>Builds</strong></nav>
+<div>Hosting › Builds<hr>Project　Garden　⌄<br>All 2　In progress 1　Done 1　　Find a build<hr>
+<strong>Source image　Running　223aed1</strong><hr>Source image　Done　61214a9</div>
+<aside>Garden　×<br>Full details →<hr>Build stages<br>Queued　15:12<br>Assigned　15:13<hr>Build request<br>Attempts　1</aside>
+<footer style="grid-column:2/-1">▸ Logs　Garden</footer></div>
+<figcaption>During a refresh, label the previous application inventory until the machine read completes. A listed repository does not establish source freshness. Show Development only while the Projects extension is enabled. Projects lists repositories by project, with their default branch, language and resources. Select one to inspect recent builds. Builds scopes the list to one project. Open an attempt to compare its requested source, node and timing. Keep verification separate from completion.</figcaption>
+</figure></section>
+<section id="h162">
+<h2>Machines · H162</h2>
+<figure>
+<div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(14rem,1fr);gap:1.5rem">
+<main>Hosting › Machines　　View storage →
+<p><b>2 of 2</b> monitored online　<b>1</b> Docker readable　<b>1</b> Compose recently advertised</p>
+<p>All 2　Needs you 1　Docker readable 1　　Find by name or ID　　Sort · Name</p>
+<table><thead><tr><th>Machine</th><th>Hosting readiness</th><th>CPU</th><th>Memory</th><th>Disk</th><th>Apps</th></tr></thead>
+<tbody><tr style="background:#76b8bf24;border-left:2px solid currentColor"><td>Atlas · Up</td><td>Docker readable</td><td>34%</td><td>61%</td><td>48%</td><td>0</td></tr>
+<tr><td>Elm · Up</td><td>Docker unavailable</td><td colspan="3">Waiting for metrics</td><td>Not read</td></tr></tbody></table></main>
+<aside style="border-left:1px solid currentColor;padding-inline:1em"><b>Atlas</b>　×<p>atlas.example.invalid · Linux</p><hr>
+<b>Hosting readiness</b><p>Docker　Readable<br>Compose　Recently advertised<br>Last reading　2 min ago</p><hr>
+<b>On this machine</b><p>Applications　0<br>Models　0<br>Volumes　0</p><hr>
+<b>CPU history · Last hour</b><p>27% · Last sample</p><p>Open device overview　Open storage</p>Full details →</aside></div>
+<figcaption>H162. Selecting the row opens an inspector. The name opens the full page. On phones the inspector is a dismissible sheet. Full details pairs readiness with hardware, workload links and resource history before policy and management controls. Only observed counts contribute to the summary. A recent Compose advertisement alone cannot prove permission to deploy.</figcaption>
+</figure>
+</section>
+<section id="h164">
+<h2>Catalogue and recipe review · H164</h2>
+<figure>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1rem">
+<div>
+<h3>Catalogue</h3>
+<label>Find a recipe <input type="search" value="Reader"></label>
+<p>Tier · All　 Class · Applications　 Tag · All</p>
+<table>
+<thead><tr><th>Recipe</th><th>Tier</th><th>Version</th><th>Network ports</th><th>Image match</th></tr></thead>
+<tbody><tr><th colspan="5">News · 1</th></tr>
+<tr><th><button type="button" class="btn" aria-pressed="true">Reader</button></th><td>Generated</td><td>1.0</td><td>None listed</td><td>Unknown</td></tr></tbody>
+</table>
+</div>
+<aside style="border-inline-start:1px solid currentColor;padding-inline-start:1rem">
+<h3>Reader　×</h3>
+<p>News · 1.0 · Generated</p>
+<h4>Recipe</h4>
+<p>Published ports　8081/tcp<br>Named volumes　data<br>Bind mounts　0</p>
+<h4>Target plan</h4>
+<label>Machine <select><option>Kitchen</option></select></label> <button type="button" class="btn">Read plan</button>
+<p>This generated recipe requires confirmation of its listed image digest.</p>
+<button type="button" class="btn" disabled>Install on Kitchen</button>
+<details><summary>Full details →</summary>
+<h4>Fit on your machines</h4><p>Kitchen · Port in use</p>
+<details><summary>Recipe details and image digests</summary><p>Generated recipe · No image digest listed</p></details>
+<details><summary>Compose file</summary><p>Show the complete supplied recipe here.</p></details>
+</details>
+</aside>
+</div>
+<figcaption>Keep the selected recipe, its target and the observed plan across views. Clear prior observations on target or recipe change. Use a sheet on phones. An image match cannot establish who installed the program.</figcaption>
+</figure>
+</section>
 </body>
 </html>

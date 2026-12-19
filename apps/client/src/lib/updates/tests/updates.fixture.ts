@@ -4,7 +4,7 @@ import { CHECK_INTERVAL_MS, createUpdateSchedule, type Repeat, type UpdateLog, t
 
 export interface FakeUpdater extends UpdaterPort {
   checks: number;
-  installs: string[];
+  downloads: string[];
   restarts: number;
   next: () => Promise<AvailableUpdate | null>;
 }
@@ -12,7 +12,7 @@ export interface FakeUpdater extends UpdaterPort {
 export function fakeUpdater(): FakeUpdater {
   const port: FakeUpdater = {
     checks: 0,
-    installs: [],
+    downloads: [],
     restarts: 0,
     next: () => Promise.resolve(null),
     check() {
@@ -28,12 +28,12 @@ export function fakeUpdater(): FakeUpdater {
   return port;
 }
 
-export function offering(port: FakeUpdater, version: string, install?: () => Promise<void>): AvailableUpdate {
+export function offering(port: FakeUpdater, version: string, download?: () => Promise<void>): AvailableUpdate {
   return {
     version,
-    install: () => {
-      port.installs.push(version);
-      return install ? install() : Promise.resolve();
+    download: () => {
+      port.downloads.push(version);
+      return download ? download() : Promise.resolve();
     },
   };
 }

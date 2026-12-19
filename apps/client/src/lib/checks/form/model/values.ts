@@ -170,6 +170,8 @@ function withConfig(values: CheckFormValues, config: CheckConfigFields, daysLeft
       return withProbeConfig(values, config);
     case 'DomainExpiryConfig':
       return { ...values, domainExpiry: withDomainExpiryConfig(config, daysLeft) };
+    case 'UpdateConfig':
+      return values;
     default:
       return withTransportConfig(values, config);
   }

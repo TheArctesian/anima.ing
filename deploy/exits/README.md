@@ -38,10 +38,30 @@ The graph and counters show recent rates and payload totals for the current peer
 
 ## Rent or manage an exit
 
-Opening System VPN fetches public Vultr regions. Choose a city, select a plan and enter an API key or use the optional OS credential store. Check the displayed rate before accepting charges. The monthly limit applies to one plan. The app checks the rate again before purchase. Estimated costs use the monthly list price divided by 672 and whole elapsed hours. This is not an account spending cap. Taxes, extras and provider billing adjustments are excluded.
+Open **Extensions → System VPN**. Extensions opens in a grid by default. System VPN opens on the globe with a floating panel on wide screens. On small screens use **Show map**. City markers show geography. They do not guarantee available capacity. **Locations** checks managed availability through the signed-in Anima account. This read cannot purchase a server.
+
+For a hosted Hub with an approved, current offer, select **Review server**. Check the region, resources, maximum charge and automatic removal time. **Start VPN server** places one order. If the app closes, return to **Orders** on this device to recover its status. The app saves the order reference before sending the request. If the result is unclear, refresh the existing order. Quick Connect never purchases a server.
+
+When the exact enrolled peer is online, select **Connect to server** and allow the operating system prompt. A matching display name is insufficient. To remove the server early, disconnect, select **Remove server** and confirm. Closing the app or disconnecting alone leaves the server running until removal. Availability without an approved offer is view only.
+
+Anima Cloud is the managed service. Its infrastructure supplier is not a separate extension and the managed flow requires no supplier credentials. Existing direct orders remain under **Orders → Manage direct orders**. Only use **Browse direct rentals** for a rental billed to your own supplier account. Choose a city, select a plan and enter an API key or use the optional OS credential store. Check the displayed rate before accepting charges. The monthly limit applies to one plan. The app checks the rate again before purchase. Estimated costs use the monthly list price divided by 672 and whole elapsed hours. This is not an account spending cap. Taxes, extras and provider billing adjustments are excluded.
 
 **Rent and connect** verifies the signed Linux x86-64 Link release matching this desktop. The guest receives a one-use hub invite in cloud-init, checks the binary digest, joins the hub and starts Link as an unprivileged systemd service. The key stays out of the guest and order file. The hub must be reachable before the invite expires. Anima watches for the new node for five minutes while signed in, including on other screens.
 
 **Charges continue until the instance is deleted**, even if setup fails. With a saved key you can select expiration or automatic deletion on disconnect, pause or switch. Disconnect cleanup requires a previously observed connection. Use a lifetime for abandoned orders. Cleanup runs only while the app is running, online and signed in to that hub. The app retries failed cleanup. Keep the local order records and key until removal is verified.
 
-For a lost reply, check **Orders** on the original desktop. An automatic lookup uses the original order label. Reusing an order name cannot purchase another instance. Manual deletion requires the matching instance ID, and the provider tag, region and plan must match the recorded order. Verify deletion in Vultr and revoke the retired Link device on the hub.
+For a lost reply, check **Orders** on the original desktop. An automatic lookup uses the original order label. Reusing an order name cannot purchase another instance. Manual deletion requires the matching instance ID, and the provider tag, region and plan must match the recorded order. Verify deletion with the supplier and revoke the retired Link device on the hub.
+
+## Follow a managed exit from scripts
+
+Sign in to the same Anima account as the app with `anima billing login`. The CLI uses that account independently of the currently selected Hub. Discover the current offers and use the revision from the result to recheck an exact offer.
+
+```sh
+anima cloud resources --workload vpn --model managed --json
+anima cloud resources --workload vpn --offer "$OFFER" --revision "$REVISION" --json
+anima cloud status "$REQUEST" --json
+```
+
+Find the last command under **Follow in the CLI** in the app's order. Use the existing reference after a lost response. Discovery lists only published capacity. A monthly estimate and an available plan do not authorize spending. A fresh review and owner confirmation in the app are required. The `owned` and `byoc` filters describe enrolled resources only.
+
+For MCP, explicitly start `anima mcp --toolsets cloud --read-only` to expose `anima_cloud_resources` and `anima_cloud_status`. Include other desired toolsets in the same comma-separated list. The tools read the local operator's account even when the Hub uses its own API key. Enable them only for an agent trusted with that account's capacity and order summaries. They do not return an approval, a peer key or a credential. An agent cannot purchase, terminate or change routing with these tools. Leave out the Cloud toolset to keep both tools disabled.

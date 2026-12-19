@@ -260,3 +260,29 @@ async fn mcp_008_a_hostile_commit_message_author_file_name_and_branch_come_back_
         "{printed:?}"
     );
 }
+
+#[tokio::test]
+async fn workspace_mcp_returns_counts_without_file_contents() {
+    let hub = hub().await;
+    project(&hub);
+    let read = json!({"at":"2026-12-16T00:00:00Z","stale":false,"problem":null});
+    hub.answer(
+        "CommitReport",
+        data(json!({"commits":{"activity":{"days":[],"partial":false},"read":read,"edges":[]}})),
+    );
+    hub.answer("EventTimeline", data(json!({"events":{"timeline":[]}})));
+    let mut session = Desk::new().start(&hub, API_KEY, &[]).await.0;
+    let result = session
+        .call(
+            "anima_commits_list",
+            json!({"repository":"acme/anima","activity":true}),
+        )
+        .await;
+    assert_eq!(structured(&result)["activity"]["partial"], false);
+    assert!(structured(&result).get("edges").is_none());
+    let events = session
+        .call("anima_events_search", json!({"timeline":true}))
+        .await;
+    assert_eq!(structured(&events)["timeline"], json!([]));
+    session.finish().await;
+}

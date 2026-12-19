@@ -29,7 +29,9 @@ export const SAMPLE_DEVICE: DeviceDetail = {
   metricsSource: 'SSH',
   metricsStale: false,
   daemonVersion: null,
+  daemonBuild: null,
   daemonNeed: null,
+  update: null,
   sessionLimit: null,
   accessWarnings: ['UNENCRYPTED_VNC'],
   rdp: {

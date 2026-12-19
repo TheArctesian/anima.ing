@@ -110,6 +110,8 @@ entity_id! {
     BotId,
     /// One trigger of a bot and what it did (THR-265, THR-280).
     BotTriggerId,
+    /// A rollout of a daemon release to the machines of a hub (ROL-022, task U6-hub).
+    RolloutId,
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { metricsOffText } from '../overview';
-import { aboutFacts, daemonText, waysIn, webDetail, type SideDevice } from './side';
+import { aboutFacts, daemonText, updateAvailable, waysIn, webDetail, type SideDevice } from './side';
 
 const DEVICE: SideDevice = {
   id: 'd1',
@@ -17,6 +17,7 @@ const DEVICE: SideDevice = {
   metricsSource: 'DAEMON',
   metricsStale: false,
   daemonVersion: '0.8.14',
+  daemonBuild: null,
   sessionLimit: 4,
   ssh: { enabled: true, hostKey: { algorithm: 'ssh-ed25519', fingerprintSha256: 'abc', firstSeenAt: '2026-11-01T00:00:00Z' }, port: 22, username: 'okita' },
   rdp: { enabled: false, port: 3389 },
@@ -60,7 +61,13 @@ it('R-224, MET-018: the daemon line says the version and whether it sends, or wh
 });
 
 it('R-224, RA-036: the card About gives the system, the kind, the daemon and the session limit', () => {
-  expect(aboutFacts(DEVICE).map((fact) => fact.text)).toEqual(['Pop!_OS', 'Workstation', '0.8.14, sending metrics', 'At most 4 at once']);
+  expect(aboutFacts(DEVICE).map((fact) => fact.text)).toEqual([
+    'Pop!_OS',
+    'Workstation',
+    '0.8.14, sending metrics',
+    'Needs a manual installation',
+    'At most 4 at once',
+  ]);
   expect(aboutFacts({ ...DEVICE, sessionLimit: null }).at(-1)?.text).toBe('No limit');
 });
 
@@ -74,4 +81,12 @@ it('HMD-046: the Connect card of the hub\'s own device has one row with no butto
   const ways = waysIn(hub, true);
   expect(ways.filter((way) => way.action !== null)).toEqual([]);
   expect(ways[0]).toMatchObject({ name: 'SSH, RDP and VNC', button: null });
+});
+
+it('DEV-026, ROL-022: the Daemon line links to the Updates section only while the state is Update available', () => {
+  expect(updateAvailable({ update: { state: 'AVAILABLE' } })).toBe(true);
+  expect(updateAvailable({ update: { state: 'UP_TO_DATE' } })).toBe(false);
+  expect(updateAvailable({ update: { state: 'ROLLED_BACK' } })).toBe(false);
+  expect(updateAvailable({ update: null })).toBe(false);
+  expect(updateAvailable({})).toBe(false);
 });

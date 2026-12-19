@@ -231,6 +231,9 @@ services:
       ANIMA_RUNNER_SOCKET: ${ANIMA_RUNNER_SOCKET:-/run/anima-runner/runner.sock}
       ANIMA_RUNNER_UID: "10003"
       ANIMA_RUNNER_TOKEN_FILE: /run/secrets/runner_token
+      # The checked daemon releases that the hub keeps and serves to its machines (ROL-008, R-900):
+      # the volume `daemon_releases`, 10001:10001 0700 from the image.
+      ANIMA_RELEASE_STORE: /var/lib/anima/releases
     secrets:
       - source: hub_database_url
         target: database_url
@@ -268,6 +271,7 @@ services:
       - routes_socket:/run/anima-routes
       # The folder of the socket of the runner: 10001:10003 2750, from the image (K12 Section 2.3).
       - runner_socket:/run/anima-runner
+      - daemon_releases:/var/lib/anima/releases
     tmpfs: ["/tmp"]
     # `anima-hub health` asks GET /health over TLS on the listen address, pinned to tls.pem.
     # After a renewal it fails until the hub's hourly reload; unhealthy restarts nothing.
@@ -487,6 +491,7 @@ volumes:
   routes_socket: {}
   runner_data: {}
   runner_socket: {}
+  daemon_releases: {}
 
 secrets:
   postgres_password:

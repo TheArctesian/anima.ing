@@ -85,22 +85,38 @@ impl Hub {
 }
 
 fn valid_reference(value: &str, digest: &str) -> bool {
-    value.split_once('@').is_some_and(|(repository, hash)| {
-        let Some((host, path)) = repository.split_once('/') else {
-            return false;
-        };
-        hash == digest
-            && (host == "localhost" || host.contains(['.', ':']))
-            && host.bytes().all(|byte| {
-                byte.is_ascii_alphanumeric() || matches!(byte, b':' | b'.' | b'-' | b'[' | b']')
-            })
-            && path.split('/').all(|part| {
-                !part.is_empty()
-                    && part.bytes().all(|byte| {
-                        byte.is_ascii_lowercase()
-                            || byte.is_ascii_digit()
-                            || matches!(byte, b'.' | b'_' | b'-')
-                    })
-            })
-    })
+    // Use the same image grammar as the Hub registry destination and Hosting.
+    // It excludes quotes, substitutions and control characters in the YAML line.
+    if !compose_rules::forms::is_image(value) {
+        return false;
+    }
+    let Some((repository, hash)) = value.split_once('@') else {
+        return false;
+    };
+    let Some((host, path)) = repository.split_once('/') else {
+        return false;
+    };
+    hash == digest
+        && valid_authority(host)
+        && path.len() <= 255
+        && path.split('/').all(valid_component)
+}
+
+fn valid_authority(host: &str) -> bool {
+    let origin = format!("https://{host}/");
+    (host == "localhost" || host.contains(['.', ':']))
+        && host
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b':' | b'.' | b'-'))
+        && reqwest::Url::parse(&origin).is_ok_and(|url| url.as_str() == origin)
+}
+
+fn valid_component(part: &str) -> bool {
+    let letter = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit();
+    let bytes = part.as_bytes();
+    bytes.first().copied().is_some_and(letter)
+        && bytes.last().copied().is_some_and(letter)
+        && bytes
+            .iter()
+            .all(|&b| letter(b) || matches!(b, b'.' | b'_' | b'-'))
 }

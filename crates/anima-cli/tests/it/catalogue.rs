@@ -3,6 +3,7 @@
 
 mod overrides;
 mod parity;
+mod placement;
 mod plan;
 
 use serde_json::{Value, json};

@@ -6,6 +6,8 @@ mod entries;
 mod holder_mode;
 #[path = "cli/logging.rs"]
 mod logging;
+#[path = "cli/modes.rs"]
+mod modes;
 #[cfg(target_os = "linux")]
 #[path = "cli/stdio.rs"]
 mod stdio;
@@ -34,6 +36,9 @@ use thread_commands::{serves_a_person, threads};
 use zeroize::Zeroizing;
 
 fn main() -> ExitCode {
+    // The second unit of ROL-015 (`anima-daemon update`) runs first and never returns.
+    #[cfg(target_os = "linux")]
+    anima_daemon::update::unit::dispatch();
     #[cfg(target_os = "linux")]
     if let Some(status) = anima_daemon::screen_sharing::wayvnc::exec_mode() {
         return status;
@@ -50,10 +55,8 @@ fn main() -> ExitCode {
     if args.first().map(String::as_str) == Some("local-thread-mcp") {
         return anima_daemon::threads::thread_mcp::run(&args[1..]);
     }
-    anima_daemon::readers::mobile::dispatch();
     // The fixed modes run before any runtime or thread; each never returns.
-    #[cfg(unix)]
-    anima_daemon::model::modes::dispatch();
+    modes::dispatch();
     let artifact_stdio = cfg!(target_os = "linux")
         && matches!(
             std::env::args().nth(1).as_deref(),
@@ -101,8 +104,15 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         Ok(home) => home,
         Err(error) => return failure(&error),
     };
+    dispatch(command, home).await
+}
+
+async fn dispatch(command: Command, home: Home) -> ExitCode {
     match command {
         Command::Run { hosted_hub } => run(&home, hosted_hub).await,
+        Command::ProviderTools(value) => {
+            done(anima_daemon::provider_install::reconcile(&home, Some(&value)).await)
+        }
         Command::Threads => Box::pin(threads(home.dir().to_owned())).await,
         #[cfg(target_os = "linux")]
         Command::WorkspaceAuthCodex | Command::WorkspaceAuthClaude | Command::SourceArtifact => {
@@ -118,10 +128,19 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         Command::Stop => stop_unit(),
         Command::Work { on } => done(work_switch::turn_and_say(&home, on)),
         Command::WorkRepositories(entries) => work_switch::set_repositories(&home, &entries),
+        #[cfg(unix)]
+        Command::ShareModels(on) => done(start_here::share_models(&home, on)),
         Command::ThreadsHere { on } => done(start_here::turn_and_say(&home, on)),
         Command::ThreadsFolders(folders) => done(start_here::set_folders_and_say(&home, &folders)),
         Command::SignIns { program, allow } => done(sign_in_switch(&home, program, allow)),
+        #[cfg(windows)]
+        Command::Jobs { .. } | Command::Applications(_) | Command::ShareModels(_) => {
+            eprintln!("This Windows daemon supports personal Code sessions only.");
+            ExitCode::FAILURE
+        }
+        #[cfg(unix)]
         Command::Jobs { on } => units::turn_jobs(on, &home),
+        #[cfg(unix)]
         Command::Applications(ask) => units::turn_applications(ask),
         Command::KeyRead { name } => key_read(&name, &home),
         Command::Holder { .. } | Command::HolderPublicRoot(_) | Command::Version => {
@@ -280,8 +299,20 @@ async fn run(home: &Home, hosted_hub: Option<std::path::PathBuf>) -> ExitCode {
     if hosted_hub.is_none() {
         units::refresh::at_start(home);
     }
-    let runner = (hosted_hub.is_none() && serves_a_person(home.dir()))
-        .then(|| tokio::spawn(threads(home.dir().to_owned())));
+    let personal = hosted_hub.is_none() && serves_a_person(home.dir());
+    let repair = personal.then(|| {
+        let local = Home::at(home.dir().to_owned());
+        tokio::spawn(async move {
+            loop {
+                if !serves_a_person(local.dir()) {
+                    break;
+                }
+                let _ = anima_daemon::provider_install::reconcile(&local, None).await;
+                tokio::time::sleep(std::time::Duration::from_mins(5)).await;
+            }
+        })
+    });
+    let runner = personal.then(|| tokio::spawn(threads(home.dir().to_owned())));
     let outcome = match runtime::run(home, hosted_hub, stop()).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
@@ -289,6 +320,9 @@ async fn run(home: &Home, hosted_hub: Option<std::path::PathBuf>) -> ExitCode {
             failure(&error)
         }
     };
+    if let Some(task) = repair {
+        task.abort();
+    }
     if let Some(runner) = runner {
         runner.abort();
     }

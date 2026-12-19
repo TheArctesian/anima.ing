@@ -12,3 +12,8 @@
 - TH228 (2026-12-12). New project beside the project picker opens the local Git form directly. The same form opens from the desktop fallback in Manage workspaces.
 
 - TH229 (2026-12-12). The draft keeps one heading. The project and computer menus share a row with New project. The row wraps in a narrow pane and the selected name has a clear button.
+
+- Compared: `dff34c083` (2026-12-16, CH23). Compared the project selection and creation controls by source. The draft adds local models to the existing picker and keeps the project controls and forms unchanged.
+- Compared: `dbaf217bd` (2026-12-16, CH23). Reviewed the new thread draft in source and Chromium. The project controls stay in place when the picker opens Chat and returns.
+- Compared: `28b8dfcc1` (2026-12-16, CH23). Checked the draft by source and component test. Changing local runners pre-fills an editable excerpt for a new supervised thread in the same project.
+- Compared: `0eb8737f4` (2026-12-17, CH24). The supervised handoff uses the draft composer with an editable transcript and a notice for missing or oversized context. Project setup is unchanged.

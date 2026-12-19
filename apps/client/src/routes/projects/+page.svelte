@@ -7,8 +7,16 @@
   import { useHub } from '$lib/hub/context';
   import { isOnThisComputer } from '$lib/hub/hub';
 
+  import { activityReader } from '$lib/projects/activity/api';
+
   const hub = useHub();
+  const activity = activityReader(hub);
   const store = new ProjectsStore(projectsApi(hub));
+  let screen: ReturnType<typeof ProjectsScreen>;
+  export const snapshot = {
+    capture: () => screen.captureView(),
+    restore: (saved: ReturnType<typeof screen.captureView>) => { void screen.restoreView(saved); },
+  };
   const projectGroups = new SharedProjectGroups(hub, localStorage);
   onMount(() => {
     void store.load();
@@ -25,4 +33,4 @@
   });
 </script>
 
-<ProjectsScreen {store} {projectGroups} keyFileOnly={isOnThisComputer(hub.address)} />
+<ProjectsScreen bind:this={screen} {activity} {store} {projectGroups} keyFileOnly={isOnThisComputer(hub.address)} />

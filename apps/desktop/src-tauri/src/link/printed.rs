@@ -13,6 +13,9 @@ pub const JOINED: &str = "This device has joined the hub. Its key fingerprint is
 /// The `msg` of the ready line that `link/cmd/anima-link/device.go` logs through `slog`'s text
 /// handler.
 pub const READY: &str = "msg=\"the device link is ready\"";
+/// The start of the line of `anima-link ctl` when nothing listens on the control socket of its folder,
+/// as `link/cmd/anima-link/main.go` and `ctl.go` print it: no device link runs on that folder.
+pub const NO_LINK: &str = "anima-link: no anima-link runs on this state directory: ";
 const NO_ANSWER: &str = "the hub did not answer";
 const REFUSED: &str = "the hub refused this device";
 const PORT_TAKEN: &str = "address already in use";
@@ -76,6 +79,16 @@ pub fn link_local(printed: &[u8]) -> Option<u16> {
     }
     let address: SocketAddr = status.get("local")?.as_str()?.parse().ok()?;
     (address.ip().is_loopback() && address.port() != 0).then_some(address.port())
+}
+
+/// The devices that use this computer as a VPN exit now, from the `status` of a device link
+/// (`exitPeers`, UPD-013). A link from before the count gives none.
+pub fn exit_peers(printed: &[u8]) -> Option<u32> {
+    let status: serde_json::Value = serde_json::from_slice(printed).ok()?;
+    if status.get("role")?.as_str()? != "device" {
+        return None;
+    }
+    u32::try_from(status.get("exitPeers")?.as_u64()?).ok()
 }
 
 pub fn unit_installed(printed: &[u8]) -> bool {

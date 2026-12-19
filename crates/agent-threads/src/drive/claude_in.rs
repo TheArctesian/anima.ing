@@ -41,6 +41,14 @@ impl ClaudeInput {
             .to_string()
     }
 
+    /// Asks for the limits of the account with no turn (AU-19; measured on Claude Code 2.1.341):
+    /// `skip_behaviors` leaves out the parts that only its own interface shows.
+    #[must_use]
+    pub fn usage(id: &str) -> String {
+        json!({"type": "control_request", "request_id": id, "request": {"subtype": "get_usage", "skip_behaviors": true}})
+            .to_string()
+    }
+
     /// Stops the turn and keeps the process (TH10 2b.1).
     #[must_use]
     pub fn interrupt(id: &str) -> String {

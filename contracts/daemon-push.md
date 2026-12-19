@@ -32,6 +32,12 @@ The `profile` of an entry of `agentUsage.accounts` (Section 4) and `profileHandl
 by R-787 (the operator, 2026-12-10, in a question card; OD-E37; CON-001). The reading of the folders of the
 account profiles (Section 4) was added by R-788 (the operator, 2026-12-10, in a question card; CON-001).
 They are optional members and a wider read of the same files, so they need no new version of this contract.
+The source `grok` of `agentUsage` and the read of the session files of Grok (Section 4) were added by R-904
+(the operator, 2026-12-17: "go t3 code does it, but yet add grok"; AU-20; CON-001). A hub older than it drops a session
+day of a source that it does not know, so they need no new version of this contract.
+The account of Grok in `agentUsage.accounts`, with the limit of its plan, and the read of the token of the Grok sign-in for
+that one billing address (Section 4) were added by R-903 (the operator, 2026-12-17: "b"; OD-E38, AU-21;
+CON-001). They use a source and members that exist, so they need no new version of this contract.
 Section 12 (the key of a device: the member `hub` of `Enrolled`, the member `key` of the enrolment and of the
 renewal, the route `POST /daemon/v1/device-key`, the member `rotateKey` of `Accepted`, the header `Anima-Signature`
 on each route after the enrolment, and the refusal `SIGNATURE_REFUSED`) was added by R-750 (operator, 2026-12-05;
@@ -51,6 +57,12 @@ approved by R-770 (operator, 2026-12-08; CON-001; THR-264; OD-THR145 B, OD-THR14
 are new, so it needs no new version of this contract. The hub side is built by TH205; the daemon side by TH206.
 The `containers` member of Section 4 was added by R-820 (operator, 2026-12-05; HOST-018, task H10; CON-001).
 It is an optional member, so it needs no new version of this contract (Section 1).
+The `daemonBuild` member of Section 4, the rule that a daemon with no release version sends no `daemonVersion`,
+and the state "Updated with Anima OS" of Section 8.4 were added by R-897 (operator, 2026-12-17; ROL-051 as changed;
+CON-001; task U29 of [daemon-and-hub-update-plan.md](../docs/plans/daemon-and-hub-update-plan.md)). The state of an
+Anima OS machine is the one that AOS-030 of [spare-computer-os.md](../docs/proposals/spare-computer-os.md) names. The
+member is optional, a hub older than R-897 ignores it, and a daemon older than R-897 sends none, so the change needs
+no new version of this contract and no `/daemon/v2/` (Section 1).
 
 This contract and the work route contract K10 ([work-route.md](work-route.md); accepted by R-209, 2026-11-19) are the whole interface between `anima-daemon` and the hub. The daemon makes the requests of K8 and of K10 and no other.
 
@@ -433,11 +445,36 @@ Request:
   - A hub older than this member ignores it, so the change needs no `/daemon/v2/`.
 - `daemonVersion`: optional (R-122). The version of the `anima-daemon` that sent the batch, in each batch. It
   is 1 to 64 bytes of ASCII letters, digits, `.`, `-` and `+`, and starts with a digit; any other text is
-  `MALFORMED`. A release build carries the release version (`ANIMA_VERSION`, as `anima` does); any other build
-  carries the crate version. Absent means a daemon older than R-122, and a hub older than R-122 ignores it.
+  `MALFORMED`. A release build carries the release version (`ANIMA_VERSION`, as `anima` does). A build with no
+  release version sends no `daemonVersion` and says so in `daemonBuild` (R-897): its version is unknown, and it never
+  sends the crate version (`0.1.0`) in its place. Absent with no `daemonBuild` means a daemon older than R-122, or a
+  daemon older than R-897 that was built with no release version; a hub older than R-122 ignores it. A daemon older
+  than R-897 that was built with no release version sends the crate version, and the hub cannot tell it from a release.
+- `daemonBuild`: optional (R-897, ROL-051). What the daemon says about its own program, in each batch:
+
+  ```json
+  { "daemonBuild": { "versionKnown": true, "commit": "2f2b1b6490c3a1e5d7f8a9b0c1d2e3f4a5b6c7d8", "architecture": "x86_64", "updater": "none" } }
+  ```
+
+  - `versionKnown`: true when the program was built with a release version (`ANIMA_VERSION`); the batch then has
+    `daemonVersion`. False when it was built with none; the batch then has no `daemonVersion`, and a batch with both
+    is `MALFORMED`.
+  - `commit`: optional. The commit of the source that the program was built from (`ANIMA_COMMIT` at the build), 40
+    lower-case hexadecimal digits. Absent means that the build did not know its commit.
+  - `architecture`: the architecture that the program was built for (`x86_64`, `aarch64`), 1 to 32 bytes of
+    lower-case ASCII letters, digits and `_`.
+  - `updater`: how the program of this machine is replaced. `unit`: the second unit of ROL-015 is installed, so the
+    daemon can update itself; such a daemon also sends the `update` member (Section 8.1). `none`: no second unit is
+    installed; only a person can replace the program (ROL-044). `anima_os`: the program is part of the Anima OS
+    image (the `ID` of `/etc/os-release` is `anima`) and is replaced only with the image (AOS-030); no daemon
+    rollout includes the machine. A daemon that sends `none` or `anima_os` sends no `update` member. The hub reads
+    an `updater` that it does not know as `none`, so a newer daemon can talk to an older hub.
+  - A value that breaks these rules makes the batch `MALFORMED`. Absent means a daemon older than R-897, and a hub
+    older than R-897 ignores it. The member holds no path, no host name and no other text from the device.
 - `agentUsage`: optional (R-135; AIS-018, AIS-019). The use of the AI agent programs on the device: counts
   only, never the text of a session, a title, the path of a folder, a login, a token, or the identifier of an
-  account (AIS-018, AIS-022). Its member `accounts` gives the key, the email address, the plan and the limits
+  account (AIS-018, AIS-022). The token of the Grok sign-in that the daemon reads for the limit of a Grok plan
+  (R-903, below) is never in it. Its member `accounts` gives the key, the email address, the plan and the limits
   of an account, and nothing else of it (THR-149). Absent means "nothing new": a daemon older than R-135 sends none and a hub
   older than R-135 ignores it, so the change needs no `/daemon/v2/`.
   - `state` says what the daemon can read: `reading` (it reads the session files of its user),
@@ -447,11 +484,12 @@ Request:
     has. Only `reading` comes with session days: with any other `state`, `sessionDays` is `[]`.
   - `sessionDays` holds 0 to 16 entries, no two with the same `source`, `id` and `day`. Each entry gives the
     counts of one session on one UTC day, so the hub can sum exactly by day and by model:
-    - `source`: 1 to 32 bytes of `[a-z_]`. The sources the hub knows are `claude_code` and `codex`; the hub
-      drops an entry of any other source, so a newer daemon can talk to an older hub.
+    - `source`: 1 to 32 bytes of `[a-z_]`. The sources the hub knows are `claude_code`, `codex` and `grok`
+      (R-904); the hub drops an entry of any other source, so a newer daemon can talk to an older hub. A hub
+      older than R-904 drops each entry of `grok` in this way.
     - `id`: the session ID of the program, 1 to 64 bytes of `[0-9A-Za-z_-]`. A sub-agent's use counts under
       the session that started it: for Claude Code the session of the folder `<id>/subagents/`, for Codex
-      the root of the chain of `parent_thread_id`.
+      the root of the chain of `parent_thread_id`; for Grok the name of the folder of the session.
     - `day`: the UTC day, `YYYY-MM-DD`, a real date. A count belongs to the day of the time of its line.
     - `startedAt` and `endedAt`: the first and the last time of the whole session (all its days), K8 times
       (Section 1), `startedAt` not after `endedAt`, and `day` from the date of `startedAt` to the date of
@@ -466,7 +504,10 @@ Request:
       scp-form remote (`host:path`) whose path starts with `/`, and a URL whose path breaks this rule.
       Absent when the folder has no such remote.
     - `prompts`: the prompts the operator typed on that day; `toolCalls`: the tool calls of the program on
-      that day, sub-agents included.
+      that day, sub-agents included. For Grok, as T3 Code reads it: each line whose update is `turn_completed` is one
+      prompt and gives the tokens of each model of its `modelUsage` (of its totals, under the model `grok`, when it
+      names no model; input is `inputTokens` less `cachedReadTokens` and `cacheCreationTokens`), and each line whose
+      update is `tool_call` is one tool call.
     - `models` holds 0 to 16 entries with unique `model` names: the tokens of that day by model. `model` is
       1 to 64 bytes of `[0-9A-Za-z._:-]`; the daemon sends the name `other` for a model whose name breaks
       this rule, and for the smallest models when a day has more than 16. `inputTokens` are the input tokens
@@ -487,7 +528,8 @@ Request:
       `<source>:<identifier>` with the account salt as the key, where `<identifier>` is the identifier that
       the vendor gives the account (Codex: `account/read` or `creator_account_id` of a rollout; Claude
       Code, R-785: the `email` of the member `account` of its answer to `initialize`, in lower
-      case, a line feed, and the `organization` of the same member, as Claude Code gives it). Never the
+      case, a line feed, and the `organization` of the same member, as Claude Code gives it; Grok,
+      R-903: the `user_id` of the grok.com sign-in below, else its `email` in lower case). Never the
       identifier itself, and never the organization of a Claude Code account. The key is the
       stable identifier of the account at the hub: the hub groups devices by it.
     - `address`: optional (THR-149), the email address that the program is signed in with, as the program
@@ -503,7 +545,8 @@ Request:
       an error text or diagnostics (LOG-007); the hub deletes it with its account.
     - `plan`: optional, 1 to 32 bytes of `[A-Za-z0-9 ._-]`: the name of the plan as the program states it.
     - `limits` holds 0 to 8 entries with unique `window` names: `window`, 1 to 32 bytes of
-      `[a-z0-9_ ]` (`five_hour`, `seven_day`, `300 min`); `usedPercent`, optional, a whole number from 0
+      `[a-z0-9_ ]` (`five_hour`, `seven_day`, `300 min`; for Grok `weekly`, `monthly` or `subscription`, the kind
+      of its current period); `usedPercent`, optional, a whole number from 0
       to 100; `resetsAt`, optional, a K8 time (Section 1); `reached`, true when the program said that the
       limit is reached.
     - Each entry replaces the earlier report of the same device, `source` and `key`. A present list is the whole
@@ -518,16 +561,33 @@ Request:
     `~/.codex/sessions/**/rollout-*.jsonl` (at most 4 folders down), the same files under the configuration folder
     of each account profile that the record of its runner names (R-788, R-784: `<folder>/projects/` for a
     profile of Claude Code, the folder of `CLAUDE_CONFIG_DIR`; `<folder>/sessions/` for a profile of Codex, the folder
-    of `CODEX_HOME`), and of the nearest folder at or
+    of `CODEX_HOME`), the files `<grok>/sessions/<working folder>/<session>/updates.jsonl` (R-904: `<grok>`
+    is the folder that `GROK_HOME` names when it is an absolute path, else `~/.grok`; `<working folder>` is the
+    working folder of the session, written with percent-encoding, and the daemon decodes it only to check the
+    exclusions and to find the repository; it opens no other file of `<grok>` but `auth.json`, below), and of the nearest folder at or
     above each working folder that has a `.git`, and is below the home folder, only its `.git` link, the
     `commondir` file of a worktree and the git `config` file (AIS-022). It never opens a credential or
-    settings file of the programs. It opens each of these files without following a symbolic link
+    settings file of the programs, with one exception below. It opens each of these files without following a symbolic link
     (`O_NOFOLLOW`), and only a regular file. It follows the folder that a `gitdir:` line or a
     `commondir` file names only when that folder is below the home folder, outside the guarded folders
     below, and is the same folder when every link on its path is resolved (AU-5 security review);
     else the session has no `repository`. On macOS it reads no git file under `~/Documents`,
     `~/Desktop`, `~/Downloads` or `~/Library/Mobile Documents`, so the system asks the operator for no
     access; such a session has no `repository`.
+  - The account of Grok (R-903, OD-E38, AU-21): when `sendAccounts` is true, once in each read of the
+    accounts (every 15 minutes) a daemon on Linux or macOS opens `<grok>/auth.json`, with no link followed, only when
+    it is a regular file of mode 0600 of its user and of at most 64 KiB. Of it the daemon reads only the entry
+    `https://accounts.x.ai/sign-in` (the grok.com sign-in, as Grok 1.0.106 documents it): its `key` (the token), its
+    `user_id`, its `email` and its `expires_at`; it skips each other entry and field. With a token that has not
+    expired and an identifier, it sends one `GET https://cli-chat-proxy.grok.com/v1/billing?format=credits` with the
+    headers of the Grok program (`Authorization: Bearer`, `x-xai-token-auth`, `x-grok-client-version`, `User-Agent`):
+    over HTTPS with the Mozilla web roots built into the daemon (not the store of the system), with no proxy and no redirect, and it waits at most 15 seconds and
+    reads at most 64 KiB of the answer. The token goes to that host only: never in a batch, a log line, an error text
+    or a file, and the copies that the daemon holds are wiped from memory after the request. Of the answer the daemon reads only
+    `config.creditUsagePercent` and `config.currentPeriod` (`type`, `start`, `end`), as T3 Code reads them: one limit
+    whose `window` is the kind of the period, whose `usedPercent` is the share (0 for a weekly or monthly period with no
+    share whose start is before its end) and whose `resetsAt` is the end. The entry has no `plan` and no `profile`. A
+    failed request sends the account with no limit; no usable sign-in sends no entry of `grok`. Until its runner of threads has answered once since the start of the daemon, the daemon sends no list of accounts, so that a list with only Grok does not delete the accounts of the runner at the hub.
   - The folders of the profiles (R-788): the daemon reads the record of its runner only when it is a
     regular file of mode 0600 of its user, of at most 8 MiB, and takes at most 6 profiles that keep the rules of a
     profile (R-784). It leaves out a folder that does not exist and, on macOS, a folder under one of the guarded
@@ -596,6 +656,9 @@ The hub:
   changes nothing. Deleting the device deletes its sessions and its usage state;
 - keeps the `daemonVersion` of the newest accepted batch, or no version when that batch had none, and
   forgets it when it gives the device a new token (R-122). `Device.daemonVersion` serves it;
+- keeps the `daemonBuild` of the newest accepted batch, or none when that batch had none, and forgets it when it
+  gives the device a new token (R-897). `Device.daemonBuild` serves it, with `versionKnown`, `commit`,
+  `architecture` and `updater`;
 - with `update` present, keeps it as the update state of the device (Section 8), and forgets it when it gives
   the device a new token; with `update` absent, the device has no update function (ROL-044);
 - records the time of the last accepted batch for MET-018 (R-098 a). Any accepted batch resets it, even one
@@ -843,9 +906,16 @@ Request of both routes:
 { "record": "<base64 of the bytes of the record>", "signature": "<the text of the signature file>" }
 ```
 
-- The hub gives the record and the file of a version only to a device to which it tells that version now, or
-  whose `previous` it is. Each other request is `404 NO_RELEASE`. A daemon token is thus no way to read the
-  release store.
+- The hub gives the record and the file of a version only to a device to which it tells that version now. A
+  rollback is such a version: the hub tells the `previous` of a device only after "Roll back", and only when it
+  is lower than the installed version (ROL-012). A `previous` that a device gives is no permission by itself (U11
+  review). Each other request is `404 NO_RELEASE`. A daemon token is thus no way to read the release store.
+- A device whose newest accepted batch has no `update` member (a daemon that cannot follow an instruction,
+  ROL-044) also gets the release that the hub would tell it: the highest verified release that the hub keeps
+  for the asked `target`. The hub gives it only if that version is not lower than the `daemonVersion` of the
+  newest accepted batch (ROL-012); a device with no accepted batch gets none. The record is signed and the
+  daemon checks it as each other release (R-908 item 4). A device whose newest accepted batch has
+  `daemonBuild.updater` `anima_os` gets none (AOS-030): the image updates it.
 - `record` is at most 64 KiB before base64. `signature` is at most 1 KiB of text.
 - `POST /daemon/v1/update/file` answers 200 with `Content-Type: application/octet-stream`, a `Content-Length`,
   and the bytes of the file that the record names for the program `anima-daemon`. The request names no file:
@@ -857,13 +927,18 @@ Request of both routes:
   network access, verifies them and replaces the program (ROL-010, ROL-015). It trusts neither the hub nor
   the part that made the download.
 - The limits of Section 6 apply. A file request holds the turn of its device and no turn on the database
-  while the bytes go out. The hub serves at most 2 files at once; a third request is `503 UNAVAILABLE`.
+  while the bytes go out. The hub serves at most 2 files at once. A third request waits at most 60 seconds for
+  a turn, then it is `503 UNAVAILABLE`. After the first 30 seconds of a file, the hub ends the file when its rate
+  is below the rate that the largest file needs in the 10 minutes of the deadline (256 MiB in 600 seconds, about
+  447 KB/s). A device that stops reading thus holds no turn. While a device waits for its file or gets it, the hub
+  reads it as connected (ROL-039), also when its pushes get `503` because the file holds the turn of the device
+  (U11 review).
 
 New refusal:
 
 | Status | Code | When | Daemon does |
 | --- | --- | --- | --- |
-| 404 | `NO_RELEASE` | The hub does not tell that version to this device, or does not hold that release for that target | Drops the instruction; waits for the next `Accepted` |
+| 404 | `NO_RELEASE` | The hub does not tell that version to this device, or the device has no `update` member and the version is not the highest kept release for that target or is lower than its `daemonVersion`, or the device is updated with Anima OS, or the hub does not hold that release for that target | Drops the instruction; waits for the next `Accepted` |
 
 ### 8.4 The states of a machine
 
@@ -873,6 +948,7 @@ those of the client. This table is the order of the tests: the first row that is
 | State | True when |
 | --- | --- |
 | Enrol again | The daemon token of the device ended (MET-013, ROL-043) |
+| Updated with Anima OS | The newest accepted batch had `daemonBuild.updater` `anima_os` (AOS-030, R-897) |
 | Needs a manual installation | The newest accepted batch had no `update` member (ROL-044) |
 | Set off at the machine | `switch` is `off` |
 | Held | The operator holds the machine (ROL-028) |
@@ -1545,3 +1621,100 @@ On the local device the confirmed Unenroll action checks ownership again,
 saves the opt-out and asks the hub to revoke the daemon. A failure to
 confirm revocation leaves automatic enrollment off and displays a retry
 message. The action preserves files, Link membership and the device record.
+
+### Optional storage observation (MET-037, WS-04)
+
+R-894 permits the optional `storage` member of a Section 4 batch.
+Here is one observation.
+
+```json
+{
+  "storage": {
+    "sampledAt": "2026-12-16T00:00:00Z",
+    "dockerMount": "/data",
+    "folders": [
+      { "path": "/data/builds", "mount": "/data", "bytes": 4194304 },
+      { "path": "/cache", "mount": null, "bytes": null }
+    ]
+  }
+}
+```
+
+Unix and Windows daemons advertise `x-anima-storage: 1` on a push. The authenticated
+response carries `storageFolders: { "selected": null }` by default (R-892).
+The daemon waits for this field before scanning. An absent field does not change
+the last received choice. Null means all discovered folders, an empty array
+pauses folder measurements and one to ten distinct IDs select only matching
+folders. IDs are lowercase hexadecimal SHA-256 of the exact UTF-8 path bytes.
+The daemon matches locally and never opens a path from a hub response. Unselected
+folders remain available for selection with null mount and byte count. Docker
+mount detection is independent. A changed selection schedules a fresh scan.
+
+With no configuration file, the daemon discovers existing directories on each
+scan. Linux checks `/var/log`, `/var/cache`, `/srv`, `/opt`, `/usr/local`, `/data`,
+`/var/www`, `/var/lib`, `/home` and `/root`. macOS checks `/private/var/log`,
+`/private/var/db`, `/Library/Caches`, `/Library/Application Support`, `/Applications`,
+`/opt`, `/usr/local` and `/Users`. Windows checks user, program, data and log
+directories on drive-letter volumes and skips reparse points. K8 represents
+a drive as `/C:` and its folders as `/C:/Users` and so on. On a Mac a directory
+on the APFS data volume can name `/System/Volumes/Data` as its mount after
+the device numbers match, even when that path is outside its lexical parents.
+
+The signed-in person can also browse folders without a file (R-891-browser).
+K1 `Device.storageDirectory(parentId, offset)` queues one request per device for
+up to 22 seconds. A null parent starts at the root. The next accepted push can
+carry `browseFolders` with a unique ticket, the parent ID or null, and the offset.
+The Unix daemon answers on the same authenticated push route with a separate
+body containing `device` and `storageDirectory`. Its value is either `"poll"`
+or `{"reply":{"ticket":"…","page":{"parent":"/","children":["/srv"],"more":false}}}`.
+A null page means unavailable. The hub checks the token, device, signature as
+for metrics, ticket and page shape. This exchange never stores metrics. Its
+200 response may carry the next request. During browsing the daemon polls once
+a second until 30 idle polls. No browser session requires an SSH connection.
+
+Pages list up to 48 sorted direct subdirectories. The daemon skips links, files,
+invalid names and the trees under `/proc`, `/sys` and `/dev`. A listing stops at
+100,000 entries or four seconds between reads. The daemon maintains a private,
+bounded index of up to 2,048 recently offered paths, retaining selected entries.
+The hub keeps up to 8,192 recent device-scoped labels for selection, eligible for
+30 minutes. K1 exposes the effective `folderIds`, the underlying `savedFolderIds`
+and matching `folderPaths`. Saving an empty array pauses and preserves the choice.
+Restore it by saving the underlying IDs, or null for automatic. K8 may include
+`recovery` alongside `selected` (R-893). Each of up to ten
+chains has one SHA-256 ID per successive path prefix, at most 64, ending at a
+selected ID. A missing index entry is resolved by enumerating local directories
+from the root and matching each prefix in order. No path crosses back to the device.
+Selected custom folders take precedence over overlapping automatic candidates.
+Every walk reopens components without following links. Neither root itself nor a
+path supplied by a client is accepted for measurement.
+
+An optional private `storage-folders.json` next to `daemon.json` replaces the candidates.
+The owner can create it with mode 0600 and a JSON array such as
+`["/data/builds", "/cache"]`. There is no remote path input. The file may contain
+at most 16 KiB. Use up to ten distinct,
+non-overlapping absolute paths, excluding the root. A path is at most 1024 UTF-8
+bytes, without control characters, empty components, dot or dot-dot components.
+
+The first scan follows the first policy response. Subsequent scans run every 15 minutes on a
+separate worker with a 12 minute budget divided across enabled folders and
+64 directory levels. The walk yields every 100,000 entries and continues with
+the same open iterators. A policy change cancels further reads between entries. A blocked scan cannot start another one. The measure is
+allocated regular file blocks in bytes. The walk skips symlinks. A failed read,
+multiple hard links to a file, a mount boundary or a reached limit leaves bytes
+null. A missing mount also requires null bytes. A known mount is an ancestor or
+the folder itself. Only integer byte counts between zero and 2^53 are valid.
+
+On Linux the daemon checks the local system dockerd process, mount namespace
+and its open volume metadata database to identify the Docker data mount.
+On macOS and Windows, use a nonempty Docker Desktop backing image in the
+standard per-user location. Conflicting volumes or missing evidence leave
+the mount null. A backing image indicates storage, even if Desktop is stopped. The daemon never asks the
+Docker socket. Docker totals remain separate from file system allocation.
+
+The hub uses the observation only after accepting the authenticated device batch.
+A missing report leaves the last accepted report intact. A structurally parsed
+report outside the path or size limits, at least 30 minutes old or over 60 seconds
+ahead is ignored. Only a newer observation replaces the current one, including
+an empty folder list. K1 exposes the current observation at `Device.storage.report`
+only for daemon metrics. It expires 30 minutes after sampling. A hub restart clears
+this in-memory observation until the next scan. There is no history or new K2 table.

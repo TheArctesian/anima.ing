@@ -1,6 +1,8 @@
 //! H87 exact transport verification using a synthetic repository and signed K10 reports.
 
+mod continuity;
 mod fences;
+mod witness;
 
 use anima_hub::clock::Clock as _;
 use axum::{
@@ -69,6 +71,12 @@ impl Fixture {
     }
 
     async fn start_with_configuration(&self, kind: &str, configuration: bool) -> Value {
+        let item = self.claim(kind, configuration).await;
+        self.advance_to_finishing(kind, &item).await;
+        item
+    }
+
+    async fn claim(&self, kind: &str, configuration: bool) -> Value {
         let mut claim = json!({
             "device": PVE_01, "switch": "off", "applications": "on", "types": [kind],
             "kinds": ["host"], "os": "linux", "architecture": "x86_64",
@@ -87,7 +95,6 @@ impl Fixture {
                 .and_then(Value::as_bool),
             configuration.then_some(true)
         );
-        self.advance_to_finishing(kind, &item).await;
         item
     }
 

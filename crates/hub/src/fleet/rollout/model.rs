@@ -76,6 +76,31 @@ pub struct Machine {
     pub said: Option<Said>,
 }
 
+impl Machine {
+    /// The machine, marked as the computer of the hub when `hubs` names it (R-908 item 2).
+    #[must_use]
+    pub fn on_hubs(self, hubs: &[DeviceId]) -> Self {
+        Self {
+            with_hub: hubs.contains(&self.device),
+            ..self
+        }
+    }
+
+    /// The machine, connected while it asks for a file or gets one: its file request holds the
+    /// turn of its device, so its pushes wait, and the hub knows it is there (U11 review, F3).
+    #[must_use]
+    pub fn sending(self, devices: &[DeviceId]) -> Self {
+        if self.reach == Reach::NotConnected && devices.contains(&self.device) {
+            Self {
+                reach: Reach::Connected,
+                ..self
+            }
+        } else {
+            self
+        }
+    }
+}
+
 /// One verified release that the hub holds for one target (ROL-003, ROL-007).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Release {

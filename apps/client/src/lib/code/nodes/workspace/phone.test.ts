@@ -1,55 +1,28 @@
 // @vitest-environment jsdom
+import { rememberModel } from "./preference/model";
 import { mount, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
 import type { Hub } from '$lib/hub/hub';
-import { nodeCodeApi } from '../api';
+import { device, workspace, key, start, record, phoneFixture } from './recovery/phone.fixture';
 import { recoveryScope } from '../../mobile/remote/recovery';
 import { remoteCodeApi } from '../../mobile/api';
 import PhoneProject from './PhoneProject.svelte';
-import { prepare, projectId, type Setup } from './phone';
+import { prepare, projectId } from './phone';
 
 let hub: Hub;
 vi.mock('$lib/hub/context', () => ({ useHub: () => hub }));
 let app: ReturnType<typeof mount> | undefined;
-const device = crypto.randomUUID();
-const workspace: string = crypto.randomUUID();
-const key = 'anima.phone.workspace:' + JSON.stringify(['https://hub.test/graphql', 'person', device, 'codex']);
-const start = { kind: 'start', generation: 1, memory_bytes: 2 ** 30, cpu_millis: 500, tasks: 256 };
-
-function record(id: string, request: string, action: { kind: string }) {
-  const running = action.kind === 'start';
-  return { workspace: id, request, action, state: 'completed', receipt: { failure: null, result: {
-    workspace: id, generation: running ? 1 : 0, phase: running ? 'running' : 'prepared', storageBytes: 2 ** 31,
-  } } };
-}
-
 afterEach(async () => {
   if (app) await unmount(app);
   app = undefined;
   localStorage.clear();
 });
 
-function fixture(enabled = true, target = device) {
-  const rows = [record(workspace, crypto.randomUUID(), { ...start })];
-  const offers = [{ workspace, generation: 1, enabled, ready: true }];
-  const mock = fakeHub({
-    MobileRemoteOperator: { me: { id: 'person' } },
-    CodeWorkspaceInventory: { managedNodeWorkspaces: { device: target, available: true, workspaces: rows } },
-    CodeNodeWorkspaces: { managedCodeWorkspaces: offers },
-    CodeNodeSubmit: { get queueManagedCodeCommand(): string {
-      const input = mock.requests.at(-1)?.variables['input'] as { request: string };
-      return input.request;
-    } },
-  });
-  hub = mock.hub;
-  localStorage.setItem(key, workspace);
-  localStorage.setItem(key + ':enabled', workspace);
-  const setup: Setup = {
-    storage: localStorage, device, key, api: nodeCodeApi(hub), signal: new AbortController().signal,
-    authorize: async () => true, progress: vi.fn(),
-  };
-  return { mock, setup, rows, offers };
+function fixture(...args: Parameters<typeof phoneFixture>) {
+  const result = phoneFixture(...args);
+  hub = result.mock.hub;
+  return result;
 }
 
 it('provisions once, enables only the new workspace and reuses it', async () => {
@@ -120,7 +93,7 @@ it.each([
   ['node-a', 'claude_code'], ['node-b', 'claude_code'],
 ] as const)('starts on %s with the selected shared %s sign-in', async (name, program) => {
   const device = crypto.randomUUID();
-  const { mock } = fixture(true, device);
+  const { mock, offers } = fixture(true, device);
   const open = vi.fn();
   const scope = recoveryScope(hub.address.http, 'person', remoteCodeApi(hub));
   const source = crypto.randomUUID();
@@ -144,6 +117,9 @@ it.each([
     expect(mock.subscriptions[1]?.variables).toEqual(mock.subscriptions[0]?.variables);
     expect(mock.requests.some((item) => item.operation === 'CodeNodeSubmit')).toBe(false);
   }
+  Object.assign(offers[0] ?? {}, { sharing: { [program]: {
+    source, available: true, expiresAt: new Date(Date.now() + 3600000).toISOString(),
+  } } });
   mock.push('CodeNodeProviderLogin', { managedCodeProviderLogin: { state: 'succeeded' } });
   await vi.waitFor(() => expect(open).toHaveBeenCalledOnce());
   expect(mock.requests.filter((item) => item.operation === 'CodeNodeSubmit')).toHaveLength(1);
@@ -291,4 +267,45 @@ it('rechecks the same computer exactly once on reconnect and stops before provid
   await vi.waitFor(() => expect(next.listeners('CodeNodeProviderLogin')).toBe(1));
   expect(next.requests.filter((r) => r.operation === 'CodeWorkspaceInventory')).toHaveLength(2);
   expect(next.requests.some((r) => r.operation === 'CodeNodeSubmit')).toBe(false);
+});
+
+it.each(['', 'Build a clock'])('keeps the workspace runtime through project handoff without vendor login (%s)', async (task) => {
+  const { mock } = fixture();
+  const open = vi.fn();
+  const scope = recoveryScope(hub.address.http, 'person', remoteCodeApi(hub));
+  const target = { device, name: 'Node', program: 'codex' as const };
+  const model = '@ollama/gemma4:26b';
+  rememberModel(scope, target, model);
+  app = mount(PhoneProject, { target: document.body, props: { target, task, scope, cancel: vi.fn(), open } });
+  await vi.waitFor(() => expect(open).toHaveBeenCalledWith(expect.objectContaining({ model, program: 'codex' }), !!task));
+  expect(mock.subscriptions).toHaveLength(0);
+  const submissions = mock.requests.filter((item) => item.operation === 'CodeNodeSubmit');
+  if (task) expect(submissions[0]?.variables).toMatchObject({ device, input: { workspace, action: { model, program: 'codex', mode: 'ask' } } });
+  else expect(submissions).toHaveLength(0);
+});
+
+it.each([true, false])('checks a lost enable reply without repeating the write (enabled %s)', async (enabled) => {
+  const { setup, offers } = fixture(false);
+  localStorage.removeItem(key + ':enabled');
+  const enable = vi.spyOn(setup.api, 'enable').mockImplementation(async () => {
+    Object.assign(offers[0] ?? {}, { enabled });
+    return { ok: false, error: { code: 'unreachable', message: 'offline' } };
+  });
+  if (enabled) expect((await prepare(setup)).enabled).toBe(true);
+  else await expect(prepare(setup)).rejects.toThrow('Code is disabled');
+  expect(enable).toHaveBeenCalledOnce();
+});
+
+it('does not send a shared prompt if a success event is followed by a missing grant', async () => {
+  const { mock } = fixture();
+  const source = crypto.randomUUID();
+  localStorage.setItem('anima.phone.workspace:' + JSON.stringify([hub.address.http, 'person', device, 'codex', source]), workspace);
+  const scope = recoveryScope(hub.address.http, 'person', remoteCodeApi(hub));
+  app = mount(PhoneProject, { target: document.body, props: {
+    target: { device, name: 'Node', program: 'codex', source }, task: 'Private draft', scope, cancel: vi.fn(), open: vi.fn(),
+  } });
+  await vi.waitFor(() => expect(mock.listeners('CodeNodeProviderLogin')).toBe(1));
+  mock.push('CodeNodeProviderLogin', { managedCodeProviderLogin: { state: 'succeeded' } });
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Sign-in access changed'));
+  expect(mock.requests.some((item) => item.operation === 'CodeNodeSubmit')).toBe(false);
 });

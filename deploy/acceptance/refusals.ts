@@ -14,7 +14,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   "libraryLookup", "libraryConnections", "libraryIncoming", "libraryFilms", "libraryRegions", "librarySearch",
   "manageLibraryConnection", "correctLibraryRegion", "saveLibraryFilm", "libraryImportLinks", "libraryBooks", "libraryNotes",
   "saveLibraryBook", "scanLibrary", "addLibraryNote",
-  "deviceMap", "setDeviceGroup", "setDevicePlacement",
+  "deviceMap", "setDeviceGroup", "setStorageFolders", "setDevicePlacement",
   "createApiKey", "revokeApiKey", "apiKeys",
   "signInBrowser", "logout", "issueCommandLineToken",
   "selectHostingDomainZone",
@@ -122,11 +122,11 @@ export const REFUSED_ROOTS: readonly string[] = [
   "setModelPublisherApproval",
   "setModelHubCommunitySearch",
   "setDaemonNeed",
-  "agentThreadStartTargets", "agentThreadConnection",
+  "agentThreadStartTargets", "agentThreadLocalModels", "agentThreadTools", "agentThreadConnection",
   "agentThreadLaunch",
   "agentThreadControl",
   "agentThreadCommand",
-  "startAgentThread", "uploadAgentThreadPart",
+  "startAgentThread", "uploadAgentThreadPart", "installAgentThreadTool",
   "answerAgentThreadRequest",
   "stopJob",
   "setDeviceWork",
@@ -141,6 +141,8 @@ export const REFUSED_ROOTS: readonly string[] = [
   "agentSignInSources",
   // The content of an agent session can hold a secret: a person reads it (THR-029, MCP-004).
   "agentSessionContent",
+  // A rollout, a hold, a new try and the update setting decide what the machines run (OD-ROL-9, ROL-052).
+  "startRollout", "pauseRollout", "stopRollout", "rollBackRollout", "holdDeviceUpdate", "tryDeviceUpdateAgain", "setUpdateSetting",
 ];
 
 /**
@@ -186,7 +188,7 @@ export const QUERY_ROOTS: readonly string[] = [
   "applicationHistorySummary",
   "managedApplicationConfig",
   "apiKeys", "codeFile", "sourceBuild", "sourceBuildRecovery", "projectBuildPlacement", "containerLog", "containerFollowStatus", "containerDetail",
-  "agentThreadStartTargets", "agentThreadConnection", "agentThreadLaunch", "agentThreadControl", "agentThreadCommand",
+  "agentThreadStartTargets", "agentThreadLocalModels", "agentThreadTools", "agentThreadConnection", "agentThreadLaunch", "agentThreadControl", "agentThreadCommand",
   "applicationWork", "hubAgentSignIns", "agentSignInSources", "agentSessionContent",
   "hostingCapabilities", "hostingRequest", "hostingReview", "hostingRouteRequest", "hostingRouteReview",
   "hostingRouteCheckRequest", "hostingRouteCheckReview",

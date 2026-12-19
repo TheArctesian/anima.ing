@@ -1,9 +1,6 @@
 //! Holder authority for K10 launch. The pending timed exchange belongs to one socket connection.
 
-use std::{
-    path::PathBuf,
-    sync::{Arc, Mutex},
-};
+use std::sync::{Arc, Mutex};
 
 #[cfg(all(test, target_os = "linux", target_pointer_width = "64"))]
 mod cleanup_tests;
@@ -11,13 +8,13 @@ mod pending;
 use pending::keep_or_end;
 pub(super) use pending::{end_pending, reap_pending, recover_stale};
 
-use agent_threads::drive::{Launch, Program};
+mod prepare;
+use prepare::prepare;
 use tokio::time::Instant;
 
 use super::{Shared, locked};
 use crate::{
     config::home::Home,
-    readers::agent_sessions::user_home,
     remote_code::{
         Store,
         broker::{Matched, Pending, Phase},
@@ -26,8 +23,8 @@ use crate::{
         wire::{DispatchRequest, NotCreated},
     },
     threads::{
-        commands::{marked, start::attach},
-        program::Start,
+        commands::start::attach,
+        program::relay,
         wire::remote_code::{Start as Order, ToHolder, ToRunner},
     },
 };
@@ -39,6 +36,7 @@ pub(super) struct Exchange {
 }
 
 pub(super) struct PendingChild {
+    relay: Option<relay::Lease>,
     request: DispatchRequest,
     child: Box<Spawned>,
     since: Instant,
@@ -164,7 +162,7 @@ async fn launch(
 ) -> ToRunner {
     let request = order.request;
     let store = Store::at(home);
-    let Some((command, user)) = prepare(shared, &store, &order) else {
+    let Some((command, user, relay)) = prepare(shared, &store, &order).await else {
         return close(&store, request, NotCreated::Refused);
     };
     if !pending::reserve(shared, request) {
@@ -187,6 +185,7 @@ async fn launch(
     match store.spawn(authority, guard, (order.mode, command)) {
         Ok(Dispatch::Spawned(child)) => {
             locked(shared).remote_child = Some(PendingChild {
+                relay,
                 request,
                 child,
                 since: Instant::now(),
@@ -197,56 +196,6 @@ async fn launch(
         Ok(Dispatch::NoChild(Progress::Closed(_))) => ToRunner::Refused,
         _ => ToRunner::Pending { request },
     }
-}
-
-fn prepare(
-    shared: &Mutex<Shared>,
-    store: &Store,
-    order: &Order,
-) -> Option<(tokio::process::Command, PathBuf)> {
-    let saved = store.reservation(&order.request).ok()?;
-    let parameters = saved.parameters();
-    let state = locked(shared);
-    if state.draining
-        || state.closing
-        || state.remote_child.is_some()
-        || state
-            .threads
-            .contains_key(&order.request.runner.to_string())
-        || !matches!(parameters.program, Program::ClaudeCode | Program::Codex)
-    {
-        return None;
-    }
-    drop(state);
-    let user = user_home(|name| {
-        order
-            .env
-            .iter()
-            .find(|(key, _)| key == name)
-            .map(|(_, value)| value.clone())
-    })?;
-    let invocation = Launch {
-        program: parameters.program,
-        path: PathBuf::from(&order.program),
-        mode: order.mode,
-        model: None,
-        effort: None,
-        session: parameters.session_start(order.request.runner)?,
-        mcp_config: None,
-    }
-    .invocation()
-    .ok()?;
-    let program = invocation.program.to_str()?;
-    let env = marked(order.env.clone(), &order.request.runner.to_string());
-    let start = Start {
-        program,
-        args: &invocation.args,
-        env: &env,
-        folder: parameters.folder.to_str()?,
-    };
-    // A one-click hub on this computer: the run starts behind its wall, or not at all (R-782).
-    let wall = crate::threads::program::wall_of(shared).ok()?;
-    start.fits().then(|| (start.command(wall.as_ref()), user))
 }
 
 async fn recover(shared: &Arc<Mutex<Shared>>, store: &Store, request: DispatchRequest) -> ToRunner {
@@ -286,7 +235,7 @@ async fn recover(shared: &Arc<Mutex<Shared>>, store: &Store, request: DispatchRe
         match (*pending.child).into_child() {
             Ok((child, process)) => {
                 if matches!(
-                    attach(shared, key, child, (None, Some(process.clone()))).await,
+                    attach(shared, key, child, (pending.relay, Some(process.clone()))).await,
                     crate::threads::wire::Outcome::Started { .. }
                 ) {
                     pending::attached(shared);

@@ -120,6 +120,7 @@ async fn dependencies(
             Vec::new(),
         )),
         sign_in_copies: anima_hub::fleet::bots::sign_ins::requests::CopyRequests::default(),
+        file_turns: anima_hub::fleet::rollout::release::FileTurns::default(),
     }
 }
 

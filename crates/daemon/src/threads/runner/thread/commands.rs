@@ -15,6 +15,10 @@ const AGAIN: Duration = Duration::from_secs(10);
 const MOST_SKILLS: usize = 16;
 
 impl Thread {
+    pub(in crate::threads::runner) fn thread_mcp_ready(&self) -> bool {
+        matches!(&self.driver, Driver::Codex(codex) if codex.thread_mcp_ready())
+    }
+
     /// The lists that the program last named at `now`, with the commands that the runner runs
     /// for it (Codex `compact`), or `None` while it named none. A Codex thread asks again for
     /// its skills when it has none for 10 seconds, or a list older than a minute; the line is in

@@ -37,6 +37,7 @@
   import { sessionsState } from '../sessions/context';
   import SessionStart from '../sessions/start/SessionStart.svelte';
   import type { PanelTab } from './workspace/panel-tabs';
+  import { HandoffLinks } from '../composer/run/handoff';
   import ChatFoot from './ChatFoot.svelte';
   import type { ContextSources } from '../composer/context/sources';
   import SideChatPane from './side/SideChatPane.svelte';
@@ -58,13 +59,14 @@
     localProject?: boolean;
     onnodes?: () => void;
     active?: boolean;
-    onModeSwitch?: () => void;
+    onModeSwitch?: (() => void) | undefined;
     /** Open the project filter, a menu or a shelf from the start: the gallery's pictures. */
     view?: InboxView;
   }
 
   const { store, localProject = false, onnodes, active = true, onModeSwitch, view = new InboxView(store, inboxEngine(() => store.live), globalThis.localStorage ?? null) }: Props = $props();
   const live = $derived(store.live);
+  const links = $derived(live && new HandoffLinks((id) => void choose(id)));
   // The chat width, contrast and font size of Settings, Code (TC6), read each time the page opens.
   applyReader(document.documentElement, storedReader(globalThis.localStorage));
   let inboxOpen = $state(true);
@@ -316,7 +318,7 @@
     {:else if sessions?.composing !== true}
       {#if view.remoteOpen !== null}<RemoteThread id={view.remoteOpen} nodes={view.nodes} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} onReviewTurn={reviewTurn} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
     {/if}
-    {#snippet composer(sources)}{#if draft === null && sessions?.composing !== true && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
+    {#snippet composer(sources)}{#if draft === null && sessions?.composing !== true && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot {links} bind:this={foot} onHandoff={(next) => draft = next} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
   {/if}
   {#snippet previewPane()}{#key preview}<LocalPreview terminalPort={preview?.port} />{/key}{/snippet}
@@ -336,7 +338,3 @@
     <LimitDialog open words={tree.words} onRaise={() => live.answerTreeLimit(tree.thread, true)} onKeep={() => void live.answerTreeLimit(tree.thread, false)} />
   {/if}
 {/if}
-
-<style>
-  .local-draft:not([hidden]) { display: contents; }
-</style>

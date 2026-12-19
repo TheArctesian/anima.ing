@@ -23,3 +23,10 @@ pub struct IssueModelAddressCredential;
     query_path = "src/model_address/credential.graphql"
 )]
 pub struct RevokeModelAddressCredential;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/model_address/credential.graphql"
+)]
+pub struct FirstModelAddressCredential;

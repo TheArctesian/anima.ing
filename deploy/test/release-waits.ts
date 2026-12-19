@@ -2,6 +2,9 @@
 
 export const LEFT_OUT: Readonly<Record<string, string>> = {
   windows: "(needs.windows.result == 'success' || needs.commit.outputs.release_windows != 'true')",
+  // The gates of one platform are skipped when full staging qualification passed for the tree.
+  "gates-linux": "(needs.gates-linux.result == 'success' || needs.commit.outputs.gated == 'true')",
+  "gates-macos": "(needs.gates-macos.result == 'success' || needs.commit.outputs.gated == 'true')",
 };
 
 export function eachPassed(needs: readonly string[]): string {

@@ -25,7 +25,7 @@ const START: &str = "mutation($input: AgentSessionStartInput!) {
 const SECRET_PROMPT: &str = "Synthetic session prompt 7f3a";
 
 /// The repository `github.com/acme/app` of the project that the node offers.
-async fn project(pool: &PgPool) {
+pub(super) async fn project(pool: &PgPool) {
     sqlx::query("INSERT INTO projects.projects (id, slug, name, created_at) VALUES ($1::uuid, 'app', 'app', now())")
         .bind(PROJECT)
         .execute(pool)
@@ -319,3 +319,4 @@ async fn th208_the_person_continues_an_imported_session_of_that_node(pool: PgPoo
     assert_eq!(work["parameters"]["session"], "s-019a");
     assert!(work["parameters"].get("unattended").is_none());
 }
+mod local;

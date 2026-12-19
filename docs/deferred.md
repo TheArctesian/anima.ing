@@ -22,13 +22,13 @@ Rules:
 
 | Area | Lists | Items with a box | Revisit |
 | --- | --- | --- | --- |
-| 1. Releases, signing and installation | 1 | 4 | Before the first public release (tasks R5 to R7 of projects-and-builds-plan.md). The first public releases are published (0.8.24, 2026-11-29); read the list again at the next release change. |
+| 1. Releases, signing and installation | 2 | 5 | Before the first public release (tasks R5 to R7 of projects-and-builds-plan.md). The first public releases are published (0.8.24, 2026-11-29); read the list again at the next release change. |
 | 2. Later phases and proposals | 15 | 65 | When the proposal or the phase of the item gets a ruling. Each proposal has a row in the work plan Section 9. |
 | 3. Ideas from other products | 2 | 17 | When the plan that owns the subject is changed next. |
 | 4. Hub: access, logs and security | 7 | 24 | Before a hub is hosted for a different person, and at the next security review of access. |
 | 5. Hub: devices, checks and metrics | 9 | 20 | When the domain of the item is changed next. |
 | 6. Sessions and the gateway | 6 | 23 | With the native gateway work (S2), or when sessions change next. |
-| 7. Deployment, VPN, network and the agent | 5 | 25 | Before the next change to the VPS, and before the hosted launch. |
+| 7. Deployment, VPN, network and the agent | 6 | 26 | Before the next change to the VPS, and before the hosted launch. |
 | 8. Client | 19 | 57 | With the redesign of the interface (ui-redesign-plan.md). |
 | 9. Desktop shell | 2 | 9 | With the packaging of the one-click work. |
 | 10. Quality, gates and tests | 6 | 6 | Before the Phase 3 acceptance run, and at the next work on the gates. |
@@ -47,6 +47,12 @@ Added 2026-11-04 to 2026-11-13, top of the issue.
 - [x] **macOS Developer ID signing and notarization.** Built (2026-12-10): the job `macos` of `.github/workflows/release.yml` signs with Developer ID, notarizes and staples; the macOS releases from 0.8.24 are signed and notarized (the release record in [releases.md](procedures/releases.md)). Releases start with ad-hoc signing (spec 3.9). Add the Apple secrets (`APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_API_KEY`, `APPLE_API_ISSUER`); the release workflow switches to real signing, `notarytool submit --wait` and stapling when all are present.
 - [ ] **Windows public signing and release.** Native desktop and host-service work is active in WIN1/WIN2 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md). The release workflow and Authenticode implementation are authorized and built on the Windows branch. Certificate provisioning, a signed trial and a public Windows release remain pending (spec 1.4; releases.md).
 - [ ] **Web client hosting** (Phase 3). Where the web build is served on the private network and how it is deployed.
+
+### The bootstrap of a legacy daemon (daemon-and-hub-update-plan.md, U28)
+
+Added 2026-12-18.
+
+- [ ] **Convert a legacy daemon in a user unit to a system unit** (R-909, ROL-018, ROL-021, ROL-044). Today `anima-daemon bootstrap` finds a user unit (`~/.config/systemd/user/anima-daemon.service`, home `~/.config/anima-daemon`), refuses it and changes nothing. A conversion would move the home into `/var/lib/anima-daemon`, give it to the account `anima-daemon` and install the system unit, and keep the enrolment (option B of OD-W71). Build it if one machine is found with a user unit.
 
 ## 2. Later phases and proposals
 
@@ -585,6 +591,17 @@ Added 2026-11-12.
 Added 2026-12-03.
 
 - [ ] **The daemon buffer of MET-022** (MET-014, MET-017, MET-022; R-569): the buffer file, 10-second points for the last hour and one point for each 60 seconds past it, up to 24 hours; the K8 change (`OUT_OF_RANGE` at 24 hours, a point older than 1 hour on a multiple of 60 seconds, Section 7 rewritten) in the same commit as the code; the hub's rule that no check or metric alert fires on a point more than 1 hour old. The reports of the watchdog (WDG-033) use the same file. Approved; a priority row or a plan task schedules it (PLN-007).
+
+### U6-daemon: the second unit (U11 review, F5)
+
+Added 2026-12-18.
+
+- [ ] **A limit of the tries of "Try again"** (ROL-032; daemon-and-hub-update-plan.md, task U6-daemon). The request file
+  comes from the daemon, so a daemon that an attacker controls can set `again: true` in each request, and the second unit
+  tries the same version again without limit. Each try is a rollback after at most 3 minutes, so the effect is a denial of
+  service of the daemon only: no program of a lower or an unsigned version is installed. A limit for each day in the state
+  of the second unit would refuse a "Try again" of the operator too, which is a rule that the operator sees; it needs a
+  ruling first.
 
 ## 8. Client
 

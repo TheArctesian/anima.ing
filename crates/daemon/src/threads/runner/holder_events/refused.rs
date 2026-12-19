@@ -38,3 +38,42 @@ impl Runner {
         );
     }
 }
+
+use super::{Caller, HolderOutcome, Kind, Outcome, Pending, Refusal, refused, taken};
+
+impl Runner {
+    /// Answers a call that waited for the holder; a refusal goes to the log first (THR-044), as
+    /// the refusal of a call that did not wait does.
+    pub(super) fn answer_late(
+        &mut self,
+        back: Option<&Caller>,
+        thread: Option<Uuid>,
+        result: Outcome,
+    ) {
+        if let Outcome::Refused { why } = &result {
+            self.note(
+                Kind::Refusal,
+                thread,
+                super::super::calls::refusal_word(why),
+            );
+        }
+        if let Some(back) = back {
+            back.answer(result);
+        }
+    }
+
+    pub(super) async fn answered(&mut self, pending: &Pending, outcome: &HolderOutcome) -> Outcome {
+        let Some(thread) = self.threads.get_mut(&pending.thread) else {
+            return refused(Refusal::UnknownThread);
+        };
+        if let Some(why) = taken(outcome) {
+            thread.answer_failed(pending.request);
+            return refused(why);
+        }
+        let steps = thread.answered(pending.request);
+        self.note(Kind::Answer, Some(pending.thread), pending.word);
+        let _ = self.apply(pending.thread, steps).await;
+        self.save();
+        Outcome::Ok
+    }
+}

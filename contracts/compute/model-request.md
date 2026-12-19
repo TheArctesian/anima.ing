@@ -117,6 +117,12 @@ This file holds no secret, no token, no key and no example value of a secret.
   removed, and the operator can remove it. The model address keeps it in the token store of the `anima` program
   (the key store of the system, as the sign-in of `anima auth login`, in an entry of its own), and sends no model key,
   no server key and no part of a request to the hub.
+- **First use in desktop Chat (CH22).** The main view can request the list. The native shell checks the local
+  daemon enrolment for the selected hub. Only if the local credential is absent may it use the signed-in
+  operator to request `firstUse: true` for that device. The hub requires active enrolment and reserves the
+  first registration in the issue transaction. It refuses an existing or previous registration, including
+  revocation and uncertain audit history. Only an explicit registration may replace one. The shell saves
+  the new credential in the same system store as the command. It never returns either credential to Chat.
 - **The server key.** The model address reads it from the server list (Section 6), holds it in memory only, and
   sends it only to a server that passed the check of Section 8. It never sends it to a caller and never writes it.
 - **In memory.** The types that hold the model key, the server key and the credential of the hub have no `Debug` and
@@ -602,3 +608,111 @@ matches. A missing header gives no evidence about layer placement.
 The Hub checks the bound node, exact pending automatic job, pin and remaining
 waiters. Missing or stale ownership cannot cancel a newer load. These fields
 are optional on the wire for compatibility. They contain no caller input.
+
+### Local Code and Chat picker (CH23, CH24)
+
+The desktop combines the registered catalogue with models installed in
+Ollama and LM Studio. The reserved prefixes `@ollama/` and `@lmstudio/`
+address only the IPv4 loopback services on ports 11434 and 1234. A managed
+workspace resolves these names inside its own network namespace. A missing
+model must fail locally. Never substitute a vendor model.
+
+Chat uses the streaming chat completions endpoint. Code first tests a
+synthetic structured call through Messages for Claude Code or Responses
+for Codex. The holder repeats the check on its private listener before
+sending project data. Responses is private to the holder. Record registered
+Responses usage under `responses`. Each child inherits the local route.
+An idle thread may change its model within the same program. Its next turn
+includes prior conversation history.
+
+A person starting a thread on a shared computer selects an installed runtime
+and model ID. The hub receives the ID as `localModel` with access `local_ask`
+and includes it in retry identity. The daemon receives a supervised claim with
+`local_model`. Unsupported versions must refuse the launch. An unattended bot requires one
+specific node with Takes work enabled and starts a fresh session. A supervised
+resume requires the original computer, program, folder and model. The hub
+itself cannot run these local routes. The device owner can advertise its
+installed IDs with `anima-daemon threads share-models on`. See the
+[work route](../work-route.md) for visibility and expiry.
+
+Use Settings → Local models to trust up to eight additional OpenAI-compatible
+servers on this computer. Environment entries from
+`ANIMA_LOCAL_MODEL_PORTS=8080,8081` remain read-only. Use ports 1024 through
+65535 except 11434 and 1234. Each server needs `GET /v1/models` and the
+API for the chosen mode. The picker identifies a model as
+`@local/8080/org/name`. Only trust programs you allow to receive prompts,
+files and code from all hubs. Anima checks the loopback peer but cannot
+determine where that program runs inference.
+
+An optional bearer token for a saved port lives in the OS keyring. The
+native client verifies the peer before using that credential on the same
+socket. A locked or missing key blocks the request. Remove the port and
+add it again to rotate the key. A failed key deletion can leave an unused
+entry in the keyring. The hub never receives this credential. A shared
+computer checks its own trusted ports. Managed workspaces keep the two
+built-in runtime addresses.
+
+Chat stores separate conversations by hub and account in browser storage on
+the desktop. Search includes titles, drafts and visible messages. Archiving
+hides a chat from the normal list and keeps it searchable. The history limit
+is 512 exchanges or 1,100,000 serialized characters, whichever comes first.
+Local storage can run out earlier. Anima warns when saving fails.
+A conversation can include a saved system prompt of up to 8,192 characters
+and a temperature from 0 to 2. Leaving these unset preserves runtime defaults.
+Files apply only to the current message. Text and selectable PDF content
+are extracted on the desktop. Image input requires a vision model. Only the
+typed prompt and answer go into history, so answers may include file content.
+
+The picker distinguishes measured memory use from estimated RAM for CPU
+inference or VRAM for full GPU offload. The estimate adds 128 KiB per token
+and 256 MiB or 768 MiB of overhead to model weights. Missing context defaults
+to 8,192 tokens for estimation only. Direct requests cap output at half the
+known context, respecting lower requested limits. When a switch would put measured usage at 80% or more of the new
+window, compact first or choose a larger model. Accepted switches update
+the live meter and warning threshold. An unknown window clears the previous
+estimate. Native compaction thresholds in already running processes can
+still reflect the launch window.
+
+Select an installed Ollama model to load it for five minutes or unload it
+without removing the files. A download requires a library name and explicit
+confirmation. It can replace an existing tag. Cancellation closes the request
+and can leave partial files in Ollama. LM Studio v1 accepts catalog
+downloads and explicit load or unload requests. Stop tracking ends polling.
+The job can continue in LM Studio.
+
+To change programs in an idle local root thread, choose **Continue in Claude
+Code** or **Continue in Codex**. After the tool check a new supervised draft
+includes the visible prompts and replies, including loaded earlier messages.
+Review before sending. If the dialogue exceeds 120,000 characters the
+draft requests a summary instead of silently clipping the transcript. The original thread remains
+intact. Scratch projects get a fresh folder. The review draft also
+carries an unsent request. The two sessions link to one another until the
+Code page closes.
+
+Before Chat sends prior messages or a saved system prompt to a different
+model, review the sharing prompt. Cancel keeps the draft. One-turn attachments
+are never replayed. The Code draft stays separate.
+
+For cold Ollama and LM Studio models, the picker compares estimated CPU
+memory with currently available RAM and leaves a 2 GiB reserve. This estimate
+does not predict GPU placement. **Suggest for this draft** ranks eligible
+local tool models by context, image support, memory fit and task size. It uses
+English task cues and weight size as heuristics. Review the choice and select
+a runner to start the normal structured tool check.
+
+Settings → Local models offers an optional benchmark. The server receives
+a fixed prompt about rain. Timing includes model startup. Estimated
+throughput uses four characters per token. Results stay on the settings
+page. Disk size per model can include shared layers. Confirming Delete on
+an installed Ollama tag removes it from that runtime and verifies its absence.
+
+Before sending, Chat estimates context at two UTF-8 bytes per token and
+1,024 tokens per image. It reserves a quarter for the reply and uses a
+window of up to 65,536 tokens, or 8,192 when unknown. If prior turns no
+longer fit, the selected model prepares a summary in bounded requests.
+Review it before continuing. Cancelling preserves the full history and draft.
+The approved summary stays in memory and applies only to that model.
+
+Chat shows estimated reply speed including startup, first text, elapsed
+time and available memory readings at model refresh. Code shows reported
+token usage and context. Replayed events do not measure generation time.

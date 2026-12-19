@@ -24,6 +24,7 @@
       { "volume": "config", "copy": "files" }
     ],
     "generated": [],
+    "paid_hosting": {"license": "GPL-2.0-or-later", "allowed": true, "read": "2026-12-18"},
     "test": {
       "service": "recorder",
       "port": 8083,

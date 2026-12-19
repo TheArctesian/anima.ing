@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { resolve } from '$app/paths';
+  import Segmented from '$lib/forms/segmented/Segmented.svelte';
+  import ComposeApply from '$lib/hosting/compose/ComposeApply.svelte';
+  import type { View } from '$lib/hosting/list';
   import { page } from '$app/state';
   import { tick } from 'svelte';
   import { routesApi } from '$lib/application-routes/api';
@@ -35,10 +37,14 @@
     store.view = 'applications';
     store.search = '';
     store.show = 'needs-you';
-    if (!store.open.includes(row)) store.toggle(row);
+    store.open = [row];
     await tick();
     document.getElementById(`hosting-row-${row}`)?.querySelector('button')?.focus();
   }
+  const phones = $derived(store.android?.hosts ?? []);
+  const androidOnly = $derived(phones.some((host) => host.machine.id === store.machine)
+    || (phones.length > 0 && !store.places.length));
+  const views = [{ value: 'applications' as View, label: 'Applications' }, { value: 'containers' as View, label: 'Containers' }];
   const head = useHead();
   $effect(() => {
     store.show = page.url.searchParams.get('show') === 'needs-you' ? 'needs-you' : 'all';
@@ -58,8 +64,14 @@
 <!-- The catalogue is the page below Applications (HSE-004); an install from it waits for task H6. -->
 {#snippet install()}
   <div class="actions">
-    <a class="install" href={resolve(store.machine === '' ? '/hosting/install-history' : `/hosting/install-history?device=${encodeURIComponent(store.machine)}`)}>Recover installs</a>
-    <a class="install primary" href={resolve('/hosting/catalogue')}>Install from catalogue</a>
+    {#if !androidOnly || store.view === 'containers'}
+      <Segmented label="List" size="sm" options={views} value={store.view}
+        onchange={(value) => { store.open = []; store.pane?.store.close(); store.view = value; }} />
+    {/if}
+    {#if !androidOnly && store.status !== 'failed'}
+      <ComposeApply calls={store.apply} onlyId={null} preferredId={store.machine}
+        onApplied={(id) => store.applied(id)} onQueued={(apply, name) => { store.follow(apply, name); }} />
+    {/if}
   </div>
 {/snippet}
 
@@ -73,29 +85,4 @@
 <style>
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
-  .install {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--control-md);
-    padding-inline: var(--space-4);
-    background: var(--surface-raised);
-    border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-md);
-    color: var(--text);
-    font-size: var(--text-md);
-    font-weight: var(--weight-medium);
-    text-decoration: none;
-  }
-
-  .install:hover { background: var(--surface-hover); }
-  .install.primary {
-    background: var(--accent);
-    border-color: transparent;
-    color: var(--on-accent);
-  }
-  .install.primary:hover { background: var(--accent-hover); }
-  .install:focus-visible {
-    outline: var(--border-focus) solid var(--focus-ring);
-    outline-offset: var(--border-focus);
-  }
 </style>

@@ -17,12 +17,9 @@ async fn idle_phone_setup_retains_history_and_rechecks_capacity(pool: PgPool) {
     store::bind_project(&mut tx, (device, &cmd), &label, true)
         .await
         .unwrap();
-    sqlx::query("UPDATE agent_threads.workspace_requests SET state='expired' WHERE request=$1")
-        .bind(cmd.request)
-        .execute(&mut *tx)
-        .await
-        .unwrap();
     tx.commit().await.unwrap();
+    super::super::expire_idle(&pool).await.unwrap();
+    super::super::expire_idle(&pool).await.unwrap();
     let recent = store::inventory(&pool, device, cmd.principal, now - TimeDelta::hours(2))
         .await
         .unwrap();

@@ -44,7 +44,7 @@ const settle = async () => {
 
 const button = (name: string) => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === name);
 
-it('UPD-004: before an update is installed the status region is in the page and empty', () => {
+it('UPD-004: before an update is ready the status region is in the page and empty', () => {
   show(UpdateBanner);
   const region = document.querySelector('[role="status"]');
   expect(region).not.toBeNull();
@@ -52,15 +52,62 @@ it('UPD-004: before an update is installed the status region is in the page and 
   expect(button('Restart to update')).toBeUndefined();
 });
 
-it('UPD-004: an installed update shows a role=status banner with the version and a Restart button', async () => {
+it('UPD-004: a downloaded update shows a role=status banner with the version, the idle line and a Restart button', async () => {
   const port = fakeUpdater();
   port.next = () => Promise.resolve(offering(port, '1.2.0'));
   const { updates } = show(UpdateBanner, port);
   await updates.checkNow();
   flushSync();
   const banner = document.querySelector('[role="status"]');
-  expect(banner?.textContent).toContain('Anima.ing 1.2.0 is installed');
+  // The words of UPD-004, exactly.
+  expect(banner?.querySelector('p')?.textContent).toBe('Anima 1.2.0 is ready');
+  expect(banner?.textContent).toContain('Restarts by itself when idle');
   expect(button('Restart to update')).toBeDefined();
+});
+
+it('UPD-004: the person closes the banner and nothing restarts', async () => {
+  const port = fakeUpdater();
+  port.next = () => Promise.resolve(offering(port, '1.2.0'));
+  const { updates } = show(UpdateBanner, port);
+  await updates.checkNow();
+  flushSync();
+  document.querySelector<HTMLButtonElement>('button[aria-label="Close"]')?.click();
+  await vi.waitFor(() => {
+    expect(document.querySelector('[role="status"]')?.textContent.trim()).toBe('');
+  });
+  expect(updates.closed).toBe(true);
+  expect(port.restarts).toBe(0);
+});
+
+it('UPD-013: the banner says what the restart stops, and that agent threads continue', async () => {
+  const port = fakeUpdater();
+  port.next = () => Promise.resolve(offering(port, '1.2.0'));
+  const { updates } = show(UpdateBanner, port);
+  await updates.checkNow();
+  updates.restartFacts = {
+    lastInputAt: 0,
+    hidden: false,
+    unsavedText: false,
+    stops: [{ kind: 'live-sessions', count: 2, everyOperator: false }, { kind: 'build-step' }],
+    hubHere: false,
+  };
+  flushSync();
+  const items = [...document.querySelectorAll('[role="status"] li')].map((item) => item.textContent);
+  expect(items).toEqual([
+    'Ends 2 live sessions in this window.',
+    'Cancels the build step that runs on this computer.',
+    'Agent threads of the daemon continue.',
+  ]);
+});
+
+it('UPD-013: when the restart stops nothing the banner says no more than UPD-004', async () => {
+  const port = fakeUpdater();
+  port.next = () => Promise.resolve(offering(port, '1.2.0'));
+  const { updates } = show(UpdateBanner, port);
+  await updates.checkNow();
+  updates.restartFacts = { lastInputAt: 0, hidden: true, unsavedText: false, stops: [], hubHere: false };
+  flushSync();
+  expect(document.querySelectorAll('[role="status"] li')).toHaveLength(0);
 });
 
 it('UPD-003: the banner restarts only when the button is pressed', async () => {
@@ -128,13 +175,13 @@ it('UPD-006: a failed check is plain text in the row, with no dialog or alert', 
   expect(document.querySelector('[role="alert"], [role="alertdialog"], dialog')).toBeNull();
 });
 
-it('UPD-006: once installed the row says restart and the button is disabled', async () => {
+it('UPD-006: once downloaded the row says restart and the button is disabled', async () => {
   const port = fakeUpdater();
   port.next = () => Promise.resolve(offering(port, '1.2.0'));
   const { updates } = show(UpdatesRow, port);
   await updates.checkNow();
   flushSync();
-  expect(document.body.textContent).toContain('Anima.ing 1.2.0 is installed — restart to update');
+  expect(document.body.textContent).toContain('Anima 1.2.0 is ready — restart to update');
   expect(button('Check for updates')?.disabled).toBe(true);
 });
 

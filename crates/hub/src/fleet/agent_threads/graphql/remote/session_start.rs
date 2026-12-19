@@ -8,6 +8,8 @@
 //! A start on any device goes to the machine that the hub picks ([`anywhere`], THR-291).
 
 mod anywhere;
+mod resume;
+use resume::resume;
 
 use async_graphql::{Context, ID, InputObject, Object, Result};
 use uuid::Uuid;
@@ -44,6 +46,7 @@ impl SessionStartMutation {
     ) -> Result<AgentThreadLaunchReceipt> {
         let (actor, account, caller) = writer(ctx)?;
         input.check_saved(caller)?;
+        input.check_local()?;
         let input = if input.any_device {
             anywhere::placed(ctx, account, input).await?
         } else {
@@ -70,33 +73,54 @@ impl SessionStartMutation {
             ));
         }
         let db = pool(ctx)?;
-        known_device(db, device).await?;
-        let program = program_of(input.program);
-        let pair = Pair {
-            project: project(db, &input.project).await?,
-            folder: String::new(),
-            program,
-        };
-        let resume = resume(db, input.continues.as_ref(), (device, program)).await?;
-        let pair = Pair {
-            folder: folder(db, (account, device), input.folder, &pair).await?,
-            ..pair
-        };
-        let start = Start {
-            launch: uuid(&input.launch)?,
-            pair,
-            access: access(input.access)?,
-            prompt: prompt(input.prompt)?,
-            files: None,
-            resume,
-            unattended,
-        };
+        let start = node_start(db, (account, device), input, unattended).await?;
         let pace = schema_dependency::<remote::MutationPace>(ctx)?;
         let row = remote::start(db, Owner { account, device }, start, (actor, pace))
             .await
             .map_err(|error| refusal(&error))?;
         shape::view(&row)
     }
+}
+
+async fn node_start(
+    db: &sqlx::PgPool,
+    (account, device): (Uuid, Uuid),
+    input: AgentSessionStartInput,
+    unattended: bool,
+) -> Result<Start> {
+    known_device(db, device).await?;
+    let program = program_of(input.program);
+    let pair = Pair {
+        project: project(db, &input.project).await?,
+        folder: String::new(),
+        program,
+    };
+    let resume = resume(
+        db,
+        input.continues.as_ref(),
+        (device, program),
+        input.local_model.as_deref(),
+    )
+    .await?;
+    let pair = Pair {
+        folder: folder(db, (account, device), input.folder, &pair).await?,
+        ..pair
+    };
+    Ok(Start {
+        launch: uuid(&input.launch)?,
+        pair,
+        access: if input.local_model.is_some() {
+            "local_ask".into()
+        } else {
+            access(input.access)?
+        },
+        shared_source: None,
+        local_model: input.local_model,
+        prompt: prompt(input.prompt)?,
+        files: None,
+        resume,
+        unattended,
+    })
 }
 
 /// The start of a session (Section 6.16.1).
@@ -112,6 +136,7 @@ struct AgentSessionStartInput {
     folder: Option<String>,
     access: Option<String>,
     prompt: String,
+    local_model: Option<String>,
     continues: Option<ID>,
     /// Read by the start on the hub (THR-290, TH210); a start on a node does not need it.
     #[graphql(default = false)]
@@ -121,6 +146,21 @@ struct AgentSessionStartInput {
 }
 
 impl AgentSessionStartInput {
+    fn check_local(&self) -> Result<()> {
+        if self.local_model.is_some()
+            && (self.continues.is_none()
+                || self.device.is_none()
+                || self.any_device
+                || self.access.as_deref() != Some("local_ask"))
+        {
+            return Err(field(
+                "localModel",
+                "Continue the local session on its original computer in Ask mode.",
+            ));
+        }
+        Ok(())
+    }
+
     fn check_saved(&self, caller: Caller) -> Result<()> {
         if self.persist_workspace != Some(true) {
             return Ok(());
@@ -214,37 +254,6 @@ async fn project(db: &sqlx::PgPool, name: &str) -> Result<Uuid> {
         })
 }
 
-/// The session that `continues` names: an imported reference of this node and program.
-async fn resume(
-    db: &sqlx::PgPool,
-    continues: Option<&ID>,
-    (device, program): (Uuid, Program),
-) -> Result<Option<remote::Resume>> {
-    let Some(reference) = continues else {
-        return Ok(None);
-    };
-    let not_found = || coded("No session reference has this ID.", ErrorCode::NotFound);
-    let reference: Uuid = reference.parse().map_err(|_| not_found())?;
-    let imported = sessions::imported(db, reference)
-        .await
-        .map_err(internal)?
-        .ok_or_else(|| field("continues", "Import the session before you continue it."))?;
-    let word = match program {
-        Program::ClaudeCode => "claude_code",
-        Program::Codex => "codex",
-    };
-    if Uuid::from(imported.device) != device || imported.program != word {
-        return Err(field(
-            "continues",
-            "The session is on a different node or of a different program.",
-        ));
-    }
-    Ok(Some(remote::Resume {
-        reference,
-        session: imported.session,
-    }))
-}
-
 /// The folder given, or the one fresh offer of the node for this program and project.
 async fn folder(
     db: &sqlx::PgPool,
@@ -293,42 +302,4 @@ fn prompt(prompt: String) -> Result<String> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{AgentSessionStartInput, AgentThreadLaunchProgram, Caller};
-
-    #[test]
-    fn th231_keeping_a_checkout_requires_a_person_explicitly_choosing_the_hub_and_ask() {
-        let mut input = AgentSessionStartInput {
-            launch: "launch".into(),
-            device: None,
-            any_device: false,
-            program: AgentThreadLaunchProgram::Codex,
-            project: "owner/repository".into(),
-            folder: None,
-            access: Some("ask".into()),
-            prompt: "check the build".into(),
-            continues: None,
-            hub_load: false,
-            persist_workspace: Some(true),
-        };
-        assert!(input.check_saved(Caller::Person).is_ok());
-        assert!(input.check_saved(Caller::Unattended).is_err());
-        input.any_device = true;
-        assert!(input.check_saved(Caller::Person).is_err());
-        input.any_device = false;
-        input.device = Some("desktop".into());
-        assert!(input.check_saved(Caller::Person).is_err());
-        input.device = None;
-        for mode in [
-            None,
-            Some("full_access"),
-            Some("plan"),
-            Some("accept_edits"),
-        ] {
-            input.access = mode.map(str::to_owned);
-            assert!(input.check_saved(Caller::Person).is_err());
-        }
-        input.persist_workspace = None;
-        assert!(input.check_saved(Caller::Unattended).is_ok());
-    }
-}
+mod tests;

@@ -11,6 +11,7 @@ function job(overrides: Partial<JobView> = {}): JobView {
     failureReason: null,
     attempts: 0,
     builderName: null,
+    queuedAt: '2026-11-12T10:00:00Z', claimedAt: null, buildingAt: null, uploadingAt: null, publishedAt: null, failedAt: null, cancelledAt: null,
     stateChangedAt: '2026-11-12T11:59:00Z',
     ...overrides,
   };

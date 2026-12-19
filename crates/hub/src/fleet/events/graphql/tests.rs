@@ -86,6 +86,7 @@ fn log_004_the_filter_parses_the_device_id_and_keeps_the_rest() {
         source: Some(vec![]),
         device_id: Some(device.to_string().into()),
         since: Some(now()),
+        until: None,
         text: None,
     })
     .unwrap();

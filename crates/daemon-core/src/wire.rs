@@ -3,6 +3,11 @@
 mod agent_usage;
 mod android;
 mod batch;
+#[path = "wire/batch/directory.rs"]
+pub mod directory;
+#[path = "wire/batch/storage.rs"]
+mod storage;
+pub use storage::{FolderMeasurement, FolderPolicy, StorageReport, folder_id};
 #[path = "wire/location/report.rs"]
 mod location;
 pub use location::{LocationFix, LocationReport, LocationSource};
@@ -10,6 +15,8 @@ mod batteries;
 mod bodies;
 mod build_recipes;
 mod check;
+#[path = "wire/batch/daemon_build.rs"]
+mod daemon_build;
 mod inventory;
 mod keys;
 mod refusal;
@@ -42,6 +49,7 @@ pub use bodies::{
     DEVICE_NAME_CHARS, EnrolRequest, Enrolled, RenewRequest, Renewed, is_device_name,
 };
 pub use check::Accepted;
+pub use daemon_build::{DaemonBuild, Updater};
 pub use inventory::{BatchInventory, BatchTool};
 pub use keys::{
     BatchKeys, FetchedKey, KeyFetch, KeyValue, KeyVersion, KeysCurrent, MAX_KEYS, MAX_VALUE_BYTES,

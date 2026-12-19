@@ -13,8 +13,8 @@ use super::{
     screen_sharing::ScreenSharingSetupOf,
     ssh::DeviceSsh,
     standing::{
-        BatteriesOf, ChecksOf, DaemonNeedOf, DaemonVersionOf, GpusOf, ReadingsOf, ResolvedIpOf,
-        StaleOf, StatusOf, SuggestionsOf, UptimeOf, WebInterfacesOf, WorkOf,
+        BatteriesOf, ChecksOf, DaemonBuildOf, DaemonNeedOf, DaemonVersionOf, GpusOf, ReadingsOf,
+        ResolvedIpOf, StaleOf, StatusOf, SuggestionsOf, UptimeOf, WebInterfacesOf, WorkOf,
     },
 };
 use crate::{
@@ -32,6 +32,7 @@ use crate::{
             warnings::{AccessWarning, access_warnings},
         },
         metrics::{self, Battery, DaemonNeed, Gpu, MetricRange, MetricSeries, Readings, Storage},
+        rollout,
         trust::graphql::{ServerCertificatesByDevice, VncCertificateKey},
         web_interfaces::{Suggestion, WebInterface},
     },
@@ -168,9 +169,46 @@ impl Device {
     /// needs no loader.
     async fn storage(&self, ctx: &Context<'_>) -> Result<Storage> {
         let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
-        metrics::storage(schema_dependency::<PgPool>(ctx)?, self.id, now)
+        let mut storage = metrics::storage(schema_dependency::<PgPool>(ctx)?, self.id, now)
             .await
-            .map_err(internal)
+            .map_err(internal)?;
+        if self.metrics_source == MetricsSource::Daemon
+            && let Some(feed) = ctx.data_opt::<metrics::Feed>()
+        {
+            storage.report = feed.report(self.id, now);
+        }
+        if ["folderIds", "savedFolderIds", "folderPaths"]
+            .iter()
+            .any(|name| ctx.look_ahead().field(name).exists())
+        {
+            let prefs =
+                crate::fleet::devices::folders::read(schema_dependency::<PgPool>(ctx)?, self.id)
+                    .await
+                    .map_err(internal)?;
+            storage.folder_ids = (!prefs.selected.is_empty()).then_some(prefs.selected);
+            storage.saved_folder_ids = storage.folder_ids.clone();
+            if prefs.paused {
+                storage.folder_ids = Some(vec![]);
+            }
+            storage.folder_paths = prefs.paths;
+        }
+        Ok(storage)
+    }
+
+    async fn storage_directory(
+        &self,
+        ctx: &Context<'_>,
+        parent_id: Option<String>,
+        #[graphql(default = 0)] offset: i32,
+    ) -> Result<Option<metrics::StorageDirectory>> {
+        crate::fleet::access::person_only(ctx)?;
+        if self.metrics_source != MetricsSource::Daemon {
+            return Ok(None);
+        }
+        Ok(schema_dependency::<metrics::Feed>(ctx)?
+            .browse
+            .list(self.id, parent_id, offset)
+            .await)
     }
 
     /// The device's GPUs by index (MET-006).
@@ -250,6 +288,19 @@ impl Device {
             .map_err(internal)
     }
 
+    /// The build of the device's daemon from its last batch, when the source is DAEMON: a known
+    /// version, the commit, the architecture and the updater; null for a daemon older than
+    /// R-897, one that has not pushed since its token was made, and any other source (ROL-051).
+    async fn daemon_build(&self, ctx: &Context<'_>) -> Result<Option<metrics::DaemonBuild>> {
+        if self.metrics_source != MetricsSource::Daemon {
+            return Ok(None);
+        }
+        schema_dependency::<DataLoader<DaemonBuildOf>>(ctx)?
+            .load_one(self.id)
+            .await
+            .map_err(internal)
+    }
+
     /// What the device's daemon waits for from a person at the device, when the source is
     /// DAEMON; null when it needs nothing known and for any other source (R-364).
     async fn daemon_need(&self, ctx: &Context<'_>) -> Result<Option<DaemonNeed>> {
@@ -260,6 +311,16 @@ impl Device {
             .load_one(self.id)
             .await
             .map_err(internal)
+    }
+
+    /// The update of the device's daemon (K8 Section 8.4), when the source is DAEMON (R-900).
+    async fn update(&self, ctx: &Context<'_>) -> Result<Option<rollout::graphql::DeviceUpdate>> {
+        if self.metrics_source != MetricsSource::Daemon {
+            return Ok(None);
+        }
+        schema_dependency::<DataLoader<rollout::graphql::DeviceUpdates>>(ctx)?
+            .load_one(self.id)
+            .await
     }
 
     /// The `confirmed` and the `waiting` key of the device's daemon, the `confirmed` key first;

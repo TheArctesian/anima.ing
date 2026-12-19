@@ -11,6 +11,7 @@ pub(super) enum Endpoint {
     Model,
     Chat,
     Messages,
+    Responses,
 }
 
 impl Endpoint {
@@ -37,6 +38,7 @@ impl Endpoint {
     pub fn runtime_path(self) -> Option<&'static str> {
         match self {
             Self::Chat => Some("/v1/chat/completions"),
+            Self::Responses => Some("/v1/responses"),
             Self::Messages => Some("/v1/messages"),
             Self::Models | Self::Model | Self::Status(..) => None,
         }

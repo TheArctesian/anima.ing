@@ -21,7 +21,7 @@ mod sampling;
 mod sign_ins;
 #[cfg(target_os = "linux")]
 mod source_work;
-#[cfg(unix)]
+mod storage;
 pub(crate) mod thread_content;
 #[cfg(unix)]
 pub(crate) mod thread_sync;
@@ -53,7 +53,6 @@ use agent_usage::{count, counting};
 use link_wait::LinkWatch;
 
 /// One enrolled hub destination, shared by independent publishing and command tasks.
-#[cfg(unix)]
 #[derive(Clone)]
 pub(crate) struct HubTarget {
     pub(crate) hub: Arc<HubClient>,
@@ -62,7 +61,6 @@ pub(crate) struct HubTarget {
     pub(crate) tokens: TokenStore,
 }
 
-#[cfg(unix)]
 impl HubTarget {
     /// The token of this hub, while it is not expired; `None` when it cannot be read.
     pub(crate) async fn credential(&self) -> Option<Credential> {
@@ -149,7 +147,6 @@ pub async fn run(
         Arc::clone(&stopping),
     ));
     let source = sampling::source(hosted_hub);
-    #[cfg(unix)]
     let mut sharing = shared_tasks(home, &sender, &pusher);
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     let mut managed = managed_tasks(home, pusher.runtime_target());
@@ -178,7 +175,6 @@ pub async fn run(
     // A read on a blocking thread ignores an abort; the flag ends it between two lines.
     stopping.store(true, Ordering::Relaxed);
     usage.abort();
-    #[cfg(unix)]
     sharing.abort_all();
     #[cfg(unix)]
     model_work::end(model).await;
@@ -188,25 +184,42 @@ pub async fn run(
 }
 
 /// The tasks that share what the node holds for the person: sessions and sign-ins (K8 13, 14).
-#[cfg(unix)]
 fn shared_tasks(
     home: &Home,
     sender: &mpsc::Sender<Event>,
     pusher: &Pusher,
 ) -> tokio::task::JoinSet<()> {
+    #[cfg(unix)]
     let env = |name: &str| std::env::var(name).ok();
+    #[cfg(windows)]
+    let mut tasks = tokio::task::JoinSet::new();
+    #[cfg(unix)]
     let mut tasks = node_sessions::begin(home, sender.clone(), pusher.runtime_target(), env);
-    if env("ANIMA_LOCATION_GPSD").as_deref() == Some("1") {
-        tasks.spawn(crate::push::location::gpsd::report(
-            home.clone(),
-            pusher.runtime_target().device,
-        ));
+    tasks.spawn(storage::browse::run(
+        home.dir().to_owned(),
+        pusher.runtime_target(),
+        pusher.browse.subscribe(),
+        pusher.folders.subscribe(),
+    ));
+    tasks.spawn(storage::run(
+        home.dir().join("storage-folders.json"),
+        pusher.folders.subscribe(),
+        sender.clone(),
+    ));
+    #[cfg(unix)]
+    {
+        if env("ANIMA_LOCATION_GPSD").as_deref() == Some("1") {
+            tasks.spawn(crate::push::location::gpsd::report(
+                home.clone(),
+                pusher.runtime_target().device,
+            ));
+        }
+        sign_ins::begin(
+            &mut tasks,
+            (home, sender.clone(), pusher.runtime_target()),
+            env,
+        );
     }
-    sign_ins::begin(
-        &mut tasks,
-        (home, sender.clone(), pusher.runtime_target()),
-        env,
-    );
     tasks
 }
 
@@ -260,6 +273,8 @@ async fn prepare(
         .with_keys(Keeper::open(KeyStore::open(home)))
         .with_device_key(crate::device_key::KeyStore::open(home))
         .with_marks(home.clone());
+    #[cfg(target_os = "linux")]
+    let pusher = pusher.with_updates(crate::update::fetch::Updates::open(home.dir()));
     #[cfg(target_os = "linux")]
     let pusher = pusher.with_screen_sharing(ScreenSharing::open(
         home,

@@ -166,8 +166,12 @@ impl ConfirmArgs {
                 )
             },
         );
+        let access = bot.local_model.as_ref().map_or_else(
+            || "full access".to_owned(),
+            |model| format!("{model} and supervised tools"),
+        );
         let question = format!(
-            "Bot {} runs {:?} on {place} with full access, revision {}. Confirm its terms?",
+            "Bot {} runs {:?} on {place} with {access}, revision {}. Confirm its terms?",
             bot.name, bot.program, bot.revision
         );
         invocation.prompter.confirm(&question)?;

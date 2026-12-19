@@ -1,0 +1,33 @@
+name: Windows Code tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev, feature/native-code-platforms]
+    paths:
+      - 'crates/daemon/src/hub/windows.rs'
+      - 'crates/daemon/src/remote_code/windows*'
+      - 'crates/daemon/src/remote_code/windows/**'
+      - 'crates/daemon/src/provider_install*'
+      - 'crates/daemon/src/provider_install/**'
+      - '.github/workflows/native-code-windows.yml'
+
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      RUSTC_WRAPPER: ""
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build the Windows daemon
+        run: cargo build --locked -p anima-daemon
+      - name: Test the native runner and provider verification
+        run: "cargo test --locked -p anima-daemon --lib -- remote_code:: provider_install:: hub::windows::"
+      - name: Verify both pinned packages and automatic repair in a temporary profile
+        run: cargo test --locked -p anima-daemon --lib restore_missing_program_and_keep_disabled_copy -- --ignored

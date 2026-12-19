@@ -7,7 +7,7 @@ import { HEIGHT, MODES, storedSettings, type Mode } from '../shots';
 import { installDesktopShell, type Scenario } from '../threads/desktop-shell';
 import { EVERY_STATE as UNMARKED, IDS } from '../threads/scenario';
 import { outsideFilter, outsideMarked } from './outside';
-import { addProject, card, newThread, openModels } from './draft';
+import { addProject, card, newThread, ON_TITLE, openModels } from './draft';
 
 // The page Code is only in the desktop application, so the gallery stands in for its shell (TC2).
 
@@ -72,7 +72,7 @@ async function openDetails(page: Page, inbox: Locator, popover: boolean): Promis
   if (!popover) await page.setViewportSize({ width: 1440, height: HEIGHT });
   // The context window is off by default, as in T3.
   await page.evaluate(() => localStorage.setItem('anima.code.details-items', JSON.stringify({ context: true })));
-  await card(inbox, TALKED).click();
+  await card(inbox, TALKED).click(ON_TITLE);
   if (popover) {
     await page.getByRole('button', { name: 'Toggle thread details' }).click();
     // The pointer leaves the toggle after the click, so its tooltip does not cover the popover.
@@ -107,7 +107,7 @@ const SHOTS: readonly Shot[] = [
   {
     name: 'row-hover-actions',
     act: async (page, inbox) => {
-      await card(inbox, 'Review the sign-in flow').hover();
+      await card(inbox, 'Review the sign-in flow').hover(ON_TITLE);
       await inbox.locator('li').filter({ hasText: 'Review the sign-in flow' }).getByRole('button', { name: 'Settle thread' }).hover();
       const tip = page.getByRole('tooltip');
       await expect(tip).toBeVisible();
@@ -128,7 +128,7 @@ const SHOTS: readonly Shot[] = [
   {
     name: 'row-open',
     act: async (page, inbox) => {
-      await card(inbox, 'Review the sign-in flow').click();
+      await card(inbox, 'Review the sign-in flow').click(ON_TITLE);
       await expect(page.getByRole('region', { name: 'Thread' }).or(page.getByLabel('Thread')).first()).toBeVisible();
       return [];
     },
@@ -136,7 +136,7 @@ const SHOTS: readonly Shot[] = [
   {
     name: 'row-menu',
     act: async (page, inbox) => {
-      await card(inbox, 'Bump the Rust toolchain').click({ button: 'right' });
+      await card(inbox, 'Bump the Rust toolchain').click({ ...ON_TITLE, button: 'right' });
       const menu = page.getByRole('menu', { name: 'Thread actions' });
       await expect(menu).toBeVisible();
       return [menu];
@@ -146,9 +146,9 @@ const SHOTS: readonly Shot[] = [
     name: 'multi-select-menu',
     act: async (page, inbox) => {
       const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
-      await card(inbox, 'Review the sign-in flow').click({ modifiers: [mod] });
-      await card(inbox, 'Bump the Rust toolchain').click({ modifiers: [mod] });
-      await card(inbox, 'Bump the Rust toolchain').click({ button: 'right' });
+      await card(inbox, 'Review the sign-in flow').click({ ...ON_TITLE, modifiers: [mod] });
+      await card(inbox, 'Bump the Rust toolchain').click({ ...ON_TITLE, modifiers: [mod] });
+      await card(inbox, 'Bump the Rust toolchain').click({ ...ON_TITLE, button: 'right' });
       const menu = page.getByRole('menu', { name: '2 threads' });
       await expect(menu).toBeVisible();
       return [menu];
@@ -237,8 +237,8 @@ const SHOTS: readonly Shot[] = [
     window: true,
     act: async (page, inbox) => {
       await newThread(page, inbox, false);
-      await page.getByRole('button', { name: 'or start without a project' }).click();
-      await expect(page.getByRole('heading', { name: 'What should we work on?' })).toBeVisible();
+      await page.getByRole('button', { name: 'Start without a project' }).click();
+      await expect(page.getByRole('button', { name: 'No project', exact: true })).toBeVisible();
       return [];
     },
   },
@@ -300,7 +300,7 @@ for (const theme of ['dark', 'light'] as const) {
     test('00-page.png', async ({ page }) => {
       mkdirSync(`${FOLDER}${wide.folder}`, { recursive: true });
       const inbox = await prepare(page, wide, EVERY_STATE);
-      await card(inbox, 'Why does the gates run stop at limits').click();
+      await card(inbox, 'Why does the gates run stop at limits').click(ON_TITLE);
       await expect(page.getByText('So the way out of a failed limit')).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(SETTLE_MS);
@@ -312,7 +312,7 @@ for (const theme of ['dark', 'light'] as const) {
       test(name, async ({ page }) => {
         mkdirSync(`${FOLDER}${wide.folder}`, { recursive: true });
         const inbox = await prepare(page, wide, file === null ? EVERY_STATE : withFiles);
-        await card(inbox, 'Why does the gates run stop at limits').click();
+        await card(inbox, 'Why does the gates run stop at limits').click(ON_TITLE);
         await page.getByRole('textbox', { name: /./ }).last().click();
         await page.keyboard.type(text);
         const list = page.getByRole('listbox').last();

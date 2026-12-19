@@ -1,0 +1,7 @@
+query CommitReport($repository: ID!, $ref: String, $fresh: Boolean, $activity: Boolean!, $diff: Boolean!) {
+  commits(repository: $repository, ref: $ref, first: 1, fresh: $fresh) {
+    activity @include(if: $activity) { days { date count } partial }
+    edges { node { sha parents diff @include(if: $diff) { files { path status additions deletions patch truncated } truncated read { at stale problem } } } }
+    read { at stale problem }
+  }
+}

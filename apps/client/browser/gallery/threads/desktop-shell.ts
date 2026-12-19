@@ -3,7 +3,7 @@ import { BEARER_TOKEN, HUB_ORIGIN } from '../../synthetic/access';
 
 /** A stand-in desktop shell for the Threads shots (THR-011); it reaches no runner, session file or key store of this computer. */
 
-/** A string `@<minutes>` is a time that many minutes from the shot (`@-10`). */
+/** A string `@<minutes>` is a time that many minutes from the shot (`@-10`, `@-0.7`); other strings that start with `@` stay text. */
 export interface Scenario {
   readonly rows: readonly Record<string, unknown>[];
   readonly threads: Readonly<Record<string, Record<string, unknown>>>;
@@ -14,7 +14,7 @@ export interface Scenario {
   readonly listings: readonly Record<string, unknown>[];
   readonly updates: readonly Record<string, unknown>[];
   readonly runnerDown?: true;
-  readonly plainChat?: { readonly model: string; readonly prompt: string; readonly reply: string; readonly followup?: { readonly prompt: string; readonly reply: string } };
+  readonly plainChat?: { readonly responsesOnly?: boolean; readonly metadata?: Record<string, unknown>; readonly model: string; readonly prompt: string; readonly reply: string; readonly followup?: { readonly prompt: string; readonly reply: string } };
   /** What the project files of each folder run by themselves (THR-046), by folder. */
   readonly notices?: Readonly<Record<string, readonly string[]>>;
   readonly startAnswer?: Record<string, unknown>;
@@ -43,7 +43,7 @@ interface Gallery {
 function seedRunner(made: Scenario): void {
   const now = Date.now();
   const timed = (value: unknown): unknown => {
-    if (typeof value === 'string' && value.startsWith('@')) return new Date(now + Number(value.slice(1)) * 60_000).toISOString();
+    if (typeof value === 'string' && /^@-?[0-9]+(?:\.[0-9]+)?$/.test(value)) return new Date(now + Number(value.slice(1)) * 60_000).toISOString();
     if (Array.isArray(value)) return value.map(timed);
     if (typeof value === 'object' && value !== null) return Object.fromEntries(Object.entries(value).map(([key, each]) => [key, timed(each)]));
     return value;
@@ -69,7 +69,8 @@ function seedRunner(made: Scenario): void {
       const emit = onEvent === undefined ? undefined : handlers.get(onEvent.id);
       if (fixture === undefined || input?.origin !== origin || input.model !== fixture.model || emit === undefined) return false;
       const same = (wanted: { role: string; content: string | undefined }, message: (typeof input.messages)[number] | undefined): boolean =>
-        message?.role === wanted.role && message.content === wanted.content;
+        message?.role === wanted.role && (message.content === wanted.content
+          || (message.role === 'user' && message.content.startsWith('Answer in Markdown.') && message.content.endsWith('User request:\n' + wanted.content)));
       const followup = fixture.followup;
       const expected = [
         { role: 'user', content: fixture.prompt }, { role: 'assistant', content: fixture.reply }, { role: 'user', content: followup?.prompt },
@@ -121,7 +122,7 @@ function standIn({ origin, token }: { origin: string; token: string }): void {
     agent_runner_call: (args) => (world.runnerDown === true ? fail('not_running') : Promise.resolve(runner((args['action'] ?? {}) as Record<string, unknown>))),
     agent_runner_watch: watch,
 
-    model_chat_models: () => world.plainChat === undefined ? fail('failed') : Promise.resolve({ data: [{ id: world.plainChat.model }] }),
+    model_chat_models: (args) => world.plainChat === undefined ? fail('failed') : Promise.resolve(args.checkModel === world.plainChat.model ? { tools: !world.plainChat.responsesOnly || args.codex === true } : { data: [{ ...world.plainChat.metadata, id: world.plainChat.model }] }),
     model_chat_send: (args) => runner({ ...args, call: 'model_chat', origin, handlers }) === true ? Promise.resolve(null) : fail('failed'),
 
     'plugin:event|listen': (args) => {

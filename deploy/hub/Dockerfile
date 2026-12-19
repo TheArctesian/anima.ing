@@ -20,6 +20,9 @@ COPY apps/client/patches ./apps/client/patches
 RUN bun install --frozen-lockfile --filter @anima/client
 COPY apps/client ./apps/client
 COPY apps/desktop/src-tauri/icons/128x128.png ./apps/desktop/src-tauri/icons/128x128.png
+# The release version names the build of the web client (UPD-016). It comes last, so a new version builds only the client.
+ARG ANIMA_RELEASE_VERSION=
+ENV ANIMA_RELEASE_VERSION=$ANIMA_RELEASE_VERSION
 RUN bun run --cwd apps/client build
 
 FROM rust:1.100.0-bookworm AS build
@@ -34,6 +37,9 @@ COPY apps/desktop/runner ./apps/desktop/runner
 COPY apps/desktop/haptics ./apps/desktop/haptics
 COPY apps/desktop/phone-name ./apps/desktop/phone-name
 COPY apps/desktop/workspace-preview ./apps/desktop/workspace-preview
+# The release version tells the hub which daemon release is its own (ROL-051); empty: none.
+ARG ANIMA_RELEASE_VERSION=
+ENV ANIMA_VERSION=$ANIMA_RELEASE_VERSION
 RUN cargo build --release --locked --bin anima-hub
 
 FROM debian:bookworm-20261027-slim
@@ -43,6 +49,7 @@ RUN apt-get update \
     && groupadd --gid 10001 anima \
     && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin anima \
     && install -d -o 10001 -g 10001 -m 0750 /run/anima-routes \
+    && install -d -o 10001 -g 10001 -m 0700 /var/lib/anima/releases \
     && groupadd --gid 10003 anima-runner \
     && install -d -o 10001 -g 10003 -m 0750 /run/anima-runner \
     && chmod 2750 /run/anima-runner

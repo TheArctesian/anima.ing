@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { onDestroy, tick } from 'svelte';
+  import { tick } from 'svelte';
+  import { AdoptedAttempt } from './attempt.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import type { ApplicationRow } from '../list';
@@ -10,15 +11,15 @@
   /** HOST-031 (task H16): the controls of an open Compose project that Anima did not install; Anima never changes its file (R-211). */
   const { store, machineId, machineName, row, adoption }: { store: HostingStore; machineId: string; machineName: string; row: ApplicationRow; adoption: Adoption } = $props();
 
-  let status = $state.raw<AdoptedStatus | null>(null);
-  let problem = $state('');
-  let sending = $state(false);
-  let reading = $state(false);
+  const key = $derived(JSON.stringify([machineId, row.name, row.adoptedFolder, row.adoptedFiles]));
+  const attempt = $derived(store.adoptedAttempts.get(key) ?? new AdoptedAttempt());
+  const status = $derived(attempt.status);
+  const problem = $derived(attempt.problem);
+  const sending = $derived(attempt.sending);
+  const reading = $derived(attempt.reading);
   let result = $state<HTMLParagraphElement>();
   let asking = $state.raw<AdoptedChoice | null>(null);
   let back: HTMLElement | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let alive = true;
 
   const working = $derived(sending || (status !== null && !ended(status)));
   const askLabel = $derived(CHOICES.find((each) => each.choice === asking)?.label ?? '');
@@ -31,9 +32,10 @@
     return receipt.action === 'STOP' ? 'Stop' : 'Restart';
   }
 
-  onDestroy(() => {
-    alive = false;
-    clearTimeout(timer);
+  $effect(() => {
+    if (status === null || ended(status) || sending || reading || problem !== '') return;
+    const timer = setTimeout(() => void read(), 2500);
+    return () => clearTimeout(timer);
   });
 
   function choose(choice: AdoptedChoice, target: HTMLElement): void {
@@ -48,48 +50,46 @@
 
   async function send(choice: AdoptedChoice): Promise<void> {
     asking = null;
-    sending = true;
-    problem = '';
-    clearTimeout(timer);
+    const current = attempt;
+    store.adoptedAttempts.set(key, current);
+    current.sending = true;
+    current.problem = '';
     const input = adoptedInput(machineId, row.name, choice);
     const answer = await store.adopted.queue(input);
-    sending = false;
-    if (!alive) return;
+    current.sending = false;
     if (!answer.ok) {
-      problem = answer.error.message;
+      current.problem = answer.error.message;
       return;
     }
     if (answer.value.id === '' || !isForAction(answer.value, input)) {
-      problem = 'The Hub did not return a matching action receipt.';
+      current.problem = 'The Hub did not return a matching action receipt.';
       return;
     }
-    follow(answer.value);
+    follow(current, answer.value);
   }
 
-  function follow(next: AdoptedStatus): void {
-    status = next;
+  function follow(current: AdoptedAttempt, next: AdoptedStatus): void {
+    current.status = next;
     if (next.state === 'done') void store.refreshMachine(machineId);
-    if (!ended(next)) timer = setTimeout(() => void read(), 2500);
   }
 
   async function read(manual = false): Promise<void> {
+    const current = attempt;
     const request = status;
     if (request === null || sending || reading) return;
-    clearTimeout(timer);
-    reading = true;
+    current.reading = true;
     const answer = await store.adopted.status(request.id);
-    reading = false;
-    if (!alive) return;
+    current.reading = false;
     if (!answer.ok || answer.value === null) {
-      problem = 'The result of the action is unavailable. Read the same receipt again.';
+      current.problem = 'The result of the action is unavailable. Read the same receipt again.';
       return;
     }
     if (answer.value.id !== request.id || !isForAction(answer.value, request)) {
-      problem = 'The Hub returned a different action receipt.';
+      current.problem = 'The Hub returned a different action receipt.';
       return;
     }
-    problem = '';
-    follow(answer.value);
+    current.problem = '';
+    follow(current, answer.value);
     if (manual && ended(answer.value)) {
       await tick();
       result?.focus();

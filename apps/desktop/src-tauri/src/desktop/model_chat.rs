@@ -2,14 +2,21 @@
 
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
+use std::time::Duration;
 
-use anima_cli::hub::Origin;
+use anima_cli::hub::{Hub, Origin, Token, TokenKind};
+use anima_cli::model_address::agent::direct;
 use anima_cli::model_address::chat::{self, ChatMessage};
 use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 use tauri::{Runtime, Webview};
 use tokio::sync::oneshot;
 use uuid::Uuid;
+use zeroize::Zeroizing;
+
+pub mod endpoints;
+pub mod manage;
+mod memory;
 
 type Waiting = HashMap<Uuid, Option<oneshot::Sender<()>>>;
 static REQUESTS: LazyLock<Mutex<Waiting>> = LazyLock::new(|| Mutex::new(HashMap::new()));
@@ -20,6 +27,8 @@ pub struct ChatInput {
     origin: String,
     model: String,
     messages: Vec<ChatMessage>,
+    #[serde(flatten)]
+    options: chat::ChatOptions,
     request_id: Uuid,
 }
 
@@ -60,15 +69,89 @@ fn selected_origin(text: &str) -> Result<Origin, String> {
     Origin::parse(text).map_err(|_| "The selected hub address is invalid.".into())
 }
 
+// Windows share the system store. Let the second window see the completed write.
+static REGISTRATION: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+async fn ensure_registration(origin: &Origin) -> Result<(), String> {
+    let _guard = REGISTRATION.lock().await;
+    if chat::has_registration(origin.clone())
+        .await
+        .map_err(|error| error.to_string())?
+    {
+        return Ok(());
+    }
+    let address = origin.as_text();
+    let device = tokio::task::spawn_blocking(move || {
+        let home = crate::link::daemon_home()?;
+        crate::daemon::location::enrolled_device(&home, &address).ok()
+    })
+    .await
+    .map_err(|_| "Could not check this computer's enrolment.")?
+    .ok_or("Register the model address for this hub first.")?;
+    let access = crate::keystore::access_token_read(origin.as_text())
+        .await
+        .map_err(
+            |_| "The operating system key store could not access the model-address credential.",
+        )?
+        .and_then(|text| Token::new(Zeroizing::new(text)))
+        .filter(|token| token.kind() == TokenKind::Login)
+        .ok_or("Sign in to register this computer for Chat.")?;
+    let operator =
+        Hub::new(origin.clone(), Some(access)).map_err(|_| "The selected hub is unavailable.")?;
+    chat::first_registration(&operator, device)
+        .await
+        .map_err(|error| error.to_string())
+}
+
 #[tauri::command]
 pub async fn model_chat_models<R: Runtime>(
     webview: Webview<R>,
     origin: String,
+    check_model: Option<String>,
+    codex: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     main_view(&webview)?;
-    chat::models(selected_origin(&origin)?)
-        .await
-        .map_err(|error| error.to_string())
+    let origin = selected_origin(&origin)?;
+    if let Some(model) = check_model {
+        if !direct::reserved(&model) {
+            ensure_registration(&origin).await?;
+        }
+        anima_cli::model_address::agent::check(origin, model, codex.unwrap_or_default())
+            .await
+            .map_err(|error| error.to_string())?;
+        return Ok(serde_json::json!({"tools":true}));
+    }
+    // First registration may already have issued a credential. Let it finish
+    // writing to the system store even if the picker returns direct models first.
+    let registered = tokio::spawn(async move {
+        ensure_registration(&origin).await?;
+        chat::models(origin)
+            .await
+            .map_err(|error| error.to_string())
+    });
+    let mut rows = direct::inventory().await;
+    let hub = if rows.is_empty() {
+        registered.await
+    } else {
+        let Ok(answer) = tokio::time::timeout(Duration::from_secs(2), registered).await else {
+            return Ok(memory::inventory(rows).await);
+        };
+        answer
+    };
+    match hub.unwrap_or_else(|_| Err("The hub does not answer.".into())) {
+        Ok(answer) => {
+            if let Some(list) = answer["data"].as_array() {
+                rows.extend(
+                    list.iter()
+                        .filter(|v| v["id"].as_str().is_some_and(|id| !direct::reserved(id)))
+                        .cloned(),
+                );
+            }
+        }
+        Err(error) if rows.is_empty() => return Err(error),
+        Err(_) => {}
+    }
+    Ok(memory::inventory(rows).await)
 }
 
 #[tauri::command]
@@ -82,6 +165,7 @@ pub async fn model_chat_send<R: Runtime>(
     let (_request, stopped) = start(input.request_id)?;
     let answer = chat::send_with_progress(
         (origin, input.model, input.messages),
+        input.options,
         |text| on_event.send(ChatChunk::Text(text)).is_ok(),
         |stage| {
             // A closed channel is also observed by the text callback.

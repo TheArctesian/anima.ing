@@ -24,6 +24,12 @@ pub(super) struct ThreadOffer {
     threads: Option<Switch>,
     #[serde(default)]
     thread_targets: Vec<Pair>,
+    #[serde(default)]
+    thread_models: Vec<String>,
+    #[serde(default)]
+    missing_tools: Vec<String>,
+    #[serde(default)]
+    native_profile: i16,
     types: Vec<String>,
     kinds: Vec<String>,
 }
@@ -135,6 +141,7 @@ async fn issue(
         }
         _ => StatusCode::NO_CONTENT.into_response(),
     };
+    let answer = review(&mut tx, &holder, (&base, &offer), answer).await?;
     tx.commit().await?;
     Ok(answer)
 }
@@ -187,6 +194,33 @@ fn parse<T: serde::de::DeserializeOwned>(body: Value) -> Result<T, Error> {
     serde_json::from_value(body).map_err(|_| Error::Refused("MALFORMED"))
 }
 
+async fn review(
+    conn: &mut sqlx::PgConnection,
+    holder: &Holder,
+    (base, offer): (&Claim, &ThreadOffer),
+    answer: Response,
+) -> Result<Response, Error> {
+    if !offer.runner_only(base) || !offer.enabled() {
+        return Ok(answer);
+    }
+    let owner = holder.owner(conn).await?;
+    let idle = answer.status() == StatusCode::NO_CONTENT && !base.unclean;
+    let tool = remote::tools::exchange(
+        conn,
+        owner,
+        (&offer.missing_tools, offer.native_profile),
+        idle,
+    )
+    .await?;
+    Ok(match tool {
+        Some(id) => refusals::json(
+            StatusCode::OK,
+            &serde_json::json!({"installReviewedTool":id}),
+        ),
+        None => answer,
+    })
+}
+
 async fn offer_thread(
     conn: &mut sqlx::PgConnection,
     holder: &Holder,
@@ -208,7 +242,13 @@ async fn offer_thread(
     } else {
         &[]
     };
-    remote::replace_targets(conn, owner, (offered, offer.enabled()), at).await?;
+    remote::replace_targets(
+        conn,
+        owner,
+        (offered, offer.enabled(), &offer.thread_models),
+        at,
+    )
+    .await?;
     if !offer.enabled()
         || base.unclean
         || base.free.slots == 0

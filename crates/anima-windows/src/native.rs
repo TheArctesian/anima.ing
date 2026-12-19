@@ -3,7 +3,7 @@
 mod descriptor;
 mod identity;
 pub(crate) mod rename;
-pub(crate) use descriptor::{check, copy_acl, protect, single_name};
+pub(crate) use descriptor::{allocated, check, copy_acl, protect, single_name};
 
 pub mod console;
 

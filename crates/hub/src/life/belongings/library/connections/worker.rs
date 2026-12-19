@@ -34,7 +34,7 @@ pub fn spawn(db: PgPool, vault: Vault) -> tokio::task::JoinHandle<()> {
                 continue;
             }
             let Ok(Some(job))=sqlx::query_as::<_,Job>("update library.connection set lease=$1,next_run=now()+interval '15 minutes',state='syncing'
-                where id=(select id from library.connection where next_run<=now() and state<>'expired' order by next_run for update skip locked limit 1)
+                where id=(select id from library.connection where secret_id is not null and next_run<=now() and state<>'expired' order by next_run for update skip locked limit 1)
                 returning id,secret_id,provider,lease").bind(Uuid::now_v7()).fetch_optional(&db).await else{continue;};
             let (state, delay) =
                 tokio::time::timeout(Duration::from_mins(14), run(&db, &vault, &job))

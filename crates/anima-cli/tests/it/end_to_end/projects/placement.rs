@@ -102,3 +102,72 @@ async fn a2v_build_guidance_keeps_placement_out_of_agent_discovery() {
     );
     session.finish().await;
 }
+
+#[tokio::test]
+async fn a2p_fit_counts_only_known_targets_and_never_substitutes_for_a_pin() {
+    let pin = json!({"id":"a","name":"A","target":"LINUX_AARCH64","privateCheckout":false});
+    let other = json!({"id":"b","name":"B","target":"LINUX_AARCH64","privateCheckout":true});
+    let future = json!({"id":"c","name":"C","target":"FUTURE_TARGET","privateCheckout":false});
+    for (saved, nodes, expected) in [
+        (
+            json!(null),
+            json!([pin, other, future]),
+            "2 matching nodes reported",
+        ),
+        (pin.clone(), json!([other]), "Cannot confirm the pin"),
+        (
+            pin.clone(),
+            json!([pin, other]),
+            "Use --target linux-aarch64",
+        ),
+    ] {
+        let hub = FakeHub::start().await;
+        let cli = Anima::new()
+            .with("ANIMA_HUB", &hub.origin)
+            .with("ANIMA_TOKEN", LOGIN_TOKEN);
+        hub.answer(
+            "ProjectBuildPlacementGet",
+            data(json!({"projectBuildPlacement":{"pinned":saved,"candidates":nodes}})),
+        );
+        let result = cli.run(&words("project build placement demo")).await;
+        assert_eq!(result.code, 0, "{result:?}");
+        assert!(result.stdout.contains(expected), "{result:?}");
+        if saved.is_null() {
+            assert!(result.stdout.contains("No matching nodes reported"));
+            assert!(result.stdout.contains("Pin a node"));
+        } else {
+            assert!(!result.stdout.contains("matching nodes reported"));
+        }
+    }
+}
+
+#[tokio::test]
+async fn a2ac_null_commit_never_contacts_the_hub_or_saves_a_request() {
+    let hub = FakeHub::start().await;
+    let cli = Anima::new()
+        .with("ANIMA_HUB", &hub.origin)
+        .with("ANIMA_TOKEN", LOGIN_TOKEN);
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("request.json");
+    let null = "0".repeat(40);
+    let mut args = vec![
+        "project",
+        "build",
+        "queue",
+        "0190a000-0000-7000-8002-000000000002",
+        &null,
+        "--target",
+        "linux-x86_64",
+        "--json",
+    ];
+    for save in [false, true] {
+        if save {
+            args.extend(["--save-request", file.to_str().unwrap()]);
+        }
+        let result = cli.run(&args).await;
+        assert_ne!(result.code, 0);
+        assert!(result.stderr.contains("all-zero Git ID"), "{result:?}");
+        assert!(hub.seen().is_empty());
+        assert!(!file.exists());
+    }
+}

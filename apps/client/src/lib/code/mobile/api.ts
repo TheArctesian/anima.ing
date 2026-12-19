@@ -145,9 +145,24 @@ const HubStart = graphql(`
 
 const Targets = graphql(`
   query MobileRemoteTargets {
+    agentThreadStartTargets { nativeProfile device project folder program expiresAt }
+  }
+`);
+const LegacyTargets = graphql(`
+  query MobileLegacyTargets {
     agentThreadStartTargets { device project folder program expiresAt }
   }
 `);
+
+const LocalModels = graphql(`
+  query MobileRemoteModels($device: ID!) {
+    agentThreadLocalModels(device: $device)
+  }
+`);
+
+export async function remoteModels(hub: Hub, device: string) {
+  return select(await hub.request(LocalModels, { device }), 'agentThreadLocalModels');
+}
 
 const Launch = graphql(`
   query MobileRemoteLaunch($launch: ID!) {
@@ -205,7 +220,7 @@ function select<T, K extends keyof T>(result: HubResult<T>, key: K): HubResult<T
   return result.ok ? { ok: true, value: result.value[key] } : result;
 }
 
-export type StartTarget = MobileRemoteTargetsQuery['agentThreadStartTargets'][number];
+export type StartTarget = Omit<MobileRemoteTargetsQuery['agentThreadStartTargets'][number], 'nativeProfile'> & { nativeProfile?: boolean };
 export type ControlOffer = NonNullable<MobileRemoteControlQuery['agentThreadControl']['offer']>;
 export type LaunchReceipt = MobileLaunchReceiptFragment;
 export type CommandReceipt = MobileCommandReceiptFragment;
@@ -217,7 +232,8 @@ export function remoteCodeApi(hub: Hub) {
       return select(await hub.request(Operator, {}), 'me');
     },
     async targets() {
-      return select(await hub.request(Targets, {}), 'agentThreadStartTargets');
+      const result = await hub.request(Targets, {});
+      return result.ok ? select(result, 'agentThreadStartTargets') : select(await hub.request(LegacyTargets, {}), 'agentThreadStartTargets');
     },
     async launch(launch: string) {
       return select(await hub.request(Launch, { launch }), 'agentThreadLaunch');
@@ -250,3 +266,14 @@ export function remoteCodeApi(hub: Hub) {
 }
 
 export type RemoteCodeApi = ReturnType<typeof remoteCodeApi>;
+
+export const toolList = graphql(`
+    query PhoneCodeTools($device: ID!) {
+      agentThreadTools(device: $device) { name version source sha256 }
+    }
+  `);
+export const installTool = graphql(`
+    mutation PhoneInstallTool($device: ID!, $sha256: String!) {
+      installAgentThreadTool(device: $device, sha256: $sha256)
+    }
+  `);

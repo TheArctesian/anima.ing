@@ -15,7 +15,11 @@ use startup_storage::artifact_store;
 use startup_storage::{file_store, release_bucket, vault};
 mod shutdown;
 use shutdown::first_stop_signal;
+#[path = "main/busy.rs"]
+mod busy;
 mod operator;
+#[path = "main/update.rs"]
+mod update;
 mod upkeep;
 
 use std::{collections::BTreeMap, process::ExitCode, sync::Arc};
@@ -66,6 +70,10 @@ async fn run() -> Result<(), StartError> {
     if let ["release", rest @ ..] = args.as_slice() {
         return release(&env, rest).await;
     }
+    if let ["update", rest @ ..] = args.as_slice() {
+        println!("{}", update::run(&env, rest).await?);
+        return Ok(());
+    }
     let config = Arc::new(config::from_env(&env)?);
     match args.as_slice() {
         [] => serve(config).await,
@@ -75,6 +83,7 @@ async fn run() -> Result<(), StartError> {
         ["operator", "set", username] => operator::set(&config, username).await,
         ["operator", "create", username] => operator::create(&config, username).await,
         ["operator", "show"] => operator::show(&config).await,
+        ["busy"] => busy::show(&config).await,
         ["health"] => Ok(listen::check_health(config.listen, tls_files(&config)).await?),
         // Each flag is a valid username, so a flag alone is refused rather than enrolled.
         ["operator", "totp", "--disable" | "--new"] => Err(StartError::Usage),
@@ -211,6 +220,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
         reminders: reminders::Live::default(),
         session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
         sign_in_copies: copies.clone(),
+        file_turns: anima_hub::fleet::rollout::release::FileTurns::default(),
     };
     let background = upkeep::spawn(&dependencies, hosted);
     // Every route is behind the same permitted-networks check (K3, NET-002).

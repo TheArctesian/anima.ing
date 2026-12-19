@@ -53,7 +53,7 @@
 
 {#snippet groupHeader(group: PlaceGroup)}
   <tr class="group">
-    <th scope="rowgroup" colspan="4">
+    <th scope="rowgroup" colspan={routes ? 6 : 4}>
       <span class="name">{group.name}</span>
       {#if group.empty}· Nothing installed{:else if group.status === 'ready'}· {count(group.rows.length, 'item')}{/if}
       <span class="summary state {group.tone}"><span class="dot" aria-hidden="true"></span>{group.state}</span>
@@ -84,10 +84,10 @@
       </th>
     </tr>
   {:else}
-    <tr id={routes !== undefined && store.view === 'applications' ? undefined : `hosting-row-${row.key}`} class:wash={row.needsYou} class:container-row={!opens} class={row.tone} data-selection-id={row.selectionId}>
+    <tr id={routes !== undefined ? undefined : `hosting-row-${row.key}`} class:wash={row.needsYou} class:container-row={!opens} class={row.tone} data-selection-id={row.selectionId}>
       <th scope="row">
         <ApplicationName {row} machineId={group.id} {open} ontoggle={() => { store.toggle(row.key); }} />
-        {#if canReadUsage && store.usageVisible}<ResourceUsage rows={row.containers} />{/if}
+        {#if !routes && canReadUsage && store.usageVisible}<ResourceUsage rows={row.containers} />{/if}
       </th>
       <td>
         <span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span>
@@ -131,10 +131,15 @@
 {#if store.status === 'failed'}
   {#if routes === undefined || !store.olderHub}<ErrorState message={store.problem} onRetry={() => void readInventory()} />{/if}
 {:else}
-  <InventoryToolbar {store} {routes} {inventory} {canReadUsage} {readInventory} />
-  {#if routes !== undefined && store.view === 'applications'}
-    <FleetApplications {phones} {store} {routes} {groups} {groupHeader} {inventoryRow} {update} bind:inventoryTable />
+  {#if routes !== undefined}
+    <FleetApplications {phones} {store} {routes} {groups} {groupHeader} {inventoryRow} {update} bind:inventoryTable>
+      {#snippet toolbar()}<InventoryToolbar {store} {routes} {inventory} {canReadUsage} {readInventory} />{/snippet}
+      {#snippet controls(group, single)}
+        <HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} container={single} onaction={(opener) => { chooseAction(group, single, opener); }} />
+      {/snippet}
+    </FleetApplications>
   {:else}
+    <InventoryToolbar {store} {inventory} {canReadUsage} {readInventory} />
     <div style:container-type="inline-size">
       <table bind:this={inventoryTable} tabindex="-1">
         <caption>The applications and the containers of each machine</caption>
@@ -153,7 +158,7 @@
       </table>
     </div>
   {/if}
-  {#if store.pane !== null}<ContainerPane store={store.pane.store} name={store.pane.name} />{/if}
+  {#if routes === undefined && store.pane !== null}<ContainerPane store={store.pane.store} name={store.pane.name} />{/if}
 {/if}
 
 {#if actionTarget !== null}

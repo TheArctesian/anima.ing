@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<link rel="alternate" href="../client-workspaces/index.html#device" title="December client workspaces">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Device overview v2: mockup</title>
@@ -485,7 +486,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           <div class="pane-head"><span class="label">About</span></div>
           <dl class="kv" style="padding: 0 var(--space-4) var(--space-4)">
             <dt>System</dt><dd>Pop!_OS 24.04</dd><dt>Kind</dt><dd>Workstation</dd><dt>Tags</dt><dd><span class="tag">lab</span> <span class="tag">gpu</span></dd>
-            <dt>Daemon</dt><dd>0.8.14, sending metrics</dd><dt>Sessions</dt><dd>None open · limit 4</dd>
+            <dt>Daemon</dt><dd>0.8.14, sending metrics</dd><dt>Build</dt><dd>x86_64 · commit 2f2b1b6</dd><dt>Updates</dt><dd>Needs a manual installation</dd><dt>Sessions</dt><dd>None open · limit 4</dd>
           </dl>
         </section>
         <section class="card" aria-label="OS updates">
@@ -605,7 +606,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           <div class="pane-head"><span class="label">About</span></div>
           <dl class="kv" style="padding: 0 var(--space-4) var(--space-4)">
             <dt>System</dt><dd>Pop!_OS 24.04</dd><dt>Kind</dt><dd>Workstation</dd><dt>Tags</dt><dd><span class="tag">lab</span> <span class="tag">gpu</span></dd>
-            <dt>Daemon</dt><dd>0.8.14, sending metrics</dd><dt>Sessions</dt><dd>None open · limit 4</dd>
+            <dt>Daemon</dt><dd>0.8.14, sending metrics</dd><dt>Build</dt><dd>x86_64 · commit 2f2b1b6</dd><dt>Updates</dt><dd>Needs a manual installation</dd><dt>Sessions</dt><dd>None open · limit 4</dd>
           </dl>
         </section>
       </aside>
@@ -689,7 +690,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
         <section class="card" aria-label="About this device">
           <div class="pane-head"><span class="label">About</span></div>
           <dl class="kv" style="padding: 0 var(--space-4) var(--space-4)">
-            <dt>System</dt><dd>Debian 12</dd><dt>Kind</dt><dd>Hub</dd><dt>Daemon</dt><dd>0.8.14, sending metrics</dd>
+            <dt>System</dt><dd>Debian 12</dd><dt>Kind</dt><dd>Hub</dd><dt>Daemon</dt><dd>0.8.14, sending metrics</dd><dt>Build</dt><dd>x86_64 · commit 2f2b1b6</dd><dt>Updates</dt><dd>Needs a manual installation</dd>
           </dl>
         </section>
       </aside>
@@ -763,7 +764,19 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   <p>Claude<br>No confirmed sign-in<br>Authorized sources · 1</p>
   <button type="button">Refresh Code status</button>
   <details><summary>Manage enrollment</summary>
-    <p>Automatic enrollment is on for this computer.</p>
+    <p>Automatic enrollment is on for this computer. Turning it off also applies after clearing app data.</p>
+    <details><summary>Code tools</summary>
+      <strong>Claude Code</strong>
+      <p>Missing</p>
+      <p>Install 2.1.352 from npm for your account. Anima checks at startup and every 5 minutes to restore a missing copy.</p>
+      <a href="https://www.anthropic.com/legal/consumer-terms">Anthropic terms</a>
+      <details><summary>Installation details</summary>
+        <p>Private user folder. No administrator access, open port or login service. Use your own account on your own computer. Terms reviewed November 29, 2026.</p>
+        <code style="overflow-wrap:anywhere">https://registry.npmjs.org/@anthropic-ai/claude-code-win32-x64/-/claude-code-win32-x64-2.1.352.tgz</code>
+        <code style="overflow-wrap:anywhere">SHA-256 8d9d1c3f1445568bf4fd2ce7ed74da46d2bf257200ac7d7ce56f03c157351ffd</code>
+      </details>
+      <button type="button">Install and repair</button>
+    </details>
     <button type="button">Unenroll this computer</button>
   </details>
 </section>

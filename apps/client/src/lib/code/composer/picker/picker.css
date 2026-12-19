@@ -46,3 +46,12 @@
   --code-composer-picker-quiet: var(--code-quiet-text, var(--text-secondary));
   --code-composer-picker-line: var(--border-subtle);
 }
+
+.picker-announcement {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

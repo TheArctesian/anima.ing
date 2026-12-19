@@ -20,6 +20,10 @@ mod pkce;
 mod session;
 #[cfg(test)]
 mod tests;
+#[cfg(desktop)]
+pub use api::apps;
+#[cfg(desktop)]
+pub use api::vpn;
 mod workos;
 
 use std::{
@@ -228,6 +232,23 @@ pub async fn cloud_hub_usage(
         .with_access(&webview, |token| {
             let http = http.clone();
             async move { api::hub_usage(&http, CLOUD_URL, &token).await }
+        })
+        .await
+}
+
+/// Read managed VPN availability through the signed-in account. No provider credentials.
+#[cfg(not(mobile))]
+#[tauri::command]
+pub async fn cloud_hub_vpn(
+    webview: Webview,
+    cloud: State<'_, Cloud>,
+) -> Result<serde_json::Value, CloudError> {
+    from_main(&webview)?;
+    let http = cloud.http.clone();
+    cloud
+        .with_access(&webview, |token| {
+            let http = http.clone();
+            async move { api::hub_vpn(&http, CLOUD_URL, &token).await }
         })
         .await
 }

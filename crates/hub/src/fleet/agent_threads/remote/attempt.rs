@@ -1,6 +1,8 @@
 mod claim_reply;
 mod evidence;
+pub(in crate::fleet) mod profiles;
 mod reports;
+pub(in crate::fleet) mod tools;
 
 use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::json;
@@ -22,23 +24,34 @@ pub(super) const MAX_ATTEMPT: TimeDelta = TimeDelta::seconds(120);
 pub(in crate::fleet) async fn replace_targets(
     conn: &mut PgConnection,
     owner: Owner,
-    (pairs, enabled): (&[Pair], bool),
+    (pairs, enabled, models): (&[Pair], bool, &[String]),
     at: DateTime<Utc>,
 ) -> Result<(), Error> {
-    if pairs.iter().any(|pair| !pair.valid()) {
+    let models = if enabled && !pairs.is_empty() {
+        models
+    } else {
+        &[]
+    };
+    if pairs.iter().any(|pair| !pair.valid())
+        || models.len() > 128
+        || models.iter().any(|id| !super::model::valid_local_model(id))
+    {
         return Err(Error::malformed());
     }
     sqlx::query(
-        "INSERT INTO agent_threads.start_offers (device_id, account_id, pairs, expires_at, enabled)
-         VALUES ($1,$2,$3,$4,$5) ON CONFLICT (device_id) DO UPDATE SET
+        "INSERT INTO agent_threads.start_offers (device_id, account_id, pairs, expires_at, enabled, local_models)
+         VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (device_id) DO UPDATE SET
+         reviewed_tool = CASE WHEN start_offers.account_id=EXCLUDED.account_id AND EXCLUDED.enabled
+             AND start_offers.expires_at > clock_timestamp() THEN start_offers.reviewed_tool END,
          account_id = EXCLUDED.account_id, pairs = EXCLUDED.pairs, expires_at = EXCLUDED.expires_at,
-         enabled = EXCLUDED.enabled",
+         enabled = EXCLUDED.enabled, local_models = EXCLUDED.local_models",
     )
     .bind(owner.device)
     .bind(owner.account)
     .bind(serde_json::to_value(pairs)?)
     .bind(at + store::FRESH)
     .bind(enabled)
+    .bind(models)
     .execute(conn)
     .await?;
     Ok(())
@@ -110,9 +123,13 @@ pub(in crate::fleet) async fn claim(
     .bind(row.id)
     .bind(at)
     .bind(end)
-    .execute(conn)
+    .execute(&mut *conn)
     .await?;
-    ThreadWork::for_launch(&row, owner.account, end)
+    let mut work = ThreadWork::for_launch(&row, owner.account, end)?;
+    if let Some(source) = profiles::source(conn, owner, launch).await? {
+        work.parameters["shared_source"] = json!(source);
+    }
+    Ok(work)
 }
 
 async fn still_offered(
@@ -163,6 +180,7 @@ pub(in crate::fleet) async fn dispatch(
         return Err(Error::malformed());
     }
     let row = original(conn, owner, request.claim).await?;
+    profiles::check(conn, owner, row.id).await?;
     if row.runner_id.is_some_and(|runner| runner != request.runner) {
         return Err(Error::Refused("LAUNCH_CONFLICT"));
     }

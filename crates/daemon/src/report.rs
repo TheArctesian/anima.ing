@@ -91,6 +91,12 @@ pub fn agent_usage_settings_refused(error: &SettingsError) {
     tracing::error!(%error, "agent usage counts are off until the settings file is corrected");
 }
 
+/// The plan limit of Grok was not read in this read of the accounts (AU-21): the kind of the
+/// failure only, never the token, a byte of the sign-in file or of the answer (LOG-007).
+pub fn grok_limit_unread(error: &dyn std::error::Error) {
+    tracing::debug!(%error, "no plan limit of Grok in this read");
+}
+
 pub fn agent_usage_read_failed() {
     tracing::error!("reading the agent session files stopped: its task panicked");
 }
@@ -219,20 +225,20 @@ pub fn device_key_hub_learned(hub: uuid::Uuid) {
 
 /// The key identifier is public: the operator compares it with the one on the device's page
 /// before confirming the key (K10 Section 15.4).
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "each tracing macro expands into branches; the function has one match"
-)]
 pub fn device_key_given(state: daemon_core::wire::KeyState, key: &daemon_core::device_key::KeyId) {
     match state {
         daemon_core::wire::KeyState::Confirmed => {
             tracing::info!(%key, "the hub confirmed the device key");
         }
-        daemon_core::wire::KeyState::Waiting => tracing::warn!(
-            %key,
-            "the device key waits for you: compare this key identifier with the one on the device's page in Anima, then confirm it there; until then the hub gives this device no work"
-        ),
+        daemon_core::wire::KeyState::Waiting => device_key_waiting(key),
     }
+}
+
+fn device_key_waiting(key: &daemon_core::device_key::KeyId) {
+    tracing::warn!(
+        %key,
+        "the device key waits for you: compare this key identifier with the one on the device's page in Anima, then confirm it there; until then the hub gives this device no work"
+    );
 }
 
 pub fn device_key_refused(code: RefusalCode) {
@@ -241,4 +247,15 @@ pub fn device_key_refused(code: RefusalCode) {
 
 pub fn device_key_not_given(cause: Cause) {
     tracing::warn!(%cause, "the device key could not be given to the hub; trying again");
+}
+
+/// The daemon refused the update to `version` before it asked the second unit (K8 Section 8.1):
+/// a fixed cause, never text of the record.
+pub fn update_refused(version: impl std::fmt::Display, cause: &'static str) {
+    tracing::warn!(%version, cause, "the update of this daemon was refused");
+}
+
+/// A file of the update could not be written; `what` names it, never its content.
+pub fn update_not_written(what: &'static str, kind: std::io::ErrorKind) {
+    tracing::warn!(%kind, "{what} of the update could not be written");
 }

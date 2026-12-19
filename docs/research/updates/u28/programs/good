@@ -1,0 +1,12 @@
+#!/bin/sh
+# U28 VM fixture: a new daemon that passes its check. It writes the mark that a daemon with the
+# update function writes after the first push that the hub accepts (U6-daemon).
+[ "$1" = run ] || exit 0
+for name in token daemon.json device-key; do
+  [ -r "$ANIMA_DAEMON_HOME/$name" ] || { echo "new: $name is not readable"; exit 1; }
+done
+sleep 3
+mkdir -p "$ANIMA_DAEMON_HOME/check"
+printf '0.9.0 %s\n' "$INVOCATION_ID" > "$ANIMA_DAEMON_HOME/check/good"
+echo "new 0.9.0: enrolled files readable, marked $INVOCATION_ID"
+exec sleep infinity

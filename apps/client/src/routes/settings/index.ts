@@ -1,3 +1,4 @@
+import { MACHINE_UPDATES_SECTION } from '$lib/updates/machines/section';
 import type { IndexEntry } from '$lib/page/contents/PageIndex.svelte';
 
 /** What this platform can show: the Hub, Stay awake, Updates and MCP sections are desktop only (CLI-002, AWK-004, UPD-006, MCP-023). */
@@ -5,6 +6,7 @@ export interface IndexShown {
   readonly keyStore: boolean;
   readonly remoteAccess?: boolean;
   readonly localHub?: boolean;
+  readonly localModels?: boolean;
   readonly linkDevices?: boolean;
   readonly extensions?: boolean;
   readonly agentThreads?: boolean;
@@ -33,6 +35,7 @@ export const SECTIONS = {
   localHub: { id: 'settings-local-hub', title: "This computer's hub", icon: 'carbon:bare-metal-server', description: 'The hub on this computer, its database and link.' },
   linkDevices: { id: 'settings-link-devices', title: 'Devices on the link', icon: 'carbon:remote-connection', description: 'Devices that reach this hub over the link.' },
   stayAwake: { id: 'settings-stay-awake', title: 'Stay awake', icon: 'carbon:power', description: 'Keeps this computer on for a hub or agent.' },
+  localModels: { id: 'settings-local-models', title: 'Local models', icon: 'carbon:chip', description: 'Trusted model servers for Chat and Code on this computer.' },
   runner: { id: 'settings-runner', title: 'Runner capabilities', icon: 'carbon:chip', description: 'Memory, storage, power, and thermal state.' },
   appearance: { id: 'settings-appearance', title: 'Appearance', icon: 'carbon:color-palette', description: 'How Anima.ing looks on this device.' },
   // The settings of Code are a group of this page, not a window of their own (OD-THR61, R-353; task TC6).
@@ -43,6 +46,8 @@ export const SECTIONS = {
   checkDefaults: { id: 'settings-check-defaults', title: 'Default check settings', icon: 'carbon:settings-adjust', description: 'New checks start with these settings.' },
   retention: { id: 'settings-retention', title: 'Data retention', icon: 'carbon:data-backup', description: 'How long the hub keeps records.' },
   updates: { id: 'settings-updates', title: 'App and tools', icon: 'carbon:update-now', description: "Version, command line tool, log and release builds." },
+  // A function of the hub, so it shows on every platform (U7 of daemon-and-hub-update-plan.md).
+  machineUpdates: { id: MACHINE_UPDATES_SECTION, title: 'Machine updates', icon: 'carbon:update-now', description: 'The daemon on each machine: releases, rollouts and automatic updates.' },
   apiKeys: { id: 'settings-api-keys', title: 'API keys', icon: 'carbon:api-key', description: "Keys for programs that call the hub's GraphQL API." },
   // On a phone only: the way to the Extensions page, which a computer has in the bar (EXT-001, MOB-010).
   extensions: { id: 'settings-extensions', title: 'Extensions', icon: 'carbon:grid', description: 'Features beyond devices.' },
@@ -59,10 +64,10 @@ const when = (flag: boolean | undefined, entry: IndexEntry): IndexEntry | false 
 
 /** WP-50 F-10, R-224. */
 export function indexOf(shown: IndexShown): readonly IndexEntry[] {
-  const { account, hub, billing, extensions, leave, remoteAccess, localHub, linkDevices, routes, stayAwake, appearance, codeAppearance, codeShortcuts, codeNotifications, runner, notifications, checkDefaults, retention, updates, apiKeys, integrations, mcp, vpn } = SECTIONS;
+  const { account, hub, billing, extensions, leave, remoteAccess, localHub, linkDevices, routes, stayAwake, appearance, codeAppearance, codeShortcuts, codeNotifications, runner, notifications, checkDefaults, retention, machineUpdates, updates, apiKeys, integrations, mcp, vpn } = SECTIONS;
   const groups: readonly (readonly [string, readonly (IndexEntry | false)[]])[] = [
-    [GROUPS.hub, [account, when(shown.billing, billing), when(shown.keyStore, hub), when(shown.linkDevices, linkDevices), routes, notifications, checkDefaults, retention]],
-    [GROUPS.computer, [when(shown.remoteAccess, remoteAccess), when(shown.localHub, localHub), when(shown.stayAwake, stayAwake), appearance, when(shown.runnerReport, runner), when(shown.desktopRows, updates), when(shown.mcpPermissions, mcp)]],
+    [GROUPS.hub, [account, when(shown.billing, billing), when(shown.keyStore, hub), when(shown.linkDevices, linkDevices), routes, notifications, checkDefaults, retention, machineUpdates]],
+    [GROUPS.computer, [when(shown.remoteAccess, remoteAccess), when(shown.localHub, localHub), when(shown.stayAwake, stayAwake), appearance, when(shown.localModels, SECTIONS.localModels), when(shown.runnerReport, runner), when(shown.desktopRows, updates), when(shown.mcpPermissions, mcp)]],
     [GROUPS.code, [codeAppearance, when(shown.agentThreads, codeShortcuts), when(shown.agentThreads, codeNotifications)]],
     [GROUPS.connections, [integrations, apiKeys, when(shown.extensions, extensions), when(shown.vpn, vpn), when(shown.leave, leave)]],
   ];

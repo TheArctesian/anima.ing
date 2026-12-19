@@ -190,7 +190,11 @@ export const MODEL_WORK_STOPS: Readonly<Record<NonNullable<PullMachine['stop']>,
 };
 
 /** HSE-021: all copies, or the copies that failed. */
-export type CopyShow = 'all' | 'needs-you';
+export type CopyShow = 'all' | 'loaded' | 'needs-you';
+
+export function reportedLoaded(copy: ModelCopy): boolean {
+  return copy.load?.state === 'READY' || copy.load?.state === 'ACTIVE';
+}
 
 export type CopySort = 'name' | 'size';
 
@@ -202,13 +206,14 @@ export const COPY_SORTS: readonly Choice<CopySort>[] = [
 export function copyPills(copies: readonly ModelCopy[]): readonly Pill<CopyShow>[] {
   return [
     { value: 'all', label: 'All', count: copies.length },
+    { value: 'loaded', label: 'In memory', count: copies.filter(reportedLoaded).length },
     { value: 'needs-you', label: 'Needs you', count: copies.filter((copy) => copy.state === 'FAILED').length },
   ];
 }
 
 /** The copies that the search of their name and the pill keep. */
 export function shownCopies(copies: readonly ModelCopy[], search: string, show: CopyShow): readonly ModelCopy[] {
-  return copies.filter((copy) => (show === 'all' || copy.state === 'FAILED') && matches(search, copy.address));
+  return copies.filter((copy) => (show === 'all' || (show === 'loaded' ? reportedLoaded(copy) : copy.state === 'FAILED')) && matches(search, copy.address));
 }
 
 /** The name of a machine in the choice of a pull, with why it takes no model work now. */

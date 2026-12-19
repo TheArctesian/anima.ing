@@ -12,8 +12,8 @@ use uuid::Uuid;
 use super::batteries::batteries_fit;
 use super::{
     Batch, BatchBattery, BatchDrive, BatchGpu, BatchPoint, BatchSeries, BatchUpdate,
-    ContainerUsageBatch, GpuVendor, KeyVersion, RefusalCode, SessionReferences, SignIns,
-    ThreadSummaries, versions_fit,
+    ContainerUsageBatch, DaemonBuild, GpuVendor, KeyVersion, RefusalCode, SessionReferences,
+    SignIns, ThreadSummaries, versions_fit,
 };
 use crate::agent_usage::AgentUsage;
 use crate::hardware::Hardware;
@@ -38,6 +38,7 @@ const MAX_VERSION_BYTES: usize = 64;
 /// tools this hub knows by name.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Accepted {
+    pub storage: Option<super::StorageReport>,
     pub location: Option<super::LocationReport>,
     pub points: Vec<Point>,
     pub gpus: Option<Vec<BatchGpu>>,
@@ -50,6 +51,9 @@ pub struct Accepted {
     pub hardware: Option<Hardware>,
     pub containers: Option<ContainerUsageBatch>,
     pub daemon_version: Option<String>,
+    /// The build of the daemon, when the batch had one, with an unknown updater read as `none`
+    /// (R-897).
+    pub daemon_build: Option<DaemonBuild>,
     /// The agent usage, when the batch has it, with the session days of known sources only
     /// (R-135).
     pub agent_usage: Option<AgentUsage>,
@@ -84,11 +88,7 @@ impl Batch {
             && gpus_fit(self.gpus.as_deref())
             && drives_fit(self.drives.as_deref())
             && batteries_fit(self.batteries.as_deref())
-            && self.reports_fit()
-            && self
-                .containers
-                .as_ref()
-                .is_none_or(ContainerUsageBatch::fits);
+            && self.reports_fit();
         if !shaped {
             return Err(RefusalCode::Malformed);
         }
@@ -123,9 +123,11 @@ impl Batch {
             batteries: self.batteries,
             inventory,
             hardware,
+            storage: self.storage.filter(|s| s.valid(now)),
             location: self.location.filter(|report| report.valid(now)),
             containers: self.containers,
             daemon_version: self.daemon_version,
+            daemon_build: self.daemon_build.map(DaemonBuild::accepted),
             distribution: self.distribution,
             agent_usage,
             agent_threads: self.agent_threads,
@@ -140,7 +142,14 @@ impl Batch {
     /// version, its thread summaries, session references and sign-ins, the keys it holds and its
     /// update.
     fn reports_fit(&self) -> bool {
-        self.daemon_version.as_deref().is_none_or(is_version)
+        self.containers
+            .as_ref()
+            .is_none_or(ContainerUsageBatch::fits)
+            && self.daemon_version.as_deref().is_none_or(is_version)
+            && self
+                .daemon_build
+                .as_ref()
+                .is_none_or(|build| build.fits(self.daemon_version.as_deref()))
             && self
                 .agent_threads
                 .as_ref()

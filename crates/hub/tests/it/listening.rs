@@ -3,6 +3,8 @@
 mod bundled;
 mod served;
 
+pub(crate) use bundled::postgres_folder;
+
 use std::{
     io::Read as _,
     process::{Child, Stdio},

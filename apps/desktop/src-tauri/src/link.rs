@@ -10,6 +10,7 @@ mod copy;
 mod device;
 mod error;
 pub mod exit;
+mod exit_peers;
 mod folder;
 mod joining;
 mod kept;
@@ -20,6 +21,7 @@ mod printed;
 pub mod rdp;
 mod repair;
 mod restarts;
+mod shared;
 mod state;
 #[cfg(target_os = "linux")]
 pub mod wayvnc;
@@ -30,10 +32,7 @@ mod tests;
 use std::{
     ffi::OsString,
     path::{Path, PathBuf},
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
+    sync::Arc,
     time::Duration,
 };
 
@@ -44,6 +43,7 @@ use tauri_plugin_log::log;
 pub use device::DeviceLink;
 use device::Launch;
 pub use error::LinkError;
+pub use exit_peers::{ExitPeers, exit_peers};
 use folder::LinkFolders;
 use joining::Joined;
 pub use joining::offer_address;
@@ -53,36 +53,18 @@ pub use kept::hosted_hub_opened;
 #[cfg(windows)]
 pub use kept::owns_background;
 pub use kept::{daemon_home, daemon_socket, daemon_socket_of, serves_daemon};
+pub use shared::identity as identity_channel;
+pub use shared::{owner as controls_link, shutdown};
 #[cfg(unix)]
 pub use state::DeviceState;
 pub use state::Event;
 use state::{Phase, Reason};
-use std::thread;
 
 const PROGRAM: &str = "anima-link";
 const RESTART_AFTER: Duration = Duration::from_secs(10);
 const CTL_LIMIT: Duration = Duration::from_secs(3);
 
-/// The one join or leave that may run at a time.
-#[derive(Debug, Default)]
-pub struct Changing(Arc<AtomicBool>);
-
-struct Claim(Arc<AtomicBool>);
-
-impl Changing {
-    fn claim(&self) -> Result<Claim, LinkError> {
-        if self.0.swap(true, Ordering::SeqCst) {
-            return Err(LinkError::Busy);
-        }
-        Ok(Claim(Arc::clone(&self.0)))
-    }
-}
-
-impl Drop for Claim {
-    fn drop(&mut self) {
-        self.0.store(false, Ordering::SeqCst);
-    }
-}
+pub use shared::Changing;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -131,24 +113,25 @@ fn launch(program: PathBuf, folder: &Path, port: u16) -> Launch {
         env: environment(|name| std::env::var_os(name)),
         #[cfg(unix)]
         daemon_socket: crate::user_folders::home()
-            .and_then(|home| kept::socket_of_user(&home, crate::user_folders::channel())),
+            .and_then(|home| kept::socket_of_user(&home, shared::identity().ok()?)),
         #[cfg(windows)]
         daemon_socket: None,
         restart_after: RESTART_AFTER,
     }
 }
 
-pub fn start(device: &Arc<DeviceLink>) {
-    let Ok(folders) = folders() else { return };
-    if folders.recover().is_err() {
-        log::warn!("the device link's folder before a join could not be put back");
-    }
-    let program = crate::carried::program(PROGRAM);
-    resume(device, program.clone(), &folders);
-    // A hosted hub's link goes to a unit of the user (HMD-058), off this thread.
-    if let Some(program) = program.filter(|_| folder::wants_unit(&folders.device)) {
-        let device = Arc::clone(device);
-        thread::spawn(move || kept::hand_over(&device, program, &folders.device));
+pub fn start<R: Runtime>(app: &tauri::AppHandle<R>) {
+    use tauri::Manager as _;
+    let handle = app.clone();
+    let restore = move || {
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        rdp::restore(&handle.state::<Changing>());
+        #[cfg(target_os = "linux")]
+        wayvnc::restore(&handle);
+        let _ = &handle;
+    };
+    if let Err(error) = shared::start(&app.state::<Arc<DeviceLink>>(), restore) {
+        log::warn!("cannot coordinate the device link: {}", error.kind());
     }
 }
 
@@ -190,7 +173,7 @@ fn replace(
     device.stop();
     // A unit of the join before must not run while its folder is swapped.
     if let Some(before) = kept::now(&folders.device, port) {
-        let _ = before.remove_because("this device joins a hub again");
+        before.remove_because("this device joins a hub again")?;
     }
     if folders.take_next().is_err() {
         resume(device, Some(program), folders);
@@ -226,10 +209,13 @@ pub async fn link_join<R: Runtime>(
     let line = printed::invite(&invite)?;
     drop(invite);
     let claim = changing.claim()?;
+    if !shared::owner() {
+        return Err(LinkError::Busy);
+    }
     let device = Arc::clone(&device);
     let result = blocking(move || {
         let _claim = claim;
-        let program = crate::carried::program(PROGRAM).ok_or(LinkError::NotCarried)?;
+        let program = shared::program().ok_or(LinkError::NotCarried)?;
         let folders = folders()?;
         let env = environment(|name| std::env::var_os(name));
         let joined = joining::join(&program, &folders, &line, &env)?;
@@ -304,6 +290,9 @@ pub async fn link_leave<R: Runtime>(
 ) -> Result<(), LinkError> {
     from_main(webview.label())?;
     let claim = changing.claim()?;
+    if !shared::owner() {
+        return Err(LinkError::Busy);
+    }
     let device = Arc::clone(&device);
     let result = blocking(move || {
         let _claim = claim;

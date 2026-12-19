@@ -4,7 +4,7 @@ import { NO_PRICE, dollars, tokens } from './units';
 
 // Where the command says the same thing, the wording is the command's (report.rs, AIS-021, AIS-024).
 
-const SOURCE_NAMES: Readonly<Record<AgentSource, string>> = { CLAUDE_CODE: 'Claude Code', CODEX: 'Codex' };
+const SOURCE_NAMES: Readonly<Record<AgentSource, string>> = { CLAUDE_CODE: 'Claude Code', CODEX: 'Codex', GROK: 'Grok' };
 
 export function sourceName(source: AgentSource | null): string {
   if (source === null) return 'No program';

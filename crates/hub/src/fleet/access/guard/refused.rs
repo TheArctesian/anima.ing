@@ -43,7 +43,7 @@
 /// token only (K10 Section 15.10, R-750).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 148] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 159] = [
     "libraryLookup",
     "libraryConnections",
     "libraryIncoming",
@@ -61,6 +61,7 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 148] = [
     "addLibraryNote",
     "deviceMap",
     "setDeviceGroup",
+    "setStorageFolders",
     "setDevicePlacement",
     "createApiKey",
     "revokeApiKey",
@@ -179,6 +180,8 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 148] = [
     // What a daemon waits for: set by the app of its computer (R-364).
     "setDaemonNeed",
     "agentThreadStartTargets",
+    "agentThreadLocalModels",
+    "agentThreadTools",
     "agentThreadConnection",
     "agentThreadLaunch",
     "agentThreadControl",
@@ -187,6 +190,7 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 148] = [
     // request stays a trust decision of the person (MCP-005, THR-031).
     "startAgentThread",
     "uploadAgentThreadPart",
+    "installAgentThreadTool",
     "answerAgentThreadRequest",
     "stopJob",
     "setDeviceWork",
@@ -201,4 +205,14 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 148] = [
     "agentSignInSources",
     // The content of an agent session can hold a secret: a person reads it (THR-029, MCP-004).
     "agentSessionContent",
+    // A rollout replaces the program of the machines of the hub, a hold and a new try decide
+    // what a machine runs, and the setting starts rollouts by itself: a person only (OD-ROL-9,
+    // ROL-052, R-900).
+    "startRollout",
+    "pauseRollout",
+    "stopRollout",
+    "rollBackRollout",
+    "holdDeviceUpdate",
+    "tryDeviceUpdateAgain",
+    "setUpdateSetting",
 ];

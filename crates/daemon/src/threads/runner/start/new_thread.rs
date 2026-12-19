@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use agent_threads::control::{RunState, ThreadRow, Workspace};
+use agent_threads::control::{ProviderAddress, RunState, ThreadRow, Workspace};
 use agent_threads::drive::{ClaudeUsageScope, Effort, Launch, Mode, Model, Program, SessionStart};
 use uuid::Uuid;
 
@@ -85,6 +85,63 @@ pub(in crate::threads::runner) struct NewWorktree {
 }
 
 impl NewThread {
+    // The hub origin is never read for a direct workspace runtime.
+    pub(in crate::threads::runner) fn direct(model: String) -> ProviderAddress {
+        ProviderAddress::Local {
+            origin: "http://127.0.0.1:1".into(),
+            model,
+        }
+    }
+
+    fn split_route(
+        managed: Option<Uuid>,
+        provider: Option<ProviderAddress>,
+        model: Option<String>,
+    ) -> (Option<ProviderAddress>, Option<String>) {
+        if managed.is_some()
+            && provider.is_none()
+            && model
+                .as_deref()
+                .is_some_and(anima_cli::model_address::agent::direct::reserved)
+        {
+            (model.map(Self::direct), None)
+        } else {
+            (provider, model)
+        }
+    }
+
+    fn route(&self) -> Option<wire::Route> {
+        self.provider_address.as_ref().map(|route| match route {
+            agent_threads::control::ProviderAddress::Relay => wire::Route::Vendor(self.program),
+            agent_threads::control::ProviderAddress::Local { origin, model } => {
+                wire::Route::Local {
+                    program: self.program,
+                    origin: origin.clone(),
+                    model: model.clone(),
+                }
+            }
+        })
+    }
+
+    pub(super) fn validate_local(&self, origin: &str, model: &str) -> Result<(), Refusal> {
+        (matches!(self.program, Program::ClaudeCode | Program::Codex)
+            && (self.managed_id.is_none()
+                || (self.mode == Mode::Ask
+                    && origin == "http://127.0.0.1:1"
+                    && anima_cli::model_address::agent::direct::builtin_target(model).is_some()))
+            && self.speed.is_none()
+            && self.effort.is_none()
+            && self.model.is_none()
+            && self.side_chat.is_none()
+            && origin.len() <= 2048
+            && anima_cli::hub::Origin::parse(origin).is_ok()
+            && !model.trim().is_empty()
+            && model.len() <= 255
+            && !model.chars().any(char::is_control))
+        .then_some(())
+        .ok_or(Refusal::BadValue)
+    }
+
     /// The start of its program, by the closed list of flags (THR-040).
     fn launch(&self, id: Uuid, path: &Path, model: Option<Model>) -> Launch {
         Launch {
@@ -132,27 +189,31 @@ impl NewThread {
                 worktree,
                 base,
                 profile,
-            } if !(program == Program::Codex && mode == Mode::Plan) => Some(Self {
-                managed_id,
-                side_chat: None,
-                tree: TreeStart::default(),
-                side_chat_capable: managed_id.is_none()
-                    && program == Program::Codex
-                    && provider_address.is_none(),
-                program,
-                provider_address,
-                folder,
-                mode,
-                model,
-                effort,
-                speed,
-                prompt,
-                program_path,
-                draft,
-                attachments,
-                worktree: worktree.then_some(NewWorktree { base }),
-                profile,
-            }),
+            } if !(program == Program::Codex && mode == Mode::Plan) => {
+                let (provider_address, model) =
+                    Self::split_route(managed_id, provider_address, model);
+                Some(Self {
+                    managed_id,
+                    side_chat: None,
+                    tree: TreeStart::default(),
+                    side_chat_capable: managed_id.is_none()
+                        && program == Program::Codex
+                        && provider_address.is_none(),
+                    program,
+                    provider_address,
+                    folder,
+                    mode,
+                    model,
+                    effort,
+                    speed,
+                    prompt,
+                    program_path,
+                    draft,
+                    attachments,
+                    worktree: worktree.then_some(NewWorktree { base }),
+                    profile,
+                })
+            }
             _ => None,
         }
     }
@@ -185,7 +246,7 @@ impl Runner {
             profile.as_ref(),
         );
         let row = ThreadRow {
-            provider_address: new.provider_address,
+            provider_address: new.provider_address.clone(),
             preview_files: false,
             lineage: new.side_chat.as_ref().map(|side| side.lineage.clone()),
             parent: new.tree.parent,
@@ -199,7 +260,12 @@ impl Runner {
             program: new.program,
             folder: folder.clone(),
             mode: new.mode,
-            model: model.as_ref().map(|model| model.as_str().to_owned()),
+            model: match &new.provider_address {
+                Some(agent_threads::control::ProviderAddress::Local { model, .. }) => {
+                    Some(model.clone())
+                }
+                _ => model.as_ref().map(|model| model.as_str().to_owned()),
+            },
             state: RunState::Starting,
             session: None,
             title: String::new(),
@@ -216,7 +282,7 @@ impl Runner {
             profile: profile.map(|profile| profile.handle),
         };
         let action = wire::Action::Start {
-            relay: new.provider_address.map(|_| new.program),
+            relay: new.route(),
             thread: id.to_string(),
             program: invocation.program.to_string_lossy().into_owned(),
             args: invocation.args,
@@ -251,3 +317,6 @@ impl Runner {
         Ok(env)
     }
 }
+
+#[cfg(test)]
+mod tests;

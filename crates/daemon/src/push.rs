@@ -47,14 +47,12 @@ use pacing::{Action, Backoff, RHYTHM};
 use unstored::Unstored;
 use usage::UsageBacklog;
 
-/// The version of this daemon, sent with each batch (R-122); `build.rs` sets it for a release.
-const VERSION: &str = env!("CARGO_PKG_VERSION");
-
 /// What the sampling side hands the pusher.
 pub enum Event {
     Point(Point),
     /// The GPUs found at start or at a discovery; sent in the next batch (K8 Section 4).
     Gpus(Vec<BatchGpu>),
+    Storage(daemon_core::wire::StorageReport),
     /// The drives read at start or after a change; sent in the next batch (MET-027).
     Drives(Vec<BatchDrive>),
     /// The batteries read at start or after one came, went or changed its state (MET-032).
@@ -92,6 +90,8 @@ pub struct Pusher {
     store: TokenStore,
     backlog: Backlog,
     /// The GPUs, drives, batteries and inventory waiting to ride along with the next batch.
+    pub(crate) browse: tokio::sync::watch::Sender<Option<daemon_core::wire::directory::Request>>,
+    pub(crate) folders: tokio::sync::watch::Sender<Option<daemon_core::wire::FolderPolicy>>,
     announced: Announcements,
     containers: Option<ContainerUsageBatch>,
     inventory_deferred: bool,
@@ -125,6 +125,11 @@ pub struct Pusher {
     marked: bool,
     /// The key of the device; `None` for a pusher that signs nothing.
     device_keys: Option<device_key::DeviceKeys>,
+    /// The update of this daemon (K8 Section 8); `None` where only a person replaces it (ROL-044).
+    #[cfg(target_os = "linux")]
+    updates: Option<crate::update::fetch::Updates>,
+    /// How this machine replaces the program, from its distribution (R-897, AOS-030).
+    updater: daemon_core::wire::Updater,
 }
 
 impl Pusher {
@@ -136,6 +141,8 @@ impl Pusher {
             credential,
             store,
             backlog: Backlog::new(),
+            browse: tokio::sync::watch::Sender::new(None),
+            folders: tokio::sync::watch::Sender::new(None),
             announced: Announcements::default(),
             containers: None,
             inventory_deferred: false,
@@ -158,16 +165,9 @@ impl Pusher {
             estimate: anima_location::Estimate::default(),
             marked: false,
             device_keys: None,
-        }
-    }
-
-    #[cfg(unix)]
-    pub(crate) fn runtime_target(&self) -> crate::runtime::HubTarget {
-        crate::runtime::HubTarget {
-            hub: self.hub.clone(),
-            device: self.device,
-            origin: self.credential.hub.clone(),
-            tokens: self.store.clone(),
+            #[cfg(target_os = "linux")]
+            updates: None,
+            updater: daemon_core::wire::Updater::None,
         }
     }
 
@@ -192,12 +192,13 @@ impl Pusher {
         match event {
             Event::Point(point) => self.backlog.push(point),
             Event::Gpus(gpus) => self.announced.gpus = Some(gpus),
+            Event::Storage(report) => self.announced.storage = Some(report),
             Event::Drives(drives) => self.announced.drives = Some(drives),
             Event::Batteries(batteries) => self.announced.batteries = Some(batteries),
             Event::Inventory(inventory) => self.announced.inventory = Some(inventory),
             Event::Hardware(hardware) => self.announced.hardware = Some(hardware),
             Event::Containers(sample) => self.replace_containers(sample),
-            Event::Distribution(id) => self.announced.distribution = Some(id),
+            Event::Distribution(id) => self.announce_distribution(id),
             Event::AgentUsage(report) => self.usage.take(report),
             #[cfg(unix)]
             Event::ThreadSummaries(batch) => self.thread_summaries.replace(batch),
@@ -271,6 +272,7 @@ impl Pusher {
                     self.usage.done();
                     self.limit = pacing::grown(count);
                     self.recovered();
+                    self.update_accepted();
                     if let Answer::Accepted(Some(accepted)) = answer {
                         self.follow_accepted(&batch, accepted, now).await;
                     }

@@ -16,6 +16,7 @@
   import InstalledLine from '$lib/desktop/daemon/installed/InstalledLine.svelte';
   import { watchDaemonNeedHere } from '$lib/desktop/daemon/need';
   import { showDaemonHere } from '$lib/desktop/daemon/state.svelte';
+  import { supportsExit } from '$lib/desktop/link/exit';
   import { watchExit } from '$lib/vpn/exits/reconnect';
   import { provideHub } from '$lib/hub/context';
   import { createHub, desktopRecentCopy, type HubAddress } from '$lib/hub/hub';
@@ -43,7 +44,7 @@
   import { applyTheme, storedTheme } from '$lib/theme/theme';
   import { applyTypefaces, storedTypefaces } from '$lib/typeface/typeface';
   import { provideDesktopUpdates } from '$lib/updates/desktop.svelte';
-  import UpdateBanner from '$lib/updates/UpdateBanner.svelte';
+  import UpdateNotices from '$lib/updates/UpdateNotices.svelte';
   import WindowStrip from '$lib/code/shell/WindowStrip.svelte';
   import AgentUsageModal from '$lib/agent-usage/modal/AgentUsageModal.svelte';
 
@@ -126,13 +127,12 @@
     const hub = startHub(address);
     guardStart(page.url, hub);
     // Which extensions are on decides the bar's entries and Settings (EXT-002).
-    const extensions = new ExtensionsStore(extensionsApi(hub));
+    const extensions = new ExtensionsStore(extensionsApi(hub), hub.address.origin);
     provideExtensions(extensions);
     $effect(() => {
       if (!showsSignedOutPage(page.url)) void extensions.ensureLoaded();
     });
     const clock = createClock(DATA_AGE_REFRESH_MS);
-    provideDesktopUpdates();
     provideCommandLineAdoption();
     // A computer enrolled as a builder builds while the app runs (BLD-026).
     provideDesktopBuilder(hub);
@@ -151,6 +151,8 @@
     };
     const sessions = createSessions(sessionsPort);
     provideSessions(sessions);
+    // The idle restart reads the live sessions of this window and of the hub (UPD-003).
+    provideDesktopUpdates(sessions);
     // A route change (link, back, goto) shows the pages; the session tabs stay open (D-11).
     $effect(() => {
       void page.url.pathname;
@@ -182,8 +184,6 @@
       sessions.deselect();
     }
 
-
-
     return { hub, api, clock, sessions, navigate, extensions, publishing };
   }
 </script>
@@ -206,7 +206,7 @@
       now={clock.current}
       onnavigate={navigate}
       projectsOn={extensions.isOn('projects')} libraryOn={extensions.isOn('library')}
-      buildsOn={publishing.on}
+      buildsOn={publishing.on} vpnOn={extensions.vpnOn && supportsExit()}
       iconOnly={nav.iconOnly}
       {collapsed}
       canCollapse={!nav.compact}
@@ -222,7 +222,7 @@
       <SessionTabs />
       <div class="stage">
         <!-- The pages stay mounted under a selected session tab (WP-14 E-2, R-044). -->
-        <div class="pages" class:covered={sessions.active !== null} inert={sessions.active !== null}>
+        <div class="pages" class:workspace={/^\/(devices\/[^/]+|projects(?:\/[^/]+)?|logs|builds)\/?$/u.test(page.url.pathname)} class:covered={sessions.active !== null} inert={sessions.active !== null}>
           <!-- A page that showed the copy of an earlier answer loads again when the hub answers again (FND-007). -->
           {#key `${page.url.pathname} ${String(hub.status.current.copyEnds ?? 0)}`}
             <!-- A new page replaces the old one at once: a fade of the whole page, header and buttons included, read as lag. -->
@@ -234,7 +234,7 @@
         <SessionPanes {api} />
       </div>
     </main>
-    <UpdateBanner />
+    <UpdateNotices />
     <InstalledLine />
     <!-- Agent usage opens over any page, from the Limits panel, the palette and a thread (AU-14). -->
     <AgentUsageModal />
@@ -339,15 +339,13 @@
   }
 
   /* One column that may shrink below its content, so neither the pages nor a session widen the document (UI-009). */
-  .stage,
-  .pages {
+  .stage, .pages {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     min-inline-size: 0;
   }
 
-  .pages,
-  .page {
+  .pages, .page {
     grid-area: 1 / 1;
     min-inline-size: 0;
   }
@@ -357,6 +355,8 @@
     --page-room: max(0px, calc((100vw - var(--nav-inline-size) - var(--page-gutter) * 2 - var(--content-page)) / 2));
     padding-inline: var(--page-room);
   }
+
+  .pages.workspace { --page-room: 0px; }
 
   /* Covered pages stay mounted but give the stage no height, so a session pane is sized by the window (D-7). */
   .covered {

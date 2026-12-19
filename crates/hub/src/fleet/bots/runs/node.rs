@@ -83,6 +83,29 @@ pub(super) async fn start(
     launch(starter, bot, planned, now).await
 }
 
+fn request(bot: &Bot, launch: Uuid, folder: &str, prompt: String) -> remote::Start {
+    remote::Start {
+        files: None,
+        launch,
+        pair: Pair {
+            project: bot.definition.project.into(),
+            folder: folder.to_owned(),
+            program: remote_program(bot.definition.program),
+        },
+        access: if bot.definition.local_model.is_some() {
+            "local_ask"
+        } else {
+            "full_access"
+        }
+        .to_owned(),
+        prompt,
+        shared_source: None,
+        local_model: bot.definition.local_model.clone(),
+        resume: None,
+        unattended: true,
+    }
+}
+
 /// Queues the launch of `planned` for `bot`, in one transaction with the bot locked: the active
 /// run on its node, the trigger moved to `started` and `bot.run`. Returns whether it was queued.
 async fn launch(
@@ -101,8 +124,7 @@ async fn launch(
     let launch = Uuid::now_v7();
     let mut tx = running.pool.begin().await?;
     match store::get(&mut tx, bot.id, true).await? {
-        Some(locked)
-            if choice::may_start(&locked) && locked.definition.place == bot.definition.place => {}
+        Some(locked) if choice::may_start(&locked) && locked.definition == bot.definition => {}
         _ => return Ok(false),
     }
     if !stored::claim(&mut tx, (bot.id, launch), Some(device), now).await?
@@ -118,19 +140,7 @@ async fn launch(
         account,
         device: device.into(),
     };
-    let request = remote::Start {
-        files: None,
-        launch,
-        pair: Pair {
-            project: bot.definition.project.into(),
-            folder: folder.to_owned(),
-            program: remote_program(bot.definition.program),
-        },
-        access: "full_access".to_owned(),
-        prompt,
-        resume: None,
-        unattended: true,
-    };
+    let request = request(bot, launch, folder, prompt);
     let actor = ((Operator::hub(), HUB_CLIENT), &starter.pace);
     if remote::start(&running.pool, owner, request, actor)
         .await
@@ -182,4 +192,18 @@ pub(super) async fn settle(
         reply::post(&starter.running, ended).await;
     }
     Ok(released)
+}
+
+#[test]
+fn local_bot_always_requests_a_fresh_unattended_launch_with_supervised_tools() {
+    let mut bot = crate::fleet::bots::tests::bot();
+    let make = |bot: &Bot| request(bot, Uuid::now_v7(), "/repo", "Test".to_owned());
+    assert_eq!(make(&bot).access, "full_access");
+    for model in ["@lmstudio/demo", "@local/8080/org/model"] {
+        bot.definition.local_model = Some(model.to_owned());
+        let start = make(&bot);
+        assert_eq!(start.access, "local_ask");
+        assert_eq!(start.local_model, bot.definition.local_model);
+        assert!(start.unattended && start.resume.is_none());
+    }
 }

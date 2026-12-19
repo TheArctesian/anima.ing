@@ -151,3 +151,24 @@ async function ownsHost(hub: Hub, host: string): Promise<boolean> {
   const link = await thisLinkAddress(hub);
   return typeof link !== 'string' && comparable(link.address) === comparable(host);
 }
+
+export interface ProviderPackage {
+  name: 'codex' | 'claude';
+  version: string;
+  sha256: string;
+  source: string;
+  approved: boolean;
+  available: boolean;
+}
+
+export function providerTools(request: 'review'): Promise<ProviderPackage[]>;
+export function providerTools(request: string): Promise<unknown>;
+export function providerTools(request: string): Promise<unknown> {
+  return invoke('daemon_tools', { request });
+}
+
+/** This command exists on Unix desktops only. A failed read must block enrollment. */
+export function computerEnrollment(origin: string, enabled?: boolean): Promise<boolean> | null {
+  if (typeof window === 'undefined' || !isTauri() || /Windows/i.test(navigator.userAgent)) return null;
+  return invoke<boolean>('daemon_enrollment', { origin, enabled });
+}

@@ -223,6 +223,31 @@ pub(super) async fn push_check_named(
     Ok(id)
 }
 
+/// The update check of `device` (R-908 item 1); a device has at most one.
+pub(super) async fn update_check(
+    conn: &mut sqlx::PgConnection,
+    device: DeviceId,
+) -> Result<Option<CheckId>, Error> {
+    let id =
+        sqlx::query_scalar("SELECT id FROM checks.checks WHERE device_id = $1 AND type = 'update'")
+            .bind(device)
+            .fetch_optional(conn)
+            .await?;
+    Ok(id)
+}
+
+/// Removes the update check of `device`, when it has one.
+pub(super) async fn remove_update_check(
+    conn: &mut sqlx::PgConnection,
+    device: DeviceId,
+) -> Result<(), Error> {
+    sqlx::query("DELETE FROM checks.checks WHERE device_id = $1 AND type = 'update'")
+        .bind(device)
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
 /// Only ICMP, TCP and TLS checks probe the device's own host; HTTP and DNS can name another.
 pub(super) async fn resolved_ips(
     db: &PgPool,
@@ -243,7 +268,7 @@ pub(super) async fn resolved_ips(
 /// Groups are never probed, so they are never due.
 pub(super) async fn due(db: &PgPool, now: DateTime<Utc>, limit: u32) -> Result<Vec<Due>, Error> {
     let rows: Vec<CheckRow> = sqlx::query_as(select_check!(
-        "WHERE NOT paused AND type <> 'group' AND (next_due_at IS NULL OR next_due_at <= $1) \
+        "WHERE NOT paused AND type NOT IN ('group', 'update') AND (next_due_at IS NULL OR next_due_at <= $1) \
          ORDER BY next_due_at NULLS FIRST, id LIMIT $2"
     ))
     .bind(now)

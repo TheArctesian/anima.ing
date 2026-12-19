@@ -9,7 +9,6 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/TheArctesian/anima/link/exit"
 	"github.com/TheArctesian/anima/link/tunnel"
 )
 
@@ -52,7 +51,7 @@ func (d *Desk) Exit(ctx context.Context, device netip.Addr, lease ExitLease, ask
 }
 
 func (l Local) offer(ctx context.Context, request Request) {
-	if l.Service != nil || l.Relay == nil {
+	if l.Service != nil || l.Relay == nil || l.Exits == nil {
 		return
 	}
 	stream, err := l.Hub(ctx)
@@ -69,6 +68,6 @@ func (l Local) offer(ctx context.Context, request Request) {
 	go func() { _, _ = io.Copy(io.Discard, stream); cancel() }()
 	relay := l.Relay()
 	if !relay.IsZero() {
-		_ = exit.OfferOn(ctx, request.Exit, relay, stream)
+		_ = l.Exits.OfferOn(ctx, request.Exit, relay, stream)
 	}
 }

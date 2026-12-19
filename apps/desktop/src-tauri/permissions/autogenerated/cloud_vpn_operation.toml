@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cloud-vpn-operation"
+description = "Enables the cloud_vpn_operation command without any pre-configured scope."
+commands.allow = ["cloud_vpn_operation"]
+
+[[permission]]
+identifier = "deny-cloud-vpn-operation"
+description = "Denies the cloud_vpn_operation command without any pre-configured scope."
+commands.deny = ["cloud_vpn_operation"]

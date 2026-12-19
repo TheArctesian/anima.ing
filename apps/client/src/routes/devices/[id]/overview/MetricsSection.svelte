@@ -13,11 +13,13 @@
   import './geometry.css';
   import type { DeviceMetrics } from './metrics.svelte';
   import ResourceReadings from './trends/ResourceReadings.svelte';
+  import ResourceHistory from './trends/ResourceHistory.svelte';
   import TrendChart from './trends/TrendChart.svelte';
   import MetricsSkeleton from './MetricsSkeleton.svelte';
   import { metricsOffText, noChartsText } from './overview';
 
   interface Props {
+    deviceId?: string;
     appCpu?: boolean;
     source: MetricsSource;
     metrics: Pick<DeviceMetrics, 'view' | 'span' | 'shownRange' | 'chartShape' | 'readings' | 'battery' | 'error' | 'liveError'> &
@@ -35,10 +37,17 @@
     storageReading?: { path: string; percent: number } | null;
   }
 
-  const { appCpu = false, source, metrics, range, now, clock, onRange, onRetry, onSettings, container = false, needLine = null, storageReading = null }: Props = $props();
+  const { deviceId, appCpu = false, source, metrics, range, now, clock, onRange, onRetry, onSettings, container = false, needLine = null, storageReading = null }: Props = $props();
   // A hosted hub reads no metrics over SSH (HMD-049 is not built), so its sentence names the daemon only (R-222).
   const hosted = contextHubIsHosted();
   let selected = $state<string>();
+  let width = $state(0);
+  function measure(node: HTMLElement) {
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(entries => { width = entries[0]?.contentRect.width ?? 0; });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }
   let expanded = $state(false);
   const charts = $derived(metrics.view === null ? [] : chartsOf(metrics.view.series, metrics.view.gpus, appCpu));
   const readings = $derived(metrics.readings !== null && storageReading !== null
@@ -60,7 +69,7 @@
     {#if hasMetrics(source)}
       <div class="range" role="group" aria-label="Time range">
         {#each RANGES as choice (choice.range)}
-          <button type="button" aria-pressed={choice.range === range} onclick={() => { onRange(choice.range); }} {@attach press()}>
+          <button tabindex="0" type="button" aria-pressed={choice.range === range} onclick={() => { onRange(choice.range); }} {@attach press()}>
             {choice.label}
           </button>
         {/each}
@@ -72,7 +81,7 @@
     <div class="metrics-off">
       <span class="off-icon"><Icon name="carbon:chart-line" size="lg" /></span>
       <p>{metricsOffText(hosted)}</p>
-      <button type="button" class="settings" onclick={onSettings} {@attach press()}><Icon name="carbon:settings-adjust" size="sm" />Open Settings</button>
+      <button tabindex="0" type="button" class="settings" onclick={onSettings} {@attach press()}><Icon name="carbon:settings-adjust" size="sm" />Open Settings</button>
     </div>
   {:else}
     <ResourceReadings {appCpu} {readings} {source} battery={metrics.battery} {container} memoryBytes={metrics.memoryBytes ?? null} {charts} active={primary?.key} onSelect={(key) => { selected = key; }} />
@@ -80,11 +89,11 @@
       <p class="live" role="status">{metrics.liveError.message}</p>
     {/if}
     <!-- The skeleton and the charts share one cell, so the cross-fade moves nothing (MOT-007). -->
-    <div class="area">
+    <div class="area" {@attach measure}>
       {#if metrics.error !== null}
         <div class="notice" role="alert" transition:crossFade>
           <p>{metrics.error.message}</p>
-          <button type="button" onclick={onRetry} {@attach press()}>Retry</button>
+          <button tabindex="0" type="button" onclick={onRetry} {@attach press()}>Retry</button>
         </div>
       {:else if skeleton.visible}
         <div class="layer" transition:crossFade><MetricsSkeleton {range} {now} cells={metrics.chartShape} /></div>
@@ -94,9 +103,15 @@
             <p class="waiting">{noChartsText(metrics.readings !== null, phrase, needLine)}</p>
           {:else}
             {@const span = metrics.span}
+            {#if width >= 600}
+              {#key drawn}
+                <ResourceHistory {deviceId} {charts} {primary} {span} range={drawn} {phrase} />
+              {/key}
+            {:else}
             <div class="trend" role="group" aria-label="Selected resource trend">
               <TrendChart chart={primary} {span} range={drawn} {phrase} />
             </div>
+            {/if}
             {#if charts.length > 1}
               <details bind:open={expanded}>
                 <summary>All resource charts</summary>

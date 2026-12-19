@@ -3,6 +3,8 @@
 
 #[cfg(target_os = "linux")]
 pub mod applications;
+#[cfg(target_os = "linux")]
+pub mod bootstrap;
 pub mod cli;
 pub mod config;
 pub mod device_key;
@@ -16,7 +18,6 @@ pub mod linux_role;
 pub mod model;
 pub mod push;
 pub mod readers;
-#[cfg(unix)]
 pub mod remote_code;
 pub mod report;
 pub mod runtime;
@@ -29,6 +30,7 @@ pub mod threads;
 pub mod token_store;
 #[cfg_attr(windows, path = "units/windows.rs")]
 pub mod units;
+pub mod update;
 
 #[cfg(test)]
 mod test_links;
@@ -43,5 +45,6 @@ pub mod workspace_auth;
 #[cfg(target_os = "linux")]
 pub mod source_artifact;
 
+pub mod provider_install;
 #[cfg(target_os = "linux")]
 pub mod source_work;

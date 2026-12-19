@@ -15,6 +15,8 @@ use crate::config::{
 
 #[derive(Debug, thiserror::Error)]
 pub enum StartHereError {
+    #[error("Enroll this computer before sharing installed model IDs.")]
+    Enrollment,
     #[error("{0}")]
     Home(#[from] HomeError),
     #[error("{0}")]
@@ -111,5 +113,38 @@ pub fn set_folders_and_say(home: &Home, folders: &[PathBuf]) -> Result<(), Start
 mod workspace;
 pub use workspace::first_workspace;
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests;
+
+const CONSENT: &str = "remote-code-model-sharing";
+
+fn enrollment(config: &crate::config::Config) -> String {
+    format!("{} {}", config.device, config.hub.as_text())
+}
+
+/// Share installed model IDs only for this device on this hub.
+///
+/// # Errors
+/// Returns an error if enrollment is missing when enabling, or the private file cannot be saved.
+pub fn share_models(home: &Home, on: bool) -> Result<(), StartHereError> {
+    home.ensure()?;
+    let value = if on {
+        enrollment(&home.read_config()?.ok_or(StartHereError::Enrollment)?)
+    } else {
+        String::new()
+    };
+    private_file::write(home.dir(), CONSENT, value.as_bytes())?;
+    if on {
+        eprintln!(
+            "The hub will receive installed Ollama and LM Studio model IDs with remote Code targets."
+        );
+    } else {
+        eprintln!("Model sharing is off. The last offer expires within 30 seconds.");
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+pub(super) fn shares_models(home: &Home, config: &crate::config::Config) -> bool {
+    matches!(private_file::read(&home.dir().join(CONSENT)), Ok(Some(value)) if value.as_slice() == enrollment(config).as_bytes())
+}

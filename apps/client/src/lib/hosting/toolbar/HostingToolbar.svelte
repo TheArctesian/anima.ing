@@ -28,6 +28,7 @@
     /** The time of the last read, in milliseconds since the epoch; Refresh and the time are left out without `onrefresh`. */
     readAt?: number | null;
     busy?: boolean;
+    fleet?: boolean;
     onrefresh?: () => void;
   }
 
@@ -47,6 +48,7 @@
     action,
     readAt = null,
     busy = false,
+    fleet = false,
     onrefresh,
   }: Props = $props();
 
@@ -78,7 +80,7 @@
 <svelte:window onkeydown={slash} />
 
 <!-- HSE-021: one toolbar in one order for each list of Hosting: pills, search, Machine, Sort, main action, last read. -->
-<div class="toolbar" class:inventory role="toolbar" aria-label="{find}, choices and Refresh">
+<div class="toolbar" class:inventory class:fleet role="toolbar" aria-label="{find}, choices and Refresh">
   {#if pills !== undefined && pill !== undefined}
     <Segmented label={pillsLabel} size="sm" options={pills} bind:value={pill} />
   {/if}
@@ -107,9 +109,10 @@
     <span class="grow"></span>
     {@render action?.()}
   {:else}
-    {#if onrefresh !== undefined}<FormButton icon="carbon:renew" label="Refresh" {busy} onclick={onrefresh} />{/if}
+    {#if !fleet && onrefresh !== undefined}<FormButton icon="carbon:renew" label="Refresh" {busy} onclick={onrefresh} />{/if}
     {@render action?.()}
     <div class="secondary">
+      {#if fleet && onrefresh !== undefined}<FormButton size="sm" icon="carbon:renew" label="Refresh" {busy} onclick={onrefresh} />{/if}
       {#if onrefresh !== undefined}<span class="read">{words}</span>{/if}
       {@render extra?.()}
     </div>
@@ -151,6 +154,21 @@
   }
 
   .secondary .read { margin-inline-end: auto; }
+
+  .fleet {
+    display: flex;
+    gap: var(--space-2);
+    margin-block-end: var(--space-3);
+  }
+  .fleet :global(.segmented:first-child) { margin-inline-end: auto; }
+  .fleet .search { flex: 1 1 10rem; max-inline-size: 16rem; }
+  @container (min-width: 29rem) and (max-width: 43rem) {
+    .fleet :global(.segmented:first-child) { flex-basis: 100%; }
+  }
+  .fleet .secondary { flex: 1 0 100%; }
+  .fleet .choice { max-inline-size: 11rem; }
+  .fleet .secondary .read { margin-inline-end: auto; }
+
 
   @container (max-width: 40rem) {
     .inventory { display: flex; gap: var(--space-2); }

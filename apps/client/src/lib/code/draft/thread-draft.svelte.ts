@@ -2,6 +2,7 @@ import type { ProjectFormSource } from '../add-project/sources';
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
 import type { Action } from '$lib/agent-threads/live/run';
 import type { Profile } from '$lib/agent-threads/live/wire/profiles';
+import { LIMITS } from '../composer/attachments/attach';
 import { CAN, cannot } from '../composer/draft';
 import type { ComposerEngine, Message, Outcome } from '../composer/engine';
 import { builtInCommands } from '../composer/mentions/lists/commands';
@@ -52,6 +53,10 @@ export class ThreadDraft {
    * (`start` with an empty folder, THR-041). A draft with no folder starts so; choosing a project ends it.
    */
   scratch = $state(false);
+  localOrigin?: string;
+  handoff?: string;
+  linkHandoff?: (id: string, prompt: string) => void;
+  handoffNotice?: string;
   choice = $state<DraftChoice>(FIRST_CHOICE);
   /** The account profiles of this computer (R-784), as the runner listed them. */
   profiles = $state<readonly Profile[]>([]);
@@ -120,7 +125,9 @@ export class ThreadDraft {
     return {
       phase: 'idle',
       ended: null,
-      send: (message) => this.#start(message, call, started),
+      send: (message) => this.handoff !== undefined && message.prompt.length > LIMITS.promptChars
+        ? refused('Shorten the conversation or your request to fit the draft limit.')()
+        : this.#start(message, call, started),
       interrupt: () => Promise.resolve({ ok: true }),
       attach: CAN,
       upload: (file, mime, watch) => upload(attach, file, mime, watch),
@@ -137,7 +144,8 @@ export class ThreadDraft {
       ...draftCatalogue(this.choice, models),
       ...(retry === undefined ? {} : { askModels: retry }),
       choose: (next) => {
-        this.choice = chosen(this.choice, next);
+        if (next.provider === 'local' && this.localOrigin === undefined) return refused('Local models are unavailable.')();
+        this.choice = chosen(this.choice, next, this.localOrigin);
         return Promise.resolve({ ok: true });
       },
       sources: SOURCES,
@@ -150,7 +158,10 @@ export class ThreadDraft {
     // Only a choice of this program is sent: a start that names none uses the runner's default (R-784).
     const profile = this.account?.program === program ? this.account.handle : undefined;
     return {
-      call: 'start', program, folder, mode, model, effort, prompt,
+      call: 'start', program, folder, mode, effort, prompt,
+      ...(this.choice.localOrigin === undefined || model === null ? { model } : {
+        model: null, provider_address: { local: { origin: this.choice.localOrigin, model } },
+      }),
       ...(speed === undefined ? {} : { speed }),
       ...(profile === undefined ? {} : { profile }),
       ...(attachments.length === 0 ? {} : { draft: this.#attachmentKey, attachments }),
@@ -184,6 +195,7 @@ export class ThreadDraft {
       return result;
     }
     if (result.outcome.outcome !== 'started') return { ok: false, words: NOT_STARTED };
+    this.linkHandoff?.(result.outcome.thread, prompt);
     started(result.outcome.thread);
     return { ok: true };
   }

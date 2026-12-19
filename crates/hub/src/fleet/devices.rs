@@ -1,5 +1,7 @@
 //! Device inventory: sites, devices, tags and the SSH, RDP and VNC settings.
 
+#[path = "devices/storage/folders.rs"]
+pub(crate) mod folders;
 pub mod graphql;
 mod hub_device;
 mod loaders;
@@ -99,6 +101,19 @@ pub async fn get(db: &PgPool, id: DeviceId) -> Result<Device, Error> {
 /// `Database` when the query fails.
 pub async fn list(db: &PgPool) -> Result<Vec<Device>, Error> {
     store::all(db).await
+}
+
+/// The devices of kind `hub`: the computer that runs the hub (R-908 item 2).
+///
+/// # Errors
+/// `Database` when the query fails.
+pub async fn hub_computers(db: &PgPool) -> Result<Vec<DeviceId>, Error> {
+    let all = store::all(db).await?;
+    Ok(all
+        .into_iter()
+        .filter(|device| hub_device::is_hub_kind(&device.kind))
+        .map(|device| device.id)
+        .collect())
 }
 
 /// Every site, in name order (VPN-009).

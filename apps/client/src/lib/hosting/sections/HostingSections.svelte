@@ -4,7 +4,10 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { HOSTING_SECTIONS, type HostingSection } from './sections';
 
-  const { current, online }: { current: HostingSection; online: number | null } = $props();
+  const { current, online, projectsOn = false }: {
+    current: HostingSection; online: number | null; projectsOn?: boolean;
+  } = $props();
+  const sections = $derived(HOSTING_SECTIONS.filter((entry) => !entry.projects || projectsOn));
   // The shell recreates the page on navigation. Save just the two display choices per window.
   function preferred(key: string): boolean {
     try {
@@ -60,8 +63,11 @@
     </button>
   </div>
   <div class="links" id="{selected}-links">
-    {#each HOSTING_SECTIONS as section (section.path)}
+    {#each sections as section (section.path)}
       {@const group = section.path === models}
+      {#if section.path === '/hosting/projects' && !compact && !phone}
+        <div class="group-heading">Development</div>
+      {/if}
       {#if !section.below || expanded || compact}
         <div class="row" class:child={section.below} class:separator={group || section.path === '/hosting/storage'}>
           <a href={resolve(section.path)} aria-current={section.path === current.path ? 'page' : undefined}
@@ -87,6 +93,13 @@
 </nav>
 
 <style>
+  .group-heading {
+    font-size: var(--text-xs);
+    color: var(--text-secondary);
+    padding: var(--space-4) var(--space-3) var(--space-2);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+    margin-block-start: var(--space-3);
+  }
   nav {
     position: sticky;
     inset-block-start: 0;
@@ -94,7 +107,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    inline-size: calc(var(--space-16) * 3 + var(--space-4));
+    inline-size: calc(var(--space-16) * 3);
     block-size: 100dvh;
     margin-block: calc(-1 * var(--space-8)) calc(-1 * var(--space-16));
     padding: var(--space-8) var(--space-2) var(--space-5);
@@ -147,9 +160,9 @@
   a {
     flex: 1;
     min-inline-size: 0;
-    min-block-size: var(--control-lg);
+    min-block-size: var(--control-md);
     padding: 0 var(--space-3);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     color: var(--text);
     font-size: var(--text-md);
     text-decoration: none;

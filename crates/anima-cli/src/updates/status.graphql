@@ -1,0 +1,62 @@
+# `anima update status`: the Updates group of the daemons of this hub (ROL-006, ROL-046, ROL-051).
+query UpdateStatus {
+  updates {
+    hubVersion
+    releases {
+      version
+      target
+      restoreNeeded
+    }
+    versionsInUse {
+      version
+      machines
+    }
+    rollout {
+      id
+      version
+      startedAt
+      automatic
+      state
+      firstDeviceId
+      stoppedFor
+      steps {
+        devices
+        startedAt
+        goodAt
+      }
+    }
+    setting {
+      automatically
+      window {
+        days
+        start
+        hours
+        timeZone
+      }
+    }
+    releaseHost {
+      at
+      fault
+      missing {
+        version
+        target
+      }
+    }
+  }
+}
+
+# `anima update status <device>`: the update of one device's daemon (K8 Section 8.4).
+query DeviceUpdateStatus($id: ID!) {
+  device(id: $id) {
+    id
+    name
+    update {
+      state
+      cause
+      told
+      available
+      tries
+      held
+    }
+  }
+}

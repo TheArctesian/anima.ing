@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { HubResult } from '$lib/hub/hub';
-import type { ReferencePage, SessionsApi } from './api';
+import { fakeHub } from '$lib/devices/hub.fixture';
+import { sessionsApi, type ReferencePage, type SessionsApi } from './api';
 import { aReference, NODES } from './sessions.fixture';
 import { SESSIONS_POLL_MS, SessionsState } from './sessions.svelte';
 
@@ -52,4 +53,23 @@ it('a forget takes the session out and closes it; a refusal keeps it and gives t
   expect(await sessions.forget('ref-1')).toBeNull();
   expect(sessions.imported).toEqual([]);
   expect(sessions.chosen).toBeNull();
+});
+
+it('keeps reading sessions on older hubs without retrying mutations', async () => {
+  const unsupported = { code: 'unserved', message: 'Unknown field' };
+  const fake = fakeHub({
+    CodeSessionReferences: unsupported,
+    CodeLegacySessionReferences: {
+      agentSessionReferences: { nodes: [], pageInfo: { hasNextPage: false } },
+      devices: { edges: [] },
+    },
+    CodeSessionImport: unsupported,
+  });
+  const api = sessionsApi(fake.hub);
+  expect((await api.references(true)).ok).toBe(true);
+  expect((await api.references(false)).ok).toBe(true);
+  expect((await api.import('test')).ok).toBe(false);
+  expect(fake.requests.map((r) => r.operation)).toEqual([
+    'CodeSessionReferences', 'CodeLegacySessionReferences', 'CodeLegacySessionReferences', 'CodeSessionImport',
+  ]);
 });

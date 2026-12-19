@@ -53,6 +53,10 @@ pub(in crate::fleet) struct Start {
     pub launch: Uuid,
     pub pair: Pair,
     pub access: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub local_model: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shared_source: Option<Uuid>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub files: Option<Uuid>,
@@ -83,13 +87,31 @@ impl Resume {
 }
 
 impl Start {
+    // The separate access discriminator ensures even an older hub that omits
+    // local_model when claiming this row cannot start a vendor session.
+    fn valid_route(&self) -> bool {
+        let Some(id) = &self.local_model else {
+            return matches!(
+                self.access.as_str(),
+                "full_access" | "accept_edits" | "ask" | "plan"
+            );
+        };
+        self.access == "local_ask"
+            && (!self.unattended || self.resume.is_none())
+            && valid_local_model(id)
+    }
+
     pub(super) fn valid(&self) -> bool {
         !self.launch.is_nil()
             && self.pair.valid()
-            && matches!(
-                self.access.as_str(),
-                "full_access" | "accept_edits" | "ask" | "plan"
-            )
+            && self.shared_source.is_none_or(|source| {
+                !source.is_nil()
+                    && !self.unattended
+                    && self.access == "ask"
+                    && self.local_model.is_none()
+                    && self.resume.is_none()
+            })
+            && self.valid_route()
             && !(self.access == "plan" && self.pair.program == Program::Codex)
             && super::commands::valid_prompt(&self.prompt)
             && self.resume.as_ref().is_none_or(Resume::valid)
@@ -99,6 +121,7 @@ impl Start {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(in crate::fleet) struct Target {
+    pub native_profile: bool,
     pub device: Uuid,
     #[serde(flatten)]
     pub pair: Pair,
@@ -174,6 +197,7 @@ pub(super) struct Launch {
     pub folder: String,
     pub program: String,
     pub access: String,
+    pub local_model: Option<String>,
     pub session: Option<String>,
     pub unattended: bool,
     pub deadline: DateTime<Utc>,
@@ -272,4 +296,20 @@ pub(in crate::fleet) enum DispatchDecision {
     Granted(Grant),
     Reconcile(Option<Uuid>),
     Denied(&'static str),
+}
+
+pub(in crate::fleet) fn valid_local_model(id: &str) -> bool {
+    daemon_core::wire::SessionReference::valid_local_model(id)
+}
+
+pub(super) fn launched(request: &Start, receipt: &LaunchReceipt) -> serde_json::Value {
+    let mut change =
+        serde_json::json!({ "launch": receipt.launch, "action": "launch", "outcome": "queued" });
+    if let Some(resume) = &request.resume {
+        change["continues"] = serde_json::json!(resume.reference);
+    }
+    if request.unattended {
+        change["unattended"] = serde_json::json!(true);
+    }
+    change
 }
