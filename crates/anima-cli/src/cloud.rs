@@ -1,9 +1,14 @@
 //! Operator account reads shared by the command line and explicitly selected MCP tools.
 mod answer;
+mod refusal;
 mod tools;
 use crate::{
-    billing::{self, account::Account},
+    billing::{
+        self,
+        account::{Account, AccountError},
+    },
     failure::Failure,
+    hub::cloud::CloudError,
     invocation::Invocation,
     output::Table,
 };
@@ -112,9 +117,13 @@ impl Read {
         if !self.valid() {
             return Err(Failure::Usage{message:"Check the Cloud model, filter names, offer and revision pair or 32-character request ID.".into(),hint:None});
         }
-        let result = account.resources(self).await.map_err(billing::failure)?;
-        answer::project(self, result)
-            .ok_or_else(|| billing::failure(crate::hub::cloud::CloudError::Unavailable.into()))
+        self.settle(account.resources(self).await)
+    }
+    /// The projection of the answer of the account, or what its refusal means (CMD-021).
+    fn settle(&self, result: Result<Value, AccountError>) -> Result<Value, Failure> {
+        let refused = |error| refusal::of(self, error);
+        answer::project(self, result.map_err(refused)?)
+            .ok_or_else(|| refused(CloudError::Unavailable.into()))
     }
 }
 
