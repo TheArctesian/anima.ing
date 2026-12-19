@@ -12215,13 +12215,21 @@ Use Anima Nightly, a disposable Hub and a designated test machine.
    **Refresh readiness** in Hosting, Machines. Expected: Compose shows "No recent
    advertisement" and "The Hub lists no advertisement while its work setting for
    this device is off." The only next step is "Hub operator · Review device work
-   settings"; no step names the machine owner. `anima hosting setup DEVICE
+   settings. The Hub's work setting does not hold back a stop of one
+   container."; no step names the machine owner. `anima hosting setup DEVICE
    --json` gives one step, `work_off_in_hub` with owner `hub_operator` (H176),
-   with the path `/devices/ID#overview-work`. Follow the link of that step in
-   Hosting, Machines (H229). Expected: the device page opens on **Overview**
+   with the path `/devices/ID#overview-work` and the same last sentence
+   (H225). Follow the link of that step in Hosting, Machines (H229).
+   Expected: the device page opens on **Overview**
    with **Device details** open, focus on the **Work** heading, and **Takes
    work** shown off. On a narrow window, the heading stays in view after the
-   late cards above it (VPN, charts) load.
+   late cards above it (VPN, charts) load. With **Takes work** still off, run
+   `anima containers stop DEVICE CONTAINER` for one running test container of
+   this machine, then `anima containers action-status ID` with the returned ID
+   until it is final (H225). Expected: the state is `done`, and
+   `anima containers list DEVICE` shows the container stopped. Start the
+   container again with `anima containers start DEVICE CONTAINER` after you
+   turn **Takes work** on in step 5.
 5. Turn **Takes work** on again on the **Work** card. Wait one minute, then
    press **Refresh readiness**. Expected: Compose shows "Recently advertised", and no
    Compose or work step is shown.
