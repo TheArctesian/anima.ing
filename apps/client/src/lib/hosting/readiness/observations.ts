@@ -18,6 +18,14 @@ export function setupProblem(setup: SavedSetup | undefined): string | null {
   return null;
 }
 
+/** H224: the code of the SSH block of a saved setup, as the Catalogue plan gives it; null when nothing blocks the read. */
+export function setupBlockCode(setup: SavedSetup | undefined): string | null {
+  if (setup?.enabled === false) return 'SSH_DISABLED';
+  if (setup?.credentialStored === false) return 'SSH_CREDENTIAL_MISSING';
+  if (setup?.acceptedHostKey === false) return 'SSH_HOST_KEY_NOT_ACCEPTED';
+  return null;
+}
+
 export function savedSetupText(setup: SavedSetup | undefined): string {
   const problem = setupProblem(setup);
   if (problem !== null) return problem;

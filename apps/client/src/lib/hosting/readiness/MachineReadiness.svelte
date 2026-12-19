@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { resolve } from '$app/paths';
   import { thisComputerDevice } from '$lib/desktop/daemon/state.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import { WORK_CARD } from '$lib/devices/work/place';
   import type { Machine } from '../api';
   import type { MachinePageStore } from '../machines/page.svelte';
   import { advertisementGuidance, listedIn, reportedOs } from './advertisement';
   import { composeAdvertisement, refusalCode, savedSetupText, staleNeedLine, versionDetail } from './observations';
+  import SetupStep from './SetupStep.svelte';
+  import { setupSteps } from './steps';
 
   const { machine, store }: { machine: Machine; store: MachinePageStore } = $props();
   const docker = $derived(store.applications.places.find((place) => place.id === machine.id));
@@ -14,7 +14,7 @@
   const needLine = $derived(staleNeedLine(store.version, machine.name, thisComputerDevice.id));
   const tools = $derived(store.tools);
   const targets = $derived(store.targets);
-  const devicePath = $derived(`/devices/${encodeURIComponent(machine.id)}` as const);
+  const steps = $derived(setupSteps(machine.id));
   // The Hub lists no advertisement for a machine whose Hub work switch is off, so its operator acts first.
   const hubWorkOff = $derived(machine.work?.onInHub === false);
   const advertisement = $derived(advertisementGuidance({ recordOs: machine.os, capabilityOs: reportedOs(tools), listed: listedIn(targets, machine.id), hubWorkOff }));
@@ -50,7 +50,7 @@
         <dt>Saved SSH setup</dt>
         <dd>{savedSetupText(machine.setup)}</dd>
         {#if store.dockerSetupProblem !== null}
-          <dd class="next">Hub operator · <a href={resolve(`${devicePath}?tab=settings&section=ssh`)}>Open SSH settings</a></dd>
+          <dd class="next"><SetupStep step={steps.ssh} /></dd>
         {/if}
       </div>
       <div class:failed={docker?.status === 'failed' || store.dockerSetupProblem !== null}>
@@ -59,14 +59,17 @@
         {:else if docker?.status === 'ready'}<dd>Docker readable · {docker.containers.length} containers</dd>
         {:else if docker?.status === 'failed'}
           <dd>{docker.problemCode} · {docker.problem}</dd>
-          <dd class="next">Hub operator · <a href={resolve(`${devicePath}?tab=settings&section=test`)}>Open device connection check</a>, then ask the machine owner to verify Docker access.</dd>
+          <dd class="next"><SetupStep step={steps.docker} /></dd>
         {:else}<dd>Reading Docker…</dd>{/if}
       </div>
       <div>
         <dt>Compose advertisement</dt>
         <dd>{composeAdvertisement(targets, machine.id)}</dd>
         {#if targets !== null && !targets.ok}<dd class="secondary">{refusalCode(targets.error)} · {targets.error.message}</dd>{/if}
-        {#each advertisement as line (line.role)}<dd class={line.role === 'machine-owner' ? 'next' : 'secondary'}>{line.text}</dd>{/each}
+        {#each advertisement as line (line.role)}
+          {#if line.role === 'machine-owner'}<dd class="next"><SetupStep step={steps.compose} /></dd>
+          {:else}<dd class="secondary">{line.text}</dd>{/if}
+        {/each}
       </div>
       <div>
         <dt>Work controls</dt>
@@ -74,7 +77,7 @@
         {:else}
           <dd>Device {machine.work.onAtMachine ? 'on' : 'off'} · Hub {machine.work.onInHub ? 'on' : 'off'}</dd>
           {#if hubWorkOff}
-            <dd class="next">Hub operator · <a href={resolve(`${devicePath}#${WORK_CARD}`)}>Review device work settings</a></dd>
+            <dd class="next"><SetupStep step={steps.hubWork} /></dd>
           {/if}
           {#if machine.work.heldOffUntil != null}<dd class="secondary">Hold until <time datetime={machine.work.heldOffUntil}>{machine.work.heldOffUntil}</time></dd>{/if}
         {/if}
@@ -118,7 +121,6 @@
   .failed dt { color: var(--status-warning-text); }
   .secondary code { font-size: var(--text-xs); }
   .next, .secondary { font-size: var(--text-sm); font-weight: var(--weight-regular); color: var(--text-secondary); }
-  .next a { color: var(--accent); }
   @container (width < 24rem) {
     dl div { display: block; }
     dd { text-align: start; }

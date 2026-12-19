@@ -2,11 +2,12 @@ import type { OperatingSystem } from '$lib/hub/generated/graphql';
 import type { HubResult } from '$lib/hub/hub';
 import type { ApplyTarget } from '../compose/api';
 import type { ToolProbe } from './api';
+import { COMPOSE_STEP } from './steps';
 
 /** The words of `anima hosting setup` and its MCP tool (H227). H62 removes the limit for a Mac. */
 export const LINUX_ONLY = 'Hosting takes container work only from Linux machines now.';
 const HUB_SWITCH = 'The Hub lists no advertisement while its work setting for this device is off.';
-const MACHINE_OWNER = 'Machine owner · Check Hosting and the applications program on this machine.';
+const MACHINE_OWNER = `${COMPOSE_STEP.owner} · ${COMPOSE_STEP.action}`;
 
 /** What the Hub says of one machine for its Compose guidance (H176, H227). Each key is required, so a caller cannot leave one out. */
 export interface AdvertisementEvidence {

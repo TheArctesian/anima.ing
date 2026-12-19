@@ -213,10 +213,10 @@ it('HSE-018: a device that cannot host says why, and nothing else is read', asyn
 });
 
 
-it('H68 describes disabled SSH on the exact machine without probing Docker', async () => {
+it('H68, H224 describe disabled SSH on the exact machine without probing Docker, and give Install here the code of the block', async () => {
   hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'm-pop', name: 'pop-os', state: 'UP',
     setup: { enabled: false, credentialStored: false, acceptedHostKey: false } }] });
-  await open();
+  expect((await open()).pickerMachines.map((place) => [place.status, place.problemCode])).toEqual([['failed', 'SSH_DISABLED']]);
   const readiness = document.querySelector('section[aria-labelledby="readiness"]');
   expect(readiness?.textContent).toContain('SSH is turned off for this device.');
   expect(readiness?.querySelector('a[href$="/devices/m-pop?tab=settings&section=ssh"]')?.textContent).toBe('Open SSH settings');
