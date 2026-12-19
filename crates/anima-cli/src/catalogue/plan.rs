@@ -161,10 +161,10 @@ struct Overlap {
     container: String,
 }
 
-/// H224: whether `anima hosting setup` names an H69 step of this machine that can correct an
-/// observation. An SSH block, an `UNAVAILABLE` or `CONFLICT` Docker read (H176, Section 4.4) and a
-/// missing Compose advertisement have one. A refused credential, the recipe, an offline machine
-/// and the ports in use have none.
+/// H224: whether `anima hosting setup` gives H69 guidance of this machine for an observation. An
+/// SSH block and an `UNAVAILABLE` or `CONFLICT` Docker read (H176, Section 4.4) have a step. A
+/// missing Compose advertisement has a step, or for a record that is not Linux the H227 limit. A
+/// refused credential, the recipe, an offline machine and the ports in use have none.
 fn setup_has_a_step(ports: &Observation<PortOverlap>, advertised: &Observation<bool>) -> bool {
     matches!(
         ports,

@@ -43,7 +43,7 @@ pub(super) fn port_summary(observed: &PortOverlap) -> String {
     summary
 }
 
-/// H224: the H69 setup command of the same machine, when it names a step for these observations.
+/// H224: the H69 setup command of the same machine, when it gives guidance for these observations.
 pub(super) fn setup_pointer(
     table: &mut Table,
     machine_id: &str,
@@ -51,7 +51,7 @@ pub(super) fn setup_pointer(
     advertised: &Observation<bool>,
 ) {
     if setup_has_a_step(ports, advertised) {
-        table.pair("Setup steps", format!("anima hosting setup {machine_id}"));
+        table.pair("Setup", format!("anima hosting setup {machine_id}"));
     }
 }
 

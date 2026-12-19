@@ -37,8 +37,8 @@ async fn plan(ssh: Value, inventory: Option<Value>, advertised: bool) -> String 
 fn pointers(table: &str) -> Vec<&str> {
     table
         .lines()
-        .filter(|line| line.starts_with("Setup steps"))
-        .map(|line| line.trim_start_matches("Setup steps").trim())
+        .filter(|line| line.split_whitespace().next() == Some("Setup"))
+        .map(|line| line.trim_start_matches("Setup").trim())
         .collect()
 }
 

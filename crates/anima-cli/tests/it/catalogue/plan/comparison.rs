@@ -116,8 +116,8 @@ async fn h224_the_comparison_names_the_setup_only_of_a_machine_whose_record_was_
     let pointers: Vec<_> = output
         .stdout
         .lines()
-        .filter(|line| line.starts_with("Setup steps"))
-        .map(|line| line.trim_start_matches("Setup steps").trim())
+        .filter(|line| line.split_whitespace().next() == Some("Setup"))
+        .map(|line| line.trim_start_matches("Setup").trim())
         .collect();
     assert_eq!(
         pointers,

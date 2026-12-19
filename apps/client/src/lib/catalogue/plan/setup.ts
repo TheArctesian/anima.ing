@@ -1,3 +1,5 @@
+import type { Machine } from '$lib/hosting/api';
+import { LINUX_ONLY, advertisementNext } from '$lib/hosting/readiness/advertisement';
 import { setupSteps, type SetupStep } from '$lib/hosting/readiness/steps';
 
 const SSH_CODES: ReadonlySet<string> = new Set(['SSH_DISABLED', 'SSH_CREDENTIAL_MISSING', 'SSH_HOST_KEY_NOT_ACCEPTED']);
@@ -12,7 +14,25 @@ export function readStep(code: string, machineId: string): SetupStep | null {
   return code === 'UNAVAILABLE' || code === 'CONFLICT' ? setupSteps(machineId).docker : null;
 }
 
-/** H224: for a machine with no recent Compose advertisement, the Hub operator acts first while the Hub work switch is off (H176). */
-export function advertisementStep(hubWorkOff: boolean, machineId: string): SetupStep {
-  return hubWorkOff ? setupSteps(machineId).hubWork : setupSteps(machineId).compose;
+/** H224: the H69 guidance for a machine with no recent Compose advertisement. */
+interface AdvertisementGuide {
+  readonly step: SetupStep | null;
+  /** A limit of Hosting on this machine that no owner can correct now (H227). */
+  readonly limit: string | null;
+}
+
+const NOT_LISTED = { ok: true, value: [] } as const;
+
+/**
+ * H224: the guidance of Hosting readiness (`advertisementNext`, H176 and H227) for a machine that is not on the recent
+ * Compose list. The Hub operator acts first while the Hub work switch is off; else the machine owner of a Linux record
+ * acts. A record that is not Linux gets no machine-owner step and the Linux-only limit.
+ */
+export function advertisementGuide(machine: Pick<Machine, 'id' | 'os' | 'work'>): AdvertisementGuide {
+  const next = advertisementNext(machine, NOT_LISTED);
+  const steps = setupSteps(machine.id);
+  let step: SetupStep | null = null;
+  if (next.hubWorkOff) step = steps.hubWork;
+  else if (next.machineOwner) step = steps.compose;
+  return { step, limit: next.linuxOnly ? LINUX_ONLY : null };
 }

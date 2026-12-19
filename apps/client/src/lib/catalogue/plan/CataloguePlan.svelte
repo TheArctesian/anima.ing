@@ -4,7 +4,7 @@
   import SetupStep from '$lib/hosting/readiness/SetupStep.svelte';
   import type { RecipeReview } from './review.svelte';
   import { portName } from './requirements';
-  import { advertisementStep, readStep } from './setup';
+  import { advertisementGuide, readStep } from './setup';
   import type { CatalogueCalls } from '../api';
   import type { CatalogueMachine } from '../runs';
 
@@ -101,7 +101,9 @@
             {composeLabel}
             {#if advertised.state !== 'observed'} <code>{advertised.code}</code>
             {:else if !advertised.value}
-              <p class="next"><SetupStep step={advertisementStep(plan.work?.onInHub === false, plan.machineId)} /></p>
+              {@const guide = advertisementGuide({ id: plan.machineId, os: plan.os, work: plan.work })}
+              {#if guide.step !== null}<p class="next"><SetupStep step={guide.step} /></p>{/if}
+              {#if guide.limit !== null}<p class="next">{guide.limit}</p>{/if}
             {/if}
             {#if advertised.readAt !== null}<p class="time">Hub targets read at <time datetime={advertised.readAt}>{timestamp(advertised.readAt)}</time></p>{/if}
           </dd>

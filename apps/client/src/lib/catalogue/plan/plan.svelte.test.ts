@@ -159,8 +159,9 @@ it('H164 ignores a late plan after changing machines and returning to the first'
 it('H224: each plan refusal that a setup step corrects links to that step of the same machine, and no other', async () => {
   const ssh = { enabled: true, credentialStored: true, hostKey: { algorithm: 'ssh-ed25519' } };
   const cedar = { ...fixture.refused, id: 'cafecafe-0000-4000-8000-000000000011', name: 'Cedar', ssh: { ...ssh, credentialStored: false, hostKey: null } };
-  const dock = { ...fixture.refused, id: 'cafecafe-0000-4000-8000-000000000012', name: 'Dock', ssh, work: { onInHub: false } };
-  const devices = [cedar, dock, fixture.refused];
+  const dock = { ...fixture.refused, id: 'cafecafe-0000-4000-8000-000000000012', name: 'Dock', ssh, work: { onAtMachine: true, onInHub: false, heldOffUntil: null } };
+  const elm = { ...fixture.refused, id: 'cafecafe-0000-4000-8000-000000000013', name: 'Elm', os: 'MACOS' };
+  const devices = [cedar, dock, elm, fixture.refused];
   const { hub } = syntheticHub({
     device: ({ id }: { id: string }) => devices.find((machine) => machine.id === id) ?? null,
     containers: ({ deviceId }: { deviceId: string }) => {
@@ -189,4 +190,6 @@ it('H224: each plan refusal that a setup step corrects links to that step of the
     ['Hub operator · Review device work settings', `/devices/${dock.id}#overview-work`],
   ]);
   expect(await steps(fixture.refused)).toEqual([['Machine owner · Check Hosting and the applications program on this machine.', null]]);
+  // H227: the Hub takes container work only from Linux, so the owner of a Mac record gets no step.
+  expect(await steps(elm)).toEqual([['Hosting takes container work only from Linux machines now.', null]]);
 });
