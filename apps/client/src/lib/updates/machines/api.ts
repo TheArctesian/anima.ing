@@ -1,5 +1,5 @@
 import { graphql } from '$lib/hub/generated';
-import type { MachineUpdatesQuery, UpdateAutomatically, UpdateWindowInput } from '$lib/hub/generated/graphql';
+import type { MachineUpdatesQuery, RolloutPlanQuery, UpdateAutomatically, UpdateWindowInput } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
 
 // The fragment is only read by codegen, which inlines it into the documents that spread it.
@@ -77,6 +77,24 @@ const MACHINE_UPDATES = graphql(`
             tries
             held
           }
+        }
+      }
+    }
+  }
+`);
+
+// The steps that a start would keep now, planned by the hub with the rule of startRollout (OD-W72 of daemon-and-hub-update-plan.md).
+const ROLLOUT_PLAN = graphql(`
+  query RolloutPlan($version: String!, $firstDeviceId: ID) {
+    rolloutPlan(version: $version, firstDeviceId: $firstDeviceId) {
+      version
+      refusal
+      steps {
+        machines {
+          deviceId
+          deviceName
+          connected
+          hubComputer
         }
       }
     }
@@ -161,6 +179,7 @@ export type Machine = MachineUpdatesQuery['devices']['edges'][number]['node'];
 export type MachineUpdate = NonNullable<Machine['update']>;
 export type UpdateSetting = Updates['setting'];
 export type UpdateWindow = NonNullable<UpdateSetting['window']>;
+export type RolloutPlan = RolloutPlanQuery['rolloutPlan'];
 export type { UpdateAutomatically, UpdateWindowInput };
 
 export interface MachineUpdatesRead {
@@ -170,6 +189,7 @@ export interface MachineUpdatesRead {
 
 export interface MachineUpdatesApi {
   read(): Promise<HubResult<MachineUpdatesRead>>;
+  plan(version: string, firstDeviceId: string | null): Promise<HubResult<RolloutPlan>>;
   start(version: string, firstDeviceId: string | null): Promise<HubResult<Rollout>>;
   pause(id: string, paused: boolean): Promise<HubResult<Rollout>>;
   stop(id: string): Promise<HubResult<Rollout>>;
@@ -187,6 +207,7 @@ export function machineUpdatesApi(hub: Hub): MachineUpdatesApi {
   return {
     read: async () =>
       mapValue(await hub.request(MACHINE_UPDATES, {}), (value) => ({ updates: value.updates, machines: value.devices.edges.map((edge) => edge.node) })),
+    plan: async (version, firstDeviceId) => mapValue(await hub.request(ROLLOUT_PLAN, { version, firstDeviceId }), (value) => value.rolloutPlan),
     start: async (version, firstDeviceId) => mapValue(await hub.request(START_ROLLOUT, { version, firstDeviceId }), (value) => value.startRollout),
     pause: async (id, paused) => mapValue(await hub.request(PAUSE_ROLLOUT, { id, paused }), (value) => value.pauseRollout),
     stop: async (id) => mapValue(await hub.request(STOP_ROLLOUT, { id }), (value) => value.stopRollout),

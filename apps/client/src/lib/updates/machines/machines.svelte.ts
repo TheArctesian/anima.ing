@@ -1,5 +1,5 @@
 import type { HubResult } from '$lib/hub/hub';
-import type { Machine, MachineUpdate, MachineUpdatesApi, Rollout, UpdateAutomatically, UpdateSetting, Updates, UpdateWindowInput } from './api';
+import type { Machine, MachineUpdate, MachineUpdatesApi, Rollout, RolloutPlan, UpdateAutomatically, UpdateSetting, Updates, UpdateWindowInput } from './api';
 import { afterEnd } from './rollout/rollout';
 
 /**
@@ -52,6 +52,8 @@ export class MachineUpdates {
     return this.#refreshAfter(result);
   }
 
+  /** The steps that a start would keep now; a read, so it changes nothing here (OD-W72). */
+  plan = async (version: string, firstDeviceId: string | null): Promise<HubResult<RolloutPlan>> => this.#api.plan(version, firstDeviceId);
   start = async (version: string, firstDeviceId: string | null): Promise<HubResult<Rollout>> => this.#changeRollout(await this.#api.start(version, firstDeviceId));
   pause = async (id: string, paused: boolean): Promise<HubResult<Rollout>> => this.#changeRollout(await this.#api.pause(id, paused));
   stop = async (id: string): Promise<HubResult<Rollout>> => this.#changeRollout(await this.#api.stop(id));
