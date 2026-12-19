@@ -1,0 +1,64 @@
+{
+  "id": "immich",
+  "name": "Immich",
+  "description": "A library of your photos and videos, with the backup of the photos of your phone, a search by what a photo shows and the recognition of faces. A machine learning service does the search and the faces on the processor of the machine; this entry has no hardware acceleration.",
+  "version": "4.0.0",
+  "author": "Immich",
+  "tags": ["photos", "videos", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://docs.immich.app/install/docker-compose",
+  "icon_url": null,
+  "anima": {
+    "images": [
+      {
+        "service": "immich-server",
+        "image": "ghcr.io/immich-app/immich-server@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0",
+        "tag": "v4.0.0",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "immich-machine-learning",
+        "image": "ghcr.io/immich-app/immich-machine-learning@sha256:bf48002b2d1a0e0a63fd4c9d9f43e554fc92c3f488bcf11952f3efe33fb5ca87",
+        "tag": "v4.0.0",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "redis",
+        "image": "docker.io/valkey/valkey@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7",
+        "tag": "9.1.3",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "database",
+        "image": "ghcr.io/immich-app/postgres@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3",
+        "tag": "19-vectorchord1.5.0",
+        "resolved": "2026-12-19"
+      }
+    ],
+    "marks": [],
+    "exceptions": [
+      { "exception": "init-capabilities", "services": ["redis", "database"] }
+    ],
+    "volumes": [
+      { "volume": "library", "copy": "files" },
+      { "volume": "cache", "copy": "files" },
+      { "volume": "model-cache", "copy": "cache" },
+      { "volume": "pgdata", "copy": "postgresql" }
+    ],
+    "generated": ["DB_PASSWORD"],
+    "needs": {"memory_mib": 6144},
+    "paid_hosting": {"license": "AGPL-3.0", "allowed": true, "note": "A changed program offers its source to its users (section 13 of the licence).", "read": "2026-12-19"},
+    "test": {
+      "service": "immich-server",
+      "port": 2283,
+      "reach": "http",
+      "path": "/api/server/ping",
+      "statuses": [200],
+      "body": "pong",
+      "limit_seconds": 600
+    },
+    "pinned": "2026-12-19",
+    "last_test": { "result": "not-tested" }
+  }
+}
