@@ -5,7 +5,7 @@
 )]
 
 use async_graphql::{Enum, Object};
-use catalogue::entry::{Optional, Origin, Publisher};
+use catalogue::entry::{Gpu, Needs, Optional, Origin, PaidHosting, Publisher};
 
 /// A published port and its protocols: a port on the network (`CatalogueNetworkPort`) or a
 /// stream that a route of task H40 can carry (`CatalogueStream`).
@@ -95,6 +95,76 @@ impl GeneratedFrom<'_> {
     }
 
     /// The day (`YYYY-MM-DD`) of the data of the publisher that the entry was made from.
+    async fn read(&self) -> &str {
+        &self.0.read
+    }
+}
+
+/// Whether an application uses a graphics processor (K1 `CatalogueGpu`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Enum)]
+#[graphql(name = "CatalogueGpu")]
+pub enum GpuUse {
+    None,
+    Optional,
+    Required,
+}
+
+impl From<Gpu> for GpuUse {
+    fn from(gpu: Gpu) -> Self {
+        match gpu {
+            Gpu::None => Self::None,
+            Gpu::Optional => Self::Optional,
+            Gpu::Required => Self::Required,
+        }
+    }
+}
+
+/// The least that a machine gives an application (HOST-058).
+pub struct EntryNeeds<'a>(pub &'a Needs);
+
+#[Object(name = "CatalogueNeeds")]
+impl EntryNeeds<'_> {
+    /// System memory, in MiB.
+    async fn memory_mib(&self) -> u32 {
+        self.0.memory_mib
+    }
+
+    /// Free disk, in GiB; null when the upstream project names none.
+    async fn disk_gib(&self) -> Option<u32> {
+        self.0.disk_gib
+    }
+
+    async fn gpu(&self) -> GpuUse {
+        self.0.gpu.into()
+    }
+
+    /// Video memory, in MiB; null when the entry names none.
+    async fn gpu_memory_mib(&self) -> Option<u32> {
+        self.0.gpu_memory_mib
+    }
+}
+
+/// The licence of the upstream project, as a person read it (HOST-059).
+pub struct EntryPaidHosting<'a>(pub &'a PaidHosting);
+
+#[Object(name = "CataloguePaidHosting")]
+impl EntryPaidHosting<'_> {
+    /// The SPDX identifier of the licence, or its own name.
+    async fn license(&self) -> &str {
+        &self.0.license
+    }
+
+    /// True when the licence lets Anima.ing run the application for a fee, on Anima Cloud.
+    async fn allowed(&self) -> bool {
+        self.0.allowed
+    }
+
+    /// A condition in words; null when there is none.
+    async fn note(&self) -> Option<&str> {
+        self.0.note.as_deref()
+    }
+
+    /// The day (`YYYY-MM-DD`) of the read of the licence file.
     async fn read(&self) -> &str {
         &self.0.read
     }

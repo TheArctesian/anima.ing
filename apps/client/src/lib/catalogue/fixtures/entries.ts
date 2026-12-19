@@ -51,6 +51,8 @@ function entry(id: string, name: string, changes: Partial<CatalogueEntry>): Cata
     environmentVariables: ['SECRET_KEY', 'PORT'],
     composeFile: 'services:\n  app:\n    image: example/app@sha256:0\n',
     digests: ['sha256:0'],
+    needs: null,
+    paidHosting: null,
     ...changes,
   };
 }
