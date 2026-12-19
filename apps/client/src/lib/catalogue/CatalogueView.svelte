@@ -49,7 +49,7 @@
     if (button?.isConnected) button.focus();
   }
 
-  const machineFits = $derived(shown === null ? [] : fits(shown, machines));
+  const machineFits = $derived(shown === null ? [] : fits(shown, machines, store.hardware));
 </script>
 
 <section class="catalogue" aria-label="Catalogue">
