@@ -25,14 +25,14 @@ const STALE: &str = "DAEMON_STALE";
 /// The separate version read of one machine.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) struct DaemonReading {
+pub(super) struct DaemonReport {
     daemon_version: Observation<String>,
-    /// The K1 `DaemonNeed`, only beside a stale version: a fresh report shows that the daemon
-    /// holds its token, so a need beside it is older than that report (R-364).
+    /// The K1 `DaemonNeed`, only beside `DAEMON_STALE`, the state whose correction it names (T5
+    /// of H176). Beside a fresh report it shows once that report goes stale, within 25 s (R-364).
     daemon_need: Option<String>,
 }
 
-impl DaemonReading {
+impl DaemonReport {
     const fn alone(daemon_version: Observation<String>) -> Self {
         Self {
             daemon_version,
@@ -59,7 +59,7 @@ fn unavailable(code: &'static str, reason: &str) -> Observation<String> {
 }
 
 /// Keep this read independent so an older Hub cannot hide the rest of readiness.
-pub(super) async fn read(hub: &Hub, id: &str) -> DaemonReading {
+pub(super) async fn read(hub: &Hub, id: &str) -> DaemonReport {
     let result = hub
         .run::<HostingDaemonVersion>(Variables { id: id.to_owned() })
         .await;
@@ -67,16 +67,16 @@ pub(super) async fn read(hub: &Hub, id: &str) -> DaemonReading {
         Ok(response) => response,
         Err(error) => {
             let code = Failure::from(error).code();
-            return DaemonReading::alone(unavailable(code, "Daemon version unavailable."));
+            return DaemonReport::alone(unavailable(code, "Daemon version unavailable."));
         }
     };
     let Some(device) = response.device.filter(|device| device.id == id) else {
-        return DaemonReading::alone(unavailable("NOT_FOUND", "Machine unavailable."));
+        return DaemonReport::alone(unavailable("NOT_FOUND", "Machine unavailable."));
     };
     let need = device.daemon_need.as_ref().map(enum_name);
     let daemon_version = version(device);
     let stale = matches!(daemon_version, Observation::Unavailable { code: STALE, .. });
-    DaemonReading {
+    DaemonReport {
         daemon_version,
         daemon_need: need.filter(|_| stale),
     }

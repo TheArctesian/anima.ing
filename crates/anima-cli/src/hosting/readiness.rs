@@ -73,7 +73,7 @@ pub struct Readiness {
     compose_advertisement: Observation<bool>,
     daemon_tools: Observation<ToolReport>,
     #[serde(flatten)]
-    daemon: version::DaemonReading,
+    daemon: version::DaemonReport,
 }
 
 #[derive(Debug, Serialize)]

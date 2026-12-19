@@ -65,7 +65,7 @@ export function versionDetail(report: HubResult<VersionReport> | null): { text: 
 
 /**
  * H223, R-364: beside a stale version, the words for the person at the machine whose daemon waits in the Keychain.
- * A fresh report shows that the daemon holds its token, so a need beside it is older than that report.
+ * Only beside `DAEMON_STALE`, the state whose correction it names (T5 of H176); beside a fresh report it shows once that report goes stale, within 25 s.
  * `here` is the device of the computer that shows the panel, when the app knows it.
  */
 export function staleNeedLine(report: HubResult<VersionReport> | null, name: string, here: string | null): string | null {
