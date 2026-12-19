@@ -676,6 +676,7 @@ type DeviceUpdate {
 
 "The setting \"Update automatically\" (ROL-046). MACHINES_AND_HUB also updates the hub when stage C is built (R-895); today it acts as MACHINES."
 enum UpdateAutomatically {
+  "The hub starts no rollout by itself, and an open automatic rollout starts no new step; its started step ends as it would, and it goes on in its window when the setting is on again (OD-W74). A rollout that a person started is not held."
   OFF
   MACHINES
   MACHINES_AND_HUB

@@ -9,8 +9,8 @@ use super::{
     Batch, NEW, fixture_device, hold_new, pass, push, rollouts, start_time, started, version,
 };
 use crate::fleet::rollout::{
-    Window,
-    store::{self, Automatically, Begun, Opening, Setting},
+    Automatically, Window,
+    store::{self, Begun, Opening, Setting},
 };
 
 /// "Machines", with a window of 1 hour each day that opens at the time of day of `opens`.

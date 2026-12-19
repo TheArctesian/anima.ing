@@ -14,7 +14,7 @@ pub use rollouts::{
     Begun, Mark, Opening, Recorded as RecordedRollout, StepMark, any_open, begin, by_id,
     ever_started, mark, mark_step, newest,
 };
-pub use setting::{Automatically, Fault, HostRead, Setting, read, write, write_read};
+pub use setting::{Fault, HostRead, Setting, read, write, write_read};
 
 use super::model::Cause;
 
