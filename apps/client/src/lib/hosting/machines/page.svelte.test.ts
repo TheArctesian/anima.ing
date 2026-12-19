@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fakeAdd } from '$lib/application-routes/adding/tests/adding.fixture';
 import { fakeCalls as fakeRoutes, route } from '$lib/application-routes/tests/routes.fixture';
 import { fakeCalls as fakeCatalogue } from '$lib/containers/containers.fixture';
+import { WORK_CARD } from '$lib/devices/work/place';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import type { HubResult } from '$lib/hub/hub';
 import type { DeviceMetricsView, MetricRange } from '$lib/metrics/api';
@@ -238,7 +239,7 @@ it('H176 asks the Hub operator first when the Hub work switch withholds the Comp
   expect(readiness?.textContent).toContain('The Hub lists no advertisement while its work setting for this device is off.');
   expect(nextSteps()).toEqual(['Hub operator · Review device work settings']);
   // H229: the device page test "opened at #overview-work ..." proves that this target holds the switch Takes work.
-  expect(readiness?.querySelector('a[href$="/devices/m-pop#overview-work"]')?.textContent).toBe('Review device work settings');
+  expect(readiness?.querySelector(`a[href$="/devices/m-pop#${WORK_CARD}"]`)?.textContent).toBe('Review device work settings');
 });
 
 it('H176 gives the machine owner no Hosting step for a build switch that is off on the machine', async () => {

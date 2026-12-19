@@ -5,6 +5,7 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { MachineWorkCalls } from '$lib/devices/work/api';
   import { MachineWorkState } from '$lib/devices/work/work.svelte';
+  import { WORK_CARD } from '$lib/devices/work/place';
   import '../geometry.css';
   import { EXCLUDED_HINT, TAKES_WORK, canExclude, clockTime, workLine } from './work';
 
@@ -12,7 +13,7 @@
     calls: MachineWorkCalls;
     deviceId: string;
     now: () => Date;
-    /** True when the page was opened at `#overview-work`: the card's heading takes focus. */
+    /** True when the page was opened at the fragment `WORK_CARD`: the card's heading takes focus. */
     reveal?: boolean;
   }
 
@@ -34,8 +35,8 @@
 </script>
 
 <!-- The switch "takes work" of the machine in the hub, and the exclusion from unnamed work (USE-004, USE-008, ROU-006). -->
-<section class="overview-card work" aria-labelledby="overview-work" aria-busy={machine.phase === 'loading' || machine.busy}>
-  <h2 id="overview-work" class="overview-card-title" tabindex="-1" bind:this={heading}><Icon name="carbon:tool-kit" />Work</h2>
+<section class="overview-card work" aria-labelledby={WORK_CARD} aria-busy={machine.phase === 'loading' || machine.busy}>
+  <h2 id={WORK_CARD} class="overview-card-title" tabindex="-1" bind:this={heading}><Icon name="carbon:tool-kit" />Work</h2>
   <p class="lead">{TAKES_WORK}</p>
   <ul>
     <li>

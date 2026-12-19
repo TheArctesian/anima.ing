@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { WORK_CARD } from '$lib/devices/work/place';
 import { button, current, settle, show, unmountPage } from './harness/page.harness';
 import { ID, OTHER_ID, answers, beatsPage, check, device, event, heartbeat, route, session } from './page.fixture.svelte';
 
@@ -104,12 +105,14 @@ describe('6.7 tabs (D-9, D-10)', () => {
 
 // The Hosting readiness step `work_off_in_hub` links here, in the CLI, MCP and the Machines panel.
 describe('Overview Work card link (USE-004)', () => {
-  const daemonWithWorkOff = () =>
-    answers({ Device: { device: device({ metricsSource: 'DAEMON' }) }, MachineWork: { device: { work: { onAtMachine: true, onInHub: false, heldOffUntil: null, excluded: false } } } });
-  const workCardHeading = () => document.querySelector<HTMLElement>('#overview-work');
+  const withWorkOff = (metricsSource: 'DAEMON' | 'SSH') =>
+    answers({ Device: { device: device({ metricsSource }) }, MachineWork: { device: { work: { onAtMachine: true, onInHub: false, heldOffUntil: null, excluded: false } } } });
+  const daemonWithWorkOff = () => withWorkOff('DAEMON');
+  const workCardHeading = () => document.getElementById(WORK_CARD);
+  const deviceDetails = () => [...document.querySelectorAll('details')].find((one) => one.querySelector('summary')?.textContent === 'Device details');
 
   it('H229: opened at #overview-work, the Overview opens Device details and puts focus on the Work card, which holds the switch Takes work', async () => {
-    await show(daemonWithWorkOff(), '#overview-work');
+    await show(daemonWithWorkOff(), `#${WORK_CARD}`);
     expect(document.activeElement).toBe(workCardHeading());
     expect(workCardHeading()?.closest('details')?.open).toBe(true);
     const switches = [...(workCardHeading()?.closest('section')?.querySelectorAll('[role="switch"]') ?? [])];
@@ -121,6 +124,13 @@ describe('Overview Work card link (USE-004)', () => {
     await show(daemonWithWorkOff());
     expect(workCardHeading()?.closest('details')?.open).toBe(false);
     expect(document.activeElement).not.toBe(workCardHeading());
+  });
+
+  it('H229: without daemon metrics there is no Work card, so #overview-work neither opens Device details nor moves focus', async () => {
+    await show(withWorkOff('SSH'), `#${WORK_CARD}`);
+    expect(workCardHeading()).toBeNull();
+    expect(deviceDetails()?.open).toBe(false);
+    expect(document.activeElement).toBe(document.body);
   });
 });
 

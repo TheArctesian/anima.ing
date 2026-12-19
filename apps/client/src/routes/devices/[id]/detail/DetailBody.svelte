@@ -20,6 +20,7 @@
   import { readiness } from '$lib/code/mobile/setup/readiness';
   import { osUpdatesApi } from '$lib/os-updates/api';
   import { machineWorkApi } from '$lib/devices/work/api';
+  import { WORK_CARD } from '$lib/devices/work/place';
   import { readKept } from '$lib/hosted/kept/api';
   import { metricsApi } from '$lib/metrics/api';
   import { useHub } from '$lib/hub/context';
@@ -236,7 +237,7 @@
             onSection={settings}
             readKept={() => readKept(hub)}
             {work}
-            revealWork={page.url.hash === '#overview-work'}
+            revealWork={page.url.hash === `#${WORK_CARD}`}
             readCode={['MACOS', 'LINUX', 'WINDOWS'].includes(device.os ?? '') ? () => readiness(hub, id, device.os === 'LINUX') : undefined}
             osUpdates={device.os === 'LINUX' && device.host.toLowerCase().startsWith('fd41:4e49:4d41:') ? osUpdates : undefined}
             checksSummary={phone ? phoneChecks : undefined}
