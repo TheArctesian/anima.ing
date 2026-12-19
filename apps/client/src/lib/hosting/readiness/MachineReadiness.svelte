@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import { thisComputerDevice } from '$lib/desktop/daemon/state.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import { WORK_CARD } from '$lib/devices/work/place';
   import type { Machine } from '../api';
   import type { MachinePageStore } from '../machines/page.svelte';
   import { composeAdvertisement, refusalCode, savedSetupText, staleNeedLine, versionDetail } from './observations';
@@ -73,7 +74,7 @@
         {:else}
           <dd>Device {machine.work.onAtMachine ? 'on' : 'off'} · Hub {machine.work.onInHub ? 'on' : 'off'}</dd>
           {#if hubWorkOff}
-            <dd class="next">Hub operator · <a href={resolve(`${devicePath}?tab=settings#daemon`)}>Review device work settings</a></dd>
+            <dd class="next">Hub operator · <a href={resolve(`${devicePath}#${WORK_CARD}`)}>Review device work settings</a></dd>
           {/if}
           {#if machine.work.heldOffUntil != null}<dd class="secondary">Hold until <time datetime={machine.work.heldOffUntil}>{machine.work.heldOffUntil}</time></dd>{/if}
         {/if}
