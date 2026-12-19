@@ -128,6 +128,51 @@ async fn h224_the_comparison_names_the_setup_only_of_a_machine_whose_record_was_
 }
 
 #[tokio::test]
+async fn h224_an_offline_machine_with_no_advertisement_names_its_setup_for_the_compose_row() {
+    let h = hub().await;
+    let scenario = fixture();
+    h.answer(
+        "CataloguePlanRecipe",
+        data(json!({"catalogueEntry": scenario["recipe"]})),
+    );
+    h.answer(
+        "HostingReadinessDevice",
+        data(json!({"device": scenario["machine"]})),
+    );
+    h.answer(
+        "HostingReadinessDevice",
+        data(json!({"device": scenario["refused"]})),
+    );
+    h.answer(
+        "ApplicationApplyTargets",
+        data(json!({"applicationApplyTargets": []})),
+    );
+    h.answer_device(
+        "CataloguePlanInventory",
+        B,
+        data(json!({"containers": scenario["containers"]})),
+    );
+    let output = anima(&h, &["catalogue", "plan", "relay", A, "--also", B]).await;
+    assert_eq!(output.code, 0, "{output:?}");
+    // A is offline, so its Docker row has no step, but its Compose row has the H69 step.
+    let pointers: Vec<_> = output
+        .stdout
+        .lines()
+        .filter(|line| line.split_whitespace().next() == Some("Setup"))
+        .map(|line| line.trim_start_matches("Setup").trim())
+        .collect();
+    assert_eq!(
+        pointers,
+        [
+            format!("anima hosting setup {A}"),
+            format!("anima hosting setup {B}")
+        ],
+        "{}",
+        output.stdout
+    );
+}
+
+#[tokio::test]
 async fn h134_invalid_selection_never_reaches_the_recipe_or_machine() {
     let h = hub().await;
     let result = anima(

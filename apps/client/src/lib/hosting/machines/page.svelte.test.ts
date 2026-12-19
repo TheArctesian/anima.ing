@@ -189,6 +189,20 @@ it('HSE-018, HSE-022: Install here opens the catalogue picker with this machine 
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Install on pop-os');
 });
 
+it('H224: Install here on a machine that SSH blocks links its fit to the SSH step of the same machine', async () => {
+  hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'm-pop', name: 'pop-os', state: 'UP',
+    setup: { enabled: true, credentialStored: false, acceptedHostKey: true } }] });
+  await open();
+  button('Install here')?.click();
+  await settle();
+  const dialog = document.querySelector('[role="dialog"]');
+  [...(dialog?.querySelectorAll<HTMLButtonElement>('.entries button') ?? [])].find((each) => each.textContent.includes('PostgreSQL'))?.click();
+  await settle();
+  const fit = dialog?.querySelector('.fits li');
+  expect(fit?.querySelector('.why')?.textContent).toBe('Anima holds no SSH credential for this device.Hub operator · Open SSH settings');
+  expect(fit?.querySelector('a')?.getAttribute('href')).toBe('/devices/m-pop?tab=settings&section=ssh');
+});
+
 it('HSE-018, PULL-001: Pull a model here opens the pull dialog with this machine chosen, and pulls to it', async () => {
   await open();
   button('Pull a model here')?.click();
