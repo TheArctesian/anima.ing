@@ -62,6 +62,7 @@ function syntheticHub() {
         return fixture.containers;
       },
       applicationApplyTargets: () => [fixture.machine],
+      capabilities: () => [],
     };
     return Promise.resolve(Response.json(graphqlSync({ schema, source: wire.query, variableValues: wire.variables, rootValue })));
   };
@@ -103,7 +104,7 @@ it('H73: the selected recipe and machine read observed ports separately from Ins
     if (plan === null || select == null) throw new Error('Target plan and machine choice must be visible.');
     const read = button(plan, 'Read plan');
     expect(read.getAttribute('aria-disabled')).toBe('true');
-    expect(seen).toEqual([['CatalogueEntries', {}]]);
+    expect(seen).toEqual([['CatalogueEntries', {}], ['CatalogueHardware', {}]]);
 
     choose(select, fixture.machine.id);
     expect(button(document, 'Install on Atlas').getAttribute('aria-disabled')).toBe('true');
@@ -119,7 +120,7 @@ it('H73: the selected recipe and machine read observed ports separately from Ins
     expect(plan.textContent).toContain('Required · machine setting unchecked');
     expect(plan.textContent).not.toContain('synthetic-bind-canary');
     expect(plan.querySelectorAll('time')).toHaveLength(4);
-    expect(seen.slice(1)).toEqual([['CatalogueOverrideDiscovery', { id: entry.id }], ...requests(fixture.machine.id)]);
+    expect(seen.slice(2)).toEqual([['CatalogueOverrideDiscovery', { id: entry.id }], ...requests(fixture.machine.id)]);
     expect(document.querySelector('a[href*="catalogue/settings"]')).toBeNull();
 
     choose(select, fixture.refused.id);
@@ -132,7 +133,7 @@ it('H73: the selected recipe and machine read observed ports separately from Ins
     });
     expect(plan.textContent).toContain('FORBIDDEN');
     expect(plan.textContent).not.toContain('No matching Docker-published port');
-    expect(seen.slice(6)).toEqual(requests(fixture.refused.id));
+    expect(seen.slice(7)).toEqual(requests(fixture.refused.id));
   } finally {
     await unmount(view);
   }
