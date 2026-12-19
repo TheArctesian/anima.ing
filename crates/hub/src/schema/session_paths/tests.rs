@@ -40,12 +40,12 @@ fn node(of: Option<DeviceId>, path: VpnPath, relay: Option<&str>) -> VpnNode {
     }
 }
 
-fn relayed(network: SessionNetwork, relay: &str) -> Option<Route> {
-    Some(Route {
+fn relayed(network: SessionNetwork, relay: &str) -> Route {
+    Route {
         path: SessionPath::Relayed,
         network,
         relay: Some(relay.to_owned()),
-    })
+    }
 }
 
 #[test]
@@ -54,7 +54,10 @@ fn ra_067_a_relayed_device_of_the_link_names_its_relay() {
         path: LinkPath::Relayed,
         relay: Some("fra".to_owned()),
     };
-    assert_eq!(link_route(route), relayed(SessionNetwork::Link, "fra"));
+    assert_eq!(
+        link_route(route),
+        Some(relayed(SessionNetwork::Link, "fra"))
+    );
 }
 
 #[test]
@@ -79,7 +82,7 @@ fn ra_067_the_vpn_gives_the_node_of_the_device_and_a_peer_relay_counts_as_relaye
         node(Some(device(1)), VpnPath::PeerRelay, Some("ams")),
     ];
     let route = vpn_route(&nodes, &[], device(1), None);
-    assert_eq!(route, relayed(SessionNetwork::Vpn, "ams"));
+    assert_eq!(route, Some(relayed(SessionNetwork::Vpn, "ams")));
 }
 
 #[test]
@@ -95,7 +98,7 @@ fn ra_067_a_device_with_no_node_of_its_own_takes_the_router_of_its_site() {
     }];
     assert_eq!(
         vpn_route(&nodes, &sites, device(1), Some(site)),
-        relayed(SessionNetwork::Vpn, "nyc")
+        Some(relayed(SessionNetwork::Vpn, "nyc"))
     );
     assert_eq!(vpn_route(&nodes, &sites, device(1), None), None);
 }

@@ -1,9 +1,10 @@
 //! The path of a live session from the link (LNK-006) and the VPN (VPN-005), for the sessions
 //! domain, which imports neither (RA-067, TRL-005).
 
-use std::{net::IpAddr, path::PathBuf};
+use std::{net::IpAddr, path::PathBuf, sync::Arc};
 
 use crate::{
+    config::Config,
     fleet::{
         link::{self, LinkPath, LinkRoute},
         sessions::{Route, SessionNetwork, SessionPath, SessionPaths},
@@ -13,9 +14,17 @@ use crate::{
 };
 
 /// The link's control socket, when the hub has a link, and the hub's one VPN picture.
-pub(super) struct LinkAndVpn {
-    pub(super) control: Option<PathBuf>,
-    pub(super) vpn: vpn::Feed,
+struct LinkAndVpn {
+    control: Option<PathBuf>,
+    vpn: vpn::Feed,
+}
+
+/// The paths that `Session.quality` reads, from the hub's link and its one VPN feed.
+pub(super) fn of(config: &Config, vpn: &vpn::Feed) -> Arc<dyn SessionPaths> {
+    Arc::new(LinkAndVpn {
+        control: config.link_control.clone(),
+        vpn: vpn.clone(),
+    })
 }
 
 #[async_trait::async_trait]

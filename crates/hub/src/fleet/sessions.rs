@@ -42,11 +42,11 @@ use model::Desktop;
 pub use end::Actor;
 pub(crate) use end::DeviceSessions;
 pub use files::{FilesMutation, files_router};
+pub use graphql::quality::{Route, SessionNetwork, SessionPath, SessionPaths};
 pub use live::{EndCause, Live, LiveQuality, Redeemed, Refused, Tunnel};
 pub use model::{
     EndReason, FieldError, Protocol, Session, SessionChange, SessionEnd, UnknownValue,
 };
-pub use graphql::quality::{Route, SessionNetwork, SessionPath, SessionPaths};
 pub use quality::QualityNumbers;
 pub use serving::Serving;
 pub use start::{DEFAULT_DPI, DisplayRequest, StartRequest, Waking, start};

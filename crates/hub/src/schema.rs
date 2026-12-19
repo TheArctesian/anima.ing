@@ -163,10 +163,7 @@ fn schema_builder(dependencies: Dependencies) -> Builder {
         sign_in_copies,
         file_turns: _,
     } = dependencies;
-    let paths: Arc<dyn sessions::SessionPaths> = Arc::new(session_paths::LinkAndVpn {
-        control: config.link_control.clone(),
-        vpn: vpn_feed.clone(),
-    });
+    let paths = session_paths::of(&config, &vpn_feed);
     let builder = harden(
         Schema::build(
             Query::default(),
