@@ -7,7 +7,7 @@ use sqlx::PgPool;
 use super::super::{
     Error,
     aim::{Planned, again_spent, aiming},
-    instruction::{Aim, Instruction, instruction},
+    instruction::{Instruction, instruction},
     model::Release,
     store,
 };
@@ -50,8 +50,7 @@ pub async fn instruct(
         .map(|held| held.release)
         .collect();
     let told = aim.and_then(|aim| instruction(&machine, aim, &held));
-    let sends_again = matches!(aim, Some(Aim::Forward { again: true, .. }))
-        && told.is_some_and(|told| told.again);
+    let sends_again = told.is_some_and(|told| told.again);
     store::told(
         db,
         device,

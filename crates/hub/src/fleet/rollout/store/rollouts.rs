@@ -162,6 +162,20 @@ pub async fn newest(db: &PgPool) -> Result<Vec<Recorded>, sqlx::Error> {
     with_steps(&mut conn, heads).await
 }
 
+/// True when a rollout of `version` ever started, by a press or by the hub, also one that is older
+/// than the rollouts that [`newest`] reads: the hub starts a version by itself only when none did
+/// (ROL-050).
+///
+/// # Errors
+///
+/// The database failed.
+pub async fn ever_started(db: &PgPool, version: Version) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM rollout.rollouts WHERE version = $1)")
+        .bind(version.to_string())
+        .fetch_one(db)
+        .await
+}
+
 /// One rollout, locked for the change of its transaction.
 ///
 /// # Errors
@@ -278,7 +292,8 @@ pub enum Mark {
     Finished,
 }
 
-/// Keeps one change of where the rollout `id` is.
+/// Keeps one change of where the rollout `id` is; a stop and a rollback also forget the version
+/// that the hub told the machines of the rollout (ROL-027).
 ///
 /// # Errors
 ///
@@ -311,7 +326,10 @@ pub async fn mark(
         Mark::HaltedFor(device) => query.bind(now).bind(device),
         _ => query.bind(now),
     };
-    query.execute(conn).await?;
+    query.execute(&mut *conn).await?;
+    if matches!(change, Mark::Stopped | Mark::RolledBack) {
+        super::machines::forget_told(conn, id).await?;
+    }
     Ok(())
 }
 
