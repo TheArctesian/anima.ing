@@ -11,7 +11,7 @@ use base64::Engine as _;
 use guac_protocol::Instruction;
 
 use crate::screen::{Area, Changes, Moved, OutsideScreen, Screen};
-pub use pacing::{Next, Pace, Pacing};
+pub use pacing::{Lag, Next, Pace, Pacing};
 use picture::Picture;
 
 /// `GUAC_COMP_OVER`: draw over what the layer holds.
@@ -69,6 +69,14 @@ pub fn frame(
     }
     frame.push(Instruction::new("sync", [timestamp.to_string()]));
     Ok(frame)
+}
+
+/// `lag` (K4 Section 4, RA-067): the round trip and the processing lag of [`Pacing::lag`], in whole
+/// milliseconds. guacd sends no such instruction, and guacamole-common-js ignores it.
+#[must_use]
+pub fn lag(lag: Lag) -> Instruction {
+    let ms = |time: std::time::Duration| time.as_millis().to_string();
+    Instruction::new("lag", [ms(lag.round_trip), ms(lag.processing)])
 }
 
 /// `copy`: the client moves pixels it already shows.

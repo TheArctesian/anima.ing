@@ -1,4 +1,5 @@
 mod budget;
+mod lag;
 mod pacing;
 
 use anima_gateway::frames::{Formats, frame};

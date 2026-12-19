@@ -46,7 +46,7 @@ impl Picture {
     }
 
     pub(super) fn drawn(&mut self, timestamp: &str) {
-        self.pacing.answered(timestamp);
+        self.pacing.answered(timestamp, self.started.elapsed());
     }
 
     pub(super) fn set_view(&mut self, view: (usize, usize)) {
@@ -69,21 +69,34 @@ impl Picture {
         (on_wire(x), on_wire(y))
     }
 
+    /// The next frame when one may go, and the report of the client's lag when one is due (RA-067).
     pub(super) async fn send_frame<S>(&mut self, hub: &mut Hub<S>) -> Result<(), Ended>
     where
         S: AsyncRead + AsyncWrite + Send + 'static,
     {
-        if !self.view.has_changes(&self.screen) {
+        let now = self.started.elapsed();
+        let mut sent: Vec<Instruction> = self
+            .pacing
+            .report(now)
+            .map(frames::lag)
+            .into_iter()
+            .collect();
+        let timestamp = if self.view.has_changes(&self.screen) {
+            self.pacing.send(now)
+        } else {
+            None
+        };
+        if let Some(timestamp) = timestamp {
+            let (shown, changes) = self.view.take_changes(&mut self.screen);
+            let Ok(frame) = frames::frame(shown, &changes, self.formats, timestamp) else {
+                return Err(refuse(hub, status::SERVER_ERROR, Ended::Fault).await);
+            };
+            sent.extend(frame);
+            sent.extend(self.after_frame.take());
+        }
+        if sent.is_empty() {
             return Ok(());
         }
-        let Some(timestamp) = self.pacing.send(self.started.elapsed()) else {
-            return Ok(());
-        };
-        let (shown, changes) = self.view.take_changes(&mut self.screen);
-        let Ok(mut frame) = frames::frame(shown, &changes, self.formats, timestamp) else {
-            return Err(refuse(hub, status::SERVER_ERROR, Ended::Fault).await);
-        };
-        frame.extend(self.after_frame.take());
-        hub.send(&frame).await.map_err(|_| Ended::ByHub)
+        hub.send(&sent).await.map_err(|_| Ended::ByHub)
     }
 }
