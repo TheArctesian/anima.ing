@@ -1,9 +1,11 @@
-//! The rollout GraphQL part (K1; R-900 item 3): the Updates group, `Device.update` and the seven
-//! mutations of a rollout. A mutation refuses an API key and a builder token (`person_only`,
-//! OD-ROL-9) and writes its change and one audit entry in one transaction (ROL-022, LOG-005).
+//! The rollout GraphQL part (K1; R-900 item 3): the Updates group, `Device.update`, the planned
+//! steps of a press (OD-W72) and the seven mutations of a rollout. A mutation refuses an API key
+//! and a builder token (`person_only`, OD-ROL-9) and writes its change and one audit entry in one
+//! transaction (ROL-022, LOG-005).
 
 mod loaders;
 mod machines;
+mod plan;
 mod read;
 mod rollouts;
 mod setting;
@@ -14,6 +16,7 @@ use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
 pub use loaders::{DeviceUpdates, device_update_loader};
+use plan::RolloutPlanView;
 pub use types::{
     DeviceUpdate, RolloutView, UpdateAutomatically, UpdateSetting, UpdateWindowInput, Updates,
 };
@@ -21,6 +24,7 @@ pub use types::{
 use super::{Error, store};
 use crate::{
     api_errors::{internal, pool, schema_dependency},
+    clock::Clock,
     fleet::{access::Authenticated, metrics},
     ids::DeviceId,
 };
@@ -64,6 +68,20 @@ impl Query {
         let keeps = schema_dependency::<std::sync::Arc<crate::config::Config>>(ctx)
             .is_ok_and(|config| config.release_store.is_some());
         read::updates(pool(ctx)?, keeps).await.map_err(failed)
+    }
+
+    /// The steps that `startRollout` would keep now for `version` and `firstDeviceId` (OD-W72;
+    /// ROL-023, ROL-025, R-908 item 2). It writes nothing. Open to a read key.
+    #[graphql(guard = "Authenticated")]
+    async fn rollout_plan(
+        &self,
+        ctx: &Context<'_>,
+        version: String,
+        first_device_id: Option<ID>,
+    ) -> Result<RolloutPlanView> {
+        let press = plan::pressed(&version, first_device_id.as_ref())?;
+        let now = schema_dependency::<std::sync::Arc<dyn Clock>>(ctx)?.now();
+        plan::plan(pool(ctx)?, press, now).await
     }
 }
 
