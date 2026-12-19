@@ -208,6 +208,7 @@ are private to `events`.
 | `access` | `events`, `credentials` (Vault only, for TOTP secrets) |
 | `devices` | `events`, `credentials` (`Vault`, `Secret`, `SshSecret`, `Error`, `has_ssh`, `with_ssh`, `store_ssh`, `clear_ssh`, and in Phase 2 `PasswordKind`, `store_password`, `clear_password`, `with_password`; R-010, R-017, R-026, WP-21) |
 | `os_updates` (OS5-R1) | `access`, `devices`, `credentials`, `events`, `ssh`; `targets` for the private update socket, pinned SSH for legacy nodes, no store imports |
+| `os_updates` (R-905, adds; task OS5-A7) | `devices` (`Device`, `DevicesById`, `MetricsSource` only, in `os_updates/graphql/`): the devices of `osUpdateFleet` and the reports of a device whose source is its daemon. Its tables `os_updates.reports` and `os_updates.history` (K2 3304) reference `devices.devices` with a cascading foreign key; crate `daemon-core` (`BatchOsUpdate` and its codes) |
 | `maintenance` | `events` (R-029; audit and events for window changes, LOG-005) |
 | `checks` | `devices`, `maintenance`, `events`, `credentials` (`Vault`, `Secret`, `Sealed` only; R-028) |
 | `sessions` | `access`, `devices`, `credentials`, `events` |
@@ -256,6 +257,7 @@ are private to `events`.
 | `metrics` (AnimaOS private source builds, adds) | `checkout` for single-use release through the authenticated work route |
 | `rollout` (R-900 item 3; task U6-hub; ROL-005 to ROL-052, K8 Section 8) | `builds` (`Version` only), `devices` (`get`, `hub_computers`, `Device`, `Error` only: the name of a machine in an event, and the hub's own computer that goes in the last step, R-908 item 2), `events` (`record`, `NewEvent`, `Bus`, the trail types), `checks` (`keep_update_check`, `report_update_check`, `OwnReport`, `Error` only: the update check of each machine whose daemon updates itself, R-908 item 1; it never imports the `store` of `checks`). It reads no table of `metrics`: the push transaction gives it the time and the `daemonVersion` of each batch. Its `graphql.rs` (and its folder) also imports `access` (`Authenticated`, `person_only` only: each mutation refuses an API key, OD-ROL-9, D-23) and `metrics` (`ended_daemon_tokens` only: the state "Enrol again", ROL-043), and `maintenance` (`Weekday` only: the K1 days of the window of ROL-048); that edge is a graphql edge, so no cycle |
 | `metrics` (R-900 item 3, adds; task U6-hub) | `rollout`: the push transaction writes the `update` member and the build of each batch (`rollout::record_batch`) and the answer carries the `update` instruction (`rollout::instruct`); the routes `POST /daemon/v1/update/record` and `POST /daemon/v1/update/file` (K8 Section 8.3) take the daemon token in `metrics` and give the kept release of `rollout::release`. No cycle: `rollout` does not import `metrics` outside its graphql module |
+| `metrics` (R-905, adds; task OS5-A7) | `os_updates` (`record_report`, `forget_report`, `Error` only): the push transaction writes the `osUpdate` member of each batch (K8 Section 4), and a new or revoked daemon token clears the report. No cycle: `os_updates` imports `metrics` nowhere |
 
 (Phase 3) No cycle: `notifications` imports neither `checks` nor `sessions`. `ssh` and `trust` import neither `sessions` nor `checks`.
 
@@ -267,6 +269,7 @@ GraphQL composition edges (R-011). The domain's `graphql.rs` and modules under `
 
 | `devices` (Phase 2, adds) | `metrics`, `web_interfaces` | `Device.readings`, `Device.metrics`, `Device.gpus`, `Device.webInterfaces`, `Device.webInterfaceSuggestions`; Phase 3: `Device.metricsStale` (MET-018, CR-18), `Device.storage` (MET-029), `Device.batteries` (MET-032); `Device.daemonVersion` (R-122), `Device.daemonNeed` (R-364) |
 | `devices` (R-900 item 3, adds; task U6-hub) | `rollout` | `Device.update` (K8 Section 8.4) |
+| `devices` (R-905, adds; task OS5-A7) | `os_updates` | `Device.osUpdate`, `Device.expectedOfflineUntil`, `Device.osUpdateHistory` (AOS-034, AOS-046) |
 | `metrics`, `web_interfaces` (Phase 2) | `access` (R-022) | the `Authenticated` guard on their root fields |
 | `builds` (Phase 3, WP-36) | `access` | the `Authenticated` and `BuilderSignedIn` guards |
 | `vpn` (Phase 3, VP-5) | `access` | the `Authenticated` guard |

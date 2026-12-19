@@ -32,7 +32,7 @@ use crate::{
             warnings::{AccessWarning, access_warnings},
         },
         metrics::{self, Battery, DaemonNeed, Gpu, MetricRange, MetricSeries, Readings, Storage},
-        rollout,
+        os_updates, rollout,
         trust::graphql::{ServerCertificatesByDevice, VncCertificateKey},
         web_interfaces::{Suggestion, WebInterface},
     },
@@ -168,31 +168,7 @@ impl Device {
     /// of each drive (MET-026, MET-029). It reads one device by design: the detail view, so it
     /// needs no loader.
     async fn storage(&self, ctx: &Context<'_>) -> Result<Storage> {
-        let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
-        let mut storage = metrics::storage(schema_dependency::<PgPool>(ctx)?, self.id, now)
-            .await
-            .map_err(internal)?;
-        if self.metrics_source == MetricsSource::Daemon
-            && let Some(feed) = ctx.data_opt::<metrics::Feed>()
-        {
-            storage.report = feed.report(self.id, now);
-        }
-        if ["folderIds", "savedFolderIds", "folderPaths"]
-            .iter()
-            .any(|name| ctx.look_ahead().field(name).exists())
-        {
-            let prefs =
-                crate::fleet::devices::folders::read(schema_dependency::<PgPool>(ctx)?, self.id)
-                    .await
-                    .map_err(internal)?;
-            storage.folder_ids = (!prefs.selected.is_empty()).then_some(prefs.selected);
-            storage.saved_folder_ids = storage.folder_ids.clone();
-            if prefs.paused {
-                storage.folder_ids = Some(vec![]);
-            }
-            storage.folder_paths = prefs.paths;
-        }
-        Ok(storage)
+        super::storage::storage(ctx, self).await
     }
 
     async fn storage_directory(
@@ -363,6 +339,27 @@ impl Device {
                 .map_err(internal)?
                 .is_some();
         Ok(access_warnings(&self.rdp, &self.vnc, pinned))
+    }
+
+    /// The newest report of the device's Anima OS updater, when the source is DAEMON (R-905,
+    /// AOS-034, AOS-046).
+    async fn os_update(&self, ctx: &Context<'_>) -> Result<Option<os_updates::DeviceOsUpdate>> {
+        os_updates::graphql::device_report(ctx, self).await
+    }
+
+    /// The deadline of the device's restart notice while it is ahead: the device is Expected
+    /// offline until then (AOS-046, MW-005, DEV-006, NOT-010).
+    async fn expected_offline_until(&self, ctx: &Context<'_>) -> Result<Option<DateTime<Utc>>> {
+        os_updates::graphql::expected_offline_until(ctx, self).await
+    }
+
+    /// The update history of the device's Anima OS, newest first (AOS-034).
+    async fn os_update_history(
+        &self,
+        ctx: &Context<'_>,
+        #[graphql(default = 20)] first: i32,
+    ) -> Result<Vec<os_updates::OsUpdateHistoryEntry>> {
+        os_updates::graphql::history(ctx, self.id, first).await
     }
 
     async fn created_at(&self) -> DateTime<Utc> {

@@ -60,3 +60,34 @@ async fn remote_os_restart_requires_confirmation_and_a_review_before_contacting_
         assert_eq!(valid["errors"][0]["extensions"]["code"], "NOT_FOUND");
     }
 }
+
+/// R-905: the automatic switch needs no restart confirmation and refuses a restart review.
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn r_905_the_automatic_switch_takes_no_review(pool: PgPool) {
+    set_operator(&pool).await;
+    let hub = Hub::new(&pool, start());
+    let token = hub.token().await;
+    let query = "mutation($action: OsUpdateAction!, $revision: String) {
+        requestDeviceOsUpdate(deviceId: \"00000000-0000-0000-0000-000000000001\",
+        input: {action: $action, reviewRevision: $revision}) }";
+    for action in ["AUTOMATIC_ON", "AUTOMATIC_OFF"] {
+        let reviewed = hub
+            .post(
+                Some(&token),
+                query,
+                json!({ "action": action, "revision": "a".repeat(64) }),
+            )
+            .await;
+        assert_eq!(
+            reviewed["errors"][0]["extensions"]["code"], "VALIDATION",
+            "{action}"
+        );
+        let plain = hub
+            .post(Some(&token), query, json!({ "action": action }))
+            .await;
+        assert_eq!(
+            plain["errors"][0]["extensions"]["code"], "NOT_FOUND",
+            "{action}"
+        );
+    }
+}

@@ -2012,8 +2012,11 @@ export type OperatingSystem =
   | 'OTHER'
   | 'WINDOWS';
 
+/** AUTOMATIC_ON and AUTOMATIC_OFF run anima-os-update unattended on or off on the device, through the private update socket only (R-905, OS5-A2). They need no restart review. */
 export type OsUpdateAction =
   | 'ACTIVATE'
+  | 'AUTOMATIC_OFF'
+  | 'AUTOMATIC_ON'
   | 'CANCEL_WINDOW'
   | 'CHECK'
   | 'DOWNLOAD'

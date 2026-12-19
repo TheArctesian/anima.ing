@@ -1,4 +1,4 @@
-{ lib, updater }: {
+{ lib, updater, statusGroup }: {
   security.sudo.extraRules = [{
     users = [ "admin" ];
     commands = (map (action: {
@@ -21,7 +21,33 @@
       MaxConnections = 4;
     };
   };
+  # The status for the daemon of the image (R-905, K8 Section 4 `osUpdate`): each connection
+  # gets the output of the fixed command `remote-status`, and no request crosses the socket.
+  systemd.sockets.anima-update-status = {
+    wantedBy = [ "sockets.target" ];
+    socketConfig = {
+      ListenStream = "/run/anima-update-status.sock";
+      SocketMode = "0660";
+      SocketGroup = statusGroup;
+      Accept = true;
+      MaxConnections = 2;
+    };
+  };
   systemd.services = {
+    "anima-update-status@" = {
+      description = "One read of the Anima OS update status";
+      serviceConfig = {
+        ExecStart = "${updater}/bin/anima-os-update remote-status";
+        StandardInput = "null";
+        StandardOutput = "socket";
+        StandardError = "journal";
+        RuntimeMaxSec = "30s";
+        UMask = "0077";
+        NoNewPrivileges = true;
+        ProtectHome = true;
+        RestrictAddressFamilies = [ "AF_UNIX" ];
+      };
+    };
     "anima-update-link@" = {
       description = "One private Anima OS update request";
       serviceConfig = {
