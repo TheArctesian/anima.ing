@@ -184,6 +184,27 @@ fn an_over_long_clipboard_text_is_skipped_across_reads() {
 }
 
 #[test]
+fn the_same_new_size_twice_in_one_update_is_one_resize() {
+    let small = Area {
+        x: 0,
+        y: 0,
+        width: 20,
+        height: 10,
+    };
+    let update = rfb::update(&[
+        rfb::desktop_size(20, 10),
+        rfb::desktop_size(20, 10),
+        rfb::raw(small, &[5; 600]),
+    ]);
+    let mut screen = screen();
+    let events = Device::default()
+        .receive(&update, &mut screen)
+        .expect("TigerVNC sends this after a change of size inside the desktop");
+    assert_eq!(events, [Event::Resized, Event::Updated]);
+    assert_eq!((screen.width(), screen.height()), (20, 10));
+}
+
+#[test]
 fn a_new_size_is_told_so_the_whole_screen_can_be_asked_for() {
     let small = Area {
         x: 0,
