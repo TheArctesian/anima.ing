@@ -8,8 +8,9 @@ MEILI_MASTER_KEY=
 # The address that people use to open Karakeep.
 NEXTAUTH_URL=http://localhost:3003
 # Optional: a language model for automatic tags and summaries. With no key, Karakeep tags nothing.
-# The address of an OpenAI-compatible API, for example http://<host>:11434/v1 for Ollama.
-# Karakeep does not start with an empty address, so this file gives the address of OpenAI.
+# The address of the model: for example Ollama on this machine, http://<machine>:11434/v1, or any
+# OpenAI-compatible service. The value below is the upstream default, the address of OpenAI,
+# because Karakeep does not start with an empty address.
 OPENAI_BASE_URL=https://api.openai.com/v1
 # The key of that API. Ollama takes any text.
 OPENAI_API_KEY=
