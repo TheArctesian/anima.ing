@@ -1,0 +1,9 @@
+# n8n. The install makes each secret; this file holds none.
+# The key that encrypts the credentials you save in n8n. Keep it: a new one makes them unreadable.
+# generated at install
+N8N_ENCRYPTION_KEY=
+# The address that services outside call for webhooks, ending in a slash.
+N8N_WEBHOOK_URL=http://localhost:5678/
+# The time zone of schedules, and of the system, for example Europe/Berlin.
+GENERIC_TIMEZONE=Etc/UTC
+TZ=Etc/UTC

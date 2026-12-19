@@ -5,6 +5,7 @@ use std::{fs, io, path::Path};
 use crate::{
     Recipe,
     fields::{COMPOSE, ENVIRONMENT},
+    gpu::{Backend, GpuForm},
 };
 
 const ENTRY: &str = "entry.json";
@@ -37,11 +38,18 @@ pub fn read(root: &Path) -> Result<Vec<Recipe>, ReadError> {
             continue;
         }
         let path = found.path();
+        let mut gpu_forms = Vec::new();
+        for backend in Backend::ALL {
+            if let Some(compose) = text(&path.join(backend.file()))? {
+                gpu_forms.push(GpuForm { backend, compose });
+            }
+        }
         recipes.push(Recipe {
             folder: found.file_name().to_string_lossy().into_owned(),
             entry: text(&path.join(ENTRY))?,
             compose: text(&path.join(COMPOSE))?,
             environment: text(&path.join(ENVIRONMENT))?,
+            gpu_forms,
         });
     }
     recipes.sort_by(|left, right| left.folder.cmp(&right.folder));

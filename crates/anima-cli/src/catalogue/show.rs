@@ -167,5 +167,6 @@ fn table(entry: &Entry) -> Table {
     table.pair("Variables", or_dash(&entry.environment_variables));
     table.pair("Needs", needs(entry));
     table.pair("Paid hosting", paid_hosting(entry));
+    table.pair("GPU forms", or_dash(&entry.gpu_forms));
     table
 }

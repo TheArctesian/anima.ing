@@ -1,0 +1,44 @@
+{
+  "id": "docling-serve",
+  "name": "Docling Serve",
+  "description": "An HTTP API and a web page that turn PDF, Word, PowerPoint, Excel, HTML and image files into Markdown and JSON for language models. Its own layout, table and text recognition models run on the machine.",
+  "version": "1.43.0",
+  "author": "Docling Project (IBM)",
+  "tags": ["documents", "pdf", "markdown", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://github.com/docling-project/docling-serve/blob/main/docs/configuration.md",
+  "icon_url": null,
+  "anima": {
+    "images": [
+      {
+        "service": "docling-serve",
+        "image": "quay.io/docling-project/docling-serve-cpu@sha256:1e16b2a58b0c54aece1b2fbed1f6fa6c9934d6b35222fd4678dd4f92aaecb731",
+        "tag": "v1.43.0",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "docling-serve",
+        "image": "quay.io/docling-project/docling-serve-cu13@sha256:60e967bb55bd046744fdeae6a6115215751f24ee69ac2f169c5cba121cd9a3c2",
+        "tag": "v1.43.0",
+        "resolved": "2026-12-19"
+      }
+    ],
+    "marks": [],
+    "exceptions": [],
+    "volumes": [],
+    "generated": ["DOCLING_SERVE_API_KEY"],
+    "paid_hosting": {"license": "MIT", "allowed": true, "read": "2026-12-19"},
+    "test": {
+      "service": "docling-serve",
+      "port": 5001,
+      "reach": "http",
+      "path": "/health",
+      "statuses": [200],
+      "body": "ok",
+      "limit_seconds": 600
+    },
+    "pinned": "2026-12-19",
+    "last_test": { "result": "not-tested" }
+  }
+}

@@ -1,5 +1,7 @@
 //! No file of a recipe holds a secret value: the install makes each secret.
 
+use std::collections::BTreeMap;
+
 use compose_rules::Node;
 
 use crate::{
@@ -99,4 +101,12 @@ pub(crate) fn check(text: &str, generated: &[String]) -> Vec<Code> {
         codes.push(Code::GeneratedNotMarked);
     }
     codes
+}
+
+/// Each variable of `bytes` is generated, with 16 to 64 random bytes.
+pub(crate) fn lengths(generated: &[String], bytes: &BTreeMap<String, u8>) -> Option<Code> {
+    let sound = bytes
+        .iter()
+        .all(|(name, count)| generated.contains(name) && (16..=64).contains(count));
+    (!sound).then_some(Code::GeneratedLengthNotPermitted)
 }

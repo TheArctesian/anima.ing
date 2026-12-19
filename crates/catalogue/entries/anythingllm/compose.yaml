@@ -1,0 +1,33 @@
+services:
+  anything-llm:
+    image: mintplexlabs/anythingllm@sha256:7e2815041a52827b60144367091d8d1277548e8ecfb5accd88b1b81f70f26f86
+    user: "1000:1000"
+    environment:
+      STORAGE_DIR: /app/server/storage
+      SERVER_PORT: "3001"
+      JWT_SECRET: ${JWT_SECRET}
+      SIG_KEY: ${SIG_KEY}
+      SIG_SALT: ${SIG_SALT}
+      LLM_PROVIDER: ${LLM_PROVIDER:-generic-openai}
+      GENERIC_OPEN_AI_BASE_PATH: ${GENERIC_OPEN_AI_BASE_PATH:-https://api.openai.com/v1}
+      GENERIC_OPEN_AI_API_KEY: ${GENERIC_OPEN_AI_API_KEY}
+      GENERIC_OPEN_AI_MODEL_PREF: ${GENERIC_OPEN_AI_MODEL_PREF:-gpt-5.6-luna}
+      ENABLE_BUILT_IN_LLM: ${ENABLE_BUILT_IN_LLM:-false}
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      disable: false
+    ports:
+      - target: 3001
+        published: 3011
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: storage
+        target: /app/server/storage
+volumes:
+  storage:

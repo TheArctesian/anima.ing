@@ -29,6 +29,7 @@ fn listed_one(recipe: Recipe) -> Option<Listed> {
         compose,
         variables: variable_names(&environment),
         environment,
+        gpu_forms: recipe.gpu_forms,
     })
 }
 

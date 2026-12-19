@@ -1,0 +1,52 @@
+{
+  "id": "vane",
+  "name": "Vane",
+  "description": "Answers to your questions from a private web search, with the sources that it cites. A language model of your choice reads the results and writes the answer: a cloud one or your own, by the address of its API.",
+  "version": "1.12.2",
+  "author": "ItzCrazyKns",
+  "tags": ["search", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://github.com/ItzCrazyKns/Vane#getting-started-with-docker-recommended",
+  "icon_url": null,
+  "anima": {
+    "images": [
+      {
+        "service": "vane",
+        "image": "itzcrazykns1337/vane@sha256:d2878cf9c91962aa3fc053b59bc9b89adcbdcaeb7ee36b54906e853464b2c190",
+        "tag": "slim-v1.12.2",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "searxng",
+        "image": "searxng/searxng@sha256:bade17a7edf206091d44fa6230705e3710a99c72c8a050bfa6d9e9c3abbb14a5",
+        "tag": "2026.12.18-d370bd309",
+        "resolved": "2026-12-19"
+      }
+    ],
+    "marks": [],
+    "exceptions": [],
+    "volumes": [
+      { "volume": "data", "copy": "sqlite" },
+      { "volume": "searxng-config", "copy": "files" },
+      { "volume": "searxng-cache", "copy": "cache" }
+    ],
+    "generated": ["SEARXNG_SECRET"],
+    "paid_hosting": {
+      "license": "MIT",
+      "allowed": true,
+      "note": "Its search, SearXNG, is AGPL-3.0: a changed SearXNG offers its source to its users.",
+      "read": "2026-12-19"
+    },
+    "test": {
+      "service": "vane",
+      "port": 3000,
+      "reach": "http",
+      "path": "/",
+      "statuses": [200],
+      "limit_seconds": 300
+    },
+    "pinned": "2026-12-19",
+    "last_test": { "result": "not-tested" }
+  }
+}

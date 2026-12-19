@@ -1,0 +1,5 @@
+# Docling Serve. The install makes each secret; this file holds none.
+# The key that each API request sends in the header X-Api-Key.
+# The web page at /ui asks for it too.
+# generated at install
+DOCLING_SERVE_API_KEY=

@@ -1,0 +1,27 @@
+services:
+  qdrant:
+    image: qdrant/qdrant@sha256:da8c67842e3d12bf4c553f43187e5777a23eaa73a40ed9014a14f6d7198a048c
+    user: "1000:1000"
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY}
+      QDRANT__TELEMETRY_DISABLED: "true"
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - target: 6333
+        published: 6333
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: storage
+        target: /qdrant/storage
+      - type: volume
+        source: snapshots
+        target: /qdrant/snapshots
+volumes:
+  storage:
+  snapshots:

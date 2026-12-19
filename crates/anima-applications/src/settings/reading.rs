@@ -145,6 +145,15 @@ fn truth(members: &mut Members, name: &str) -> Result<bool, SettingsFault> {
     members.truth(name).ok_or(WRONG)
 }
 
+/// A member that a file written before its version does not have: off when absent.
+fn later_truth(members: &mut Members, name: &str) -> Result<bool, SettingsFault> {
+    match members.take(name) {
+        None => Ok(false),
+        Some(Value::Truth(truth)) => Ok(truth),
+        Some(_) => Err(WRONG),
+    }
+}
+
 /// # Errors
 /// The [`SettingsFault`] that the text breaks.
 pub fn read(text: &str) -> Result<Settings, SettingsFault> {
@@ -175,6 +184,7 @@ pub fn read(text: &str) -> Result<Settings, SettingsFault> {
         managed: managed(members.take("manageApplications").ok_or(WRONG)?)?,
         all_containers: truth(&mut members, "allContainers")?,
         open_to_network: truth(&mut members, "openToNetwork")?,
+        graphics_processors: later_truth(&mut members, "graphicsProcessors")?,
         hub_may_delete_volumes: truth(&mut members, "hubMayDeleteVolumes")?,
         adopted: projects,
         protected: list(&mut members, "protected", is_engine_name)?,
