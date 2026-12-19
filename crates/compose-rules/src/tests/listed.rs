@@ -5,7 +5,7 @@ fn host_028_each_key_that_gives_the_rights_of_the_machine_is_refused_because_it_
     for key in [
         "privileged: true",
         "cap_add: [SYS_ADMIN]",
-        "devices: ['/dev/sda:/dev/sda']",
+        "deploy: {resources: {reservations: {devices: [{driver: nvidia}]}}}",
         "device_cgroup_rules: ['b *:* rwm']",
         "network_mode: host",
         "pid: host",

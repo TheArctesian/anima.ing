@@ -1,0 +1,9 @@
+# Langflow. The install makes each secret; this file holds none.
+# The password of the PostgreSQL user of Langflow.
+# generated at install
+POSTGRES_PASSWORD=
+# The password of the Langflow administrator.
+# generated at install
+LANGFLOW_SUPERUSER_PASSWORD=
+# The user name of the Langflow administrator.
+LANGFLOW_SUPERUSER=langflow

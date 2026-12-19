@@ -132,9 +132,10 @@ fn show_definition() -> Definition {
              generated entry and the day; null when no person did), streams (port and protocols), optionalParts (kind, path, \
              on, needsMachineSetting), digests, install (refusal, reason, needsOpenToNetwork), \
              environmentVariables (names only), needs (memoryMib, diskGib, gpu NONE, OPTIONAL or \
-             REQUIRED, gpuMemoryMib; null when nobody read them) and paidHosting (license, \
+             REQUIRED, gpuMemoryMib; null when nobody read them), paidHosting (license, \
              allowed, note, read; null when nobody read the licence, which counts as not \
-             allowed on Anima Cloud).",
+             allowed on Anima Cloud) and gpuForms (cuda, rocm: the GPU forms of the recipe, \
+             which need the machine setting Graphics processors; empty for none).",
         ),
         (
             "composeFile",

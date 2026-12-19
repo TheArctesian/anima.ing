@@ -1,0 +1,18 @@
+services:
+  kokoro-tts:
+    image: ghcr.io/remsky/kokoro-fastapi-rocm@sha256:53ef42fec42f173aab83d9750a7cad3ec899e8050c61b1e5ff6e670004fa93cc
+    environment:
+      TORCH_ROCM_AOTRITON_ENABLE_EXPERIMENTAL: "1"
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - target: 8880
+        published: 8880
+        host_ip: 127.0.0.1
+        protocol: tcp

@@ -40,6 +40,14 @@ struct World {
     records: Records,
 }
 
+/// The machine of the tests: 8 GiB of memory, 4 processors and no graphics device.
+static MACHINE: Machine = Machine {
+    memory_bytes: 8 << 30,
+    processors: 4,
+    free_disk_bytes: 100 << 30,
+    device_groups: Vec::new(),
+};
+
 impl World {
     /// Managed applications on, "The hub may delete volumes" on, and [`APPLICATION`] installed
     /// with no `files/`, so that a removal goes by the project label (K10 Section 6.4.8).
@@ -87,11 +95,7 @@ impl World {
             inventory,
             records: &self.records,
             pair: PairFile::Missing,
-            machine: Machine {
-                memory_bytes: 8 << 30,
-                processors: 4,
-                free_disk_bytes: 100 << 30,
-            },
+            machine: &MACHINE,
             busy: false,
         }
     }

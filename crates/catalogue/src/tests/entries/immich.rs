@@ -110,14 +110,14 @@ fn host_042_immich_copies_its_photos_and_its_database_and_downloads_its_models_a
 fn host_058_059_immich_is_placed_by_its_requirements_page_and_its_licence() {
     let anima = entry(&recipe("immich")).anima;
     // "RAM: Minimum 6GB" (`docs/install/requirements.md` of the release v4.0.0). The page names
-    // no free disk and no graphics processor, and the image of machine learning is the image
-    // for the processor.
+    // no free disk. A graphics processor is optional: the upstream Compose file names the -cuda
+    // and -rocm images of machine learning, and the GPU forms of the entry use them (H280).
     assert_eq!(
         anima.needs,
         Some(Needs {
             memory_mib: 6 * 1024,
             disk_gib: None,
-            gpu: Gpu::None,
+            gpu: Gpu::Optional,
             gpu_memory_mib: None,
         })
     );
