@@ -1,6 +1,9 @@
 //! ROL-036. Only a fresh database or a compatible installation can migrate unattended.
 use super::{Config, StartError, connect};
-use anima_hub::MIGRATIONS;
+use anima_hub::{
+    MIGRATIONS,
+    fleet::rollout::{self, ledger::Applied, release::hub_release},
+};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use futures_util::TryStreamExt;
 use sha2::{Digest, Sha256};
@@ -56,7 +59,8 @@ pub(super) async fn require_schema(db: &mut PgConnection) -> Result<(), StartErr
 
 pub(super) enum State {
     Fresh,
-    Ready,
+    /// Each row is of this release, or of a newer release and may stay: their versions (ROL-070).
+    Ready(Vec<i64>),
     Pending(String),
 }
 
@@ -99,21 +103,43 @@ pub(super) async fn inspect(db: &mut PgConnection) -> Result<State, StartError> 
                 .all(|v| rows.binary_search_by_key(v, |row| row.0).is_ok()),
         )?;
     }
+    let mut newer = Vec::new();
     for (version, success, checksum) in rows {
-        require(
-            success
-                && MIGRATIONS
-                    .iter()
-                    .any(|m| m.version == version && *m.checksum == checksum),
-        )?;
         hash.update(version.to_be_bytes());
-        hash.update(checksum);
+        hash.update(&checksum);
+        match MIGRATIONS.iter().find(|m| m.version == version) {
+            Some(own) => require(success && *own.checksum == checksum)?,
+            None => newer.push(Applied {
+                version,
+                success,
+                checksum,
+            }),
+        }
     }
     if current {
+        let staying = newer_rows(db, &newer).await?;
         require_schema(db).await?;
-        return Ok(State::Ready);
+        return Ok(State::Ready(staying));
     }
+    require(newer.is_empty())?;
     Ok(State::Pending(URL_SAFE_NO_PAD.encode(hash.finalize())))
+}
+
+/// ROL-070: the rows of newer releases may stay only as the table that those releases keep
+/// names them.
+async fn newer_rows(db: &mut PgConnection, newer: &[Applied]) -> Result<Vec<i64>, StartError> {
+    if newer.is_empty() {
+        return Ok(Vec::new());
+    }
+    let versions: Vec<i64> = newer.iter().map(|row| row.version).collect();
+    let named = rollout::store::compatible_of(db, &versions).await?;
+    Ok(rollout::ledger::staying(newer, named.as_deref())?)
+}
+
+/// The release that names the compatible migrations of this program; none for a build with no
+/// release version (ROL-070).
+fn release() -> Option<String> {
+    hub_release().map(|version| version.to_string())
 }
 
 async fn isolated(db: &mut PgConnection) -> Result<(), StartError> {
@@ -176,18 +202,27 @@ pub(super) async fn migrate(config: &Config, review: bool) -> Result<(), StartEr
         .await?;
     db.lock().await?;
     match (inspect(&mut db).await?, review) {
-        (State::Ready, false) => MIGRATIONS.run(&mut *db).await?,
-        (State::Fresh, false) => {
-            // An interrupted fresh install must never leave a partial H128 ledger.
-            let mut tx = db.begin().await?;
-            MIGRATIONS.run(&mut *tx).await?;
-            require(matches!(inspect(&mut tx).await?, State::Ready))?;
-            tx.commit().await?;
-        }
+        (State::Ready(newer), false) => apply_ready(&mut db, &newer).await?,
+        (State::Fresh, false) => apply_fresh(&mut db).await?,
         (State::Pending(ledger), true) => reviewed(&mut db, &ledger).await?,
         _ => return Err(StartError::HistoryHold),
     }
     db.unlock().await?;
+    Ok(())
+}
+
+async fn apply_ready(db: &mut PgConnection, newer: &[i64]) -> Result<(), StartError> {
+    rollout::store::migrate(db, &MIGRATIONS, newer, release().as_deref()).await?;
+    // The migrator ignored the rows of newer releases that `inspect` kept, and only those.
+    require(matches!(inspect(db).await?, State::Ready(now) if now == newer))
+}
+
+// An interrupted fresh install must never leave a partial H128 ledger.
+async fn apply_fresh(db: &mut PgConnection) -> Result<(), StartError> {
+    let mut tx = db.begin().await?;
+    rollout::store::migrate(&mut tx, &MIGRATIONS, &[], release().as_deref()).await?;
+    require(matches!(inspect(&mut tx).await?, State::Ready(newer) if newer.is_empty()))?;
+    tx.commit().await?;
     Ok(())
 }
 
@@ -220,7 +255,7 @@ async fn apply_reviewed(
     isolated(&mut tx).await?;
     require(matches!(inspect(&mut tx).await?, State::Pending(now) if now == ledger))?;
     require(evidence(&mut tx).await? == receipts && started.elapsed() < Duration::from_secs(120))?;
-    MIGRATIONS.run(&mut *tx).await?;
+    rollout::store::migrate(&mut tx, &MIGRATIONS, &[], release().as_deref()).await?;
     require_schema(&mut tx).await?;
     isolated(&mut tx).await?;
     tx.commit().await?;

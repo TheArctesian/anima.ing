@@ -109,12 +109,12 @@ describe('the restart facts of the shell (UPD-003, UPD-013)', () => {
   it('UPD-013, R-896: the facts the shell gives are read as they are, with the hub on this computer', async () => {
     plugins.invoke.mockResolvedValue({
       hidden: true,
-      stops: ['build-step', 'vpn-exit', 'daemon-install', 'remote-desktop'],
+      stops: ['build-step', 'vpn-exit', 'shared-exit', 'daemon-install', 'remote-desktop'],
       hubHere: { state: 'runs', liveSessions: 2, builds: 0 },
     });
     await expect(readShellFacts()).resolves.toEqual({
       hidden: true,
-      stops: ['build-step', 'vpn-exit', 'daemon-install', 'remote-desktop'],
+      stops: ['build-step', 'vpn-exit', 'shared-exit', 'daemon-install', 'remote-desktop'],
       hubHere: { liveSessions: 2, builds: 0 },
     });
     expect(plugins.invoke).toHaveBeenCalledExactlyOnceWith('update_restart_facts');

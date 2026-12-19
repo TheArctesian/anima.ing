@@ -28,7 +28,7 @@ use tokio_rustls::{
 use super::{DEADLINE, Running, finished, spawn};
 
 /// A LOGIN role in `anima_runtime`, as the deployment's hub login is (R-016).
-async fn runtime_login(pool: &PgPool) -> String {
+pub(super) async fn runtime_login(pool: &PgPool) -> String {
     let role = format!("anima_test_{}_edge", uuid::Uuid::now_v7().simple());
     sqlx::query(&format!(
         "create role {role} login password '{role}' in role anima_runtime"
@@ -39,7 +39,7 @@ async fn runtime_login(pool: &PgPool) -> String {
     role
 }
 
-fn url_as(role: &str, database: &str) -> String {
+pub(super) fn url_as(role: &str, database: &str) -> String {
     let url = std::env::var("DATABASE_URL").expect("tests run with DATABASE_URL (R-009)");
     let (scheme, rest) = url.split_once("://").unwrap();
     let host = rest.split_once('@').map_or(rest, |(_, host)| host);

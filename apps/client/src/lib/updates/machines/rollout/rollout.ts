@@ -1,5 +1,5 @@
 import type { RolloutState } from '$lib/hub/generated/graphql';
-import type { Machine, Rollout, UpdateWindow } from '../api';
+import type { Machine, Rollout, UpdateSetting } from '../api';
 import { windowOpen } from '../automatic/window';
 import { plural, stateLine } from '../words';
 
@@ -49,22 +49,27 @@ function inTime(milliseconds: number): string {
   return `in ${plural(Math.floor(minutes / 60), 'hour', 'hours')}${rest === 0 ? '' : ` ${plural(rest, 'minute', 'minutes')}`}`;
 }
 
+/** The line of an automatic rollout that "Off" holds: its started step ends, and it goes on when the setting is on again (OD-W74). */
+export const HELD_BY_OFF_LINE = 'No new step starts while "Update automatically" is Off. The rollout goes on when it is on again.';
+
 /**
  * When the next step starts: 10 minutes after a good step, 1 hour after the first step of an automatic rollout (ROL-026, ROL-047);
- * an automatic rollout starts a step only in its window (ROL-048). Null when no step waits.
+ * an automatic rollout starts a step only while "Update automatically" is on (OD-W74) and in its window (ROL-048). Null when no step
+ * waits.
  */
-export function nextStepLine(rollout: Rollout, now: Date, window: UpdateWindow | null): string | null {
+export function nextStepLine(rollout: Rollout, now: Date, setting: UpdateSetting): string | null {
   if (rollout.state === 'PAUSED') return 'Paused. The next step starts after Continue.';
   if (rollout.state !== 'RUNNING') return null;
   const next = rollout.steps.findIndex((step) => step.startedAt == null);
   if (next < 0) return null;
+  if (rollout.automatic && setting.automatically === 'OFF') return HELD_BY_OFF_LINE;
   const before = rollout.steps[next - 1];
   if (before === undefined) return 'The first step starts now.';
   if (before.goodAt == null) return 'The next step starts after the step before it passes its check.';
   const wait = rollout.automatic && next === 1 ? AFTER_FIRST_STEP_AUTOMATIC : AFTER_STEP;
   const at = new Date(Date.parse(before.goodAt) + wait);
   const start = at > now ? at : now;
-  if (rollout.automatic && !windowOpen(window, start)) return 'The next step waits for the window of automatic updates.';
+  if (rollout.automatic && !windowOpen(setting.window, start)) return 'The next step waits for the window of automatic updates.';
   return at > now ? `The next step starts ${inTime(at.getTime() - now.getTime())}.` : 'The next step starts now.';
 }
 

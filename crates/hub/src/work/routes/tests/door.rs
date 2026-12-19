@@ -16,10 +16,13 @@ use super::{
 };
 use crate::{
     clock::FixedClock,
-    fleet::credentials::test_vault,
+    fleet::{
+        credentials::test_vault,
+        targets::{AddressPolicy, tests::link_path::COMPUTER},
+    },
     work::routes::{
         self, Ordering,
-        door::{Connector, DeviceStreams, Door, IDLE_DEFAULT, Stream, answer},
+        door::{Connector, DeviceStreams, Door, IDLE_DEFAULT, Network, Stream, answer},
         proof::record_value,
     },
 };
@@ -169,6 +172,53 @@ db_test! {
         assert_eq!(other.0, "refused");
         assert!(connector.reached.lock().unwrap().is_empty());
     }
+}
+
+db_test! {
+    async fn h172_a_link_route_serves_no_byte_that_the_device_or_the_record_refuses(pool: PgPool) {
+        serving(&pool).await;
+        sqlx::query("UPDATE routes.route SET address = $1::inet")
+            .bind(COMPUTER)
+            .execute(&pool)
+            .await
+            .unwrap();
+        let (_folder, policy, asked) = link_saying("refused");
+        let door = door(&pool, Arc::new(Network(policy)), 4);
+        let request = connect(&application().to_string());
+        let answered = ask(&door, &request).await;
+        let refused = ("unavailable".to_owned(), String::new());
+        assert_eq!(answered, refused, "the device refuses each port of an application");
+        let line = format!("dial {COMPUTER} 3000\n");
+        let first = asked.lock().unwrap().clone();
+        assert_eq!(first, std::slice::from_ref(&line), "the hub asks the link by port");
+        sqlx::query("UPDATE routes.route SET application_recorded = false")
+            .execute(&pool)
+            .await
+            .unwrap();
+        let answered = ask(&door, &request).await;
+        assert_eq!(answered.0, "refused", "no trusted record of the application");
+        assert_eq!(*asked.lock().unwrap(), [line], "the link is not asked again");
+    }
+}
+
+/// A fake dial socket of the link (HM-T12) that keeps each request line and answers `word`.
+fn link_saying(word: &'static str) -> (tempfile::TempDir, AddressPolicy, Arc<Mutex<Vec<String>>>) {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("dial.sock");
+    let listener = tokio::net::UnixListener::bind(&path).unwrap();
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let kept = Arc::clone(&asked);
+    tokio::spawn(async move {
+        while let Ok((stream, _)) = listener.accept().await {
+            let mut stream = BufReader::new(stream);
+            let mut line = String::new();
+            let _read = stream.read_line(&mut line).await;
+            kept.lock().unwrap().push(line);
+            let _sent = stream.write_all(format!("{word}\n").as_bytes()).await;
+        }
+    });
+    let policy = AddressPolicy::default().reaching_link(Some(path));
+    (folder, policy, asked)
 }
 
 db_test! {

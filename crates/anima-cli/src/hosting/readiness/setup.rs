@@ -35,7 +35,6 @@ enum Issue {
     DockerUnavailable,
     ComposeNotAdvertised,
     WorkOffInHub,
-    WorkOffOnMachine,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -71,11 +70,22 @@ pub(crate) async fn guide(hub: &Hub, device: &str) -> Result<Guide, Failure> {
     Ok(Guide { machine, steps })
 }
 
+/// K10 gives container work under the machine's applications switch, not its build and runner
+/// switch, so `work.onAtMachine` is no Hosting step. The Hub's own switch withholds the Compose
+/// advertisement, so the machine owner has a step only while that switch is on.
 fn steps(machine: &Readiness) -> Vec<Step> {
-    let daemon = || format!("/devices/{}?tab=settings#daemon", machine.device_id);
     let mut steps: Vec<_> = connection_step(machine).into_iter().collect();
-
-    if matches!(
+    if machine.work.as_ref().is_some_and(|work| !work.on_in_hub) {
+        steps.push(Step {
+            issue: Issue::WorkOffInHub,
+            owner: Owner::HubOperator,
+            action: "Review the Hub's work setting for this device. While it is off, the Hub lists no Compose advertisement for this machine.",
+            path: Some(format!(
+                "/devices/{}?tab=settings#daemon",
+                machine.device_id
+            )),
+        });
+    } else if matches!(
         machine.compose_advertisement,
         Observation::Observed { value: false }
     ) {
@@ -85,24 +95,6 @@ fn steps(machine: &Readiness) -> Vec<Step> {
             action: "Check Hosting and the applications program on this machine.",
             path: None,
         });
-    }
-    if let Some(work) = &machine.work {
-        if !work.on_in_hub {
-            steps.push(Step {
-                issue: Issue::WorkOffInHub,
-                owner: Owner::HubOperator,
-                action: "Review the Hub's work setting for this device.",
-                path: Some(daemon()),
-            });
-        }
-        if !work.on_at_machine {
-            steps.push(Step {
-                issue: Issue::WorkOffOnMachine,
-                owner: Owner::MachineOwner,
-                action: "Review work settings on the machine.",
-                path: None,
-            });
-        }
     }
     steps
 }

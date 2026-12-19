@@ -23,6 +23,7 @@ use tokio::sync::Notify;
 use crate::hub::dependencies;
 
 mod atomic;
+mod two_machines;
 
 use super::{
     Hub, PASSWORD, PUBLIC, PgPool, TARGET, TimeDelta, USERNAME, browser_hub, code, enrol, json,

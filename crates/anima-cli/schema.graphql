@@ -679,6 +679,7 @@ type DeviceUpdate {
 
 "The setting \"Update automatically\" (ROL-046). MACHINES_AND_HUB also updates the hub when stage C is built (R-895); today it acts as MACHINES."
 enum UpdateAutomatically {
+  "The hub starts no rollout by itself, and an open automatic rollout starts no new step; its started step ends as it would, and it goes on in its window when the setting is on again (OD-W74). A rollout that a person started is not held."
   OFF
   MACHINES
   MACHINES_AND_HUB
@@ -796,6 +797,67 @@ type Updates {
   setting: UpdateSetting!
   "Null before the first read, and when the hub has no folder for releases (ANIMA_RELEASE_STORE)."
   releaseHost: ReleaseHostRead
+}
+
+"Why startRollout would refuse a plan now (OD-W72)."
+enum RolloutPlanRefusal {
+  "The hub holds no checked release of the version."
+  NO_RELEASE
+  "No machine can take the release now: none is included, or none of them can be first (ROL-025)."
+  NO_MACHINE
+  "The chosen first machine is not one that the rollout includes, or it is the hub's own computer while another machine is included; the hub could choose one (ROL-025, R-908 item 2)."
+  FIRST_MACHINE
+  "A rollout is in progress: one runs at a time (ROL-022)."
+  IN_PROGRESS
+}
+
+"Why a rollout leaves a machine out, in the order of the states of K8 Section 8.4 (ROL-028, ROL-043, ROL-044)."
+enum RolloutLeftOutReason {
+  "The daemon token ended (MET-013, ROL-043)."
+  ENROL_AGAIN
+  "The newest batch had no update member: the daemon cannot update itself (ROL-044)."
+  MANUAL_INSTALLATION
+  "Updates are set off at the machine (ROL-028)."
+  SET_OFF
+  "The operator holds the machine (ROL-028)."
+  HELD
+  "The hub holds no release of the version for the target of the machine, or does not know the version of the machine."
+  NO_RELEASE
+  "The machine has the version or a higher one."
+  UP_TO_DATE
+}
+
+"One machine of a planned step, as startRollout reads it now."
+type RolloutPlanMachine {
+  deviceId: ID!
+  deviceName: String!
+  "False when the hub has no batch of the machine in the last 30 seconds: it updates when it connects (ROL-039, ROL-040)."
+  connected: Boolean!
+  "True for the hub's own computer, a device of kind hub: it goes alone in the last step and is never first (R-908 item 2)."
+  hubComputer: Boolean!
+}
+
+"One planned step (ROL-023)."
+type RolloutPlanStep {
+  machines: [RolloutPlanMachine!]!
+}
+
+"A machine that a rollout of the version leaves out, and why."
+type RolloutLeftOut {
+  deviceId: ID!
+  deviceName: String!
+  reason: RolloutLeftOutReason!
+}
+
+"The steps that startRollout would keep now for a version and a first machine (OD-W72; ROL-023, ROL-025, R-908 item 2)."
+type RolloutPlan {
+  version: String!
+  "In order: the first machine alone, then steps of at most a quarter of the machines, and the hub's own computer alone in the last step. Empty when refusal is set."
+  steps: [RolloutPlanStep!]!
+  "Each machine that the rollout leaves out."
+  leftOut: [RolloutLeftOut!]!
+  "Null when startRollout would keep these steps now."
+  refusal: RolloutPlanRefusal
 }
 
 "What a device's daemon says about its own program in its last batch (R-897, ROL-051, K8 Section 4). Text from the device, held to fixed forms."
@@ -6731,6 +6793,8 @@ type Query {
   # fleet/rollout (R-900 item 3; task U6-hub)
   "The Updates group of the daemons of this hub (ROL-006, ROL-046, ROL-051). Open to a read key."
   updates: Updates!
+  "The steps that startRollout(version, firstDeviceId) would keep now, the machines that it leaves out, and why it would refuse (OD-W72). It reads the machines and plans with the rule of startRollout, and it writes nothing; a start reads the machines again, so its steps differ when a machine changed meanwhile. VALIDATION for a version that is not MAJOR.MINOR.PATCH, NOT_FOUND for a firstDeviceId that is not an ID. Open to a read key."
+  rolloutPlan(version: String!, firstDeviceId: ID): RolloutPlan!
   builders: [Builder!]!
   "Up to `first` (1 to 1000) stored lines after sequence `after`, oldest first (BLD-048)."
   buildJobLog(id: ID!, after: Int, first: Int = 500): [BuildLogLine!]!

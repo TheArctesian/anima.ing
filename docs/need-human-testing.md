@@ -12202,10 +12202,34 @@ Use Anima Nightly, a disposable Hub and a designated test machine.
 2. Follow Open SSH settings and verify that the device and section match.
    Leave credential entry to the operator. Return to Hosting and confirm the
    old observations remain until a fresh read reflects the operator's change.
-3. For a machine with a work switch disabled locally, check that the owner
-   step points to the machine. Refresh readiness after an owner-approved
-   test change and compare the fresh observations across the three surfaces.
-4. For H130, compare **Daemon version at last check** with the exact device's
+3. Use a Linux test machine with a daemon, saved SSH setup, readable Docker
+   and **Manage applications** on. At the machine, turn **Manage applications** off (in the
+   Anima app there, or `anima-daemon applications off`). Wait one minute, then
+   press **Refresh readiness** in Hosting, Machines. Expected: Compose shows "No recent
+   advertisement", and the only next step is "Machine owner · Check Hosting and
+   the applications program on this machine." `anima hosting setup DEVICE
+   --json` gives one step, `compose_not_advertised` with owner `machine_owner`.
+   Turn **Manage applications** on again.
+4. In the Hub, open the device page of the same machine, tab **Overview**, card
+   **Work**, and turn **Takes work** off. Wait one minute, then press
+   **Refresh readiness** in Hosting, Machines. Expected: Compose shows "No recent
+   advertisement" and "The Hub lists no advertisement while its work setting for
+   this device is off." The only next step is "Hub operator · Review device work
+   settings"; no step names the machine owner. `anima hosting setup DEVICE
+   --json` gives one step, `work_off_in_hub` with owner `hub_operator` (H176).
+   The link of that step opens the daemon settings of the device, not the
+   **Work** card (proposed T11 of the H176 record).
+5. Turn **Takes work** on again on the **Work** card. Wait one minute, then
+   press **Refresh readiness**. Expected: Compose shows "Recently advertised", and no
+   Compose or work step is shown.
+6. At the machine, run `anima-daemon work off`, and leave **Manage
+   applications** on. Wait one minute, then press **Refresh readiness**. Expected: Work
+   shows "Device off · Hub on", Compose still shows "Recently advertised", and
+   no next step is shown. `anima hosting setup DEVICE --json` gives no step
+   (H176). Run `anima-daemon work on` at the machine to restore it.
+7. Compare the observations of steps 3 to 6 with `anima_hosting_setup_request`
+   for the same device ID: each step and owner is the same as in the CLI.
+8. For H130, compare **Daemon version at last check** with the exact device's
    `anima hosting readiness DEVICE --json` and `anima_hosting_readiness`.
    Use fixtures with a fresh version, a stale report and an SSH metrics source.
    Refresh with the keyboard. Only the fresh daemon report should show its version.
@@ -13507,3 +13531,88 @@ B. The reports, the history and the switch, on an Anima OS device with a test hu
    are there, and no tool turns the switch.
 5. After the feed withdraws a staged release (HT-457), run `anima-os-update status` on the device. Expected: it gives
    the status, not "The retained update state is invalid".
+## HT-474 — The restart by itself waits while another device uses this computer as a VPN exit (U31)
+
+Status: Open. Task U31 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The restart
+into an update as built (task U18)"; UPD-003, UPD-013 of the design specification; R-899 item 5.
+
+What is built: the device link counts the devices that use this computer as a VPN exit now (`exit.Peers`, the field
+`exitPeers` of `anima-link ctl status`), and the desktop application puts "Ends the VPN exit that other devices use
+through this computer." on the list of UPD-013. The banner names it, and the application does not restart by itself
+while it is there. A link that does not answer is read as used.
+
+What the gates did not cover: a real exit with a real device, on macOS and on Linux; an exit that a phone uses; a link
+that a unit of the user keeps.
+
+Use computer A, with a Nightly application that holds U31, joined to a test hub, and device B, joined to the same hub,
+that can use A as its VPN exit. Do not use a production machine.
+
+1. On A, open Anima and check that the device link is up. Optional: run
+   `<bundle>/Contents/MacOS/anima-link ctl -state "~/Library/Application Support/ing.anima.nightly/link/device" status`
+   (Linux: `~/.local/share/anima-nightly/link/device`). Expected: `"exitPeers":0`.
+2. On B, use A as the VPN exit and connect. Expected: the public address of B is the address of A, and on A
+   `exitPeers` is 1.
+3. On A, wait until the banner says "Anima <version> is ready". Expected: the banner also says "Ends the VPN exit that
+   other devices use through this computer."
+4. Minimise A and wait 3 minutes. Expected: A does not restart, and B stays connected.
+5. On B, disconnect from the exit. Expected: within about 1 minute `exitPeers` is 0, the line goes away, and when
+   nothing else is on the list, A restarts by itself within about 1 minute and opens the same screen.
+6. Do steps 2 to 5 again with a unit of the user that keeps the link of A. Expected: the same results; after the
+   restart, B can use A as its exit again.
+7. Optional: while B is connected, stop the link of A with `kill -STOP <pid of anima-link device>` and wait 2 minutes.
+   Expected: the banner still names the exit and A does not restart. Then run `kill -CONT <pid>`.
+8. While B uses the exit, select "Restart to update" on A. Expected: A restarts at once and the exit of B drops; the
+   button is not blocked.
+
+## HT-NEW-u7u8plan — The planned steps in the confirmation, and "Off" holds an automatic rollout (U7, U8)
+
+Status: Open. R-914 (OD-W72 and OD-W74) of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md),
+section "The planned steps and the hold of Off as built"; ROL-023, ROL-025, ROL-046 to ROL-048.
+
+What the gates did not cover: the confirmation and the rollout view in the running app on a real hub with real
+daemons. Use a test hub and disposable machines, never a production machine.
+
+A. The confirmation shows the planned steps. You need a hub that holds a checked release newer than at least two
+connected machines, and no open rollout.
+
+1. Open Settings > Hub and account > Machine updates and select "Update machines". Expected: the sheet says "N
+   machines take Anima X.", says "Reading the planned steps from the hub." for a moment, then "<name> updates
+   first.", the line "Then, each step starts 10 minutes after the step before it passes its check:" and the next
+   steps, with the hub's own computer last, and a line for each machine that is not connected.
+2. Run `anima update plan X`. Expected: the same steps as the sheet.
+3. Change "First machine" to a different machine. Expected: the first line names that machine, and `anima update
+   status` shows no rollout.
+4. Select "Update machines". Expected: the steps of the rollout panel are the steps of the plan.
+
+B. "Off" holds an automatic rollout.
+
+1. Set "Update automatically" to "Machines", with no window, so that the hub starts a rollout by itself ("Started by
+   the hub").
+2. When its first step passes its check, set the setting to "Off". Expected: the panel says that no new step starts
+   while "Update automatically" is "Off"; `anima update status` shows "Next step: held"; "Stop" and "Roll back" are
+   there; after more than 1 hour no second step started.
+3. Set the setting to "Machines" again. Expected: the next step starts at the next minute pass.
+4. Do steps 2 and 3 again with a window that is closed at that time. Expected: the step waits until the window opens.
+5. With the setting "Off", start a rollout with "Update machines". Expected: its steps go on 10 minutes apart, with no
+   line that says that it is held.
+## HT-NEW-u30back — The way back to a release that holds U30 keeps the database (U30)
+
+Status: Open. Task U30 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The way
+back across a newer ledger as built (task U30)"; ROL-070, ROL-034, ROL-036; R-913.
+
+What the gates did not cover: two real releases, the way back through `anima-local-hub`, a hub on a server, macOS.
+Use a test hub, never the hub of production.
+
+1. Install a nightly A that holds U30. As the owner of the database, run
+   `SELECT count(*) FROM public.anima_compatible_migrations WHERE version = 1134` and
+   `SELECT count(*) FROM public.anima_compatible_migrations`. Expected: 0, and the number of migrations of A less 1.
+2. Make the copy (ROL-033, ROL-054). Update to a nightly B that adds at least one migration. Expected: the table
+   names each new migration of B, with release B.
+3. Stop B. Run `anima-hub migrate --check-history` of A (through `anima-local-hub` on a desktop hub), then
+   `anima-hub migrate` of A, then start A. Expected: the check says ready, `migrate` ends with exit 0, the health
+   check of A is good, the devices of before show, and the rows of `_sqlx_migrations` do not change.
+4. On a copy of that database, delete the name of one new migration of B
+   (`DELETE FROM public.anima_compatible_migrations WHERE version = <v>`) and run `anima-hub migrate` of A.
+   Expected: exit 1, a message that names `<v>` and ROL-070, and no change of the ledger.
+5. Run a release from before U30 on the database of B. Expected: "rollback history upgrade held"; the way back to
+   that release is the copy.
