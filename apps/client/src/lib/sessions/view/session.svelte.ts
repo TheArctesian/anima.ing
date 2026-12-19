@@ -169,6 +169,21 @@ export class SessionConnection<Tunnel extends FollowedTunnel<State>, State exten
     this.stop(text);
   }
 
+  /**
+   * A newer window took this session (RA-060): the open attempt stops with `text`, a start that runs stops when it
+   * answers, and an end shows `text`. As an end by the person (OPERATOR), it starts no automatic try.
+   */
+  release(text: string): void {
+    this.#restartWith = undefined;
+    const stage = this.stage;
+    if (stage.kind === 'open') this.stop(text);
+    else if (stage.kind !== 'ended') this.#stoppedWith = text;
+    else {
+      const ending: SessionEnding = { reason: 'OPERATOR', opened: stage.ending.opened, text };
+      this.stage = { kind: 'ended', ending, progress: stage.progress, hostKeyChanged: false, certificateChanged: false };
+    }
+  }
+
   /** The hub records the end (K4 §5). */
   close(): void {
     this.#closed = true;
@@ -178,12 +193,14 @@ export class SessionConnection<Tunnel extends FollowedTunnel<State>, State exten
   #started(attempt: number, result: ViewStartResult<Tunnel>, early: Early<State>): void {
     if (!result.ok) {
       if (attempt !== this.#attempt || this.#closed) return;
-      const refused = refusedEnding(result.error, this.#conflict);
+      const stopped = this.#stoppedWith;
+      const refused = stopped === undefined ? refusedEnding(result.error, this.#conflict) : { reason: 'OPERATOR' as const, opened: false, text: stopped };
       // A tunnel refusal comes after the ticket was issued; a hub refusal is the ticket request itself.
       const ticketed = 'problem' in result.error;
       const progress = { ticketed, waking: result.wakeSent === true, opened: false, connected: false, stopped: true };
       const refusal = 'problem' in result.error ? result.error.problem : result.error.code;
-      this.stage = { kind: 'ended', ending: refused, progress, hostKeyChanged: false, certificateChanged: false, refusal };
+      const ended = { kind: 'ended', ending: refused, progress, hostKeyChanged: false, certificateChanged: false } as const;
+      this.stage = stopped === undefined ? { ...ended, refusal } : ended;
       this.#onended(refused);
       return;
     }
@@ -195,6 +212,7 @@ export class SessionConnection<Tunnel extends FollowedTunnel<State>, State exten
     this.stage = { kind: 'open', sessionId, wakeSent, tunnel, state: tunnel.state(), connected: false, policy };
     this.#follow(tunnel, early.state ?? tunnel.state());
     if (early.ended !== undefined) void this.#end(attempt, sessionId, early.ended);
+    else if (this.#stoppedWith !== undefined) tunnel.close();
   }
 
   #follow(tunnel: Tunnel, state: State): void {

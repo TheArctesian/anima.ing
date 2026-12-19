@@ -2,11 +2,14 @@ import type { SessionDisplay } from '../../api';
 import type { GuacamoleState, SessionTunnel } from '../../tunnel/guacamole/tunnel';
 import { restoreDisplay } from '../remote/reconnect/state.svelte';
 import type { SessionConnection } from '../session.svelte';
+import type { WindowClaims } from '../windows/claims';
 import { autoReconnect } from './auto.svelte';
 import type { Tries } from './series';
 
 /** The end of an opening that showed no picture, which a new opening replaces (TRL-006). */
 const NO_PICTURE_STOPPED = 'No picture came. Reconnecting.';
+/** The end of a session that a newer window or tab of the client opened; Reconnect takes it back (RA-060). */
+const ELSEWHERE = 'Open in another window.';
 
 export interface StartParts {
   /** The display of the next start, from the size of the pane now. */
@@ -17,6 +20,8 @@ export interface StartParts {
   readonly vnc: boolean;
   /** Whether the device is this computer (TRL-008); absent where the shell cannot tell. */
   readonly ownScreen?: (() => Promise<boolean>) | undefined;
+  /** The session as each window names it, for one window for each session (RA-060); none for a view-only tab. */
+  readonly claim?: { readonly claims: WindowClaims; readonly session: string } | undefined;
 }
 
 /** When the connection of one remote tab starts: first, after an end, by itself after a drop, and again with no picture. */
@@ -35,7 +40,12 @@ export interface RemoteStarts {
 }
 
 export function remoteStarts(connection: SessionConnection<SessionTunnel, GuacamoleState>, parts: StartParts): RemoteStarts {
+  const held = parts.claim?.claims.hold(parts.claim.session, () => {
+    connection.release(ELSEWHERE);
+  });
+  $effect(() => () => held?.release());
   const connect = () => {
+    held?.claim();
     void connection.connect(parts.display());
   };
   const tries = autoReconnect(connection, { phone: parts.phone, visible: parts.visible, reconnect: connect });

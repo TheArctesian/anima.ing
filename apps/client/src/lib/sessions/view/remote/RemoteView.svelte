@@ -23,6 +23,7 @@
   import OwnScreen from '../own-screen/OwnScreen.svelte';
   import { remoteStarts } from '../reconnect/remote.svelte';
   import { triesNote } from '../reconnect/series';
+  import type { WindowClaims } from '../windows/claims';
   import ConnectionPanel from '../steps/ConnectionPanel.svelte';
   import { playStartFeedback } from '../steps/feedback.svelte';
   import { displayScale, fillDisplay } from './fit';
@@ -55,9 +56,11 @@
     onclient?: (client: Client) => (() => void) | undefined;
     /** Says whether the device is the computer that the desktop app runs on; the tab then asks first (TRL-008). */
     ownScreen?: ((deviceId: string) => Promise<boolean>) | undefined;
+    /** The sessions of this window, which a newer window takes (RA-060); absent where one window holds each session. */
+    claims?: WindowClaims | undefined;
   }
 
-  const { device, protocol, viewOnly = false, onopenviewer, start, api, visible, focused, onback, onended, onclient, ownScreen }: Props = $props();
+  const { device, protocol, viewOnly = false, onopenviewer, start, api, visible, focused, onback, onended, onclient, ownScreen, claims }: Props = $props();
 
   const connection = new SessionConnection<SessionTunnel, GuacamoleState>(
     (display, events) => start(display, events),
@@ -93,7 +96,8 @@
   const ready = $derived(connection.ready);
   const starts = untrack(() => {
     const own = ownScreen === undefined ? undefined : () => ownScreen(device.id);
-    return remoteStarts(connection, { display: () => displayFor(paneSize ?? { width: 0, height: 0 }), visible: () => visible, phone: mobile, vnc: protocol === 'VNC', ownScreen: own });
+    const claim = viewOnly || claims === undefined ? undefined : { claims, session: `${device.id} ${protocol}` };
+    return remoteStarts(connection, { display: () => displayFor(paneSize ?? { width: 0, height: 0 }), visible: () => visible, phone: mobile, vnc: protocol === 'VNC', ownScreen: own, claim });
   });
   const clipboard = remoteClipboard({
     client: () => (viewOnly || !ready ? undefined : client),

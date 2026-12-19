@@ -106,6 +106,7 @@ export class ReconnectSeries {
   }
 
   #ended(ending: SessionEnding, refusal: StartRefusal | undefined): void {
+    this.#clear();
     const retry = canRetry(ending, refusal);
     if (!this.#active && this.#wasReady && retry) {
       this.#active = true;
@@ -136,7 +137,7 @@ export class ReconnectSeries {
     this.#checking = true;
     void Promise.resolve(this.#parts.gate()).then((open) => {
       this.#checking = false;
-      if (this.#phase !== 'due' || this.#stopped) return;
+      if (this.#phase !== 'due' || this.#stopped || !this.#active) return;
       if (open) {
         this.#parts.retry();
         return;

@@ -13597,3 +13597,25 @@ What the gates did not cover: real RDP servers and how a shrunk desktop looks.
 2. Do step 1 with an xrdp device (Linux). Expected: the same result.
 3. Make the window large again. Expected: the desktop follows the pane and is sharp, one remote pixel for each device
    pixel.
+
+## HT-NEW-onewindow — A display session is open in one tab or window of the web client
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
+session (TailRemote `web/session.js`); RA-060.
+
+What is built: in the web client, a tab that opens an RDP or VNC session says so to the other tabs and windows of the
+same hub address (a `BroadcastChannel`). An older tab or window that holds the same session of the same device ends
+it with "Open in another window." and starts no automatic try; Reconnect there takes the session back
+(`apps/client/src/lib/sessions/view/windows/claims.ts`, `release` in
+`apps/client/src/lib/sessions/view/session.svelte.ts`). A view-only tab does not take part. The desktop app does not
+take part: it has one window for each session. Component tests with a fake channel prove the messages and the end.
+
+What the gates did not cover: real tabs and windows of a browser.
+
+1. In Chrome, open the web client and open an RDP session to a device. Open the web client in a second tab and open
+   the same session there. Expected: the first tab shows "Open in another window." and no "Reconnecting" line; the
+   second tab shows the desktop.
+2. In the first tab, click Reconnect. Expected: the first tab shows the desktop, and the second tab shows "Open in
+   another window."
+3. Open a VNC session to a different device in the second tab. Expected: the RDP session in the first tab stays open.
+4. Do steps 1 and 2 in Safari and Firefox. Expected: the same results.

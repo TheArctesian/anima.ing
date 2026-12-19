@@ -165,6 +165,14 @@ describe('RA-054: the ends that start no tries or stop them', () => {
     expect(tries).toHaveLength(2);
     expect(last()?.reconnecting).toBe(false);
   });
+  it('an end that changes while a try waits (a newer window took the session) stops the wait', async () => {
+    const { under, tries, last } = series();
+    dropped(under, ended('TIMEOUT'));
+    under.see(ended('OPERATOR'));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(tries).toEqual([]);
+    expect(last()).toEqual({ reconnecting: false, attempt: 0, gaveUp: false });
+  });
 });
 
 describe('RA-060: the triggers and the wait while the tab is hidden', () => {
