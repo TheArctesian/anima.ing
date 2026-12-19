@@ -144,13 +144,27 @@ H117 connection or wildcard preview takes part.
 
 ### Mutation checks
 
-Two temporary changes to the model showed that the witness tests detect the loss of the guard. Both
-changes were reverted before the commit.
+In version 1.0, two temporary changes to the model showed that the witness tests detect the loss of the
+guard. Both changes were reverted before the commit.
 
 - The draft ignores the result of the witness check. The five tests with a witness fail. The five tests
   of the real path and of the hold-only design pass.
 - The exact retry ignores the snapshot. `h173_outside_evidence_returns_the_original_receipt_only_to_the_exact_retry`
   fails on the draft with a changed snapshot.
+
+The independent review of version 1.0 found five changes that no test detected (M1 to M5). Version 1.1
+adds the tests above and one more change, M6, for the H116 receipt. Each change was made in place in the
+committed model. Then the 14 H173 tests ran, and `git checkout --` restored the file. Each change makes
+only the test in the last column fail.
+
+| Change | File | Failed tests |
+| --- | --- | --- |
+| M1: the draft skips the credential check. Version 1.1 makes this check once, at the start of each draft, for the paths of the uncertain and the sealed attempt. | `ledger.rs` | `h173_a_revoked_requester_gets_no_receipt_on_any_retry` |
+| M2: the check for store rows without a witness entry is off | `ledger.rs` | `h173_a_store_row_without_a_witness_entry_withholds_every_draft` |
+| M3: the replay of a sealed attempt ignores the snapshot and the H116 receipt | `ledger.rs` | `h173_only_the_exact_retry_of_a_sealed_attempt_gets_its_receipt` |
+| M4: the retirement ignores whether the revision lists the attempt | `recovery.rs` | `h173_only_the_confirming_session_retires_a_listed_revoked_orphan_without_its_receipt` |
+| M5: an attempt counts as certain when its receipt is missing | `witness.rs` | `h173_outside_evidence_keeps_a_name_when_either_store_alone_is_restored` |
+| M6: the draft skips the check that its H116 receipt is current | `ledger.rs` | `h173_outside_evidence_refuses_the_retry_whose_ingress_receipt_a_restore_replaced`, `h173_only_the_exact_retry_of_a_sealed_attempt_gets_its_receipt` |
 
 ## Refusal matrix
 
@@ -333,3 +347,16 @@ person can use. The model is not Hub code.
 | `bun test --timeout 30000` with the five deploy map tests of `quality/src/gates/tier.ts` | 98 passed, 0 failed |
 | `bun deploy/bin/docker-patches-check.ts`, `bun run quality:limits`, `bun run quality:names`, `bun run quality:imports`, `bun run quality:baseline -- --base origin/dev` | Pass |
 | `bun run quality:register`, then `bun run quality:documents` | The register writes no change to the queue, because the six rows had no numbers yet. Documents: pass. |
+
+### Version 1.1
+
+The review asked for focused builds only, with no `gates:changed`.
+
+| Command | Result |
+| --- | --- |
+| `CARGO_INCREMENTAL=0 cargo clippy -p anima-hub --test it -- -D warnings` | The first run found one `clippy::type_complexity` in `ledger.rs`. After the correction, the run passes. |
+| `cargo fmt --check -p anima-hub` | Pass |
+| `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it --no-fail-fast -E 'test(/h173/)'` | The first run: 13 passed, 1 failed. The changed connection of the exact-retry test now needs its own current H116 receipt, else the draft is stale. After the correction: 14 passed, 0 failed. |
+| The same command for each of M1 to M6 | 13 passed and 1 failed for M1 to M5, 12 passed and 2 failed for M6, as in the table of mutation checks. Each file was restored. |
+| `bun run quality:limits` | `ledger.rs` had 305 lines. The witness row and queries moved to `witness.rs`. Then pass. |
+| `bun run quality:names`, `bun run quality:register`, `bun run quality:documents` | Pass. The register lists OD-HOST-89 to OD-HOST-94 in `docs/operator-queue.md`. |
