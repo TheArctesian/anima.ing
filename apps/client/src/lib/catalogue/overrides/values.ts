@@ -1,4 +1,6 @@
-import type { CatalogueOverrideChangeInput } from '$lib/hub/generated/graphql';
+import type {
+  CatalogueOverrideChangeInput, CatalogueOverrideProposalInput, CatalogueOverrideValueInput,
+} from '$lib/hub/generated/graphql';
 import type { Plan, Review, Slot, SlotValue } from './api';
 
 export function initialValue(value: SlotValue): string {
@@ -32,14 +34,29 @@ export function setting(slot: Slot, value: string): CatalogueOverrideChangeInput
   }
 }
 
-export function exactPlan(next: Plan, target: { entryId: string; deviceId: string; recipeRevision: string }): boolean {
+function sameTarget(next: Plan, target: Pick<Plan, 'entryId' | 'deviceId' | 'recipeRevision'>): boolean {
   return next.entryId === target.entryId && next.deviceId === target.deviceId && next.recipeRevision === target.recipeRevision
     && /^[0-9a-f]{64}$/.test(next.digest);
 }
 
+function applies(effective: SlotValue, requested: CatalogueOverrideValueInput): boolean {
+  switch (effective.__typename) {
+    case 'CatalogueOverridePortValue': return requested.publishedPort === effective.publishedPort;
+    case 'CatalogueOverrideBooleanValue': return requested.environmentBoolean === effective.enabled;
+    case 'CatalogueOverrideIntegerValue': return requested.environmentInteger === effective.number;
+    case 'CatalogueOverrideChoiceValue': return requested.environmentChoice === effective.choice;
+  }
+}
+
+/** The plan binds the proposal: its target, and each requested value as the effective value of its slot (the CLI `plan_matches`). */
+export function exactPlan(next: Plan, proposal: CatalogueOverrideProposalInput): boolean {
+  return sameTarget(next, proposal) && proposal.changes.every((change) =>
+    next.effective.some((slot) => slot.slot === change.slot && applies(slot.effective, change.value)));
+}
+
 export function sameReview(left: Review, right: Review): boolean {
   return left.id === right.id && left.revision === right.revision && left.applicationId === right.applicationId
-    && exactPlan(right.plan, left.plan) && left.plan.digest === right.plan.digest
+    && sameTarget(right.plan, left.plan) && left.plan.digest === right.plan.digest
     && (left.jobId === null || right.jobId === left.jobId);
 }
 
