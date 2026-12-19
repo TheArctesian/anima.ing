@@ -1,7 +1,7 @@
 {
   "id": "searxng",
   "name": "SearXNG",
-  "description": "A metasearch engine: it sends each search to many search engines and shows their results together, and it neither tracks nor profiles its users. Applications that use language models can use it for web search. An application that reads the results as JSON needs json in search.formats of settings.yml, which is in the volume core-config.",
+  "description": "A metasearch engine: it sends each search to many search engines and shows their results together, and it neither tracks nor profiles its users. It answers in JSON as well as in HTML, with no change by hand, so that applications that use language models can use it for web search.",
   "version": "2026.12.19-d32e8c0b9",
   "author": "SearXNG",
   "tags": ["search", "privacy"],

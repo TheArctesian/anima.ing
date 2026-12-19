@@ -55,7 +55,7 @@ fn r_915_a_person_gives_the_address_and_the_models_of_a_language_model() {
             ),
             ("OPENAI_API_KEY=", "OPENAI_API_KEY=ollama"),
             (
-                "INFERENCE_TEXT_MODEL=gpt-6-luna",
+                "INFERENCE_TEXT_MODEL=gpt-4o-mini",
                 "INFERENCE_TEXT_MODEL=gemma3",
             ),
             (
@@ -72,6 +72,32 @@ fn r_915_a_person_gives_the_address_and_the_models_of_a_language_model() {
     ] {
         assert_eq!(given(&own, "web", name).as_deref(), Some(value), "{name}");
     }
+}
+
+#[test]
+fn r_915_the_default_text_model_of_karakeep_works_with_max_tokens() {
+    // Karakeep sends max_tokens while OD-HOST-125 is open; the upstream default gpt-6-luna needs
+    // max_completion_tokens, so a person who gives only an OpenAI key would get no tags.
+    let recipe = recipe("karakeep");
+    assert_eq!(
+        given(&recipe, "web", "INFERENCE_TEXT_MODEL").as_deref(),
+        Some("gpt-4o-mini")
+    );
+    let unset = with_environment(&recipe, &[("INFERENCE_TEXT_MODEL=gpt-4o-mini\n", "")]);
+    assert_eq!(
+        given(&unset, "web", "INFERENCE_TEXT_MODEL").as_deref(),
+        Some("gpt-4o-mini")
+    );
+}
+
+#[test]
+fn host_047_karakeep_names_the_canonical_address_of_its_installation_page() {
+    let recipe = recipe("karakeep");
+    let entry: Entry = serde_json::from_str(text(recipe.entry.as_ref())).unwrap();
+    assert_eq!(
+        entry.documentation_url,
+        "https://docs.karakeep.com/installation/docker"
+    );
 }
 
 #[test]

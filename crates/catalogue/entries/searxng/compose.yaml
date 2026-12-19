@@ -30,6 +30,9 @@ services:
       - type: volume
         source: core-data
         target: /var/cache/searxng
+    configs:
+      - source: settings
+        target: /etc/searxng/settings.yml
   valkey:
     image: docker.io/valkey/valkey@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
     command: valkey-server --save 300 1 --save 60 1000 --loglevel warning
@@ -50,6 +53,16 @@ services:
       - type: volume
         source: valkey-data
         target: /data
+configs:
+  settings:
+    content: |
+      use_default_settings: true
+      server:
+        image_proxy: true
+      search:
+        formats:
+          - html
+          - json
 volumes:
   core-config:
   core-data:

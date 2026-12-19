@@ -7,7 +7,7 @@
   "tags": ["bookmarks", "language-models"],
   "compose_url": "compose.yaml",
   "env_url": "environment.example",
-  "documentation_url": "https://docs.karakeep.app/installation/docker",
+  "documentation_url": "https://docs.karakeep.com/installation/docker",
   "icon_url": null,
   "anima": {
     "images": [
