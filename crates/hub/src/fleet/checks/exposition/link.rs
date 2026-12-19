@@ -3,22 +3,19 @@
 //! check `Connected` (HMD-047). The labels are those of `anima_device_status`: no label holds the
 //! link address (K7, INT-002).
 
-use std::{net::IpAddr, path::Path};
+use std::net::IpAddr;
 
 use super::{
-    model::LinkSample,
+    model::{CountedPath, LinkCount, LinkCounts, LinkSample},
     render::{Kind, device_labels, typed_family},
     snapshot::labels,
 };
-use crate::fleet::{
-    devices::Device,
-    link::{self, LinkPath, Traffic},
-};
+use crate::fleet::devices::Device;
 
 /// The link samples of `devices`, in their order. A link that cannot be read gives none.
-pub(super) async fn read(control: &Path, devices: &[Device]) -> Vec<LinkSample> {
-    match link::traffic(control).await {
-        Ok(traffic) => samples(devices, &traffic),
+pub(super) async fn read(counts: &LinkCounts, devices: &[Device]) -> Vec<LinkSample> {
+    match counts().await {
+        Ok(counted) => samples(devices, &counted),
         Err(fault) => {
             // A fixed fault word: no reply of the link goes to the log (LOG-007).
             tracing::warn!(fault, "the link counters cannot be read for the metrics");
@@ -27,10 +24,10 @@ pub(super) async fn read(control: &Path, devices: &[Device]) -> Vec<LinkSample> 
     }
 }
 
-pub(super) fn samples(devices: &[Device], traffic: &[Traffic]) -> Vec<LinkSample> {
+pub(super) fn samples(devices: &[Device], counts: &[LinkCount]) -> Vec<LinkSample> {
     let on_link = |device: &Device| {
         let host: IpAddr = device.host.parse().ok()?;
-        let counted = traffic.iter().find(|counted| counted.address == host)?;
+        let counted = counts.iter().find(|counted| counted.address == host)?;
         Some(LinkSample {
             device: labels(device),
             path: counted.path,
@@ -42,11 +39,11 @@ pub(super) fn samples(devices: &[Device], traffic: &[Traffic]) -> Vec<LinkSample
 }
 
 /// The path series value.
-pub(super) const fn path_value(path: LinkPath) -> u8 {
+pub(super) const fn path_value(path: CountedPath) -> u8 {
     match path {
-        LinkPath::None => 0,
-        LinkPath::Direct => 1,
-        LinkPath::Relayed => 2,
+        CountedPath::None => 0,
+        CountedPath::Direct => 1,
+        CountedPath::Relayed => 2,
     }
 }
 

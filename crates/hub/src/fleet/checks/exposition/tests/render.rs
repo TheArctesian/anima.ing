@@ -8,11 +8,10 @@ use crate::{
         config::CheckType,
         exposition::{
             labels::{LABEL_MAX, escaped, label_value},
-            model::{CheckSample, DeviceLabels, DeviceSample, LinkSample, Snapshot},
+            model::{CheckSample, CountedPath, DeviceLabels, DeviceSample, LinkSample, Snapshot},
             render::{render, status_value},
         },
     },
-    fleet::link::LinkPath,
     status::Status::{self, Degraded, Down, Maintenance, Unknown, Up},
 };
 
@@ -60,7 +59,7 @@ fn one(check: CheckSample) -> Snapshot {
         }],
         links: vec![LinkSample {
             device: device(),
-            path: LinkPath::Relayed,
+            path: CountedPath::Relayed,
             sent: Some(1 << 40),
             received: Some(0),
         }],
@@ -127,9 +126,9 @@ fn int_001_renders_every_family_with_help_type_and_values() {
 fn lnk_019_the_path_follows_its_values_and_an_older_link_gives_no_bytes() {
     let mut snapshot = one(check("TLS", Up));
     for (path, value) in [
-        (LinkPath::None, "0"),
-        (LinkPath::Direct, "1"),
-        (LinkPath::Relayed, "2"),
+        (CountedPath::None, "0"),
+        (CountedPath::Direct, "1"),
+        (CountedPath::Relayed, "2"),
     ] {
         snapshot.links[0] = LinkSample {
             device: device(),

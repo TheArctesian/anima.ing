@@ -1,10 +1,11 @@
 //! One exposition's values, read once and rendered without further reads (INT-001).
 
+use std::{net::IpAddr, sync::Arc};
+
+use futures_util::future::BoxFuture;
+
 use crate::{
-    fleet::{
-        checks::{UptimeWindow, config::CheckType},
-        link::LinkPath,
-    },
+    fleet::checks::{UptimeWindow, config::CheckType},
     ids::{CheckId, DeviceId, SiteId},
     status::Status,
 };
@@ -46,11 +47,35 @@ pub(super) struct CheckSample {
     pub(super) domain_days_left: Option<i32>,
 }
 
+/// How a link address reaches the hub now, as the hub link says (LNK-006).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CountedPath {
+    None,
+    Direct,
+    Relayed,
+}
+
+/// What the hub link counts of one link address (LNK-019).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LinkCount {
+    pub address: IpAddr,
+    pub path: CountedPath,
+    /// The bytes from the hub since the hub link started; `None` for an older link.
+    pub sent: Option<u64>,
+    /// The bytes to the hub since the hub link started; `None` for an older link.
+    pub received: Option<u64>,
+}
+
+/// Reads the counts of the hub link at each build of the exposition. The wiring gives it, because
+/// the checks do not read the link; an error is a fixed fault word (LOG-007).
+pub type LinkCounts =
+    Arc<dyn Fn() -> BoxFuture<'static, Result<Vec<LinkCount>, &'static str>> + Send + Sync>;
+
 /// One device of the hub that is on the link, with what the link counts of it (LNK-019).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct LinkSample {
     pub(super) device: DeviceLabels,
-    pub(super) path: LinkPath,
+    pub(super) path: CountedPath,
     pub(super) sent: Option<u64>,
     pub(super) received: Option<u64>,
 }

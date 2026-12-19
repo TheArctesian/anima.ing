@@ -1,14 +1,14 @@
 //! A [`Snapshot`] in a fixed number of statements (D-24, API-005), judged by the API's status
 //! rules so the exposition never disagrees with the API (CHK-004, CHK-006).
 
-use std::{collections::HashMap, path::Path};
+use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
 use super::{
     link,
-    model::{CheckSample, DeviceLabels, DeviceSample, Snapshot, WINDOWS},
+    model::{CheckSample, DeviceLabels, DeviceSample, LinkCounts, Snapshot, WINDOWS},
 };
 use crate::{
     fleet::{
@@ -39,7 +39,7 @@ struct Reads {
 pub(super) async fn take(
     db: &PgPool,
     now: DateTime<Utc>,
-    link: Option<&Path>,
+    link: Option<&LinkCounts>,
 ) -> Result<Snapshot, Error> {
     let devices = devices::list(db).await.map_err(from_devices)?;
     let ids: Vec<DeviceId> = devices.iter().map(|device| device.id).collect();
@@ -76,8 +76,8 @@ pub(super) async fn take(
     let shown =
         status::with_reporters(db, (&ids, &reads.devices), &reads.standings, &reads.active).await?;
     let mut snapshot = assemble(&reads, &shown);
-    if let Some(control) = link {
-        snapshot.links = link::read(control, &reads.devices).await;
+    if let Some(counts) = link {
+        snapshot.links = link::read(counts, &reads.devices).await;
     }
     Ok(snapshot)
 }

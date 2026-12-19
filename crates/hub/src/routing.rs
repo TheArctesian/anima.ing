@@ -13,6 +13,7 @@ use std::{
 };
 
 use axum::{Router, middleware};
+use futures_util::future::BoxFuture;
 use sqlx::PgPool;
 
 pub use graphql::{BODY_LIMIT, router, router_at};
@@ -265,12 +266,41 @@ pub fn connect_github(
 /// no build. The layer wraps the route only, never the fallback, so a merge cannot put the
 /// bearer check on unknown paths. Merge it before the NET-002 layer, which then covers it.
 pub fn exposition(db: PgPool, clock: Arc<dyn clock::Clock>, link: Option<PathBuf>) -> Router {
-    let scrapes = fleet::checks::exposition_router(db.clone(), clock.clone(), link);
+    let scrapes =
+        fleet::checks::exposition_router(db.clone(), clock.clone(), link.map(link_counts));
     logged(scrapes.route_layer(fleet::access::bearer_layer(
         db,
         clock,
         fleet::access::Scope::Read,
     )))
+}
+
+/// Reads the path and the bytes of each link address from the hub link at `control`, for the
+/// link families of `/metrics` (LNK-019): the checks do not read the link themselves.
+pub fn link_counts(control: PathBuf) -> fleet::checks::LinkCounts {
+    use fleet::{
+        checks::{CountedPath, LinkCount},
+        link::{LinkPath, Traffic},
+    };
+    let count = |device: Traffic| LinkCount {
+        address: device.address,
+        path: match device.path {
+            LinkPath::None => CountedPath::None,
+            LinkPath::Direct => CountedPath::Direct,
+            LinkPath::Relayed => CountedPath::Relayed,
+        },
+        sent: device.sent,
+        received: device.received,
+    };
+    Arc::new(
+        move || -> BoxFuture<'static, Result<Vec<LinkCount>, &'static str>> {
+            let control = control.clone();
+            Box::pin(async move {
+                let counted = fleet::link::traffic(&control).await?;
+                Ok::<_, &'static str>(counted.into_iter().map(count).collect::<Vec<_>>())
+            })
+        },
+    )
 }
 
 /// The session tunnels, each logged by its template only (K4 Sections 8, 9): `/terminal` for

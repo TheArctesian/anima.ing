@@ -10,6 +10,7 @@ use anima_hub::{
     clock::{Clock, FixedClock},
     fleet::checks::{self, OwnCheck, exposition_router},
     ids::DeviceId,
+    link_counts,
     status::Status,
 };
 use axum::{body::Body, http::Request};
@@ -89,7 +90,7 @@ async fn hmd_047_a_hosted_hub_reports_a_connected_computer_of_its_link_as_up(poo
 
 async fn metrics(pool: &PgPool, link: Option<std::path::PathBuf>) -> String {
     let clock: Arc<dyn Clock> = Arc::new(FixedClock(Utc::now()));
-    let router = exposition_router(pool.clone(), clock, link);
+    let router = exposition_router(pool.clone(), clock, link.map(link_counts));
     let request = Request::get("/metrics").body(Body::empty()).unwrap();
     let response = router.oneshot(request).await.unwrap();
     let bytes = response.into_body().collect().await.unwrap().to_bytes();
