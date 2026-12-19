@@ -3,9 +3,9 @@
 | Item | Value |
 | --- | --- |
 | Document | A review record. It adds no requirement (PLN-010). |
-| Version | 1 |
+| Version | 1.1 (corrections of the independent review) |
 | Date | 2026-12-18 |
-| Status | Review recorded. It waits for the open decisions OD-NEW-keepwritefailure, OD-NEW-variantreplace and OD-NEW-reachability (Section 9) and for a review by the compute owner. |
+| Status | Review recorded. It waits for the open decisions OD-HOST-114, OD-HOST-115 and OD-HOST-116 (Section 9) and for a review by the compute owner. |
 | Task | H181 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md) |
 | Reviewed | Branch `hosted/h181-model-evidence` from `origin/hosted/h178-delivery-revalidation` at `8ea4e6c44`: the library add of H95 ([library.rs](../../../crates/hub/src/fleet/compute/library.rs), [writes.rs](../../../crates/hub/src/fleet/compute/library/store/writes.rs), [graphql.rs](../../../crates/hub/src/fleet/compute/library/graphql.rs)), the keep and the load of H100 ([loads.rs](../../../crates/hub/src/fleet/compute/copies/loads.rs), [orders.rs](../../../crates/daemon/src/model/load/orders.rs), [steps.rs](../../../crates/daemon/src/model/load/steps.rs), [kept.rs](../../../crates/daemon/src/model/load/kept.rs)), the endpoint of H102 and the route ([catalog.rs](../../../crates/hub/src/fleet/compute/model_address/catalog.rs), [route.rs](../../../crates/hub/src/fleet/compute/model_address/route.rs), [tick.rs](../../../crates/daemon/src/model/load/tick.rs), [supervise.rs](../../../crates/daemon/src/model/supervise.rs)), the CLI and MCP commands and the two screens of Section 3, K11 ([model-work.md](../../../contracts/compute/model-work.md)) and the model request contract ([model-request.md](../../../contracts/compute/model-request.md)) |
 | Language | ASD-STE100 Simplified Technical English (STE) |
@@ -15,9 +15,11 @@ product code and no screen. It started no model runtime and downloaded no model.
 `anima` CLI and MCP for nothing. Each test uses synthetic rows, synthetic daemon reports, one
 synthetic public GGUF listing with complete hashes, a scripted router and disposable PostgreSQL
 databases. The new tests are disposable. Most of them run production code and pin a gap. One part,
-[evidence.rs](../../../crates/hub/tests/it/jobs/validation/h181/evidence.rs), is a model of the
-proposed evidence rule, not production code. Section 11 gives its assumptions. Delete the tests
-when the tests of T1 to T5 of Section 8 land.
+[evidence.rs](../../../crates/hub/tests/it/jobs/validation/model_evidence/evidence.rs), is a model of the
+proposed evidence rule, not production code. Section 11 gives its assumptions. Delete each test
+file when the tests of the follow-up tasks of Section 8 that its header names land: the daemon
+file of the keep write with T2, the daemon file of the listener with T4, the CLI file with T3, and
+the Hub module with its model when T1, T2, T4 and T5 land.
 
 ## 1. Result in short
 
@@ -30,27 +32,34 @@ when the tests of T1 to T5 of Section 8 land.
   thus `ModelCopy.load` of K1, shows them. A restart of the daemon gives the old values of the file
   again. The H100 CLI test has only a load that the Hub read before the failed keep ended; no CLI,
   MCP or screen test has the report after it. K11 does not say what the node holds after a failed
-  write (OD-NEW-keepwritefailure).
+  write (OD-HOST-114).
 - **A copy that is "ready" is a listener and a router list, not a served model.** The daemon sets
   a server `ready` when its port listens. A router that answers with errors keeps its copies ready.
   The Hub drops the server state of the report, so a report whose server is `restarting` still
   routes its copy as `loaded`. The catalogue gives the load with no time. Only a correct answer of
   the server (the validation probe, or a record of use) is evidence of serving
-  (OD-NEW-reachability).
+  (OD-HOST-116).
 - **Three metadata collisions are real.**
-  1. A second add under the same name replaces the variant of the same tag. The copy of the old
-     repository stays, and the catalogue and the route join copies to variants by name and tag. So
-     the catalogue gives the size of the new variant with the copy of the old files, and the route
-     sends a request for the new variant to the old files (OD-NEW-variantreplace).
+  1. A second add under the same name replaces the variant of the same tag, as the accepted K1
+     text of `addLibraryModel` says. The copy of the old repository stays, and the catalogue and
+     the route join copies to variants by name and tag. So the catalogue gives the size of the new
+     variant with the copy of the old files, and the route sends a request for the new variant to
+     the old files (OD-HOST-115).
   2. A pulled copy `qwen3:8b` and a found Ollama copy `qwen3:8b` can be on one machine with one
      address. `anima model pin` refuses the address. `anima model remove` takes the first copy with
      no refusal, and the MCP removal cannot name the second copy.
-  3. The add checks that its name is not an alias before its transaction. An alias set between the
-     read and the save splits one word into a model and an alias of a different model. The
-     catalogue then offers the word as the alias, and the route refuses it with
-     `no_validated_copy`.
-- **The handoff limit "a new name only" for H95 is not in the code.** `addLibraryModel` accepts
-  an existing name from an agent, and the CLI and MCP text say that it replaces variants.
+  3. The add checks that its name is not an alias before its transaction, and `setModelAlias`
+     checks that its alias is not a model name in a different transaction. An alias set between
+     the read and the save of an add splits one word into a model and an alias of a different
+     model. The catalogue then offers the word as the alias, and the route refuses it with
+     `no_validated_copy`. The test calls the read, `set_alias` and the save one after the other.
+     That the window is open to two requests at the same time is code reading only (F10).
+- **The replace itself agrees with K1.** The accepted K1 text of `addLibraryModel`
+  ([schema.graphql](../../../contracts/schema.graphql), the model library; L1-4, R-343) says "A
+  variant of the same tag is replaced" and refuses only a bad name or an alias. The code does that.
+  The Models line of the handoff ("a synthetic public GGUF listing, complete hashes and a new name
+  only") limits what the H95 review may exercise. It is not a rule of the product. The gap is the
+  join by name and tag of collision 1 (F8).
 
 ## 2. Terms
 
@@ -91,9 +100,12 @@ when the tests of T1 to T5 of Section 8 land.
   `kept.keep` (line 67) and `on_node.held.keep` (line 72), then calls `self.save(copy)` (line 77).
   The save writes a temporary file and renames it ([kept.rs](../../../crates/daemon/src/model/load/kept.rs));
   a failure gives `limit_disk`. The new values stay in memory. The same order is in `kept_after`
-  of `model_load` ([steps.rs:324](../../../crates/daemon/src/model/load/steps.rs)). `end_mark`
-  (orders.rs:23), `mark_displaced` (steps.rs:129) and two steps of the tick (tick.rs:186 and 197)
-  ignore a failed save (`let _ = self.save(copy)`).
+  of `model_load` ([steps.rs:324](../../../crates/daemon/src/model/load/steps.rs)). `keep` also
+  makes a new entry before the write (orders.rs:66). A load with the default keep and no entry
+  writes no file (`writes` is false, steps.rs:272). Five places ignore a failed write: `end_mark`
+  (orders.rs:23), `mark_displaced` (steps.rs:129), the two ends of a return in the tick
+  (tick.rs:186 and 197), and the displaced mark at open
+  ([kept.rs:48](../../../crates/daemon/src/model/load/kept.rs)).
 - The report gives `held.keep` for each copy ([load.rs:310](../../../crates/daemon/src/model/load.rs)).
 - CLI: `anima model pin <machine> <address> [--copy-id]` (and `unpin`) selects one copy and refuses a
   second match with exit code 6 ([keep.rs:69](../../../crates/anima-cli/src/model_copies/keep.rs)).
@@ -111,9 +123,10 @@ when the tests of T1 to T5 of Section 8 land.
 - The daemon sets a server `ready` when its process tree listens on its port
   ([supervise.rs:152](../../../crates/daemon/src/model/supervise.rs)). `routers()`
   ([load.rs:255](../../../crates/daemon/src/model/load.rs)) gives a router for each ready
-  `llama_server`. The tick loses a copy only when its router is not in that list
-  ([tick.rs:27](../../../crates/daemon/src/model/load/tick.rs)). When the router does not answer its
-  list, the tick skips the copy (line 37), so it stays `ready`.
+  `llama_server`. The tick loses a copy when its router is not in that list
+  ([tick.rs:27](../../../crates/daemon/src/model/load/tick.rs)), and when the router lists the copy
+  as failed or leaves it out of its list (lines 40 to 43). When the router does not answer its list,
+  the tick skips the copy (line 37), so it stays `ready`.
 - The wire type `ServerLoads` keeps only `server` and `models`
   ([model.rs:101](../../../crates/daemon-core/src/wire/work/model.rs)). The server `state` of K11
   Section 8 (`starting`, `ready`, `draining`, `restarting`, `failed`, `stopped`) does not reach the Hub.
@@ -135,7 +148,7 @@ when the tests of T1 to T5 of Section 8 land.
 | ID | Finding | Where | CUPID or requirement |
 | --- | --- | --- | --- |
 | F1 | After a failed keep write, the report and `ModelCopy.load` give the values of the failed keep. A restart gives the old values. | orders.rs:67-77; steps.rs:324-332 | Predictable (the report must tell the truth of the node); FIT-022, FIT-023 |
-| F2 | Four places ignore a failed save of the keep file. The node then holds a mark or a return time that a restart loses, and nothing reports it. | orders.rs:23; steps.rs:129; tick.rs:186, 197 | Predictable (never swallow an error) |
+| F2 | Five places ignore a failed write of the keep file. The memory and the file then differ, and nothing reports it. After a restart the file wins: a mark that `end_mark` ended comes back, so the copy can return again; a mark, a return time or an interval of `mark_displaced` or of the tick goes back to its value before. The ignored write at open repeats at the next open. | orders.rs:23; steps.rs:129; tick.rs:186, 197; kept.rs:48 | Predictable (never swallow an error) |
 | F3 | The H100 CLI test of a `limit_disk` keep has a load read at 18:25, before the job ended at 18:30. No CLI, MCP or screen test has the report after the failed keep, which gives the failed values (F1). | [memory_policy.rs:20](../../../crates/anima-cli/tests/it/mcp/model_library/copy_lifecycle/memory_policy.rs) | Predictable (the tests do not cover the case that the producer gives) |
 | F4 | The keep screen fills its idle field from the observed load, which after F1 is the failed value. | CopyKeep.svelte:12 | Predictable; FIT-022 |
 | F5 | A listening port is the whole readiness check of a server. A router that gives errors keeps its copies `ready`. | supervise.rs:152; tick.rs:37 | Predictable; CMP-006 |
@@ -143,14 +156,14 @@ when the tests of T1 to T5 of Section 8 land.
 | F7 | The catalogue load has no read time. A reader cannot tell a load of 61 seconds ago from a load of now. | catalog.rs:156, 171 | Predictable; RTR-011 |
 | F8 | A re-add under the same name gives a new variant. The catalogue and the route join the old copy to it by name and tag, not by `variant_id`. | writes.rs:33, 68; catalog.rs:123, 161; route.rs:251 | Predictable; LIBM-002, PULL-005, CMP-006 |
 | F9 | A pulled copy and a found copy can have one address on one machine. `anima model remove` takes the first; the MCP removal refuses the second. | [remove.rs:32](../../../crates/anima-cli/src/model_copies/remove.rs); [removal.rs:50](../../../crates/anima-cli/src/mcp/tools/devices/model/removal.rs) | Predictable; PULL-009, PULL-012, LIBM-006 |
-| F10 | The check "the name is an alias" is outside the transaction of the save. | library.rs:173-178; graphql.rs:127-130 | Predictable; LIBM-007, SEL-003 |
+| F10 | The check "the name is an alias" is outside the transaction of the save of the add. `set_alias` checks "the alias is a model name" and inserts in its own transaction (library.rs:223; graphql.rs:152-158). At READ COMMITTED neither transaction sees the row that the other has not committed, so both can commit. The test runs the three calls one after the other; the window between two requests at the same time is code reading only. | library.rs:173-178, 223; graphql.rs:127-130, 152-158 | Predictable; LIBM-007, SEL-003 |
 | F11 | The check of F10 had no test before this review. | — | Composable (a guard with no test can go away) |
-| F12 | The handoff permits H95 "a new name only". The code accepts an existing name from an agent and replaces its variants. | graphql.rs:107; [add.rs:35](../../../crates/anima-cli/src/model_library/add.rs); [sources.rs:34](../../../crates/anima-cli/src/mcp/tools/devices/model/sources.rs) | Domain-based (the permit of the plan and the code disagree); LIBM-004 |
+| F12 | Compliant: an add under an existing name replaces the variant of the same tag, as the accepted K1 text of `addLibraryModel` says (L1-4, R-343). The CLI and MCP texts say it too. The handoff line "a new name only" limits the H95 review, not the product. The gap of a replace is the join of F8. | graphql.rs:107; [add.rs:35](../../../crates/anima-cli/src/model_library/add.rs); [sources.rs:34](../../../crates/anima-cli/src/mcp/tools/devices/model/sources.rs) | Domain-based (the code, K1 and the texts agree); LIBM-004 |
 | F13 | Compliant: CLI, MCP and screens say "Persisted policy: Unknown" and "listener unverified", and `anima model pin` refuses an ambiguous address. | keep.rs:69, 168; endpoint.rs:47; CopyKeep.svelte:26 | H100, H102 |
 
 ## 5. The proposed evidence rule
 
-This is the rule that the model of [evidence.rs](../../../crates/hub/tests/it/jobs/validation/h181/evidence.rs)
+This is the rule that the model of [evidence.rs](../../../crates/hub/tests/it/jobs/validation/model_evidence/evidence.rs)
 applies. A read gives the value as known only when its evidence holds. Else it gives `unknown`
 with the first reason of the column, in this order.
 
@@ -170,8 +183,8 @@ until a later report, and a done `model_measure` gives an answer for one window 
 | --- | --- | --- | --- | --- | --- |
 | Add a repository under a new name | `anima model add <repo> --name <n>`; MCP `anima_model_add` | Operator or agent with write; an untrusted organisation needs a person (H95) | `Refused(Untrusted)`; `Validation` for a bad name | Correct the input | existing `h95_trusted_import_matches_and_never_queues_a_machine_download`, `h95_mcp_keeps_write_gating_and_cannot_confirm_untrusted_imports` |
 | Add under a name that is an alias | the same | Refused | `Validation`, field `name`: "The name is an alias. Use a different name." | Use a different name | `h181_an_add_under_a_name_that_is_an_alias_is_refused` |
-| Add under an existing model name | the same | Accepted today; replaces the variant of the same tag (F8, F12) | — | — | `h181_a_second_repository_under_the_same_name_serves_the_old_copy_as_the_new_variant` |
-| Alias set during an add | `anima model alias`, then the save of the add | Accepted today (F10) | — | — | `h181_an_alias_set_between_the_read_and_the_save_of_an_add_splits_one_word` |
+| Add under an existing model name | the same | Accepted; replaces the variant of the same tag, as K1 says (F12); the old copies stay joined by name and tag (F8) | — | — | `h181_a_second_repository_under_the_same_name_serves_the_old_copy_as_the_new_variant` |
+| Alias set during an add | `anima model alias`, then the save of the add | Accepted today (F10). The test runs the calls one after the other; two requests at the same time are code reading only | — | — | `h181_an_alias_set_between_the_read_and_the_save_of_an_add_splits_one_word` |
 | Pin or unpin | `anima model pin <machine> <address> [--copy-id <id>]` or `anima model unpin …`; MCP `anima_model_keep` | Operator or agent with write; refused for two matches | exit code 6, conflict; idle time out of 60 to 86,400 gives `VALIDATION` | Give `--copy-id` (CLI) or the copy ID (MCP) | existing `h100_cli_and_mcp_require_exact_identity_before_mutating_an_ambiguous_address` |
 | Keep whose write fails | the same; daemon `model_keep` | Job `failed` | `limit_disk` | Free disk on the node, then keep again | `h181_a_failed_keep_write_is_refused_but_its_values_stay_in_the_report_until_a_restart`; `h181_after_a_failed_keep_the_load_shows_the_values_that_the_node_did_not_keep` |
 | Held policy after a done keep | `anima model copies`; MCP `anima_model_copies` | Read | `report_before_keep` until a later report (Section 5) | Wait for the next report | `h181_after_a_done_keep_only_a_later_report_gives_the_held_policy` |
@@ -184,21 +197,26 @@ until a later report, and a done `model_measure` gives an answer for one window 
 
 Each part is a proposal for the decision named. No part is accepted.
 
-### 7.1 K11 (`contracts/compute/model-work.md`, Section 11.1), for OD-NEW-keepwritefailure
+### 7.1 K11 (`contracts/compute/model-work.md`, Section 11.1, R-484), for OD-HOST-114
 
 After "then moved into place with `renameat` (Section 10).", add:
 
-> When the write fails, the daemon keeps the values that it held before the order, and the order
-> fails with `limit_disk`. The report thus gives only values that the file also holds.
+> When the write fails, the daemon keeps the `keep` that it held before the order, and the order
+> fails with `limit_disk`. A copy that had no entry before the order gets none.
 
-F2 (a failed write of a mark or a return time) needs a sentence of the same kind. This review
-proposes no text for it: the compute owner chooses it in T2.
+With this text the report never gives the values of a failed write. It still gives values that no
+file holds in one case: a copy that loaded with the default keep and has no entry has no file
+(`writes` is false, steps.rs:272), and the report gives the defaults. Today `keep` makes the new
+entry before the write (orders.rs:66); with option A a failed write removes it again.
 
-With option B of the decision, the first sentence becomes: "When the write fails, the daemon holds
-the new values, the order fails with `limit_disk`, and each entry of `models` of that copy has
-`"saved": false` until a write succeeds."
+F2 (a failed write of a mark, a return time or an interval) needs a sentence of the same kind.
+This review proposes no text for it: the compute owner chooses it in T2.
 
-### 7.2 K1 (`contracts/schema.graphql`), for OD-NEW-reachability
+With option B of the decision, the text becomes: "When the write fails, the daemon holds the new
+values, the order fails with `limit_disk`, and each entry of `models` of that copy has
+`"saved": false` until a write succeeds." This adds a member to the report of Section 11.1.
+
+### 7.2 K1 (`contracts/schema.graphql`), for OD-HOST-116
 
 ```graphql
 type ModelLoad {
@@ -218,7 +236,9 @@ type ModelAddressCopy {
 }
 ```
 
-For OD-NEW-variantreplace, option B:
+For OD-HOST-115: option A adds a refusal to the text of `addLibraryModel`, "VALIDATION on name while a
+copy of a variant that the add replaces is on a machine". Option B adds to that text "The copies of
+a replaced variant stay; the model address does not route them", and this member:
 
 ```graphql
 type ModelCopy {
@@ -228,18 +248,18 @@ type ModelCopy {
 }
 ```
 
-### 7.3 Model request contract (`contracts/compute/model-request.md`), for OD-NEW-reachability
+### 7.3 Model request contract (`contracts/compute/model-request.md`, R-466), for OD-HOST-116
 
-In Section 8.1, rule 2 (the candidates), after "whose last report is not older than 60 seconds", add
+In Section 8.1, rule 2 (the candidates; the fixed rule of R-165 and OD-C10), after "whose last report is not older than 60 seconds", add
 "and whose server is `ready` in that report". In Section 5, add `readAt` to each copy of
 `anima.variants[].copies[]`.
 
-For OD-NEW-variantreplace, option B, add to rule 2: "A copy whose variant the library replaced is
+For OD-HOST-115, option B, add to rule 2: "A copy whose variant the library replaced is
 not a candidate."
 
 ### 7.4 K2 (`contracts/database.md`)
 
-No change for options A. Option B of OD-NEW-keepwritefailure needs none in the Hub. The server
+No change for the options A of OD-HOST-114 and OD-HOST-116. Option B of OD-HOST-114 needs none in the Hub. A constraint across names and aliases (T1) needs a migration. The server
 state of 7.2 is a member of the stored report and needs no column. If the Hub keeps the last
 answer of a copy, the migration takes the next free number at implementation.
 
@@ -249,11 +269,11 @@ The coordinator gives the numbers.
 
 | Task | Content | Needs |
 | --- | --- | --- |
-| T1 | Move the check "the name is an alias" into the transaction of the save of `addLibraryModel`, with a lock of the name, and keep the test of this record for the refusal. A correction of a defect; no contract change. | compute owner |
-| T2 | Daemon: give the keep write the order of OD-NEW-keepwritefailure in `keep`, `kept_after`, `end_mark`, `mark_displaced` and the tick; add the report after a failed keep to the H100 CLI, MCP and screen tests, and correct the idle field of the keep screen. Replace the daemon test and `policy.rs` of this record. | OD-NEW-keepwritefailure, compute owner |
-| T3 | CLI and MCP: `anima model remove` refuses two copies at one address and takes `--copy-id`; `anima_model_remove` takes the copy from `confirm` among the copies of the machine and address. Replace the CLI test of this record. | compute owner |
-| T4 | Hub: keep the server state of the report, give `serverState`, `readAt` and `answeredAt`, and route only a copy of a `ready` server. CLI, MCP and the variant screen give "served: unknown (reason)" by Section 5. Replace `reach.rs`, `evidence.rs` and the daemon reachability test of this record. | OD-NEW-reachability, compute owner, CMD-030 |
-| T5 | Library and route: the replacement rule of OD-NEW-variantreplace, and the join of copies to variants by `variant_id` in the catalogue and the route. Replace `collisions.rs` of this record. | OD-NEW-variantreplace, compute owner |
+| T1 | Close the race of F10 in both paths. Either lock the word in the add and in `setModelAlias` before each check, in the transaction that inserts it, or keep names and aliases under one unique constraint (a migration, next free number at implementation). Move the check of the add into its save transaction. Keep the refusal test of this record, and add a test with two transactions at the same time. A correction of a defect; no contract change. | compute owner |
+| T2 | Daemon: give the keep write the order of OD-HOST-114 in `keep` and `kept_after`, and a rule for the five ignored writes of F2 (`end_mark`, `mark_displaced`, the two ends of a return in the tick, the mark at open); add the report after a failed keep to the H100 CLI, MCP and screen tests, and correct the idle field of the keep screen. Replace `kept_failure.rs` and `policy.rs` of this record. | OD-HOST-114, compute owner |
+| T3 | CLI and MCP: `anima model remove` refuses two copies at one address and takes `--copy-id`; `anima_model_remove` takes the copy from `confirm` among the copies of the machine and address. Replace `removal_choice.rs` of this record. | compute owner |
+| T4 | Hub: keep the server state of the report, give `serverState`, `readAt` and `answeredAt`, and route only a copy of a `ready` server. CLI, MCP and the variant screen give "served: unknown (reason)" by Section 5. Replace `reach.rs`, `evidence.rs` and `listener.rs` of this record. | OD-HOST-116, compute owner, CMD-030 |
+| T5 | Library and route: the replacement rule of OD-HOST-115, and the join of copies to variants by `variant_id` in the catalogue and the route. Replace `collisions.rs` of this record. | OD-HOST-115, compute owner |
 
 No human check is added. The tests of this record run with no real machine, and T1 to T5 can be
 proved by the gates.
@@ -262,38 +282,48 @@ proved by the gates.
 
 The rows are in the open decisions of the plan.
 
-- **OD-NEW-keepwritefailure.** When the daemon cannot write the keep file of a copy, what does it
-  hold? A: the values before the order; the report then gives only what the file holds. B: the new
-  values, with `saved: false` in the report until a write succeeds. Recommendation: A. It holds T2.
-- **OD-NEW-variantreplace.** An add under an existing name replaces the variant of the same tag
-  while copies of the old variant are on machines. A: refuse the add while a copy of that variant
-  exists. B: accept it; the copies stay, but the catalogue and the route skip them, and the copy
-  list shows `variantCurrent: false`. C: keep today's join by name and tag. Recommendation: B, and an
-  agent add under an existing name needs a person, as the Models line of the handoff says ("a new name only"). It
-  holds T5.
-- **OD-NEW-reachability.** What may the Hub call "served", and may the route take a copy of a server
-  that is not `ready`? A: only an answer of the same server in the window is "served" (Section 5);
-  the route takes only a copy of a `ready` server; the catalogue gives `readAt`. B: as A, but the
-  route keeps today's rule. Recommendation: A. It holds T4.
+- **OD-HOST-114.** When the daemon cannot write the keep file of a copy, what does it hold in
+  memory? Each option changes K11 Section 11.1 (R-484). A: the keep before the order (Section 7.1).
+  B: the new values, with a new report member `saved: false` until a write succeeds.
+  Recommendation: A. It holds T2.
+- **OD-HOST-115.** What happens to the copies of a variant that an add under an existing name
+  replaces? The accepted K1 text of `addLibraryModel` (L1-4, R-343; the trust of R-751) permits the
+  replace. A: refuse the add while a copy of that variant exists; this amends that K1 text. B:
+  accept it; the copies stay, the catalogue and the route skip them, and the copy list shows
+  `variantCurrent: false`; this amends that K1 text, K1 `ModelCopy` and rule 2 of Section 8.1 of the
+  model request contract (R-466). C: keep today's join by name and tag; no text changes.
+  Recommendation: B. It holds T5.
+- **OD-HOST-116.** What may the Hub call "served", and may the route take a copy of a server that
+  is not `ready`? A: only an answer of the same server in the window is "served" (Section 5); the
+  route takes only a copy of a `ready` server; the catalogue gives `readAt`. This changes rule 2 of
+  Section 8.1 of the model request contract (R-466; the fixed rule of R-165 and OD-C10), its
+  Section 5, and K1 (Section 7.2). B: as A, but rule 2 of Section 8.1 does not change.
+  Recommendation: A. It holds T4.
 
 ## 10. Tests and commands
 
 The tests:
 
 - Daemon, production code:
-  [loads/h181.rs](../../../crates/daemon/tests/it/model_work/claim/loads/h181.rs).
+  [kept_failure.rs](../../../crates/daemon/tests/it/model_work/claim/loads/kept_failure.rs) (the keep
+  write) and [listener.rs](../../../crates/daemon/tests/it/model_work/claim/loads/listener.rs) (the
+  router that does not answer).
 - Hub, production code with synthetic reports:
-  [collisions.rs](../../../crates/hub/tests/it/jobs/validation/h181/collisions.rs),
-  [policy.rs](../../../crates/hub/tests/it/jobs/validation/h181/policy.rs) and
-  [reach.rs](../../../crates/hub/tests/it/jobs/validation/h181/reach.rs), with the synthetic listing
-  in [h181.rs](../../../crates/hub/tests/it/jobs/validation/h181.rs).
-- Hub, MODEL: [evidence.rs](../../../crates/hub/tests/it/jobs/validation/h181/evidence.rs). The
+  [collisions.rs](../../../crates/hub/tests/it/jobs/validation/model_evidence/collisions.rs),
+  [policy.rs](../../../crates/hub/tests/it/jobs/validation/model_evidence/policy.rs) and
+  [reach.rs](../../../crates/hub/tests/it/jobs/validation/model_evidence/reach.rs), with the synthetic listing
+  in [model_evidence.rs](../../../crates/hub/tests/it/jobs/validation/model_evidence.rs).
+- Hub, MODEL: [evidence.rs](../../../crates/hub/tests/it/jobs/validation/model_evidence/evidence.rs). The
   calls of `served`, `held_policy`, `persisted_policy` and `variant_of` in the three files above,
   and the one test in this file, test the model, not the Hub.
 - CLI and MCP, production code against the fake Hub:
-  [copy_lifecycle/h181.rs](../../../crates/anima-cli/tests/it/mcp/model_library/copy_lifecycle/h181.rs).
+  [removal_choice.rs](../../../crates/anima-cli/tests/it/mcp/model_library/copy_lifecycle/removal_choice.rs).
 
-The commands ran in the worktree of the branch with `DATABASE_URL` unset, on the merge
+Version 1.1 renamed the test modules to domain names (the test names keep the prefix `h181_`) and
+split the daemon file in two. Its runs are in the last table of this section. The tables below
+are of version 1.
+
+The commands of version 1 ran in the worktree of the branch with `DATABASE_URL` unset, on the merge
 `e7bcfd98e` (the work commit `ffea23d0f` merged with `origin/hosted/h178-delivery-revalidation` at
 `170e964d7`). The wrapper `quality/bin/with-postgres.ts` gives each Hub run its own throwaway
 PostgreSQL server. The machine was shared, at a load of 40 to 65 on 28 cores; the free disk was
@@ -330,6 +360,18 @@ restored the file with `git checkout -- <file>`. Each restore left the file equa
 The other cases of that last test (`not_loaded`, `found_copy`) had no mutant of their own. The
 assertions that pin a gap (marked "gap:" in the tests) are not guards: a correction of the gap
 makes them fail, and the follow-up task then replaces the test.
+
+Version 1.1, on the same tree with the corrections of the independent review (the test bodies
+did not change; the mutant runs of version 1 were not repeated):
+
+| Command | Result |
+| --- | --- |
+| `CARGO_INCREMENTAL=0 cargo nextest run -p anima-daemon --test it -E 'test(/h181/)' --no-fail-fast` | 2 tests run: 2 passed, in `loads::kept_failure` and `loads::listener`. |
+| `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it -E 'test(/h181/)' --no-fail-fast` | 9 tests run: 9 passed, in `validation::model_evidence`. |
+| `CARGO_INCREMENTAL=0 cargo nextest run -p anima-cli --test it -E 'test(/h181/)' --no-fail-fast` | 1 test run: 1 passed, in `copy_lifecycle::removal_choice`. |
+| `cargo fmt --check -p anima-hub -p anima-daemon -p anima-cli` | Passed. |
+| `CARGO_INCREMENTAL=0 cargo clippy -p anima-daemon --tests -- -D warnings`, the same for `-p anima-hub` and `-p anima-cli` | Each passed. |
+| `bun run quality:documents`, `quality:limits`, `quality:names`, `quality:imports`, `quality:register` | Each passed. `docs/operator-queue.md` lists OD-HOST-114 to OD-HOST-116. |
 
 ## 11. The model and the limits of this review
 
