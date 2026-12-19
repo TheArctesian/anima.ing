@@ -4,7 +4,6 @@
   import RoutesSection from '$lib/application-routes/RoutesSection.svelte';
   import CataloguePicker from '$lib/catalogue/CataloguePicker.svelte';
   import MachineStatus from '../readiness/MachineStatus.svelte';
-  import { setupBlockCode } from '../readiness/observations';
   import FormButton from '$lib/forms/FormButton.svelte';
   import CopyList from '$lib/model-copies/CopyList.svelte';
   import PullCopy from '$lib/model-copies/PullCopy.svelte';
@@ -110,7 +109,7 @@
         {/if}
       </section>
     {/each}
-    <CataloguePicker store={store.catalogue} machines={store.applications.places.length > 0 ? store.applications.places : [{ ...machine, status: 'failed', problem: store.dockerSetupProblem ?? 'Docker inventory is unavailable.', problemCode: setupBlockCode(machine.setup) ?? undefined, containers: [] }]} bind:machine={chosen} open={picking} onClose={() => { picking = false; }} />
+    <CataloguePicker store={store.catalogue} machines={store.pickerMachines} bind:machine={chosen} open={picking} onClose={() => { picking = false; }} />
   {/if}
 {/if}
 
