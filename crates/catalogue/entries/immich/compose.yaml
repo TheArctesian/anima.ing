@@ -1,0 +1,93 @@
+# Immich 4.0.0: docker-compose.yml of the release v4.0.0 of immich-app/immich (commit 5442733f5),
+# read on 2026-12-19, changed only where the rules of a catalogue Compose file require it.
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0
+    environment:
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_DATABASE_NAME: ${DB_DATABASE_NAME}
+      TZ: ${TZ:-Etc/UTC}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      - redis
+      - database
+    healthcheck:
+      disable: false
+    ports:
+      - target: 2283
+        published: 2283
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: library
+        target: /data
+      - type: volume
+        source: cache
+        target: /cache
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning@sha256:bf48002b2d1a0e0a63fd4c9d9f43e554fc92c3f488bcf11952f3efe33fb5ca87
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      disable: false
+    volumes:
+      - type: volume
+        source: model-cache
+        target: /cache
+  redis:
+    image: docker.io/valkey/valkey@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - AUDIT_WRITE
+      - FSETID
+      - KILL
+      - MKNOD
+      - NET_BIND_SERVICE
+      - NET_RAW
+      - SETFCAP
+      - SETPCAP
+      - SYS_CHROOT
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+  database:
+    image: ghcr.io/immich-app/postgres@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_DB: ${DB_DATABASE_NAME}
+      POSTGRES_INITDB_ARGS: '--data-checksums'
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - AUDIT_WRITE
+      - FSETID
+      - KILL
+      - MKNOD
+      - NET_BIND_SERVICE
+      - NET_RAW
+      - SETFCAP
+      - SETPCAP
+      - SYS_CHROOT
+    healthcheck:
+      disable: false
+    volumes:
+      - type: volume
+        source: pgdata
+        target: /var/lib/postgresql/data
+volumes:
+  library:
+  cache:
+  model-cache:
+  pgdata:
