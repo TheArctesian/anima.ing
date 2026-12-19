@@ -1,6 +1,7 @@
 //! MCP-002, MCP-003, MCP-009.
 
 mod doctor;
+mod schemas;
 
 use serde_json::json;
 
