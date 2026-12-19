@@ -111,6 +111,32 @@ pub fn install_system_docker(
     }
 }
 
+/// Reads the settings of `root`, applies `change` to the members of the file and writes it again;
+/// each other member stays as it is. The text is read as settings before and after the change.
+fn rewrite(
+    root: &Path,
+    change: impl FnOnce(&mut serde_json::Map<String, serde_json::Value>) -> Result<(), SettingsFault>,
+) -> Result<(), SetupError> {
+    require_root()?;
+    let target = root.join(SETTINGS);
+    let target = target.to_str().ok_or(Fault::UnsafePlan)?;
+    let store = Store::open(root)?;
+    let bytes = store.read_small_file(target, super::LARGEST_SETTINGS as u64)?;
+    let text = std::str::from_utf8(&bytes).map_err(|_| SettingsFault::NotJson)?;
+    read(text)?;
+    let mut value: serde_json::Value =
+        serde_json::from_str(text).map_err(|_| SettingsFault::NotJson)?;
+    change(
+        value
+            .as_object_mut()
+            .ok_or(SettingsFault::ValueNotPermitted)?,
+    )?;
+    let text = format!("{value}\n");
+    read(&text)?;
+    store.write(target, text.as_bytes())?;
+    Ok(())
+}
+
 /// Turns "public" on or off for one port of one application (K10 Section 6.4.2, "Public
 /// ports"). Only the administrator runs it; the other members of the file stay as they are.
 ///
@@ -126,29 +152,29 @@ pub fn set_public(
     if !crate::forms::is_uuid(application) || !super::may_be_public(port) {
         return Err(SetupError::Invalid(SettingsFault::ValueNotPermitted));
     }
-    let target = root.join(SETTINGS);
-    let target = target.to_str().ok_or(Fault::UnsafePlan)?;
-    let store = Store::open(root)?;
-    let bytes = store.read_small_file(target, super::LARGEST_SETTINGS as u64)?;
-    let text = std::str::from_utf8(&bytes).map_err(|_| SettingsFault::NotJson)?;
-    read(text)?;
-    let mut value: serde_json::Value =
-        serde_json::from_str(text).map_err(|_| SettingsFault::NotJson)?;
-    let entry = json!({ "application": application, "port": port });
-    let members = value
-        .as_object_mut()
-        .ok_or(SettingsFault::ValueNotPermitted)?;
-    let list = members
-        .entry("publicPorts")
-        .or_insert_with(|| json!([]))
-        .as_array_mut()
-        .ok_or(SettingsFault::ValueNotPermitted)?;
-    list.retain(|present| present != &entry);
-    if public {
-        list.push(entry);
-    }
-    let text = format!("{value}\n");
-    read(&text)?;
-    store.write(target, text.as_bytes())?;
-    Ok(())
+    rewrite(root, |members| {
+        let entry = json!({ "application": application, "port": port });
+        let list = members
+            .entry("publicPorts")
+            .or_insert_with(|| json!([]))
+            .as_array_mut()
+            .ok_or(SettingsFault::ValueNotPermitted)?;
+        list.retain(|present| present != &entry);
+        if public {
+            list.push(entry);
+        }
+        Ok(())
+    })
+}
+
+/// Turns "Graphics processors" on or off (K10 Section 6.4.2, version 0.11). Only the
+/// administrator runs it; the other members of the file stay as they are.
+///
+/// # Errors
+/// The caller lacks local authority, or the file is missing, not valid, or cannot be replaced.
+pub fn set_graphics_processors(root: &Path, on: bool) -> Result<(), SetupError> {
+    rewrite(root, |members| {
+        members.insert("graphicsProcessors".to_owned(), json!(on));
+        Ok(())
+    })
 }

@@ -1,0 +1,17 @@
+# Open Notebook. The install makes each secret; this file holds none.
+# The key that encrypts the model keys you save.
+# generated at install
+OPEN_NOTEBOOK_ENCRYPTION_KEY=
+# The password to sign in to Open Notebook.
+# generated at install
+OPEN_NOTEBOOK_PASSWORD=
+# The password of the root user of SurrealDB.
+# generated at install
+SURREAL_PASSWORD=
+# The address of the API as the browser reaches it. Empty: the host of the page, port 5055.
+# Behind a proxy, give the address you open, for example https://notebook.example.com
+API_URL=
+# Optional model of your own: the address of its OpenAI-compatible API and its key.
+# Empty: you add models in Manage, Models.
+OPENAI_COMPATIBLE_BASE_URL=
+OPENAI_COMPATIBLE_API_KEY=

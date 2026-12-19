@@ -1,0 +1,68 @@
+{
+  "id": "khoj",
+  "name": "Khoj",
+  "description": "A personal assistant that answers from your documents and from the web, runs code, and works on a schedule. A language model of your choice writes the answers: a cloud one or your own, by the address of its OpenAI-compatible API.",
+  "version": "2.0.0-beta.28",
+  "author": "Khoj",
+  "tags": ["assistant", "search", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://docs.khoj.dev/get-started/setup",
+  "icon_url": null,
+  "anima": {
+    "images": [
+      {
+        "service": "server",
+        "image": "ghcr.io/khoj-ai/khoj@sha256:eb2e44669df44b51cb206b394dc0a00c782ac152dda02c97c9e3dac3d643dbb4",
+        "tag": "2.0.0-beta.28",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "database",
+        "image": "pgvector/pgvector@sha256:a5d6858530e7969de86f546e075b1abb7fb875d002a7b3053154576ab7811a1a",
+        "tag": "1.0.0-pg15",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "sandbox",
+        "image": "ghcr.io/khoj-ai/terrarium@sha256:caf9356305daf9f7f4e4a63ef1ce3a72dc2c0190cb8fdfa4e0e837d2298f19ce",
+        "tag": "latest",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "search",
+        "image": "searxng/searxng@sha256:bade17a7edf206091d44fa6230705e3710a99c72c8a050bfa6d9e9c3abbb14a5",
+        "tag": "2026.12.18-d370bd309",
+        "resolved": "2026-12-19"
+      }
+    ],
+    "marks": [],
+    "exceptions": [
+      { "exception": "init-capabilities", "services": ["database"] }
+    ],
+    "volumes": [
+      { "volume": "config", "copy": "files" },
+      { "volume": "models", "copy": "cache" },
+      { "volume": "db", "copy": "postgresql" },
+      { "volume": "search-config", "copy": "files" },
+      { "volume": "search-cache", "copy": "cache" }
+    ],
+    "generated": ["POSTGRES_PASSWORD", "KHOJ_DJANGO_SECRET_KEY", "KHOJ_ADMIN_PASSWORD", "SEARXNG_SECRET"],
+    "paid_hosting": {
+      "license": "AGPL-3.0-or-later",
+      "allowed": true,
+      "note": "A changed program offers its source to its users (section 13 of the licence).",
+      "read": "2026-12-19"
+    },
+    "test": {
+      "service": "server",
+      "port": 42110,
+      "reach": "http",
+      "path": "/api/health",
+      "statuses": [200],
+      "limit_seconds": 900
+    },
+    "pinned": "2026-12-19",
+    "last_test": { "result": "not-tested" }
+  }
+}

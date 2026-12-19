@@ -5,6 +5,8 @@ mod needs;
 
 pub use needs::{Gpu, Needs, PaidHosting};
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Deserialize)]
@@ -64,6 +66,10 @@ pub struct Anima {
     /// no value for them.
     #[serde(default)]
     pub generated: Vec<String>,
+    /// The random bytes of a generated variable whose value is not 32 bytes, from 16 to 64
+    /// (task H283). The install writes twice as many hexadecimal digits.
+    #[serde(default)]
+    pub generated_bytes: BTreeMap<String, u8>,
     /// What the application needs of a machine; absent when nobody read it (HOST-058).
     pub needs: Option<Needs>,
     /// Whether the licence of the upstream project allows paid hosting; absent when nobody

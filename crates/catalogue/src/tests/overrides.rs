@@ -55,6 +55,7 @@ fn recipe() -> Recipe {
             &format!("      SECRET: ${{NOTES_SECRET}}\n{COMPOSE_ENVIRONMENT}"),
         )),
         environment: Some(format!("{ENVIRONMENT}{EXAMPLE_ENVIRONMENT}")),
+        gpu_forms: Vec::new(),
     }
 }
 

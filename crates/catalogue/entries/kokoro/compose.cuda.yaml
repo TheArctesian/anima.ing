@@ -1,0 +1,14 @@
+services:
+  kokoro-tts:
+    image: ghcr.io/remsky/kokoro-fastapi-gpu@sha256:f027cfc59d7ae3cb283365248b3177c68d36bc5701c1385783a285262316687b
+    gpus: all
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - target: 8880
+        published: 8880
+        host_ip: 127.0.0.1
+        protocol: tcp
