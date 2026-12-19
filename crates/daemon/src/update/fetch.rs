@@ -186,13 +186,20 @@ impl Updates {
 
     /// After the hub accepted a push: the mark of this daemon's check, once for each start.
     pub fn accepted(&mut self) {
+        let invocation = std::env::var("INVOCATION_ID").unwrap_or_default();
+        self.accepted_in(&invocation);
+    }
+
+    /// As [`Updates::accepted`], for the start `invocation` of the unit. A mark that did not write
+    /// is written at the next accepted push, so a good version is not rolled back as `no_check`
+    /// (U11 final pass, D5).
+    pub(crate) fn accepted_in(&mut self, invocation: &str) {
         if self.marked {
             return;
         }
-        self.marked = true;
-        let invocation = std::env::var("INVOCATION_ID").unwrap_or_default();
-        if let Err(error) = report::mark_checked(&self.layout, self.own, &invocation) {
-            crate::report::update_not_written("the mark of the check", error.kind());
+        match report::mark_checked(&self.layout, self.own, invocation) {
+            Ok(()) => self.marked = true,
+            Err(error) => crate::report::update_not_written("the mark of the check", error.kind()),
         }
     }
 

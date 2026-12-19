@@ -55,8 +55,12 @@ impl Unit {
             let counts = (trial.starts, trial.failed);
             let verdict = trial.step(&view, self.mark().as_ref(), at);
             looks += 1;
-            if counts != (trial.starts, trial.failed) || looks.is_multiple_of(SAVE_LOOKS) {
-                self.save(&trial)?;
+            // Best effort: a state that does not write (a full disk) must not end the watch, or
+            // the verdict that rolls back would never come (U11 final pass, D2).
+            if (counts != (trial.starts, trial.failed) || looks.is_multiple_of(SAVE_LOOKS))
+                && let Err(error) = self.save(&trial)
+            {
+                eprintln!("anima-daemon update: {error}");
             }
             match verdict {
                 None => machine.pause(),
@@ -123,6 +127,9 @@ impl Unit {
 
     /// Rolls the new version back: the state says so on disk first, then one rename puts the
     /// previous program back (ROL-016, ROL-031), so a stop at each point resumes in `RolledBack`.
+    /// A state that does not write still puts the previous program back, then gives its error: the
+    /// rename is done only while the program is the new version, so the pass at the next start does
+    /// not do it again (U11 final pass, D2).
     pub(super) fn roll_back_files(
         &self,
         trial: &mut Trial,
@@ -130,8 +137,9 @@ impl Unit {
     ) -> Result<(), UnitError> {
         trial.phase = Phase::RolledBack;
         trial.ending = Some(ending);
-        self.save(trial)?;
+        let saved = self.save(trial);
         self.put_previous_back(trial)?;
+        saved?;
         eprintln!(
             "anima-daemon update: {} rolled back: {}",
             trial.version,
@@ -228,12 +236,14 @@ impl Unit {
 
     /// A person stopped the daemon: the previous version goes back and stays stopped. The stop is
     /// not a try, so the result of the newest try stays as it was (R-899). The state says
-    /// `RolledBack` with no ending on disk before the rename, as in a rollback.
+    /// `RolledBack` with no ending on disk before the rename, as in a rollback, and a state that does
+    /// not write still puts the previous program back (D2).
     fn left_stopped(&self, mut trial: Trial) -> Result<(), UnitError> {
         trial.phase = Phase::RolledBack;
         trial.ending = None;
-        self.save(&trial)?;
+        let saved = self.save(&trial);
         self.put_previous_back(&trial)?;
+        saved?;
         eprintln!(
             "anima-daemon update: the daemon was stopped during the check of {}; the previous version is back and stays stopped",
             trial.version
@@ -247,8 +257,13 @@ impl Unit {
         }
         trial.phase = Phase::Done;
         self.save(&trial)?;
-        files::remove(&self.layout.pending()).map_err(io("remove the mark of the replacement"))?;
-        files::fsync_folder(&self.layout.pending())
-            .map_err(io("remove the mark of the replacement"))
+        self.clear_pending()
+    }
+
+    /// Removes the mark of a replacement, on the disk before the next step.
+    pub(super) fn clear_pending(&self) -> Result<(), UnitError> {
+        let pending = self.layout.pending();
+        files::remove(&pending).map_err(io("remove the mark of the replacement"))?;
+        files::fsync_folder(&pending).map_err(io("remove the mark of the replacement"))
     }
 }

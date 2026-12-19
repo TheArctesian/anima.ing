@@ -1,7 +1,9 @@
 <script lang="ts">
   import Icon from '$lib/icons/Icon.svelte';
   import '../geometry.css';
-  import { aboutFacts, type SideDevice } from './side';
+  import { resolve } from '$app/paths';
+  import { MACHINE_UPDATES_SECTION } from '$lib/updates/machines/section';
+  import { aboutFacts, updateAvailable, type SideDevice } from './side';
 
   const { device }: { device: SideDevice } = $props();
   const facts = $derived(aboutFacts(device));
@@ -12,7 +14,12 @@
   <h2 id="overview-about" class="overview-card-title"><Icon name="carbon:information" />About</h2>
   <dl>
     {#each facts as fact (fact.label)}
-      <div><dt>{fact.label}</dt><dd>{fact.text}</dd></div>
+      <div><dt>{fact.label}</dt><dd>
+        {fact.text}
+        {#if fact.label === 'Daemon' && updateAvailable(device)}
+          <a class="update" href="{resolve('/settings')}#{MACHINE_UPDATES_SECTION}">Update available</a>
+        {/if}
+      </dd></div>
     {/each}
     <div>
       <dt>Tags</dt>
@@ -46,6 +53,16 @@
     margin: 0;
     color: var(--text);
     overflow-wrap: anywhere;
+  }
+
+  .update {
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .update:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-focus);
   }
 
   .tags {

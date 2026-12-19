@@ -145,6 +145,9 @@ void graphql(`
       updater
     }
     daemonNeed
+    update {
+      state
+    }
     sessionLimit
     accessWarnings
     rdp {

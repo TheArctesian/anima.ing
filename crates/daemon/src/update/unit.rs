@@ -125,6 +125,9 @@ impl Unit {
             return self.carry_on(trial, machine);
         }
         self.settle_older()?;
+        // A stop between the mark and the first state leaves the mark with no live trial, and the
+        // daemon asks for nothing while it is there (U11 final pass, D1).
+        self.clear_pending()?;
         machine.ready();
         match self.take(machine)? {
             Some(trial) => self.carry_on(trial, machine),
