@@ -23,26 +23,31 @@ async fn h177_a_passing_machine_check_binds_only_the_reviewed_request(pool: sqlx
     let life = TimeDelta::seconds(60);
 
     let exact = RequestRow::new(&work).await;
-    let (probe, asked) = exact.probe_in(&work, ("finishing", json!({})), life).await;
+    let (probe, asked) = exact
+        .probe_in(&work, ("finishing", json!({})), (1, life))
+        .await;
     let answer = work.report(&daemon, &passed(probe, &asked)).await;
     assert_eq!(answer.0, StatusCode::OK, "{answer:?}");
     assert!(admitted(&work, probe).await.is_some());
 
+    let other = RequestRow::new(&work).await;
     let substitutions = [
         json!({"planDigest": "b".repeat(64)}),
         json!({"application": Uuid::now_v7()}),
+        json!({"requestId": other.id}),
+        json!({"requestRevision": 2}),
     ];
     for substitute in substitutions {
         let request = RequestRow::new(&work).await;
         let (probe, asked) = request
-            .probe_in(&work, ("finishing", substitute), life)
+            .probe_in(&work, ("finishing", substitute), (1, life))
             .await;
         refused(&work, &daemon, probe, &passed(probe, &asked)).await;
     }
 
     let request = RequestRow::new(&work).await;
     let (probe, asked) = request
-        .probe_in(&work, ("finishing", json!({})), life)
+        .probe_in(&work, ("finishing", json!({})), (1, life))
         .await;
     let mut other_plan = passed(probe, &asked);
     other_plan["result"]["admission"]["planDigest"] = json!("c".repeat(64));
@@ -50,7 +55,7 @@ async fn h177_a_passing_machine_check_binds_only_the_reviewed_request(pool: sqlx
 
     let request = RequestRow::new(&work).await;
     let (probe, asked) = request
-        .probe_in(&work, ("finishing", json!({})), life)
+        .probe_in(&work, ("finishing", json!({})), (1, life))
         .await;
     approve(&work, request.id).await;
     refused(&work, &daemon, probe, &passed(probe, &asked)).await;
@@ -67,7 +72,7 @@ async fn h177_a_passing_machine_check_ends_at_its_earliest_deadline(pool: sqlx::
 
     let request = RequestRow::new(&work).await;
     let (probe, asked) = request
-        .probe_in(&work, ("finishing", json!({})), TimeDelta::seconds(60))
+        .probe_in(&work, ("finishing", json!({})), (1, TimeDelta::seconds(60)))
         .await;
     work.report(&daemon, &passed(probe, &asked)).await;
     assert_eq!(
@@ -77,7 +82,7 @@ async fn h177_a_passing_machine_check_ends_at_its_earliest_deadline(pool: sqlx::
 
     let browser = RequestRow::new(&work).await;
     let (probe, asked) = browser
-        .probe_in(&work, ("finishing", json!({})), TimeDelta::seconds(15))
+        .probe_in(&work, ("finishing", json!({})), (1, TimeDelta::seconds(15)))
         .await;
     work.report(&daemon, &passed(probe, &asked)).await;
     assert_eq!(
@@ -88,13 +93,52 @@ async fn h177_a_passing_machine_check_ends_at_its_earliest_deadline(pool: sqlx::
     let requester = RequestRow::new(&work).await;
     requester_expires(&work, requester.id, claimed + TimeDelta::seconds(10)).await;
     let (probe, asked) = requester
-        .probe_in(&work, ("finishing", json!({})), TimeDelta::seconds(60))
+        .probe_in(&work, ("finishing", json!({})), (1, TimeDelta::seconds(60)))
         .await;
     work.report(&daemon, &passed(probe, &asked)).await;
     assert_eq!(
         admitted(&work, probe).await,
         Some(claimed + TimeDelta::seconds(10))
     );
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn h177_a_machine_check_reported_after_a_deadline_gets_no_admission(pool: sqlx::PgPool) {
+    let work = Work::new(&pool).await;
+    let daemon = work.daemons.token_for(DOCKER_HOST).await;
+    let life = (1, TimeDelta::seconds(60));
+
+    let expired = RequestRow::new(&work).await;
+    request_expired(&work, expired.id).await;
+    let (probe, asked) = expired
+        .probe_in(&work, ("finishing", json!({})), life)
+        .await;
+    refused(&work, &daemon, probe, &passed(probe, &asked)).await;
+
+    let requester = RequestRow::new(&work).await;
+    requester_expires(&work, requester.id, work.now() - TimeDelta::seconds(1)).await;
+    let (probe, asked) = requester
+        .probe_in(&work, ("finishing", json!({})), life)
+        .await;
+    refused(&work, &daemon, probe, &passed(probe, &asked)).await;
+
+    let idle = RequestRow::new(&work).await;
+    requester_expires(&work, idle.id, work.now() + TimeDelta::hours(1)).await;
+    requester_idles(&work, idle.id, work.now() - TimeDelta::seconds(61)).await;
+    let (probe, asked) = idle.probe_in(&work, ("finishing", json!({})), life).await;
+    refused(&work, &daemon, probe, &passed(probe, &asked)).await;
+    // The last case needs a current requester credential.
+    requester_idles(&work, idle.id, work.now()).await;
+
+    let browser = RequestRow::new(&work).await;
+    let (probe, asked) = browser
+        .probe_in(&work, ("finishing", json!({})), (1, TimeDelta::seconds(2)))
+        .await;
+    work.daemons.clock.advance(TimeDelta::seconds(3));
+    refused(&work, &daemon, probe, &passed(probe, &asked)).await;
 }
 
 /// Negative control: it pins a gap and proves no guard. No shipped recipe has reviewed override
@@ -129,7 +173,7 @@ async fn h177_negative_control_no_probe_is_claimed_without_an_eligible_shipped_r
     .await
     .unwrap();
     let (probe, _) = request
-        .probe_in(&work, ("queued", json!({})), TimeDelta::seconds(15))
+        .probe_in(&work, ("queued", json!({})), (1, TimeDelta::seconds(15)))
         .await;
 
     let (status, body) = work.claim(&daemon, &capable()).await;
@@ -206,6 +250,32 @@ async fn requester_expires(work: &Work, request: Uuid, at: DateTime<Utc>) {
     )
     .bind(request)
     .bind(at)
+    .execute(&work.pool)
+    .await
+    .unwrap();
+}
+
+async fn request_expired(work: &Work, request: Uuid) {
+    sqlx::query(
+        "UPDATE hosting.catalogue_override_requests
+         SET created_at = $2 - interval '3 minutes', expires_at = $2 - interval '1 second'
+         WHERE id = $1",
+    )
+    .bind(request)
+    .bind(work.now())
+    .execute(&work.pool)
+    .await
+    .unwrap();
+}
+
+/// The requester credential of `request` goes idle 60 seconds after `used`.
+async fn requester_idles(work: &Work, request: Uuid, used: DateTime<Utc>) {
+    sqlx::query(
+        "UPDATE access.api_tokens SET idle_seconds = 60, last_used_at = $2
+         WHERE id = (SELECT requester_id FROM hosting.catalogue_override_requests WHERE id = $1)",
+    )
+    .bind(request)
+    .bind(used)
     .execute(&work.pool)
     .await
     .unwrap();

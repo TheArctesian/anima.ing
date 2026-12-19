@@ -45,17 +45,9 @@ impl RequestRow {
     }
 
     pub(super) async fn probe(&self, work: &Work, sequence: i16, time: TimeDelta) -> Uuid {
-        let job = Uuid::now_v7();
-        let parameters = self.parameters(json!({"ports":[]}));
-        insert_job(
-            work,
-            job,
-            ("application_admission", "claimed"),
-            (parameters, 8, &[]),
-        )
-        .await;
-        self.check(work, job, (sequence, time)).await;
-        job
+        self.probe_in(work, ("claimed", json!({})), (sequence, time))
+            .await
+            .0
     }
 
     pub(super) async fn supersede(&self, work: &Work) {
@@ -64,12 +56,12 @@ impl RequestRow {
     }
 
     /// A probe of this request in `state` whose parameters are the exact ones, with each member
-    /// of `substitute` written over them; its check row ends after `life`.
+    /// of `substitute` written over them; its check row has `sequence` and ends after `life`.
     pub(super) async fn probe_in(
         &self,
         work: &Work,
         (state, substitute): (&str, Value),
-        life: TimeDelta,
+        (sequence, life): (i16, TimeDelta),
     ) -> (Uuid, Value) {
         let job = Uuid::now_v7();
         let mut parameters = self.parameters(json!({"ports":[]}));
@@ -83,7 +75,7 @@ impl RequestRow {
             (parameters.clone(), 8, &[]),
         )
         .await;
-        self.check(work, job, (1, life)).await;
+        self.check(work, job, (sequence, life)).await;
         (job, parameters)
     }
 

@@ -55,6 +55,7 @@ fn h75_disposable_launch_checks_the_final_file_and_starts_exactly_once() {
 #[test]
 fn h75_disposable_launch_does_not_start_on_unconfirmed_identity_or_retry_ambiguous_effects() {
     for (change, refusal, last) in [
+        (Change::ProjectCreated, Refusal::ProjectExists, "observe"),
         (Change::Collision, Refusal::HostPortInUse, "observe"),
         (Change::LateCollision, Refusal::HostPortInUse, "observe"),
         (
