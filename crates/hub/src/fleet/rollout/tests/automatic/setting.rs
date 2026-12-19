@@ -9,7 +9,10 @@ use sqlx::PgPool;
 use super::{
     Batch, NEW, automatic_of_new, fixture_device, hold_new, pass, push, rollouts, start_time,
 };
-use crate::fleet::rollout::store::{self, Automatically, Setting};
+use crate::fleet::rollout::{
+    Automatically,
+    store::{self, Setting},
+};
 
 async fn set(pool: &PgPool, automatically: Automatically) {
     let setting = Setting {

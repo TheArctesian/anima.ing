@@ -107,41 +107,90 @@ fn issues(guide: &Value) -> Vec<&str> {
         .collect()
 }
 
-/// H227: the Hub keeps container work only from a claim from Linux, and K1 gives the operating
-/// system of the device record, not of the claim. A record that is not Linux, Other included,
-/// gives the machine owner no Compose step that they cannot follow.
+/// H227: without a tool inventory, the Hub's device record decides. Its default Other says
+/// nothing, so the machine owner keeps the Compose step, with the Linux limit as a note.
 #[tokio::test]
-async fn h227_a_machine_that_is_not_linux_has_no_compose_step_for_its_owner() {
+async fn h227_without_an_inventory_the_record_decides_and_other_keeps_the_step() {
     for (os, expected, limit) in [
         ("LINUX", vec!["compose_not_advertised"], Value::Null),
         ("MACOS", vec![], json!(LINUX_ONLY)),
-        ("OTHER", vec![], json!(LINUX_ONLY)),
+        ("OTHER", vec!["compose_not_advertised"], json!(LINUX_ONLY)),
+        ("PLAN9", vec!["compose_not_advertised"], json!(LINUX_ONLY)),
+        ("IPADOS", vec![], json!(LINUX_ONLY)),
     ] {
         let mut scene = fixture();
         scene["machines"][1]["device"]["os"] = json!(os);
         let guide = guide(&scene, &scene["machines"][1]).await;
         assert_eq!(guide["machine"]["os"], os);
+        assert_eq!(guide["machine"]["daemonTools"]["state"], "not_reported");
         assert_eq!(issues(&guide), expected, "{guide}");
         assert_eq!(guide["hostingLimit"], limit, "{guide}");
     }
 }
 
-/// H227: only a claim from Linux puts a machine on the Compose list, so a listed machine has no
-/// limit whatever its record says. The Hub switch step stays for a Mac, beside the limit.
+/// H227: the daemon reports its tool inventory from the same build as its claims, so the
+/// inventory outranks the record. A refused inventory read leaves the record to decide.
 #[tokio::test]
-async fn h227_the_compose_list_outranks_the_record_and_the_hub_step_stays() {
+async fn h227_the_inventory_of_the_daemon_outranks_the_record() {
+    for (record, inventory, expected, limit) in [
+        (
+            "OTHER",
+            json!("linux"),
+            vec!["compose_not_advertised"],
+            Value::Null,
+        ),
+        ("LINUX", json!("macos"), vec![], json!(LINUX_ONLY)),
+        (
+            "LINUX",
+            json!("freebsd"),
+            vec!["compose_not_advertised"],
+            json!(LINUX_ONLY),
+        ),
+        ("MACOS", json!("refused"), vec![], json!(LINUX_ONLY)),
+        (
+            "OTHER",
+            json!("refused"),
+            vec!["compose_not_advertised"],
+            json!(LINUX_ONLY),
+        ),
+    ] {
+        let mut scene = fixture();
+        let birch = &mut scene["machines"][1];
+        birch["device"]["os"] = json!(record);
+        if inventory == "refused" {
+            birch["tools"] = inventory;
+        } else {
+            birch["tools"] = json!([]);
+            birch["inventoryOs"] = inventory;
+        }
+        let guide = guide(&scene, &scene["machines"][1]).await;
+        assert_eq!(issues(&guide), expected, "{record} {guide}");
+        assert_eq!(guide["hostingLimit"], limit, "{record} {guide}");
+    }
+}
+
+/// H227: only a claim from Linux puts a machine on the Compose list (`save_said` in the Hub), so
+/// a listed machine has no limit whatever the inventory says. With the Hub switch off, the Hub
+/// step stays, with the limit only for a machine known not to be Linux.
+#[tokio::test]
+async fn h227_the_compose_list_outranks_the_known_os_and_the_hub_step_stays() {
     let mut scene = fixture();
-    scene["machines"][0]["device"]["os"] = json!("OTHER");
+    scene["machines"][0]["inventoryOs"] = json!("macos");
     let listed = guide(&scene, &scene["machines"][0]).await;
     assert_eq!(listed["steps"], json!([]), "{listed}");
     assert!(listed["hostingLimit"].is_null(), "{listed}");
 
-    scene["machines"][0]["device"]["os"] = json!("MACOS");
     scene["machines"][0]["composeAdvertisement"] = json!(false);
     scene["machines"][0]["device"]["work"]["onInHub"] = json!(false);
-    let held = guide(&scene, &scene["machines"][0]).await;
-    assert_eq!(issues(&held), ["work_off_in_hub"], "{held}");
-    assert_eq!(held["hostingLimit"], LINUX_ONLY);
+    let mac = guide(&scene, &scene["machines"][0]).await;
+    assert_eq!(issues(&mac), ["work_off_in_hub"], "{mac}");
+    assert_eq!(mac["hostingLimit"], LINUX_ONLY);
+
+    scene["machines"][0]["tools"] = Value::Null;
+    scene["machines"][0]["device"]["os"] = json!("OTHER");
+    let unknown = guide(&scene, &scene["machines"][0]).await;
+    assert_eq!(issues(&unknown), ["work_off_in_hub"], "{unknown}");
+    assert!(unknown["hostingLimit"].is_null(), "{unknown}");
 }
 
 /// H227: the table gives the limit in the same words, and no machine-owner line.

@@ -24,6 +24,8 @@ pub enum ReleaseTool {
     BuildCancel,
     /// `anima_update_status`: the daemon updates of the fleet (U6-hub).
     UpdateStatus,
+    /// `anima_update_plan`: the steps that a start of a rollout would keep (OD-W72).
+    UpdatePlan,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -78,13 +80,14 @@ pub struct CancelInput {
 }
 
 impl ReleaseTool {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::List,
         Self::Publishing,
         Self::BuildLog,
         Self::Create,
         Self::BuildCancel,
         Self::UpdateStatus,
+        Self::UpdatePlan,
     ];
 
     #[must_use]
@@ -136,6 +139,7 @@ impl ReleaseTool {
             Self::Create => create_definition(),
             Self::BuildCancel => cancel_definition(),
             Self::UpdateStatus => updates::UpdateTool::Status.definition(),
+            Self::UpdatePlan => updates::UpdateTool::Plan.definition(),
         }
     }
 
@@ -151,6 +155,7 @@ impl ReleaseTool {
             Self::Create => create(hub, arguments).await,
             Self::BuildCancel => cancel(hub, arguments).await,
             Self::UpdateStatus => updates::UpdateTool::Status.call(hub, arguments).await,
+            Self::UpdatePlan => updates::UpdateTool::Plan.call(hub, arguments).await,
         }
     }
 }

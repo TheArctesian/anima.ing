@@ -2,7 +2,7 @@ import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { print } from 'graphql';
 import { flushSync } from 'svelte';
 import type { Hub, HubError, HubResult } from '$lib/hub/hub';
-import type { Machine, MachineUpdate, Rollout, Updates } from '../api';
+import type { Machine, MachineUpdate, Rollout, RolloutPlan, Updates } from '../api';
 
 export const NOW = new Date('2026-12-18T10:00:00Z');
 
@@ -65,6 +65,7 @@ export const FIXTURE_MACHINES: readonly Machine[] = [
 
 export type Operation =
   | 'MachineUpdates'
+  | 'RolloutPlan'
   | 'StartRollout'
   | 'PauseRollout'
   | 'StopRollout'
@@ -88,18 +89,36 @@ export function failure(code: HubError['code'], message = 'hub text'): HubResult
 export const read = (updates: Partial<Updates> = {}, machines: readonly Machine[] = FIXTURE_MACHINES) =>
   ok({ updates: { ...FIXTURE_UPDATES, ...updates }, devices: { edges: machines.map((node) => ({ node })) } });
 
-export function fakeHub(answers: Partial<Record<Operation, HubResult<unknown> | (() => HubResult<unknown>)>>): { hub: Hub; sent: SentRequest[] } {
+/** An answer, or one made from the variables of the request, now or later. */
+export type Answer = HubResult<unknown> | ((variables: Readonly<Record<string, unknown>>) => HubResult<unknown> | Promise<HubResult<unknown>>);
+
+export function fakeHub(answers: Partial<Record<Operation, Answer>>): { hub: Hub; sent: SentRequest[] } {
   const sent: SentRequest[] = [];
   const hub = {
-    request: (document: TypedDocumentNode, variables: unknown) => {
+    request: (document: TypedDocumentNode, variables: Readonly<Record<string, unknown>>) => {
       const operation = /(?:mutation|query) (\w+)/.exec(print(document))?.[1] ?? '';
       sent.push({ operation, variables });
       const answer = answers[operation as Operation] ?? failure('unreachable');
-      return Promise.resolve(typeof answer === 'function' ? answer() : answer);
+      return Promise.resolve(typeof answer === 'function' ? answer(variables) : answer);
     },
   } as unknown as Hub;
   return { hub, sent };
 }
+
+type PlannedMachine = RolloutPlan['steps'][number]['machines'][number];
+
+/** A machine of a planned step; `extra` sets `connected: false` or `hubComputer: true`. */
+export const planned = (id: string, name: string, extra: Partial<PlannedMachine> = {}): PlannedMachine => ({
+  deviceId: id,
+  deviceName: name,
+  connected: true,
+  hubComputer: false,
+  ...extra,
+});
+
+/** The hub's plan of 0.2.5: each step with its machines. */
+export const plan = (steps: readonly (readonly PlannedMachine[])[], refusal: RolloutPlan['refusal'] = null) =>
+  ok({ rolloutPlan: { version: '0.2.5', refusal, steps: steps.map((machines) => ({ machines })) } });
 
 export async function settled(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 0));

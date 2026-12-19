@@ -1,9 +1,11 @@
 //! `anima update`: the daemon updates of this hub, its rollouts and the setting "Update
 //! automatically" (R-900 item 3; ROL-022 to ROL-052). Each change refuses an API key at the hub
-//! (OD-ROL-9) and has no MCP tool; `status` has the MCP read `anima_update_status`.
+//! (OD-ROL-9) and has no MCP tool; `status` has the MCP read `anima_update_status`, and `plan` the
+//! MCP read `anima_update_plan` (OD-W72).
 
 pub mod documents;
 pub mod machines;
+pub mod plan;
 pub mod rollouts;
 pub mod setting;
 pub mod status;
@@ -16,6 +18,8 @@ pub enum UpdateCommand {
     /// Show the releases that the hub holds, the versions in use, the rollout and the setting; or
     /// the update of one device.
     Status(status::StatusArgs),
+    /// Show the steps that `start` would keep now for a release, and the machines left out.
+    Plan(plan::PlanArgs),
     /// Start a rollout of a release that the hub holds (login token only).
     Start(rollouts::StartArgs),
     /// Pause a rollout: no new step starts (login token only).
@@ -42,6 +46,7 @@ impl UpdateCommand {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
             Self::Status(args) => args.run(invocation).await,
+            Self::Plan(args) => args.run(invocation).await,
             Self::Start(args) => args.run(invocation).await,
             Self::Pause(args) => args.run(invocation, rollouts::Change::Pause).await,
             Self::Continue(args) => args.run(invocation, rollouts::Change::Continue).await,
