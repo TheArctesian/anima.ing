@@ -1,0 +1,49 @@
+{
+  "id": "litellm",
+  "name": "LiteLLM",
+  "description": "One OpenAI-compatible address and key for many language model providers and your own models, with virtual keys, budgets and spend logs per person or team. You add each model, with its address and key, in its admin page.",
+  "version": "1.114.2",
+  "author": "BerriAI",
+  "tags": ["gateway", "api", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://docs.litellm.ai/docs/proxy/docker_quick_start",
+  "icon_url": null,
+  "anima": {
+    "images": [
+      {
+        "service": "litellm",
+        "image": "ghcr.io/berriai/litellm@sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3",
+        "tag": "v1.114.2",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "db",
+        "image": "postgres@sha256:ecbbbb0453093dc78b6b392958709fe7a7c631c1e860f0123ef4938c2c5246ea",
+        "tag": "16.16",
+        "resolved": "2026-12-19"
+      }
+    ],
+    "marks": [],
+    "exceptions": [
+      { "exception": "init-capabilities", "services": ["db"] }
+    ],
+    "volumes": [
+      { "volume": "postgres_data", "copy": "postgresql" }
+    ],
+    "generated": ["LITELLM_MASTER_KEY", "LITELLM_SALT_KEY", "POSTGRES_PASSWORD"],
+    "needs": {"memory_mib": 4096, "gpu": "none"},
+    "paid_hosting": {"license": "MIT", "allowed": true, "note": "The image also holds the enterprise/ folder, under the BerriAI Enterprise licence: its features need a paid LiteLLM licence.", "read": "2026-12-19"},
+    "test": {
+      "service": "litellm",
+      "port": 4000,
+      "reach": "http",
+      "path": "/health/liveliness",
+      "statuses": [200],
+      "body": "I'm alive!",
+      "limit_seconds": 600
+    },
+    "pinned": "2026-12-19",
+    "last_test": { "result": "not-tested" }
+  }
+}

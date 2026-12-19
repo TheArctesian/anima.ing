@@ -4,6 +4,7 @@ use crate::{Settings, check};
 const OPEN: Settings = Settings {
     open_to_network: true,
     label_prefixes: Vec::new(),
+    graphics_processors: false,
 };
 
 #[test]
@@ -135,4 +136,62 @@ fn host_028_a_name_of_environment_has_no_equals_sign_in_the_map_form() {
     let file = with("RAILS_ENV: production", "\"RAILS_ENV=a\": production");
     assert_eq!(refusal(&file), app(Rule::ValueNotPermitted));
     assert!(checked(&with("RAILS_ENV: production", "RAILS_ENV: a=b")).is_ok());
+}
+
+#[test]
+fn host_028_a_graphics_processor_needs_the_setting_at_the_machine() {
+    let on = Settings {
+        graphics_processors: true,
+        ..Settings::default()
+    };
+    for new in [
+        "gpus: all",
+        "devices: [/dev/dri, /dev/kfd]",
+        "devices: /dev/dri",
+    ] {
+        let file = with("restart: unless-stopped", new);
+        assert_eq!(
+            refusal(&file),
+            Refusal::NotAtMachine { service: Some(0) },
+            "{new}"
+        );
+        assert!(check(&file, ENVIRONMENT, &on).is_ok(), "{new}");
+        assert!(crate::check_portable(&file, ENVIRONMENT).is_ok(), "{new}");
+    }
+    for new in [
+        "gpus: 1",
+        "gpus: [all]",
+        "gpus: nvidia",
+        "devices: [/dev/sda]",
+        "devices: [/dev/dri/../mem]",
+        "devices: [\"/dev/dri:/dev/dri\"]",
+        "devices: [/dev/dri, /dev/dri]",
+        "devices: [{source: /dev/dri}]",
+    ] {
+        let file = with("restart: unless-stopped", new);
+        assert_eq!(
+            check(&file, ENVIRONMENT, &on),
+            Err(app(Rule::ValueNotPermitted)),
+            "{new}"
+        );
+    }
+}
+
+#[test]
+fn host_028_shared_memory_is_a_size_above_zero() {
+    let sized = |size: &str| {
+        with(
+            "mem_limit: 512m",
+            &format!("mem_limit: 512m\n    shm_size: {size}"),
+        )
+    };
+    assert!(checked(&sized("1g")).is_ok());
+    for size in ["0", "-1", "lots", "[1g]"] {
+        let wrong = if size.starts_with('[') {
+            app(Rule::ValueNotPermitted)
+        } else {
+            app(Rule::LimitNotPermitted)
+        };
+        assert_eq!(refusal(&sized(size)), wrong, "{size}");
+    }
 }

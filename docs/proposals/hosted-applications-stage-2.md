@@ -1575,13 +1575,14 @@ only the recipes that pass the static test.
 ### 13.1 One recipe folder
 
 A recipe is one folder. The name of the folder is the identifier of the entry. The folder has three
-files and no other file.
+files, and at most two GPU forms (task H280 of the plan, R-916). It has no other file.
 
 | File | Content |
 | --- | --- |
 | `entry.json` | The entry: the fields of Arcane and the fields of Anima |
 | `compose.yaml` | The Compose file. It follows Section 4.5 with no exception |
 | `environment.example` | The example environment file. It holds no secret value |
+| `compose.cuda.yaml`, `compose.rocm.yaml` | Optional: the GPU form of an NVIDIA (`cuda`) or AMD (`rocm`) graphics processor. It has the services and the published ports of `compose.yaml`, needs the setting "Graphics processors" of the machine (K10 Section 6.4.2, version 0.11) and passes each other rule of `compose.yaml`. An entry whose `needs` names `gpu` `none` has no GPU form. The images of all the files are in `images`, and each is used by one of them |
 
 The example file does not start with `.env`. Thus no tool and no agent takes it for a file of
 secrets, and no rule of `.gitignore` hides it.
@@ -1617,6 +1618,7 @@ in the tables makes the entry unreadable.
 | `optional` | The parts that are off because no rule of a file permits them yet, each with a setting of the machine: `{"part": "device", "path": "/dev/dri"}`. The path starts with `/dev/`. The Compose file does not have the part |
 | `volumes` | Each top-level volume of the Compose file, with the kind of copy that it needs (Section 13.4) |
 | `generated` | The variables that the install makes, for example a password. The example file has no value for them |
+| `generated_bytes` | Optional: the random bytes of a variable of `generated` whose value is not 32 bytes, from 16 to 64 (task H283). The install writes twice as many hexadecimal digits |
 | `test` | The test of a machine (Section 13.5). Task H37 runs it |
 | `pinned` | The day of the last pin of the digests |
 | `last_test` | The last test on a machine: `not-tested`, or `passed` or `failed` with the day |
@@ -1755,6 +1757,13 @@ file. One recipe can have more than one code.
 | `stream_not_published` | A stream of the entry is not a published port of the file with each of its protocols |
 | `optional_not_permitted` | An optional part is not a device below `/dev/` |
 | `shell_not_contained` | An entry of the class `shell` has no generated credential, or a `network-port` mark (OD-HOST-54) |
+| `generated_length_not_permitted` | A length of `generated_bytes` is for a variable that is not in `generated`, or is not 16 to 64 bytes |
+| `gpu_form_not_permitted` | The folder has a GPU form, and `needs` names `gpu` `none` |
+| `gpu_form_not_needed` | The GPU form passes with "Graphics processors" off: it gives no graphics processor. The second part is the backend |
+| `gpu_form_not_matched` | The services or the published ports of the GPU form are not those of `compose.yaml`. The second part is the backend |
+
+A finding in a GPU form has the code of the rule, and the report names the file, for example
+`immich (compose.cuda.yaml): privilege_not_permitted`.
 
 A test of the crate reads the folder `entries/` and requires each recipe to pass, with one known
 refusal: Pi-hole (Section 13.3). Thus `bun run gates` runs the static test of each recipe.
