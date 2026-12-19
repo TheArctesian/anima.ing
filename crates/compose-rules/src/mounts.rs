@@ -9,6 +9,11 @@ use crate::{
 
 const LOCAL: &str = "127.0.0.1";
 const LOWEST_PORT: u64 = 1024;
+/// The one value of `gpus`: each NVIDIA graphics processor that the engine can give.
+const EACH_GPU: &str = "all";
+/// The devices that a file may name: the render nodes of a graphics processor, and the
+/// compute interface of AMD.
+const GRAPHICS_DEVICES: [&str; 2] = ["/dev/dri", "/dev/kfd"];
 
 fn items<'a>(service: &Declared<'a>, key: &str) -> &'a [Node] {
     match service.node.get(key) {
@@ -44,6 +49,31 @@ pub(crate) fn ports(service: &Declared<'_>, settings: Option<&Settings>) -> Resu
                 });
             }
         }
+    }
+    Ok(())
+}
+
+/// The graphics processors of the machine (version 0.11), only with "Graphics processors" on.
+pub(crate) fn graphics(service: &Declared<'_>, settings: Option<&Settings>) -> Result<(), Refusal> {
+    let wrong = service.refusal(Rule::ValueNotPermitted);
+    let gpus = match service.node.get("gpus") {
+        None | Some(Node::Null) => false,
+        Some(node) if node.text() == Some(EACH_GPU) => true,
+        Some(_) => return Err(wrong),
+    };
+    let devices = service.texts("devices");
+    let sound = devices.iter().enumerate().all(|(index, device)| {
+        GRAPHICS_DEVICES.contains(device) && !devices[..index].contains(device)
+    });
+    if !sound {
+        return Err(wrong);
+    }
+    if (gpus || !devices.is_empty())
+        && settings.is_some_and(|settings| !settings.graphics_processors)
+    {
+        return Err(Refusal::NotAtMachine {
+            service: Some(service.position),
+        });
     }
     Ok(())
 }

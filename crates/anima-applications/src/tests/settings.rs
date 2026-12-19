@@ -1,6 +1,6 @@
 use crate::settings::{Guarded, Limits, Machine, NotGuarded, Settings, SettingsFault, guard, read};
 
-const AFTER_INSTALL: &str = r#"{
+pub(super) const AFTER_INSTALL: &str = r#"{
   "version": 1,
   "manageApplications": null,
   "allContainers": false,

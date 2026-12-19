@@ -26,6 +26,7 @@ fn text_of(file: &str, own: &OwnLimits, open: bool) -> Result<String, Refusal> {
     let settings = compose_rules::Settings {
         open_to_network: open,
         label_prefixes: vec!["traefik.".to_owned()],
+        graphics_processors: false,
     };
     let checked = check(file, ENVIRONMENT, &settings).expect("the file passes the check");
     let digests = digests();

@@ -202,6 +202,7 @@ pub fn published(recipe: &Recipe) -> Vec<u16> {
     let settings = compose_rules::Settings {
         open_to_network: true,
         label_prefixes: Vec::new(),
+        graphics_processors: true,
     };
     compose_rules::check(compose, environment, &settings)
         .map_or_else(|_| Vec::new(), |checked| file::published(&checked.unfilled))

@@ -72,6 +72,7 @@ const SERVICE: Shape = Shape::Record(&[
     ("cap_drop", &Shape::Texts),
     ("expose", &Shape::Texts),
     ("mem_limit", &Shape::Text),
+    ("shm_size", &Shape::Text),
     ("cpus", &Shape::Text),
     ("pids_limit", &Shape::Text),
     ("labels", &Shape::Pairs),
@@ -81,6 +82,8 @@ const SERVICE: Shape = Shape::Record(&[
     ("volumes", &Shape::Each(&MOUNT)),
     ("networks", &Shape::NamesOr(&ATTACHMENT)),
     ("configs", &Shape::Each(&CONFIG_MOUNT)),
+    ("gpus", &Shape::Text),
+    ("devices", &Shape::Texts),
 ]);
 const FILE: Shape = Shape::Record(&[
     ("services", &Shape::Named(&SERVICE)),

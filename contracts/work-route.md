@@ -4,6 +4,8 @@ TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
 Sessions amendment: **accepted**, R-770 (2026-12-08, CON-001), Section 6.5 (the members `session` and `unattended`, the cause `session_unknown`, and the account of the Write tier). The draft text was Section 6.16.1 of [agent-threads.md](../docs/proposals/agent-threads.md) and [agent-sessions.graphql](agent-sessions.graphql); task TH208 moved it here.
 
+Version 0.11: **accepted**, R-NEW-gpuapps (operator, 2026-12-19, CON-001): the setting "Graphics processors" at the machine and the keys `gpus`, `devices` and `shm_size` of a service (task H279 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md); `shm_size` as OD-HOST-51 decided, R-803), in Sections 6.4.2 and 6.4.4.
+
 Version 0.10: **accepted**, R-822 (operator, 2026-12-10, CON-001; R-795): the terminal in a running container (HOST-024, task H12), in a new Section 6.4.14 and in Sections 2, 3, 6.4.2, 6.4.13, 11, 12 and 15.9. The text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md). It reverses the answer of 2026-12-05 that Section 15.9 recorded: each opening of a container terminal needs the signature of the key of the hub. The number 0.10 follows 0.8 and 0.9, which other branches take (the setting "Public ports" and the adopted list); it may change at the merge. Nothing of it is built yet. A reviewer separate from the writer read it in this file on 2026-12-10 ("Read of the contract text (2026-12-10)" in [security-findings.md](../docs/security-findings.md)); this text has the corrections of that read, which the addendum to R-822 records as within the approved intent, and the change of K-E5 Section 3a of R-821. A re-read of the corrections (2026-12-10, "Re-read of the corrections (2026-12-10)") found that the list of the rights did not read the masked and read-only paths (SF-489) and was wider than Section 6.4.4 (SF-477); this text has those corrections too, which the second addendum to R-822 records. A second re-read (2026-12-10, "Second re-read (2026-12-10)") found no High finding; this text has its corrections (the inspect of a volume, the limits, the networks, the forms of root), which the third addendum records. The build comes next.
 
 Version 0.9: **accepted**, R-823 (operator, 2026-12-10, CON-001): the list of adopted projects that a machine reports in a claim (task H16, HOST-031, R-211), in Section 7, "The adopted list", and in one sentence of Sections 2 and 4. It changes no rule of `adopted_apply`, no actor of Section 6.4.12 and no setting of Section 6.4.2. A reviewer separate from the writer read it (R-251).
@@ -433,6 +435,7 @@ authority and requires the settings file and pairing record to be absent.
 | Manage applications | Off | The machine takes container work (R-210). With it go: the user of the daemon that is accepted, the socket of the engine, and the paths of the Docker programs |
 | All containers | Off | The types also reach containers that Anima did not install and that are not of an adopted project (R-227) |
 | Open to the network | Off | A file may publish a port on each address of the machine, not only on the machine itself (R-229) |
+| Graphics processors (version 0.11) | Off | A file may give a service the graphics processors of the machine: `gpus` and `devices` of Section 6.4.4. The administrator sets it with `anima-hosting-settings --graphics-processors on` or `off`. A settings file with no member `graphicsProcessors` is read as Off (OD-HOST-125) |
 | The hub may delete volumes | Off | A request of the hub can remove the volumes of an application (R-230) |
 | Adopted projects | None | The Compose projects that Anima did not install and may manage (R-211), each with its recorded paths |
 | Protected | None | Names of containers and of Compose projects that no item can change |
@@ -576,7 +579,7 @@ decimal number; `mode` is a text of 3 or 4 octal digits; a truth value is `true`
 | A top-level volume | No member |
 | A top-level network | `driver` with the value `bridge`; `internal` |
 | A top-level config | `content` only |
-| A service | `image`; `command`; `entrypoint`; `environment`; `restart`; `depends_on`; `healthcheck`; `user`; `working_dir`; `hostname`; `stop_signal`; `stop_grace_period`; `read_only`; `tmpfs`; `init`; `cap_drop`; `expose`; `mem_limit`; `cpus`; `pids_limit`; `labels`; `logging`; `security_opt`; `ports`; `volumes`; `networks`; `configs` |
+| A service | `image`; `command`; `entrypoint`; `environment`; `restart`; `depends_on`; `healthcheck`; `user`; `working_dir`; `hostname`; `stop_signal`; `stop_grace_period`; `read_only`; `tmpfs`; `init`; `cap_drop`; `expose`; `mem_limit`; `cpus`; `pids_limit`; `labels`; `logging`; `security_opt`; `ports`; `volumes`; `networks`; `configs`; (version 0.11) `shm_size`; `gpus`; `devices` |
 | `image` | A reference that starts with `a-z` or `0-9`: a name with the characters that a registry permits, and a tag or a digest. The program gives it to a command after `--`. The applications program starts only an image that it pulled for this application, by the digest of that pull. It never starts an image that was on the machine for a different reason (SF-041) |
 | `healthcheck` | `test`, `interval`, `timeout`, `retries`, `start_period`, `start_interval`, `disable`. `interval` is at least 5 seconds, `timeout` and `start_interval` at least 1 second; `retries` is a whole number; `disable` is a truth value |
 | `depends_on` | Names of services of this file; or, for each, `condition`, `restart`, `required` |
@@ -590,6 +593,9 @@ decimal number; `mode` is a text of 3 or 4 octal digits; a truth value is `true`
 | `volumes` of a service | Only the long form: `type`, `source`, `target`, `read_only`. `source` is always present. The type `volume` with a volume of this file; or the type `bind` whose source is exactly `binds/<name>` of the application (Section 6.4.5). No other type and no other member. A `target` is an absolute path with no `..`; it is not `/`; two mounts of one service have different targets |
 | `networks` of a service | Names of networks of this file; or, for each, `aliases` |
 | `configs` of a service | Only the long form: `source`, `target`, `mode`, with a source of this file and the rule of a `target` above |
+| `gpus` (version 0.11) | Only the text `all`: each NVIDIA graphics processor that the engine can give. With "Graphics processors" off, the file is refused (`not_at_machine`). The program writes it as the device request `deploy.resources.reservations.devices` with the driver `nvidia`, the count `all` and the capability `gpu`, which each version of Compose reads |
+| `devices` (version 0.11) | `/dev/dri` (the render nodes of a graphics processor) and `/dev/kfd` (the compute interface of AMD), each one time, as one text or a list. No other path and no `:`. With "Graphics processors" off, the file is refused (`not_at_machine`). The program writes each at the same path in the container |
+| `shm_size` (version 0.11) | A size above zero. The program writes the lower of it and the memory limit of the service (OD-HOST-51, R-803) |
 
 **What the program adds, and the limits (SF-029, SF-044).** It adds to each service
 `cap_drop: [NET_RAW]`. For `mem_limit`, `pids_limit`, `cpus` and `stop_grace_period` it uses the
@@ -598,6 +604,11 @@ value of one of them that is zero or below is refused. `healthcheck.interval` is
 seconds. Before a pull
 it refuses the item when the free disk is below its own limit (`limit_disk`). Each "own limit" is the setting "Limits of a service" of
 Section 6.4.2. It starts an application with `up -d --remove-orphans --pull never --no-build`.
+
+*What "Graphics processors" does not protect (version 0.11).* A container with a graphics processor reaches the
+kernel driver of that device, and shares the device with each other container that has it. "Limits of a service"
+does not limit the memory of the graphics processor. The setting gives no other right: the container keeps each rule
+of this section.
 
 **The check of the hub.** The hub applies the same list to the text of the file before it makes an
 item, so that the operator sees a refusal early. It opens no file and no address, and shows no

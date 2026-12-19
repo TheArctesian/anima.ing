@@ -13617,3 +13617,26 @@ Use a test hub, never the hub of production.
    Expected: exit 1, a message that names `<v>` and ROL-070, and no change of the ledger.
 5. Run a release from before U30 on the database of B. Expected: "rollback history upgrade held"; the way back to
    that release is the copy.
+
+## HT-NEW-gpus — A graphics processor in an application from the hub (H279)
+
+Status: Open. Task H279 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); K10 Sections 6.4.2 and
+6.4.4, version 0.11; R-NEW-gpuapps.
+
+What was built: the setting "Graphics processors" of the applications program, its switch
+`anima-hosting-settings --graphics-processors on|off`, and the keys `gpus`, `devices` and `shm_size` of a file from
+the hub, in `crates/compose-rules` and the final form of `crates/anima-applications`. What the gates did not cover: a
+real engine, a real graphics processor, and the NVIDIA container toolkit. Use a test hub and a machine with hosting
+on, never the hub of production.
+
+1. On a Linux machine with an NVIDIA graphics processor and the NVIDIA container toolkit, with hosting on, queue an
+   apply of a file whose service has `gpus: all` and runs `nvidia-smi` (for example the image
+   `nvidia/cuda` by digest, with that command). Expected: the item is refused with `not_at_machine`.
+2. As the administrator, run `sudo anima-hosting-settings --graphics-processors on /var/lib/anima/applications`, then
+   queue the same apply. Expected: the application starts, and its log shows the graphics processor of the machine.
+3. On a machine with an AMD graphics processor and ROCm, do steps 1 and 2 with `devices: [/dev/kfd, /dev/dri]` and
+   the image `rocm/rocm-terminal` running `rocm-smi`. Expected: as in steps 1 and 2.
+4. Queue a file with `shm_size: 64g` and `mem_limit: 1g`. Expected: `docker inspect` of the container shows a shared
+   memory of 1 GiB.
+5. Run `sudo anima-hosting-settings --graphics-processors off /var/lib/anima/applications`, and queue the apply of
+   step 2 again. Expected: refused with `not_at_machine`; the application that runs keeps running.

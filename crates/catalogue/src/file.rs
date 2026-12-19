@@ -260,6 +260,7 @@ pub(crate) fn check(anima: &Anima, compose: &str, environment: &str) -> Vec<Code
     let settings = Settings {
         open_to_network: !marked.is_empty(),
         label_prefixes: Vec::new(),
+        graphics_processors: false,
     };
     let (document, unfilled) = match compose_rules::check(compose, environment, &settings) {
         Ok(checked) => (checked.document, checked.unfilled),

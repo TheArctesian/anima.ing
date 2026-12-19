@@ -1,5 +1,7 @@
 //! One service of the final form (contract K10 Section 6.4.4).
 
+mod graphics;
+
 use compose_rules::{
     Node,
     forms::{bind_name, bytes, processor_billionths, seconds, truth, whole},
@@ -189,7 +191,7 @@ fn tmpfs(node: &Node) -> Formed {
 fn member(key: &str, value: &Node, frame: &Frame<'_>) -> Result<Option<Json>, Unsound> {
     let formed = match key {
         "image" | "cap_drop" | "mem_limit" | "cpus" | "pids_limit" | "stop_grace_period"
-        | "logging" => return Ok(None),
+        | "logging" | "gpus" | "devices" | "shm_size" => return Ok(None),
         "command" | "entrypoint" | "security_opt" => texts(value),
         "user" | "working_dir" | "hostname" | "stop_signal" | "restart" => text(value),
         "environment" | "labels" => pairs(value),
@@ -290,5 +292,6 @@ pub(super) fn formed(node: &Node, image: String, frame: &Frame<'_>) -> Formed {
         ),
         ("logging".to_owned(), logging(node)),
     ]);
+    members.extend(graphics::members(node, memory)?);
     Ok(Json::Record(members))
 }

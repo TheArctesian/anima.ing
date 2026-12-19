@@ -4,6 +4,7 @@ mod adopting;
 mod applying;
 mod final_forms;
 mod going_back;
+mod graphics;
 mod hub_pair;
 mod pruning;
 #[cfg(target_os = "linux")]
