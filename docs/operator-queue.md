@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (146)
+## 2. Open decisions (147)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -53,6 +53,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-MI4 | Does the application set up the agents by itself at the first sign-in? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-C3 | Level 2, parked: which tolerances does the conformance test use? | Set them from the C4 measurements (RNG-032). | [plans/compute-plan.md](plans/compute-plan.md) |
 | OD-C4 | Level 2, parked: are the block adapters offered to the Shard project first? | Yes: offer them to the Shard project first. Keep them in `blocks/` only if Shard does not accept them. | [plans/compute-plan.md](plans/compute-plan.md) |
+| OD-TRL1 | The changes of the contracts K1, K2, K4 and K8 and of the requests of the link that the tasks need: R-911 permits them (CON-001). Each detail that a task choose… | Open until the review of TRL-T8 | [plans/connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) |
 | OD-W72 | The confirmation of "Update machines" must give "the first machine by name, then the remaining steps" (section "In the client"). The hub plans the steps only wh… | Open. | [plans/daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) |
 | OD-W73 | The list of machines must have the row actions "Update now", "Roll back" and "Hold" (section "In the client"). The hub API has "Hold" (`holdDeviceUpdate`) and "… | Open. | [plans/daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) |
 | OD-W74 | The setting "Update automatically" is set to "Off" while an automatic rollout is open. As built (U6-hub), the hub starts no new automatic rollout, and the open… | Open. | [plans/daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) |

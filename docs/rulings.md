@@ -9867,3 +9867,28 @@ Not decided here:
   DigitalOcean (updated 2025-11-21) also names Amazon Web Services for data hosting, as the page of DeepInfra
   (2024-09-06) does. On both, a request for a Claude or GPT model goes on to Anthropic or OpenAI.
 - Whether the hub offers Bedrock or Azure AI Foundry as an upstream for a key that a person brings.
+## R-911 — Build the connection lessons from TailRemote
+
+Operator, 2026-12-18, first-hand in a coding session. The session had compared TailRemote
+(`github.com/LewisOrton/tailremote`, AGPL-3.0) with the link and the remote display of Anima, and had
+listed the lessons: automatic reconnect, the relayed path shown with what to check, a notice of a weak
+network with a lower preset, the display woken at each connection, Wake-on-LAN through a device on the same
+network, a probe after sleep, a test bench of slow networks, and smaller items; it had also found two MCP
+tools that fail when a field is null. The operator wrote: "yes and also build out all of the improvements
+and fix the bugs. When done ask yourself what you are missing and build out that is missing before pushing
+to dev but mine the fuck out of that repo add it to the credits as well".
+
+Thus:
+
+1. [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) is a plan, In progress. TRL-001 to
+   TRL-011 and the tasks TRL-T1 to TRL-T8 are approved (PLN-013: the instruction of the operator to build is
+   the ruling).
+2. The tasks build these approved requirements, which other documents own: RA-054, RA-060, RA-067, RA-069,
+   the notice "connection unstable" of RA-070, RA-075 and RA-076 of the design specification; LNK-017 and
+   LNK-019 of the one-click plan; CMD-043 and MCP-057 of the CLI and MCP plan. RA-076 is built before RA-075.
+3. This ruling permits the changes of K1, K2, K4 and K8, and the new requests of the link, that these
+   requirements name (CON-001). Each detail of a contract that a task chooses itself goes to the operator as
+   a question before the merge into `dev` (OD-TRL1).
+4. The review of TRL-T8 runs before the merge into `dev`: what TailRemote does that the plan still misses.
+   Each item that it finds is built or gets a row.
+5. TailRemote is in [CREDITS.md](../CREDITS.md): ideas only, no code, because its licence is AGPL-3.0.
