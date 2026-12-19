@@ -16,5 +16,6 @@ mod maintenance;
 mod screen_sharing;
 mod sessions;
 mod sites;
+mod updates;
 mod watches;
 mod web_interfaces;

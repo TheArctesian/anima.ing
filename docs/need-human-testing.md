@@ -13527,6 +13527,38 @@ that can use A as its VPN exit. Do not use a production machine.
 8. While B uses the exit, select "Restart to update" on A. Expected: A restarts at once and the exit of B drops; the
    button is not blocked.
 
+## HT-476 — The planned steps in the confirmation, and "Off" holds an automatic rollout (U7, U8)
+
+Status: Open. R-914 (OD-W72 and OD-W74) of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md),
+section "The planned steps and the hold of Off as built"; ROL-023, ROL-025, ROL-046 to ROL-048.
+
+What the gates did not cover: the confirmation and the rollout view in the running app on a real hub with real
+daemons. Use a test hub and disposable machines, never a production machine.
+
+A. The confirmation shows the planned steps. You need a hub that holds a checked release newer than at least two
+connected machines, and no open rollout.
+
+1. Open Settings > Hub and account > Machine updates and select "Update machines". Expected: the sheet says "N
+   machines take Anima X.", says "Reading the planned steps from the hub." for a moment, then "<name> updates
+   first.", the line "Then, each step starts 10 minutes after the step before it passes its check:" and the next
+   steps, with the hub's own computer last, and a line for each machine that is not connected.
+2. Run `anima update plan X`. Expected: the same steps as the sheet.
+3. Change "First machine" to a different machine. Expected: the first line names that machine, and `anima update
+   status` shows no rollout.
+4. Select "Update machines". Expected: the steps of the rollout panel are the steps of the plan.
+
+B. "Off" holds an automatic rollout.
+
+1. Set "Update automatically" to "Machines", with no window, so that the hub starts a rollout by itself ("Started by
+   the hub").
+2. When its first step passes its check, set the setting to "Off". Expected: the panel says that no new step starts
+   while "Update automatically" is "Off"; `anima update status` shows "Next step: held"; "Stop" and "Roll back" are
+   there; after more than 1 hour no second step started.
+3. Set the setting to "Machines" again. Expected: the next step starts at the next minute pass.
+4. Do steps 2 and 3 again with a window that is closed at that time. Expected: the step waits until the window opens.
+5. With the setting "Off", start a rollout with "Update machines". Expected: its steps go on 10 minutes apart, with no
+   line that says that it is held.
+## HT-475 — The way back to a release that holds U30 keeps the database (U30)
 ## HT-475 — The way back to a release that holds U30 keeps the database (U30)
 
 Status: Open. Task U30 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The way
