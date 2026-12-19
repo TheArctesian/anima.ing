@@ -97,7 +97,7 @@ pub(super) async fn check(config: &Config, cluster: &str) -> Result<(), StartErr
             .fetch_one(&mut *tx)
             .await?,
     )?;
-    require(matches!(inspect(&mut tx).await?, State::Ready))?;
+    require(matches!(inspect(&mut tx).await?, State::Ready(_)))?;
     tx.commit().await?;
     require(before == bounded_file(&pid)?)?;
     println!("history-1134-ready");
