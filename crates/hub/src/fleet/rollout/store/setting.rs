@@ -175,13 +175,22 @@ pub async fn write(conn: &mut PgConnection, setting: &Setting) -> Result<(), sql
     Ok(())
 }
 
-/// Keeps the result of one read of the release host.
+/// The most missing releases that `rollout.setting.read_missing` holds (its CHECK, migration 0940).
+const MOST_MISSING: usize = 256;
+
+/// Keeps the result of one read of the release host, with the first [`MOST_MISSING`] missing
+/// releases in the order of the read.
 ///
 /// # Errors
 ///
 /// The database failed.
 pub async fn write_read(db: &PgPool, read: HostRead) -> Result<(), sqlx::Error> {
-    let missing: Vec<String> = read.missing.iter().map(missing_text).collect();
+    let missing: Vec<String> = read
+        .missing
+        .iter()
+        .take(MOST_MISSING)
+        .map(missing_text)
+        .collect();
     sqlx::query("UPDATE rollout.setting SET read_at = $1, read_fault = $2, read_missing = $3")
         .bind(read.at)
         .bind(read.fault.map(|fault| text_of(&FAULTS, fault)))

@@ -3,6 +3,8 @@
 
 #[cfg(target_os = "linux")]
 pub mod applications;
+#[cfg(target_os = "linux")]
+pub mod bootstrap;
 pub mod cli;
 pub mod config;
 pub mod device_key;

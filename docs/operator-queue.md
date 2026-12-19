@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (146)
+## 2. Open decisions (151)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -53,6 +53,10 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-MI4 | Does the application set up the agents by itself at the first sign-in? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-C3 | Level 2, parked: which tolerances does the conformance test use? | Set them from the C4 measurements (RNG-032). | [plans/compute-plan.md](plans/compute-plan.md) |
 | OD-C4 | Level 2, parked: are the block adapters offered to the Shard project first? | Yes: offer them to the Shard project first. Keep them in `blocks/` only if Shard does not accept them. | [plans/compute-plan.md](plans/compute-plan.md) |
+| OD-TRL1 | The changes of the contracts K1, K2, K4 and K8 and of the requests of the link that the tasks need: R-911 permits them (CON-001). Each detail that a task choose… | Open until the review of TRL-T8 | [plans/connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) |
+| OD-W72 | The confirmation of "Update machines" must give "the first machine by name, then the remaining steps" (section "In the client"). The hub plans the steps only wh… | Open. | [plans/daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) |
+| OD-W73 | The list of machines must have the row actions "Update now", "Roll back" and "Hold" (section "In the client"). The hub API has "Hold" (`holdDeviceUpdate`) and "… | Open. | [plans/daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) |
+| OD-W74 | The setting "Update automatically" is set to "Off" while an automatic rollout is open. As built (U6-hub), the hub starts no new automatic rollout, and the open… | Open. | [plans/daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) |
 | OD-E3 | Later sync only. Aggregator for the US accounts (BofA, Chase, Robinhood, Acorns) | SimpleFIN Bridge. It is for private persons and it is paid, each year. Check each institution on bridge.simplefin.org before payment. HSBC HK and Revolut use st… | [plans/extensions-plan.md](plans/extensions-plan.md) |
 | OD-E8 | Obsidian two-way sync | Read-only in this version (WRT-005). Decide after XP-03. | [plans/extensions-plan.md](plans/extensions-plan.md) |
 | OD-E10 | Later holdings only. Price source for holdings that the source does not price | IBKR, Coinbase and Gemini give their own prices. For MetaMask tokens and the SimpleFIN holdings, select one free price API. | [plans/extensions-plan.md](plans/extensions-plan.md) |
@@ -84,6 +88,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-HOST-75 | K10 version 0.6 Section 6.4.9 (R-689) empties each live volume and `binds/<name>` before the copy back of a way back with `data` true. R-689 accepted that a way… | Open. Recommendation: A. A restore that writes no live place cannot leave the application stopped with mixed data, and the operator keeps the choice between the… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-76 | Three corrections of the accepted copy step of `application_apply` (K10 Section 6.4.6), Q2 to Q4 of Section 9 of h175-isolated-recovery.md. Q2: add a digest of… | Open. Recommendation: A, A, A. The record also proposes, with no decision needed, the corrections F4, F5 and F8 of the same text. H61 waits for this decision be… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-77 | The rules of the proposed `application_restore`, when OD-HOST-75 is A or B: Q5 to Q8 of Section 9 of h175-isolated-recovery.md. Q5: a login or a browser session… | Open. Recommendation: A, A, A, A. Task H189 writes the text after this decision. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-103 | Which supplier gives the GPU machines of Anima Cloud for HOST-061 and HOST-062? R-910 excludes Amazon Web Services, Microsoft Azure and Google Cloud. Hetzner se… | Open. Recommendation: read the cloud GPUs of Vultr, the supplier of the VPN pilot, first: the hourly price, the regions and the terms for resale. Until a decisi… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-OFR4 | DeepInfra's subprocessor page (2024-09-06) names Amazon Web Services and Google Cloud Platform. Does the supplier rule of the business plan cover the subprocess… | Open. Recommendation: A. The page is two years old, and DeepInfra's blog says that it runs its own GPUs. Build nothing that depends on the answer until DeepInfr… | [plans/hosted-offering-plan.md](plans/hosted-offering-plan.md) |
 | OD-MOT-1 | Under reduced motion the opacity fades of 150 to 200 ms (`duration-fast`, `duration-base`) stay; only movement and scale stop. Does "reduce" also make the fades… | Keep the fades: a short fade moves nothing, and it shows that the content changed (MOT-041) | [plans/ui-site-language-plan.md](plans/ui-site-language-plan.md) |
 | OD-AGL1 | Where is the list? | A. One place for agents; the mockup of v2 already asks this question. It changes AXT-046 | [proposals/agent-layer.md](proposals/agent-layer.md) |
@@ -229,7 +234,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (437)
+## 4. Checks that only the operator can do (441)
 
 | Check | What |
 | --- | --- |
@@ -619,6 +624,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-444 | Desktop Chat discovery and OpenUI (CH21) |
 | HT-442 | Library on a phone and live accounts (XP-13) |
 | HT-450 | The build that a real daemon reports (U29, ROL-051, R-897, AOS-030) |
+| HT-469 | The bootstrap of a real legacy daemon (U28, R-897, ROL-044, ROL-018) |
 | HT-449 | The restart into an update when idle (U18) |
 | HT-448 | The web page offers the new build and reloads by itself (U19, UPD-016) |
 | HT-468 | A rollout of a real daemon release updates two machines and rolls one back (U6-hub) |
@@ -634,6 +640,9 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-463 | The device finds its time zone on a real network (OS5-A6, OD-AOS22) |
 | HT-456 | A daemon-only release is never offered to Anima OS (check 8) |
 | HT-464 | The hub reads, checks and keeps a published daemon release (U6-hub) |
+| HT-470 | The updates of machines in the client on a real hub (U7) |
+| HT-471 | The VM trials of U6-daemon and U28 again, on the code of the final pass of U11 |
+| HT-472 | An automatic rollout of a real daemon release on disposable machines (U8) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

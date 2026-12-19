@@ -2,7 +2,8 @@
 //! ROL-010). The daemon token is the credential; a release goes only to a device to which the hub
 //! tells its version now, or whose previous version it is, or, for a daemon with no `update`
 //! member, the release that the hub would tell it (`rollout::release::served`, R-908 item 4). The record
-//! is checked again with the public key in the program before it goes out (ROL-007). A file request
+//! is checked again with the public key in the program before it goes out (ROL-007), and a request
+//! of it spends the "Try again" of its version that an answer carried (ROL-032). A file request
 //! waits at most a minute for one of the two file turns, and holds it and the turn of its device
 //! until its last byte went out, no longer than 10 minutes and no slower than the rate of that
 //! deadline (`rollout::release::start_sending`, U11 review F1); it holds no turn on the database.
@@ -33,9 +34,7 @@ use super::{
 };
 use crate::fleet::rollout::{
     self,
-    release::{
-        FILE_TURN_WAIT, Kept, program_file, public_key, record_answer, served, start_sending,
-    },
+    release::{FILE_TURN_WAIT, Kept, program_file, record_answer, served, start_sending},
 };
 use crate::ids::DeviceId;
 
@@ -81,11 +80,15 @@ async fn serve(state: DaemonState, request: Request, part: Part) -> Response {
         Part::Record => Route::UpdateRecord,
         Part::File => Route::UpdateFile,
     };
-    match released(&state, (&parts.headers, body), address, now).await {
-        Ok((kept, held)) => match part {
-            Part::Record => record_reply(&kept),
-            Part::File => file_reply(&state, &kept, held).await,
-        },
+    let replied = async {
+        let (kept, held) = released(&state, (&parts.headers, body), address, now).await?;
+        match part {
+            Part::Record => record_reply(&state, &kept, held.0).await,
+            Part::File => Ok(file_reply(&state, &kept, held).await),
+        }
+    };
+    match replied.await {
+        Ok(response) => response,
         Err(Stop::Refused(RefusalCode::NoRelease, _)) => refusals::answer(RefusalCode::NoRelease),
         Err(stop) => state.stopped(stop, (route, client), now).await,
     }
@@ -109,7 +112,7 @@ async fn released(
     let asked: UpdateRequest =
         serde_json::from_slice(&body).map_err(|_| refused(RefusalCode::Malformed))?;
     let no_release = || refused(RefusalCode::NoRelease);
-    let shelf = state.releases.clone().ok_or_else(no_release)?;
+    let (shelf, public) = state.releases.clone().ok_or_else(no_release)?;
     let recorded = {
         let _request = state.turns.request().await.ok_or(Stop::Busy)?;
         rollout::recorded_machine(&state.db, device)
@@ -127,9 +130,13 @@ async fn released(
     );
     let legacy = recorded.said.is_none();
     let looked = tokio::task::spawn_blocking(move || {
-        let public = public_key().ok()?;
         let asked = shelf.release(&public, target, version)?;
-        let newest = legacy.then(|| shelf.newest(&public, target)).flatten();
+        // A folder that cannot be read names no highest release, so the legacy route serves none.
+        let newest = if legacy {
+            Some(shelf.newest(&public, target)?)
+        } else {
+            None
+        };
         Some(
             [Some(asked), newest]
                 .into_iter()
@@ -152,11 +159,21 @@ async fn released(
     Ok((kept, (device, turn)))
 }
 
-fn record_reply(kept: &Kept) -> Response {
-    record_answer(kept).map_or_else(
-        || refusals::answer(RefusalCode::NoRelease),
-        |answer| refusals::json(StatusCode::OK, &answer),
-    )
+/// The record of `kept`. A machine asks for it only to make a new try, so the request spends the
+/// "Try again" of that version once an answer carried `again` (ROL-032).
+async fn record_reply(
+    state: &DaemonState,
+    kept: &Kept,
+    device: DeviceId,
+) -> Result<Response, Stop> {
+    let Some(answer) = record_answer(kept) else {
+        return Ok(refusals::answer(RefusalCode::NoRelease));
+    };
+    let _request = state.turns.request().await.ok_or(Stop::Busy)?;
+    rollout::spend_again(&state.db, device, kept.release.version)
+        .await
+        .map_err(|error| Stop::Failed(Error::Rollout(error.into())))?;
+    Ok(refusals::json(StatusCode::OK, &answer))
 }
 
 /// The bytes of the program file; the turn of the device and a file turn end with the last byte,

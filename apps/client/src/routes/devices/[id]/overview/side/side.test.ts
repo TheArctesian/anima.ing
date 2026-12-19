@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { metricsOffText } from '../overview';
-import { aboutFacts, daemonText, waysIn, webDetail, type SideDevice } from './side';
+import { aboutFacts, daemonText, updateAvailable, waysIn, webDetail, type SideDevice } from './side';
 
 const DEVICE: SideDevice = {
   id: 'd1',
@@ -81,4 +81,12 @@ it('HMD-046: the Connect card of the hub\'s own device has one row with no butto
   const ways = waysIn(hub, true);
   expect(ways.filter((way) => way.action !== null)).toEqual([]);
   expect(ways[0]).toMatchObject({ name: 'SSH, RDP and VNC', button: null });
+});
+
+it('DEV-026, ROL-022: the Daemon line links to the Updates section only while the state is Update available', () => {
+  expect(updateAvailable({ update: { state: 'AVAILABLE' } })).toBe(true);
+  expect(updateAvailable({ update: { state: 'UP_TO_DATE' } })).toBe(false);
+  expect(updateAvailable({ update: { state: 'ROLLED_BACK' } })).toBe(false);
+  expect(updateAvailable({ update: null })).toBe(false);
+  expect(updateAvailable({})).toBe(false);
 });

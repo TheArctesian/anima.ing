@@ -1,0 +1,8 @@
+#!/bin/sh
+# U28 VM fixture: the legacy daemon (0.1.0). It only reads its folder, so the folder never changes.
+[ "$1" = run ] || exit 2
+for name in token daemon.json device-key; do
+  [ -r "$ANIMA_DAEMON_HOME/$name" ] || { echo "legacy: $name is not readable"; exit 1; }
+done
+echo "legacy 0.1.0: enrolled files readable, invocation $INVOCATION_ID"
+exec sleep infinity

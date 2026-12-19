@@ -60,6 +60,7 @@ pub use progress::{Next, Pace, Rollout, Standing, Step, next, standing};
 pub use said::{said, target_named};
 pub use state::{Aimed, State, state};
 pub use steps::{first_machine, planned_steps, step_size, steps};
-/// What a push keeps of a batch, and the machine that the update routes read (K8 Sections 8.1, 8.3).
-pub use store::{Arrival, machine as recorded_machine};
+/// What a push keeps of a batch, the machine that the update routes read, and the "Try again" that
+/// a request of the record spends (K8 Sections 8.1, 8.3; ROL-032).
+pub use store::{Arrival, machine as recorded_machine, spend_again};
 pub use window::{Window, may_start};
