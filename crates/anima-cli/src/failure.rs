@@ -66,6 +66,10 @@ pub enum Failure {
     /// A long-running command ended undone; `status` is the exit code a script reads.
     #[error("{message}")]
     Ended { message: String, status: u8 },
+    /// A dependency that is not the hub, such as the Anima.ing account, gave no answer that the
+    /// command can use.
+    #[error("{message}")]
+    Unavailable { message: String },
 }
 
 /// CMD-021.
@@ -95,7 +99,9 @@ impl Failure {
     pub const fn code(&self) -> &'static str {
         match self {
             Self::Hub(error) => error.code().as_str(),
-            Self::Store(StoreError::KeyStore(_)) => Code::Unavailable.as_str(),
+            Self::Store(StoreError::KeyStore(_)) | Self::Unavailable { .. } => {
+                Code::Unavailable.as_str()
+            }
             Self::Usage { .. } => "USAGE",
             Self::Declined | Self::Cancelled => "DECLINED",
             Self::Forbidden { .. } => Code::Forbidden.as_str(),
@@ -135,7 +141,7 @@ impl Failure {
             Self::Conflict { .. } => exit::CONFLICT,
             Self::Ended { status, .. } => *status,
             Self::SignedOut { .. } => exit::SIGN_IN,
-            Self::Store(StoreError::KeyStore(_)) => exit::UNAVAILABLE,
+            Self::Store(StoreError::KeyStore(_)) | Self::Unavailable { .. } => exit::UNAVAILABLE,
             Self::Declined
             | Self::Cancelled
             | Self::Config(_)
@@ -174,7 +180,8 @@ impl Failure {
             | Self::Input { .. }
             | Self::Write { .. }
             | Self::Paging { .. }
-            | Self::Ended { .. } => None,
+            | Self::Ended { .. }
+            | Self::Unavailable { .. } => None,
         }
     }
 

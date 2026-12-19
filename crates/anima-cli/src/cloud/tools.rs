@@ -1,4 +1,4 @@
-use super::{Query, Read, Status, for_agent};
+use super::{Query, Read, Status};
 use crate::{
     billing::{account::Account, failure},
     hub::cloud::CloudError,
@@ -46,10 +46,6 @@ impl CloudTool {
             Self::Status => Read::Status(parse(args)?),
         };
         let account = account.ok_or_else(|| failure(CloudError::SignedOut.into()))?;
-        let fetched = read.fetch(account).await;
-        match read {
-            Read::Resources(_) => fetched.map_err(for_agent),
-            Read::Status(_) => Ok(fetched?),
-        }
+        Ok(read.fetch(account).await?)
     }
 }

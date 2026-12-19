@@ -12,7 +12,6 @@ use crate::{
     invocation::Invocation,
     output::Table,
 };
-pub(crate) use refusal::for_agent;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
