@@ -11,7 +11,7 @@ use anima_hub::{
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use sqlx::{
-    PgPool,
+    Connection as _, PgPool,
     migrate::{Migration, MigrationType, Migrator},
 };
 
@@ -96,11 +96,14 @@ impl Installation {
     }
 }
 
-/// The newer release migrates the database, as its `migrate` does.
+/// The newer release migrates the database, as its `migrate` does, on a session of its own that
+/// ends with it: sqlx keeps its migration lock when a migration fails, and the process of a
+/// `migrate` that fails ends, which frees the lock.
 async fn newer_migrates(pool: &PgPool, more: &[(i64, &'static str)]) -> Result<(), String> {
-    let mut db = pool.acquire().await.unwrap();
+    let mut db = pool.acquire().await.unwrap().detach();
     let migrator = newer_release(more);
     let migrated = store::migrate(&mut db, &migrator, &[], Some("9.9.9")).await;
+    db.close().await.unwrap();
     migrated.map_err(|error| error.to_string())
 }
 

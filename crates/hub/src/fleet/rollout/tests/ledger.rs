@@ -129,10 +129,16 @@ proptest! {
     ) {
         let unknown: Vec<Applied> = rows
             .iter()
-            .map(|(version, (success, checksum))| Applied { success: *success, ..applied(*version, *checksum) })
+            .map(|(version, (success, checksum))| Applied {
+                success: *success,
+                ..applied(*version, *checksum)
+            })
             .collect();
-        let named_rows: Vec<Compatible> = names.iter().map(|(version, checksum)| named(*version, *checksum)).collect();
-        let fits = |row: &Applied| table && row.success && names.get(&row.version) == Some(&row.checksum[0]);
+        let named_rows: Vec<Compatible> =
+            names.iter().map(|(version, checksum)| named(*version, *checksum)).collect();
+        let fits = |row: &Applied| {
+            table && row.success && names.get(&row.version) == Some(&row.checksum[0])
+        };
         match staying(&unknown, table.then_some(named_rows.as_slice())) {
             Ok(kept) => {
                 prop_assert!(unknown.iter().all(fits));
@@ -141,7 +147,10 @@ proptest! {
             Err(refusal) => {
                 let first = unknown.iter().find(|row| !fits(row)).map(|row| row.version);
                 let refused = match refusal {
-                    Refusal::Failed(v) | Refusal::NoCompatibleTable(v) | Refusal::NotNamed(v) | Refusal::OtherChecksum(v) => v,
+                    Refusal::Failed(v)
+                    | Refusal::NoCompatibleTable(v)
+                    | Refusal::NotNamed(v)
+                    | Refusal::OtherChecksum(v) => v,
                 };
                 prop_assert_eq!(Some(refused), first);
             }
