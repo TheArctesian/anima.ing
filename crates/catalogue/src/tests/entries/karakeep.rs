@@ -75,8 +75,8 @@ fn r_915_a_person_gives_the_address_and_the_models_of_a_language_model() {
 }
 
 #[test]
-fn r_915_the_default_text_model_of_karakeep_works_with_max_tokens() {
-    // Karakeep sends max_tokens while OD-HOST-125 is open; the upstream default gpt-6-luna needs
+fn r_915_the_default_text_model_of_karakeep_is_not_one_that_needs_max_completion_tokens() {
+    // Karakeep sends max_tokens with this entry (OD-HOST-126, option B); the upstream gpt-6-luna needs
     // max_completion_tokens, so a person who gives only an OpenAI key would get no tags.
     let recipe = recipe("karakeep");
     assert_eq!(

@@ -128,7 +128,7 @@ fn host_047_searxng_reads_the_settings_of_the_recipe_in_place_of_its_own() {
 }
 
 #[test]
-fn r_915_the_settings_of_searxng_answer_in_json_and_keep_the_upstream_defaults() {
+fn r_915_the_settings_of_searxng_answer_in_json_and_proxy_images_over_the_upstream_defaults() {
     let document = checked(&recipe("searxng")).document;
     let content = document
         .get("configs")

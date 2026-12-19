@@ -21,6 +21,6 @@ OPENAI_API_KEY=
 # The models for text and for images, as that API names them. Karakeep sends max_tokens with
 # this file, and the default models work with max_tokens: the text model is gpt-4o-mini in place
 # of the upstream gpt-6-luna, which needs max_completion_tokens. A newer model that needs
-# max_completion_tokens does not work until OD-HOST-125 is decided.
+# max_completion_tokens does not work with this entry (OD-HOST-126, option B).
 INFERENCE_TEXT_MODEL=gpt-4o-mini
 INFERENCE_IMAGE_MODEL=gpt-4o-mini
