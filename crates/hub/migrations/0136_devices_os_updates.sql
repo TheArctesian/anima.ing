@@ -1,4 +1,4 @@
--- The reports of the Anima OS updater of each device and its update history (K2 3304; R-905,
+-- The reports of the Anima OS updater of each device and its update history (K2 0136; R-905,
 -- OD-AOS19; AOS-026, AOS-034, AOS-046; K8 Section 4 `osUpdate`; task OS5-A7).
 --
 -- `reports`: one row for each device whose daemon sent an `osUpdate` member, written in the

@@ -1,5 +1,5 @@
 //! The only SQL of the schema `os_updates`: the newest report of the Anima OS updater of each
-//! device and its update history (K2 3304; R-905; AOS-034, AOS-046).
+//! device and its update history (K2 0136; R-905; AOS-034, AOS-046).
 
 use std::collections::HashMap;
 

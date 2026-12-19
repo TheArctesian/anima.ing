@@ -208,7 +208,7 @@ are private to `events`.
 | `access` | `events`, `credentials` (Vault only, for TOTP secrets) |
 | `devices` | `events`, `credentials` (`Vault`, `Secret`, `SshSecret`, `Error`, `has_ssh`, `with_ssh`, `store_ssh`, `clear_ssh`, and in Phase 2 `PasswordKind`, `store_password`, `clear_password`, `with_password`; R-010, R-017, R-026, WP-21) |
 | `os_updates` (OS5-R1) | `access`, `devices`, `credentials`, `events`, `ssh`; `targets` for the private update socket, pinned SSH for legacy nodes, no store imports |
-| `os_updates` (R-905, adds; task OS5-A7) | `devices` (`Device`, `DevicesById`, `MetricsSource` only, in `os_updates/graphql/`): the devices of `osUpdateFleet` and the reports of a device whose source is its daemon. Its tables `os_updates.reports` and `os_updates.history` (K2 3304) reference `devices.devices` with a cascading foreign key; crate `daemon-core` (`BatchOsUpdate` and its codes) |
+| `os_updates` (R-905, adds; task OS5-A7) | `devices` (`Device`, `DevicesById`, `MetricsSource` only, in `os_updates/graphql/`): the devices of `osUpdateFleet` and the reports of a device whose source is its daemon. Its tables `os_updates.reports` and `os_updates.history` (K2 0136) reference `devices.devices` with a cascading foreign key; crate `daemon-core` (`BatchOsUpdate` and its codes) |
 | `maintenance` | `events` (R-029; audit and events for window changes, LOG-005) |
 | `checks` | `devices`, `maintenance`, `events`, `credentials` (`Vault`, `Secret`, `Sealed` only; R-028) |
 | `sessions` | `access`, `devices`, `credentials`, `events` |
