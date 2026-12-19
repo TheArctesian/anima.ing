@@ -39,6 +39,8 @@ use daemon_core::device_key::Proof;
 
 pub const PVE_01: &str = "0190a000-0000-7000-8002-000000000001";
 pub const DOCKER_HOST: &str = "0190a000-0000-7000-8002-000000000002";
+/// `mac-office-1`, the device of the fixture whose OS is macOS.
+pub const MAC_OFFICE_1: &str = "0190a000-0000-7000-8002-00000000000a";
 /// Addresses inside the permitted networks, and one outside them.
 pub const PERMITTED: &str = "100.64.0.7";
 pub const NEIGHBOUR: &str = "100.64.0.8";

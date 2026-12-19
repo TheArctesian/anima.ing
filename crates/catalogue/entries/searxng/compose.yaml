@@ -1,0 +1,39 @@
+services:
+  core:
+    image: searxng/searxng@sha256:bade17a7edf206091d44fa6230705e3710a99c72c8a050bfa6d9e9c3abbb14a5
+    user: "977:977"
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET}
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - target: 8080
+        published: 8085
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: config
+        target: /etc/searxng
+      - type: volume
+        source: core-data
+        target: /var/cache/searxng
+    configs:
+      - source: settings
+        target: /etc/searxng/settings.yml
+configs:
+  settings:
+    content: |
+      use_default_settings: true
+      server:
+        image_proxy: true
+      search:
+        formats:
+          - html
+          - json
+volumes:
+  config:
+  core-data:

@@ -1,0 +1,39 @@
+{
+  "id": "weaviate",
+  "name": "Weaviate",
+  "description": "A vector database. Applications that use language models keep their embeddings and objects in it and search them by vector, keyword or both; it runs no model of its own here.",
+  "version": "1.41.3",
+  "author": "Weaviate",
+  "tags": ["vector-database", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://docs.weaviate.io/deploy/installation-guides/docker-installation",
+  "icon_url": null,
+  "anima": {
+    "images": [
+      {
+        "service": "weaviate",
+        "image": "semitechnologies/weaviate@sha256:e300d41faf1cff599b567b3120c658a5bb7edc7eef8334951316cafb2ae814c2",
+        "tag": "1.41.3",
+        "resolved": "2026-12-19"
+      }
+    ],
+    "marks": [],
+    "exceptions": [],
+    "volumes": [
+      { "volume": "data", "copy": "files" }
+    ],
+    "generated": ["WEAVIATE_API_KEY"],
+    "paid_hosting": {"license": "BSD-3-Clause", "allowed": true, "note": "The code in the wl folder (enterprise features, off without a licence key) is under the separate Weaviate License.", "read": "2026-12-19"},
+    "test": {
+      "service": "weaviate",
+      "port": 8080,
+      "reach": "http",
+      "path": "/v1/.well-known/ready",
+      "statuses": [200],
+      "limit_seconds": 300
+    },
+    "pinned": "2026-12-19",
+    "last_test": { "result": "not-tested" }
+  }
+}

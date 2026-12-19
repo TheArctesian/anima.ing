@@ -2955,6 +2955,8 @@ type CatalogueEntry {
   needs: CatalogueNeeds
   "Whether the licence of the upstream project allows paid hosting; null when nobody read it, which counts as not allowed (HOST-059)."
   paidHosting: CataloguePaidHosting
+  "The kinds of graphics processor that the recipe has a GPU form for, as Backend.name gives them: cuda, rocm (task H280). Empty for a recipe with only its Compose file. Each form needs the setting Graphics processors at the machine (K10 Section 6.4.2, version 0.11)."
+  gpuForms: [String!]!
 }
 
 # Catalogue overrides (H75, catalogue-overrides.md).

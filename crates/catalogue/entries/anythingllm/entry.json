@@ -1,0 +1,41 @@
+{
+  "id": "anythingllm",
+  "name": "AnythingLLM",
+  "description": "Chat with your documents and with agents, in workspaces. It embeds your files on the machine and answers with the OpenAI-compatible model address that you give, or with its optional built-in engine.",
+  "version": "1.21.0",
+  "author": "Mintplex Labs",
+  "tags": ["chat", "documents", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://docs.anythingllm.com/installation-docker/local-docker",
+  "icon_url": null,
+  "anima": {
+    "images": [
+      {
+        "service": "anything-llm",
+        "image": "mintplexlabs/anythingllm@sha256:7e2815041a52827b60144367091d8d1277548e8ecfb5accd88b1b81f70f26f86",
+        "tag": "1.21.0",
+        "resolved": "2026-12-19"
+      }
+    ],
+    "marks": [],
+    "exceptions": [],
+    "volumes": [
+      { "volume": "storage", "copy": "sqlite" }
+    ],
+    "generated": ["JWT_SECRET", "SIG_KEY", "SIG_SALT"],
+    "needs": {"memory_mib": 2048, "disk_gib": 10, "gpu": "optional"},
+    "paid_hosting": {"license": "MIT", "allowed": true, "read": "2026-12-19"},
+    "test": {
+      "service": "anything-llm",
+      "port": 3001,
+      "reach": "http",
+      "path": "/api/ping",
+      "statuses": [200],
+      "body": "\"online\":true",
+      "limit_seconds": 600
+    },
+    "pinned": "2026-12-19",
+    "last_test": { "result": "not-tested" }
+  }
+}

@@ -1,0 +1,8 @@
+# Vane. The install makes each secret; this file holds none.
+# The key that signs the cookies of SearXNG, its web search.
+# generated at install
+SEARXNG_SECRET=
+# A language model by its OpenAI-compatible API. Empty key: you add models in the setup screen.
+# For a model of your own, give the address of its API.
+OPENAI_API_KEY=
+OPENAI_BASE_URL=https://api.openai.com/v1

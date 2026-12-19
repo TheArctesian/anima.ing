@@ -55,6 +55,10 @@ pub fn sentence(error: &ToolError, token: TokenKind) -> String {
         ),
         Failure::Usage { .. } => format!("{message} Give the ID instead of the name."),
         Failure::SignedOut { .. } => SIGN_IN.to_owned(),
+        // A page that is refused again can be a defect of the dependency (H174 record, Section 7).
+        Failure::Unavailable { .. } => {
+            format!("{message} Try again later. If it repeats, tell the operator.")
+        }
         _ => format!("{message} This is a problem on the operator's computer; tell the operator."),
     }
 }

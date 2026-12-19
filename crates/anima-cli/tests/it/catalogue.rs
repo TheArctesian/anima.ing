@@ -72,7 +72,7 @@ fn described() -> Value {
         "reviewedOn": null, "streams": [],
         "optionalParts": [], "digests": [DIGEST],
         "install": refused(), "environmentVariables": ["POSTGRES_PASSWORD"],
-        "composeFile": COMPOSE
+        "gpuForms": [], "composeFile": COMPOSE
     } })
 }
 
@@ -92,7 +92,7 @@ fn generated() -> Value {
         "digests": [DIGEST], "environmentVariables": ["TZ"],
         "install": { "refusal": "GENERATED_NOT_TESTED", "reason": GENERATED_REASON,
                      "needsOpenToNetwork": false, "apply": null },
-        "composeFile": COMPOSE
+        "gpuForms": ["cuda"], "composeFile": COMPOSE
     } })
 }
 
@@ -153,6 +153,8 @@ async fn h39_catalogue_show_gives_the_tier_the_streams_and_the_optional_parts() 
         "device /dev/dri (off, needs a machine setting)",
         "by Ada Lovelace on 2026-11-21",
         DIGEST,
+        "GPU forms",
+        "cuda",
     ] {
         assert!(run.stdout.contains(shown), "{shown}: {}", run.stdout);
     }
