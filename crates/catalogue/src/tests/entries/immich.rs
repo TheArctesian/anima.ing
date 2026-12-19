@@ -1,16 +1,14 @@
 //! The Immich recipe (HOST-047, R-915, task H275): the server reaches the other services of the
 //! file and signs in to its database, each volume has the copy that its data needs, and the needs
-//! and the licence come from the upstream project (HOST-058, HOST-059).
+//! and the licence come from the upstream project (HOST-058, HOST-059). The static test of each
+//! shipped recipe is in `tests/shipped.rs`.
 
-use std::path::Path;
+use compose_rules::Node;
 
-use compose_rules::{Node, Settings};
-
+use super::{checked, entry, recipe, services};
 use crate::{
-    Recipe,
-    entry::{self, Entry, Gpu, Needs, PaidHosting},
+    entry::{self, Gpu, Needs, PaidHosting, Reach},
     privileges::environment,
-    read,
 };
 
 /// Each address that the server reads, with the host that it uses when no variable gives one.
@@ -24,38 +22,6 @@ const REACHED: [(&str, &str); 3] = [
         "immich-machine-learning",
     ),
 ];
-
-fn immich() -> Recipe {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("entries");
-    read(&root)
-        .expect("the entries folder of the crate is readable")
-        .into_iter()
-        .find(|recipe| recipe.folder == "immich")
-        .expect("the Immich recipe is shipped")
-}
-
-fn entry(recipe: &Recipe) -> Entry {
-    serde_json::from_str(recipe.entry.as_deref().unwrap_or_default())
-        .expect("the entry is readable")
-}
-
-/// The Compose file as its author wrote it, before the example file fills its variables.
-fn written(recipe: &Recipe) -> Node {
-    compose_rules::check(
-        recipe.compose.as_deref().unwrap_or_default(),
-        recipe.environment.as_deref().unwrap_or_default(),
-        &Settings::default(),
-    )
-    .expect("the default rules permit the file")
-    .unfilled
-}
-
-fn services(document: &Node) -> &[(String, Node)] {
-    document
-        .get("services")
-        .and_then(Node::entries)
-        .unwrap_or(&[])
-}
 
 fn variable<'a>(document: &'a Node, service: &str, name: &str) -> Option<&'a str> {
     let (_, found) = services(document)
@@ -84,7 +50,7 @@ fn mounted<'a>(document: &'a Node, service: &str, target: &str) -> Option<&'a st
 
 #[test]
 fn host_047_the_immich_server_reaches_each_service_that_it_uses_by_name() {
-    let document = written(&immich());
+    let document = checked(&recipe("immich")).unfilled;
     let names: Vec<&str> = services(&document)
         .iter()
         .map(|(name, _)| name.as_str())
@@ -102,7 +68,7 @@ fn host_047_the_immich_server_reaches_each_service_that_it_uses_by_name() {
 
 #[test]
 fn host_047_the_immich_server_signs_in_with_the_values_that_made_its_database() {
-    let document = written(&immich());
+    let document = checked(&recipe("immich")).unfilled;
     for (server, database) in [
         ("DB_USERNAME", "POSTGRES_USER"),
         ("DB_PASSWORD", "POSTGRES_PASSWORD"),
@@ -116,8 +82,8 @@ fn host_047_the_immich_server_signs_in_with_the_values_that_made_its_database() 
 
 #[test]
 fn host_042_immich_copies_its_photos_and_its_database_and_downloads_its_models_again() {
-    let recipe = immich();
-    let document = written(&recipe);
+    let recipe = recipe("immich");
+    let document = checked(&recipe).unfilled;
     let volumes = entry(&recipe).anima.volumes;
     // The cache of the server holds data that must persist (the Docker Compose page of the
     // documentation); the models of machine learning download again.
@@ -142,7 +108,7 @@ fn host_042_immich_copies_its_photos_and_its_database_and_downloads_its_models_a
 
 #[test]
 fn host_058_059_immich_is_placed_by_its_requirements_page_and_its_licence() {
-    let anima = entry(&immich()).anima;
+    let anima = entry(&recipe("immich")).anima;
     // "RAM: Minimum 6GB" (`docs/install/requirements.md` of the release v4.0.0). The page names
     // no free disk and no graphics processor, and the image of machine learning is the image
     // for the processor.
@@ -168,5 +134,30 @@ fn host_058_059_immich_is_placed_by_its_requirements_page_and_its_licence() {
             ),
             read: "2026-12-19".to_owned(),
         })
+    );
+}
+
+#[test]
+fn host_047_the_machine_test_asks_the_server_for_its_ping() {
+    // `GET /server/ping` below the server address `/api` answers 200, and its field `res` has the
+    // example value `pong` (`open-api/immich-openapi-specs.json` of the release v4.0.0).
+    let test = entry(&recipe("immich")).anima.test;
+    assert_eq!(
+        (
+            test.service.as_str(),
+            test.port,
+            test.reach,
+            test.path.as_deref(),
+            test.statuses.as_slice(),
+            test.body.as_deref()
+        ),
+        (
+            "immich-server",
+            2283,
+            Reach::Http,
+            Some("/api/server/ping"),
+            &[200][..],
+            Some("pong")
+        )
     );
 }

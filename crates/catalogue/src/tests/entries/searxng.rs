@@ -2,12 +2,12 @@
 //! each image by a digest, its secret key made at the install, no needs that its documentation
 //! does not name (HOST-058), and the paid hosting of its licence file (HOST-059).
 
-use compose_rules::{Checked, Node, Settings};
+use compose_rules::Node;
 
-use super::{recipe, text};
+use super::{checked, entry, recipe, services, text};
 use crate::{
     Code, Recipe,
-    entry::{Entry, PaidHosting, Reach},
+    entry::{PaidHosting, Reach},
     published,
     tests::{codes, replaced},
 };
@@ -16,26 +16,6 @@ const SEARXNG: &str = "docker.io/searxng/searxng@sha256:fef6fc765bbf465797b1aa22
 const VALKEY: &str = "docker.io/valkey/valkey@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a";
 const VERSION: &str = "2026.12.19-d32e8c0b9";
 const READ: &str = "2026-12-19";
-
-fn entry(recipe: &Recipe) -> Entry {
-    serde_json::from_str(text(recipe.entry.as_ref())).expect("the entry is readable")
-}
-
-fn checked(recipe: &Recipe) -> Checked {
-    compose_rules::check(
-        text(recipe.compose.as_ref()),
-        text(recipe.environment.as_ref()),
-        &Settings::default(),
-    )
-    .expect("the default rules permit the file")
-}
-
-fn services(document: &Node) -> &[(String, Node)] {
-    document
-        .get("services")
-        .and_then(Node::entries)
-        .unwrap_or(&[])
-}
 
 fn variable<'a>(document: &'a Node, service: &str, name: &str) -> Option<&'a str> {
     services(document)
