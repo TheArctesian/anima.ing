@@ -1,14 +1,15 @@
 //! The Karakeep recipe (HOST-047, R-915, task H276): the address and the models of a language
 //! model that a person gives in the environment file reach Karakeep, each generated secret
-//! reaches the services that use it, and the entry gives no needs and the licence of its
-//! upstream project (HOST-058, HOST-059). The static test of each shipped recipe is in
-//! `tests/shipped.rs`.
+//! reaches the services that use it, the addresses that Karakeep reads name the published port
+//! and the services of the file, a person can close the signups, and the entry gives no needs
+//! and the licence of its upstream project (HOST-058, HOST-059). The static test of each shipped
+//! recipe is in `tests/shipped.rs`.
 
 use std::path::Path;
 
-use compose_rules::Settings;
+use compose_rules::{Node, Settings};
 
-use crate::{Recipe, entry::Entry, read, tests::replaced};
+use crate::{Recipe, entry::Entry, published, read, tests::replaced};
 
 fn karakeep() -> Recipe {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("entries");
@@ -123,5 +124,52 @@ fn host_058_059_karakeep_names_no_needs_and_its_licence_allows_paid_hosting() {
             hosting.read.as_str()
         ),
         ("AGPL-3.0", true, "2026-12-19")
+    );
+}
+
+/// The host and the port of an address `scheme://host:port/path`.
+fn host_and_port(address: &str) -> (&str, &str) {
+    let rest = address.split_once("://").map_or(address, |(_, rest)| rest);
+    let authority = rest.split('/').next().unwrap_or_default();
+    authority.rsplit_once(':').unwrap_or((authority, ""))
+}
+
+#[test]
+fn host_047_the_addresses_of_karakeep_name_its_published_port_and_its_services() {
+    let recipe = karakeep();
+    let own = given(&recipe, "web", "NEXTAUTH_URL").unwrap_or_default();
+    let (_, port) = host_and_port(&own);
+    let ports: Vec<String> = published(&recipe).iter().map(u16::to_string).collect();
+    assert_eq!(ports, [port], "{own}");
+    let document = compose_rules::read_document(text(recipe.compose.as_ref())).unwrap();
+    let services: Vec<&str> = document
+        .get("services")
+        .and_then(Node::entries)
+        .unwrap_or_default()
+        .iter()
+        .map(|(name, _)| name.as_str())
+        .collect();
+    for name in ["MEILI_ADDR", "BROWSER_WEB_URL"] {
+        let address = given(&recipe, "web", name).unwrap_or_default();
+        let (host, _) = host_and_port(&address);
+        assert!(services.contains(&host), "{name}: {address}");
+    }
+}
+
+#[test]
+fn host_047_a_person_closes_the_signups_after_the_first_account() {
+    let recipe = karakeep();
+    // Upstream's default: the first person makes the account of the administrator.
+    assert_eq!(
+        given(&recipe, "web", "DISABLE_SIGNUPS").as_deref(),
+        Some("false")
+    );
+    let closed = with_environment(
+        &recipe,
+        &[("DISABLE_SIGNUPS=false", "DISABLE_SIGNUPS=true")],
+    );
+    assert_eq!(
+        given(&closed, "web", "DISABLE_SIGNUPS").as_deref(),
+        Some("true")
     );
 }
