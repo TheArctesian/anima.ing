@@ -50,6 +50,24 @@ export function forwardPointer(client: Client, directTouch = true): () => void {
   };
 }
 
+/** `MouseEvent.button` of the Back and the Forward button of a mouse; Guacamole.Mouse 1.5.5 knows buttons 0 to 2 only. */
+const SIDE_BUTTONS: ReadonlySet<number> = new Set([3, 4]);
+const SIDE_BUTTON_EVENTS = ['mousedown', 'mouseup', 'auxclick'] as const;
+
+/**
+ * The Back and the Forward button do nothing over `pane`: the browser or the web view would go back a page and end the
+ * session. Sending them to the device is RA-071, not built.
+ */
+export function keepSideButtons(pane: HTMLElement): () => void {
+  const block = (event: MouseEvent) => {
+    if (SIDE_BUTTONS.has(event.button)) event.preventDefault();
+  };
+  for (const type of SIDE_BUTTON_EVENTS) pane.addEventListener(type, block);
+  return () => {
+    for (const type of SIDE_BUTTON_EVENTS) pane.removeEventListener(type, block);
+  };
+}
+
 /** Clipboard text longer than this (UTF-16 units) from the gateway is dropped whole, not cut. */
 export const CLIPBOARD_LIMIT = 1_048_576;
 

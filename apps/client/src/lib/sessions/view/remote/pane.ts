@@ -1,4 +1,4 @@
-import { paneKeyboard, type PaneKeyboard } from '../../tunnel/guacamole/input';
+import { keepSideButtons, paneKeyboard, type PaneKeyboard } from '../../tunnel/guacamole/input';
 import type { SessionTunnel } from '../../tunnel/guacamole/tunnel';
 import { isMeasured, remoteSize, sizeSender, type SettleTimer, type Size, type SizeSender } from '../display';
 import { followPaneFocus } from '../guacamole/input';
@@ -40,6 +40,7 @@ export function followPixelRatio(change: (ratio: number) => void): () => void {
 
 export function remotePane(element: HTMLElement, hooks: PaneHooks): RemotePane {
   const keyboard = paneKeyboard(element);
+  const freeSideButtons = keepSideButtons(element);
   let last: Size | undefined;
   let sender: SizeSender | undefined;
   const resized = (css: Size) => {
@@ -75,6 +76,7 @@ export function remotePane(element: HTMLElement, hooks: PaneHooks): RemotePane {
     stop: () => {
       sender?.cancel();
       keyboard.unbind();
+      freeSideButtons();
       stopFollowing();
       observer.disconnect();
     },

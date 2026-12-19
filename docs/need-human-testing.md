@@ -13517,3 +13517,19 @@ What the gates did not cover: the clipboard of a real browser and of the desktop
    address, host name, key or token.
 2. Do step 1 in the desktop app and in the web client in Safari. Expected: the same text; if the browser refuses the
    clipboard, the button says "Could not copy".
+
+## HT-NEW-sidebuttons — The Back and Forward buttons of a mouse do not end a session
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
+session (TailRemote `909ceca`); D-8. Sending these buttons to the device is RA-071 and is not built.
+
+What is built: over the pane of an RDP or VNC session, the client stops the default action of `mousedown`, `mouseup`
+and `auxclick` for buttons 3 and 4, so the browser or the web view does not go back or forward a page
+(`keepSideButtons` in `apps/client/src/lib/sessions/tunnel/guacamole/input.ts`, put on the pane in
+`apps/client/src/lib/sessions/view/remote/pane.ts`). A component test proves that the events are cancelled.
+
+What the gates did not cover: a real mouse with side buttons, and what each browser and web view does with them.
+
+1. With a mouse that has Back and Forward buttons, open an RDP session in the web client in Chrome. Press Back over
+   the display, then Forward. Expected: the page stays, and the session stays open.
+2. Do step 1 in Firefox, in Safari, and in the desktop app on macOS and on Linux. Expected: the same result.

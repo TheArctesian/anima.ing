@@ -32,6 +32,26 @@ const ENTER = { key: 'Enter', code: 'Enter', keyCode: 13 };
 const CONTROL = { key: 'Control', code: 'ControlLeft', keyCode: 17, ctrlKey: true };
 const ENTER_KEYSYM = 0xff0d;
 
+describe('The Back and the Forward button of a mouse over the pane', () => {
+  const press = (target: Element, type: string, button: number) => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, button });
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  it('the browser does not go back or forward a page, before and after the first frame, and other buttons are untouched', async () => {
+    const { target } = show();
+    FakeResizeObserver.resize(800, 600);
+    await settle();
+    const pane = remotePaneOf(target);
+    expect(['mousedown', 'mouseup', 'auxclick'].map((type) => press(pane, type, 3))).toEqual([true, true, true]);
+    await connectRemote();
+    const display = pane.firstElementChild ?? pane;
+    expect(['mousedown', 'mouseup', 'auxclick'].map((type) => press(display, type, 4))).toEqual([true, true, true]);
+    expect(press(pane, 'auxclick', 1)).toBe(false);
+  });
+});
+
 describe('D-8: the keyboard is bound only while visible, focused and connected', () => {
   it('D-8: a connected, visible and focused pane takes the focus and sends a press and its release', async () => {
     const { target } = show();
