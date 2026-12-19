@@ -170,6 +170,7 @@ impl CloudPlacesTool {
     ) -> Result<Value, ToolError> {
         let args: CloudArgs = parse(arguments)?;
         let account = account.ok_or_else(|| billing::failure(CloudError::SignedOut.into()))?;
-        Ok(json!(args.read(hub, account).await?))
+        let places = args.read(hub, account).await;
+        Ok(json!(places.map_err(crate::cloud::for_agent)?))
     }
 }
