@@ -297,8 +297,9 @@ The model is a test device. It is not the proposed implementation.
 - One Hub runs. No older writer, restore or second Hub runs beside it.
 - The devices, the daemons and the adopted lists are synthetic rows of the disposable Hub.
 
-Delete the module `changes` (its model tests), the fixture `application_changes.sql` and this
-section when T2 and T3 land with tests of the real check. Keep the production tests
+Delete the model tests (the tests of the module `changes` whose names have `model`), their
+helpers, the fixture `application_changes.sql` and this section when T2 and T3 land with tests
+of the real check. Keep the production tests
 `h179_a_removal_queued_for_one_installation_never_reaches_its_replacement` and
 `h179_settings_version_follows_one_installation_and_an_uncertain_rollback_withholds_it`. Invert
 `h179_negative_control_a_key_rollback_is_outside_the_key_container_work_limit` when T6 lands.
@@ -314,9 +315,39 @@ The tests are in
 fixture [application_changes.sql](../../../crates/hub/tests/fixtures/application_changes.sql).
 Each test runs the real GraphQL mutations and reads, and the real K10 claim and report routes.
 
-The commands ran in the worktree of the branch with `DATABASE_URL` unset.
+Each command ran in the worktree of the branch, with `DATABASE_URL` unset. Each test run got its
+own disposable PostgreSQL. The machine was loaded (load average 50 to 86), so only the crate
+`anima-hub` was built and tested.
 
-RESULTS-PENDING
+| Command | Result |
+| --- | --- |
+| `CARGO_INCREMENTAL=0 cargo build -p anima-hub --tests` | Pass |
+| `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it -E 'test(/h179/)' --no-fail-fast` | First run: 8 of 9 passed. The production removal test used the token of the daemon from before `token_for` gave the daemon a new token (`401 TOKEN_REFUSED`), a fault of the test. After the correction: 9 of 9 passed. |
+| `cargo fmt -p anima-hub -- --check` | Pass, after `rustfmt --edition 2024` of the new files |
+| `CARGO_INCREMENTAL=0 cargo clippy -p anima-hub --tests -- -D warnings` | Pass |
+| `bun run quality:limits`, `quality:names`, `quality:imports` | Pass |
+| `bun run quality:register`, `quality:documents` | Pass |
+
+Each guard that a test claims has a mutation. A script changed the guard in place, ran the same
+nextest command, and restored the file with `git checkout -- <file>`. Each mutant failed the
+named tests, and only those tests. After the last mutant, `git status` showed no change of a
+mutated file.
+
+| Mutant | Change | Failed tests | Failure |
+| --- | --- | --- | --- |
+| M1 (production) | [store/hosting.rs](../../../crates/hub/src/work/jobs/store/hosting.rs): the claim scan accepts a removal of each generation (`queued.work_type = 'application_remove' OR binding.history_generation = work.generation`) | `h179_a_removal_queued_for_one_installation_never_reaches_its_replacement` | The replacement claims the earlier removal: `200` in place of `204` |
+| M2 (production) | [configuration.rs](../../../crates/hub/src/work/jobs/store/configuration.rs): the H89 claim does not reset the recorded version, the time, the services, the signer and the evidence | `h179_settings_version_follows_one_installation_and_an_uncertain_rollback_withholds_it` | The second settled Apply still shows the first declaration (`ALWAYS` in place of `NO`) |
+| M3 (production, the correction of F6) | [hosting/back.rs](../../../crates/hub/src/work/jobs/hosting/back.rs): the queue keeps the key name from `admit` | `h179_negative_control_a_key_rollback_is_outside_the_key_container_work_limit` | The sixth container action is refused, because the rollback counts |
+| M4 (model) | No `installation_changed` clause | `h179_model_a_removal_approval_binds_the_previewed_installation`, `h179_model_a_rollback_approval_binds_the_previewed_installation` | The approval of the replaced installation is queued |
+| M5 (model) | No settled-Apply clause for a rollback after an uncertain result | `h179_model_an_uncertain_rollback_admits_a_second_rollback_today`, `h179_model_an_uncertain_removal_keeps_the_installation_verified` | The fresh rollback preview is accepted |
+| M6 (model) | No `adoption_changed` clause | `h179_model_an_adopted_approval_binds_the_previewed_adoption` | The action from the earlier adoption is queued |
+| M7 (model) | No `preview_used` clause | `h179_model_a_removal_approval_binds_the_previewed_installation` | A second removal from one preview is queued |
+| M8 (model) | No clause for a preview from before the uncertain result | `h179_model_an_uncertain_removal_keeps_the_installation_verified`, `h179_model_an_uncertain_adopted_update_admits_another_update_today` | The earlier preview is accepted |
+| M9 (model) | No `expired` clause | `h179_model_a_removal_approval_binds_the_previewed_installation` | A preview of five minutes ago is accepted |
+
+Not proved here: each machine part (Sections 5.3 and 8.3), the CLI, the MCP tools and the client
+of the proposal, a second Hub or an older writer beside the model, and the other packages of the
+workspace (`gates:changed` and the full gates are left to GitHub).
 
 ## 12. Proposed follow-up tasks
 
