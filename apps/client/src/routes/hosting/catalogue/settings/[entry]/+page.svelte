@@ -4,7 +4,7 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import { overrideApi, type Plan, type Recipe, type Review } from '$lib/catalogue/overrides/api';
   import PlanDetails from '$lib/catalogue/overrides/PlanDetails.svelte';
-  import { exactPlan, initialValue, setting } from '$lib/catalogue/overrides/values';
+  import { exactPlan, initialValue, preparedAnswer, setting } from '$lib/catalogue/overrides/values';
   import { composeApplyApi, type ApplyTarget } from '$lib/hosting/compose/api';
   import type { CatalogueOverrideProposalInput } from '$lib/hub/generated/graphql';
   import { useHub } from '$lib/hub/context';
@@ -97,13 +97,15 @@
         proposal: frozen.proposal, planDigest: frozen.plan.digest, idempotencyKey: frozen.key,
       });
       if (active !== generation) return;
-      const receipt = result.ok ? result.value.prepareCatalogueOverride : null;
-      if (receipt === null || !exactPlan(receipt.plan, frozen.proposal) || receipt.plan.digest !== frozen.plan.digest
-        || receipt.reviewPath !== `/hosting/catalogue/overrides/${receipt.id}`) {
+      const answer = preparedAnswer(result.ok ? result.value.prepareCatalogueOverride : null, frozen);
+      if (answer.kind === 'lost') {
         error = 'The request could not be confirmed. Retry preparation to recover the same request.';
-        return;
+      } else if (answer.kind === 'changed') {
+        reviewed = null;
+        error = 'The Hub returned a different request. Preview the settings again to prepare a new one.';
+      } else {
+        prepared = answer.request;
       }
-      prepared = receipt;
     } finally {
       if (active === generation) busy = false;
     }
