@@ -3,17 +3,24 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
 import { fakeCalls as fakeRoutes } from '$lib/application-routes/tests/routes.fixture';
 import { fakeCalls as fakeCatalogue } from '$lib/containers/containers.fixture';
+import type { HubResult } from '$lib/hub/hub';
 import { fakeCopies } from '$lib/model-copies/tests/copies.fixture';
 import type { Machine } from '../api';
 import { fakeHosting, popWithWork } from '../hosting.fixture';
 import { MachinePageStore } from '../machines/page.svelte';
-import { LINUX_ONLY, advertisementNext } from './advertisement';
+import { LINUX_ONLY, advertisementGuidance, listedIn, reportedOs, type AdvertisementEvidence } from './advertisement';
+import type { ToolProbe } from './api';
 import MachineReadiness from './MachineReadiness.svelte';
 import { nextSteps } from './readiness.fixture';
 
-const LISTED = { ok: true, value: [{ id: 'm-pop', name: 'pop-os' }] } as const;
-const UNLISTED = { ok: true, value: [] } as const;
-const on = { onAtMachine: true, onInHub: true, heldOffUntil: null };
+const OWNER = 'Machine owner · Check Hosting and the applications program on this machine.';
+const REFUSED = { ok: false, error: { code: 'FORBIDDEN', message: 'Refused.' } } as const;
+const unlisted: AdvertisementEvidence = { recordOs: 'LINUX', capabilityOs: null, listed: false, hubWorkOff: false };
+const roles = (change: Partial<AdvertisementEvidence>) => advertisementGuidance({ ...unlisted, ...change }).map((line) => line.role);
+
+/** The daemon's tool inventory row of pop-os, reported from `os`. */
+const inventory = (os: string): HubResult<ToolProbe | null> => ({ ok: true, value: { device: { id: 'm-pop' }, foundAt: '2026-12-19T12:00:00Z', os, tools: [] } });
+const recorded = (os: Machine['os']): Machine => ({ ...popWithWork({ onAtMachine: true, onInHub: true, heldOffUntil: null }), os });
 
 let panel: ReturnType<typeof mount> | undefined;
 
@@ -23,36 +30,53 @@ afterEach(async () => {
   document.body.replaceChildren();
 });
 
-it('H227 gives the machine-owner Compose step only for a Linux record, and the limit for each other record', () => {
-  expect(advertisementNext(popWithWork(on), UNLISTED)).toEqual({ hubWorkOff: false, machineOwner: true, linuxOnly: false });
-  for (const os of ['MACOS', 'WINDOWS', 'ANDROID', 'OTHER'] as const) {
-    expect(advertisementNext({ ...popWithWork(on), os }, UNLISTED)).toEqual({ hubWorkOff: false, machineOwner: false, linuxOnly: true });
+it('H227 without an inventory lets the record decide, and its default Other keeps the step with the limit as a note', () => {
+  expect(advertisementGuidance(unlisted)).toEqual([{ role: 'machine-owner', text: OWNER }]);
+  for (const recordOs of ['MACOS', 'WINDOWS', 'ANDROID'] as const) expect(roles({ recordOs })).toEqual(['limit']);
+  for (const recordOs of ['OTHER', undefined] as const) {
+    expect(advertisementGuidance({ ...unlisted, recordOs })).toEqual([{ role: 'machine-owner', text: OWNER }, { role: 'note', text: LINUX_ONLY }]);
   }
-  const refused = { ok: false, error: { code: 'FORBIDDEN', message: 'No list.' } } as const;
-  expect(advertisementNext({ ...popWithWork(on), os: 'MACOS' }, refused).linuxOnly).toBe(true);
-  expect(advertisementNext({ ...popWithWork(on), os: 'MACOS' }, null).linuxOnly).toBe(false);
+  expect(advertisementGuidance({ ...unlisted, recordOs: 'MACOS' })).toEqual([{ role: 'limit', text: LINUX_ONLY }]);
 });
 
-it('H227 trusts the Compose list over the record: only a claim from Linux is listed', () => {
-  expect(advertisementNext({ ...popWithWork(on), os: 'OTHER' }, LISTED)).toEqual({ hubWorkOff: false, machineOwner: false, linuxOnly: false });
+it('H227 lets the inventory of the daemon outrank the record, since one build sends both it and the claims', () => {
+  expect(roles({ recordOs: 'OTHER', capabilityOs: 'linux' })).toEqual(['machine-owner']);
+  expect(roles({ recordOs: 'LINUX', capabilityOs: 'macos' })).toEqual(['limit']);
+  expect(reportedOs(inventory('macos'))).toBe('macos');
+  for (const unread of [null, REFUSED, { ok: true, value: null } as const]) expect(reportedOs(unread)).toBeNull();
 });
 
-it('H227 keeps the Hub operator first for a Mac whose Hub switch is off, beside the limit', () => {
-  const mac: Machine = { ...popWithWork({ ...on, onInHub: false }), os: 'MACOS' };
-  expect(advertisementNext(mac, UNLISTED)).toEqual({ hubWorkOff: true, machineOwner: false, linuxOnly: true });
+it('H227 gives a listed machine no line, waits for the list, and keeps the Hub switch first', () => {
+  expect(roles({ capabilityOs: 'macos', listed: true })).toEqual([]);
+  expect(roles({ recordOs: 'MACOS', listed: null })).toEqual([]);
+  expect(roles({ recordOs: 'MACOS', listed: 'refused' })).toEqual(['limit']);
+  expect(roles({ recordOs: 'OTHER', listed: 'refused' })).toEqual([]);
+  expect(roles({ recordOs: 'MACOS', hubWorkOff: true })).toEqual(['hub-switch', 'limit']);
+  expect(roles({ recordOs: 'OTHER', hubWorkOff: true })).toEqual(['hub-switch']);
+  expect([null, REFUSED, { ok: true, value: [{ id: 'm-pop', name: 'pop-os' }] } as const].map((targets) => listedIn(targets, 'm-pop'))).toEqual([null, 'refused', true]);
 });
 
-it('H227: the panel of a Mac gives its owner no Compose step and says that Hosting takes Linux machines only', async () => {
+/** The lines of the Compose advertisement row of the panel of `machine`, with the inventory row `tools`. */
+async function composeLines(machine: Machine, tools: HubResult<ToolProbe | null>): Promise<string[]> {
   const hosting = fakeHosting();
-  const mac: Machine = { ...popWithWork(on), os: 'MACOS' };
-  hosting.machines = () => Promise.resolve({ ok: true, value: [mac] });
-  vi.spyOn(hosting.apply, 'targets').mockResolvedValue(UNLISTED);
+  hosting.machines = () => Promise.resolve({ ok: true, value: [machine] });
+  vi.spyOn(hosting.apply, 'targets').mockResolvedValue({ ok: true, value: [] });
   const metrics = { series: () => Promise.resolve({ ok: true, value: null } as const) };
-  const store = new MachinePageStore('m-pop', { hosting, metrics, copies: fakeCopies(), routes: fakeRoutes([]), catalogue: fakeCatalogue() }, false);
+  const calls = { hosting, metrics, copies: fakeCopies(), routes: fakeRoutes([]), catalogue: fakeCatalogue(), tools: () => Promise.resolve(tools) };
+  const store = new MachinePageStore('m-pop', calls, false);
   await store.load();
-  panel = mount(MachineReadiness, { target: document.body, props: { machine: mac, store } });
+  panel = mount(MachineReadiness, { target: document.body, props: { machine, store } });
   flushSync();
   const compose = [...document.querySelectorAll('dl > div')].find((row) => row.querySelector('dt')?.textContent === 'Compose advertisement');
-  expect([...(compose?.querySelectorAll('dd') ?? [])].map((line) => line.textContent.trim())).toEqual(['No recent advertisement', LINUX_ONLY]);
+  return [...(compose?.querySelectorAll('dd') ?? [])].map((line) => line.textContent.trim());
+}
+
+it('H227: the panel of a Mac recorded as Linux gives its owner no Compose step and says that Hosting takes Linux machines only', async () => {
+  expect(await composeLines(recorded('LINUX'), inventory('macos'))).toEqual(['No recent advertisement', LINUX_ONLY]);
   expect(nextSteps()).toEqual([]);
+});
+
+it('H227: the panel of a machine recorded as Other with no inventory keeps the owner step, with the limit as a note', async () => {
+  expect(await composeLines(recorded('OTHER'), { ok: true, value: null })).toEqual(['No recent advertisement', OWNER, LINUX_ONLY]);
+  expect(nextSteps()).toEqual([OWNER]);
 });

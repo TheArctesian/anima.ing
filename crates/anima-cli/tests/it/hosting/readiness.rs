@@ -77,14 +77,20 @@ fn seed(hub: &FakeHub, fixture: &Value, machine: &Value, reject_secondary: bool)
         .filter(|machine| machine["composeAdvertisement"] == true)
         .map(|machine| json!({"id": device_id(machine), "name": machine["device"]["name"]}))
         .collect();
-    let tools: Vec<Value> = candidates.iter().filter(|machine| !machine["tools"].is_null()).map(|machine| {
-        json!({"device":{"id":device_id(machine)},"foundAt":fixture["receivedAt"],"tools":machine["tools"]})
+    let tools: Vec<Value> = candidates.iter().filter(|machine| machine["tools"].is_array()).map(|machine| {
+        json!({"device":{"id":device_id(machine)},"foundAt":fixture["receivedAt"],"os":machine["inventoryOs"],"tools":machine["tools"]})
     }).collect();
     hub.answer(
         "ApplicationApplyTargets",
         data(json!({"applicationApplyTargets":targets})),
     );
-    hub.answer("HostingReadinessTools", data(json!({"capabilities":tools})));
+    // A machine whose `tools` is "refused" stands for a tool inventory that the Hub refuses.
+    let inventory = if machine["tools"] == "refused" {
+        refusal("UNAVAILABLE", "Synthetic tool inventory unavailable.")
+    } else {
+        data(json!({"capabilities":tools}))
+    };
+    hub.answer("HostingReadinessTools", inventory);
 }
 
 fn assert_root(query: &str, field_name: &str, variable: Option<&str>) {

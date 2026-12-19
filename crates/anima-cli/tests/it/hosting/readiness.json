@@ -7,6 +7,7 @@
         "work": { "onAtMachine": true, "onInHub": true, "heldOffUntil": null } },
       "docker": { "state": "observed", "value": 0 },
       "composeAdvertisement": true,
+      "inventoryOs": "linux",
       "tools": [{ "name": "docker", "usable": true, "version": "28.4.1", "reason": null }]
     },
     {
@@ -14,6 +15,7 @@
         "ssh": { "enabled": true, "credentialStored": true, "hostKey": { "__typename": "HostKey", "algorithm": "ssh-ed25519" } }, "work": null },
       "docker": { "state": "observed", "value": 1 },
       "composeAdvertisement": false,
+      "inventoryOs": null,
       "tools": null
     },
     {
@@ -21,6 +23,7 @@
         "ssh": { "enabled": true, "credentialStored": false, "hostKey": { "__typename": "HostKey", "algorithm": "ssh-ed25519" } }, "work": null },
       "docker": { "state": "not_checked", "reason": "Anima holds no SSH credential for this device." },
       "composeAdvertisement": false,
+      "inventoryOs": null,
       "tools": null
     },
     {
@@ -28,6 +31,7 @@
         "ssh": { "enabled": false, "credentialStored": false, "hostKey": null }, "work": null },
       "docker": { "state": "not_checked", "reason": "SSH is turned off for this device." },
       "composeAdvertisement": false,
+      "inventoryOs": "linux",
       "tools": []
     },
     {
@@ -36,6 +40,7 @@
         "work": { "onAtMachine": true, "onInHub": true, "heldOffUntil": "2026-12-11T16:10:00Z" } },
       "docker": { "state": "unavailable", "code": "UNAVAILABLE", "reason": "Docker was not read: docker did not succeed on the device. Check that the engine (Docker Desktop, Colima or Docker Engine) runs, that the device's SSH user may use it, and that Docker's context and environment for that SSH user select the intended engine." },
       "composeAdvertisement": true,
+      "inventoryOs": "linux",
       "tools": [{ "name": "docker", "usable": false, "version": null, "reason": "EXITED" }]
     },
     {
@@ -43,6 +48,7 @@
         "ssh": { "enabled": true, "credentialStored": true, "hostKey": { "__typename": "HostKey", "algorithm": "ssh-ed25519" } }, "work": null },
       "docker": { "state": "unavailable", "code": "CONFLICT", "reason": "Docker was not read: the device's SSH user finds no docker command in PATH. Check that Docker is installed and its command is in PATH for non-interactive SSH commands." },
       "composeAdvertisement": false,
+      "inventoryOs": "linux",
       "tools": [{ "name": "podman", "usable": true, "version": "5.6.2", "reason": null }]
     }
   ]
