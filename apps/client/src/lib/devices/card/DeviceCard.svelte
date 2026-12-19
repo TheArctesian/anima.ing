@@ -23,6 +23,8 @@
   import './geometry.css';
   import StatusEdge from '../status/StatusEdge.svelte';
   import StatusBadge from '../status/StatusBadge.svelte';
+  import { statusNow } from '../status/clock.svelte';
+  import { shownStatus } from '../status/precedence';
 
   interface Props {
     device: CardDevice;
@@ -46,6 +48,7 @@
   const { device, beats, onConnect, onOpenWeb, wake, screenSharing, charges, memory, current = false, compact = false }: Props = $props();
   const battery = $derived(batteryBar(device.batteries, charges?.of(device.id)));
   const line = $derived(hostLine(device));
+  const shown = $derived(shownStatus(device, statusNow()));
   /* A device whose metrics can never show here keeps one line for them, not the block of the meters. */
   const bare = $derived(device.readings == null && (device.metricsSource == null || device.metricsSource === 'NONE') && !isHubDevice(device));
 </script>
@@ -53,7 +56,7 @@
 <!-- A hairline tile (UR-7, D18): the name and its status, the host, then the reason a device needs a look and its
      meters, its last checks and uptime, and the ways to connect. -->
 <article class="card" class:bare class:compact>
-  <StatusEdge status={device.status} />
+  <StatusEdge status={shown} />
   <header>
     <span class="identity">
       <OsIcon {device} os={device.os} distribution={device.distribution} />
@@ -73,7 +76,7 @@
     </span>
     <!-- The status, then the warning's mark right beside it; its words are the tip and the spoken name (RA-020). -->
     <span class="marks">
-      <StatusBadge status={device.status} deviceId={device.id} plain />
+      <StatusBadge status={shown} deviceId={device.id} plain />
       <WarningBadge warnings={device.accessWarnings} />
     </span>
   </header>
@@ -83,7 +86,7 @@
     {#if current && compact}<CurrentComputer mac={device.os === 'MACOS'} />{/if}
   </p>
   <div class="middle">
-    {#if device.status !== 'UP'}<Why {device} {beats} wrap />{/if}
+    {#if shown !== 'UP'}<Why {device} {beats} wrap />{/if}
     {#if device.status === 'UP' || device.readings != null}<Meters appCpu={device.os === 'ANDROID' && device.metricsSource === 'DAEMON'} readings={device.readings ?? null} source={device.metricsSource} {battery} container={isHubDevice(device)} memoryBytes={memory?.of(device.id) ?? null} />{/if}
   </div>
   <p class="uptime">

@@ -14,6 +14,7 @@ export const SAMPLE_DEVICE: DeviceDetail = {
   tags: ['lab', 'gpu'],
   maintenance: false,
   status: 'UP',
+  expectedOfflineUntil: null,
   site: { id: 'specimen-home', name: 'Home' },
   ssh: {
     enabled: true,

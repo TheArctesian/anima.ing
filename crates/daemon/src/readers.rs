@@ -11,6 +11,8 @@ mod inventory;
 mod linux;
 mod macos;
 pub mod mobile;
+#[cfg(any(target_os = "linux", test))]
+pub(crate) mod os_update;
 mod remote_access;
 #[cfg(windows)]
 mod windows;

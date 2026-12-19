@@ -8,8 +8,9 @@ use sqlx::{PgConnection, PgPool};
 
 use crate::ids::DeviceId;
 
-/// Staleness, version and need are cleared: the new daemon has sent no batch yet (MET-018, R-122,
-/// R-364). Returns whether the replaced daemon waited for a person.
+/// Staleness, version, need and the report of Anima OS are cleared: the new daemon has sent no
+/// batch yet (MET-018, R-122, R-364, R-905). Returns whether the replaced daemon waited for a
+/// person.
 pub(in crate::fleet::metrics::ingest) async fn replace_token(
     conn: &mut PgConnection,
     device: DeviceId,
@@ -41,6 +42,7 @@ pub(in crate::fleet::metrics::ingest) async fn replace_token(
         .await?;
     crate::fleet::agent_threads::remote::clear_offers(conn, device).await?;
     crate::work::jobs::invalidate_application_configuration(conn, device).await?;
+    crate::fleet::os_updates::forget_report(conn, device).await?;
     Ok(needed.unwrap_or(false))
 }
 
@@ -59,6 +61,7 @@ pub(in crate::fleet::metrics::ingest) async fn revoke(
         .await?;
     crate::fleet::agent_threads::remote::clear_offers(conn, device).await?;
     crate::work::jobs::invalidate_application_configuration(conn, device).await?;
+    crate::fleet::os_updates::forget_report(conn, device).await?;
     Ok(deleted.rows_affected() > 0)
 }
 

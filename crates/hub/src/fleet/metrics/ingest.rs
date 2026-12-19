@@ -103,6 +103,8 @@ pub enum Error {
     SignIns(#[source] push::sign_ins::CopiesError),
     #[error("the rollout cannot be read or kept")]
     Rollout(#[from] crate::fleet::rollout::Error),
+    #[error("the report of the Anima OS updater cannot be kept")]
+    OsUpdates(#[from] crate::fleet::os_updates::Error),
 }
 
 impl From<devices::Error> for Error {

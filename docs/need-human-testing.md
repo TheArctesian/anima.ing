@@ -13505,6 +13505,43 @@ at a version below the daemon release of the version of the hub, as in HT-468. G
    version.
 7. Write the results, with the versions and the times, in a record of task U8.
 
+## HT-477 — The report of the Anima OS updater on a test hub, and the automatic switch (OS5-A7)
+
+Status: Open. Task OS5-A7 of [spare-computer-os.md](proposals/spare-computer-os.md), Section 18.3; R-905
+(OD-AOS19); AOS-034, AOS-046, DEV-006, MW-005, NOT-010.
+
+What the gates did not cover: an Anima OS device with a nightly that holds OS5-A7, a test hub, and the screens of
+the client. A real device gives no restart deadline until task OS5-A8, so part A uses a test daemon that sends the
+batch. Never use a production machine or a production Anima OS device.
+
+A. Expected offline (acceptance check 6, with a test daemon).
+
+1. To the test hub, send a batch with `daemonBuild.updater` `anima_os` and
+   `osUpdate.restart = {reason: "update", deadline: <now + 10 minutes>}`. Expected: the batch is accepted.
+2. Stop the test daemon, so that it sends no batch for more than 30 seconds, and stop the checks of the device so
+   that they go Down. Look at the device in the device table, the grid, the list on a phone, the device bar and the
+   head of the device on a phone. Expected: "Expected offline" with "Restarting, expected back by HH:MM", and no red
+   edge.
+3. Send the batch with the notice again each 15 minutes, with a new deadline each time. Expected: right after each
+   batch the device is not Expected offline: a device that sends batches is never Expected offline.
+4. Wait until the deadline. Expected: within 30 seconds after it, the device shows Down.
+5. Run `anima device get <device>` during the restart. Expected: "Expected offline until …".
+6. Send a deadline of now + 31 minutes, and send the member from a daemon that is not `anima_os`. Expected: each
+   batch is refused as MALFORMED.
+
+B. The reports, the history and the switch, on an Anima OS device with a test hub.
+
+1. Run `anima device os-update list` with two devices on two releases. Expected: the older release is marked
+   "(oldest)", and each device shows its release and its boot state.
+2. After a refused or held release, run `anima device os-update <device> history`. Expected: one entry for each new
+   result, with no device text.
+3. Run `anima device os-update <device> automatic off`, then wait for the next report. Expected: the Automatic column
+   says off, and `anima-os-update status` on the device says that unattended activation is off. Turn it on again
+   the same way.
+4. In an MCP client, list the tools. Expected: `anima_device_os_update_list` and `anima_device_os_update_history`
+   are there, and no tool turns the switch.
+5. After the feed withdraws a staged release (HT-457), run `anima-os-update status` on the device. Expected: it gives
+   the status, not "The retained update state is invalid".
 ## HT-474 — The restart by itself waits while another device uses this computer as a VPN exit (U31)
 
 Status: Open. Task U31 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The restart

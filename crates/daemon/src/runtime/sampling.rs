@@ -1,6 +1,8 @@
 //! Inventory probing and telemetry sampling have independent clocks and task lifetimes.
 #[cfg(target_os = "linux")]
 pub(super) mod containers;
+#[cfg(any(target_os = "linux", test))]
+mod os_update;
 use crate::{
     push::Event,
     readers::{self, Platform, Source, container::Container, gpu},
@@ -26,6 +28,18 @@ const SAMPLE_EVERY: Duration = Duration::from_secs(2);
 /// The time between two probe runs of the tool inventory (CAP-027).
 const PROBE_EVERY: Duration = Duration::from_mins(15);
 const ACCESS_PROBE_EVERY: Duration = Duration::from_secs(30);
+
+/// The readers of the Linux host that the daemon of a hosted hub does not run: the Docker cgroups
+/// (R-820) and the status of the updater of Anima OS (R-905).
+#[cfg(target_os = "linux")]
+pub(super) fn host_readers(hosted: bool, events: &mpsc::Sender<Event>) -> tokio::task::JoinSet<()> {
+    let mut tasks = tokio::task::JoinSet::new();
+    if !hosted {
+        tasks.spawn(containers::sample(events.clone()));
+        tasks.spawn(os_update::send_reports(events.clone()));
+    }
+    tasks
+}
 
 pub(super) fn source(hosted_hub: Option<PathBuf>) -> Source {
     hosted_hub.map_or(Source::Machine(Platform::current()), |data| {
