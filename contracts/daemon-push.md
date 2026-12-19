@@ -63,6 +63,13 @@ CON-001; task U29 of [daemon-and-hub-update-plan.md](../docs/plans/daemon-and-hu
 Anima OS machine is the one that AOS-030 of [spare-computer-os.md](../docs/proposals/spare-computer-os.md) names. The
 member is optional, a hub older than R-897 ignores it, and a daemon older than R-897 sends none, so the change needs
 no new version of this contract and no `/daemon/v2/` (Section 1).
+The `osUpdate` member of Section 4 was added by R-905 (operator, 2026-12-17; OD-AOS19; CON-001; AOS-026, AOS-034,
+AOS-046; task OS5-A7 of [spare-computer-os.md](../docs/proposals/spare-computer-os.md), Section 18.2). It is optional, a
+hub older than R-905 ignores it, and only a daemon that sends `daemonBuild.updater` `anima_os` sends it, so the change
+needs no new version of this contract. The hub answers it with no instruction. The member `osUpdate` of `Accepted` for
+AOS-030 is not in this change: it waits for U6. The daemon of OS5-A7 sends `release`, `staged`, `boot`, `last` (for a
+held or a refused release only) and `unattended.enabled`: `anima-os-update status` gives no other member yet, so the
+others stay absent until it does.
 
 This contract and the work route contract K10 ([work-route.md](work-route.md); accepted by R-209, 2026-11-19) are the whole interface between `anima-daemon` and the hub. The daemon makes the requests of K8 and of K10 and no other.
 
@@ -620,6 +627,50 @@ Request:
     change. After a restart it sends every session day again, so the hub's upsert must be idempotent.
 - `update`: optional (R-139). What the daemon says about its own update, in each batch (Section 8). Absent
   means a daemon that cannot update itself (ROL-044), and a hub older than R-139 ignores it.
+- `osUpdate`: optional (R-905; AOS-026, AOS-034, AOS-046). What the updater of Anima OS says, in each batch. Only a
+  daemon that sends `daemonBuild.updater` `anima_os` sends it; from each other daemon, and in a batch with no
+  `daemonBuild`, it makes the batch `MALFORMED`. The daemon reads it from `anima-os-update status` (OS5-R1): on Anima OS
+  the root-owned socket `/run/anima-update-status.sock` of the group of the daemon gives the output of the fixed command
+  `anima-os-update remote-status`, and the socket takes no request. The member holds fixed codes, versions and times
+  only: never a job name, a container name, a path or other text from the device. Each time is in unix seconds, from 0
+  to the end of the year 9999.
+
+  ```json
+  { "osUpdate": {
+      "release": "20261217033000", "staged": "20261218033000", "channel": "stable",
+      "checkedAt": 1797478200, "boot": "current", "hubConfirmed": false,
+      "last": { "version": "20261216033000", "result": "rolled_back", "at": 1797391800 },
+      "unattended": { "enabled": true, "window": { "start": "03:00", "minutes": 120 }, "waitingOn": ["session", "job"] },
+      "restart": { "reason": "update", "deadline": 1797479100 } } }
+  ```
+
+  - `release`, `staged`, `last.version`: 14 ASCII digits, the UTC time of the release, as the feed writes it. `release` is
+    the installed release, absent when the image does not record it. `staged` is absent when nothing waits.
+  - `channel`: optional, `stable`, `preview` or `nightly`. The hub reads a channel that it does not know as absent.
+  - `checkedAt`: optional, the last check of the signed feed; absent before the first (AOS-034).
+  - `boot`: required (AOS-046). `current`: the device started the newest system that passed its gate; `fallback`: it
+    started the previous system after a candidate fell back or a person rolled back; `unknown`: the gate has not
+    decided. The hub reads a code that it does not know as `unknown`, and `unknown` is never healthy.
+  - `hubConfirmed`: optional (AOS-026). Present only after a gate that waited for the hub; false when no batch was
+    accepted in the window. The daemon clears it at the next accepted batch.
+  - `last`: optional, the result of the newest update, with `version`, `result` and `at`, each required. `result` is
+    `current`, `rolled_back`, `refused` (the device refused the release, for example a withdrawn one, AOS-027) or `held`
+    (a quarantined release, OS5-A2). The hub reads a result that it does not know as `failed`.
+  - `unattended`: optional (OS5-A2). `enabled` is required: whether the device restarts into a staged update with no
+    person. `window` is optional: the daily window in device time, `start` as `HH:MM` from `00:00` to `23:59` and
+    `minutes` from 1 to 1440. `waitingOn` is optional: what holds the restart, as kinds only, at most 16 entries:
+    `job`, `agent`, `build`, `upload`, `container`, `session`, `reservation`, `window` or `other`. The names stay on
+    the device (status of OS5-R1). The hub reads a kind that it does not know as `other` and keeps each kind once. `[]`
+    means that nothing holds the restart; absent means that the device did not say.
+  - `restart`: optional (AOS-046, the notice). Present in a batch that the daemon sends when a restart is dispatched,
+    with `reason` (`update`, `planned` or `shutdown`; the hub reads a reason that it does not know as `planned`) and
+    `deadline`, the time by which the device expects to be back. A deadline more than 30 minutes after the hub's clock
+    makes the batch `MALFORMED`; a deadline that has passed is kept. The first batch after the start has `boot` and no
+    `restart`: that is "ready".
+  - Absent in a batch means that the daemon has no report: a daemon of an image older than R-905, or one that could not
+    read the status. A member that breaks one of these rules makes the batch `MALFORMED`; the daemon sends only
+    values that pass them. After `MALFORMED` it leaves the report out until its next read gives a changed status, or
+    for at most 15 minutes. The daemon reads the status each minute.
 - `keys`: optional (R-147). `{ "held": [ { "name", "version" } ] }`: the versions in the daemon's key cache, in
   each batch (Section 9). At most 256 entries, no name twice, each `name` a key name of K-E5 Section 2 and each
   `version` at least 1; any other value makes the batch `MALFORMED`. Absent means a daemon with no key cache: it
@@ -659,6 +710,13 @@ The hub:
 - keeps the `daemonBuild` of the newest accepted batch, or none when that batch had none, and forgets it when it
   gives the device a new token (R-897). `Device.daemonBuild` serves it, with `versionKnown`, `commit`,
   `architecture` and `updater`;
+- with `osUpdate` present, keeps it as the newest report of the device, replacing the one before, and adds an entry
+  to the update history of the device when its `last` has a version or a result that differs from the newest entry
+  (AOS-034); with `osUpdate` absent, deletes the report and keeps the history. It serves the report as
+  `Device.osUpdate`, and `restart.deadline` as `Device.expectedOfflineUntil` while the deadline is after the hub's
+  clock and no batch came for the stale time of MET-018, 30 seconds (AOS-046): a daemon that still sends batches is
+  never Expected offline. It answers with no instruction: the device decides its own restart (Decision 27). Deleting the
+  device deletes its report and its history;
 - with `update` present, keeps it as the update state of the device (Section 8), and forgets it when it gives
   the device a new token; with `update` absent, the device has no update function (ROL-044);
 - records the time of the last accepted batch for MET-018 (R-098 a). Any accepted batch resets it, even one

@@ -212,6 +212,15 @@ export class Detail {
   #onStatus(change: StatusChange): void {
     if (change.deviceId !== this.id || this.device === null) return;
     this.device = { ...this.device, status: change.status };
+    void this.#readExpectedOffline();
+  }
+
+  /** The hub serves `expectedOfflineUntil` only once the device is silent (MW-005), so a status change reads it again. */
+  async #readExpectedOffline(): Promise<void> {
+    const result = await this.#devices.expectedOfflineUntil(this.id);
+    if (this.#stopped || this.device === null) return;
+    if (result.ok) this.device = { ...this.device, expectedOfflineUntil: result.value };
+    else this.liveError = result.error;
   }
 
   #onBeat(added: NewHeartbeat): void {

@@ -1,3 +1,7 @@
+mod reports;
+
+pub use reports::{ReportsOf, device_report, expected_offline_until, history, reports_loader};
+
 use async_graphql::{Context, ID, InputObject, Json, Object, Result};
 use serde_json::{Value, json};
 
@@ -28,6 +32,12 @@ impl Query {
             .await
             .map(Json)
             .map_err(|error| refusal(&error))
+    }
+
+    /// The OS devices of the fleet with their newest reports and their releases (AOS-034).
+    #[graphql(guard = "Authenticated")]
+    async fn os_update_fleet(&self, ctx: &Context<'_>) -> Result<reports::OsUpdateFleet> {
+        reports::fleet(ctx).await
     }
 }
 

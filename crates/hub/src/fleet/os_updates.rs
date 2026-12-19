@@ -1,4 +1,5 @@
-//! Owner-requested signed OS updates through Anima Link or legacy pinned SSH.
+//! Owner-requested signed OS updates through Anima Link or legacy pinned SSH, and the report of
+//! the Anima OS updater that the daemon of each device sends (K8 `osUpdate`, R-905).
 
 #![expect(
     clippy::unused_async_trait_impl,
@@ -6,7 +7,13 @@
 )]
 
 pub mod graphql;
+mod model;
+mod report;
+mod store;
 mod window;
+
+pub use model::{DeviceOsUpdate, OsUpdateHistoryEntry};
+pub use store::{forget as forget_report, record as record_report};
 
 use std::time::Duration;
 
@@ -34,6 +41,11 @@ pub enum OsUpdateAction {
     Rollback,
     Schedule,
     CancelWindow,
+    /// `anima-os-update unattended on`: the device restarts into a staged update with no person,
+    /// inside its window (R-905).
+    AutomaticOn,
+    /// `anima-os-update unattended off`.
+    AutomaticOff,
 }
 
 impl OsUpdateAction {
@@ -43,12 +55,23 @@ impl OsUpdateAction {
             Self::Download => "remote-download",
             Self::Activate => "remote-activate",
             Self::Rollback => "remote-rollback",
-            Self::Schedule | Self::CancelWindow => return Err(Error::Invalid),
+            Self::Schedule | Self::CancelWindow | Self::AutomaticOn | Self::AutomaticOff => {
+                return Err(Error::Invalid);
+            }
         })
     }
 
     const fn restarts(self) -> bool {
         matches!(self, Self::Activate | Self::Rollback | Self::Schedule)
+    }
+
+    /// The actions that only the private update socket takes, each as a fixed frame of
+    /// [`window`]: never over SSH.
+    const fn framed(self) -> bool {
+        matches!(
+            self,
+            Self::Schedule | Self::CancelWindow | Self::AutomaticOn | Self::AutomaticOff
+        )
     }
 }
 
@@ -70,6 +93,10 @@ pub enum Error {
     Invalid,
     #[error("The update changed. Review it again before restarting.")]
     ReviewChanged,
+    #[error("database error")]
+    Database(#[from] sqlx::Error),
+    #[error("a kept OS update report cannot be read")]
+    Stored(#[from] serde_json::Error),
 }
 
 async fn run(
@@ -77,10 +104,7 @@ async fn run(
     action: Option<OsUpdateAction>,
     review: Option<&str>,
 ) -> Result<Value, Error> {
-    if matches!(
-        action,
-        Some(OsUpdateAction::Schedule | OsUpdateAction::CancelWindow)
-    ) {
+    if action.is_some_and(OsUpdateAction::framed) {
         return Err(Error::Invalid);
     }
     let link = match link {

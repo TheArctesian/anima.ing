@@ -29,6 +29,7 @@
       tags: [],
       maintenance: false,
       status: status as Status,
+      expectedOfflineUntil: null,
       uptime,
       macAddress: protocols.includes('Wake') ? '00:11:22:33:44:55' : null,
       metricsSource: readings === null ? 'NONE' : 'DAEMON',

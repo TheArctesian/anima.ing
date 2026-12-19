@@ -290,7 +290,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (446)
+## 4. Checks that only the operator can do (447)
 
 | Check | What |
 | --- | --- |
@@ -700,6 +700,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-471 | The VM trials of U6-daemon and U28 again, on the code of the final pass of U11 |
 | HT-473 | The cloud places of a catalogue application with a real Anima.ing account (H195, H196) |
 | HT-472 | An automatic rollout of a real daemon release on disposable machines (U8) |
+| HT-477 | The report of the Anima OS updater on a test hub, and the automatic switch (OS5-A7) |
 | HT-474 | The restart by itself waits while another device uses this computer as a VPN exit (U31) |
 | HT-476 | The planned steps in the confirmation, and "Off" holds an automatic rollout (U7, U8) |
 | HT-475 | The way back to a release that holds U30 keeps the database (U30) |

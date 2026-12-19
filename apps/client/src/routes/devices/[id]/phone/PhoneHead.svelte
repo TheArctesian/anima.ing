@@ -4,7 +4,8 @@
   import type { DeviceCheck } from '$lib/checks/api';
   import WarningBadge from '$lib/devices/actions/WarningBadge.svelte';
   import type { DeviceDetail } from '$lib/devices/api';
-  import { statusLabel } from '$lib/devices/card/card';
+  import { statusNow } from '$lib/devices/status/clock.svelte';
+  import { shownLabel, shownStatus } from '$lib/devices/status/precedence';
   import Icon from '$lib/icons/Icon.svelte';
   import { press } from '$lib/motion/roles/press';
   import { statusReason } from '../header/header';
@@ -19,7 +20,8 @@
   }
 
   const { device, checks, overview, actions, onSettings }: Props = $props();
-  const reason = $derived(statusReason(device, checks));
+  const reason = $derived(statusReason(device, checks, statusNow()));
+  const shown = $derived(shownStatus(device, statusNow()));
   let copied = $state(false);
 
   async function copyHost(): Promise<void> {
@@ -46,10 +48,10 @@
   <div class="device-meta">
     {#if !overview || reason !== null}
       <p class="status" aria-live="polite">
-        {#if device.status === 'UP'}
-          <span class="dot up" aria-hidden="true"></span>{statusLabel(device.status)}
+        {#if shown === 'UP'}
+          <span class="dot up" aria-hidden="true"></span>{shownLabel(shown)}
         {:else}
-          <span class="badge {device.status.toLowerCase()}">{statusLabel(device.status)}</span>
+          <span class="badge {shown.toLowerCase()}">{shownLabel(shown)}</span>
         {/if}
         {#if reason !== null}<span class="why">{reason}</span>{/if}
       </p>

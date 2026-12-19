@@ -24,7 +24,7 @@
   });
 </script>
 
-<span class="edge {status.toLowerCase()}" bind:this={edge} aria-hidden="true"></span>
+<span class="edge {status.toLowerCase().replace('_', '-')}" bind:this={edge} aria-hidden="true"></span>
 
 <style>
   .edge {
@@ -52,7 +52,8 @@
     --tone: var(--status-degraded);
   }
 
-  .maintenance {
+  .maintenance,
+  .expected-offline {
     --tone: var(--status-maintenance);
   }
 

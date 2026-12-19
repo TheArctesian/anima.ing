@@ -28,6 +28,26 @@ async function started(extra: Record<string, unknown> = {}) {
   return { fake, detail };
 }
 
+describe('Detail Expected offline (MW-005)', () => {
+  it('MW-005: a status change reads expectedOfflineUntil again, so the page shows the restart of a device that went silent', async () => {
+    const until = '2026-11-05T09:15:00Z';
+    const { fake, detail } = await started({ ExpectedOfflineOf: { device: { expectedOfflineUntil: until } } });
+    expect(detail.device?.expectedOfflineUntil).toBeNull();
+    fake.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: ID, status: 'DOWN', at: 'now' } });
+    await settle();
+    expect(detail.device).toMatchObject({ status: 'DOWN', expectedOfflineUntil: until });
+    expect(fake.requests.filter((request) => request.operation === 'ExpectedOfflineOf').map((request) => request.variables)).toEqual([{ id: ID }]);
+  });
+
+  it('MW-005: a read of expectedOfflineUntil that fails keeps the page as it is and says so', async () => {
+    const { fake, detail } = await started({ ExpectedOfflineOf: { code: 'unreachable', message: 'The hub did not answer.' } });
+    fake.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: ID, status: 'DOWN', at: 'now' } });
+    await settle();
+    expect(detail.device).toMatchObject({ status: 'DOWN', expectedOfflineUntil: null });
+    expect(detail.liveError?.message).toBe('The hub did not answer.');
+  });
+});
+
 describe('Detail live updates (D-11)', () => {
   it('D-11: a heartbeat of another device, or an older one, leaves the row as it is', async () => {
     const { fake, detail } = await started();
