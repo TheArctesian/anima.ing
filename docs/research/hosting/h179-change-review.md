@@ -344,6 +344,7 @@ own disposable PostgreSQL. The machine was loaded (load average 50 to 86), so on
 | `CARGO_INCREMENTAL=0 cargo build -p anima-hub --tests` | Pass |
 | `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it -E 'test(/h179/)' --no-fail-fast` | First run: 8 of 9 passed. The production removal test used the token of the daemon from before `token_for` gave the daemon a new token (`401 TOKEN_REFUSED`), a fault of the test. After the correction: 9 of 9 passed. |
 | The same nextest command after the merge of `origin/hosted/h178-delivery-revalidation` at `170e964d7` | 9 of 9 passed |
+| The same nextest command after the corrections of version 1.1 (the removal flags and the new test of an unclaimed item) | 10 of 10 passed |
 | `cargo fmt -p anima-hub -- --check` | Pass, after `rustfmt --edition 2024` of the new files |
 | `CARGO_INCREMENTAL=0 cargo clippy -p anima-hub --tests -- -D warnings` | Pass |
 | `bun run quality:limits`, `quality:names`, `quality:imports` | Pass |
@@ -352,7 +353,10 @@ own disposable PostgreSQL. The machine was loaded (load average 50 to 86), so on
 Each guard that a test claims has a mutation. A script changed the guard in place, ran the same
 nextest command, and restored the file with `git checkout -- <file>`. Each mutant failed the
 named tests, and only those tests. After the last mutant, `git status` showed no change of a
-mutated file.
+mutated file. Version 1.0 ran M1 to M9 against 9 tests. Version 1.1 changed the fixture and the
+removal model test, so it ran M4 to M9 again and the new M10 and M11, against 10 tests, with the
+same results for M4 to M9. M1 to M3 did not run again: of their tests, only the name of one
+variable and one comment changed.
 
 | Mutant | Change | Failed tests | Failure |
 | --- | --- | --- | --- |
@@ -365,6 +369,8 @@ mutated file.
 | M7 (model) | No `preview_used` clause | `h179_model_a_removal_approval_binds_the_previewed_installation` | A second removal from one preview is queued |
 | M8 (model) | No clause for a preview from before the uncertain result | `h179_model_an_uncertain_removal_keeps_the_installation_verified`, `h179_model_an_uncertain_adopted_update_admits_another_update_today` | The earlier preview is accepted |
 | M9 (model) | No `expired` clause | `h179_model_a_removal_approval_binds_the_previewed_installation` | A preview of five minutes ago is accepted |
+| M10 (model, version 1.1) | No check of the removal flags in `preview_mismatch` | `h179_model_a_removal_approval_binds_the_previewed_installation` | The approval with other flags gets `preview_used` in place of `preview_mismatch` |
+| M11 (model, version 1.1) | The fence also marks an item that no machine claimed (no `attempt >= 1` and no condition on the earlier state) | `h179_model_an_unclaimed_removal_that_ends_orphan_holds_no_rollback` | The rollback after the unclaimed removal is refused (`INTERNAL`, `outcome_unknown`) |
 
 Not proved here: each machine part (Sections 5.3 and 8.3), the CLI, the MCP tools and the client
 of the proposal, a second Hub or an older writer beside the model, and the other packages of the
