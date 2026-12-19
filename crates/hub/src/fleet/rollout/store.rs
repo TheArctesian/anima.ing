@@ -1,5 +1,5 @@
 //! The only SQL of the schema `rollout` (K2 0940), and of the table of compatible migrations
-//! beside the ledger of migrations (K2 3303).
+//! beside the ledger of migrations (K2 0941).
 
 mod compatible_migrations;
 mod machines;

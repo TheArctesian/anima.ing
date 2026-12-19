@@ -105,7 +105,7 @@ fn rol_034_rol_036_a_release_names_each_migration_but_the_exceptions() {
     let own = [
         migration(1, "select 1"),
         migration(NOT_COMPATIBLE[0], "select 2"),
-        migration(3303, "select 3"),
+        migration(941, "select 3"),
     ];
     let names = compatible(&own);
     let expected: Vec<Compatible> = [&own[0], &own[2]]
@@ -190,7 +190,7 @@ async fn rol_070_migrate_corrects_a_name_of_another_checksum(pool: PgPool) {
         .await
         .unwrap();
     sqlx::query(
-        "UPDATE public.anima_compatible_migrations SET checksum = '\\x00' WHERE version = 3303",
+        "UPDATE public.anima_compatible_migrations SET checksum = '\\x00' WHERE version = 941",
     )
     .execute(&pool)
     .await
@@ -198,9 +198,9 @@ async fn rol_070_migrate_corrects_a_name_of_another_checksum(pool: PgPool) {
     store::migrate(&mut db, &MIGRATIONS, &[], None)
         .await
         .unwrap();
-    let own = MIGRATIONS.iter().find(|one| one.version == 3303).unwrap();
+    let own = MIGRATIONS.iter().find(|one| one.version == 941).unwrap();
     let names = names_in(&pool).await;
-    assert!(names.contains(&(3303, own.checksum.to_vec())));
+    assert!(names.contains(&(941, own.checksum.to_vec())));
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
@@ -211,16 +211,16 @@ async fn rol_070_compatible_of_reads_only_the_asked_versions_and_sees_a_missing_
     store::migrate(&mut db, &MIGRATIONS, &[], None)
         .await
         .unwrap();
-    let read = store::compatible_of(&mut db, &[3303, 1134, 9_999])
+    let read = store::compatible_of(&mut db, &[941, 1134, 9_999])
         .await
         .unwrap();
-    let own = MIGRATIONS.iter().find(|one| one.version == 3303).unwrap();
+    let own = MIGRATIONS.iter().find(|one| one.version == 941).unwrap();
     assert_eq!(read, Some(vec![named_of(own)]));
     sqlx::query("DROP TABLE public.anima_compatible_migrations")
         .execute(&pool)
         .await
         .unwrap();
-    assert_eq!(store::compatible_of(&mut db, &[3303]).await.unwrap(), None);
+    assert_eq!(store::compatible_of(&mut db, &[941]).await.unwrap(), None);
 }
 
 fn named_of(own: &Migration) -> Compatible {
@@ -261,7 +261,7 @@ async fn rol_070_with_no_newer_row_a_missing_migration_is_still_refused(pool: Pg
         migrations: Cow::Owned(
             MIGRATIONS
                 .iter()
-                .filter(|one| one.version != 3303)
+                .filter(|one| one.version != 941)
                 .cloned()
                 .collect(),
         ),
@@ -272,7 +272,7 @@ async fn rol_070_with_no_newer_row_a_missing_migration_is_still_refused(pool: Pg
     assert!(
         matches!(
             refused,
-            Err(sqlx::migrate::MigrateError::VersionMissing(3303))
+            Err(sqlx::migrate::MigrateError::VersionMissing(941))
         ),
         "{refused:?}"
     );

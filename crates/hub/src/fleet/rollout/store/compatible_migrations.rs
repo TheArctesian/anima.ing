@@ -1,4 +1,4 @@
-//! `public.anima_compatible_migrations` (K2 3303): the migrations of each release that obey
+//! `public.anima_compatible_migrations` (K2 0941): the migrations of each release that obey
 //! ROL-034, which the `migrate` of an older release reads on the way back (ROL-070). Only the
 //! owner role reads and writes it, as the ledger `public._sqlx_migrations` beside it.
 

@@ -230,7 +230,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (442)
+## 4. Checks that only the operator can do (443)
 
 | Check | What |
 | --- | --- |
@@ -640,6 +640,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-471 | The VM trials of U6-daemon and U28 again, on the code of the final pass of U11 |
 | HT-472 | An automatic rollout of a real daemon release on disposable machines (U8) |
 | HT-NEW-u31exit | The restart by itself waits while another device uses this computer as a VPN exit (U31) |
+| HT-NEW-u30back | The way back to a release that holds U30 keeps the database (U30) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

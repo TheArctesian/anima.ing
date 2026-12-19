@@ -1,4 +1,4 @@
--- ROL-070 (CON-001, K2 3303): the migrations of each release that obey ROL-034. From this release
+-- ROL-070 (CON-001, K2 0941): the migrations of each release that obey ROL-034. From this release
 -- on, `anima-hub migrate` names each of its own migrations in this table, with its checksum,
 -- except the exceptions of ROL-036. The `migrate` of an older release keeps a ledger row that it
 -- does not hold only when this table names it with the same checksum.
