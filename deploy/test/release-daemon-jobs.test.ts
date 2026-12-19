@@ -1,6 +1,6 @@
 // Task U2; ROL-002 to ROL-005, ROL-051, R-897; HM-T33, R-361.
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { ownCondition } from "./release-waits.ts";
@@ -164,4 +164,73 @@ describe("the one-line install in a release", () => {
     expect(run).toContain("cp deploy/bin/anima-install daemon/install/anima-install.sh");
     expect(text("record-linux")).not.toContain("daemon/install");
   });
+});
+
+// The Ubuntu packages that each crate of a system library needs to build on ubuntu-22.04 (task U2;
+// ROL-051). A crate that is not here fails the test below: name its packages here, and install them
+// in each job that runs deploy/bin/daemon-build.
+const SYSTEM_PACKAGES: Record<string, string[]> = {
+  // The key store of anima-cli (keyring, dbus-secret-service), which the daemon depends on.
+  "libdbus-sys": ["libdbus-1-dev", "pkg-config"],
+  // Rust only.
+  "linux-raw-sys": [],
+  // It links only on macOS. On a Mac, cargo lists it for the proc-macros of sqlx, which build for the Mac.
+  "core-foundation-sys": [],
+};
+
+/** The crates with a name that ends in `-sys` that `program` builds for linux-x86_64. */
+function systemCrates(program: string): string[] {
+  const argv = ["cargo", "tree", "--locked", "--package", program, "--target", "x86_64-unknown-linux-gnu", "--edges", "normal,build", "--prefix", "none", "--format", "{p}"];
+  const ran = Bun.spawnSync(argv, { cwd: ROOT, stdout: "pipe", stderr: "pipe" });
+  if (ran.exitCode !== 0) throw new Error(`cargo tree failed: ${ran.stderr.toString()}`);
+  const names = ran.stdout.toString().split("\n").map((line) => line.split(" ")[0] ?? "");
+  return [...new Set(names.filter((name) => name.endsWith("-sys")))].sort();
+}
+
+interface DaemonBuild {
+  label: string;
+  steps: Step[];
+  programs: string[];
+}
+
+/** Each job of each workflow that runs deploy/bin/daemon-build, with the Rust programs that it builds. */
+function daemonBuilds(): DaemonBuild[] {
+  const folder = join(ROOT, ".github", "workflows");
+  return readdirSync(folder)
+    .filter((file) => file.endsWith(".yml"))
+    .flatMap((file) => {
+      const all = (Bun.YAML.parse(readFileSync(join(folder, file), "utf8")) as { jobs?: Record<string, { steps?: Step[] }> }).jobs ?? {};
+      return Object.entries(all).flatMap(([name, found]) => {
+        const steps = found.steps ?? [];
+        const run = steps.map((step) => step.run ?? "").join("\n");
+        if (!run.includes("deploy/bin/daemon-build")) return [];
+        const others = [...run.matchAll(/cargo build [^\n]*--package (\S+)/g)].map((match) => match[1] ?? "");
+        return [{ label: `${file} ${name}`, steps, programs: ["anima-daemon", ...others] }];
+      });
+    });
+}
+
+describe("the system packages of a daemon build (task U2, ROL-051)", () => {
+  const builds = daemonBuilds();
+
+  test("the release and the nightly build the daemon, each in a job of its own", () => {
+    expect(builds.map((build) => build.label).sort()).toEqual(["nightly.yml daemon", "release.yml daemon-linux"]);
+  });
+
+  test.skipIf(Bun.which("cargo") === null)(
+    "each job installs the Ubuntu packages of each system library that it builds, before the build",
+    () => {
+      for (const build of builds) {
+        const crates = [...new Set(build.programs.flatMap(systemCrates))];
+        const unnamed = crates.filter((name) => !(name in SYSTEM_PACKAGES));
+        expect({ job: build.label, unnamed }).toEqual({ job: build.label, unnamed: [] });
+        const at = build.steps.findIndex((step) => (step.run ?? "").includes("deploy/bin/daemon-build"));
+        const before = build.steps.slice(0, at).map((step) => step.run ?? "").join("\n");
+        const installed = (before.match(/apt-get install [^\n]*/g) ?? []).join(" ").split(/\s+/);
+        const missing = crates.flatMap((name) => SYSTEM_PACKAGES[name] ?? []).filter((name) => !installed.includes(name));
+        expect({ job: build.label, missing }).toEqual({ job: build.label, missing: [] });
+      }
+    },
+    120_000,
+  );
 });

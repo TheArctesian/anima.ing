@@ -119,9 +119,7 @@ async fn push(
         Ok(batch) => batch,
         Err(message) => return Ok(Some(folders::reply(state, device, message))),
     };
-    let signed = verified_key
-        .as_ref()
-        .map_or(Signed::NoKey, |_| Signed::Confirmed);
+    let signed = Signed::by(verified_key.as_ref());
     // A device with no `confirmed` key keeps its metrics, but no thread summary (K10 Section
     // 15.8).
     let agent_threads = confirmed_threads(accepted.agent_threads.as_ref(), signed);
@@ -147,6 +145,7 @@ async fn push(
         daemon_version: accepted.daemon_version.as_deref(),
         daemon_build: accepted.daemon_build.as_ref(),
         update: accepted.update.as_ref(),
+        os_update: accepted.os_update.as_ref(),
         agent_usage: accepted.agent_usage.as_ref(),
         agent_threads,
         session_references: accepted.session_references.as_ref(),

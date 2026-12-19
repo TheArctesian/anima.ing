@@ -135,8 +135,7 @@ pub async fn run(
     let (sender, receiver) = mpsc::channel(CHANNEL_ROOM);
     let refusal_ends = hosted_hub.is_some();
     #[cfg(target_os = "linux")]
-    let containers =
-        (!refusal_ends).then(|| tokio::spawn(sampling::containers::sample(sender.clone())));
+    let mut host_readers = sampling::host_readers(refusal_ends, &sender);
     #[cfg(unix)]
     let model = model_work::begin(home, refusal_ends, device, pusher.runtime_target());
     let probing = tokio::spawn(sampling::probe(Platform::current(), sender.clone()));
@@ -169,7 +168,7 @@ pub async fn run(
     };
     sampling.abort();
     #[cfg(target_os = "linux")]
-    containers.iter().for_each(tokio::task::JoinHandle::abort);
+    host_readers.abort_all();
     // Aborting drops a probe that is running, and its child with it (`kill_on_drop`).
     probing.abort();
     // A read on a blocking thread ignores an abort; the flag ends it between two lines.

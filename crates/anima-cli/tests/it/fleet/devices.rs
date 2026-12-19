@@ -6,6 +6,7 @@ use crate::kit::fake_hub::{FakeHub, data};
 
 mod batteries;
 mod get;
+mod os_update;
 
 const TOKEN: &str = "login-token-for-device-tests";
 

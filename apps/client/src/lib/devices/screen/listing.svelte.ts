@@ -4,7 +4,7 @@ import { addBeat, beatOf, latestBeats, type Beat } from '$lib/checks/heartbeats'
 import type { Hub, HubError } from '$lib/hub/hub';
 import type { ReadingsChange, StatusChange } from '../api';
 import { devicesApi } from '../client';
-import { appendPage, applyReadings, applyStatus, applyVncEnabled, fromPage, type DeviceList } from '../list';
+import { appendPage, applyExpectedOffline, applyReadings, applyStatus, applyVncEnabled, fromPage, type DeviceList } from '../list';
 import { DEFAULT_QUERY, listVariables, type ListQuery } from '../query';
 import { coalesced } from '../live/coalesce';
 import { watchLive } from '../live/live';
@@ -178,8 +178,18 @@ export class Listing {
     if (this.list === null) return;
     if (this.list.devices.some((device) => device.id === change.deviceId)) {
       this.list = applyStatus(this.list, change, this.#query);
+      void this.#readExpectedOffline(change.deviceId);
     } else if (this.#query.statuses.length > 0) {
       void this.#refresh();
     }
+  }
+
+  /** The hub serves `expectedOfflineUntil` only once the device is silent (MW-005), so a status change reads it again. */
+  async #readExpectedOffline(id: string): Promise<void> {
+    const mine = this.#generation;
+    const result = await this.#devices.expectedOfflineUntil(id);
+    if (mine !== this.#generation || this.list === null) return;
+    if (result.ok) this.list = applyExpectedOffline(this.list, id, result.value);
+    else this.liveError = result.error;
   }
 }

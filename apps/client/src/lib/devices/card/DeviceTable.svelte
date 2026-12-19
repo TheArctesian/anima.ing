@@ -27,6 +27,8 @@
   import type { ListQuery } from '../query';
   import { HeldOrder } from '../list/held.svelte';
   import StatusBadge from '../status/StatusBadge.svelte';
+  import { statusNow } from '../status/clock.svelte';
+  import { edgeOf, shownStatus } from '../status/precedence';
 
   interface Props {
     devices: readonly CardDevice[];
@@ -76,7 +78,7 @@
       {#each items as item, index (item.key)}
         <tr
           class={item.kind}
-          data-edge={item.kind === 'device' && item.device.status !== 'UP' ? item.device.status.toLowerCase() : undefined}
+          data-edge={item.kind === 'device' ? edgeOf(shownStatus(item.device, statusNow())) : undefined}
           transition:listRow={{ index }}
           {@attach track(item.key)}
         >
@@ -86,7 +88,7 @@
             {@const device = item.device}
             {@const line = hostLine(device)}
             {@const deviceBeats = beats.get(device.id)}
-            {@const reason = reasonOf(device, deviceBeats, Date.now())}
+            {@const reason = reasonOf(device, deviceBeats, statusNow())}
             <th scope="row" class="c-name">
               <div class="device-label">
                 <OsIcon {device} os={device.os} distribution={device.distribution} />
@@ -103,7 +105,7 @@
             </th>
             <td class="c-status">
               <span class="marks">
-                <StatusBadge status={device.status} deviceId={device.id} plain />
+                <StatusBadge status={shownStatus(device, statusNow())} deviceId={device.id} plain />
                 <WarningBadge warnings={device.accessWarnings} />
               </span>
               {#if reason !== null}

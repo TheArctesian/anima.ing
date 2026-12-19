@@ -4,6 +4,8 @@ pub(super) struct Request {
     pub(super) action: String,
     pub(super) review: Option<String>,
     pub(super) window: Option<Vec<String>>,
+    /// The owner's switch of unattended activation (`unattended on|off`, R-905).
+    pub(super) unattended: Option<bool>,
 }
 
 // Only the public remote operations may cross the socket. Never accept worker
@@ -17,6 +19,20 @@ pub(super) fn read(input: impl BufRead) -> Option<Request> {
             action: "window".into(),
             review: None,
             window: Some(args),
+            unattended: None,
+        });
+    }
+    let switch = match line {
+        "unattended on" => Some(true),
+        "unattended off" => Some(false),
+        _ => None,
+    };
+    if let Some(enabled) = switch {
+        return Some(Request {
+            action: "unattended".into(),
+            review: None,
+            window: None,
+            unattended: Some(enabled),
         });
     }
     let (action, review) = match line.split_once(' ') {
@@ -35,6 +51,7 @@ pub(super) fn read(input: impl BufRead) -> Option<Request> {
         action: action.to_owned(),
         review,
         window: None,
+        unattended: None,
     })
 }
 
@@ -98,6 +115,27 @@ mod tests {
             &format!("schedule {review} 0 -1\n"),
         ] {
             assert!(read(bad.as_bytes()).is_none());
+        }
+    }
+
+    /// R-905: the owner's switch is exactly `unattended on` or `unattended off`; an attempt,
+    /// which may restart the device, never crosses the socket.
+    #[test]
+    fn r_905_only_the_fixed_switch_of_unattended_activation() {
+        for (line, enabled) in [("unattended on\n", true), ("unattended off\n", false)] {
+            let request = read(line.as_bytes()).unwrap();
+            assert_eq!(request.unattended, Some(enabled));
+            assert!(request.window.is_none() && request.review.is_none());
+        }
+        for line in [
+            "unattended\n",
+            "unattended on",
+            "unattended maybe\n",
+            "unattended on now\n",
+            "unattended  on\n",
+            "Unattended on\n",
+        ] {
+            assert!(read(line.as_bytes()).is_none(), "{line:?}");
         }
     }
 

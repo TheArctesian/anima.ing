@@ -98,7 +98,7 @@
     <RolloutPanel
       rollout={fleet.rollout}
       machines={fleet.machines}
-      updateWindow={updates.setting.window}
+      setting={updates.setting}
       now={clock}
       pause={fleet.pause}
       stop={fleet.stop}
@@ -110,7 +110,7 @@
       {#snippet hint()}<p class="hint">{takeLine(offer)}</p>{/snippet}
       <FormButton tone="primary" onclick={() => { confirming = true; }}>Update machines</FormButton>
     </SettingRow>
-    <StartConfirm open={confirming} {offer} start={fleet.start} onClose={() => { confirming = false; }} />
+    <StartConfirm open={confirming} {offer} plan={fleet.plan} start={fleet.start} onClose={() => { confirming = false; }} />
   {/if}
 
   <MachineRows machines={fleet.machines} hold={fleet.hold} tryAgain={fleet.tryAgain} />

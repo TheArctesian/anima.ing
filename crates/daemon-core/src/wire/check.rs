@@ -12,9 +12,9 @@ use uuid::Uuid;
 use super::batteries::batteries_fit;
 use super::network::accepted_interfaces;
 use super::{
-    Batch, BatchBattery, BatchDrive, BatchGpu, BatchPoint, BatchSeries, BatchUpdate,
-    ContainerUsageBatch, DaemonBuild, GpuVendor, KeyVersion, RefusalCode, SessionReferences,
-    SignIns, ThreadSummaries, versions_fit,
+    Batch, BatchAgentUsage, BatchBattery, BatchDrive, BatchGpu, BatchInventory, BatchOsUpdate,
+    BatchPoint, BatchSeries, BatchUpdate, ContainerUsageBatch, DaemonBuild, GpuVendor, KeyVersion,
+    RefusalCode, SessionReferences, SignIns, ThreadSummaries, versions_fit,
 };
 use crate::agent_usage::AgentUsage;
 use crate::hardware::Hardware;
@@ -70,6 +70,8 @@ pub struct Accepted {
     pub keys: Option<Vec<KeyVersion>>,
     /// What the daemon says about its update, when the batch had an `update` member (R-139).
     pub update: Option<BatchUpdate>,
+    /// What the updater of Anima OS says, when the batch had an `osUpdate` member (R-905).
+    pub os_update: Option<BatchOsUpdate>,
 }
 
 impl Batch {
@@ -92,23 +94,15 @@ impl Batch {
             && gpus_fit(self.gpus.as_deref())
             && drives_fit(self.drives.as_deref())
             && batteries_fit(self.batteries.as_deref())
-            && self.reports_fit();
+            && self.reports_fit()
+            && self.os_update_fits(now);
         if !shaped {
             return Err(RefusalCode::Malformed);
         }
         let network_interfaces = accepted_interfaces(self.network_interfaces.as_deref())?;
-        let inventory = match self.inventory {
-            Some(sent) => Some(sent.accepted().ok_or(RefusalCode::Malformed)?),
-            None => None,
-        };
-        let hardware = match self.hardware {
-            Some(sent) => Some(sent.accepted().ok_or(RefusalCode::Malformed)?),
-            None => None,
-        };
-        let agent_usage = match self.agent_usage {
-            Some(sent) => Some(sent.accepted().ok_or(RefusalCode::Malformed)?),
-            None => None,
-        };
+        let inventory = whole(self.inventory, BatchInventory::accepted)?;
+        let hardware = whole(self.hardware, Hardware::accepted)?;
+        let agent_usage = whole(self.agent_usage, BatchAgentUsage::accepted)?;
         let containers_in_range = self
             .containers
             .as_ref()
@@ -141,6 +135,7 @@ impl Batch {
             sign_ins: self.sign_ins,
             keys: self.keys.map(|keys| keys.held),
             update: self.update,
+            os_update: self.os_update.map(BatchOsUpdate::accepted),
         })
     }
 
@@ -178,6 +173,15 @@ impl Batch {
 
 /// The key of each column, `None` for a kind this hub does not know; `None` overall when the
 /// series break Section 4.
+/// A report that the batch holds is taken whole or not at all: one that breaks a rule of K8 Section 4 is `Malformed`.
+fn whole<S, A>(
+    sent: Option<S>,
+    accepted: impl FnOnce(S) -> Option<A>,
+) -> Result<Option<A>, RefusalCode> {
+    sent.map(|sent| accepted(sent).ok_or(RefusalCode::Malformed))
+        .transpose()
+}
+
 fn series_keys(series: &[BatchSeries]) -> Option<Vec<Option<SeriesKey>>> {
     if !(1..=MAX_SERIES).contains(&series.len()) {
         return None;

@@ -317,6 +317,11 @@ jobs:
         with:
           go-version-file: link/go.mod
           cache: false
+      - name: Install the packages that the key store of the daemon needs to build
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libdbus-1-dev pkg-config
       - id: files
         name: Verify the tree, build the daemon at the nightly version, and the tool that signs
         env:

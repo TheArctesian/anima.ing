@@ -1,8 +1,17 @@
-//! The window of the automatic rollouts, a rule with fields (ROL-048, MW-004): a step of an
-//! automatic rollout starts only in it.
+//! When an automatic rollout may start a step: while "Update automatically" is on (ROL-046,
+//! OD-W74) and in the window of the automatic rollouts, a rule with fields (ROL-048, MW-004).
 
 use chrono::{DateTime, Datelike as _, NaiveTime, TimeDelta, TimeZone as _, Utc, Weekday};
 use chrono_tz::Tz;
+
+/// What the hub updates by itself (ROL-046). The default is `MachinesAndHub`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Automatically {
+    Off,
+    Machines,
+    /// The machines, and the hub by the path of its kind (stage B of the plan, R-189).
+    MachinesAndHub,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Window {
@@ -37,8 +46,14 @@ impl Window {
     }
 }
 
-/// True when an automatic rollout may start a step at `now`: no window, or `now` is in it.
+/// True when an automatic rollout may start a step at `now`: the setting is not `Off` (OD-W74),
+/// and there is no window or `now` is in it. With `Off` the rollout stays open and its started
+/// steps go on; its next step starts when the setting is on again.
 #[must_use]
-pub fn may_start(window: Option<&Window>, now: DateTime<Utc>) -> bool {
-    window.is_none_or(|window| window.open(now))
+pub fn may_start(
+    automatically: Automatically,
+    window: Option<&Window>,
+    now: DateTime<Utc>,
+) -> bool {
+    automatically != Automatically::Off && window.is_none_or(|window| window.open(now))
 }
