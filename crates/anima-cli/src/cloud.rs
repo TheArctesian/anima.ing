@@ -118,6 +118,27 @@ impl Read {
     }
 }
 
+/// The offers of account discovery for the workload `app`, with the needs of a catalogue entry
+/// as filters (HOST-061). A filter of `None` asks nothing of that value.
+///
+/// # Errors
+/// [`Failure`] with no sign-in, or a page that breaks the contract.
+pub(crate) async fn application_offers(
+    account: &Account,
+    min_memory_mib: Option<u32>,
+    min_disk_gib: Option<u32>,
+    gpu: bool,
+) -> Result<Value, Failure> {
+    let query = Query {
+        workload: Some("app".to_owned()),
+        capability: gpu.then(|| "gpu".to_owned()),
+        min_memory_mib,
+        min_disk_gib,
+        ..Query::default()
+    };
+    Read::Resources(query).fetch(account).await
+}
+
 impl CloudArgs {
     pub(crate) async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let data = self.command.fetch(&billing::account_of(invocation)).await?;
