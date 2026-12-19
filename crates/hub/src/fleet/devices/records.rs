@@ -29,6 +29,7 @@ pub(super) struct DeviceRow {
     username: String,
     auth: String,
     tags: Vec<String>,
+    mac_address_reported: bool,
     #[sqlx(flatten)]
     remote: RemoteRow,
 }
@@ -137,6 +138,7 @@ impl TryFrom<DeviceRow> for Device {
             rdp: remote.rdp,
             vnc: remote.vnc,
             mac_address: remote.mac_address,
+            mac_address_reported: row.mac_address_reported,
             metrics_source: remote.metrics_source,
             session_limit: remote.session_limit,
             transfer: remote.transfer,

@@ -60,6 +60,9 @@ pub(in crate::fleet::devices) async fn write_change(
     sqlx::query(
         "UPDATE devices.devices SET \
             mac_address = CASE WHEN $2 THEN $3::text::macaddr ELSE mac_address END, \
+            mac_address_reported = CASE WHEN $2 THEN mac_address_reported \
+                AND mac_address IS NOT DISTINCT FROM $3::text::macaddr \
+                ELSE mac_address_reported END, \
             metrics_source = COALESCE($4, metrics_source), \
             session_limit = CASE WHEN $5 THEN $6 ELSE session_limit END WHERE id = $1",
     )

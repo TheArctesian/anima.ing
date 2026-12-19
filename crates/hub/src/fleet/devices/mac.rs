@@ -1,4 +1,10 @@
-//! The hardware address of a device's network card, the target of Wake-on-LAN (RA-031).
+//! The hardware address of a device's network card, the target of Wake-on-LAN (RA-031), and
+//! where it came from (RA-075).
+
+#![expect(
+    clippy::unused_async_trait_impl,
+    reason = "the async-graphql Enum derive generates async trait impls"
+)]
 
 use std::{fmt, str::FromStr};
 
@@ -14,6 +20,15 @@ pub enum MacAddressError {
     AllZero,
     #[error("a group address (multicast or broadcast) is not one network card")]
     Group,
+}
+
+/// Where the MAC address of a device came from (RA-075).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, async_graphql::Enum)]
+pub enum MacAddressSource {
+    /// The operator typed it (RA-031).
+    Typed,
+    /// The hub took it from the network interfaces that the daemon of the device reported.
+    Reported,
 }
 
 impl MacAddress {

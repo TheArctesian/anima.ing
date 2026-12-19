@@ -19,6 +19,7 @@
 # types from Section 12 of K12 into this file.
 # R-786 (operator, 2026-12-09; CON-001) adds hardwareProfiles and HardwareProfile (OD-AOS17 A of
 # docs/proposals/spare-computer-os.md, AOS-051). There is no mutation.
+# R-911 (operator, 2026-12-18; CON-001; task TRL-T3) adds MacAddressSource and Device.macAddressSource (RA-075).
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -608,6 +609,14 @@ enum RdpResizeMethod {
   RECONNECT
 }
 
+"Where the MAC address of a device came from (RA-075, R-911)."
+enum MacAddressSource {
+  "The operator typed it (RA-031)."
+  TYPED
+  "The hub took it from the network interfaces that the daemon of the device reported (K8 Section 4, networkInterfaces)."
+  REPORTED
+}
+
 enum MetricsSource {
   NONE
   SSH
@@ -983,6 +992,8 @@ type Device {
   screenSharingSetup: ScreenSharingSetup
   "Lower-case aa:bb:cc:dd:ee:ff (RA-031)."
   macAddress: String
+  "Where macAddress came from; null when the device has none (RA-075, R-911)."
+  macAddressSource: MacAddressSource
   metricsSource: MetricsSource!
   "True when the source is DAEMON and no batch came in the last 30 seconds (MET-018)."
   metricsStale: Boolean!

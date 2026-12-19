@@ -64,6 +64,7 @@ fn device(ssh_enabled: bool, port: u16) -> Device {
         rdp: RdpSettings::default(),
         vnc: VncSettings::default(),
         mac_address: None,
+        mac_address_reported: false,
         metrics_source: MetricsSource::default(),
         distribution: None,
         session_limit: None,
