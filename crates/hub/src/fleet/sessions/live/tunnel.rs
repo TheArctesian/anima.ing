@@ -1,8 +1,14 @@
+use std::net::IpAddr;
+
 use tokio::sync::watch;
 
 use super::Live;
 use crate::{
-    fleet::sessions::{end::Actor, model::EndReason},
+    fleet::sessions::{
+        end::Actor,
+        model::EndReason,
+        quality::{ClientReport, GatewayLag, QualityNumbers},
+    },
     ids::SessionId,
 };
 
@@ -33,6 +39,24 @@ impl Tunnel {
         &self.live
     }
 
+    /// The session reaches its device through the link, at `address` (HMD-048, RA-067).
+    pub(in crate::fleet::sessions) fn through_link(&self, address: IpAddr) {
+        self.live.quality.through_link(self.session, address);
+    }
+
+    pub(in crate::fleet::sessions) fn hear_client(&self, report: ClientReport) {
+        self.live.quality.hear_client(self.session, report);
+    }
+
+    pub(in crate::fleet::sessions) fn hear_gateway(&self, lag: GatewayLag) {
+        self.live.quality.hear_gateway(self.session, lag);
+    }
+
+    /// The mean of each number heard so far (CMD-043); `None` when nothing was heard.
+    pub(in crate::fleet::sessions) fn quality_summary(&self) -> Option<QualityNumbers> {
+        self.live.quality.summary(self.session)
+    }
+
     /// Cancel safe. A closed channel means the hub's state is being torn down, which is a shutdown.
     pub async fn ended(&mut self) -> EndCause {
         loop {
@@ -51,6 +75,7 @@ impl Tunnel {
 
 impl Drop for Tunnel {
     fn drop(&mut self) {
+        self.live.quality.forget(self.session);
         let mut state = self.live.state();
         if state
             .tunnels

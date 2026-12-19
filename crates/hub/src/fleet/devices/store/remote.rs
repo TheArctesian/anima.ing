@@ -13,7 +13,8 @@ use crate::{
         model::Site,
         records::{self, DeviceRow, to_devices, to_site},
         remote::{
-            MetricsSource, RdpSettings, RemoteAccess, RemoteChange, TransferPolicy, VncSettings,
+            MetricsSource, QualityPreset, RdpSettings, RemoteAccess, RemoteChange, TransferPolicy,
+            VncSettings,
         },
     },
     ids::{DeviceId, SiteId},
@@ -28,12 +29,13 @@ pub(in crate::fleet::devices) async fn write_new(
     write_vnc(conn, id, &remote.vnc).await?;
     sqlx::query(
         "UPDATE devices.devices SET mac_address = $2::text::macaddr, metrics_source = $3, \
-                session_limit = $4 WHERE id = $1",
+                session_limit = $4, quality_preset = $5 WHERE id = $1",
     )
     .bind(id)
     .bind(remote.mac_address.map(|mac| mac.to_string()))
     .bind(remote.metrics_source.as_str())
     .bind(remote.session_limit.map(|limit| i32::from(limit.get())))
+    .bind(remote.quality_preset.as_str())
     .execute(&mut *conn)
     .await?;
     write_transfer(conn, id, remote.transfer).await
@@ -61,7 +63,8 @@ pub(in crate::fleet::devices) async fn write_change(
         "UPDATE devices.devices SET \
             mac_address = CASE WHEN $2 THEN $3::text::macaddr ELSE mac_address END, \
             metrics_source = COALESCE($4, metrics_source), \
-            session_limit = CASE WHEN $5 THEN $6 ELSE session_limit END WHERE id = $1",
+            session_limit = CASE WHEN $5 THEN $6 ELSE session_limit END, \
+            quality_preset = COALESCE($7, quality_preset) WHERE id = $1",
     )
     .bind(id)
     .bind(change.mac_address.is_some())
@@ -74,6 +77,7 @@ pub(in crate::fleet::devices) async fn write_change(
             .flatten()
             .map(|limit| i32::from(limit.get())),
     )
+    .bind(change.quality_preset.map(QualityPreset::as_str))
     .execute(conn)
     .await?;
     Ok(())

@@ -6,6 +6,7 @@ mod joining;
 mod pacing;
 mod palette;
 mod picture;
+mod preset;
 
 use base64::Engine as _;
 use guac_protocol::Instruction;
@@ -13,6 +14,7 @@ use guac_protocol::Instruction;
 use crate::screen::{Area, Changes, Moved, OutsideScreen, Screen};
 pub use pacing::{Lag, Next, Pace, Pacing};
 use picture::Picture;
+pub use preset::Preset;
 
 /// `GUAC_COMP_OVER`: draw over what the layer holds.
 const OVER: &str = "14";
@@ -25,9 +27,11 @@ const IMAGE_STREAM: &str = "0";
 const BLOB_BYTES: usize = 6048;
 
 /// Which image formats the client draws, from its `image` instruction; every client draws PNG.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// The session's [`Preset`] sets the JPEG quality and may take JPEG away.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Formats {
     pub jpeg: bool,
+    pub jpeg_quality: u8,
 }
 
 /// Why a frame was not made.

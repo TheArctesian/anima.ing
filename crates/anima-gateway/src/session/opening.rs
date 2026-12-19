@@ -9,7 +9,7 @@ use zeroize::{Zeroize, Zeroizing};
 
 use super::hub::Hub;
 use super::{Ended, Settings, status};
-use crate::frames::Formats;
+use crate::frames::{Formats, Preset};
 use crate::handshake::{
     self, Credential, Handshake, Opening, Prompt, PromptStep, Refused, Secret, Step,
 };
@@ -28,6 +28,7 @@ pub(super) struct Allowed {
     /// The client's clipboard may go to the device (RA-033).
     pub(super) paste: bool,
     pub(super) formats: Formats,
+    pub(super) preset: Preset,
     /// The client's view, in pixels.
     pub(super) view: (usize, usize),
 }
@@ -38,6 +39,7 @@ impl From<&Opening> for Allowed {
             copy: opening.copy,
             paste: opening.paste,
             formats: opening.formats,
+            preset: opening.preset,
             view: opening.view,
         }
     }

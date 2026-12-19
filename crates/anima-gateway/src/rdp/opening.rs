@@ -19,6 +19,7 @@ use tokio::net::TcpStream;
 use tokio_rustls::client::TlsStream;
 
 use super::clipboard::ClipboardNotes;
+use crate::frames::Preset;
 use crate::handshake::{Certificate, Security};
 
 /// The US keyboard, the layout of the key table (`keys`).
@@ -49,6 +50,8 @@ pub struct Wanted<'a> {
     pub security: Security,
     pub certificate: Certificate,
     pub size: (u16, u16),
+    /// Which visual effects the device draws (RA-069).
+    pub preset: Preset,
 }
 
 pub struct Opened {
@@ -157,6 +160,25 @@ fn public_key(certificate: &[u8]) -> Option<Vec<u8>> {
     Some(parsed.public_key().subject_public_key.data.to_vec())
 }
 
+/// The visual effects the device draws for `preset` (RA-069): Balanced keeps `IronRDP`'s defaults
+/// (no window drag or menu animation, with font smoothing), Low draws none, Lossless draws each.
+#[must_use]
+pub fn effects(preset: Preset) -> PerformanceFlags {
+    let still = PerformanceFlags::DISABLE_WALLPAPER
+        | PerformanceFlags::DISABLE_FULLWINDOWDRAG
+        | PerformanceFlags::DISABLE_MENUANIMATIONS;
+    let sharp =
+        PerformanceFlags::ENABLE_FONT_SMOOTHING | PerformanceFlags::ENABLE_DESKTOP_COMPOSITION;
+    match preset {
+        Preset::Low => {
+            still | PerformanceFlags::DISABLE_THEMING | PerformanceFlags::DISABLE_CURSOR_SHADOW
+        }
+        Preset::Balanced => PerformanceFlags::default(),
+        Preset::Sharp => still | sharp,
+        Preset::Lossless => sharp,
+    }
+}
+
 fn config(wanted: &Wanted<'_>) -> Config {
     let (width, height) = wanted.size;
     Config {
@@ -198,7 +220,7 @@ fn config(wanted: &Wanted<'_>) -> Config {
         autologon: !wanted.username.is_empty(),
         enable_audio_playback: false,
         enable_audio_capture: false,
-        performance_flags: PerformanceFlags::default(),
+        performance_flags: effects(wanted.preset),
         license_cache: None,
         timezone_info: TimezoneInfo::default(),
         compression_type: None,

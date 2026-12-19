@@ -4,6 +4,10 @@
   import KeysMenu from '../menu/KeysMenu.svelte';
   import type { DisplayChoices, SessionTunnel } from '../../tunnel/guacamole/tunnel';
   import Notice from '../pane/Notice.svelte';
+  import { SessionQuality, type QualitySession } from './quality/quality.svelte';
+  import QualityButton from './quality/QualityButton.svelte';
+  import QualityNotice from './quality/QualityNotice.svelte';
+  import { useQualityPort } from '../../quality/api';
   import TouchText from './touch/TouchText.svelte';
 
   interface Props {
@@ -36,9 +40,17 @@
     onopenviewer?: ((button: HTMLElement) => void) | undefined;
     onpaste: () => void;
     ondismiss: () => void;
+    /** The open session, for its quality numbers (RA-067) and their notices (RA-070, TRL-005). */
+    session?: QualitySession | undefined;
   }
 
-  const { deviceName, onback, docked = false, typing, ready, policy, pasteOff, notice, fit, touchFit = false, vnc, displays, switching = false, selectDisplay, onkeys, onopenviewer, onpaste, ondismiss }: Props = $props();
+  const { deviceName, onback, docked = false, typing, ready, policy, pasteOff, notice, fit, touchFit = false, vnc, displays, switching = false, selectDisplay, onkeys, onopenviewer, onpaste, ondismiss, session }: Props = $props();
+  const quality = new SessionQuality();
+  const port = useQualityPort();
+  // The stage of a session changes often; the quality follows only a new session or a new tunnel.
+  const sessionId = $derived(session?.sessionId);
+  const feed = $derived(session?.tunnel.quality);
+  $effect(() => (sessionId === undefined ? undefined : quality.follow({ sessionId, tunnel: { quality: feed } }, port)));
 </script>
 
 <div class="toolbar" class:docked>
@@ -80,12 +92,17 @@
     <span class="display-status" title="The remote session did not report its monitor layout.">Display layout unavailable</span>
   {/if}
   {#if typing !== undefined}<TouchText client={typing} />{/if}
+  {#if !docked && session !== undefined}<QualityButton {quality} />{/if}
   {#if !docked}<span class="device">{deviceName}</span>{/if}
   {#if !docked && ready && policy !== undefined}<span class="policy" data-policy title={policy}>{policy}</span>{/if}
   <!-- Notices lie over the toolbar row, which has a fixed height, so the display never moves for them (MOT-007). -->
   {#if notice !== undefined}
     <div class="cover">
       <Notice text={notice} {ondismiss} />
+    </div>
+  {:else if session !== undefined && quality.notice !== undefined}
+    <div class="cover">
+      <QualityNotice {quality} />
     </div>
   {/if}
 </div>

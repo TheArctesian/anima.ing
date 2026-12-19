@@ -15,7 +15,7 @@
   import { keyFilter, type KeyCombination, type KeyFilter } from '../guacamole/keys';
   import { REMOTE_CONFLICT, SessionConnection, progressOf, type Stage } from '../session.svelte';
   import type { RemoteStart } from '../start';
-  import { clipboardRules, NO_CLIPBOARD } from '../clipboard/clipboard';
+  import { clipboardRules, COPY_FAILED, NO_CLIPBOARD, PASTE_REFUSED, REMOTE_PASTE_FAILED } from '../clipboard/clipboard';
   import ConnectionPanel from '../steps/ConnectionPanel.svelte';
   import { playStartFeedback } from '../steps/feedback.svelte';
   import { displayScale, fillDisplay } from './fit';
@@ -50,10 +50,6 @@
   }
 
   const { device, protocol, viewOnly = false, onopenviewer, start, api, visible, focused, onback, onended, onclient }: Props = $props();
-  /** Fixed texts of the clipboard notices; never the clipboard's content (LOG-007). */
-  const COPY_FAILED = 'Could not copy to your clipboard.';
-  const PASTE_FAILED = 'Could not read your clipboard. Allow access, or use Paste in the Keys menu.';
-  const PASTE_REFUSED = 'Paste to the device is off. Nothing sent.';
 
   const connection = new SessionConnection<SessionTunnel, GuacamoleState>(
     (display, events) => start(display, events),
@@ -148,7 +144,7 @@
         paneElement?.focus({ preventScroll: true });
       },
       () => {
-        notice = PASTE_FAILED;
+        notice = REMOTE_PASTE_FAILED;
       },
     );
   }
@@ -263,6 +259,7 @@
     onkeys={viewOnly ? undefined : sendKeys}
     onpaste={pasteFromClipboard}
     ondismiss={() => (notice = undefined)}
+    session={stage.kind === 'open' ? stage : undefined}
   />
 {/snippet}
 

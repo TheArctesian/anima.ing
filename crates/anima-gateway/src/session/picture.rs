@@ -7,7 +7,7 @@ use tokio::time::Instant;
 use super::hub::Hub;
 use super::opening::{Allowed, refuse};
 use super::{Ended, status};
-use crate::frames::{self, Formats, Next, Pace, Pacing};
+use crate::frames::{self, Formats, Next, Pace, Pacing, Preset};
 use crate::screen::{Area, BadSize, Screen};
 use crate::view::View;
 
@@ -15,7 +15,11 @@ pub(super) struct Picture {
     pub(super) screen: Screen,
     view: View,
     pacing: Pacing,
+    /// What the client draws, and the formats of the pictures: those narrowed by the preset.
+    client: Formats,
     formats: Formats,
+    /// The gateway's own limits of the frames, before the preset (RA-069).
+    pace: Pace,
     started: Instant,
     after_frame: Option<Instruction>,
 }
@@ -30,8 +34,10 @@ impl Picture {
         Ok(Self {
             view: View::new(&screen, allowed.view),
             screen,
-            pacing: Pacing::new(pace),
-            formats: allowed.formats,
+            pacing: Pacing::new(allowed.preset.pace(pace)),
+            client: allowed.formats,
+            formats: allowed.preset.formats(allowed.formats),
+            pace,
             started: Instant::now(),
             after_frame: None,
         })
@@ -47,6 +53,12 @@ impl Picture {
 
     pub(super) fn drawn(&mut self, timestamp: &str) {
         self.pacing.answered(timestamp, self.started.elapsed());
+    }
+
+    /// The client switched the preset (RA-069): the next frames take its formats and limits.
+    pub(super) fn set_preset(&mut self, preset: Preset) {
+        self.formats = preset.formats(self.client);
+        self.pacing.set_pace(preset.pace(self.pace));
     }
 
     pub(super) fn set_view(&mut self, view: (usize, usize)) {

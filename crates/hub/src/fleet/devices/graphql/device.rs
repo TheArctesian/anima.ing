@@ -27,7 +27,7 @@ use crate::{
         },
         devices::{
             DeviceWork, Distribution, Error, MetricsSource, Missing, OperatingSystem,
-            ScreenSharingSetup, SitesById, TransferPolicy,
+            QualityPreset, ScreenSharingSetup, SitesById, TransferPolicy,
             model::{Device, Site},
             warnings::{AccessWarning, access_warnings},
         },
@@ -353,6 +353,11 @@ impl Device {
 
     async fn transfer(&self) -> TransferPolicy {
         self.transfer
+    }
+
+    /// The quality preset of its remote display sessions (RA-069).
+    async fn quality_preset(&self) -> QualityPreset {
+        self.quality_preset
     }
 
     /// The weak settings the client marks with a badge, from the saved settings (RA-020).

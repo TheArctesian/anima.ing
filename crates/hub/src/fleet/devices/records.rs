@@ -52,6 +52,7 @@ pub(super) struct RemoteRow {
     mac_address: Option<String>,
     metrics_source: String,
     session_limit: Option<i32>,
+    quality_preset: String,
     transfer_upload: bool,
     transfer_download: bool,
     transfer_copy: bool,
@@ -103,6 +104,7 @@ impl TryFrom<RemoteRow> for RemoteAccess {
                 .map_err(decode)?,
             metrics_source: row.metrics_source.parse().map_err(decode)?,
             session_limit: session_limit(row.session_limit)?,
+            quality_preset: row.quality_preset.parse().map_err(decode)?,
             transfer: TransferPolicy {
                 upload: row.transfer_upload,
                 download: row.transfer_download,
@@ -139,6 +141,7 @@ impl TryFrom<DeviceRow> for Device {
             mac_address: remote.mac_address,
             metrics_source: remote.metrics_source,
             session_limit: remote.session_limit,
+            quality_preset: remote.quality_preset,
             transfer: remote.transfer,
             distribution: row.distribution.as_deref().map(distribution).transpose()?,
             created_at: row.created_at,

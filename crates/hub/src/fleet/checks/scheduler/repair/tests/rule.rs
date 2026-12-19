@@ -13,8 +13,8 @@ use crate::{
             store::repairs::Facts,
         },
         devices::{
-            Device, MetricsSource, OperatingSystem, RdpSettings, SshAuth, SshSettings,
-            TransferPolicy, VncSettings,
+            Device, MetricsSource, OperatingSystem, QualityPreset, RdpSettings, SshAuth,
+            SshSettings, TransferPolicy, VncSettings,
         },
     },
     status::Status,
@@ -67,6 +67,7 @@ fn device(ssh_enabled: bool, port: u16) -> Device {
         metrics_source: MetricsSource::default(),
         distribution: None,
         session_limit: None,
+        quality_preset: QualityPreset::default(),
         transfer: TransferPolicy::default(),
         created_at: at,
         updated_at: at,

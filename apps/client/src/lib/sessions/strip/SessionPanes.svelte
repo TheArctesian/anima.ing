@@ -2,8 +2,10 @@
   import type { SessionsApi } from '../api';
   import { isIPad, isMobile } from '$lib/platform/mobile';
   import { overlayCovers } from '$lib/overlay/overlay.svelte';
+  import { useHub } from '$lib/hub/context';
   import { useSessions } from '../sessions.svelte';
   import { openScreen } from '../screen/screen';
+  import { provideQualityPort, qualityPort } from '../quality/api';
   import RemoteView from '../view/remote/RemoteView.svelte';
   import SessionView from '../view/SessionView.svelte';
   import WebTab from '$lib/web-interfaces/tab/WebTab.svelte';
@@ -12,6 +14,8 @@
   const { api }: { api: Pick<SessionsApi, 'endSession' | 'testConnection' | 'acceptHostKey' | 'acceptServerCertificate' | 'setCredential'> } = $props();
 
   const sessions = useSessions();
+  // Each remote pane asks the hub for the path of its session (RA-067, TRL-005).
+  provideQualityPort(qualityPort(useHub()));
   /** A remote desktop on a phone or a tablet takes the whole screen, in each orientation; Back returns to the pages. */
   const touch = isMobile(navigator);
   const touchLayout = isIPad(navigator) ? 'tablet' : 'phone';

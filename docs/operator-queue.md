@@ -230,7 +230,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (440)
+## 4. Checks that only the operator can do (443)
 
 | Check | What |
 | --- | --- |
@@ -638,6 +638,9 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-464 | The hub reads, checks and keeps a published daemon release (U6-hub) |
 | HT-470 | The updates of machines in the client on a real hub (U7) |
 | HT-471 | The VM trials of U6-daemon and U28 again, on the code of the final pass of U11 |
+| HT-NEW-sessionquality | The quality numbers of a session on a direct and on a relayed path (RA-067, TRL-005) |
+| HT-NEW-unstablenotice | The notice "connection unstable" on a real slow network (RA-070) |
+| HT-NEW-qualitypreset | The quality presets of a device, and Low during a session (RA-069, RA-070) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |
