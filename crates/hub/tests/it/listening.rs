@@ -2,6 +2,7 @@
 
 mod bundled;
 mod served;
+mod way_back;
 
 pub(crate) use bundled::postgres_folder;
 
