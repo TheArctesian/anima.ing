@@ -5,7 +5,7 @@ services:
       SEARXNG_SECRET: ${SEARXNG_SECRET}
       SEARXNG_BASE_URL: ${SEARXNG_BASE_URL:-http://localhost:8888/}
       SEARXNG_VALKEY_URL: valkey://valkey:6379/0
-    restart: always
+    restart: unless-stopped
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -33,7 +33,7 @@ services:
   valkey:
     image: docker.io/valkey/valkey@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
     command: valkey-server --save 300 1 --save 60 1000 --loglevel warning
-    restart: always
+    restart: unless-stopped
     security_opt:
       - no-new-privileges:true
     cap_drop:

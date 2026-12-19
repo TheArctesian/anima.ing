@@ -127,6 +127,22 @@ fn host_047_searxng_reaches_its_own_valkey_and_has_no_proxy() {
 }
 
 #[test]
+fn host_002_each_searxng_service_stays_stopped_when_docker_restarts() {
+    let document = checked(&searxng()).document;
+    let policies: Vec<(&str, Option<&str>)> = services(&document)
+        .iter()
+        .map(|(name, service)| (name.as_str(), service.get("restart").and_then(Node::text)))
+        .collect();
+    assert_eq!(
+        policies,
+        [
+            ("core", Some("unless-stopped")),
+            ("valkey", Some("unless-stopped"))
+        ]
+    );
+}
+
+#[test]
 fn sf_225_the_secret_key_of_searxng_is_made_at_the_install() {
     let recipe = searxng();
     assert_eq!(entry(&recipe).anima.generated, ["SEARXNG_SECRET"]);
