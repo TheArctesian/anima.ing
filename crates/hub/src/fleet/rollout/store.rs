@@ -11,8 +11,8 @@ pub use machines::{
 };
 pub use releases::{Held, held, needed, replace};
 pub use rollouts::{
-    Begun, Mark, Opening, Recorded as RecordedRollout, StepMark, begin, by_id, ever_started, mark,
-    mark_step, newest,
+    Begun, Mark, Opening, Recorded as RecordedRollout, StepMark, any_open, begin, by_id,
+    ever_started, mark, mark_step, newest,
 };
 pub use setting::{Automatically, Fault, HostRead, Setting, read, write, write_read};
 

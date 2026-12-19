@@ -1,5 +1,5 @@
-use super::{NEW, OLD, machine, release, version, with_said};
-use crate::fleet::rollout::{LeftOut, Reach, Release, Target, place};
+use super::{NEW, OLD, device, machine, release, version, with_said};
+use crate::fleet::rollout::{LeftOut, Reach, Release, Target, left_out, place};
 
 fn placed(machine: &super::Machine) -> Result<(), LeftOut> {
     place(machine, version(NEW), &[release(NEW, "0.1.0")])
@@ -71,5 +71,25 @@ fn a_machine_that_has_the_version_or_a_higher_one_is_left_out() {
     assert_eq!(
         place(&machine(2), version(OLD), &[release(OLD, "0.1.0")]),
         Err(LeftOut::UpToDate)
+    );
+}
+
+#[test]
+fn od_w72_the_machines_left_out_are_those_that_place_refuses_with_its_reason_in_their_order() {
+    let mut held = machine(1);
+    held.held = true;
+    let mut ended = machine(3);
+    ended.reach = Reach::TokenEnded;
+    let mut current = machine(4);
+    current.installed = Some(version(NEW));
+    let machines = [held, machine(2), ended, current];
+    let releases = [release(NEW, "0.1.0")];
+    assert_eq!(
+        left_out(&machines, version(NEW), &releases),
+        [
+            (device(1), LeftOut::Held),
+            (device(3), LeftOut::EnrolAgain),
+            (device(4), LeftOut::UpToDate),
+        ]
     );
 }

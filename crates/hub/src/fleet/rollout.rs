@@ -53,13 +53,13 @@ impl Error {
 
 pub use aim::{AGAIN_FOR, Again, Aiming, Phase, Planned, again_spent, aiming, try_text};
 pub use instruction::{Aim, Instruction, instruction};
-pub use membership::{LeftOut, place};
+pub use membership::{LeftOut, left_out, place};
 pub use model::{Cause, Machine, Outcome, Reach, Release, Said, Target, Try};
 pub use path::next_hop;
 pub use progress::{Next, Pace, Rollout, Standing, Step, next, standing};
 pub use said::{said, target_named};
 pub use state::{Aimed, State, state};
-pub use steps::{first_machine, planned_steps, step_size, steps};
+pub use steps::{Refusal, first_machine, planned_steps, press, step_size, steps};
 /// What a push keeps of a batch, the machine that the update routes read, and the "Try again" that
 /// a request of the record spends (K8 Sections 8.1, 8.3; ROL-032).
 pub use store::{Arrival, machine as recorded_machine, spend_again};

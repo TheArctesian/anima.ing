@@ -79,3 +79,41 @@ pub fn planned_steps(
     }
     Some(all)
 }
+
+/// Why a press of `version` with a first machine keeps no rollout (ROL-022, ROL-025).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refusal {
+    /// The hub holds no checked release of the version.
+    NoRelease,
+    /// No machine can take the release now: none is included, or none of them can be first.
+    NoMachine,
+    /// The chosen first machine is not included, or it is the computer of the hub while another
+    /// machine is; the hub could choose one (R-908 item 2).
+    FirstMachine,
+}
+
+/// The steps that a press of `version` with `first` keeps: `startRollout` and the read of the
+/// planned steps both take them from here, so the two agree (OD-W72).
+///
+/// # Errors
+///
+/// The [`Refusal`] of the press.
+pub fn press(
+    machines: &[Machine],
+    version: Version,
+    held: &[Release],
+    first: Option<DeviceId>,
+) -> Result<Vec<Vec<DeviceId>>, Refusal> {
+    if !held.iter().any(|release| release.version == version) {
+        return Err(Refusal::NoRelease);
+    }
+    if let Some(all) = planned_steps(machines, version, held, first) {
+        return Ok(all);
+    }
+    let hub_chooses = first.is_some() && planned_steps(machines, version, held, None).is_some();
+    Err(if hub_chooses {
+        Refusal::FirstMachine
+    } else {
+        Refusal::NoMachine
+    })
+}
