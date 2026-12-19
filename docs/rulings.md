@@ -9843,3 +9843,27 @@ merge.
    8.3 is approved, as recommended. The hub also gives a device whose newest batch has no `update` member the release that
    it would tell that device, never lower than its `daemonVersion` (ROL-012). The release is signed and checked as each
    other release. The hub side of the change lands with U6-hub.
+## R-910 — No AWS, Azure or Google Cloud: "fuck big tech"
+
+Operator, 2026-12-18, first-hand in a coding session about the providers of the model gateway. The session had shown
+that the gateway already takes an OpenAI-compatible upstream with a key (MGW-007), that hosted AI through DeepInfra waits
+for OD-OFR4, and that Amazon Bedrock and Azure AI Foundry each need a sign-in of their own. The operator wrote: "can also
+start to implement bedrock or azure foundry tho i would rather stay with maybe digital ocean cuz fuck big tech". Then:
+"would like the decision for not using aws azure or gcp ducktailed with the words "fuck big tech"".
+
+The rule, in the words of the operator: **fuck big tech.**
+
+- Anima.ing uses no service of Amazon Web Services, Microsoft Azure or Google Cloud as a supplier. This includes their
+  model services: Amazon Bedrock, Azure AI Foundry and Google Vertex AI. The inference gateway of the pool (OFR-031 to
+  OFR-041) sends no request to one of them.
+- Before this ruling, the rule was only in the text of [cloud-machines.md](proposals/cloud-machines.md) ("not to be
+  suppliers", operator, 2026-11-20) and in single decisions (R-613 for the release hosts, R-901 for the status page).
+  R-614 found that no list of providers excluded them. This ruling is that list. Each later decision about a supplier
+  applies it.
+
+Not decided here:
+
+- OD-OFR4, the subprocessors of a supplier, stays open. On 2026-12-18 the session found that the subprocessor list of
+  DigitalOcean (updated 2025-11-21) also names Amazon Web Services for data hosting, as the page of DeepInfra
+  (2024-09-06) does. On both, a request for a Claude or GPT model goes on to Anthropic or OpenAI.
+- Whether the hub offers Bedrock or Azure AI Foundry as an upstream for a key that a person brings.
