@@ -13411,7 +13411,7 @@ Use an x86-64 Linux computer with KVM (the trials ran on framework), the disposa
 ## HT-NEW-cloudplaces — The cloud places of a catalogue application with a real Anima.ing account (H195, H196)
 
 Status: Open. Tasks H195 and H196 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-060,
-HOST-061, R-911.
+HOST-061, R-912.
 
 What is built: `anima catalogue cloud ENTRY` and the MCP tool `anima_catalogue_cloud` (tool set `cloud`) in
 `crates/anima-cli/src/catalogue/cloud.rs`; the command `cloud_hub_apps` of the desktop shell

@@ -1,4 +1,4 @@
-//! The order of the cloud places of an entry (HOST-061, R-911): your hardware, then a connected
+//! The order of the cloud places of an entry (HOST-061, R-912): your hardware, then a connected
 //! cloud account, then Anima Cloud. An offer that cannot take the entry is left out with its
 //! reason.
 
@@ -105,7 +105,7 @@ fn refusal(offer: &Offer, needs: Needs, licence: Licence) -> Option<&'static str
     }
 }
 
-/// The places of `entry` in the checked discovery `page`, in the order of R-911. An offer that
+/// The places of `entry` in the checked discovery `page`, in the order of R-912. An offer that
 /// does not parse is left out of both lists, as the cloud read already refused a page that
 /// breaks the contract.
 #[must_use]

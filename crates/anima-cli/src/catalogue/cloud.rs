@@ -50,7 +50,7 @@ fn licence_of(entry: &Entry) -> Licence {
 }
 
 impl CloudArgs {
-    /// Prints the places in the order of R-911, each offer that is left out with its reason, and
+    /// Prints the places in the order of R-912, each offer that is left out with its reason, and
     /// why no order is possible.
     ///
     /// # Errors

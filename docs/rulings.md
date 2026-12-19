@@ -9868,7 +9868,7 @@ Not decided here:
   (2024-09-06) does. On both, a request for a Claude or GPT model goes on to Anthropic or OpenAI.
 - Whether the hub offers Bedrock or Azure AI Foundry as an upstream for a key that a person brings.
 
-## R-911 — Catalogue applications that no machine can run: your hardware, then a connected cloud, then Anima Cloud
+## R-912 — Catalogue applications that no machine can run: your hardware, then a connected cloud, then Anima Cloud
 
 Operator, 2026-12-18, first-hand in a coding session about applications that use language models in the catalogue.
 The session had compared the stores of Umbrel, CasaOS, Runtipi, TrueNAS, Coolify, Dokploy and YunoHost, and found

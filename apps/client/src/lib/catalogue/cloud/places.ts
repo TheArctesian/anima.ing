@@ -46,7 +46,7 @@ export const ORDER_REASON = 'Ordering a machine for an application is not built 
 export const NOT_ALLOWED = 'The licence of this application does not allow paid hosting.';
 export const NOT_READ = 'Nobody read the licence of this application, so Anima Cloud does not offer it.';
 
-/** R-911: your hardware, then a connected cloud account, then Anima Cloud. */
+/** R-912: your hardware, then a connected cloud account, then Anima Cloud. */
 const GROUPS: readonly { readonly model: CloudOffer['model']; readonly label: string }[] = [
   { model: 'owned', label: 'Your hardware' },
   { model: 'byoc', label: 'Connected cloud' },
