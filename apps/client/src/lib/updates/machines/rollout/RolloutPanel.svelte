@@ -2,23 +2,24 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import type { HubError, HubResult } from '$lib/hub/hub';
-  import type { Machine, Rollout, UpdateWindow } from '../api';
+  import type { Machine, Rollout, UpdateSetting } from '../api';
   import { allowed, nextStepLine, rolloutStateWords, startedBy, stepViews, stoppedLine, summaryLine } from './rollout';
 
   interface Props {
     rollout: Rollout;
     machines: readonly Machine[];
-    updateWindow: UpdateWindow | null;
+    /** "Update automatically" and its window, which hold the next step of an automatic rollout (ROL-048, OD-W74). */
+    setting: UpdateSetting;
     now: Date;
     pause: (id: string, paused: boolean) => Promise<HubResult<Rollout>>;
     stop: (id: string) => Promise<HubResult<Rollout>>;
     rollBack: (id: string) => Promise<HubResult<Rollout>>;
   }
 
-  const { rollout, machines, updateWindow, now, pause, stop, rollBack }: Props = $props();
+  const { rollout, machines, setting, now, pause, stop, rollBack }: Props = $props();
   const buttons = $derived(allowed(rollout));
   const steps = $derived(stepViews(rollout, machines));
-  const next = $derived(nextStepLine(rollout, now, updateWindow));
+  const next = $derived(nextStepLine(rollout, now, setting));
   const stopped = $derived(stoppedLine(rollout, machines));
   const ended = $derived(rollout.state === 'FINISHED' || rollout.state === 'ROLLED_BACK');
   let confirming = $state<'stop' | 'roll back' | null>(null);

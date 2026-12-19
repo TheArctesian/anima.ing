@@ -19,6 +19,9 @@
 # types from Section 12 of K12 into this file.
 # R-786 (operator, 2026-12-09; CON-001) adds hardwareProfiles and HardwareProfile (OD-AOS17 A of
 # docs/proposals/spare-computer-os.md, AOS-051). There is no mutation.
+# R-905 (operator, 2026-12-17; OD-AOS19; CON-001) adds DeviceOsUpdate and its types, Device.osUpdate,
+# Device.expectedOfflineUntil, Device.osUpdateHistory, osUpdateFleet and the actions AUTOMATIC_ON and AUTOMATIC_OFF
+# (Section 18.2 of docs/proposals/spare-computer-os.md; AOS-026, AOS-034, AOS-046; task OS5-A7).
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -676,6 +679,7 @@ type DeviceUpdate {
 
 "The setting \"Update automatically\" (ROL-046). MACHINES_AND_HUB also updates the hub when stage C is built (R-895); today it acts as MACHINES."
 enum UpdateAutomatically {
+  "The hub starts no rollout by itself, and an open automatic rollout starts no new step; its started step ends as it would, and it goes on in its window when the setting is on again (OD-W74). A rollout that a person started is not held."
   OFF
   MACHINES
   MACHINES_AND_HUB
@@ -793,6 +797,67 @@ type Updates {
   setting: UpdateSetting!
   "Null before the first read, and when the hub has no folder for releases (ANIMA_RELEASE_STORE)."
   releaseHost: ReleaseHostRead
+}
+
+"Why startRollout would refuse a plan now (OD-W72)."
+enum RolloutPlanRefusal {
+  "The hub holds no checked release of the version."
+  NO_RELEASE
+  "No machine can take the release now: none is included, or none of them can be first (ROL-025)."
+  NO_MACHINE
+  "The chosen first machine is not one that the rollout includes, or it is the hub's own computer while another machine is included; the hub could choose one (ROL-025, R-908 item 2)."
+  FIRST_MACHINE
+  "A rollout is in progress: one runs at a time (ROL-022)."
+  IN_PROGRESS
+}
+
+"Why a rollout leaves a machine out, in the order of the states of K8 Section 8.4 (ROL-028, ROL-043, ROL-044)."
+enum RolloutLeftOutReason {
+  "The daemon token ended (MET-013, ROL-043)."
+  ENROL_AGAIN
+  "The newest batch had no update member: the daemon cannot update itself (ROL-044)."
+  MANUAL_INSTALLATION
+  "Updates are set off at the machine (ROL-028)."
+  SET_OFF
+  "The operator holds the machine (ROL-028)."
+  HELD
+  "The hub holds no release of the version for the target of the machine, or does not know the version of the machine."
+  NO_RELEASE
+  "The machine has the version or a higher one."
+  UP_TO_DATE
+}
+
+"One machine of a planned step, as startRollout reads it now."
+type RolloutPlanMachine {
+  deviceId: ID!
+  deviceName: String!
+  "False when the hub has no batch of the machine in the last 30 seconds: it updates when it connects (ROL-039, ROL-040)."
+  connected: Boolean!
+  "True for the hub's own computer, a device of kind hub: it goes alone in the last step and is never first (R-908 item 2)."
+  hubComputer: Boolean!
+}
+
+"One planned step (ROL-023)."
+type RolloutPlanStep {
+  machines: [RolloutPlanMachine!]!
+}
+
+"A machine that a rollout of the version leaves out, and why."
+type RolloutLeftOut {
+  deviceId: ID!
+  deviceName: String!
+  reason: RolloutLeftOutReason!
+}
+
+"The steps that startRollout would keep now for a version and a first machine (OD-W72; ROL-023, ROL-025, R-908 item 2)."
+type RolloutPlan {
+  version: String!
+  "In order: the first machine alone, then steps of at most a quarter of the machines, and the hub's own computer alone in the last step. Empty when refusal is set."
+  steps: [RolloutPlanStep!]!
+  "Each machine that the rollout leaves out."
+  leftOut: [RolloutLeftOut!]!
+  "Null when startRollout would keep these steps now."
+  refusal: RolloutPlanRefusal
 }
 
 "What a device's daemon says about its own program in its last batch (R-897, ROL-051, K8 Section 4). Text from the device, held to fixed forms."
@@ -994,6 +1059,13 @@ type Device {
   daemonNeed: DaemonNeed
   "The update of the device's daemon (K8 Section 8.4); null unless the source is DAEMON (R-900)."
   update: DeviceUpdate
+  # fleet/os_updates (R-905; AOS-034, AOS-046)
+  "The newest report of the device's Anima OS updater (K8 Section 4 osUpdate); null unless the source is DAEMON and the newest batch of its daemon had one."
+  osUpdate: DeviceOsUpdate
+  "The deadline of the restart notice of osUpdate while it is after the hub's clock and no batch came for the stale time of MET-018 (30 seconds): the device is Expected offline until then (AOS-046, MW-005, DEV-006, NOT-010). Null otherwise."
+  expectedOfflineUntil: DateTime
+  "The update history of the device's Anima OS, newest first (AOS-034). first is 1 to 100. Empty for a device with none."
+  osUpdateHistory(first: Int! = 20): [OsUpdateHistoryEntry!]!
   "The confirmed and the waiting key of the device's daemon, the confirmed key first; empty unless the source is DAEMON (K10 Section 15.10)."
   deviceKeys: [DeviceKey!]!
   # work/jobs (USE-004, ROU-006; R-756)
@@ -6650,6 +6722,8 @@ type Query {
   managedWorkspaceRequest(request: ID!): JSON
   managedCodeCommand(request: ID!): JSON
   deviceOsUpdate(deviceId: ID!): JSON!
+  "The devices whose daemon's newest batch had an Anima OS report, by name, with the releases of the fleet (R-905, AOS-034). Any token."
+  osUpdateFleet: OsUpdateFleet!
   agentThreads(device: ID, program: String, project: String, state: String, first: Int! = 50, after: String): AgentThreadPage!
   agentThread(id: ID!): AgentThreadSnapshot
   "Each bot of Code of the hub, by name (THR-261). Any token."
@@ -6719,6 +6793,8 @@ type Query {
   # fleet/rollout (R-900 item 3; task U6-hub)
   "The Updates group of the daemons of this hub (ROL-006, ROL-046, ROL-051). Open to a read key."
   updates: Updates!
+  "The steps that startRollout(version, firstDeviceId) would keep now, the machines that it leaves out, and why it would refuse (OD-W72). It reads the machines and plans with the rule of startRollout, and it writes nothing; a start reads the machines again, so its steps differ when a machine changed meanwhile. VALIDATION for a version that is not MAJOR.MINOR.PATCH, NOT_FOUND for a firstDeviceId that is not an ID. Open to a read key."
+  rolloutPlan(version: String!, firstDeviceId: ID): RolloutPlan!
   builders: [Builder!]!
   "Up to `first` (1 to 1000) stored lines after sequence `after`, oldest first (BLD-048)."
   buildJobLog(id: ID!, after: Int, first: Int = 500): [BuildLogLine!]!
@@ -7610,6 +7686,7 @@ input UpdateOperationalKeyInput {
   expiresAt: DateTime
 }
 
+"AUTOMATIC_ON and AUTOMATIC_OFF run anima-os-update unattended on or off on the device, through the private update socket only (R-905, OS5-A2). They need no restart review."
 enum OsUpdateAction {
   CHECK
   DOWNLOAD
@@ -7617,6 +7694,121 @@ enum OsUpdateAction {
   ROLLBACK
   SCHEDULE
   CANCEL_WINDOW
+  AUTOMATIC_ON
+  AUTOMATIC_OFF
+}
+
+# fleet/os_updates (R-905; K8 Section 4 osUpdate; AOS-026, AOS-034, AOS-046; task OS5-A7)
+"The newest report of the Anima OS updater of a device. Fixed codes, releases and times only: never text from the device."
+type DeviceOsUpdate {
+  "The installed release: 14 digits, the UTC time of the release. Null when the image does not record it."
+  release: String
+  "The staged release; null when nothing waits."
+  staged: String
+  "Null when the device does not say."
+  channel: OsUpdateChannel
+  "The last check of the signed feed; null before the first or when the device does not say (AOS-034)."
+  checkedAt: DateTime
+  boot: OsBootState!
+  "False when the gate waited for the hub and no batch was accepted in the window; null when the gate did not wait for the hub (AOS-026)."
+  hubConfirmed: Boolean
+  "The result of the newest update."
+  last: OsUpdateOutcome
+  unattended: OsUnattended
+  "Present while the device restarts (AOS-046). Its deadline is at most 30 minutes after the batch that carried it."
+  restart: OsRestartNotice
+  "When the hub received the batch of this report."
+  receivedAt: DateTime!
+}
+
+enum OsUpdateChannel {
+  STABLE
+  PREVIEW
+  NIGHTLY
+}
+
+"CURRENT: the device started the newest system that passed its gate. FALLBACK: it started the previous system. UNKNOWN: the gate has not decided; never healthy (AOS-046)."
+enum OsBootState {
+  CURRENT
+  FALLBACK
+  UNKNOWN
+}
+
+type OsUpdateOutcome {
+  version: String!
+  result: OsUpdateResult!
+  "When the device reached the result, by its clock."
+  at: DateTime!
+}
+
+"REFUSED: the device refused the release, for example a withdrawn one (AOS-027). HELD: a quarantined release (OS5-A2). FAILED: a result that the hub does not know."
+enum OsUpdateResult {
+  CURRENT
+  ROLLED_BACK
+  REFUSED
+  HELD
+  FAILED
+}
+
+"Unattended activation (OS5-A2)."
+type OsUnattended {
+  "Whether the device restarts into a staged update with no person."
+  enabled: Boolean!
+  "The daily window in device time; null when the device does not say."
+  window: OsUpdateWindow
+  "What holds the restart, as kinds; empty: nothing; null: the device does not say."
+  waitingOn: [OsRestartHold!]
+}
+
+type OsUpdateWindow {
+  "HH:MM in device time."
+  start: String!
+  "1 to 1440."
+  minutes: Int!
+}
+
+enum OsRestartHold {
+  JOB
+  AGENT
+  BUILD
+  UPLOAD
+  CONTAINER
+  SESSION
+  RESERVATION
+  WINDOW
+  OTHER
+}
+
+type OsRestartNotice {
+  reason: OsRestartReason!
+  "The time by which the device expects to be back."
+  deadline: DateTime!
+}
+
+enum OsRestartReason {
+  UPDATE
+  PLANNED
+  SHUTDOWN
+}
+
+"One entry of the update history of a device (AOS-034)."
+type OsUpdateHistoryEntry {
+  "When the device reached the result, by its clock."
+  at: DateTime!
+  version: String!
+  result: OsUpdateResult!
+  "The installed release before it; null when the hub did not know one."
+  previous: String
+  "When the hub recorded the entry."
+  recordedAt: DateTime!
+}
+
+type OsUpdateFleet {
+  devices: [Device!]!
+  "The count of the installed releases of the fleet."
+  releases: Int!
+  "The oldest installed release when the fleet runs more than one; null otherwise (AOS-034)."
+  oldestRelease: String
 }
 
 input OsUpdateRequest {

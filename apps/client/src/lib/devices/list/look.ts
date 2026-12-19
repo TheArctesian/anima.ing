@@ -2,8 +2,9 @@ import type { Beat } from '$lib/checks/heartbeats';
 import type { Status } from '$lib/hub/generated/graphql';
 import type { CardDevice } from '../api';
 import type { ListQuery } from '../query';
+import { restartDeadline, restartReason } from '../status/precedence';
 
-export type LookDevice = Pick<CardDevice, 'id' | 'status' | 'checks'> & Partial<Pick<CardDevice, 'os' | 'metricsSource'>>;
+export type LookDevice = Pick<CardDevice, 'id' | 'status' | 'checks'> & Partial<Pick<CardDevice, 'os' | 'metricsSource' | 'expectedOfflineUntil'>>;
 
 /** The groups of a list sorted by status (UR-7, D18), in the hub's STATUS order. */
 export type GroupKey = 'look' | 'maintenance' | 'up';
@@ -74,16 +75,23 @@ export interface Reason {
 
 const WORDS: Record<Status, string> = { UP: 'up', DOWN: 'down', DEGRADED: 'degraded', MAINTENANCE: 'in maintenance', UNKNOWN: 'unknown' };
 
-/** Why a device is not up (D18); `beats` are its live beats, oldest first. */
-export function reasonOf(device: LookDevice, beats: readonly Beat[] | undefined, now: number): Reason | null {
+/** A reason that no check result gives: maintenance, a restart (DEV-006 order 2), or no check that runs. */
+function plainReason(device: LookDevice, now: number): string | null {
+  if (device.status === 'MAINTENANCE') return 'In maintenance';
+  const back = restartDeadline(device, now);
+  if (back !== null) return restartReason(back);
   if (device.status === 'UP') return null;
-  if (device.status === 'MAINTENANCE') return { text: 'In maintenance', since: null };
-  if (device.checks.length === 0 && device.os === 'ANDROID' && device.metricsSource === 'DAEMON') {
-    return { text: 'Waiting for a recent report from Anima', since: null };
-  }
-  if (device.checks.length === 0) return { text: 'No checks yet', since: null };
+  if (device.checks.length === 0 && device.os === 'ANDROID' && device.metricsSource === 'DAEMON') return 'Waiting for a recent report from Anima';
+  if (device.checks.length === 0) return 'No checks yet';
+  return device.checks.every((check) => check.paused) ? 'All checks paused' : null;
+}
+
+/** Why a device is not up (D18), or when a restarting one is back (DEV-006 order 2); `beats` are its live beats, oldest first. */
+export function reasonOf(device: LookDevice, beats: readonly Beat[] | undefined, now: number): Reason | null {
+  const plain = plainReason(device, now);
+  if (plain !== null) return { text: plain, since: null };
+  if (device.status === 'UP') return null;
   const running = device.checks.filter((check) => !check.paused);
-  if (running.length === 0) return { text: 'All checks paused', since: null };
   const worst = running.find((check) => check.status === device.status) ?? running.find((check) => check.status !== 'UP');
   if (worst === undefined) return { text: `Status is ${WORDS[device.status]}`, since: null };
   const last = worst.heartbeats.edges.at(0)?.node;

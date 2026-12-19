@@ -2,8 +2,7 @@
   import type { Snippet } from 'svelte';
   import { crossFade } from '$lib/motion/roles/transitions';
   import { sharedItem } from '$lib/motion/shared/shared';
-  import { statusLabel } from '../card/card';
-  import type { CombinedStatus } from './precedence';
+  import { shownLabel, type CombinedStatus } from './precedence';
 
   interface Props {
     /** The combined status (DEV-006); a hub status passes as it is. */
@@ -17,7 +16,8 @@
   }
 
   const { status, deviceId, reasons, plain = false }: Props = $props();
-  const word = $derived(status === 'WARNING' ? 'Warning' : statusLabel(status));
+  const word = $derived(shownLabel(status));
+  const tone = $derived(status.toLowerCase().replace('_', '-'));
   /** Up and Unknown are the quiet states: a dot and the word, no fill (UI-003 keeps the word). */
   const calm = $derived(status === 'UP' || status === 'UNKNOWN');
   const quiet = $derived(calm || plain);
@@ -26,7 +26,7 @@
 <!-- A new status cross-fades over the old one in the same place (5.7.3, Status change); the same in reduced motion. -->
 <span class="slot" data-device-id={deviceId} {@attach sharedItem(`device-status:${deviceId}`)}>
   {#key status}
-    <span class="pill {status.toLowerCase()}" class:quiet class:strong={plain && !calm} transition:crossFade>
+    <span class="pill {tone}" class:quiet class:strong={plain && !calm} transition:crossFade>
       <span class="dot" aria-hidden="true"></span>{word}
     </span>
   {/key}
@@ -111,6 +111,13 @@
   }
 
   .maintenance {
+    --tone: var(--status-maintenance);
+    --wash: var(--status-maintenance-tint);
+    --ink: var(--status-maintenance-text);
+  }
+
+  /* Expected offline is what the device said it does, not a problem (MW-005): the look of Maintenance. */
+  .expected-offline {
     --tone: var(--status-maintenance);
     --wash: var(--status-maintenance-tint);
     --ink: var(--status-maintenance-text);

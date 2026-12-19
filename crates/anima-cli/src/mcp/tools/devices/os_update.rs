@@ -1,8 +1,13 @@
+//! `anima_device_os_update` (OS5-R1) and the read-only tools of the reports of Anima OS (R-905).
+
+mod reports;
+
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use super::DeviceTool;
 use crate::{
     devices::{
         get::resolve,
@@ -36,7 +41,32 @@ struct Input {
     action: Action,
 }
 
-pub fn definition() -> Definition {
+/// The definition of `tool`: `anima_device_os_update` or one of the read-only [`reports`].
+pub fn definition_of(tool: DeviceTool) -> Definition {
+    match tool {
+        DeviceTool::OsUpdateList => reports::list_definition(),
+        DeviceTool::OsUpdateHistory => reports::history_definition(),
+        _ => definition(),
+    }
+}
+
+/// The call of `tool`.
+///
+/// # Errors
+/// [`ToolError`] for wrong arguments or the hub's refusal.
+pub async fn call_of(
+    tool: DeviceTool,
+    hub: &Hub,
+    arguments: Option<JsonObject>,
+) -> Result<Value, ToolError> {
+    match tool {
+        DeviceTool::OsUpdateList => reports::list(hub, arguments).await,
+        DeviceTool::OsUpdateHistory => reports::history(hub, arguments).await,
+        _ => call(hub, arguments).await,
+    }
+}
+
+fn definition() -> Definition {
     Definition::new::<Input>(
         "anima_device_os_update",
         Access::Login,
@@ -45,7 +75,7 @@ pub fn definition() -> Definition {
     ).returns(&[("update", "object", "Current update state or a requested acknowledgement; a request is not completion.")])
 }
 
-pub async fn call(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
+async fn call(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
     let input: Input = parse(arguments)?;
     let device_id = resolve(hub, &input.device).await?;
     let action = match input.action {

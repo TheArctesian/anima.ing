@@ -9959,7 +9959,7 @@ Thus:
    It goes on when the setting is on again, and the operator can stop it or roll it back.
 4. The session builds items 1 and 3 (tasks U7 and U8) and merges them into `dev` when their gates pass.
 
-## R-NEW-aiapps — The first wave of applications that use language models in the catalogue
+## R-915 — The first wave of applications that use language models in the catalogue
 
 Operator, 2026-12-18 and 2026-12-19, first-hand in a coding session about the catalogue. On 2026-12-18 the operator
 wrote: "expanding it to these types of llm first apps would be a good idea look at the competitors value to see what

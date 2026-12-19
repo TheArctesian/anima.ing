@@ -32,6 +32,8 @@ use crate::mcp::outcome::ToolError;
 pub enum DeviceTool {
     Group,
     OsUpdate,
+    OsUpdateList,
+    OsUpdateHistory,
     FleetOverview,
     Search,
     Get,
@@ -85,12 +87,14 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 52] = [
+    pub const ALL: [Self; 54] = [
         Self::Group,
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
         Self::Get,
+        Self::OsUpdateList,
+        Self::OsUpdateHistory,
         Self::Metrics,
         Self::CapabilityList,
         Self::ComputePolicyList,
@@ -144,7 +148,9 @@ impl DeviceTool {
     pub fn definition(self) -> Definition {
         match self {
             Self::Group => group::definition(),
-            Self::OsUpdate => os_update::definition(),
+            Self::OsUpdate | Self::OsUpdateList | Self::OsUpdateHistory => {
+                os_update::definition_of(self)
+            }
             Self::ContainerInspect => container_summary::definition(),
             Self::Metrics => metrics::definition(),
             Self::CapabilityList => capabilities::definition(),
@@ -197,7 +203,9 @@ impl DeviceTool {
         match self {
             Self::ContainerInspect => container_summary::read(hub, arguments).await,
             Self::Group => group::call(hub, arguments).await,
-            Self::OsUpdate => os_update::call(hub, arguments).await,
+            Self::OsUpdate | Self::OsUpdateList | Self::OsUpdateHistory => {
+                os_update::call_of(self, hub, arguments).await
+            }
             Self::FleetOverview => read::overview(hub).await,
             Self::Search => read::search(hub, arguments).await,
             Self::Get => read::get(hub, arguments).await,

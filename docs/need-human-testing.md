@@ -13494,6 +13494,43 @@ at a version below the daemon release of the version of the hub, as in HT-468. G
    version.
 7. Write the results, with the versions and the times, in a record of task U8.
 
+## HT-477 — The report of the Anima OS updater on a test hub, and the automatic switch (OS5-A7)
+
+Status: Open. Task OS5-A7 of [spare-computer-os.md](proposals/spare-computer-os.md), Section 18.3; R-905
+(OD-AOS19); AOS-034, AOS-046, DEV-006, MW-005, NOT-010.
+
+What the gates did not cover: an Anima OS device with a nightly that holds OS5-A7, a test hub, and the screens of
+the client. A real device gives no restart deadline until task OS5-A8, so part A uses a test daemon that sends the
+batch. Never use a production machine or a production Anima OS device.
+
+A. Expected offline (acceptance check 6, with a test daemon).
+
+1. To the test hub, send a batch with `daemonBuild.updater` `anima_os` and
+   `osUpdate.restart = {reason: "update", deadline: <now + 10 minutes>}`. Expected: the batch is accepted.
+2. Stop the test daemon, so that it sends no batch for more than 30 seconds, and stop the checks of the device so
+   that they go Down. Look at the device in the device table, the grid, the list on a phone, the device bar and the
+   head of the device on a phone. Expected: "Expected offline" with "Restarting, expected back by HH:MM", and no red
+   edge.
+3. Send the batch with the notice again each 15 minutes, with a new deadline each time. Expected: right after each
+   batch the device is not Expected offline: a device that sends batches is never Expected offline.
+4. Wait until the deadline. Expected: within 30 seconds after it, the device shows Down.
+5. Run `anima device get <device>` during the restart. Expected: "Expected offline until …".
+6. Send a deadline of now + 31 minutes, and send the member from a daemon that is not `anima_os`. Expected: each
+   batch is refused as MALFORMED.
+
+B. The reports, the history and the switch, on an Anima OS device with a test hub.
+
+1. Run `anima device os-update list` with two devices on two releases. Expected: the older release is marked
+   "(oldest)", and each device shows its release and its boot state.
+2. After a refused or held release, run `anima device os-update <device> history`. Expected: one entry for each new
+   result, with no device text.
+3. Run `anima device os-update <device> automatic off`, then wait for the next report. Expected: the Automatic column
+   says off, and `anima-os-update status` on the device says that unattended activation is off. Turn it on again
+   the same way.
+4. In an MCP client, list the tools. Expected: `anima_device_os_update_list` and `anima_device_os_update_history`
+   are there, and no tool turns the switch.
+5. After the feed withdraws a staged release (HT-457), run `anima-os-update status` on the device. Expected: it gives
+   the status, not "The retained update state is invalid".
 ## HT-474 — The restart by itself waits while another device uses this computer as a VPN exit (U31)
 
 Status: Open. Task U31 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The restart
@@ -13527,6 +13564,38 @@ that can use A as its VPN exit. Do not use a production machine.
 8. While B uses the exit, select "Restart to update" on A. Expected: A restarts at once and the exit of B drops; the
    button is not blocked.
 
+## HT-476 — The planned steps in the confirmation, and "Off" holds an automatic rollout (U7, U8)
+
+Status: Open. R-914 (OD-W72 and OD-W74) of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md),
+section "The planned steps and the hold of Off as built"; ROL-023, ROL-025, ROL-046 to ROL-048.
+
+What the gates did not cover: the confirmation and the rollout view in the running app on a real hub with real
+daemons. Use a test hub and disposable machines, never a production machine.
+
+A. The confirmation shows the planned steps. You need a hub that holds a checked release newer than at least two
+connected machines, and no open rollout.
+
+1. Open Settings > Hub and account > Machine updates and select "Update machines". Expected: the sheet says "N
+   machines take Anima X.", says "Reading the planned steps from the hub." for a moment, then "<name> updates
+   first.", the line "Then, each step starts 10 minutes after the step before it passes its check:" and the next
+   steps, with the hub's own computer last, and a line for each machine that is not connected.
+2. Run `anima update plan X`. Expected: the same steps as the sheet.
+3. Change "First machine" to a different machine. Expected: the first line names that machine, and `anima update
+   status` shows no rollout.
+4. Select "Update machines". Expected: the steps of the rollout panel are the steps of the plan.
+
+B. "Off" holds an automatic rollout.
+
+1. Set "Update automatically" to "Machines", with no window, so that the hub starts a rollout by itself ("Started by
+   the hub").
+2. When its first step passes its check, set the setting to "Off". Expected: the panel says that no new step starts
+   while "Update automatically" is "Off"; `anima update status` shows "Next step: held"; "Stop" and "Roll back" are
+   there; after more than 1 hour no second step started.
+3. Set the setting to "Machines" again. Expected: the next step starts at the next minute pass.
+4. Do steps 2 and 3 again with a window that is closed at that time. Expected: the step waits until the window opens.
+5. With the setting "Off", start a rollout with "Update machines". Expected: its steps go on 10 minutes apart, with no
+   line that says that it is held.
+## HT-475 — The way back to a release that holds U30 keeps the database (U30)
 ## HT-475 — The way back to a release that holds U30 keeps the database (U30)
 
 Status: Open. Task U30 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The way

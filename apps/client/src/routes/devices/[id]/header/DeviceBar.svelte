@@ -10,6 +10,8 @@
   import ScreenSharingButton from '$lib/devices/screen-sharing/ScreenSharingButton.svelte';
   import type { ScreenSharingCalls } from '$lib/devices/screen-sharing/setup';
   import StatusBadge from '$lib/devices/status/StatusBadge.svelte';
+  import { statusNow } from '$lib/devices/status/clock.svelte';
+  import { shownStatus } from '$lib/devices/status/precedence';
   import FormButton from '$lib/forms/FormButton.svelte';
   import SplitButton from '$lib/forms/split/SplitButton.svelte';
   import Icon from '$lib/icons/Icon.svelte';
@@ -40,7 +42,7 @@
   const { device, checks, onConnect, onOpenWeb, screenSharing, onSettings, tabs }: Props = $props();
   const line = $derived(device === null ? null : headerLine(device));
   const connect = $derived(device === null || line === null ? null : connectActions(line, device.name));
-  const reason = $derived(device === null ? null : statusReason(device, checks));
+  const reason = $derived(device === null ? null : statusReason(device, checks, statusNow()));
 
   const PROTOCOL_ICONS: Record<SessionProtocol, IconName> = {
     SSH: 'carbon:terminal',
@@ -62,7 +64,7 @@
   {#if device !== null}
     <!-- A live region, so a status change is heard as well as seen (D-11); pinned, the reason stays here as a tooltip (D16). -->
     <span class="status" aria-live="polite" title={reason ?? undefined}>
-      <StatusBadge status={device.status} deviceId={device.id} />
+      <StatusBadge status={shownStatus(device, statusNow())} deviceId={device.id} />
       <WarningBadge warnings={device.accessWarnings} />
     </span>
     <CopyAddress host={device.host} />

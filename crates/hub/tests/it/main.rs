@@ -49,6 +49,8 @@ mod tokens;
 mod totp;
 mod transport;
 mod trust;
+#[path = "updates/plan.rs"]
+mod updates;
 mod vpn;
 mod web_client;
 mod web_interfaces;

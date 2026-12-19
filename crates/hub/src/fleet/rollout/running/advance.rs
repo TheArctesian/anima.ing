@@ -16,8 +16,8 @@ use super::super::{
     progress::{Next, next},
     push::stopped_at,
     steps::planned_steps,
-    store::{self, Automatically, Begun, Mark, Opening, RecordedRollout, StepMark},
-    window::may_start,
+    store::{self, Begun, Mark, Opening, RecordedRollout, StepMark},
+    window::{Automatically, may_start},
 };
 use crate::{
     fleet::{
@@ -76,7 +76,7 @@ pub async fn advance(db: &PgPool, bus: &Bus, tick: Tick) -> Result<(), Error> {
         }
         return Ok(());
     };
-    let may = !open.automatic || may_start(setting.window.as_ref(), now);
+    let may = !open.automatic || may_start(setting.automatically, setting.window.as_ref(), now);
     let held: Vec<Release> = store::held(db)
         .await?
         .iter()

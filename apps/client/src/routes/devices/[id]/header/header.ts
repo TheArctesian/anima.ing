@@ -2,6 +2,7 @@ import type { DeviceCheck } from '$lib/checks/api';
 import type { CardDevice, DeviceDetail } from '$lib/devices/api';
 import { hasWaysIn } from '$lib/devices/actions/actions';
 import { reasonOf } from '$lib/devices/list/look';
+import { restartDeadline } from '$lib/devices/status/precedence';
 import { offersScreenSharing } from '$lib/devices/screen-sharing/setup';
 import { osIcon } from '$lib/devices/os/os';
 import type { IconName } from '$lib/icons/icons';
@@ -13,7 +14,7 @@ export type HeaderDevice = Pick<
   DeviceDetail,
   'id' | 'name' | 'status' | 'host' | 'ip' | 'os' | 'distribution' | 'metricsSource' | 'accessWarnings' | 'webInterfaces'
 > &
-  Partial<Pick<DeviceDetail, 'kind'>> & {
+  Partial<Pick<DeviceDetail, 'kind' | 'expectedOfflineUntil'>> & {
   readonly ssh: Pick<DeviceDetail['ssh'], 'enabled' | 'hostKey'>;
   readonly rdp: Pick<DeviceDetail['rdp'], 'enabled'>;
   readonly vnc: Pick<DeviceDetail['vnc'], 'enabled' | 'username'>;
@@ -92,10 +93,15 @@ function lookCheck(check: DeviceCheck): CardDevice['checks'][number] {
   return { id: check.id, name: check.name, status: check.status, paused: check.paused, heartbeats: { edges: beat == null ? [] : [{ node: beat }] } };
 }
 
-/** Why the device is not up, as the list's reason (D16, D18); `null` while the checks it needs have not arrived. */
-export function statusReason(device: Pick<HeaderDevice, 'id' | 'status'>, checks: readonly DeviceCheck[] | null): string | null {
-  if (device.status === 'UP' || (checks === null && device.status !== 'MAINTENANCE')) return null;
-  const reason = reasonOf({ id: device.id, status: device.status, checks: (checks ?? []).map(lookCheck) }, undefined, 0);
+/**
+ * Why the device is not up, or when a restarting one is back, as the list's reason (D16, D18, DEV-006);
+ * `null` while the checks it needs have not arrived.
+ */
+export function statusReason(device: Pick<HeaderDevice, 'id' | 'status' | 'expectedOfflineUntil'>, checks: readonly DeviceCheck[] | null, now: number): string | null {
+  const known = device.status === 'MAINTENANCE' || restartDeadline(device, now) !== null;
+  if (!known && (device.status === 'UP' || checks === null)) return null;
+  const look = { id: device.id, status: device.status, expectedOfflineUntil: device.expectedOfflineUntil, checks: (checks ?? []).map(lookCheck) };
+  const reason = reasonOf(look, undefined, now);
   if (reason === null) return null;
   const text = reason.text.charAt(0).toUpperCase() + reason.text.slice(1);
   return /[.!?]$/.test(text) ? text : `${text}.`;
