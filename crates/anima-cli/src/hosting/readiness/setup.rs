@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 
-use super::{Observation, Readiness};
+use super::{Observation, OperatingSystem, Readiness};
 use crate::{
     failure::Failure,
     hub::Hub,
@@ -25,6 +25,10 @@ impl SetupArgs {
         output.data(&guide, table)
     }
 }
+
+/// The Hub keeps the container work of a claim only when the claim is from Linux (`can_take` in
+/// the Hub). H62 removes the limit for a Mac.
+const LINUX_ONLY: &str = "Hosting takes container work only from Linux machines now.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -58,6 +62,8 @@ struct Step {
 pub(crate) struct Guide {
     machine: Readiness,
     steps: Vec<Step>,
+    /// A limit of Hosting on this machine that no owner can correct now.
+    hosting_limit: Option<&'static str>,
 }
 
 /// Reads and interprets only the exact device's existing ordinary observations.
@@ -67,13 +73,19 @@ pub(crate) struct Guide {
 pub(crate) async fn guide(hub: &Hub, device: &str) -> Result<Guide, Failure> {
     let machine = super::read(hub, device).await?;
     let steps = steps(&machine);
-    Ok(Guide { machine, steps })
+    let hosting_limit = hosting_limit(&machine);
+    Ok(Guide {
+        machine,
+        steps,
+        hosting_limit,
+    })
 }
 
 /// K10 gives container work under the machine's applications switch, not its build and runner
 /// switch, so `work.onAtMachine` is no Hosting step. The Hub's own switch withholds the Compose
 /// advertisement, so the machine owner has a step only while that switch is on. That switch,
-/// **Takes work**, is on the **Work** card of the device's Overview tab.
+/// **Takes work**, is on the **Work** card of the device's Overview tab. The Hub keeps container
+/// work only from Linux, so the owner of a machine that is not Linux has no Compose step (H227).
 fn steps(machine: &Readiness) -> Vec<Step> {
     let mut steps: Vec<_> = connection_step(machine).into_iter().collect();
     if machine.work.as_ref().is_some_and(|work| !work.on_in_hub) {
@@ -83,10 +95,12 @@ fn steps(machine: &Readiness) -> Vec<Step> {
             action: "Review the Hub's work setting for this device. While it is off, the Hub lists no Compose advertisement for this machine.",
             path: Some(format!("/devices/{}#overview-work", machine.device_id)),
         });
-    } else if matches!(
-        machine.compose_advertisement,
-        Observation::Observed { value: false }
-    ) {
+    } else if linux_record(machine)
+        && matches!(
+            machine.compose_advertisement,
+            Observation::Observed { value: false }
+        )
+    {
         steps.push(Step {
             issue: Issue::ComposeNotAdvertised,
             owner: Owner::MachineOwner,
@@ -95,6 +109,22 @@ fn steps(machine: &Readiness) -> Vec<Step> {
         });
     }
     steps
+}
+
+/// The Hub keeps container work by the operating system of the machine's claim, which K1 does not
+/// give, so this reads the Hub's device record. The two can differ: a detected or chosen record
+/// is never set from a claim.
+fn linux_record(machine: &Readiness) -> bool {
+    matches!(machine.os, OperatingSystem::LINUX)
+}
+
+/// A machine on the Compose list claimed from Linux in the last 30 s, whatever its record says.
+fn hosting_limit(machine: &Readiness) -> Option<&'static str> {
+    let listed = matches!(
+        machine.compose_advertisement,
+        Observation::Observed { value: true }
+    );
+    (!listed && !linux_record(machine)).then_some(LINUX_ONLY)
 }
 
 fn connection_step(machine: &Readiness) -> Option<Step> {
@@ -154,6 +184,9 @@ fn table(guide: &Guide) -> Table {
         if let Some(path) = &step.path {
             table.pair("Open", path.as_str());
         }
+    }
+    if let Some(limit) = guide.hosting_limit {
+        table.pair("Limit", limit);
     }
     table.pair(
         "Verify",

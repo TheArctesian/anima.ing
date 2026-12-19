@@ -7,7 +7,9 @@
 
 use serde_json::Value;
 
-use super::{API_KEY, Desk, FakeHub, assert_reads, cli, device_id, fixture, hub, json, seed};
+use super::{
+    API_KEY, Anima, Desk, FakeHub, assert_reads, cli, device_id, fixture, hub, json, seed,
+};
 
 /// The CLI guide for `machine`, after MCP gave the same guide and neither surface wrote.
 async fn guide(scene: &Value, machine: &Value) -> Value {
@@ -86,4 +88,75 @@ async fn h176_a_build_switch_off_at_the_machine_is_no_hosting_step() {
         json!({"state": "observed", "value": true})
     );
     assert_eq!(guide["steps"], json!([]), "{guide}");
+}
+
+const LINUX_ONLY: &str = "Hosting takes container work only from Linux machines now.";
+
+/// The issues of the guide's steps, in order.
+fn issues(guide: &Value) -> Vec<&str> {
+    let steps = guide["steps"].as_array().expect("setup steps");
+    steps
+        .iter()
+        .filter_map(|step| step["issue"].as_str())
+        .collect()
+}
+
+/// H227: the Hub keeps container work only from a claim from Linux, and K1 gives the operating
+/// system of the device record, not of the claim. A record that is not Linux, Other included,
+/// gives the machine owner no Compose step that they cannot follow.
+#[tokio::test]
+async fn h227_a_machine_that_is_not_linux_has_no_compose_step_for_its_owner() {
+    for (os, expected, limit) in [
+        ("LINUX", vec!["compose_not_advertised"], Value::Null),
+        ("MACOS", vec![], json!(LINUX_ONLY)),
+        ("OTHER", vec![], json!(LINUX_ONLY)),
+    ] {
+        let mut scene = fixture();
+        scene["machines"][1]["device"]["os"] = json!(os);
+        let guide = guide(&scene, &scene["machines"][1]).await;
+        assert_eq!(guide["machine"]["os"], os);
+        assert_eq!(issues(&guide), expected, "{guide}");
+        assert_eq!(guide["hostingLimit"], limit, "{guide}");
+    }
+}
+
+/// H227: only a claim from Linux puts a machine on the Compose list, so a listed machine has no
+/// limit whatever its record says. The Hub switch step stays for a Mac, beside the limit.
+#[tokio::test]
+async fn h227_the_compose_list_outranks_the_record_and_the_hub_step_stays() {
+    let mut scene = fixture();
+    scene["machines"][0]["device"]["os"] = json!("OTHER");
+    let listed = guide(&scene, &scene["machines"][0]).await;
+    assert_eq!(listed["steps"], json!([]), "{listed}");
+    assert!(listed["hostingLimit"].is_null(), "{listed}");
+
+    scene["machines"][0]["device"]["os"] = json!("MACOS");
+    scene["machines"][0]["composeAdvertisement"] = json!(false);
+    scene["machines"][0]["device"]["work"]["onInHub"] = json!(false);
+    let held = guide(&scene, &scene["machines"][0]).await;
+    assert_eq!(issues(&held), ["work_off_in_hub"], "{held}");
+    assert_eq!(held["hostingLimit"], LINUX_ONLY);
+}
+
+/// H227: the table gives the limit in the same words, and no machine-owner line.
+#[tokio::test]
+async fn h227_the_setup_table_gives_the_limit_and_no_owner_line() {
+    let mut scene = fixture();
+    scene["machines"][1]["device"]["os"] = json!("MACOS");
+    let birch = &scene["machines"][1];
+    let terminal = FakeHub::start().await;
+    seed(&terminal, &scene, birch, false);
+    let shown = Anima::new()
+        .with("ANIMA_TOKEN", API_KEY)
+        .run(&[
+            "hosting",
+            "setup",
+            device_id(birch),
+            "--hub",
+            &terminal.origin,
+        ])
+        .await;
+    assert_eq!(shown.code, 0, "{shown:?}");
+    assert!(shown.stdout.contains(LINUX_ONLY), "{}", shown.stdout);
+    assert!(!shown.stdout.contains("Machine owner"), "{}", shown.stdout);
 }
