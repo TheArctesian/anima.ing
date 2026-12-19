@@ -62,12 +62,12 @@ pub async fn start_ssh(
         .start_session;
     let ticket =
         Ticket::new(answer.token, &answer.tunnel_path, Tunnel::Terminal).map_err(HubError::from)?;
-    let wake_note = wake_note(answer.wake.as_ref(), answer.wake_not_sent);
+    let note = wake_note(answer.wake.as_ref(), answer.wake_not_sent);
     Ok(Started {
         session: answer.session_id,
         ticket,
         wake_sent: answer.wake_sent,
-        wake_note,
+        wake_note: note,
     })
 }
 

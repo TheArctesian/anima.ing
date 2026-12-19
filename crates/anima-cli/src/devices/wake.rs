@@ -36,7 +36,7 @@ impl WakeArgs {
 }
 
 /// The words of a `WakeRoute`; a route that this command does not know is shown as it is.
-pub(crate) fn route_words(route: &str) -> String {
+fn route_words(route: &str) -> String {
     match route {
         "LINK_DEVICE" => "a device of the link on the same network".to_owned(),
         "SITE_RELAY" => "the wake relay of the site".to_owned(),
