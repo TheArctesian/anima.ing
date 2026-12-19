@@ -13407,3 +13407,35 @@ Use an x86-64 Linux computer with KVM (the trials ran on framework), the disposa
 5. Change the daemon unit on the disk with no `systemctl daemon-reload`, then run `anima-daemon bootstrap`. Expected:
    it refuses the unit that changed on the disk (B4b).
 6. Write the results in the two records as a new run.
+
+## HT-NEW-cloudplaces — The cloud places of a catalogue application with a real Anima.ing account (H195, H196)
+
+Status: Open. Tasks H195 and H196 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-060,
+HOST-061, R-911.
+
+What is built: `anima catalogue cloud ENTRY` and the MCP tool `anima_catalogue_cloud` (tool set `cloud`) in
+`crates/anima-cli/src/catalogue/cloud.rs`; the command `cloud_hub_apps` of the desktop shell
+(`apps/desktop/src-tauri/src/cloud/api/apps.rs`), which fixes the workload `app`; the part "Run in the cloud" of the
+description of an entry (`apps/client/src/lib/catalogue/cloud/`); the words "Too little memory", "Too little disk" and
+"No GPU" of the fit (`apps/client/src/lib/catalogue/runs.ts`).
+
+What the gates did not cover: a real sign-in of the account, a real answer of the account service for the workload
+`app`, the desktop window, and the hardware values of real machines. The tests use fixed pages and a fake hub.
+
+Use the desktop app signed in to an Anima.ing account, a hub with at least one machine that sent its hardware values,
+and a terminal with `anima billing login` done.
+
+1. In a terminal, run `anima catalogue cloud dawarich`. Expected: the entry, the availability of the account service
+   (today `no_match` or `capacity_unconfigured`, because no offer has the workload `app` yet), and the line "Order:
+   Ordering a machine for an application is not built (HOST-062)." No machine is made and nothing is billed.
+2. Run `anima billing logout`, then `anima catalogue cloud dawarich`. Expected: exit code 4 and the words "run anima
+   billing login"; the hub is not asked. Sign in again.
+3. In the desktop app, open Hosting, Catalogue, Dawarich. Expected: each machine with less than 2048 MiB of memory says
+   "Too little memory" with both values; a machine that sent no hardware says Can run and "The hardware of the machine
+   is not read."
+4. Make no machine able to run Dawarich (for example, stop the machines that can). Expected: the part "Run in the
+   cloud" appears below the rows, with "Checking cloud places…" and then the words of the availability. Order is off
+   and its reason is next to it.
+5. Open the same entry in the Anima app in a web browser. Expected: no part "Run in the cloud".
+6. Repeat step 4 at 430 px and at 1280 px, in the dark and in the light theme. Expected: no text is cut or covered.
+

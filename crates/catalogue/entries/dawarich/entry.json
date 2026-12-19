@@ -49,6 +49,8 @@
       { "volume": "redis", "copy": "cache" }
     ],
     "generated": ["DATABASE_PASSWORD", "SECRET_KEY_BASE"],
+    "needs": {"memory_mib": 2048},
+    "paid_hosting": {"license": "AGPL-3.0", "allowed": true, "note": "A changed program offers its source to its users (section 13 of the licence).", "read": "2026-12-18"},
     "test": {
       "service": "app",
       "port": 3000,

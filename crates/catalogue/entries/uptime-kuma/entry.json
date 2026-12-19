@@ -31,6 +31,7 @@
       }
     ],
     "generated": [],
+    "paid_hosting": {"license": "MIT", "allowed": true, "read": "2026-12-18"},
     "test": {
       "service": "uptime-kuma",
       "port": 3001,
