@@ -19,6 +19,7 @@ mod check;
 mod daemon_build;
 mod inventory;
 mod keys;
+mod os_update;
 mod refusal;
 mod screen_sharing;
 mod secrets;
@@ -54,6 +55,11 @@ pub use inventory::{BatchInventory, BatchTool};
 pub use keys::{
     BatchKeys, FetchedKey, KeyFetch, KeyValue, KeyVersion, KeysCurrent, MAX_KEYS, MAX_VALUE_BYTES,
     PushAccepted, is_key_name, versions_fit,
+};
+pub(crate) use os_update::is_time;
+pub use os_update::{
+    BatchOsUpdate, BootState, MOST_RESTART_NOTICE, OsChannel, OsUpdateResult, OsUpdateTry,
+    RestartHold, RestartNotice, RestartReason, Unattended, UnattendedWindow,
 };
 pub use refusal::{Refusal, RefusalCode};
 pub use screen_sharing::{

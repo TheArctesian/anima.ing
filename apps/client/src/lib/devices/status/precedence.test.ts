@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { combinedStatus, type CombinedStatus, type StatusFacts } from './precedence';
+import { combinedStatus, restartDeadline, shownStatus, type CombinedStatus, type StatusFacts } from './precedence';
+
+const BACK = '2026-12-18T03:15:00+00:00';
 
 const QUIET: StatusFacts = {
   maintenance: false,
+  expectedOfflineUntil: null,
   checks: [],
   securityWarnings: [],
   expiries: [],
@@ -13,6 +16,7 @@ const QUIET: StatusFacts = {
 /** Facts that make exactly one rule apply, in the order of DEV-006. */
 const TRIGGERS: readonly (readonly [CombinedStatus, Partial<StatusFacts>])[] = [
   ['MAINTENANCE', { maintenance: true }],
+  ['EXPECTED_OFFLINE', { expectedOfflineUntil: BACK }],
   ['DOWN', { checks: [{ name: 'ping', status: 'DOWN', paused: false }] }],
   ['WARNING', { securityWarnings: ['HOST_KEY_CHANGED'] }],
   ['DEGRADED', { metricsOverThreshold: ['CPU'] }],
@@ -33,8 +37,8 @@ describe('DEV-006 combined status precedence', () => {
     }
   });
 
-  const pairs = TRIGGERS.slice(0, 4).flatMap((first, index) =>
-    TRIGGERS.slice(index + 1, 4).map(([lower, b]) => [first[0], lower, first[1], b] as const),
+  const pairs = TRIGGERS.slice(0, 5).flatMap((first, index) =>
+    TRIGGERS.slice(index + 1, 5).map(([lower, b]) => [first[0], lower, first[1], b] as const),
   );
   it.each(pairs)('DEV-006: %s beats %s and both reasons are listed in order', (higher, lower, a, b) => {
     const result = combinedStatus(facts(a, b));
@@ -42,7 +46,7 @@ describe('DEV-006 combined status precedence', () => {
     expect(result.reasons.map((reason) => reason.status)).toEqual([higher, lower]);
   });
 
-  it.each(TRIGGERS.slice(0, 4))('DEV-006: %s beats Up even when a check is Up', (status, part) => {
+  it.each(TRIGGERS.slice(0, 5))('DEV-006: %s beats Up even when a check is Up', (status, part) => {
     const up = { checks: [{ name: 'web', status: 'UP', paused: false }] } as const;
     expect(combinedStatus(facts(up, part)).status).toBe(status);
   });
@@ -86,5 +90,28 @@ describe('DEV-006 combined status precedence', () => {
       'WARNING:Certificate changed',
       'DEGRADED:Disk over threshold',
     ]);
+  });
+});
+
+describe('DEV-006 order 2, Expected offline (R-905)', () => {
+  const at = Date.parse(BACK);
+  const clock = new Date(BACK).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  it('DEV-006, AOS-046: a restarting device is Expected offline, not Down, and says when it is back', () => {
+    const down = { checks: [{ name: 'ping', status: 'DOWN', paused: false }] } as const;
+    const result = combinedStatus(facts(down, { expectedOfflineUntil: BACK }));
+    expect(result.status).toBe('EXPECTED_OFFLINE');
+    expect(result.reasons[0]?.text).toBe(`Restarting, expected back by ${clock}`);
+    expect(combinedStatus(facts(down)).status).toBe('DOWN');
+  });
+
+  it('NOT-010, MW-005: Expected offline lasts until the deadline and never hides Maintenance', () => {
+    const device = { status: 'DOWN', expectedOfflineUntil: BACK } as const;
+    expect(shownStatus(device, at - 1)).toBe('EXPECTED_OFFLINE');
+    expect(shownStatus(device, at)).toBe('DOWN');
+    expect(shownStatus({ status: 'UP', expectedOfflineUntil: BACK }, at - 1)).toBe('EXPECTED_OFFLINE');
+    expect(shownStatus({ status: 'MAINTENANCE', expectedOfflineUntil: BACK }, at - 1)).toBe('MAINTENANCE');
+    expect(shownStatus({ status: 'DOWN', expectedOfflineUntil: null }, at - 1)).toBe('DOWN');
+    expect(restartDeadline(device, at + 1)).toBeNull();
   });
 });

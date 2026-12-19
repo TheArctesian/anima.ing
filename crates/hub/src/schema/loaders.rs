@@ -7,7 +7,7 @@ use sqlx::PgPool;
 use super::{BATCH_WINDOW, Builder};
 use crate::{
     clock::Clock,
-    fleet::{checks, devices, notifications, rollout, trust},
+    fleet::{checks, devices, notifications, os_updates, rollout, trust},
     work::{jobs, projects},
 };
 
@@ -49,6 +49,7 @@ pub(super) fn with_devices_loaders(
         .data(
             rollout::graphql::device_update_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW),
         )
+        .data(os_updates::graphql::reports_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(
             devices::graphql::work_loader(Arc::new(jobs::MachineWork::new(
                 pool.clone(),

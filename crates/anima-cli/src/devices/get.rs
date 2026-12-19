@@ -122,6 +122,7 @@ fn table(device: &device_get::DeviceGetDevice, charges: &[Option<f64>]) -> Table
             });
         crate::daemons::build::rows(&mut table, device.daemon_version.as_deref(), build.as_ref());
     }
+    os_update_rows(&mut table, device);
     if let Some(need) = &device.daemon_need {
         let words = crate::daemons::need::need_words(&enum_name(need));
         table.pair("Daemon needs", Cell::toned(words, Tone::Bad));
@@ -151,6 +152,26 @@ fn table(device: &device_get::DeviceGetDevice, charges: &[Option<f64>]) -> Table
     }
     table.pair("Updated", device.updated_at.as_str());
     table
+}
+
+/// The boot state of the device's Anima OS, or Expected offline with its deadline while it
+/// restarts, and its releases (AOS-046, R-905).
+fn os_update_rows(table: &mut Table, device: &device_get::DeviceGetDevice) {
+    let Some(report) = &device.os_update else {
+        return;
+    };
+    let until = device.expected_offline_until.as_ref();
+    table.pair(
+        "Boot",
+        super::os_update::reports::boot(&enum_name(&report.boot), until),
+    );
+    table.pair("OS release", report.release.as_deref().unwrap_or("-"));
+    if let Some(staged) = &report.staged {
+        table.pair("Waiting release", staged.as_str());
+    }
+    if let Some(unattended) = &report.unattended {
+        table.pair("Automatic", if unattended.enabled { "on" } else { "off" });
+    }
 }
 
 /// The SSH, RDP and VNC rows, and the SSH host key when the hub has one.

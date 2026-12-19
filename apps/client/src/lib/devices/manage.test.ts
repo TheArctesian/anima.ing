@@ -15,6 +15,7 @@ const DETAIL: DeviceDetail = {
   tags: ['lab'],
   maintenance: false,
   status: 'UP',
+  expectedOfflineUntil: null,
   site: { id: 's1', name: 'Home' },
   ssh: {
     enabled: true,
