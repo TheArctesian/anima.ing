@@ -78,6 +78,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         cloud::cloud_hub_usage,
         cloud::cloud_hub_vpn,
         cloud::vpn::cloud_vpn_operation,
+        cloud::apps::cloud_hub_apps,
         cloud::cloud_device,
         keystore::access_token_write,
         keystore::access_token_clear,

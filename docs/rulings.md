@@ -9893,15 +9893,45 @@ Thus:
    Each item that it finds is built or gets a row.
 5. TailRemote is in [CREDITS.md](../CREDITS.md): ideas only, no code, because its licence is AGPL-3.0.
 
-## R-NEW-u30 — How an older migrate knows a ledger row of a newer release (U30)
+## R-912 — Catalogue applications that no machine can run: your hardware, then a connected cloud, then Anima Cloud
 
-Operator, 2026-12-18, first-hand in a coding session. The session of U8 and U11 had added OD-W-NEW-u30rows with
+Operator, 2026-12-18, first-hand in a coding session about applications that use language models in the catalogue.
+The session had compared the stores of Umbrel, CasaOS, Runtipi, TrueNAS, Coolify, Dokploy and YunoHost, and found
+that many of these applications need more memory or a GPU than a small machine has. The operator wrote: "if the users
+machines can't support it then we use anima cloud to do it or the bring your own cloud thing". The session showed that
+account discovery version 1 (`anima cloud resources`, on `dev` at `e4d12fde8`) already has the models `owned`, `byoc`
+and `managed`, each offer with workloads and capabilities, that only the workload `vpn` can be ordered, and that task
+H174 asks for the order of the models and the name of a workload for builds. It asked if it should write the case of the
+applications as requirements beside those open decisions. The operator wrote: "yes and build it".
+
+The rules:
+
+- HOST-058 to HOST-062 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) are approved, HOST-062 only
+  as a direction. Tasks H193 to H197 are named (PLN-007). H197 waits for OD-HOST-103.
+- A catalogue application that no machine of the hub can run is offered on the hardware of the person first, then in a
+  connected cloud account of the person, then on Anima Cloud. This applies R-294 ("own clouds first then anima pol") to
+  the catalogue.
+- Anima Cloud is paid hosting. An application whose licence does not allow paid hosting is never offered on Anima
+  Cloud. Examples read on 2026-12-18: the Sustainable Use License of n8n, the licence of Dify, the LobeHub Community
+  License, the Elastic License 2.0 of Kortix and the Commons Clause of Agent Switch. Such an application can still run on
+  the hardware of the person and in the cloud account of the person.
+- The session reads "build it" as the approval of the change of the frozen K1 contract that HOST-058 and HOST-059 need
+  (`CatalogueEntry.needs`, `CatalogueEntry.paidHosting`; CON-001).
+- Nothing in this ruling orders or makes a machine, or spends money.
+
+Not decided here:
+
+- The order of the models and the name of the workload for a build (the open decisions of task H174).
+- The supplier of the GPU machines of Anima Cloud (OD-HOST-103). R-910 applies.
+## R-913 — How an older migrate knows a ledger row of a newer release (U30)
+
+Operator, 2026-12-18, first-hand in a coding session. The session of U8 and U11 had added OD-W89 with
 three options and asked whether to decide it with option (A), so that it could build U30 after the hold of the
 release. The operator wrote: "yes and start the rest the human review requires it being on the nightly realise".
 
 Thus:
 
-1. OD-W-NEW-u30rows: (A), as recommended. Each release from U30 on keeps, in the transaction of its migrations, one
+1. OD-W89: (A), as recommended. Each release from U30 on keeps, in the transaction of its migrations, one
    row for each of its migrations that obeys ROL-034 in a new table. An older `anima-hub migrate` accepts a ledger
    row that it does not hold only when that table names the row with the same checksum. It refuses each other row
    (ROL-070).
@@ -9911,7 +9941,7 @@ Thus:
 3. The session also starts OS5-A7 (approved by R-905). The human checks of U30, U31 and OS5-A7 run on a nightly
    release, so each of these tasks is merged into `dev` when its gates pass.
 
-## R-NEW-u7u8 — The planned steps, the row actions and "Off" during an automatic rollout (OD-W72 to OD-W74)
+## R-914 — The planned steps, the row actions and "Off" during an automatic rollout (OD-W72 to OD-W74)
 
 Operator, 2026-12-19, first-hand in a coding session. The session of U8 and U11 had listed what was left, with
 OD-W72, OD-W73 and OD-W74 open and its recommendations in the plan. The operator wrote: "your recommendations are

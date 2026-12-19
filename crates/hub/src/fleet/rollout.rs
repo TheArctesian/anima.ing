@@ -1,10 +1,12 @@
-//! The rules of a release rollout (ROL-023 to ROL-028, ROL-039 to ROL-041; K8 Section 8) and the
-//! releases that it gives (`release`). The rules read no clock, no database and no network (CQ-021);
-//! only `release` reads the release host and its own folder.
+//! The rules of a release rollout (ROL-023 to ROL-028, ROL-039 to ROL-041; K8 Section 8), the
+//! releases that it gives (`release`) and the ledger rows that the way back of a hub keeps
+//! (`ledger`, ROL-070). The rules read no clock, no database and no network (CQ-021); only
+//! `release` reads the release host and its own folder.
 
 mod aim;
 pub mod graphql;
 mod instruction;
+pub mod ledger;
 mod membership;
 mod model;
 mod path;

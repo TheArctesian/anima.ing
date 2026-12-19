@@ -171,4 +171,30 @@ mod tests {
         page["expires_at"] = json!(now);
         assert_eq!(project(&read, page).unwrap()["reason"], "refresh_required");
     }
+    #[test]
+    fn h174_discovery_refreshes_future_and_long_lived_pages_and_drops_machine_binding() {
+        let read = Read::Resources(Query::default());
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        let page = |observed_at: u64, expires_at: u64| {
+            json!({"version":1,"reason":"observed","revision":"r1","observed_at":observed_at,
+            "expires_at":expires_at,"can_order":false,"hub":"hub-a","offers":[{"id":"rack",
+            "model":"owned","region":"west","arch":"x86_64","cpu":2,"memory_mib":1024,
+            "disk_gib":10,"stock":"unavailable","workloads":["build"],"capabilities":[],
+            "device":"0190a000-0000-7000-8002-000000000002"}]})
+        };
+        for (observed_at, expires_at) in [(now + 120, now + 180), (now - 1, now + 300)] {
+            let refreshed = project(&read, page(observed_at, expires_at)).unwrap();
+            assert_eq!(refreshed["reason"], "refresh_required");
+            assert_eq!(refreshed["offers"], json!([]));
+        }
+        let kept = project(&read, page(now - 1, now + 60)).unwrap();
+        assert_eq!(kept["offers"][0]["stock"], "unavailable");
+        assert!(kept.get("hub").is_none() && kept["offers"][0].get("device").is_none());
+        let mut ordered = page(now - 1, now + 60);
+        ordered["can_order"] = json!(true);
+        assert!(project(&read, ordered).is_none());
+    }
 }
