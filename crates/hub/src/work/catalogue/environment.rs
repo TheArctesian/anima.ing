@@ -5,17 +5,18 @@ use super::Listed;
 
 /// The Compose file and environment file of an install of this exact recipe.
 pub(crate) fn files_of(listed: &Listed) -> Result<(String, String), getrandom::Error> {
-    let environment = filled_environment(&listed.environment, &listed.entry.anima.generated)?;
+    let environment = filled_environment(&listed.environment, &listed.entry.anima)?;
     Ok((listed.compose.clone(), environment))
 }
 
 pub(in crate::work) fn filled_environment(
     example: &str,
-    generated: &[String],
+    anima: &catalogue::entry::Anima,
 ) -> Result<String, getrandom::Error> {
     let mut failed = None;
-    let environment = environment_file(example, generated, || {
-        generated_value().unwrap_or_else(|error| {
+    let environment = environment_file(example, &anima.generated, |name| {
+        let bytes = anima.generated_bytes.get(name).copied().unwrap_or(32);
+        generated_value(bytes.into()).unwrap_or_else(|error| {
             failed = Some(error);
             String::new()
         })
@@ -26,25 +27,26 @@ pub(in crate::work) fn filled_environment(
     Ok(environment)
 }
 
-/// A new random value for a generated variable, in hexadecimal.
-fn generated_value() -> Result<String, getrandom::Error> {
+/// A new random value of `count` bytes for a generated variable, in hexadecimal.
+fn generated_value(count: usize) -> Result<String, getrandom::Error> {
     use std::fmt::Write as _;
-    let mut bytes = [0_u8; 32];
+    let mut bytes = vec![0_u8; count];
     getrandom::fill(&mut bytes)?;
-    let mut text = String::with_capacity(64);
+    let mut text = String::with_capacity(count * 2);
     for byte in bytes {
         let _ = write!(text, "{byte:02x}");
     }
     Ok(text)
 }
 
-/// The example environment file `example`, with each variable of `generated` set to a value from
-/// `value`. A generated variable that the example does not name is added at the end.
+/// The example environment file `example`, with each variable of `generated` set to the value
+/// that `value` gives for its name. A generated variable that the example does not name is added
+/// at the end.
 #[must_use]
 pub fn environment_file(
     example: &str,
     generated: &[String],
-    mut value: impl FnMut() -> String,
+    mut value: impl FnMut(&str) -> String,
 ) -> String {
     let mut written: Vec<&str> = Vec::new();
     let mut file: Vec<String> = example
@@ -52,14 +54,14 @@ pub fn environment_file(
         .map(|line| match generated_name(line, generated) {
             Some(name) => {
                 written.push(name);
-                format!("{name}={}", value())
+                format!("{name}={}", value(name))
             }
             None => line.to_owned(),
         })
         .collect();
     for name in generated {
         if !written.contains(&name.as_str()) {
-            file.push(format!("{name}={}", value()));
+            file.push(format!("{name}={}", value(name)));
         }
     }
     let mut text = file.join("\n");

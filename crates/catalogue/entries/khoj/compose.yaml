@@ -1,0 +1,122 @@
+services:
+  server:
+    image: ghcr.io/khoj-ai/khoj@sha256:eb2e44669df44b51cb206b394dc0a00c782ac152dda02c97c9e3dac3d643dbb4
+    command: ["--host=0.0.0.0", "--port=42110", "-vv", "--anonymous-mode", "--non-interactive"]
+    working_dir: /app
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_HOST: database
+      POSTGRES_PORT: "5432"
+      KHOJ_DJANGO_SECRET_KEY: ${KHOJ_DJANGO_SECRET_KEY}
+      KHOJ_DEBUG: "False"
+      KHOJ_ADMIN_EMAIL: ${KHOJ_ADMIN_EMAIL:-username@example.com}
+      KHOJ_ADMIN_PASSWORD: ${KHOJ_ADMIN_PASSWORD}
+      KHOJ_TERRARIUM_URL: http://sandbox:8080
+      KHOJ_SEARXNG_URL: http://search:8080
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      KHOJ_DEFAULT_CHAT_MODEL: ${KHOJ_DEFAULT_CHAT_MODEL:-}
+      KHOJ_DOMAIN: ${KHOJ_DOMAIN:-}
+      KHOJ_NO_HTTPS: ${KHOJ_NO_HTTPS:-False}
+      KHOJ_TELEMETRY_DISABLE: "True"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      database:
+        condition: service_healthy
+      sandbox:
+        condition: service_started
+      search:
+        condition: service_started
+    ports:
+      - target: 42110
+        published: 42110
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: config
+        target: /root/.khoj
+      - type: volume
+        source: models
+        target: /root/.cache
+  database:
+    image: pgvector/pgvector@sha256:a5d6858530e7969de86f546e075b1abb7fb875d002a7b3053154576ab7811a1a
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: postgres
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - AUDIT_WRITE
+      - FSETID
+      - KILL
+      - MKNOD
+      - NET_BIND_SERVICE
+      - NET_RAW
+      - SETFCAP
+      - SETPCAP
+      - SYS_CHROOT
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    volumes:
+      - type: volume
+        source: db
+        target: /var/lib/postgresql/data
+  sandbox:
+    image: ghcr.io/khoj-ai/terrarium@sha256:caf9356305daf9f7f4e4a63ef1ce3a72dc2c0190cb8fdfa4e0e837d2298f19ce
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 2
+  search:
+    image: searxng/searxng@sha256:bade17a7edf206091d44fa6230705e3710a99c72c8a050bfa6d9e9c3abbb14a5
+    user: "977:977"
+    environment:
+      SEARXNG_BASE_URL: http://localhost:8080/
+      SEARXNG_SECRET: ${SEARXNG_SECRET}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - type: volume
+        source: search-config
+        target: /etc/searxng
+      - type: volume
+        source: search-cache
+        target: /var/cache/searxng
+    configs:
+      - source: search-settings
+        target: /etc/searxng/settings.yml
+configs:
+  search-settings:
+    content: |
+      use_default_settings: true
+      search:
+        formats:
+          - html
+          - json
+volumes:
+  config:
+  models:
+  db:
+  search-config:
+  search-cache:

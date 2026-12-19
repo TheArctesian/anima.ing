@@ -19,6 +19,8 @@ pub struct Frame<'a> {
     pub own: &'a OwnLimits,
     pub open_to_network: bool,
     pub digests: &'a [Pulled],
+    /// The groups of the graphics devices of the machine ([`crate::settings::Machine`]).
+    pub device_groups: &'a [(&'static str, u32)],
 }
 
 /// Its text holds values of the environment file, so `{:?}` shows only its length.
