@@ -1,6 +1,9 @@
 //! The entry file of a recipe (`entry.json`): Arcane's template registry fields at the top level (HOST-025), Anima's below `anima` (HOST-047).
 
 mod eligibility;
+mod needs;
+
+pub use needs::{Gpu, Needs, PaidHosting};
 
 use serde::{Deserialize, Serialize};
 
@@ -61,6 +64,11 @@ pub struct Anima {
     /// no value for them.
     #[serde(default)]
     pub generated: Vec<String>,
+    /// What the application needs of a machine; absent when nobody read it (HOST-058).
+    pub needs: Option<Needs>,
+    /// Whether the licence of the upstream project allows paid hosting; absent when nobody
+    /// read it, which counts as not allowed (HOST-059).
+    pub paid_hosting: Option<PaidHosting>,
     /// The test that a machine runs after the install.
     pub test: HealthTest,
     /// The day of the last pin of the digests, `YYYY-MM-DD`.

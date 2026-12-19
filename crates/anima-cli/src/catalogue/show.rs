@@ -88,6 +88,38 @@ fn class(entry: &Entry) -> String {
     }
 }
 
+/// What the application needs of a machine (HOST-058); unknown when nobody read it.
+fn needs(entry: &Entry) -> String {
+    let Some(needs) = &entry.needs else {
+        return "not read: the fit checks no memory, disk or GPU".to_owned();
+    };
+    let mut parts = vec![format!("{} MiB memory", needs.memory_mib)];
+    if let Some(disk) = needs.disk_gib {
+        parts.push(format!("{disk} GiB free disk"));
+    }
+    let video =
+        (needs.gpu_memory_mib).map_or_else(String::new, |mib| format!(" ({mib} MiB video memory)"));
+    match needs.gpu {
+        catalogue_show::CatalogueGpu::NONE => parts.push("no GPU".to_owned()),
+        _ => parts.push(format!("GPU {}{video}", words(&needs.gpu))),
+    }
+    parts.join(", ")
+}
+
+/// Whether the licence of the upstream project allows Anima Cloud (HOST-059).
+fn paid_hosting(entry: &Entry) -> String {
+    let Some(hosting) = &entry.paid_hosting else {
+        return "licence not read: never on Anima Cloud".to_owned();
+    };
+    let state = if hosting.allowed {
+        "allowed on Anima Cloud"
+    } else {
+        "not allowed: never on Anima Cloud"
+    };
+    let note = (hosting.note.as_deref()).map_or_else(String::new, |note| format!(". {note}"));
+    format!("{state} ({}, read {}){note}", hosting.license, hosting.read)
+}
+
 fn table(entry: &Entry) -> Table {
     let mut table = Table::record();
     table.pair("ID", entry.id.as_str());
@@ -133,5 +165,7 @@ fn table(entry: &Entry) -> Table {
         table.pair("Machine setting", "Open to the network");
     }
     table.pair("Variables", or_dash(&entry.environment_variables));
+    table.pair("Needs", needs(entry));
+    table.pair("Paid hosting", paid_hosting(entry));
     table
 }

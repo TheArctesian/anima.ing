@@ -21,6 +21,8 @@ mod session;
 #[cfg(test)]
 mod tests;
 #[cfg(desktop)]
+pub use api::apps;
+#[cfg(desktop)]
 pub use api::vpn;
 mod workos;
 

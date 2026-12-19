@@ -103,6 +103,9 @@ pub enum Code {
     NotReviewed,
     /// The review names no person: an empty name, an agent, a session or a program.
     ReviewerNotPermitted,
+    /// The needs or the paid hosting of the entry have a zero, an empty text or video memory
+    /// with no graphics processor, or a generated entry gives them (HOST-058, HOST-059).
+    PlacementNotDescribed,
 }
 
 impl Code {
@@ -140,6 +143,7 @@ impl Code {
             Self::OverrideManifestNotPermitted => "override_manifest_not_permitted",
             Self::NotReviewed => "not_reviewed",
             Self::ReviewerNotPermitted => "reviewer_not_permitted",
+            Self::PlacementNotDescribed => "placement_not_described",
         }
     }
 

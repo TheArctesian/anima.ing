@@ -6,6 +6,8 @@ use zeroize::Zeroizing;
 
 use super::CloudError;
 #[cfg(desktop)]
+pub mod apps;
+#[cfg(desktop)]
 pub mod vpn;
 
 /// The hub of the account: ready, or a job of the cloud that makes or wakes it (HMD-025).

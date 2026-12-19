@@ -42,6 +42,7 @@
     ],
     "volumes": [{ "volume": "data", "copy": "postgresql" }],
     "generated": ["POSTGRES_PASSWORD"],
+    "paid_hosting": {"license": "PostgreSQL", "allowed": true, "read": "2026-12-18"},
     "test": {
       "service": "postgres",
       "port": 5432,
