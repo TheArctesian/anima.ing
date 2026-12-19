@@ -21,6 +21,7 @@ mod inventory;
 mod keys;
 #[path = "wire/batch/network.rs"]
 mod network;
+mod os_update;
 mod refusal;
 mod screen_sharing;
 mod secrets;
@@ -58,6 +59,11 @@ pub use keys::{
     PushAccepted, is_key_name, versions_fit,
 };
 pub use network::{BatchInterface, BatchInterfaceKind};
+pub(crate) use os_update::is_time;
+pub use os_update::{
+    BatchOsUpdate, BootState, MOST_RESTART_NOTICE, OsChannel, OsUpdateResult, OsUpdateTry,
+    RestartHold, RestartNotice, RestartReason, Unattended, UnattendedWindow,
+};
 pub use refusal::{Refusal, RefusalCode};
 pub use screen_sharing::{
     ScreenSharingAsk, VNC_PASSWORD_CHARS, VncOutcome, VncPassword, VncReport,

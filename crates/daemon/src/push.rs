@@ -82,6 +82,9 @@ pub enum Event {
     /// The sign-in state of each agent program, when it changed (K8 Section 14.2).
     #[cfg(unix)]
     SignIns(daemon_core::wire::SignIns),
+    /// The newest report of the updater of Anima OS, or none when its status cannot be read
+    /// (K8 Section 4 `osUpdate`, R-905).
+    OsUpdate(Option<daemon_core::wire::BatchOsUpdate>),
 }
 
 /// Everything the pusher keeps between pushes.
@@ -132,6 +135,9 @@ pub struct Pusher {
     updates: Option<crate::update::fetch::Updates>,
     /// How this machine replaces the program, from its distribution (R-897, AOS-030).
     updater: daemon_core::wire::Updater,
+    /// The newest report of the updater of Anima OS, in each batch of an `anima_os` daemon until
+    /// a batch with it is `MALFORMED` (K8 Section 4, R-905).
+    os_update: Option<daemon_core::wire::BatchOsUpdate>,
 }
 
 impl Pusher {
@@ -170,6 +176,7 @@ impl Pusher {
             #[cfg(target_os = "linux")]
             updates: None,
             updater: daemon_core::wire::Updater::None,
+            os_update: None,
         }
     }
 
@@ -201,6 +208,7 @@ impl Pusher {
             Event::Inventory(inventory) => self.announced.inventory = Some(inventory),
             Event::Hardware(hardware) => self.announced.hardware = Some(hardware),
             Event::Containers(sample) => self.replace_containers(sample),
+            Event::OsUpdate(report) => self.os_update = report,
             Event::Distribution(id) => self.announce_distribution(id),
             Event::AgentUsage(report) => self.usage.take(report),
             #[cfg(unix)]
@@ -292,10 +300,7 @@ impl Pusher {
                         self.containers = None;
                     }
                     if code == RefusalCode::Malformed {
-                        self.clear_announcements(deferred_inventory);
-                        self.usage.done();
-                        #[cfg(unix)]
-                        self.revised.drop_refused();
+                        self.forget_malformed(deferred_inventory);
                     }
                     return Round::Sent;
                 }

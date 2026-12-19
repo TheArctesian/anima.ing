@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import type { Beat } from '$lib/checks/heartbeats';
   import Icon from '$lib/icons/Icon.svelte';
+  import { statusNow } from '../status/clock.svelte';
   import { reasonOf, type LookDevice } from './look';
 
   interface Props {
@@ -13,7 +14,7 @@
   }
 
   const { device, beats, wrap = false }: Props = $props();
-  const reason = $derived(reasonOf(device, beats, Date.now()));
+  const reason = $derived(reasonOf(device, beats, statusNow()));
 </script>
 
 <!-- Why a device needs a look, how long it has, and the way to its checks (UR-7, D18). -->

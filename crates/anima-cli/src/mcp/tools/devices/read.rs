@@ -105,8 +105,11 @@ pub fn definition(tool: DeviceTool) -> Definition {
              interfaces, access warnings, daemonNeed (KEYCHAIN or null), daemonBuild (versionKnown: \
              false when the daemon was built with no release version; commit; architecture; \
              updater: UNIT can update itself, NONE needs a manual installation, ANIMA_OS is \
-             updated with Anima OS; null for a daemon older than R-897) and work (onAtMachine, \
-             onInHub, heldOffUntil, excluded; null when the machine never asked for work). detail adds \
+             updated with Anima OS; null for a daemon older than R-897), work (onAtMachine, \
+             onInHub, heldOffUntil, excluded; null when the machine never asked for work), \
+             osUpdate of an Anima OS device (release, staged, boot: CURRENT, FALLBACK or UNKNOWN, \
+             UNKNOWN never healthy; unattended.enabled: the automatic switch; null otherwise) and \
+             expectedOfflineUntil (the time until which it restarts; null otherwise). detail adds \
              daemonVersion and SSH, RDP and VNC settings (never a credential). Next: anima_check_get for a check, anima_device_metrics.",
         )
         .returns(&[
@@ -154,7 +157,7 @@ const SEARCH_KEYS: [&str; 9] = [
     "tags",
     "daemonNeed",
 ];
-const GET_KEYS: [&str; 18] = [
+const GET_KEYS: [&str; 20] = [
     "id",
     "name",
     "status",
@@ -173,6 +176,8 @@ const GET_KEYS: [&str; 18] = [
     "accessWarnings",
     "batteries",
     "daemonNeed",
+    "osUpdate",
+    "expectedOfflineUntil",
 ];
 
 pub async fn overview(hub: &Hub) -> Result<Value, ToolError> {

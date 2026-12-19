@@ -13,7 +13,7 @@ let
     '';
   };
 in {
-  imports = [ (import ./remote-updates.nix { inherit lib updater; }) ];
+  imports = [ (import ./remote-updates.nix { inherit lib updater; statusGroup = lockGroup; }) ];
   options.services.anima-os-updates.automatic = lib.mkOption {
     type = lib.types.bool;
     default = true;

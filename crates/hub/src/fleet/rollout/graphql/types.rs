@@ -11,7 +11,8 @@ use super::super::{
     aim::Phase,
     model::Cause,
     state::State,
-    store::{Automatically, Fault, RecordedRollout},
+    store::{Fault, RecordedRollout},
+    window::Automatically,
 };
 use crate::fleet::maintenance::Weekday;
 

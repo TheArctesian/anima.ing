@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (206)
+## 2. Open decisions (207)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -144,6 +144,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-HOST-121 | Does R-868's disposable approval cover a round driver in the test-support Hub? Today only tests start a threshold round (H188 record, F1 and T6). The status lin… | Open. Recommendation: A. HT-410 checks the H125 screens with the evidence, incident and mute that a disposable Hub decides, and only a round makes that evidence… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-122 | Does the direct default install bind the recipe revision that its H73 plan read (H177 record, F5 and Section 7.3)? Today `installCatalogueEntry(entryId, deviceI… | Open. Recommendation: A. It is optional, so older clients keep working, and the person installs only the recipe that the plan showed. The ports and sockets stay… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-123 | Two questions on the text of Section 7.2 of the H177 record for catalogue-overrides.md (R-856, CON-001). a: do you approve the two built rules of part a as an a… | Open. Recommendation: a A and b b2. Part a writes what the tests of the record prove. b2 compares the file with what the machine checked, and its cause names th… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-124 | Does the catalogue list Ollama, Open WebUI, OpenClaw or Hermes Agent as a plain application that the person runs, outside the features of Anima? R-196 makes Ope… | Open. Recommendation: A, because each overlaps a feature that Anima builds. It blocks no task. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-OFR4 | DeepInfra's subprocessor page (2024-09-06) names Amazon Web Services and Google Cloud Platform. Does the supplier rule of the business plan cover the subprocess… | Open. Recommendation: A. The page is two years old, and DeepInfra's blog says that it runs its own GPUs. Build nothing that depends on the answer until DeepInfr… | [plans/hosted-offering-plan.md](plans/hosted-offering-plan.md) |
 | OD-MOT-1 | Under reduced motion the opacity fades of 150 to 200 ms (`duration-fast`, `duration-base`) stay; only movement and scale stop. Does "reduce" also make the fades… | Keep the fades: a short fade moves nothing, and it shows that the content changed (MOT-041) | [plans/ui-site-language-plan.md](plans/ui-site-language-plan.md) |
 | OD-AGL1 | Where is the list? | A. One place for agents; the mockup of v2 already asks this question. It changes AXT-046 | [proposals/agent-layer.md](proposals/agent-layer.md) |
@@ -289,7 +290,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (468)
+## 4. Checks that only the operator can do (471)
 
 | Check | What |
 | --- | --- |
@@ -723,7 +724,10 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-NEW-relayqueue | The relay of the VPN keeps a burst of a remote screen (TRL-T10, OD-TRL2) |
 | HT-473 | The cloud places of a catalogue application with a real Anima.ing account (H195, H196) |
 | HT-472 | An automatic rollout of a real daemon release on disposable machines (U8) |
+| HT-477 | The report of the Anima OS updater on a test hub, and the automatic switch (OS5-A7) |
 | HT-474 | The restart by itself waits while another device uses this computer as a VPN exit (U31) |
+| HT-476 | The planned steps in the confirmation, and "Off" holds an automatic rollout (U7, U8) |
+| HT-475 | The way back to a release that holds U30 keeps the database (U30) |
 | HT-475 | The way back to a release that holds U30 keeps the database (U30) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |

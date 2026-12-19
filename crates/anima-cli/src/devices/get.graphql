@@ -26,6 +26,15 @@ query DeviceGet($id: ID!) {
       updater
     }
     daemonNeed
+    expectedOfflineUntil
+    osUpdate {
+      release
+      staged
+      boot
+      unattended {
+        enabled
+      }
+    }
     deviceKeys {
       keyId
       kind

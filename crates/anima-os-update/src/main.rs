@@ -184,9 +184,18 @@ async fn serve_link() -> Result<serde_json::Value> {
             .ok_or(Error::Refused("Invalid update window."))??;
         return Ok(serde_json::json!({"requested":true}));
     }
+    if let Some(enabled) = request.unattended {
+        // Only the owner's choice is written; no attempt, so no restart, runs from the socket.
+        let choice = if enabled { "on" } else { "off" };
+        unattended::dispatch(&["unattended".to_owned(), choice.to_owned()])
+            .await
+            .ok_or(Error::Refused("Invalid update request."))??;
+        return Ok(serde_json::json!({"requested":true,"enabled":enabled}));
+    }
     let mut value = remote::dispatch(&request.action, request.review.as_deref()).await?;
     if request.action == "status" {
         value["windowControl"] = serde_json::json!(true);
+        value["unattendedControl"] = serde_json::json!(true);
     }
     Ok(value)
 }

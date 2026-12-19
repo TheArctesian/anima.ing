@@ -97,6 +97,13 @@ pub fn grok_limit_unread(error: &dyn std::error::Error) {
     tracing::debug!(%error, "no plan limit of Grok in this read");
 }
 
+/// The status of Anima OS could not be read: the batches go without the report (R-905). The
+/// error has a fixed text, never the device's words (LOG-007).
+#[cfg(target_os = "linux")]
+pub fn os_update_unreadable(error: &crate::readers::os_update::Unreadable) {
+    tracing::warn!(%error, "the batches go without the report of Anima OS until a read works");
+}
+
 pub fn agent_usage_read_failed() {
     tracing::error!("reading the agent session files stopped: its task panicked");
 }

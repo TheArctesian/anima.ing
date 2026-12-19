@@ -1,7 +1,7 @@
 import { graphql } from '$lib/hub/generated';
 import type { SetSshCredentialMutation } from '$lib/hub/generated/graphql';
 
-// The stored credentials of a device. The hub keeps each one and gives back only whether it holds one (K1).
+// The stored credentials of a device's ways in: the hub keeps each one and gives back only whether one is stored (SEC-005).
 
 export const SetSshCredential = graphql(`
   mutation SetSshCredential($deviceId: ID!, $credential: SshCredentialInput!) {
