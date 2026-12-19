@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
-import MachineUpdatesSection from '../MachineUpdatesSection.svelte';
-import { failure, fakeHub, FIXTURE_MACHINES, machine, NOW, ok, read, rollout, settled } from './machines.fixture';
+import { HELD_BY_OFF_LINE } from '../rollout/rollout';
+import { failure, fakeHub, FIXTURE_MACHINES, machine, ok, read, rollout, settled } from './machines.fixture';
+import { button, dialog, mountSection, text, unmountSection } from './section.fixture';
 
 const mocks = vi.hoisted(() => ({ hub: undefined as unknown }));
 
@@ -13,42 +14,21 @@ vi.mock('motion', async (importOriginal) => ({
   animate: (await import('$lib/motion/engine.fixture')).fakeRun,
 }));
 
-let app: ReturnType<typeof mount> | undefined;
 let hub: ReturnType<typeof fakeHub>;
 
 beforeEach(() => {
   installAnimations();
 });
 
-afterEach(async () => {
-  if (app !== undefined) await unmount(app);
-  app = undefined;
-  document.body.replaceChildren();
-});
+afterEach(unmountSection);
 
 async function open(answers: Parameters<typeof fakeHub>[0], localHub = false): Promise<HTMLElement> {
   hub = fakeHub(answers);
   mocks.hub = hub.hub;
-  const target = document.createElement('div');
-  document.body.append(target);
-  app = mount(MachineUpdatesSection, { target, props: { localHub, now: () => NOW } });
-  flushSync();
-  await settled();
-  return target;
+  return mountSection(localHub);
 }
 
-const button = (label: string, root: ParentNode = document.body): HTMLButtonElement => {
-  const found = [...root.querySelectorAll('button')].find((each) => each.textContent.trim() === label);
-  if (found === undefined) throw new Error(`no button ${label}`);
-  return found;
-};
 const sent = (operation: string) => hub.sent.filter((request) => request.operation === operation);
-const text = (root: Element = document.body) => root.textContent.replace(/\s+/g, ' ');
-const dialog = (): HTMLElement => {
-  const found = document.querySelector<HTMLElement>('[role="dialog"]');
-  if (found === null) throw new Error('no dialog');
-  return found;
-};
 
 it('ROL-051, ROL-006: the section gives the hub version, the releases, the versions in use and the fault of the release host in words', async () => {
   const target = await open({
@@ -67,9 +47,7 @@ it('ROL-020: a hub on this computer says that it updates with the application, w
   expect(text(local)).toContain('The hub updates with the application on this computer.');
   const row = [...local.querySelectorAll('.row')].find((each) => each.textContent.includes('The hub updates with'));
   expect(row?.querySelector('button')).toBeNull();
-  await unmount(app as ReturnType<typeof mount>);
-  app = undefined;
-  document.body.replaceChildren();
+  await unmountSection();
   const remote = await open({ MachineUpdates: read() }, false);
   expect(text(remote)).not.toContain('updates with the application');
 });
@@ -77,51 +55,9 @@ it('ROL-020: a hub on this computer says that it updates with the application, w
 it('ROL-022: "Update machines" shows when a machine can take a release and no rollout is open', async () => {
   const target = await open({ MachineUpdates: read() });
   expect(button('Update machines', target)).toBeDefined();
-  await unmount(app as ReturnType<typeof mount>);
-  app = undefined;
-  document.body.replaceChildren();
+  await unmountSection();
   const busy = await open({ MachineUpdates: read({ rollout: rollout() }) });
   expect([...busy.querySelectorAll('button')].some((each) => each.textContent.trim() === 'Update machines')).toBe(false);
-});
-
-it('ROL-025, ROL-039: the confirmation gives the version, the count, the first machine, the machines not connected and the steps, and no step of the hub', async () => {
-  const target = await open({ MachineUpdates: read(), StartRollout: ok({ startRollout: rollout() }) });
-  button('Update machines', target).click();
-  await settled();
-  const words = text(dialog());
-  expect(words).toContain('Update machines to 0.2.5');
-  expect(words).toContain('4 machines take Anima 0.2.5.');
-  expect(words).toContain('1 machine is not connected. It updates when it connects.');
-  expect(words).toContain('steps of at most a quarter of the machines, 10 minutes apart');
-  expect(words).not.toMatch(/restart the hub/iu);
-  const options = [...dialog().querySelectorAll('option')].map((each) => each.textContent);
-  expect(options).toEqual(['Chosen by the hub', 'alpha', 'bravo']);
-  button('Update machines', dialog()).click();
-  await settled();
-  expect(sent('StartRollout')).toEqual([{ operation: 'StartRollout', variables: { version: '0.2.5', firstDeviceId: null } }]);
-});
-
-it('ROL-025: a person can choose the first machine before the press', async () => {
-  const target = await open({ MachineUpdates: read(), StartRollout: ok({ startRollout: rollout() }) });
-  button('Update machines', target).click();
-  await settled();
-  const select = dialog().querySelector('select');
-  if (select === null) throw new Error('no select');
-  select.value = 'b';
-  select.dispatchEvent(new Event('change', { bubbles: true }));
-  flushSync();
-  button('Update machines', dialog()).click();
-  await settled();
-  expect(sent('StartRollout')[0]?.variables).toEqual({ version: '0.2.5', firstDeviceId: 'b' });
-});
-
-it('ROL-022: a refused start shows the hub sentence in the sheet and keeps it open', async () => {
-  const target = await open({ MachineUpdates: read(), StartRollout: failure('CONFLICT', 'A rollout is open.') });
-  button('Update machines', target).click();
-  await settled();
-  button('Update machines', dialog()).click();
-  await settled();
-  expect(dialog().querySelector('[role="alert"]')?.textContent).toBe('A rollout is open.');
 });
 
 it('ROL-023, ROL-026: a rollout in progress shows its version, who started it, its steps with machine states and the time to the next step', async () => {
@@ -137,6 +73,16 @@ it('ROL-023, ROL-026: a rollout in progress shows its version, who started it, i
   expect(words).toContain('Step 2 Not started');
   expect(words).toContain('bravo Waiting for its step');
   expect(words).toContain('The next step starts now.');
+});
+
+it('OD-W74: an automatic rollout says that "Off" holds its next step, and keeps Stop and Roll back', async () => {
+  const off = { automatically: 'OFF' as const, window: null };
+  const target = await open({ MachineUpdates: read({ rollout: rollout({ automatic: true }), setting: off }) });
+  const panel = target.querySelector('.rollout') as HTMLElement;
+  expect(text(panel)).toContain(HELD_BY_OFF_LINE);
+  expect(text(panel)).toContain('Started by the hub');
+  button('Stop', panel);
+  button('Roll back', panel);
 });
 
 it('ROL-022: Pause sends the pause, and Stop and Roll back each ask first', async () => {

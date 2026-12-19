@@ -1,8 +1,7 @@
 import { composeImages } from '$lib/brands/mark';
-import type { SetupStep } from '$lib/hosting/readiness/steps';
+import { readStep, type SetupStep } from '$lib/hosting/readiness/steps';
 import type { CatalogueEntry } from './api';
 import { dockerPorts, portName, requirements, type Port } from './plan/requirements';
-import { readStep } from './plan/setup';
 
 /** A machine as the Catalogue needs it: the status of the device, and the containers that the hub read on it (a place of Hosting). */
 export interface CatalogueMachine {
