@@ -9,12 +9,17 @@ use crate::fleet::builds::Version;
 /// The most tries of one version without the operator (ROL-032).
 const MOST_TRIES: u8 = 2;
 
+/// `press` is the version of an open "Try again" (ROL-032): the told version carries `again` only
+/// when it is that version, also a release between (ROL-041) or the previous version.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Aim {
-    /// The newest rollout whose step for the machine started (ROL-040); `again` after "Try again" (ROL-032).
-    Forward { version: Version, again: bool },
+    /// The newest rollout whose step for the machine started (ROL-040).
+    Forward {
+        version: Version,
+        press: Option<Version>,
+    },
     /// "Roll back": the previous version of the machine (ROL-027, ROL-031).
-    Back,
+    Back { press: Option<Version> },
 }
 
 /// The `update` member of an `Accepted`.
@@ -43,16 +48,17 @@ pub fn instruction(machine: &Machine, aim: Aim, held: &[Release]) -> Option<Inst
     }
     let installed = machine.installed?;
     match aim {
-        Aim::Back => {
+        Aim::Back { press } => {
             // A rollback goes only down (ROL-012), so a claimed higher `previous` gets nothing.
             let version = said.previous.filter(|previous| *previous < installed)?;
             Some(Instruction {
                 version,
-                again: false,
+                again: press == Some(version),
             })
         }
-        Aim::Forward { version, again } => {
+        Aim::Forward { version, press } => {
             let hop = next_hop(installed, said.target?, version, held)?;
+            let again = press == Some(hop);
             (!ended(said.last, hop, again)).then_some(Instruction {
                 version: hop,
                 again,

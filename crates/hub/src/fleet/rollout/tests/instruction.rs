@@ -1,16 +1,20 @@
-use super::{NEW, OLD, machine, release, rolled_back, tried, updated, version, with_said};
+use super::{NEW, OLD, at, machine, release, rolled_back, tried, updated, version, with_said};
 use crate::fleet::rollout::{
-    Aim, Cause, Instruction, Machine, Outcome, Reach, Release, Target, instruction, next_hop,
+    Aim, Cause, Instruction, Machine, Outcome, Phase, Planned, Reach, Release, Step, Target,
+    aiming, instruction, next_hop,
 };
 
 const MIDDLE: &str = "0.2.9";
 
+/// The aim of a rollout of 0.3.0, after a "Try again" of 0.3.0 when `again`.
 fn forward(again: bool) -> Aim {
     Aim::Forward {
         version: version(NEW),
-        again,
+        press: again.then(|| version(NEW)),
     }
 }
+
+const BACK: Aim = Aim::Back { press: None };
 
 fn told(machine: &Machine, again: bool) -> Option<Instruction> {
     instruction(machine, forward(again), &[release(NEW, "0.1.0")])
@@ -160,14 +164,79 @@ fn rol_031_roll_back_tells_the_previous_version_until_the_machine_has_it() {
     let after = with_said(updated(machine(1), NEW), |said| {
         said.previous = Some(version(OLD));
     });
-    assert_eq!(instruction(&after, Aim::Back, &[]), Some(tell(OLD, false)));
-    assert_eq!(instruction(&updated(machine(1), NEW), Aim::Back, &[]), None);
+    assert_eq!(instruction(&after, BACK, &[]), Some(tell(OLD, false)));
+    assert_eq!(instruction(&updated(machine(1), NEW), BACK, &[]), None);
     let back = with_said(machine(1), |said| said.previous = Some(version(OLD)));
-    assert_eq!(instruction(&back, Aim::Back, &[]), None);
+    assert_eq!(instruction(&back, BACK, &[]), None);
 }
 
 #[test]
 fn rol_032_a_rollback_that_the_hub_asked_for_spends_no_try() {
     let asked = tried(machine(1), NEW, Outcome::RolledBack(Cause::Asked), 2);
     assert_eq!(told(&asked, false), Some(tell(NEW, false)));
+}
+
+/// What a rollout of 0.3.0 in `phase`, whose step for the machine started, tells it after a "Try
+/// again" of `press`.
+fn told_after(
+    machine: &Machine,
+    phase: Phase,
+    press: &str,
+    held: &[Release],
+) -> Option<Instruction> {
+    let planned = [Planned {
+        version: version(NEW),
+        phase,
+        steps: vec![Step {
+            machines: vec![machine.device],
+            started_at: Some(at(0)),
+            good_at: None,
+        }],
+    }];
+    let aim = aiming(
+        machine.device,
+        machine.installed,
+        Some(version(press)),
+        &planned,
+    )
+    .aim?;
+    instruction(machine, aim, held)
+}
+
+/// U11 final pass H2 (ROL-032, ROL-041): "Try again" of a release between, which rolled back twice.
+#[test]
+fn rol_032_try_again_tells_a_release_between_again() {
+    let held = [release(MIDDLE, "0.1.0"), release(NEW, MIDDLE)];
+    let twice = rolled_back(machine(1), MIDDLE, 2);
+    assert_eq!(
+        told_after(&twice, Phase::Running, MIDDLE, &held),
+        Some(tell(MIDDLE, true))
+    );
+    assert_eq!(
+        told_after(&twice, Phase::Running, NEW, &held),
+        None,
+        "a press for a different version changes nothing"
+    );
+}
+
+/// U11 final pass H2 (ROL-031, ROL-032): "Try again" of the previous version that a machine
+/// refused after "Roll back".
+#[test]
+fn rol_031_try_again_tells_a_refused_previous_version_again() {
+    let refused = tried(
+        updated(machine(1), NEW),
+        OLD,
+        Outcome::Refused(Cause::FetchFailed),
+        1,
+    );
+    let back = with_said(refused, |said| said.previous = Some(version(OLD)));
+    assert_eq!(
+        told_after(&back, Phase::RolledBack, OLD, &[]),
+        Some(tell(OLD, true))
+    );
+    assert_eq!(
+        told_after(&back, Phase::RolledBack, NEW, &[]),
+        Some(tell(OLD, false)),
+        "a press for a different version changes nothing"
+    );
 }

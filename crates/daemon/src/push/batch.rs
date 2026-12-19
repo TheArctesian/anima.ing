@@ -60,6 +60,13 @@ impl Pusher {
     }
 
     /// After a push that the hub accepted: the mark of this daemon's own check (ROL-029).
+    #[cfg_attr(
+        not(target_os = "linux"),
+        expect(
+            clippy::unused_self,
+            reason = "the second unit, and so its check mark, is on Linux only"
+        )
+    )]
     pub(super) fn update_accepted(&mut self) {
         #[cfg(target_os = "linux")]
         if let Some(updates) = &mut self.updates {

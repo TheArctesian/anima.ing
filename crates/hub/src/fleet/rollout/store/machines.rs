@@ -13,7 +13,10 @@ use super::{
     },
     cause_of, cause_text,
 };
-use crate::{fleet::builds::Version, ids::DeviceId};
+use crate::{
+    fleet::builds::Version,
+    ids::{DeviceId, RolloutId},
+};
 
 /// Three push intervals with no batch: the metrics of the device are stale (MET-018).
 const STALE_AFTER: TimeDelta = TimeDelta::seconds(30);
@@ -280,19 +283,40 @@ pub async fn told(
     .execute(db)
     .await?;
     if again_ended {
-        sqlx::query(
-            "UPDATE rollout.machines SET again_version = NULL, again_asked_at = NULL, \
-                 again_sent_at = NULL, again_from = NULL WHERE device_id = $1",
-        )
-        .bind(device)
-        .execute(db)
-        .await?;
+        sqlx::query(END_AGAIN).bind(device).execute(db).await?;
     }
     Ok(())
 }
 
+/// Ends the "Try again" of a machine (ROL-032).
+const END_AGAIN: &str = "UPDATE rollout.machines SET again_version = NULL, again_asked_at = NULL, \
+     again_sent_at = NULL, again_from = NULL WHERE device_id = $1";
+
+/// Ends the "Try again" of `version` of `device` once an answer carried `again`: the machine asks
+/// for the record of that version, so it makes its new try now (ROL-032). A press that came after
+/// that answer has no `again_sent_at` yet and stays.
+///
+/// # Errors
+///
+/// The database failed.
+pub async fn spend_again(
+    db: &PgPool,
+    device: DeviceId,
+    version: Version,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(&format!(
+        "{END_AGAIN} AND again_version = $2 AND again_sent_at IS NOT NULL"
+    ))
+    .bind(device)
+    .bind(version.to_string())
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
 /// Holds `device` out of each rollout, or lets it in again (ROL-028), in the transaction of the
-/// audit entry. A device that never pushed gets a row.
+/// audit entry. A device that never pushed gets a row. A hold forgets what the hub told the
+/// device, so no update route serves it that version before its next push.
 ///
 /// # Errors
 ///
@@ -304,10 +328,30 @@ pub async fn hold(
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
         "INSERT INTO rollout.machines (device_id, held) VALUES ($1, $2) \
-         ON CONFLICT (device_id) DO UPDATE SET held = EXCLUDED.held",
+         ON CONFLICT (device_id) DO UPDATE SET held = EXCLUDED.held, \
+             told = CASE WHEN EXCLUDED.held THEN NULL ELSE rollout.machines.told END",
     )
     .bind(device)
     .bind(held)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// Forgets the version of the rollout `id` that the hub told each machine of its steps, in the
+/// transaction of a stop or a rollback, so no update route serves it before the next push tells
+/// again from the rules (ROL-027).
+///
+/// # Errors
+///
+/// The database failed.
+pub(super) async fn forget_told(conn: &mut PgConnection, id: RolloutId) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE rollout.machines m SET told = NULL FROM rollout.rollouts r \
+         WHERE r.id = $1 AND m.told = r.version AND m.device_id IN \
+             (SELECT unnest(s.machines) FROM rollout.steps s WHERE s.rollout_id = $1)",
+    )
+    .bind(id)
     .execute(conn)
     .await?;
     Ok(())

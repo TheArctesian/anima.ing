@@ -16,6 +16,8 @@ const LOOK_MS: u64 = 200;
 pub struct TestMachine {
     current: PathBuf,
     check: PathBuf,
+    /// The place of the temporary file of a write of the state of the second unit.
+    next_state: PathBuf,
     pub now_ms: u64,
     pub boot: String,
     invocations: u32,
@@ -29,6 +31,8 @@ pub struct TestMachine {
     pub restarts: u32,
     /// The power goes after this many looks: the second unit ends where it is.
     pub power_lost_after: Option<u32>,
+    /// The state of the second unit stops writing after this many looks, as on a full disk.
+    pub disk_full_after: Option<u32>,
 }
 
 /// The panic of a loss of power in a test.
@@ -40,6 +44,7 @@ impl TestMachine {
         let mut machine = Self {
             current: layout.current(),
             check: layout.check.clone(),
+            next_state: layout.own.join("state.json.next"),
             now_ms: 30_000,
             boot: "boot-1".to_owned(),
             invocations: 0,
@@ -50,9 +55,21 @@ impl TestMachine {
             looks: 0,
             restarts: 0,
             power_lost_after: None,
+            disk_full_after: None,
         };
         machine.start();
         machine
+    }
+
+    /// The write of the state fails from now on: a folder that is not empty holds the name of its
+    /// temporary file, which a write must remove first.
+    pub fn fill_disk(&self) {
+        std::fs::create_dir_all(self.next_state.join("full")).unwrap();
+    }
+
+    /// The write of the state works again.
+    pub fn free_disk(&self) {
+        std::fs::remove_dir_all(&self.next_state).unwrap();
     }
 
     pub fn invocation(number: u32) -> String {
@@ -133,6 +150,9 @@ impl Machine for TestMachine {
         if self.power_lost_after == Some(self.looks) {
             self.power_lost_after = None;
             std::panic::panic_any(POWER_LOST);
+        }
+        if self.disk_full_after == Some(self.looks) {
+            self.fill_disk();
         }
         if self.stop_after == Some(self.looks) {
             self.restart_at = None;

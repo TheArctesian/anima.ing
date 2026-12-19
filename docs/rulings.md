@@ -9714,6 +9714,24 @@ merge.
    K7, one setting for the folder of the kept releases; K1, `Device.update`, one read of the updates for
    `anima update status` and its MCP read, and the mutations start, pause, stop, roll back, hold, try again and the
    setting, which refuse an API key (OD-ROL-9).
+
+## R-909 — Answers on the report of U28
+
+Operator, 2026-12-18, first-hand, each question with the recommendation of the session first. The two questions came
+from the branch `updates/u28-bootstrap` of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); that
+branch writes them as decided.
+
+1. The source of the release of the bootstrap (OD-W70): (C), both, as recommended. By default the
+   bootstrap fetches the release from the hub of the machine over the update routes of K8 Section 8
+   ([daemon-push.md](../contracts/daemon-push.md)). It reads the hub address and the token from the configuration of the
+   daemon, keeps them in memory only, and never logs or prints them (LOG-007). With `--from-release-host` it fetches the
+   release from `releases.anima.ing` and prints the SHA-256 of the program, for the operator to compare with a second
+   source. In each case the check of the signature comes before any change.
+2. A legacy daemon in a user unit (OD-W71): (A), as built. The operator thinks that the four production
+   machines use a system unit, but this is not confirmed. The bootstrap finds a user unit, refuses it and prints a clear
+   message. Before the rollout, the operator confirms the form on one machine with `systemctl list-unit-files 'anima*'`
+   and `systemctl --user list-unit-files 'anima*'`. The conversion of a user unit to a system unit is deferred
+   ([deferred.md](deferred.md)).
 ## R-901 — The status page is a Cloudflare Worker with a cron (OD-OFR49)
 
 Operator, 2026-12-17, first-hand in the side session "Build the status page at status.anima.ing", which the session
@@ -9825,3 +9843,83 @@ merge.
    8.3 is approved, as recommended. The hub also gives a device whose newest batch has no `update` member the release that
    it would tell that device, never lower than its `daemonVersion` (ROL-012). The release is signed and checked as each
    other release. The hub side of the change lands with U6-hub.
+## R-910 — No AWS, Azure or Google Cloud: "fuck big tech"
+
+Operator, 2026-12-18, first-hand in a coding session about the providers of the model gateway. The session had shown
+that the gateway already takes an OpenAI-compatible upstream with a key (MGW-007), that hosted AI through DeepInfra waits
+for OD-OFR4, and that Amazon Bedrock and Azure AI Foundry each need a sign-in of their own. The operator wrote: "can also
+start to implement bedrock or azure foundry tho i would rather stay with maybe digital ocean cuz fuck big tech". Then:
+"would like the decision for not using aws azure or gcp ducktailed with the words "fuck big tech"".
+
+The rule, in the words of the operator: **fuck big tech.**
+
+- Anima.ing uses no service of Amazon Web Services, Microsoft Azure or Google Cloud as a supplier. This includes their
+  model services: Amazon Bedrock, Azure AI Foundry and Google Vertex AI. The inference gateway of the pool (OFR-031 to
+  OFR-041) sends no request to one of them.
+- Before this ruling, the rule was only in the text of [cloud-machines.md](proposals/cloud-machines.md) ("not to be
+  suppliers", operator, 2026-11-20) and in single decisions (R-613 for the release hosts, R-901 for the status page).
+  R-614 found that no list of providers excluded them. This ruling is that list. Each later decision about a supplier
+  applies it.
+
+Not decided here:
+
+- OD-OFR4, the subprocessors of a supplier, stays open. On 2026-12-18 the session found that the subprocessor list of
+  DigitalOcean (updated 2025-11-21) also names Amazon Web Services for data hosting, as the page of DeepInfra
+  (2024-09-06) does. On both, a request for a Claude or GPT model goes on to Anthropic or OpenAI.
+- Whether the hub offers Bedrock or Azure AI Foundry as an upstream for a key that a person brings.
+## R-911 — Build the connection lessons from TailRemote
+
+Operator, 2026-12-18, first-hand in a coding session. The session had compared TailRemote
+(`github.com/LewisOrton/tailremote`, AGPL-3.0) with the link and the remote display of Anima, and had
+listed the lessons: automatic reconnect, the relayed path shown with what to check, a notice of a weak
+network with a lower preset, the display woken at each connection, Wake-on-LAN through a device on the same
+network, a probe after sleep, a test bench of slow networks, and smaller items; it had also found two MCP
+tools that fail when a field is null. The operator wrote: "yes and also build out all of the improvements
+and fix the bugs. When done ask yourself what you are missing and build out that is missing before pushing
+to dev but mine the fuck out of that repo add it to the credits as well".
+
+Thus:
+
+1. [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) is a plan, In progress. TRL-001 to
+   TRL-011 and the tasks TRL-T1 to TRL-T8 are approved (PLN-013: the instruction of the operator to build is
+   the ruling).
+2. The tasks build these approved requirements, which other documents own: RA-054, RA-060, RA-067, RA-069,
+   the notice "connection unstable" of RA-070, RA-075 and RA-076 of the design specification; LNK-017 and
+   LNK-019 of the one-click plan; CMD-043 and MCP-057 of the CLI and MCP plan. RA-076 is built before RA-075.
+3. This ruling permits the changes of K1, K2, K4 and K8, and the new requests of the link, that these
+   requirements name (CON-001). Each detail of a contract that a task chooses itself goes to the operator as
+   a question before the merge into `dev` (OD-TRL1).
+4. The review of TRL-T8 runs before the merge into `dev`: what TailRemote does that the plan still misses.
+   Each item that it finds is built or gets a row.
+5. TailRemote is in [CREDITS.md](../CREDITS.md): ideas only, no code, because its licence is AGPL-3.0.
+
+## R-912 — Catalogue applications that no machine can run: your hardware, then a connected cloud, then Anima Cloud
+
+Operator, 2026-12-18, first-hand in a coding session about applications that use language models in the catalogue.
+The session had compared the stores of Umbrel, CasaOS, Runtipi, TrueNAS, Coolify, Dokploy and YunoHost, and found
+that many of these applications need more memory or a GPU than a small machine has. The operator wrote: "if the users
+machines can't support it then we use anima cloud to do it or the bring your own cloud thing". The session showed that
+account discovery version 1 (`anima cloud resources`, on `dev` at `e4d12fde8`) already has the models `owned`, `byoc`
+and `managed`, each offer with workloads and capabilities, that only the workload `vpn` can be ordered, and that task
+H174 asks for the order of the models and the name of a workload for builds. It asked if it should write the case of the
+applications as requirements beside those open decisions. The operator wrote: "yes and build it".
+
+The rules:
+
+- HOST-058 to HOST-062 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) are approved, HOST-062 only
+  as a direction. Tasks H193 to H197 are named (PLN-007). H197 waits for OD-HOST-103.
+- A catalogue application that no machine of the hub can run is offered on the hardware of the person first, then in a
+  connected cloud account of the person, then on Anima Cloud. This applies R-294 ("own clouds first then anima pol") to
+  the catalogue.
+- Anima Cloud is paid hosting. An application whose licence does not allow paid hosting is never offered on Anima
+  Cloud. Examples read on 2026-12-18: the Sustainable Use License of n8n, the licence of Dify, the LobeHub Community
+  License, the Elastic License 2.0 of Kortix and the Commons Clause of Agent Switch. Such an application can still run on
+  the hardware of the person and in the cloud account of the person.
+- The session reads "build it" as the approval of the change of the frozen K1 contract that HOST-058 and HOST-059 need
+  (`CatalogueEntry.needs`, `CatalogueEntry.paidHosting`; CON-001).
+- Nothing in this ruling orders or makes a machine, or spends money.
+
+Not decided here:
+
+- The order of the models and the name of the workload for a build (the open decisions of task H174).
+- The supplier of the GPU machines of Anima Cloud (OD-HOST-103). R-910 applies.

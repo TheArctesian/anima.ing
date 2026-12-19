@@ -60,7 +60,7 @@ pub fn aiming(
         match rollout.phase {
             Phase::RolledBack if has_it => {
                 return Aiming {
-                    aim: Some(Aim::Back),
+                    aim: Some(Aim::Back { press: again }),
                     waits_for_step: false,
                 };
             }
@@ -71,7 +71,7 @@ pub fn aiming(
             Phase::Running | Phase::Paused | Phase::Finished => {
                 let aim = started.then_some(Aim::Forward {
                     version: rollout.version,
-                    again: again == Some(rollout.version),
+                    press: again,
                 });
                 return Aiming {
                     aim,
