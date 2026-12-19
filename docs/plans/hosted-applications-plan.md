@@ -258,11 +258,11 @@ placement of a build, and its open decisions about the order of the models and t
 HOST-061 answers both questions for catalogue applications only. It changes nothing for builds.
 
 - **HOST-058.** Approved (R-912). The needs of an entry. The `anima` part of `entry.json` can have `needs`, with
-  `memory_mib` (the least system memory, in MiB), `disk_gib` (the least free disk, in GiB), `gpu` (one of `none`,
-  `optional` or `required`) and `gpu_memory_mib` (the least video memory, in MiB; only when `gpu` is not `none`). An
+  `memory_mib` (the least system memory, in MiB), `disk_gib` (the least free disk, in GiB; optional, because many
+  upstream projects name none), `gpu` (one of `none`, `optional` or `required`) and `gpu_memory_mib` (the least video memory, in MiB; only when `gpu` is not `none`). An
   entry with no `needs` has unknown needs, and no check of memory, disk or GPU applies to it. A generated entry
-  (OD-HOST-50) has no `needs`. The static test of task H36 refuses a value of zero and `gpu_memory_mib` with `gpu`
-  `none`. K1 `CatalogueEntry.needs` gives the values (null when the entry has none), and `anima catalogue show` and
+  (OD-HOST-50) has no `needs`. The values come from the documentation of the upstream project, never from a guess.
+  The static test of task H36 refuses a value of zero and `gpu_memory_mib` with `gpu` `none`. K1 `CatalogueEntry.needs` gives the values (null when the entry has none), and `anima catalogue show` and
   `anima_catalogue_show` show them.
 - **HOST-059.** Approved (R-912). The paid hosting of an entry. The `anima` part can have `paid_hosting`, with
   `license` (the licence of the upstream project, as its SPDX identifier or its own name), `allowed` (true when that
@@ -276,11 +276,12 @@ HOST-061 answers both questions for catalogue applications only. It changes noth
   the daemon of each machine sent (`DeviceCapabilities.hardware`, CAP-001 to CAP-005). A machine with less system memory
   than `memory_mib` is "Too little memory". A machine with less free disk than `disk_gib` is "Too little disk". When
   `gpu` is `required`, a machine with no usable `cuda` or `rocm` backend, or with less video memory than
-  `gpu_memory_mib`, is "No GPU". A machine that sent no hardware values is not refused for them: its row says that the
+  `gpu_memory_mib`, is "No GPU". With no `disk_gib`, no check of disk applies. A machine that sent no hardware values is not refused for them: its row says that the
   hardware is not read. The checks of the ports and of the state of the machine stay first.
 - **HOST-061.** Approved (R-912). The cloud places of an entry. When no machine of the hub can run an entry (no row of
-  HOST-060 is "Can run"), the Catalogue of the desktop app, `anima catalogue cloud <entry>` and the MCP tool
-  `anima_catalogue_cloud` read the offers of account discovery for the workload `app`. The needs of HOST-058 are the
+  HOST-060 is "Can run", and no row is still "Reading"), the Catalogue of the desktop app shows its cloud places.
+  `anima catalogue cloud <entry>` and the MCP tool `anima_catalogue_cloud` read them on request. Each reads the offers
+  of account discovery for the workload `app`. The needs of HOST-058 are the
   filters: `min_memory_mib`, `min_disk_gib`, and the capability `gpu` when `gpu` is `required`. The offers are shown in
   this order: `owned` (Your hardware), then `byoc` (Connected cloud), then `managed` (Anima Cloud). In each group, the
   order of the account service stays. A `managed` offer is a place only when HOST-059 allows paid hosting; when it does
@@ -1204,10 +1205,10 @@ The order is hub API, `anima` command, MCP tool, client (CMD-030). A task is bui
 | H149 | Storage list, volume and cleanup details (H129, CMD-030). Keep ownership, usage and destructive impact visible with existing approvals. | Existing storage reads and commands | Built (2026-12-15). Synthetic WebKit checked storage, consumers, retention, cleanup review and receipt recovery in both appearances. Native verification remains open. | `08516e355` |
 | H150 | Compose editor, repository revision review, deployment job and image rollback details (H85, H86, H91, CMD-030). Distinguish requested revision from observed head and retain exact identifiers, controls and approvals across screen sizes and themes. | Existing deployment and rollback commands | Built | `dad7b4161` |
 | H151 | Install recovery, request review and receipt details (H65, H76, H77, CMD-030). Distinguish job outcome from observed health. Keep review authority and recovery actions unchanged. Check both appearances and narrow screens. | Existing Hosting requests, status and recovery reads | Built (2026-12-15). Synthetic WebKit and receipt checks. HT-413 and HT-417 open. | `63099ae57` |
-| H193 | HOST-058, HOST-059 (R-912): `needs` and `paid_hosting` in the recipe format of task H36, with its static test; values for each tested entry, from the licence file of each upstream project; K1 `CatalogueEntry.needs` and `CatalogueEntry.paidHosting`; `anima catalogue show` and `anima_catalogue_show`. | R-912, H36 | Not started | — |
-| H194 | HOST-060 (R-912): memory, disk and GPU in the fit of task H56, from the hardware values of each machine. In the client only, as H56. The frame of the description of an entry in [hosting/index.html](../mockup/hosting/index.html) first (PLN-019). | H193, H56 | Not started | — |
-| H195 | HOST-061 (R-912) in the command line: `anima catalogue cloud <entry>` and the MCP tool `anima_catalogue_cloud` in the cloud tool set. The needs and the paid hosting from the hub, the offers of account discovery for the workload `app`, the order and the reasons, as a pure function with tests. No order. | H193 | Not started | — |
-| H196 | HOST-061 (R-912) in the Catalogue of the desktop app: a part "Run in the cloud" in the description of an entry that no machine can run, with the three groups, the price, and Order off with its reason; a command of the desktop shell with the workload `app` fixed. The frame first (PLN-019). | H194, H195 | Not started | — |
+| H193 | HOST-058, HOST-059 (R-912): `needs` and `paid_hosting` in the recipe format of task H36, with its static test; values for each tested entry, from the licence file of each upstream project; K1 `CatalogueEntry.needs` and `CatalogueEntry.paidHosting`; `anima catalogue show` and `anima_catalogue_show`. | R-912, H36 | Done (`67c1d1df5`, 2026-12-18): the fields and the code `placement_not_described`; the licence of the eight tested entries (read on 2026-12-18); the needs of Pi-hole and Dawarich from their documentation (the other entries name none); the K1 fields; the command and the tool. | — |
+| H194 | HOST-060 (R-912): memory, disk and GPU in the fit of task H56, from the hardware values of each machine. In the client only, as H56. The frame of the description of an entry in [hosting/index.html](../mockup/hosting/index.html) first (PLN-019). | H193, H56 | In progress. Built (`67c1d1df5`): the words "Too little memory", "Too little disk" and "No GPU" from `capabilities.hardware`; Frame 4 of the mockup. Waits for HT-473 step 3 (the hardware values of real machines). | — |
+| H195 | HOST-061 (R-912) in the command line: `anima catalogue cloud <entry>` and the MCP tool `anima_catalogue_cloud` in the cloud tool set. The needs and the paid hosting from the hub, the offers of account discovery for the workload `app`, the order and the reasons, as a pure function with tests. No order. | H193 | In progress. Built (`67c1d1df5`). Waits for HT-473 steps 1 and 2 (a real sign-in and a real read of the account service). | — |
+| H196 | HOST-061 (R-912) in the Catalogue of the desktop app: a part "Run in the cloud" in the description of an entry that no machine can run, with the three groups, the price, and Order off with its reason; a command of the desktop shell with the workload `app` fixed. The frame first (PLN-019). | H194, H195 | In progress. Built (`67c1d1df5`: `cloud_hub_apps`, `CloudPlaces.svelte`, Frame 4). Waits for HT-473 steps 3 to 6 (the desktop window with a real account). | — |
 | H197 | HOST-062 (R-912): the order of a cloud place. | OD-HOST-103; a security review; a billing review; an order route of the account service for the workload `app` | Not started | — |
 
 
