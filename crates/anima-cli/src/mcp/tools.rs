@@ -303,13 +303,31 @@ mod tests {
         );
     }
 
-    /// A meaning that says the field itself can be null, not a member inside it.
+    /// A meaning whose first sentence, outside brackets, says that the field itself can be null.
+    /// A null inside brackets or in a later sentence is about a member of the field.
     fn says_null(meaning: &str) -> bool {
-        let meaning = meaning.to_lowercase();
-        meaning.starts_with("null")
-            || ["null when", "null for", "null with", "; null", "or null."]
-                .iter()
-                .any(|words| meaning.contains(words))
+        let mut depth = 0_u32;
+        let outside: String = meaning
+            .chars()
+            .filter(|letter| match letter {
+                '(' => {
+                    depth += 1;
+                    false
+                }
+                ')' => {
+                    depth = depth.saturating_sub(1);
+                    false
+                }
+                _ => depth == 0,
+            })
+            .collect();
+        let first = outside.to_lowercase();
+        let first = first.split(". ").next().unwrap_or_default();
+        let first = first.trim_end_matches('.');
+        first.starts_with("null")
+            || first.ends_with("or null")
+            || first.contains("; null")
+            || first.contains(", or null")
     }
 
     #[test]
@@ -326,7 +344,7 @@ mod tests {
                     .as_array()
                     .is_some_and(|kinds| kinds.iter().any(|kind| kind == "null"));
                 if says_null(meaning) && !nullable {
-                    wrong.push(format!("{}.{field}", definition.name));
+                    wrong.push(format!("{}.{field}: {meaning}", definition.name));
                 }
             }
         }

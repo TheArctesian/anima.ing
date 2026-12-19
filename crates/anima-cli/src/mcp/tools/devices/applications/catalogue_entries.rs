@@ -172,12 +172,6 @@ fn install_definition() -> Definition {
          Follow the returned request ID with anima_hosting_status.",
     )
     .returns(&[
-        (
-            "refusal",
-            "string",
-            "NOT_LISTED, ENGINE_SOCKET, SHELL_NEEDS_PERSON, GENERATED_NEEDS_DIGEST, \
-             GENERATED_NOT_TESTED or INSTALL_NOT_BUILT; null when the hub queued the install.",
-        ),
         ("reason", "string", "The fixed text of the refusal."),
         (
             "request",
@@ -190,6 +184,8 @@ fn install_definition() -> Definition {
             "The entry needs the setting Open to the network at the machine.",
         ),
     ])
+    .returns_nullable("refusal", "string", "NOT_LISTED, ENGINE_SOCKET, SHELL_NEEDS_PERSON, GENERATED_NEEDS_DIGEST, \
+             GENERATED_NOT_TESTED or INSTALL_NOT_BUILT; null when the hub queued the install.")
     .returns_nullable("apply", "object", "The queued apply (id, applicationId, state); null with a refusal.")
 }
 

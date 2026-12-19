@@ -129,28 +129,6 @@ fn from_run_definition() -> Definition {
     )
     .returns(&[
         (
-            "withheld",
-            "string",
-            "Null, or why the file is not given here: it is longer than 4,000 characters, or \
-             it holds a character that this result removes. `anima containers from-run` \
-             gives the whole file.",
-        ),
-        ("service", "string", "The name of the one service."),
-        (
-            "refusal",
-            "string",
-            "Null, or why the command was not converted: TOO_LARGE, NO_COMMAND, \
-             NOT_DOCKER_RUN, COMMAND_SUBSTITUTION, PIPE, MORE_THAN_ONE_COMMAND, REDIRECTION, \
-             SHELL_SYNTAX, VARIABLE_NOT_KEPT, ARITHMETIC_EXPANSION, BRACE_EXPANSION, \
-             TILDE_EXPANSION, PATTERN, UNCLOSED_QUOTE, CONTROL_CHARACTER, \
-             OPTION_WITHOUT_VALUE, NO_IMAGE, TOO_MANY_NETWORKS or FILE_TOO_LARGE.",
-        ),
-        (
-            "refusedAt",
-            "integer",
-            "The position in the command where the hub stopped, in characters from 1.",
-        ),
-        (
             "notes",
             "array",
             "One entry per note: code (DETACH_NOT_NEEDED, REMOVE_NOT_KEPT, VARIABLES_KEPT, \
@@ -164,6 +142,16 @@ fn from_run_definition() -> Definition {
              option that Docker does not have is `(an unknown option)`.",
         ),
     ])
+    .returns_nullable("withheld", "string", "Null, or why the file is not given here: it is longer than 4,000 characters, or \
+             it holds a character that this result removes. `anima containers from-run` \
+             gives the whole file.")
+    .returns_nullable("service", "string", "The name of the one service; null when the command was not converted.")
+    .returns_nullable("refusal", "string", "Null, or why the command was not converted: TOO_LARGE, NO_COMMAND, \
+             NOT_DOCKER_RUN, COMMAND_SUBSTITUTION, PIPE, MORE_THAN_ONE_COMMAND, REDIRECTION, \
+             SHELL_SYNTAX, VARIABLE_NOT_KEPT, ARITHMETIC_EXPANSION, BRACE_EXPANSION, \
+             TILDE_EXPANSION, PATTERN, UNCLOSED_QUOTE, CONTROL_CHARACTER, \
+             OPTION_WITHOUT_VALUE, NO_IMAGE, TOO_MANY_NETWORKS or FILE_TOO_LARGE.")
+    .returns_nullable("refusedAt", "integer", "The position in the command where the hub stopped, in characters from 1; null when refusal is null.")
     .returns_nullable(
         "fileLength",
         "integer",
