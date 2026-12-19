@@ -45,10 +45,10 @@ const SESSION: &str = "id, deviceId, deviceName, protocol, operatorName, started
 const LISTED: &str = "id, deviceId, deviceName, protocol, operatorName, startedAt, endedAt, \
                       endReason, clientAddr, quality. quality (RA-067): hubRoundTripMs, \
                       gatewayRoundTripMs, processingLagMs, deviceRoundTripMs, framesPerSecond, \
-                      droppedFramesPerSecond, bytesPerSecond, path (DIRECT or RELAYED), relay, \
-                      reports; the newest numbers of a live session, the mean of each over an \
-                      ended one. A number that its source did not give is left out, and \
-                      quality is left out before the first number.";
+                      droppedFramesPerSecond, bytesPerSecond, path (DIRECT or RELAYED), network \
+                      (LINK or VPN), relay, reports; the newest numbers of a live session, the \
+                      mean of each over an ended one. A number that its source did not give is \
+                      left out, and quality is left out before the first number.";
 
 impl SessionTool {
     pub const ALL: [Self; 2] = [Self::List, Self::End];
