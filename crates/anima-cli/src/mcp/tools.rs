@@ -303,6 +303,51 @@ mod tests {
         );
     }
 
+    /// A meaning that says the field itself can be null, not a member inside it.
+    fn says_null(meaning: &str) -> bool {
+        let meaning = meaning.to_lowercase();
+        meaning.starts_with("null")
+            || ["null when", "null for", "null with", "; null", "or null."]
+                .iter()
+                .any(|words| meaning.contains(words))
+    }
+
+    #[test]
+    fn trl_001_a_field_that_can_be_null_allows_null() {
+        let mut wrong = Vec::new();
+        for tool in Tool::all() {
+            let definition = tool.definition();
+            let Some(Value::Object(fields)) = definition.output.get("properties") else {
+                continue;
+            };
+            for (field, schema) in fields {
+                let meaning = schema["description"].as_str().unwrap_or_default();
+                let nullable = schema["type"]
+                    .as_array()
+                    .is_some_and(|kinds| kinds.iter().any(|kind| kind == "null"));
+                if says_null(meaning) && !nullable {
+                    wrong.push(format!("{}.{field}", definition.name));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "these fields can be null: {wrong:?}");
+    }
+
+    #[test]
+    fn trl_001_the_link_relay_and_the_vpn_picture_can_be_null() {
+        let relay = Tool::Link(link::LinkTool::Relay).definition().tool();
+        let relay = relay.output_schema.expect("an output schema");
+        let vpn = Tool::Vpn(vpn::VpnTool::Status).definition().tool();
+        let vpn = vpn.output_schema.expect("an output schema");
+        let both = serde_json::json!(["object", "null"]);
+        assert_eq!(relay["properties"]["next"]["type"], both);
+        assert_eq!(
+            relay["properties"]["moveStartedAt"]["type"],
+            serde_json::json!(["string", "null"])
+        );
+        assert_eq!(vpn["properties"]["vpn"]["type"], both);
+    }
+
     #[test]
     fn mcp_009_every_tool_has_a_description_and_an_object_output_schema() {
         for tool in Tool::all() {

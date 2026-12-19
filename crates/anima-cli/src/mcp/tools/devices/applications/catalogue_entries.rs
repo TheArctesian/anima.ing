@@ -189,12 +189,8 @@ fn install_definition() -> Definition {
             "boolean",
             "The entry needs the setting Open to the network at the machine.",
         ),
-        (
-            "apply",
-            "object",
-            "The queued apply (id, applicationId, state); null with a refusal.",
-        ),
     ])
+    .returns_nullable("apply", "object", "The queued apply (id, applicationId, state); null with a refusal.")
 }
 
 async fn install_entry(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {

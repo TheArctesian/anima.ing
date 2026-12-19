@@ -129,17 +129,6 @@ fn from_run_definition() -> Definition {
     )
     .returns(&[
         (
-            "composeFile",
-            "string",
-            "The text of the Compose file, with no line break at its end; null when the \
-             command was refused or the file is withheld.",
-        ),
-        (
-            "fileLength",
-            "integer",
-            "The length of the whole file in characters; null when there is no file.",
-        ),
-        (
             "withheld",
             "string",
             "Null, or why the file is not given here: it is longer than 4,000 characters, or \
@@ -175,6 +164,17 @@ fn from_run_definition() -> Definition {
              option that Docker does not have is `(an unknown option)`.",
         ),
     ])
+    .returns_nullable(
+        "fileLength",
+        "integer",
+        "The length of the whole file in characters; null when there is no file.",
+    )
+    .returns_nullable(
+        "composeFile",
+        "string",
+        "The text of the Compose file, with no line break at its end; null when the \
+             command was refused or the file is withheld.",
+    )
 }
 
 async fn from_run(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
