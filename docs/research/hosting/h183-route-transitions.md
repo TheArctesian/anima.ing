@@ -371,4 +371,4 @@ Each cargo command ran with `CARGO_INCREMENTAL=0` in the worktree of the branch,
 | The same nextest commands after the restore | Pass: 2 and 6 tests |
 | `bun run quality:limits`, `quality:names`, `quality:imports` | Pass |
 | `bun run quality:register`, then `bun run quality:documents` | Pass. The OD-NEW rows reach the operator queue when the merge numbers them. |
-| `git merge --no-ff origin/hosted/h178-delivery-revalidation` (the base moved to `170e964d7`) | See the task row and the final report |
+| `git merge --no-ff origin/hosted/h178-delivery-revalidation` (the base moved to `170e964d7`) | No conflict. The H183 hub tests pass again on the merged tree: 6 tests. |
