@@ -21,7 +21,9 @@ export interface FieldError {
  * `message` is a plain sentence for the operator and never holds the token (LOG-007).
  */
 export type HubError =
-  | { readonly code: Exclude<HubCode, 'VALIDATION' | 'INTERNAL'>; readonly message: string }
+  | { readonly code: Exclude<HubCode, 'VALIDATION' | 'INTERNAL' | 'CONFLICT'>; readonly message: string }
+  /** `reason` is the hub's `extensions.reason`, for example `SESSION_LIMIT` (K4 Section 1); most conflicts have none. */
+  | { readonly code: 'CONFLICT'; readonly message: string; readonly reason?: string }
   | { readonly code: 'INTERNAL'; readonly message: string; readonly reason?: string }
   | { readonly code: 'VALIDATION'; readonly message: string; readonly fields: readonly FieldError[] }
   | { readonly code: 'unreachable' | 'malformed'; readonly message: string }
@@ -94,6 +96,12 @@ function parseFields(value: unknown): FieldError[] | undefined {
   return fields.length === value.length ? fields : undefined;
 }
 
+/** A coded error; a CONFLICT keeps the hub's `extensions.reason` when it gives one (K4 Section 1). */
+function coded(code: Exclude<HubCode, 'VALIDATION'>, message: string, reason: unknown): HubError {
+  if (code === 'CONFLICT' && typeof reason === 'string') return { code, message, reason };
+  return { code, message };
+}
+
 function parseError(value: unknown): HubError {
   if (!isObject(value) || typeof value.message !== 'string') return MALFORMED;
   const message = value.message;
@@ -103,7 +111,7 @@ function parseError(value: unknown): HubError {
     const fields = parseFields(extensions.fields);
     return fields === undefined ? MALFORMED : { code, message, fields };
   }
-  if (isHubCode(code) && code !== 'VALIDATION') return { code, message };
+  if (isHubCode(code) && code !== 'VALIDATION') return coded(code, message, extensions.reason);
   if (UNKNOWN_FIELD.test(message) || UNKNOWN_INPUT_FIELD.test(message) || UNKNOWN_GROUP_IMPORT.test(message)) return UNSERVED;
   return {
     code: 'INTERNAL',

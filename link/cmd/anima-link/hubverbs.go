@@ -37,6 +37,11 @@ type listedDevice struct {
 	Relay string `json:"relay,omitempty"`
 	// Seen is the last "here" line on the reverse port (HMD-047), absent when none came since the hub link started.
 	Seen *time.Time `json:"seen,omitempty"`
+	// Sent and Received are the bytes to and from the device since the hub link started (LNK-019).
+	Sent     int64 `json:"sent"`
+	Received int64 `json:"received"`
+	// Handshake is the last handshake of the tunnel with the device, absent when none.
+	Handshake *time.Time `json:"handshake,omitempty"`
 }
 
 type revokeRequest struct {
@@ -70,25 +75,7 @@ func hubVerbs(link *hublink.Link, permitted *devices.Store) map[string]control.V
 			return link.Address().Reveal(), nil
 		},
 		"devices.list": func(context.Context, json.RawMessage) (any, error) {
-			listed := []listedDevice{}
-			for _, device := range permitted.All() {
-				path := link.Path(device.Key)
-				next := ""
-				if !device.NextKey.IsZero() {
-					next = device.NextKey.Fingerprint()
-				}
-				var seen *time.Time
-				if at, known := link.Seen(device.Address); known {
-					at = at.UTC()
-					seen = &at
-				}
-				listed = append(listed, listedDevice{
-					NextFingerprint: next, Seen: seen,
-					Key: device.Key, Fingerprint: device.Key.Fingerprint(), Name: device.Name, Address: device.Address, Permitted: device.Permitted, Expires: device.Expires,
-					Streams: link.Streams(device.Key), Path: string(path.Kind), Relay: path.Relay,
-				})
-			}
-			return listed, nil
+			return listDevices(link, permitted), nil
 		},
 		"devices.permit": func(ctx context.Context, args json.RawMessage) (any, error) {
 			var request permitRequest
@@ -107,6 +94,38 @@ func hubVerbs(link *hublink.Link, permitted *devices.Store) map[string]control.V
 			return revoked{closed}, refusalOf(err)
 		},
 	}
+}
+
+// listDevices reads the tunnel once for the path, the bytes and the handshake of each device (LNK-006, LNK-019).
+func listDevices(link *hublink.Link, permitted *devices.Store) []listedDevice {
+	peers := link.Peers()
+	listed := []listedDevice{}
+	for _, device := range permitted.All() {
+		peer, known := peers[device.Key]
+		if !known {
+			peer.Path = tunnel.Path{Kind: tunnel.PathNone}
+		}
+		next := ""
+		if !device.NextKey.IsZero() {
+			next = device.NextKey.Fingerprint()
+		}
+		sent, received := link.Bytes(device.Address)
+		listed = append(listed, listedDevice{
+			NextFingerprint: next, Seen: utcOrNone(link.Seen(device.Address)), Handshake: utcOrNone(peer.Handshake, !peer.Handshake.IsZero()),
+			Key: device.Key, Fingerprint: device.Key.Fingerprint(), Name: device.Name, Address: device.Address, Permitted: device.Permitted, Expires: device.Expires,
+			Streams: link.Streams(device.Key), Path: string(peer.Path.Kind), Relay: peer.Path.Relay, Sent: sent, Received: received,
+		})
+	}
+	return listed
+}
+
+// utcOrNone is a time for a list, or nil when it is not known.
+func utcOrNone(at time.Time, known bool) *time.Time {
+	if !known {
+		return nil
+	}
+	at = at.UTC()
+	return &at
 }
 
 func refusalOf(err error) error {

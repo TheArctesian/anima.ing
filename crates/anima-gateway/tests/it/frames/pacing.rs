@@ -42,7 +42,7 @@ fn an_answer_lets_the_next_frame_go() {
     let mut pacing = Pacing::new(PACE);
     let first = pacing.send(at(0)).expect("a frame may go");
     pacing.send(at(20)).expect("a frame may go");
-    pacing.answered(&first.to_string());
+    pacing.answered(&first.to_string(), at(30));
     assert_eq!(pacing.next(at(40)), Next::Now);
 }
 
@@ -55,7 +55,7 @@ fn an_answer_for_a_frame_answers_the_frames_before_it() {
     pacing.send(at(0)).expect("a frame may go");
     pacing.send(at(20)).expect("a frame may go");
     let third = pacing.send(at(40)).expect("a frame may go");
-    pacing.answered(&third.to_string());
+    pacing.answered(&third.to_string(), at(50));
     pacing.send(at(60)).expect("a frame may go");
     pacing.send(at(80)).expect("a frame may go");
     assert_eq!(pacing.next(at(100)), Next::Now);
@@ -67,7 +67,7 @@ fn text_that_is_not_a_timestamp_answers_nothing() {
     pacing.send(at(0)).expect("a frame may go");
     pacing.send(at(20)).expect("a frame may go");
     for answer in ["", "soon", "-1", "1.5", "99999999999999999999999"] {
-        pacing.answered(answer);
+        pacing.answered(answer, at(30));
     }
     assert_eq!(pacing.next(at(40)), Next::AfterAnswer);
 }
@@ -128,7 +128,7 @@ fn session(draw: u64) -> (usize, bool) {
         answers.retain(|(due, timestamp)| {
             let due_now = *due <= now;
             if due_now {
-                pacing.answered(&timestamp.to_string());
+                pacing.answered(&timestamp.to_string(), at(now));
             }
             !due_now
         });
@@ -200,13 +200,13 @@ proptest! {
                 }
                 Event::Answer(ago) => {
                     if let Some((_, timestamp)) = sent.iter().rev().nth(ago) {
-                        pacing.answered(&timestamp.to_string());
+                        pacing.answered(&timestamp.to_string(), at(now));
                         answered_up_to = answered_up_to.max(*timestamp);
                     }
                 }
                 Event::Noise(text) => {
                     if text.parse::<u64>().is_err() {
-                        pacing.answered(&text);
+                        pacing.answered(&text, at(now));
                     }
                 }
             }

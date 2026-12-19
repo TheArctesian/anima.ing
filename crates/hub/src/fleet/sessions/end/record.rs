@@ -16,7 +16,10 @@ use crate::{
     clock::Clock,
     fleet::{
         events::{self, Bus, NewEvent, Source},
-        sessions::{Actor, EndReason, Error, PendingTicket, Redeemed, Session, SessionEnd},
+        sessions::{
+            Actor, EndReason, Error, PendingTicket, QualityNumbers, Redeemed, Session, SessionEnd,
+            store,
+        },
     },
     ids::SessionId,
 };
@@ -89,8 +92,9 @@ impl Drop for Unfinished {
 pub(in crate::fleet::sessions) async fn finish(records: &Records, redeemed: Redeemed, end: &End) {
     let Redeemed { ticket, tunnel } = redeemed;
     let reason = end.cause.ending().reason;
-    let written = match write(records, &ticket, end).await {
-        Err(_) => write(records, &ticket, end).await,
+    let summary = tunnel.quality_summary();
+    let written = match write(records, &ticket, end, summary.as_ref()).await {
+        Err(_) => write(records, &ticket, end, summary.as_ref()).await,
         first => first,
     };
     match written {
@@ -144,10 +148,12 @@ fn ended_by(end: &End, ticket: &PendingTicket, now: DateTime<Utc>) -> Actor {
     }
 }
 
+/// The summary goes on the row first, so the ended row that is published holds it (CMD-043).
 async fn write(
     records: &Records,
     ticket: &PendingTicket,
     end: &End,
+    summary: Option<&QualityNumbers>,
 ) -> Result<Option<Session>, Error> {
     let ending = end.cause.ending();
     let now = records.clock.now();
@@ -157,6 +163,9 @@ async fn write(
         reason: ending.reason,
     };
     let mut tx = records.db.begin().await?;
+    if let Some(summary) = summary {
+        store::save_summary(&mut tx, ticket.session, summary).await?;
+    }
     let Some(row) = end_row(&mut tx, ticket.session, ended, &by).await? else {
         return Ok(None);
     };

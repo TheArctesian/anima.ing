@@ -24,8 +24,8 @@ use super::{
 };
 use crate::{
     fleet::devices::{
-        Device, MetricsSource, OperatingSystem, RdpSettings, SshSettings, TransferPolicy,
-        VncSettings,
+        Device, MetricsSource, OperatingSystem, QualityPreset, RdpSettings, SshSettings,
+        TransferPolicy, VncSettings,
     },
     ids::{DeviceId, SiteId},
 };
@@ -88,8 +88,10 @@ fn device(n: u128, name: &str, host: &str) -> Device {
         rdp: RdpSettings::default(),
         vnc: VncSettings::default(),
         mac_address: None,
+        mac_address_reported: false,
         metrics_source: MetricsSource::default(),
         session_limit: None,
+        quality_preset: QualityPreset::default(),
         transfer: TransferPolicy::default(),
         distribution: None,
         created_at: now(),

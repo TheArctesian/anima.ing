@@ -83,7 +83,7 @@ async fn a_device_without_a_sign_in_opens_and_gets_the_gateways_pixel_format() {
         .expect("signed in");
     assert_eq!(size, (800, 600));
     // The chosen type, ClientInit (shared), SetPixelFormat, SetEncodings.
-    let bytes = sent(&mut device, 2 + 20 + 32).await;
+    let bytes = sent(&mut device, 2 + 20 + 40).await;
     assert_eq!(&bytes[..2], [1, 1]);
     assert_eq!(
         &bytes[2..22],
@@ -91,11 +91,14 @@ async fn a_device_without_a_sign_in_opens_and_gets_the_gateways_pixel_format() {
             0, 0, 0, 0, 32, 24, 0, 1, 0, 255, 0, 255, 0, 255, 16, 8, 0, 0, 0, 0
         ]
     );
-    assert_eq!(&bytes[22..26], [2, 0, 0, 7]);
+    assert_eq!(&bytes[22..26], [2, 0, 0, 9]);
     let encodings = bytes[26..].as_chunks::<4>().0;
-    assert!(encodings.contains(&(-308_i32).to_be_bytes()));
+    let asked = |encoding: i32| encodings.contains(&encoding.to_be_bytes());
+    assert!(asked(-308));
+    // Updates without requests, paced by fences, so frames do not wait for a round trip each.
+    assert!(asked(-313) && asked(-312));
     // The pointer shape: without it a device draws its pointer into the screen and leaves old pointers there.
-    assert!(encodings.contains(&(-239_i32).to_be_bytes()));
+    assert!(asked(-239));
 }
 
 #[tokio::test]
@@ -122,8 +125,9 @@ async fn a_vnc_password_gives_the_answer_openssl_gives() {
     assert_eq!(bytes[1..17], expected);
     assert_eq!(bytes[38..42], [2, 0, 0, 9]);
     let encodings = bytes[42..].as_chunks::<4>().0;
-    assert!(encodings.contains(&0x44d_i32.to_be_bytes()));
-    assert!(encodings.contains(&0x451_i32.to_be_bytes()));
+    let asked = |encoding: i32| encodings.contains(&encoding.to_be_bytes());
+    // Apple's two display encodings, and no updates without requests.
+    assert!(asked(0x44d) && asked(0x451) && !asked(-313));
 }
 
 #[tokio::test]

@@ -136,6 +136,7 @@ void graphql(`
       }
     }
     macAddress
+    macAddressSource
     metricsSource
     metricsStale
     daemonVersion

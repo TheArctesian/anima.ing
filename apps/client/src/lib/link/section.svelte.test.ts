@@ -80,6 +80,16 @@ it('FRN-009, LNK-006: the section lists each device with its key, path and expir
   ]);
 });
 
+it('LNK-019: the row of a device shows its bytes; a hub that does not count them shows no row for them', async () => {
+  const counted: LinkDevice = { ...LAPTOP, sentBytes: 3_145_728, receivedBytes: 2048 };
+  const target = await open(fakeApi([{ ok: true, value: [counted, PHONE] }]));
+  const traffic = [...target.querySelectorAll('li[aria-label]')].map((row) => {
+    const term = [...row.querySelectorAll('dt')].find((dt) => dt.textContent === 'Traffic');
+    return term?.nextElementSibling?.textContent ?? null;
+  });
+  expect(traffic).toEqual(['3.0 MiB sent, 2.0 KiB received', null]);
+});
+
 it('FRN-009: a hub with no link (UNAVAILABLE) shows no section at all', async () => {
   const target = await open(fakeApi([{ ok: false, error: { code: 'UNAVAILABLE', message: 'The link is off.' } }]));
   expect(target.querySelector('section')).toBeNull();

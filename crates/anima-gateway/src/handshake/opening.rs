@@ -7,7 +7,7 @@ use zeroize::Zeroizing;
 
 use super::Refused;
 use super::rdp::Rdp;
-use crate::frames::Formats;
+use crate::frames::{Formats, Preset};
 use crate::screen::MAX_SIDE;
 
 pub(super) const LONGEST_SECRET: usize = 4096;
@@ -50,6 +50,8 @@ pub struct Opening {
     pub paste: bool,
     pub view: (usize, usize),
     pub formats: Formats,
+    /// The device's quality preset (RA-069); the client may change it during the session.
+    pub preset: Preset,
     pub desktop: Desktop,
     /// A VNC-specific accepted leaf; when present, plaintext methods are forbidden.
     pub vnc_certificate: Option<[u8; 32]>,
@@ -65,8 +67,18 @@ impl Opening {
         let bad = |argument| Refused::BadValue { argument };
         // The values may hold a password: they are zeroed however this function ends.
         let values = Zeroizing::new(args.split_off(args.len().min(1)));
-        let Some(([hostname, port, username, password, no_copy, no_paste], more)) =
-            values.split_first_chunk()
+        let Some((
+            [
+                hostname,
+                port,
+                username,
+                password,
+                no_copy,
+                no_paste,
+                preset,
+            ],
+            more,
+        )) = values.split_first_chunk()
         else {
             return Err(bad("connect"));
         };
@@ -101,6 +113,7 @@ impl Opening {
             paste: no_paste != "true",
             view,
             formats,
+            preset: Preset::named(preset).ok_or(bad("quality-preset"))?,
             desktop,
             vnc_certificate,
         })

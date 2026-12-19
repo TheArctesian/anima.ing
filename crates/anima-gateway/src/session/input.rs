@@ -4,6 +4,8 @@
 use base64::Engine as _;
 use guac_protocol::Instruction;
 
+use crate::frames::Preset;
+
 const LONGEST_PASTE: usize = 1 << 18;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -23,6 +25,8 @@ pub(super) enum Input {
     Drawn(String),
     Display(Option<u32>),
     View(usize, usize),
+    /// The client switched the quality preset (RA-069).
+    Preset(Preset),
     Disconnect,
     Nothing,
 }
@@ -55,6 +59,12 @@ impl Clipboard {
                 .map_or(Input::Nothing, |timestamp| Input::Drawn(timestamp.clone())),
             "size" => match (number(0), number(1)) {
                 (Some(width), Some(height)) => Input::View(width as usize, height as usize),
+                _ => Input::Nothing,
+            },
+            "preset" => match args.as_slice() {
+                [name] if !name.is_empty() => {
+                    Preset::named(name).map_or(Input::Nothing, Input::Preset)
+                }
                 _ => Input::Nothing,
             },
             "disconnect" => Input::Disconnect,

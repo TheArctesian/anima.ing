@@ -53,7 +53,11 @@ async fn k4_8_6_a_changed_host_key_warns_and_exits_non_zero() {
             .contains(&format!("anima device trust accept-host-key {DEVICE}")),
         "{run:?}"
     );
-    assert!(run.stderr.contains("wake packet"), "{run:?}");
+    assert!(
+        run.stderr
+            .contains("pi-home, the wake relay of its site, sent a wake packet"),
+        "{run:?}"
+    );
     run.assert_never_shows(TERMINAL_TICKET);
 }
 

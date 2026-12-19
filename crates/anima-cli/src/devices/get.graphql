@@ -12,6 +12,7 @@ query DeviceGet($id: ID!) {
     maintenance
     status
     macAddress
+    macAddressSource
     metricsSource
     metricsStale
     readings {
@@ -47,6 +48,7 @@ query DeviceGet($id: ID!) {
       excluded
     }
     sessionLimit
+    qualityPreset
     accessWarnings
     site {
       id

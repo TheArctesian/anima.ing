@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -228,5 +229,34 @@ func TestCloseReturnsAlsoWhenTheHubNeverAnswers(t *testing.T) {
 	case <-closed:
 	case <-time.After(5 * time.Second):
 		t.Fatal("Close still waits 5 s after the call, with a hub that does not answer")
+	}
+}
+
+func TestLNK017AfterASleepTheDeviceLinkProbesTheHubAtOnce(t *testing.T) {
+	s := newSite(t)
+	s.startHub(t).Close() // the device has the address; the hub is off
+	var slept atomic.Int64
+	clock := func() time.Time { return time.Now().Add(time.Duration(slept.Load())) }
+	device, err := devicelink.Start(devicelink.Config{
+		Identity: s.device, Listen: "127.0.0.1:0", Keepalive: time.Hour, AnswerLimit: 2 * time.Second, Now: clock,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { device.Close() })
+	time.Sleep(7 * time.Second) // the first keepalive finds no hub: a ping and a registration, 2 s and 4 s
+	s.startHub(t)
+	time.Sleep(3 * time.Second)
+	if kind := device.Path().Kind; kind != tunnel.PathNone {
+		t.Fatalf("before the sleep the path is %q: a keepalive came before its hour", kind)
+	}
+
+	slept.Store(int64(time.Hour))
+	deadline := time.Now().Add(30 * time.Second)
+	for device.Path().Kind == tunnel.PathNone {
+		if time.Now().After(deadline) {
+			t.Fatal("30 s after the wall clock jumped an hour, the device link has not probed the hub")
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
 }

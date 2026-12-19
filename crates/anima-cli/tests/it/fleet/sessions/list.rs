@@ -111,3 +111,50 @@ async fn cmd_026_c3_the_next_page_hint_keeps_the_filters() {
         run.stderr
     );
 }
+
+fn measured() -> serde_json::Value {
+    let mut node = session(None);
+    node["protocol"] = json!("RDP");
+    node["quality"] = json!({
+        "hubRoundTripMs": 42.0, "gatewayRoundTripMs": 40.0, "processingLagMs": 5.0,
+        "deviceRoundTripMs": null, "framesPerSecond": 29.0, "droppedFramesPerSecond": 1.0,
+        "bytesPerSecond": 1_250_000.0, "path": "RELAYED", "network": "VPN", "relay": "fra",
+        "reports": 12,
+    });
+    data(json!({ "sessions": {
+        "edges": [{ "cursor": "c-1", "node": node }],
+        "pageInfo": { "hasNextPage": false, "endCursor": null },
+    }}))
+}
+
+#[tokio::test]
+async fn cmd_043_session_list_shows_the_numbers_of_a_live_session_with_their_sources() {
+    let hub = FakeHub::start().await;
+    hub.answer("SessionList", measured());
+    let run = hub.operator(LOGIN_TOKEN).run("session list").await;
+    run.succeeds();
+    assert!(run.stdout.contains("QUALITY"), "{run:?}");
+    let numbers = "hub 42 ms, gateway 40 ms, lag 5 ms, device unknown, 29 fps, 1 dropped/s";
+    assert!(run.stdout.contains(numbers), "{run:?}");
+    assert!(
+        run.stdout.contains("relayed through fra on the VPN"),
+        "{run:?}"
+    );
+}
+
+#[tokio::test]
+async fn cmd_043_watch_json_streams_each_live_session_with_its_numbers() {
+    let hub = FakeHub::start().await;
+    hub.answer("SessionList", measured())
+        .answer("SessionList", refusal("UNAVAILABLE", "The hub stops."));
+    let run = hub
+        .operator(LOGIN_TOKEN)
+        .run("session list --watch --json")
+        .await;
+    let first: serde_json::Value =
+        serde_json::from_str(run.stdout.lines().next().unwrap_or_default()).expect("a line");
+    assert_eq!(first["quality"]["hubRoundTripMs"], 42.0, "{run:?}");
+    assert_eq!(first["quality"]["path"], "RELAYED");
+    assert_eq!(hub.seen()[0].variables["live"], true);
+    assert_eq!(hub.seen().len(), 2, "asks again until the hub refuses");
+}

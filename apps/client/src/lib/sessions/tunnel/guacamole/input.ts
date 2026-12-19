@@ -1,3 +1,4 @@
+import { HELD_BY_INPUT_METHOD, physicalKeysym } from '../input-method/keys';
 import Guacamole from '../vendor/guacamole.js';
 import type { SessionTunnel } from './tunnel';
 
@@ -16,16 +17,49 @@ export interface PaneKeyboard {
   unbind(): void;
 }
 
+/**
+ * With an input method on (Japanese, Chinese, Korean), each key-down has `keyCode` 229 and Guacamole drops it, so no
+ * key would reach the device. The pane sends the physical key of such a key-down itself, and its release.
+ */
+function heldByInputMethod(pane: HTMLElement, route: () => KeyRoute | undefined) {
+  const held = new Map<string, number>();
+  pane.addEventListener('keydown', (event) => {
+    const target = route();
+    if (target === undefined || event.keyCode !== HELD_BY_INPUT_METHOD) return;
+    const keysym = held.get(event.code) ?? physicalKeysym(event);
+    if (keysym === undefined) return;
+    held.set(event.code, keysym);
+    if (!target.down(keysym)) event.preventDefault();
+  });
+  pane.addEventListener('keyup', (event) => {
+    const keysym = held.get(event.code);
+    if (keysym === undefined) return;
+    held.delete(event.code);
+    route()?.up(keysym);
+  });
+  return {
+    releaseAll: () => {
+      for (const keysym of held.values()) route()?.up(keysym);
+      held.clear();
+    },
+  };
+}
+
 export function paneKeyboard(pane: HTMLElement): PaneKeyboard {
   const keyboard = new Guacamole.Keyboard(pane);
+  let bound: KeyRoute | undefined;
+  const inputMethod = heldByInputMethod(pane, () => bound);
   return {
     bind: (route) => {
+      bound = route;
       keyboard.onkeydown = (keysym) => route.down(keysym);
       keyboard.onkeyup = (keysym) => {
         route.up(keysym);
       };
     },
     unbind: () => {
+      inputMethod.releaseAll();
+      bound = undefined;
       // `reset` also stops the key-repeat timer, which would otherwise call the handlers after they are null.
       if (keyboard.onkeyup !== null) keyboard.reset();
       keyboard.onkeydown = null;
@@ -47,6 +81,24 @@ export function forwardPointer(client: Client, directTouch = true): () => void {
   for (const pointer of pointers) pointer.onEach(MOUSE_EVENTS, send);
   return () => {
     for (const pointer of pointers) pointer.offEach(MOUSE_EVENTS, send);
+  };
+}
+
+/** `MouseEvent.button` of the Back and the Forward button of a mouse; Guacamole.Mouse 1.5.5 knows buttons 0 to 2 only. */
+const SIDE_BUTTONS: ReadonlySet<number> = new Set([3, 4]);
+const SIDE_BUTTON_EVENTS = ['mousedown', 'mouseup', 'auxclick'] as const;
+
+/**
+ * The Back and the Forward button do nothing over `pane`: the browser or the web view would go back a page and end the
+ * session. Sending them to the device is RA-071, not built.
+ */
+export function keepSideButtons(pane: HTMLElement): () => void {
+  const block = (event: MouseEvent) => {
+    if (SIDE_BUTTONS.has(event.button)) event.preventDefault();
+  };
+  for (const type of SIDE_BUTTON_EVENTS) pane.addEventListener(type, block);
+  return () => {
+    for (const type of SIDE_BUTTON_EVENTS) pane.removeEventListener(type, block);
   };
 }
 

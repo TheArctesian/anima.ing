@@ -13,9 +13,15 @@ const FAILURE_TEXT: Readonly<Record<string, string>> = {
 
 const OTHER_FAILURE_TEXT = 'Wake packet not sent.';
 
-/** What the operator reads after a wake attempt (RA-031). */
+/** Which way the packet went (TRL-004): a device of the link on the same network, or the site's wake relay. */
+const ROUTE_TEXT: Readonly<Record<WakeSent['route'], string>> = {
+  LINK_DEVICE: 'a device of the link',
+  SITE_RELAY: 'the wake relay',
+};
+
+/** What the operator reads after a wake attempt (RA-031, TRL-004). */
 export function wakeText(result: HubResult<WakeSent>, hosted: boolean): string {
-  if (result.ok) return `Wake sent via ${result.value.relayName}.`;
+  if (result.ok) return `Wake sent via ${result.value.relayName}, ${ROUTE_TEXT[result.value.route]}.`;
   // No answer: the advice depends on how this hub is reached (NET-004, R-222).
   if (result.error.code === 'unreachable' || result.error.code === 'malformed') return `The hub did not answer. ${networkAdvice(hosted)}.`;
   return FAILURE_TEXT[result.error.code] ?? OTHER_FAILURE_TEXT;

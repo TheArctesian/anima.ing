@@ -9893,6 +9893,25 @@ Thus:
    Each item that it finds is built or gets a row.
 5. TailRemote is in [CREDITS.md](../CREDITS.md): ideas only, no code, because its licence is AGPL-3.0.
 
+## R-NEW-trldetails — The details of the connection lessons, and the reason of the session limit
+
+Operator, 2026-12-19, first-hand in a coding session. The session put OD-TRL1 of
+[connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) to the operator: the details of the contracts and
+of the behaviour that the tasks TRL-T2 to TRL-T6 chose themselves under R-911. It also gave a fault that the review of
+TRL-T8 found: the automatic reconnect of RA-054 tried each CONFLICT of `startSession` again, and a CONFLICT also says
+that no certificate or host key is accepted, so the question of trust came about 34 seconds late. Option A was: approve
+the details, and let the hub give the session limit a reason of its own. The operator answered "a".
+
+Thus:
+
+1. The details are approved as built: the bytes and the last handshake of each link device in K1 and on `/metrics`,
+   and the name of the relay region (LNK-019, TRL-002); the source of the MAC address, the wake route and the reason
+   that no wake packet was sent, with at most 3 senders, a wait of 45 seconds and 8 relays (RA-075, TRL-004); the
+   four quality presets and the quality numbers of a session (RA-067, RA-069); the 10 tries and the back-off of the
+   reconnect (RA-054); and the lab workflow on each push that changes the gateway and once each week (RA-076).
+2. `startSession` at the session limit of RA-036 gives `extensions.reason` `SESSION_LIMIT` (K4 Section 1). The
+   automatic reconnect tries a refused start again only for this reason; each other CONFLICT stops the tries (RA-054).
+   This changes K4 and the text of RA-054 (CON-001).
 ## R-912 — Catalogue applications that no machine can run: your hardware, then a connected cloud, then Anima Cloud
 
 Operator, 2026-12-18, first-hand in a coding session about applications that use language models in the catalogue.
