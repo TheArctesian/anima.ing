@@ -29,6 +29,7 @@ const PAGE = {
 };
 
 const DENIED: HubError = { code: 'UNAUTHENTICATED', message: 'Sign in again.' };
+const UNSERVED = { code: 'unserved', message: 'This hub is older than this application. Update the hub to use this.' } as const;
 
 function sinkOf() {
   const heard: (StatusChange | HubError | 'complete')[] = [];
@@ -90,6 +91,38 @@ describe('devicesApi', () => {
     devicesApi(fake.hub).watchStatus(sink);
     expect(heard).toEqual(['complete', 'complete']);
     expect(fake.listeners('DeviceStatusChanged')).toBe(0);
+  });
+});
+
+describe('devicesApi on a hub older than this client (R-790)', () => {
+  const NOT_GIVEN = { expectedOfflineUntil: null, daemonBuild: null, update: null };
+
+  it('R-790 sends no second request for an error that is not an unknown member', async () => {
+    const fake = fakeHub({ Devices: DENIED, DevicesOnOlderHub: PAGE });
+    expect(await devicesApi(fake.hub).list(listVariables(DEFAULT_QUERY))).toEqual({ ok: false, error: DENIED });
+    expect(fake.requests.map((request) => request.operation)).toEqual(['Devices']);
+  });
+
+  it('R-790 sends a create that the hub refused for an unknown member once more, without the newer members', async () => {
+    const input = { siteId: 's1', name: 'nas', host: 'nas.lan' };
+    const fake = fakeHub({ CreateDevice: UNSERVED, CreateDeviceOnOlderHub: { createDevice: { id: 'd1', name: 'nas' } } });
+    const result = await devicesApi(fake.hub).create(input);
+    expect(fake.requests).toEqual([
+      { operation: 'CreateDevice', variables: { input } },
+      { operation: 'CreateDeviceOnOlderHub', variables: { input } },
+    ]);
+    expect(result).toEqual({ ok: true, value: { id: 'd1', name: 'nas', ...NOT_GIVEN } });
+  });
+
+  it('R-790 sends an update that the hub refused for an unknown member once more, without the newer members', async () => {
+    const variables = { id: 'd1', input: { name: 'nas' } };
+    const fake = fakeHub({ UpdateDevice: UNSERVED, UpdateDeviceOnOlderHub: { updateDevice: { id: 'd1', name: 'nas' } } });
+    const result = await devicesApi(fake.hub).update(variables.id, variables.input);
+    expect(fake.requests).toEqual([
+      { operation: 'UpdateDevice', variables },
+      { operation: 'UpdateDeviceOnOlderHub', variables },
+    ]);
+    expect(result).toEqual({ ok: true, value: { id: 'd1', name: 'nas', ...NOT_GIVEN } });
   });
 });
 

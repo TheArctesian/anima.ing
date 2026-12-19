@@ -292,7 +292,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (448)
+## 4. Checks that only the operator can do (449)
 
 | Check | What |
 | --- | --- |
@@ -708,6 +708,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-475 | The way back to a release that holds U30 keeps the database (U30) |
 | HT-478 | A refused page of account discovery names the capacity, not the plan (H218) |
 | HT-479 | A graphics processor in an application from the hub (H279, H282, H284) |
+| HT-NEW-olderhub | A nightly client lists, shows, adds and changes the devices of an older hub (OS5-A7) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |
