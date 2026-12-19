@@ -113,13 +113,36 @@ async fn replaced(work: &Work, (daemon, from): (&str, &str), device: &str) -> St
     installed(work, device).await
 }
 
-/// The model: the preview of the current installation that the Hub would issue at `at`.
-async fn preview(pool: &PgPool, (kind, device): (&str, &str), at: DateTime<Utc>) -> Uuid {
-    sqlx::query_scalar("SELECT h179.preview_installation($1, $2::uuid, $3::uuid, $4)")
+/// The model: the preview of a removal of the current installation that the Hub would issue at
+/// `at`. It shows the flags `(images, volumes)`, in the order of `removal`.
+async fn removal_preview(
+    pool: &PgPool,
+    device: &str,
+    flags: (bool, bool),
+    at: DateTime<Utc>,
+) -> Uuid {
+    issue(pool, ("remove", device), Some(flags), at).await
+}
+
+/// The model: the preview of a rollback of the current installation that the Hub would issue at
+/// `at`.
+async fn back_preview(pool: &PgPool, device: &str, at: DateTime<Utc>) -> Uuid {
+    issue(pool, ("back", device), None, at).await
+}
+
+async fn issue(
+    pool: &PgPool,
+    (kind, device): (&str, &str),
+    flags: Option<(bool, bool)>,
+    at: DateTime<Utc>,
+) -> Uuid {
+    sqlx::query_scalar("SELECT h179.preview_installation($1, $2::uuid, $3::uuid, $4, $5, $6)")
         .bind(kind)
         .bind(APPLICATION)
         .bind(device)
         .bind(at)
+        .bind(flags.map(|(_, volumes)| volumes))
+        .bind(flags.map(|(images, _)| images))
         .fetch_one(pool)
         .await
         .unwrap()

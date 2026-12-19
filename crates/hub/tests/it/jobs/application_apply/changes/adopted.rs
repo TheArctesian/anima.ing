@@ -1,4 +1,4 @@
-//! H90 adopted stack control: what binds the reviewed adoption to the queue.
+//! H90 adopted stack control: model tests of the proposed preview check and outcome fence.
 use chrono::{DateTime, Utc};
 
 use super::{

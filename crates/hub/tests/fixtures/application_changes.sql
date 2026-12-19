@@ -19,13 +19,18 @@ create table h179.previews (
     generation uuid,
     project text,
     adoption text,
+    -- The flags of a removal that the preview shows.
+    volumes boolean,
+    images boolean,
     observed_at timestamptz not null,
     -- The receipt: the one job that the approval of this preview queued.
     job_id uuid unique,
     check ((kind = 'adopted') = (project is not null)
            and (kind = 'adopted') = (adoption is not null)
            and (kind = 'adopted') = (application_id is null)
-           and (kind = 'adopted') = (generation is null))
+           and (kind = 'adopted') = (generation is null)
+           and (kind = 'remove') = (volumes is not null)
+           and (kind = 'remove') = (images is not null))
 );
 
 -- The preview that the next approval names. The proposal sends the preview ID in the input
@@ -61,12 +66,14 @@ begin
 end
 $$;
 
--- A preview of the current binding: its device and installation lifetime (H82 generation).
--- A preview of a rollback needs a verified installation, as R-886 needs at the queue.
-create function h179.preview_installation(text, uuid, uuid, timestamptz) returns uuid
-language sql as $$
-    insert into h179.previews (id, kind, device_id, application_id, generation, observed_at)
-    select gen_random_uuid(), $1, b.device_id, b.application_id, b.history_generation, $4
+-- A preview of the current binding: its device and installation lifetime (H82 generation),
+-- and for a removal the flags $5 (volumes) and $6 (images). A preview of a rollback needs a
+-- verified installation, as R-886 needs at the queue.
+create function h179.preview_installation(text, uuid, uuid, timestamptz, boolean, boolean)
+returns uuid language sql as $$
+    insert into h179.previews
+        (id, kind, device_id, application_id, generation, volumes, images, observed_at)
+    select gen_random_uuid(), $1, b.device_id, b.application_id, b.history_generation, $5, $6, $4
     from jobs.application_machines b
     where b.application_id = $2 and b.device_id = $3 and ($1 <> 'back' or b.history_installed)
     returning id
@@ -110,18 +117,23 @@ $$;
 create function h179.hold_installation() returns trigger language plpgsql as $$
 declare
     p h179.previews;
-    queued_at timestamptz := (select created_at from jobs.jobs where id = new.job_id);
+    queued jobs.jobs;
     reason text;
 begin
     if not exists (select 1 from h179.approval) or new.kind not in ('remove', 'back') then
         return new;
     end if;
     select * into p from h179.previews where id = (select preview_id from h179.approval);
+    select * into queued from jobs.jobs where id = new.job_id;
     reason := case
         when p.id is null then 'preview_missing'
         when p.kind <> new.kind or p.application_id <> new.application_id then 'preview_mismatch'
+        when p.kind = 'remove'
+             and (p.volumes, p.images) is distinct from
+                 ((queued.parameters->>'volumes')::boolean, (queued.parameters->>'images')::boolean)
+            then 'preview_mismatch'
         when p.job_id is not null then 'preview_used'
-        when queued_at >= p.observed_at + interval '5 minutes' then 'expired'
+        when queued.created_at >= p.observed_at + interval '5 minutes' then 'expired'
         when p.device_id <> new.device_id or p.generation <> new.generation
             then 'installation_changed'
         when h179.unknown(p, new.generation, new.job_id) then 'outcome_unknown'

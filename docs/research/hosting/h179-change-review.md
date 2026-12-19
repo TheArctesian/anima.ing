@@ -3,9 +3,9 @@
 | Item | Value |
 | --- | --- |
 | Document | A review record. It adds no requirement (PLN-010). |
-| Version | 1.0 |
+| Version | 1.1 |
 | Date | 2026-12-18 |
-| Status | Proposed design. The contract points wait for the open decisions OD-NEW-changepreview, OD-NEW-uncertainoutcome and OD-NEW-adoptionrevision (Section 13). The review of the machine owner is not done. It is a need of the follow-up tasks T2, T4 and T5 (Section 12). |
+| Status | Proposed design. The contract points wait for the open decisions OD-HOST-111, OD-HOST-112 and OD-HOST-113 (Section 13). The need "machine owner" of H179 is not met: the machine owner did not read Sections 5.3 and 8.3. It is a need of the follow-up tasks T2, T4 and T5 (Section 12). Version 1.1 has the corrections of the independent review (2026-12-18). |
 | Task | H179 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md) |
 | Reviewed | Branch `hosted/h179-change-review` from `origin/hosted/h178-delivery-revalidation` at `8ea4e6c44`: the removal ([removal.rs](../../../crates/hub/src/work/containers/graphql/removal.rs), [hosting.rs](../../../crates/hub/src/work/jobs/hosting.rs)), the rollback ([back.rs](../../../crates/hub/src/work/containers/graphql/back.rs), [hosting/back.rs](../../../crates/hub/src/work/jobs/hosting/back.rs), [binding.rs](../../../crates/hub/src/work/jobs/store/history/binding.rs)), the adopted project ([adopted.rs](../../../crates/hub/src/work/containers/graphql/adopted.rs), [hosting/adopted.rs](../../../crates/hub/src/work/jobs/hosting/adopted.rs), [store/hosting/adopted.rs](../../../crates/hub/src/work/jobs/store/hosting/adopted.rs)), the H89 read ([configuration.rs](../../../crates/hub/src/work/jobs/store/configuration.rs)), the claim scan ([store/hosting.rs](../../../crates/hub/src/work/jobs/store/hosting.rs)), the end of a host item ([lifecycle.rs](../../../crates/hub/src/work/jobs/lifecycle.rs), [reporting.rs](../../../crates/hub/src/work/jobs/reporting.rs), [claiming.rs](../../../crates/hub/src/work/jobs/claiming.rs)), the CLI, the MCP tools and the client of each workflow (Section 3), K10 Sections 6.4.6 to 6.4.9, 6.4.12 and 7, [hosting-application-history.md](../../../contracts/hosting-application-history.md) (H82, H128) and [hosting-application-configuration.md](../../../contracts/hosting-application-configuration.md) (H89) |
 | Machine owner | Not read. This review changes nothing at the machine. Each proposal for the applications program (Sections 5.3 and 8.3) needs that review first. |
@@ -43,14 +43,19 @@ production code only.
   version that is not current. A production test shows that the version changes at each settled
   Apply and at a reinstall, and that an uncertain rollback makes the read Reconciling and then
   Unavailable. No approval, job or receipt exists.
-- **An uncertain engine result is not visible.** A host item that a machine claimed and then lost
-  ends `failed` with the cause `orphan`, the same as an item that no machine claimed. After an
-  uncertain removal the binding stays verified. The Hub then queues a rollback, also from an API
-  key, and refuses the late Done, so it never learns what the engine did. After an uncertain
-  rollback or adopted update, the Hub queues a second one at once. That is a replay of a write to
-  learn its outcome.
-- **A rollback from an API key is outside the limit of the key** (F6). The queue drops the name
-  of the key, so the limit of six items a minute does not count it.
+- **The receipts do not show an uncertain engine result, and no check uses it.** A host item that
+  a machine claimed and then lost ends `failed` with the cause `orphan`. The receipt reads
+  (`applicationRemove`, `applicationBack`, `adoptedApply`) and the clients show the same `failed`
+  and `orphan` as for an item that no machine claimed. Only the generic job read (`job(id)`,
+  `anima job get`, `anima_job_get`) shows the difference: `attempt` 1 and a `claimedAt` time,
+  against `attempt` 0 and no `claimedAt`. No check of the Hub uses the attempt or the claim time.
+  After an uncertain removal the binding stays verified. The Hub then queues a rollback, also from
+  an API key, and refuses the late Done, so it never learns what the engine did. After an uncertain
+  rollback or adopted update, the Hub queues a second one at once. The Hub thus admits a replay of
+  the write by the asker, to learn its outcome.
+- **A rollback from an API key is outside the rules of K10 Section 4 for that key** (F6,
+  [DEF-NEW-keyrollbacklimit](../../work-items/defects/DEF-NEW-keyrollbacklimit.md)). The queue drops the name of the key. Thus the per-key limit (6 container items a
+  minute, 12 not final) never counts a rollback, and the claim order puts it with login work.
 - **Proposal.** A preview receipt that the Hub issues and the approval names (Section 5.1), an
   outcome fence after an uncertain result (Section 5.2), and an adoption revision that the machine
   owner records (Section 5.3). The model tests prove the queue part of 5.1 and 5.2 against the real
@@ -103,9 +108,12 @@ The Hub issues the preview. It keeps a row and returns its ID. The approval name
 preview of a removal or a rollback pins:
 
 - the kind (`remove` or `back`), the application ID, the device ID and the history generation;
-- for a removal, the members, the route references and the flags that the operator reviewed;
+- for a removal, the members, the route references and the flags (`volumes`, `images`) that the
+  operator reviewed. An approval with other flags does not match the preview;
 - the operator account and the credential that asked for the preview;
-- the Hub time of the preview. The preview is good for five minutes, as the receipt of H178.
+- the Hub time of the preview. The preview is good for five minutes. The five minutes are a
+  detail that this record chose, the same as the open OD-HOST-99 does for the receipt of H178.
+  The operator approves five minutes or names another time (OD-HOST-111).
 
 The approval runs the check in the queue transaction, after the device lock and before the
 history stamp is committed. It reads the binding again, as `lock_rollback_target` does now. The
@@ -133,6 +141,9 @@ unknown", not "Failed".
 
 The fence can only refuse. It never makes or keeps a result.
 
+Option B of OD-HOST-112 (show "Outcome unknown" only) needs no new K1 member: a client can derive
+it from `state`, `reason`, `attempt` and `claimedAt` of `job(id)`. Option A also adds the fence.
+
 ### 5.3 An adoption revision (machine owner)
 
 The applications program writes a new opaque revision at each adoption, at the machine. The
@@ -146,10 +157,10 @@ of the stored list) is advisory only.
 | Order | Reason | The check |
 | --- | --- | --- |
 | 1 | `preview_missing` | The approval names no preview. |
-| 2 | `preview_mismatch` | The preview is of a different kind, application, device or project. |
+| 2 | `preview_mismatch` | The preview is of a different kind, application or project, or of a device other than the device that the approval names. Or the preview of a removal shows other flags (`volumes`, `images`) than the approval asks for. |
 | 3 | `preview_used` | The preview already queued a job. The real check returns that receipt. |
 | 4 | `expired` | Five minutes or more passed since the preview. |
-| 5 | `installation_changed` | The device or the generation of the binding is different. |
+| 5 | `installation_changed` | The device or the generation of the binding at the queue is not the device or the generation of the preview. |
 | 6 | `adoption_changed` | The adoption of the project is different or gone. |
 | 7 | `outcome_unknown` | Section 5.2 holds the subject. |
 
@@ -161,7 +172,8 @@ job of the kind.
 | Change | Workflow | Today | Proposed | Retry rule | Test |
 | --- | --- | --- | --- | --- | --- |
 | Installation replaced on a different machine | H88 | Queued on the other machine | `installation_changed` | Preview again | `h179_model_a_removal_approval_binds_the_previewed_installation` |
-| The same preview again | H88 | — | `preview_used` (the real check returns the first receipt) | Read the receipt | same test |
+| The same preview with other removal flags | H88 | — | `preview_mismatch`, also after the preview queued a job | Preview again with those flags | same test |
+| The same preview again, with the same flags, after the first job left the queue | H88 | — | `preview_used` (the real check returns the first receipt) | Read the receipt | same test |
 | Preview older than five minutes | H88 | — | `expired` | Preview again | same test |
 | Installation replaced after the queue | H88 | The removal is never dispatched and ends `orphan` with attempt 0 | — (today is correct) | Preview again | `h179_a_removal_queued_for_one_installation_never_reaches_its_replacement` |
 | Installation replaced on a different machine | H91 | Queued on the other machine | `installation_changed` | Preview again | `h179_model_a_rollback_approval_binds_the_previewed_installation` |
@@ -171,8 +183,9 @@ job of the kind.
 | Uncertain removal, then a removal from an earlier preview | H88 | — | `outcome_unknown` | Preview again; a fresh preview passes | same test |
 | Uncertain rollback, then a rollback | H91 | Queued at once, also from an API key | `outcome_unknown` until a settled Apply | Apply, then preview again | `h179_model_an_uncertain_rollback_admits_a_second_rollback_today` |
 | Uncertain adopted update, then an action from an earlier preview | H90 | Queued at once | `outcome_unknown`; a fresh preview passes | Preview again | `h179_model_an_uncertain_adopted_update_admits_another_update_today` |
+| A removal that no machine claimed ends `orphan` (attempt 0), then a rollback | H88, H91 | Queued | Queued: the engine did nothing, so the fence holds nothing | — | `h179_model_an_unclaimed_removal_that_ends_orphan_holds_no_rollback` |
 | Later Apply, reinstall, uncertain rollback | H89 | The version changes; Reconciling, then Unavailable | — (today is correct) | Read again; compare again | `h179_settings_version_follows_one_installation_and_an_uncertain_rollback_withholds_it` |
-| An API key queues a rollback and six container actions in one minute | H91 | Each is queued; the seventh item is refused | The rollback counts: the sixth item is refused | Wait one minute | `h179_negative_control_a_key_rollback_is_outside_the_key_container_work_limit` |
+| An API key queues one rollback, then container actions, in one minute | H91 | The rollback and six container actions are queued; the seventh container action is refused | K10 Section 4: the rollback counts, so the sixth container action is refused; the rollback is claimed after login work of its class ([DEF-NEW-keyrollbacklimit](../../work-items/defects/DEF-NEW-keyrollbacklimit.md)) | Wait one minute | `h179_negative_control_a_key_rollback_is_outside_the_key_container_work_limit` |
 
 ## 7. Each workflow: command, permission, reason, retry, test
 
@@ -195,11 +208,13 @@ reported it. The health is the reported health. The data stays as the newer vers
 ### 8.1 K1 (`contracts/schema.graphql`)
 
 ```graphql
-# OD-NEW-changepreview
+# OD-HOST-111
 enum ApplicationChangeKind { REMOVE BACK }
 enum ApplicationChangeRefusal {
   PREVIEW_MISSING PREVIEW_MISMATCH PREVIEW_USED EXPIRED INSTALLATION_CHANGED OUTCOME_UNKNOWN
 }
+# PREVIEW_MISMATCH also covers a removal whose flags (volumes, images) are not the flags that the
+# preview shows. The Hub checks the flags before PREVIEW_USED.
 type ApplicationChangePreview {
   id: ID!
   kind: ApplicationChangeKind!
@@ -214,13 +229,14 @@ type ApplicationChangePreview {
 #   applicationChangePreview(kind: ApplicationChangeKind!, applicationId: ID!, deviceId: ID!): ApplicationChangePreview
 # Added to ApplicationRemoveInput: previewId: ID
 # Added to Mutation.queueApplicationBack: previewId: ID
-# A missing previewId keeps the rules of today until the release that makes it required (T3).
+# A missing previewId keeps the rules of today until the release that makes it required (T2).
 
-# OD-NEW-uncertainoutcome
+# OD-HOST-112
 # Added to ApplicationRemoveRequest, ApplicationBackRequest and AdoptedApplyRequest:
 #   outcomeUnknown: Boolean!   (true for failed/orphan after a claim)
+# Option B (show only) needs no member: attempt and claimedAt of job(id) give it.
 
-# OD-NEW-adoptionrevision
+# OD-HOST-113
 # Added to AdoptedApplyInput: adoption: ID   (the revision that the preview showed)
 ```
 
@@ -244,7 +260,7 @@ type ApplicationChangePreview {
   with the cause `orphan` has an unknown outcome. The hub marks its installation or adopted
   project. It refuses a rollback of that installation until an apply of it is `done`, and each
   other change of it until the operator previews it again."
-- Section 6.4.7 and Section 7, "The adopted list" (OD-NEW-adoptionrevision, machine owner):
+- Section 6.4.7 and Section 7, "The adopted list" (OD-HOST-113, machine owner):
   each project of the list has a member `revision`, new at each adoption. `adopted_apply` has the
   optional member `adoption`. The applications program refuses an item whose `adoption` is not the
   revision that it recorded, with `not_adopted`. A daemon that does not know the member refuses the
@@ -262,8 +278,8 @@ No change. The preview receipt reads the generation of H82. It adds no history r
 | F2 | The approval of a rollback binds the verified generation of the queue, not the reviewed one. R-886 refuses only a change during the admission. | [hosting/back.rs](../../../crates/hub/src/work/jobs/hosting/back.rs) lines 28 to 38; [binding.rs](../../../crates/hub/src/work/jobs/store/history/binding.rs) lines 11 to 48 | Predictable; H91 "no expected-version input" |
 | F3 | The client and the CLI compare the device of a receipt only after the queue. The job then exists and can run. The CLI rollback has no device option. | [GoBack.svelte](../../../apps/client/src/lib/hosting/compose/GoBack.svelte) lines 35 and 50; [RemoveApplication.svelte](../../../apps/client/src/lib/hosting/removal/RemoveApplication.svelte) lines 98 to 110; [back.rs](../../../crates/anima-cli/src/containers/apply/back.rs) line 61 | Predictable, Composable |
 | F4 | An adopted action binds only the name of a project. A re-adoption with a different folder, or the end of the adoption, does not change the approval. Only the machine can check this. | [hosting/adopted.rs](../../../crates/hub/src/work/jobs/hosting/adopted.rs) lines 17 to 47; [adopted.rs](../../../crates/anima-applications-wire/src/adopted.rs) lines 21 to 27 (no revision) | Predictable; R-211, R-235 |
-| F5 | An item that a machine claimed and lost ends as `failed`, `orphan`, the same as an item that no machine claimed. After an uncertain removal the binding stays verified, and the Hub queues a rollback. The late Done gets `409 NOT_HOLDER`, so the Hub never learns the outcome. After an uncertain rollback or adopted update, the Hub queues another at once. | [lifecycle.rs](../../../crates/hub/src/work/jobs/lifecycle.rs) lines 220 to 230; [reporting.rs](../../../crates/hub/src/work/jobs/reporting.rs) lines 292 to 305; [claiming.rs](../../../crates/hub/src/work/jobs/claiming.rs) lines 217 to 220; [store.rs](../../../crates/hub/src/work/jobs/store.rs) lines 245 to 250 | Predictable; "never replay a write to learn its outcome" |
-| F6 | The queue of a rollback drops the name of the API key (`store::insert(..., None)`). The per-key limit (six items a minute, twelve open) does not count a rollback, and the claim order treats it as operator work. The queues of a removal and an adopted action do the same, but no API key can make them. | [hosting/back.rs](../../../crates/hub/src/work/jobs/hosting/back.rs) lines 31 and 39; compare [enqueue.rs](../../../crates/hub/src/work/jobs/enqueue.rs) `insert_queued` | Predictable; K10 Section 6.4.12 |
+| F5 | An item that a machine claimed and lost ends as `failed`, `orphan`. The receipt reads (`applicationRemove`, `applicationBack`, `adoptedApply`) and the clients show the same state and reason as for an item that no machine claimed. The generic `job(id)` read ([work.graphql](../../../crates/anima-cli/src/jobs/work.graphql) lines 39 and 40; `anima job get`, `anima_job_get`) shows `attempt` 1 and `claimedAt` for the first and `attempt` 0 and no `claimedAt` for the second, but no check of the Hub uses them. After an uncertain removal the binding stays verified, and the Hub queues a rollback. The late Done gets `409 NOT_HOLDER`, so the Hub never learns the outcome. After an uncertain rollback or adopted update, the Hub admits another at once. | [lifecycle.rs](../../../crates/hub/src/work/jobs/lifecycle.rs) lines 220 to 230; [reporting.rs](../../../crates/hub/src/work/jobs/reporting.rs) lines 292 to 305; [claiming.rs](../../../crates/hub/src/work/jobs/claiming.rs) lines 217 to 220; [store.rs](../../../crates/hub/src/work/jobs/store.rs) lines 245 to 250 | Predictable; "never replay a write to learn its outcome" |
+| F6 | A defect ([DEF-NEW-keyrollbacklimit](../../work-items/defects/DEF-NEW-keyrollbacklimit.md)). The queue of a rollback discards the name of the API key that `admit` returns (line 31) and writes no name (`store::insert(..., None)`, line 39). Two effects: the per-key limit (6 container items a minute and 12 not final, for one key and one machine) never counts a rollback, and the claim order (`host_api_key IS NOT NULL`) puts the rollback of a key with login work. `application_back` is a container type (K10 Section 6.4.9). R-818 approves only the right of the key to ask. The queues of a removal and an adopted action also write no name, but their GraphQL roots refuse an API key. | [hosting/back.rs](../../../crates/hub/src/work/jobs/hosting/back.rs) lines 31 and 39; [store/hosting.rs](../../../crates/hub/src/work/jobs/store/hosting.rs) lines 44 to 62 and 108; compare [enqueue.rs](../../../crates/hub/src/work/jobs/enqueue.rs) `insert_queued` | Predictable; K10 Section 4 ([work-route.md](../../../contracts/work-route.md) lines 228 to 230: an item of a login is before an item of an API key, and the limit for one API key and one machine) |
 | F7 | The removal preview is not a Hub read. It joins two generic reads in the client and cannot know the generation, the volumes, the bind folders or the images. Its result cannot be bound. | [removal.rs](../../../crates/anima-cli/src/applications/removal.rs) lines 78 to 135; [api.ts](../../../apps/client/src/lib/hosting/removal/api.ts) `review` | Composable, Domain-based; H88 |
 | F8 | The removal claim checks the generation in the scan, without a row lock. The rollback also locks the rows (`lock_rollback_dispatch`). No writer that this review found changes the generation between the scan and the claim save, so this is a note, not a gap. A removal that waits after a replacement ends `orphan` with attempt 0 after ten minutes. | [store/hosting.rs](../../../crates/hub/src/work/jobs/store/hosting.rs) lines 85 to 95; [hosting.rs](../../../crates/hub/src/work/jobs/hosting.rs) lines 236 to 239 | Predictable |
 
@@ -273,11 +289,12 @@ The model is a test device. It is not the proposed implementation.
 
 - A preview is a row of `h179.previews` that the test makes from the real binding
   (`h179.preview_installation`) or the real stored adopted list (`h179.preview_adopted`). It pins
-  the kind, device, application and generation, or the project and an MD5 of its folder and files.
-  It does not pin the members, routes, flags, operator or credential of Section 5.1.
+  the kind, device, application and generation, the flags of a removal, or the project and an
+  MD5 of its folder and files. It does not pin the members, routes, operator or credential of
+  Section 5.1.
 - The approval names the preview through one row of `h179.approval`. The real mutations have no
   such member. With no row, the job is ordinary work of today, and the model does not apply. The
-  real check has no such way around it once `previewId` is required (T3).
+  real check has no such way around it once `previewId` is required (T2).
 - Triggers attach the check to the real queue transactions: before the insert of the H82 stamp
   for a removal and a rollback, and after the insert of the job for an adopted action.
 - The model raises an error. The Hub then answers `INTERNAL`; the tests check that code. A
@@ -287,7 +304,10 @@ The model is a test device. It is not the proposed implementation.
   job, which the Hub writes from the same clock.
 - The fence is a trigger on the update of a job to `failed` with `orphan` after a claim. It
   writes `h179.uncertain`. Both ways to such an end occur: the daemon claims again without the
-  item (`restarted`), and the end of `limits.seconds` and five minutes (`silence`).
+  item (`restarted`), and the end of `limits.seconds` and five minutes (`silence`). An item that no
+  machine claimed and that ends `orphan` after ten minutes (attempt 0) is not marked.
+- In the removal test, the receipt is claimed before the same preview is sent again. Today the
+  Hub refuses an equal removal that still waits (`CONFLICT`) before the model can answer.
 - A rollback after the fence needs a settled Apply after it. The model accepts any `done` Apply of
   the application on the machine. It reads no machine receipt.
 - The model takes no lock. The real check reads the binding after the device lock, as
@@ -356,12 +376,12 @@ The coordinator gives the numbers.
 
 | Task | Content | Needs |
 | --- | --- | --- |
-| T1 | Write the K1, K2 and K10 text of Section 8.1, 8.2 and the first part of 8.3 (the preview receipt and the outcome fence). Get an independent contract and security review. | OD-NEW-changepreview, OD-NEW-uncertainoutcome |
-| T2 | Build the preview receipt for H88 and H91 in the Hub: the read, the check in the queue transaction after the device lock, one use, the receipt by preview ID. Replace the model tests of this record. Then the CLI (`--preview`, `--device` for the rollback), the MCP tool `anima_application_back` with `device_id` and `preview_id`, and the client, in the order of CMD-030. Move the device comparison of F3 before the queue. | T1 and its ruling, machine owner (the removal preview of members, volumes and bind folders reads the machine) |
-| T3 | Build the outcome fence and the `outcomeUnknown` state. Make `previewId` required in a later release, after the clients send it. | T1 and its ruling |
-| T4 | Write the K10 text of the adoption revision (Section 8.3, last part) with the machine owner, then build it in the applications program, the daemon, the Hub and the clients. | OD-NEW-adoptionrevision, machine owner |
+| T1 | Write the K1, K2 and K10 text of Section 8.1, 8.2 and the first part of 8.3 (the preview receipt and the outcome fence). Get an independent contract and security review. | OD-HOST-111, OD-HOST-112 |
+| T2 | Build the preview receipt for H88 and H91 in the Hub: the read, the check in the queue transaction after the device lock, one use, the receipt by preview ID. Replace the model tests of this record. Then the CLI (`--preview`, `--device` for the rollback), the MCP tool `anima_application_back` with `device_id` and `preview_id`, and the client, in the order of CMD-030. Move the device comparison of F3 before the queue. Make `previewId` required in a later release, after the clients send it. | T1 and its ruling, machine owner (the removal preview of members, volumes and bind folders reads the machine) |
+| T3 | Build the outcome fence and the `outcomeUnknown` state. | T1 and its ruling |
+| T4 | Write the K10 text of the adoption revision (Section 8.3, last part) with the machine owner, then build it in the applications program, the daemon, the Hub and the clients. | OD-HOST-113, machine owner |
 | T5 | Write the K10 work type and the K1 change of an H89 settings change bound to a preview with the H89 revision as its base: one sole writer, a conflict refusal, a verified reset on a later Apply or rollback (R-816). | T1, machine owner, K10 review |
-| T6 | Correct F6: keep the name of the API key on a queued rollback, so that the per-key limit and the claim order count it. Invert the negative control test. | none (a defect, no new function) |
+| T6 | Correct F6 ([DEF-NEW-keyrollbacklimit](../../work-items/defects/DEF-NEW-keyrollbacklimit.md)): keep the name of the API key on a queued rollback, so that the per-key limit and the claim order of K10 Section 4 apply to it. Invert the negative control test. | none (a defect, no new function) |
 
 No human check is added. Nothing in this review runs on a real machine.
 
@@ -369,15 +389,18 @@ No human check is added. Nothing in this review runs on a real machine.
 
 The rows are in the open decisions of the plan.
 
-- **OD-NEW-changepreview.** Approve the preview receipt of Section 5.1 and its K1 and K2 text
+- **OD-HOST-111.** Approve the preview receipt of Section 5.1 and its K1 and K2 text
   (Section 8) for the removal (H88) and the rollback (H91)? A: yes, as Section 5.1 gives it.
   B: no stored preview; the mutations get an expected `deviceId` and an opaque version of the
   installation, and the Hub refuses a different one. B binds the version but no receipt, and a lost
-  answer cannot be read by its preview. C: no. Recommendation: A.
-- **OD-NEW-uncertainoutcome.** When a claimed host item that changes Docker ends `orphan`, does
+  answer cannot be read by its preview. C: no. Recommendation: A. The five minutes of the preview
+  are a detail that this record chose, the same as the open OD-HOST-99: approve five minutes or
+  name another time.
+- **OD-HOST-112.** When a claimed host item that changes Docker ends `orphan`, does
   the Hub mark the installation as in Section 5.2? A: yes: show "Outcome unknown" and fence the
-  subject. B: show "Outcome unknown" only, with no fence. C: no change. Recommendation: A.
-- **OD-NEW-adoptionrevision.** Does the machine record an adoption revision that each adopted
+  subject. B: show "Outcome unknown" only, with no fence; the clients can derive it from `attempt`
+  and `claimedAt` of `job(id)`, with no new K1 member. C: no change. Recommendation: A.
+- **OD-HOST-113.** Does the machine record an adoption revision that each adopted
   action carries, as in Section 5.3? A: yes, with the review of the machine owner. B: the Hub
   compares only the folder and files of its stored list; this is advisory, because the list can be
   old. C: no. Recommendation: A.
