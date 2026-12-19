@@ -82,13 +82,15 @@ async fn h180_a_replaced_container_ends_the_follow_and_the_receipt_never_moves(p
     moved["container"] = json!("b".repeat(64));
     let conflict = hub.operate(GQL_START, moved.clone()).await;
     assert_eq!(
-        conflict["errors"][0]["extensions"]["code"],
-        "CONFLICT",
+        conflict["errors"][0]["extensions"]["code"], "CONFLICT",
         "{conflict}"
     );
     let replay = hub.operate(GQL_START, request).await;
     let replay = &replay["data"]["startContainerFollow"];
-    assert_eq!((&replay["followId"], &replay["state"]), (&id, &json!("ENDED")));
+    assert_eq!(
+        (&replay["followId"], &replay["state"]),
+        (&id, &json!("ENDED"))
+    );
 
     moved["request"] = json!(Uuid::new_v4());
     let fresh = hub.operate(GQL_START, moved).await;
@@ -165,7 +167,10 @@ async fn h180_only_the_owner_session_cancels_and_a_job_stop_cannot_reach_the_fol
         .await;
     assert_eq!(foreign, json!({ "data": { "stopContainerFollow": null } }));
     let job = hub
-        .operate("mutation($id: ID!) { stopJob(id: $id) }", json!({ "id": id }))
+        .operate(
+            "mutation($id: ID!) { stopJob(id: $id) }",
+            json!({ "id": id }),
+        )
         .await;
     assert_eq!(job, json!({ "data": { "stopJob": false } }));
     let (status, still) = report(&hub, &daemon, &lines(&id, 3, &[CANARY])).await;

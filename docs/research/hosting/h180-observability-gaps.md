@@ -6,7 +6,7 @@
 | Version | 1.0 |
 | Date | 2026-12-18 |
 | Status | Review done. Disposable tests of production code only, no model. The proposed contract of Section 6.2 waits for the open decision `OD-NEW-h180history` and for a security review (follow-up T1). |
-| Reviewed at | Branch `hosted/h180-observability-gaps` from `origin/hosted/h178-delivery-revalidation` at `8ea4e6c44` |
+| Reviewed at | Branch `hosted/h180-observability-gaps` from `origin/hosted/h178-delivery-revalidation` at `8ea4e6c44`, then merged with that base at `170e964d7`. The merge changed none of the Hub source files that this record cites; it added K1 text of other tasks only. |
 | Needs of the row | H57 (built), the H92 fixtures ([follow.rs](../../../crates/hub/tests/it/jobs/follow.rs), [authority.rs](../../../crates/hub/tests/it/jobs/follow/authority.rs)), a security review. The security review is not done. It is now a need of the follow-up tasks T1, T2 and T4 (Section 8). |
 | Scope | R-906 and R-907: review and disposable tests. No live operation, no real enrollment, no real Docker, no contract change, no migration. |
 | Language | ASD-STE100 Simplified Technical English (STE) |
@@ -15,7 +15,7 @@ The session that made this record approved nothing. It changed no contract, no m
 product code and no screen. It used synthetic fixtures and disposable PostgreSQL databases only.
 The daemon, its enrollment and its follow lines are synthetic rows and synthetic canary text of
 the test Hub. The record copies no log line. The new tests run production Hub code. They are
-disposable review tests: keep them while they pass, and change the negative controls of Section 7
+disposable review tests: keep them while they pass, and change the negative controls of Section 10.1
 when the follow-up tasks change the behaviour that they pin.
 
 ## 1. Result in short
@@ -117,7 +117,7 @@ The table gives the result for each credential. "Refused" is `FORBIDDEN` before 
 | — | Granted numeric history of an installation | None | — | — | — | None | None |
 
 No key permission opens a log root: the gated roots of
-[permission.rs](../../../crates/hub/src/fleet/access/keys/permission.rs) lines 40 to 100 name none.
+[permission.rs](../../../crates/hub/src/fleet/access/keys/permission.rs) lines 40 to 103 name none.
 The follow roots also refuse a Builder and a daemon token, and the worker reaches the follow only
 through the signed K10 report.
 
@@ -131,11 +131,11 @@ Each finding names the CUPID property or the requirement that it serves.
 | F2 | Logs and numbers are separate today. Every log root is refused to each key; the numeric reads are open to each credential. No permission opens a log root. | Section 4 | Domain-based; MCP-004, D-23 | Accepted. New test `h180_a_granted_agent_reads_job_history_until_expiry_and_never_a_log` |
 | F3 | The follow refuses an operator session that declares an agent ([graphql/follow.rs](../../../crates/hub/src/work/jobs/graphql/follow.rs) line 163). `containerLog` and `containerDetail` check only the token kind ([graphql.rs](../../../crates/hub/src/work/containers/graphql.rs) lines 193 and 215, [guard.rs](../../../crates/hub/src/fleet/access/guard.rs) lines 227 to 266). The H64 design noted the same. The caller sets the declaration, and only MCP sends it; MCP has no log tool. So this is defence in depth, not a breach. | As named | Predictable; MCP-004, LOG-016 | Negative control test; T4 |
 | F4 | The audit projection empties the change of a follow entry for each credential that is not Login or Browser. The entry, its time, the operator name, the client address and the opaque follow ID stay. This guard had no test. | [events/graphql.rs](../../../crates/hub/src/fleet/events/graphql.rs) lines 116 to 130 | Composable; LOG-005 | Accepted. New test and mutation M10 |
-| F5 | A lost operator session does not end the follow on the page path: the read refuses it, and the ring stays ([reader.rs](../../../crates/hub/src/work/jobs/follow/registry/reader.rs) lines 257 to 263). The next worker report ends the follow with `EXPIRED` ([worker.rs](../../../crates/hub/src/work/jobs/follow/registry/worker.rs) lines 268 to 278). With a silent worker, the reader lease ends it within 20 seconds of the last page ([active.rs](../../../crates/hub/src/work/jobs/follow/active.rs) lines 44 to 50). The contract bound holds. `EXPIRED` does not tell a session loss from a time expiry; nobody can read the receipt after the loss, so only the audit entry shows it. | As named | Predictable; R-858 | Accepted. Two new tests, mutations M7 and M8 |
+| F5 | A lost operator session does not end the follow on the page path: the read refuses it, and the ring stays ([reader.rs](../../../crates/hub/src/work/jobs/follow/registry/reader.rs) lines 257 to 263). The next worker report ends the follow with `EXPIRED` ([worker.rs](../../../crates/hub/src/work/jobs/follow/registry/worker.rs) lines 268 to 278, the end at line 275). With a silent worker, the reader lease ends it within 20 seconds of the last page ([active.rs](../../../crates/hub/src/work/jobs/follow/active.rs) lines 44 to 50). The contract bound holds. `EXPIRED` does not tell a session loss from a time expiry; nobody can read the receipt after the loss, so only the audit entry shows it. | As named | Predictable; R-858 | Accepted. Two new tests, mutations M7 and M8 |
 | F6 | The Hub learns about a replaced container only from the fixed cause `follow_target_lost` of the worker ([worker.rs](../../../crates/hub/src/work/jobs/follow/registry/worker.rs) lines 165 to 175). The owner check of the daemon detects the replacement; the isolated owner check of the contract is the only evidence for that part. The receipt never moves to a different container: the same request with a new container is `CONFLICT` ([reader.rs](../../../crates/hub/src/work/jobs/follow/registry/reader.rs) lines 203 to 206). | As named | Predictable; R-858 | Accepted. New test, mutations M1 and M2 |
 | F7 | A gap of the source and a reset are explicit through the real route. The retention gap is proved only by the ring unit test ([ring.rs](../../../crates/hub/src/work/jobs/follow/ring.rs) lines 187 to 220). | As named | Predictable; R-858 | Accepted. New test, mutations M3 and M4 |
 | F8 | Only the exact session of the owner stops a follow. A different session of the same operator gets null, and `stopJob` cannot reach it, because a follow is not a row of `jobs.jobs`. A stop drops the ring before the answer, the worker then gets `NOT_HOLDER`, and a second stop gives the same receipt. | [reader.rs](../../../crates/hub/src/work/jobs/follow/registry/reader.rs) lines 155 to 188 | Predictable; R-858 | Accepted. New test. Three checks stop the other session; no single mutation removes the refusal, so no guard is claimed for it |
-| F9 | The follow registry exists only in builds with the feature `test-support`. A production build answers `UNAVAILABLE`. | [routing.rs](../../../crates/hub/src/routing.rs) lines 162 to 169 | Predictable; R-858 | Accepted. No human check is possible before activation |
+| F9 | The follow registry exists only in builds with the feature `test-support`. A production build answers `UNAVAILABLE` ([graphql/follow.rs](../../../crates/hub/src/work/jobs/graphql/follow.rs) line 173). | [routing.rs](../../../crates/hub/src/routing.rs) lines 162 to 169 | Predictable; R-858 | Accepted. No human check is possible before activation |
 | F10 | The latest H10 sample has no enrollment. A new enrollment keeps the sample of the replaced one, current for the rest of its 90 seconds. A successor whose clock is behind cannot replace it until its own clock passes the old sample time, up to the one hour of the K8 range. The join by the full 64-character ID makes a wrong join unlikely, but a history built on this store cannot withdraw on replacement. | [container_usage.rs](../../../crates/hub/src/fleet/metrics/store/container_usage.rs) lines 17 to 22; K8 member `containers` | Predictable; R-844 | Negative control test; the history contract binds the enrollment (Section 6.2); T3 |
 | F11 | H79 holds back uptime and restart counts from the summary as not measured. The Docker status text in the inventory gives each key an uptime estimate and the last exit code ("Exited (137) 2 minutes ago"). Docker makes this text; it is not a log and holds no secret. The measured `startedAt` and `restartCount` stay in the details. | K1 `Container.status`; [containers.rs](../../../crates/anima-cli/src/mcp/tools/devices/containers.rs) lines 74 to 106 | Predictable; H79 | T5 |
 | F12 | K1 says "Login or browser token only" for `containerLog` and `containerDetail`. The Hub also admits a linked CommandLine token (R-383), and `anima containers logs` needs it. | K1 descriptions of the two roots; [guard.rs](../../../crates/hub/src/fleet/access/guard.rs) lines 227 to 233 | Predictable; CON-001 | Text fix in T4 |
@@ -243,7 +243,7 @@ operator. The MCP tool refuses a key without the grant with the Hub's `FORBIDDEN
 | Read across a source gap | The same | Permitted | Page gap `SOURCE_DROPPED` with the earliest sequence after it | Read on with the cursor | `h180_a_source_gap_stays_explicit_and_an_unexplained_jump_resets_the_follow` |
 | Read after an unexplained jump | The same | The follow ends | Receipt `SOURCE_RESET`, page gap `SOURCE_RESET`, no entries; the worker gets `nextSourceSequence` 0 | Start a new follow | The same test |
 | Stop from a different session | `stopContainerFollow` | No effect | `null`, the same answer as an unknown follow | Stop from the session that started it | `h180_only_the_owner_session_cancels_and_a_job_stop_cannot_reach_the_follow` |
-| Stop through the job root | `stopJob(id: followId)` | No effect on the follow | Not `true` | Use `stopContainerFollow` | The same test |
+| Stop through the job root | `stopJob(id: followId)` | No effect on the follow | `false`: no job has this ID | Use `stopContainerFollow` | The same test |
 | Stop as the owner | `stopContainerFollow`, Stop in the follow view | Permitted | Receipt `ENDED`, reason `STOPPED`; the worker then gets `NOT_HOLDER` | A second stop gives the same receipt | The same test |
 | Sign out during a stream | `logout` | The page is refused | The next worker report gets `NOT_HOLDER`; the follow row records `expired`; another session gets null | Sign in, start a new follow | `h180_sign_out_during_a_stream_ends_the_follow_at_the_next_chunk` |
 | Session expiry with a silent worker | — | The page is refused | Within the 20-second reader lease the Hub records `expired`; a later report gets `NOT_HOLDER` | Sign in, start a new follow | `h180_a_silent_worker_cannot_keep_the_ring_after_the_session_expires` |
@@ -281,10 +281,81 @@ The row is in the open decisions of the plan.
   operator only. D: each credential that reads the inventory, as for the latest sample of H10.
   Recommendation: A. A keeps one purpose for each grant and the H82 rules. R-864 keeps a history-only
   credential for a separate review, so A gives no READ key.
+  The resource history part of H92 (`containers stats`, `anima_container_stats`) waits for this
+  decision: the Needs cell of the H92 row names it.
 
 ## 10. Tests and commands
 
-TO BE COMPLETED.
+### 10.1 New tests
+
+All tests run the production Hub code through the served router, the real HTTP operator route,
+the signed fake producer of the H92 fixtures and a disposable PostgreSQL database. None is a
+model. The worker is synthetic: it sends the K10 reports that a daemon sends, with the synthetic
+canary text of the H92 fixtures. No assertion message prints a log line of a real machine.
+
+| Test | File | What it proves |
+| --- | --- | --- |
+| `h180_a_replaced_container_ends_the_follow_and_the_receipt_never_moves` | [h180.rs](../../../crates/hub/tests/it/jobs/follow/h180.rs) | The cause `follow_target_lost` ends the follow with `TARGET_LOST` and no line. A later report of the old holder gets `NOT_HOLDER`. The same request ID with the container `b`×64 is `CONFLICT`; the same request again gives the ended receipt of `a`×64. A new request ID gives a new follow, the claim offers `b`×64, and its page holds no line of the old follow. |
+| `h180_a_source_gap_stays_explicit_and_an_unexplained_jump_resets_the_follow` | The same | A source gap from 3 to 10 gives an explicit page gap `SOURCE_DROPPED` before the next line, and never a line in its place. A chunk that starts at 20 when the Hub expects 11 gets `nextSourceSequence` 0 and `remainingSeconds` 0, and the follow ends with `SOURCE_RESET`, a gap `SOURCE_RESET` and no entries. |
+| `h180_only_the_owner_session_cancels_and_a_job_stop_cannot_reach_the_follow` | The same | A stop from a different session of the same operator gives `null` and the worker keeps its lease. `stopJob` with the follow ID gives `false`. The stop of the owner ends the follow with `STOPPED`, the worker then gets `NOT_HOLDER`, a second stop gives the same receipt, and the page holds no line. |
+| `h180_sign_out_during_a_stream_ends_the_follow_at_the_next_chunk` | [session.rs](../../../crates/hub/tests/it/jobs/follow/h180/session.rs) | After `logout`, the page of that session is `UNAUTHENTICATED` with no line. The next report of the worker gets `NOT_HOLDER`, the follow row records `expired`, and a different session of the operator reads `null`. |
+| `h180_a_silent_worker_cannot_keep_the_ring_after_the_session_expires` | The same | When the login session expires and the worker sends nothing, the page is `UNAUTHENTICATED` and nothing ends at once. When the 20-second reader lease passes, the Hub records `expired` without a report, and a later report gets `NOT_HOLDER`. |
+| `h180_a_granted_agent_reads_job_history_until_expiry_and_never_a_log` | [separation.rs](../../../crates/hub/tests/it/jobs/follow/h180/separation.rs) | An AGENT WRITE key with `APPLICATION_HISTORY` and an exact grant, and a READ key, get `FORBIDDEN` and no line on each of the four follow roots, `containerLog` and `containerDetail`, while the operator page still holds the line. The audit change of the follow is empty for the key and complete for the operator. The key reads the job summary of its pair; one hour later, at the grant expiry, it reads `null`. |
+| `h180_a_declared_agent_on_the_operator_session_gets_no_follow_but_reaches_the_snapshot` | The same | Negative control of F3. With `Anima-Actor: agent` on the operator session, `startContainerFollow` is `FORBIDDEN`, and `containerLog` passes the authorization and stops at the device (`CONFLICT` in the fixture: the host key is not accepted). Without the header, the same session starts a follow. Change this test when T4 lands. |
+| `h180_a_new_enrollment_keeps_the_old_sample_and_an_earlier_clock_cannot_replace_it` | [container_usage.rs](../../../crates/hub/tests/it/daemon/push/container_usage.rs) | Negative control of F10. After a new enrollment of the same device, the latest sample of the replaced enrollment stays. A sample of the successor with an earlier time does not replace it. Change this test when T3 lands. |
+
+The two negative controls pin the behaviour of today. They prove no guard, and no mutation is
+claimed for them. For F8, three separate checks refuse a stop from a different session (the
+principal, the owner of the row and the owner in the registry), so no single mutation removes
+the refusal; the test observes the result and no guard is claimed for it. The refusal of the keys
+on the log roots also has two layers (the refused roots and the resolver); the existing D-23 test
+in [containers.rs](../../../crates/hub/tests/it/containers.rs) checks the list, and this review
+claims no new guard for it.
+
+### 10.2 Mutations
+
+Each mutation changed one guard in place. The mutations ran in three groups. In one group each
+mutation targets a different test, and the failure line of each test names the assertion of its
+own mutation. After each group, `git checkout -- <file>` restored each changed file, and
+`git status --short` showed no change of `crates/hub/src`.
+
+| ID | Guard | Mutation | Test | Result |
+| --- | --- | --- | --- | --- |
+| M1 | [worker.rs](../../../crates/hub/src/work/jobs/follow/registry/worker.rs) line 170 | `follow_target_lost` gives `End::Unavailable` | Replaced container | Failed at h180.rs line 76: the reason was `UNAVAILABLE`, not `TARGET_LOST`. Killed |
+| M2 | [reader.rs](../../../crates/hub/src/work/jobs/follow/registry/reader.rs) line 203 | Remove `old.container != receipt.container \|\|` | Replaced container | Failed at h180.rs line 84: the same request with a new container gave the old receipt, not `CONFLICT`. Killed |
+| M3 | [ring.rs](../../../crates/hub/src/work/jobs/follow/ring.rs) line 76 | Remove `self.append(LogMark::SourceGap)` | Source gap | Failed at h180.rs line 130: the line after the gap came on the first page with no gap before it. Killed |
+| M4 | ring.rs lines 63 to 65 | Remove the check of the expected source sequence | Source gap | Failed at h180.rs line 143: the Hub accepted the jump, not the reset answer. Killed |
+| M7 | [worker.rs](../../../crates/hub/src/work/jobs/follow/registry/worker.rs) lines 274 to 278 | With no current session, keep the old expiry and do not end the follow | Sign-out | Failed at session.rs line 75: the Hub accepted the next report, not `NOT_HOLDER`. Killed |
+| M8 | [active.rs](../../../crates/hub/src/work/jobs/follow/active.rs) lines 46 and 47 | Remove the reader lease from the expiry | Silent worker | Failed at session.rs line 103: no end reason after the reader lease. Killed |
+| M9 | [summary.rs](../../../crates/hub/src/work/jobs/store/history/summary.rs) line 66 | Remove `AND grant_row.expires_at > $5` | Granted agent | Passed. Survived: the resolver checks the grant expiry again after the read ([history_summary.rs](../../../crates/hub/src/work/jobs/graphql/history_summary.rs) lines 99 to 101). The SQL check alone is not claimed |
+| M9 with M9b | summary.rs line 66 and history_summary.rs lines 99 to 101 | Remove both expiry checks | Granted agent | Failed at separation.rs line 108: after the grant expiry the key read an empty page, not `null`. Killed. The grant expiry is tested as a pair of checks |
+| M10 | [events/graphql.rs](../../../crates/hub/src/fleet/events/graphql.rs) lines 120 to 122 | Remove the empty change of a follow entry | Granted agent | Failed at separation.rs line 100: the key read the operation, the device and the container of the follow. Killed |
+| M11 | [graphql/follow.rs](../../../crates/hub/src/work/jobs/graphql/follow.rs) line 163 | The actor filter admits each actor | Declared agent | Failed at separation.rs line 138: the declared agent started a follow, not `FORBIDDEN`. Killed |
+
+Groups: G1 was M2, M3, M7, M9 and M11; G2 was M1, M4, M8 and M10; G3 was M9 with M9b. In G1 the
+three tests with no mutation passed; in G2 the four tests with no mutation passed.
+
+### 10.3 Commands and results
+
+All commands ran in `/home/okita/Scripts/Work/Anima.ing/h180-observability`, with `DATABASE_URL`
+unset. Before each build, `df -h /` showed more than 100 GB free.
+
+| Command | Result |
+| --- | --- |
+| `bun install --frozen-lockfile` | Passed (1470 packages) |
+| `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it -E 'test(/h180/)' --no-fail-fast` (first run) | Compile error: the trait `Clock` was not in scope in two new files. Corrected with `use anima_hub::clock::Clock as _;` |
+| The same (second run, before the merge) | Passed: 8 tests run, 8 passed |
+| `git fetch origin && git -c merge.conflictStyle=diff3 merge --no-ff origin/hosted/h178-delivery-revalidation` (base at `170e964d7`) | Merged with no conflict |
+| The same nextest command (third run, after the merge) | Passed: 8 tests run, 8 passed |
+| The same nextest command with G1, G2 and G3 | As in Section 10.2 |
+| `cargo fmt -p anima-hub --check` | Failed on the layout of four new test places. `cargo fmt -p anima-hub` corrected the layout only; then the check passed |
+| `CARGO_INCREMENTAL=0 cargo clippy -p anima-hub --tests -- -D warnings` | Passed, no warning |
+| `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it -E 'test(/h180/) \| test(/k8_only_a_newer/) \| binary_id(anima-hub::it) & test(/jobs::follow::/)' --no-fail-fast` (after the formatting, with the existing H92 tests) | Passed: 18 tests run, 18 passed |
+| `bun run quality:limits`, `bun run quality:names`, `bun run quality:imports` | Passed (`limits: ok`, `names: ok`, `imports: ok`) |
+| `bun run quality:register`, then `bun run quality:documents` | The register wrote no change; `documents: ok` |
+
+The full `bun run gates` did not run, as the brief of the session says. The run of the workflow
+`gates` on GitHub is the gate.
 
 ## 11. What this review does not prove
 

@@ -69,7 +69,10 @@ async fn h180_sign_out_during_a_stream_ends_the_follow_at_the_next_chunk(pool: P
     assert_eq!(out["data"]["logout"], true, "{out}");
     let (status, body) = page_as(&hub, &session, &id).await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    assert!(body.contains("UNAUTHENTICATED") && !body.contains(CANARY), "{body}");
+    assert!(
+        body.contains("UNAUTHENTICATED") && !body.contains(CANARY),
+        "{body}"
+    );
 
     let (_, late) = report(&hub, &daemon, &lines(&id, 3, &[CANARY])).await;
     assert_eq!(late["error"], "NOT_HOLDER", "{late}");
@@ -94,7 +97,10 @@ async fn h180_a_silent_worker_cannot_keep_the_ring_after_the_session_expires(poo
         .unwrap();
     hub.clock.advance(TimeDelta::seconds(2));
     let (_, body) = page_as(&hub, &session, &id).await;
-    assert!(body.contains("UNAUTHENTICATED") && !body.contains(CANARY), "{body}");
+    assert!(
+        body.contains("UNAUTHENTICATED") && !body.contains(CANARY),
+        "{body}"
+    );
     // The worker sends nothing, and nothing has ended the follow yet.
     assert_eq!(recorded(&pool, &id, 1).await, None);
 

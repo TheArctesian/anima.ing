@@ -2,8 +2,8 @@
 //! and an H82 grant. Production Hub code, not a model.
 
 use super::*;
-use anima_hub::clock::Clock as _;
 use crate::daemon::harness::{DOCKER_HOST, api_key};
+use anima_hub::clock::Clock as _;
 
 /// A synthetic managed application, installed on `PVE_01` by a seeded binding row.
 const APPLICATION: &str = "0191c000-0000-7000-8000-0000000018a0";
@@ -130,9 +130,7 @@ async fn h180_a_declared_agent_on_the_operator_session_gets_no_follow_but_reache
 ) {
     let hub = Daemons::served(&pool, start()).await;
     hub.token_for(PVE_01).await;
-    let start = || {
-        json!({ "device": PVE_01, "container": "a".repeat(64), "request": Uuid::new_v4(), "tail": 0 })
-    };
+    let start = || json!({ "device": PVE_01, "container": "a".repeat(64), "request": Uuid::new_v4(), "tail": 0 });
     let follow = declared(&hub, GQL_START, start()).await;
     let code = &follow["errors"][0]["extensions"]["code"];
     assert_eq!(code, "FORBIDDEN", "{follow}");
