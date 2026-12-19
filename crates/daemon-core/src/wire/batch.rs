@@ -9,8 +9,8 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::{
-    BatchAgentUsage, BatchBattery, BatchInventory, BatchKeys, BatchUpdate, ContainerUsageBatch,
-    DaemonBuild, KeyVersion, SessionReferences, SignIns, ThreadSummaries,
+    BatchAgentUsage, BatchBattery, BatchInventory, BatchKeys, BatchOsUpdate, BatchUpdate,
+    ContainerUsageBatch, DaemonBuild, KeyVersion, SessionReferences, SignIns, ThreadSummaries,
 };
 use crate::hardware::Hardware;
 use crate::points::{Point, SeriesKey};
@@ -111,6 +111,10 @@ pub struct Batch {
     /// update itself sends none (ROL-044); a hub older than R-139 ignores it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub update: Option<BatchUpdate>,
+    /// What the updater of Anima OS says (K8 Section 4, R-905). Only a daemon whose updater is
+    /// `anima_os` sends it; a hub older than R-905 ignores it.
+    #[serde(rename = "osUpdate", default, skip_serializing_if = "Option::is_none")]
+    pub os_update: Option<BatchOsUpdate>,
 }
 
 /// The lists a batch announces besides its points, each `None` when unchanged (K8 Section 4).
@@ -265,6 +269,7 @@ impl Batch {
             sign_ins: None,
             keys: None,
             update: None,
+            os_update: None,
         }
     }
 

@@ -11,7 +11,7 @@ use uuid::Uuid;
 
 use super::batteries::batteries_fit;
 use super::{
-    Batch, BatchBattery, BatchDrive, BatchGpu, BatchPoint, BatchSeries, BatchUpdate,
+    Batch, BatchBattery, BatchDrive, BatchGpu, BatchOsUpdate, BatchPoint, BatchSeries, BatchUpdate,
     ContainerUsageBatch, DaemonBuild, GpuVendor, KeyVersion, RefusalCode, SessionReferences,
     SignIns, ThreadSummaries, versions_fit,
 };
@@ -66,6 +66,8 @@ pub struct Accepted {
     pub keys: Option<Vec<KeyVersion>>,
     /// What the daemon says about its update, when the batch had an `update` member (R-139).
     pub update: Option<BatchUpdate>,
+    /// What the updater of Anima OS says, when the batch had an `osUpdate` member (R-905).
+    pub os_update: Option<BatchOsUpdate>,
 }
 
 impl Batch {
@@ -88,7 +90,8 @@ impl Batch {
             && gpus_fit(self.gpus.as_deref())
             && drives_fit(self.drives.as_deref())
             && batteries_fit(self.batteries.as_deref())
-            && self.reports_fit();
+            && self.reports_fit()
+            && self.os_update_fits(now);
         if !shaped {
             return Err(RefusalCode::Malformed);
         }
@@ -135,6 +138,7 @@ impl Batch {
             sign_ins: self.sign_ins,
             keys: self.keys.map(|keys| keys.held),
             update: self.update,
+            os_update: self.os_update.map(BatchOsUpdate::accepted),
         })
     }
 

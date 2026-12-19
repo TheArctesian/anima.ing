@@ -12,6 +12,7 @@ pub mod screen_sharing;
 mod site;
 mod ssh;
 mod standing;
+mod storage;
 pub(super) mod trail;
 
 use std::sync::Arc;

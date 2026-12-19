@@ -115,7 +115,6 @@ async fn push(
         name,
         turn: _turn,
     } = admit(state, &token, address, now).await?;
-    let refused = |code| Stop::Refused(code, Some(device));
     let (accepted, verified_key) = match signed_batch(state, (headers, body), device, now).await? {
         Ok(batch) => batch,
         Err(message) => return Ok(Some(folders::reply(state, device, message))),
@@ -147,6 +146,7 @@ async fn push(
         daemon_version: accepted.daemon_version.as_deref(),
         daemon_build: accepted.daemon_build.as_ref(),
         update: accepted.update.as_ref(),
+        os_update: accepted.os_update.as_ref(),
         agent_usage: accepted.agent_usage.as_ref(),
         agent_threads,
         session_references: accepted.session_references.as_ref(),
@@ -165,7 +165,7 @@ async fn push(
             let details = (accepted.keys, wants_salt, receipts);
             answer(state, (device, signed), details, (now, headers)).await
         }
-        Ok(Written::Refused(code)) => Err(refused(code)),
+        Ok(Written::Refused(code)) => Err(Stop::Refused(code, Some(device))),
         Err(error) => Err(Stop::Failed(error)),
     }
 }

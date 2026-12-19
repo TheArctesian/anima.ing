@@ -1,5 +1,5 @@
 //! One accepted batch written in one transaction (K8 Section 4; MET-006, MET-015, MET-018,
-//! MET-032, CAP-029; R-098 a, b, e; R-122; R-135; R-897).
+//! MET-032, CAP-029; R-098 a, b, e; R-122; R-135; R-897; R-905).
 //! The device row is taken first, the order a device delete and a revoke use, so none deadlock.
 
 use chrono::{DateTime, TimeDelta, Utc};
@@ -9,7 +9,7 @@ use daemon_core::{
     hardware::Hardware,
     inventory::Inventory,
     readings::Drive,
-    wire::{BatchUpdate, ContainerUsageBatch, DaemonBuild, Updater},
+    wire::{BatchOsUpdate, BatchUpdate, ContainerUsageBatch, DaemonBuild, Updater},
     wire::{
         RefusalCode, SessionReferences, SessionReferencesReceipt, SignIns, SignInsReceipt,
         ThreadSummaries, ThreadSummariesReceipt, TokenHash,
@@ -33,7 +33,7 @@ use crate::{
             ingest::{Error, need_gone, store},
             store::{self as metrics_store, Discovery},
         },
-        rollout,
+        os_updates, rollout,
     },
     ids::DeviceId,
 };
@@ -67,6 +67,8 @@ pub(super) struct Push<'a> {
     pub(super) daemon_build: Option<&'a DaemonBuild>,
     /// The `update` member; `None` from a daemon that cannot update itself (ROL-044).
     pub(super) update: Option<&'a BatchUpdate>,
+    /// The `osUpdate` member; `None`: the daemon has no report of Anima OS (R-905).
+    pub(super) os_update: Option<&'a BatchOsUpdate>,
     /// `None`: nothing new; `Some`: its state and session days are stored (R-135, AIS-020).
     pub(super) agent_usage: Option<&'a AgentUsage>,
     pub(super) agent_threads: Option<&'a ThreadSummaries>,
@@ -257,8 +259,9 @@ async fn configure_access(
     Ok(changed)
 }
 
-/// What the batch says about the daemon itself: its version, its build and its update (R-122,
-/// R-897, K8 Section 8.1), with the note for the update check of its machine.
+/// What the batch says about the daemon itself: its version, its build, its update and the report
+/// of Anima OS (R-122, R-897, R-905, K8 Sections 4 and 8.1), with the note for the update check of
+/// its machine.
 async fn record_daemon(
     tx: &mut PgConnection,
     bus: &Bus,
@@ -267,6 +270,7 @@ async fn record_daemon(
 ) -> Result<rollout::push::CheckNote, Error> {
     store::record_version(&mut *tx, push.device, push.daemon_version, now).await?;
     store::build::record(&mut *tx, push.device, push.daemon_build, now).await?;
+    os_updates::record_report(&mut *tx, push.device, push.os_update, now).await?;
     let note = rollout::push::record_batch(tx, (bus, now), (push.device, push.name), arrival(push))
         .await?;
     Ok(note)
