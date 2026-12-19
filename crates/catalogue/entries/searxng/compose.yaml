@@ -1,0 +1,56 @@
+services:
+  core:
+    image: docker.io/searxng/searxng@sha256:fef6fc765bbf465797b1aa22373b0f034ed2b92943f39ded6d91ab6a7704b84d
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET}
+      SEARXNG_BASE_URL: ${SEARXNG_BASE_URL:-http://localhost:8888/}
+      SEARXNG_VALKEY_URL: valkey://valkey:6379/0
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - AUDIT_WRITE
+      - FSETID
+      - KILL
+      - MKNOD
+      - NET_BIND_SERVICE
+      - NET_RAW
+      - SETFCAP
+      - SETPCAP
+      - SYS_CHROOT
+    ports:
+      - target: 8080
+        published: 8888
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: core-config
+        target: /etc/searxng
+      - type: volume
+        source: core-data
+        target: /var/cache/searxng
+  valkey:
+    image: docker.io/valkey/valkey@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
+    command: valkey-server --save 300 1 --save 60 1000 --loglevel warning
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - AUDIT_WRITE
+      - FSETID
+      - KILL
+      - MKNOD
+      - NET_BIND_SERVICE
+      - NET_RAW
+      - SETFCAP
+      - SETPCAP
+      - SYS_CHROOT
+    volumes:
+      - type: volume
+        source: valkey-data
+        target: /data
+volumes:
+  core-config:
+  core-data:
+  valkey-data:
