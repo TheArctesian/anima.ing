@@ -69,7 +69,8 @@ impl LinkDevice {
         self.0.path
     }
 
-    /// The relay's name when the path is `RELAYED`.
+    /// The name of the relay's region when the path is `RELAYED`, from the relay map of the hub;
+    /// its code when the map gives no name (TRL-002).
     async fn relay(&self) -> Option<String> {
         (self.0.relay.as_deref()).map(|relay| clean(relay, RELAY_CHARS))
     }
@@ -88,6 +89,32 @@ impl LinkDevice {
     async fn streams(&self) -> i32 {
         saturated(self.0.streams)
     }
+
+    /// The bytes from the hub to the device since the hub link started (LNK-019); null for an
+    /// older link.
+    async fn sent_bytes(&self) -> Option<f64> {
+        self.0.sent.map(byte_count)
+    }
+
+    /// The bytes from the device to the hub since the hub link started (LNK-019); null for an
+    /// older link.
+    async fn received_bytes(&self) -> Option<f64> {
+        self.0.received.map(byte_count)
+    }
+
+    /// The last handshake of the tunnel with the device; null when there was none.
+    async fn last_handshake(&self) -> Option<DateTime<Utc>> {
+        self.0.handshake
+    }
+}
+
+/// A count of bytes as a K1 `Float`: exact up to 2^53 bytes.
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "a count of bytes is exact as an f64 up to 2^53 bytes (8 PiB)"
+)]
+fn byte_count(bytes: u64) -> f64 {
+    bytes as f64
 }
 
 /// K1 `LinkInvite`. No `Debug` of the invite: `MadeInvite` prints none.

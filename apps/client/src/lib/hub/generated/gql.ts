@@ -295,7 +295,7 @@ type Documents = {
     "\n  mutation LibraryConnection($input: LibraryConnectionInput!) {\n    manageLibraryConnection(input: $input) {\n      id\n      code\n    }\n  }\n": typeof types.LibraryConnectionDocument,
     "\n  mutation LibraryRemind($input: ReminderRuleInput!) {\n    createReminderRule(input: $input) {\n      id\n    }\n  }\n": typeof types.LibraryRemindDocument,
     "\n  mutation LibraryCorrect($input: LibraryRegionInput!) {\n    correctLibraryRegion(input: $input)\n  }\n": typeof types.LibraryCorrectDocument,
-    "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      lastPresent\n      streams\n    }\n  }\n": typeof types.LinkDevicesDocument,
+    "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      lastPresent\n      streams\n      sentBytes\n      receivedBytes\n      lastHandshake\n    }\n  }\n": typeof types.LinkDevicesDocument,
     "\n  mutation OpenInternetExit($target: String!, $caller: String!) {\n    openInternetExit(target: $target, caller: $caller)\n  }\n": typeof types.OpenInternetExitDocument,
     "\n  query LinkRelay {\n    linkRelay {\n      relay {\n        name\n        nodes\n        kind\n      }\n      next {\n        name\n        nodes\n        kind\n      }\n      moveStartedAt\n    }\n  }\n": typeof types.LinkRelayDocument,
     "\n  mutation CreateLinkInvite($name: String!) {\n    createLinkInvite(name: $name) {\n      invite\n      expiresAt\n    }\n  }\n": typeof types.CreateLinkInviteDocument,
@@ -751,7 +751,7 @@ const documents: Documents = {
     "\n  mutation LibraryConnection($input: LibraryConnectionInput!) {\n    manageLibraryConnection(input: $input) {\n      id\n      code\n    }\n  }\n": types.LibraryConnectionDocument,
     "\n  mutation LibraryRemind($input: ReminderRuleInput!) {\n    createReminderRule(input: $input) {\n      id\n    }\n  }\n": types.LibraryRemindDocument,
     "\n  mutation LibraryCorrect($input: LibraryRegionInput!) {\n    correctLibraryRegion(input: $input)\n  }\n": types.LibraryCorrectDocument,
-    "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      lastPresent\n      streams\n    }\n  }\n": types.LinkDevicesDocument,
+    "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      lastPresent\n      streams\n      sentBytes\n      receivedBytes\n      lastHandshake\n    }\n  }\n": types.LinkDevicesDocument,
     "\n  mutation OpenInternetExit($target: String!, $caller: String!) {\n    openInternetExit(target: $target, caller: $caller)\n  }\n": types.OpenInternetExitDocument,
     "\n  query LinkRelay {\n    linkRelay {\n      relay {\n        name\n        nodes\n        kind\n      }\n      next {\n        name\n        nodes\n        kind\n      }\n      moveStartedAt\n    }\n  }\n": types.LinkRelayDocument,
     "\n  mutation CreateLinkInvite($name: String!) {\n    createLinkInvite(name: $name) {\n      invite\n      expiresAt\n    }\n  }\n": types.CreateLinkInviteDocument,
@@ -2067,7 +2067,7 @@ export function graphql(source: "\n  mutation LibraryCorrect($input: LibraryRegi
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      lastPresent\n      streams\n    }\n  }\n"): (typeof documents)["\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      lastPresent\n      streams\n    }\n  }\n"];
+export function graphql(source: "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      lastPresent\n      streams\n      sentBytes\n      receivedBytes\n      lastHandshake\n    }\n  }\n"): (typeof documents)["\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      lastPresent\n      streams\n      sentBytes\n      receivedBytes\n      lastHandshake\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

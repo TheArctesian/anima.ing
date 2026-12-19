@@ -15,6 +15,9 @@ const LINK_DEVICES = graphql(`
       expiresAt
       lastPresent
       streams
+      sentBytes
+      receivedBytes
+      lastHandshake
     }
   }
 `);
@@ -65,7 +68,10 @@ const REVOKE_LINK_DEVICE = graphql(`
 `);
 
 /** One device the link permits (LNK-004). */
-export type LinkDevice = Omit<LinkDevicesQuery['linkDevices'][number], 'lastPresent'> & { lastPresent?: string | null };
+type ListedLinkDevice = LinkDevicesQuery['linkDevices'][number];
+/** The members that an older hub does not give are optional (HMD-047, LNK-019). */
+type Later = 'lastPresent' | 'sentBytes' | 'receivedBytes' | 'lastHandshake';
+export type LinkDevice = Omit<ListedLinkDevice, Later> & Partial<Pick<ListedLinkDevice, Later>>;
 
 /** The relay of the hub's link, and a move that waits (HMD-083). */
 export type LinkRelay = LinkRelayQuery['linkRelay'];

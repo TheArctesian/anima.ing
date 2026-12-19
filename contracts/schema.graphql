@@ -4297,12 +4297,18 @@ type LinkDevice {
   "The device's link address: the client address the hub records for it."
   address: IpAddr!
   path: LinkPath!
-  "The relay's name when path is RELAYED."
+  "The name of the relay's region when path is RELAYED, from the relay map of the hub; its code when the map gives no name (TRL-002)."
   relay: String
   "When the device's key stops being permitted; null when the link gives no time."
   expiresAt: DateTime
   "The streams open now."
   streams: Int!
+  "The bytes from the hub to the device since the hub link started, kept across reconnects (LNK-019). Null for an older link."
+  sentBytes: Float
+  "The bytes from the device to the hub since the hub link started, kept across reconnects (LNK-019). Null for an older link."
+  receivedBytes: Float
+  "The last handshake of the tunnel with the device (LNK-019). Null when there was none."
+  lastHandshake: DateTime
 }
 
 """An invite for a new device of the link: shown once, works once, expires (LNK-003, LOG-007)."""

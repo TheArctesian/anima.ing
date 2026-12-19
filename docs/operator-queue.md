@@ -232,6 +232,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
 ## 4. Checks that only the operator can do (441)
+## 4. Checks that only the operator can do (444)
 
 | Check | What |
 | --- | --- |
@@ -640,6 +641,10 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-470 | The updates of machines in the client on a real hub (U7) |
 | HT-471 | The VM trials of U6-daemon and U28 again, on the code of the final pass of U11 |
 | HT-NEW-mackeys | The keys of their own and the screen edges on the bundled RDP host of a Mac |
+| HT-NEW-sleepprobe | After a real sleep the device link probes the hub at once (LNK-017) |
+| HT-NEW-displaywake | A remote display session wakes the display and keeps it on (TRL-003) |
+| HT-NEW-wakeonlan | A device on the link wakes a sleeping computer of its local network (TRL-004, link side) |
+| HT-NEW-linkbytes | The bytes of each device and the name of the relay region (LNK-019, TRL-002) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

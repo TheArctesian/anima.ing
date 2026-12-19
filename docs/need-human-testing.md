@@ -33,6 +33,10 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-sleepprobe | After a real sleep the device link probes the hub at once and stays connected (LNK-017, TRL-T2) | A laptop with `anima-link device` joined to a test hub, a lid or a sleep command | Open |
+| HT-NEW-displaywake | A remote display session wakes the display and keeps it on until the session ends, on macOS and on Linux (TRL-003) | A Mac with Screen Sharing on, a Linux computer with VNC or RDP and with Hyprland, both on the link of a test hub | Open |
+| HT-NEW-wakeonlan | A device on the link wakes a sleeping computer of its local network (TRL-004, link side) | Two computers on one wired network, one with Wake-on-LAN on in its firmware, the other on the link of a test hub | Open |
+| HT-NEW-linkbytes | The device row, `anima link devices` and `/metrics` show the bytes of a device, and a relayed device shows the name of its relay region (LNK-019, TRL-002) | A test hub with its link, one device joined, and a network that blocks UDP for the relayed step | Open |
 | HT-469 | The bootstrap of a real legacy daemon into the second unit of ROL-015, with its real check at the hub (U28, R-897) | A disposable Linux machine with a legacy daemon enrolled to a test hub, and a signed release that holds U6-daemon | Open |
 | HT-468 | A rollout of a real daemon release updates two machines and rolls one back (U6-hub) | A hub of this branch with `ANIMA_RELEASE_STORE`, two Linux machines with daemons of the U6-daemon branch, and a published daemon release above their version | Open |
 | HT-465 | The daemon replaces itself through the second unit with real releases and a real hub (U6-daemon) | A Linux x86_64 test machine with systemd, a hub with U6-hub, the installer of U28, two stable and two nightly daemon releases | Open |
@@ -13429,3 +13433,106 @@ Use a Mac with Apple Silicon that runs the bundled RDP host, two Spaces, and in 
 4. Move the pointer slowly to the bottom edge of the session and keep it there. Expected: the Dock appears.
 5. Move the pointer to the left edge and to the right edge. Expected: nothing moves to a different display, and the
    pointer stays on the edge.
+## HT-NEW-sleepprobe — After a real sleep the device link probes the hub at once (LNK-017)
+
+Status: Open. Task TRL-T2 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); LNK-017 of the
+[one-click plan](plans/one-click/one-click-plan.md).
+
+What is built: `link/sleep` sees a jump of the wall clock between two looks, each 2 seconds. A jump is more than 5
+seconds after the time of the next look, or more than 5 seconds back. After a jump the device link sends its keepalive
+to the hub at once (`link/devicelink/devicelink.go`). It connects again only when the hub does not answer. It writes no
+new line on the presence stream.
+
+What the gates did not cover: a real sleep of a real computer. The test moves an injected clock forward by one hour.
+
+1. On a laptop, start `anima-link device -state DIR` with a device that is joined to a test hub. Open the device list of
+   the hub in the client. Expected: the device shows "Direct" or "Relayed".
+2. Put the laptop to sleep for 10 minutes. Wake it, and start a timer. Expected: within 10 seconds of the wake the
+   device list shows the device as connected again, and `anima-link ctl -state DIR status` gives a path that is not
+   `none`. Without this change it can take up to 15 seconds and a new registration.
+3. Put the laptop to sleep, change the network while it sleeps (for example, from Wi-Fi to a phone hotspot), and wake
+   it. Expected: the device connects again in less than 30 seconds, and the hub shows no second device.
+
+## HT-NEW-displaywake — A remote display session wakes the display and keeps it on (TRL-003)
+
+Status: Open. Task TRL-T2 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-003.
+
+What is built: `link/display`. When the first bytes of the hub come on a stream to port 5900, port 3389 or the bundled
+RDP host, the device link wakes the display. On macOS it runs `caffeinate -u -t 2` at each session start and holds
+one `caffeinate -d -i -u -t 3600 -w <pid of anima-link>` while one or more display sessions are open; the link starts
+it again when its hour ends and stops it when the last display session closes. On Linux it holds one
+`systemd-inhibit --what=idle:sleep --mode=block` while a display session is open, and under Hyprland it runs
+`hyprctl dispatch dpms on` at each session start. A failed command goes to the log of the link and does not stop the
+session. `anima-link device -no-display-wake` turns this off. Windows is not built.
+
+What the gates did not cover: a real display, a real screen lock and the real programs. The tests use fake commands.
+
+1. On a Mac on the link, turn on Screen Sharing and open port 5900 (`anima-link ports -state DIR on 5900`). Let the
+   display go to sleep. From the client, open a VNC session to the Mac. Expected: the display of the Mac turns on, and
+   the session shows the screen (the lock screen when the Mac is locked).
+2. Unlock the Mac through the session, then do not move the pointer for 15 minutes, longer than the display sleep time
+   of the Mac. Expected: the display stays on while the session is open. `pmset -g assertions` shows the assertions
+   of `caffeinate`.
+3. Close the session. Expected: within a few seconds `pmset -g assertions` shows no assertion of `caffeinate` from
+   the link, and the display sleeps again after its normal time.
+4. Keep one session open for more than one hour. Expected: the display stays on after the hour.
+5. On a Linux computer with Hyprland and a VNC or RDP server on the link, let the display turn off (DPMS), then open a
+   session. Expected: the display turns on. While the session is open, `systemd-inhibit --list` shows "Anima link".
+   After the session closes, the entry is gone.
+6. Start the device link with `-no-display-wake` and do step 1 again. Expected: the display does not turn on by itself.
+7. Send a TCP check to port 5900 from the hub (a check of the port, no session). Expected: the display does not turn
+   on.
+
+## HT-NEW-wakeonlan — A device on the link wakes a sleeping computer of its local network (TRL-004, link side)
+
+Status: Open. Task TRL-T2 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-004. The part of
+the hub (the request and its screen) is a different task; until it is built, use the dial socket of the hub link.
+
+What is built: the dial socket of the hub link takes the line `wake <link address of the device> <mac>` and answers
+`ok`, `refused`, `not_connected`, `timeout` or `bad_request`. The device sends the magic packet to UDP port 9 of the
+broadcast address of each physical IPv4 interface, and to 255.255.255.255 on each such interface on Linux and macOS.
+It never sends through a loopback, tunnel, WireGuard, bridge, veth, Docker or link-local interface.
+`anima-link device -no-wake-on-lan` refuses each request.
+
+What the gates did not cover: a real network and a real sleeping computer. The tests use fake interfaces and a fake
+sender.
+
+1. On a wired network, turn on Wake-on-LAN in the firmware of computer A and write its MAC address in lower case, for
+   example `aa:bb:cc:dd:ee:ff`. Put computer A to sleep (S3) or turn it off (S5, where the firmware permits it).
+2. On computer B of the same network, run the device link joined to a test hub. On the hub, send the line
+   `wake <link address of B> <mac of A>` to the dial socket of the hub link (for example with `socat`). Expected: the
+   answer is `ok`, and computer A starts within 30 seconds.
+3. Run `tcpdump -i <interface> udp port 9` on computer B and do step 2 again. Expected: one packet of 102 bytes to the
+   broadcast address of the network, and one to 255.255.255.255, on the wired interface only. No packet on a Docker,
+   WireGuard or bridge interface of computer B.
+4. Start the device link of computer B with `-no-wake-on-lan` and do step 2 again. Expected: the answer is `refused`
+   and no packet leaves computer B.
+5. Stop the device link of computer B and do step 2 again. Expected: the answer is `not_connected` or `timeout`.
+
+## HT-NEW-linkbytes — The bytes of each device and the name of the relay region (LNK-019, TRL-002)
+
+Status: Open. Task TRL-T2 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); LNK-019 of the
+[one-click plan](plans/one-click/one-click-plan.md) and TRL-002.
+
+What is built: the hub link reads the bytes sent and received and the last handshake of each device from the Tailcat
+status and keeps totals by link address across reconnects (`link/traffic`). K1 `LinkDevice` gives `sentBytes`,
+`receivedBytes` and `lastHandshake`. The device row of the client shows "Traffic", `anima link devices` shows SENT and
+RECEIVED, the tool `anima_link_devices` gives the three fields, and `/metrics` gives `anima_link_device_path`,
+`anima_link_device_sent_bytes_total` and `anima_link_device_received_bytes_total` for each device of the hub whose host
+is a link address. The hub reads the name of its relay region from the relay map, so a relayed device shows that name
+and not the region code.
+
+What the gates did not cover: a real hub with its real relay map, real traffic over hours, and the screen.
+
+1. Join one device to a test hub and open a session to it for a few minutes (for example, copy a file of 100 MB over
+   SSH). Open the device list of the client. Expected: the row of the device shows "Traffic" with about 100 MB
+   received or sent, in binary units. `anima link devices` shows the same numbers in SENT and RECEIVED.
+2. Stop the device link for 2 minutes, start it again, and send 10 MB more. Expected: the totals grow by about 10 MB and
+   do not start again at zero.
+3. Add the device to the hub as a device whose host is its link address, then scrape `/metrics` with a read key.
+   Expected: the three link series show the device with `device_id`, `device_name` and `site`, and no label holds an
+   address.
+4. Block outbound UDP on the network of the device, so that its path is relayed. Expected: the device row says
+   "Relayed through" and the name of the region of the relay map (for example a city name), not a number.
+
+What is not built: the latency in `/metrics` (it needs a report of the device, see the report of TRL-T2).

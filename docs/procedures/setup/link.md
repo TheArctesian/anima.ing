@@ -100,8 +100,14 @@ anima-link device -state <DEVICE_STATE_DIR> -listen 127.0.0.1:<LOCAL_PORT>
 anima-link ctl -state <DEVICE_STATE_DIR> status
 ```
 
-`devices.list` on the hub shows the path of each device, and the relay's name when it is relayed.
-It also shows `seen`: the time of the last sign of the device (HMD-047). The device link keeps one stream
+`status` also gives `localFailures`: for each local port, the last connection that failed since the device link
+started, with a fixed reason (`refused`, `timeout`, `not_permitted`, `unreachable` or `other`) and its time. It holds
+no address.
+
+`devices.list` on the hub shows the path of each device, and the name of the relay region when it is relayed (from
+the relay map of the hub; the region code when the map gives no name, TRL-002). It shows `sent` and `received`, the
+bytes to and from the device since the hub link started, and `handshake`, the last handshake of the tunnel
+(LNK-019). It also shows `seen`: the time of the last sign of the device (HMD-047). The device link keeps one stream
 open to port 446 of the hub link (the reverse port) and writes the line `here` on it each 15 seconds. A device
 that gave no sign since the hub link started has no `seen`. A device link that is older than the reverse port
 gives no sign, and a hub link that is older refuses the stream: the device link then tries again each minute
@@ -127,7 +133,12 @@ device.
 What the device link does by itself:
 
 - It pings the hub each 15 seconds. This keeps the link ready, and it connects again after a hub
-  restart (about 15 to 30 seconds).
+  restart (about 15 to 30 seconds). After the computer sleeps, it pings the hub at once (LNK-017).
+- When a remote display session starts (port 5900, port 3389 or the bundled RDP host), it wakes the display and keeps
+  the computer and the display awake until the last display session ends (TRL-003). `-no-display-wake` turns this
+  off.
+- When the hub asks, it sends a Wake-on-LAN packet to the local network for a different computer (TRL-004).
+  `-no-wake-on-lan` refuses each such request.
 - It renews its key in the last 30 days of the key's 180 days (LNK-005). The sessions that are
   open at that moment end once. A device that was off for the whole 30 days needs a new invite.
 
