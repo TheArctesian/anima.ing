@@ -714,7 +714,8 @@ The hub:
   to the update history of the device when its `last` has a version or a result that differs from the newest entry
   (AOS-034); with `osUpdate` absent, deletes the report and keeps the history. It serves the report as
   `Device.osUpdate`, and `restart.deadline` as `Device.expectedOfflineUntil` while the deadline is after the hub's
-  clock (AOS-046). It answers with no instruction: the device decides its own restart (Decision 27). Deleting the
+  clock and no batch came for the stale time of MET-018, 30 seconds (AOS-046): a daemon that still sends batches is
+  never Expected offline. It answers with no instruction: the device decides its own restart (Decision 27). Deleting the
   device deletes its report and its history;
 - with `update` present, keeps it as the update state of the device (Section 8), and forgets it when it gives
   the device a new token; with `update` absent, the device has no update function (ROL-044);

@@ -13483,10 +13483,12 @@ A. Expected offline (acceptance check 6, with a test daemon).
 
 1. To the test hub, send a batch with `daemonBuild.updater` `anima_os` and
    `osUpdate.restart = {reason: "update", deadline: <now + 10 minutes>}`. Expected: the batch is accepted.
-2. Look at the device in the device table, the grid, the list on a phone, the device bar and the head of the device
-   on a phone. Expected: "Expected offline" with "Restarting, expected back by HH:MM", and no red edge.
-3. Stop the checks of the device so that they go Down. Expected: the device stays Expected offline, and no Down
-   notification is sent before the deadline (NOT-010).
+2. Stop the test daemon, so that it sends no batch for more than 30 seconds, and stop the checks of the device so
+   that they go Down. Look at the device in the device table, the grid, the list on a phone, the device bar and the
+   head of the device on a phone. Expected: "Expected offline" with "Restarting, expected back by HH:MM", and no red
+   edge.
+3. Send the batch with the notice again each 15 minutes, with a new deadline each time. Expected: right after each
+   batch the device is not Expected offline: a device that sends batches is never Expected offline.
 4. Wait until the deadline. Expected: within 30 seconds after it, the device shows Down.
 5. Run `anima device get <device>` during the restart. Expected: "Expected offline until …".
 6. Send a deadline of now + 31 minutes, and send the member from a daemon that is not `anima_os`. Expected: each

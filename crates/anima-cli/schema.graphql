@@ -1000,7 +1000,7 @@ type Device {
   # fleet/os_updates (R-905; AOS-034, AOS-046)
   "The newest report of the device's Anima OS updater (K8 Section 4 osUpdate); null unless the source is DAEMON and the newest batch of its daemon had one."
   osUpdate: DeviceOsUpdate
-  "The deadline of the restart notice of osUpdate while it is after the hub's clock: the device is Expected offline until then (AOS-046, MW-005, DEV-006, NOT-010). Null otherwise."
+  "The deadline of the restart notice of osUpdate while it is after the hub's clock and no batch came for the stale time of MET-018 (30 seconds): the device is Expected offline until then (AOS-046, MW-005, DEV-006, NOT-010). Null otherwise."
   expectedOfflineUntil: DateTime
   "The update history of the device's Anima OS, newest first (AOS-034). first is 1 to 100. Empty for a device with none."
   osUpdateHistory(first: Int! = 20): [OsUpdateHistoryEntry!]!

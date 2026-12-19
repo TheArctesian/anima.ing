@@ -176,7 +176,7 @@ Authorization is slice-specific: Section 13 records OS1 F1/UEFI-F2 under R-276; 
 | OS5-A4 | AOS-026, local part: the gate after a new generation tries the local checks again each 30 s for up to 10 minutes, with a unit time limit above that window, before the boot counter falls back. `hubConfirmed` and its push wait for the contract ruling. | OS5-A1 | Built, merged into `dev` in `b44d6e231` (branch `os/auto-update`, Section 18.1); waits for HT-461 and HT-460; `hubConfirmed` waits for OS5-A7 | R-905, as part of OS5-A2 |
 | OS5-A5 | AOS-027, the part for withdrawn versions: the signed feed gets format 2 at a new path, with the floors, the withdrawn versions and the target of each channel, and a format 1 `latest.json` as the stepping stone. Before each activation the device reads the feed again, refuses a withdrawn release, removes a withdrawn release that it staged and says so in its status. The parts of AOS-031 and AOS-032 come later in the same format. | OS5-A1 | Built, merged into `dev` in `b44d6e231` (branch `os/auto-update`; `crates/anima-os-update/src/feed/listing.rs`, `update/withdrawal.rs`, `os/updates/package.py`, `os/release/withdrawn.json`; see the section Withdrawn versions of `os/ISO.md`); the publisher writes no floors yet; waits for HT-457; the branch of OS5-A7 corrects the read of the state after a withdrawal (`fc0daf598`: `withdraw` kept the phase `withdrawn`, which `state::read` refused) | R-905 (OD-AOS20) |
 | OS5-A6 | The device time zone (OD-AOS21, OD-AOS22): the device keeps its IANA time zone in `/persist/anima-time-zone`, applies it at each start, and uses UTC when it has none or the name is not valid. It finds the zone by itself with one HTTPS lookup after it has a network, each day and at each network change; a zone that the owner sets (`anima-time-zone set`) always wins. | OS5-A1 | Built, merged into `dev` in `b44d6e231` (branch `os/auto-update`; `os/modules/time-zone.nix`, tested in `os/tests/nixos/update-rust-vm.nix`); the VM test is not run yet; waits for HT-463 | R-905 (OD-AOS21, OD-AOS22) |
-| OS5-A7 | The contract change of Section 18.2 without AOS-030: K8 `osUpdate` from the Anima OS daemon, K1 `Device.osUpdate`, `expectedOfflineUntil`, `AUTOMATIC_ON` and `AUTOMATIC_OFF` with their `anima` command and read-only MCP tool, the K2 history, and NOT-010, MW-005 and DEV-006 in the design specification. | OS5-A2, U29 on `dev` | Built on branch `os/os5-a7-update-report` (Section 18.3): items 1, 2, 4 and 5 of Section 18.2, with `anima device os-update list`, `history` and `automatic on|off`, two MCP reads and "Expected offline" in the client; AOS-030 is not part of it. A device gives "Expected offline" only after OS5-A8. Not proved by the gates: the Linux code of the daemon and the updater on this computer (the GitHub gates run it), and HT-NEW-os5a7. | R-905 (OD-AOS19); `650f34125`, `5dc60bf02`, `a91919f60`, `5c57106b7`, `1bf7d50d6`, `03627d65d`, `7e09b3a4a`, `27c8d7b64` and the merge into `dev` that records them |
+| OS5-A7 | The contract change of Section 18.2 without AOS-030: K8 `osUpdate` from the Anima OS daemon, K1 `Device.osUpdate`, `expectedOfflineUntil`, `AUTOMATIC_ON` and `AUTOMATIC_OFF` with their `anima` command and read-only MCP tool, the K2 history, and NOT-010, MW-005 and DEV-006 in the design specification. | OS5-A2, U29 on `dev` | Built on branch `os/os5-a7-update-report` (Section 18.3): items 1, 2, 4 and 5 of Section 18.2, with `anima device os-update list`, `history` and `automatic on|off`, two MCP reads and "Expected offline" in the client; AOS-030 is not part of it. A device gives "Expected offline" only after OS5-A8. Not proved by the gates: the Linux code of the daemon and the updater on this computer (the GitHub gates run it), and HT-NEW-os5a7. | R-905 (OD-AOS19); `650f34125`, `5dc60bf02`, `a91919f60`, `5c57106b7`, `1bf7d50d6`, `03627d65d`, `7e09b3a4a`, `27c8d7b64`, `e723724be`, `d7feedfad`, `c6b44d85d`, `081daf77e` and the merge into `dev` that records them |
 | OS5-A8 | `anima-os-update status` gives the members of K8 `osUpdate` that it does not give yet: `channel`, `checkedAt`, `hubConfirmed`, `unattended.window`, the kinds of `unattended.waitingOn` (today only names) and `restart` with its deadline (the drain record has no deadline). Until then the daemon leaves them out, and a device never gives "Expected offline". It serves acceptance check 6. | OS5-A7 | Not started | Section 18.3 |
 | OS6 | Build backup/restore and bounded cleanup | OS4, OS5 recovery interfaces | Not started | M5 record |
 | OS7 | Maintain hardware evidence and user documentation; qualify preview and stable separately | Start matrix with OS1; preview after M2; stable after M1-M5; named hardware from OD-AOS4 | Not started | Separate preview/stable evidence packets and human-check entries; installation docs with M2, recovery docs with M4 |
@@ -1131,7 +1131,8 @@ Task OS5-A7 builds items 1, 2, 4 and 5 of Section 18.2 on its branch. Item 3 and
   report of each device and adds one history entry for each new result. A batch with no member clears the report;
   a new daemon token and a revoked token clear it too.
 - **K1, `anima` and MCP.** `Device.osUpdate`, `Device.expectedOfflineUntil` (only while the deadline is after the
-  time of the hub), `Device.osUpdateHistory`, `osUpdateFleet`, and `AUTOMATIC_ON` and `AUTOMATIC_OFF` of
+  time of the hub and no batch came for the stale time of MET-018, so a daemon that still sends batches is never
+  Expected offline), `Device.osUpdateHistory`, `osUpdateFleet`, and `AUTOMATIC_ON` and `AUTOMATIC_OFF` of
   `OsUpdateAction`. The switch is a fixed frame (`unattended on` or `unattended off`) over the enrolled link of that
   device, needs a login token and writes an audit entry; on the device, `anima-os-update` accepts only those two
   lines and starts no update. `anima device os-update list`, `history` and `automatic on|off`; the MCP reads
@@ -1148,9 +1149,20 @@ Points that stay as they are:
   `unattended.waitingOn` or `restart`, so the daemon leaves them out, and a real device does not give "Expected
   offline" yet (task OS5-A8). The history gets only held and refused entries, because `status` gives no time for a
   current or a rolled-back release.
-- The client reads `expectedOfflineUntil` when it loads a list or a device; no push changes it. A device that is
-  Expected offline and Down for the hub stays in the group "Needs a look".
+- The client reads `expectedOfflineUntil` when it loads a list or a device, and again when the status of a device
+  changes. A status change in the first 30 seconds after the notice reads no deadline, and the client then shows
+  Down until the next status change. A device that is Expected offline and Down for the hub stays in the group
+  "Needs a look".
+- NOT-010 (the notification Device offline) is not built in the hub. The Down notifications of the checks of a device
+  that is Expected offline are still sent.
 - Acceptance check 7 (a fleet of three stops at the first failure) is the rollout of AOS-030 and waits for U6.
+
+The security review of the branch found that a daemon that renews its notice in each batch stayed Expected offline
+for as long as it sent batches; the hub now serves the deadline only for a stale device (`081daf77e`). It also gave
+three smaller findings, which are corrected: a test that an API key cannot turn the automatic switch
+(`c6b44d85d`), no trigger limit on the two sockets of the updater (`d7feedfad`), and a report from a device whose
+staged release was withdrawn (`e723724be`). Two points stay: the unit `anima-update-status@` runs as root with few
+protections (it takes no input), and the raw status of `deviceOsUpdate` (OS5-R1) gives store paths and drain names.
 
 Not proved by the gates: the Linux code of the daemon and of `anima-os-update` was not compiled on the computer of
 the task (the GitHub gates compile and run it); a real device and a test hub (HT-NEW-os5a7).
