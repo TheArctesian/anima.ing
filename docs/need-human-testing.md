@@ -37,6 +37,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-NEW-displaywake | A remote display session wakes the display and keeps it on until the session ends, on macOS and on Linux (TRL-003) | A Mac with Screen Sharing on, a Linux computer with VNC or RDP and with Hyprland, both on the link of a test hub | Open |
 | HT-NEW-wakeonlan | A device on the link wakes a sleeping computer of its local network (TRL-004, link side) | Two computers on one wired network, one with Wake-on-LAN on in its firmware, the other on the link of a test hub | Open |
 | HT-NEW-linkbytes | The device row, `anima link devices` and `/metrics` show the bytes of a device, and a relayed device shows the name of its relay region (LNK-019, TRL-002) | A test hub with its link, one device joined, and a network that blocks UDP for the relayed step | Open |
+| HT-NEW-gatewaylab | The gateway lab runs on a machine of GitHub (TRL-T6, RA-076) | The rights to start a workflow in GitHub Actions, and a branch that holds TRL-T6 | Open |
 | HT-469 | The bootstrap of a real legacy daemon into the second unit of ROL-015, with its real check at the hub (U28, R-897) | A disposable Linux machine with a legacy daemon enrolled to a test hub, and a signed release that holds U6-daemon | Open |
 | HT-468 | A rollout of a real daemon release updates two machines and rolls one back (U6-hub) | A hub of this branch with `ANIMA_RELEASE_STORE`, two Linux machines with daemons of the U6-daemon branch, and a published daemon release above their version | Open |
 | HT-465 | The daemon replaces itself through the second unit with real releases and a real hub (U6-daemon) | A Linux x86_64 test machine with systemd, a hub with U6-hub, the installer of U28, two stable and two nightly daemon releases | Open |
@@ -13747,3 +13748,26 @@ What the gates did not cover: real tabs and windows of a browser.
    another window."
 3. Open a VNC session to a different device in the second tab. Expected: the RDP session in the first tab stays open.
 4. Do steps 1 and 2 in Safari and Firefox. Expected: the same results.
+## HT-NEW-gatewaylab — The gateway lab runs on a machine of GitHub (TRL-T6, RA-076)
+
+Status: Open. Task TRL-T6 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-076, and RA-061
+for a report only. The [record of the gateway lab](research/gateway-lab.md) has the results of the run on a computer.
+
+What is built: the workflow `gateway-lab` (`.github/workflows/gateway-lab.yml`), the container images of the lab
+(`crates/anima-gateway/tests/lab/`) and the tests (`crates/anima-gateway/tests/it/lab/`).
+
+What the gates did not cover: the gates skip each test that needs the servers. The lab ran on one Linux computer with
+Docker on 2026-12-18. It did not run on a machine of GitHub, so the time of the job there and the numbers of the bench
+there are not known.
+
+1. In GitHub, open Actions, then the workflow `gateway-lab`. Select "Run workflow" for the branch that holds TRL-T6
+   (or for `dev` after the merge). Expected: the job `lab` builds the three images and runs the tests in less than 60
+   minutes.
+2. Read the result of each test in the log of the step "Build the servers of the lab, start them and run the tests of
+   the lab". Expected: each test passes, but `lab::desktop::follows_a_resize::tigervnc` and
+   `lab::desktop::follows_a_resize::tigervnc_1_15` fail with "the device sent what its protocol does not allow" until
+   the defect that the record names is corrected.
+3. Open the summary of the run. Expected: one line of JSON for each measurement, and the artifact
+   `gateway-lab-results`. The numbers of the bench are near the numbers of the record (the same order of size).
+4. Push a commit that changes only a file in `docs/` to a work branch. Expected: the workflow does not start. Push a
+   commit that changes a file in `crates/anima-gateway/`. Expected: the workflow starts.
