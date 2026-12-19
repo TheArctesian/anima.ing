@@ -13407,3 +13407,27 @@ Use an x86-64 Linux computer with KVM (the trials ran on framework), the disposa
 5. Change the daemon unit on the disk with no `systemctl daemon-reload`, then run `anima-daemon bootstrap`. Expected:
    it refuses the unit that changed on the disk (B4b).
 6. Write the results in the two records as a new run.
+
+## HT-NEW-mousepace — Mouse moves on a slow link do not fall behind (TRL-007)
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-007.
+
+What is built: the client sends a mouse move only while the WebSocket of the session tunnel holds no bytes that wait
+to go out. Otherwise only the newest position waits, and it goes when the socket is empty
+(`apps/client/src/lib/sessions/tunnel/pacing/moves.ts`, put on the Guacamole tunnel in
+`apps/client/src/lib/sessions/tunnel/guacamole/tunnel.ts`). A change of a button or of the wheel, and each key, go at
+once, in order, after the newest position. Unit tests and a test of the real tunnel code with a fake socket prove the
+order and the wait.
+
+What the gates did not cover: a real slow link, where the send queue of the browser fills, and how the pointer feels.
+
+Use a link with a low upload rate, for example a phone hotspot with a weak signal, or a traffic shaper on the router
+that limits the upload of the client computer to about 1 Mbit/s.
+
+1. Open an RDP session to a device over that link. Move the pointer fast in circles for 5 s, then stop it. Expected:
+   the pointer on the device stops in about 1 s at the place of the local pointer; it does not go on along the old
+   path.
+2. Drag a window on the device for 3 s, then release the button. Expected: the window stops where the button was
+   released.
+3. Type a word while you move the mouse. Expected: each letter arrives once, in order.
+4. Do steps 1 to 3 again in a VNC session. Expected: the same results.
