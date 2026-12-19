@@ -24,7 +24,9 @@ use crate::wire::{BatchOsUpdate, BootState, OsUpdateResult, OsUpdateTry, Unatten
 pub fn report(status: &Value, now: DateTime<Utc>) -> Option<BatchOsUpdate> {
     let phase = status.get("phase")?.as_str()?;
     let boot = match phase {
-        "idle" | "current" | "staged" => BootState::Current,
+        // After a withdrawal (AOS-027) the device runs its current release, and the phase stays
+        // `withdrawn` until a newer release is staged: the report and its refusal still go out.
+        "idle" | "current" | "staged" | "withdrawn" => BootState::Current,
         "rolled-back" => BootState::Fallback,
         "booting" => BootState::Unknown,
         _ => return None,

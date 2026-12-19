@@ -58,12 +58,15 @@ fn r_905_what_the_status_lacks_stays_absent() {
     assert_eq!((unattended.window, unattended.waiting_on), (None, None));
 }
 
-/// AOS-046: the boot state of each phase; a phase that this side does not know gives no member.
+/// AOS-046, AOS-034: the boot state of each phase. After a withdrawal the device still runs its
+/// current release, and the phase stays `withdrawn` until a newer release is staged, so that
+/// phase still gives the report and its refusal; a phase that this side does not know gives none.
 #[test]
-fn aos_046_the_boot_state_follows_the_phase() {
+fn aos_046_a_withdrawn_phase_runs_the_current_release_so_its_refusal_still_reaches_the_hub() {
     for (phase, boot) in [
         ("idle", BootState::Current),
         ("current", BootState::Current),
+        ("withdrawn", BootState::Current),
         ("rolled-back", BootState::Fallback),
         ("booting", BootState::Unknown),
     ] {
@@ -78,8 +81,18 @@ fn aos_046_the_boot_state_follows_the_phase() {
             "only a staged phase has a staged release"
         );
     }
+    let mut withdrawn = staged();
+    withdrawn["phase"] = json!("withdrawn");
+    withdrawn["unattended"]["last"] =
+        json!({ "phase": "withdrawn", "version": "20261218033000", "at": 1_797_478_500 });
+    let member = report(&withdrawn, now()).unwrap();
+    assert_eq!(member.release.as_deref(), Some("20261217033000"));
+    assert_eq!(
+        member.last.map(|last| last.result),
+        Some(OsUpdateResult::Refused)
+    );
     for status in [
-        json!({ "phase": "withdrawn" }),
+        json!({ "phase": "a_later_phase" }),
         json!({}),
         json!([]),
         json!("staged"),
