@@ -13558,3 +13558,22 @@ What the gates did not cover: real input methods, which differ in each operating
    result.
 4. With the input method on, type digits, Backspace and the arrows. Expected: each key works on the device once.
 5. Turn the input method off and type. Expected: typing works as before, each letter once.
+
+## HT-NEW-devicepaste — A paste in the session keeps the device's own clipboard
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
+session (TailRemote `web/transfer-clipboard.js`); RA-005.
+
+What is built: when the text to paste (from the paste shortcut or "Paste" in the Keys menu) is the last text that the
+device copied and that the system clipboard took, the client sends only the paste keys, so the device pastes its own
+clipboard, with its formatting. Any other text goes to the device first, as before
+(`apps/client/src/lib/sessions/view/clipboard/remote.ts`). A different line end (CR LF for LF) counts as the same
+text. Component tests prove which instructions go.
+
+What the gates did not cover: formatted text and the clipboards of real operating systems.
+
+1. In an RDP session to a Windows device with copy and paste on, copy a bold word in WordPad, then paste it into
+   WordPad with Ctrl+V. Expected: the pasted word is bold.
+2. Copy two lines of text in Notepad on the device and paste them in Notepad. Expected: two lines, the same text.
+3. Copy text in an editor on the client computer, then paste it in the session. Expected: that text arrives, as before.
+4. Do step 1 in a VNC session to a macOS computer (TextEdit, Command+V). Expected: the pasted word is bold.

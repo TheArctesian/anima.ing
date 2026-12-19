@@ -183,7 +183,7 @@
     // Text the gateway sends while copy is off, or while the pane is not bound, is dropped: a background session
     // never writes the system clipboard (RA-033, D-8).
     receiveClipboard(target, (text) => {
-      if (allowed.copy && bound) clipboard.copied(text);
+      if (allowed.copy && bound) clipboard.copied(target, text);
     });
     const gone = untrack(() => onclient?.(target));
     const sizes = protocol === 'RDP' && !viewOnly ? pane?.sendSizes(target, startedAt) : undefined;
