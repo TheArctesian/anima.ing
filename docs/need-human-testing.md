@@ -14008,9 +14008,10 @@ What the gates did not cover: the VPS, a relayed path and a remote display. The 
 
 Do these steps only after the operator said yes to the change of the VPS in chat (VPS-005).
 
-1. On the VPS, in `/opt/anima/headscale`, run `docker compose up -d` and then
-   `docker compose exec headscale printenv TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH`. Expected: `1024`.
-2. Run `docker compose ps`. Expected: the service is `healthy` within 1 minute.
+1. On the VPS, in `/opt/anima/headscale`, run `sudo docker compose up -d` and then
+   `sudo docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$(sudo docker compose ps -q headscale)" | grep SEND_QUEUE`
+   (the image has no shell, so `exec printenv` does not work). Expected: `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024`.
+2. Run `sudo docker compose ps`. Expected: the service is `healthy` within 1 minute.
 3. On two devices whose path is "Relayed" (block UDP between them), open a remote desktop session and play a video
    on the device in full screen for 1 minute. Expected: "Quality" in the session bar shows no lost frames that come
    from the relay, and the picture does not stop for more than 1 second.
