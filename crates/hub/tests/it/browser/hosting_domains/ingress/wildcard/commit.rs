@@ -1,6 +1,7 @@
 //! H173 interrupted commits, recovery revisions and the retirement of a revoked orphan, on the
-//! model of `ledger.rs` (its assumptions are there). Delete these tests when the tests of a real
-//! hostname hold land. No test makes an outbound connection or changes a route.
+//! model of `ledger.rs` (its assumptions are there). A Hub has one operator account, so the
+//! sessions are synthetic signed-in browser sessions of that operator. Delete these tests when the
+//! tests of a real hostname hold land. No test makes an outbound connection or changes a route.
 
 use serde_json::json;
 use uuid::Uuid;
@@ -68,7 +69,7 @@ async fn h173_each_interrupted_step_holds_only_its_name_until_the_exact_retry(po
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../../fixtures", scripts("hostname_holds"))
 )]
-async fn h173_two_uncertain_names_withhold_all_drafts_until_an_independent_confirmation(
+async fn h173_two_uncertain_names_withhold_all_drafts_until_a_second_session_confirms(
     pool: PgPool,
 ) {
     let hub = requesters(&pool).await;
@@ -95,17 +96,17 @@ async fn h173_two_uncertain_names_withhold_all_drafts_until_an_independent_confi
         ["*.example.test", "*.apps.example.test"]
     );
 
-    let (preparer, confirmer) = (Uuid::new_v4(), Uuid::new_v4());
-    let revision = prepare(&pool, preparer).await;
+    let (preparing, confirming) = (Uuid::new_v4(), Uuid::new_v4());
+    let revision = prepare(&pool, preparing).await;
     assert_eq!(
-        confirm(&pool, revision, preparer).await,
+        confirm(&pool, revision, preparing).await,
         Err(Refusal::NotIndependent)
     );
     assert_eq!(
         ledger.draft(docs, None).await,
         Err(Refusal::RecoveryUnverified)
     );
-    confirm(&pool, revision, confirmer).await.unwrap();
+    confirm(&pool, revision, confirming).await.unwrap();
     assert!(ledger.draft(docs, None).await.is_ok());
     let taken = hub.child.draft(GIT, Uuid::new_v4());
     assert_eq!(ledger.draft(taken, None).await, Err(Refusal::NameUncertain));
@@ -128,46 +129,52 @@ async fn h173_two_uncertain_names_withhold_all_drafts_until_an_independent_confi
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../../fixtures", scripts("hostname_holds"))
 )]
-async fn h173_only_the_confirming_operator_retires_a_revoked_orphan_without_its_receipt(
+async fn h173_only_the_confirming_session_retires_a_listed_revoked_orphan_without_its_receipt(
     pool: PgPool,
 ) {
     let hub = requesters(&pool).await;
     let ledger = Ledger::witnessed(&pool);
-    let orphan = hub.child.draft(GIT, Uuid::new_v4());
+    let (preparing, confirming) = (Uuid::new_v4(), Uuid::new_v4());
     let active = hub.parent.draft(MEDIA, Uuid::new_v4());
     assert_eq!(
-        ledger.draft(orphan, Some(Step::Receipt)).await,
+        ledger.draft(active, Some(Step::Hold)).await,
         Err(Refusal::Interrupted)
     );
+    let earlier = prepare(&pool, preparing).await;
+    confirm(&pool, earlier, confirming).await.unwrap();
+    let orphan = hub.child.draft(GIT, Uuid::new_v4());
     assert_eq!(
-        ledger.draft(active, Some(Step::Hold)).await,
+        ledger.draft(orphan, Some(Step::Receipt)).await,
         Err(Refusal::Interrupted)
     );
     hub.revoke(&hub.child).await;
     assert_eq!(hub.guidance().await, [json!("*.example.test"), json!(null)]);
 
-    let (preparer, confirmer) = (Uuid::new_v4(), Uuid::new_v4());
-    let revision = prepare(&pool, preparer).await;
-    confirm(&pool, revision, confirmer).await.unwrap();
+    let revision = prepare(&pool, preparing).await;
+    confirm(&pool, revision, confirming).await.unwrap();
     let claim = hub.parent.draft(GIT, Uuid::new_v4());
     assert_eq!(ledger.draft(claim, None).await, Err(Refusal::NameUncertain));
-    let retirement = |attempt, operator, verified| Retirement {
+    let retirement = |revision, attempt, session, verified| Retirement {
         revision,
         attempt,
-        operator,
+        session,
         verified,
     };
     for refused in [
-        retirement(orphan.attempt, preparer, true),
-        retirement(orphan.attempt, confirmer, false),
-        retirement(active.attempt, confirmer, true),
+        retirement(revision, orphan.attempt, preparing, true),
+        retirement(revision, orphan.attempt, confirming, false),
+        retirement(revision, active.attempt, confirming, true),
+        retirement(earlier, orphan.attempt, confirming, true),
     ] {
         assert_eq!(retire(&pool, refused).await, Err(Refusal::NotRetirable));
     }
     let orphaned = witnessed(&pool, orphan.attempt).await;
-    retire(&pool, retirement(orphan.attempt, confirmer, true))
-        .await
-        .unwrap();
+    retire(
+        &pool,
+        retirement(revision, orphan.attempt, confirming, true),
+    )
+    .await
+    .unwrap();
 
     let fresh = ledger.draft(claim, None).await.unwrap();
     assert_ne!(fresh, orphaned);

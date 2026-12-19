@@ -1,15 +1,17 @@
 //! The operator side of the H173 model (see `ledger.rs` for its assumptions and when to delete
-//! it): a restore of one store, a recovery revision that an independent operator confirms, and the
-//! retirement of a revoked orphan.
+//! it): a restore of one store, a recovery revision that a second signed-in session of the one
+//! operator confirms, and the retirement of a revoked orphan.
 
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::ledger::{Refusal, UNCERTAIN, active};
+use super::{admission::active, ledger::Refusal, witness::UNCERTAIN};
 
 /// A store that an operator can restore by itself. The witness is not one.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub(super) enum Store {
+    /// The H116 ingress records of the Hub.
+    Ingress,
     Receipts,
     Recovery,
 }
@@ -17,6 +19,7 @@ pub(super) enum Store {
 impl Store {
     const fn table(self) -> &'static str {
         match self {
+            Self::Ingress => "hosting_domains.ingress_requests",
             Self::Receipts => "h173_receipts.receipts",
             Self::Recovery => "h173_recovery.holds",
         }
@@ -24,30 +27,31 @@ impl Store {
 
     const fn backup(self) -> &'static str {
         match self {
+            Self::Ingress => "hosting_domains.h173_backup",
             Self::Receipts => "h173_receipts.backup",
             Self::Recovery => "h173_recovery.backup",
         }
     }
 }
 
-/// An operator retires one revoked orphan under a confirmed recovery revision.
+/// A signed-in session of the operator retires one revoked orphan under a confirmed recovery
+/// revision.
 pub(super) struct Retirement {
     pub revision: i64,
     pub attempt: Uuid,
-    pub operator: Uuid,
+    pub session: Uuid,
     pub verified: bool,
 }
 
-/// Takes the backup that a later [`restore`] puts back.
+/// Takes the backup that a later [`restore`] puts back, in place of an earlier one.
 pub(super) async fn back_up(pool: &PgPool, store: Store) {
-    sqlx::query(&format!(
-        "create table {} as table {}",
-        store.backup(),
-        store.table()
-    ))
-    .execute(pool)
-    .await
-    .unwrap();
+    let backup = store.backup();
+    for statement in [
+        format!("drop table if exists {backup}"),
+        format!("create table {backup} as table {}", store.table()),
+    ] {
+        sqlx::query(&statement).execute(pool).await.unwrap();
+    }
 }
 
 /// Puts back one store from its backup and leaves the other stores and the witness unchanged.
@@ -88,56 +92,62 @@ pub(super) async fn witnessed(pool: &PgPool, attempt: Uuid) -> Uuid {
         .unwrap()
 }
 
-/// A recovery revision that binds the attempts that are uncertain now.
-pub(super) async fn prepare(pool: &PgPool, operator: Uuid) -> i64 {
+/// A recovery revision of the one operator, prepared in one session, that binds the attempts that
+/// are uncertain now.
+pub(super) async fn prepare(pool: &PgPool, session: Uuid) -> i64 {
     sqlx::query_scalar(&format!(
-        "insert into h173_witness.recoveries (uncertain, prepared_by)
-         select coalesce(array_agg(attempt_id), '{{}}'), $1 from ({UNCERTAIN}) uncertain
+        "insert into h173_witness.recoveries (uncertain, operator_id, prepared_session)
+         select coalesce(array_agg(attempt_id), '{{}}'), (select id from access.operators), $1
+         from ({UNCERTAIN}) uncertain
          returning revision"
     ))
-    .bind(operator)
+    .bind(session)
     .fetch_one(pool)
     .await
     .unwrap()
 }
 
-pub(super) async fn confirm(pool: &PgPool, revision: i64, operator: Uuid) -> Result<(), Refusal> {
-    let prepared_by: Uuid =
-        sqlx::query_scalar("select prepared_by from h173_witness.recoveries where revision = $1")
-            .bind(revision)
-            .fetch_one(pool)
-            .await
-            .unwrap();
-    if prepared_by == operator {
+/// The same operator confirms a revision only from a session other than the preparing one.
+pub(super) async fn confirm(pool: &PgPool, revision: i64, session: Uuid) -> Result<(), Refusal> {
+    let prepared: Uuid = sqlx::query_scalar(
+        "select prepared_session from h173_witness.recoveries where revision = $1",
+    )
+    .bind(revision)
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    if prepared == session {
         return Err(Refusal::NotIndependent);
     }
-    sqlx::query("update h173_witness.recoveries set confirmed_by = $2 where revision = $1")
+    sqlx::query("update h173_witness.recoveries set confirmed_session = $2 where revision = $1")
         .bind(revision)
-        .bind(operator)
+        .bind(session)
         .execute(pool)
         .await
         .unwrap();
     Ok(())
 }
 
-/// Only the confirming operator retires an orphan, after a fresh verification, and only when
-/// its requester was revoked. Its receipt is never returned or transferred.
+/// Only the confirming session retires an orphan that its revision lists, after a fresh
+/// verification, and only when its requester was revoked. Its receipt is never returned or
+/// transferred.
 pub(super) async fn retire(pool: &PgPool, retirement: Retirement) -> Result<(), Refusal> {
     let Retirement {
         revision,
         attempt,
-        operator,
+        session,
         verified,
     } = retirement;
     let bound: Option<(Vec<Uuid>, Option<Uuid>)> = sqlx::query_as(
-        "select uncertain, confirmed_by from h173_witness.recoveries where revision = $1",
+        "select uncertain, confirmed_session from h173_witness.recoveries where revision = $1",
     )
     .bind(revision)
     .fetch_optional(pool)
     .await
     .unwrap();
     let requester: Option<Uuid> = sqlx::query_scalar(
-        "select requester_id from h173_witness.entries where attempt_id = $1 and retired_by is null",
+        "select requester_id from h173_witness.entries
+         where attempt_id = $1 and retired_session is null",
     )
     .bind(attempt)
     .fetch_optional(pool)
@@ -145,7 +155,7 @@ pub(super) async fn retire(pool: &PgPool, retirement: Retirement) -> Result<(), 
     .unwrap();
     let confirmer = bound.as_ref().and_then(|(_, confirmed)| *confirmed);
     let listed = bound.is_some_and(|(uncertain, _)| uncertain.contains(&attempt));
-    let Some(requester) = requester.filter(|_| listed && verified && confirmer == Some(operator))
+    let Some(requester) = requester.filter(|_| listed && verified && confirmer == Some(session))
     else {
         return Err(Refusal::NotRetirable);
     };
@@ -153,9 +163,9 @@ pub(super) async fn retire(pool: &PgPool, retirement: Retirement) -> Result<(), 
         return Err(Refusal::NotRetirable);
     }
     let mut tx = pool.begin().await.unwrap();
-    sqlx::query("update h173_witness.entries set retired_by = $2 where attempt_id = $1")
+    sqlx::query("update h173_witness.entries set retired_session = $2 where attempt_id = $1")
         .bind(attempt)
-        .bind(operator)
+        .bind(session)
         .execute(&mut *tx)
         .await
         .unwrap();

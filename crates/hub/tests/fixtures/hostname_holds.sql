@@ -34,15 +34,18 @@ create table h173_witness.entries (
     connection_id uuid not null,
     receipt_id uuid not null unique,
     snapshot text not null,
+    ingress_receipt uuid not null,
     sealed boolean not null default false,
-    retired_by uuid
+    retired_session uuid
 );
 
--- A recovery revision binds the exact uncertain attempts. An independent operator confirms it.
+-- A recovery revision binds the exact uncertain attempts. A Hub has one operator account (OD-2,
+-- index `operators_single`), so a second signed-in session of that operator confirms it.
 create table h173_witness.recoveries (
     revision bigint generated always as identity primary key,
     uncertain uuid[] not null,
-    prepared_by uuid not null,
-    confirmed_by uuid,
-    check (confirmed_by is distinct from prepared_by)
+    operator_id uuid not null references access.operators(id),
+    prepared_session uuid not null,
+    confirmed_session uuid,
+    check (confirmed_session is distinct from prepared_session)
 );

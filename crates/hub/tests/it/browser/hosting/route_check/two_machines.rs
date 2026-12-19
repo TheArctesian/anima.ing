@@ -1,8 +1,9 @@
-//! H173: two applications on two machines under one wildcard namespace. The synthetic H111
-//! observation of one route changes only that route, and the removal of that route keeps the
-//! registered H109 route of the other machine. The test seeds that H109 receipt and both routes,
-//! because these fixtures have no machine inventory for a real H109 approval. No test makes an
-//! outbound DNS read.
+//! H173: two applications on two machines under one H111 namespace, `apps.example.net`. No H117
+//! connection or wildcard preview takes part. The test makes one synthetic H111 observation, of
+//! one route: it changes only that route, and the removal of that route keeps the registered H109
+//! route of the other machine. The second route is never approved or observed. The test seeds its
+//! H109 receipt and the route, because these fixtures have no machine inventory for a real H109
+//! approval. No test makes an outbound DNS read.
 
 use std::sync::atomic::Ordering;
 

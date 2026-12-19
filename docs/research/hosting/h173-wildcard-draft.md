@@ -3,9 +3,9 @@
 | Item | Value |
 | --- | --- |
 | Document | H173 review of the manual wildcard path (H115–H117) and the hostname draft of H118 and H119 |
-| Version | 1.0 |
+| Version | 1.1 |
 | Date | 2026-12-18 |
-| Status | Review complete with disposable tests only. The proposed contract below is not approved (CON-001). Six open decisions in the plan hold H118 and H119. |
+| Status | Review complete with disposable tests only. The proposed contract below is not approved (CON-001). OD-HOST-89 to OD-HOST-94 in the plan hold H118 and H119. Version 1.1 applies the independent review: one operator account, the H116 receipt in the snapshot, and tests for the rows that had none. |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Kind | Record. It adds no requirement (PLN-010). |
 
@@ -49,7 +49,7 @@ The baseline is `ba08c95e1` on `dev`.
    and a second key confirms `apps.example.test`. Each key reads its own H117 preview,
    `*.example.test` and `*.apps.example.test`. Both wildcards cover `git.apps.example.test`. Nothing
    holds a hostname before route admission. The handoff asks for one hold across keys, connections and
-   overlapping zones. OD-NEW-h173overlap asks how to treat the overlap.
+   overlapping zones. OD-HOST-93 asks how to treat the overlap.
 2. **The zone list hides duplicate connections.** `hostingDomainZones` uses `distinct on (zone)` in
    [the domain store](../../../crates/hub/src/work/domains/store.rs). Two connections for one zone show
    as one zone. A caller cannot see which connection owns a name. This review recommends that a draft
@@ -61,6 +61,8 @@ The baseline is `ba08c95e1` on `dev`.
    revision 1. The browser then confirms a new revision 2 with a new receipt ID. The preview of the new
    revision 2 is identical to the preview of the old revision 2. A revision number and a preview digest
    are not rollback resistant. This agrees with the handoff: the preview digest cannot authorize a change.
+   It agrees with the H117 contract, and no root uses the digest as authority today, so it is no
+   defect now. It is a hazard for H118. For this reason the proposed snapshot also binds the H116 receipt ID.
 4. **The H109 wait is ambiguous after removal.** The H109 view returns `waitsFor: null` when the route
    is missing or does not match the receipt ([view](../../../crates/hub/src/work/hosting/graphql/route_requests/view.rs)).
    It also returns `null` when nothing waits. The state stays `REGISTERED`. This review recommends that
@@ -70,12 +72,15 @@ The baseline is `ba08c95e1` on `dev`.
    zone apex and a name two or more labels below the wildcard. A wildcard does not cover the apex. A
    certificate wildcard covers one label only (RFC 6125). An explicit record, or a name below the
    requested name, stops wildcard synthesis for that name (RFC 4592). This review recommends these checks
-   in addition to `RouteName`. OD-NEW-h173depth asks about the depth.
+   in addition to `RouteName`. OD-HOST-91 asks about the depth.
 6. **The restore counterexamples occur for a hold in the database.** The
-   [candidate tests](#counterexample-reproductions) show each case of the handoff on a model. A witness
-   outside both stores prevents each case in the model.
+   [candidate tests](#counterexample-reproductions) show each case of the handoff on a model. In the
+   model, a witness outside both stores and a snapshot that binds the H116 receipt prevent each case.
 7. **Two machines stay separate.** One H111 observation proves only its own route. The other machine's
-   route keeps its proof state, its H109 receipt and its blocker. The removal of one route keeps the other.
+   route keeps its proof state, its H109 receipt and its blocker. The removal of the observed route keeps
+   the other. The test makes one observation only: the second route is seeded, and it is never approved or
+   observed. "One wildcard" here means one H111 namespace, `apps.example.net`. No H117 connection or
+   wildcard preview takes part.
 
 ## Counterexample reproductions
 
@@ -85,8 +90,8 @@ Most of these tests exercise a model of the proposed hold, not Hub code. The mod
 disposable schema is [hostname_holds.sql](../../../crates/hub/tests/fixtures/hostname_holds.sql). It has
 three schemas. The receipts schema and the recovery schema (holds) are the two stores. The witness
 schema stands for evidence outside both stores. A test restores one or both stores. It never restores
-the witness. The keys, the connections, the overlapping zones, the previews and the revocation are real
-Hub calls. The model takes the canonical name from the real `RouteName`. Delete the model tests when the
+the witness. The keys, the connections, the overlapping zones, the ingress revisions with their H116
+receipts, the previews and the revocation are real Hub calls. The model takes the canonical name from the real `RouteName`. Delete the model tests when the
 tests of a real hostname hold land.
 
 The model writes in this order: the witness intent, the hold, the receipt, the witness seal. An attempt
@@ -99,11 +104,18 @@ is uncertain when its witness entry is not sealed, or when its hold or receipt i
 - The witness is append-only and is never restored. Its write is durable before the store writes.
   Its sequence only increases.
 - Each step is one statement. An interruption stops after a whole step, never inside a step.
-- The requester credential is the row in `access.api_tokens`. A revocation deletes that row.
-- The operator IDs are synthetic. The model does not authenticate an operator. The flag "verified" stands
-  for a fresh verification that the model does not do.
-- The snapshot is the H117 preview digest only. The model does not read the installation, deployment,
-  machine or port.
+- The requester credential is the row in `access.api_tokens`. A revocation deletes that row. A draft of a
+  revoked requester gets only `UNAUTHENTICATED`, as a revoked key gets from the Hub.
+- A Hub has exactly one operator account (OD-2, the unique index `operators_single` of migration 0002). A
+  recovery revision names that operator. Independence is a second signed-in browser session of the same
+  operator (OD-HOST-90, option B). The session IDs are synthetic. The model does not authenticate a
+  session. A confirmation and the flag "verified" stand for a fresh authenticator code that the model does
+  not check.
+- The snapshot is the H117 preview digest and the H116 receipt ID of the reviewed ingress revision. The
+  model refuses a draft as stale when that receipt is not the newest confirmed revision of its connection.
+  The model does not read the installation, deployment, machine or port.
+- A store row with no witness entry comes from a writer without the witness, such as an older Hub, or from
+  a store of a different installation. The model withholds all drafts and has no release for such a row.
 - The model has no DNS conflict, delegation, hold expiry or provider.
 
 ### Results
@@ -112,17 +124,23 @@ is uncertain when its witness entry is not sealed, or when its hold or receipt i
 | --- | --- | --- | --- |
 | Ingress restore | Real H116 and H117 Hub path | A new revision 2 gets a new receipt ID and the same preview digest. | `h173_restored_ingress_records_reissue_revision_two_under_the_same_preview_digest` in [restore.rs](../../../crates/hub/tests/it/browser/hosting_domains/ingress/wildcard/restore.rs) |
 | Restore the recovery store alone | Model, hold only | The second key's draft of `GIT.Apps.Example.Test.` is held. After the restore, the same draft gets a second receipt for the same canonical name. | `h173_restoring_the_recovery_store_alone_erases_an_unguarded_hold` |
-| Restore the recovery store alone | Model with witness | The other key gets `NAME_UNCERTAIN`. A sibling name stays available. A Hub with no witness withholds all drafts. Manual H117 guidance stays available. The exact retry gets the original receipt. | `h173_outside_evidence_keeps_an_erased_hold_and_its_independent_siblings` |
+| Restore one store alone: the receipts, then the recovery store | Model with witness | For each store, the other key gets `NAME_UNCERTAIN`. A sibling name stays available. Manual H117 guidance stays available. The exact retry gets the original receipt. A Hub with no witness withholds all drafts. | `h173_outside_evidence_keeps_a_name_when_either_store_alone_is_restored` |
+| Store rows without a witness entry | Model with witness | Every draft of each key gets `RECOVERY_UNVERIFIED`. Manual H117 guidance stays available. | `h173_a_store_row_without_a_witness_entry_withholds_every_draft` |
 | Restore both stores | Model, hold only | The exact retry of the same attempt gets a second receipt ID. | `h173_restoring_both_stores_lets_an_unguarded_retry_duplicate_the_receipt` |
 | Restore both stores | Model with witness | A new attempt, another requester, a changed snapshot and a changed connection get `NAME_UNCERTAIN`. A sibling stays available. Only the exact retry gets the original receipt. | `h173_outside_evidence_returns_the_original_receipt_only_to_the_exact_retry` |
+| Restore the ingress records and both stores | Model with witness | The Hub confirms a new revision 2 with the same preview digest and a new H116 receipt. The exact retry with the old snapshot gets `STALE_EVIDENCE`. The same attempt with the new receipt, and a new attempt, get `NAME_UNCERTAIN`. A sibling stays available. Nobody gets the original receipt. | `h173_outside_evidence_refuses_the_retry_whose_ingress_receipt_a_restore_replaced` |
 | Interrupt after the hold | Model, hold only | The exact retry is held and no receipt exists. The name is lost. | `h173_an_unguarded_commit_interrupted_after_the_hold_strands_the_name` in [commit.rs](../../../crates/hub/tests/it/browser/hosting_domains/ingress/wildcard/commit.rs) |
 | Interrupt after each step | Model with witness | Only the interrupted name is uncertain. Siblings stay available. The exact retry gets the receipt ID that the witness recorded before the stores. A second retry gets the same ID. | `h173_each_interrupted_step_holds_only_its_name_until_the_exact_retry` |
-| Two uncertain names | Model with witness | All drafts are withheld, also exact retries. The operator who prepares a recovery revision cannot confirm it. After a different operator confirms it, drafts continue. A later interruption needs a fresh revision. | `h173_two_uncertain_names_withhold_all_drafts_until_an_independent_confirmation` |
-| Revoked orphan | Model with witness | Only the confirming operator retires the orphan, with a fresh verification, and only after revocation. A new draft gets a new receipt ID. The orphan's receipt is not returned or transferred. | `h173_only_the_confirming_operator_retires_a_revoked_orphan_without_its_receipt` |
+| Two uncertain names | Model with witness | All drafts are withheld, also exact retries. The session that prepares a recovery revision cannot confirm it. After a second session of the same operator confirms it, drafts continue. A later interruption needs a fresh revision. | `h173_two_uncertain_names_withhold_all_drafts_until_a_second_session_confirms` |
+| Revoked orphan | Model with witness | Only the confirming session retires the orphan, with a fresh verification, only after revocation, and only under a revision that lists it. A new draft gets a new receipt ID. The orphan's receipt is not returned or transferred. | `h173_only_the_confirming_session_retires_a_listed_revoked_orphan_without_its_receipt` |
+| Retry of a sealed attempt | Model with witness | Only the exact retry gets the receipt. A changed snapshot is held. After a newer ingress revision, the old snapshot is stale and the new snapshot is held. | `h173_only_the_exact_retry_of_a_sealed_attempt_gets_its_receipt` in [retry.rs](../../../crates/hub/tests/it/browser/hosting_domains/ingress/wildcard/retry.rs) |
+| Revoked requester | Model with witness | The retries of its sealed attempt and of its uncertain attempt get `UNAUTHENTICATED`. The other key finds the names held and uncertain. | `h173_a_revoked_requester_gets_no_receipt_on_any_retry` |
 | Two machines | Real H109 and H111 Hub path | `photos.apps.example.net` on one machine is checked and proven. `media.apps.example.net` on a second machine keeps `waiting`, generation 0, no consent and no application record. Its H109 receipt stays `REGISTERED` with `waitsFor: PROOF`. A check of media is a separate request on its own machine. The removal of photos keeps media. | `h173_one_observation_proves_only_its_route_and_removal_keeps_the_other_machine` in [two_machines.rs](../../../crates/hub/tests/it/browser/hosting/route_check/two_machines.rs) |
 
 The two-machine test seeds the registered H109 receipt and both routes directly. The real H109 approval
-needs a machine inventory observation, which these fixtures do not have.
+needs a machine inventory observation, which these fixtures do not have. The test makes one observation:
+the media route is never approved or observed. Its namespace is the H111 namespace `apps.example.net`. No
+H117 connection or wildcard preview takes part.
 
 ### Mutation checks
 
@@ -142,20 +160,20 @@ These codes are proposals. "Evidence" names a test above, or says that no test e
 | --- | --- | --- | --- |
 | Key without `HOSTING_DOMAIN_REQUEST`, or without the private route grant for a private name | `FORBIDDEN` | No retry until the operator grants both. One grant does not imply the other. | H117 test `h117_exact_owner_and_protected_namespace_are_checked_without_disclosure`; route grant: no test yet |
 | Missing or foreign connection | `null`, the same for both | None | H117 test above |
-| Revoked requester | `UNAUTHENTICATED` | None. The revoked requester never gets its receipt again. | `h173_only_the_confirming_operator_retires_a_revoked_orphan_without_its_receipt` |
+| Revoked requester | `UNAUTHENTICATED` | None. The revoked requester never gets its receipt again. | `h173_a_revoked_requester_gets_no_receipt_on_any_retry` |
 | Hub name, cookie domain, `*`, underscore, address | `PROTECTED_NAME` or `VALIDATION` | Correct the name | `RouteName`; `h173_restoring_the_recovery_store_alone_erases_an_unguarded_hold` (wildcard) |
 | Zone apex, or the wildcard owner itself | `PROTECTED_NAME` | None | No test yet |
-| Two or more labels below the wildcard | `CERTIFICATE_DEPTH` (OD-NEW-h173depth) | Use one label below the wildcard | No test yet |
-| Name below more than one current connection | `AMBIGUOUS_NAME` (OD-NEW-h173overlap) | The operator removes one connection | Finding 1; no test yet |
+| Two or more labels below the wildcard | `CERTIFICATE_DEPTH` (OD-HOST-91) | Use one label below the wildcard | No test yet |
+| Name below more than one current connection | `AMBIGUOUS_NAME` (OD-HOST-93) | The operator removes one connection | Finding 1; no test yet |
 | Delegation at or above the name below the zone | `DELEGATED` | None | No test yet |
 | Explicit record at the name | `EXPLICIT_CONFLICT` | None. The record stays unchanged. | No test yet |
 | Record or empty non-terminal below the name | `DESCENDANT_CONFLICT` | None | No test yet |
-| Canonical name held by another attempt, key or connection | `HELD_ELSEWHERE` | After expiry or release of that hold (OD-NEW-h173holdtime) | `h173_restoring_the_recovery_store_alone_erases_an_unguarded_hold` |
-| Snapshot older than the current requester, zone, connection, wildcard, ingress revision, installation, deployment, machine or port | `STALE_EVIDENCE` | Read a fresh snapshot and prepare a new draft | Finding 3; no test yet |
+| Canonical name held by another attempt, key or connection | `HELD_ELSEWHERE` | After expiry or release of that hold (OD-HOST-92) | `h173_restoring_the_recovery_store_alone_erases_an_unguarded_hold` |
+| Snapshot older than the current requester, zone, connection, wildcard, ingress revision, H116 receipt, installation, deployment, machine or port | `STALE_EVIDENCE` | Read a fresh snapshot and prepare a new draft | H116 receipt: `h173_outside_evidence_refuses_the_retry_whose_ingress_receipt_a_restore_replaced`, `h173_only_the_exact_retry_of_a_sealed_attempt_gets_its_receipt`. The other parts: no test yet |
 | Snapshot without one of those parts | `PARTIAL_EVIDENCE` | Read a full snapshot | No test yet |
-| No rollback-resistant authority, foreign store rows, or more than one uncertain attempt without a confirmed recovery revision | `RECOVERY_UNVERIFIED`, for all drafts (OD-NEW-h173witness) | After an independent operator confirms a fresh revision (OD-NEW-h173operator) | `h173_outside_evidence_keeps_an_erased_hold_and_its_independent_siblings`, `h173_two_uncertain_names_withhold_all_drafts_until_an_independent_confirmation` |
-| The name of the one uncertain attempt, and the request is not its exact retry | `NAME_UNCERTAIN` | Only the exact retry, or retirement by the confirming operator | `h173_outside_evidence_returns_the_original_receipt_only_to_the_exact_retry` |
-| Exact retry: same attempt, requester, connection and snapshot, requester still valid | The original receipt | Any number of times | `h173_each_interrupted_step_holds_only_its_name_until_the_exact_retry` |
+| No rollback-resistant authority, foreign store rows, or more than one uncertain attempt without a confirmed recovery revision | `RECOVERY_UNVERIFIED`, for all drafts (OD-HOST-89) | After a second signed-in session of the operator confirms a fresh revision (OD-HOST-90). The model has no release for foreign rows. | `h173_outside_evidence_keeps_a_name_when_either_store_alone_is_restored`, `h173_a_store_row_without_a_witness_entry_withholds_every_draft`, `h173_two_uncertain_names_withhold_all_drafts_until_a_second_session_confirms` |
+| The name of the one uncertain attempt, and the request is not its exact retry | `NAME_UNCERTAIN` | Only the exact retry, or retirement by the confirming session | `h173_outside_evidence_returns_the_original_receipt_only_to_the_exact_retry`, `h173_outside_evidence_keeps_a_name_when_either_store_alone_is_restored` |
+| Exact retry: same attempt, requester, connection and snapshot (digest and H116 receipt), requester still valid, receipt still current | The original receipt | Any number of times | `h173_each_interrupted_step_holds_only_its_name_until_the_exact_retry`, `h173_only_the_exact_retry_of_a_sealed_attempt_gets_its_receipt` |
 
 ## Command line, MCP and UI behaviour
 
@@ -176,7 +194,7 @@ state and the recovery revision. It keeps the manual H117 guidance visible when 
 
 ## Proposed contract diff
 
-This diff is a proposal for `contracts/hosting-requests.md`. It is not applied. OD-NEW-h173contract asks
+This diff is a proposal for `contracts/hosting-requests.md`. It is not applied. OD-HOST-94 asks
 for its approval.
 
 ~~~diff
@@ -196,6 +214,7 @@ for its approval.
 +  connectionId: ID!
 +  name: String!
 +  expectedIngressRevision: Int!
++  expectedIngressReceiptId: ID!
 +  snapshotDigest: String!
 +}
 +
@@ -218,14 +237,16 @@ for its approval.
 +
 +A key needs `HOSTING_DOMAIN_REQUEST` and, for a private name, `HOSTING_ROUTE_REQUEST`.
 +The Hub reads one fresh authenticated snapshot of the requester, zone, connection, wildcard,
-+ingress revision, installation, deployment, machine and port. It refuses the conditions of the
-+refusal matrix. One hold covers each canonical name across keys, connections and overlapping zones.
++ingress revision and its H116 receipt, installation, deployment, machine and port. The snapshot
++binds the H116 receipt ID, because a revision number and a preview digest repeat after a restore
++of the ingress records. It refuses the conditions of the refusal matrix. One hold covers each canonical name across keys, connections and overlapping zones.
 +The Hub writes the intent to rollback-resistant evidence outside its database before the hold,
 +and seals it after the receipt. Without that evidence, every draft is `WITHHELD` with
 +`RECOVERY_UNVERIFIED`. One uncertain attempt makes only its name `UNCERTAIN`. Only its exact
 +eligible retry gets the original receipt. More uncertain attempts withhold all drafts until a
-+fresh recovery revision is confirmed by an operator who did not prepare it. Only that operator can
-+retire a revoked orphan after fresh verification. Retirement never returns or transfers its receipt.
++fresh recovery revision is confirmed in a second signed-in session of the one operator, with a
++fresh authenticator code. Only that session can retire a revoked orphan that the revision lists,
++after fresh verification. Retirement never returns or transfers its receipt.
 +Manual H117 guidance stays available in every state. The draft writes no DNS record and admits no route.
 +
 +Storage: one hold table and one receipt table in a new migration with the next free number at
@@ -238,33 +259,41 @@ Each question is a row in the
 [open decisions of the plan](../../plans/hosted-applications-plan.md#open-decisions). H118 and H119 name
 them in their column "Needs".
 
-1. **OD-NEW-h173witness. Where is the rollback-resistant evidence?** A: an append-only witness on a separate
+1. **OD-HOST-89. Where is the rollback-resistant evidence?** A: an append-only witness on a separate
    host, such as the hosted control plane or a second Hub. B: a counter that only increases, outside the
    database on the Hub host. C: a recovery confirmation that the operator keeps. D: none, so all drafts
    stay withheld and only manual guidance is available. The recommendation is D now and A for automation.
-2. **OD-NEW-h173operator. Who is an independent operator on a self-hosted Hub?** A: a second person with an
-   operator account. B: the same person in a separate signed-in browser with a fresh authenticator code. The
-   recommendation is A when the Hub has a second operator account, and B otherwise with a clear statement.
-3. **OD-NEW-h173depth. Certificate depth.** Refuse names two or more labels below the wildcard in the first
+2. **OD-HOST-90. Who confirms a recovery revision independently?** A Hub has exactly one operator account
+   (OD-2 in the [design spec](../../spec/design-spec.md), the unique index `operators_single` of migration
+   0002). Version 1.0 of this record proposed a second operator account, which no Hub can have. Built so,
+   the preparing and the confirming operator are always the same, and every confirmation is refused.
+   A: a second operator account. This needs a change of the single-operator contract first. B: the same
+   operator in a separate signed-in browser session with a fresh authenticator code, as
+   [R-906](../../rulings.md#r-906--self-hosted-build-and-staging-safeguards) permits for OD-W62. The
+   recommendation is B, the option that a Hub can have today. The review page says that the same person
+   confirms.
+3. **OD-HOST-91. Certificate depth.** Refuse names two or more labels below the wildcard in the first
    scope? The recommendation is yes.
-4. **OD-NEW-h173holdtime. Hold lifetime.** How long does a hold stay without a receipt? The recommendation is
+4. **OD-HOST-92. Hold lifetime.** How long does a hold stay without a receipt? The recommendation is
    30 minutes, the same as an H109 request.
-5. **OD-NEW-h173overlap. Overlapping zones.** A: permit overlapping connections and refuse a name below more
+5. **OD-HOST-93. Overlapping zones.** A: permit overlapping connections and refuse a name below more
    than one as `AMBIGUOUS_NAME`. B: refuse the overlapping zone at the H115 selection. The recommendation is
    A, because B changes an approved contract.
-6. **OD-NEW-h173contract. The proposed contract.** Approve the proposed contract diff above for H119? The
-   recommendation is to decide it after OD-NEW-h173witness, and to keep it proposed if the answer there is D.
+6. **OD-HOST-94. The proposed contract.** Approve the proposed contract diff above for H119? The
+   recommendation is to decide it after OD-HOST-89, and to keep it proposed if the answer there is D.
 
 ## Proposed follow-up tasks
 
-These tasks have no numbers. The coordinator gives them numbers.
+These tasks have no numbers and no plan rows. The coordinator adds numbered follow-up rows after this wave
+lands. T3 and T4 get their plan rows then.
 
-- **T1.** Implement the hostname hold and receipt in the Hub after OD-NEW-h173witness and
-  OD-NEW-h173contract. Replace the model tests with tests of the real roots.
+- **T1.** Implement the hostname hold and receipt in the Hub after OD-HOST-89 and OD-HOST-94. Replace the
+  model tests with tests of the real roots. Design a release for foreign store rows and for an uncertain
+  attempt whose snapshot became stale while its requester is active. The model has neither.
 - **T2.** Add the DNS conflict checks for the apex, the depth, delegation, explicit records and descendants,
   with synthetic DNS answers.
 - **T3.** Show which connection owns a zone in `hostingDomainZones`, or refuse duplicate zones, after
-  OD-NEW-h173overlap.
+  OD-HOST-93.
 - **T4.** Give the H109 view a distinct value for a removed or replaced route.
 - **T5.** Add the `anima domain assign` command, the `anima_domain_assign` tool and the browser review page
   in the order of CMD-030, after T1.
@@ -280,9 +309,16 @@ person can use. The model is not Hub code.
 - The witness exists only as a disposable schema. Its storage, signature and availability are not designed.
 - No test reads real DNS. The delegation, explicit and descendant checks have no test.
 - The model does not test concurrent writers, a restore during a write, or hold expiry.
+- In the model, an uncertain attempt whose H116 receipt a restore replaced keeps its name uncertain while
+  its requester is active. Nothing releases it except retirement after revocation.
+- The model does not authenticate a session or check a fresh authenticator code.
+- The two-machine test makes one observation. No test observes two routes, or two routes under one H117
+  connection.
 - Independent attestation of the account, connector, token, policy and zone (H184) is not reviewed here.
 
 ## Commands and results
+
+### Version 1.0
 
 | Command | Result |
 | --- | --- |
@@ -296,4 +332,4 @@ person can use. The model is not Hub code.
 | `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub -E` with the three failed tests | The two `sec_007` tests pass. `not_004` passed alone before. `db_002_r_016` fails again: after `migrate`, `migrate --check-history` replies "rollback history upgrade held". That test starts the `anima-hub` binary on the local PostgreSQL 17. This change edits no file that the test or the binary reads. The failure is not examined here. |
 | `bun test --timeout 30000` with the five deploy map tests of `quality/src/gates/tier.ts` | 98 passed, 0 failed |
 | `bun deploy/bin/docker-patches-check.ts`, `bun run quality:limits`, `bun run quality:names`, `bun run quality:imports`, `bun run quality:baseline -- --base origin/dev` | Pass |
-| `bun run quality:register`, then `bun run quality:documents` | The register writes no change to the queue. The `OD-NEW-h173` rows are not in `docs/operator-queue.md` until they get numbers. Documents: pass. |
+| `bun run quality:register`, then `bun run quality:documents` | The register writes no change to the queue, because the six rows had no numbers yet. Documents: pass. |

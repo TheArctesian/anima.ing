@@ -6,28 +6,40 @@
 //! Assumptions: one writer at a time, and no live writer during a restore. A restore replaces one
 //! whole store with an older copy of it. The witness is append-only, never restored, durable before
 //! the store writes, and its sequence only increases. An interruption stops after a whole step. The
-//! requester credential is its row in `access.api_tokens`, which revocation deletes. Operator IDs
-//! are synthetic and `verified` stands for a fresh verification that the model does not do. The
-//! snapshot is the H117 preview digest only. There is no DNS conflict, delegation or hold expiry.
+//! requester credential is its row in `access.api_tokens`, which revocation deletes. The snapshot is
+//! the H117 preview digest and the H116 receipt of the reviewed ingress revision; the receipt must
+//! be the newest confirmed revision of its connection. A Hub has one operator account, so the model
+//! keys independence on synthetic browser sessions of that operator, and `verified` stands for a
+//! fresh authenticator code that the model does not check. There is no DNS conflict, delegation or
+//! hold expiry.
 
-use anima_hub::work::routes::names::{NameRefusal, NameRules, RouteName};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-/// One requested hostname under one connection, with the digest of its reviewed snapshot.
+use super::{
+    admission::{active, canonical, current},
+    witness::{Entry, FOREIGN, UNCERTAIN},
+};
+
+/// One requested hostname under one connection, with its reviewed snapshot.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Draft<'a> {
     pub attempt: Uuid,
     pub requester: Uuid,
     pub connection: Uuid,
     pub name: &'a str,
+    /// The H117 preview digest.
     pub snapshot: &'a str,
+    /// The H116 receipt of the reviewed ingress revision.
+    pub ingress: Uuid,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Refusal {
+    Unauthenticated,
     Protected,
     Invalid,
+    StaleEvidence,
     Held,
     /// No authority outside both stores, or uncertainty wider than one name and one attempt.
     RecoveryUnverified,
@@ -59,44 +71,14 @@ pub(super) struct Ledger<'a> {
     guard: Guard,
 }
 
+/// The hold of a name, with the snapshot of its witness entry if one exists.
 #[derive(sqlx::FromRow)]
-struct Entry {
-    sequence: i64,
+struct Hold {
     attempt_id: Uuid,
-    canonical_name: String,
     requester_id: Uuid,
     connection_id: Uuid,
-    receipt_id: Uuid,
-    snapshot: String,
-}
-
-/// The witnessed attempts that are not sealed and present in both stores.
-pub(super) const UNCERTAIN: &str =
-    "select e.sequence, e.attempt_id, e.canonical_name, e.requester_id,
-        e.connection_id, e.receipt_id, e.snapshot
-    from h173_witness.entries e
-    where e.retired_by is null and not (e.sealed
-        and exists (select from h173_recovery.holds h
-                    where h.attempt_id = e.attempt_id and h.sequence = e.sequence)
-        and exists (select from h173_receipts.receipts r
-                    where r.id = e.receipt_id and r.sequence = e.sequence))
-    order by e.sequence";
-
-const FOREIGN: &str = "select exists (select from h173_recovery.holds h where not exists
-        (select from h173_witness.entries e where e.attempt_id = h.attempt_id and e.sequence = h.sequence))
-    or exists (select from h173_receipts.receipts r where not exists
-        (select from h173_witness.entries e where e.receipt_id = r.id and e.sequence = r.sequence))";
-
-fn canonical(name: &str) -> Result<String, Refusal> {
-    let rules = NameRules {
-        hub: "hub.control.test".into(),
-        cookie_domains: vec!["auth.customer.test".into()],
-    };
-    match RouteName::parse(name, &rules) {
-        Ok(name) => Ok(name.as_str().to_owned()),
-        Err(NameRefusal::Hub | NameRefusal::CookieDomain) => Err(Refusal::Protected),
-        Err(_) => Err(Refusal::Invalid),
-    }
+    snapshot: Option<String>,
+    ingress_receipt: Option<Uuid>,
 }
 
 impl<'a> Ledger<'a> {
@@ -125,7 +107,13 @@ impl<'a> Ledger<'a> {
     }
 
     pub async fn draft(&self, draft: Draft<'_>, stop: Option<Step>) -> Result<Uuid, Refusal> {
+        if !active(self.pool, draft.requester).await {
+            return Err(Refusal::Unauthenticated);
+        }
         let name = canonical(draft.name)?;
+        if !current(self.pool, draft.connection, draft.ingress).await {
+            return Err(Refusal::StaleEvidence);
+        }
         match self.guard {
             Guard::Absent => return Err(Refusal::RecoveryUnverified),
             Guard::Witness => {
@@ -159,7 +147,7 @@ impl<'a> Ledger<'a> {
         else {
             return Ok(None);
         };
-        if !self.eligible(&entry, draft).await {
+        if !entry.retried_by(draft) {
             return Err(Refusal::NameUncertain);
         }
         self.complete(&entry).await;
@@ -170,7 +158,7 @@ impl<'a> Ledger<'a> {
         let attempts: Vec<Uuid> = uncertain.iter().map(|entry| entry.attempt_id).collect();
         sqlx::query_scalar(
             "select exists (select from h173_witness.recoveries
-             where confirmed_by is not null and uncertain @> $1)",
+             where confirmed_session is not null and uncertain @> $1)",
         )
         .bind(attempts)
         .fetch_one(self.pool)
@@ -178,17 +166,9 @@ impl<'a> Ledger<'a> {
         .unwrap()
     }
 
-    /// An exact retry by its own requester, which must still hold a credential.
-    async fn eligible(&self, entry: &Entry, draft: &Draft<'_>) -> bool {
-        let exact = (entry.attempt_id, entry.requester_id, entry.connection_id)
-            == (draft.attempt, draft.requester, draft.connection)
-            && entry.snapshot == draft.snapshot;
-        exact && active(self.pool, entry.requester_id).await
-    }
-
     async fn replay(&self, draft: &Draft<'_>, name: &str) -> Result<Option<Uuid>, Refusal> {
-        let held: Option<(Uuid, Uuid, Uuid, Option<String>)> = sqlx::query_as(
-            "select h.attempt_id, h.requester_id, h.connection_id, e.snapshot
+        let held: Option<Hold> = sqlx::query_as(
+            "select h.attempt_id, h.requester_id, h.connection_id, e.snapshot, e.ingress_receipt
              from h173_recovery.holds h
              left join h173_witness.entries e on e.attempt_id = h.attempt_id
              where h.canonical_name = $1",
@@ -197,18 +177,20 @@ impl<'a> Ledger<'a> {
         .fetch_optional(self.pool)
         .await
         .unwrap();
-        let Some((attempt, requester, connection, snapshot)) = held else {
+        let Some(held) = held else {
             return Ok(None);
         };
-        let same = (attempt, requester, connection)
+        let reviewed = (held.snapshot.as_deref(), held.ingress_receipt)
+            == (Some(draft.snapshot), Some(draft.ingress));
+        let same = (held.attempt_id, held.requester_id, held.connection_id)
             == (draft.attempt, draft.requester, draft.connection)
-            && (self.guard == Guard::Unguarded || snapshot.as_deref() == Some(draft.snapshot));
+            && (self.guard == Guard::Unguarded || reviewed);
         if !same {
             return Err(Refusal::Held);
         }
         let receipt =
             sqlx::query_scalar("select id from h173_receipts.receipts where attempt_id = $1")
-                .bind(attempt)
+                .bind(held.attempt_id)
                 .fetch_optional(self.pool)
                 .await
                 .unwrap();
@@ -229,18 +211,7 @@ impl<'a> Ledger<'a> {
         } else {
             0
         };
-        let hold = sqlx::query(
-            "insert into h173_recovery.holds values ($1, $2, $3, $4, $5) on conflict do nothing",
-        )
-        .bind(name)
-        .bind(draft.attempt)
-        .bind(draft.requester)
-        .bind(draft.connection)
-        .bind(sequence)
-        .execute(self.pool)
-        .await
-        .unwrap();
-        if hold.rows_affected() == 0 {
+        if !self.hold(draft, name, sequence).await {
             return Err(Refusal::Held);
         }
         stopped(stop, Step::Hold)?;
@@ -253,9 +224,10 @@ impl<'a> Ledger<'a> {
 
     async fn intend(&self, draft: &Draft<'_>, name: &str, receipt: Uuid) -> i64 {
         sqlx::query_scalar(
-            "insert into h173_witness.entries
-                (sequence, attempt_id, canonical_name, requester_id, connection_id, receipt_id, snapshot)
-             select coalesce(max(sequence), 0) + 1, $1, $2, $3, $4, $5, $6 from h173_witness.entries
+            "insert into h173_witness.entries (sequence, attempt_id, canonical_name, requester_id,
+                connection_id, receipt_id, snapshot, ingress_receipt)
+             select coalesce(max(sequence), 0) + 1, $1, $2, $3, $4, $5, $6, $7
+             from h173_witness.entries
              returning sequence",
         )
         .bind(draft.attempt)
@@ -264,9 +236,27 @@ impl<'a> Ledger<'a> {
         .bind(draft.connection)
         .bind(receipt)
         .bind(draft.snapshot)
+        .bind(draft.ingress)
         .fetch_one(self.pool)
         .await
         .unwrap()
+    }
+
+    /// Whether the hold is written now or was already this attempt's.
+    async fn hold(&self, draft: &Draft<'_>, name: &str, sequence: i64) -> bool {
+        sqlx::query(
+            "insert into h173_recovery.holds values ($1, $2, $3, $4, $5) on conflict do nothing",
+        )
+        .bind(name)
+        .bind(draft.attempt)
+        .bind(draft.requester)
+        .bind(draft.connection)
+        .bind(sequence)
+        .execute(self.pool)
+        .await
+        .unwrap()
+        .rows_affected()
+            == 1
     }
 
     async fn receipt(&self, draft: &Draft<'_>, name: &str, (id, sequence): (Uuid, i64)) {
@@ -303,18 +293,10 @@ impl<'a> Ledger<'a> {
             connection: entry.connection_id,
             name: &entry.canonical_name,
             snapshot: &entry.snapshot,
+            ingress: entry.ingress_receipt,
         };
-        sqlx::query(
-            "insert into h173_recovery.holds values ($1, $2, $3, $4, $5) on conflict do nothing",
-        )
-        .bind(&entry.canonical_name)
-        .bind(entry.attempt_id)
-        .bind(entry.requester_id)
-        .bind(entry.connection_id)
-        .bind(entry.sequence)
-        .execute(self.pool)
-        .await
-        .unwrap();
+        self.hold(&draft, &entry.canonical_name, entry.sequence)
+            .await;
         self.receipt(
             &draft,
             &entry.canonical_name,
@@ -323,15 +305,6 @@ impl<'a> Ledger<'a> {
         .await;
         self.seal(entry.attempt_id).await;
     }
-}
-
-/// Whether the requester still holds a credential. Revocation deletes it.
-pub(super) async fn active(pool: &PgPool, requester: Uuid) -> bool {
-    sqlx::query_scalar("select exists (select from access.api_tokens where id = $1)")
-        .bind(requester)
-        .fetch_one(pool)
-        .await
-        .unwrap()
 }
 
 fn stopped(stop: Option<Step>, done: Step) -> Result<(), Refusal> {
