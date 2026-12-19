@@ -20,6 +20,7 @@ use uuid::Uuid;
 
 use super::super::kit::folders;
 
+mod h181;
 mod reservations;
 
 #[derive(Default)]

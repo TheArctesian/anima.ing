@@ -1,5 +1,6 @@
 //! The CLI and MCP address the same model copy, with a separate confirmation for removal (H97).
 
+mod h181;
 mod memory_policy;
 
 use serde_json::{Value, json};
