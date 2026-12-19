@@ -487,31 +487,37 @@ Each change was made in place in a committed file. Then the eight H184 tests ran
 of Section 14.3, and `git checkout --` restored the file. The script that applied the changes is not kept:
 each row gives its change.
 
-| ID | File | Change | Guard | Failed tests | Other H184 tests |
-| --- | --- | --- | --- | --- | --- |
-| M1 | `provider/checks.rs` | `if false && !statement.resources.iter().all(zone_only)` | Refuse a resource other than the selected zone | `h184_an_account_wide_credential_is_refused_although_its_zone_read_succeeds`, `h184_manual_verification_stays_available_after_each_provider_refusal` | 6 passed |
-| M2 | `provider/checks.rs` | `if false && !statement.permissions...` | Refuse a permission beyond the reads | `h184_an_account_wide_credential_is_refused_although_its_zone_read_succeeds` | 7 passed |
-| M3 | `provider/review.rs` | `scope(&facts)?` only when `zone_read` is false | Never use the zone read as scope evidence | `h184_an_account_wide_credential_is_refused_although_its_zone_read_succeeds`, `h184_manual_verification_stays_available_after_each_provider_refusal` | 6 passed |
-| M4 | `provider/review.rs` | `if false && facts.credential != bind(...)` | Bind the attestation to the staged credential | `h184_a_narrow_attestation_of_another_credential_cannot_cover_the_staged_one` | 7 passed |
-| M5 | `provider/checks.rs` | `if false && tunnel && connector.is_none()` | Tunnel mode needs the connector | `h184_incomplete_evidence_names_the_first_missing_part` | 7 passed |
-| M6 | `provider/checks.rs` | The filter that refuses an empty policy removed | An empty policy is incomplete | `h184_incomplete_evidence_names_the_first_missing_part` | 7 passed |
-| M7 | `provider/review.rs` | The result of the signature check ignored | Only a pinned key signs | `h184_evidence_of_another_zone_or_account_or_without_a_pinned_signature_is_refused` | 7 passed |
-| M8 | `provider/attestation.rs` | `#[serde(deny_unknown_fields)]` removed from `Attestation` | Refuse an unknown member | `h184_evidence_of_another_zone_or_account_or_without_a_pinned_signature_is_refused` | 7 passed |
-| M9 | `provider/review.rs` | `let _ = fresh(...)` | The challenge life and the observation time | `h184_an_old_or_replayed_attestation_never_gets_a_new_receipt` | 7 passed |
-| M10 | `provider/review.rs` | `earlier == digest || true` | A different body for a used challenge | `h184_an_old_or_replayed_attestation_never_gets_a_new_receipt` | 7 passed |
-| M11 | `provider/review.rs` | `if false && issued.revision != issued.current` | Refuse a superseded revision | `h184_a_new_credential_supersedes_the_old_receipt_and_the_preview_cannot_tell_them_apart` | 7 passed |
-| M12 | `provider/review.rs` | `if false && issued.revision != evidence.revision` | The revision of the attestation is the revision of the challenge | `h184_a_new_credential_supersedes_the_old_receipt_and_the_preview_cannot_tell_them_apart` | 7 passed |
-| M13 | `provider/checks.rs` | `if false && !facts.token.active` | Refuse a revoked token | `h184_a_revoked_token_or_requester_gets_no_receipt` | 7 passed |
-| M14 | `provider/review.rs` | `if false && issued.requester_id.is_none()` | Refuse the challenge of a revoked requester | `h184_a_revoked_token_or_requester_gets_no_receipt` | 7 passed |
-| M15 | `provider/checks.rs` | `if false && selected != Some(facts.zone.name...)` | Refuse a zone other than the selected zone | `h184_evidence_of_another_zone_or_account_or_without_a_pinned_signature_is_refused` | 7 passed |
-| P1 | `crates/hub/src/work/domains/graphql/ingress.rs` | The `CloudflareTunnel` arm becomes `{}` | H116 refuses Cloudflare Tunnel (real Hub) | `h184_manual_verification_stays_available_after_each_provider_refusal` | 7 passed |
-| P2 | `crates/hub/src/work/domains/graphql/ingress/view.rs` | `ManualDns` gets `PROVIDER_SCOPE_REVIEW_REQUIRED` | Manual DNS stays available (real Hub) | `h184_manual_verification_stays_available_after_each_provider_refusal` | 7 passed |
-| P3 | `crates/hub/src/work/domains/graphql/ingress.rs` | The `PublicOrigin` arm becomes `{}` | H116 refuses public origin (real Hub) | `h184_manual_verification_stays_available_after_each_provider_refusal` | 7 passed |
+| ID | File | Change | Guard | Failed tests | Other H184 tests | As expected |
+| --- | --- | --- | --- | --- | --- | --- |
+| M1 | `provider/checks.rs` | `if false && !allowed().all(...resources...)` | Refuse a resource other than the selected zone | `h184_an_account_wide_credential_is_refused_although_its_zone_read_succeeds`, `h184_manual_verification_stays_available_after_each_provider_refusal` | 6 passed | Yes |
+| M2 | `provider/checks.rs` | `if false && !allowed().all(...permissions...)` | Refuse a permission beyond the reads | `h184_an_account_wide_credential_is_refused_although_its_zone_read_succeeds` | 7 passed | Yes |
+| M3 | `provider/review.rs` | `scope(&facts)?` only when `zone_read` is false | Never use the zone read as scope evidence | `h184_an_account_wide_credential_is_refused_although_its_zone_read_succeeds`, `h184_manual_verification_stays_available_after_each_provider_refusal` | 6 passed | Yes |
+| M4 | `provider/review.rs` | `if false && facts.credential != bind(...)` | Bind the attestation to the staged credential | `h184_a_narrow_attestation_of_another_credential_cannot_cover_the_staged_one` | 7 passed | Yes |
+| M5 | `provider/checks.rs` | `if false && tunnel && connector.is_none()` | Tunnel mode needs the connector | `h184_incomplete_evidence_names_the_first_missing_part` | 7 passed | Yes |
+| M6 | `provider/checks.rs` | The filter that refuses an empty policy removed | An empty policy is incomplete | `h184_incomplete_evidence_names_the_first_missing_part` | 7 passed | Yes |
+| M7 | `provider/review.rs` | The result of the signature check ignored | Only a pinned key signs | `h184_evidence_of_another_zone_or_account_or_without_a_pinned_signature_is_refused` | 7 passed | Yes |
+| M8 | `provider/attestation.rs` | `#[serde(deny_unknown_fields)]` removed from `Attestation` | Refuse an unknown member | `h184_evidence_of_another_zone_or_account_or_without_a_pinned_signature_is_refused` | 7 passed | Yes |
+| M9 | `provider/review.rs` | `let _ = fresh(...)` | The challenge life and the observation time | `h184_an_old_or_replayed_attestation_never_gets_a_new_receipt` | 7 passed | Yes |
+| M10 | `provider/review.rs` | `earlier == digest || true` | A different body for a used challenge | `h184_an_old_or_replayed_attestation_never_gets_a_new_receipt` | 7 passed | Yes |
+| M11 | `provider/review.rs` | `if false && issued.revision != issued.current` | Refuse a superseded revision | `h184_a_new_credential_supersedes_the_old_receipt_and_the_preview_cannot_tell_them_apart` | 7 passed | Yes |
+| M12 | `provider/review.rs` | `if false && issued.revision != evidence.revision` | The revision of the attestation is the revision of the challenge | `h184_a_new_credential_supersedes_the_old_receipt_and_the_preview_cannot_tell_them_apart` | 7 passed | Yes |
+| M13 | `provider/checks.rs` | `if false && !facts.token.active` | Refuse a revoked token | `h184_a_revoked_token_or_requester_gets_no_receipt` | 7 passed | Yes |
+| M14 | `provider/review.rs` | `if false && issued.requester_id.is_none()` | Refuse the challenge of a revoked requester | `h184_a_revoked_token_or_requester_gets_no_receipt` | 7 passed | Yes |
+| M15 | `provider/checks.rs` | `if false && selected != Some(facts.zone.name...)` | Refuse a zone other than the selected zone | `h184_evidence_of_another_zone_or_account_or_without_a_pinned_signature_is_refused` | 7 passed | Yes |
+| M16 | `provider/checks.rs` | The permission check moved before the resource check | Check 16 before check 17 (N2) | `h184_an_account_wide_credential_is_refused_although_its_zone_read_succeeds` | 7 passed | Yes |
+| M17 | `provider/checks.rs` | `|| observed_at > now` removed from `fresh` | Refuse an observation after the Hub time (N1) | `h184_an_old_or_replayed_attestation_never_gets_a_new_receipt` | 7 passed | Yes |
+| M18 | `provider/review.rs` | `and 'HOSTING_DOMAIN_REQUEST' = any(t.permissions)` removed from `challenge` | A challenge needs the grant (N1) | `h184_a_revoked_token_or_requester_gets_no_receipt` | 7 passed | Yes |
+| P1 | `crates/hub/src/work/domains/graphql/ingress.rs` | The `CloudflareTunnel` arm becomes `{}` | H116 refuses Cloudflare Tunnel (real Hub) | `h184_manual_verification_stays_available_after_each_provider_refusal` | 7 passed | Yes |
+| P2 | `crates/hub/src/work/domains/graphql/ingress/view.rs` | `ManualDns` gets `PROVIDER_SCOPE_REVIEW_REQUIRED` | Manual DNS stays available (real Hub) | `h184_manual_verification_stays_available_after_each_provider_refusal` | 7 passed | Yes |
+| P3 | `crates/hub/src/work/domains/graphql/ingress.rs` | The `PublicOrigin` arm becomes `{}` | H116 refuses public origin (real Hub) | `h184_manual_verification_stays_available_after_each_provider_refusal` | 7 passed | Yes |
 
-Each mutation made exactly the expected tests fail, and no other H184 test. After each run, `git checkout --` restored
-the file, and `git status --short` was empty after the last run. The run was on the merged tree at
-`1bb31100c`. A first run on `9beb5e732`, before the merge, gave the same results for M1 and M2 and was then
-stopped. The paths `provider/` are in `crates/hub/tests/it/browser/hosting_domains/ingress/`.
+Each mutation made exactly the expected tests fail, and no other H184 test. After each run, `git checkout --`
+restored the file, and `git status --short` was empty after the last run. This run was on `73cf50025`, after
+the corrections of the independent review. M16 to M18 are new: the independent review found that the
+sub-guards of M17 and M18 had no test, and that the order of checks 16 and 17 in the model did not agree with
+the record. M1 and M2 changed with the new form of `scope`. Earlier runs gave the same results for M1 to M15
+and P1 to P3 on `1bb31100c`, and for M1 and M2 on `9beb5e732`. The paths `provider/` are in
+`crates/hub/tests/it/browser/hosting_domains/ingress/`.
 
 ### 14.3 Commands and results
 
@@ -525,11 +531,15 @@ gives each run its own throwaway PostgreSQL server.
 | 3 | `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it --no-fail-fast -E 'test(/h184/)'` | `9beb5e732` | Pass: 8 run, 8 passed |
 | 4 | The command of row 3 with `-E 'test(/h184\|h173\|h117\|h116\|h115/)'` | `9beb5e732` | Pass: 29 run, 29 passed |
 | 5 | The command of row 4 | `1bb31100c` (merged) | Pass: 29 run, 29 passed |
-| 6 | The mutations of Section 14.2 | `1bb31100c` | Each mutation fails the expected tests |
+| 6 | The mutations M1 to M15 and P1 to P3 | `1bb31100c` | Each mutation fails the expected tests |
 | 7 | `CARGO_INCREMENTAL=0 cargo clippy -p anima-hub --all-targets -- -D warnings` | `1bb31100c` | Pass |
 | 8 | `cargo fmt --check -p anima-hub` | `1bb31100c` | Pass |
-| 9 | `bun run quality:limits`, `quality:names`, `quality:imports` | Final tree | Pass |
-| 10 | `bun run quality:register`, then `bun run quality:documents` | Final tree | Pass; the register wrote no change |
+| 9 | The command of row 7 | `73cf50025` | Pass |
+| 10 | The command of row 4 | `73cf50025` | Pass: 29 run, 29 passed |
+| 11 | The command of row 8 | `73cf50025` | Pass |
+| 12 | The mutations of Section 14.2 | `73cf50025` | Each mutation fails the expected tests |
+| 13 | `bun run quality:limits`, `quality:names`, `quality:imports` | Final tree | Pass |
+| 14 | `bun run quality:register`, then `bun run quality:documents` | Final tree | Pass |
 
 No command ran `bun run gates`: the brief of the task leaves the full gates to GitHub. No command called a
 provider, read a secret file or used the live `anima` command or MCP server.
