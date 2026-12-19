@@ -32,6 +32,7 @@ const DETAIL: DeviceDetail = {
   daemonVersion: null,
   daemonBuild: null,
   daemonNeed: null,
+  update: null,
   sessionLimit: null,
   accessWarnings: [],
   rdp: {

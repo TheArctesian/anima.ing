@@ -107,12 +107,13 @@ fn f2_a_device_on_0_2_3_that_claims_previous_0_3_0_is_not_served() {
     let facts = (None, Some(version(OLD)));
     assert_eq!(served(&request, facts, claims.said.as_ref(), &held), None);
     assert_eq!(
-        instruction(&claims, Aim::Back, &[release(NEW, "0.0.0")]),
+        instruction(&claims, Aim::Back { press: None }, &[release(NEW, "0.0.0")]),
         None,
         "a rollback never tells a higher version"
     );
     let below = with_said(machine(1), |said| said.previous = Some(version("0.2.0")));
-    let told = instruction(&below, Aim::Back, &[]).map(|told| told.version);
+    let told = instruction(&below, Aim::Back { press: None }, &[]);
+    let told = told.map(|told| told.version);
     assert_eq!(told, Some(version("0.2.0")));
 }
 
@@ -143,14 +144,19 @@ fn f3_a_first_step_whose_machine_got_no_push_through_its_download_waits() {
     let mut downloading = machine(1);
     downloading.reach = Reach::NotConnected;
     assert_eq!(
-        next(&first_step_started(), &[downloading, machine(2)], at(60)),
+        next(
+            &first_step_started(),
+            &[downloading, machine(2)],
+            &[],
+            at(60)
+        ),
         Next::Wait,
         "the reviewer's case: not Good(0)"
     );
-    assert_eq!(next(&first_step_started(), &[], at(60)), Next::Wait);
+    assert_eq!(next(&first_step_started(), &[], &[], at(60)), Next::Wait);
     let passed = updated(machine(1), NEW);
     assert_eq!(
-        next(&first_step_started(), &[passed, machine(2)], at(60)),
+        next(&first_step_started(), &[passed, machine(2)], &[], at(60)),
         Next::Good(0)
     );
 }

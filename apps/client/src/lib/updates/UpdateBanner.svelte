@@ -49,11 +49,8 @@
 <StoreUpdateGate />
 
 <style>
+  /* The place is the stack of UpdateNotices, so the two banners never cover each other. */
   .live {
-    position: fixed;
-    inset-block-end: var(--space-6);
-    inset-inline-end: var(--space-6);
-    z-index: var(--layer-toast);
     /* Never reaches the nav, however narrow the window (NAV-005). */
     max-inline-size: calc(100vw - var(--nav-inline-size) - var(--space-12));
   }

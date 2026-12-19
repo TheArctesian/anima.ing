@@ -37,3 +37,4 @@
 - Compared: `3937ea848` (2026-12-17, TH232). The desktop Code tools review remains under local enrollment, with wrapping hashes and a collapsible package list. Storage folder controls remain in Storage. Neither changes the mobile overview.
 - Compared: `38f73ac76` (2026-12-17, TH232). The provider repair schedule is visible in the existing Code tools panel. No change to the Overview navigation.
 - Compared: `d583ee82c` (2026-12-17, TH232). Reporting and enrollment stay separate. The switch waits for persistence in the existing panel.
+- Compared: `f43a387b8ea80cca5525eea63752938c929061d6` (2026-12-18, U7), by source and component tests. The Daemon line of the About card gets the link "Update available" to Settings, Machine updates, only while the hub says that the machine can take a release. Nothing else on the page changes.

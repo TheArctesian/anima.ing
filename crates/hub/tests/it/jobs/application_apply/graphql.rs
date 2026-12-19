@@ -123,3 +123,56 @@ async fn h60_a_catalogue_install_queues_the_entry_with_a_new_value_for_each_gene
         );
     }
 }
+
+/// H176: the Compose advertisement that readiness shows is a recent applications claim. The
+/// Hub's own work switch withholds it; the machine's build and runner switch does not.
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn h176_the_advertisement_follows_the_hub_switch_and_not_the_build_switch(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let daemon = work.daemons.token_for(PVE_01).await;
+    let claim = hosting(PVE_01, &json!([]));
+    assert_eq!(
+        claim["switch"], "off",
+        "the build and runner switch is off at the machine"
+    );
+    let targets = async || {
+        let answer = work
+            .daemons
+            .operate("{ applicationApplyTargets { id } }", json!({}))
+            .await;
+        answer["data"]["applicationApplyTargets"].clone()
+    };
+    let switch = async |on: bool| {
+        let answer = work
+            .daemons
+            .operate(
+                "mutation($id: ID!, $on: Boolean!) { setDeviceWork(deviceId: $id, on: $on) }",
+                json!({ "id": PVE_01, "on": on }),
+            )
+            .await;
+        assert_eq!(answer["data"]["setDeviceWork"], true, "{answer}");
+    };
+    let advertised = json!([{ "id": PVE_01 }]);
+
+    assert_eq!(work.claim(&daemon, &claim).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(targets().await, advertised);
+    work.daemons.clock.advance(chrono::TimeDelta::seconds(31));
+    assert_eq!(
+        targets().await,
+        json!([]),
+        "an advertisement older than 30 s"
+    );
+
+    switch(false).await;
+    assert_eq!(work.claim(&daemon, &claim).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(
+        targets().await,
+        json!([]),
+        "the Hub switch withholds a fresh claim"
+    );
+    switch(true).await;
+    assert_eq!(targets().await, advertised);
+}

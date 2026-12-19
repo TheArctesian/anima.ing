@@ -12,6 +12,7 @@ use crate::units::plan::Target;
 pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>] [--no-remote-code]
        anima-daemon run [--hosted-hub <data folder>]
        anima-daemon install [--system]
+       anima-daemon bootstrap --version <version> [--from <folder>] [--plan]   (Linux, as root)
        anima-daemon uninstall
        anima-daemon stop
        anima-daemon work <on | off>

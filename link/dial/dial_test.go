@@ -44,6 +44,8 @@ type bench struct {
 	update    func(context.Context) (net.Conn, error)
 	permit    func(uint16) context.Context
 	rdp       func(context.Context) (net.Conn, error)
+	service   func(uint16) (net.Conn, error)
+	beforeHub func()
 	from      netip.Addr
 	asked     chan string
 	delivered atomic.Int32
@@ -81,7 +83,11 @@ func (b *bench) ask(line string) error {
 	if !valid {
 		return nil
 	}
-	local := dial.Local{Update: b.update, Permit: b.permit, RDP: b.rdp, Hub: func(ctx context.Context) (net.Conn, error) {
+	beforeHub := b.beforeHub
+	local := dial.Local{Update: b.update, Permit: b.permit, RDP: b.rdp, Service: b.service, Hub: func(ctx context.Context) (net.Conn, error) {
+		if beforeHub != nil {
+			beforeHub()
+		}
 		var dialer net.Dialer
 		return dialer.DialContext(ctx, "tcp", b.openPort.String())
 	}}
