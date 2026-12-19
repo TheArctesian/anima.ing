@@ -63,9 +63,11 @@ runtime path.
    finds the disagreement again when the stamps differ. When the restored stamp agrees with the
    staging store, the result is the same as a restore of both stores.
 5. **Sign-in revocation is outside the per-service stamp.** A restore of the hub database can
-   bring back a browser session that the operator signed out. The service stamp does not change,
-   so the continuity record cannot see it. A fence retires all sessions. OD-W-NEW-stagingcontinuitystore
-   asks if the continuity record also carries a sign-out generation.
+   bring back a browser session that the operator signed out, an operator that was removed, or an
+   authenticator secret that was reset. These three changes are one access class. The service
+   stamp does not change, so the continuity record cannot see them. A fence retires all sessions.
+   This stays a stated limit. OD-W-NEW-stagingcontinuitystore asks if the continuity record also
+   carries one generation for this access class.
 
 ## 5. Proposed design
 
@@ -145,16 +147,22 @@ it (OD-W-NEW-stagingcontinuitystore).
 - The authority-reducing generations are the installation binding (application ID, device ID,
   `history_generation`), the enrollment identity, the repository association generation and the
   account eligibility generation. They live in the hub database, so a restore of the hub database
-  alone could bring back a receipt that a re-enrollment, a revocation, a remove and reinstall or an
-  account pause made unreadable. The stamp therefore holds them, and the continuity record keeps
-  the values that it saw. Their writers change them only at those rare events. Each such writer
-  reserves and settles every registration that the row binds (proposed K3 text). A mismatch after
-  a restore of the hub database alone holds the service.
+  alone could bring back a receipt that one of these rare events made unreadable: a
+  re-enrollment or revocation (Metrics), a removal of a binding row or a new binding (Jobs), a
+  device deletion, which removes the installation and enrollment rows through cascades (Devices),
+  a repository that goes private, archived, fork or gone in source intake
+  (`work/projects/store.rs`), an operator's leave-out (`store/choices.rs`), and an account pause
+  or source replacement (Sources). The stamp therefore holds them, and the continuity record keeps
+  the values that it saw. Each such writer reserves and settles every registration that the row
+  binds (proposed K3 text). A mismatch after a restore of the hub database alone holds the service.
 - `history_ordinal` is not in the stamp. Each apply, back, remove and catalogue override raises
   it outside a reservation, so an ordinary apply changes nothing. The review target also binds the
   installation binding, the enrollment identity and the source generations. A settled change of
-  them makes the receipt unreadable and holds nothing. A new review is necessary. A writer that
-  changes them without a reservation holds the service until a fence.
+  them makes the receipt unreadable and holds nothing. A new review is necessary.
+- A change of them without a reservation holds the service only when a read or a settle sees the
+  change before a restore. A restore before that read removes the change and leaves no trace, and
+  the receipt reads again. This is why the proposal has each such writer reserve. A writer that
+  cannot reserve still goes ahead (proposed K3 text), so this gap stays for that case.
 - A change has three commits: reserve the registration for the exact attempt (30 seconds in the
   fixture), commit the staging change, then settle. The reservation keeps the stamp that it
   reserved. The staging transaction reads the stamp before it applies the change and again after
@@ -384,11 +392,18 @@ A new subsection after "A2s":
 > transaction. Each write records an audit entry with the operator, the service target and the
 > revision, and no code, token or intent.
 >
-> Metrics, Jobs and Sources call `reserve` and `settle` for each registration that a row binds
-> when they change an authority-reducing generation of that row: Metrics at a re-enrollment and a
-> revocation, Jobs at the removal of a binding row and at a new binding, Sources at an account
-> pause, a reparent and a source replacement. An apply, back, remove or catalogue override that
-> raises only `history_ordinal` takes no reservation.
+> Each writer of an authority-reducing generation calls `reserve` and `settle` for each
+> registration that the row binds: Metrics at a re-enrollment and a revocation; Jobs at the
+> removal of a binding row and at a new binding; Devices at a device deletion, whose cascades
+> remove the installation and enrollment rows; Projects source intake when a repository goes
+> private, archived, fork or gone; Projects at an operator's leave-out; and
+> Sources at an account pause and a source replacement. An apply, back, remove or catalogue
+> override that raises only `history_ordinal` takes no reservation.
+>
+> A writer never waits for the continuity step and never fails because of it. When `reserve`
+> answers that the registration is busy or held, or the continuity store does not answer, the
+> writer commits its change without a reservation, and the registration is held when the next
+> settle or verdict sees the unsettled stamp.
 
 ### K7 (`contracts/conventions.md`)
 
@@ -404,8 +419,9 @@ The coordinator gives these proposals their numbers.
 
 - T1. A deadlock test: registration and source synchronization at the same time, in the A2n
   order and in the order of Section 5.6. It needs OD-W-NEW-staginglockorder.
-- T2. The continuity store at run time, with the sign-out generation and the binding generations
-  if the operator accepts them, and the reservations of the Metrics, Jobs and Sources writers.
+- T2. The continuity store at run time, with the access-class generation and the binding generations
+  if the operator accepts them, and the reservations of the Metrics, Jobs, Devices, Projects and
+  Sources writers.
   It needs OD-W-NEW-stagingcontinuitystore.
 - T3. A separately reviewed retirement of a registration and of an orphan. It needs
   OD-W-NEW-stagingservicekey.
@@ -427,6 +443,8 @@ check that a person can do.
 
 Browser transport, the fresh code at run time, a runtime continuity store, rollback-resistant
 evidence, the deadlock of finding 1, the order of step 8 against daemon enrollment under load, and
-any live hub. The reservations of the Metrics, Jobs and Sources writers are proposed only. No test
-restores an account pause, because the model restore does not copy the Sources tables. The model does not run the A2n registration protocol: the test writes a new
-registration in both stores itself.
+any live hub. The reservations of the Metrics, Jobs, Devices, Projects and Sources writers are
+proposed only. No test in this branch restores an account pause or a source intake change, because
+the model restore does not copy the Sources and Projects tables. A change without a reservation
+that a restore removes before any read is not detected (Section 5.5). The model does not run the
+A2n registration protocol: the test writes a new registration in both stores itself.
