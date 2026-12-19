@@ -13,6 +13,12 @@ export const DPI_MIN = 48;
 export const DPI_MAX = 480;
 const CSS_DPI = 96;
 
+/**
+ * The smallest desktop that an RDP session asks for: a smaller pane asks for a larger size of the same shape, and the
+ * display shrinks to fit the pane (`displayScale`). A desktop smaller than this has no room for its windows.
+ */
+export const RDP_SMALLEST: Size = { width: 640, height: 600 };
+
 /** A hidden pane measures 0 × 0; the first real resize corrects this size. */
 export const UNMEASURED_PANE: Size = { width: 1024, height: 768 };
 
@@ -37,13 +43,21 @@ export function remoteSize(pane: Size, devicePixelRatio: number): Size {
   return { width: pixels(pane.width), height: pixels(pane.height) };
 }
 
+/** `size` made larger with its shape until each side is at least that of `smallest`; never over `SIZE_MAX`. */
+export function atLeast(size: Size, smallest: Size): Size {
+  const factor = Math.max(1, smallest.width / size.width, smallest.height / size.height);
+  const grow = (side: number) => clamp(Math.round(side * factor), SIZE_MIN, SIZE_MAX);
+  return { width: grow(size.width), height: grow(size.height) };
+}
+
 export function displayDpi(devicePixelRatio: number): number {
   return clamp(Math.round(CSS_DPI * ratio(devicePixelRatio)), DPI_MIN, DPI_MAX);
 }
 
-/** The `DisplayInput` a session starts with (GW-012, D-7). */
-export function displayInput(pane: Size, devicePixelRatio: number, timezone: string): SessionDisplay {
-  const size = remoteSize(isMeasured(pane) ? pane : UNMEASURED_PANE, devicePixelRatio);
+/** The `DisplayInput` a session starts with (GW-012, D-7); an RDP session gives `RDP_SMALLEST` as `smallest`. */
+export function displayInput(pane: Size, devicePixelRatio: number, timezone: string, smallest?: Size): SessionDisplay {
+  const measured = remoteSize(isMeasured(pane) ? pane : UNMEASURED_PANE, devicePixelRatio);
+  const size = smallest === undefined ? measured : atLeast(measured, smallest);
   return { widthPx: size.width, heightPx: size.height, dpi: displayDpi(devicePixelRatio), timezone };
 }
 

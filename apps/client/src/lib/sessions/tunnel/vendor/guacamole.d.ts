@@ -35,6 +35,8 @@ declare namespace Guacamole {
 
   namespace Tunnel {
     const State: { readonly CONNECTING: 0; readonly OPEN: 1; readonly CLOSED: 2; readonly UNSTABLE: 3 };
+    /** The empty opcode of the tunnel's own instructions (the UUID, `ping`); `oninstruction` never gets one. */
+    const INTERNAL_DATA_OPCODE: '';
   }
 
   /**
@@ -123,6 +125,8 @@ declare namespace Guacamole {
     onname: ((name: string) => void) | null;
     /** The gateway's `required` instruction: the names of the connection parameters it needs to go on. */
     onrequired: ((parameters: string[]) => void) | null;
+    /** The gateway's `sync`, after its frame is queued on the display (before that frame is drawn). */
+    onsync: ((timestamp: number) => void) | null;
   }
 
   /**
@@ -137,8 +141,20 @@ declare namespace Guacamole {
     listenTo(element: Element | Document): void;
     press(keysym: number): boolean | undefined;
     release(keysym: number): void;
-    /** Releases every pressed key, firing `onkeyup` for each. */
+    /** Releases every pressed key, firing `onkeyup` for each. It keeps `modifiers`. */
     reset(): void;
+    /** The modifiers that the keyboard sent as down; each key event first presses or releases the ones that differ. */
+    modifiers: Keyboard.ModifierState;
+  }
+
+  namespace Keyboard {
+    class ModifierState {
+      alt: boolean;
+      shift: boolean;
+      ctrl: boolean;
+      meta: boolean;
+      hyper: boolean;
+    }
   }
 
   /** Mouse input on `element`; the wheel becomes presses of the `up` and `down` buttons. */

@@ -260,3 +260,12 @@ describe('settings tab: web interface suggestions (WEB-002)', () => {
     expect(document.getElementById('web-suggestions-heading')).toBeNull();
   });
 });
+
+describe('MAC address setting (RA-075)', () => {
+  it('RA-075: the MAC address row says that the daemon reported the address', async () => {
+    const reported = device({ macAddress: '3c:22:fb:aa:bb:cc', macAddressSource: 'REPORTED' });
+    await show(answers({ Device: { device: reported } }), '?tab=settings');
+    expect(field('device-macAddress').value).toBe('3c:22:fb:aa:bb:cc');
+    expect(document.getElementById('device-macAddress-hint')?.textContent).toBe("Reported by this device's daemon. Used to wake the device.");
+  });
+});

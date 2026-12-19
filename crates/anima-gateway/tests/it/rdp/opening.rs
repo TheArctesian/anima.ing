@@ -33,6 +33,7 @@ pub(super) fn wanted(security: Security, certificate: Certificate) -> Wanted<'st
         security,
         certificate,
         size: (1024, 768),
+        preset: anima_gateway::frames::Preset::default(),
     }
 }
 

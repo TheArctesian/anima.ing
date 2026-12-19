@@ -181,3 +181,23 @@ describe('the Guacamole paste and focus (D-8, RA-005)', () => {
     expect(changes).toEqual([false, true, false, true, false]);
   });
 });
+
+describe('RA-061: the state of the modifiers goes again before the next key', () => {
+  it('after a reconnect or a tab that went to the back, Shift+Enter sends Shift again before Enter', () => {
+    const { tunnel, sent } = connected();
+    const pane = document.createElement('div');
+    document.body.append(pane);
+    const keyboard = paneKeyboard(pane);
+    keyboard.bind(keyRoute(tunnel.client, keyFilter({ paste: true })));
+    press(pane, 'keydown', { key: 'Shift', code: 'ShiftLeft', shiftKey: true, keyCode: 16 });
+    keyboard.unbind();
+    keyboard.bind(keyRoute(tunnel.client, keyFilter({ paste: true })));
+    press(pane, 'keydown', { ...enter, shiftKey: true });
+    expect(sent('key')).toEqual([
+      ['65505', '1'],
+      ['65505', '0'],
+      ['65505', '1'],
+      ['65293', '1'],
+    ]);
+  });
+});

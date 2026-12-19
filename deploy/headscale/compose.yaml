@@ -12,8 +12,14 @@ services:
     # a manual stop, and an `unless-stopped` container then stays down after a reboot. The VPN
     # and the hub depend on this one (operator change 2026-11-06).
     restart: always
-    # No `environment:`: Headscale reads HEADSCALE_* variables over the config file, so
-    # the reviewed config.yaml is the only source of settings. The tests pin this key set.
+    # One variable only, and never a HEADSCALE_* one: Headscale reads HEADSCALE_* variables over
+    # the config file, so the reviewed config.yaml stays the only source of its settings. The tests
+    # pin this key set and this one variable.
+    # The relay of the VPN is Tailscale's derpserver inside Headscale. It keeps 32 packets for each
+    # client and drops the rest; 1024 keeps a burst of a remote screen (TRL-T10, OD-TRL2, R-NEW-trlbuildall;
+    # docs/plans/one-click/spike-link.md: no drops at 1024).
+    environment:
+      TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH: "1024"
     # Host network: Headscale binds 443/tcp and 3478/udp on the public interface and keeps
     # gRPC and metrics on the host's loopback. No `ports:`, so Docker publishes nothing.
     network_mode: host

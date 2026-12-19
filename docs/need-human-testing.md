@@ -33,6 +33,14 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-sleepprobe | After a real sleep the device link probes the hub at once and stays connected (LNK-017, TRL-T2) | A laptop with `anima-link device` joined to a test hub, a lid or a sleep command | Open |
+| HT-NEW-displaywake | A remote display session wakes the display and keeps it on until the session ends, on macOS and on Linux (TRL-003) | A Mac with Screen Sharing on, a Linux computer with VNC or RDP and with Hyprland, both on the link of a test hub | Open |
+| HT-NEW-wakeonlan | A device on the link wakes a sleeping computer of its local network (TRL-004, link side) | Two computers on one wired network, one with Wake-on-LAN on in its firmware, the other on the link of a test hub | Open |
+| HT-NEW-linkbytes | The device row, `anima link devices` and `/metrics` show the bytes of a device, and a relayed device shows the name of its relay region (LNK-019, TRL-002) | A test hub with its link, one device joined, and a network that blocks UDP for the relayed step | Open |
+| HT-NEW-gatewaylab | The gateway lab runs on a machine of GitHub (TRL-T6, RA-076) | The rights to start a workflow in GitHub Actions, and a branch that holds TRL-T6 | Open |
+| HT-NEW-linkwake | A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004) | Two computers on one LAN with the daemon and `anima-link` of this branch, a hub with the link, one computer that can sleep with Wake-on-LAN on | Open |
+| HT-NEW-reportedmac | The MAC address of a device filled from the interfaces that its daemon reports, on a real Mac and on a real Linux computer (RA-075) | A Mac and a Linux computer, each with a wired connection and the daemon of this branch, a hub of this branch | Open |
+| HT-NEW-relayfanout | The wake relay sends one packet to the broadcast address of each of its networks (RA-075) | A Linux wake relay with two local networks (for example Ethernet and Wi-Fi), a device that sleeps on the second network | Open |
 | HT-469 | The bootstrap of a real legacy daemon into the second unit of ROL-015, with its real check at the hub (U28, R-897) | A disposable Linux machine with a legacy daemon enrolled to a test hub, and a signed release that holds U6-daemon | Open |
 | HT-468 | A rollout of a real daemon release updates two machines and rolls one back (U6-hub) | A hub of this branch with `ANIMA_RELEASE_STORE`, two Linux machines with daemons of the U6-daemon branch, and a published daemon release above their version | Open |
 | HT-465 | The daemon replaces itself through the second unit with real releases and a real hub (U6-daemon) | A Linux x86_64 test machine with systemd, a hub with U6-hub, the installer of U28, two stable and two nightly daemon releases | Open |
@@ -13431,6 +13439,582 @@ Use an x86-64 Linux computer with KVM (the trials ran on framework), the disposa
 5. Change the daemon unit on the disk with no `systemctl daemon-reload`, then run `anima-daemon bootstrap`. Expected:
    it refuses the unit that changed on the disk (B4b).
 6. Write the results in the two records as a new run.
+
+## HT-NEW-mackeys — The keys of their own and the screen edges on the bundled RDP host of a Mac
+
+Status: Open. Task TRL-T8 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-013.
+
+What is built: the bundled RDP host of macOS (`crates/anima-rdp-host/mac_capture.m`) keeps the flags that macOS gives
+a key of its own (numeric pad, Help, Fn) and adds the modifiers to them. A move of the pointer at the left, the right
+or the bottom edge of the display gives a push of 4 points outward.
+
+What the gates did not cover: the host builds only on Apple Silicon, and nothing tests the events that macOS gets. The
+job `macos` only compiles it.
+
+Use a Mac with Apple Silicon that runs the bundled RDP host, two Spaces, and in System Settings, Desktop and Dock,
+"Automatically hide and show the Dock" on. Open a display session to it from Anima.
+
+1. Press Control+Right Arrow, then Control+Left Arrow. Expected: the Mac moves to the next Space, then back.
+2. Press Control+Up Arrow. Expected: Mission Control opens. Press Escape to close it.
+3. In TextEdit, type a line, then press Home, End, Shift+Option+Left Arrow and Forward Delete (Fn+Delete on a Mac
+   keyboard, Delete on a PC keyboard). Expected: each key does what it does on the Mac itself.
+4. Move the pointer slowly to the bottom edge of the session and keep it there. Expected: the Dock appears.
+5. Move the pointer to the left edge and to the right edge. Expected: nothing moves to a different display, and the
+   pointer stays on the edge.
+## HT-NEW-sleepprobe — After a real sleep the device link probes the hub at once (LNK-017)
+
+Status: Open. Task TRL-T2 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); LNK-017 of the
+[one-click plan](plans/one-click/one-click-plan.md).
+
+What is built: `link/sleep` sees a jump of the wall clock between two looks, each 2 seconds. A jump is more than 5
+seconds after the time of the next look, or more than 5 seconds back. After a jump the device link sends its keepalive
+to the hub at once (`link/devicelink/devicelink.go`). It connects again only when the hub does not answer. It writes no
+new line on the presence stream.
+
+What the gates did not cover: a real sleep of a real computer. The test moves an injected clock forward by one hour.
+
+1. On a laptop, start `anima-link device -state DIR` with a device that is joined to a test hub. Open the device list of
+   the hub in the client. Expected: the device shows "Direct" or "Relayed".
+2. Put the laptop to sleep for 10 minutes. Wake it, and start a timer. Expected: within 10 seconds of the wake the
+   device list shows the device as connected again, and `anima-link ctl -state DIR status` gives a path that is not
+   `none`. Without this change it can take up to 15 seconds and a new registration.
+3. Put the laptop to sleep, change the network while it sleeps (for example, from Wi-Fi to a phone hotspot), and wake
+   it. Expected: the device connects again in less than 30 seconds, and the hub shows no second device.
+
+## HT-NEW-displaywake — A remote display session wakes the display and keeps it on (TRL-003)
+
+Status: Open. Task TRL-T2 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-003.
+
+What is built: `link/display`. When the first bytes of the hub come on a stream to port 5900, port 3389 or the bundled
+RDP host, the device link wakes the display. On macOS it runs `caffeinate -u -t 2` at each session start and holds
+one `caffeinate -d -i -u -t 3600 -w <pid of anima-link>` while one or more display sessions are open; the link starts
+it again when its hour ends and stops it when the last display session closes. On Linux it holds one
+`systemd-inhibit --what=idle:sleep --mode=block` while a display session is open, and under Hyprland it runs
+`hyprctl dispatch dpms on` at each session start. A failed command goes to the log of the link and does not stop the
+session. `anima-link device -no-display-wake` turns this off. Windows is not built.
+
+What the gates did not cover: a real display, a real screen lock and the real programs. The tests use fake commands.
+
+1. On a Mac on the link, turn on Screen Sharing and open port 5900 (`anima-link ports -state DIR on 5900`). Let the
+   display go to sleep. From the client, open a VNC session to the Mac. Expected: the display of the Mac turns on, and
+   the session shows the screen (the lock screen when the Mac is locked).
+2. Unlock the Mac through the session, then do not move the pointer for 15 minutes, longer than the display sleep time
+   of the Mac. Expected: the display stays on while the session is open. `pmset -g assertions` shows the assertions
+   of `caffeinate`.
+3. Close the session. Expected: within a few seconds `pmset -g assertions` shows no assertion of `caffeinate` from
+   the link, and the display sleeps again after its normal time.
+4. Keep one session open for more than one hour. Expected: the display stays on after the hour.
+5. On a Linux computer with Hyprland and a VNC or RDP server on the link, let the display turn off (DPMS), then open a
+   session. Expected: the display turns on. While the session is open, `systemd-inhibit --list` shows "Anima link".
+   After the session closes, the entry is gone.
+6. Start the device link with `-no-display-wake` and do step 1 again. Expected: the display does not turn on by itself.
+7. Send a TCP check to port 5900 from the hub (a check of the port, no session). Expected: the display does not turn
+   on.
+
+## HT-NEW-wakeonlan — A device on the link wakes a sleeping computer of its local network (TRL-004, link side)
+
+Status: Open. Task TRL-T2 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-004. The part of
+the hub (the request and its screen) is a different task; until it is built, use the dial socket of the hub link.
+
+What is built: the dial socket of the hub link takes the line `wake <link address of the device> <mac>` and answers
+`ok`, `refused`, `not_connected`, `timeout` or `bad_request`. The device sends the magic packet to UDP port 9 of the
+broadcast address of each physical IPv4 interface, and to 255.255.255.255 on each such interface on Linux and macOS.
+It never sends through a loopback, tunnel, WireGuard, bridge, veth, Docker or link-local interface.
+`anima-link device -no-wake-on-lan` refuses each request.
+
+What the gates did not cover: a real network and a real sleeping computer. The tests use fake interfaces and a fake
+sender.
+
+1. On a wired network, turn on Wake-on-LAN in the firmware of computer A and write its MAC address in lower case, for
+   example `aa:bb:cc:dd:ee:ff`. Put computer A to sleep (S3) or turn it off (S5, where the firmware permits it).
+2. On computer B of the same network, run the device link joined to a test hub. On the hub, send the line
+   `wake <link address of B> <mac of A>` to the dial socket of the hub link (for example with `socat`). Expected: the
+   answer is `ok`, and computer A starts within 30 seconds.
+3. Run `tcpdump -i <interface> udp port 9` on computer B and do step 2 again. Expected: one packet of 102 bytes to the
+   broadcast address of the network, and one to 255.255.255.255, on the wired interface only. No packet on a Docker,
+   WireGuard or bridge interface of computer B.
+4. Start the device link of computer B with `-no-wake-on-lan` and do step 2 again. Expected: the answer is `refused`
+   and no packet leaves computer B.
+5. Stop the device link of computer B and do step 2 again. Expected: the answer is `not_connected` or `timeout`.
+
+## HT-NEW-linkbytes — The bytes of each device and the name of the relay region (LNK-019, TRL-002)
+
+Status: Open. Task TRL-T2 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); LNK-019 of the
+[one-click plan](plans/one-click/one-click-plan.md) and TRL-002.
+
+What is built: the hub link reads the bytes sent and received and the last handshake of each device from the Tailcat
+status and keeps totals by link address across reconnects (`link/traffic`). K1 `LinkDevice` gives `sentBytes`,
+`receivedBytes` and `lastHandshake`. The device row of the client shows "Traffic", `anima link devices` shows SENT and
+RECEIVED, the tool `anima_link_devices` gives the three fields, and `/metrics` gives `anima_link_device_path`,
+`anima_link_device_sent_bytes_total` and `anima_link_device_received_bytes_total` for each device of the hub whose host
+is a link address. The hub reads the name of its relay region from the relay map, so a relayed device shows that name
+and not the region code.
+
+What the gates did not cover: a real hub with its real relay map, real traffic over hours, and the screen.
+
+1. Join one device to a test hub and open a session to it for a few minutes (for example, copy a file of 100 MB over
+   SSH). Open the device list of the client. Expected: the row of the device shows "Traffic" with about 100 MB
+   received or sent, in binary units. `anima link devices` shows the same numbers in SENT and RECEIVED.
+2. Stop the device link for 2 minutes, start it again, and send 10 MB more. Expected: the totals grow by about 10 MB and
+   do not start again at zero.
+3. Add the device to the hub as a device whose host is its link address, then scrape `/metrics` with a read key.
+   Expected: the three link series show the device with `device_id`, `device_name` and `site`, and no label holds an
+   address.
+4. Block outbound UDP on the network of the device, so that its path is relayed. Expected: the device row says
+   "Relayed through" and the name of the region of the relay map (for example a city name), not a number.
+
+What is not built: the latency in `/metrics` (it needs a report of the device, see the report of TRL-T2).
+## HT-NEW-mousepace — Mouse moves on a slow link do not fall behind (TRL-007)
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-007.
+
+What is built: the client sends a mouse move only while the WebSocket of the session tunnel holds no bytes that wait
+to go out. Otherwise only the newest position waits, and it goes when the socket is empty
+(`apps/client/src/lib/sessions/tunnel/pacing/moves.ts`, put on the Guacamole tunnel in
+`apps/client/src/lib/sessions/tunnel/guacamole/tunnel.ts`). A change of a button or of the wheel, and each key, go at
+once, in order, after the newest position. Unit tests and a test of the real tunnel code with a fake socket prove the
+order and the wait.
+
+What the gates did not cover: a real slow link, where the send queue of the browser fills, and how the pointer feels.
+
+Use a link with a low upload rate, for example a phone hotspot with a weak signal, or a traffic shaper on the router
+that limits the upload of the client computer to about 1 Mbit/s.
+
+1. Open an RDP session to a device over that link. Move the pointer fast in circles for 5 s, then stop it. Expected:
+   the pointer on the device stops in about 1 s at the place of the local pointer; it does not go on along the old
+   path.
+2. Drag a window on the device for 3 s, then release the button. Expected: the window stops where the button was
+   released.
+3. Type a word while you move the mouse. Expected: each letter arrives once, in order.
+4. Do steps 1 to 3 again in a VNC session. Expected: the same results.
+
+## HT-NEW-sessionreconnect — A session connects again by itself after a real drop (RA-054, RA-060)
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-054, RA-060.
+
+What is built: after a drop that can be retried, an SSH, RDP or VNC tab that was ready connects again by itself
+(`apps/client/src/lib/sessions/view/reconnect/`). The first try waits 1.5 s after the drop and then 250 ms; the next
+tries wait 500 ms, 1 s, 2 s, 3.5 s and 5 s, then 5 s each, each spread by 20 %; after 10 tries the Reconnect button
+stays. Each try asks for a new ticket. A try waits while the page or the tab is hidden and while the system has no
+network; on a desktop, the `online` event and the page or the tab coming back start it at once. On a phone the try
+reads the link status of the phone each second (MOB-058 is not built). The hub socket waits with the same helper, each
+wait spread by 20 %. Tests with fake timers prove the steps, the limit, the rules and the triggers.
+
+What the gates did not cover: a real network that goes and comes back, a computer that sleeps, a real phone link.
+
+1. Open an RDP session from the web client on a laptop. Turn Wi-Fi off for 20 s, then on. Expected: the tab says
+   "Reconnecting…", then "Reconnecting: try N of 10" under the steps of each failed try; within about 5 s after
+   Wi-Fi is back, the session shows the desktop again with no press of a button.
+2. Do step 1 with an SSH session. Expected: a new shell opens by itself (the old shell is gone).
+3. With a session open, close the lid of the laptop for 1 minute, then open it. Expected: the session connects again
+   by itself within about 5 s after the desktop of the laptop shows.
+4. Turn Wi-Fi off and keep it off for 2 minutes. Expected: no try runs while the system is offline; when Wi-Fi is
+   on again, the next try starts at once.
+5. Drop the network while the tab of the session is not selected (another tab of the strip is), then bring the
+   network back. Expected: no try runs until you select the tab of the session again; then it connects.
+6. Stop the hub for 2 minutes while a session is open. Expected: after 10 tries the tab says "Not connected after 10
+   tries" and shows Reconnect; Reconnect works once the hub runs again.
+7. On a phone that joined a hub through the link, open a session, put the phone in flight mode for 20 s, then turn
+   flight mode off. Expected: the session connects again by itself after the link is back.
+
+## HT-NEW-openingwaits — The stages of a slow opening and Reconnect with no picture (TRL-006)
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-006.
+
+What is built: when a remote session waits 4 s at one stage, the line under the steps says which stage it waits for:
+"Still connecting to the hub", "Still waking <device>", "Still reaching <device>" or "Still waiting for the first
+picture" (`apps/client/src/lib/sessions/view/opening/`). 15 s after the gateway is ready with no picture, the tab says
+so and offers Reconnect, which ends the opening and starts a new one with a new ticket. The offer of the Low preset of
+RA-069 is not built: `NoPicture.svelte` has the snippet `presetOffer` for it. Component tests with a fake tunnel prove
+the texts and the times.
+
+What the gates did not cover: a real computer that sleeps, a real gateway that sends no picture.
+
+1. Put a computer that has Wake-on-LAN to sleep. Open an RDP session to it. Expected: after 4 s the line says "Still
+   waking <device>"; when the computer answers, the steps go on and the desktop shows.
+2. Open a session to a device that is off and cannot wake. Expected: after 4 s, "Still waking <device>" or "Still
+   reaching <device>"; the session then ends with its reason, as before.
+3. Open a VNC session to a macOS computer whose screen is locked with the display off. Expected: if no picture comes
+   15 s after the gateway step is done, the tab says that no picture came and shows Reconnect; Reconnect starts a new
+   opening.
+
+## HT-NEW-ownscreen — The desktop app asks before it shows its own screen (TRL-008)
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-008.
+
+What is built: before the first start of an RDP or VNC tab, the desktop app compares the address of the device with
+the address of this computer on the hub: its link address, else its VPN address (`currentComputerHost`). When they are
+the same, the tab says that the session shows the screen of this computer, as a mirror with no end, and connects only
+after "Connect anyway" (`apps/client/src/lib/sessions/view/own-screen/`). A device that the hub knows by a LAN address
+or a local name of this computer is not found. Tests with a fake check prove that nothing connects before the press.
+
+What the gates did not cover: the real shell of the desktop app and a real device record of this computer.
+
+1. In the desktop app on a computer that is a device of the hub (joined through the link or the VPN), open a VNC or
+   RDP session to this computer. Expected: the tab says "<device> is this computer" and does not connect; "Connect
+   anyway" starts the session.
+2. Open a session to a different device. Expected: it connects at once, with no question.
+3. Open a session to this computer in the web client. Expected: no question (the web client cannot read the computer).
+
+## HT-NEW-copydetails — "Copy details" in the end panel (TRL-009)
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-009.
+
+What is built: the end panel of a session has "Copy details". It copies fixed text: the version of the client, the
+protocol, the gateway, the path and the relay, the numbers of RA-067, the reason of the end and the time
+(`apps/client/src/lib/sessions/view/details/`). Until the work of RA-067 gives them, the gateway, the path and the
+numbers read "Unknown" or "Not measured". A test proves that the text holds no address, key, token or session text.
+"Copy details" beside the line of RA-067 is not built: that line is not built yet.
+
+What the gates did not cover: the clipboard of a real browser and of the desktop app.
+
+1. End an RDP session, then select "Copy details" and paste the text in a text editor. Expected: the button says
+   "Copied"; the text has the lines Client, Protocol, Gateway, Path, the numbers, End, Opened and Time, and no IP
+   address, host name, key or token.
+2. Do step 1 in the desktop app and in the web client in Safari. Expected: the same text; if the browser refuses the
+   clipboard, the button says "Could not copy".
+
+## HT-NEW-sidebuttons — The Back and Forward buttons of a mouse do not end a session
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
+session (TailRemote `909ceca`); D-8. Sending these buttons to the device is RA-071 and is not built.
+
+What is built: over the pane of an RDP or VNC session, the client stops the default action of `mousedown`, `mouseup`
+and `auxclick` for buttons 3 and 4, so the browser or the web view does not go back or forward a page
+(`keepSideButtons` in `apps/client/src/lib/sessions/tunnel/guacamole/input.ts`, put on the pane in
+`apps/client/src/lib/sessions/view/remote/pane.ts`). A component test proves that the events are cancelled.
+
+What the gates did not cover: a real mouse with side buttons, and what each browser and web view does with them.
+
+1. With a mouse that has Back and Forward buttons, open an RDP session in the web client in Chrome. Press Back over
+   the display, then Forward. Expected: the page stays, and the session stays open.
+2. Do step 1 in Firefox, in Safari, and in the desktop app on macOS and on Linux. Expected: the same result.
+
+## HT-NEW-inputmethod — Keys reach the device while an input method is on
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
+session (TailRemote `df80a73`); D-8.
+
+What is built: Guacamole.Keyboard 1.5.5 drops each key-down with `keyCode` 229, which a browser gives while an input
+method of the computer holds the key. The pane of an RDP or VNC session then sends the physical key itself, from
+`KeyboardEvent.code`: letters (capitals with Shift or Caps Lock), digits, the signs of the main block as on a US
+layout without Shift, Space, Enter, Backspace, Tab, Escape, Delete, Insert, Home, End, Page Up, Page Down and the
+arrows; and the release at its key-up (`apps/client/src/lib/sessions/tunnel/input-method/keys.ts`,
+`paneKeyboard` in `apps/client/src/lib/sessions/tunnel/guacamole/input.ts`). The input method of the device then
+makes the text. Other keys stay with the input method of the computer. Component tests with key-downs of `keyCode`
+229 prove the keys and their releases.
+
+What the gates did not cover: real input methods, which differ in each operating system and browser.
+
+1. On macOS, turn on the Japanese input method (Romaji). Open an RDP session to a Windows device in the web client in
+   Chrome, and open Notepad on the device. Type `konnichiha` and Enter. Expected: the letters reach the device (with
+   the Japanese input method of the device on, it makes the text there).
+2. Do step 1 in Safari and in the desktop app. Expected: the same result.
+3. On Windows, turn on the Microsoft IME (Japanese or Chinese Pinyin) and do step 1 in Edge. Expected: the same
+   result.
+4. With the input method on, type digits, Backspace and the arrows. Expected: each key works on the device once.
+5. Turn the input method off and type. Expected: typing works as before, each letter once.
+
+## HT-NEW-devicepaste — A paste in the session keeps the device's own clipboard
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
+session (TailRemote `web/transfer-clipboard.js`); RA-005.
+
+What is built: when the text to paste (from the paste shortcut or "Paste" in the Keys menu) is the last text that the
+device copied and that the system clipboard took, the client sends only the paste keys, so the device pastes its own
+clipboard, with its formatting. Any other text goes to the device first, as before
+(`apps/client/src/lib/sessions/view/clipboard/remote.ts`). A different line end (CR LF for LF) counts as the same
+text. Component tests prove which instructions go.
+
+What the gates did not cover: formatted text and the clipboards of real operating systems.
+
+1. In an RDP session to a Windows device with copy and paste on, copy a bold word in WordPad, then paste it into
+   WordPad with Ctrl+V. Expected: the pasted word is bold.
+2. Copy two lines of text in Notepad on the device and paste them in Notepad. Expected: two lines, the same text.
+3. Copy text in an editor on the client computer, then paste it in the session. Expected: that text arrives, as before.
+4. Do step 1 in a VNC session to a macOS computer (TextEdit, Command+V). Expected: the pasted word is bold.
+
+## HT-NEW-rdpsmallest — An RDP session in a small pane has room for its windows
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
+session (TailRemote `49c3ec6`); RA-004, D-5.
+
+What is built: an RDP session asks for at least 640 × 600 device pixels. A smaller pane asks for a larger size of the
+same shape (at most 8192 on each side), and the display shrinks to fit the pane (`atLeast` and `RDP_SMALLEST` in
+`apps/client/src/lib/sessions/view/display.ts`, `displayScale` in `apps/client/src/lib/sessions/view/remote/fit.ts`).
+A pane of 640 × 600 or more works as before: one remote pixel for each device pixel. Tests prove the sizes and the
+scale.
+
+What the gates did not cover: real RDP servers and how a shrunk desktop looks.
+
+1. Open an RDP session to a Windows device in a window of about 400 × 300 CSS pixels (at a device pixel ratio of 1).
+   Expected: the desktop of the device has the shape of the pane, it is shrunk to fit with no part cut off, and the
+   Start menu opens in full.
+2. Do step 1 with an xrdp device (Linux). Expected: the same result.
+3. Make the window large again. Expected: the desktop follows the pane and is sharp, one remote pixel for each device
+   pixel.
+
+## HT-NEW-onewindow — A display session is open in one tab or window of the web client
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
+session (TailRemote `web/session.js`); RA-060.
+
+What is built: in the web client, a tab that opens an RDP or VNC session says so to the other tabs and windows of the
+same hub address (a `BroadcastChannel`). An older tab or window that holds the same session of the same device ends
+it with "Open in another window." and starts no automatic try; Reconnect there takes the session back
+(`apps/client/src/lib/sessions/view/windows/claims.ts`, `release` in
+`apps/client/src/lib/sessions/view/session.svelte.ts`). A view-only tab does not take part. The desktop app does not
+take part: it has one window for each session. Component tests with a fake channel prove the messages and the end.
+
+What the gates did not cover: real tabs and windows of a browser.
+
+1. In Chrome, open the web client and open an RDP session to a device. Open the web client in a second tab and open
+   the same session there. Expected: the first tab shows "Open in another window." and no "Reconnecting" line; the
+   second tab shows the desktop.
+2. In the first tab, click Reconnect. Expected: the first tab shows the desktop, and the second tab shows "Open in
+   another window."
+3. Open a VNC session to a different device in the second tab. Expected: the RDP session in the first tab stays open.
+4. Do steps 1 and 2 in Safari and Firefox. Expected: the same results.
+## HT-NEW-gatewaylab — The gateway lab runs on a machine of GitHub (TRL-T6, RA-076)
+
+Status: Open. Task TRL-T6 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-076, and RA-061
+for a report only. The [record of the gateway lab](research/gateway-lab.md) has the results of the run on a computer.
+
+What is built: the workflow `gateway-lab` (`.github/workflows/gateway-lab.yml`), the container images of the lab
+(`crates/anima-gateway/tests/lab/`) and the tests (`crates/anima-gateway/tests/it/lab/`).
+
+What the gates did not cover: the gates skip each test that needs the servers. The lab ran on one Linux computer with
+Docker on 2026-12-18. It did not run on a machine of GitHub, so the time of the job there and the numbers of the bench
+there are not known.
+
+1. In GitHub, open Actions, then the workflow `gateway-lab`. Select "Run workflow" for the branch that holds TRL-T6
+   (or for `dev` after the merge). Expected: the job `lab` builds the three images and runs the tests in less than 60
+   minutes.
+2. Read the result of each test in the log of the step "Build the servers of the lab, start them and run the tests of
+   the lab". Expected: each test passes, but `lab::desktop::follows_a_resize::tigervnc` and
+   `lab::desktop::follows_a_resize::tigervnc_1_15` fail with "the device sent what its protocol does not allow" until
+   the defect that the record names is corrected.
+3. Open the summary of the run. Expected: one line of JSON for each measurement, and the artifact
+   `gateway-lab-results`. The numbers of the bench are near the numbers of the record (the same order of size).
+4. Push a commit that changes only a file in `docs/` to a work branch. Expected: the workflow does not start. Push a
+   commit that changes a file in `crates/anima-gateway/`. Expected: the workflow starts.
+## HT-NEW-linkwake — A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004)
+
+Status: Open. Task TRL-T3 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-004, RA-031,
+RA-075 (R-911).
+
+What is built: before the wake relay, the hub asks up to 3 devices that are on the link now (seen in the last 45 s),
+that are not the device, and whose reported interfaces share a local IPv4 network with the reported interfaces of the
+device. It writes `wake <link address> <mac>` to the dial socket of `anima-link` and reads one word
+(`crates/hub/src/fleet/sessions/wake/link.rs`, `crates/hub/src/fleet/targets/reached.rs`). `wakeDevice`,
+`startSession`, `anima device wake`, `anima_device_wake` and the Wake button say which device sent the packet and
+which way.
+
+What the gates did not cover: a real `anima-link` that sends the packet from the device of the link, a real LAN, a
+real computer that wakes, and an older device link that does not know `wake`. The tests use a fake control socket and
+a fake dial socket.
+
+Use computer A and computer B on one LAN, both with the daemon and on the link. B sleeps and has Wake-on-LAN on in
+its firmware and its operating system. Give the site of B no wake relay.
+
+1. Open the device B in the client. Expected: the MAC address setting has the MAC address of B and the line
+   "Reported by this device's daemon." (or the address that you typed and "Typed in these settings.").
+2. Put B to sleep. Wait until B is Down. Select Wake. Expected: B wakes in less than one minute, and the status line
+   says "Wake sent via A, a device of the link."
+3. Run `anima device wake B` with B asleep. Expected: B wakes, and the output has the lines "Sent by A" and "Through a
+   device of the link on the same network". The event of B says "Sent a Wake-on-LAN packet through A, a device of the
+   link on the same network." and holds no MAC address.
+4. Stop `anima-link` on A and wait one minute. Put B to sleep and select Wake. Expected: the hub does not ask A, because A is not on the
+   link. No packet is sent, and the hub says that the site has no wake relay.
+5. Start `anima-link` on A with an older release that does not know `wake`. Put B to sleep and select Wake.
+   Expected: after at most 15 s the hub goes on to the wake relay of the site (or says that there is none), and B
+   stays asleep unless the relay sends.
+6. Run `anima ssh B` with B asleep. Expected: the note says that A, a device of the link on its network, sent a wake
+   packet, and the session opens when B is awake.
+
+## HT-NEW-reportedmac — The MAC address filled from the daemon on a real Mac and on real Linux (RA-075)
+
+Status: Open. Task TRL-T3 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-075, RA-031,
+K8 `networkInterfaces` (R-911).
+
+What is built: each minute the daemon reads its network interfaces (Linux: `/sys/class/net`, `/proc/net/route` and
+`ip -4 -o addr show`; macOS: `ifconfig`, `networksetup -listallhardwareports` and `route -n get default`) and pushes
+them when they change (`crates/daemon/src/readers/network.rs`, `crates/daemon-core/src/readings/network/`). The hub
+keeps the last report and fills an empty MAC address from the wired interface with the default route. It never
+changes a typed MAC address.
+
+What the gates did not cover: the output of the real programs on a real Mac and a real Linux computer, a Wi-Fi
+interface with a private (randomized) address, a USB Ethernet adapter, and a Docker bridge. The tests use recorded
+output.
+
+1. On a Linux computer with a wired connection and a device with no MAC address in Anima, start the daemon of this
+   branch. Wait two minutes. Expected: the device has the MAC address of the wired interface that has the default
+   route (compare with `ip link`), the client says "Reported by this device's daemon.", and one Info event says that
+   the MAC address was taken from the network interfaces. `anima device get` shows "Wake-on-LAN <mac> (reported)".
+2. Do step 1 on a Mac with Ethernet (built-in or a USB adapter). Expected: the same result, with the MAC address of the
+   Ethernet port that has the default route (compare with `networksetup -getmacaddress <port>`).
+3. On a Mac or a Linux computer that has only Wi-Fi with a private address, start the daemon. Expected: the MAC address
+   stays empty.
+4. Type a different MAC address in the settings of a device of step 1. Wait two minutes. Expected: the typed address
+   stays, and the client says "Typed in these settings."
+5. Read the logs of the daemon and of the hub (`journalctl`, the hub's log). Expected: no MAC address is in a log line.
+
+## HT-NEW-relayfanout — The wake relay sends to the broadcast address of each of its networks (RA-075)
+
+Status: Open. Task TRL-T3 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-075, RA-031
+(R-911).
+
+What is built: the hub reads the IPv4 networks of the wake relay over SSH (`ip -4 -o addr show` on Linux, `ifconfig`
+on macOS). It runs `wakeonlan -i <broadcast> <mac>` once for each local network (at most 8, with no Docker network
+and no VPN network), each with a limit of 10 s. With no network, it runs `wakeonlan <mac>` once
+(`crates/hub/src/fleet/sessions/wake/relay.rs`).
+
+What the gates did not cover: a real relay with two networks, the real `wakeonlan`, and a device that wakes only on the
+second network. The tests use a fake SSH server.
+
+Use a Linux wake relay with Ethernet on network 1 and Wi-Fi on network 2, Docker installed, and a device B that sleeps
+on network 2.
+
+1. Put B to sleep and select Wake. Expected: B wakes, and the status line says "Wake sent via <relay>, the wake
+   relay."
+2. On the relay, run `sudo tcpdump -ni any udp port 9` during step 1. Expected: one packet to the broadcast address of
+   network 1 and one to that of network 2, and none to the Docker network or the VPN.
+3. Do step 1 with a Mac as the wake relay (with `wakeonlan` installed). Expected: the same result.
+4. Read the events and the hub's log. Expected: no broadcast address and no MAC address is in them.
+## HT-NEW-sessionquality — The quality numbers of a session on a direct and on a relayed path (RA-067, TRL-005)
+
+Status: Open. Task TRL-T4 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-067, CMD-043,
+MCP-057, TRL-005.
+
+What is built: the client measures the round trip to the hub from its pings, the frames, the dropped frames and the
+bytes, and sends one report each second to the hub (K4 Section 4). Anima's gateway sends its round trip and the
+drawing lag from the answers to `sync`. The hub gives the newest numbers and the path of a live session in
+`Session.quality`, and the mean of each number of an ended session. The desktop bar of a remote session has the
+button "Quality" with each number and its source, and one line that names the slow part. A relayed session shows
+the notice "This session goes through the relay <name> and can be slow." with "What to check".
+`anima session list` has the column QUALITY, and `anima session list --watch --json` gives one line each two
+seconds for each live session.
+
+What the gates did not cover: a real network, a real relay, a real device and the window of the client. The tests
+use a fake tunnel, a fake clock and fixed answers of the hub. The round trip to the device is always Unknown: the
+latency of LNK-019 is not on this branch.
+
+Use a hub with Anima's gateway, one device on the link that the hub reaches directly, and one device whose path is
+relayed (for example, a device behind a strict NAT, or with UDP blocked by its firewall).
+
+1. Open a remote desktop session to the direct device on a computer with a window. Select "Quality" in the bar.
+   Expected: after 2 s, "Round trip to the hub" and "Round trip of the frames" show a number in ms, "Frames" shows
+   a number in fps, "Received" shows a rate, and "Path" shows "Direct". Each number names its source. The first
+   line says "No part is slow" on a calm network.
+2. Move windows on the device for 10 s. Expected: "Frames" and "Received" go up; "Dropped frames" stays near 0.
+3. Run `anima session list` on a different computer. Expected: the column QUALITY of the live session shows the
+   same numbers to within one second, and "direct on the link".
+4. Run `anima session list --watch --json` for 10 s, then stop it with Control-C. Expected: one JSON line each two
+   seconds, each with `quality.hubRoundTripMs`.
+5. Close the session. Run `anima session list --all`. Expected: the ended session shows "mean:" and the mean of
+   each number, with no path.
+6. Open a session to the relayed device. Expected: the bar shows the notice with the name of the relay, or "a
+   relay" when the link gives no name. "What to check" lists the range fd41:4e49:4d41::/48 for a device on the
+   link, or 100.64.0.0/10 and fd7a:115c:a1e0::/48 for a device on the VPN. "Path" in "Quality" shows "Relayed
+   through <name>". Compare the round trip with step 1: write both numbers in this entry.
+7. Close the notice. Expected: it does not come back in this session. Disconnect and reconnect. Expected: the
+   notice comes back once in the new session.
+8. Open a session to a device on a hub with guacd. Expected: "Round trip of the frames" and "Drawing lag" show
+   Unknown; the other numbers show.
+
+## HT-NEW-unstablenotice — The notice "connection unstable" on a real slow network (RA-070)
+
+Status: Open. Task TRL-T4 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-070.
+
+What is built: after 5 s of warm-up, 4 bad seconds in a row show the notice "The connection is unstable. The
+session stays open." once in a session. A bad second has a round trip to the hub of 220 ms or more, or 5 or more
+dropped frames. The session stays open.
+
+What the gates did not cover: a real slow network and the window of the client. The tests use fixed reports of
+each second.
+
+Use a Linux computer as the client, with `tc` of iproute2, and a hub with Anima's gateway.
+
+1. Open a remote desktop session. Wait 10 s. Expected: no notice.
+2. Add a delay on the client: `sudo tc qdisc add dev <interface> root netem delay 250ms` (the round trip grows by
+   about 250 ms). Expected: after about 4 s the bar shows the notice, and the session stays open.
+3. Close the notice. Keep the delay for 30 s. Expected: the notice does not come back in this session.
+4. Remove the delay: `sudo tc qdisc del dev <interface> root`. Expected: the session continues with no notice.
+
+## HT-NEW-qualitypreset — The quality presets of a device, and Low during a session (RA-069, RA-070)
+
+Status: Open. Task TRL-T4 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-069, RA-070.
+
+What is built: each device has a quality preset (`Device.qualityPreset`: LOW, BALANCED, SHARP, LOSSLESS), set with
+`anima device update --quality-preset` or the MCP tool `anima_device_update`. The hub sends the preset to Anima's
+gateway (`quality-preset`) and the RDP effects, `force-lossless`, `color-depth` and `dpi` to guacd (K4 Section 3).
+Anima's gateway uses JPEG at quality 40 (Low), 80 (Balanced) or 92 (Sharp), PNG only for Lossless, and at most
+15 frames each second for Low. The client sends `preset` to change the preset of an open session (K4 Section 4),
+from the button "Use Low" of the notice "connection unstable".
+
+What the gates did not cover: a real RDP or VNC device, the window of the client, and guacd. The tests check the
+connect values, the JPEG bytes of a test picture and that a session takes `preset` and goes on.
+
+Use a hub with Anima's gateway, a Windows device with RDP and a device with VNC; for step 5, a hub with guacd.
+
+1. Run `anima device update <device> --quality-preset low`, then `anima device get <device>`. Expected: the row
+   "Quality" says `low`.
+2. Open a remote desktop session to the Windows device. Expected: no wallpaper, no theme (Windows Basic look), and
+   text without font smoothing. "Quality" in the bar shows fewer bytes each second than with Balanced for the same
+   moving window, and at most 15 frames each second.
+3. Set the preset to `lossless` and open a new session. Expected: the wallpaper, the theme and smooth fonts; a photo
+   on the device is exact, with no JPEG blocks.
+4. Set the preset to `balanced`. Open a session on a network that is slow (see HT-NEW-unstablenotice, step 2) until
+   the notice "connection unstable" shows. Select "Use Low". Expected: the session stays open, the next pictures
+   are coarser, "Received" in "Quality" goes down, and the notice does not come back in this session. The device's
+   preset is still `balanced` in `anima device get`.
+5. On a hub with guacd, set the preset to `low` and open an RDP session. Expected: 16-bit colour and the effects of
+   step 2; the Windows display scale is 100 %. The notice "connection unstable" does not offer "Use Low".
+## HT-NEW-heldkeys — No key stays down on the device after a session drops (RA-061)
+
+Status: Open. Task TRL-T9 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-061, R-NEW-trlbuildall.
+
+What is built: the relay of the hub records each key and each button that the client sends as down, and before it
+closes its connection to the gateway, for any reason, it sends their releases and then `disconnect`
+(`crates/hub/src/fleet/sessions/tunnel/relay/held.rs`, K4 Section 5). The client gives the keyboard a new record of
+the modifiers when the pane stops listening, so the next key after a reconnect or after the tab comes back sends
+the modifiers that are down again (`apps/client/src/lib/sessions/tunnel/guacamole/input.ts`).
+
+What the gates did not cover: a real device, a real phone and a real drop of the network. The tests use a fake
+guacd and a client that drops its socket.
+
+Use a Linux device with xrdp and a Linux device with x11vnc (the lab of RA-076 found that both keep a key down
+after a connection closes), a phone with the client, and a computer with the desktop client.
+
+1. On the phone, open a remote desktop session to the xrdp device and open a text editor there. Hold Shift on the
+   keyboard of the phone and turn on flight mode while you hold it. Wait until the session ends. Expected: on the
+   device, from a second session or at its own keyboard, letters you type are lower case.
+2. Do step 1 again with the x11vnc device. Expected: the same.
+3. On the computer, open a session to the xrdp device. Press the left mouse button on the title of a window, hold
+   it, and pull the network cable or turn off Wi-Fi. Wait until the session ends. Expected: on the device, the
+   window does not follow the pointer, and a click selects text as usual.
+4. On the computer, open a session. Hold Shift, switch to a different browser tab and back while you hold it, then
+   press Enter in a text editor of the device. Expected: the device gets Shift+Enter (for example, a line break in a
+   chat field that sends on Enter).
+
+## HT-NEW-relayqueue — The relay of the VPN keeps a burst of a remote screen (TRL-T10, OD-TRL2)
+
+Status: Open. Task TRL-T10 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); R-NEW-trlbuildall.
+
+What is built: `deploy/headscale/compose.yaml` sets `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024`. The relay of
+Headscale then keeps 1024 packets for each client in place of 32 before it drops a packet.
+
+What the gates did not cover: the VPS, a relayed path and a remote display. The tests read only the compose file.
+
+Do these steps only after the operator said yes to the change of the VPS in chat (VPS-005).
+
+1. On the VPS, in `/opt/anima/headscale`, run `sudo docker compose up -d` and then
+   `sudo docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$(sudo docker compose ps -q headscale)" | grep SEND_QUEUE`
+   (the image has no shell, so `exec printenv` does not work). Expected: `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024`.
+2. Run `sudo docker compose ps`. Expected: the service is `healthy` within 1 minute.
+3. On two devices whose path is "Relayed" (block UDP between them), open a remote desktop session and play a video
+   on the device in full screen for 1 minute. Expected: "Quality" in the session bar shows no lost frames that come
+   from the relay, and the picture does not stop for more than 1 second.
 
 ## HT-473 — The cloud places of a catalogue application with a real Anima.ing account (H195, H196)
 

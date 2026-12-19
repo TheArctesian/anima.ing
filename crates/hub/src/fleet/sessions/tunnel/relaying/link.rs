@@ -17,7 +17,7 @@ use zeroize::Zeroizing;
 use super::{
     super::{
         ending::{Cause, End, GATEWAY_LOST},
-        gateway::tunnel_opened,
+        gateway::{gateway_lag, tunnel_opened},
         guacd::{ConnectionId, READ_BYTES},
         opening::Opened,
         relay::{ClientStep, GatewayStep, Relay},
@@ -38,7 +38,11 @@ pub(super) async fn relay(
         connected,
         policy,
         carried: _carried,
+        link_address,
     } = opened;
+    if let Some(address) = link_address {
+        tunnel.through_link(address);
+    }
     let now = Instant::now();
     let mut link = Link {
         client,
@@ -153,9 +157,14 @@ impl Link<'_> {
             let ended = match self.relay.on_client(instruction) {
                 ClientStep::Forward(instruction) => self.forward(&instruction).await.err(),
                 ClientStep::Reply(instruction) => self.tell_client(&instruction).await.err(),
+                ClientStep::Report(report) => {
+                    self.tunnel.hear_client(report);
+                    None
+                }
                 ClientStep::Drop => None,
                 ClientStep::End { forward, cause } => {
                     if let Some(instruction) = forward {
+                        self.release_held().await;
                         self.told_gateway = self.forward(&instruction).await.is_ok();
                     }
                     Some(cause.into())
@@ -184,6 +193,9 @@ impl Link<'_> {
         for instruction in instructions {
             match self.relay.on_gateway(instruction) {
                 GatewayStep::Forward(instruction) => {
+                    if let Some(lag) = gateway_lag(&instruction) {
+                        self.tunnel.hear_gateway(lag);
+                    }
                     if let Err(end) = self.tell_client(&instruction).await {
                         return Some(end);
                     }
@@ -216,16 +228,30 @@ impl Link<'_> {
         write_gateway(&mut self.gateway, wire.as_bytes(), self.tunnel, wait).await
     }
 
+    /// The release of each key and button that is down goes before the client's `disconnect`
+    /// (RA-061, K4 Section 5).
+    async fn release_held(&mut self) {
+        for release in self.relay.releases() {
+            if self.forward(&release).await.is_err() {
+                return;
+            }
+        }
+    }
+
     async fn close(self, cause: Cause) {
         let Self {
             client,
             gateway,
             told_gateway,
+            mut relay,
             ..
         } = self;
+        // For any other end the releases go before the hub's own `disconnect` (RA-061).
+        let releases: Zeroizing<String> =
+            Zeroizing::new(relay.releases().iter().map(encode).collect());
         let gateway = async move {
             if !told_gateway {
-                leave_gateway(gateway).await;
+                leave_gateway(gateway, releases.as_bytes()).await;
             }
         };
         tokio::join!(gateway, close(client, None, cause));

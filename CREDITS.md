@@ -15,6 +15,7 @@ lock files of each package. This page is a thank-you on top of them, not a repla
 | [Unsloth](https://github.com/unslothai/unsloth) | The design of the model screens, and the idea to move part of a model to system memory, from its offload planner. |
 | [ServerOS](https://github.com/serveroshq/panel) | Ideas for the first read-only scan of a server. Ideas only, no code. |
 | [TailRemote](https://github.com/LewisOrton/tailremote) | How a remote screen stays fast and reachable over a mesh network: reconnect with back-off, the relayed path shown with what to check, the notice of a weak network, the display woken at each connection, Wake-on-LAN through a peer on the same network, and its test bench of slow networks. Ideas only, no code. |
+| [Warpgate](https://github.com/warp-tech/warpgate) and [OpenScreens](https://github.com/burakgon/OpenScreens) | The container images of the gateway lab: xrdp and TigerVNC from Warpgate, and x11vnc, wayvnc and the security set-ups of TigerVNC from OpenScreens. Test files only; Anima does not ship them. Notice: [NOTICE](crates/anima-gateway/tests/lab/NOTICE). |
 | [Portainer](https://github.com/portainer/portainer) and [Dokploy](https://github.com/Dokploy/dokploy) | How to run containers and Compose files on a machine, and how to show them. |
 | [Proxmox VE](https://www.proxmox.com) | How a machine that is a server should behave. |
 | [Open WebUI](https://github.com/open-webui/open-webui) | The list of chat functions that the Chat screen measures itself against. |

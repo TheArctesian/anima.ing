@@ -3,7 +3,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { SvelteURL } from 'svelte/reactivity';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createHub, NO_HUB_ADDRESS, type Hub } from '$lib/hub/hub';
-import { acknowledge, FakeSocket, FAKE_WEBSOCKET, FIRST_RETRY_MS, settle } from '$lib/hub/socket/fake';
+import { acknowledge, FakeSocket, FAKE_WEBSOCKET, FIRST_RETRY_MS, settle, STEP } from '$lib/hub/socket/fake';
 import MobileCode from './MobileCode.svelte';
 import type { ThreadEntry, ThreadSnapshot } from './api';
 
@@ -51,6 +51,7 @@ async function open(
     address: NO_HUB_ADDRESS,
     token: () => Promise.resolve(token),
     WebSocket: FAKE_WEBSOCKET,
+    random: STEP,
     fetch: (_url, init) => {
       const { query, variables } = JSON.parse(String(init?.body)) as { query: string; variables: { id?: string; thread?: string } };
       if (query.startsWith('query DeviceHosts')) {

@@ -59,7 +59,7 @@ impl SecretTool {
                  at its last report. No field holds a value. `key` is null for an unknown \
                  name.",
             )
-            .returns(&[("key", "object", "The key with no value, or null.")]),
+            .returns_nullable("key", "object", "The key with no value, or null."),
         }
     }
 

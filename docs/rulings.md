@@ -9893,6 +9893,25 @@ Thus:
    Each item that it finds is built or gets a row.
 5. TailRemote is in [CREDITS.md](../CREDITS.md): ideas only, no code, because its licence is AGPL-3.0.
 
+## R-NEW-trldetails — The details of the connection lessons, and the reason of the session limit
+
+Operator, 2026-12-19, first-hand in a coding session. The session put OD-TRL1 of
+[connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) to the operator: the details of the contracts and
+of the behaviour that the tasks TRL-T2 to TRL-T6 chose themselves under R-911. It also gave a fault that the review of
+TRL-T8 found: the automatic reconnect of RA-054 tried each CONFLICT of `startSession` again, and a CONFLICT also says
+that no certificate or host key is accepted, so the question of trust came about 34 seconds late. Option A was: approve
+the details, and let the hub give the session limit a reason of its own. The operator answered "a".
+
+Thus:
+
+1. The details are approved as built: the bytes and the last handshake of each link device in K1 and on `/metrics`,
+   and the name of the relay region (LNK-019, TRL-002); the source of the MAC address, the wake route and the reason
+   that no wake packet was sent, with at most 3 senders, a wait of 45 seconds and 8 relays (RA-075, TRL-004); the
+   four quality presets and the quality numbers of a session (RA-067, RA-069); the 10 tries and the back-off of the
+   reconnect (RA-054); and the lab workflow on each push that changes the gateway and once each week (RA-076).
+2. `startSession` at the session limit of RA-036 gives `extensions.reason` `SESSION_LIMIT` (K4 Section 1). The
+   automatic reconnect tries a refused start again only for this reason; each other CONFLICT stops the tries (RA-054).
+   This changes K4 and the text of RA-054 (CON-001).
 ## R-912 — Catalogue applications that no machine can run: your hardware, then a connected cloud, then Anima Cloud
 
 Operator, 2026-12-18, first-hand in a coding session about applications that use language models in the catalogue.
@@ -9959,6 +9978,27 @@ Thus:
    It goes on when the setting is on again, and the operator can stop it or roll it back.
 4. The session builds items 1 and 3 (tasks U7 and U8) and merges them into `dev` when their gates pass.
 
+## R-NEW-trlbuildall — Held keys now, the relay queue of the VPN, and no small questions
+
+Operator, 2026-12-19, first-hand in a coding session. The session asked OD-TRL3 of
+[connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) as a table: build RA-061 now (A), later (B), or in
+the client only (C). The operator wrote: "A, i don't want to be making this granular of decisions just build it all
+out".
+
+Thus:
+
+1. OD-TRL3 is decided: A. Task TRL-T9 builds RA-061 now. The relay of the hub records each key and each button that
+   is down and releases them before it closes its connection to the gateway, for any reason. This changes K4
+   Sections 4 and 5 (CON-001). The client also sends the state of the modifiers again after a reconnect and after
+   the tab goes to the back, because the keyboard of Guacamole 1.5.5 keeps its record of the modifiers after a
+   reset.
+2. OD-TRL2 is decided as it proposes: task TRL-T10 adds the one variable
+   `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024` to `deploy/headscale/compose.yaml`, with a test that permits only
+   it. The change of the VPS still needs a yes of the operator in chat (VPS-005).
+3. For the rest of this plan, the session chooses each small detail of a contract or of the behaviour itself, as the
+   plan or its review recommends, and records it. It lists each such choice in its report, so that the operator can
+   refuse one. It still asks before a deploy, a change of a server, the VPS or Headscale, a push to `main`, and new
+   scope.
 ## R-915 — The first wave of applications that use language models in the catalogue
 
 Operator, 2026-12-18 and 2026-12-19, first-hand in a coding session about the catalogue. On 2026-12-18 the operator
