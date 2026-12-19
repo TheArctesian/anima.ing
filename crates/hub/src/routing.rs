@@ -277,6 +277,7 @@ pub fn exposition(db: PgPool, clock: Arc<dyn clock::Clock>, link: Option<PathBuf
 
 /// Reads the path and the bytes of each link address from the hub link at `control`, for the
 /// link families of `/metrics` (LNK-019): the checks do not read the link themselves.
+#[must_use]
 pub fn link_counts(control: PathBuf) -> fleet::checks::LinkCounts {
     use fleet::{
         checks::{CountedPath, LinkCount},
