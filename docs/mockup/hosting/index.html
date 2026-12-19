@@ -1446,13 +1446,23 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           <span class="sec">This generated recipe requires a person to confirm the image digest.</span>
           <button class="btn sm primary dim" type="button" aria-disabled="true">Install on nas</button>
         </div>
-        <div class="pane-head" style="min-height: var(--space-8)"><b style="color: var(--text)">Docker and published-port fit</b></div>
+        <div class="pane-head" style="min-height: var(--space-8)"><b style="color: var(--text)">Fit on your machines</b></div>
         <ul>
-          <li class="fitrow"><b class="mono">pop-os</b><span class="sec">Docker answered, and no container of the machine uses a port of the entry.</span><span class="tag up">Can run</span></li>
+          <li class="fitrow"><b class="mono">pop-os</b><span class="sec">The entry needs 2048 MiB of memory. The machine has 1024 MiB.</span><span class="tag down">Too little memory</span></li>
           <li class="fitrow"><b class="mono">nas</b><span class="sec">Port 5432/tcp is in use by the container postgres.</span><span class="tag down">Port in use</span></li>
           <li class="fitrow"><b class="mono">atlas</b><span class="sec">Docker was not read: the device's SSH user finds no docker command in PATH.</span><span class="tag down">Not read</span></li>
           <li class="fitrow"><b class="mono">mini</b><span class="sec">The machine is offline, so the hub cannot read it.</span><span class="tag">Offline</span></li>
         </ul>
+        <div class="pane-head" style="min-height: var(--space-8)"><b style="color: var(--text)">Run in the cloud</b><button class="btn sm ghost" type="button">Refresh</button></div>
+        <ul>
+          <li class="fitrow"><b>Your hardware</b><span class="sec mono">home · 4 CPU · 8 GiB memory · 120 GiB disk</span><span class="tag">Price unknown</span></li>
+          <li class="fitrow"><b>Connected cloud</b><span class="sec mono">fsn1 · 2 CPU · 4 GiB memory · 40 GiB disk</span><span class="tag">USD 6.49/month estimated</span></li>
+          <li class="fitrow"><b>Anima Cloud</b><span class="sec mono">sea · 2 CPU · 4 GiB memory · 80 GiB disk</span><span class="tag">USD 12.00/month estimated</span></li>
+        </ul>
+        <div class="acts" style="padding: var(--space-4)">
+          <button class="btn sm dim" type="button" aria-disabled="true">Order</button>
+          <span class="sec">Ordering a machine for an application is not built (HOST-062).</span>
+        </div>
         <details style="padding: var(--space-4)">
           <summary>Recipe details and image digests</summary>
         <dl class="facts">
@@ -1475,7 +1485,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </main>
 </div>
-<figcaption>Frame 4, dark, Catalogue recipe (H146, H55, HSE-004, HSE-022). Machine observations and refusal reasons appear before the expandable evidence. The list and recipe share a 1280 px window. When the available pane narrows to 46 rem, the recipe moves below the list. Close returns focus to the opening control.</figcaption>
+<figcaption>Frame 4, dark, Catalogue recipe (H146, H55, HSE-004, HSE-022). Machine observations and refusal reasons appear before the expandable evidence. The list and recipe share a 1280 px window. When the available pane narrows to 46 rem, the recipe moves below the list. Close returns focus to the opening control. HOST-060 (H194): a row also says Too little memory, Too little disk or No GPU from the hardware that the daemon of the machine sent. HOST-061 (H196): when no row says Can run, the desktop app shows Run in the cloud: your hardware, then a connected cloud account, then Anima Cloud, with the monthly estimate or Price unknown. Anima Cloud only when the licence of the application allows paid hosting. Order is off, with its reason.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 1120px;">
@@ -3059,7 +3069,7 @@ All　 In memory　 Needs you　　 Find a model
 <p>This generated recipe requires confirmation of its listed image digest.</p>
 <button type="button" class="btn" disabled>Install on Kitchen</button>
 <details><summary>Full details →</summary>
-<h4>Docker and published-port fit</h4><p>Kitchen · Port in use</p>
+<h4>Fit on your machines</h4><p>Kitchen · Port in use</p>
 <details><summary>Recipe details and image digests</summary><p>Generated recipe · No image digest listed</p></details>
 <details><summary>Compose file</summary><p>Show the complete supplied recipe here.</p></details>
 </details>

@@ -35,6 +35,7 @@
       { "volume": "db", "copy": "postgresql" }
     ],
     "generated": ["POSTGRES_PASSWORD", "ARTEX_RUNNER_TOKEN"],
+    "paid_hosting": {"license": "AGPL-3.0", "allowed": true, "note": "A changed program offers its source to its users (section 13 of the licence).", "read": "2026-12-18"},
     "test": {
       "service": "artex",
       "port": 8787,

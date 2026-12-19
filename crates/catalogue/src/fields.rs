@@ -69,9 +69,15 @@ pub(crate) fn check(entry: &Entry, folder: &str) -> Vec<Code> {
         Some(Reviewed::Reviewed { on, .. }) => Some(on.as_str()),
         Some(Reviewed::NotReviewed) | None => None,
     };
+    let licence = entry
+        .anima
+        .paid_hosting
+        .as_ref()
+        .map(|hosting| hosting.read.as_str());
     let dates = std::iter::once(entry.anima.pinned.as_str())
         .chain(read)
         .chain(reviewed)
+        .chain(licence)
         .chain(
             entry
                 .anima
@@ -142,5 +148,23 @@ fn parts(anima: &Anima) -> Vec<Code> {
     if anima.class == Class::Shell && (anima.generated.is_empty() || on_network) {
         codes.push(Code::ShellNotContained);
     }
+    if !placement_described(anima) {
+        codes.push(Code::PlacementNotDescribed);
+    }
     codes
+}
+
+/// Only a person reads the needs and the licence, so a generated entry gives neither
+/// (HOST-058, HOST-059).
+fn placement_described(anima: &Anima) -> bool {
+    let generated = anima.origin.is_some();
+    let needs = anima
+        .needs
+        .as_ref()
+        .is_none_or(|needs| !generated && needs.is_described());
+    let hosting = anima
+        .paid_hosting
+        .as_ref()
+        .is_none_or(|hosting| !generated && hosting.is_described());
+    needs && hosting
 }
