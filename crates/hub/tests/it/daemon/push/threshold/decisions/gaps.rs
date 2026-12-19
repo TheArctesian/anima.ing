@@ -15,8 +15,9 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::{
-    Clock as _, Daemons, PVE_01, configured, configured_rule, current_notice_epochs, device,
-    evaluate_threshold_fixture, feed, intents, mute, push, pushing_now,
+    Clock as _, Daemons, PVE_01, assert_nothing_sent, configured, configured_rule,
+    current_notice_epochs, device, evaluate_threshold_fixture, feed, intents, mute, push,
+    pushing_now,
 };
 
 /// One synthetic CPU rule with two pinned fixture destinations and one unpinned channel.
@@ -136,16 +137,4 @@ impl Fixture {
 /// The 10-second endpoints of whole minutes after the start, counted from 1.
 fn endpoints(minutes: &RangeInclusive<i64>) -> RangeInclusive<i64> {
     (minutes.start() - 1) * 6 + 1..=minutes.end() * 6
-}
-
-/// The ordinary outbox and delivery log stay empty: no real channel is ever asked to send.
-async fn assert_nothing_sent(pool: &PgPool) {
-    let (queued, delivered): (i64, i64) = sqlx::query_as(
-        "SELECT (SELECT count(*) FROM notifications.outbox),
-                (SELECT count(*) FROM notifications.deliveries)",
-    )
-    .fetch_one(pool)
-    .await
-    .unwrap();
-    assert_eq!((queued, delivered), (0, 0));
 }

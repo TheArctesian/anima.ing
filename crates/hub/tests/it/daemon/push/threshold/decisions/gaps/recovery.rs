@@ -86,6 +86,7 @@ async fn h188_threshold_incident_that_no_notice_announced_gets_no_recovery_after
     for kind in ["opened", "current", "recovery"] {
         assert_eq!(alert.intents(&pool, kind).await, 0, "{kind}");
     }
+    assert_nothing_sent(&pool).await;
 }
 
 #[sqlx::test(

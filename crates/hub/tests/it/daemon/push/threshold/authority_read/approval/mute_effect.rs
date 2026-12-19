@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::super::super::decisions::{configured_rule, feed};
+use super::super::super::decisions::{assert_nothing_sent, configured_rule, feed};
 use super::{
     APPROVE, Daemons, PREPARE, PVE_01, REVIEW, agent_post, bind_profile, browser, configured, post,
     pushing_now, sign_in,
@@ -65,6 +65,7 @@ async fn h188_threshold_browser_approved_mute_gives_a_known_incident_one_fresh_c
             .iter()
             .all(|(sent, rule)| sent.is_some() && sent == rule)
     );
+    assert_nothing_sent(&pool).await;
 }
 
 async fn agent_key(hub: &Daemons, now: DateTime<Utc>) -> String {

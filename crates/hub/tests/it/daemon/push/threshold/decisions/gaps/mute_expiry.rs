@@ -53,6 +53,25 @@ async fn h188_threshold_incident_opened_after_a_mute_expired_gets_no_current_not
     alert.minutes(4..=4, 80.0).await;
     assert!(alert.decide(&pool, (4, 20)).await);
     assert_eq!(alert.intents(&pool, "current").await, 0);
+    assert_nothing_sent(&pool).await;
+}
+
+/// Reproduces finding F5 of the H188 record and pins option A of OD-HOST-120: each minute of the
+/// window is inside the mute, but the first round after the expiry writes the opened intents.
+/// Task T5 of the record changes this test if the operator chooses option B.
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../../../../fixtures", scripts("devices"))
+)]
+async fn h188_threshold_window_that_ends_at_the_mute_expiry_opens_with_its_notice(pool: PgPool) {
+    let alert = Fixture::new(&pool).await;
+    alert.mute_until(&pool, 3).await;
+    alert.minutes(1..=3, 80.0).await;
+    assert!(alert.decide(&pool, (3, 20)).await);
+    assert_eq!(alert.incidents(&pool).await, vec![None]);
+    assert_eq!(alert.intents(&pool, "opened").await, 2);
+    assert_eq!(alert.intents(&pool, "current").await, 0);
+    assert_nothing_sent(&pool).await;
 }
 
 /// Reproduces finding F6 of the H188 record: the mute ends by the Hub wall clock. When the Hub

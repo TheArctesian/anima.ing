@@ -249,3 +249,15 @@ async fn intents(pool: &PgPool, rule: Uuid, kind: &str) -> i64 {
         .await
         .unwrap()
 }
+
+/// The ordinary outbox and delivery log stay empty: no real channel is ever asked to send.
+pub(super) async fn assert_nothing_sent(pool: &PgPool) {
+    let (queued, delivered): (i64, i64) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM notifications.outbox),
+                (SELECT count(*) FROM notifications.deliveries)",
+    )
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    assert_eq!((queued, delivered), (0, 0));
+}
