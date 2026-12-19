@@ -27,7 +27,7 @@ Rules:
 | 3. Ideas from other products | 2 | 17 | When the plan that owns the subject is changed next. |
 | 4. Hub: access, logs and security | 7 | 24 | Before a hub is hosted for a different person, and at the next security review of access. |
 | 5. Hub: devices, checks and metrics | 9 | 20 | When the domain of the item is changed next. |
-| 6. Sessions and the gateway | 6 | 23 | With the native gateway work (S2), or when sessions change next. |
+| 6. Sessions and the gateway | 7 | 28 | With the native gateway work (S2), or when sessions change next. |
 | 7. Deployment, VPN, network and the agent | 6 | 26 | Before the next change to the VPS, and before the hosted launch. |
 | 8. Client | 19 | 57 | With the redesign of the interface (ui-redesign-plan.md). |
 | 9. Desktop shell | 2 | 9 | With the packaging of the one-click work. |
@@ -523,6 +523,31 @@ Added 2026-11-08.
 - The wake line's icon nudges 2 px sideways when it changes.
 - The ended-panel button widens when its text changes between Reconnect and "Check certificate".
 - WP-34: the ended text on a 4003 close may read "You ended the session." Check it against the real hub.
+
+### Connection lessons from TailRemote (connectivity-lessons-plan.md, TRL-T8)
+
+Added 2026-12-18. The review of TRL-T8 found these items and did not build them. Each names the place in TailRemote
+(`github.com/LewisOrton/tailremote`, AGPL-3.0: ideas only).
+
+- [ ] The client could say why the VPN of the operator does not work: Tailscale is starting (wait 2 s and try once
+  more), is not running, or runs in userspace mode (`TUN` false), where other programs cannot reach 100.64.0.0/10.
+  `apps/desktop/src-tauri/src/this_machine/vpn_client.rs` reads the state only to find the address of this computer.
+  Hop 1 of RA-056 says only "Start the VPN". TailRemote: `macos/Sources/TailRemote/TSAccess.swift`.
+- [ ] An SFTP transfer could slow down while a display session to the same device is slow: start at 2 MiB/s, halve
+  when the stream is congested, at most once each 0.5 s, down to 512 KiB/s, and raise again after 2 s with no
+  congestion. Needs the processing lag of RA-067 in `crates/hub/src/fleet/sessions/files/relay.rs`. TailRemote:
+  `shared/transfer_pacer.h`.
+- [ ] Two computers that control each other: before a display session, the hub could see that the target has a
+  display session open to the computer of the client, and offer to change the direction in place of a loop. Needs
+  the device of the client in `startSession` (K1); TRL-008 covers only the own screen. TailRemote:
+  `linux/src/host/tr_host_offer.c`.
+- [ ] A Mac with no screen could get a virtual display of its own for the bundled RDP host. TailRemote uses the
+  private API `CGVirtualDisplay` (`macos/Sources/VirtualDisplay/TVVirtualMonitor.m`). A private API can break at
+  each macOS update; bundled-macos-rdp-plan.md would need a decision first.
+- [ ] The relayed-path reasons of LNK-018 could name an inbound block rule of the Windows firewall for
+  `anima-link.exe`, which Windows makes when a person closes the prompt. Anima reports it and does not change the
+  firewall (TailRemote removed its own automatic firewall rule for the same reason). TailRemote:
+  `windows/host/Firewall.cpp`.
 
 ## 7. Deployment, VPN, network and the agent
 
