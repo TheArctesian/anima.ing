@@ -1,0 +1,15 @@
+# Karakeep. The install makes each secret; this file holds none.
+# The key that Karakeep and Meilisearch share.
+# generated at install
+MEILI_MASTER_KEY=
+# The key that signs the sessions.
+# generated at install
+NEXTAUTH_SECRET=
+# The address that people open Karakeep at.
+NEXTAUTH_URL=http://localhost:3003
+# Tags from a language model. Empty key: no tags from a model.
+# For a model of your own, give the address of its OpenAI-compatible API and its model names.
+OPENAI_API_KEY=
+OPENAI_BASE_URL=https://api.openai.com/v1
+INFERENCE_TEXT_MODEL=gpt-4o-mini
+INFERENCE_IMAGE_MODEL=gpt-4o-mini
