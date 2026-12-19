@@ -3,9 +3,9 @@
 | Item | Value |
 | --- | --- |
 | Document | The review of task H188 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md). It adds no requirement (PLN-010). |
-| Version | 1.1 (after the independent review) |
+| Version | 1.2 (after the independent review, with OD-HOST-121) |
 | Date | 2026-12-18 |
-| Status | Review done. Disposable tests only. One question is the row OD-HOST-120 in the open decisions of the plan. A second question holds follow-up task T6 (Section 9). The source, clock, delivery and permission reviews of Section 7 are not done: each is a proposed follow-up task (Section 9). |
+| Status | Review done. Disposable tests only. One question is the row OD-HOST-120 in the open decisions of the plan. A second question is the row OD-HOST-121; it holds follow-up task T6 (Section 9). The source, clock, delivery and permission reviews of Section 7 are not done: each is a proposed follow-up task (Section 9). |
 | Reviewed at | Branch `hosted/h188-alert-gaps` from `origin/hosted/h178-delivery-revalidation` at `8ea4e6c44`, then merged with it at `170e964d7` (H193 to H196; no threshold file changed) |
 | Needs of the row | R-868 (accepted) and the H125 disposable tests (on the branch, all pass) |
 | Scope | R-868, R-906 and R-907: review and disposable tests. No external delivery, no host process access, no live CLI or MCP call, no contract change, no migration, no product code change. |
@@ -39,7 +39,8 @@ outbox, and each new test checks that the ordinary outbox and delivery log stay 
 - **No round runs outside the tests, as approved** (F1). The round is compiled only into the Hub
   test build, and only tests call it. Thus the disposable test-support Hub never decides a window
   either, and its read shows each rule as `UNKNOWN` with no incident. Step 1 of HT-410 cannot show a
-  complete summary or an incident on such a Hub. Follow-up task T6 holds this question.
+  complete summary or an incident on such a Hub. OD-HOST-121 asks the operator; it holds
+  follow-up task T6.
 - **Gaps found** (Section 5):
   - The mute ends by the Hub wall clock (F6). When the device and the Hub share one clock and the
     clock steps forward past the expiry, the current notice comes early. A step back stops all
@@ -149,7 +150,7 @@ harness; no test waits for wall time. A round runs at a chosen time after the en
 
 | ID | Finding | Where | Serves |
 | --- | --- | --- | --- |
-| F1 | The round is test-only, as approved. `evaluate_threshold_fixture` is compiled only under `cfg(any(test, feature = "test-support"))`, and only `crates/hub/tests` calls it. The contract says that the first slice is off outside the Hub test build, R-868 withholds a real Hub, and the plan keeps H125 deferred beyond approved tests. The effect: the disposable test-support Hub never runs a round either. The read shows only decided state, so on such a Hub each rule reads `UNKNOWN` with no incident. Step 1 of HT-410 ("compare the complete and incomplete summaries, incident and mute") thus cannot show a complete summary or an incident (T6). An observation for a later round driver: a round decides the window that ended at E only when it runs from E + 20 seconds to before E + 80 seconds. A round outside that interval never decides that window (Section 4.1). | `schema/threshold_fixture.rs:5-6`, `:30-31`; `evaluating.rs:19`; `projection.rs:38-48`; `read.rs:67-74` | R-868 (the approved state); HT-410; PLN-009 |
+| F1 | The round is test-only, as approved. `evaluate_threshold_fixture` is compiled only under `cfg(any(test, feature = "test-support"))`, and only `crates/hub/tests` calls it. The contract says that the first slice is off outside the Hub test build, R-868 withholds a real Hub, and the plan keeps H125 deferred beyond approved tests. The effect: the disposable test-support Hub never runs a round either. The read shows only decided state, so on such a Hub each rule reads `UNKNOWN` with no incident. Step 1 of HT-410 ("compare the complete and incomplete summaries, incident and mute") thus cannot show a complete summary or an incident (T6, OD-HOST-121). An observation for a later round driver: a round decides the window that ended at E only when it runs from E + 20 seconds to before E + 80 seconds. A round outside that interval never decides that window (Section 4.1). | `schema/threshold_fixture.rs:5-6`, `:30-31`; `evaluating.rs:19`; `projection.rs:38-48`; `read.rs:67-74` | R-868 (the approved state); HT-410; PLN-009 |
 | F2 | The stale guards hold. The window is the newest one by the Hub clock, and the final fence checks it again before the commit. A summary counts only when it arrives before the end of its minute plus 20 seconds, after the last seal, and at or before the Hub time. Slots older than six minutes are removed, also with no traffic. | `threshold.rs:117-118`, `threshold.rs:237-240`, `threshold.rs:142-187`, `final_fence.rs:31-35` | Contract ("Three complete current minutes"); Predictable |
 | F3 | An incident survives a silent source with no time limit. `unknown` keeps it; the read shows `STALE` two minutes after the last decided window. No notice tells a destination that the evidence stopped. Increment 3B asks for loss of data coverage reported separately. | `decision.rs:103-110`, `projection.rs:28-32`, `read.rs:68-74` | 3B; delivery and source reviews |
 | F4 | The two completeness guards encode one rule. Three complete minute sums need six summaries in each minute, so the slot count check of the decision never decides alone. Its mutant (M7a) passes each integration test and each `--lib` unit test of the decision (3 of 3 passed); each unit test uses 18 slots. The minute check of the seal fails one H125 test of the stored sums (M7b). Only both together let a partial minute recover an incident (M7ab, the new gap test). | `decision.rs:57-59`, `threshold.rs:297`, `decision/tests.rs:23` | Predictable (one rule, one place) |
@@ -299,9 +300,9 @@ The coordinator gives the numbers.
 | T3 | Source review of Section 7.1: production attestation of the source profile, a silent and a constant source, a source on the Hub host, and the notice of lost coverage of 3B. | R-868 approval of production attestation |
 | T4 | Permission review of Section 7.4. It asks whether 24 hours is the right mute limit and whether the contract states it, and it reviews acknowledge, hosted Hubs and maintenance windows. It adds a Hub test of an approved clear-mute and of the next decision. | Contract owner |
 | T5 | After OD-HOST-120. If A: nothing changes, and T5 closes with no work. If B, after its ruling: change the opened notice of `decision.rs` to the rule of the current notice (the final minute begins at or after the expiry), change the H125 unit test `threshold_decision_after_replaced_mute_uses_only_fresh_current_episode` (`decision/tests.rs:104-108`) and the H188 test `h188_threshold_window_that_ends_at_the_mute_expiry_opens_with_its_notice`, and write the B text of Section 8.2 into the contract. | OD-HOST-120 |
-| T6 | The round of the disposable Hub (F1). No round runs in the test-support Hub, so step 1 of HT-410 can show only `UNKNOWN` evidence and no incident. One of: a round driver for the disposable test-support Hub only, or a correction of the steps of HT-410 to what such a Hub can show. | The operator question "Does R-868's disposable approval cover a round driver in the test-support Hub?" |
+| T6 | The round of the disposable Hub (F1). No round runs in the test-support Hub, so step 1 of HT-410 can show only `UNKNOWN` evidence and no incident. One of: a round driver for the disposable test-support Hub only, or a correction of the steps of HT-410 to what such a Hub can show. | OD-HOST-121: "Does R-868's disposable approval cover a round driver in the test-support Hub?" |
 
-No human check is added. This review built no function: HT-410 stays open for the H125 screens, and T6 decides whether its step 1 changes.
+No human check is added. This review built no function: HT-410 stays open for the H125 screens, and T6 (after OD-HOST-121) decides whether its step 1 changes.
 
 ## 10. Tests and commands
 
