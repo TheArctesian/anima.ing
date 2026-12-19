@@ -53,6 +53,21 @@ pub fn listed(output: &[u8]) -> Vec<Listed> {
     found
 }
 
+/// The name and the address of each IPv4 address of `ifconfig`, as `linux::addresses` gives them.
+#[must_use]
+pub fn addresses(output: &[u8]) -> Vec<(String, Ipv4Network)> {
+    listed(output)
+        .into_iter()
+        .flat_map(|interface| {
+            let name = interface.name;
+            interface
+                .ipv4
+                .into_iter()
+                .map(move |network| (name.clone(), network))
+        })
+        .collect()
+}
+
 fn inet(address: &str, mask: &str) -> Option<Ipv4Network> {
     let address = address.parse::<Ipv4Addr>().ok()?;
     let mask = u32::from_str_radix(mask.strip_prefix("0x")?, 16).ok()?;

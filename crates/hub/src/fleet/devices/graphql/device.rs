@@ -260,14 +260,7 @@ impl Device {
 
     /// Where `macAddress` came from; null when the device has none (RA-075).
     async fn mac_address_source(&self) -> Option<MacAddressSource> {
-        let reported = self.mac_address_reported;
-        self.mac_address.map(|_| {
-            if reported {
-                MacAddressSource::Reported
-            } else {
-                MacAddressSource::Typed
-            }
-        })
+        MacAddressSource::of(self.mac_address, self.mac_address_reported)
     }
 
     async fn metrics_source(&self) -> MetricsSource {

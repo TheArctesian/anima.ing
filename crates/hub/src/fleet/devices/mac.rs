@@ -31,6 +31,18 @@ pub enum MacAddressSource {
     Reported,
 }
 
+impl MacAddressSource {
+    /// The source of `mac`, which the hub marked as `reported` when it filled it; `None` with no address.
+    #[must_use]
+    pub const fn of(mac: Option<MacAddress>, reported: bool) -> Option<Self> {
+        match (mac, reported) {
+            (None, _) => None,
+            (Some(_), true) => Some(Self::Reported),
+            (Some(_), false) => Some(Self::Typed),
+        }
+    }
+}
+
 impl MacAddress {
     #[must_use]
     pub const fn octets(self) -> [u8; 6] {
