@@ -17,6 +17,7 @@ const APP_COMMANDS: &[&str] = &[
     "cloud_hub_access",
     "cloud_hub_usage",
     "cloud_hub_vpn",
+    "cloud_hub_apps",
     "cloud_vpn_operation",
     "cloud_device",
     "builder_token_read",
