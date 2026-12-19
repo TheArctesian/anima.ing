@@ -20,6 +20,7 @@ use uuid::Uuid;
 
 use super::{Daemons, PVE_01, bind_profile, configured, create, error, pushing_now};
 
+mod mute_effect;
 mod races;
 mod timing;
 use crate::hub::{PASSWORD, USERNAME, dependencies};

@@ -1,4 +1,6 @@
 #[cfg(unix)]
+mod provider;
+#[cfg(unix)]
 mod wildcard;
 
 use std::{net::IpAddr, sync::Arc};

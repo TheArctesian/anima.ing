@@ -4,6 +4,7 @@ mod head;
 mod limits;
 mod plain;
 mod relay;
+mod replacement;
 mod settings;
 mod streams;
 mod tls;

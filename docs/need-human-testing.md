@@ -13558,7 +13558,8 @@ B. "Off" holds an automatic rollout.
 4. Do steps 2 and 3 again with a window that is closed at that time. Expected: the step waits until the window opens.
 5. With the setting "Off", start a rollout with "Update machines". Expected: its steps go on 10 minutes apart, with no
    line that says that it is held.
-## HT-NEW-u30back — The way back to a release that holds U30 keeps the database (U30)
+## HT-475 — The way back to a release that holds U30 keeps the database (U30)
+## HT-475 — The way back to a release that holds U30 keeps the database (U30)
 
 Status: Open. Task U30 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The way
 back across a newer ledger as built (task U30)"; ROL-070, ROL-034, ROL-036; R-913.
