@@ -2,8 +2,16 @@ import type { Backoff, HubError } from '$lib/hub/hub';
 import type { SessionEnding, SessionEndReason } from '../../ending';
 import type { TunnelRefusal } from '../../tunnel/state';
 
-/** Why a start was refused before its tunnel opened: the hub's code, or the client's own problem. */
-export type StartRefusal = HubError['code'] | TunnelRefusal['problem'];
+/**
+ * Why a start was refused before its tunnel opened: the hub's code, `SESSION_LIMIT` for the CONFLICT of the session
+ * limit (K4 Section 1), or the client's own problem.
+ */
+export type StartRefusal = HubError['code'] | 'SESSION_LIMIT' | TunnelRefusal['problem'];
+
+/** The refusal of a start that the hub gave. */
+export function startRefusal(error: HubError): StartRefusal {
+  return error.code === 'CONFLICT' && error.reason === 'SESSION_LIMIT' ? 'SESSION_LIMIT' : error.code;
+}
 
 /** At most this many tries after one drop; then the Reconnect button of RA-007 (RA-054). */
 export const MOST_TRIES = 10;
@@ -18,11 +26,13 @@ export const SETTLE_MS = 1500;
 const RETRYABLE_REASONS: ReadonlySet<SessionEndReason> = new Set(['TIMEOUT', 'HUB_SHUTDOWN', 'GATEWAY_ERROR']);
 
 /**
- * Refusals of a try that a later try can pass: no answer, a hub that cannot start a session now, and CONFLICT,
- * which is the session limit of RA-036 while the dropped session is still live. A refused token
- * (UNAUTHENTICATED, "Sign in again") and each other refusal stop the tries.
+ * Refusals of a try that a later try can pass: no answer, a hub that cannot start a session now, and the session
+ * limit of RA-036 while the dropped session is still live. Each other CONFLICT stops the tries, so that a certificate
+ * or a host key that is not accepted is asked at once (R-911, OD-TRL1). A refused token (UNAUTHENTICATED, "Sign in
+ * again") and each other refusal stop the tries too. An older hub gives the session limit no reason: the person
+ * presses Reconnect.
  */
-const RETRYABLE_REFUSALS: ReadonlySet<StartRefusal> = new Set(['unreachable', 'UNAVAILABLE', 'CONFLICT']);
+const RETRYABLE_REFUSALS: ReadonlySet<StartRefusal> = new Set(['unreachable', 'UNAVAILABLE', 'SESSION_LIMIT']);
 
 /**
  * Whether a new try may follow this end (RA-054). An end with no reason is a connection to the hub that was lost,

@@ -29,8 +29,11 @@ Sections 1, 5 and 6 apply to both tunnels.
 (Phase 2) `startSession` checks, per protocol, that the protocol is on. RDP also needs an accepted server certificate unless `security` is `RDP` or `ignoreCertificate` is on (CONFLICT, as for SSH host keys). When the device is Down and has a MAC address, `startSession` sends the packet first and sets `wakeSent`: through a device of the link on the network of the device, else through the wake relay of its site (TRL-004, R-911). Its `wake` says through which device and which way; its `wakeNotSent` says why no packet left. The opening limit is then 120 seconds instead of 8.
 
 (Phase 3) `startSession` adds: when `devices.session_limit` is set and the device has that many live sessions,
-it refuses with CONFLICT ("This device has reached its session limit."). It counts under a transaction advisory
-lock on the device, so two starts cannot both pass. File tunnels do not count (RA-036).
+it refuses with CONFLICT ("This device has reached its session limit.") and `extensions.reason` `SESSION_LIMIT`.
+It counts under a transaction advisory lock on the device, so two starts cannot both pass. File tunnels do not count
+(RA-036). The automatic reconnect of the client tries a refused start again only for this reason, because the session
+that dropped can still be live; each other CONFLICT of `startSession` has no reason and stops the tries (RA-054,
+R-NEW-trldetails).
 
 `startSession` accepts `viewOnly: true` for RDP and VNC. The hub binds it to the
 ticket and records it in the start audit. SSH refuses this mode. Changing modes

@@ -62,7 +62,8 @@ describe('RA-054: what can be tried again', () => {
     ['VNC_USER_NAME_NOT_USED', undefined, false],
     [undefined, 'unreachable', true],
     [undefined, 'UNAVAILABLE', true],
-    [undefined, 'CONFLICT', true],
+    [undefined, 'SESSION_LIMIT', true],
+    [undefined, 'CONFLICT', false],
     [undefined, 'UNAUTHENTICATED', false],
     [undefined, 'FORBIDDEN', false],
     [undefined, 'NOT_FOUND', false],
@@ -153,16 +154,25 @@ describe('RA-054: the ends that start no tries or stop them', () => {
     expect(tries).toEqual([]);
   });
 
-  it('tries again after the session limit (CONFLICT), and stops at a refused token', async () => {
+  it('tries again after the session limit, and stops at a refused token', async () => {
     const { under, tries, last } = series();
     dropped(under, ended('TIMEOUT'));
     await vi.advanceTimersByTimeAsync(SETTLE_MS + 250);
-    tryEnds(under, ended(undefined, 'CONFLICT'));
+    tryEnds(under, ended(undefined, 'SESSION_LIMIT'));
     await vi.advanceTimersByTimeAsync(500);
     expect(tries).toHaveLength(2);
     tryEnds(under, ended(undefined, 'UNAUTHENTICATED'));
     await vi.advanceTimersByTimeAsync(60_000);
     expect(tries).toHaveLength(2);
+    expect(last()?.reconnecting).toBe(false);
+  });
+  it('stops at once at a certificate or a host key that is not accepted (a CONFLICT with no reason)', async () => {
+    const { under, tries, last } = series();
+    dropped(under, ended('TIMEOUT'));
+    await vi.advanceTimersByTimeAsync(SETTLE_MS + 250);
+    tryEnds(under, ended(undefined, 'CONFLICT'));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(tries).toHaveLength(1);
     expect(last()?.reconnecting).toBe(false);
   });
   it('an end that changes while a try waits (a newer window took the session) stops the wait', async () => {

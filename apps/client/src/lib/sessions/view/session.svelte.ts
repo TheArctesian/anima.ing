@@ -4,7 +4,7 @@ import { ending, recordedEnding, type EndingTarget, type SessionEnding, type Tun
 import type { TunnelRefusal } from '../tunnel/state';
 import type { TerminalLink } from '../tunnel/terminal/link';
 import type { SessionPolicy } from '../transfer';
-import type { StartRefusal } from './reconnect/retry';
+import { startRefusal, type StartRefusal } from './reconnect/retry';
 import type { ViewStartResult } from './start';
 import type { Progress } from './steps/steps';
 
@@ -198,7 +198,7 @@ export class SessionConnection<Tunnel extends FollowedTunnel<State>, State exten
       // A tunnel refusal comes after the ticket was issued; a hub refusal is the ticket request itself.
       const ticketed = 'problem' in result.error;
       const progress = { ticketed, waking: result.wakeSent === true, opened: false, connected: false, stopped: true };
-      const refusal = 'problem' in result.error ? result.error.problem : result.error.code;
+      const refusal = 'problem' in result.error ? result.error.problem : startRefusal(result.error);
       const ended = { kind: 'ended', ending: refused, progress, hostKeyChanged: false, certificateChanged: false } as const;
       this.stage = stopped === undefined ? { ...ended, refusal } : ended;
       this.#onended(refused);
