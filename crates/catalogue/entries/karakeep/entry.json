@@ -1,0 +1,55 @@
+{
+  "id": "karakeep",
+  "name": "Karakeep",
+  "description": "Bookmarks, notes and images that you keep, with full-text search, and tags from a language model when you give the address of one.",
+  "version": "0.36.0",
+  "author": "Karakeep",
+  "tags": ["bookmarks", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://docs.karakeep.com/configuration/environment-variables/",
+  "icon_url": null,
+  "anima": {
+    "images": [
+      {
+        "service": "web",
+        "image": "ghcr.io/karakeep-app/karakeep@sha256:b6edd18580d4db13093fcddc6cd1fafc9787524a265c4060352f34c91ca8c9d2",
+        "tag": "0.36.0",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "chrome",
+        "image": "ghcr.io/karakeep-app/karakeep-chrome@sha256:c3c6c4c0ec25cc0a843bbf3bc92f51f6c4ba0bbf2bbcbef97854fc83cf88196d",
+        "tag": "158.0.8127.88-r2",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "meilisearch",
+        "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
+        "tag": "v1.55.0",
+        "resolved": "2026-12-19"
+      }
+    ],
+    "marks": [],
+    "exceptions": [
+      { "exception": "init-capabilities", "services": ["web"] }
+    ],
+    "volumes": [
+      { "volume": "data", "copy": "sqlite" },
+      { "volume": "meilisearch", "copy": "cache" }
+    ],
+    "generated": ["MEILI_MASTER_KEY", "NEXTAUTH_SECRET"],
+    "paid_hosting": {"license": "AGPL-3.0", "allowed": true, "note": "A changed program offers its source to its users (section 13 of the licence).", "read": "2026-12-19"},
+    "test": {
+      "service": "web",
+      "port": 3000,
+      "reach": "http",
+      "path": "/api/health",
+      "statuses": [200],
+      "body": "ok",
+      "limit_seconds": 600
+    },
+    "pinned": "2026-12-19",
+    "last_test": { "result": "not-tested" }
+  }
+}

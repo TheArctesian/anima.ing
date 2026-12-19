@@ -19,6 +19,7 @@ fn own() -> OwnLimits {
         memory_bytes: 8 << 30,
         processors: 4,
         free_disk_bytes: 0,
+        device_groups: Vec::new(),
     })
 }
 
@@ -26,6 +27,7 @@ fn text_of(file: &str, own: &OwnLimits, open: bool) -> Result<String, Refusal> {
     let settings = compose_rules::Settings {
         open_to_network: open,
         label_prefixes: vec!["traefik.".to_owned()],
+        graphics_processors: false,
     };
     let checked = check(file, ENVIRONMENT, &settings).expect("the file passes the check");
     let digests = digests();
@@ -35,6 +37,7 @@ fn text_of(file: &str, own: &OwnLimits, open: bool) -> Result<String, Refusal> {
         own,
         open_to_network: open,
         digests: &digests,
+        device_groups: &[],
     };
     formed(&checked, &frame).map(|form| form.text)
 }
@@ -74,6 +77,7 @@ fn k10_6_4_4_the_final_form_names_the_project_and_each_image_by_the_digest_of_it
         own: &own,
         open_to_network: false,
         digests: &digests,
+        device_groups: &[],
     };
     let text = formed(&checked, &frame).expect("a final form").text;
     assert!(text.contains(&format!(
@@ -200,6 +204,7 @@ fn k10_6_4_5_a_bind_mount_is_the_real_path_of_its_folder_below_binds() {
         own: &own,
         open_to_network: false,
         digests: &digests,
+        device_groups: &[],
     };
     let form = formed(&checked, &frame).expect("a final form");
     assert_eq!(form.binds, ["config"]);

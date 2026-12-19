@@ -1,0 +1,16 @@
+services:
+  docling-serve:
+    image: quay.io/docling-project/docling-serve-cpu@sha256:1e16b2a58b0c54aece1b2fbed1f6fa6c9934d6b35222fd4678dd4f92aaecb731
+    environment:
+      DOCLING_SERVE_ENABLE_UI: "true"
+      DOCLING_SERVE_API_KEY: ${DOCLING_SERVE_API_KEY}
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - target: 5001
+        published: 5001
+        host_ip: 127.0.0.1
+        protocol: tcp

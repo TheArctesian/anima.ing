@@ -14183,7 +14183,7 @@ B. "Off" holds an automatic rollout.
 4. Do steps 2 and 3 again with a window that is closed at that time. Expected: the step waits until the window opens.
 5. With the setting "Off", start a rollout with "Update machines". Expected: its steps go on 10 minutes apart, with no
    line that says that it is held.
-## HT-475 — The way back to a release that holds U30 keeps the database (U30)
+
 ## HT-475 — The way back to a release that holds U30 keeps the database (U30)
 
 Status: Open. Task U30 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The way
@@ -14205,3 +14205,71 @@ Use a test hub, never the hub of production.
    Expected: exit 1, a message that names `<v>` and ROL-070, and no change of the ledger.
 5. Run a release from before U30 on the database of B. Expected: "rollback history upgrade held"; the way back to
    that release is the copy.
+
+## HT-478 — A refused page of account discovery names the capacity, not the plan (H218)
+
+Status: Open. Task H218 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); G8 and T5 of the
+[H174 record](research/hosting/h174-placement-discovery.md); CMD-021, CMD-030, MCP-010.
+
+What is built: `anima cloud resources` and `anima catalogue cloud` say "The capacity of your Anima.ing account is not
+available just now." with exit code 7 and the code `UNAVAILABLE` when the account does not give a discovery page, or
+gives a page that breaks the contract (`crates/anima-cli/src/cloud/refusal.rs`). The MCP tools
+`anima_cloud_resources` and `anima_catalogue_cloud` give the same words and "Try again later. If it repeats, tell the
+operator." (`crates/anima-cli/src/mcp/outcome.rs`). `anima billing` keeps "The figures of the plan are not available
+just now."
+
+What the gates did not cover: the program with a real sign-in of the account. The unit tests give the words, the
+codes and the MCP text for each refusal to the code that the program calls. No test of the program can sign in,
+because the sign-in always asks WorkOS and the account site at fixed addresses.
+
+Use a computer that you sit at. Do not turn off the network of a computer that you reach through a VPN or a remote
+desktop: you lose the connection to it. On that computer:
+
+- `anima billing login` is done, with a test Anima.ing account;
+- `anima auth login` is done, or `ANIMA_TOKEN` holds an API key, for a hub that the computer can reach. `anima mcp`
+  asks the hub who you are before it serves.
+
+1. Turn off the network of the computer. Run `anima cloud resources`, then `echo $?`. Expected: "The capacity of your
+   Anima.ing account is not available just now." and 7. The words do not name the plan.
+2. Run `anima cloud resources --json`. Expected: exit code 7, and on standard error a JSON error with the code
+   `UNAVAILABLE` and the same words.
+3. Run `anima billing`. Expected: exit code 7 and "The figures of the plan are not available just now."
+4. Turn on the network. Start an MCP client with `anima mcp --toolsets cloud --read-only`. Turn off the network and
+   call `anima_cloud_resources` with no arguments. Expected: an error result with the text "The capacity of your
+   Anima.ing account is not available just now. Try again later. If it repeats, tell the operator." The text does not
+   say that this is a problem on the operator's computer.
+5. Only with a hub on the same computer (the desktop hub): with the network off, run `anima catalogue cloud dawarich`,
+   and call `anima_catalogue_cloud` with `{"id":"dawarich"}` in the MCP client of step 4. Expected: the same words as
+   in steps 1 and 4, and exit code 7 for the command. With a hub on a different computer the hub read fails first, so
+   `anima catalogue cloud` and `anima_catalogue_cloud` stay unproven; write that in the result.
+6. Turn on the network and run `anima cloud resources`. Expected: exit code 0 and the availability of the account.
+## HT-479 — A graphics processor in an application from the hub (H279, H282, H284)
+
+Status: Open. Tasks H279, H282 and H284 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); K10 Sections 6.4.2 and
+6.4.4, version 0.11; R-916.
+
+What was built: the setting "Graphics processors" of the applications program, its switch
+`anima-hosting-settings --graphics-processors on|off`, and the keys `gpus`, `devices` and `shm_size` of a file from
+the hub, in `crates/compose-rules` and the final form of `crates/anima-applications`. What the gates did not cover: a
+real engine, a real graphics processor, and the NVIDIA container toolkit. Use a test hub and a machine with hosting
+on, never the hub of production.
+
+1. On a Linux machine with an NVIDIA graphics processor and the NVIDIA container toolkit, with hosting on, queue an
+   apply of a file whose service has `gpus: all` and runs `nvidia-smi` (for example the image
+   `nvidia/cuda` by digest, with that command). Expected: the item is refused with `not_at_machine`.
+2. As the administrator, run `sudo anima-hosting-settings --graphics-processors on /var/lib/anima/applications`, then
+   queue the same apply. Expected: the application starts, and its log shows the graphics processor of the machine.
+3. On a machine with an AMD graphics processor and ROCm, do steps 1 and 2 with `devices: [/dev/kfd, /dev/dri]` and
+   the image `rocm/rocm-terminal` running `rocm-smi`. Expected: as in steps 1 and 2.
+4. Queue a file with `shm_size: 64g` and `mem_limit: 1g`. Expected: `docker inspect` of the container shows a shared
+   memory of 1 GiB.
+5. Run `sudo anima-hosting-settings --graphics-processors off /var/lib/anima/applications`, and queue the apply of
+   step 2 again. Expected: refused with `not_at_machine`; the application that runs keeps running.
+6. On the AMD machine, with the setting on, queue the apply of `compose.rocm.yaml` of
+   `crates/catalogue/entries/kokoro/` (its service runs as uid 1000) with its example environment file. Expected:
+   `docker inspect` of the container shows in `GroupAdd` the group of `/dev/kfd` and of the files of `/dev/dri` on
+   the machine (`stat -c %g`), and the log of Kokoro names the ROCm device, not the processor.
+7. On the NVIDIA machine, with the setting on, queue the apply of `compose.cuda.yaml` of
+   `crates/catalogue/entries/immich/` with its example environment file and generated values. Expected: Immich
+   starts, and in Administration, Jobs, "Smart Search" runs with the log of `immich-machine-learning` naming
+   `CUDAExecutionProvider`.

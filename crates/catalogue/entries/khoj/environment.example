@@ -1,0 +1,24 @@
+# Khoj. The install makes each secret; this file holds none.
+# The password of the PostgreSQL user of Khoj.
+# generated at install
+POSTGRES_PASSWORD=
+# The key that signs the sessions of Django.
+# generated at install
+KHOJ_DJANGO_SECRET_KEY=
+# The admin account of the admin panel, at /server/admin.
+KHOJ_ADMIN_EMAIL=username@example.com
+# generated at install
+KHOJ_ADMIN_PASSWORD=
+# The key that signs the cookies of SearXNG, its web search.
+# generated at install
+SEARXNG_SECRET=
+# A language model by its OpenAI-compatible API, set up at the first start.
+# Empty address: the API of OpenAI. For a model of your own, give the address of its API.
+OPENAI_API_KEY=
+OPENAI_BASE_URL=
+# The chat model to use first, for example qwen3. Empty: the first one.
+KHOJ_DEFAULT_CHAT_MODEL=
+# For access from other machines: the domain or address you open, with no http://.
+KHOJ_DOMAIN=
+# True when that address is reached over plain http.
+KHOJ_NO_HTTPS=False

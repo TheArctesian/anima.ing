@@ -1,0 +1,26 @@
+services:
+  whisper-asr-webservice:
+    image: onerahmet/openai-whisper-asr-webservice@sha256:fd36d1c44e4509720b0c4c578e62b62d72b76be194a79a680958b2a548d4070b
+    environment:
+      ASR_ENGINE: ${ASR_ENGINE}
+      ASR_MODEL: ${ASR_MODEL:-base}
+      API_KEY: ${API_KEY}
+      HF_TOKEN: ${HF_TOKEN}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      disable: false
+    ports:
+      - target: 9000
+        published: 9000
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: cache
+        target: /root/.cache
+volumes:
+  cache:

@@ -117,7 +117,7 @@ fn planned(
         inventory: &inventory,
         records: &records,
         pair: PairFile::Missing,
-        machine,
+        machine: &machine,
         busy: false,
     };
     back::accepted(application, &facts).map_err(refused)?;

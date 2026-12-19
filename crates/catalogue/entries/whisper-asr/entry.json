@@ -1,0 +1,46 @@
+{
+  "id": "whisper-asr",
+  "name": "Whisper ASR Webservice",
+  "description": "Speech to text with Whisper models: transcripts, subtitles, translation into English and language detection, with an OpenAI-compatible API for other applications. It runs the speech model itself and uses no language model.",
+  "version": "2.0.1",
+  "author": "Ahmet Oner",
+  "tags": ["speech", "transcription", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://ahmetoner.github.io/whisper-asr-webservice/run/",
+  "icon_url": null,
+  "anima": {
+    "images": [
+      {
+        "service": "whisper-asr-webservice",
+        "image": "onerahmet/openai-whisper-asr-webservice@sha256:fd36d1c44e4509720b0c4c578e62b62d72b76be194a79a680958b2a548d4070b",
+        "tag": "v2.0.1",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "whisper-asr-webservice",
+        "image": "onerahmet/openai-whisper-asr-webservice@sha256:6b9c9a0977b9558a17935cbc25a37606dc6035b1e9172b99be06e57b0125a616",
+        "tag": "v2.0.1-gpu",
+        "resolved": "2026-12-19"
+      }
+    ],
+    "marks": [],
+    "exceptions": [],
+    "volumes": [
+      { "volume": "cache", "copy": "cache" }
+    ],
+    "generated": ["API_KEY"],
+    "paid_hosting": {"license": "MIT", "allowed": true, "read": "2026-12-19"},
+    "test": {
+      "service": "whisper-asr-webservice",
+      "port": 9000,
+      "reach": "http",
+      "path": "/health",
+      "statuses": [200],
+      "body": "ok",
+      "limit_seconds": 900
+    },
+    "pinned": "2026-12-19",
+    "last_test": { "result": "not-tested" }
+  }
+}

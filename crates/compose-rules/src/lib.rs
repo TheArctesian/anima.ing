@@ -5,6 +5,7 @@ mod declared;
 pub mod forms;
 mod keys;
 mod mounts;
+pub use mounts::GRAPHICS_DEVICES;
 mod project;
 pub mod published;
 mod variables;
@@ -29,6 +30,9 @@ pub struct Settings {
     pub open_to_network: bool,
     /// The prefixes of the labels that a file may set. Empty after the install.
     pub label_prefixes: Vec<String>,
+    /// "Graphics processors" (version 0.11): a file may give a service the graphics processors
+    /// of the machine. Off after the install.
+    pub graphics_processors: bool,
 }
 
 /// The fixed code of the rule that a file breaks (K10 Section 7, `rule`).

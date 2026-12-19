@@ -53,6 +53,7 @@ query CatalogueShow($id: String!) {
       note
       read
     }
+    gpuForms
     composeFile
   }
 }

@@ -1,0 +1,35 @@
+services:
+  crawl4ai:
+    image: unclecode/crawl4ai@sha256:4603d7c4d69769673dfa1214fa9abbcac2a874d4d9af07d784782af528b65c68
+    environment:
+      CRAWL4AI_API_TOKEN: ${CRAWL4AI_API_TOKEN}
+      CRAWL4AI_ALLOW_DEEP_CRAWL: ${CRAWL4AI_ALLOW_DEEP_CRAWL:-false}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai/gpt-6-luna}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/lib/redis
+      - /var/lib/crawl4ai/outputs
+      - /home/appuser/.crawl4ai
+      - /home/appuser/.cache/url_seeder
+      - /home/appuser/.gunicorn
+    mem_limit: 4g
+    pids_limit: 512
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11235/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    ports:
+      - target: 11235
+        published: 11235
+        host_ip: 127.0.0.1
+        protocol: tcp

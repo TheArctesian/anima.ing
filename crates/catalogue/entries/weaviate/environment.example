@@ -1,0 +1,8 @@
+# Weaviate. The install makes each secret; this file holds none.
+# The API key. Clients send it as Authorization: Bearer <key>.
+# generated at install
+WEAVIATE_API_KEY=
+# The user the API key belongs to.
+WEAVIATE_USER=admin
+# API key login. Keep it true: anonymous access is off.
+WEAVIATE_AUTH_ENABLED=true

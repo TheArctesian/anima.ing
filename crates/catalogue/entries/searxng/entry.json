@@ -1,0 +1,41 @@
+{
+  "id": "searxng",
+  "name": "SearXNG",
+  "description": "A private web search that asks many search engines and tracks nobody. It also answers in JSON, so that applications that use language models can search the web through it.",
+  "version": "2026.12.18-d370bd309",
+  "author": "SearXNG",
+  "tags": ["search", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://docs.searxng.org/admin/installation-docker.html",
+  "icon_url": null,
+  "anima": {
+    "images": [
+      {
+        "service": "core",
+        "image": "searxng/searxng@sha256:bade17a7edf206091d44fa6230705e3710a99c72c8a050bfa6d9e9c3abbb14a5",
+        "tag": "2026.12.18-d370bd309",
+        "resolved": "2026-12-19"
+      }
+    ],
+    "marks": [],
+    "exceptions": [],
+    "volumes": [
+      { "volume": "config", "copy": "files" },
+      { "volume": "core-data", "copy": "cache" }
+    ],
+    "generated": ["SEARXNG_SECRET"],
+    "paid_hosting": {"license": "AGPL-3.0", "allowed": true, "note": "A changed program offers its source to its users (section 13 of the licence).", "read": "2026-12-19"},
+    "test": {
+      "service": "core",
+      "port": 8080,
+      "reach": "http",
+      "path": "/healthz",
+      "statuses": [200],
+      "body": "OK",
+      "limit_seconds": 300
+    },
+    "pinned": "2026-12-19",
+    "last_test": { "result": "not-tested" }
+  }
+}
