@@ -2,6 +2,7 @@
 import Guacamole from '../vendor/guacamole.js';
 import { paceMoves } from '../pacing/moves';
 import { withObservedSocket } from './socket';
+import { watchQuality, type QualityFeed } from '../quality/watch';
 import { refusal, type SocketConstructor, type TunnelPhase, type TunnelRefusal, type TunnelState, type TunnelTicket } from '../state';
 import { tunnelUrl } from '../url';
 
@@ -41,6 +42,8 @@ export interface SessionTunnel {
   readonly client: Guacamole.Client;
   state(): GuacamoleState;
   selectDisplay?(id: string): void;
+  /** The numbers of RA-067 of this tunnel, from this client and from Anima's gateway. */
+  readonly quality?: QualityFeed;
   /** Safe to call more than once. */
   close(): void;
 }
@@ -128,6 +131,7 @@ function trackedTunnel(url: string, events: Events, waking: boolean) {
     if (state !== initial) events.onchange?.(state);
   };
   const selectDisplay = watchDisplays(tunnel, client.getDisplay(), () => state, update);
+  const quality = watchQuality(tunnel, client);
   client.onstatechange = (clientState) => {
     update({ phase: PHASES[clientState] ?? 'disconnected' });
   };
@@ -145,6 +149,7 @@ function trackedTunnel(url: string, events: Events, waking: boolean) {
     // The 1.5.5 client does not watch its tunnel; stop it so that its keep-alive timer ends too.
     if (tunnelState === Guacamole.Tunnel.State.CLOSED) {
       paced.stop();
+      quality.stop();
       client.disconnect();
     }
   };
@@ -161,6 +166,7 @@ function trackedTunnel(url: string, events: Events, waking: boolean) {
     client,
     state: () => state,
     selectDisplay,
+    quality: quality.feed,
     close: () => {
       client.disconnect();
     },
@@ -169,14 +175,14 @@ function trackedTunnel(url: string, events: Events, waking: boolean) {
   const abandon = () => {
     tunnel.setState(Guacamole.Tunnel.State.CLOSED);
   };
-  return { handle, socketClosed, abandon, release, readBuffered: paced.read };
+  return { handle, socketClosed, abandon, release, watch: { onBuffered: paced.read, onMessage: quality.heard } };
 }
 
 /** The connect data is `token=<token>` and nothing else (K4 §2, GW-013). */
 export function openTunnel(options: TunnelOptions): TunnelOpening {
   const url = tunnelUrl(options.origin, options.ticket.tunnelPath);
   if (url === undefined) return refusal('bad-address');
-  const { handle, socketClosed, abandon, release, readBuffered } = trackedTunnel(
+  const { handle, socketClosed, abandon, release, watch } = trackedTunnel(
     url,
     { onchange: options.onchange, onend: options.onend },
     options.waking,
@@ -188,7 +194,7 @@ export function openTunnel(options: TunnelOptions): TunnelOpening {
       () => {
         handle.client.connect(`token=${encodeURIComponent(options.ticket.token)}`);
       },
-      readBuffered,
+      watch,
     );
   } catch {
     // The WebSocket constructor's error names the URL, which holds the token; only the fact is kept (LOG-007).

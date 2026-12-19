@@ -1,6 +1,7 @@
 //! What the hub holds in memory about sessions (D-1, R-032, SEC-006, SEC-007, RA-034).
 
 mod changes;
+mod quality;
 mod tunnel;
 
 use std::{
@@ -12,10 +13,12 @@ use std::{
 use chrono::{DateTime, Utc};
 use tokio::sync::watch;
 
+pub use self::quality::LiveQuality;
 pub(super) use self::tunnel::{Closing, FilesRelay};
 pub use self::tunnel::{EndCause, Tunnel};
 use self::{
     changes::Changes,
+    quality::Board,
     tunnel::{EndSignal, signal},
 };
 use super::{
@@ -82,6 +85,7 @@ pub struct Live {
     files: files::Tickets,
     device_screens: Arc<device_screen::Tickets>,
     changes: Changes,
+    quality: Board,
 }
 
 impl Default for Live {
@@ -123,6 +127,7 @@ impl Live {
             files: files::Tickets::default(),
             device_screens: Arc::default(),
             changes: Changes::default(),
+            quality: Board::default(),
         }
     }
 

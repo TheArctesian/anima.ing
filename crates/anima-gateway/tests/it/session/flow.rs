@@ -54,6 +54,39 @@ async fn frames_wait_for_the_client_and_requests_wait_for_the_device() {
 }
 
 #[tokio::test]
+async fn an_answered_frame_brings_a_report_of_the_lag() {
+    let device = Device::start(SignIn::None).await;
+    let (mut hub, _served) = session(Settings::default());
+    hub.open("vnc", values(device.address, &[]))
+        .await
+        .expect("ready");
+    let first = hub.next_of("sync").await;
+    hub.send(&first).await;
+    show(&device, [0, 200, 0]).await;
+    let lag = hub.next_of("lag").await;
+    let numbers: Vec<u64> = lag.args.iter().filter_map(|ms| ms.parse().ok()).collect();
+    assert_eq!(numbers.len(), 2, "the round trip and the processing lag");
+}
+
+#[tokio::test]
+async fn ra_069_a_switch_of_the_preset_during_the_session_keeps_the_frames_coming() {
+    let device = Device::start(SignIn::None).await;
+    let (mut hub, _served) = session(Settings::default());
+    hub.open(
+        "vnc",
+        values(device.address, &[("quality-preset", "sharp")]),
+    )
+    .await
+    .expect("ready");
+    let first = hub.next_of("sync").await;
+    hub.send(&first).await;
+    hub.send(&Instruction::new("preset", ["low"])).await;
+    hub.send(&Instruction::new("preset", ["fast"])).await;
+    show(&device, [0, 200, 0]).await;
+    hub.next_of("sync").await;
+}
+
+#[tokio::test]
 async fn a_client_view_smaller_than_the_device_gets_a_smaller_picture() {
     let device = Device::start(SignIn::None).await;
     let (mut hub, _served) = session(Settings::default());

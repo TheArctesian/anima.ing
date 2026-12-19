@@ -180,6 +180,7 @@ fn access_rows(table: &mut Table, device: &device_get::DeviceGetDevice) {
             device.vnc.credential_stored,
         ),
     );
+    table.pair("Quality", enum_name(&device.quality_preset).to_lowercase());
     if let Some(key) = &device.ssh.host_key {
         table.pair(
             "Host key",

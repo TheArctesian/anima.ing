@@ -39,7 +39,8 @@ pub use loaders::{DevicesById, DevicesBySite, SitesById};
 pub use mac::{MacAddress, MacAddressError, MacAddressSource};
 pub use model::{Device, Distribution, OperatingSystem, Site, SshAuth, SshSettings};
 pub use remote::{
-    MetricsSource, RdpSecurity, RdpSettings, ResizeMethod, TransferPolicy, VncSettings,
+    MetricsSource, QualityPreset, RdpSecurity, RdpSettings, ResizeMethod, TransferPolicy,
+    VncSettings,
 };
 pub use rules::FieldError;
 pub use screen_sharing::{SCREEN_SHARING_PORT, ScreenSharingSetup, SetupState};

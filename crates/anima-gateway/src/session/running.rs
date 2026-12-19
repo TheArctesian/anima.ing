@@ -258,6 +258,10 @@ where
                 self.picture.drawn(&timestamp);
                 Ok(())
             }
+            Input::Preset(preset) => {
+                self.picture.set_preset(preset);
+                Ok(())
+            }
             Input::Disconnect => Err(Ended::ByHub),
             Input::Paste(_) | Input::Nothing => Ok(()),
         }

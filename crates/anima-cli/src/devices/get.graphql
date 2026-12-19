@@ -39,6 +39,7 @@ query DeviceGet($id: ID!) {
       excluded
     }
     sessionLimit
+    qualityPreset
     accessWarnings
     site {
       id

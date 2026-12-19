@@ -12,7 +12,7 @@ use std::net::IpAddr;
 use guac_protocol::{ArgValues, is_zone_name};
 
 use crate::fleet::credentials::{PasswordKind, Secret};
-use crate::fleet::devices::{Device, RdpSecurity, ResizeMethod, TransferPolicy};
+use crate::fleet::devices::{Device, QualityPreset, RdpSecurity, ResizeMethod, TransferPolicy};
 use crate::fleet::{sessions::Desktop, trust::ServerCertificate};
 
 use super::policy::Policy;
@@ -22,6 +22,27 @@ const FALLBACK_ZONE: &str = "UTC";
 const TRUE: &str = "true";
 const SOUND: &[&str] = &["audio/L8", "audio/L16"];
 const FINGERPRINT_HASH: &str = "sha256";
+/// The name Anima's gateway lists for the preset (RA-069); guacd lists no such name, so it gets none.
+const QUALITY_PRESET: &str = "quality-preset";
+/// guacd's visual effects of RDP (spec Section 6.3.2); each is off unless it is `true`.
+const EFFECTS: [&str; 6] = [
+    "enable-wallpaper",
+    "enable-theming",
+    "enable-font-smoothing",
+    "enable-full-window-drag",
+    "enable-desktop-composition",
+    "enable-menu-animations",
+];
+/// The effects of the preset Sharp: sharp text and windows, with no wallpaper or animation.
+const SHARP_EFFECTS: [&str; 3] = [
+    "enable-font-smoothing",
+    "enable-theming",
+    "enable-desktop-composition",
+];
+/// The DPI of a device that draws at 100 %: the switch for a high DPI off.
+const PLAIN_DPI: &str = "96";
+/// The colour depth of the preset Low, in bits.
+const LOW_COLOUR_DEPTH: &str = "16";
 
 impl Desktop {
     /// The name the handshake's `select` sends (K4 Section 3 step 1).
@@ -84,6 +105,7 @@ pub(super) fn connect_values(
         values.set("password", text("password", password)?);
     }
     clipboard(&mut values, policy.transfer);
+    quality(&mut values, device.quality_preset);
     flag(&mut values, "read-only", policy.view_only);
     match policy.desktop {
         Desktop::Rdp => rdp(&mut values, sources, policy),
@@ -115,6 +137,7 @@ fn rdp(values: &mut ArgValues, sources: &Sources<'_>, policy: Policy) {
     if !policy.view_only {
         values.set("resize-method", resize_method(rdp.resize));
     }
+    rdp_quality(values, device.quality_preset);
     flag(values, "disable-audio", !rdp.audio_out);
     flag(values, "enable-audio-input", policy.microphone);
     flag(values, "disable-download", !policy.transfer.download);
@@ -127,6 +150,29 @@ fn rdp(values: &mut ArgValues, sources: &Sources<'_>, policy: Policy) {
 }
 
 /// The relay is the first clipboard guard and these switches the second (RA-033).
+/// The preset for both protocols: its name for Anima's gateway and guacd's switch for lossless pictures.
+fn quality(values: &mut ArgValues, preset: QualityPreset) {
+    values.set(QUALITY_PRESET, preset.as_str());
+    flag(values, "force-lossless", preset == QualityPreset::Lossless);
+}
+
+/// The preset's effects, colour depth and DPI switch of RDP (RA-069). Balanced keeps the
+/// gateway's defaults; Low turns the DPI switch off, so the device draws at 100 %.
+fn rdp_quality(values: &mut ArgValues, preset: QualityPreset) {
+    let effects: &[&str] = match preset {
+        QualityPreset::Low | QualityPreset::Balanced => &[],
+        QualityPreset::Sharp => &SHARP_EFFECTS,
+        QualityPreset::Lossless => &EFFECTS,
+    };
+    for effect in effects {
+        flag(values, effect, true);
+    }
+    if preset == QualityPreset::Low {
+        values.set("color-depth", LOW_COLOUR_DEPTH);
+        values.set("dpi", PLAIN_DPI);
+    }
+}
+
 fn clipboard(values: &mut ArgValues, transfer: TransferPolicy) {
     flag(values, "disable-copy", !transfer.copy);
     flag(values, "disable-paste", !transfer.paste);

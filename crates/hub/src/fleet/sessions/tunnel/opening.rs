@@ -51,6 +51,8 @@ pub(super) struct Opened {
     pub(super) policy: Policy,
     /// Carries guacd to a computer on the link for the session's life (HMD-048).
     pub(super) carried: Option<LinkPort>,
+    /// The device's address on the link when `carried` is set, for the path of RA-067.
+    pub(super) link_address: Option<IpAddr>,
 }
 
 /// Safe to drop at any await: the password leaves the hub only in `connect`, after guacd's `args` (SEC-002).
@@ -141,10 +143,12 @@ async fn through_gateway(
         values,
     };
     let connected = guacd::connect(&route.guacd, desktop.select(), params, route.timing).await?;
+    let link_address = carried.as_ref().map(|_| device_port.ip());
     Ok(Opening::Gateway(Box::new(Opened {
         connected,
         policy,
         carried,
+        link_address,
     })))
 }
 

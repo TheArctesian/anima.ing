@@ -253,6 +253,7 @@
     onkeys={viewOnly ? undefined : sendKeys}
     onpaste={clipboard.pasteFromSystem}
     ondismiss={() => (notice = undefined)}
+    session={stage.kind === 'open' ? stage : undefined}
   />
 {/snippet}
 

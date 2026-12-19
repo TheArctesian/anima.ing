@@ -14,8 +14,8 @@ use ipnet::IpNet;
 use super::{
     mac::MacAddress,
     remote::{
-        MetricsSource, RdpSettings, RemoteAccess, RemoteChange, RemoteForm, TransferPolicy,
-        VncSettings,
+        MetricsSource, QualityPreset, RdpSettings, RemoteAccess, RemoteChange, RemoteForm,
+        TransferPolicy, VncSettings,
     },
     text::ip_literal,
 };
@@ -187,6 +187,7 @@ pub struct Device {
     pub metrics_source: MetricsSource,
     /// Most sessions open at once on this device; `None` is no limit (RA-036).
     pub session_limit: Option<NonZeroU8>,
+    pub quality_preset: QualityPreset,
     pub transfer: TransferPolicy,
     /// Read over SSH, never entered; `None` until read (DEV-016).
     pub distribution: Option<Distribution>,

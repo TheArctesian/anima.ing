@@ -83,6 +83,10 @@ The hub, not the client, does the handshake with the `guac-protocol` `Handshake`
 | `enable-drive`, `drive-path`, `create-drive-path` | `sharedDrive`, `<ANIMA_GUACD_DRIVE_ROOT>/<device_id>`, `true` (RA-021) | — |
 | `disable-download`, `disable-upload` | not `download`, not `upload` | — |
 | `disable-copy`, `disable-paste` | not `copy`, not `paste` (RA-033) | same |
+| `quality-preset` | (R-911, RA-069) the device's preset in lower case: `low`, `balanced`, `sharp` or `lossless`. Only Anima's gateway lists it; it reads empty as `balanced` | same |
+| `force-lossless` | (R-911, RA-069) `true` for LOSSLESS | same |
+| `enable-wallpaper`, `enable-theming`, `enable-font-smoothing`, `enable-full-window-drag`, `enable-desktop-composition`, `enable-menu-animations` | (R-911, RA-069) SHARP: `enable-font-smoothing`, `enable-theming` and `enable-desktop-composition`; LOSSLESS: each; LOW and BALANCED: none. Anima's gateway takes the same effects from `quality-preset` | — |
+| `color-depth`, `dpi` | (R-911, RA-069) LOW: `16` and `96`, the HiDPI switch off: the device draws at 100 % and not at the DPI of `size`; else empty | — |
 
 Before the handshake, for RDP with TLS or NLA, the hub reads the server certificate itself (X.224 request, then TLS) and compares its SHA-256 with the accepted one. A difference ends the session with `error` `"Certificate changed"` `0x0303`, close 4003, `SERVER_CERTIFICATE_MISMATCH`, an Error event, and the warning modal. `testConnection` with `protocol: RDP` reads it the same way; only `acceptServerCertificate` records it.
 
@@ -134,6 +138,36 @@ prompts. The relay drops keyboard, pointer, touch, display-resize and clipboard
 writes. Clipboard reads, microphone input and the shared drive are disabled
 for that session. The hub requests view-only mode in the gateway handshake
 where supported. The relay enforces the same limits for either gateway.
+
+(R-911) Quality numbers (RA-067). The numbers hold no session content (RA-008), and no log line
+gets them (LOG-007):
+
+- Anima's gateway sends `lag` (2) to the client: the round trip and the processing lag of the
+  client, each in whole milliseconds, from the client's answers to `sync` (the arithmetic of
+  guacd's `__guac_handle_sync`). It sends `lag` at most once each second, and only after a new
+  answer. guacd sends no `lag`, and guacamole-common-js ignores the instruction. The hub relays
+  `lag` unchanged and keeps the two numbers of a `lag` whose arguments are plain decimal numbers
+  of 1 to 9 digits.
+- The client sends the internal instruction `0.,7.quality,<round trip>,<frames>,<dropped>,<bytes>;`
+  once each second: the mean round trip of the `ping` answers of that second, in whole
+  milliseconds (empty when no answer came), the frames that it drew, the frames that it did not
+  show because a newer frame came first, and the bytes of the messages from the hub (counted as
+  their characters), each a plain decimal number of 1 to 9 digits.
+  The hub keeps the numbers and does not forward the instruction. A `quality` of another form, and
+  each other internal instruction, is dropped; it does not close the tunnel. A hub older than
+  R-911 drops the instruction.
+- `Session.quality` (K1) gives the newest numbers of a live session, and the mean of each number
+  over an ended session (CMD-043). The hub writes the mean in the transaction that ends the session
+  row.
+
+(R-911) The quality preset (RA-069). The client sends `preset` (1) with `low`, `balanced`, `sharp`
+or `lossless` to change the preset of the open session; the device's own preset
+(`Device.qualityPreset`, K1) does not change. The hub forwards a `preset` with one of the four
+names, and drops one of another form without closing the tunnel. A hub older than R-911 closes the
+tunnel with 1002, as for each opcode it does not know, so the client sends `preset` only to a hub
+that gives `Session.quality`. Anima's gateway takes the new JPEG quality and frame limit from the
+next frame; the effects of RDP stay as the device signed in with them. guacd ignores the opcode
+(`__guac_user_call_opcode_handler`), so on guacd a preset takes effect only at the next session.
 
 The hub sends a `nop` to the client when the gateway has sent nothing for 5 seconds. If the client sends nothing for 15 seconds (no ping, no input), the hub ends the session with `TIMEOUT`.
 

@@ -7,7 +7,7 @@ use guac_protocol::Instruction;
 use super::decimal::decimal;
 use super::ending::Cause;
 use super::relay::{GatewayStep, MAX_STREAMS, Relay};
-use crate::fleet::sessions::Desktop;
+use crate::fleet::sessions::{Desktop, quality::GatewayLag};
 
 /// `GUAC_PROTOCOL_STATUS_CLIENT_UNAUTHORIZED` (1.5.5 `src/libguac/guacamole/protocol-types.h:135`).
 const CLIENT_UNAUTHORIZED: u32 = 0x0301;
@@ -17,6 +17,8 @@ const CLIENT_FORBIDDEN: u32 = 0x0303;
 const SERVER_ERROR: u32 = 0x0200;
 const STATUS_DIGITS: usize = 5;
 const STREAM_DIGITS: usize = 5;
+/// The most digits of one number of `lag` (K4 Section 4).
+const LAG_DIGITS: usize = 9;
 /// libguac `GUAC_USER_STREAM_INDEX_MIMETYPE`: a shared-drive folder listing.
 const LISTING: &str = "application/vnd.glyptodon.guacamole.stream-index+json";
 /// guacd's instructions that open a stream to the client, with the argument that holds the
@@ -49,6 +51,21 @@ pub(super) fn certificate_changed() -> Instruction {
             CLIENT_FORBIDDEN.to_string(),
         ],
     )
+}
+
+/// The numbers of Anima's gateway's `lag`, which the relay still forwards (RA-067); `None` for any
+/// other instruction and for a `lag` of another form.
+pub(super) fn gateway_lag(i: &Instruction) -> Option<GatewayLag> {
+    let [round_trip, processing] = i.args.as_slice() else {
+        return None;
+    };
+    if i.opcode != "lag" {
+        return None;
+    }
+    Some(GatewayLag {
+        round_trip_ms: decimal(round_trip, LAG_DIGITS)?,
+        processing_ms: decimal(processing, LAG_DIGITS)?,
+    })
 }
 
 impl Relay {

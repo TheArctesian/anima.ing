@@ -5,6 +5,7 @@
   import { overlayCovers } from '$lib/overlay/overlay.svelte';
   import { useSessions } from '../sessions.svelte';
   import { openScreen } from '../screen/screen';
+  import { provideQualityPort, qualityPort } from '../quality/api';
   import RemoteView from '../view/remote/RemoteView.svelte';
   import SessionView from '../view/SessionView.svelte';
   import { ownScreenCheck } from '../view/own-screen/own-screen';
@@ -20,6 +21,8 @@
   const ownScreen = ownScreenCheck(useHub());
   /** In the web client a newer tab or window takes a display session; the desktop app has one window for each (RA-060). */
   const claims = shellCapabilities() === null ? windowClaims() : undefined;
+  // Each remote pane asks the hub for the path of its session (RA-067, TRL-005).
+  provideQualityPort(qualityPort(useHub()));
   /** A remote desktop on a phone or a tablet takes the whole screen, in each orientation; Back returns to the pages. */
   const touch = isMobile(navigator);
   const touchLayout = isIPad(navigator) ? 'tablet' : 'phone';

@@ -13857,3 +13857,92 @@ on network 2.
    network 1 and one to that of network 2, and none to the Docker network or the VPN.
 3. Do step 1 with a Mac as the wake relay (with `wakeonlan` installed). Expected: the same result.
 4. Read the events and the hub's log. Expected: no broadcast address and no MAC address is in them.
+## HT-NEW-sessionquality — The quality numbers of a session on a direct and on a relayed path (RA-067, TRL-005)
+
+Status: Open. Task TRL-T4 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-067, CMD-043,
+MCP-057, TRL-005.
+
+What is built: the client measures the round trip to the hub from its pings, the frames, the dropped frames and the
+bytes, and sends one report each second to the hub (K4 Section 4). Anima's gateway sends its round trip and the
+drawing lag from the answers to `sync`. The hub gives the newest numbers and the path of a live session in
+`Session.quality`, and the mean of each number of an ended session. The desktop bar of a remote session has the
+button "Quality" with each number and its source, and one line that names the slow part. A relayed session shows
+the notice "This session goes through the relay <name> and can be slow." with "What to check".
+`anima session list` has the column QUALITY, and `anima session list --watch --json` gives one line each two
+seconds for each live session.
+
+What the gates did not cover: a real network, a real relay, a real device and the window of the client. The tests
+use a fake tunnel, a fake clock and fixed answers of the hub. The round trip to the device is always Unknown: the
+latency of LNK-019 is not on this branch.
+
+Use a hub with Anima's gateway, one device on the link that the hub reaches directly, and one device whose path is
+relayed (for example, a device behind a strict NAT, or with UDP blocked by its firewall).
+
+1. Open a remote desktop session to the direct device on a computer with a window. Select "Quality" in the bar.
+   Expected: after 2 s, "Round trip to the hub" and "Round trip of the frames" show a number in ms, "Frames" shows
+   a number in fps, "Received" shows a rate, and "Path" shows "Direct". Each number names its source. The first
+   line says "No part is slow" on a calm network.
+2. Move windows on the device for 10 s. Expected: "Frames" and "Received" go up; "Dropped frames" stays near 0.
+3. Run `anima session list` on a different computer. Expected: the column QUALITY of the live session shows the
+   same numbers to within one second, and "direct on the link".
+4. Run `anima session list --watch --json` for 10 s, then stop it with Control-C. Expected: one JSON line each two
+   seconds, each with `quality.hubRoundTripMs`.
+5. Close the session. Run `anima session list --all`. Expected: the ended session shows "mean:" and the mean of
+   each number, with no path.
+6. Open a session to the relayed device. Expected: the bar shows the notice with the name of the relay, or "a
+   relay" when the link gives no name. "What to check" lists the range fd41:4e49:4d41::/48 for a device on the
+   link, or 100.64.0.0/10 and fd7a:115c:a1e0::/48 for a device on the VPN. "Path" in "Quality" shows "Relayed
+   through <name>". Compare the round trip with step 1: write both numbers in this entry.
+7. Close the notice. Expected: it does not come back in this session. Disconnect and reconnect. Expected: the
+   notice comes back once in the new session.
+8. Open a session to a device on a hub with guacd. Expected: "Round trip of the frames" and "Drawing lag" show
+   Unknown; the other numbers show.
+
+## HT-NEW-unstablenotice — The notice "connection unstable" on a real slow network (RA-070)
+
+Status: Open. Task TRL-T4 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-070.
+
+What is built: after 5 s of warm-up, 4 bad seconds in a row show the notice "The connection is unstable. The
+session stays open." once in a session. A bad second has a round trip to the hub of 220 ms or more, or 5 or more
+dropped frames. The session stays open.
+
+What the gates did not cover: a real slow network and the window of the client. The tests use fixed reports of
+each second.
+
+Use a Linux computer as the client, with `tc` of iproute2, and a hub with Anima's gateway.
+
+1. Open a remote desktop session. Wait 10 s. Expected: no notice.
+2. Add a delay on the client: `sudo tc qdisc add dev <interface> root netem delay 250ms` (the round trip grows by
+   about 250 ms). Expected: after about 4 s the bar shows the notice, and the session stays open.
+3. Close the notice. Keep the delay for 30 s. Expected: the notice does not come back in this session.
+4. Remove the delay: `sudo tc qdisc del dev <interface> root`. Expected: the session continues with no notice.
+
+## HT-NEW-qualitypreset — The quality presets of a device, and Low during a session (RA-069, RA-070)
+
+Status: Open. Task TRL-T4 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-069, RA-070.
+
+What is built: each device has a quality preset (`Device.qualityPreset`: LOW, BALANCED, SHARP, LOSSLESS), set with
+`anima device update --quality-preset` or the MCP tool `anima_device_update`. The hub sends the preset to Anima's
+gateway (`quality-preset`) and the RDP effects, `force-lossless`, `color-depth` and `dpi` to guacd (K4 Section 3).
+Anima's gateway uses JPEG at quality 40 (Low), 80 (Balanced) or 92 (Sharp), PNG only for Lossless, and at most
+15 frames each second for Low. The client sends `preset` to change the preset of an open session (K4 Section 4),
+from the button "Use Low" of the notice "connection unstable".
+
+What the gates did not cover: a real RDP or VNC device, the window of the client, and guacd. The tests check the
+connect values, the JPEG bytes of a test picture and that a session takes `preset` and goes on.
+
+Use a hub with Anima's gateway, a Windows device with RDP and a device with VNC; for step 5, a hub with guacd.
+
+1. Run `anima device update <device> --quality-preset low`, then `anima device get <device>`. Expected: the row
+   "Quality" says `low`.
+2. Open a remote desktop session to the Windows device. Expected: no wallpaper, no theme (Windows Basic look), and
+   text without font smoothing. "Quality" in the bar shows fewer bytes each second than with Balanced for the same
+   moving window, and at most 15 frames each second.
+3. Set the preset to `lossless` and open a new session. Expected: the wallpaper, the theme and smooth fonts; a photo
+   on the device is exact, with no JPEG blocks.
+4. Set the preset to `balanced`. Open a session on a network that is slow (see HT-NEW-unstablenotice, step 2) until
+   the notice "connection unstable" shows. Select "Use Low". Expected: the session stays open, the next pictures
+   are coarser, "Received" in "Quality" goes down, and the notice does not come back in this session. The device's
+   preset is still `balanced` in `anima device get`.
+5. On a hub with guacd, set the preset to `low` and open an RDP session. Expected: 16-bit colour and the effects of
+   step 2; the Windows display scale is 100 %. The notice "connection unstable" does not offer "Use Low".
