@@ -185,3 +185,20 @@ it('WebKit: the empty-state, Load more and Retry buttons have tabindex 0', async
   await show([], DEFAULT_QUERY, { Devices: { code: 'unreachable', message: 'down' } });
   expect(button('Retry').getAttribute('tabindex')).toBe('0');
 });
+
+it.each([
+  ['grid', 'article'],
+  ['table', 'tbody tr'],
+] as const)('DEV-006, MW-005: a restarting %s device is Expected offline with its time, and Down once the deadline has passed', async (view, selector) => {
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+  const until = new Date(Date.now() + 60_000).toISOString();
+  const clock = new Date(until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  await show([device('a', { status: 'DOWN', expectedOfflineUntil: until })], { ...CARDS, view });
+  const row = (): string => document.querySelector(selector)?.textContent ?? '';
+  expect(document.querySelector('.pill')?.textContent.trim()).toBe('Expected offline');
+  expect(row()).toContain(`Restarting, expected back by ${clock}`);
+  vi.advanceTimersByTime(90_000);
+  await settle();
+  expect(document.querySelector('.pill')?.textContent.trim()).toBe('Down');
+  expect(row()).not.toContain('Restarting');
+});

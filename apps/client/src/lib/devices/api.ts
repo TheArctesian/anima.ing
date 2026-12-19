@@ -27,6 +27,7 @@ export const Devices = graphql(`
           tags
           maintenance
           status
+          expectedOfflineUntil
           uptime(window: DAY)
           os
           distribution
@@ -118,6 +119,7 @@ void graphql(`
     tags
     maintenance
     status
+    expectedOfflineUntil
     site {
       id
       name

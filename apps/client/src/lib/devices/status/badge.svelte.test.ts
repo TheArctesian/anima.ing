@@ -27,6 +27,7 @@ it.each<[CombinedStatus, string]>([
   ['WARNING', 'Warning'],
   ['DEGRADED', 'Degraded'],
   ['MAINTENANCE', 'Maintenance'],
+  ['EXPECTED_OFFLINE', 'Expected offline'],
   ['UNKNOWN', 'Unknown'],
 ])('UI-003: the %s badge always shows the word %s', (status, word) => {
   expect(show(status)?.textContent.trim()).toBe(word);
