@@ -84,3 +84,12 @@ pub struct DeviceUpdateTryAgain;
     variables_derives = "Debug"
 )]
 pub struct UpdateSettingSet;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/updates/plan.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct UpdatePlan;

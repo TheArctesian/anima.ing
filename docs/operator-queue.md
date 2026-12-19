@@ -291,6 +291,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
 ## 4. Checks that only the operator can do (445)
+## 4. Checks that only the operator can do (446)
 
 | Check | What |
 | --- | --- |
@@ -701,6 +702,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-473 | The cloud places of a catalogue application with a real Anima.ing account (H195, H196) |
 | HT-472 | An automatic rollout of a real daemon release on disposable machines (U8) |
 | HT-474 | The restart by itself waits while another device uses this computer as a VPN exit (U31) |
+| HT-476 | The planned steps in the confirmation, and "Off" holds an automatic rollout (U7, U8) |
+| HT-475 | The way back to a release that holds U30 keeps the database (U30) |
 | HT-475 | The way back to a release that holds U30 keeps the database (U30) |
 | HT-NEW-discoverymessage | A refused page of account discovery names the capacity, not the plan (H218) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
