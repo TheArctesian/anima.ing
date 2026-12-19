@@ -24,6 +24,7 @@ use daemon_core::wire::{
     DaemonToken, EnrolRequest, Enrolled, EnrolmentCode, KeyOffer, RefusalCode, TOKEN_BYTES,
 };
 use sqlx::PgPool;
+use updater_signature::PublicKey;
 use zeroize::Zeroizing;
 
 use super::{
@@ -41,7 +42,7 @@ use crate::{
         credentials::Vault,
         events::{Bus, ClientAddr},
         metrics::Feed,
-        rollout::release::{FileTurns, Shelf},
+        rollout::release::{FileTurns, Shelf, public_key},
     },
 };
 
@@ -81,8 +82,9 @@ pub(super) struct DaemonState {
     pub(super) turns: Turns,
     recorder: Recorder,
     pub(super) deadlines: Deadlines,
-    /// The folder of the kept releases (ROL-008); `None`: the hub gives no release.
-    pub(super) releases: Option<Shelf>,
+    /// The folder of the kept releases (ROL-008) and the key that checks each of them again before
+    /// it goes out (ROL-007); `None`: the hub gives no release.
+    pub(super) releases: Option<(Shelf, PublicKey)>,
     pub(super) file_turns: FileTurns,
 }
 
@@ -110,7 +112,7 @@ pub fn daemon_router(
         turns: Turns::new(DAEMON_REQUESTS, Deadlines::HUB.request),
         recorder,
         deadlines: Deadlines::HUB,
-        releases,
+        releases: releases.zip(public_key().ok()),
         file_turns,
     })
 }
@@ -140,12 +142,12 @@ pub(in crate::fleet::metrics) fn daemon_router_within(
 }
 
 /// The test seam of the update routes: [`daemon_router_within`] with the folder of the kept
-/// releases at `releases`.
+/// releases, checked with the key of the test in place of the key in the program.
 #[cfg(test)]
 pub(in crate::fleet::metrics) fn daemon_router_holding(
     db: PgPool,
     clock: Arc<dyn Clock>,
-    releases: Shelf,
+    releases: (Shelf, PublicKey),
 ) -> Router {
     let bus = Bus::new(16);
     let recorder = Recorder::new(db.clone(), bus.clone());

@@ -9,7 +9,7 @@ async fn h130_cli_never_offers_a_stale_missing_or_invalid_version_as_current() {
         let machine = &scene["machines"][index];
         let hub = FakeHub::start().await;
         seed(&hub, &scene, machine, false);
-        let answer = cli(&hub, machine).await;
+        let answer = cli(&hub, "readiness", machine).await;
         assert_eq!(answer["daemonVersion"]["state"], expected);
         if index == 1 {
             assert_eq!(answer["daemonVersion"]["code"], "DAEMON_STALE");
@@ -21,7 +21,7 @@ async fn h130_cli_never_offers_a_stale_missing_or_invalid_version_as_current() {
     machine["device"]["daemonVersion"] = json!("2.3.4\nforged");
     let hub = FakeHub::start().await;
     seed(&hub, &scene, &machine, false);
-    let answer = cli(&hub, &machine).await;
+    let answer = cli(&hub, "readiness", &machine).await;
     assert_eq!(answer["daemonVersion"]["code"], "INVALID_VERSION");
     assert!(!answer.to_string().contains("forged"));
 }
@@ -58,7 +58,7 @@ async fn h130_uses_the_version_reads_own_stale_flag() {
         let terminal = FakeHub::start().await;
         terminal.answer("HostingDaemonVersion", data(json!({"device": latest})));
         seed(&terminal, &scene, machine, false);
-        let answer = cli(&terminal, machine).await;
+        let answer = cli(&terminal, "readiness", machine).await;
         assert_eq!(answer["metricsStale"], machine["device"]["metricsStale"]);
         assert_eq!(answer["daemonVersion"]["state"], state);
     }
