@@ -294,6 +294,9 @@ Other limits:
   expires every device.
 - The first connection of a device is sometimes 5 to 10 seconds late (found in the spike; the
   cause is in the library and is not known).
+- On a relayed path the remote screen is slower than on a direct path: the queue of the library to
+  the relay is 32 packets and cannot be changed. A relay of your own (9) with a larger queue for
+  each client helps.
 - No more than 128 open connections for each device and 1024 for all devices.
 - `anima-link` uses an unreleased version of the Tailcat library. See `link/UPSTREAM.md`.
 
@@ -349,9 +352,17 @@ then a version line.
 ```sh
 # On the relay server. derper gets a certificate from Let's Encrypt for <RELAY_NAME> and renews it.
 # It accepts the terms of Let's Encrypt for you: read them first.
-sudo derper -hostname <RELAY_NAME> -a :443 -http-port 80 -stun-port 3478 \
+sudo env TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024 \
+  derper -hostname <RELAY_NAME> -a :443 -http-port 80 -stun-port 3478 \
   -c /var/lib/derper/derper.key -certdir /var/lib/derper/certs
 ```
+
+`TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024` gives each client a queue of 1024 packets in
+place of 32 (TRL-010). With the queue of 32 the relay dropped packets, and a relayed remote screen
+was slow. The spike measured 1.6 to 2 times the speed with 1024 and no drops
+([spike-link.md](../../plans/one-click/spike-link.md)). Keep the same variable in the service
+manager of the server, for example `Environment=TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024` in a
+systemd unit.
 
 Expected output, with the date and time at the start of each line (the first of the three can come
 later than the others):
@@ -447,7 +458,8 @@ Expected output: none. Then start `derper` on each node with the two options of 
 
 ```sh
 # On each relay server, with its own name in -hostname.
-sudo derper -hostname <RELAY_A> -a :443 -http-port 80 -stun-port 3478 \
+sudo env TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024 \
+  derper -hostname <RELAY_A> -a :443 -http-port 80 -stun-port 3478 \
   -c /var/lib/derper/derper.key -certdir /var/lib/derper/certs \
   -mesh-psk-file /var/lib/derper/mesh.key -mesh-with <RELAY_A>,<RELAY_B>
 ```
