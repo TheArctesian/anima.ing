@@ -64,11 +64,20 @@ impl Measurement {
         }
         let filter = name_filter(&self.before);
         let after = names(&self.http.volumes(&filter)?, None)?;
-        if !self.engine.current() || !after.is_subset(&self.before) || !self.http.time_left() {
+        if !self.engine.current() || !self.http.time_left() {
             return None;
         }
-        u64::try_from(self.before.difference(&after).count()).ok()
+        absent(&self.before, &after)
     }
+}
+
+/// The R-849 count: the prior names that the complete read after the removal does not find. A
+/// name outside the prior set makes the read ambiguous, so it gives no count.
+fn absent(before: &BTreeSet<String>, after: &BTreeSet<String>) -> Option<u64> {
+    if !after.is_subset(before) {
+        return None;
+    }
+    u64::try_from(before.difference(after).count()).ok()
 }
 
 fn name_filter(names: &BTreeSet<String>) -> serde_json::Value {
