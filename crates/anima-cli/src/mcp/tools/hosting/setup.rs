@@ -32,6 +32,7 @@ pub(super) fn definition() -> Definition {
         ("machine", "object", "Current ordinary machine readiness observations."),
         ("steps", "array", "Setup guidance with the acting owner and an existing path of the client where available."),
     ])
+    .returns_nullable("hostingLimit", "string", "A limit of Hosting on this machine that no owner can correct now, such as: Hosting takes container work only from Linux machines now.")
 }
 
 pub(super) async fn call(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {

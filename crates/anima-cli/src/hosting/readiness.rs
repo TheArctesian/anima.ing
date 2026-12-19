@@ -39,7 +39,7 @@ struct HostingReadinessDocker;
 struct HostingReadinessTools;
 
 use hosting_readiness_device::{
-    HostingReadinessDeviceDevice, HostingReadinessDeviceDeviceWork, Status,
+    HostingReadinessDeviceDevice, HostingReadinessDeviceDeviceWork, OperatingSystem, Status,
 };
 use hosting_readiness_tools::{HostingReadinessToolsCapabilities, NotUsableReason};
 
@@ -65,6 +65,9 @@ impl Args {
 pub struct Readiness {
     device_id: String,
     name: String,
+    /// The operating system of the Hub's device record. K1 gives no operating system of the
+    /// machine's work claim (H227).
+    os: OperatingSystem,
     device_status: Status,
     metrics_stale: bool,
     ssh: Ssh,
@@ -196,6 +199,7 @@ pub async fn read(hub: &Hub, target: &str) -> Result<Readiness, Failure> {
     Ok(Readiness {
         device_id: device.id,
         name: device.name,
+        os: device.os,
         device_status: device.status,
         metrics_stale: device.metrics_stale,
         ssh,
