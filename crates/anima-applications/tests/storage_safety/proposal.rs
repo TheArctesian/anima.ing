@@ -1,6 +1,6 @@
 //! A model of the checks that the H182 review record proposes, not the applications program:
-//! P1 (identity at attachment, Section 5.1), P2 (the reviewed volume set of a purge, Section 5.2),
-//! P3 (the frozen IDs of a cleanup, Section 5.3), and the R-849 count as K10 Section 7 says it.
+//! P1 (identity at attachment, Section 6.1), P2 (the reviewed volume set of a purge, Section 6.2),
+//! P3 (the frozen IDs of a cleanup, Section 6.3), and the R-849 count as K10 Section 7 says it.
 
 use std::collections::BTreeSet;
 
@@ -15,11 +15,12 @@ pub(crate) enum Refusal {
     NameTaken,
     /// The volumes of a purge are not the reviewed ones (proposed cause `storage_changed`).
     StorageChanged,
-    /// The frozen IDs of a cleanup that are absent or no longer eligible (proposed `changed`).
+    /// The frozen IDs of a cleanup that are absent or no longer eligible (proposed cause
+    /// `cleanup_changed`).
     Stale(BTreeSet<String>),
 }
 
-/// P1, step 1: make the volume with a new mark, and keep it only when the engine returns that
+/// P1, step 2: make the volume with a new mark, and keep it only when the engine returns that
 /// mark. A volume that existed under the name has no mark or a different one (D1).
 fn made(
     engine: &mut Engine,
@@ -34,8 +35,8 @@ fn made(
     }
 }
 
-/// P1, step 3: after the containers of the project exist and before one starts, each volume
-/// that one of them mounts has the identity that step 1 recorded, creation time included.
+/// P1, step 4: after the containers of the project exist and before one starts, each volume
+/// that one of them mounts has the identity that step 2 recorded, creation time included.
 fn attached(engine: &Engine, project: &str, recorded: &BTreeSet<Identity>) -> Result<(), Refusal> {
     let mounted = engine
         .containers()

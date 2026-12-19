@@ -4,7 +4,7 @@
 use super::{
     PROJECT,
     engine::Engine,
-    proposal::{Refusal, installed},
+    proposal::{APP, Refusal, installed},
 };
 
 const DB: &str = "anima-0192f6b07c1e7a3b9d2f4e5a6b7c8d9e_db";
@@ -21,6 +21,7 @@ fn h182_a_fresh_volume_is_recorded_with_its_mark_and_its_container_starts() {
         assert!(recorded.contains(now));
     }
     assert!(engine.containers().all(|container| container.running));
+    assert_eq!(engine.started(), [APP]);
 }
 
 /// A volume of the name existed before the install: retained by an earlier removal, or made by
@@ -39,6 +40,7 @@ fn h182_a_volume_that_existed_under_the_name_is_refused_and_left_as_it_was() {
             "the volume that the attempt made is removed"
         );
         assert_eq!(engine.containers().count(), 0, "{project:?}");
+        assert!(engine.started().is_empty(), "nothing started: {project:?}");
     }
 }
 
@@ -63,7 +65,8 @@ fn h182_a_volume_replaced_before_its_container_attaches_is_refused_before_any_st
         assert_eq!(
             engine.containers().count(),
             0,
-            "no container started: {mark:?}"
+            "no container stays: {mark:?}"
         );
+        assert!(engine.started().is_empty(), "nothing started: {mark:?}");
     }
 }

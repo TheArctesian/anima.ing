@@ -1,6 +1,7 @@
 //! The synthetic engine of the H182 model: named volumes and the containers that mount them by
-//! name. Its rules are the Docker facts D1 to D5 of Section 3 of the review record, from the
-//! Docker documentation and the H175 record. They are not tried on Docker (T5 of the record).
+//! name. Its rules are the Docker facts D1 to D3 and D5 of Section 3 of the review record, from
+//! the Docker documentation and the H175 record; D4 is assumed (Section 12). They are not tried
+//! on Docker (T5 of the record).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -39,6 +40,8 @@ pub(crate) enum Refused {
 pub(crate) struct Engine {
     volumes: BTreeMap<String, Identity>,
     containers: BTreeMap<String, Mounting>,
+    /// Each container that the engine started, in order. A later removal does not erase it.
+    started: Vec<String>,
     clock: u64,
 }
 
@@ -102,11 +105,17 @@ impl Engine {
     }
 
     pub(crate) fn start(&mut self, project: &str) {
-        for container in self.containers.values_mut() {
+        for (id, container) in &mut self.containers {
             if container.project.as_deref() == Some(project) {
                 container.running = true;
+                self.started.push(id.clone());
             }
         }
+    }
+
+    /// The containers that the engine started, also those that were removed after the start.
+    pub(crate) fn started(&self) -> &[String] {
+        &self.started
     }
 
     pub(crate) fn identity(&self, name: &str) -> Option<&Identity> {
