@@ -1,6 +1,7 @@
 //! H68, separate observations for one exact machine. No operation here changes a host.
 
 pub(crate) mod setup;
+mod tools;
 mod version;
 
 use graphql_client::GraphQLQuery;
@@ -29,19 +30,9 @@ struct HostingReadinessDevice;
 )]
 struct HostingReadinessDocker;
 
-#[derive(GraphQLQuery)]
-#[graphql(
-    schema_path = "schema.graphql",
-    query_path = "src/hosting/readiness_tools.graphql",
-    response_derives = "Debug, Serialize",
-    variables_derives = "Debug"
-)]
-struct HostingReadinessTools;
-
 use hosting_readiness_device::{
-    HostingReadinessDeviceDevice, HostingReadinessDeviceDeviceWork, Status,
+    HostingReadinessDeviceDevice, HostingReadinessDeviceDeviceWork, OperatingSystem, Status,
 };
-use hosting_readiness_tools::{HostingReadinessToolsCapabilities, NotUsableReason};
 
 #[derive(Debug, clap::Args)]
 pub struct Args {
@@ -65,13 +56,15 @@ impl Args {
 pub struct Readiness {
     device_id: String,
     name: String,
+    /// The operating system of the Hub's device record (`device.os`), Other by default (H227).
+    os: OperatingSystem,
     device_status: Status,
     metrics_stale: bool,
     ssh: Ssh,
     work: Option<HostingReadinessDeviceDeviceWork>,
     docker: Observation<usize>,
     compose_advertisement: Observation<bool>,
-    daemon_tools: Observation<ToolReport>,
+    daemon_tools: Observation<tools::ToolReport>,
     #[serde(flatten)]
     daemon: version::DaemonReport,
 }
@@ -142,21 +135,6 @@ impl<T> From<Result<T, Failure>> for Observation<T> {
     }
 }
 
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ToolReport {
-    found_at: DateTime,
-    tools: Vec<Tool>,
-}
-
-#[derive(Debug, Serialize)]
-struct Tool {
-    name: String,
-    usable: bool,
-    version: Option<String>,
-    reason: Option<NotUsableReason>,
-}
-
 pub(crate) async fn read_device(
     hub: &Hub,
     target: &str,
@@ -190,12 +168,13 @@ pub async fn read(hub: &Hub, target: &str) -> Result<Readiness, Failure> {
     let (docker, compose_advertisement, daemon_tools, daemon) = tokio::join!(
         docker(hub, &device.id, &ssh),
         compose_advertisement(hub, &device.id),
-        daemon_tools(hub, &device.id),
+        tools::read(hub, &device.id),
         version::read(hub, &device.id),
     );
     Ok(Readiness {
         device_id: device.id,
         name: device.name,
+        os: device.os,
         device_status: device.status,
         metrics_stale: device.metrics_stale,
         ssh,
@@ -226,39 +205,6 @@ async fn compose_advertisement(hub: &Hub, device_id: &str) -> Observation<bool> 
         .await
         .map(|targets| targets.iter().any(|target| target.id == device_id))
         .into()
-}
-
-async fn daemon_tools(hub: &Hub, device_id: &str) -> Observation<ToolReport> {
-    let rows = hub
-        .run::<HostingReadinessTools>(hosting_readiness_tools::Variables)
-        .await
-        .map(|result| result.capabilities)
-        .map_err(Failure::from);
-    match rows.map(|rows| rows.into_iter().find(|row| row.device.id == device_id)) {
-        Ok(Some(row)) => Observation::Observed {
-            value: tool_report(row),
-        },
-        Ok(None) => Observation::NotReported,
-        Err(error) => Err(error).into(),
-    }
-}
-
-fn tool_report(row: HostingReadinessToolsCapabilities) -> ToolReport {
-    let tools = row
-        .tools
-        .into_iter()
-        .filter(|tool| matches!(tool.name.as_str(), "docker" | "podman" | "proot"))
-        .map(|tool| Tool {
-            name: tool.name,
-            usable: tool.usable,
-            version: tool.version,
-            reason: tool.reason,
-        })
-        .collect();
-    ToolReport {
-        found_at: row.found_at,
-        tools,
-    }
 }
 
 fn table(report: &Readiness) -> Table {
@@ -301,7 +247,10 @@ fn table(report: &Readiness) -> Table {
         }),
     );
     report.daemon.rows(&mut table);
-    table.pair("Daemon probe", report.daemon_tools.show(probe_text));
+    table.pair(
+        "Daemon probe",
+        report.daemon_tools.show(tools::ToolReport::text),
+    );
     if let Some(work) = &report.work {
         table.pair(
             "Work at device",
@@ -313,20 +262,4 @@ fn table(report: &Readiness) -> Table {
         }
     }
     table
-}
-
-fn probe_text(report: &ToolReport) -> String {
-    if report.tools.is_empty() {
-        return format!("{} · Neither Docker nor Podman reported", report.found_at);
-    }
-    let tools = report
-        .tools
-        .iter()
-        .map(|tool| {
-            let verdict = if tool.usable { "usable" } else { "unusable" };
-            format!("{} {verdict}", tool.name)
-        })
-        .collect::<Vec<_>>()
-        .join(", ");
-    format!("{} · {tools}", report.found_at)
 }
