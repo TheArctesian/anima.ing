@@ -1,6 +1,7 @@
 //! The entry of `SearXNG` (HOST-047, R-915, task H277): the Compose file of the upstream project with
-//! each image by a digest, its secret key made at the install, no needs that its documentation
-//! does not name (HOST-058), and the paid hosting of its licence file (HOST-059).
+//! each image by a digest, the settings of the recipe that answer in JSON, its secret key made at
+//! the install, no needs that its documentation does not name (HOST-058), and the paid hosting of
+//! its licence file (HOST-059).
 
 use std::path::Path;
 
@@ -51,13 +52,25 @@ fn services(document: &Node) -> &[(String, Node)] {
         .unwrap_or(&[])
 }
 
-fn variable<'a>(document: &'a Node, service: &str, name: &str) -> Option<&'a str> {
+fn service<'a>(document: &'a Node, name: &str) -> Option<&'a Node> {
     services(document)
         .iter()
-        .find(|(found, _)| found == service)
-        .and_then(|(_, node)| node.get("environment"))
+        .find(|(found, _)| found == name)
+        .map(|(_, node)| node)
+}
+
+fn variable<'a>(document: &'a Node, service_name: &str, name: &str) -> Option<&'a str> {
+    service(document, service_name)
+        .and_then(|node| node.get("environment"))
         .and_then(|environment| environment.get(name))
         .and_then(Node::text)
+}
+
+fn texts(node: Option<&Node>) -> Vec<&str> {
+    match node {
+        Some(Node::List(items)) => items.iter().filter_map(Node::text).collect(),
+        _ => Vec::new(),
+    }
 }
 
 #[test]
@@ -123,6 +136,59 @@ fn host_047_searxng_reaches_its_own_valkey_and_has_no_proxy() {
     assert_eq!(
         variable(&document, "core", "SEARXNG_VALKEY_URL"),
         Some("valkey://valkey:6379/0")
+    );
+}
+
+#[test]
+fn host_047_searxng_reads_the_settings_of_the_recipe_in_place_of_its_own() {
+    let document = checked(&searxng()).document;
+    let mounts: Vec<(Option<&str>, Option<&str>)> =
+        match service(&document, "core").and_then(|core| core.get("configs")) {
+            Some(Node::List(mounts)) => mounts
+                .iter()
+                .map(|mount| {
+                    (
+                        mount.get("source").and_then(Node::text),
+                        mount.get("target").and_then(Node::text),
+                    )
+                })
+                .collect(),
+            _ => Vec::new(),
+        };
+    assert_eq!(
+        mounts,
+        [(Some("settings"), Some("/etc/searxng/settings.yml"))]
+    );
+}
+
+#[test]
+fn r_915_the_settings_of_searxng_answer_in_json_and_keep_the_upstream_defaults() {
+    let document = checked(&searxng()).document;
+    let content = document
+        .get("configs")
+        .and_then(|configs| configs.get("settings"))
+        .and_then(|settings| settings.get("content"))
+        .and_then(Node::text)
+        .expect("the recipe writes settings.yml");
+    let settings = compose_rules::read_document(content).expect("settings.yml is YAML");
+    assert_eq!(
+        settings.get("use_default_settings").and_then(Node::text),
+        Some("true")
+    );
+    assert_eq!(
+        texts(
+            settings
+                .get("search")
+                .and_then(|search| search.get("formats"))
+        ),
+        ["html", "json"]
+    );
+    assert_eq!(
+        settings
+            .get("server")
+            .and_then(|server| server.get("image_proxy"))
+            .and_then(Node::text),
+        Some("true")
     );
 }
 
