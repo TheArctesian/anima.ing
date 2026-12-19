@@ -5,7 +5,7 @@ pkgs.stdenv.mkDerivation {
   src = ../payload/anima-daemon;
   dontUnpack = true;
   nativeBuildInputs = [ pkgs.autoPatchelfHook ];
-  buildInputs = [ pkgs.stdenv.cc.cc.lib ];
+  buildInputs = [ pkgs.stdenv.cc.cc.lib pkgs.dbus.lib ];
   dontBuild = true;
   installPhase = ''
     mkdir -p $out/bin $out/share/anima-build
