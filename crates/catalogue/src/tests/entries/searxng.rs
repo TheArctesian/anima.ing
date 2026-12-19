@@ -2,14 +2,13 @@
 //! each image by a digest, its secret key made at the install, no needs that its documentation
 //! does not name (HOST-058), and the paid hosting of its licence file (HOST-059).
 
-use std::path::Path;
-
 use compose_rules::{Checked, Node, Settings};
 
+use super::{recipe, text};
 use crate::{
     Code, Recipe,
     entry::{Entry, PaidHosting, Reach},
-    published, read,
+    published,
     tests::{codes, replaced},
 };
 
@@ -17,19 +16,6 @@ const SEARXNG: &str = "docker.io/searxng/searxng@sha256:fef6fc765bbf465797b1aa22
 const VALKEY: &str = "docker.io/valkey/valkey@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a";
 const VERSION: &str = "2026.12.19-d32e8c0b9";
 const READ: &str = "2026-12-19";
-
-fn searxng() -> Recipe {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("entries");
-    read(&root)
-        .expect("the entries folder of the crate is readable")
-        .into_iter()
-        .find(|recipe| recipe.folder == "searxng")
-        .expect("the SearXNG recipe is shipped")
-}
-
-fn text(file: Option<&String>) -> &str {
-    file.map_or("", String::as_str)
-}
 
 fn entry(recipe: &Recipe) -> Entry {
     serde_json::from_str(text(recipe.entry.as_ref())).expect("the entry is readable")
@@ -62,7 +48,7 @@ fn variable<'a>(document: &'a Node, service: &str, name: &str) -> Option<&'a str
 
 #[test]
 fn host_047_the_searxng_entry_passes_the_static_test() {
-    let recipe = searxng();
+    let recipe = recipe("searxng");
     assert_eq!(codes(&recipe), []);
     let entry = entry(&recipe);
     assert_eq!(
@@ -81,7 +67,7 @@ fn host_047_the_searxng_entry_passes_the_static_test() {
 
 #[test]
 fn r_233_each_searxng_image_is_named_by_its_pinned_digest() {
-    let recipe = searxng();
+    let recipe = recipe("searxng");
     let entry = entry(&recipe);
     let images: Vec<(&str, &str, &str, &str)> = entry
         .anima
@@ -114,7 +100,7 @@ fn r_233_each_searxng_image_is_named_by_its_pinned_digest() {
 
 #[test]
 fn host_047_searxng_reaches_its_own_valkey_and_has_no_proxy() {
-    let document = checked(&searxng()).document;
+    let document = checked(&recipe("searxng")).document;
     let names: Vec<&str> = services(&document)
         .iter()
         .map(|(name, _)| name.as_str())
@@ -128,7 +114,7 @@ fn host_047_searxng_reaches_its_own_valkey_and_has_no_proxy() {
 
 #[test]
 fn host_002_each_searxng_service_stays_stopped_when_docker_restarts() {
-    let document = checked(&searxng()).document;
+    let document = checked(&recipe("searxng")).document;
     let policies: Vec<(&str, Option<&str>)> = services(&document)
         .iter()
         .map(|(name, service)| (name.as_str(), service.get("restart").and_then(Node::text)))
@@ -144,7 +130,7 @@ fn host_002_each_searxng_service_stays_stopped_when_docker_restarts() {
 
 #[test]
 fn sf_225_the_secret_key_of_searxng_is_made_at_the_install() {
-    let recipe = searxng();
+    let recipe = recipe("searxng");
     assert_eq!(entry(&recipe).anima.generated, ["SEARXNG_SECRET"]);
     assert!(
         text(recipe.environment.as_ref()).contains("# generated at install\nSEARXNG_SECRET=\n")
@@ -158,7 +144,7 @@ fn sf_225_the_secret_key_of_searxng_is_made_at_the_install() {
 
 #[test]
 fn host_047_searxng_publishes_its_web_port_on_the_machine_and_its_test_reaches_it() {
-    let recipe = searxng();
+    let recipe = recipe("searxng");
     assert_eq!(published(&recipe), [8888]);
     let test = entry(&recipe).anima.test;
     assert_eq!(
@@ -176,7 +162,7 @@ fn host_047_searxng_publishes_its_web_port_on_the_machine_and_its_test_reaches_i
 
 #[test]
 fn host_042_each_searxng_volume_has_its_kind_of_copy() {
-    let entry = entry(&searxng());
+    let entry = entry(&recipe("searxng"));
     let volumes: Vec<(&str, crate::entry::Copy)> = entry
         .anima
         .volumes
@@ -195,13 +181,13 @@ fn host_042_each_searxng_volume_has_its_kind_of_copy() {
 
 #[test]
 fn host_058_searxng_has_no_needs_because_its_documentation_names_none() {
-    assert_eq!(entry(&searxng()).anima.needs, None);
+    assert_eq!(entry(&recipe("searxng")).anima.needs, None);
 }
 
 #[test]
 fn host_059_the_agpl_of_searxng_allows_paid_hosting() {
     assert_eq!(
-        entry(&searxng()).anima.paid_hosting,
+        entry(&recipe("searxng")).anima.paid_hosting,
         Some(PaidHosting {
             license: "AGPL-3.0".to_owned(),
             allowed: true,

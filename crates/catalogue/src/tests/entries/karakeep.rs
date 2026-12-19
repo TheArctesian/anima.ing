@@ -5,24 +5,10 @@
 //! and the licence of its upstream project (HOST-058, HOST-059). The static test of each shipped
 //! recipe is in `tests/shipped.rs`.
 
-use std::path::Path;
-
 use compose_rules::{Node, Settings};
 
-use crate::{Recipe, entry::Entry, published, read, tests::replaced};
-
-fn karakeep() -> Recipe {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("entries");
-    read(&root)
-        .expect("the entries folder of the crate is readable")
-        .into_iter()
-        .find(|recipe| recipe.folder == "karakeep")
-        .expect("the Karakeep recipe is shipped")
-}
-
-fn text(file: Option<&String>) -> &str {
-    file.map_or("", String::as_str)
-}
+use super::{recipe, text};
+use crate::{Recipe, entry::Entry, published, tests::replaced};
 
 /// The value of `name` in the environment of `service`, after the environment file fills the
 /// Compose file.
@@ -56,7 +42,7 @@ fn with_environment(recipe: &Recipe, lines: &[(&str, &str)]) -> Recipe {
 
 #[test]
 fn r_915_a_person_gives_the_address_and_the_models_of_a_language_model() {
-    let recipe = karakeep();
+    let recipe = recipe("karakeep");
     // Karakeep does not start with an empty address, so the shipped file gives one.
     let shipped = given(&recipe, "web", "OPENAI_BASE_URL").unwrap_or_default();
     assert!(shipped.starts_with("https://"), "{shipped}");
@@ -91,7 +77,7 @@ fn r_915_a_person_gives_the_address_and_the_models_of_a_language_model() {
 #[test]
 fn host_047_each_generated_secret_reaches_the_services_that_use_it() {
     let recipe = with_environment(
-        &karakeep(),
+        &recipe("karakeep"),
         &[
             ("NEXTAUTH_SECRET=", "NEXTAUTH_SECRET=5e5510"),
             ("MEILI_MASTER_KEY=", "MEILI_MASTER_KEY=0a1b"),
@@ -112,7 +98,7 @@ fn host_047_each_generated_secret_reaches_the_services_that_use_it() {
 
 #[test]
 fn host_058_059_karakeep_names_no_needs_and_its_licence_allows_paid_hosting() {
-    let recipe = karakeep();
+    let recipe = recipe("karakeep");
     let entry: Entry = serde_json::from_str(text(recipe.entry.as_ref())).unwrap();
     // The requirements of the upstream installation page name only Docker and Docker Compose.
     assert_eq!(entry.anima.needs, None);
@@ -136,7 +122,7 @@ fn host_and_port(address: &str) -> (&str, &str) {
 
 #[test]
 fn host_047_the_addresses_of_karakeep_name_its_published_port_and_its_services() {
-    let recipe = karakeep();
+    let recipe = recipe("karakeep");
     let own = given(&recipe, "web", "NEXTAUTH_URL").unwrap_or_default();
     let (_, port) = host_and_port(&own);
     let ports: Vec<String> = published(&recipe).iter().map(u16::to_string).collect();
@@ -158,7 +144,7 @@ fn host_047_the_addresses_of_karakeep_name_its_published_port_and_its_services()
 
 #[test]
 fn host_047_a_person_closes_the_signups_after_the_first_account() {
-    let recipe = karakeep();
+    let recipe = recipe("karakeep");
     // Upstream's default: the first person makes the account of the administrator.
     assert_eq!(
         given(&recipe, "web", "DISABLE_SIGNUPS").as_deref(),
