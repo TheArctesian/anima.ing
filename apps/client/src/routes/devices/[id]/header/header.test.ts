@@ -66,20 +66,31 @@ describe('connectActions (D16, DEV-022)', () => {
   });
 });
 
+const NOW = Date.parse('2026-12-18T03:00:00Z');
+
 describe('statusReason (D16, D18)', () => {
   it('D16: an up device has no reason', () => {
-    expect(statusReason(device(), [check()])).toBeNull();
+    expect(statusReason(device(), [check()], NOW)).toBeNull();
   });
 
   it('D16: a down device reads its worst check\'s last message as a sentence, once its checks have arrived', () => {
     const down = device({ status: 'DOWN' });
-    expect(statusReason(down, null)).toBeNull();
+    expect(statusReason(down, null, NOW)).toBeNull();
     const failing = check({ status: 'DOWN', lastHeartbeat: { at: '2026-11-04T10:00:00Z', status: 'DOWN', responseTimeMs: null, message: 'connection refused' } });
-    expect(statusReason(down, [failing])).toBe('Connection refused.');
-    expect(statusReason(down, [check({ status: 'DOWN', lastHeartbeat: null })])).toBe('Ping is down.');
+    expect(statusReason(down, [failing], NOW)).toBe('Connection refused.');
+    expect(statusReason(down, [check({ status: 'DOWN', lastHeartbeat: null })], NOW)).toBe('Ping is down.');
   });
 
   it('D16: maintenance needs no checks to say so', () => {
-    expect(statusReason(device({ status: 'MAINTENANCE' }), null)).toBe('In maintenance.');
+    expect(statusReason(device({ status: 'MAINTENANCE' }), null, NOW)).toBe('In maintenance.');
+  });
+
+  it('DEV-006, MW-005: a restarting device says when it is back, with or without its checks, until the deadline', () => {
+    const until = new Date(NOW + 60_000).toISOString();
+    const clock = new Date(until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const restarting = device({ status: 'DOWN', expectedOfflineUntil: until });
+    expect(statusReason(restarting, null, NOW)).toBe(`Restarting, expected back by ${clock}.`);
+    expect(statusReason(device({ status: 'UP', expectedOfflineUntil: until }), [check()], NOW)).toBe(`Restarting, expected back by ${clock}.`);
+    expect(statusReason(restarting, null, NOW + 60_000)).toBeNull();
   });
 });

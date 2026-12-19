@@ -87,6 +87,12 @@ export function applyStatus(list: DeviceList, change: StatusChange, query: ListQ
   };
 }
 
+/** The hub's new `expectedOfflineUntil` of a listed device (MW-005); it changes no order or filter, which use the hub's status. */
+export function applyExpectedOffline(list: DeviceList, id: string, until: string | null): DeviceList {
+  if (!list.devices.some((device) => device.id === id)) return list;
+  return { ...list, devices: list.devices.map((device) => (device.id === id ? { ...device, expectedOfflineUntil: until } : device)) };
+}
+
 /** Readings change no order or filter (MET-004). */
 export function applyReadings(list: DeviceList, change: ReadingsChange): DeviceList {
   if (!list.devices.some((device) => device.id === change.deviceId)) return list;

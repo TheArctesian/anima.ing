@@ -46,35 +46,38 @@ pub fn read_bounded(path: &Path, limit: usize) -> Result<Vec<u8>> {
 
 pub fn read() -> Result<Value> {
     match read_bounded(Path::new(STATE), 65536) {
-        Ok(bytes) => {
-            let value: Value = serde_json::from_slice(&bytes)?;
-            if !value.is_object()
-                || !matches!(
-                    value["phase"].as_str(),
-                    Some("idle" | "current" | "staged" | "booting" | "rolled-back")
-                )
-            {
-                return Err(Error::Refused(
-                    "The retained update state is invalid; inspect it before retrying.",
-                ));
-            }
-            if matches!(value["phase"].as_str(), Some("staged" | "booting"))
-                && (!value["system"]
-                    .as_str()
-                    .is_some_and(crate::feed::valid_system)
-                    || !value["previous"]
-                        .as_str()
-                        .is_some_and(crate::feed::valid_system))
-            {
-                return Err(Error::Refused("The retained update systems are invalid."));
-            }
-            Ok(value)
-        }
+        Ok(bytes) => retained(serde_json::from_slice(&bytes)?),
         Err(Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {
             Ok(json!({"phase":"idle"}))
         }
         Err(error) => Err(error),
     }
+}
+
+/// The retained state when its phase is one that the updater writes (AOS-027: `withdrawn` after the
+/// feed withdrew the staged release), and a staged or booting state names both of its systems.
+pub fn retained(value: Value) -> Result<Value> {
+    if !value.is_object()
+        || !matches!(
+            value["phase"].as_str(),
+            Some("idle" | "current" | "staged" | "booting" | "rolled-back" | "withdrawn")
+        )
+    {
+        return Err(Error::Refused(
+            "The retained update state is invalid; inspect it before retrying.",
+        ));
+    }
+    if matches!(value["phase"].as_str(), Some("staged" | "booting"))
+        && (!value["system"]
+            .as_str()
+            .is_some_and(crate::feed::valid_system)
+            || !value["previous"]
+                .as_str()
+                .is_some_and(crate::feed::valid_system))
+    {
+        return Err(Error::Refused("The retained update systems are invalid."));
+    }
+    Ok(value)
 }
 
 /// Replace an updater file durably; each updater file is private to root.
