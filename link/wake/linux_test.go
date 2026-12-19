@@ -1,3 +1,5 @@
+//go:build linux
+
 package wake
 
 import (

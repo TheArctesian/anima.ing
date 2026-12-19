@@ -1,9 +1,13 @@
+//go:build linux
+
 package wake
 
 import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"golang.org/x/sys/unix"
 )
 
 // netClass is where Linux describes each interface.
@@ -31,3 +35,6 @@ func kindIn(root, name string) Kind {
 	}
 	return KindPhysical
 }
+
+// bindInterface names the interface of the socket. Linux 5.7 and newer permit it with no privilege.
+func bindInterface(fd uintptr, to Target) error { return unix.BindToDevice(int(fd), to.Interface) }

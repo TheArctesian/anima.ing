@@ -20,6 +20,7 @@ import (
 	"github.com/TheArctesian/anima/link/presence"
 	"github.com/TheArctesian/anima/link/relaykeys"
 	"github.com/TheArctesian/anima/link/statedir"
+	"github.com/TheArctesian/anima/link/traffic"
 	"github.com/TheArctesian/anima/link/tunnel"
 	"github.com/TheArctesian/anima/link/wake"
 	"github.com/TheArctesian/anima/link/workspaceauth"
@@ -69,6 +70,7 @@ type Link struct {
 	streams    streams
 	present    presence.Book
 	asked      dial.Desk
+	traffic    traffic.Totals
 
 	// enrolling limits the enrolments that run at one time; enrolments waits for them when the hub link stops.
 	enrolling  chan struct{}
@@ -165,6 +167,16 @@ func (l *Link) Path(device tunnel.DeviceKey) tunnel.Path {
 	}
 	return tunnel.Path{Kind: tunnel.PathNone}
 }
+
+// Peers reads the tunnel once and gives what it knows of each key; it keeps the bytes of each device (LNK-019).
+func (l *Link) Peers() map[tunnel.DeviceKey]tunnel.Peer {
+	peers := l.hub.Peers()
+	l.traffic.Read(peers, l.devices.AddressOf)
+	return peers
+}
+
+// Bytes are the bytes to and from a device since the hub link started, by its link address (LNK-019).
+func (l *Link) Bytes(device netip.Addr) (sent, received int64) { return l.traffic.Of(device) }
 
 // Streams is the number of open streams of one device.
 func (l *Link) Streams(device tunnel.DeviceKey) int { return l.streams.count(device) }
