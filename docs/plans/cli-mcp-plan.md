@@ -640,6 +640,11 @@ and it reaches no machine. `anima_catalogue_profiles` (read, tool set `devices`;
 R-786, AOS-051 of [spare-computer-os.md](../proposals/spare-computer-os.md)) lists the GPU
 hardware profiles of Anima OS with their facts and the fixed text that each is for Anima OS only
 (`anima catalogue profiles`); it takes and returns no secret, decides no trust and changes no device.
+`anima_catalogue_cloud` (read, tool set `cloud`; HOST-061, task H195 of
+[hosted-applications-plan.md](hosted-applications-plan.md)) gives the cloud places of one entry in the order of R-912
+(`anima catalogue cloud ENTRY`). It needs the sign-in of `anima billing login` and checks it before it asks the hub;
+it reads the entry from the hub and the offers of the workload `app` from the account service, takes and returns no
+secret, and orders nothing. The cloud tool set is off until an agent names it.
 H73 adds `anima_catalogue_plan` (read, tool set `devices`; CLI `anima catalogue plan ENTRY DEVICE`).
 It reads the exact shipped recipe revision and selected machine through existing K1 queries. The
 report gives image digests, named volumes, bind mount count, environment variable names, reported

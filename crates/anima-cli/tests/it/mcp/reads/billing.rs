@@ -37,7 +37,7 @@ async fn cloud_requires_explicit_toolset_and_cannot_order() {
             .tool_names()
             .await
             .iter()
-            .any(|n| n.starts_with("anima_cloud_"))
+            .any(|n| n.starts_with("anima_cloud_") || n == "anima_catalogue_cloud")
     );
     default.finish().await;
     let mut session = desk
@@ -45,9 +45,17 @@ async fn cloud_requires_explicit_toolset_and_cannot_order() {
         .await;
     let mut names = session.tool_names().await;
     names.sort();
-    assert_eq!(names, ["anima_cloud_resources", "anima_cloud_status"]);
+    assert_eq!(
+        names,
+        [
+            "anima_catalogue_cloud",
+            "anima_cloud_resources",
+            "anima_cloud_status"
+        ]
+    );
     let before = hub.seen().len();
     for (name, args) in [
+        ("anima_catalogue_cloud", json!({"id":"dawarich"})),
         ("anima_cloud_resources", json!({"workload":"vpn"})),
         ("anima_cloud_status", json!({"request":"a".repeat(32)})),
     ] {
