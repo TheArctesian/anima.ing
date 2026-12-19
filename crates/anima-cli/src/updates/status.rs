@@ -102,16 +102,22 @@ fn group_table(updates: &update_status::UpdateStatusUpdates) -> Table {
             format!("{version}: {} machines", count.machines).as_str(),
         );
     }
+    let setting = &updates.setting;
+    let off = enum_name(&setting.automatically) == "OFF";
     match &updates.rollout {
         Some(rollout) => {
             table.pair("Rollout", rollout_words(rollout).as_str());
             if let Some(device) = &rollout.stopped_for {
                 table.pair("Stopped for", Cell::toned(device.as_str(), Tone::Bad));
             }
+            // OD-W74: "Off" holds an open automatic rollout; a started step ends as it would.
+            if off && rollout.automatic && enum_name(&rollout.state) == "RUNNING" {
+                let held = "held: no new step starts while Update automatically is off";
+                table.pair("Next step", Cell::toned(held, Tone::Muted));
+            }
         }
         None => table.pair("Rollout", "none"),
     }
-    let setting = &updates.setting;
     table.pair(
         "Automatically",
         enum_name(&setting.automatically).to_lowercase().as_str(),
