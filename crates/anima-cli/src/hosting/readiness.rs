@@ -75,7 +75,8 @@ pub struct Readiness {
     docker: Observation<usize>,
     compose_advertisement: Observation<bool>,
     daemon_tools: Observation<ToolReport>,
-    daemon_version: Observation<String>,
+    #[serde(flatten)]
+    daemon: version::DaemonReport,
 }
 
 #[derive(Debug, Serialize)]
@@ -189,7 +190,7 @@ pub(crate) async fn read_device(
 /// The target is ambiguous or missing, or the device lookup itself did not answer.
 pub async fn read(hub: &Hub, target: &str) -> Result<Readiness, Failure> {
     let (device, ssh) = read_device(hub, target).await?;
-    let (docker, compose_advertisement, daemon_tools, daemon_version) = tokio::join!(
+    let (docker, compose_advertisement, daemon_tools, daemon) = tokio::join!(
         docker(hub, &device.id, &ssh),
         compose_advertisement(hub, &device.id),
         daemon_tools(hub, &device.id),
@@ -206,7 +207,7 @@ pub async fn read(hub: &Hub, target: &str) -> Result<Readiness, Failure> {
         docker,
         compose_advertisement,
         daemon_tools,
-        daemon_version,
+        daemon,
     })
 }
 
@@ -303,10 +304,7 @@ fn table(report: &Readiness) -> Table {
             }
         }),
     );
-    table.pair(
-        "Daemon version at last check",
-        report.daemon_version.show(Clone::clone),
-    );
+    report.daemon.rows(&mut table);
     table.pair("Daemon probe", report.daemon_tools.show(probe_text));
     if let Some(work) = &report.work {
         table.pair(
