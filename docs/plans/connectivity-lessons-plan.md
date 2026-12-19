@@ -14,12 +14,12 @@ all of the improvements (R-911).
 Version: 1. Date: 2026-12-18.
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md). It serves Section 4, row 4.1 (finish the device manager: the
-remote-access functions), and row 4.16 (one-click install: the link). This plan owns TRL-001 to TRL-011.
+remote-access functions), and row 4.16 (one-click install: the link). This plan owns TRL-001 to TRL-022.
 It builds requirements that other documents own and does not copy them: RA-054, RA-060, RA-067, RA-069,
 RA-070 (the notice "connection unstable" only), RA-075 and RA-076 of
 [design-spec.md](../spec/design-spec.md) Section 6.3; LNK-017 and LNK-019 of
 [one-click-plan.md](one-click/one-click-plan.md); CMD-043 and MCP-057 of [cli-mcp-plan.md](cli-mcp-plan.md).
-Identifiers: TRL-001 to TRL-011, approved (R-911). Tasks TRL-T1 to TRL-T8.
+Identifiers: TRL-001 to TRL-022, approved (R-911; TRL-012 to TRL-022 from the review that R-911 orders). Tasks TRL-T1 to TRL-T8.
 
 **Ideas only, no code.** TailRemote is AGPL-3.0. Anima takes its designs and its measured numbers, and
 copies no code from it. [CREDITS.md](../../CREDITS.md) thanks it.
@@ -94,6 +94,49 @@ own and is not in this plan. This plan builds the parts that work with the proto
 - **TRL-011.** The setup of the VPN ([setup/vpn.md](../procedures/setup/vpn.md)) must tell the operator to
   keep Tailscale connected before a person signs in on Windows (unattended mode), because a computer that
   is not on the VPN at its sign-in window cannot be reached.
+
+### 2.1 From the review of TRL-T8
+
+The review of TRL-T8 read TailRemote a second time (each folder, and each of the 95 commits of its
+history), and read the work of TRL-T1 to TRL-T7. R-911 orders these items: the operator asked to find what
+is missing and to build it before the merge into `dev`.
+
+- **TRL-012.** When Anima's gateway shows a smaller picture of the device, a pointer on an edge pixel of
+  the picture must be on the edge pixel of the device. Today the gateway takes the device pixel under the
+  middle of the client pixel, so on a picture of half the size or less the top-left pixel of the device
+  cannot be reached: no hot corner and no top edge.
+- **TRL-013.** The bundled RDP host of macOS must keep the flags that macOS gives a key of its own (numeric
+  pad, Help and Fn: the arrows, Home, End, Page Up, Page Down, Forward Delete, the function keys and the
+  keypad) and add the modifiers to them. Today it replaces them, and Control+Arrow does not move between
+  Spaces. A move of the pointer at the left, the right or the bottom edge of the display must push 4 points
+  outward, as a mouse does, so that an auto-hidden Dock appears.
+- **TRL-014.** The device link must keep, for each port, the reason of the last local connection that
+  failed (a fixed code such as refused, timeout or not permitted) and its time, and show them in
+  `anima-link status`. It never keeps an address or content (LOG-007). Today a refused port and a port
+  that does not answer look the same.
+- **TRL-015.** The pane of a session must stop the default action of the browser for the side buttons of
+  the mouse (back and forward; the buttons 3 and 4 of the browser), so that the web view does not leave the session. RA-071 sends them to the
+  device later.
+- **TRL-016.** When an input method of the operator (for example Japanese, Chinese or Korean) is on, a key
+  must still reach the device. guacamole-common-js ignores each key-down with the key code 229; the client
+  sends the key of the physical position (`code`) in its place.
+- **TRL-017.** When the last copied text came from the device and the clipboard of the operator still
+  holds that text, a paste must send only the keys of the paste, and must not write the text to the
+  device first. Then text with formatting that was copied on the device keeps its formatting there.
+- **TRL-018.** The client must ask for a display of at least 640 × 600 pixels, with the shape of the pane,
+  when the pane is smaller. A very small window then does not make a desktop that cannot be used.
+- **TRL-019.** When a second tab or window opens the same display session, the first one must stop,
+  show "Open in a different window", and not connect again by itself (RA-060).
+- **TRL-020.** The notice "connection unstable" of RA-070 must show at most once in a session. When the
+  session already uses the Low preset of RA-069, the notice must not offer Low again: it tells the
+  operator to check the path (and on a relayed path it points at the notice of TRL-005).
+- **TRL-021.** The test of RA-076 on a slow link must have these profiles, seeded so that each run is the
+  same: a round trip of 240 ms; a band of 20, then 2, then 10 Mbit/s, with the count of the frozen
+  intervals in each part; and short stalls of 60 to 120 ms every 0.55 to 2.8 s with one blackout of 3 s,
+  after which the picture must come back.
+- **TRL-022.** Each test that calls an MCP tool must check the structured content against the output
+  schema that the tool lists, as a client does. A page cursor (`nextCursor`) always allows null, because
+  the last page has none.
 
 ## 3. Tasks
 

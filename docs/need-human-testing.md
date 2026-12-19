@@ -13407,3 +13407,25 @@ Use an x86-64 Linux computer with KVM (the trials ran on framework), the disposa
 5. Change the daemon unit on the disk with no `systemctl daemon-reload`, then run `anima-daemon bootstrap`. Expected:
    it refuses the unit that changed on the disk (B4b).
 6. Write the results in the two records as a new run.
+
+## HT-NEW-mackeys — The keys of their own and the screen edges on the bundled RDP host of a Mac
+
+Status: Open. Task TRL-T8 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-013.
+
+What is built: the bundled RDP host of macOS (`crates/anima-rdp-host/mac_capture.m`) keeps the flags that macOS gives
+a key of its own (numeric pad, Help, Fn) and adds the modifiers to them. A move of the pointer at the left, the right
+or the bottom edge of the display gives a push of 4 points outward.
+
+What the gates did not cover: the host builds only on Apple Silicon, and nothing tests the events that macOS gets. The
+job `macos` only compiles it.
+
+Use a Mac with Apple Silicon that runs the bundled RDP host, two Spaces, and in System Settings, Desktop and Dock,
+"Automatically hide and show the Dock" on. Open a display session to it from Anima.
+
+1. Press Control+Right Arrow, then Control+Left Arrow. Expected: the Mac moves to the next Space, then back.
+2. Press Control+Up Arrow. Expected: Mission Control opens. Press Escape to close it.
+3. In TextEdit, type a line, then press Home, End, Shift+Option+Left Arrow and Forward Delete (Fn+Delete on a Mac
+   keyboard, Delete on a PC keyboard). Expected: each key does what it does on the Mac itself.
+4. Move the pointer slowly to the bottom edge of the session and keep it there. Expected: the Dock appears.
+5. Move the pointer to the left edge and to the right edge. Expected: nothing moves to a different display, and the
+   pointer stays on the edge.
