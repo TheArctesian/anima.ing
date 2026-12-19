@@ -1,6 +1,7 @@
 //! H92 through disposable PostgreSQL, a signed fake producer and the real HTTP operator route.
 
 mod authority;
+mod withdrawal;
 
 use axum::{
     body::Body,

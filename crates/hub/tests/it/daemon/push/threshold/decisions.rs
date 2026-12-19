@@ -8,6 +8,7 @@ use uuid::Uuid;
 use super::{Daemons, PVE_01, configured, device, push, pushing_now};
 
 mod fence;
+mod gaps;
 mod mute_episode;
 
 #[sqlx::test(
@@ -247,4 +248,16 @@ async fn intents(pool: &PgPool, rule: Uuid, kind: &str) -> i64 {
         .fetch_one(pool)
         .await
         .unwrap()
+}
+
+/// The ordinary outbox and delivery log stay empty: no real channel is ever asked to send.
+pub(super) async fn assert_nothing_sent(pool: &PgPool) {
+    let (queued, delivered): (i64, i64) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM notifications.outbox),
+                (SELECT count(*) FROM notifications.deliveries)",
+    )
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    assert_eq!((queued, delivered), (0, 0));
 }
