@@ -230,7 +230,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (440)
+## 4. Checks that only the operator can do (445)
 
 | Check | What |
 | --- | --- |
@@ -638,6 +638,11 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-464 | The hub reads, checks and keeps a published daemon release (U6-hub) |
 | HT-470 | The updates of machines in the client on a real hub (U7) |
 | HT-471 | The VM trials of U6-daemon and U28 again, on the code of the final pass of U11 |
+| HT-NEW-mousepace | Mouse moves on a slow link do not fall behind (TRL-007) |
+| HT-NEW-sessionreconnect | A session connects again by itself after a real drop (RA-054, RA-060) |
+| HT-NEW-openingwaits | The stages of a slow opening and Reconnect with no picture (TRL-006) |
+| HT-NEW-ownscreen | The desktop app asks before it shows its own screen (TRL-008) |
+| HT-NEW-copydetails | "Copy details" in the end panel (TRL-009) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |
