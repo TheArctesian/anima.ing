@@ -1,15 +1,23 @@
-//! The `Connected` check of a hosted hub (HMD-047, R-143).
+//! The `Connected` check of a hosted hub (HMD-047, R-143), and the link families of `/metrics`
+//! for the devices of the hub that are on the link (LNK-019).
 
-use std::time::{Duration, Instant};
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use anima_hub::{
-    fleet::checks::{self, OwnCheck},
+    clock::{Clock, FixedClock},
+    fleet::checks::{self, OwnCheck, exposition_router},
     ids::DeviceId,
     status::Status,
 };
+use axum::{body::Body, http::Request};
 use chrono::{SecondsFormat, Utc};
+use http_body_util::BodyExt as _;
 use serde_json::json;
 use sqlx::PgPool;
+use tower::ServiceExt as _;
 
 use super::{
     control::{FakeLink, KEY, ok},
@@ -77,4 +85,89 @@ async fn hmd_047_a_hosted_hub_reports_a_connected_computer_of_its_link_as_up(poo
     assert_eq!(of_desktop.len(), 0);
     assert_eq!(link.changes(), Vec::<serde_json::Value>::new());
     assert_eq!(link.requests()[0], json!({ "verb": "devices.list" }));
+}
+
+async fn metrics(pool: &PgPool, link: Option<std::path::PathBuf>) -> String {
+    let clock: Arc<dyn Clock> = Arc::new(FixedClock(Utc::now()));
+    let router = exposition_router(pool.clone(), clock, link);
+    let request = Request::get("/metrics").body(Body::empty()).unwrap();
+    let response = router.oneshot(request).await.unwrap();
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    String::from_utf8(bytes.to_vec()).unwrap()
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn lnk_019_the_metrics_give_the_path_and_the_bytes_of_each_device_on_the_link(pool: PgPool) {
+    set_host(&pool, LAPTOP, "fd41:4e49:4d41::7").await;
+    set_host(&pool, DESKTOP, "fd41:4e49:4d41::8").await;
+    let link = FakeLink::start(|_| {
+        let device = |address: &str, path: &str| {
+            json!({
+                "key": KEY, "fingerprint": "1a2b3c4d", "name": "laptop", "address": address,
+                "permitted": "2030-05-05T12:00:00Z", "expires": "2030-08-03T12:00:00Z",
+                "streams": 0, "path": path,
+            })
+        };
+        let mut laptop = device("fd41:4e49:4d41::7", "relayed");
+        laptop["sent"] = json!(9_007_199_254_740_993_u64);
+        laptop["received"] = json!(2048);
+        // The desktop's link is older: it gives no bytes. The third device is not in the hub.
+        ok(&json!([
+            laptop,
+            device("fd41:4e49:4d41::8", "direct"),
+            device("fd41:4e49:4d41::9", "direct")
+        ]))
+    });
+
+    let text = metrics(&pool, Some(link.path.clone())).await;
+    let lines = |family: &str| -> Vec<String> {
+        let prefix = format!("{family}{{");
+        let found = text.lines().filter(|line| line.starts_with(&prefix));
+        found.map(str::to_owned).collect()
+    };
+    let laptop = format!(r#"device_id="{LAPTOP}""#);
+    let desktop = format!(r#"device_id="{DESKTOP}""#);
+    let path = lines("anima_link_device_path");
+    assert_eq!(path.len(), 2, "{text}");
+    assert!(
+        path[0].contains(&laptop) && path[0].ends_with("} 2"),
+        "{text}"
+    );
+    assert!(
+        path[1].contains(&desktop) && path[1].ends_with("} 1"),
+        "{text}"
+    );
+    let sent = lines("anima_link_device_sent_bytes_total");
+    assert_eq!(sent.len(), 1, "{text}");
+    assert!(
+        sent[0].contains(&laptop) && sent[0].ends_with("} 9007199254740993"),
+        "{text}"
+    );
+    assert_eq!(
+        lines("anima_link_device_received_bytes_total").len(),
+        1,
+        "{text}"
+    );
+    assert!(
+        text.contains("# TYPE anima_link_device_sent_bytes_total counter"),
+        "{text}"
+    );
+    assert!(
+        !text.contains("fd41:"),
+        "no label holds the link address: {text}"
+    );
+
+    // A hub with no link, and a link that does not answer, give the families with no sample.
+    for link in [None, Some(link.path.with_file_name("none.sock"))] {
+        let text = metrics(&pool, link).await;
+        assert!(
+            text.contains("# TYPE anima_link_device_path gauge"),
+            "{text}"
+        );
+        assert!(!text.contains("anima_link_device_path{"), "{text}");
+        assert!(text.contains("anima_device_status{"), "{text}");
+    }
 }

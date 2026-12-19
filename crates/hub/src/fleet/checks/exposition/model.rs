@@ -1,7 +1,10 @@
 //! One exposition's values, read once and rendered without further reads (INT-001).
 
 use crate::{
-    fleet::checks::{UptimeWindow, config::CheckType},
+    fleet::{
+        checks::{UptimeWindow, config::CheckType},
+        link::LinkPath,
+    },
     ids::{CheckId, DeviceId, SiteId},
     status::Status,
 };
@@ -43,9 +46,20 @@ pub(super) struct CheckSample {
     pub(super) domain_days_left: Option<i32>,
 }
 
+/// One device of the hub that is on the link, with what the link counts of it (LNK-019).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct LinkSample {
+    pub(super) device: DeviceLabels,
+    pub(super) path: LinkPath,
+    pub(super) sent: Option<u64>,
+    pub(super) received: Option<u64>,
+}
+
 /// In the order the exposition lists them.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct Snapshot {
     pub(super) checks: Vec<CheckSample>,
     pub(super) devices: Vec<DeviceSample>,
+    /// Empty when the hub has no link or the link cannot be read now.
+    pub(super) links: Vec<LinkSample>,
 }

@@ -71,7 +71,7 @@ async fn database_now(pool: &PgPool) -> DateTime<Utc> {
 fn rig(pool: &PgPool, now: DateTime<Utc>) -> (Router, Arc<SetClock>) {
     let clock = SetClock::at(now);
     let shared: Arc<dyn Clock> = clock.clone();
-    (exposition_router(pool.clone(), shared), clock)
+    (exposition_router(pool.clone(), shared, None), clock)
 }
 
 struct Scrape {
