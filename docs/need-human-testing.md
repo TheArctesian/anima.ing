@@ -13617,3 +13617,41 @@ Use a test hub, never the hub of production.
    Expected: exit 1, a message that names `<v>` and ROL-070, and no change of the ledger.
 5. Run a release from before U30 on the database of B. Expected: "rollback history upgrade held"; the way back to
    that release is the copy.
+
+## HT-478 — A refused page of account discovery names the capacity, not the plan (H218)
+
+Status: Open. Task H218 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); G8 and T5 of the
+[H174 record](research/hosting/h174-placement-discovery.md); CMD-021, CMD-030, MCP-010.
+
+What is built: `anima cloud resources` and `anima catalogue cloud` say "The capacity of your Anima.ing account is not
+available just now." with exit code 7 and the code `UNAVAILABLE` when the account does not give a discovery page, or
+gives a page that breaks the contract (`crates/anima-cli/src/cloud/refusal.rs`). The MCP tools
+`anima_cloud_resources` and `anima_catalogue_cloud` give the same words and "Try again later. If it repeats, tell the
+operator." (`crates/anima-cli/src/mcp/outcome.rs`). `anima billing` keeps "The figures of the plan are not available
+just now."
+
+What the gates did not cover: the program with a real sign-in of the account. The unit tests give the words, the
+codes and the MCP text for each refusal to the code that the program calls. No test of the program can sign in,
+because the sign-in always asks WorkOS and the account site at fixed addresses.
+
+Use a computer that you sit at. Do not turn off the network of a computer that you reach through a VPN or a remote
+desktop: you lose the connection to it. On that computer:
+
+- `anima billing login` is done, with a test Anima.ing account;
+- `anima auth login` is done, or `ANIMA_TOKEN` holds an API key, for a hub that the computer can reach. `anima mcp`
+  asks the hub who you are before it serves.
+
+1. Turn off the network of the computer. Run `anima cloud resources`, then `echo $?`. Expected: "The capacity of your
+   Anima.ing account is not available just now." and 7. The words do not name the plan.
+2. Run `anima cloud resources --json`. Expected: exit code 7, and on standard error a JSON error with the code
+   `UNAVAILABLE` and the same words.
+3. Run `anima billing`. Expected: exit code 7 and "The figures of the plan are not available just now."
+4. Turn on the network. Start an MCP client with `anima mcp --toolsets cloud --read-only`. Turn off the network and
+   call `anima_cloud_resources` with no arguments. Expected: an error result with the text "The capacity of your
+   Anima.ing account is not available just now. Try again later. If it repeats, tell the operator." The text does not
+   say that this is a problem on the operator's computer.
+5. Only with a hub on the same computer (the desktop hub): with the network off, run `anima catalogue cloud dawarich`,
+   and call `anima_catalogue_cloud` with `{"id":"dawarich"}` in the MCP client of step 4. Expected: the same words as
+   in steps 1 and 4, and exit code 7 for the command. With a hub on a different computer the hub read fails first, so
+   `anima catalogue cloud` and `anima_catalogue_cloud` stay unproven; write that in the result.
+6. Turn on the network and run `anima cloud resources`. Expected: exit code 0 and the availability of the account.
