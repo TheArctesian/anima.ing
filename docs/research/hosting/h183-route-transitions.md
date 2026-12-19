@@ -3,9 +3,9 @@
 | Item | Value |
 | --- | --- |
 | Document | A review record. It adds no requirement (PLN-010). |
-| Version | 1.0 |
+| Version | 1.1 (corrections of the independent review) |
 | Date | 2026-12-18 |
-| Status | Review recorded. The proposed H114 form waits for the open decisions OD-NEW-routereplace, OD-NEW-routeinbound and OD-NEW-routeredirectconsent (Section 11). H112 serving is not approved, so no proposal here serves a route. |
+| Status | Review recorded. H183 waits for its own need, H112 for serving, and H112 waits for OD-HOST-87. The proposals of this record hold other tasks: H114 waits for OD-HOST-108 and OD-HOST-109, and the public redirects of H110 wait for OD-HOST-110 (Section 11). No proposal here serves a route. |
 | Task | H183 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md) |
 | Reviewed | Branch `hosted/h183-route-transitions` from `origin/hosted/h178-delivery-revalidation` at `8ea4e6c44`: the routes domain ([routes.rs](../../../crates/hub/src/work/routes.rs), [model.rs](../../../crates/hub/src/work/routes/model.rs), [kinds.rs](../../../crates/hub/src/work/routes/kinds.rs), [consent.rs](../../../crates/hub/src/work/routes/consent.rs), [serving.rs](../../../crates/hub/src/work/routes/serving.rs), [door.rs](../../../crates/hub/src/work/routes/door.rs), [graphql.rs](../../../crates/hub/src/work/routes/graphql.rs)), the H109, H111 and H113 handoffs (`crates/hub/src/work/hosting/graphql/route_requests/`, `route_checks/`, `route_removals/`), migrations 1060, 1061, 1063, 1124, 1125 and 1126, the route proxy ([serve.rs](../../../crates/route-proxy/src/serve.rs), [https.rs](../../../crates/route-proxy/src/serve/https.rs), [tcp.rs](../../../crates/route-proxy/src/streams/tcp.rs), [listeners.rs](../../../crates/route-proxy/src/streams/listeners.rs), [withdrawal.rs](../../../crates/route-proxy/src/withdrawal.rs), [wire.rs](../../../crates/route-proxy/src/wire.rs)), `anima route` ([routes.rs](../../../crates/anima-cli/src/routes.rs), [remove.rs](../../../crates/anima-cli/src/routes/remove.rs)), the MCP route tools (`crates/anima-cli/src/mcp/tools/devices/applications/routes.rs` and `routes/`), the client ([checks.ts](../../../apps/client/src/lib/application-routes/checks.ts), the H113 review page), K10 Section 4 and 6.4.2 ([work-route.md](../../../contracts/work-route.md)), [hosting-route-requests.md](../../../contracts/hosting-route-requests.md), [hosting-route-check.md](../../../contracts/hosting-route-check.md) and [hosting-route-removal.md](../../../contracts/hosting-route-removal.md) |
 | Language | ASD-STE100 Simplified Technical English (STE) |
@@ -83,11 +83,11 @@ Section 9.
 
 | Transition | Redirects | Live connections and streams | Inbound references | Current target | Consent at the machine |
 | --- | --- | --- | --- | --- | --- |
-| Removal (direct or H113) | A redirect route that is removed stops at the next table read. A redirect that names the removed route keeps serving (test R1). | The proxy ends open connections of the removed name at the next read, at most 60 s. The door side toward the machine can stay open until the machine closes it or for 300 s with no bytes (H172 F4). | No Hub check. Receipts: H109 shows `REGISTERED` with `waitsFor` null (H173 finding 4); H111 checks cascade away ([1126:21](../../../crates/hub/migrations/1126_hosting_route_check.sql)); the H113 receipt and the audit entries stay. | Removed with the row. | Removed with the row. |
+| Removal (direct or H113) | A redirect route that is removed stops at the next table read. A redirect that names the removed route keeps serving (test R1). | The proxy ends open connections of the removed name at the next read, at most 60 s. A UDP stream ends when `keep_streams` stops its listener after that read (F2, code reading only). The door side toward the machine can stay open until the machine closes it or for 300 s with no bytes (H172 F4). | No Hub check. Receipts: H109 shows `REGISTERED` with `waitsFor` null (H173 finding 4); H111 checks cascade away ([1126:21](../../../crates/hub/migrations/1126_hosting_route_check.sql)); the H113 receipt and the audit entries stay. | Removed with the row. | Removed with the row. |
 | Replacement today: removal, then a new route | As removal; the new route is a new redirect if its kind is redirect. | As removal. A new connection after the add waits until the new route serves. | As removal. The new ID breaks each receipt that names the old ID. | Observed once at the add ([routes.rs:268](../../../crates/hub/src/work/routes.rs)). | False until the next claim lists the application and port (test C1). |
 | Replacement today when the new route is refused | Nothing serves the name. | Ended at the next read. | As removal. | None (test P1). | None. |
 | Hostname change (proposed H114) | The old name stops at the swap. A redirect from the old name exists only through a separate reviewed H110 request (proposed). | The old name leaves the table; its connections end at the next read. | Redirects that name the old name keep the old address (F3). | Unchanged. | Kept on the same route, or given at the next claim to a new route, as the port is the same (test C1). |
-| Target change with the same name (proposed H114) | Unchanged. | Open connections stay on the earlier target (tests W1 and S1, F2). New connections reach the new target. | Unchanged. | Must be observed again (F6). | A new port or machine needs its own entry in the claim of that machine. |
+| Target change with the same name (proposed H114) | Unchanged. | Open WebSockets and TCP streams stay on the earlier target (tests W1 and S1, F2). UDP flows stay until the UDP idle time (F2, code reading only). New connections reach the new target. | Unchanged. | Must be observed again (F6). | A new port or machine needs its own entry in the claim of that machine. |
 | Access change (proposed H114) | Unchanged. | Private to public or back changes the key, so open connections end at the next read (control of test W1). | Unchanged. | Unchanged. | Private to public waits for consent. Public to private needs none. |
 
 ## 5. Workflows
@@ -107,9 +107,9 @@ Section 9.
 | ID | Finding | Where | Property or requirement |
 | --- | --- | --- | --- |
 | F1 | A replacement is break-before-make. A refused new route after a removal leaves the name with no route, and a valid one starts again from no proof, no certificate and no consent, with a new token. Under the token rule the person must publish a new TXT value. | [routes.rs:205-265](../../../crates/hub/src/work/routes.rs), [routes.rs:289](../../../crates/hub/src/work/routes.rs), migration 1060 lines 4 and 5 | Predictable; R-816 point 3 |
-| F2 | The proxy key of a name or a stream holds no binding. A replacement that keeps the application, the access and the redirect address (web) or the name, the application, the transport, the listen port and the access (stream) does not end an open WebSocket or TCP stream. The connection stays on the earlier machine or port until it ends, or for 300 s with no bytes (H172 F4). | [serve.rs:30-35](../../../crates/route-proxy/src/serve.rs), [serve.rs:195-211](../../../crates/route-proxy/src/serve.rs), [https.rs:96](../../../crates/route-proxy/src/serve/https.rs), [tcp.rs:68-75](../../../crates/route-proxy/src/streams/tcp.rs), [wire.rs:80-88](../../../crates/route-proxy/src/wire.rs) | Predictable; R-816 point 3, R-835 |
+| F2 | The proxy key of a name or a stream holds no binding. A replacement that keeps the application, the access and the redirect address (web) or the name, the application, the transport, the listen port and the access (stream) does not end an open WebSocket or TCP stream. The connection stays on the earlier machine or port until it ends, or for 300 s with no bytes (H172 F4). A UDP flow ends only when its listener stops: the listener drops its flows when its task ends ([udp.rs:57](../../../crates/route-proxy/src/streams/udp.rs), [udp.rs:246-255](../../../crates/route-proxy/src/streams/udp.rs)), and `keep` stops only a listener whose key changed or left ([listeners.rs](../../../crates/route-proxy/src/streams/listeners.rs)). So a replacement that keeps the stream key keeps each UDP flow on the earlier machine until the UDP idle time, and a UDP stream that leaves the table ends at the next `keep_streams`. The UDP part comes from code reading only; no test covers it. | [serve.rs:30-35](../../../crates/route-proxy/src/serve.rs), [serve.rs:195-211](../../../crates/route-proxy/src/serve.rs), [https.rs:96](../../../crates/route-proxy/src/serve/https.rs), [tcp.rs:68-75](../../../crates/route-proxy/src/streams/tcp.rs), [udp.rs](../../../crates/route-proxy/src/streams/udp.rs), [wire.rs:80-88](../../../crates/route-proxy/src/wire.rs) | Predictable; R-816 point 3, R-835 |
 | F3 | The Hub has no read of the redirects that name a route. A redirect keeps its address after the named route is removed, and then sends to the route of a different application that takes the name. The direct browser dialog shows the redirects of its inventory as advice; the CLI, the MCP tools, the H113 review page and its CLI and MCP status show none. | [kinds.rs:300-322](../../../crates/hub/src/work/routes/kinds.rs), [checks.ts:84-106](../../../apps/client/src/lib/application-routes/checks.ts), [remove.rs:103](../../../crates/anima-cli/src/routes/remove.rs), [hosting-route-removal.md:105-107](../../../contracts/hosting-route-removal.md) | Composable; CMD-030, R-839 |
-| F4 | A redirect to its own name, or two redirects to each other, are accepted. The browser follows the loop until it stops. No machine is reached, so the effect is a broken name only. | [kinds.rs:300-322](../../../crates/hub/src/work/routes/kinds.rs) | Predictable; H110 |
+| F4 | A redirect to its own name, or two redirects to each other, are accepted. The browser follows the loop until it stops. No machine is reached, so the effect is a broken name only. Test R2 covers the redirect to its own name; the two-step loop comes from code reading only. | [kinds.rs:300-322](../../../crates/hub/src/work/routes/kinds.rs) | Predictable; H110 |
 | F5 | The consent follows the application and the port of the claim. A second public name of a listed port has the consent at the next claim with no new step at the machine; K10 accepts this ([work-route.md:513-514](../../../contracts/work-route.md)). "Recheck consent" of R-816 for a hostname change is therefore only a new claim. A public redirect has no port, so each claim sets its consent to false, and it never serves. | [consent.rs:58-66](../../../crates/hub/src/work/routes/consent.rs), [work-route.md:211-221](../../../contracts/work-route.md) | Predictable; R-828, R-816 point 3, H110 |
 | F6 | The target is resolved once at the add and never observed again. The H109 approval adds the route and then compares the device revision, the application binding, the same-site value and the target address, and rolls back on a change; the direct add does none of this. The one-device rule refuses a move of one route while the application has other routes on the first machine, with "the application already has routes to a different device". The direct removal reads the route for its audit entry outside its transaction, before the delete, on the rule that a target never changes after the add. An in-place H114 change breaks that rule, so that read must move under the lock of the delete. | [routes.rs:219-233](../../../crates/hub/src/work/routes.rs), [approval.rs:190-224](../../../crates/hub/src/work/hosting/graphql/route_requests/approval.rs), [graphql.rs:240-244](../../../crates/hub/src/work/routes/graphql.rs) | Predictable; SF-233, R-816 point 3 |
 | F7 | `proof_generation` advances at each proof read, because the trigger covers `proof`, `failed_reads` and `checked_at`. The Hub reads each proof each 10 minutes, so it cannot fence a review that waits for a person. The H113 digest pins the binding fields and the record of a certificate instead. | migration 1126 trigger, [route_removals/approval.rs:181](../../../crates/hub/src/work/hosting/graphql/route_removals/approval.rs) | Predictable |
@@ -155,7 +155,11 @@ Assumptions of the model:
    serves the candidate before its own proof, consent, record and certificate.
 4. One transaction holds the lock and the check.
 
-Delete the model and its two tests when the tests of the real H114 replacement (T1) land.
+The model has no stream candidate: no case keeps the listen port of a stream or meets
+`ListenPortTaken`. The add rules give those refusals (`routes/tests/streams.rs`), but this
+record does not rehearse them in the model.
+
+Delete the model and its two tests when the tests of the real H114 replacement land.
 
 Results:
 
@@ -199,7 +203,7 @@ machine. C1 uses the real `consent::at_claim`. W1 and S1 drive the proxy through
 in-memory client and through a stream listener on a loopback port that the system chooses; the
 hub and the two machines are doubles. No test serves a route to a network.
 
-P1, R1, R2, W1 and S1 record a gap of today. When T1, T2, T3 or T4 land, those tests change with
+P1, R1, R2, W1 and S1 record a gap of today. When H114, T1, T2 or T3 land, those tests change with
 the code. C1 records an accepted rule (the second name) and a fail-closed rule (the redirect).
 
 Existing tests that this record uses and does not repeat: the consent tests of the routes domain
@@ -233,27 +237,34 @@ with `git checkout -- <file>`, and the clean runs passed again.
 
 These are rows of the open decisions of the plan. Each holds a task until the operator decides.
 
-- **OD-NEW-routereplace.** The form of the H114 replacement. A: a staged candidate outside
+- **OD-HOST-108.** The form of the H114 replacement. A: a staged candidate outside
   `routes.route`, checked with the add rules after a removal in a rolled-back transaction,
   proven, consented and certified on its own, then swapped in one locked transaction that keeps
   the route ID and advances a binding revision. B: the same, but the swap makes a new route ID
   and the old ID ends with a receipt. C: no replacement; keep removal and a new route.
-  Recommendation: A.
-- **OD-NEW-routeinbound.** The redirects that name a route, at removal and at a hostname change.
+  Recommendation: A. A and B change SF-233 and the text "fixed when the name is added; a change
+  is a removal and a new route" (migration 1060 lines 4 and 5, K2 `database.md`). C goes against
+  R-816 point 3 and against "Avoid delete and recreate" of the H114 row.
+- **OD-HOST-109.** The redirects that name a route, at removal and at a hostname change.
   A: a Hub read of the redirect routes of this Hub whose address host is the name, shown as advice
   in the browser, `anima route show` and `remove`, `anima_route_get` and the H113 and H114
   reviews. B: A, and the removal is refused while such a redirect exists. C: keep the advice of
   the client inventory only. Recommendation: A. Links, bookmarks and DNS records outside this Hub
   stay unknown, and the review says so.
-- **OD-NEW-routeredirectconsent.** A public redirect has no port, so no claim gives it the
+- **OD-HOST-110.** A public redirect has no port, so no claim gives it the
   consent, and it never serves. A: a public redirect takes the consent of its application on its
   device when the claim lists any port of that application. B: a public redirect needs no consent
   at the machine, as it reaches no machine. C: keep it as it is: no public redirect serves.
-  Recommendation: A. It keeps one step at the machine for each public name.
+  Recommendation: A. It keeps a public redirect behind the consent of the machine for its
+  application (the scope of R-828). A new redirect name needs no new step at the machine: it gets
+  the consent from any listed port of its application, as a second public name does (F5, C1).
 
 ## 12. Proposed contract diff (not applied, CON-001)
 
 ### 12.1 A new contract for H114 (`contracts/hosting-route-replacement.md`)
+
+Task H114 builds this section, in the order Hub API, `anima route plan` and `replace`, MCP tools,
+client. Its tests replace the model tests P2 and P3.
 
 - Prepare names the route ID, the reviewed binding and the candidate: the name, the device, the
   port and the access. The kind stays the same in the first form.
@@ -264,9 +275,13 @@ These are rows of the open decisions of the plan. Each holds a task until the op
   token when the name changes and the same token when the name stays.
 - The candidate serves nothing before the swap. A new name needs its proof and its certificate. A
   public candidate needs the consent of its application and port in the claim of its device.
-- The approval is the H65 form: a separate same-origin browser with a fresh TOTP.
+- The approval is the H65 form: a separate same-origin browser with a fresh TOTP and the review
+  digest, as the H113 approval input has.
 - The swap locks the route, compares the binding digest (the H113 form, F7), checks that the
   candidate is ready, and changes the route in one transaction with one audit entry.
+- The swap copies the consent state of the candidate (`machine_consent` and
+  `machine_consent_at`) into the route, because the consent is a value of each row. It never keeps
+  the consent of the old binding for a new port or machine.
 - A refusal, a stale binding or an expiry ends the request with a typed reason. The old route
   stays as it was.
 - The receipt survives the route.
@@ -274,7 +289,7 @@ These are rows of the open decisions of the plan. Each holds a task until the op
 ### 12.2 K1 (`contracts/schema.graphql`)
 
 ```graphql
-# Proposed for H114 (OD-NEW-routereplace). Not in the schema.
+# Proposed for H114 (OD-HOST-108). Not in the schema.
 enum HostingRouteReplacementState { PENDING READY REPLACED REFUSED STALE EXPIRED }
 enum HostingRouteReplacementBlocker {
   OPERATOR_APPROVAL_REQUIRED PROOF MACHINE_CONSENT APPLICATION_RECORD CERTIFICATE
@@ -293,15 +308,22 @@ type HostingRouteReplacement {
   blocker: HostingRouteReplacementBlocker
   current: HostingRouteRemovalTarget!
   candidate: HostingRouteRemovalTarget!
-  # OD-NEW-routeinbound A: advice only.
+  # OD-HOST-109 A: advice only.
   inboundRedirects: [String!]!
   refusal: String
   expiresAt: DateTime!
 }
 # Mutation.prepareHostingRouteReplacement(input: HostingRouteReplacementInput!): HostingRouteReplacement!
-# Mutation.approveHostingRouteReplacement(id: ID!, revision: Int!, totp: String!): HostingRouteReplacement!
+# The same shape as HostingRouteRemovalApproval (H113).
+input HostingRouteReplacementApproval {
+  id: ID!
+  revision: Int!
+  reviewDigest: String!
+  totpCode: String!
+}
+# Mutation.approveHostingRouteReplacement(input: HostingRouteReplacementApproval!): HostingRouteReplacement!
 # Query.hostingRouteReplacement(id: ID!): HostingRouteReplacement
-# OD-NEW-routeinbound A, on ApplicationRoute: inboundRedirects: [String!]!
+# OD-HOST-109 A, on ApplicationRoute: inboundRedirects: [String!]!
 ```
 
 ### 12.3 K2 (`contracts/database.md`; migration: next free number at implementation)
@@ -315,11 +337,16 @@ type HostingRouteReplacement {
 
 - `Named` and `StreamRoute` get the member `binding`, an opaque number that changes only when the
   binding changes. The proxy keeps it in its key, so a replacement ends the open connections and
-  streams of the earlier binding at the next read (T3).
+  streams of the earlier binding at the next read (T2).
+- `Table`, `StreamRoute` and `Named` are `#[serde(deny_unknown_fields)]`
+  ([wire.rs:68, 81 and 100](../../../crates/route-proxy/src/wire.rs)). An older proxy refuses the
+  table of a newer hub that sends `binding`. That fails closed, but it stops each route. Ship the
+  hub and the proxy together, or give the member `#[serde(default)]` and send it only when the
+  proxy is new enough.
 
 ### 12.5 K10 (`contracts/work-route.md`)
 
-- No change for H114. OD-NEW-routeredirectconsent A or B adds one sentence to Section 4 for a
+- No change for H114. OD-HOST-110 A or B adds one sentence to Section 4 for a
   public redirect.
 
 ## 13. Proposed follow-up tasks
@@ -328,22 +355,26 @@ The coordinator gives the numbers.
 
 | ID | Task | Needs |
 | --- | --- | --- |
-| T1 | Build H114 as Section 12.1 in the order Hub API, `anima route plan` and `replace`, MCP, client. Its tests replace the model tests P2 and P3. | OD-NEW-routereplace, H112 for serving |
-| T2 | A Hub read of the redirects that name a route, in the browser, `anima route show` and `remove`, `anima_route_get`, the H113 review page and the H114 review. | OD-NEW-routeinbound |
-| T3 | The binding revision on the proxy table (Section 12.4), with H172 T3 for the live streams of the door. | T1 |
-| T4 | Refuse a redirect to its own name with a typed reason; show a two-step loop as advice in the T2 read. | H110 |
-| T5 | An H111 check of a removed or replaced route ends with a receipt "route removed" that lasts its 24 hours; no cascade. | R-866 owner |
-| T6 | The consent of a public redirect in the H110 contract. | OD-NEW-routeredirectconsent |
-| T7 | A move of an application with several routes to a second machine: one reviewed change of all its routes, or a refusal that names the other routes. | T1 |
+| T1 | A Hub read of the redirects that name a route, in the browser, `anima route show` and `remove`, `anima_route_get`, the H113 review page and the H114 review. | OD-HOST-109 |
+| T2 | The binding revision on the proxy table (Section 12.4), with H172 T3 for the live streams of the door. | H114 |
+| T3 | Refuse a redirect to its own name with a typed reason; show a two-step loop as advice in the T1 read. | H110 |
+| T4 | An H111 check of a removed or replaced route ends with a receipt "route removed" that lasts its 24 hours; no cascade. | R-866 owner |
+| T5 | A move of an application with several routes to a second machine: one reviewed change of all its routes, or a refusal that names the other routes. | H114 |
+
+No task is proposed for the H114 build itself: the H114 row already holds it (Section 12.1). No
+task is proposed for the consent of a public redirect: it belongs to the separate redirect and
+stream contract of the H110 row, which waits for OD-HOST-110.
 
 ## 14. Human checks
 
 None. This record builds no function for a person to use. A check of a live WebSocket and a live
-stream during a replacement through a real proxy, door and machine belongs to T1 and T3 after
+stream during a replacement through a real proxy, door and machine belongs to H114 and T2 after
 H112 is approved.
 
 ## 15. What this review does not prove
 
+- UDP flows during a replacement or a removal (F2) come from code reading only; no test sends a
+  datagram.
 - No real proxy process, door socket, link, machine, engine or container took part. W1 and S1
   use a double of the hub; the hub tests do not start the door.
 - The H111 cascade (F8) comes from the DDL; no new test deletes a check row.
@@ -372,3 +403,4 @@ Each cargo command ran with `CARGO_INCREMENTAL=0` in the worktree of the branch,
 | `bun run quality:limits`, `quality:names`, `quality:imports` | Pass |
 | `bun run quality:register`, then `bun run quality:documents` | Pass. The OD-NEW rows reach the operator queue when the merge numbers them. |
 | `git merge --no-ff origin/hosted/h178-delivery-revalidation` (the base moved to `170e964d7`) | No conflict. The H183 hub tests pass again on the merged tree: 6 tests. |
+| Version 1.1, after the corrections of the independent review: `cargo fmt --check`, the H183 proxy and hub tests, the same Clippy command, `quality:register`, `quality:documents`, `quality:limits`, `quality:names`, `quality:imports` | Pass: 2 and 6 tests; the operator queue lists OD-HOST-108, OD-HOST-109 and OD-HOST-110 |

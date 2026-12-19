@@ -1,4 +1,4 @@
-//! What names a route from outside it (findings F3 and F4 of the record): production code. A
+//! What names a route from outside it (findings F3, F4 and F5 of the record): production code. A
 //! redirect names its destination only by an address, so the hub keeps it when the route of that
 //! name leaves or when a different application takes the name. The consent at the machine
 //! follows the port of the claim, not the name.

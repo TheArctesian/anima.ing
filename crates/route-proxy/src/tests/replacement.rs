@@ -5,7 +5,7 @@
 //! machine or port) keeps each open connection on the earlier machine, because the entry holds no
 //! binding of the route. A change of the entry (here, the reach) or its absence ends the
 //! connection at the next read of the table. These tests record today's behaviour for the
-//! review: change them when the table carries a binding revision (T3 of the record).
+//! review: change them when the table carries a binding revision (T2 of the record).
 
 use std::{
     collections::BTreeMap,

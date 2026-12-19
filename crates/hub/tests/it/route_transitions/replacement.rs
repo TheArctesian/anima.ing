@@ -1,4 +1,4 @@
-//! A replacement of a route that fails (R-816 point 3, task H114; findings F1 and F5 of the
+//! A replacement of a route that fails (R-816 point 3, task H114; findings F1, F6 and F7 of the
 //! record).
 //!
 //! The first test is production code. Today the only replacement is a removal and a new route
@@ -12,8 +12,7 @@
 //! of today, as if the old binding had gone; (3) a candidate that passes is only a candidate: the
 //! swap is a later step that the model does not make, and nothing serves the candidate before its
 //! own proof, consent, record and certificate; (4) one transaction holds the lock and the check.
-//! Delete the model and its tests when the tests of the real H114 replacement (T1 of the record)
-//! land.
+//! Delete the model and its tests when the tests of the real H114 replacement land.
 
 use std::net::SocketAddr;
 
