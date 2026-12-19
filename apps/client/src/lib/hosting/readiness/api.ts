@@ -7,6 +7,7 @@ const TOOLS = graphql(`
     capabilities {
       device { id }
       foundAt
+      os
       tools { name usable version reason }
     }
   }

@@ -56,8 +56,7 @@ impl Args {
 pub struct Readiness {
     device_id: String,
     name: String,
-    /// The operating system of the Hub's device record. K1 gives no operating system of the
-    /// machine's work claim (H227).
+    /// The operating system of the Hub's device record (`device.os`), Other by default (H227).
     os: OperatingSystem,
     device_status: Status,
     metrics_stale: bool,

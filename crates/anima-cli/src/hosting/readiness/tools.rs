@@ -23,6 +23,9 @@ use hosting_readiness_tools::{HostingReadinessToolsCapabilities, NotUsableReason
 #[serde(rename_all = "camelCase")]
 pub(super) struct ToolReport {
     found_at: DateTime,
+    /// The operating system that the daemon reported with its inventory: macos, linux, windows
+    /// or android. The same build of the daemon sends its work claims (H227).
+    os: String,
     tools: Vec<Tool>,
 }
 
@@ -35,6 +38,10 @@ struct Tool {
 }
 
 impl ToolReport {
+    pub(super) fn os(&self) -> &str {
+        &self.os
+    }
+
     /// The table text: the report time and each runtime with its verdict.
     pub(super) fn text(&self) -> String {
         if self.tools.is_empty() {
@@ -83,6 +90,7 @@ fn tool_report(row: HostingReadinessToolsCapabilities) -> ToolReport {
         .collect();
     ToolReport {
         found_at: row.found_at,
+        os: row.os,
         tools,
     }
 }

@@ -17,7 +17,7 @@
   const devicePath = $derived(`/devices/${encodeURIComponent(machine.id)}` as const);
   // The Hub lists no advertisement for a machine whose Hub work switch is off, so its operator acts first.
   const hubWorkOff = $derived(machine.work?.onInHub === false);
-  const advertisement = $derived(advertisementNext(machine, targets));
+  const advertisement = $derived(advertisementNext(machine, targets, tools));
 </script>
 
 <section aria-labelledby="readiness" class="panel">

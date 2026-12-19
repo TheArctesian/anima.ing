@@ -320,7 +320,7 @@ it.each([true, false])('M6-4: Android reports PRoot from inventory only (%s) and
   hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'phone', name: 'Galaxy', state: 'UP',
     androidNode: true, metricsSource: 'DAEMON', setup: { enabled: false, credentialStored: false, acceptedHostKey: false } }] });
   const store = await open('phone', (id) => Promise.resolve({ ok: true, value: {
-    device: { id }, foundAt: at(2),
+    device: { id }, foundAt: at(2), os: 'android',
     tools: available ? [{ name: 'proot', usable: true, version: '5.1.107.95', reason: null }] : [],
   } }));
   await store.readDocker();
