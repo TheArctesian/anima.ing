@@ -9867,3 +9867,34 @@ Not decided here:
   DigitalOcean (updated 2025-11-21) also names Amazon Web Services for data hosting, as the page of DeepInfra
   (2024-09-06) does. On both, a request for a Claude or GPT model goes on to Anthropic or OpenAI.
 - Whether the hub offers Bedrock or Azure AI Foundry as an upstream for a key that a person brings.
+
+## R-911 — Catalogue applications that no machine can run: your hardware, then a connected cloud, then Anima Cloud
+
+Operator, 2026-12-18, first-hand in a coding session about applications that use language models in the catalogue.
+The session had compared the stores of Umbrel, CasaOS, Runtipi, TrueNAS, Coolify, Dokploy and YunoHost, and found
+that many of these applications need more memory or a GPU than a small machine has. The operator wrote: "if the users
+machines can't support it then we use anima cloud to do it or the bring your own cloud thing". The session showed that
+account discovery version 1 (`anima cloud resources`, on `dev` at `e4d12fde8`) already has the models `owned`, `byoc`
+and `managed`, each offer with workloads and capabilities, that only the workload `vpn` can be ordered, and that task
+H174 asks for the order of the models and the name of a workload for builds. It asked if it should write the case of the
+applications as requirements beside those open decisions. The operator wrote: "yes and build it".
+
+The rules:
+
+- HOST-058 to HOST-062 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) are approved, HOST-062 only
+  as a direction. Tasks H193 to H197 are named (PLN-007). H197 waits for OD-HOST-103.
+- A catalogue application that no machine of the hub can run is offered on the hardware of the person first, then in a
+  connected cloud account of the person, then on Anima Cloud. This applies R-294 ("own clouds first then anima pol") to
+  the catalogue.
+- Anima Cloud is paid hosting. An application whose licence does not allow paid hosting is never offered on Anima
+  Cloud. Examples read on 2026-12-18: the Sustainable Use License of n8n, the licence of Dify, the LobeHub Community
+  License, the Elastic License 2.0 of Kortix and the Commons Clause of Agent Switch. Such an application can still run on
+  the hardware of the person and in the cloud account of the person.
+- The session reads "build it" as the approval of the change of the frozen K1 contract that HOST-058 and HOST-059 need
+  (`CatalogueEntry.needs`, `CatalogueEntry.paidHosting`; CON-001).
+- Nothing in this ruling orders or makes a machine, or spends money.
+
+Not decided here:
+
+- The order of the models and the name of the workload for a build (the open decisions of task H174).
+- The supplier of the GPU machines of Anima Cloud (OD-HOST-103). R-910 applies.
