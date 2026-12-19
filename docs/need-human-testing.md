@@ -12216,9 +12216,12 @@ Use Anima Nightly, a disposable Hub and a designated test machine.
    advertisement" and "The Hub lists no advertisement while its work setting for
    this device is off." The only next step is "Hub operator · Review device work
    settings"; no step names the machine owner. `anima hosting setup DEVICE
-   --json` gives one step, `work_off_in_hub` with owner `hub_operator` (H176).
-   The link of that step opens the daemon settings of the device, not the
-   **Work** card (proposed T11 of the H176 record).
+   --json` gives one step, `work_off_in_hub` with owner `hub_operator` (H176),
+   with the path `/devices/ID#overview-work`. Follow the link of that step in
+   Hosting, Machines (H229). Expected: the device page opens on **Overview**
+   with **Device details** open, focus on the **Work** heading, and **Takes
+   work** shown off. On a narrow window, the heading stays in view after the
+   late cards above it (VPN, charts) load.
 5. Turn **Takes work** on again on the **Work** card. Wait one minute, then
    press **Refresh readiness**. Expected: Compose shows "Recently advertised", and no
    Compose or work step is shown.

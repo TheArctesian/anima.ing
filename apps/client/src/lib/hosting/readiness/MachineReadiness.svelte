@@ -1,13 +1,16 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { thisComputerDevice } from '$lib/desktop/daemon/state.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import { WORK_CARD } from '$lib/devices/work/place';
   import type { Machine } from '../api';
   import type { MachinePageStore } from '../machines/page.svelte';
-  import { composeAdvertisement, refusalCode, savedSetupText, versionDetail } from './observations';
+  import { composeAdvertisement, refusalCode, savedSetupText, staleNeedLine, versionDetail } from './observations';
 
   const { machine, store }: { machine: Machine; store: MachinePageStore } = $props();
   const docker = $derived(store.applications.places.find((place) => place.id === machine.id));
   const version = $derived(versionDetail(store.version));
+  const needLine = $derived(staleNeedLine(store.version, machine.name, thisComputerDevice.id));
   const tools = $derived(store.tools);
   const targets = $derived(store.targets);
   const devicePath = $derived(`/devices/${encodeURIComponent(machine.id)}` as const);
@@ -71,7 +74,7 @@
         {:else}
           <dd>Device {machine.work.onAtMachine ? 'on' : 'off'} · Hub {machine.work.onInHub ? 'on' : 'off'}</dd>
           {#if hubWorkOff}
-            <dd class="next">Hub operator · <a href={resolve(`${devicePath}?tab=settings#daemon`)}>Review device work settings</a></dd>
+            <dd class="next">Hub operator · <a href={resolve(`${devicePath}#${WORK_CARD}`)}>Review device work settings</a></dd>
           {/if}
           {#if machine.work.heldOffUntil != null}<dd class="secondary">Hold until <time datetime={machine.work.heldOffUntil}>{machine.work.heldOffUntil}</time></dd>{/if}
         {/if}
@@ -92,6 +95,7 @@
         <dt>Daemon version at last check</dt>
         <dd>{version.text}</dd>
         {#if version.code}<dd class="secondary"><code>{version.code}</code></dd>{/if}
+        {#if needLine !== null}<dd class="secondary">{needLine}</dd>{/if}
       </div>
     </dl>
   {/if}

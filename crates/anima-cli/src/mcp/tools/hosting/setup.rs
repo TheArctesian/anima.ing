@@ -30,7 +30,7 @@ pub(super) fn definition() -> Definition {
     )
     .returns(&[
         ("machine", "object", "Current ordinary machine readiness observations."),
-        ("steps", "array", "Setup guidance with the acting owner and an existing settings path where available."),
+        ("steps", "array", "Setup guidance with the acting owner and an existing path of the client where available."),
     ])
 }
 
