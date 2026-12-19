@@ -2,6 +2,7 @@
 //! applied by the commit that was read, with its follow mode and who may change it.
 
 mod applied;
+mod delivery;
 
 use chrono::TimeDelta;
 use serde_json::{Value, json};

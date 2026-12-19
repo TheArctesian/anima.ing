@@ -105,7 +105,7 @@ async fn restore_source_during_back(pool: &PgPool, fixture: &Fixture, app: &str)
 // A known restore of *both* records needs an external hold. Exercise only
 // its database step. This cannot prove that older pools, supervisors and
 // workers are fenced or detect a rollback hidden from the administrator.
-async fn retire_restored_evidence(pool: &PgPool) -> Result<bool, sqlx::Error> {
+pub(super) async fn retire_restored_evidence(pool: &PgPool) -> Result<bool, sqlx::Error> {
     let mut tx = pool.begin().await?;
     sqlx::query(
         "LOCK TABLE jobs.jobs, jobs.application_machines, jobs.application_configuration,

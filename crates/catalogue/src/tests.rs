@@ -6,6 +6,7 @@ mod database;
 mod generator;
 mod linuxserver;
 mod overrides;
+mod placement;
 mod ports;
 mod privileges;
 mod refused;

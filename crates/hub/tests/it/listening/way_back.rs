@@ -1,4 +1,4 @@
-//! The way back of a hub update (ROL-070, R-NEW-u30): `anima-hub migrate` of this release on a
+//! The way back of a hub update (ROL-070, R-913): `anima-hub migrate` of this release on a
 //! database that a newer release migrated. The newer release is each migration of this program and
 //! more, run by the store function that the `migrate` of the program runs; the older release is
 //! the program itself, which holds fewer migrations.

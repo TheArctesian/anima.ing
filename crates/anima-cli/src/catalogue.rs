@@ -1,6 +1,7 @@
 //! `anima catalogue`: the catalogue of applications that ships with Anima (HOST-047, CMD-030), and
 //! the GPU hardware profiles of Anima OS (AOS-051).
 
+pub mod cloud;
 pub mod documents;
 pub mod install;
 pub mod list;
@@ -23,6 +24,10 @@ pub enum CatalogueCommand {
     /// the hub does not install it, the names of its environment variables and its Compose
     /// file.
     Show(show::ShowArgs),
+    /// Show where an entry can run in the cloud when no machine can: your hardware, then a
+    /// connected cloud account, then Anima Cloud when the licence allows paid hosting. Needs
+    /// `anima billing login`. Orders nothing.
+    Cloud(cloud::CloudArgs),
     /// Read a Catalogue plan or compare port fit on up to eight machines. Queues no work.
     Plan(plan::Args),
     /// Prepare a typed override plan for exact operator review.
@@ -46,6 +51,7 @@ impl CatalogueCommand {
         match self {
             Self::List(args) => args.run(invocation).await,
             Self::Show(args) => args.run(invocation).await,
+            Self::Cloud(args) => args.run(invocation).await,
             Self::Plan(args) => args.run(invocation).await,
             Self::Apply(args) => args.run(invocation).await,
             Self::OverrideStatus(args) => args.run(invocation).await,

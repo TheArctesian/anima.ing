@@ -12202,10 +12202,34 @@ Use Anima Nightly, a disposable Hub and a designated test machine.
 2. Follow Open SSH settings and verify that the device and section match.
    Leave credential entry to the operator. Return to Hosting and confirm the
    old observations remain until a fresh read reflects the operator's change.
-3. For a machine with a work switch disabled locally, check that the owner
-   step points to the machine. Refresh readiness after an owner-approved
-   test change and compare the fresh observations across the three surfaces.
-4. For H130, compare **Daemon version at last check** with the exact device's
+3. Use a Linux test machine with a daemon, saved SSH setup, readable Docker
+   and **Manage applications** on. At the machine, turn **Manage applications** off (in the
+   Anima app there, or `anima-daemon applications off`). Wait one minute, then
+   press **Refresh readiness** in Hosting, Machines. Expected: Compose shows "No recent
+   advertisement", and the only next step is "Machine owner · Check Hosting and
+   the applications program on this machine." `anima hosting setup DEVICE
+   --json` gives one step, `compose_not_advertised` with owner `machine_owner`.
+   Turn **Manage applications** on again.
+4. In the Hub, open the device page of the same machine, tab **Overview**, card
+   **Work**, and turn **Takes work** off. Wait one minute, then press
+   **Refresh readiness** in Hosting, Machines. Expected: Compose shows "No recent
+   advertisement" and "The Hub lists no advertisement while its work setting for
+   this device is off." The only next step is "Hub operator · Review device work
+   settings"; no step names the machine owner. `anima hosting setup DEVICE
+   --json` gives one step, `work_off_in_hub` with owner `hub_operator` (H176).
+   The link of that step opens the daemon settings of the device, not the
+   **Work** card (proposed T11 of the H176 record).
+5. Turn **Takes work** on again on the **Work** card. Wait one minute, then
+   press **Refresh readiness**. Expected: Compose shows "Recently advertised", and no
+   Compose or work step is shown.
+6. At the machine, run `anima-daemon work off`, and leave **Manage
+   applications** on. Wait one minute, then press **Refresh readiness**. Expected: Work
+   shows "Device off · Hub on", Compose still shows "Recently advertised", and
+   no next step is shown. `anima hosting setup DEVICE --json` gives no step
+   (H176). Run `anima-daemon work on` at the machine to restore it.
+7. Compare the observations of steps 3 to 6 with `anima_hosting_setup_request`
+   for the same device ID: each step and owner is the same as in the CLI.
+8. For H130, compare **Daemon version at last check** with the exact device's
    `anima hosting readiness DEVICE --json` and `anima_hosting_readiness`.
    Use fixtures with a fresh version, a stale report and an SSH metrics source.
    Refresh with the keyboard. Only the fresh daemon report should show its version.
@@ -13408,6 +13432,37 @@ Use an x86-64 Linux computer with KVM (the trials ran on framework), the disposa
    it refuses the unit that changed on the disk (B4b).
 6. Write the results in the two records as a new run.
 
+## HT-473 — The cloud places of a catalogue application with a real Anima.ing account (H195, H196)
+
+Status: Open. Tasks H195 and H196 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-060,
+HOST-061, R-912.
+
+What is built: `anima catalogue cloud ENTRY` and the MCP tool `anima_catalogue_cloud` (tool set `cloud`) in
+`crates/anima-cli/src/catalogue/cloud.rs`; the command `cloud_hub_apps` of the desktop shell
+(`apps/desktop/src-tauri/src/cloud/api/apps.rs`), which fixes the workload `app`; the part "Run in the cloud" of the
+description of an entry (`apps/client/src/lib/catalogue/cloud/`); the words "Too little memory", "Too little disk" and
+"No GPU" of the fit (`apps/client/src/lib/catalogue/runs.ts`).
+
+What the gates did not cover: a real sign-in of the account, a real answer of the account service for the workload
+`app`, the desktop window, and the hardware values of real machines. The tests use fixed pages and a fake hub.
+
+Use the desktop app signed in to an Anima.ing account, a hub with at least one machine that sent its hardware values,
+and a terminal with `anima billing login` done.
+
+1. In a terminal, run `anima catalogue cloud dawarich`. Expected: the entry, the availability of the account service
+   (today `no_match` or `capacity_unconfigured`, because no offer has the workload `app` yet), and the line "Order:
+   Ordering a machine for an application is not built (HOST-062)." No machine is made and nothing is billed.
+2. Run `anima billing logout`, then `anima catalogue cloud dawarich`. Expected: exit code 4 and the words "run anima
+   billing login"; the hub is not asked. Sign in again.
+3. In the desktop app, open Hosting, Catalogue, Dawarich. Expected: each machine with less than 2048 MiB of memory says
+   "Too little memory" with both values; a machine that sent no hardware says Can run and "The hardware of the machine
+   is not read."
+4. Make no machine able to run Dawarich (for example, stop the machines that can). Expected: the part "Run in the
+   cloud" appears below the rows, with "Checking cloud places…" and then the words of the availability. Order is off
+   and its reason is next to it.
+5. Open the same entry in the Anima app in a web browser. Expected: no part "Run in the cloud".
+6. Repeat step 4 at 430 px and at 1280 px, in the dark and in the light theme. Expected: no text is cut or covered.
+
 ## HT-472 — An automatic rollout of a real daemon release on disposable machines (U8)
 
 Status: Open. Task U8 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The automatic
@@ -13439,7 +13494,7 @@ at a version below the daemon release of the version of the hub, as in HT-468. G
    version.
 7. Write the results, with the versions and the times, in a record of task U8.
 
-## HT-NEW-u31exit — The restart by itself waits while another device uses this computer as a VPN exit (U31)
+## HT-474 — The restart by itself waits while another device uses this computer as a VPN exit (U31)
 
 Status: Open. Task U31 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The restart
 into an update as built (task U18)"; UPD-003, UPD-013 of the design specification; R-899 item 5.
@@ -13475,7 +13530,7 @@ that can use A as its VPN exit. Do not use a production machine.
 ## HT-NEW-u30back — The way back to a release that holds U30 keeps the database (U30)
 
 Status: Open. Task U30 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The way
-back across a newer ledger as built (task U30)"; ROL-070, ROL-034, ROL-036; R-NEW-u30.
+back across a newer ledger as built (task U30)"; ROL-070, ROL-034, ROL-036; R-913.
 
 What the gates did not cover: two real releases, the way back through `anima-local-hub`, a hub on a server, macOS.
 Use a test hub, never the hub of production.

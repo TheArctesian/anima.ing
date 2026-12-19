@@ -1,4 +1,4 @@
-//! The way back of a hub update (ROL-070, R-NEW-u30): an older `migrate` keeps a ledger row that it
+//! The way back of a hub update (ROL-070, R-913): an older `migrate` keeps a ledger row that it
 //! does not hold only when a newer release named it as compatible with the same checksum, and a
 //! release names each of its migrations but the exceptions of ROL-036. The last tests need
 //! PostgreSQL.

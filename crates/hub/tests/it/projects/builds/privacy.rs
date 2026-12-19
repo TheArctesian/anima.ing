@@ -1,5 +1,8 @@
 //! A5e, OD-W63. The unactivated K2 proposal is exercised only in this test
 //! database. Existing readers see no private decision, even as database owner.
+#[cfg(unix)]
+mod restore;
+
 use super::{PgPool, Uuid, json, kit};
 use crate::projects::Kit;
 

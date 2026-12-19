@@ -1,4 +1,4 @@
-//! The way back of a hub update (ROL-070, R-NEW-u30): which rows of the migration ledger that this
+//! The way back of a hub update (ROL-070, R-913): which rows of the migration ledger that this
 //! release does not hold may stay, and which of its own migrations a release names for the
 //! releases before it. Pure: `store::compatible_of` reads the rows and `store::migrate` writes them.
 
