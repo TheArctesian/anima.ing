@@ -323,6 +323,7 @@ own disposable PostgreSQL. The machine was loaded (load average 50 to 86), so on
 | --- | --- |
 | `CARGO_INCREMENTAL=0 cargo build -p anima-hub --tests` | Pass |
 | `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it -E 'test(/h179/)' --no-fail-fast` | First run: 8 of 9 passed. The production removal test used the token of the daemon from before `token_for` gave the daemon a new token (`401 TOKEN_REFUSED`), a fault of the test. After the correction: 9 of 9 passed. |
+| The same nextest command after the merge of `origin/hosted/h178-delivery-revalidation` at `170e964d7` | 9 of 9 passed |
 | `cargo fmt -p anima-hub -- --check` | Pass, after `rustfmt --edition 2024` of the new files |
 | `CARGO_INCREMENTAL=0 cargo clippy -p anima-hub --tests -- -D warnings` | Pass |
 | `bun run quality:limits`, `quality:names`, `quality:imports` | Pass |
