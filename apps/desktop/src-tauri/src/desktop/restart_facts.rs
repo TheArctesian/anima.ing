@@ -20,6 +20,10 @@ pub enum ExitStop {
     DeviceLink,
     /// The system VPN of this computer through an exit; the window keeps it while it runs.
     VpnExit,
+    /// The VPN exit that this computer shares with other devices, while they use it or its device
+    /// link does not say (R-899). The exit stops the link of the app; the next start restarts a
+    /// unit of the user on the new program.
+    SharedExit,
     /// An install of the daemon that runs (MET-019, R-896).
     DaemonInstall,
     /// A remote desktop that this computer hosts.
@@ -69,6 +73,10 @@ pub async fn update_restart_facts<R: Runtime>(
     from_main(webview.label())?;
     let window = webview.window();
     let hidden = !window.is_visible().unwrap_or(true) || window.is_minimized().unwrap_or(false);
+    // A read that did not end is not a count of none.
+    let shares_exit = blocking(link::exit_peers)
+        .await
+        .is_none_or(link::ExitPeers::may_be_used);
     let stops = [
         (
             webview.state::<builder::Running>().busy(),
@@ -82,6 +90,7 @@ pub async fn update_restart_facts<R: Runtime>(
             webview.state::<link::exit::Exit>().active(),
             ExitStop::VpnExit,
         ),
+        (shares_exit, ExitStop::SharedExit),
         (
             webview.state::<daemon::Installing>().busy(),
             ExitStop::DaemonInstall,
@@ -129,13 +138,14 @@ mod tests {
             ExitStop::BuildStep,
             ExitStop::DeviceLink,
             ExitStop::VpnExit,
+            ExitStop::SharedExit,
             ExitStop::DaemonInstall,
             ExitStop::RemoteDesktop,
         ])
         .unwrap();
         assert_eq!(
             names,
-            r#"["build-step","device-link","vpn-exit","daemon-install","remote-desktop"]"#
+            r#"["build-step","device-link","vpn-exit","shared-exit","daemon-install","remote-desktop"]"#
         );
     }
 

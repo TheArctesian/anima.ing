@@ -23,7 +23,7 @@ describe('what a restart stops (UPD-013)', () => {
   it('UPD-013: the builds of the hub here and the stops of the shell exit are on the list, in a fixed order', () => {
     const stops = restartStops(
       facts({
-        shell: { hidden: false, stops: ['remote-desktop', 'daemon-install', 'build-step', 'vpn-exit', 'device-link'], hubHere: null },
+        shell: { hidden: false, stops: ['remote-desktop', 'daemon-install', 'shared-exit', 'build-step', 'vpn-exit', 'device-link'], hubHere: null },
         hubHere: { liveSessions: 0, builds: 2 },
       }),
     );
@@ -32,6 +32,7 @@ describe('what a restart stops (UPD-013)', () => {
       'build-step',
       'device-link',
       'vpn-exit',
+      'shared-exit',
       'daemon-install',
       'remote-desktop',
     ]);
@@ -45,6 +46,7 @@ describe('what a restart stops (UPD-013)', () => {
         { kind: 'build-step' },
         { kind: 'device-link' },
         { kind: 'vpn-exit' },
+        { kind: 'shared-exit' },
         { kind: 'daemon-install' },
         { kind: 'remote-desktop' },
       ],
@@ -56,6 +58,7 @@ describe('what a restart stops (UPD-013)', () => {
       'Cancels the build step that runs on this computer.',
       'Stops the device link of this computer.',
       'Ends the system VPN of this computer.',
+      'Ends the VPN exit that other devices use through this computer.',
       'Stops the install of the daemon that runs.',
       'Closes the remote desktop that this computer hosts.',
       THREADS_CONTINUE_LINE,

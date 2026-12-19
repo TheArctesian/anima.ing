@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/TheArctesian/anima/link/exit"
 	"github.com/TheArctesian/anima/link/identity"
 	"github.com/TheArctesian/anima/link/tunnel"
 )
@@ -85,6 +86,7 @@ type Link struct {
 	service    func(uint16) (net.Conn, error)
 	dialRDP    func(context.Context) (net.Conn, error)
 	giving     chan struct{}
+	exits      exit.Peers
 }
 
 func (l *Link) tunnel() *tunnel.Device {
@@ -185,6 +187,9 @@ func (l *Link) Path() tunnel.Path {
 	defer l.mu.Unlock()
 	return l.path
 }
+
+// ExitPeers is the number of other devices that use this device as an exit now (UPD-013).
+func (l *Link) ExitPeers() int { return l.exits.Now() }
 
 // Close stops the device link and its streams.
 func (l *Link) Close() error {
