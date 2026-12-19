@@ -26,12 +26,12 @@
       {
         "service": "redis",
         "image": "docker.io/valkey/valkey@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7",
-        "tag": "9",
+        "tag": "9.1.3",
         "resolved": "2026-12-19"
       },
       {
         "service": "database",
-        "image": "ghcr.io/immich-app/postgres@sha256:863f1c5e9c787db7f8f3e3317eec2207d64d56e4798ef66b5cc7462f11e5cef4",
+        "image": "ghcr.io/immich-app/postgres@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3",
         "tag": "19-vectorchord1.5.0",
         "resolved": "2026-12-19"
       }
