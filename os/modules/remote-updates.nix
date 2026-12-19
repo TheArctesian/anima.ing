@@ -19,6 +19,9 @@
       SocketGroup = "anima-update-link";
       Accept = true;
       MaxConnections = 4;
+      # No trigger limit: above 200 starts in 2 s systemd fails the socket (trigger-limit-hit)
+      # until a restart, so one member of the group could stop it. MaxConnections bounds the work.
+      TriggerLimitIntervalSec = "0";
     };
   };
   # The status for the daemon of the image (R-905, K8 Section 4 `osUpdate`): each connection
@@ -31,6 +34,8 @@
       SocketGroup = statusGroup;
       Accept = true;
       MaxConnections = 2;
+      # No trigger limit, as for the link socket above.
+      TriggerLimitIntervalSec = "0";
     };
   };
   systemd.services = {
