@@ -1,0 +1,4 @@
+# SearXNG. The install makes each secret; this file holds none.
+# The key that signs the cookies and the image proxy addresses.
+# generated at install
+SEARXNG_SECRET=
