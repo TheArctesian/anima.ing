@@ -1,4 +1,5 @@
 mod fixture;
+mod substitution;
 
 use super::*;
 use fixture::{ADMISSION, ATTEMPT, Change, Engine, approved, compose, created, target};

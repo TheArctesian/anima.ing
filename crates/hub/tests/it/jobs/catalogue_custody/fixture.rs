@@ -9,7 +9,7 @@ use crate::{daemon::harness::DOCKER_HOST, hub::test_vault};
 pub(super) const COMPOSE: &str = "disposable Compose input";
 
 pub(super) struct RequestRow {
-    id: Uuid,
+    pub(super) id: Uuid,
     application: Uuid,
     digest: String,
 }
@@ -61,6 +61,30 @@ impl RequestRow {
     pub(super) async fn supersede(&self, work: &Work) {
         self.check(work, Uuid::now_v7(), (2, TimeDelta::seconds(15)))
             .await;
+    }
+
+    /// A probe of this request in `state` whose parameters are the exact ones, with each member
+    /// of `substitute` written over them; its check row ends after `life`.
+    pub(super) async fn probe_in(
+        &self,
+        work: &Work,
+        (state, substitute): (&str, Value),
+        life: TimeDelta,
+    ) -> (Uuid, Value) {
+        let job = Uuid::now_v7();
+        let mut parameters = self.parameters(json!({"ports":[]}));
+        for (member, value) in substitute.as_object().into_iter().flatten() {
+            parameters[member] = value.clone();
+        }
+        insert_job(
+            work,
+            job,
+            ("application_admission", state),
+            (parameters.clone(), 8, &[]),
+        )
+        .await;
+        self.check(work, job, (1, life)).await;
+        (job, parameters)
     }
 
     fn parameters(&self, mut fields: Value) -> Value {
@@ -124,11 +148,11 @@ async fn insert_job(
                state, created_at, state_changed_at, machine_id, device_id, last_device_id,
                attempt, claimed_at, lease_ends_at)
          VALUES ($1,$2,'host','linux',$3,$4,$5,1,1,1,1,$6,$7,$7,$8::uuid,
-                 CASE WHEN $6 IN ('claimed','preparing') THEN $8::uuid END,
-                 CASE WHEN $6 IN ('claimed','preparing') THEN $8::uuid END,
-                 CASE WHEN $6 IN ('claimed','preparing') THEN 1 ELSE 0 END,
-                 CASE WHEN $6 IN ('claimed','preparing') THEN $7 END,
-                 CASE WHEN $6 IN ('claimed','preparing') THEN $7 + interval '12 seconds' END)",
+                 CASE WHEN $6 IN ('claimed','preparing','finishing') THEN $8::uuid END,
+                 CASE WHEN $6 IN ('claimed','preparing','finishing') THEN $8::uuid END,
+                 CASE WHEN $6 IN ('claimed','preparing','finishing') THEN 1 ELSE 0 END,
+                 CASE WHEN $6 IN ('claimed','preparing','finishing') THEN $7 END,
+                 CASE WHEN $6 IN ('claimed','preparing','finishing') THEN $7 + interval '12 seconds' END)",
     )
     .bind(job)
     .bind(kind)
