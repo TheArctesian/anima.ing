@@ -91,6 +91,8 @@
     "mcp": {
       "anima_device_group": "Shared device map grouping (D18-ATLAS-REPORTS)",
       "anima_device_os_update": "Device OS management",
+      "anima_device_os_update_list": "Device OS management",
+      "anima_device_os_update_history": "Device OS management",
       "anima_device_create": "Fleet enrolment",
       "anima_device_delete": "Fleet enrolment",
       "anima_device_wake": "Device wake"
