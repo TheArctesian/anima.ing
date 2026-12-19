@@ -52,6 +52,27 @@ async fn h69_cli_and_mcp_point_to_the_same_owner_and_machine_without_writes() {
     assert!(compose["path"].is_null());
 }
 
+/// H226, T8 of H176: with SSH on and a stored credential, a host key that is not accepted is the
+/// one step. The Hub operator verifies the key before accepting it; SSH is not off, no credential
+/// is missing, and the advertised machine gives its owner no Compose step.
+#[tokio::test]
+async fn h226_the_hub_operator_verifies_a_host_key_that_is_not_accepted() {
+    let scene = fixture();
+    let gum = &scene["machines"][6];
+    let guide = guide(&scene, gum).await;
+    assert_eq!(
+        guide["steps"],
+        json!([{
+            "issue": "ssh_host_key_unaccepted",
+            "owner": "hub_operator",
+            "action": "Verify the device's host key before accepting it in SSH settings.",
+            "path": format!("/devices/{}?tab=settings&section=ssh", device_id(gum)),
+        }]),
+        "{guide}"
+    );
+    assert!(guide["hostingLimit"].is_null(), "{guide}");
+}
+
 #[tokio::test]
 async fn h176_the_hub_switch_and_not_the_machine_owner_explains_a_missing_advertisement() {
     let mut scene = fixture();

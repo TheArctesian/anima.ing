@@ -3,15 +3,16 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
 import { fakeCalls as fakeRoutes } from '$lib/application-routes/tests/routes.fixture';
 import { fakeCalls as fakeCatalogue } from '$lib/containers/containers.fixture';
-import type { HubResult } from '$lib/hub/hub';
+import type { Hub, HubResult } from '$lib/hub/hub';
 import { fakeCopies } from '$lib/model-copies/tests/copies.fixture';
-import type { Machine } from '../api';
+import scenario from '../../../../../../crates/anima-cli/tests/it/hosting/readiness.json';
+import { hostingApi, type Machine } from '../api';
 import { fakeHosting, popWithWork } from '../hosting.fixture';
 import { MachinePageStore } from '../machines/page.svelte';
 import { LINUX_ONLY, advertisementGuidance, listedIn, reportedOs, type AdvertisementEvidence } from './advertisement';
 import type { ToolProbe } from './api';
 import MachineReadiness from './MachineReadiness.svelte';
-import { nextSteps } from './readiness.fixture';
+import { nextSteps, rowLines } from './readiness.fixture';
 
 const OWNER = 'Machine owner · Check Hosting and the applications program on this machine.';
 const REFUSED = { ok: false, error: { code: 'FORBIDDEN', message: 'Refused.' } } as const;
@@ -87,4 +88,29 @@ it('H227: the panel of a Mac recorded as Linux gives its owner no Compose step a
 it('H227: the panel of a machine recorded as Other with no inventory keeps the owner step, with the limit as a note', async () => {
   expect(await composeLines(recorded('OTHER'), { ok: true, value: null })).toEqual(['No recent advertisement', OWNER, LINUX_ONLY]);
   expect(nextSteps()).toEqual([OWNER]);
+});
+
+// H226, T8 of H176: gum of the CLI scenario, as the Hub answers it. SSH is on and a credential is stored, but the Hub has
+// accepted no host key; its daemon is on the Compose list.
+it('H226: a machine with a credential and no accepted host key gets the SSH step of the Hub operator and no Docker read', async () => {
+  const gum = scenario.machines.find(({ device }) => device.name === 'gum')?.device;
+  if (gum === undefined) throw new Error('The scenario needs gum.');
+  const page = { devices: { pageInfo: { hasNextPage: false, endCursor: null }, edges: [{ node: { ...gum, host: 'gum.example', readings: null } }] } };
+  const hosting = fakeHosting();
+  hosting.machines = hostingApi({ request: (() => Promise.resolve({ ok: true, value: page })) as Hub['request'] }).machines;
+  vi.spyOn(hosting.apply, 'targets').mockResolvedValue({ ok: true, value: [{ id: gum.id, name: gum.name }] });
+  const metrics = { series: () => Promise.resolve({ ok: true, value: null } as const) };
+  const store = new MachinePageStore(gum.id, { hosting, metrics, copies: fakeCopies(), routes: fakeRoutes([]), catalogue: fakeCatalogue() }, false);
+  await store.load();
+  if (store.machine === null) throw new Error(store.problem);
+  panel = mount(MachineReadiness, { target: document.body, props: { machine: store.machine, store } });
+  flushSync();
+  expect(rowLines('Saved SSH setup')).toEqual(['Anima has no accepted SSH host key for this device.', 'Hub operator · Open SSH settings']);
+  expect(rowLines('Docker access')).toEqual(['Not checked']);
+  expect(rowLines('Compose advertisement')).toEqual(['Recently advertised']);
+  expect(nextSteps()).toEqual(['Hub operator · Open SSH settings']);
+  // The same path as the step ssh_host_key_unaccepted of `anima hosting setup`.
+  expect(document.querySelector('dd.next a')?.getAttribute('href')).toBe(`/devices/${gum.id}?tab=settings&section=ssh`);
+  expect(hosting.containersAsked).toEqual([]);
+  expect(hosting.storageAsked).toEqual([]);
 });

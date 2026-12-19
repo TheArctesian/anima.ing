@@ -159,12 +159,15 @@ it('H68 counts online devices, Docker reads and recent Compose advertisements in
     .filter((machine) => machine.composeAdvertisement).map(({ device }) => ({ id: device.id, name: device.name })) }) } };
   await open();
   const facts = [...document.querySelectorAll('[aria-label="Hosting readiness"] dd')].map((term) => term.textContent.trim());
-  expect(facts).toEqual(['6 of 6', '2', '2']);
+  expect(facts).toEqual(['7 of 7', '2', '3']);
   expect(words(1)[2]).toContain('Docker readable');
   expect(words(1)[2]).toContain('No recent advertisement');
   expect(words(4)[2]).toContain('Docker unavailable');
   expect(words(4)[2]).toContain('Recently advertised');
-  for (const name of ['cedar', 'dune']) {
+  // H226: gum has a credential and no accepted host key; its daemon still advertises Compose.
+  expect(words(6)[2]).toContain('Docker not checked');
+  expect(words(6)[2]).toContain('Recently advertised');
+  for (const name of ['cedar', 'dune', 'gum']) {
     const id = scenario.machines.find(({ device }) => device.name === name)?.device.id;
     expect(calls.containersAsked).not.toContain(id);
     expect(calls.storageAsked).not.toContain(id);
