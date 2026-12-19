@@ -51,12 +51,12 @@ struct Call(&'static str, &'static str);
 
 impl Call {
     /// The whole document, as `graphql_client` sends it.
-    fn whole(self, variables: Value) -> Value {
+    fn whole(self, variables: &Value) -> Value {
         json!({"query": self.0, "operationName": self.1, "variables": variables})
     }
 
     /// Only the named operation and the fragments of the document.
-    fn alone(self, variables: Value) -> Value {
+    fn alone(self, variables: &Value) -> Value {
         let mut kept = String::new();
         let mut keep = false;
         for line in self.0.lines() {
@@ -109,14 +109,14 @@ impl Clients {
     async fn replies(&self, hub: &Hub, pool: &PgPool) -> Vec<Value> {
         let (login, key) = (Some(self.token.as_str()), Some(self.key.as_str()));
         let page = |after: Value| json!({"first": 1, "after": after, "projectId": PROJECT});
-        let first = ask(hub, login, LIST.whole(page(Value::Null))).await;
+        let first = ask(hub, login, LIST.whole(&page(Value::Null))).await;
         let after = first["data"]["jobs"]["pageInfo"]["endCursor"].clone();
         let mut seen = vec![
             first,
-            ask(hub, login, LIST.whole(page(after))).await,
-            ask(hub, login, LIST.whole(json!({"first": 100}))).await,
-            ask(hub, key, LIST.alone(json!({"first": 100}))).await,
-            ask(hub, login, PLACEMENT.whole(json!({"project": PROJECT}))).await,
+            ask(hub, login, LIST.whole(&page(after))).await,
+            ask(hub, login, LIST.whole(&json!({"first": 100}))).await,
+            ask(hub, key, LIST.alone(&json!({"first": 100}))).await,
+            ask(hub, login, PLACEMENT.whole(&json!({"project": PROJECT}))).await,
             json!({
                 "builds": builds::running_jobs(pool).await.unwrap(),
                 "liveSessions": sessions::live_total(pool).await.unwrap(),
@@ -124,9 +124,9 @@ impl Clients {
         ];
         for id in PRIVATE {
             for call in [DETAIL, STOP, STATUS, LOG, CANCEL] {
-                seen.push(ask(hub, login, call.whole(json!({"id": id}))).await);
+                seen.push(ask(hub, login, call.whole(&json!({"id": id}))).await);
             }
-            seen.push(ask(hub, key, DETAIL.alone(json!({"id": id}))).await);
+            seen.push(ask(hub, key, DETAIL.alone(&json!({"id": id}))).await);
         }
         seen
     }

@@ -40,6 +40,7 @@ async fn a5f_private_jobs_stay_denied_from_the_fence_through_reopening(pool: PgP
     let site = Site::new(&pool).await;
     let clients = Clients::enrol(&pool, &site).await;
     let old = open_store(&pool).await;
+    slot_holds_the_fence(&pool).await;
     fence(&pool, &site).await;
     let archive = site.file("store.dump");
     let dumped = dump(None, &site.source, &archive, &[]);
@@ -93,7 +94,6 @@ async fn fence(pool: &PgPool, site: &Site) {
     let older = pool_as(Some(&site.hub), &site.source).await;
     let jobs = "SELECT count(*) FROM jobs.jobs";
     assert_eq!(count(&older, jobs).await, 2);
-    slot_holds_the_fence(pool).await;
     assert_eq!(
         codes(&fence_check(pool).await),
         ["open_session", "reader_connect"]
