@@ -17,7 +17,7 @@ const DESKTOP_SIZE: i32 = -223;
 /// The pointer's shape (RFC 6143 Section 7.8.1). A device that may send it does not draw its pointer
 /// into the screen, where an old pointer stays until that part of the screen changes.
 const CURSOR: i32 = -239;
-/// The device may send each change without a request (rfbproto, "ContinuousUpdates"). A device that
+/// The device may send each change without a request (rfbproto, `ContinuousUpdates`). A device that
 /// can answers with [`Start::EndOfContinuousUpdates`].
 const CONTINUOUS_UPDATES: i32 = -313;
 /// The device may send fences (rfbproto, "Fence"); a device that sends without requests uses their

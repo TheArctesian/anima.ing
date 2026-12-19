@@ -21,7 +21,7 @@ enum Updates {
     /// After each request: the gateway asks again when an update has come, so at most one update
     /// comes in each round trip.
     OnRequest,
-    /// Each change, without a request (rfbproto, "ContinuousUpdates"). The device sends no faster
+    /// Each change, without a request (rfbproto, `ContinuousUpdates`). The device sends no faster
     /// than the gateway answers its fences.
     Continuous,
     /// The device stopped them: the gateway asks after each update again, and does not turn them on

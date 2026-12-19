@@ -1,4 +1,4 @@
-//! A VNC device that sends each change without a request (rfbproto, "ContinuousUpdates").
+//! A VNC device that sends each change without a request (rfbproto, `ContinuousUpdates`).
 
 use anima_gateway::session::Settings;
 use guac_protocol::Instruction;

@@ -54,7 +54,7 @@ describe("the probe's copies of the hub's lists", () => {
     const render = ["render.rs", "link.rs"].map((file) => source(`crates/hub/src/fleet/checks/exposition/${file}`)).join("\n");
     expect(new Set(render.match(/"anima_[a-z_]+"/g)?.map((name) => name.slice(1, -1)))).toEqual(new Set(Object.keys(K7_FAMILIES)));
     const counters = [...render.matchAll(/\("(anima_[a-z_]+)", Kind::Counter\)/g)].map((match) => match[1]);
-    expect(new Set(counters)).toEqual(K7_COUNTERS);
+    expect(new Set(counters)).toEqual(new Set(K7_COUNTERS));
     const model = source("crates/hub/src/fleet/checks/exposition/model.rs");
     expect([...model.matchAll(/\(UptimeWindow::\w+, "(\w+)"\)/g)].map((match) => match[1])).toEqual([...WINDOWS]);
   });

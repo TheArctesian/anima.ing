@@ -124,10 +124,9 @@ async fn hear(client: &mut TcpStream, kind: u8, heard: &Mutex<Vec<String>>) -> s
         match kind {
             0 => 19,
             2 => 3,
-            3 => 9,
+            3 | 150 => 9,
             4 | 6 => 7,
             5 => 5,
-            150 => 9,
             248 => 8,
             _ => 0,
         }
@@ -168,20 +167,25 @@ async fn hear(client: &mut TcpStream, kind: u8, heard: &Mutex<Vec<String>>) -> s
             client.read_exact(&mut text).await?;
             format!("cut {}", String::from_utf8_lossy(&text))
         }
-        150 => format!(
-            "continuous {} {}x{}",
-            body[0],
-            u16::from_be_bytes([body[5], body[6]]),
-            u16::from_be_bytes([body[7], body[8]])
-        ),
-        248 => {
-            let mut payload = vec![0; usize::from(body[7])];
-            client.read_exact(&mut payload).await?;
-            let flags = u32::from_be_bytes([body[3], body[4], body[5], body[6]]);
-            format!("fence {flags:#x} {payload:?}")
-        }
+        150 => continuous(&body),
+        248 => fence(client, &body).await?,
         _ => return Ok(()),
     };
     heard.lock().expect("notes").push(note);
     Ok(())
+}
+
+/// `EnableContinuousUpdates`: on or off, and the size of the area.
+fn continuous(body: &[u8]) -> String {
+    let width = u16::from_be_bytes([body[5], body[6]]);
+    let height = u16::from_be_bytes([body[7], body[8]]);
+    format!("continuous {} {width}x{height}", body[0])
+}
+
+/// `ClientFence`: its flags and its payload, which follows the eight bytes of `body`.
+async fn fence(client: &mut TcpStream, body: &[u8]) -> std::io::Result<String> {
+    let mut payload = vec![0; usize::from(body[7])];
+    client.read_exact(&mut payload).await?;
+    let flags = u32::from_be_bytes([body[3], body[4], body[5], body[6]]);
+    Ok(format!("fence {flags:#x} {payload:?}"))
 }

@@ -51,7 +51,7 @@ pub fn update(incremental: bool, width: u16, height: u16) -> Vec<u8> {
 }
 
 /// Asks the device to send each change inside the screen without a request (rfbproto,
-/// "EnableContinuousUpdates"). The last of these messages names the area.
+/// `EnableContinuousUpdates`). The last of these messages names the area.
 #[must_use]
 pub fn continuous_updates(width: u16, height: u16) -> Vec<u8> {
     let mut message = vec![150, 1, 0, 0, 0, 0];
