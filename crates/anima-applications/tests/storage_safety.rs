@@ -1,6 +1,6 @@
 //! Disposable tests of task H182 (H105 to H107, R-849, R-869, K10 Sections 6.4.8 and 6.4.10).
 //! Most of them test a model, not the applications program: a synthetic engine (`engine.rs`)
-//! with the Docker facts D1 to D4 of the review record, and the proposed checks P1 to P3 and the
+//! with the Docker facts D1 to D5 of the review record, and the proposed checks P1 to P3 and the
 //! R-849 count (`proposal.rs`). The cleanup tests and the purge tests also run the real pure
 //! planners `work::prune::pruned` and `work::removal::removed`, and the purge tests run the
 //! Docker commands of a real plan on the model. They run no Docker and write no disk. The

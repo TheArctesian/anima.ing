@@ -1,5 +1,5 @@
 //! The synthetic engine of the H182 model: named volumes and the containers that mount them by
-//! name. Its rules are the Docker facts D1 to D4 of Section 3 of the review record, from the
+//! name. Its rules are the Docker facts D1 to D5 of Section 3 of the review record, from the
 //! Docker documentation and the H175 record. They are not tried on Docker (T5 of the record).
 
 use std::collections::{BTreeMap, BTreeSet};
