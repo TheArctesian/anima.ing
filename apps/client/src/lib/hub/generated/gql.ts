@@ -75,7 +75,7 @@ type Documents = {
     "mutation CheckCatalogueOverride($id: ID!, $revision: Int!) {\n  checkCatalogueOverrideAdmission(input: { id: $id, revision: $revision }) { ...CatalogueBrowserOverrideRequest }\n}": typeof types.CheckCatalogueOverrideDocument,
     "mutation ApproveCatalogueOverride($input: CatalogueOverrideApprovalInput!) {\n  approveCatalogueOverride(input: $input) { ...CatalogueBrowserOverrideRequest }\n}": typeof types.ApproveCatalogueOverrideDocument,
     "\n  query CataloguePlanRecipe($id: String!) {\n    catalogueEntry(id: $id) {\n      id name hostingRevision digests environmentVariables composeFile\n      install { refusal reason needsOpenToNetwork }\n    }\n  }\n": typeof types.CataloguePlanRecipeDocument,
-    "\n  query CataloguePlanMachine($id: ID!) {\n    device(id: $id) { id name status ssh { enabled credentialStored hostKey { algorithm } } }\n  }\n": typeof types.CataloguePlanMachineDocument,
+    "\n  query CataloguePlanMachine($id: ID!) {\n    device(id: $id) { id name status ssh { enabled credentialStored hostKey { algorithm } } work { onInHub } }\n  }\n": typeof types.CataloguePlanMachineDocument,
     "\n  query CataloguePlanInventory($deviceId: ID!) {\n    containers(deviceId: $deviceId) { name ports }\n  }\n": typeof types.CataloguePlanInventoryDocument,
     "\n  query CataloguePlanTargets { applicationApplyTargets { id } }\n": typeof types.CataloguePlanTargetsDocument,
     "\n  subscription HeartbeatAdded {\n    heartbeatAdded(deviceId: null) {\n      checkId\n      deviceId\n      heartbeat {\n        at\n        status\n        responseTimeMs\n      }\n    }\n  }\n": typeof types.HeartbeatAddedDocument,
@@ -532,7 +532,7 @@ const documents: Documents = {
     "mutation CheckCatalogueOverride($id: ID!, $revision: Int!) {\n  checkCatalogueOverrideAdmission(input: { id: $id, revision: $revision }) { ...CatalogueBrowserOverrideRequest }\n}": types.CheckCatalogueOverrideDocument,
     "mutation ApproveCatalogueOverride($input: CatalogueOverrideApprovalInput!) {\n  approveCatalogueOverride(input: $input) { ...CatalogueBrowserOverrideRequest }\n}": types.ApproveCatalogueOverrideDocument,
     "\n  query CataloguePlanRecipe($id: String!) {\n    catalogueEntry(id: $id) {\n      id name hostingRevision digests environmentVariables composeFile\n      install { refusal reason needsOpenToNetwork }\n    }\n  }\n": types.CataloguePlanRecipeDocument,
-    "\n  query CataloguePlanMachine($id: ID!) {\n    device(id: $id) { id name status ssh { enabled credentialStored hostKey { algorithm } } }\n  }\n": types.CataloguePlanMachineDocument,
+    "\n  query CataloguePlanMachine($id: ID!) {\n    device(id: $id) { id name status ssh { enabled credentialStored hostKey { algorithm } } work { onInHub } }\n  }\n": types.CataloguePlanMachineDocument,
     "\n  query CataloguePlanInventory($deviceId: ID!) {\n    containers(deviceId: $deviceId) { name ports }\n  }\n": types.CataloguePlanInventoryDocument,
     "\n  query CataloguePlanTargets { applicationApplyTargets { id } }\n": types.CataloguePlanTargetsDocument,
     "\n  subscription HeartbeatAdded {\n    heartbeatAdded(deviceId: null) {\n      checkId\n      deviceId\n      heartbeat {\n        at\n        status\n        responseTimeMs\n      }\n    }\n  }\n": types.HeartbeatAddedDocument,
@@ -1189,7 +1189,7 @@ export function graphql(source: "\n  query CataloguePlanRecipe($id: String!) {\n
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query CataloguePlanMachine($id: ID!) {\n    device(id: $id) { id name status ssh { enabled credentialStored hostKey { algorithm } } }\n  }\n"): (typeof documents)["\n  query CataloguePlanMachine($id: ID!) {\n    device(id: $id) { id name status ssh { enabled credentialStored hostKey { algorithm } } }\n  }\n"];
+export function graphql(source: "\n  query CataloguePlanMachine($id: ID!) {\n    device(id: $id) { id name status ssh { enabled credentialStored hostKey { algorithm } } work { onInHub } }\n  }\n"): (typeof documents)["\n  query CataloguePlanMachine($id: ID!) {\n    device(id: $id) { id name status ssh { enabled credentialStored hostKey { algorithm } } work { onInHub } }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

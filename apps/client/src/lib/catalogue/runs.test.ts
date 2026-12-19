@@ -63,7 +63,7 @@ describe('publishedPorts', () => {
 describe('fits (HSE-023)', () => {
   it('says Port in use with the container that holds a port of the entry, on the same protocol only', () => {
     const nas = machine({ id: 'm-nas', name: 'nas', containers: [{ name: 'other', image: 'x', ports: ['0.0.0.0:8080-8090->80/tcp', '[::]:5353->53/tcp'] }] });
-    expect(fits({ composeFile: COMPOSE }, [nas])).toEqual([{ id: 'm-nas', machine: 'nas', word: 'Port in use', reason: 'Port 8084/tcp is in use by the container other.' }]);
+    expect(fits({ composeFile: COMPOSE }, [nas])).toEqual([{ id: 'm-nas', machine: 'nas', word: 'Port in use', reason: 'Port 8084/tcp is in use by the container other.', step: null }]);
   });
 
   it('H135: refuses to suggest a target with an incomplete binding or unsupported recipe', () => {
@@ -92,6 +92,26 @@ describe('fits (HSE-023)', () => {
       ['pop-os', 'Can run', 'Docker answered, and no container of the machine uses a port of the entry.'],
       ['atlas', 'Not read', 'Docker was not read.'],
       ['mini', 'Offline', 'The machine is offline, so the hub cannot read it.'],
+    ]);
+  });
+
+  it('H224: links a Docker read that setup can correct to the step of the same machine, and no other reason', () => {
+    const failed = (problemCode: string, state = 'UP') => machine({ id: 'm/atlas', name: 'atlas', state, status: 'failed', problem: 'Docker was not read.', problemCode });
+    const step = (problemCode: string) => fits({ composeFile: COMPOSE }, [failed(problemCode)])[0]?.step;
+    expect(step('CONFLICT')).toEqual({
+      owner: 'Hub operator', action: 'Open device connection check', path: '/devices/m%2Fatlas?tab=settings&section=test',
+      then: ', then ask the machine owner to verify Docker access.',
+    });
+    expect(step('UNAVAILABLE')?.path).toBe('/devices/m%2Fatlas?tab=settings&section=test');
+    for (const code of ['FORBIDDEN', 'UNAUTHENTICATED', 'INTERNAL', 'NOT_FOUND']) expect(step(code), code).toBeNull();
+    const others = [
+      failed('CONFLICT', 'DOWN'),
+      machine({ id: 'm-nas', name: 'nas', containers: [{ name: 'web', image: 'x', ports: ['0.0.0.0:8084->80/tcp'] }] }),
+      machine({ id: 'm-mini', name: 'mini', containers: [{ name: 'web', image: 'x', ports: ['bad->80/tcp'] }] }),
+      machine({}),
+    ];
+    expect(fits({ composeFile: COMPOSE }, others).map((fit) => [fit.word, fit.step])).toEqual([
+      ['Can run', null], ['Port in use', null], ['Not read', null], ['Offline', null],
     ]);
   });
 

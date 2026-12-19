@@ -15,7 +15,7 @@ const RECIPE = graphql(`
 
 const DEVICE = graphql(`
   query CataloguePlanMachine($id: ID!) {
-    device(id: $id) { id name status ssh { enabled credentialStored hostKey { algorithm } } }
+    device(id: $id) { id name status ssh { enabled credentialStored hostKey { algorithm } } work { onInHub } }
   }
 `);
 
@@ -48,6 +48,8 @@ export interface Plan {
   readonly machineName: string;
   readonly monitoredStatus: string;
   readonly machineRecordReadAt: string;
+  /** The Hub's own work switch for this machine; null when the machine never claimed and the switch was never set. */
+  readonly work: { readonly onInHub: boolean } | null;
   readonly composeAdvertisement: Observation<boolean>;
   readonly publishedPortOverlap: Observation<ReturnType<typeof dockerPorts>>;
 }
@@ -112,6 +114,7 @@ export async function readPlan(hub: Pick<Hub, 'request'>, entryId: string, devic
   return { ok: true, value: {
     entryId: entry.id, entryName: entry.name, recipeRevision: entry.hostingRevision, recipeReadAt,
     imageDigests: entry.digests, bindingNames: entry.environmentVariables, requirements: wanted, defaultInstall: entry.install,
-    machineId: device.id, machineName: device.name, monitoredStatus: device.status, machineRecordReadAt, composeAdvertisement, publishedPortOverlap,
+    machineId: device.id, machineName: device.name, monitoredStatus: device.status, machineRecordReadAt, work: device.work ?? null,
+    composeAdvertisement, publishedPortOverlap,
   } };
 }

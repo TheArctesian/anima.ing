@@ -10,6 +10,7 @@ import fixture from '../../../../../../crates/anima-cli/tests/it/catalogue/plan.
 import { RecipeReview } from './review.svelte';
 import { catalogueApi } from '../api';
 import CatalogueView from '../CatalogueView.svelte';
+import CataloguePlan from './CataloguePlan.svelte';
 import { ENTRIES } from '../fixtures/entries';
 import type { CatalogueMachine } from '../runs';
 import { CatalogueStore } from '../store.svelte';
@@ -35,7 +36,7 @@ function assertBinding(name: string, operation: OperationDefinitionNode | null |
   }
 }
 
-function syntheticHub() {
+function syntheticHub(change: Readonly<Record<string, unknown>> = {}) {
   const schema = buildSchema(schemaText);
   const seen: [string, Record<string, unknown>][] = [];
   const fetch: typeof globalThis.fetch = (_request, init) => {
@@ -63,6 +64,7 @@ function syntheticHub() {
       },
       applicationApplyTargets: () => [fixture.machine],
       capabilities: () => [],
+      ...change,
     };
     return Promise.resolve(Response.json(graphqlSync({ schema, source: wire.query, variableValues: wire.variables, rootValue })));
   };
@@ -152,4 +154,39 @@ it('H164 ignores a late plan after changing machines and returning to the first'
   expect(review.read).toBeNull();
   await review.refresh(fixture.machine.id, load);
   expect(review.read?.result).toEqual({ ok: false, error: UNREACHABLE });
+});
+
+it('H224: each plan refusal that a setup step corrects links to that step of the same machine, and no other', async () => {
+  const ssh = { enabled: true, credentialStored: true, hostKey: { algorithm: 'ssh-ed25519' } };
+  const cedar = { ...fixture.refused, id: 'cafecafe-0000-4000-8000-000000000011', name: 'Cedar', ssh: { ...ssh, credentialStored: false, hostKey: null } };
+  const dock = { ...fixture.refused, id: 'cafecafe-0000-4000-8000-000000000012', name: 'Dock', ssh, work: { onInHub: false } };
+  const devices = [cedar, dock, fixture.refused];
+  const { hub } = syntheticHub({
+    device: ({ id }: { id: string }) => devices.find((machine) => machine.id === id) ?? null,
+    containers: ({ deviceId }: { deviceId: string }) => {
+      const code = deviceId === dock.id ? 'CONFLICT' : 'FORBIDDEN';
+      throw new GraphQLError('Synthetic refusal.', { extensions: { code } });
+    },
+    applicationApplyTargets: () => [cedar],
+  });
+  const steps = async (machine: { readonly id: string; readonly name: string }) => {
+    const review = new RecipeReview(entry.id, machine.id);
+    const view = mount(CataloguePlan, { target: document.body, props: { review, machines, fixed: machine, load: catalogueApi(hub).plan } });
+    try {
+      button(document, 'Read plan').click();
+      await vi.waitFor(() => {
+        flushSync();
+        expect(document.body.textContent).toContain('Compose advertisement');
+      });
+      return [...document.querySelectorAll('.next')].map((line) => [line.textContent.trim(), line.querySelector('a')?.getAttribute('href') ?? null]);
+    } finally {
+      await unmount(view);
+    }
+  };
+  expect(await steps(cedar)).toEqual([['Hub operator · Open SSH settings', `/devices/${cedar.id}?tab=settings&section=ssh`]]);
+  expect(await steps(dock)).toEqual([
+    ['Hub operator · Open device connection check, then ask the machine owner to verify Docker access.', `/devices/${dock.id}?tab=settings&section=test`],
+    ['Hub operator · Review device work settings', `/devices/${dock.id}#overview-work`],
+  ]);
+  expect(await steps(fixture.refused)).toEqual([['Machine owner · Check Hosting and the applications program on this machine.', null]]);
 });

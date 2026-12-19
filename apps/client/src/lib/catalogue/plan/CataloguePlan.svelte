@@ -1,8 +1,10 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
   import Select from '$lib/forms/input/Select.svelte';
+  import SetupStep from '$lib/hosting/readiness/SetupStep.svelte';
   import type { RecipeReview } from './review.svelte';
   import { portName } from './requirements';
+  import { advertisementStep, readStep } from './setup';
   import type { CatalogueCalls } from '../api';
   import type { CatalogueMachine } from '../runs';
 
@@ -88,14 +90,19 @@
               {/if}
               {#if !ports.value.complete}<p>One or more Docker bindings could not be read.</p>{/if}
             {:else}
+              {@const step = readStep(ports.code, plan.machineId)}
               <p>{ports.state === 'refused' ? 'Read refused' : 'Unknown'} · {explain(ports.code)} <code>{ports.code}</code></p>
+              {#if step !== null}<p class="next"><SetupStep {step} /></p>{/if}
             {/if}
             {#if ports.readAt !== null}<p class="time">Hub inventory read at <time datetime={ports.readAt}>{timestamp(ports.readAt)}</time></p>{/if}
           </dd>
           <dt>Compose advertisement</dt>
           <dd>
             {composeLabel}
-            {#if advertised.state !== 'observed'} <code>{advertised.code}</code>{/if}
+            {#if advertised.state !== 'observed'} <code>{advertised.code}</code>
+            {:else if !advertised.value}
+              <p class="next"><SetupStep step={advertisementStep(plan.work?.onInHub === false, plan.machineId)} /></p>
+            {/if}
             {#if advertised.readAt !== null}<p class="time">Hub targets read at <time datetime={advertised.readAt}>{timestamp(advertised.readAt)}</time></p>{/if}
           </dd>
           <dt>Open to the network</dt>
@@ -232,6 +239,10 @@
   .time {
     margin-block-start: var(--space-1);
     font-size: var(--text-xs);
+  }
+
+  .next {
+    margin-block-start: var(--space-1);
   }
   @container (max-width: 24rem) {
     dl {

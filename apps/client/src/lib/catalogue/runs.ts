@@ -1,6 +1,8 @@
 import { composeImages } from '$lib/brands/mark';
+import type { SetupStep } from '$lib/hosting/readiness/steps';
 import type { CatalogueEntry } from './api';
 import { dockerPorts, portName, requirements, type Port } from './plan/requirements';
+import { readStep } from './plan/setup';
 
 /** A machine as the Catalogue needs it: the status of the device, and the containers that the hub read on it (a place of Hosting). */
 export interface CatalogueMachine {
@@ -11,6 +13,8 @@ export interface CatalogueMachine {
   readonly status: 'loading' | 'ready' | 'failed';
   /** Why the containers did not load, in the words of the hub. */
   readonly problem: string;
+  /** The code of that refusal, as Hosting readiness gives it. */
+  readonly problemCode?: string;
   readonly containers: readonly { readonly name: string; readonly image: string; readonly ports: readonly string[] }[];
 }
 
@@ -67,6 +71,8 @@ export interface Fit {
   readonly word: FitWord;
   /** The reason in words. */
   readonly reason: string;
+  /** H224: the H69 setup step of the machine that can correct the reason; null when no setup step can. */
+  readonly step: SetupStep | null;
 }
 
 const ORDER: Readonly<Record<FitWord, number>> = {
@@ -97,9 +103,9 @@ interface Wanted {
 }
 
 function fitOn(wanted: Wanted, machine: CatalogueMachine, hardware: MachineHardware | undefined): Fit {
-  const fit = (word: FitWord, reason: string): Fit => ({ id: machine.id, machine: machine.name, word, reason });
+  const fit = (word: FitWord, reason: string, step: SetupStep | null = null): Fit => ({ id: machine.id, machine: machine.name, word, reason, step });
   if (machine.state === 'DOWN') return fit('Offline', 'The machine is offline, so the hub cannot read it.');
-  if (machine.status === 'failed') return fit('Not read', machine.problem);
+  if (machine.status === 'failed') return fit('Not read', machine.problem, readStep(machine.problemCode ?? '', machine.id));
   if (machine.status === 'loading') return fit('Reading', 'The hub is reading the containers of the machine.');
   if (wanted.ports === undefined) return fit('Not read', 'The recipe requirements could not be read.');
   const { overlaps, complete } = dockerPorts(machine.containers, wanted.ports);

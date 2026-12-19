@@ -1,0 +1,29 @@
+import { WORK_CARD } from '$lib/devices/work/place';
+
+/** H69: one Hosting setup step of a machine, as Hosting readiness and the Catalogue give it. */
+export interface SetupStep {
+  readonly owner: 'Hub operator' | 'Machine owner';
+  /** The words of the step; with a path, the words of its link. */
+  readonly action: string;
+  /** The existing device settings where the owner acts; null when the owner acts at the machine. */
+  readonly path: `/devices/${string}` | null;
+  /** The words after the link. */
+  readonly then: string;
+}
+
+/**
+ * H69 and H229: the setup steps of one machine, each with its owner and the existing place to act. The Hub switch
+ * **Takes work** is on the **Work** card of the Overview tab. The CLI and MCP give the same paths (`anima hosting setup`).
+ */
+export function setupSteps(machineId: string) {
+  const device = `/devices/${encodeURIComponent(machineId)}` as const;
+  return {
+    ssh: { owner: 'Hub operator', action: 'Open SSH settings', path: `${device}?tab=settings&section=ssh`, then: '' },
+    docker: {
+      owner: 'Hub operator', action: 'Open device connection check', path: `${device}?tab=settings&section=test`,
+      then: ', then ask the machine owner to verify Docker access.',
+    },
+    hubWork: { owner: 'Hub operator', action: 'Review device work settings', path: `${device}#${WORK_CARD}`, then: '' },
+    compose: { owner: 'Machine owner', action: 'Check Hosting and the applications program on this machine.', path: null, then: '' },
+  } as const satisfies Readonly<Record<string, SetupStep>>;
+}

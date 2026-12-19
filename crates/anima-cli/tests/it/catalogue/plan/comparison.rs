@@ -104,6 +104,30 @@ async fn h134_comparison_matches_across_cli_and_mcp() {
 }
 
 #[tokio::test]
+async fn h224_the_comparison_names_the_setup_only_of_a_machine_whose_record_was_read() {
+    let h = fleet().await;
+    let output = anima(
+        &h,
+        &["catalogue", "plan", "relay", A, "--also", C, "--also", B],
+    )
+    .await;
+    assert_eq!(output.code, 0, "{output:?}");
+    // A is offline and advertised, C has a refused record, and B is read with no advertisement.
+    let pointers: Vec<_> = output
+        .stdout
+        .lines()
+        .filter(|line| line.starts_with("Setup steps"))
+        .map(|line| line.trim_start_matches("Setup steps").trim())
+        .collect();
+    assert_eq!(
+        pointers,
+        [format!("anima hosting setup {B}")],
+        "{}",
+        output.stdout
+    );
+}
+
+#[tokio::test]
 async fn h134_invalid_selection_never_reaches_the_recipe_or_machine() {
     let h = hub().await;
     let result = anima(
