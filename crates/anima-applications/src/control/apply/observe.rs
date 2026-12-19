@@ -105,7 +105,34 @@ pub(in crate::control) fn machine(paths: &Paths, deadline: Instant) -> Result<Ma
         memory_bytes: engine.memory,
         processors: engine.processors,
         free_disk_bytes: space.f_frsize.saturating_mul(space.f_bavail),
+        device_groups: device_groups(),
     })
+}
+
+/// The group of each file of each graphics device of the machine: the device itself, or each
+/// file of its folder (`/dev/dri`). A device that is not on the machine has none.
+fn device_groups() -> Vec<(&'static str, u32)> {
+    let mut groups = Vec::new();
+    for device in compose_rules::GRAPHICS_DEVICES {
+        let files: Vec<std::path::PathBuf> = std::fs::read_dir(device).map_or_else(
+            |_| vec![device.into()],
+            |entries| {
+                entries
+                    .filter_map(|entry| Some(entry.ok()?.path()))
+                    .collect()
+            },
+        );
+        for file in files {
+            let Ok(found) = rustix::fs::stat(&file) else {
+                continue;
+            };
+            let group = (device, found.st_gid);
+            if found.st_gid != 0 && !groups.contains(&group) {
+                groups.push(group);
+            }
+        }
+    }
+    groups
 }
 
 pub(in crate::control) fn inventory(

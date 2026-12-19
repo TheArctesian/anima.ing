@@ -1,0 +1,50 @@
+{
+  "id": "kokoro",
+  "name": "Kokoro-FastAPI",
+  "description": "Text to speech with the Kokoro model, in many voices and languages, with an OpenAI-compatible API and a web player. Applications that use language models can read their answers aloud through it.",
+  "version": "0.10.0",
+  "author": "remsky",
+  "tags": ["speech", "text-to-speech", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://github.com/remsky/Kokoro-FastAPI/blob/v0.10.0/docs/configuration.md",
+  "icon_url": null,
+  "anima": {
+    "images": [
+      {
+        "service": "kokoro-tts",
+        "image": "ghcr.io/remsky/kokoro-fastapi-cpu@sha256:f54c5960c2b9387f6349080a9944f8bc7e8cdb98a4ef9238cb0b0f9ff9795f44",
+        "tag": "v0.10.0",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "kokoro-tts",
+        "image": "ghcr.io/remsky/kokoro-fastapi-gpu@sha256:f027cfc59d7ae3cb283365248b3177c68d36bc5701c1385783a285262316687b",
+        "tag": "v0.10.0",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "kokoro-tts",
+        "image": "ghcr.io/remsky/kokoro-fastapi-rocm@sha256:53ef42fec42f173aab83d9750a7cad3ec899e8050c61b1e5ff6e670004fa93cc",
+        "tag": "v0.10.0",
+        "resolved": "2026-12-19"
+      }
+    ],
+    "marks": [],
+    "exceptions": [],
+    "volumes": [],
+    "generated": [],
+    "paid_hosting": {"license": "Apache-2.0", "allowed": true, "read": "2026-12-19"},
+    "test": {
+      "service": "kokoro-tts",
+      "port": 8880,
+      "reach": "http",
+      "path": "/health",
+      "statuses": [200],
+      "body": "healthy",
+      "limit_seconds": 600
+    },
+    "pinned": "2026-12-19",
+    "last_test": { "result": "not-tested" }
+  }
+}

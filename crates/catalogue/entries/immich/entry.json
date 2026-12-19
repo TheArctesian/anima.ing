@@ -1,7 +1,7 @@
 {
   "id": "immich",
   "name": "Immich",
-  "description": "A library of your photos and videos, with the backup of the photos of your phone, a search by what a photo shows and the recognition of faces. A machine learning service does the search and the faces on the processor of the machine; this entry has no hardware acceleration.",
+  "description": "A library of your photos and videos, with the backup of the photos of your phone, a search by what a photo shows and the recognition of faces. A machine learning service does the search and the faces on the processor of the machine, or on a graphics processor of NVIDIA (CUDA) or AMD (ROCm) when the machine gives one.",
   "version": "4.0.0",
   "author": "Immich",
   "tags": ["photos", "videos", "machine-learning"],
@@ -21,6 +21,18 @@
         "service": "immich-machine-learning",
         "image": "ghcr.io/immich-app/immich-machine-learning@sha256:bf48002b2d1a0e0a63fd4c9d9f43e554fc92c3f488bcf11952f3efe33fb5ca87",
         "tag": "v4.0.0",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "immich-machine-learning",
+        "image": "ghcr.io/immich-app/immich-machine-learning@sha256:32c589803e46cfbc8bab0994e4974a6d3266e79abf65c4ae7394d5efd58128d8",
+        "tag": "v4.0.0-cuda",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "immich-machine-learning",
+        "image": "ghcr.io/immich-app/immich-machine-learning@sha256:ac1d45101d1d1316a4c4a78f5eb01243b43354e2d71181eeabf3964f7bd523fa",
+        "tag": "v4.0.0-rocm",
         "resolved": "2026-12-19"
       },
       {
@@ -47,7 +59,7 @@
       { "volume": "pgdata", "copy": "postgresql" }
     ],
     "generated": ["DB_PASSWORD"],
-    "needs": {"memory_mib": 6144},
+    "needs": {"memory_mib": 6144, "gpu": "optional"},
     "paid_hosting": {"license": "AGPL-3.0", "allowed": true, "note": "A changed program offers its source to its users (section 13 of the licence).", "read": "2026-12-19"},
     "test": {
       "service": "immich-server",

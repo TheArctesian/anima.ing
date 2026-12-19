@@ -86,6 +86,7 @@ fn sound() -> Recipe {
         entry: Some(ENTRY.to_owned()),
         compose: Some(COMPOSE.to_owned()),
         environment: Some(ENVIRONMENT.to_owned()),
+        gpu_forms: Vec::new(),
     }
 }
 

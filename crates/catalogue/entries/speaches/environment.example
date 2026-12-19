@@ -1,0 +1,8 @@
+# Speaches. The install makes each secret; this file holds none.
+# The key that each request to the API sends as "Authorization: Bearer <key>".
+# generated at install
+API_KEY=
+# Voice chat sends your words to a language model. Give the address of its OpenAI-compatible API,
+# for example http://<machine>:11434/v1 for Ollama, and its key if it needs one.
+CHAT_COMPLETION_BASE_URL=https://api.openai.com/v1
+CHAT_COMPLETION_API_KEY=

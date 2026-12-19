@@ -1,0 +1,40 @@
+{
+  "id": "n8n",
+  "name": "n8n",
+  "description": "Workflows that connect your apps and services, built from nodes in a visual editor, run on a schedule, a webhook or by hand. Its AI nodes call the language model whose address and key you save as a credential, such as an OpenAI-compatible API.",
+  "version": "3.6.8",
+  "author": "n8n",
+  "tags": ["automation", "workflows", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://docs.n8n.io/deploy/host-n8n/install-options/install-with-docker",
+  "icon_url": null,
+  "anima": {
+    "images": [
+      {
+        "service": "n8n",
+        "image": "n8nio/n8n@sha256:e58f2e66fe8f22ddc13445a3eb7bdbb9417e68fb24565fd680b1db87767ede04",
+        "tag": "3.6.8",
+        "resolved": "2026-12-19"
+      }
+    ],
+    "marks": [],
+    "exceptions": [],
+    "volumes": [
+      { "volume": "n8n-data", "copy": "sqlite" }
+    ],
+    "generated": ["N8N_ENCRYPTION_KEY"],
+    "paid_hosting": {"license": "LicenseRef-Sustainable-Use-1.0", "allowed": false, "note": "Use only for your own internal business purposes, or non-commercial or personal use; files named .ee need an n8n Enterprise licence.", "read": "2026-12-19"},
+    "test": {
+      "service": "n8n",
+      "port": 5678,
+      "reach": "http",
+      "path": "/healthz",
+      "statuses": [200],
+      "body": "\"status\":\"ok\"",
+      "limit_seconds": 300
+    },
+    "pinned": "2026-12-19",
+    "last_test": { "result": "not-tested" }
+  }
+}
