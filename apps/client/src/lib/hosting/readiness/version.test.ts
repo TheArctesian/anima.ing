@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import type { VersionReport } from './api';
-import { versionDetail } from './observations';
+import { staleNeedLine, versionDetail } from './observations';
 
-const device = { id: 'm1', metricsSource: 'DAEMON', metricsStale: false, daemonVersion: '1.2.3-rc.1+4' } as const;
+const device = { id: 'm1', metricsSource: 'DAEMON', metricsStale: false, daemonVersion: '1.2.3-rc.1+4', daemonNeed: null } as const;
 const show = (value: VersionReport) => versionDetail({ ok: true, value });
 
 it('H130 requires fresh daemon evidence before displaying a version', () => {
@@ -25,4 +25,22 @@ it('H130 keeps the refusal code and discards transport details', () => {
   const result = versionDetail({ ok: false, error: { code: 'FORBIDDEN', message: 'private details' } });
   expect(result.code).toBe('FORBIDDEN');
   expect(result.text).not.toContain('private details');
+});
+
+it('H223 gives the R-364 words beside a stale version whose daemon waits in the Keychain', () => {
+  const waits = { ok: true, value: { ...device, metricsStale: true, daemonNeed: 'KEYCHAIN' } } as const;
+  expect(staleNeedLine(waits, 'studio-mac', null)).toBe(
+    'The daemon of studio-mac needs you: on that Mac, macOS asks whether it may read its key in the Keychain. Allow it there.',
+  );
+  expect(staleNeedLine(waits, 'studio-mac', 'm1')).toContain('The daemon of this computer needs you');
+  expect(staleNeedLine(waits, 'studio-mac', 'm2')).toContain('The daemon of studio-mac needs you');
+});
+
+it('H223 shows no need beside a fresh, missing or refused version', () => {
+  const need = { ...device, daemonNeed: 'KEYCHAIN' } as const;
+  expect(staleNeedLine({ ok: true, value: need }, 'studio-mac', null)).toBeNull();
+  expect(staleNeedLine({ ok: true, value: { ...device, metricsStale: true, daemonNeed: null } }, 'studio-mac', null)).toBeNull();
+  expect(staleNeedLine({ ok: true, value: { ...need, metricsStale: true, metricsSource: 'SSH' } }, 'studio-mac', null)).toBeNull();
+  expect(staleNeedLine({ ok: false, error: { code: 'FORBIDDEN', message: 'private details' } }, 'studio-mac', null)).toBeNull();
+  expect(staleNeedLine(null, 'studio-mac', null)).toBeNull();
 });

@@ -1,3 +1,4 @@
+import { keychainNeedLine } from '$lib/desktop/daemon/state.svelte';
 import type { HubCode, HubError, HubResult } from '$lib/hub/hub';
 import type { Machine } from '../api';
 import type { ApplyTarget } from '../compose/api';
@@ -60,4 +61,14 @@ export function versionDetail(report: HubResult<VersionReport> | null): { text: 
     return { text: 'Invalid daemon version.', code: 'INVALID_VERSION' };
   }
   return { text: device.daemonVersion };
+}
+
+/**
+ * H223, R-364: beside a stale version, the words for the person at the machine whose daemon waits in the Keychain.
+ * A fresh report shows that the daemon holds its token, so a need beside it is older than that report.
+ * `here` is the device of the computer that shows the panel, when the app knows it.
+ */
+export function staleNeedLine(report: HubResult<VersionReport> | null, name: string, here: string | null): string | null {
+  if (versionDetail(report).code !== 'DAEMON_STALE' || report?.ok !== true || report.value?.daemonNeed !== 'KEYCHAIN') return null;
+  return keychainNeedLine(report.value.id === here ? null : name);
 }

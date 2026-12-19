@@ -1,8 +1,13 @@
-//! R-122 reports the version in the last batch, even when that batch is stale.
+//! R-122 reports the version in the last batch, even when that batch is stale. Beside a stale
+//! version, R-364 names what the daemon waits for from a person at the machine.
 
 use graphql_client::GraphQLQuery;
+use serde::Serialize;
 
 use super::Observation;
+use crate::daemons::need::need_words;
+use crate::output::text::enum_name;
+use crate::output::{Cell, Table, Tone};
 use crate::{failure::Failure, hub::Hub};
 
 #[derive(GraphQLQuery)]
@@ -13,7 +18,38 @@ use crate::{failure::Failure, hub::Hub};
 )]
 struct HostingDaemonVersion;
 
-use hosting_daemon_version::{MetricsSource, Variables};
+use hosting_daemon_version::{HostingDaemonVersionDevice, MetricsSource, Variables};
+
+const STALE: &str = "DAEMON_STALE";
+
+/// The separate version read of one machine.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct DaemonReading {
+    daemon_version: Observation<String>,
+    /// The K1 `DaemonNeed`, only beside a stale version: a fresh report shows that the daemon
+    /// holds its token, so a need beside it is older than that report (R-364).
+    daemon_need: Option<String>,
+}
+
+impl DaemonReading {
+    const fn alone(daemon_version: Observation<String>) -> Self {
+        Self {
+            daemon_version,
+            daemon_need: None,
+        }
+    }
+
+    pub(super) fn rows(&self, table: &mut Table) {
+        table.pair(
+            "Daemon version at last check",
+            self.daemon_version.show(Clone::clone),
+        );
+        if let Some(need) = &self.daemon_need {
+            table.pair("Daemon needs", Cell::toned(need_words(need), Tone::Bad));
+        }
+    }
+}
 
 fn unavailable(code: &'static str, reason: &str) -> Observation<String> {
     Observation::Unavailable {
@@ -23,23 +59,34 @@ fn unavailable(code: &'static str, reason: &str) -> Observation<String> {
 }
 
 /// Keep this read independent so an older Hub cannot hide the rest of readiness.
-pub(super) async fn read(hub: &Hub, id: &str) -> Observation<String> {
+pub(super) async fn read(hub: &Hub, id: &str) -> DaemonReading {
     let result = hub
         .run::<HostingDaemonVersion>(Variables { id: id.to_owned() })
         .await;
     let response = match result {
         Ok(response) => response,
         Err(error) => {
-            return unavailable(Failure::from(error).code(), "Daemon version unavailable.");
+            let code = Failure::from(error).code();
+            return DaemonReading::alone(unavailable(code, "Daemon version unavailable."));
         }
     };
     let Some(device) = response.device.filter(|device| device.id == id) else {
-        return unavailable("NOT_FOUND", "Machine unavailable.");
+        return DaemonReading::alone(unavailable("NOT_FOUND", "Machine unavailable."));
     };
+    let need = device.daemon_need.as_ref().map(enum_name);
+    let daemon_version = version(device);
+    let stale = matches!(daemon_version, Observation::Unavailable { code: STALE, .. });
+    DaemonReading {
+        daemon_version,
+        daemon_need: need.filter(|_| stale),
+    }
+}
+
+fn version(device: HostingDaemonVersionDevice) -> Observation<String> {
     match device.metrics_source {
         MetricsSource::DAEMON if device.metrics_stale => {
             return unavailable(
-                "DAEMON_STALE",
+                STALE,
                 "No fresh daemon report. Refresh after the next report.",
             );
         }

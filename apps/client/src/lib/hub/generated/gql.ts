@@ -258,7 +258,7 @@ type Documents = {
     "\n  mutation HostingSetComputePolicy($deviceId: ID!, $input: DevicePolicyInput!) {\n    setDevicePolicy(deviceId: $deviceId, input: $input) {\n      ...HostingComputePolicy\n    }\n  }\n": typeof types.HostingSetComputePolicyDocument,
     "\n  fragment HostingComputePolicy on DevicePolicy {\n    device { id }\n    memorySharePercent\n    diskSharePercent\n    quietHours { start end timeZone }\n    mainsOnly\n    idleOnly\n    localOnly\n    isDefault\n    takesModelWork\n    stopReason\n  }\n": typeof types.HostingComputePolicyFragmentDoc,
     "\n  query HostingMachineTools {\n    capabilities {\n      device { id }\n      foundAt\n      tools { name usable version reason }\n    }\n  }\n": typeof types.HostingMachineToolsDocument,
-    "\n  query HostingDaemonVersion($id: ID!) {\n    device(id: $id) { id metricsSource metricsStale daemonVersion }\n  }\n": typeof types.HostingDaemonVersionDocument,
+    "\n  query HostingDaemonVersion($id: ID!) {\n    device(id: $id) { id metricsSource metricsStale daemonVersion daemonNeed }\n  }\n": typeof types.HostingDaemonVersionDocument,
     "query HostingApplyRecoveryPage($input: HostingApplyRecoveryInput!) {\n  hostingApplyRecovery(input: $input) {\n    rows { operationId requestId applicationId deviceId queuedAt source state failure observedHealth }\n    nextCursor\n  }\n}": typeof types.HostingApplyRecoveryPageDocument,
     "\n  mutation AndroidApplications($key: String!, $action: String!) {\n    androidApplications(key: $key, action: $action) {\n      active\n      running\n      alpineEnabled\n      installed\n      bundled\n      paused\n    }\n  }\n": typeof types.AndroidApplicationsDocument,
     "\n  mutation AndroidJobs($key: String!, $action: String!, $job: AlpineJobInput) {\n    androidApplications(key: $key, action: $action, job: $job) {\n      jobs { id steps state completed output }\n    }\n  }\n": typeof types.AndroidJobsDocument,
@@ -715,7 +715,7 @@ const documents: Documents = {
     "\n  mutation HostingSetComputePolicy($deviceId: ID!, $input: DevicePolicyInput!) {\n    setDevicePolicy(deviceId: $deviceId, input: $input) {\n      ...HostingComputePolicy\n    }\n  }\n": types.HostingSetComputePolicyDocument,
     "\n  fragment HostingComputePolicy on DevicePolicy {\n    device { id }\n    memorySharePercent\n    diskSharePercent\n    quietHours { start end timeZone }\n    mainsOnly\n    idleOnly\n    localOnly\n    isDefault\n    takesModelWork\n    stopReason\n  }\n": types.HostingComputePolicyFragmentDoc,
     "\n  query HostingMachineTools {\n    capabilities {\n      device { id }\n      foundAt\n      tools { name usable version reason }\n    }\n  }\n": types.HostingMachineToolsDocument,
-    "\n  query HostingDaemonVersion($id: ID!) {\n    device(id: $id) { id metricsSource metricsStale daemonVersion }\n  }\n": types.HostingDaemonVersionDocument,
+    "\n  query HostingDaemonVersion($id: ID!) {\n    device(id: $id) { id metricsSource metricsStale daemonVersion daemonNeed }\n  }\n": types.HostingDaemonVersionDocument,
     "query HostingApplyRecoveryPage($input: HostingApplyRecoveryInput!) {\n  hostingApplyRecovery(input: $input) {\n    rows { operationId requestId applicationId deviceId queuedAt source state failure observedHealth }\n    nextCursor\n  }\n}": types.HostingApplyRecoveryPageDocument,
     "\n  mutation AndroidApplications($key: String!, $action: String!) {\n    androidApplications(key: $key, action: $action) {\n      active\n      running\n      alpineEnabled\n      installed\n      bundled\n      paused\n    }\n  }\n": types.AndroidApplicationsDocument,
     "\n  mutation AndroidJobs($key: String!, $action: String!, $job: AlpineJobInput) {\n    androidApplications(key: $key, action: $action, job: $job) {\n      jobs { id steps state completed output }\n    }\n  }\n": types.AndroidJobsDocument,
@@ -1921,7 +1921,7 @@ export function graphql(source: "\n  query HostingMachineTools {\n    capabiliti
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query HostingDaemonVersion($id: ID!) {\n    device(id: $id) { id metricsSource metricsStale daemonVersion }\n  }\n"): (typeof documents)["\n  query HostingDaemonVersion($id: ID!) {\n    device(id: $id) { id metricsSource metricsStale daemonVersion }\n  }\n"];
+export function graphql(source: "\n  query HostingDaemonVersion($id: ID!) {\n    device(id: $id) { id metricsSource metricsStale daemonVersion daemonNeed }\n  }\n"): (typeof documents)["\n  query HostingDaemonVersion($id: ID!) {\n    device(id: $id) { id metricsSource metricsStale daemonVersion daemonNeed }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
