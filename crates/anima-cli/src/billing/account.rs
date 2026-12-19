@@ -102,6 +102,15 @@ impl Account {
         }
     }
 
+    /// Whether this computer holds a sign-in of the account. It reaches no network, so a stored
+    /// sign-in that `WorkOS` no longer takes still counts.
+    ///
+    /// # Errors
+    /// A store failure.
+    pub fn signed_in(&self) -> Result<bool, AccountError> {
+        Ok(self.store.read(&entry()?)?.is_some())
+    }
+
     /// Forgets the sign-in here; whether there was one.
     ///
     /// # Errors
