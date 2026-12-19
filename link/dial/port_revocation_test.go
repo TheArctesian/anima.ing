@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/TheArctesian/anima/link/dial"
 	"github.com/TheArctesian/anima/link/ports"
 	"github.com/TheArctesian/anima/link/statedir"
 )
@@ -112,5 +113,33 @@ func TestBundledRDPClosesBothSidesWhenItsPermitEnds(t *testing.T) {
 	case <-hostClosed:
 	case <-time.After(2 * time.Second):
 		t.Fatal("the bundled host retained the revoked RDP stream")
+	}
+}
+
+func TestAPermitWithdrawnWhileTheDeviceReachesTheHubRefusesTheOpenedStream(t *testing.T) {
+	grant, withdraw := context.WithCancel(context.Background())
+	t.Cleanup(withdraw)
+	deviceClosed := make(chan struct{}, 1)
+	local := listen(t, func(conn net.Conn) {
+		_, _ = io.Copy(io.Discard, conn)
+		_ = conn.Close()
+		deviceClosed <- struct{}{}
+	})
+	b := newBench(t, nil)
+	b.permit = func(port uint16) context.Context {
+		if int(port) == local.Port {
+			return grant
+		}
+		return nil
+	}
+	b.beforeHub = withdraw
+
+	if _, _, err := b.open(local.Port, 5*time.Second); !errors.Is(err, dial.ErrRefused) {
+		t.Fatalf("Open: %v, want ErrRefused", err)
+	}
+	select {
+	case <-deviceClosed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the local listener still holds the connection of the withdrawn permit")
 	}
 }

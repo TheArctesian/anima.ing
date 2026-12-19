@@ -38,6 +38,9 @@ export const VOLUMES: Readonly<Record<string, ContainerVolume[]>> = {
 /** The machine of a device page (HSE-008). */
 export const DEVICE: Machine = { id: 'device-1', name: 'nas', state: 'UP' };
 
+/** H176: pop-os, Up with saved SSH setup, whose work switches are `work`. */
+export const popWithWork = (work: Machine['work']): Machine => ({ id: 'm-pop', name: 'pop-os', state: 'UP', setup: { enabled: true, credentialStored: true, acceptedHostKey: true }, work });
+
 const actions = {
   queue: () => Promise.resolve(ok({ id: 'action-1', state: 'queued', reason: null })),
   status: () => Promise.resolve(ok({ id: 'action-1', state: 'done', reason: null })),

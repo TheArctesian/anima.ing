@@ -12202,10 +12202,34 @@ Use Anima Nightly, a disposable Hub and a designated test machine.
 2. Follow Open SSH settings and verify that the device and section match.
    Leave credential entry to the operator. Return to Hosting and confirm the
    old observations remain until a fresh read reflects the operator's change.
-3. For a machine with a work switch disabled locally, check that the owner
-   step points to the machine. Refresh readiness after an owner-approved
-   test change and compare the fresh observations across the three surfaces.
-4. For H130, compare **Daemon version at last check** with the exact device's
+3. Use a Linux test machine with a daemon, saved SSH setup, readable Docker
+   and **Manage applications** on. At the machine, turn **Manage applications** off (in the
+   Anima app there, or `anima-daemon applications off`). Wait one minute, then
+   press **Refresh readiness** in Hosting, Machines. Expected: Compose shows "No recent
+   advertisement", and the only next step is "Machine owner · Check Hosting and
+   the applications program on this machine." `anima hosting setup DEVICE
+   --json` gives one step, `compose_not_advertised` with owner `machine_owner`.
+   Turn **Manage applications** on again.
+4. In the Hub, open the device page of the same machine, tab **Overview**, card
+   **Work**, and turn **Takes work** off. Wait one minute, then press
+   **Refresh readiness** in Hosting, Machines. Expected: Compose shows "No recent
+   advertisement" and "The Hub lists no advertisement while its work setting for
+   this device is off." The only next step is "Hub operator · Review device work
+   settings"; no step names the machine owner. `anima hosting setup DEVICE
+   --json` gives one step, `work_off_in_hub` with owner `hub_operator` (H176).
+   The link of that step opens the daemon settings of the device, not the
+   **Work** card (proposed T11 of the H176 record).
+5. Turn **Takes work** on again on the **Work** card. Wait one minute, then
+   press **Refresh readiness**. Expected: Compose shows "Recently advertised", and no
+   Compose or work step is shown.
+6. At the machine, run `anima-daemon work off`, and leave **Manage
+   applications** on. Wait one minute, then press **Refresh readiness**. Expected: Work
+   shows "Device off · Hub on", Compose still shows "Recently advertised", and
+   no next step is shown. `anima hosting setup DEVICE --json` gives no step
+   (H176). Run `anima-daemon work on` at the machine to restore it.
+7. Compare the observations of steps 3 to 6 with `anima_hosting_setup_request`
+   for the same device ID: each step and owner is the same as in the CLI.
+8. For H130, compare **Daemon version at last check** with the exact device's
    `anima hosting readiness DEVICE --json` and `anima_hosting_readiness`.
    Use fixtures with a fresh version, a stale report and an SSH metrics source.
    Refresh with the keyboard. Only the fresh daemon report should show its version.
