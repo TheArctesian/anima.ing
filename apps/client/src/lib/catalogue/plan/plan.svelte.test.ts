@@ -196,7 +196,7 @@ it('H224: each plan refusal that a setup step corrects links to that step of the
   expect(await planSteps(hub, dock)).toEqual([
     ['Hub operator · Open device connection check, then ask the machine owner to verify Docker access.', `/devices/${dock.id}?tab=settings&section=test`],
     ['The Hub lists no advertisement while its work setting for this device is off.', null],
-    ['Hub operator · Review device work settings', `/devices/${dock.id}#overview-work`],
+    ["Hub operator · Review device work settings. The Hub's work setting does not hold back a stop of one container.", `/devices/${dock.id}#overview-work`],
   ]);
   expect(await planSteps(hub, fixture.refused)).toEqual([OWNER_STEP]);
 });

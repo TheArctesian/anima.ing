@@ -7,6 +7,7 @@ pub mod device_screen;
 pub mod hardware;
 pub mod inventory;
 pub mod model_work;
+pub mod os_update_status;
 pub mod pairing;
 pub mod points;
 pub mod readings;

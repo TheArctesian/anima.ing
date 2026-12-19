@@ -7,8 +7,9 @@
 # The release workflow and the nightly run it in a job of its own, so that the daemon of a release does
 # not wait for the build of a desktop application. They run it on the system of the AppImage
 # (ubuntu-22.04), so that each library that the programs need is also on an older machine. It needs
-# cargo and go on PATH, and writes only `<folder>/anima-daemon`, `<folder>/anima-link` and the build
-# folders.
+# cargo and go on PATH, and the Ubuntu packages that deploy/test/release-daemon-jobs.test.ts names for
+# the system libraries of the daemon (libdbus-1-dev and pkg-config, for the key store of anima-cli).
+# It writes only `<folder>/anima-daemon`, `<folder>/anima-link` and the build folders.
 set -eu
 
 refuse() {

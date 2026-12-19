@@ -2,6 +2,7 @@
 
 mod build;
 mod container_usage;
+mod os_update;
 mod session_references;
 mod sign_ins;
 mod thread_summaries;
