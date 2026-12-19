@@ -55,7 +55,7 @@ fn text(path: &Path) -> &str {
     path.to_str().unwrap()
 }
 
-fn serve(envs: &[(&str, &str)]) -> (Running, SocketAddr) {
+pub(super) fn serve(envs: &[(&str, &str)]) -> (Running, SocketAddr) {
     let mut hub = spawn(&[], envs);
     let stdout = hub.0.stdout.take().unwrap();
     let (lines, received) = mpsc::channel();

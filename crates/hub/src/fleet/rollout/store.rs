@@ -1,10 +1,13 @@
-//! The only SQL of the schema `rollout` (K2 0940).
+//! The only SQL of the schema `rollout` (K2 0940), and of the table of compatible migrations
+//! beside the ledger of migrations (K2 3303).
 
+mod compatible_migrations;
 mod machines;
 mod releases;
 mod rollouts;
 mod setting;
 
+pub use compatible_migrations::{compatible_of, migrate};
 pub use machines::{
     Arrival, Recorded, ask_again, hold, machine, machine_in, machines, machines_of, record,
     spend_again, told,

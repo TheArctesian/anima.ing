@@ -2,6 +2,7 @@
 
 mod bundled;
 mod served;
+mod way_back;
 
 use std::{
     io::Read as _,
