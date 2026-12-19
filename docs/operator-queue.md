@@ -233,6 +233,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 
 ## 4. Checks that only the operator can do (441)
 ## 4. Checks that only the operator can do (444)
+## 4. Checks that only the operator can do (450)
 
 | Check | What |
 | --- | --- |
@@ -645,6 +646,16 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-NEW-displaywake | A remote display session wakes the display and keeps it on (TRL-003) |
 | HT-NEW-wakeonlan | A device on the link wakes a sleeping computer of its local network (TRL-004, link side) |
 | HT-NEW-linkbytes | The bytes of each device and the name of the relay region (LNK-019, TRL-002) |
+| HT-NEW-mousepace | Mouse moves on a slow link do not fall behind (TRL-007) |
+| HT-NEW-sessionreconnect | A session connects again by itself after a real drop (RA-054, RA-060) |
+| HT-NEW-openingwaits | The stages of a slow opening and Reconnect with no picture (TRL-006) |
+| HT-NEW-ownscreen | The desktop app asks before it shows its own screen (TRL-008) |
+| HT-NEW-copydetails | "Copy details" in the end panel (TRL-009) |
+| HT-NEW-sidebuttons | The Back and Forward buttons of a mouse do not end a session |
+| HT-NEW-inputmethod | Keys reach the device while an input method is on |
+| HT-NEW-devicepaste | A paste in the session keeps the device's own clipboard |
+| HT-NEW-rdpsmallest | An RDP session in a small pane has room for its windows |
+| HT-NEW-onewindow | A display session is open in one tab or window of the web client |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

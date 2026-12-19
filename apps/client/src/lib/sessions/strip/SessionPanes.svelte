@@ -1,17 +1,25 @@
 <script lang="ts">
   import type { SessionsApi } from '../api';
+  import { useHub } from '$lib/hub/context';
   import { isIPad, isMobile } from '$lib/platform/mobile';
   import { overlayCovers } from '$lib/overlay/overlay.svelte';
   import { useSessions } from '../sessions.svelte';
   import { openScreen } from '../screen/screen';
   import RemoteView from '../view/remote/RemoteView.svelte';
   import SessionView from '../view/SessionView.svelte';
+  import { ownScreenCheck } from '../view/own-screen/own-screen';
+  import { windowClaims } from '../view/windows/claims';
+  import { shellCapabilities } from '$lib/desktop/capabilities';
   import WebTab from '$lib/web-interfaces/tab/WebTab.svelte';
   import { panelId, tabElementId } from './tablist';
 
   const { api }: { api: Pick<SessionsApi, 'endSession' | 'testConnection' | 'acceptHostKey' | 'acceptServerCertificate' | 'setCredential'> } = $props();
 
   const sessions = useSessions();
+  /** A display session to the computer that the desktop app runs on asks first (TRL-008). */
+  const ownScreen = ownScreenCheck(useHub());
+  /** In the web client a newer tab or window takes a display session; the desktop app has one window for each (RA-060). */
+  const claims = shellCapabilities() === null ? windowClaims() : undefined;
   /** A remote desktop on a phone or a tablet takes the whole screen, in each orientation; Back returns to the pages. */
   const touch = isMobile(navigator);
   const touchLayout = isIPad(navigator) ? 'tablet' : 'phone';
@@ -73,6 +81,8 @@
           {api}
           {visible}
           {focused}
+          {ownScreen}
+          {claims}
         />
       {/if}
     </div>

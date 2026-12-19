@@ -4,6 +4,7 @@ import { ending, recordedEnding, type EndingTarget, type SessionEnding, type Tun
 import type { TunnelRefusal } from '../tunnel/state';
 import type { TerminalLink } from '../tunnel/terminal/link';
 import type { SessionPolicy } from '../transfer';
+import type { StartRefusal } from './reconnect/retry';
 import type { ViewStartResult } from './start';
 import type { Progress } from './steps/steps';
 
@@ -43,6 +44,8 @@ export type Stage<Tunnel = TerminalLink, State extends FollowedState = FollowedS
       readonly hostKeyChanged: boolean;
       /** A 4003 close or a recorded `SERVER_CERTIFICATE_MISMATCH`: the RDP certificate changed (K4 §3, §5). */
       readonly certificateChanged: boolean;
+      /** Why the start was refused before a tunnel opened; the automatic reconnect reads it (RA-054). */
+      readonly refusal?: StartRefusal;
     };
 
 export interface ConnectionEvents<State> {
@@ -101,6 +104,8 @@ export class SessionConnection<Tunnel extends FollowedTunnel<State>, State exten
   readonly #conflict: string | undefined;
   readonly #target: EndingTarget | undefined;
   #stoppedWith: string | undefined;
+  /** The display of the attempt that `restart` starts once the hub recorded the end of the one before. */
+  #restartWith: SessionDisplay | undefined;
 
   constructor(
     start: ConnectionStart<Tunnel, State>,
@@ -154,6 +159,31 @@ export class SessionConnection<Tunnel extends FollowedTunnel<State>, State exten
     this.stage.tunnel.close();
   }
 
+  /**
+   * Ends the open attempt with `text`, then starts a new one with a new ticket once the hub recorded the end, as
+   * Reconnect does after an end (TRL-006).
+   */
+  restart(text: string, display: SessionDisplay): void {
+    if (this.stage.kind !== 'open') return;
+    this.#restartWith = display;
+    this.stop(text);
+  }
+
+  /**
+   * A newer window took this session (RA-060): the open attempt stops with `text`, a start that runs stops when it
+   * answers, and an end shows `text`. As an end by the person (OPERATOR), it starts no automatic try.
+   */
+  release(text: string): void {
+    this.#restartWith = undefined;
+    const stage = this.stage;
+    if (stage.kind === 'open') this.stop(text);
+    else if (stage.kind !== 'ended') this.#stoppedWith = text;
+    else {
+      const ending: SessionEnding = { reason: 'OPERATOR', opened: stage.ending.opened, text };
+      this.stage = { kind: 'ended', ending, progress: stage.progress, hostKeyChanged: false, certificateChanged: false };
+    }
+  }
+
   /** The hub records the end (K4 §5). */
   close(): void {
     this.#closed = true;
@@ -163,11 +193,14 @@ export class SessionConnection<Tunnel extends FollowedTunnel<State>, State exten
   #started(attempt: number, result: ViewStartResult<Tunnel>, early: Early<State>): void {
     if (!result.ok) {
       if (attempt !== this.#attempt || this.#closed) return;
-      const refused = refusedEnding(result.error, this.#conflict);
+      const stopped = this.#stoppedWith;
+      const refused = stopped === undefined ? refusedEnding(result.error, this.#conflict) : { reason: 'OPERATOR' as const, opened: false, text: stopped };
       // A tunnel refusal comes after the ticket was issued; a hub refusal is the ticket request itself.
       const ticketed = 'problem' in result.error;
       const progress = { ticketed, waking: result.wakeSent === true, opened: false, connected: false, stopped: true };
-      this.stage = { kind: 'ended', ending: refused, progress, hostKeyChanged: false, certificateChanged: false };
+      const refusal = 'problem' in result.error ? result.error.problem : result.error.code;
+      const ended = { kind: 'ended', ending: refused, progress, hostKeyChanged: false, certificateChanged: false } as const;
+      this.stage = stopped === undefined ? { ...ended, refusal } : ended;
       this.#onended(refused);
       return;
     }
@@ -179,6 +212,7 @@ export class SessionConnection<Tunnel extends FollowedTunnel<State>, State exten
     this.stage = { kind: 'open', sessionId, wakeSent, tunnel, state: tunnel.state(), connected: false, policy };
     this.#follow(tunnel, early.state ?? tunnel.state());
     if (early.ended !== undefined) void this.#end(attempt, sessionId, early.ended);
+    else if (this.#stoppedWith !== undefined) tunnel.close();
   }
 
   #follow(tunnel: Tunnel, state: State): void {
@@ -207,5 +241,8 @@ export class SessionConnection<Tunnel extends FollowedTunnel<State>, State exten
     const certificateChanged = state.closeCode === CERTIFICATE_CLOSE || final.reason === 'SERVER_CERTIFICATE_MISMATCH';
     this.stage = { kind: 'ended', ending: final, progress, hostKeyChanged, certificateChanged };
     this.#onended(final);
+    const display = this.#restartWith;
+    this.#restartWith = undefined;
+    if (display !== undefined) void this.connect(display);
   }
 }
