@@ -14,6 +14,8 @@ export interface SetupStep {
 /**
  * H69 and H229: the setup steps of one machine, each with its owner and the existing place to act. The Hub switch
  * **Takes work** is on the **Work** card of the Overview tab. The CLI and MCP give the same paths (`anima hosting setup`).
+ * H225: while that switch is off, the Hub still gives the machine a container stop (K10 Section 7), as the Hub test
+ * `h225_a_container_stop_still_goes_while_the_hub_switch_is_off` proves; the CLI and MCP step says it in the same words.
  */
 export function setupSteps(machineId: string) {
   const device = `/devices/${encodeURIComponent(machineId)}` as const;
@@ -23,7 +25,10 @@ export function setupSteps(machineId: string) {
       owner: 'Hub operator', action: 'Open device connection check', path: `${device}?tab=settings&section=test`,
       then: ', then ask the machine owner to verify Docker access.',
     },
-    hubWork: { owner: 'Hub operator', action: 'Review device work settings', path: `${device}#${WORK_CARD}`, then: '' },
+    hubWork: {
+      owner: 'Hub operator', action: 'Review device work settings', path: `${device}#${WORK_CARD}`,
+      then: '. A container stop still goes to this machine.',
+    },
     compose: { owner: 'Machine owner', action: 'Check Hosting and the applications program on this machine.', path: null, then: '' },
   } as const satisfies Readonly<Record<string, SetupStep>>;
 }

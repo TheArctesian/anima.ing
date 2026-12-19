@@ -68,6 +68,12 @@ async fn h176_the_hub_switch_and_not_the_machine_owner_explains_a_missing_advert
     assert_eq!(steps.len(), 1, "{guide}");
     assert_eq!(steps[0]["issue"], "work_off_in_hub");
     assert_eq!(steps[0]["owner"], "hub_operator");
+    // H225: the Hub test `h225_a_container_stop_still_goes_while_the_hub_switch_is_off` proves the
+    // last sentence; Hosting, Machines gives it in the same words.
+    assert_eq!(
+        steps[0]["action"],
+        "Review the Hub's work setting for this device. While it is off, the Hub lists no Compose advertisement for this machine. A container stop still goes to this machine."
+    );
     // H229: the Work card of the Overview tab holds the switch Takes work. The client test
     // `H229: opened at #overview-work ...` of the device page proves that this target holds it.
     assert_eq!(

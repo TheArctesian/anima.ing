@@ -187,7 +187,7 @@ it('H224: each plan refusal that a setup step corrects links to that step of the
   expect(await steps(cedar)).toEqual([['Hub operator · Open SSH settings', `/devices/${cedar.id}?tab=settings&section=ssh`]]);
   expect(await steps(dock)).toEqual([
     ['Hub operator · Open device connection check, then ask the machine owner to verify Docker access.', `/devices/${dock.id}?tab=settings&section=test`],
-    ['Hub operator · Review device work settings', `/devices/${dock.id}#overview-work`],
+    ['Hub operator · Review device work settings. A container stop still goes to this machine.', `/devices/${dock.id}#overview-work`],
   ]);
   expect(await steps(fixture.refused)).toEqual([['Machine owner · Check Hosting and the applications program on this machine.', null]]);
   // H227: the Hub takes container work only from Linux, so the owner of a Mac record gets no step.

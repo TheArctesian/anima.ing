@@ -5,6 +5,7 @@ mod device_key;
 mod graphql;
 mod history;
 mod history_scope;
+mod hub_switch;
 mod progress;
 mod removal_replay;
 mod watch;
