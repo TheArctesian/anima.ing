@@ -8,6 +8,8 @@
   import RecipeOverview from './details/RecipeOverview.svelte';
   import type { RecipeReview } from './plan/review.svelte';
   import CataloguePlan from './plan/CataloguePlan.svelte';
+  import CloudPlaces from './cloud/CloudPlaces.svelte';
+  import { readsCloudPlaces } from '$lib/desktop/cloud/apps';
   import type { CatalogueMachine, Fit } from './runs';
   import { TIER_LABELS, UNREVIEWED_NOTE, entryMark, unreviewed } from './entry';
   import type { Installs } from './install/installs.svelte';
@@ -17,7 +19,8 @@
    * else the first where it can run, and the line under the head follows the apply; with a refusal, or with no machine,
    * Install is off and the line gives the reason. The tier, the class, the streams and the optional parts say what the
    * entry needs beyond an application that Anima tested. Task H56 (HSE-023): one row for each machine says whether the
-   * entry can run there and why not.
+   * entry can run there and why not. Task H196 (HOST-061): in the desktop app, an entry that no machine can run shows its
+   * cloud places.
    */
   const { entry, workspace = false, full = false, review, machineFits = [], machines = [], fixedPlanTarget = null, loadPlan, loadOverrides, installOn = null, installs = null, onclose }: {
     entry: CatalogueEntry;
@@ -33,7 +36,9 @@
     installs?: Installs | null;
     onclose: () => void;
   } = $props();
-  const TONES: Readonly<Record<Fit['word'], string>> = { 'Can run': 'up', 'Port in use': 'down', 'Not read': 'down', Offline: 'quiet', Reading: 'quiet' };
+  const TONES: Readonly<Record<Fit['word'], string>> = {
+    'Can run': 'up', 'Port in use': 'down', 'Too little memory': 'down', 'Too little disk': 'down', 'No GPU': 'down', 'Not read': 'down', Offline: 'quiet', Reading: 'quiet',
+  };
   let configurable = $state(false);
   $effect(() => {
     const id = entry.id;
@@ -42,6 +47,7 @@
     void loadOverrides?.(id)?.then((value) => { if (current) configurable = value; });
     return () => { current = false; };
   });
+  const inCloud = $derived(fixedPlanTarget === null && readsCloudPlaces() && !machineFits.some((fit) => fit.word === 'Can run' || fit.word === 'Reading'));
   const installTarget = $derived(fixedPlanTarget ?? (review.choice === '' ? installOn : machines.find((machine) => machine.id === review.choice) ?? null));
   const progress = $derived(installs?.of(entry.id) ?? null);
   const off = $derived(entry.install.refusal !== null || installTarget === null || installs === null
@@ -106,14 +112,19 @@
         </div>
       </div>
     </div>
-    {#if machineFits.length > 0}
+    {#if machineFits.length > 0 || inCloud}
       <div class="fit">
-        <h4>Docker and published-port fit</h4>
-        <ul class="fits">
-          {#each machineFits as fit (fit.id)}
-            <li><b class="mono">{fit.machine}</b><span class="why">{fit.reason}</span><span class="word {TONES[fit.word]}">{fit.word}</span></li>
-          {/each}
-        </ul>
+        {#if machineFits.length > 0}
+          <h4>Fit on your machines</h4>
+          <ul class="fits">
+            {#each machineFits as fit (fit.id)}
+              <li><b class="mono">{fit.machine}</b><span class="why">{fit.reason}</span><span class="word {TONES[fit.word]}">{fit.word}</span></li>
+            {/each}
+          </ul>
+        {/if}
+        {#if inCloud}
+          {#key entry.id}<CloudPlaces {entry} />{/key}
+        {/if}
       </div>
     {/if}
   </div>

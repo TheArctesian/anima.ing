@@ -6,7 +6,9 @@ use async_graphql::{Context, ID, Object, Result};
 
 use super::files_of;
 use super::model::{EntryClass, Tier, protocol_names};
-use super::parts::{GeneratedFrom, NetworkPort, OptionalPart, Port, Stream};
+use super::parts::{
+    EntryNeeds, EntryPaidHosting, GeneratedFrom, NetworkPort, OptionalPart, Port, Stream,
+};
 use super::profiles::{HardwareProfile, hardware_profiles};
 use super::{Ask, EntryKind, Install, Listed, MarkKind, Refusal, entries, entry, install};
 use crate::{
@@ -282,5 +284,15 @@ impl Listed {
     /// The names of the variables of the environment file, never a value.
     async fn environment_variables(&self) -> &[String] {
         &self.variables
+    }
+
+    /// What the application needs of a machine; null when nobody read it (HOST-058).
+    async fn needs(&self) -> Option<EntryNeeds<'_>> {
+        self.entry.anima.needs.as_ref().map(EntryNeeds)
+    }
+
+    /// The licence of the upstream project; null when nobody read it (HOST-059).
+    async fn paid_hosting(&self) -> Option<EntryPaidHosting<'_>> {
+        self.entry.anima.paid_hosting.as_ref().map(EntryPaidHosting)
     }
 }

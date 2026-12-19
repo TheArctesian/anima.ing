@@ -41,6 +41,18 @@ query CatalogueShow($id: String!) {
       needsOpenToNetwork
     }
     environmentVariables
+    needs {
+      memoryMib
+      diskGib
+      gpu
+      gpuMemoryMib
+    }
+    paidHosting {
+      license
+      allowed
+      note
+      read
+    }
     composeFile
   }
 }

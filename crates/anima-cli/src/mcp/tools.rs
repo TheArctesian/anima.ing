@@ -5,6 +5,7 @@ pub mod agents;
 pub mod billing;
 pub mod bots;
 pub mod checks;
+pub mod cloud;
 pub mod devices;
 pub mod domains;
 pub mod events;
@@ -71,7 +72,7 @@ pub enum Tool {
     Bots(bots::BotTool),
     Secrets(secrets::SecretTool),
     Billing(billing::BillingTool),
-    Cloud(crate::cloud::CloudTool),
+    Cloud(cloud::CloudRead),
 }
 
 impl Tool {
@@ -111,7 +112,7 @@ impl Tool {
         tools.extend(bots::BotTool::ALL.map(Self::Bots));
         tools.extend(secrets::SecretTool::ALL.map(Self::Secrets));
         tools.extend(billing::BillingTool::ALL.map(Self::Billing));
-        tools.extend(crate::cloud::CloudTool::ALL.map(Self::Cloud));
+        tools.extend(cloud::CloudRead::all().map(Self::Cloud));
         tools
     }
 
@@ -238,7 +239,7 @@ impl Tool {
             Self::Bots(tool) => tool.call(hub, arguments).await,
             Self::Secrets(tool) => tool.call(hub, arguments).await,
             Self::Billing(tool) => tool.call(account, arguments).await,
-            Self::Cloud(tool) => tool.call(account, arguments).await,
+            Self::Cloud(tool) => tool.call(hub, account, arguments).await,
         }
     }
 }
