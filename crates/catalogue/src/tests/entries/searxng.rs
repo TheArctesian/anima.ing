@@ -8,7 +8,7 @@ use compose_rules::{Checked, Node, Settings};
 
 use crate::{
     Code, Recipe,
-    entry::{Copy, Entry, PaidHosting, Reach},
+    entry::{Entry, PaidHosting, Reach},
     published, read,
     tests::{codes, replaced},
 };
@@ -80,7 +80,7 @@ fn host_047_the_searxng_entry_passes_the_static_test() {
 }
 
 #[test]
-fn r_233_each_searxng_image_is_the_digest_of_the_tag_that_was_read() {
+fn r_233_each_searxng_image_is_named_by_its_pinned_digest() {
     let recipe = searxng();
     let entry = entry(&recipe);
     let images: Vec<(&str, &str, &str, &str)> = entry
@@ -177,7 +177,7 @@ fn host_047_searxng_publishes_its_web_port_on_the_machine_and_its_test_reaches_i
 #[test]
 fn host_042_each_searxng_volume_has_its_kind_of_copy() {
     let entry = entry(&searxng());
-    let volumes: Vec<(&str, Copy)> = entry
+    let volumes: Vec<(&str, crate::entry::Copy)> = entry
         .anima
         .volumes
         .iter()
@@ -186,9 +186,9 @@ fn host_042_each_searxng_volume_has_its_kind_of_copy() {
     assert_eq!(
         volumes,
         [
-            ("core-config", Copy::Files),
-            ("core-data", Copy::Sqlite),
-            ("valkey-data", Copy::Cache)
+            ("core-config", crate::entry::Copy::Files),
+            ("core-data", crate::entry::Copy::Sqlite),
+            ("valkey-data", crate::entry::Copy::Cache)
         ]
     );
 }
