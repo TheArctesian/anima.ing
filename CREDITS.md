@@ -14,6 +14,7 @@ lock files of each package. This page is a thank-you on top of them, not a repla
 | [Coolify](https://github.com/coollabsio/coolify) and [Sentinel](https://github.com/coollabsio/sentinel) | Designs and read-only shell commands for the management of a server. Ideas only, no code. |
 | [Unsloth](https://github.com/unslothai/unsloth) | The design of the model screens, and the idea to move part of a model to system memory, from its offload planner. |
 | [ServerOS](https://github.com/serveroshq/panel) | Ideas for the first read-only scan of a server. Ideas only, no code. |
+| [TailRemote](https://github.com/LewisOrton/tailremote) | How a remote screen stays fast and reachable over a mesh network: reconnect with back-off, the relayed path shown with what to check, the notice of a weak network, the display woken at each connection, Wake-on-LAN through a peer on the same network, and its test bench of slow networks. Ideas only, no code. |
 | [Portainer](https://github.com/portainer/portainer) and [Dokploy](https://github.com/Dokploy/dokploy) | How to run containers and Compose files on a machine, and how to show them. |
 | [Proxmox VE](https://www.proxmox.com) | How a machine that is a server should behave. |
 | [Open WebUI](https://github.com/open-webui/open-webui) | The list of chat functions that the Chat screen measures itself against. |

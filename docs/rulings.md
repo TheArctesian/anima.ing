@@ -9843,3 +9843,52 @@ merge.
    8.3 is approved, as recommended. The hub also gives a device whose newest batch has no `update` member the release that
    it would tell that device, never lower than its `daemonVersion` (ROL-012). The release is signed and checked as each
    other release. The hub side of the change lands with U6-hub.
+## R-910 — No AWS, Azure or Google Cloud: "fuck big tech"
+
+Operator, 2026-12-18, first-hand in a coding session about the providers of the model gateway. The session had shown
+that the gateway already takes an OpenAI-compatible upstream with a key (MGW-007), that hosted AI through DeepInfra waits
+for OD-OFR4, and that Amazon Bedrock and Azure AI Foundry each need a sign-in of their own. The operator wrote: "can also
+start to implement bedrock or azure foundry tho i would rather stay with maybe digital ocean cuz fuck big tech". Then:
+"would like the decision for not using aws azure or gcp ducktailed with the words "fuck big tech"".
+
+The rule, in the words of the operator: **fuck big tech.**
+
+- Anima.ing uses no service of Amazon Web Services, Microsoft Azure or Google Cloud as a supplier. This includes their
+  model services: Amazon Bedrock, Azure AI Foundry and Google Vertex AI. The inference gateway of the pool (OFR-031 to
+  OFR-041) sends no request to one of them.
+- Before this ruling, the rule was only in the text of [cloud-machines.md](proposals/cloud-machines.md) ("not to be
+  suppliers", operator, 2026-11-20) and in single decisions (R-613 for the release hosts, R-901 for the status page).
+  R-614 found that no list of providers excluded them. This ruling is that list. Each later decision about a supplier
+  applies it.
+
+Not decided here:
+
+- OD-OFR4, the subprocessors of a supplier, stays open. On 2026-12-18 the session found that the subprocessor list of
+  DigitalOcean (updated 2025-11-21) also names Amazon Web Services for data hosting, as the page of DeepInfra
+  (2024-09-06) does. On both, a request for a Claude or GPT model goes on to Anthropic or OpenAI.
+- Whether the hub offers Bedrock or Azure AI Foundry as an upstream for a key that a person brings.
+## R-911 — Build the connection lessons from TailRemote
+
+Operator, 2026-12-18, first-hand in a coding session. The session had compared TailRemote
+(`github.com/LewisOrton/tailremote`, AGPL-3.0) with the link and the remote display of Anima, and had
+listed the lessons: automatic reconnect, the relayed path shown with what to check, a notice of a weak
+network with a lower preset, the display woken at each connection, Wake-on-LAN through a device on the same
+network, a probe after sleep, a test bench of slow networks, and smaller items; it had also found two MCP
+tools that fail when a field is null. The operator wrote: "yes and also build out all of the improvements
+and fix the bugs. When done ask yourself what you are missing and build out that is missing before pushing
+to dev but mine the fuck out of that repo add it to the credits as well".
+
+Thus:
+
+1. [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) is a plan, In progress. TRL-001 to
+   TRL-011 and the tasks TRL-T1 to TRL-T8 are approved (PLN-013: the instruction of the operator to build is
+   the ruling).
+2. The tasks build these approved requirements, which other documents own: RA-054, RA-060, RA-067, RA-069,
+   the notice "connection unstable" of RA-070, RA-075 and RA-076 of the design specification; LNK-017 and
+   LNK-019 of the one-click plan; CMD-043 and MCP-057 of the CLI and MCP plan. RA-076 is built before RA-075.
+3. This ruling permits the changes of K1, K2, K4 and K8, and the new requests of the link, that these
+   requirements name (CON-001). Each detail of a contract that a task chooses itself goes to the operator as
+   a question before the merge into `dev` (OD-TRL1).
+4. The review of TRL-T8 runs before the merge into `dev`: what TailRemote does that the plan still misses.
+   Each item that it finds is built or gets a row.
+5. TailRemote is in [CREDITS.md](../CREDITS.md): ideas only, no code, because its licence is AGPL-3.0.
