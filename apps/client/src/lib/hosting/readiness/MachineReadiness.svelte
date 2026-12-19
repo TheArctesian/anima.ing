@@ -5,7 +5,7 @@
   import { WORK_CARD } from '$lib/devices/work/place';
   import type { Machine } from '../api';
   import type { MachinePageStore } from '../machines/page.svelte';
-  import { LINUX_ONLY, advertisementNext } from './advertisement';
+  import { advertisementGuidance, listedIn, reportedOs } from './advertisement';
   import { composeAdvertisement, refusalCode, savedSetupText, staleNeedLine, versionDetail } from './observations';
 
   const { machine, store }: { machine: Machine; store: MachinePageStore } = $props();
@@ -17,7 +17,7 @@
   const devicePath = $derived(`/devices/${encodeURIComponent(machine.id)}` as const);
   // The Hub lists no advertisement for a machine whose Hub work switch is off, so its operator acts first.
   const hubWorkOff = $derived(machine.work?.onInHub === false);
-  const advertisement = $derived(advertisementNext(machine, targets, tools));
+  const advertisement = $derived(advertisementGuidance({ recordOs: machine.os, capabilityOs: reportedOs(tools), listed: listedIn(targets, machine.id), hubWorkOff }));
 </script>
 
 <section aria-labelledby="readiness" class="panel">
@@ -66,9 +66,7 @@
         <dt>Compose advertisement</dt>
         <dd>{composeAdvertisement(targets, machine.id)}</dd>
         {#if targets !== null && !targets.ok}<dd class="secondary">{refusalCode(targets.error)} · {targets.error.message}</dd>{/if}
-        {#if advertisement.hubWorkOff}<dd class="secondary">The Hub lists no advertisement while its work setting for this device is off.</dd>
-        {:else if advertisement.machineOwner}<dd class="next">Machine owner · Check Hosting and the applications program on this machine.</dd>{/if}
-        {#if advertisement.linuxOnly}<dd class="secondary">{LINUX_ONLY}</dd>{/if}
+        {#each advertisement as line (line.role)}<dd class={line.role === 'machine-owner' ? 'next' : 'secondary'}>{line.text}</dd>{/each}
       </div>
       <div>
         <dt>Work controls</dt>
