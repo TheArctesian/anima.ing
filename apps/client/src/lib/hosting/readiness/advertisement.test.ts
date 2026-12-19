@@ -39,6 +39,14 @@ it('H227 without an inventory lets the record decide, and its default Other keep
   expect(advertisementGuidance({ ...unlisted, recordOs: 'MACOS' })).toEqual([{ role: 'limit', text: LINUX_ONLY }]);
 });
 
+it('H227 leaves a system that this build does not know unknown, as the command line does', () => {
+  const note = ['machine-owner', 'note'];
+  expect(roles({ recordOs: 'PLAN9' as AdvertisementEvidence['recordOs'] })).toEqual(note);
+  expect(roles({ recordOs: 'LINUX', capabilityOs: 'freebsd' })).toEqual(note);
+  expect(roles({ recordOs: 'IPADOS' })).toEqual(['limit']);
+  expect(roles({ recordOs: 'OTHER', capabilityOs: 'android' })).toEqual(['limit']);
+});
+
 it('H227 lets the inventory of the daemon outrank the record, since one build sends both it and the claims', () => {
   expect(roles({ recordOs: 'OTHER', capabilityOs: 'linux' })).toEqual(['machine-owner']);
   expect(roles({ recordOs: 'LINUX', capabilityOs: 'macos' })).toEqual(['limit']);
