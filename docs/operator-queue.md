@@ -231,7 +231,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (456)
+## 4. Checks that only the operator can do (459)
 
 | Check | What |
 | --- | --- |
@@ -655,6 +655,9 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-NEW-rdpsmallest | An RDP session in a small pane has room for its windows |
 | HT-NEW-onewindow | A display session is open in one tab or window of the web client |
 | HT-NEW-gatewaylab | The gateway lab runs on a machine of GitHub (TRL-T6, RA-076) |
+| HT-NEW-linkwake | A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004) |
+| HT-NEW-reportedmac | The MAC address filled from the daemon on a real Mac and on real Linux (RA-075) |
+| HT-NEW-relayfanout | The wake relay sends to the broadcast address of each of its networks (RA-075) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

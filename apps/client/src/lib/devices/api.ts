@@ -4,7 +4,6 @@ import type {
   CardReadingsFragment,
   DeviceQuery,
   DevicesQuery,
-  SetSshCredentialMutation,
   SitesQuery,
 } from '$lib/hub/generated/graphql';
 
@@ -135,6 +134,7 @@ void graphql(`
       }
     }
     macAddress
+    macAddressSource
     metricsSource
     metricsStale
     daemonVersion
@@ -269,38 +269,6 @@ export const DeleteDevice = graphql(`
   }
 `);
 
-export const SetSshCredential = graphql(`
-  mutation SetSshCredential($deviceId: ID!, $credential: SshCredentialInput!) {
-    setSshCredential(deviceId: $deviceId, credential: $credential) {
-      credentialStored
-    }
-  }
-`);
-
-export const ClearSshCredential = graphql(`
-  mutation ClearSshCredential($deviceId: ID!) {
-    clearSshCredential(deviceId: $deviceId) {
-      credentialStored
-    }
-  }
-`);
-
-export const ClearRdpCredential = graphql(`
-  mutation ClearRdpCredential($deviceId: ID!) {
-    clearRdpCredential(deviceId: $deviceId) {
-      credentialStored
-    }
-  }
-`);
-
-export const ClearVncCredential = graphql(`
-  mutation ClearVncCredential($deviceId: ID!) {
-    clearVncCredential(deviceId: $deviceId) {
-      credentialStored
-    }
-  }
-`);
-
 export type DevicePage = DevicesQuery['devices'];
 
 export type Readings = CardReadingsFragment;
@@ -312,8 +280,6 @@ export type CardDevice = DevicePage['edges'][number]['node'];
 export type DeviceDetail = NonNullable<DeviceQuery['device']>;
 
 export type Site = SitesQuery['sites'][number];
-
-export type StoredCredential = SetSshCredentialMutation['setSshCredential'];
 
 export interface StatusChange {
   readonly deviceId: string;

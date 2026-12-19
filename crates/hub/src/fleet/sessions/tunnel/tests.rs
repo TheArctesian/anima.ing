@@ -60,6 +60,7 @@ fn device(host: &str) -> Device {
             username: Some("viewer".to_owned()),
         },
         mac_address: None,
+        mac_address_reported: false,
         metrics_source: MetricsSource::default(),
         distribution: None,
         session_limit: None,

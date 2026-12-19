@@ -19,6 +19,8 @@
 # types from Section 12 of K12 into this file.
 # R-786 (operator, 2026-12-09; CON-001) adds hardwareProfiles and HardwareProfile (OD-AOS17 A of
 # docs/proposals/spare-computer-os.md, AOS-051). There is no mutation.
+# R-911 (operator, 2026-12-18; CON-001; task TRL-T3) adds MacAddressSource and Device.macAddressSource (RA-075),
+# WakeRoute and WakeResult.route, and SessionTicket.wake and SessionTicket.wakeNotSent (TRL-004).
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -608,6 +610,14 @@ enum RdpResizeMethod {
   RECONNECT
 }
 
+"Where the MAC address of a device came from (RA-075, R-911)."
+enum MacAddressSource {
+  "The operator typed it (RA-031)."
+  TYPED
+  "The hub took it from the network interfaces that the daemon of the device reported (K8 Section 4, networkInterfaces)."
+  REPORTED
+}
+
 enum MetricsSource {
   NONE
   SSH
@@ -983,6 +993,8 @@ type Device {
   screenSharingSetup: ScreenSharingSetup
   "Lower-case aa:bb:cc:dd:ee:ff (RA-031)."
   macAddress: String
+  "Where macAddress came from; null when the device has none (RA-075, R-911)."
+  macAddressSource: MacAddressSource
   metricsSource: MetricsSource!
   "True when the source is DAEMON and no batch came in the last 30 seconds (MET-018)."
   metricsStale: Boolean!
@@ -4404,11 +4416,26 @@ type SessionTicket {
   expiresAt: DateTime!
   "A Wake-on-LAN packet was sent; the opening waits longer (K4 §1)."
   wakeSent: Boolean!
+  "The packet that startSession sent first, and how; null when it sent none (TRL-004, R-911)."
+  wake: WakeResult
+  "Why startSession sent no packet for a Down device, as a fixed sentence (LOG-007); null when it sent one or the device was not Down (TRL-004, R-911)."
+  wakeNotSent: String
+}
+
+"How a Wake-on-LAN packet left (TRL-004, RA-031, R-911)."
+enum WakeRoute {
+  "A device of the link on the same network as the device sent it (TRL-004)."
+  LINK_DEVICE
+  "The wake relay of the device's site sent it over SSH (RA-031, RA-075)."
+  SITE_RELAY
 }
 
 type WakeResult {
   sentAt: DateTime!
+  "The name of the device that sent the packet: the device of the link or the wake relay of the site."
   relayName: String!
+  "How the packet left (TRL-004, R-911)."
+  route: WakeRoute!
 }
 
 type SessionChange {

@@ -88,6 +88,7 @@ fn device(n: u128, name: &str, host: &str) -> Device {
         rdp: RdpSettings::default(),
         vnc: VncSettings::default(),
         mac_address: None,
+        mac_address_reported: false,
         metrics_source: MetricsSource::default(),
         session_limit: None,
         transfer: TransferPolicy::default(),

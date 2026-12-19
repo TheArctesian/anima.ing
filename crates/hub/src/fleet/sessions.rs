@@ -46,11 +46,13 @@ pub use model::{
     EndReason, FieldError, Protocol, Session, SessionChange, SessionEnd, UnknownValue,
 };
 pub use serving::Serving;
-pub use start::{DEFAULT_DPI, DisplayRequest, StartRequest, Waking, start};
+pub use start::{DEFAULT_DPI, DisplayRequest, StartRequest, Waking, Woken, start};
 pub use terminal::terminal_router;
 pub use tickets::{PendingTicket, Presented, Ticket};
 pub use tunnel::tunnel_router;
-pub use wake::{Error as WakeError, WakeSent, graphql::Mutation as WakeMutation, wake};
+pub use wake::{
+    Error as WakeError, WakeRoute, WakeSent, WakeStores, graphql::Mutation as WakeMutation, wake,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Missing {

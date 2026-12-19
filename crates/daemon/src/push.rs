@@ -30,8 +30,8 @@ use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::hardware::Hardware;
 use daemon_core::points::{BATCH_POINTS, Backlog, Point};
 use daemon_core::wire::{
-    Announcements, BatchBattery, BatchDrive, BatchGpu, BatchInventory, ContainerUsageBatch,
-    RefusalCode,
+    Announcements, BatchBattery, BatchDrive, BatchGpu, BatchInterface, BatchInventory,
+    ContainerUsageBatch, RefusalCode,
 };
 use uuid::Uuid;
 
@@ -57,6 +57,8 @@ pub enum Event {
     Drives(Vec<BatchDrive>),
     /// The batteries read at start or after one came, went or changed its state (MET-032).
     Batteries(Vec<BatchBattery>),
+    /// The network interfaces read at start or after a change (RA-075, TRL-004).
+    NetworkInterfaces(Vec<BatchInterface>),
     /// The tool inventory probed at start or after a change; sent in the next batch (CAP-027).
     Inventory(BatchInventory),
     /// The hardware values read with the inventory; sent in the next batch (CAP-032).
@@ -155,7 +157,7 @@ impl Pusher {
             limit: BATCH_POINTS,
             stopped_until: None,
             renewal_tried: None,
-            spread: os_spread,
+            spread: pacing::os_spread,
             keys: None,
             #[cfg(target_os = "linux")]
             screen_sharing: None,
@@ -195,6 +197,7 @@ impl Pusher {
             Event::Storage(report) => self.announced.storage = Some(report),
             Event::Drives(drives) => self.announced.drives = Some(drives),
             Event::Batteries(batteries) => self.announced.batteries = Some(batteries),
+            Event::NetworkInterfaces(found) => self.announced.network_interfaces = Some(found),
             Event::Inventory(inventory) => self.announced.inventory = Some(inventory),
             Event::Hardware(hardware) => self.announced.hardware = Some(hardware),
             Event::Containers(sample) => self.replace_containers(sample),
@@ -345,16 +348,6 @@ impl Pusher {
         let wait = TimeDelta::from_std(pacing::REFUSED_RETRY).unwrap_or(TimeDelta::minutes(10));
         self.stopped_until = Some(now + wait);
         RHYTHM
-    }
-}
-
-/// A number from 0 to 1 from the OS random source; the middle, which keeps the step, when the
-/// source fails, since a retry wait need not be secret.
-fn os_spread() -> f64 {
-    let mut bytes = [0_u8; 4];
-    match getrandom::fill(&mut bytes) {
-        Ok(()) => f64::from(u32::from_le_bytes(bytes)) / f64::from(u32::MAX),
-        Err(_) => 0.5,
     }
 }
 

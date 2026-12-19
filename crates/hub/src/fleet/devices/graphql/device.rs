@@ -26,8 +26,8 @@ use crate::{
             graphql::{RecentBeat, recent_beats},
         },
         devices::{
-            DeviceWork, Distribution, Error, MetricsSource, Missing, OperatingSystem,
-            ScreenSharingSetup, SitesById, TransferPolicy,
+            DeviceWork, Distribution, Error, MacAddressSource, MetricsSource, Missing,
+            OperatingSystem, ScreenSharingSetup, SitesById, TransferPolicy,
             model::{Device, Site},
             warnings::{AccessWarning, access_warnings},
         },
@@ -256,6 +256,11 @@ impl Device {
 
     async fn mac_address(&self) -> Option<String> {
         self.mac_address.map(|mac| mac.to_string())
+    }
+
+    /// Where `macAddress` came from; null when the device has none (RA-075).
+    async fn mac_address_source(&self) -> Option<MacAddressSource> {
+        MacAddressSource::of(self.mac_address, self.mac_address_reported)
     }
 
     async fn metrics_source(&self) -> MetricsSource {

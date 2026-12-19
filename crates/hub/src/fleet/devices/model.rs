@@ -181,6 +181,9 @@ pub struct Device {
     pub rdp: RdpSettings,
     pub vnc: VncSettings,
     pub mac_address: Option<MacAddress>,
+    /// The hub took `mac_address` from the interfaces that the daemon reported; the operator
+    /// did not type it (RA-075).
+    pub mac_address_reported: bool,
     pub metrics_source: MetricsSource,
     /// Most sessions open at once on this device; `None` is no limit (RA-036).
     pub session_limit: Option<NonZeroU8>,

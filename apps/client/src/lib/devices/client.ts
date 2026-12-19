@@ -8,9 +8,6 @@ import type {
 } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult, Sink } from '$lib/hub/hub';
 import {
-  ClearRdpCredential,
-  ClearSshCredential,
-  ClearVncCredential,
   CardReadingsAdded,
   CreateDevice,
   CreateSite,
@@ -19,7 +16,6 @@ import {
   Devices,
   DeviceStatusChanged,
   Sites,
-  SetSshCredential,
   Tags,
   UpdateDevice,
   type DeviceDetail,
@@ -27,8 +23,8 @@ import {
   type Site,
   type ReadingsChange,
   type StatusChange,
-  type StoredCredential,
 } from './api';
+import { ClearRdpCredential, ClearSshCredential, ClearVncCredential, SetSshCredential, type StoredCredential } from './credentials/api';
 import { readHosts } from './address/api';
 import { ScreenSharingSetupOf, SetUpScreenSharing, type ScreenSharingSetup } from './screen-sharing/api';
 

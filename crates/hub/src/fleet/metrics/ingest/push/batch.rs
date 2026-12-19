@@ -1,5 +1,5 @@
 //! One accepted batch written in one transaction (K8 Section 4; MET-006, MET-015, MET-018,
-//! MET-032, CAP-029; R-098 a, b, e; R-122; R-135; R-897).
+//! MET-032, CAP-029; R-098 a, b, e; R-122; R-135; R-897; RA-075).
 //! The device row is taken first, the order a device delete and a revoke use, so none deadlock.
 
 use chrono::{DateTime, TimeDelta, Utc};
@@ -26,7 +26,7 @@ use crate::{
     clock::Clock,
     fleet::{
         agent_threads, agent_usage,
-        devices::{self, Distribution, MetricsSource},
+        devices::{self, Distribution, MetricsSource, network::NetworkInterface},
         events::{self, ActorKind, Bus, NewEvent, Severity, Source},
         metrics::{
             Battery, Gpu,
@@ -54,6 +54,9 @@ pub(super) struct Push<'a> {
     pub(super) drives: Option<&'a [Drive]>,
     /// `None`: the batteries are unchanged; `Some(&[])`: the device has no battery now (MET-032).
     pub(super) batteries: Option<&'a [Battery]>,
+    /// `None`: the network interfaces are unchanged; `Some`: they replace the stored ones
+    /// (RA-075, TRL-004).
+    pub(super) network_interfaces: Option<&'a [NetworkInterface]>,
     /// `None`: the tool inventory is unchanged; `Some`: it replaces the stored one (CAP-029).
     pub(super) inventory: Option<&'a Inventory>,
     pub(super) distribution: Option<&'a Distribution>,
@@ -122,7 +125,7 @@ pub(super) async fn write(
     if created > MAX_NEW_SERIES {
         return Ok(Written::Refused(RefusalCode::Malformed));
     }
-    if write_announcements(&mut tx, &push, now).await? {
+    if write_announcements(&mut tx, bus, &push, now).await? {
         events::record(
             &mut tx,
             bus,
@@ -181,6 +184,7 @@ async fn write_points(
 
 async fn write_announcements(
     tx: &mut PgConnection,
+    bus: &Bus,
     push: &Push<'_>,
     now: DateTime<Utc>,
 ) -> Result<bool, Error> {
@@ -199,7 +203,7 @@ async fn write_announcements(
     if let Some(batteries) = push.batteries {
         metrics_store::write_batteries(&mut *tx, push.device, batteries, now).await?;
     }
-    let changed = write_machine(tx, push, now).await?;
+    let changed = write_machine(tx, bus, push, now).await?;
     if let Some(sample) = push.containers {
         metrics_store::container_usage::write(tx, push.device, sample, now).await?;
     }
@@ -211,6 +215,7 @@ async fn write_announcements(
 
 async fn write_machine(
     tx: &mut PgConnection,
+    bus: &Bus,
     push: &Push<'_>,
     now: DateTime<Utc>,
 ) -> Result<bool, Error> {
@@ -238,6 +243,9 @@ async fn write_machine(
     }
     if let Some(hardware) = push.hardware {
         metrics_store::write_hardware(&mut *tx, push.device, hardware, now).await?;
+    }
+    if let Some(found) = push.network_interfaces {
+        devices::record_network(&mut *tx, (bus, now), (push.device, push.name), found).await?;
     }
     Ok(changed)
 }

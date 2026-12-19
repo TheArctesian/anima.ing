@@ -28,10 +28,8 @@ pub async fn with_files<T>(
     let hub = invocation.hub()?;
     let device_id = resolve(&hub, device).await?;
     let started = start_ssh(&hub, device_id, pixels(CellSize::DEFAULT)).await?;
-    if started.wake_sent {
-        invocation.output.note(
-            "The device was asleep; a wake packet was sent. Opening can take up to two minutes.",
-        );
+    if let Some(note) = &started.wake_note {
+        invocation.output.note(note);
     }
     let session = started.session.clone();
     let wait = started.opening_wait();

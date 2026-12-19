@@ -38,6 +38,9 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-NEW-wakeonlan | A device on the link wakes a sleeping computer of its local network (TRL-004, link side) | Two computers on one wired network, one with Wake-on-LAN on in its firmware, the other on the link of a test hub | Open |
 | HT-NEW-linkbytes | The device row, `anima link devices` and `/metrics` show the bytes of a device, and a relayed device shows the name of its relay region (LNK-019, TRL-002) | A test hub with its link, one device joined, and a network that blocks UDP for the relayed step | Open |
 | HT-NEW-gatewaylab | The gateway lab runs on a machine of GitHub (TRL-T6, RA-076) | The rights to start a workflow in GitHub Actions, and a branch that holds TRL-T6 | Open |
+| HT-NEW-linkwake | A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004) | Two computers on one LAN with the daemon and `anima-link` of this branch, a hub with the link, one computer that can sleep with Wake-on-LAN on | Open |
+| HT-NEW-reportedmac | The MAC address of a device filled from the interfaces that its daemon reports, on a real Mac and on a real Linux computer (RA-075) | A Mac and a Linux computer, each with a wired connection and the daemon of this branch, a hub of this branch | Open |
+| HT-NEW-relayfanout | The wake relay sends one packet to the broadcast address of each of its networks (RA-075) | A Linux wake relay with two local networks (for example Ethernet and Wi-Fi), a device that sleeps on the second network | Open |
 | HT-469 | The bootstrap of a real legacy daemon into the second unit of ROL-015, with its real check at the hub (U28, R-897) | A disposable Linux machine with a legacy daemon enrolled to a test hub, and a signed release that holds U6-daemon | Open |
 | HT-468 | A rollout of a real daemon release updates two machines and rolls one back (U6-hub) | A hub of this branch with `ANIMA_RELEASE_STORE`, two Linux machines with daemons of the U6-daemon branch, and a published daemon release above their version | Open |
 | HT-465 | The daemon replaces itself through the second unit with real releases and a real hub (U6-daemon) | A Linux x86_64 test machine with systemd, a hub with U6-hub, the installer of U28, two stable and two nightly daemon releases | Open |
@@ -13771,3 +13774,86 @@ there are not known.
    `gateway-lab-results`. The numbers of the bench are near the numbers of the record (the same order of size).
 4. Push a commit that changes only a file in `docs/` to a work branch. Expected: the workflow does not start. Push a
    commit that changes a file in `crates/anima-gateway/`. Expected: the workflow starts.
+## HT-NEW-linkwake — A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004)
+
+Status: Open. Task TRL-T3 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-004, RA-031,
+RA-075 (R-911).
+
+What is built: before the wake relay, the hub asks up to 3 devices that are on the link now (seen in the last 45 s),
+that are not the device, and whose reported interfaces share a local IPv4 network with the reported interfaces of the
+device. It writes `wake <link address> <mac>` to the dial socket of `anima-link` and reads one word
+(`crates/hub/src/fleet/sessions/wake/link.rs`, `crates/hub/src/fleet/targets/reached.rs`). `wakeDevice`,
+`startSession`, `anima device wake`, `anima_device_wake` and the Wake button say which device sent the packet and
+which way.
+
+What the gates did not cover: a real `anima-link` that sends the packet from the device of the link, a real LAN, a
+real computer that wakes, and an older device link that does not know `wake`. The tests use a fake control socket and
+a fake dial socket.
+
+Use computer A and computer B on one LAN, both with the daemon and on the link. B sleeps and has Wake-on-LAN on in
+its firmware and its operating system. Give the site of B no wake relay.
+
+1. Open the device B in the client. Expected: the MAC address setting has the MAC address of B and the line
+   "Reported by this device's daemon." (or the address that you typed and "Typed in these settings.").
+2. Put B to sleep. Wait until B is Down. Select Wake. Expected: B wakes in less than one minute, and the status line
+   says "Wake sent via A, a device of the link."
+3. Run `anima device wake B` with B asleep. Expected: B wakes, and the output has the lines "Sent by A" and "Through a
+   device of the link on the same network". The event of B says "Sent a Wake-on-LAN packet through A, a device of the
+   link on the same network." and holds no MAC address.
+4. Stop `anima-link` on A and wait one minute. Put B to sleep and select Wake. Expected: the hub does not ask A, because A is not on the
+   link. No packet is sent, and the hub says that the site has no wake relay.
+5. Start `anima-link` on A with an older release that does not know `wake`. Put B to sleep and select Wake.
+   Expected: after at most 15 s the hub goes on to the wake relay of the site (or says that there is none), and B
+   stays asleep unless the relay sends.
+6. Run `anima ssh B` with B asleep. Expected: the note says that A, a device of the link on its network, sent a wake
+   packet, and the session opens when B is awake.
+
+## HT-NEW-reportedmac — The MAC address filled from the daemon on a real Mac and on real Linux (RA-075)
+
+Status: Open. Task TRL-T3 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-075, RA-031,
+K8 `networkInterfaces` (R-911).
+
+What is built: each minute the daemon reads its network interfaces (Linux: `/sys/class/net`, `/proc/net/route` and
+`ip -4 -o addr show`; macOS: `ifconfig`, `networksetup -listallhardwareports` and `route -n get default`) and pushes
+them when they change (`crates/daemon/src/readers/network.rs`, `crates/daemon-core/src/readings/network/`). The hub
+keeps the last report and fills an empty MAC address from the wired interface with the default route. It never
+changes a typed MAC address.
+
+What the gates did not cover: the output of the real programs on a real Mac and a real Linux computer, a Wi-Fi
+interface with a private (randomized) address, a USB Ethernet adapter, and a Docker bridge. The tests use recorded
+output.
+
+1. On a Linux computer with a wired connection and a device with no MAC address in Anima, start the daemon of this
+   branch. Wait two minutes. Expected: the device has the MAC address of the wired interface that has the default
+   route (compare with `ip link`), the client says "Reported by this device's daemon.", and one Info event says that
+   the MAC address was taken from the network interfaces. `anima device get` shows "Wake-on-LAN <mac> (reported)".
+2. Do step 1 on a Mac with Ethernet (built-in or a USB adapter). Expected: the same result, with the MAC address of the
+   Ethernet port that has the default route (compare with `networksetup -getmacaddress <port>`).
+3. On a Mac or a Linux computer that has only Wi-Fi with a private address, start the daemon. Expected: the MAC address
+   stays empty.
+4. Type a different MAC address in the settings of a device of step 1. Wait two minutes. Expected: the typed address
+   stays, and the client says "Typed in these settings."
+5. Read the logs of the daemon and of the hub (`journalctl`, the hub's log). Expected: no MAC address is in a log line.
+
+## HT-NEW-relayfanout — The wake relay sends to the broadcast address of each of its networks (RA-075)
+
+Status: Open. Task TRL-T3 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-075, RA-031
+(R-911).
+
+What is built: the hub reads the IPv4 networks of the wake relay over SSH (`ip -4 -o addr show` on Linux, `ifconfig`
+on macOS). It runs `wakeonlan -i <broadcast> <mac>` once for each local network (at most 8, with no Docker network
+and no VPN network), each with a limit of 10 s. With no network, it runs `wakeonlan <mac>` once
+(`crates/hub/src/fleet/sessions/wake/relay.rs`).
+
+What the gates did not cover: a real relay with two networks, the real `wakeonlan`, and a device that wakes only on the
+second network. The tests use a fake SSH server.
+
+Use a Linux wake relay with Ethernet on network 1 and Wi-Fi on network 2, Docker installed, and a device B that sleeps
+on network 2.
+
+1. Put B to sleep and select Wake. Expected: B wakes, and the status line says "Wake sent via <relay>, the wake
+   relay."
+2. On the relay, run `sudo tcpdump -ni any udp port 9` during step 1. Expected: one packet to the broadcast address of
+   network 1 and one to that of network 2, and none to the Docker network or the VPN.
+3. Do step 1 with a Mac as the wake relay (with `wakeonlan` installed). Expected: the same result.
+4. Read the events and the hub's log. Expected: no broadcast address and no MAC address is in them.

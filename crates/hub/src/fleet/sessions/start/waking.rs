@@ -1,16 +1,22 @@
-//! Waking a Down device before its session starts (K4 Section 1, RA-031, VPN-006).
+//! Waking a Down device before its session starts (K4 Section 1, RA-031, TRL-004, VPN-006).
 //!
-//! A wake that fails does not stop the start: [`wake`] wrote its Error event with the reason.
-//! No log or error here holds a host, an address or the MAC address (LOG-007).
+//! A wake that fails does not stop the start: the wake wrote its Error event with the reason,
+//! and the ticket carries the same sentence. No log or error here holds a host, an address or
+//! the MAC address (LOG-007).
+
+use std::path::PathBuf;
 
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
 use crate::fleet::{
     credentials::Vault,
-    devices::{self, Device},
+    devices::Device,
     events::{ActorKind, Bus},
-    sessions::{Error, wake},
+    sessions::{
+        WakeError, WakeSent,
+        wake::{self, WakeStores},
+    },
     targets::AddressPolicy,
 };
 
@@ -23,35 +29,50 @@ pub struct Waking {
     pub vault: Vault,
     pub policy: AddressPolicy,
     pub bus: Bus,
+    /// The control socket of the link, to find a device of the link that sends the packet.
+    pub link: Option<PathBuf>,
 }
 
-/// Whether a packet for `device` was sent at `now`, for the start a request of kind `by` asked
-/// for; the wake's event records `by` (LOG-013).
-///
-/// # Errors
-/// `Devices` when the site's wake relay cannot be read. A failed wake is not an error.
-pub(super) async fn sent(
+/// What `startSession` did about the sleep of its device (K1 `SessionTicket.wake` and
+/// `wakeNotSent`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum Woken {
+    /// The device is not Down, or the start had no [`Waking`].
+    #[default]
+    NotAsked,
+    Sent(WakeSent),
+    /// The device is Down and no packet left; the fixed sentence says why.
+    NotSent(String),
+}
+
+/// The wake of `device` at `now`, for the start a request of kind `by` asked for; the wake's
+/// event records `by` (LOG-013). Nothing was tried for a device with no MAC address, or with no
+/// device of the link and no wake relay to send it, so that writes no event.
+pub(super) async fn woken(
     db: &PgPool,
     (device, by): (&Device, ActorKind),
     waking: &Waking,
     now: DateTime<Utc>,
-) -> Result<bool, Error> {
-    if !waking.asleep || device.mac_address.is_none() {
-        return Ok(false);
+) -> Woken {
+    if !waking.asleep {
+        return Woken::NotAsked;
     }
-    let relay = devices::wake_relay(db, device.site)
-        .await
-        .map_err(Error::Devices)?;
-    if relay.is_none() {
-        return Ok(false);
+    let stores = WakeStores {
+        db,
+        vault: &waking.vault,
+        policy: &waking.policy,
+        bus: &waking.bus,
+        link: waking.link.as_deref(),
+    };
+    let sent = wake::attempt(&stores, device, now).await;
+    if !matches!(sent, Err(WakeError::NoMacAddress | WakeError::NoRelay)) {
+        wake::report(&stores, (device, by), &sent, now).await;
     }
-    let stores = (db, &waking.vault, &waking.policy, &waking.bus);
-    let woken = wake(stores, device.id, by, now).await;
-    match woken {
-        Ok(_) => Ok(true),
+    match sent {
+        Ok(sent) => Woken::Sent(sent),
         Err(error) => {
             tracing::warn!(device = %device.id, %error, "the session starts without a Wake-on-LAN packet");
-            Ok(false)
+            Woken::NotSent(error.sentence())
         }
     }
 }

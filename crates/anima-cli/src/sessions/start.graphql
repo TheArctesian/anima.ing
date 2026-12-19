@@ -6,5 +6,10 @@ mutation SessionStart($input: StartSessionInput!) {
     token
     tunnelPath
     wakeSent
+    wake {
+      relayName
+      route
+    }
+    wakeNotSent
   }
 }
