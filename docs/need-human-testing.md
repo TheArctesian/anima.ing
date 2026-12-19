@@ -13577,3 +13577,23 @@ What the gates did not cover: formatted text and the clipboards of real operatin
 2. Copy two lines of text in Notepad on the device and paste them in Notepad. Expected: two lines, the same text.
 3. Copy text in an editor on the client computer, then paste it in the session. Expected: that text arrives, as before.
 4. Do step 1 in a VNC session to a macOS computer (TextEdit, Command+V). Expected: the pasted word is bold.
+
+## HT-NEW-rdpsmallest — An RDP session in a small pane has room for its windows
+
+Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
+session (TailRemote `49c3ec6`); RA-004, D-5.
+
+What is built: an RDP session asks for at least 640 × 600 device pixels. A smaller pane asks for a larger size of the
+same shape (at most 8192 on each side), and the display shrinks to fit the pane (`atLeast` and `RDP_SMALLEST` in
+`apps/client/src/lib/sessions/view/display.ts`, `displayScale` in `apps/client/src/lib/sessions/view/remote/fit.ts`).
+A pane of 640 × 600 or more works as before: one remote pixel for each device pixel. Tests prove the sizes and the
+scale.
+
+What the gates did not cover: real RDP servers and how a shrunk desktop looks.
+
+1. Open an RDP session to a Windows device in a window of about 400 × 300 CSS pixels (at a device pixel ratio of 1).
+   Expected: the desktop of the device has the shape of the pane, it is shrunk to fit with no part cut off, and the
+   Start menu opens in full.
+2. Do step 1 with an xrdp device (Linux). Expected: the same result.
+3. Make the window large again. Expected: the desktop follows the pane and is sharp, one remote pixel for each device
+   pixel.

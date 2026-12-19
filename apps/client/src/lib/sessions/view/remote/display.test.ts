@@ -48,7 +48,7 @@ describe('D-5: RDP follows the pane (RA-004)', () => {
     expect(calls.startSession).toEqual([['device-1', 'RDP', { widthPx: 1281, heightPx: 800, dpi: 192, timezone: zone }]]);
   });
 
-  it('RA-004: a pane resize sends one size once the pane has settled for 150 ms, clamped to 1..8192', async () => {
+  it('RA-004: a pane resize sends one size once the pane has settled for 150 ms, at least 640 × 600 and at most 8192', async () => {
     show('RDP');
     const socket = await connectRemote(800, 600);
     FakeResizeObserver.resize(900, 600);
@@ -57,7 +57,7 @@ describe('D-5: RDP follows the pane (RA-004)', () => {
     vi.advanceTimersByTime(RESIZE_SETTLE_MS - 1);
     expect(sentOf(socket, 'size')).toEqual([]);
     vi.advanceTimersByTime(1);
-    expect(sentOf(socket, 'size')).toEqual([['8192', '1']]);
+    expect(sentOf(socket, 'size')).toEqual([['8192', '600']]);
     vi.advanceTimersByTime(RESIZE_SETTLE_MS * 4);
     expect(sentOf(socket, 'size')).toHaveLength(1);
   });
@@ -69,6 +69,19 @@ describe('D-5: RDP follows the pane (RA-004)', () => {
     FakeResizeObserver.resize(0, 0);
     vi.advanceTimersByTime(RESIZE_SETTLE_MS * 2);
     expect(sentOf(socket, 'size')).toEqual([]);
+  });
+
+  it('RA-004: a pane smaller than 640 × 600 starts and resizes the session at a larger size of its shape, shrunk to fit', async () => {
+    const { calls, heard } = show('RDP');
+    const socket = await connectRemote(320, 200);
+    expect(calls.startSession[0]?.[2]).toMatchObject({ widthPx: 960, heightPx: 600 });
+    FakeResizeObserver.resize(300, 400);
+    vi.advanceTimersByTime(RESIZE_SETTLE_MS);
+    expect(sentOf(socket, 'size')).toEqual([['640', '853']]);
+    socket.instruction('size', '0', '640', '853');
+    socket.sync();
+    flushSync();
+    expect(heard.clients[0]?.getDisplay().getScale()).toBeCloseTo(300 / 640);
   });
 
   it('D-5: the RDP display is drawn one remote pixel per device pixel', async () => {
@@ -202,12 +215,18 @@ describe('D-5: VNC fits the display in the pane', () => {
 
 describe('displayScale (D-5)', () => {
   it.each([
-    ['RDP at ratio 1', 'RDP', 1, 1],
-    ['RDP at ratio 2', 'RDP', 2, 0.5],
-    ['RDP at a broken ratio', 'RDP', Number.NaN, 1],
-    ['RDP at ratio 0', 'RDP', 0, 1],
-  ] as const)('%s ignores both sizes', (_name, protocol, ratio, expected) => {
-    expect(displayScale(protocol, { width: 4000, height: 3000 }, { width: 100, height: 100 }, ratio)).toBe(expected);
+    ['RDP at ratio 1', 1, { width: 800, height: 600 }, 1],
+    ['RDP at ratio 2', 2, { width: 1600, height: 1200 }, 0.5],
+    ['RDP at a broken ratio', Number.NaN, { width: 800, height: 600 }, 1],
+    ['RDP at ratio 0', 0, { width: 800, height: 600 }, 1],
+    ['RDP smaller than the pane (the gateway did not resize yet)', 1, { width: 400, height: 300 }, 1],
+  ] as const)('%s is one remote pixel per device pixel', (_name, ratio, remote, expected) => {
+    expect(displayScale('RDP', remote, { width: 800, height: 600 }, ratio)).toBe(expected);
+  });
+
+  it('RA-004: an RDP remote larger than the pane (the smallest RDP size) shrinks to fit', () => {
+    expect(displayScale('RDP', { width: 960, height: 600 }, { width: 320, height: 200 }, 1)).toBeCloseTo(1 / 3);
+    expect(displayScale('RDP', { width: 4000, height: 3000 }, { width: 100, height: 100 }, 2)).toBe(0.025);
   });
 
   it.each([

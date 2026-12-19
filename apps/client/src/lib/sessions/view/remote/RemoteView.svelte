@@ -8,7 +8,7 @@
   import type { SessionEnding } from '../../ending';
   import { receiveClipboard } from '../../tunnel/guacamole/input';
   import type { GuacamoleState, SessionTunnel } from '../../tunnel/guacamole/tunnel';
-  import { displayInput, type Size } from '../display';
+  import { displayInput, RDP_SMALLEST, type Size } from '../display';
   import EndedPanel from '../EndedPanel.svelte';
   import { keyRoute, sendCombination } from '../guacamole/input';
   import CertificateModal from '../certificate/CertificateModal.svelte';
@@ -117,7 +117,7 @@
   const scale = $derived(onback ? fillDisplay(remote, paneSize ?? remote) : displayScale(protocol, remote, paneSize ?? remote, pixelRatio));
 
   function displayFor(css: Size) {
-    const display = displayInput(css, window.devicePixelRatio, Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const display = displayInput(css, window.devicePixelRatio, Intl.DateTimeFormat().resolvedOptions().timeZone, protocol === 'RDP' ? RDP_SMALLEST : undefined);
     startedAt = { width: display.widthPx, height: display.heightPx };
     return display;
   }
