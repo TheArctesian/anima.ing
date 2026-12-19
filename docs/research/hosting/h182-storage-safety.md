@@ -5,7 +5,7 @@
 | Document | The review of task H182 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md). It adds no requirement (PLN-010). |
 | Version | 1 |
 | Date | 2026-12-18 |
-| Status | Review done. Disposable tests only. The questions are the rows OD-NEW-volumeidentity, OD-NEW-purgeset and OD-NEW-cleanupfrozen in the open decisions of the plan. The proposed contract text waits for them (CON-001). |
+| Status | Review done. Disposable tests only. The questions are the rows OD-HOST-104, OD-HOST-105 and OD-HOST-106 in the open decisions of the plan. The proposed contract text waits for them (CON-001). |
 | Reviewed at | Branch `hosted/h182-storage-safety` from `origin/hosted/h178-delivery-revalidation` at `8ea4e6c44`, then merged with `170e964d7` (no change to the reviewed code) |
 | Needs of the row | H79 inventory (the ordinary summary of `ab5099b7b`: no mounts), H88 preview (`anima applications remove-plan`: volume ownership `UNKNOWN`), the machine owner. The machine owner has not read this record. That read is a need of the follow-up tasks T1, T2, T3, T5 and T6 (Section 10). |
 | Scope | R-906 and R-907: review and disposable tests. No Docker, no live operation, no contract change, no migration. |
@@ -35,16 +35,17 @@ model. Delete the model and its tests when the tests of the real checks land (T2
   count is the prior names that the read after the removal does not find. A volume that a second
   installation mounts stays (D2) and is not counted. The model test shows this. In the product,
   no test reaches `Measurement::count`: `Engine::open` needs root and the real Docker socket. Two
-  mutants of `count` survive all 157 tests of `anima-applications` (Section 11). Before R-849 the
+  mutants of `count` survive all 166 tests of `anima-applications` (Section 11). Before R-849 the
   count was the number of prior volumes (`inventory.volumes.len()`, line 168 of
   `control/removal.rs` at `40620974a`). HT-401 records that this worker reported two volumes when
   the purge removed one and the shared one stayed.
 - **A purge compares no reviewed set.** The preview of H88 lists containers and routes only, and
   says that volume ownership is unknown. The item holds `volumes` true and nothing more. On the
   path by the project label, the real planner removes a volume that a different program made again
-  under the same name after the preview. It stops at a volume that a second installation mounts,
-  after it removed the container of the application and the other volumes, so the removal ends
-  `failed` with no count.
+  under the same name after the preview. In the model, which takes Docker to refuse the one name
+  and to remove the others (D3, not tried), it stops at a volume that a second installation
+  mounts, after it removed the container of the application and the other volumes, so the removal
+  ends `failed` with no count.
 - **A retained volume has no Anima path to deletion.** After a removal with `volumes` false ends
   `done`, the Hub deletes the machine binding. A later purge of the same application is refused
   with `CONFLICT` ("Anima did not install this application"). K10 Section 6.4.8 says that `copies/`
@@ -54,7 +55,10 @@ model. Delete the model and its tests when the tests of the real checks land (T2
   one starts. P2: the purge item carries the reviewed volume identities, and the machine refuses a
   changed or shared set before any step. P3: the cleanup item carries the IDs that a machine
   preview froze, and the machine refuses a stale frozen ID. The model tests show each rule. Each
-  needs a decision first (Section 9).
+  needs a decision first (Section 9). Each leaves a gap: P1 trusts a volume made before the change
+  on its first apply, P2 narrows F3 and F4 but cannot close them, because Docker has no
+  conditional volume delete, and the expiry of the P3 preview is a detail that this review chose
+  (Section 6).
 
 ## 2. Terms
 
@@ -105,17 +109,17 @@ record and from the code of this repository. None was tried here (T5).
 
 | ID | Severity | Finding | Serves | Proposal |
 | --- | --- | --- | --- | --- |
-| F1 | High | The apply path does not check an existing volume. `project_checked` compares only the folder of the containers of the project ([apply.rs](../../../crates/anima-applications/src/work/apply.rs) lines 114 to 131). Compose then uses any volume of the name (D1): a volume that an earlier install retained, or one that a person or a program made. The program cannot prove ownership through attachment. | Predictable; R-856; the handoff "Prove volume ownership at attachment" | P1 (Section 6.1), after OD-NEW-volumeidentity. |
+| F1 | High | The apply path does not check an existing volume. `project_checked` compares only the folder of the containers of the project ([apply.rs](../../../crates/anima-applications/src/work/apply.rs) lines 114 to 131). Compose then uses any volume of the name (D1): a volume that an earlier install retained, or one that a person or a program made. The program cannot prove ownership through attachment. | Predictable; R-856; the handoff "Prove volume ownership at attachment" | P1 (Section 6.1), after OD-HOST-104. |
 | F2 | Medium | The inventory of the program holds a volume as name and project label only ([inventory.rs](../../../crates/anima-applications/src/inventory.rs) lines 35 to 39), and a container with no mounts (lines 9 to 21). No part of the program can compare a creation time, a mark or a consumer outside the project. | Domain-based (the type cannot say what the rule needs) | P1 and P2 add the identity and the mounts to the read of the program. |
-| F3 | High | A purge compares no reviewed set. On the path by the project label the real plan removes a replacement that the operator never saw. Test `purging::h182_today_a_purge_removes_a_replacement_and_stops_at_a_shared_volume`. On the Compose path, Compose decides from the kept final form, by name. | Predictable; the handoff "H88 needs a fresh ownership check before any purge" | P2 (Section 6.2), after OD-NEW-purgeset. |
+| F3 | High | A purge compares no reviewed set. On the path by the project label the real plan removes a replacement that the operator never saw. Test `purging::h182_today_a_purge_removes_a_replacement_and_stops_at_a_shared_volume`. On the Compose path, Compose decides from the kept final form, by name. | Predictable; the handoff "H88 needs a fresh ownership check before any purge" | P2 (Section 6.2), after OD-HOST-105. |
 | F4 | Medium | On the path by the project label, a volume that a second installation mounts makes the `volume rm` step fail after the container of the application and the other volumes are gone (D2, D3). The program then answers `failed` before the measurement ([control/removal.rs](../../../crates/anima-applications/src/control/removal.rs) lines 95 to 97), so the receipt has no count of what went. Same test as F3. | Predictable (the outcome does not say what changed) | P2 refuses before any step. |
-| F5 | Medium | No test observes the R-849 count. `Measurement::count` needs an `Engine`, and `Engine::open` needs root and the real socket ([docker_peer.rs](../../../crates/anima-applications/src/control/docker_peer.rs) lines 47 to 66). The two tests of `measure` compute the difference in the test. Mutant A (count every prior name, line 70) and mutant B (accept names outside the prior set, line 67) survive all 157 tests of the crate. | Predictable; R-849 | T4: a test of the count through the real path. Mutants A and B are in Section 11. |
-| F6 | Medium | The cleanup item holds classes only, and no executor exists. A dispatched cleanup is claimed and refused with `type_unknown`. The preview freezes no ID, so no set can be rejected when it changed. | Predictable; R-752; the handoff "Reject a changed set" | P3 (Section 6.3), after OD-NEW-cleanupfrozen. |
+| F5 | Medium | No test observes the R-849 count. `Measurement::count` needs an `Engine`, and `Engine::open` needs root and the real socket ([docker_peer.rs](../../../crates/anima-applications/src/control/docker_peer.rs) lines 47 to 66). The two tests of `measure` compute the difference in the test. Mutant A (count every prior name, line 70) and mutant B (accept names outside the prior set, line 67) survive all 166 tests of the crate. | Predictable; R-849 | T4: a test of the count through the real path. Mutants A and B are in Section 11. |
+| F6 | Medium | The cleanup item holds classes only, and no executor exists. A dispatched cleanup is claimed and refused with `type_unknown`. The preview freezes no ID, so no set can be rejected when it changed. | Predictable; R-752; the handoff "Reject a changed set" | P3 (Section 6.3), after OD-HOST-106. |
 | F7 | Low | The pure cleanup planner removes networks by name (`network rm -- <name>`). A network made again under the same name between a preview and the execution is a different network. Test row "a network made again under the same name" of `cleaning::h182_a_stale_frozen_id_refuses_the_whole_cleanup`. | Predictable | P3 freezes the network identifier. |
 | F8 | Medium | After a `done` removal with `volumes` false the Hub deletes the binding ([binding.rs](../../../crates/hub/src/work/jobs/store/history/binding.rs) lines 148 to 166), and a later purge is refused with `CONFLICT`. The retained volumes and `copies/` then have no Anima path to deletion, against the text of K10 Section 6.4.8. Code reading; not tested here. | Predictable; K10 6.4.8 | T3 decides: keep a purge-only binding, or change the K10 sentence. |
 | F9 | Medium | `anima containers remove --volumes` deletes data and asks nothing. CMD-024 asks for a confirmation or `--yes`, and the tier `name` of UI-033 asks for the exact name. The client asks for the typed name; `anima containers prune` asks. Code reading; not tested here. H179 also reviews H88 removal. | CMD-024; R-565 | T3, or H179 if it takes the CLI removal. |
 | F10 | Low | The H105 read splits the `.Mounts` text at commas. A bind source path that holds a comma and then a volume name makes a false consumer of that volume (D6). The volume then shows as attached, which is the safe direction for a deletion, but the consumer ID is wrong. Code reading; not tested here. | Predictable; R-869 | T3 reads the mounts as structured data (`docker container inspect`), which R-869 must allow first. |
-| F11 | Low | The `containers` and `networks` counts of a removal receipt are the counts of the inventory before the removal, not measured ([control/removal.rs](../../../crates/anima-applications/src/control/removal.rs) lines 205 to 228). R-849 says that they stay "reported counts without provenance". The screens say "reported". | Predictable | No change; the record notes it. |
+| F11 | Low | The `containers` and `networks` counts of a removal receipt are the counts of the inventory before the removal, not measured ([control/removal.rs](../../../crates/anima-applications/src/control/removal.rs) lines 205 to 228). K10 Section 7 says that each count is what "the engine says it freed". The CLI says "Containers removed" and "Networks removed" ([removal.rs](../../../crates/anima-cli/src/containers/apply/removal.rs) lines 93 to 97), and the dialog says "Removed 2 containers, 1 network" ([removal.ts](../../../apps/client/src/lib/hosting/removal/removal.ts)). R-849 does not cover these counts: its sentence on "reported counts without provenance" is about the volume counts of the workers from before the measurement (K10 Section 7). | Predictable | No change in H182. A later task measures these counts or names them as the counts before the removal; the record notes it. |
 
 ## 6. Proposals
 
@@ -141,7 +145,14 @@ record and from the code of this repository. None was tried here (T5).
    `restores/<attempt>.json` holds the identity.
 
 A volume made before P1 has no mark. The first apply after the change records its name and
-`CreatedAt` as its identity, and later checks compare those (OD-NEW-volumeidentity).
+`CreatedAt` as its identity, and later checks compare those (OD-HOST-104).
+
+Remaining gap of P1: for a volume made before the change, P1 is trust on first use. The first
+apply records the volume that has the name at that moment, and nothing proves that this
+installation made it. Thus the ownership of the volumes of each existing installation stays
+unproven after the change. P1 proves only that a later apply, way back or switch attaches the
+volume that the first apply after the change recorded. This matters for H192: a switch of an
+installation from before the change compares with a recorded identity that nothing proved.
 
 ### 6.2 P2: the reviewed set of a purge
 
@@ -154,16 +165,27 @@ A volume made before P1 has no mark. The first apply after the change records it
    `storage_changed`, and nothing changes. The operator reads the preview again.
 4. The R-849 measurement stays as accepted: the prior names are the reviewed names.
 
+Remaining gap of P2: Docker has no conditional volume delete. `docker volume rm <name>` removes
+the volume that has the name at that moment, and `compose down --volumes` does the same for the
+volumes of the project. A volume that a different program replaces, or that a container outside
+the project attaches, between the last check of step 3 and the `volume rm` step (or inside
+`compose down --volumes`) still gives the outcome of F3 or F4. Thus P2 makes the window of F3
+and F4 short, but it does not close them.
+
 ### 6.3 P3: the frozen IDs of a cleanup
 
 1. The program computes a preview with the rules of K10 Section 6.4.10 (the real planner
    `pruned`) and returns the exact container IDs, network identifiers and image IDs, and the
-   exclusions. The Hub keeps the preview for at most five minutes.
+   exclusions. The Hub keeps the preview for a limited time. This review chose five minutes; that
+   time is a detail of OD-HOST-106, not a given (CON-001).
 2. The operator confirms the preview. The item carries the frozen IDs.
 3. The program computes the plan again with the facts of now. Each frozen ID must be in it. Else
    the whole cleanup is refused with the proposed cause `cleanup_changed`, and nothing is removed.
 4. The program removes only the frozen IDs, networks by identifier. A candidate that appeared after
    the preview stays, and the receipt says how many stayed.
+
+Remaining gap of P3: the expiry of the preview is a detail that this review chose, not a fact of
+K10 or of a ruling. OD-HOST-106 asks the operator for it.
 
 ### 6.4 The count
 
@@ -203,7 +225,10 @@ again to learn its outcome.
 ## 8. Proposed contract diff (not applied, CON-001)
 
 Each new name, label and cause below is a proposal of this review. Section 9 gives the points that
-need a decision.
+need a decision. The text does not close the gaps of Section 6: P1 is trust on first use for a
+volume made before the change, P2 cannot make a volume delete conditional, and the expiry of the
+cleanup preview (five minutes in this draft) is a detail that the operator decides in
+OD-HOST-106.
 
 ```diff
  K10 Section 6.4.4, What the program adds
@@ -244,29 +269,37 @@ need a decision.
 +  ApplicationRemoveInput.reviewed: [ReviewedVolumeInput!]
 +  Query.dockerPrunePreview(deviceId, what) and DockerPruneInput.previewId: ID
  K2
-+  A table for the cleanup preview (frozen IDs, expiry), in a migration with the next free number
-+  at implementation. P1 and P2 need no Hub table.
++  A table for the cleanup preview (frozen IDs, expiry; the time is the answer of OD-HOST-106,
++  five minutes in this draft), in a migration with the next free number at implementation.
++  P1 and P2 need no Hub table.
 ```
 
 ## 9. Questions for the operator
 
 The rows are in the open decisions of the plan.
 
-- **OD-NEW-volumeidentity.** How does the program prove which volume a container of an
+- **OD-HOST-104.** How does the program prove which volume a container of an
   installation attaches? A: a random mark label at the first creation, recorded with `CreatedAt`,
   checked after the containers exist and before one starts; volumes made before the change use
   name and `CreatedAt` (recommended). B: name and `CreatedAt` only, no label. C: the name only;
-  fresh-volume choices (R-856) and the H192 switch stay unavailable.
-- **OD-NEW-purgeset.** When the volumes of a purge changed after the preview (replaced, attached
+  fresh-volume choices (R-856) and the H192 switch stay unavailable. Gap of A: for a volume made
+  before the change, A is trust on first use, so the ownership of the volumes of an existing
+  installation stays unproven, also for the H192 switch.
+- **OD-HOST-105.** When the volumes of a purge changed after the preview (replaced, attached
   to a container outside the project, added or gone), what does the program do? A: the item
   carries the reviewed identities, and the program refuses the whole item before any step with
   `storage_changed` (recommended). B: it removes the rest and keeps the changed volumes, and the
   receipt names them as kept. C: no reviewed set; the program compares only with its own records.
-- **OD-NEW-cleanupfrozen.** Does a cleanup carry the IDs of its preview? A: the program computes
+  Gap of A and B: Docker has no conditional volume delete, so a change between the last check
+  and `volume rm` (or inside `compose down --volumes`) still gives F3 or F4. A narrows F3 and F4;
+  it does not close them.
+- **OD-HOST-106.** Does a cleanup carry the IDs of its preview? A: the program computes
   the preview, the item carries those IDs (networks by identifier), and the program refuses the
   whole cleanup with `cleanup_changed` when one frozen ID is absent or no longer eligible; it never
   removes an ID that the preview did not hold (recommended). B: as A, but it removes the frozen IDs
-  that are still eligible and reports the others. C: classes only, as K10 6.4.10 says now.
+  that are still eligible and reports the others. C: classes only, as K10 6.4.10 says now. With A
+  or B: how long does the Hub keep a preview? This review chose five minutes; that is a question,
+  not a given (CON-001).
 
 ## 10. Proposed follow-up tasks
 
@@ -274,12 +307,12 @@ The coordinator gives the numbers.
 
 | Task | Content | Needs |
 | --- | --- | --- |
-| T1 | Write the K10, K1 and K2 text of P1 (Section 8). Read by the machine owner and the storage owner, then by a separate reviewer. | OD-NEW-volumeidentity, machine owner, storage owner |
+| T1 | Write the K10, K1 and K2 text of P1 (Section 8). Read by the machine owner and the storage owner, then by a separate reviewer. | OD-HOST-104, machine owner, storage owner |
 | T2 | Build P1 in the applications program for apply, way back and the H192 switch, with tests of the real plan and executor. Delete `attaching.rs` of the model then. | T1 ruling, T5 results (D1, D4, D7), machine owner |
-| T3 | Build P2: the identity read for H105 (with the R-869 change for F10), the H88 preview of the volume set, the `reviewed` member, the check before any step, the CLI confirmation of F9, and the answer to F8. Delete `purging.rs` of the model then. | OD-NEW-purgeset, T1, H179 (the removal binding), machine owner |
+| T3 | Build P2: the identity read for H105 (with the R-869 change for F10), the H88 preview of the volume set, the `reviewed` member, the check before any step, the CLI confirmation of F9, and the answer to F8. Delete `purging.rs` of the model then. | OD-HOST-105, T1, H179 (the removal binding), machine owner |
 | T4 | A test that observes the count rule of `Measurement::count`, so that mutants A and B of Section 11 fail. For example, `count` calls a pure function over the two snapshots that a unit test reaches, and the reads stay on the verified connection. No test build may accept a different engine. | R-849 |
 | T5 | Try D3 to D7 in a disposable engine, never on a machine in use, with H191. Write a human check for Docker Desktop and the rootless engine. | H191 or a disposable engine, machine owner |
-| T6 | Build P3 and the `docker_prune` executor: the preview item, the frozen IDs, networks by identifier, the refusal, the receipt, then the Hub, the CLI, the MCP read and the dialog (CMD-030). Delete `cleaning.rs` of the model then. | OD-NEW-cleanupfrozen, R-752 limits, K10 review, machine owner |
+| T6 | Build P3 and the `docker_prune` executor: the preview item, the frozen IDs, networks by identifier, the refusal, the receipt, then the Hub, the CLI, the MCP read and the dialog (CMD-030). Delete `cleaning.rs` of the model then. | OD-HOST-106, R-752 limits, K10 review, machine owner |
 
 No human check is added now. T5 adds it with its tries. HT-399, HT-400 and HT-401 stay open.
 
@@ -291,9 +324,9 @@ where Section 7 says so. They run no Docker and write no disk.
 
 | Test | What it proves |
 | --- | --- |
-| `attaching::h182_a_fresh_volume_is_recorded_with_its_mark_and_its_container_starts` | Model, control of P1: the volumes carry the marks, the records hold the identities, the container starts. |
-| `attaching::h182_a_volume_that_existed_under_the_name_is_refused_and_left_as_it_was` | Model, P1 step 2, with and without the project label: `name_taken`, the old volume unchanged, the volume that the attempt made removed, no container. |
-| `attaching::h182_a_volume_replaced_before_its_container_attaches_is_refused_before_any_start` | Model, P1 step 4: a replacement with a copy of the mark or with none is refused before any start and is not removed. |
+| `attaching::h182_a_fresh_volume_is_recorded_with_its_mark_and_its_container_starts` | Model, control of P1: the volumes carry the marks, the records hold the identities, the container starts, and the start log of the engine names it. |
+| `attaching::h182_a_volume_that_existed_under_the_name_is_refused_and_left_as_it_was` | Model, P1 step 2, with and without the project label: `name_taken`, the old volume unchanged, the volume that the attempt made removed, no container, and the start log empty. |
+| `attaching::h182_a_volume_replaced_before_its_container_attaches_is_refused_before_any_start` | Model, P1 step 4: a replacement with a copy of the mark or with none is refused, is not removed, and the start log is empty. The engine keeps the log after a container removal, so a start before the check is seen (M14). |
 | `purging::h182_a_purge_refuses_a_volume_set_that_changed_after_the_preview_and_changes_nothing` | Model of P2 before the real plan: five changes after the preview (replaced with a copy of the mark, replaced with no mark, attached to a container of the second installation, a new volume, a volume gone). Each is `storage_changed`, and the engine is unchanged. |
 | `purging::h182_a_purge_of_the_reviewed_volumes_removes_them_and_counts_each` | Control: the real plan runs, both reviewed volumes go, the count is 2, the volume of the adopted project stays. |
 | `purging::h182_today_a_purge_removes_a_replacement_and_stops_at_a_shared_volume` | The negative control on the real planner: F3 and F4. |
@@ -318,8 +351,9 @@ Mutations. Each was made in place, the tests ran, and `git checkout -- <file>` r
 | M11 | Model: the count counts each prior name | The test of the shared volume fails |
 | M12 | Model: P3 accepts a stale ID | The stale test fails |
 | M13 | Model: P3 reads network names as identifiers | The stale test fails (the row of the network) |
-| A | Real [measure.rs](../../../crates/anima-applications/src/control/removal/measure.rs) line 70: count every prior name | Survives: 157 tests of `anima-applications` pass (F5) |
-| B | Real measure.rs line 67: no `is_subset` check | Survives: 157 tests pass (F5) |
+| M14 | Model: `installed` starts the project before step 4 of P1 (the start moved above the `attached` check) | The test of the replacement fails ("nothing started"); 8 of 9 pass. Before the start log, all 9 tests passed with this mutant, because the undo removes the container |
+| A | Real [measure.rs](../../../crates/anima-applications/src/control/removal/measure.rs) line 70: count every prior name | Survives: 166 tests of `anima-applications` pass (F5) |
+| B | Real measure.rs line 67: no `is_subset` check | Survives: 166 tests pass (F5) |
 
 Commands (2026-12-18, this computer, `DATABASE_URL` unset; no test of this task needs PostgreSQL):
 
@@ -327,17 +361,19 @@ Commands (2026-12-18, this computer, `DATABASE_URL` unset; no test of this task 
 | --- | --- |
 | `CARGO_INCREMENTAL=0 cargo nextest run -p anima-applications --test storage_safety` | 9 tests run, 9 passed |
 | `CARGO_INCREMENTAL=0 cargo nextest run -p anima-applications` (after the merge of `170e964d7`) | 166 passed (157 earlier tests and the 9 new ones), 19 skipped |
-| `CARGO_INCREMENTAL=0 cargo nextest run -p anima-applications` with mutant A, then with mutant B (before the new tests) | 157 passed, 19 skipped, each time |
-| `python3 -I <scratchpad>/mutate.py` (M1 to M13, one at a time, each restored) | Each mutant made at least one test fail |
+| `CARGO_INCREMENTAL=0 cargo nextest run -p anima-applications` with mutant A, then with mutant B | 157 passed before the new tests, and 166 passed with them; 19 skipped, each time |
+| M14 in place in `proposal.rs`, `cargo nextest run -p anima-applications --test storage_safety --no-fail-fast`, then `git checkout -- crates/anima-applications/tests/storage_safety/proposal.rs` | 8 passed, 1 failed; after the restore 9 passed |
+| `python3 -I <scratchpad>/mutate.py` (M1 to M13, one at a time, each restored), before and again after the start log of M14 | Each mutant made at least one test fail, each time |
 | `CARGO_INCREMENTAL=0 cargo clippy -p anima-applications --tests -- -D warnings` | No warning |
 | `cargo fmt -p anima-applications --check` | Passed |
 | `bun run quality:limits`, `quality:names`, `quality:imports` | Each passed |
-| `bun run quality:register`, then `bun run quality:documents` | No generated file changed (the generator lists no row that waits for a number). Documents: ok |
+| `bun run quality:register`, then `bun run quality:documents` | With the placeholders, no generated file changed (the generator lists no row that waits for a number). With the numbers OD-HOST-104 to OD-HOST-106, `docs/operator-queue.md` lists the three rows (179 open decisions). Documents: ok |
 
 ## 12. The model and the limits of this review
 
-- The engine of the model holds volumes (name, a creation tick, the project label and a mark) and
-  containers (name, project label, run state, the names of their mounts). It has no network and no
+- The engine of the model holds volumes (name, a creation tick, the project label and a mark),
+  containers (name, project label, run state, the names of their mounts) and a log of the
+  containers that it started, which a removal does not erase. It has no network and no
   image: the cleanup tests use the real `Inventory` with a map of network names to identifiers.
 - Its rules are D1 to D3 and D5 of Section 3. D4 is assumed: the model gives a new creation tick
   to each creation, so a replacement made in the same second as the original is not modelled.
