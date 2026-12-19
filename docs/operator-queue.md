@@ -230,7 +230,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (440)
+## 4. Checks that only the operator can do (443)
 
 | Check | What |
 | --- | --- |
@@ -638,6 +638,9 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-464 | The hub reads, checks and keeps a published daemon release (U6-hub) |
 | HT-470 | The updates of machines in the client on a real hub (U7) |
 | HT-471 | The VM trials of U6-daemon and U28 again, on the code of the final pass of U11 |
+| HT-NEW-linkwake | A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004) |
+| HT-NEW-reportedmac | The MAC address filled from the daemon on a real Mac and on real Linux (RA-075) |
+| HT-NEW-relayfanout | The wake relay sends to the broadcast address of each of its networks (RA-075) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |
