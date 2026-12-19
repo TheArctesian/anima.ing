@@ -1,18 +1,9 @@
 //! The Hub's own work switch, **Takes work** (USE-004). While it is off, the Hub gives the machine
 //! no container item other than `container_action` with `stop` (K10 Section 7).
-use super::{Actor, PVE_01, PgPool, StatusCode, Value, Work, enqueue, hosting, jobs::State, json};
-
-/// The operator sets the Hub switch of the machine, as the **Work** card does.
-async fn switch(work: &Work, on: bool) {
-    let answer = work
-        .daemons
-        .operate(
-            "mutation($id: ID!, $on: Boolean!) { setDeviceWork(deviceId: $id, on: $on) }",
-            json!({ "id": PVE_01, "on": on }),
-        )
-        .await;
-    assert_eq!(answer["data"]["setDeviceWork"], true, "{answer}");
-}
+use super::{
+    Actor, PVE_01, PgPool, StatusCode, Value, Work, enqueue, hosting, jobs::State, json,
+    set_device_work,
+};
 
 /// The operator asks for the stop of one container on the machine; the ID of the queued item.
 async fn queue_stop(work: &Work) -> Value {
@@ -39,7 +30,7 @@ async fn h225_a_container_stop_still_goes_while_the_hub_switch_is_off(pool: PgPo
     let apply = enqueue(&work, PVE_01, (true, Actor::for_tests()))
         .await
         .unwrap();
-    switch(&work, false).await;
+    set_device_work(&work, false).await;
     let stop = queue_stop(&work).await;
 
     let (status, item) = work.claim(&daemon, &hosting(PVE_01, &json!([]))).await;
@@ -55,7 +46,7 @@ async fn h225_a_container_stop_still_goes_while_the_hub_switch_is_off(pool: PgPo
     );
     assert_eq!(work.job(apply.id).await.0.state, State::Queued);
 
-    switch(&work, true).await;
+    set_device_work(&work, true).await;
     let (_, item) = work.claim(&daemon, &hosting(PVE_01, &holds)).await;
     assert_eq!(item["id"], apply.id.to_string(), "{item}");
 }

@@ -72,7 +72,7 @@ async fn h176_the_hub_switch_and_not_the_machine_owner_explains_a_missing_advert
     // last sentence; Hosting, Machines gives it in the same words.
     assert_eq!(
         steps[0]["action"],
-        "Review the Hub's work setting for this device. While it is off, the Hub lists no Compose advertisement for this machine. A container stop still goes to this machine."
+        "Review the Hub's work setting for this device. While it is off, the Hub lists no Compose advertisement for this machine. The Hub's work setting does not hold back a stop of one container."
     );
     // H229: the Work card of the Overview tab holds the switch Takes work. The client test
     // `H229: opened at #overview-work ...` of the device page proves that this target holds it.

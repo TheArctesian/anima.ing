@@ -84,8 +84,8 @@ pub(crate) async fn guide(hub: &Hub, device: &str) -> Result<Guide, Failure> {
 /// K10 gives container work under the machine's applications switch, not its build and runner
 /// switch, so `work.onAtMachine` is no Hosting step. The Hub's own switch withholds the Compose
 /// advertisement, so the machine owner has a step only while that switch is on. That switch,
-/// **Takes work**, is on the **Work** card of the device's Overview tab. While it is off, the Hub
-/// still gives the machine a container stop (K10 Section 7; H225). The Hub keeps container
+/// **Takes work**, is on the **Work** card of the device's Overview tab. It does not hold back
+/// `container_action` with `stop` (K10 Section 7; H225). The Hub keeps container
 /// work only from Linux, so the owner of a machine that is not Linux has no Compose step (H227).
 fn steps(machine: &Readiness) -> Vec<Step> {
     let mut steps: Vec<_> = connection_step(machine).into_iter().collect();
@@ -93,7 +93,7 @@ fn steps(machine: &Readiness) -> Vec<Step> {
         steps.push(Step {
             issue: Issue::WorkOffInHub,
             owner: Owner::HubOperator,
-            action: "Review the Hub's work setting for this device. While it is off, the Hub lists no Compose advertisement for this machine. A container stop still goes to this machine.",
+            action: "Review the Hub's work setting for this device. While it is off, the Hub lists no Compose advertisement for this machine. The Hub's work setting does not hold back a stop of one container.",
             path: Some(format!("/devices/{}#overview-work", machine.device_id)),
         });
     } else if linux_record(machine)

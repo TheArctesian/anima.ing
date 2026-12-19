@@ -238,7 +238,7 @@ it('H176 asks the Hub operator first when the Hub work switch withholds the Comp
   expect(readiness?.textContent).toContain('No recent advertisement');
   expect(readiness?.textContent).toContain('The Hub lists no advertisement while its work setting for this device is off.');
   // H225: the Hub test h225_a_container_stop_still_goes_while_the_hub_switch_is_off proves the second sentence.
-  expect(nextSteps()).toEqual(['Hub operator · Review device work settings. A container stop still goes to this machine.']);
+  expect(nextSteps()).toEqual(["Hub operator · Review device work settings. The Hub's work setting does not hold back a stop of one container."]);
   // H229: the device page test "opened at #overview-work ..." proves that this target holds the switch Takes work.
   expect(readiness?.querySelector(`a[href$="/devices/m-pop#${WORK_CARD}"]`)?.textContent).toBe('Review device work settings');
 });
