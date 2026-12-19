@@ -71,8 +71,10 @@ own and is not in this plan. This plan builds the parts that work with the proto
 - **TRL-005.** Before and during a remote display session whose path is relayed (the link of the device,
   the link of the client, or the VPN), the tab must show one notice with fixed text: the session goes
   through a relay and can be slow, the name of the relay, and what to check: a different VPN or proxy
-  program that takes 100.64.0.0/10 or the UDP traffic of the link, a firewall that blocks UDP, a network
-  with no IPv6, and two computers behind strict NAT. The person can close the notice for that session.
+  program that takes the addresses of the network that carries the path (the link: `fd41:4e49:4d41::/48`;
+  the VPN: 100.64.0.0/10 and `fd7a:115c:a1e0::/48`; all three when the network is not known) or the UDP
+  traffic of the link, a firewall that blocks UDP, a network with no IPv6, and two computers behind strict
+  NAT. The person can close the notice for that session.
 - **TRL-006.** While a remote session opens, the tab must say, after 4 s, which stage it waits for:
   connecting to the hub, waking the computer, reaching the computer, or waiting for the first picture.
   When no picture comes in 15 s after the gateway is ready, the tab must offer Reconnect and, on Anima's
@@ -153,24 +155,50 @@ is missing and to build it before the merge into `dev`.
 
 | Task | Work | Done when | State |
 | --- | --- | --- | --- |
-| TRL-T1 | TRL-001 in `crates/anima-cli` and the thanks in [CREDITS.md](../../CREDITS.md) | The test of the catalogue fails on the two tools before the change and passes after it | Not started |
-| TRL-T2 | The link: LNK-017, LNK-019 (the link, the hub, `/metrics`, the device row, the command and the MCP tool), TRL-002, TRL-003 and the link part of TRL-004 | Go tests of `link/` and hub tests; an HT entry for a real sleep and a real wake | Not started |
-| TRL-T3 | Wake: RA-075 (the push of the daemon, the hub, the device page) and the hub part of TRL-004 | Daemon and hub tests; an HT entry for a real wake through a link device | Not started |
-| TRL-T4 | Session quality: RA-067 with CMD-043 and MCP-057, RA-069, the notice "connection unstable" of RA-070, and TRL-005 | Gateway, hub, command and client tests; an HT entry for a session on a relayed path | Not started |
-| TRL-T5 | The client of a session: RA-054, RA-060, TRL-006, TRL-007, TRL-008 and TRL-009 | Client tests of the back-off, of the triggers, of the stages and of the queue of mouse moves | Not started |
-| TRL-T6 | RA-076: the CI job against real servers and the test on a slow link | The workflow runs the gateway against the servers of RA-076 and the slow link | Not started |
-| TRL-T7 | TRL-010 and TRL-011 in the setup procedures | The documents gate | Not started |
-| TRL-T8 | A review of the whole work against TailRemote: what is missing, and its build before the merge into `dev` | The review is written in this plan, Section 4, and each item that it finds is built or has a row | Not started |
+| TRL-T1 | TRL-001 in `crates/anima-cli` and the thanks in [CREDITS.md](../../CREDITS.md) | The test of the catalogue fails on the two tools before the change and passes after it | Done: `14d68d583`, `702b25dc6` and `19d6c4406` (TRL-001, TRL-022); the thanks in `e1bcaa08d` |
+| TRL-T2 | The link: LNK-017, LNK-019 (the link, the hub, `/metrics`, the device row, the command and the MCP tool), TRL-002, TRL-003 and the link part of TRL-004 | Go tests of `link/` and hub tests; an HT entry for a real sleep and a real wake | Built in `7a1f546c8` to `196168d3b` (merge `290cf0ffc`) and `08e78a4ee`. Waits for HT-NEW-sleepprobe, HT-NEW-displaywake, HT-NEW-wakeonlan and HT-NEW-linkbytes |
+| TRL-T3 | Wake: RA-075 (the push of the daemon, the hub, the device page) and the hub part of TRL-004 | Daemon and hub tests; an HT entry for a real wake through a link device | Built in `d07a77013` to `d33574429` (merge `c92c4044d`). Waits for HT-NEW-linkwake, HT-NEW-reportedmac and HT-NEW-relayfanout |
+| TRL-T4 | Session quality: RA-067 with CMD-043 and MCP-057, RA-069, the notice "connection unstable" of RA-070, and TRL-005 | Gateway, hub, command and client tests; an HT entry for a session on a relayed path | Built in `dcde55e93` to `fc1509a0b` (merge `26a769b71`). Waits for HT-NEW-sessionquality, HT-NEW-unstablenotice and HT-NEW-qualitypreset |
+| TRL-T5 | The client of a session: RA-054, RA-060, TRL-006, TRL-007, TRL-008 and TRL-009 | Client tests of the back-off, of the triggers, of the stages and of the queue of mouse moves | Built in `be9b8dcdf` to `459aa141a` (merge `db2f948c5`). Waits for HT-NEW-mousepace, HT-NEW-sessionreconnect, HT-NEW-openingwaits, HT-NEW-ownscreen, HT-NEW-copydetails, HT-NEW-sidebuttons, HT-NEW-inputmethod, HT-NEW-devicepaste, HT-NEW-rdpsmallest and HT-NEW-onewindow |
+| TRL-T6 | RA-076: the CI job against real servers and the test on a slow link | The workflow runs the gateway against the servers of RA-076 and the slow link | Built in `fee20d7a3` to `407335022` (merge `605e2f2dc`). The lab ran on a computer of the operator: each test passes after `0d93b01d4` and `562527be2` ([gateway-lab.md](../research/gateway-lab.md)). Waits for HT-NEW-gatewaylab, the run on GitHub |
+| TRL-T7 | TRL-010 and TRL-011 in the setup procedures | The documents gate | Done: `4b76c144c` |
+| TRL-T8 | A review of the whole work against TailRemote: what is missing, and its build before the merge into `dev` | The review is written in this plan, Section 4, and each item that it finds is built or has a row | Built: Section 4, in `9dbd42f7d`, `10db20c03`, `0d93b01d4`, `53890b2d2`, `562527be2` and the commit of this text. Waits for HT-NEW-mackeys and for the answers to OD-TRL1, OD-TRL2 and OD-TRL3 |
 
 RA-076 is built before RA-075 (design specification). TRL-T6 and TRL-T3 merge together, or TRL-T6 first.
 
 ## 4. Review
 
-Written by TRL-T8.
+Written by TRL-T8, 2026-12-18.
+
+The review did three things:
+
+1. It read TailRemote a second time: each folder, and each of the 95 commits of its history. It found 18
+   ideas. Ten became TRL-012 to TRL-021 (Section 2.1) and are built. Five wait as lines of
+   [deferred.md](../deferred.md), area 6, "Connection lessons from TailRemote". The broadcast to
+   255.255.255.255 is in TRL-004, and the IPv6 range of the VPN is in TRL-005. One idea is not taken: a
+   watch for a frozen picture. A screen that does not change sends no frames, so no frame is not a fault,
+   and the receive limit of the tunnel (15 s) already ends a dead tunnel.
+2. It read the work of TRL-T1 to TRL-T7 against the requirements that they build.
+3. It ran the lab of RA-076 on a computer of the operator, against real xrdp, TigerVNC 1.12 and 1.15,
+   x11vnc and wayvnc ([gateway-lab.md](../research/gateway-lab.md)).
+
+| Finding | What was done |
+| --- | --- |
+| No test checked the answer of an MCP tool against its output schema. With the check, 13 tools gave a null page cursor that their schema did not allow, and 5 fields of 2 tools had the same fault | TRL-022, `702b25dc6` |
+| A pointer on the edge of a smaller picture did not reach the edge of the device | TRL-012, `9dbd42f7d` |
+| The bundled RDP host of macOS dropped the flags of the keys of their own, and did not push the pointer at an edge | TRL-013, `9dbd42f7d`, HT-NEW-mackeys |
+| TigerVNC 1.12 and 1.15 send the same new size twice after a change inside the desktop, and the gateway ended the session (515) | TRL-024, `0d93b01d4`. The two lab tests that failed now pass |
+| The gateway got at most one VNC update in each round trip: TigerVNC gave 7.1 frames each second at 240 ms | TRL-023, `562527be2`: 22.1 frames each second at 240 ms and 18.9 at 320 ms, and the same time from a key to its frame ([gateway-lab.md](../research/gateway-lab.md) Section 6.5) |
+| The RDP test device sent its clipboard reply on the channel after the I/O channel. The client orders its channels by type ID, which changes from build to build, so one gateway test failed on some computers | `53890b2d2` |
+| After a close, xrdp and x11vnc keep a key down; x11vnc shows the screen of the person at the computer. A second session releases it on each server, so the reconnect of RA-060 clears it, but a session that ends for good does not | RA-061 owns the release (R-635). It changes K4 Sections 4 and 5 and needs its ruling: OD-TRL3 |
+| With VNC, "€" becomes "?", and wayvnc and x11vnc put the Latin-1 byte of "ü" on the clipboard as it is | RA-062 owns it (R-562); this plan does not build it |
+| The tasks did not build: the round trip to a device of the link, the display wake of Windows, the wake route in the opening stages, a Quality button on the phone, a client setting for the preset, a change of the RDP effects during a session, the new flags in `anima-link unit install`, and a lab with no network, with NLA and with a slow link between the hub and the gateway | Nine lines in [deferred.md](../deferred.md), area 6 |
+| The tasks chose details of the contracts and of the behaviour themselves | The operator gets them as questions before the merge into `dev` (OD-TRL1) |
 
 ## 5. Open decisions
 
 | ID | Question | State |
 | --- | --- | --- |
-| OD-TRL1 | The changes of the contracts K1, K2, K4 and K8 and of the requests of the link that the tasks need: R-911 permits them (CON-001). Each detail that a task chooses itself goes to the operator as a question before its merge into `dev`. | Open until the review of TRL-T8 |
+| OD-TRL1 | The changes of the contracts K1, K2, K4 and K8 and of the requests of the link that the tasks need: R-911 permits them (CON-001). Each detail that a task chooses itself goes to the operator as a question before its merge into `dev`. | Open: the review of TRL-T8 put the details to the operator on 2026-12-18 |
 | OD-TRL2 | The relay of the VPN is the relay that Headscale 0.29.7 holds (`deploy/headscale/config/config.yaml`, `derp.server`). It uses the same code of Tailscale (v1.104.4, `derp/derpserver`), which reads `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH`, so its queue for each client is also 32 packets. `deploy/headscale/compose.yaml` has no `environment:` on purpose: the reviewed `config.yaml` is the only source of settings, and a test holds that. Add one variable, `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024`, with a test that permits only it? A change of the VPS also needs a yes of the operator (VPS-005). | Open |
+| OD-TRL3 | RA-061 (approved, R-635) says that the hub records each key and button that is down and releases them before it closes its connection to the gateway. The lab of RA-076 shows that xrdp and x11vnc keep a key down after a close. Build it now? It changes K4 Sections 4 and 5 and needs its ruling (CON-001). | Open |

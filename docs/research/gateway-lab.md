@@ -231,13 +231,32 @@ sends them. xrdp 0.9 shows its own sign-in window when the credentials of a conn
 test did not look at the picture, so this record does not say what the frames showed. The hub
 cannot tell this case from a session that signed in.
 
-### 6.5 With VNC, the frames each second follow the round trip
+### 6.5 With VNC, the frames each second followed the round trip
 
-The gateway asks a VNC server for the next update only when the last one has come
+The gateway asked a VNC server for the next update only when the last one had come
 (`ask_for_update` after `Event::Updated` in `crates/anima-gateway/src/session/running.rs`). So it
-gets at most one update in each round trip: TigerVNC gave 15.4 frames each second at a round trip
+got at most one update in each round trip: TigerVNC gave 15.4 frames each second at a round trip
 of 80 ms, 7.1 at 240 ms and 5.4 at 320 ms, with no cap on the link. xrdp sends without a request
-and kept 18.6 to 29 frames each second. This record does not change the gateway.
+and kept 18.6 to 29 frames each second.
+
+TRL-023 (`562527be2`) asks a VNC server for continuous updates and fences (rfbproto). A second run of
+the bench of TigerVNC 1.12, with the same profiles and seeds, on the same machine (load average
+about 4 to 12), gave:
+
+| Profile | Frames each second before | After | Key to frame, median and 95th percentile, after |
+| --- | --- | --- | --- |
+| clean | 27.6 | 25.5 | 12 / 12 ms (before: 12 / 12) |
+| one-way +40 ms | 15.4 | 26.9 | 92 / 93 ms (before: 92 / 93) |
+| one-way +40 ms, jitter 30 ms | 14.5 | 21.2 | 96 / 130 ms (before: 98 / 140) |
+| round trip 240 ms | 7.1 | 22.1 | 251 / 252 ms (before: 251 / 253) |
+| one-way +160 ms | 5.4 | 18.9 | 332 / 333 ms (before: 332 / 333) |
+| 4 Mbit/s | 19.6 | 21.5 | 52 / 53 ms (before: 52 / 53) |
+| Wi-Fi stalls | 21.5 | 24.9 | 52 / 52 ms (before: 52 / 52) |
+| 20, 2, 10 Mbit/s, at 2 Mbit/s | 17.0 | 18.0 | (no keys in this profile) |
+
+The time from a key to its frame did not grow on a capped link: the server sends no faster than
+the gateway answers its fences. The rate stayed under each cap (1.98 Mbit/s at 2 Mbit/s, 3.2 at 4).
+The other 39 tests of the lab passed after the change, on each server.
 
 ## 7. What is not covered
 

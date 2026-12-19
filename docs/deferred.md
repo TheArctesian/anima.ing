@@ -27,7 +27,7 @@ Rules:
 | 3. Ideas from other products | 2 | 17 | When the plan that owns the subject is changed next. |
 | 4. Hub: access, logs and security | 7 | 24 | Before a hub is hosted for a different person, and at the next security review of access. |
 | 5. Hub: devices, checks and metrics | 9 | 20 | When the domain of the item is changed next. |
-| 6. Sessions and the gateway | 7 | 28 | With the native gateway work (S2), or when sessions change next. |
+| 6. Sessions and the gateway | 7 | 37 | With the native gateway work (S2), or when sessions change next. |
 | 7. Deployment, VPN, network and the agent | 6 | 26 | Before the next change to the VPS, and before the hosted launch. |
 | 8. Client | 19 | 57 | With the redesign of the interface (ui-redesign-plan.md). |
 | 9. Desktop shell | 2 | 9 | With the packaging of the one-click work. |
@@ -548,6 +548,24 @@ Added 2026-12-18. The review of TRL-T8 found these items and did not build them.
   `anima-link.exe`, which Windows makes when a person closes the prompt. Anima reports it and does not change the
   firewall (TailRemote removed its own automatic firewall rule for the same reason). TailRemote:
   `windows/host/Firewall.cpp`.
+- [ ] The round trip from the hub to a device of the link: Tailcat gives no latency, so it needs a request of the
+  link (for example `latency <id>` on the dial socket) and a probe. Then the device row of LNK-019 and
+  `deviceRoundTripMs` of RA-067, which is always null now, can show it.
+- [ ] TRL-003 wakes the display on macOS and Linux only. On Windows the link runs as a service in session 0, which
+  cannot wake the display; it needs a helper in the session of the person.
+- [ ] The opening stages of TRL-006 could say how the wake went: K1 gives `SessionTicket.wake` (the route and the
+  sender) and `wakeNotSent` (TRL-004), and today only the device page shows the route.
+- [ ] The phone bar of a remote desktop has no Quality button (RA-067); the two notices show there.
+- [ ] The client has no setting for the quality preset of a device (RA-069): only `anima device update
+  --quality-preset` and the MCP tool `anima_device_update` set it.
+- [ ] A change of the preset during a session changes the RDP effects only at the next session, and guacd ignores
+  it until the next session (RA-069).
+- [ ] `anima-link unit install` does not take `-no-display-wake` or `-no-wake-on-lan`. Both functions are on by
+  default, so a person who wants one off changes the unit by hand.
+- [ ] The lab of RA-076 builds its images from snapshot.debian.org, so a run needs the network. RA-076 asks for a
+  job that does not depend on the network: keep the images in a registry of Anima, pinned by digest.
+- [ ] The lab of RA-076 proves only the refusal of NLA (xrdp 0.9.21 has none), and it has no slow link between the
+  hub and the gateway, and no loss of packets.
 
 ## 7. Deployment, VPN, network and the agent
 
