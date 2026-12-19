@@ -14001,6 +14001,10 @@ after a connection closes), a phone with the client, and a computer with the des
 
 Status: Open. Task TRL-T10 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); R-NEW-trlbuildall.
 
+Result of 2026-12-19 (the operator, in chat): the operator said yes to the change of the VPS and installed the file.
+Step 1 gave `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024`; step 2 gave `Up About a minute (healthy)`. Step 3 is not
+done.
+
 What is built: `deploy/headscale/compose.yaml` sets `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024`. The relay of
 Headscale then keeps 1024 packets for each client in place of 32 before it drops a packet.
 
