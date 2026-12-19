@@ -9892,3 +9892,22 @@ Thus:
 4. The review of TRL-T8 runs before the merge into `dev`: what TailRemote does that the plan still misses.
    Each item that it finds is built or gets a row.
 5. TailRemote is in [CREDITS.md](../CREDITS.md): ideas only, no code, because its licence is AGPL-3.0.
+
+## R-NEW-u30 — How an older migrate knows a ledger row of a newer release (U30)
+
+Operator, 2026-12-18, first-hand in a coding session. The session of U8 and U11 had added OD-W-NEW-u30rows with
+three options and asked whether to decide it with option (A), so that it could build U30 after the hold of the
+release. The operator wrote: "yes and start the rest the human review requires it being on the nightly realise".
+
+Thus:
+
+1. OD-W-NEW-u30rows: (A), as recommended. Each release from U30 on keeps, in the transaction of its migrations, one
+   row for each of its migrations that obeys ROL-034 in a new table. An older `anima-hub migrate` accepts a ledger
+   row that it does not hold only when that table names the row with the same checksum. It refuses each other row
+   (ROL-070).
+2. This ruling permits the change of K2 that (A) needs: the new table, the migration that makes it and the rows that
+   each release writes in it (CON-001). The name and the columns of the table are as the decision row gives them, or
+   as K2 records them in the same commit.
+3. The session also starts OS5-A7 (approved by R-905). The human checks of U30, U31 and OS5-A7 run on a nightly
+   release, so each of these tasks is merged into `dev` when its gates pass.
+
