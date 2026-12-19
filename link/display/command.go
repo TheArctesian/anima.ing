@@ -10,8 +10,13 @@ import (
 	"time"
 )
 
-// restartPause is the wait before a held command that ended by itself starts again.
-const restartPause = time.Second
+// restartPause is the first wait before a held command that ended by itself starts again. The wait doubles, to at
+// most longestPause, while the command ends soon after each start, so a command that fails at once does not run
+// each second.
+const (
+	restartPause = time.Second
+	longestPause = time.Minute
+)
 
 // run starts a command and waits for it.
 func run(name string, args ...string) error {
@@ -37,6 +42,7 @@ func hold(name string, args ...string) (release func(), err error) {
 	stop, done := make(chan struct{}), make(chan struct{})
 	go func() {
 		defer close(done)
+		pause := restartPause
 		for running != nil {
 			select {
 			case <-stop:
@@ -44,11 +50,15 @@ func hold(name string, args ...string) (release func(), err error) {
 				return
 			case <-running.ended:
 			}
+			if time.Since(running.started) >= longestPause {
+				pause = restartPause
+			}
 			select {
 			case <-stop:
 				return
-			case <-time.After(restartPause):
+			case <-time.After(pause):
 			}
+			pause = min(2*pause, longestPause)
 			running, _ = start(path, args)
 		}
 	}()
@@ -61,6 +71,7 @@ func hold(name string, args ...string) (release func(), err error) {
 type child struct {
 	command *exec.Cmd
 	input   io.Closer
+	started time.Time
 	ended   chan struct{}
 }
 
@@ -73,7 +84,7 @@ func start(path string, args []string) (*child, error) {
 	if err := command.Start(); err != nil {
 		return nil, errors.Join(err, input.Close())
 	}
-	held := &child{command: command, input: input, ended: make(chan struct{})}
+	held := &child{command: command, input: input, started: time.Now(), ended: make(chan struct{})}
 	go func() {
 		_ = command.Wait()
 		close(held.ended)

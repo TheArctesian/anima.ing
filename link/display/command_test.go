@@ -34,7 +34,7 @@ func TestTRL003AHeldCommandThatEndsByItselfStartsAgainUntilRelease(t *testing.T)
 	}
 	release()
 	after := starts(t, file)
-	time.Sleep(3 * restartPause)
+	time.Sleep(5 * restartPause)
 	if got := starts(t, file); got != after {
 		t.Fatalf("the command started %d more times after the release", got-after)
 	}
