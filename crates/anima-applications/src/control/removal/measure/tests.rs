@@ -8,7 +8,23 @@ use std::{
 
 use serde_json::json;
 
-use super::{http::Connection, name_filter, names};
+use super::{absent_count, http::Connection, name_filter, names};
+
+#[test]
+fn h253_the_count_is_the_prior_names_that_the_read_after_the_removal_does_not_find() {
+    let set = |list: &[&str]| -> BTreeSet<String> {
+        list.iter().map(|name| (*name).to_owned()).collect()
+    };
+    let before = set(&["anima-photos-cache", "anima-photos-db", "shared"]);
+    for (after, count) in [
+        (set(&[]), Some(3)),
+        (set(&["shared"]), Some(2)),
+        (before.clone(), Some(0)),
+        (set(&["shared", "unknown"]), None),
+    ] {
+        assert_eq!(absent_count(&before, &after), count, "{after:?}");
+    }
+}
 
 #[test]
 fn h107_retained_connection_reads_the_same_prior_names_across_two_snapshots() {
@@ -43,7 +59,6 @@ fn h107_retained_connection_reads_the_same_prior_names_across_two_snapshots() {
         .volumes(&name_filter(&before))
         .and_then(|body| names(&body, None))
         .unwrap();
-    assert!(after.is_subset(&before));
     assert_eq!(
         before
             .difference(&after)
@@ -51,6 +66,7 @@ fn h107_retained_connection_reads_the_same_prior_names_across_two_snapshots() {
             .collect::<Vec<_>>(),
         ["anima-photos-old"]
     );
+    assert_eq!(absent_count(&before, &after), Some(1));
     engine.join().unwrap();
     assert!(connection.volumes(&name_filter(&before)).is_none());
 }
