@@ -24,6 +24,7 @@ export const SAMPLE_DEVICE: DeviceDetail = {
     hostKey: { algorithm: 'ecdsa-sha2-nistp256', fingerprintSha256: 'SHA256:dJSdNiHJtVlBobL+mSjapOl7CgO/JNfSu4qORr1jXqA', firstSeenAt: '2026-11-04T09:00:00Z' },
   },
   macAddress: null,
+  macAddressSource: null,
   webInterfaces: [],
   webInterfaceSuggestions: [],
   metricsSource: 'SSH',

@@ -21,8 +21,8 @@ function hubAnswering(body: unknown) {
 }
 
 describe('wakeApi (RA-031)', () => {
-  it('RA-031: wakeDevice sends the device and returns when and through which relay', async () => {
-    const value = { sentAt: '2026-11-06T10:00:00Z', relayName: 'Pi' };
+  it('RA-031: wakeDevice sends the device and returns when, through which device and which way', async () => {
+    const value = { sentAt: '2026-11-06T10:00:00Z', relayName: 'Pi', route: 'SITE_RELAY' };
     const { api, sent } = hubAnswering({ data: { wakeDevice: value } });
     expect(await api.wakeDevice('device-1')).toEqual({ ok: true, value });
     expect(sent[0]?.variables).toEqual({ deviceId: 'device-1' });

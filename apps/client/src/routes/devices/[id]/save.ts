@@ -1,5 +1,6 @@
 import type { DeviceCheck } from '$lib/checks/api';
-import type { DeviceDetail, StoredCredential } from '$lib/devices/api';
+import type { DeviceDetail } from '$lib/devices/api';
+import type { StoredCredential } from '$lib/devices/credentials/api';
 import { createCheckInput, updateCheckInput } from '$lib/checks/form/model/input';
 import { checkValues, type CheckFormValues } from '$lib/checks/form/model/values';
 import { credentialInput, updateInput } from '$lib/devices/form/input';
