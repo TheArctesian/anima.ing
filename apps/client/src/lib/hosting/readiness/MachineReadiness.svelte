@@ -71,7 +71,7 @@
         {:else}
           <dd>Device {machine.work.onAtMachine ? 'on' : 'off'} · Hub {machine.work.onInHub ? 'on' : 'off'}</dd>
           {#if hubWorkOff}
-            <dd class="next">Hub operator · <a href={resolve(`${devicePath}?tab=settings#daemon`)}>Review device work settings</a></dd>
+            <dd class="next">Hub operator · <a href={resolve(`${devicePath}#overview-work`)}>Review device work settings</a></dd>
           {/if}
           {#if machine.work.heldOffUntil != null}<dd class="secondary">Hold until <time datetime={machine.work.heldOffUntil}>{machine.work.heldOffUntil}</time></dd>{/if}
         {/if}

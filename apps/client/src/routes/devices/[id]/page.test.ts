@@ -102,6 +102,28 @@ describe('6.7 tabs (D-9, D-10)', () => {
   });
 });
 
+// The Hosting readiness step `work_off_in_hub` links here, in the CLI, MCP and the Machines panel.
+describe('Overview Work card link (USE-004)', () => {
+  const daemonWithWorkOff = () =>
+    answers({ Device: { device: device({ metricsSource: 'DAEMON' }) }, MachineWork: { device: { work: { onAtMachine: true, onInHub: false, heldOffUntil: null, excluded: false } } } });
+  const workCardHeading = () => document.querySelector<HTMLElement>('#overview-work');
+
+  it('H229: opened at #overview-work, the Overview opens Device details and puts focus on the Work card, which holds the switch Takes work', async () => {
+    await show(daemonWithWorkOff(), '#overview-work');
+    expect(document.activeElement).toBe(workCardHeading());
+    expect(workCardHeading()?.closest('details')?.open).toBe(true);
+    const switches = [...(workCardHeading()?.closest('section')?.querySelectorAll('[role="switch"]') ?? [])];
+    const takesWork = switches.find((one) => document.getElementById(one.getAttribute('aria-labelledby') ?? '')?.textContent === 'Takes work');
+    expect(takesWork?.getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('H229: opened without that fragment, the Overview keeps Device details closed and focus off the Work card', async () => {
+    await show(daemonWithWorkOff());
+    expect(workCardHeading()?.closest('details')?.open).toBe(false);
+    expect(document.activeElement).not.toBe(workCardHeading());
+  });
+});
+
 describe('detail bar connect button (D-8, D16, DEV-022)', () => {
   it('D-8: SSH with an accepted host key opens a session that grows from the button', async () => {
     await show();

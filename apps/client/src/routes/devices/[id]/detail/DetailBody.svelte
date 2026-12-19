@@ -236,6 +236,7 @@
             onSection={settings}
             readKept={() => readKept(hub)}
             {work}
+            revealWork={page.url.hash === '#overview-work'}
             readCode={['MACOS', 'LINUX', 'WINDOWS'].includes(device.os ?? '') ? () => readiness(hub, id, device.os === 'LINUX') : undefined}
             osUpdates={device.os === 'LINUX' && device.host.toLowerCase().startsWith('fd41:4e49:4d41:') ? osUpdates : undefined}
             checksSummary={phone ? phoneChecks : undefined}

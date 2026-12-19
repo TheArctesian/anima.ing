@@ -64,12 +64,17 @@
     osUpdates?: OsUpdateCalls | undefined;
     /** The switch "takes work"; the card is drawn only for a device whose daemon reports (USE-004, USE-008). */
     work?: MachineWorkCalls | undefined;
+    /** True when the page was opened at `#overview-work`: Device details opens and the Work card takes focus. */
+    revealWork?: boolean;
     readKept?: (() => Promise<HubKept>) | undefined;
     checksSummary?: Snippet | undefined;
   }
 
   let updating = $state(false);
-  const { device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, readCode, osUpdates, work, checksSummary, checksPending = false, checksNotice, onReviewChecks, onStorage }: Props = $props();
+  const { device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, readCode, osUpdates, work, revealWork = false, checksSummary, checksPending = false, checksNotice, onReviewChecks, onStorage }: Props = $props();
+  // Read once: a later move of the URL (a range, a tab) leaves the disclosure as the person set it.
+  // svelte-ignore state_referenced_locally
+  const detailsOpen = revealWork;
   const hub = $derived(isHubDevice(device));
   const storage = $derived(!hub && hasMetrics(device.metricsSource));
   const fullest = $derived(storageRows(metrics.view?.drives ?? []).flatMap((drive) => drive.mounts)
@@ -117,7 +122,7 @@
           <ConnectCard {device} {onConnect} {onOpenWeb} onSettings={onSection} />
         {/if}
         <AboutCard {device} />
-        {#if work !== undefined && !hub && device.metricsSource === 'DAEMON'}<WorkCard calls={work} deviceId={device.id} {now} />{/if}
+        {#if work !== undefined && !hub && device.metricsSource === 'DAEMON'}<WorkCard calls={work} deviceId={device.id} {now} reveal={revealWork} />{/if}
         {#if readCode && !hub}
           {#key device.id}<CodeReadiness read={readCode} windows={device.os === 'WINDOWS'} {updating} offline={device.status === 'DOWN'}
             daemon={device.metricsSource === 'DAEMON'} stale={device.metricsStale}
@@ -136,7 +141,7 @@
     {#if hub}
       <aside aria-label="Hub details">{@render deviceDetails()}</aside>
     {:else}
-      <details class="device-details">
+      <details class="device-details" open={detailsOpen}>
         <summary>Device details</summary>
         {@render deviceDetails()}
       </details>

@@ -237,7 +237,8 @@ it('H176 asks the Hub operator first when the Hub work switch withholds the Comp
   expect(readiness?.textContent).toContain('No recent advertisement');
   expect(readiness?.textContent).toContain('The Hub lists no advertisement while its work setting for this device is off.');
   expect(nextSteps()).toEqual(['Hub operator · Review device work settings']);
-  expect(readiness?.querySelector('a[href$="/devices/m-pop?tab=settings#daemon"]')?.textContent).toBe('Review device work settings');
+  // H229: the device page test "opened at #overview-work ..." proves that this target holds the switch Takes work.
+  expect(readiness?.querySelector('a[href$="/devices/m-pop#overview-work"]')?.textContent).toBe('Review device work settings');
 });
 
 it('H176 gives the machine owner no Hosting step for a build switch that is off on the machine', async () => {

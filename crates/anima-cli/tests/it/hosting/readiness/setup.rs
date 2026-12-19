@@ -66,9 +66,11 @@ async fn h176_the_hub_switch_and_not_the_machine_owner_explains_a_missing_advert
     assert_eq!(steps.len(), 1, "{guide}");
     assert_eq!(steps[0]["issue"], "work_off_in_hub");
     assert_eq!(steps[0]["owner"], "hub_operator");
+    // H229: the Work card of the Overview tab holds the switch Takes work. The client test
+    // `H229: opened at #overview-work ...` of the device page proves that this target holds it.
     assert_eq!(
         steps[0]["path"],
-        format!("/devices/{}?tab=settings#daemon", device_id(atlas))
+        format!("/devices/{}#overview-work", device_id(atlas))
     );
 }
 
