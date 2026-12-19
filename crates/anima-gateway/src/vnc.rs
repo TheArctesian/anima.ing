@@ -37,6 +37,8 @@ pub enum Malformed {
     OutsideScreen,
     #[error("a pointer shape larger than the screen")]
     LargePointer,
+    #[error("a fence with more than 64 bytes")]
+    LongFence,
     #[error("more bytes for a rectangle than its pixels need")]
     TooManyBytes,
     #[error("a ZRLE tile that does not decode")]
@@ -59,6 +61,10 @@ pub enum Event {
     },
     Clipboard(String),
     Bell,
+    /// The device can send each change without a request, and now sends only after one.
+    UpdatesStopped,
+    /// The answer to a fence of the device, to send now: each message before the fence is read.
+    FenceAnswer(Vec<u8>),
 }
 
 struct Update {
@@ -151,6 +157,10 @@ impl Device {
                     });
                 }
                 Start::Bell => events.push(Event::Bell),
+                Start::EndOfContinuousUpdates => events.push(Event::UpdatesStopped),
+                Start::Fence { flags, payload } => {
+                    events.extend(requests::fence_answer(flags, payload).map(Event::FenceAnswer));
+                }
                 // Latin-1: each byte is the character with that number.
                 Start::CutText(latin1) => {
                     events.push(Event::Clipboard(

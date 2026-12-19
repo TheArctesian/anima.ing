@@ -52,6 +52,10 @@ fn messages_and_rectangles_a_device_may_not_send_end_the_session() {
         refusal(&rfb::update(&three_screens)),
         Some(Malformed::TooManyPixels)
     );
+    assert_eq!(
+        refusal(&rfb::fence(1 << 31, &[0; 65])),
+        Some(Malformed::LongFence)
+    );
     let two_sizes = [rfb::desktop_size(20, 10), rfb::desktop_size(30, 10)];
     assert_eq!(refusal(&rfb::update(&two_sizes)), Some(Malformed::BadSize));
 }

@@ -196,16 +196,20 @@ What the numbers show:
 
 ## 6. Findings
 
-### 6.1 A change of size inside a TigerVNC desktop ends the session
+### 6.1 A change of size inside a TigerVNC desktop ended the session
 
 When `xrandr -s 1024x768` changes the screen of TigerVNC 1.12 or 1.15, the server sends one
 update with two ExtendedDesktopSize rectangles of the same size (seen in a capture of the bytes
-of TigerVNC 1.12). The gateway refuses a second change of size in one update
-(`Update::account_for` in `crates/anima-gateway/src/vnc.rs`, `Malformed::BadSize`) and ends the
+of TigerVNC 1.12). The gateway refused a second change of size in one update
+(`Update::account_for` in `crates/anima-gateway/src/vnc.rs`, `Malformed::BadSize`) and ended the
 session: status 515, "the device sent what its protocol does not allow". wayvnc sends one
-rectangle, and its session follows the new size. The tests
+rectangle, and its session follows the new size. In the run of Section 5, the tests
 `lab::desktop::follows_a_resize::tigervnc` and `lab::desktop::follows_a_resize::tigervnc_1_15`
-fail until the gateway is corrected. This record does not correct the gateway.
+failed.
+
+The gateway now takes a repeat of the first new size in one update as one change; a second,
+different size still ends the session. The test
+`vnc::limits::the_same_new_size_twice_in_one_update_is_one_resize` holds this.
 
 ### 6.2 wayvnc and x11vnc put the Latin-1 byte of "ü" on the clipboard as it is
 

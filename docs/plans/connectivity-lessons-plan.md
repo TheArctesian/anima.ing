@@ -14,12 +14,12 @@ all of the improvements (R-911).
 Version: 1. Date: 2026-12-18.
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md). It serves Section 4, row 4.1 (finish the device manager: the
-remote-access functions), and row 4.16 (one-click install: the link). This plan owns TRL-001 to TRL-022.
+remote-access functions), and row 4.16 (one-click install: the link). This plan owns TRL-001 to TRL-024.
 It builds requirements that other documents own and does not copy them: RA-054, RA-060, RA-067, RA-069,
 RA-070 (the notice "connection unstable" only), RA-075 and RA-076 of
 [design-spec.md](../spec/design-spec.md) Section 6.3; LNK-017 and LNK-019 of
 [one-click-plan.md](one-click/one-click-plan.md); CMD-043 and MCP-057 of [cli-mcp-plan.md](cli-mcp-plan.md).
-Identifiers: TRL-001 to TRL-022, approved (R-911; TRL-012 to TRL-022 from the review that R-911 orders). Tasks TRL-T1 to TRL-T8.
+Identifiers: TRL-001 to TRL-024, approved (R-911; TRL-012 to TRL-024 from the review that R-911 orders). Tasks TRL-T1 to TRL-T8.
 
 **Ideas only, no code.** TailRemote is AGPL-3.0. Anima takes its designs and its measured numbers, and
 copies no code from it. [CREDITS.md](../../CREDITS.md) thanks it.
@@ -137,6 +137,17 @@ is missing and to build it before the merge into `dev`.
 - **TRL-022.** Each test that calls an MCP tool must check the structured content against the output
   schema that the tool lists, as a client does. A page cursor (`nextCursor`) always allows null, because
   the last page has none.
+- **TRL-023.** When a VNC server offers continuous updates (rfbproto, the pseudo-encodings
+  ContinuousUpdates and Fence), Anima's gateway must turn them on for the whole screen once, answer each
+  fence that asks for an answer, and ask for the whole screen and the new area after each new size. If
+  the server stops them, the gateway must ask after each update again, as before, and not turn them on
+  again. It does not ask Apple's server for them. Today the gateway asks for the next update only when
+  the last one has come, so it gets at most one update in each round trip: the lab of RA-076 measured
+  TigerVNC at 15.4 frames each second on a round trip of 80 ms and 7.1 at 240 ms
+  ([gateway-lab.md](../research/gateway-lab.md) Section 6.5).
+- **TRL-024.** When a VNC server sends the same new screen size twice in one update, as TigerVNC 1.12
+  and 1.15 do after a change of size inside the desktop, Anima's gateway must take it as one change.
+  Today it ends the session (515). A second size that is different still ends the session.
 
 ## 3. Tasks
 

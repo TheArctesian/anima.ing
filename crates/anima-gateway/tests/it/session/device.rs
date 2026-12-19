@@ -127,6 +127,8 @@ async fn hear(client: &mut TcpStream, kind: u8, heard: &Mutex<Vec<String>>) -> s
             3 => 9,
             4 | 6 => 7,
             5 => 5,
+            150 => 9,
+            248 => 8,
             _ => 0,
         }
     ];
@@ -165,6 +167,18 @@ async fn hear(client: &mut TcpStream, kind: u8, heard: &Mutex<Vec<String>>) -> s
                 ];
             client.read_exact(&mut text).await?;
             format!("cut {}", String::from_utf8_lossy(&text))
+        }
+        150 => format!(
+            "continuous {} {}x{}",
+            body[0],
+            u16::from_be_bytes([body[5], body[6]]),
+            u16::from_be_bytes([body[7], body[8]])
+        ),
+        248 => {
+            let mut payload = vec![0; usize::from(body[7])];
+            client.read_exact(&mut payload).await?;
+            let flags = u32::from_be_bytes([body[3], body[4], body[5], body[6]]);
+            format!("fence {flags:#x} {payload:?}")
         }
         _ => return Ok(()),
     };
