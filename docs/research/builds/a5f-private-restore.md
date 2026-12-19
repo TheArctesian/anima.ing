@@ -205,7 +205,16 @@ All runs were on 2026-12-18, on a shared computer with a load of 40 to 120.
 
 The bundled test failure is not in A5f. The test passed once in the first run. The probe `migrate --check-history` (`crates/hub/src/main/local_history.rs`) requires that `floor(extract(epoch FROM pg_postmaster_start_time()))` equals the start time in line 3 of `postmaster.pid`. PostgreSQL writes these two values at different times during start. On this computer, five starts of a scratch cluster gave a difference of 2 to 6 seconds each time. So the probe holds when a start takes one second or more: defect [DEF-NEW-historystart](../../work-items/defects/DEF-NEW-historystart.md). The change of A5f to `bundled.rs` only moves the search for the PostgreSQL folder into `postgres_folder()`.
 
-The disk had less than 15 GB free at the end, so no further build or test ran.
+The disk had less than 15 GB free at the end of version 1.0, so no further build or test ran then.
+
+Version 1.1 corrects the findings of the independent review (2026-12-18). Its runs:
+
+| Command | Result |
+| --- | --- |
+| `CARGO_INCREMENTAL=0 bun quality/bin/with-postgres.ts cargo nextest run -p anima-hub --test it -E 'test(/a5f_/)'` | 3 passed: the two tests above and `a5f_the_restore_check_refuses_open_objects_and_privileged_readers`. |
+| The same command, with the clause `privileged_reader` deleted from `private_restore_check.sql` | `a5f_the_restore_check_refuses_open_objects_and_privileged_readers` failed at its first case (BYPASSRLS gave no refusal). The other two passed. The clause was restored with `git checkout --`. |
+| `cargo fmt --check -p anima-hub` and `CARGO_INCREMENTAL=0 cargo clippy -p anima-hub --test it -- -D warnings` | Passed after two pedantic corrections. |
+| `bun run quality:limits`, `quality:names`, `quality:imports`, `quality:documents` | ok |
 
 ## 10. Open decisions
 
