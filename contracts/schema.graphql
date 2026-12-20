@@ -2374,10 +2374,11 @@ type ContainerNetwork {
   containers: [String!]!
 }
 
-"Whether a newer image exists for a container (HOST-021; R-150). UP_TO_DATE: the registry gives the digest that the device has for the tag. NEWER_IMAGE: it gives a different digest, so a pull would get a newer image. NOT_KNOWN: the hub cannot say; reason says why."
+"Whether a newer image exists for a container (HOST-021; R-150). UP_TO_DATE: the registry gives the digest that the device has for the tag. NEWER_IMAGE: it gives a different digest, so a pull would get a newer image. SKIPPED: it gives a newer digest that the operator skipped for the tag on this device (HOST-056, task H319); no list of updates holds it, and a different digest at the registry ends the skip. NOT_KNOWN: the hub cannot say; reason says why."
 enum ContainerImageUpdateState {
   UP_TO_DATE
   NEWER_IMAGE
+  SKIPPED
   NOT_KNOWN
 }
 
@@ -2413,6 +2414,40 @@ type ContainerImageUpdate {
   localDigest: String
   "The digest that the registry gives for the tag now."
   registryDigest: String
+}
+
+"What a skipped update names (HOST-056). IMAGE_DIGEST: the newer digest that the registry gives for the tag of an image (HOST-021). ENTRY_VERSION: the newer pinned version of a catalogue entry."
+enum UpdateSkipKind {
+  IMAGE_DIGEST
+  ENTRY_VERSION
+}
+
+"""
+One update that the operator skipped on a device (HOST-056, task H319). It is a record of the hub: nothing changes on the
+device. A skip of IMAGE_DIGEST holds while the registry gives the skipped digest for the tag; when containerImageUpdates
+reads a different digest, the skip ends, the hub removes it, and the update is listed again. A skip of ENTRY_VERSION holds
+while the catalogue pins the same version and recipe of the entry; a different one, or an entry that left the catalogue,
+ends it.
+"""
+type UpdateSkip {
+  deviceId: ID!
+  kind: UpdateSkipKind!
+  "For IMAGE_DIGEST, the image as the hub names it at its registry, for example docker.io/library/nginx:latest. For ENTRY_VERSION, the identifier of the catalogue entry."
+  subject: String!
+  "For IMAGE_DIGEST, the skipped digest (sha256: and 64 hexadecimal digits). For ENTRY_VERSION, the skipped version."
+  skipped: String!
+  skippedAt: DateTime!
+}
+
+"""
+The subject of one skip (HOST-056). For IMAGE_DIGEST, subject is an image as a container names it, of a registry that
+the hub reads (HOST-021); the hub keeps it in its own form, so that nginx and docker.io/library/nginx:latest are one
+subject. For ENTRY_VERSION, subject is the identifier of a catalogue entry.
+"""
+input UpdateSkipTarget {
+  deviceId: ID!
+  kind: UpdateSkipKind!
+  subject: String!
 }
 
 """
@@ -7031,6 +7066,8 @@ type Query {
   containerNetworks(deviceId: ID!): [ContainerNetwork!]!
   "Whether a newer image exists for each container of a device (HOST-021): the hub compares the digest that the device has for the tag of the image with the digest that the public registry of the image gives now. The hub sends no credential to a registry and reads no private image. It updates nothing (ETH-004). A registry that is not read is no error: the container has the state NOT_KNOWN. The read can take up to 40 seconds. Each read asks the registries again: the hub keeps no answer. The errors of containers apply. Open to a read key."
   containerImageUpdates(deviceId: ID!): [ContainerImageUpdate!]!
+  "The updates that the operator skipped on a device (HOST-056, task H319), by kind and subject. The read removes each skip of ENTRY_VERSION that ended; a skip of IMAGE_DIGEST ends at the read of containerImageUpdates. NOT_FOUND for an unknown device. Open to a read key."
+  updateSkips(deviceId: ID!): [UpdateSkip!]!
   "The check of the syntax of a Compose file before an install (HOST-022): is the text YAML, and does it have the form of a Compose file. It is a check of the syntax only: it does not say that a machine accepts the file. The hub reaches no device, runs nothing and keeps nothing; it writes the text to no log, no event and no error (LOG-007), and a problem holds no text of the file. A text of more than 256 KiB has the one problem TOO_LARGE. Complexity 100: one request holds at most four. Open to a read key."
   composeFileCheck(file: String!): ComposeFileCheck!
   "The Compose file of one `docker run` command (HOST-022). The hub reads the words of the command with its own reader: it expands nothing, runs nothing, reaches no device and keeps nothing; it writes the command to no log, no event and no error (LOG-007). A command that the reader cannot read has a refusal, not an error. An option with no key in a Compose file is in notConverted. Complexity 100: one request holds at most four. Open to a read key."
@@ -7456,6 +7493,10 @@ type Mutation {
   setProjectBuildPin(project: ID!, device: ID): ProjectBuildPlacement!
   "Queue a start, stop or restart by full Docker ID on one named device."
   queueContainerAction(input: ContainerActionInput!): ContainerActionRequest!
+  "Skip one update on a device (HOST-056, task H319): skipped is the newer digest that containerImageUpdates gave as registryDigest (IMAGE_DIGEST), or the version that the catalogue pins now (ENTRY_VERSION). It replaces an earlier skip of the same target. It changes only a record of the hub, so its tier is none (UI-033), and it writes an audit entry. VALIDATION for a subject or a value that is not one, an image of a registry that the hub does not read, or a version that the catalogue does not pin now; NOT_FOUND for an unknown device. A write credential."
+  skipUpdate(target: UpdateSkipTarget!, skipped: String!): UpdateSkip!
+  "Remove the skip of one update (HOST-056, task H319), so that the update is listed again. True when a skip was removed, false when there was none. Tier none (UI-033); an audit entry when it removes one. A write credential."
+  unskipUpdate(target: UpdateSkipTarget!): Boolean!
   "Queue operator-authored Compose and optional environment inputs. Login or browser token only (K10 Section 6.4.12)."
   queueApplicationApply(input: ApplicationApplyInput!): ApplicationApplyRequest!
   "Read the Compose file at one commit of a project repository and queue it as a managed apply; a branch is read as the commit at its head. Login or browser token only (D-23, R-100; task H23)."

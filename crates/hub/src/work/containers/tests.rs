@@ -9,6 +9,7 @@ mod project;
 mod reads;
 mod registry;
 mod sentences;
+mod skips;
 mod storage;
 mod updates;
 

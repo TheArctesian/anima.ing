@@ -1,6 +1,7 @@
 //! The containers of a device, read-only (HOST-001, HOST-010; R-149), by fixed `docker` commands
-//! over the hub's SSH link (CHK-012). No table, event or hub log line holds a container name, an
-//! image or a log line, and no error holds text from the device (LOG-007).
+//! over the hub's SSH link (CHK-012). No table, event or hub log line holds a container name or a
+//! log line, and no error holds text from the device (LOG-007). The one table, of the skipped
+//! updates (HOST-056), holds an image only in the form that a registry accepts.
 //! The only operator values that reach a command are a container identifier, rendered from its
 //! hex digits, and a number of lines.
 
@@ -10,7 +11,9 @@ mod docker;
 pub mod graphql;
 mod model;
 mod project;
+pub mod skips;
 mod storage;
+mod store;
 #[cfg(test)]
 mod tests;
 mod updates;
@@ -75,6 +78,8 @@ pub enum Error {
     Unreadable,
     #[error("device store error")]
     Devices(#[source] devices::Error),
+    #[error("container store error")]
+    Store(#[source] sqlx::Error),
 }
 
 /// Running or not, in Docker's order (newest first).
@@ -192,7 +197,8 @@ async fn image_updates_through(
     let device = known(reach.db, device).await?;
     let command = updates::command();
     let output = run(reach, &device, &command, (LIST_LIMIT, now)).await?;
-    Ok(updates::compare(updates::found(&output)?, egress).await)
+    let read = updates::compare(updates::found(&output)?, egress).await;
+    skips::marked(reach.db, device.id, read).await
 }
 
 async fn known(db: &PgPool, device: DeviceId) -> Result<Device, Error> {

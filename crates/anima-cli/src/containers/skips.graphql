@@ -1,0 +1,9 @@
+query UpdateSkipList($deviceId: ID!) {
+  updateSkips(deviceId: $deviceId) {
+    deviceId
+    kind
+    subject
+    skipped
+    skippedAt
+  }
+}
