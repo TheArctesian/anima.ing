@@ -2,6 +2,7 @@
 //! of the hardware profiles (AOS-051).
 
 mod form;
+mod shown;
 
 use catalogue::{
     Recipe,

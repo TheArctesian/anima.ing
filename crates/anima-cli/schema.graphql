@@ -24,6 +24,8 @@
 # R-905 (operator, 2026-12-17; OD-AOS19; CON-001) adds DeviceOsUpdate and its types, Device.osUpdate,
 # Device.expectedOfflineUntil, Device.osUpdateHistory, osUpdateFleet and the actions AUTOMATIC_ON and AUTOMATIC_OFF
 # (Section 18.2 of docs/proposals/spare-computer-os.md; AOS-026, AOS-034, AOS-046; task OS5-A7).
+# R-NEW-shownonce (operator, 2026-12-20; OD-HOST-127 A; CON-001; task H288) adds CatalogueShownValue and
+# CatalogueInstall.shownOnce, and the sentence of installCatalogueEntry about them.
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -2659,6 +2661,18 @@ type CatalogueInstall {
   needsOpenToNetwork: Boolean!
   "The managed apply of the entry's Compose file as a new application of the device; follow it with applicationApply. Null with a refusal."
   apply: ApplicationApplyRequest
+  "The generated values that the entry names for a person to type (anima.shown_once of entry.json), in the order of the environment file, each with its label, one time (OD-HOST-127, task H288). Only for a person signed in with a login, a browser or a command-line token whose request declares no AI agent; empty for an API key, a builder token and an agent, with a refusal, and for an entry that names none. No other field, query, event, audit entry or job record gives a value. Showing a value adds no copy: it stays only in the sealed environment file of the apply, which the hub keeps until the job is deleted, and on the machine. An answer with a value is no-store."
+  shownOnce: [CatalogueShownValue!]!
+}
+
+"A generated value that a person types, such as a sign-in password or the API key that another application needs, shown one time after the install (OD-HOST-127, task H288). Never logged (LOG-007)."
+type CatalogueShownValue {
+  "The name of the variable in the environment file of the application."
+  variable: String!
+  "What the value is for, in the plain text of the entry (1 to 60 characters), for example Password of the user admin."
+  label: String!
+  "The value as the install made it."
+  value: String!
 }
 
 "Which Compose file of an entry an install on one device takes, and why (task H281, R-916)."
@@ -7642,7 +7656,7 @@ type Mutation {
   revokeModelAddressCredential(device: ID!): Boolean!
 
   # The catalogue (HOST-047, R-234; task H38)
-  "Asks for the install of an entry of the catalogue on a device (task H60). An entry with the mark ENGINE_SOCKET is never installed (R-247); a shell needs a person signed in to the Anima app in a web browser (SHELL_NEEDS_PERSON, OD-HOST-54); a generated entry from anything but that app needs a passed test on a machine with its image (GENERATED_NOT_TESTED), and each generated entry needs digest, the digest of its image (GENERATED_NEEDS_DIGEST, OD-HOST-50); a database server, or an entry that needs a database, waits for task H6 (INSTALL_NOT_BUILT). A refusal reaches no machine and keeps nothing. Otherwise the hub queues the entry's Compose file and its example environment file, with a new random value for each generated variable, as a new managed application of the device, exactly as queueApplicationApply with pull and keepPrevious, and returns it in apply. VALIDATION for a deviceId that is not an ID of a device. A refusal is open to a write API key and an AI agent (R-234); the queue needs an operator session: FORBIDDEN for an API key or an agent, CONFLICT as queueApplicationApply when the device cannot take the apply."
+  "Asks for the install of an entry of the catalogue on a device (task H60). An entry with the mark ENGINE_SOCKET is never installed (R-247); a shell needs a person signed in to the Anima app in a web browser (SHELL_NEEDS_PERSON, OD-HOST-54); a generated entry from anything but that app needs a passed test on a machine with its image (GENERATED_NOT_TESTED), and each generated entry needs digest, the digest of its image (GENERATED_NEEDS_DIGEST, OD-HOST-50); a database server, or an entry that needs a database, waits for task H6 (INSTALL_NOT_BUILT). A refusal reaches no machine and keeps nothing. Otherwise the hub queues the entry's Compose file and its example environment file, with a new random value for each generated variable, as a new managed application of the device, exactly as queueApplicationApply with pull and keepPrevious, and returns it in apply. VALIDATION for a deviceId that is not an ID of a device. A refusal is open to a write API key and an AI agent (R-234); the queue needs an operator session: FORBIDDEN for an API key or an agent, CONFLICT as queueApplicationApply when the device cannot take the apply. A person signed in gets the generated values that the entry names one time in shownOnce (OD-HOST-127, task H288)."
   installCatalogueEntry(entryId: String!, deviceId: ID!, digest: String): CatalogueInstall!
 
   "Prepare an exact proposal for operator review."
