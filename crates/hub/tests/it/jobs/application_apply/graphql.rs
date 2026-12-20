@@ -1,6 +1,7 @@
 //! The operator can submit files, and status exposes the result without them.
 use super::{
     COMPOSE, ENVIRONMENT, PVE_01, PgPool, StatusCode, Work, final_report, hosting, json, preparing,
+    set_device_work,
 };
 use crate::daemon::harness::MAC_OFFICE_1;
 
@@ -132,16 +133,6 @@ async fn h176_the_advertisement_follows_the_hub_switch_and_not_the_build_switch(
         claim["switch"], "off",
         "the build and runner switch is off at the machine"
     );
-    let switch = async |on: bool| {
-        let answer = work
-            .daemons
-            .operate(
-                "mutation($id: ID!, $on: Boolean!) { setDeviceWork(deviceId: $id, on: $on) }",
-                json!({ "id": PVE_01, "on": on }),
-            )
-            .await;
-        assert_eq!(answer["data"]["setDeviceWork"], true, "{answer}");
-    };
     let advertised = json!([{ "id": PVE_01 }]);
 
     assert_eq!(work.claim(&daemon, &claim).await.0, StatusCode::NO_CONTENT);
@@ -153,14 +144,14 @@ async fn h176_the_advertisement_follows_the_hub_switch_and_not_the_build_switch(
         "an advertisement older than 30 s"
     );
 
-    switch(false).await;
+    set_device_work(&work, false).await;
     assert_eq!(work.claim(&daemon, &claim).await.0, StatusCode::NO_CONTENT);
     assert_eq!(
         targets(&work).await,
         json!([]),
         "the Hub switch withholds a fresh claim"
     );
-    switch(true).await;
+    set_device_work(&work, true).await;
     assert_eq!(targets(&work).await, advertised);
 }
 

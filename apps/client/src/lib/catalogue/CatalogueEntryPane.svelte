@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import BrandMark from '$lib/brands/BrandMark.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import SetupStep from '$lib/hosting/readiness/SetupStep.svelte';
   import RecipeFacts from './details/RecipeFacts.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import type { CatalogueCalls, CatalogueEntry } from './api';
@@ -118,7 +119,7 @@
           <h4>Fit on your machines</h4>
           <ul class="fits">
             {#each machineFits as fit (fit.id)}
-              <li><b class="mono">{fit.machine}</b><span class="why">{fit.reason}</span><span class="word {TONES[fit.word]}">{fit.word}</span></li>
+              <li><b class="mono">{fit.machine}</b><span class="why">{fit.reason}{#if fit.step !== null}<span class="next"><SetupStep step={fit.step} /></span>{/if}</span><span class="word {TONES[fit.word]}">{fit.word}</span></li>
             {/each}
           </ul>
         {/if}
@@ -255,6 +256,11 @@
 
   .why {
     color: var(--text-secondary);
+  }
+
+  .next {
+    display: block;
+    margin-block-start: var(--space-1);
   }
 
   .word.up {

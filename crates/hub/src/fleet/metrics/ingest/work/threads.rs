@@ -61,6 +61,7 @@ pub(super) struct ClaimDispatch {
     pub(super) private_output: bool,
     pub(super) policy: Option<jobs::ModelPolicy>,
     pub(super) negotiation: Negotiation,
+    pub(super) graphics: Option<jobs::GraphicsClaims>,
 }
 
 pub(super) struct Negotiation {
@@ -89,6 +90,7 @@ async fn issue(
         private_output,
         policy,
         negotiation,
+        graphics,
     }: ClaimDispatch,
 ) -> Result<Response, Error> {
     let mut base: Claim = parse(body.clone())?;
@@ -143,6 +145,10 @@ async fn issue(
     };
     let answer = review(&mut tx, &holder, (&base, &offer), answer).await?;
     tx.commit().await?;
+    // Only a committed claim sets the setting that the catalogue reads (K10 Section 4).
+    if let Some(claims) = graphics {
+        claims.record(holder.device, &base, state.clock.now());
+    }
     Ok(answer)
 }
 

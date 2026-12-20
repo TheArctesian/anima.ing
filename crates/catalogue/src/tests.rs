@@ -3,6 +3,7 @@
 mod artex;
 mod commands;
 mod database;
+mod entries;
 mod generator;
 mod linuxserver;
 mod overrides;

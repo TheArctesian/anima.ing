@@ -2661,6 +2661,29 @@ type CatalogueInstall {
   apply: ApplicationApplyRequest
 }
 
+"Which Compose file of an entry an install on one device takes, and why (task H281, R-916)."
+type CatalogueInstallForm {
+  "The name of the file in the recipe folder: compose.yaml, compose.cuda.yaml or compose.rocm.yaml."
+  file: String!
+  "The backend of the GPU form, as Backend.name gives it: cuda or rocm; null for compose.yaml."
+  backend: String
+  "Why the hub takes this file, a fixed code."
+  code: CatalogueInstallFormReason!
+  "The fixed text of the code, for a person."
+  reason: String!
+}
+
+"Why an install takes its Compose file (task H281). The claim is the newest claim of the device whose applications is on; a claim with applications off changes nothing. CUDA and ROCM: the GPU form of that backend. NO_GPU_FORM: the recipe has none. SETTING_OFF: the claim says that the setting Graphics processors is off. SETTING_NOT_SAID: the claim has no member graphicsProcessors, as from an older daemon or applications program. NO_RECENT_CLAIM: no such claim in the last 30 seconds, or none since the hub started. NO_USABLE_GPU: the hardware of the device names no usable backend of a form of the recipe."
+enum CatalogueInstallFormReason {
+  CUDA
+  ROCM
+  NO_GPU_FORM
+  SETTING_OFF
+  SETTING_NOT_SAID
+  NO_RECENT_CLAIM
+  NO_USABLE_GPU
+}
+
 "One GPU hardware profile of Anima OS (AOS-050, AOS-051): the firmware and the drivers of one GPU vendor, from its NixOS module in os/profiles/. A profile is for Anima OS only. Enabling a profile is a change of the system of the computer (AOS-010), not a change in the hub."
 type HardwareProfile {
   "The name of the profile in os/profiles/ and in the name of a set of profiles: amd, intel or nvidia."
@@ -2957,6 +2980,8 @@ type CatalogueEntry {
   paidHosting: CataloguePaidHosting
   "The kinds of graphics processor that the recipe has a GPU form for, as Backend.name gives them: cuda, rocm (task H280). Empty for a recipe with only its Compose file. Each form needs the setting Graphics processors at the machine (K10 Section 6.4.2, version 0.11)."
   gpuForms: [String!]!
+  "Which Compose file an install of this entry on the device takes, and why (task H281, R-916): the GPU form of the backend that the hardware of the device names usable, cuda before rocm, when the newest claim of the device, of the last 30 seconds, says that the setting Graphics processors is on (K10 Section 4, version 0.12); compose.yaml in each other case. Only a claim whose applications is on counts. installCatalogueEntry takes the file by the same rule at the time of the install. A device that the hub does not know gets compose.yaml."
+  installForm(deviceId: ID!): CatalogueInstallForm!
 }
 
 # Catalogue overrides (H75, catalogue-overrides.md).

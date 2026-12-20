@@ -336,7 +336,9 @@
     ],
     "catalogue": [
       "access",
-      "containers"
+      "containers",
+      "jobs",
+      "metrics"
     ],
     "hosting": [
       "access",

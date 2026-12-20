@@ -1,10 +1,10 @@
 {
   "id": "searxng",
   "name": "SearXNG",
-  "description": "A private web search that asks many search engines and tracks nobody. It also answers in JSON, so that applications that use language models can search the web through it.",
-  "version": "2026.12.18-d370bd309",
+  "description": "A metasearch engine: it sends each search to many search engines and shows their results together, and it neither tracks nor profiles its users. It answers in JSON as well as in HTML, with no change by hand, so that applications that use language models can use it for web search.",
+  "version": "2026.12.19-d32e8c0b9",
   "author": "SearXNG",
-  "tags": ["search", "machine-learning"],
+  "tags": ["search", "privacy"],
   "compose_url": "compose.yaml",
   "env_url": "environment.example",
   "documentation_url": "https://docs.searxng.org/admin/installation-docker.html",
@@ -13,16 +13,25 @@
     "images": [
       {
         "service": "core",
-        "image": "searxng/searxng@sha256:bade17a7edf206091d44fa6230705e3710a99c72c8a050bfa6d9e9c3abbb14a5",
-        "tag": "2026.12.18-d370bd309",
+        "image": "docker.io/searxng/searxng@sha256:fef6fc765bbf465797b1aa22373b0f034ed2b92943f39ded6d91ab6a7704b84d",
+        "tag": "2026.12.19-d32e8c0b9",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "valkey",
+        "image": "docker.io/valkey/valkey@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a",
+        "tag": "9.2.2-alpine",
         "resolved": "2026-12-19"
       }
     ],
     "marks": [],
-    "exceptions": [],
+    "exceptions": [
+      { "exception": "init-capabilities", "services": ["core", "valkey"] }
+    ],
     "volumes": [
-      { "volume": "config", "copy": "files" },
-      { "volume": "core-data", "copy": "cache" }
+      { "volume": "core-config", "copy": "files" },
+      { "volume": "core-data", "copy": "sqlite" },
+      { "volume": "valkey-data", "copy": "cache" }
     ],
     "generated": ["SEARXNG_SECRET"],
     "paid_hosting": {"license": "AGPL-3.0", "allowed": true, "note": "A changed program offers its source to its users (section 13 of the licence).", "read": "2026-12-19"},
@@ -30,9 +39,9 @@
       "service": "core",
       "port": 8080,
       "reach": "http",
-      "path": "/healthz",
+      "path": "/",
       "statuses": [200],
-      "body": "OK",
+      "body": null,
       "limit_seconds": 300
     },
     "pinned": "2026-12-19",

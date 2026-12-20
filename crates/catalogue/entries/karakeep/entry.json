@@ -1,13 +1,13 @@
 {
   "id": "karakeep",
   "name": "Karakeep",
-  "description": "Bookmarks, notes and images that you keep, with full-text search, and tags from a language model when you give the address of one.",
+  "description": "Bookmarks, notes and images in one place (formerly Hoarder), with a copy of each page and full-text search. A language model at an address that you give tags and summarises them; with no model, Karakeep adds no tags of its own.",
   "version": "0.36.0",
   "author": "Karakeep",
-  "tags": ["bookmarks", "machine-learning"],
+  "tags": ["bookmarks", "language-models"],
   "compose_url": "compose.yaml",
   "env_url": "environment.example",
-  "documentation_url": "https://docs.karakeep.com/configuration/environment-variables/",
+  "documentation_url": "https://docs.karakeep.com/installation/docker",
   "icon_url": null,
   "anima": {
     "images": [
@@ -31,14 +31,11 @@
       }
     ],
     "marks": [],
-    "exceptions": [
-      { "exception": "init-capabilities", "services": ["web"] }
-    ],
     "volumes": [
       { "volume": "data", "copy": "sqlite" },
       { "volume": "meilisearch", "copy": "cache" }
     ],
-    "generated": ["MEILI_MASTER_KEY", "NEXTAUTH_SECRET"],
+    "generated": ["NEXTAUTH_SECRET", "MEILI_MASTER_KEY"],
     "paid_hosting": {"license": "AGPL-3.0", "allowed": true, "note": "A changed program offers its source to its users (section 13 of the licence).", "read": "2026-12-19"},
     "test": {
       "service": "web",
@@ -46,8 +43,8 @@
       "reach": "http",
       "path": "/api/health",
       "statuses": [200],
-      "body": "ok",
-      "limit_seconds": 600
+      "body": null,
+      "limit_seconds": 300
     },
     "pinned": "2026-12-19",
     "last_test": { "result": "not-tested" }

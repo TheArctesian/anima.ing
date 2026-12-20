@@ -1,4 +1,13 @@
-# SearXNG. The install makes each secret; this file holds none.
-# The key that signs the cookies and the image proxy addresses.
+# SearXNG. The install makes the secret key; this file holds none.
+# From container/docker-compose.yml and container/.env.example of https://github.com/searxng/searxng
+# at commit d32e8c0b9d3457cb8fac222ab7696fe0dd1a7504, read on 2026-12-19.
+# Changed from upstream: restart unless-stopped in place of always, as in every other entry, so that
+# a service that the operator stopped from Anima stays stopped when Docker restarts (HOST-002).
+# Changed from upstream: the recipe writes /etc/searxng/settings.yml at each start (the default
+# settings, the formats html and json, and the image proxy), so a change by hand in
+# core-config/settings.yml is lost; only the variables of this file can be changed.
+# The key of the cryptography of SearXNG: it overwrites server.secret_key of settings.yml.
 # generated at install
 SEARXNG_SECRET=
+# The address that people use to open SearXNG, so that its links are correct.
+SEARXNG_BASE_URL=http://localhost:8888/

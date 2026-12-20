@@ -47,6 +47,7 @@ fn claim(device: Uuid) -> Claim {
         holds: vec![],
         unclean: false,
         public_ports: None,
+        graphics_processors: None,
         adopted: None,
         build_recipes: None,
     }
