@@ -3,10 +3,10 @@
 | Item | Value |
 | --- | --- |
 | Document | The read of the contract text of step H330 a of [hosting-route-sign-in.md](../../proposals/hosting-route-sign-in.md) (task H329, HOST-075, OD-HOST-49 B) by a reviewer separate from its writer, as CON-001 and item 7 of R-NEW-runtipidesigns ask. It adds no requirement (PLN-010). |
-| Version | 2: the re-read after `f95f535b6` (Section 7) |
+| Version | 3: the re-read after `f95f535b6` (Section 7) and the confirmation after `2f6b702e4` (Section 8) |
 | Date | 2026-12-20 |
-| Status | Re-read done. Verdict: not ready as written; ready for the ruling of the operator after one change of F4 (Section 7.7). F1 to F3 and F5 to F12 are closed. The contract text is not changed. |
-| Reviewed at | Branch `hosted/runtipi-signin-contract` at `a0093a8ad`, read as `git diff origin/dev...HEAD`; again at `f95f535b6`, read as `git diff a4c2652ba..f95f535b6` |
+| Status | Confirmation done. Final verdict: ready for the ruling of the operator (Section 8.3). F1 to F12 and N1 to N5 are closed; two minor points remain. The contract text is not changed. |
+| Reviewed at | Branch `hosted/runtipi-signin-contract` at `a0093a8ad`, read as `git diff origin/dev...HEAD`; again at `f95f535b6`, read as `git diff a4c2652ba..f95f535b6`; and at `2f6b702e4`, read as `git diff fd9abb7e9..2f6b702e4` |
 | Scope | [h330-k1.graphql](../../../contracts/proposed/h330-k1.graphql), [h330-route-proxy.md](../../../contracts/proposed/h330-route-proxy.md), K2 row 1065 of [database.md](../../../contracts/database.md), the parts of [hub-domains.md](../../../contracts/hub-domains.md) (K3) and [conventions.md](../../../contracts/conventions.md) (K7) marked "proposed by R-NEW-runtipidesigns (H330 a)", and the account of the writer [h330a-contract-text.md](h330a-contract-text.md) with its differences D1 to D15. The text is read as a gate in front of applications on public addresses. |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 
@@ -473,3 +473,52 @@ text states it. N1 to N5 are minor: they can be in the same revision, and they d
 
 No finding goes to [security-findings.md](../../security-findings.md) before a ruling gives it a number. The reviewer
 approved nothing and changed no contract.
+
+## 8. Confirmation after 2f6b702e4
+
+The writer answered Section 7 in `2f6b702e4` (Section 6.1 of [h330a-contract-text.md](h330a-contract-text.md)). This
+section reads only `git diff fd9abb7e9..2f6b702e4` (four files).
+
+| Point | Status | Evidence |
+| --- | --- | --- |
+| F4 | Closed | Proxy text Section 9, "A limit on refused values": for each address and minute, a set of the refused `H(S)` (31 values, 4,096 addresses). A value in the set gets no `Check` until the minute ends, so one ended cookie costs one check in each minute. Above 30 values, only a new value is not valid. A value seen with `ok`, also from a redeem, is exempt from that rule. The cost and the residual of many `/64` are stated. Section 10 says that its checks are of values seen with `ok`. |
+| N1 | Closed | Section 8: `HTTP/1.0` or `HTTP/1.1`, an empty reason is allowed, and the version of the application stays. |
+| N2 | Closed | Section 1 defines "WebSocket upgrade" for rules 2 and 6. Section 6 gives the evidence and says that the tests follow the text (item 8, and item 11 with Firefox). |
+| N3 | Closed | K2 1065: the seed reads adds, checks and the changes of H114, and states the residual of one year. |
+| N4 | Closed | `until` is `ends_at` (Section 1, K3 `Verdict`, the wire). `BrowserSessionEnds` is gone; `browser_session_expiry` stays. |
+| N5 | Closed, with one advised change | Section 10; see 8.1. |
+
+### 8.1 N5: the window for an ended session
+
+- The connection does not always stay open to `until`. The checks of Section 10 go on each 60 seconds, and the first
+  `refused` closes it. Thus the window is the time with no answer, and at most to `until` (up to 12 hours).
+- New requests fail closed in that time (`503`). The window applies only to a connection that was open before.
+- While the hub is down, nothing can end a session. Thus an end in the window comes just before the outage (at most
+  60 seconds before), or the hub records it while only its door does not answer (the task of `door.rs` stopped, and
+  the GraphQL API works). In that last case the person sees the end as done, and the window can be 12 hours.
+- **View.** Acceptable for an outage of the hub. Not acceptable with no bound for a door that stops alone. The
+  review proposed this rule in N5, so the gap comes from the review.
+- **Advised change (minor).** "until the first of the `until` of its last `ok` and 10 minutes after the last answer
+  of the hub", and a sentence that the checks go on each 60 seconds and the first answer applies. The cost: a
+  WebSocket of a gated route closes after 10 minutes with no answer, and it cannot open again in that time anyway
+  (`503`). A restart of the hub that takes less than 10 minutes closes no connection.
+
+### 8.2 New points
+
+- **A residual to state (minor).** The redeem limit of Section 5, step 7 counts each well-formed redeem. A party on
+  the same IPv4 address can send 11 grants that it made up in each minute, and each new sign-in of that address and
+  route then gets `429`. People with a session still pass (F4). This was in the text before the re-read; the change
+  of F4 makes it the last cost of a shared address. State it beside the cost of Section 9.
+- **A nit of the account.** The row F5 of Section 6 of [h330a-contract-text.md](h330a-contract-text.md) still names
+  `browser_session_ends`. No contract names it.
+- No other new defect: `until` and the `Max-Age` of the cookie agree; no client can put a value in the set of values
+  seen with `ok`; the status line follows RFC 9112.
+
+### 8.3 Final verdict
+
+Ready for the ruling of the operator. F1 to F12 and N1 to N5 are closed. Two minor points remain: the bound of 10
+minutes of 8.1 and the residual of 8.2. The writer can add each as one sentence before the ruling, or the operator
+can rule with them as conditions. Neither stops the ruling, and neither opens a path past the gate: each new request
+still fails closed.
+
+The reviewer approved nothing and changed no contract.
