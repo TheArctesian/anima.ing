@@ -1,6 +1,7 @@
 import { SvelteMap } from 'svelte/reactivity';
 import { ended, statusMessage, type ApplyStatus } from '$lib/hosting/compose/api';
-import type { CatalogueCalls, CatalogueEntry } from '$lib/catalogue/api';
+import type { CatalogueCalls, CatalogueEntry, ShownValue, WebAddress } from '$lib/catalogue/api';
+import { requirements } from '$lib/catalogue/plan/requirements';
 
 /** The line under the head of an entry while its install runs, and whether the install still runs. */
 export interface InstallProgress {
@@ -10,6 +11,15 @@ export interface InstallProgress {
   readonly canRetryRead?: boolean;
 }
 
+/**
+ * Task H288 (OD-HOST-127): the values that the hub showed one time for an install, kept only in the memory of this page
+ * until Hide, and where to sign in with them: the web interfaces of the machine at a port that the entry publishes.
+ */
+export interface Shown {
+  readonly values: readonly ShownValue[];
+  readonly addresses: readonly WebAddress[];
+}
+
 const READ_AGAIN_MS = 2000;
 
 const pause = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
@@ -17,9 +27,12 @@ const pause = (ms: number): Promise<void> => new Promise((done) => setTimeout(do
 /** Task H60: asks the hub to install an entry on a machine and follows the apply that it queued, one line for each entry. */
 export class Installs {
   readonly #progress = new SvelteMap<string, InstallProgress>();
+  readonly #shown = new SvelteMap<string, Shown>();
+  /** The machine and the published ports of each install that showed values, until its address is read. */
+  readonly #targets = new SvelteMap<string, { readonly deviceId: string; readonly ports: readonly number[] }>();
 
   constructor(
-    private readonly calls: Pick<CatalogueCalls, 'install' | 'apply'>,
+    private readonly calls: Pick<CatalogueCalls, 'install' | 'apply' | 'addresses'>,
     private readonly wait: (ms: number) => Promise<void> = pause,
   ) {}
 
@@ -27,18 +40,34 @@ export class Installs {
     return this.#progress.get(entryId) ?? null;
   }
 
+  shownOf(entryId: string): Shown | null {
+    return this.#shown.get(entryId) ?? null;
+  }
+
+  /** Drops the values from this page; the hub does not show them again. */
+  hide(entryId: string): void {
+    this.#shown.delete(entryId);
+    this.#targets.delete(entryId);
+  }
+
   /** A generated entry names the digest that the description showed (OD-HOST-50). */
   async start(entry: CatalogueEntry, deviceId: string): Promise<void> {
     const current = this.of(entry.id);
     if (current?.running === true || current?.canRetryRead === true) return;
+    this.hide(entry.id);
     this.#set(entry.id, 'Asking the hub to install.', true);
     const digest = entry.tier === 'GENERATED' ? (entry.digests[0] ?? null) : null;
     const asked = await this.calls.install(entry.id, deviceId, digest);
     if (!asked.ok) this.#set(entry.id, asked.error.message, false);
     else if (asked.value.apply == null) this.#set(entry.id, asked.value.reason ?? 'The hub did not install the entry.', false);
     else {
+      if (asked.value.shownOnce.length > 0) {
+        this.#shown.set(entry.id, { values: asked.value.shownOnce, addresses: [] });
+        this.#targets.set(entry.id, { deviceId, ports: publishedPorts(entry.composeFile) });
+      }
       this.#record(entry.id, asked.value.apply);
       await this.#follow(entry.id, asked.value.apply, true);
+      await this.#locate(entry.id);
     }
   }
 
@@ -48,6 +77,18 @@ export class Installs {
     if (current?.canRetryRead !== true || current.apply === undefined) return;
     this.#record(entryId, current.apply);
     await this.#follow(entryId, current.apply, false);
+    await this.#locate(entryId);
+  }
+
+  /** After a done apply: the web interfaces that it added on the machine, at a port that the entry publishes. */
+  async #locate(entryId: string): Promise<void> {
+    const target = this.#targets.get(entryId);
+    const shown = this.#shown.get(entryId);
+    if (target === undefined || shown === undefined || this.of(entryId)?.apply?.state !== 'done' || this.calls.addresses === undefined) return;
+    this.#targets.delete(entryId);
+    const read = await this.calls.addresses(target.deviceId);
+    if (!read.ok || this.#shown.get(entryId) !== shown) return;
+    this.#shown.set(entryId, { ...shown, addresses: read.value.filter((address) => target.ports.includes(portOf(address.url))) });
   }
 
   async #follow(entryId: string, queued: ApplyStatus, waitFirst: boolean): Promise<void> {
@@ -76,6 +117,19 @@ export class Installs {
 
   #set(entryId: string, line: string, running: boolean): void {
     this.#progress.set(entryId, { line, running });
+  }
+}
+
+function publishedPorts(file: string): number[] {
+  return (requirements(file)?.publishedPorts ?? []).filter((port) => port.protocol === 'tcp').map((port) => port.port);
+}
+
+function portOf(url: string): number {
+  try {
+    const address = new URL(url);
+    return address.port === '' ? (address.protocol === 'https:' ? 443 : 80) : Number(address.port);
+  } catch {
+    return -1;
   }
 }
 

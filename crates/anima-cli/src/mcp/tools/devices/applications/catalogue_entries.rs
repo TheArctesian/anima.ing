@@ -173,10 +173,10 @@ fn install_definition() -> Definition {
          which needs an operator session: an API key or an agent gets FORBIDDEN. Set request \
          to true to prepare the tested default install through the scoped Hosting handoff. \
          This requires the existing Hosting request permission and separate browser approval. \
-         Follow the returned request ID with anima_hosting_status.",
+         Follow the returned request ID with anima_hosting_status. It never returns the \
+         generated values that the install shows a person one time (task H288).",
     )
     .returns(&[
-        ("reason", "string", "The fixed text of the refusal."),
         (
             "request",
             "object",
@@ -191,6 +191,7 @@ fn install_definition() -> Definition {
     .returns_nullable("refusal", "string", "NOT_LISTED, ENGINE_SOCKET, SHELL_NEEDS_PERSON, GENERATED_NEEDS_DIGEST, \
              GENERATED_NOT_TESTED or INSTALL_NOT_BUILT; null when the hub queued the install.")
     .returns_nullable("apply", "object", "The queued apply (id, applicationId, state); null with a refusal.")
+    .returns_nullable("reason", "string", "The fixed text of the refusal; null when the hub queued the install.")
 }
 
 async fn install_entry(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
@@ -211,6 +212,7 @@ async fn install_entry(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value
         ));
     }
     let answer = install::ask(hub, &input.id, &input.device, input.digest).await?;
+    // Never shownOnce: no tool returns a secret (task H288, OD-HOST-127).
     Ok(Value::Object(object([
         ("refusal", json(&answer.refusal)),
         ("reason", json!(answer.reason)),

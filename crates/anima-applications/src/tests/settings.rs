@@ -216,7 +216,7 @@ fn k10_6_4_2_the_settings_of_an_engine_of_a_user_read_back_as_written() {
         accepted_user: 501,
         set_on_at: 1_795_000_000,
     };
-    let settings = read(&managed.settings_text()).expect("the written settings are read");
+    let settings = read(&managed.settings_text(false)).expect("the written settings are read");
     assert_eq!(settings.managed, Some(managed));
     assert_eq!(
         Settings {

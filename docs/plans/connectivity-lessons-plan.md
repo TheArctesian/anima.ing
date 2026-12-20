@@ -14,12 +14,12 @@ all of the improvements (R-911).
 Version: 1. Date: 2026-12-18.
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md). It serves Section 4, row 4.1 (finish the device manager: the
-remote-access functions), and row 4.16 (one-click install: the link). This plan owns TRL-001 to TRL-024 and the tasks TRL-T1 to TRL-T10.
+remote-access functions), and row 4.16 (one-click install: the link). This plan owns TRL-001 to TRL-024 and the tasks TRL-T1 to TRL-T11.
 It builds requirements that other documents own and does not copy them: RA-054, RA-060, RA-067, RA-069,
 RA-070 (the notice "connection unstable" only), RA-075 and RA-076 of
 [design-spec.md](../spec/design-spec.md) Section 6.3; LNK-017 and LNK-019 of
 [one-click-plan.md](one-click/one-click-plan.md); CMD-043 and MCP-057 of [cli-mcp-plan.md](cli-mcp-plan.md).
-Identifiers: TRL-001 to TRL-024, approved (R-911; TRL-012 to TRL-024 from the review that R-911 orders). Tasks TRL-T1 to TRL-T8 (R-911), TRL-T9 and TRL-T10 (R-919).
+Identifiers: TRL-001 to TRL-024, approved (R-911; TRL-012 to TRL-024 from the review that R-911 orders). Tasks TRL-T1 to TRL-T8 (R-911), TRL-T9 and TRL-T10 (R-919), TRL-T11 (R-911).
 
 **Ideas only, no code.** TailRemote is AGPL-3.0. Anima takes its designs and its measured numbers, and
 copies no code from it. [CREDITS.md](../../CREDITS.md) thanks it.
@@ -165,6 +165,7 @@ is missing and to build it before the merge into `dev`.
 | TRL-T8 | A review of the whole work against TailRemote: what is missing, and its build before the merge into `dev` | The review is written in this plan, Section 4, and each item that it finds is built or has a row | Built: Section 4, in `9dbd42f7d`, `10db20c03`, `0d93b01d4`, `53890b2d2`, `562527be2` and the commit of this text. Waits for HT-488 |
 | TRL-T9 | RA-061: the relay of the hub records the keys and the buttons that are down and releases them before each close of the gateway connection; the client sends the state of the modifiers again after a reconnect and after the tab goes to the back (R-919) | Hub tests of the record and of the releases on the wire, before the client's `disconnect` and after a drop; a client test of the modifiers after a reconnect | Built in the commit of this text. Waits for HT-503 |
 | TRL-T10 | OD-TRL2: the queue of the relay of the VPN for each client, `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024` in `deploy/headscale/compose.yaml` (R-919) | The tests of `deploy/headscale` permit only this one variable | Built in `3117fefc0`. On the VPS since 2026-12-19: the operator said yes in chat (VPS-005) and ran the install; Headscale is healthy with the variable (HT-504 steps 1 and 2). Waits for step 3 of HT-504 |
+| TRL-T11 | A third read of TailRemote: the 356 commits before `1ffe4c6` and the 15 commits after `ad11d54`, which the review of TRL-T8 did not read, because its clone held only the 95 newest commits. Each lesson is built, or gets a row or a line of [deferred.md](../deferred.md) (R-911; the operator said yes in chat, 2026-12-20) | Section 4 lists each range that was read, each finding and what was done with it | In progress ([claim](../claims/trl-t11.md)) |
 
 RA-076 is built before RA-075 (design specification). TRL-T6 and TRL-T3 merge together, or TRL-T6 first.
 

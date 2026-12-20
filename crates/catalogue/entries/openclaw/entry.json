@@ -1,0 +1,43 @@
+{
+  "id": "openclaw",
+  "name": "OpenClaw",
+  "description": "A personal AI assistant that answers you in chat apps such as WhatsApp, Telegram, Discord and Slack, and in its own dashboard. It runs on the language model provider you add after the install, or on a model server of your own.",
+  "version": "2026.12.16",
+  "author": "OpenClaw Foundation",
+  "tags": ["assistant", "chat", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://docs.openclaw.ai/install/docker",
+  "icon_url": null,
+  "anima": {
+    "images": [
+      {
+        "service": "openclaw-gateway",
+        "image": "ghcr.io/openclaw/openclaw@sha256:66683153cbaeca24ef0ffcacffd189b4a106747830ef6ee3bf5a7d7a53588dfa",
+        "tag": "2026.12.16",
+        "resolved": "2026-12-20"
+      }
+    ],
+    "marks": [],
+    "exceptions": [],
+    "volumes": [
+      { "volume": "state", "copy": "sqlite" },
+      { "volume": "workspace", "copy": "files" },
+      { "volume": "auth-secrets", "copy": "files" }
+    ],
+    "generated": ["OPENCLAW_GATEWAY_TOKEN"],
+    "shown_once": { "OPENCLAW_GATEWAY_TOKEN": "Token for Gateway secret at the first visit" },
+    "needs": { "memory_mib": 2048, "gpu": "none" },
+    "paid_hosting": { "license": "MIT", "allowed": true, "read": "2026-12-20" },
+    "test": {
+      "service": "openclaw-gateway",
+      "port": 18789,
+      "reach": "http",
+      "path": "/startupz",
+      "statuses": [200],
+      "limit_seconds": 600
+    },
+    "pinned": "2026-12-20",
+    "last_test": { "result": "not-tested" }
+  }
+}

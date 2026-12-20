@@ -24,6 +24,7 @@
       { "volume": "data", "copy": "files" }
     ],
     "generated": ["WEAVIATE_API_KEY"],
+    "shown_once": { "WEAVIATE_API_KEY": "API key for apps that call it" },
     "paid_hosting": {"license": "BSD-3-Clause", "allowed": true, "note": "The code in the wl folder (enterprise features, off without a licence key) is under the separate Weaviate License.", "read": "2026-12-19"},
     "test": {
       "service": "weaviate",

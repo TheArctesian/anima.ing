@@ -5,13 +5,23 @@ use compose_rules::forms::{is_name, is_target};
 use super::{Config, Image, Unfit};
 use crate::{ANIMA_PORTS, entry::Protocol, example::is_secret_name};
 
+/// A credential variable of a shell, and the label that Hosting shows with its value one time
+/// after the install (task H288): a person types it to sign in.
+pub(super) type Credential = (&'static str, &'static str);
+const PASSWORD: &str = "Password to sign in";
 /// The shell images (Section 15.7 of the proposal) with their credential variables. The class
 /// comes from this fixed list, never from the data of the publisher.
-const SHELL: [(&str, &[&str]); 7] = [
-    ("code-server", &["PASSWORD"]),
-    ("openvscode-server", &["CONNECTION_TOKEN"]),
-    ("transmission", &["USER", "PASS"]),
-    ("webtop", &["PASSWORD"]),
+const SHELL: [(&str, &[Credential]); 7] = [
+    ("code-server", &[("PASSWORD", PASSWORD)]),
+    (
+        "openvscode-server",
+        &[("CONNECTION_TOKEN", "Token to sign in")],
+    ),
+    (
+        "transmission",
+        &[("USER", "User name to sign in"), ("PASS", PASSWORD)],
+    ),
+    ("webtop", &[("PASSWORD", PASSWORD)]),
     ("syncthing", &[]),
     ("openssh-server", &[]),
     ("rdesktop", &[]),
@@ -62,6 +72,8 @@ pub(super) struct Plan {
     /// The devices of the optional parts, which are off.
     pub devices: Vec<String>,
     pub shell: bool,
+    /// The credentials of a shell; none for an application.
+    pub credentials: &'static [Credential],
 }
 
 fn refusal(config: &Config) -> Option<Unfit> {
@@ -152,7 +164,7 @@ fn setting(name: &str, value: Value) -> Setting {
     }
 }
 
-fn settings(config: &Config, credential: &[&str]) -> Result<Vec<Setting>, Unfit> {
+fn settings(config: &Config, credential: &[Credential]) -> Result<Vec<Setting>, Unfit> {
     let mut found = vec![
         setting("PUID", Value::Fixed(NON_ROOT)),
         setting("PGID", Value::Fixed(NON_ROOT)),
@@ -163,7 +175,7 @@ fn settings(config: &Config, credential: &[&str]) -> Result<Vec<Setting>, Unfit>
         .iter()
         .filter(|var| !var.optional)
         .map(|var| (var.name.as_str(), var.value.as_str()));
-    let made = credential.iter().map(|name| (*name, ""));
+    let made = credential.iter().map(|(name, _)| (*name, ""));
     for (name, value) in required.chain(made) {
         if found.iter().any(|known| known.name == name) {
             continue;
@@ -173,7 +185,7 @@ fn settings(config: &Config, credential: &[&str]) -> Result<Vec<Setting>, Unfit>
         }
         let value = if name == "VERSION" {
             Value::Fixed("docker")
-        } else if is_secret_name(name) || credential.contains(&name) {
+        } else if is_secret_name(name) || credential.iter().any(|(own, _)| *own == name) {
             Value::Generated
         } else if value.is_empty() {
             return Err(Unfit::ValueNeeded);
@@ -291,5 +303,6 @@ pub(super) fn plan(image: &Image, taken: &[u16]) -> Result<Plan, Unfit> {
         ports,
         devices,
         shell: shell.is_some(),
+        credentials: credential,
     })
 }

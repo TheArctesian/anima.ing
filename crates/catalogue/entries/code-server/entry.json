@@ -49,6 +49,9 @@
     "generated": [
       "PASSWORD"
     ],
+    "shown_once": {
+      "PASSWORD": "Password to sign in"
+    },
     "test": {
       "service": "code-server",
       "port": 8443,

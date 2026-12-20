@@ -31,6 +31,7 @@
       { "volume": "notebook-data", "copy": "files" }
     ],
     "generated": ["OPEN_NOTEBOOK_ENCRYPTION_KEY", "OPEN_NOTEBOOK_PASSWORD", "SURREAL_PASSWORD"],
+    "shown_once": { "OPEN_NOTEBOOK_PASSWORD": "Password to sign in" },
     "needs": { "memory_mib": 4096, "gpu": "none" },
     "paid_hosting": {
       "license": "MIT",

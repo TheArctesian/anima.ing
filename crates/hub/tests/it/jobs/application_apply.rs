@@ -10,6 +10,7 @@ mod history_scope;
 mod hub_switch;
 mod progress;
 mod removal_replay;
+mod shown_once;
 mod watch;
 
 use anima_hub::{

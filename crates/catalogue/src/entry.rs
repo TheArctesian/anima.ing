@@ -70,6 +70,11 @@ pub struct Anima {
     /// (task H283). The install writes twice as many hexadecimal digits.
     #[serde(default)]
     pub generated_bytes: BTreeMap<String, u8>,
+    /// The generated variables that a person types, such as a sign-in password or an API key
+    /// that another application needs, each with a short label of what it is for. Hosting shows
+    /// their values one time after the install (OD-HOST-127, task H288); each is in `generated`.
+    #[serde(default)]
+    pub shown_once: BTreeMap<String, String>,
     /// What the application needs of a machine; absent when nobody read it (HOST-058).
     pub needs: Option<Needs>,
     /// Whether the licence of the upstream project allows paid hosting; absent when nobody
