@@ -1,0 +1,286 @@
+# Record: review of the contract text of step H330 a (the sign-in in front of a route)
+
+| Item | Value |
+| --- | --- |
+| Document | The read of the contract text of step H330 a of [hosting-route-sign-in.md](../../proposals/hosting-route-sign-in.md) (task H329, HOST-075, OD-HOST-49 B) by a reviewer separate from its writer, as CON-001 and item 7 of R-NEW-runtipidesigns ask. It adds no requirement (PLN-010). |
+| Version | 1 |
+| Date | 2026-12-20 |
+| Status | Review done. Verdict: ready for the ruling of the operator after the listed changes (Section 6). No blocker; four findings are important. The contract text is not changed. |
+| Reviewed at | Branch `hosted/runtipi-signin-contract` at `a0093a8ad`, read as `git diff origin/dev...HEAD` |
+| Scope | [h330-k1.graphql](../../../contracts/proposed/h330-k1.graphql), [h330-route-proxy.md](../../../contracts/proposed/h330-route-proxy.md), K2 row 1065 of [database.md](../../../contracts/database.md), the parts of [hub-domains.md](../../../contracts/hub-domains.md) (K3) and [conventions.md](../../../contracts/conventions.md) (K7) marked "proposed by R-NEW-runtipidesigns (H330 a)", and the account of the writer [h330a-contract-text.md](h330a-contract-text.md) with its differences D1 to D15. The text is read as a gate in front of applications on public addresses. |
+| Language | ASD-STE100 Simplified Technical English (STE) |
+
+## 1. Result in short
+
+- **The main flow is correct.** The cookie of the hub stays host-only on the hub origin, and the proxy removes each
+  cookie of the hub from each request (AC-D45). Only a grant of one use crosses to the route host, in the body of a
+  post with the `Origin` of the hub. The proxy makes the value of the route cookie, so no person can choose it. The
+  hub keeps only hashes. The ticket is bound to the browser session and spent in one statement. No API key, no
+  command-line token, no builder token and no MCP tool can get a ticket or a grant. HMD-062 stays: no part of the
+  text writes `last_used_at` of a browser token for a route request.
+- **No path passes the gate** in the order of Section 3 of the proxy text: each request reaches the application only
+  with a valid route cookie (OD-HOST-135 A).
+- **Four places do not hold as the text says** (F1 to F4): the list of names that served with no gate misses names,
+  so a worker that exists can survive; a browser with no Fetch Metadata lets a sibling read the application, not only
+  navigate to it; an older proxy keeps its last table, so withdrawals stop; and each request with a new cookie value
+  makes one query of the hub, with no limit.
+- **R-802 behind the gate** (item 4 of the ruling) holds for a browser with Fetch Metadata and a name with no worker.
+  F1 and F2 are the conditions that the text must add before the exception is safe as written.
+
+## 2. What was read and checked
+
+- The changed contracts and the account of the writer, all parts. The design, version 2, and its review
+  [h329-design-review.md](h329-design-review.md).
+- R-NEW-runtipidesigns on `origin/hosted/runtipi-decisions` at `702216bc7` (items 1, 4 and 7), and the rows
+  OD-HOST-134 to OD-HOST-138 of the plan on that branch.
+- R-802 and R-815 in [rulings.md](../../rulings.md); SEC-008 and NET-003 in
+  [design-spec.md](../../spec/design-spec.md); HMD-062 in [hosted-mode.md](../../proposals/hosted-mode.md); AC-D45
+  in Section 12.3 of [hosted-applications-stage-2.md](../../proposals/hosted-applications-stage-2.md).
+- The code that the text names or changes: `crates/route-proxy/src/head.rs`, `wire.rs`, `serve.rs`, `main.rs`;
+  `crates/hub/src/fleet/access/guard.rs` (`person_only`, `operator_only`), `identity.rs` (`is_person_in_browser`),
+  `guard/refused.rs`, `login/sign_out.rs`, `login/remote_sessions.rs`; `crates/hub/src/work/routes/names.rs`,
+  `model.rs` (`Route::waits`), `serving.rs`; `deploy/compose.yaml`.
+- **K1.** The SDL of `h330-k1.graphql` composes with `contracts/schema.graphql`: graphql-js 17.0.2,
+  `buildSchema` and `validateSchema` give no error. `ApplicationRoute.waitsFor` and `DateTime` exist.
+  `HostingRouteProposalInput.signIn` is nullable with a default, as `access` of the same input.
+- **K2.** After `git fetch origin`, the 1,301 remote branches were read: no branch holds a migration 1065 to 1079.
+  `origin/dev` holds 1060 to 1064. The range 1060–1079 belongs to `work/routes`, so 1065 is free and allowed. A
+  foreign key into `access.api_tokens` points into a lower range, which K2 allows (database.md, "Cross-domain
+  references"), and other tables do it already (migrations 1120, 1124, 1125). Outside this change: 1062, 1063 and
+  1064 exist on `dev` with no text in the row 1060–1079 of K2.
+- **The trigger of K2.** Tested on PostgreSQL 17.12 in a throwaway server: an `AFTER DELETE … REFERENCING OLD TABLE …
+  FOR EACH STATEMENT` trigger on `route_session` fires once for the cascade of one `DELETE` of `access.api_tokens`,
+  with each cascaded row in the transition table (two rows of one token: one firing with two rows; two tokens in one
+  statement: one firing with both rows). A `DELETE` that matches no row fires with an empty table, so the condition
+  must be on the rows, as K2 says. `logout` deletes the row of the token (`login/sign_out.rs`,
+  `store::delete_token`), and a new browser sign-in deletes the token that it replaces (`retire`), so the cascade is
+  the usual path.
+- Browser facts come from the standards, with the URL of each in the findings.
+
+## 3. Findings
+
+### F1 (important): the list of names that served with no gate misses names
+
+- **Finding.** Part 1 of OD-HOST-138 A (a name with no worker) is the one stop for a worker that a browser keeps from
+  before the gate. Such a worker reads the grant in the post of step 7, and a program on a different computer can then
+  redeem it with any `Origin`. Item 4 of the ruling makes the R-802 exception depend on these rules. The text writes
+  `open_name` only in `add` of a `web` route with `sign_in` false. Nothing writes the name when:
+  - task H114 sets `sign_in` to false on a gated route: the name then serves with no gate, the application can
+    register a worker, and a later change back to true finds no row;
+  - task H114 gives a route with no gate a new name (K3 "Ends" lists a change of name);
+  - the approval of a route request (H109) registers a route with no gate, if that path does not call `add` (K3 names
+    the approval apart from `add` for the refusal, but not for the write).
+
+  The migration writes the names of the `web` routes that exist when it runs. D5 says "No route serves before H112",
+  but H330 b needs H112, so H112 lands first: a route that serves after H112 and is removed before H330 b leaves no
+  row.
+- **Evidence.** K3, the bullet "A name with no worker"; K2 row 1065, `open_name`; D5 of
+  [h330a-contract-text.md](h330a-contract-text.md); plan rows H112 and H114 (Not started);
+  `crates/hub/src/work/routes/model.rs` (`Route::waits`: a route serves when it waits for nothing).
+  [Service Workers](https://w3c.github.io/ServiceWorker/) (a worker stays while its update check fails, and handles
+  each navigation of its scope).
+- **Change.** One rule in K3 and K2: each transaction that leaves a `web` route with `sign_in` false under a name
+  writes that name to `open_name` (`add`, the approval of a request, and H114 for a change to false and for a new
+  name). Put the table `open_name` and its write in the same commit as H112, or let migration 1065 also write each name
+  that the audit entries of route adds hold (`crates/hub/src/work/routes/graphql.rs` writes one entry for each change).
+  Add both to test 13.
+- **Serves.** Predictable (the rule must hold on each path, not only on one).
+
+### F2 (important): with no Fetch Metadata, a sibling can read the application, not only navigate to it
+
+- **Finding.** Section 6 of the proxy text lets each `GET` and `HEAD` with no `Sec-Fetch-Site` go on to the check of
+  the cookie. A browser with no Fetch Metadata (Chrome before 76, Firefox before 90, Safari before 16.4, which
+  includes each iPhone that cannot update past iOS 15) sends the `Strict` route cookie on each request that a
+  same-site page starts: also a `<script src>`, an `<img>` and a `<link rel=stylesheet>`. A script that the
+  application serves with data in it (some applications put their API key in a script that sets a global variable)
+  runs in the page of the sibling, and the sibling reads it: cross-site script inclusion. The residual of Section 6
+  names only a navigation to a deep path. Section 13 of the proxy text and item 4 of the ruling say that each request
+  that reaches the application comes "from no page of a sibling". For such a browser that is false, and the marked
+  entries of R-802 are the applications that ask for no sign-in at all.
+- **Evidence.** Proxy text Section 6, the row "Absent" and "The residual"; Section 13; R-NEW-runtipidesigns item 4.
+  [MDN, Sec-Fetch-Site](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Site)
+  (available in each browser since March 2023, and sent on each request to a potentially trustworthy URL);
+  [Lekies and others, The Unexpected Dangers of Dynamic JavaScript, USENIX Security 2015](https://www.usenix.org/conference/usenixsecurity15/technical-sessions/presentation/lekies)
+  (data read through a script inclusion).
+- **Change.** On a gated route, a request with no `Sec-Fetch-Site` goes only to the gate (the paths of Section 4, the
+  `303`, and `POST /.anima/sign-in` with its `Origin` check) and never to the application; a navigation gets a short
+  page "This browser is too old for the Anima sign-in." Only browsers older than the baseline then lose the route. If
+  the operator wants to keep such browsers, apply the rule at least to a route of a marked entry (the R-802
+  exception), and correct the residual to "a sibling can load each `GET` of the application with the cookie, and read
+  what a script gives". Add it to tests 8 and 11.
+- **Serves.** Predictable (the threat text must say what holds).
+
+### F3 (important): an older proxy keeps its last table, so withdrawals stop
+
+- **Finding.** D10: each member of the wire is `deny_unknown_fields`, so a proxy that does not know `sign_in`,
+  `route`, `hub_origin` or `sessions` refuses the whole table. The text takes this as fail closed for the gated name.
+  But `Proxy::refresh` returns at the error before it changes its names, and the loop only logs a warning. Such a
+  proxy keeps its last table for as long as the hub has a gated route: the removal of a different route, the loss of
+  the consent of a machine and a new certificate never reach it. R-815 item 2 asks the hub to withdraw serving when a
+  record becomes invalid. The hub and the proxy are two images (`anima-hub` and `anima-route-proxy` in
+  `deploy/compose.yaml`), so a person can rebuild one and not the other.
+- **Evidence.** `crates/route-proxy/src/serve.rs` (`refresh`), `main.rs` (the loop), `wire.rs` (`Table`, `Named`);
+  D10; the writer's open point "An older proxy"; R-815 item 2.
+- **Change.** Keep the request `Table` as it is: its answer leaves out each gated name and has no new member. A new
+  request of the proxy (for example `gated_table`) gets the gated names with `sign_in`, `route`, `hub_origin` and
+  `sessions`. An older proxy then serves no gated name and still gets each withdrawal. Add a test: an older proxy and a
+  hub with a gated route; a removed route stops serving.
+- **Serves.** Predictable (an old part must fail closed for the new name and stay correct for the others).
+
+### F4 (important): each request with a new cookie value makes one query of the hub
+
+- **Finding.** Section 9 keeps a `refused` for 1 second and gives the check "no limit of its own beyond the cache".
+  Any client on the internet can send requests to a public gated route, each with a new well-formed value of 43
+  characters. Each one opens a connection on the socket of `door.rs` (one request on each connection, K3) and runs a
+  query of `route_session`. On a hub that a person hosts, SEC-008 keeps the hub off the internet; this gives each
+  client on the internet a way to make the hub work at the rate of the client. The limit that broke applications in
+  Runtipi (runtipi/runtipi#2581, Section 10.3 of the design) counted the checks of valid sessions; a limit on refused
+  checks does not touch them.
+- **Evidence.** Proxy text Sections 3 (rule 6) and 9; K3, the wire; SEC-008.
+- **Change.** The proxy counts, for each client address (for IPv6, each `/64`), the checks that the hub refused.
+  Above 30 in one minute, it treats each route cookie of that address as not valid (Section 3, rules 7 and 8) with no
+  `Check`, until the minute ends. A check that the hub answers `ok` does not count. Add it to test 9.
+- **Serves.** Unix philosophy (the gate decides access; it must not also be a free path to the database of the hub).
+
+### F5 (minor): `ends_at` keeps the idle end of the browser session
+
+- **Finding.** `Redeem` sets `ends_at` to the first of 12 hours and `browser_session_end`, which includes
+  `last_used_at` plus `idle_seconds` of the browser token. On a hosted hub that is about 30 minutes after the sign-in,
+  because the person just used the hub. Thus each route session of a hosted hub ends 30 minutes after it starts, also
+  when the person uses the hub in that time; the idle count of the route session never acts; and the K1 text of
+  `endsAt` ("At most 12 hours") reads wrong. Also, the cost of OD-HOST-137 A with HMD-062 on a hosted hub is not
+  stated: a person who uses only the application lets the browser session idle out after 30 minutes, so the next
+  request needs the password again. The design says "once each day".
+- **Change.** `ends_at` is the first of 12 hours after now and the `expires_at` of the browser token. The idle end of
+  the browser session stays a live condition of `Check` (`browser_session_end` is `None`), as K3 says already. State
+  the cost on a hosted hub in the K1 text of `signIn` or in the form of task H330 e.
+
+### F6 (minor): any token may read the list of route sessions
+
+- **Finding.** `routeSessions` is open to "each token of the operator", API keys and MCP tools included. The list of
+  command-line sessions uses `person_only`, whose text says that personal data goes to the person's own clients and
+  not to a key made for a program (THR-149). A route session shows when the person opened which application, and the
+  ID of each browser session.
+- **Evidence.** K1 `routeSessions`; `crates/hub/src/fleet/access/login/remote_sessions.rs` (`list` uses
+  `person_only`); `guard.rs` (`person_only`).
+- **Change.** `person_only` on `routeSessions`, or a sentence in K1 that says why it is different.
+
+### F7 (minor): the key of the check cache, and a time-based end of consent
+
+- **Finding.** Section 9 does not say what the cache is keyed by. A cache keyed by `H(S)` alone passes a stolen
+  cookie of route A on route B for 15 seconds. K3 also says that the loss of the consent of the machine deletes the
+  route sessions "in the same transaction", but consent ends by time (`machine_consent_at` counts for 10 minutes,
+  migration 1063), with no transaction. The sessions then survive the gap and serve again when consent comes back,
+  because `Check` does not ask whether the route serves.
+- **Change.** The key of the cache is the name and `H(S)`. `Check` also refuses when the route waits for something
+  (`Route::waits`), or K3 says that a route session survives a gap of consent and drops "in the same transaction" for
+  that case.
+
+### F8 (minor): the redeem must spend the grant with one conditional statement
+
+- **Finding.** "In one transaction the hub finds the grant by its hash … marks it spent". In `READ COMMITTED`, two
+  redeems of one grant can each read `spent_at` as null and each write a route session. The ticket uses one
+  `DELETE … RETURNING`; the grant has no such rule.
+- **Change.** The redeem starts with `UPDATE … SET spent_at = $now WHERE hash = $1 AND spent_at IS NULL AND
+  expires_at > $now RETURNING …`, and writes the route session only when it returns a row. Add to test 1: two redeems
+  of one grant at the same time give one session.
+
+### F9 (minor): the reader of the head of an answer
+
+- **Finding.** Section 8 gives the limits of the head (16 KiB, 100 headers) but not how the proxy reads it. If it
+  finds lines only at CRLF and copies the head as it is, a bare LF, which a browser may take as the end of a line,
+  hides a `Set-Cookie` from the proxy. A nameless `Set-Cookie: =__Host-anima-route=…` has no name that starts with
+  `__host-anima`; rfc6265bis-22 refuses it, but an older browser can keep it and send it as
+  `__Host-anima-route=…`. The application can also send `Clear-Site-Data: "cookies"`, which removes the cookies of the
+  whole registered domain: on a hub on the same site, the cookie of the hub too.
+- **Evidence.** [RFC 9112, Section 2.2](https://www.rfc-editor.org/rfc/rfc9112#section-2.2) (a recipient may take a
+  bare LF as a line end);
+  [rfc6265bis-22, Section 5.7](https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-rfc6265bis) (the empty name
+  with a `__Host-` value);
+  [MDN, Clear-Site-Data](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Clear-Site-Data) (the
+  whole registered domain); `head.rs` (`header` refuses NUL, CR and LF in a value and a name that is not a token, and
+  `rewrite` writes the head again).
+- **Change.** Read the head of an answer with the rules of `head::header` (else `502`) and write it again, as
+  `head::rewrite` does for a request. Remove a `Set-Cookie` whose text before the first `;`, with leading `=` and
+  white space removed, starts with `__host-anima` or `anima_` with no case. Remove `Clear-Site-Data` when it holds
+  `"cookies"` or `"*"`.
+
+### F10 (minor): text that a builder can read in two ways
+
+- **Finding and change, one for each line.**
+  - K7, "Authentication transport", the bullet **Browser**, says that a cookie with no `Origin` is ignored. The new
+    row of `GET /routes/sign-in/go` reads it with no `Origin`. Add the exception to that bullet.
+  - K3 gives `spend_ticket(conn, ticket, browser, now)`: the browser token is an input, so a builder reads the cookie
+    first. K3 and K7 say that the ticket is spent before any other step. Change it to
+    `spend_ticket(conn, ticket, now) -> Option<(TokenId, RouteId)>`, then the compare with the cookie, then the grant.
+  - Steps 9 and 10 clear a cookie with `Max-Age=0`. A browser refuses a `__Host-` cookie with no `Secure` and no
+    `Path=/`, also to delete it. Give the header: `__Host-anima-route=; Path=/; Secure; HttpOnly; SameSite=Strict;
+    Max-Age=0`, and the same for the return cookie.
+  - The `200` of `/routes/sign-in/go`, its `410` and the `200` of `/.anima/sign-out` have no `Content-Type`. Give
+    `text/html; charset=utf-8` or `text/plain; charset=utf-8`, as the continue page has.
+  - Section 7.2 of the proxy text allows the bytes from U+0080 up in a return path. A request target is ASCII
+    ([RFC 9112, Section 3.2](https://www.rfc-editor.org/rfc/rfc9112#section-3.2)). Allow only the bytes 0x21 to 0x7E.
+
+### F11 (minor): two small hardenings of the flow
+
+- **Finding.** (a) Each site can start the flow. A top-level navigation to `<hub origin>/routes/sign-in?route=<id>`
+  in a browser with a session of the hub gives a route session with no click, because the page calls
+  `startRouteSignIn` at once. The attacker gets no cookie, but the browser then holds a route session that the person
+  did not ask for, which the residuals of F2 and F12 can use. (b) A sibling that opens the route with `window.open`
+  keeps a handle to the window of the application after the continue page (`postMessage`, the count of frames).
+- **Evidence.** Proxy text Section 5, steps 4 and 5; Section 6, the continue page.
+  [HTML, Cross-origin opener policies](https://html.spec.whatwg.org/multipage/browsers.html#cross-origin-opener-policies).
+- **Change.** (a) The operator chooses: the page shows the name of the route and one button "Open", or the text
+  states the residual. The cost of the button is one click at each sign-in. (b) The continue page gets
+  `Cross-Origin-Opener-Policy: same-origin`. It changes no answer of the application.
+
+### F12 (minor): two residuals to state
+
+- **Finding.** (a) A link that a different program opens (a mail or chat application) is a navigation with
+  `Sec-Fetch-Site: none`. It goes to its deep path with the cookie, as a bookmark does; Fetch Metadata cannot tell the
+  two apart. For a marked entry, a `GET` of the application that changes a state is then open to such a link.
+  (b) An answer of the application with its own `X-Frame-Options` or `frame-ancestors` that allows other origins
+  keeps it. Section 6, "The residual", says that a browser with no Fetch Metadata "still gets … `X-Frame-Options`";
+  that is not true for such an answer (if F2 is not taken).
+- **Evidence.** [Fetch Metadata, `Sec-Fetch-Site`](https://w3c.github.io/webappsec-fetch-metadata/) (`none` for a
+  navigation that the user starts); proxy text Sections 6 and 13.
+- **Change.** Add both to the residual of Section 6 and to Section 13 of the proxy text.
+
+## 4. The open points of the writer
+
+| Open point | View of the reviewer |
+| --- | --- |
+| The placeholder R-NEW-runtipidesigns | Agree with the writer. If PR #129 merges first, this branch takes that number before its own merge (PLN-021). |
+| The migration number 1065 | Free on each branch today (Section 2). F1 asks that `open_name` lands with H112, which can change the number of that part. |
+| The statement trigger on a cascade | Holds on PostgreSQL 17.12 (Section 2). Keep the test of H330 b. |
+| A failed read of the table keeps the last table | With F1, a gated name never served with no gate, so a stale table never serves it with no gate, and a stale table after a change to `sign_in` false keeps the gate (fail closed). What is left is the older proxy of F3. |
+| Audit only on `endRouteSession` | Add one entry at `startRouteSignIn`: it is a request of the person, with the client address and the route. `logout` and `revokeCommandLineSession` write entries already (`login/sign_out.rs`, `login/remote_sessions.rs`). The redeem needs none. |
+| Hosted hub, the return through the account site | Agree: task H330 f. |
+
+D12, a `200` for the sign-out in place of a `303`: agree. A `303` to `/` starts the flow again at once while the
+session of the hub lives. The next navigation still signs the browser in again with no click (F11 a), so the real end
+is the `logout` of the hub; the text "Signed out of this site." is true until that navigation. The other differences
+D1 to D11 and D13 to D15 are correct and need no change. D13 (each other value of `Sec-Fetch-Site` gets `403`) and D15
+(also `Sec-Fetch-Dest: serviceworker`) make the text stricter than the design.
+
+## 5. The questions of the task
+
+| No. | Question | Result |
+| --- | --- | --- |
+| 1 | Cookies | The `__Host-` rules, host-only scope, `SameSite=Strict` and `Path=/` are correct (rfc6265bis-22, Section 5.7, steps 21 and 22). A `Strict` cookie set on the answer to a cross-site top-level post is kept (step 18). The application cannot read the route cookie (`HttpOnly`, and the proxy removes it from each request), cannot overwrite it from a script (a non-HTTP API cannot replace an `HttpOnly` cookie, step 23), and cannot set it in an answer (Section 8, with F9). A sibling cannot toss it (no `Domain` with `__Host-`); a nameless or a second cookie only makes the "exactly one" rule refuse, which is a denial of service. No value that the hub did not make can become a session. The cookie of the hub never reaches an application (AC-D45; `names.rs`; `head.rs`). |
+| 2 | The ticket and the grant | One use each, bound to the browser session and the route (the grant also to the name), hashes at rest, the ticket spent first (F10), the grant only in a post body. The windows of 30 and 60 seconds and `until` use the clock of the hub only, and the cookie uses `Max-Age`, so the clock of the browser has no effect. The `Origin` of the post is the hub origin with `strict-origin` ([Fetch, "append a request `Origin` header"](https://fetch.spec.whatwg.org/#origin-header)). No login CSRF: a grant belongs to the operator of this hub. No session fixation: the proxy makes `S`. The return path stays on the route host (F10 for the bytes). The redeem needs F8. |
+| 3 | Siblings | With Fetch Metadata the rule is enough: a sibling gets the continue page for a top-level navigation and `403` for each other request; the `Strict` cookie then goes only with a navigation that the route host starts. Without it: F2. The WebSocket rule is correct (RFC 6455 Section 10.2: a browser always sends `Origin`). F11 b and F12 add small parts. |
+| 4 | Service workers | The application cannot register a worker through the gate: each request of a worker script gets the fixed script (rule 2 comes before each other rule, also for `/.anima/`). The fixed script cannot loop: it calls no `clients.claim()`, so a page that registered it is not controlled and is not loaded again. A worker that exists ends at its next update check, after it has handled that navigation; with `updateViaCache: 'all'` the browser can use its cache for up to 24 hours ([Service Workers](https://w3c.github.io/ServiceWorker/)). Thus the new name of part 1 is the stop, and F1 must hold. |
+| 5 | Session and sign-out | 12 hours: correct. HMD-062: kept. The end with the hub session: correct, through the cascade and the live `browser_session_end`; each open connection within 60 seconds. F5 for `ends_at`. Sign-out and the open points: Section 4. |
+| 6 | R-802, item 4 | No path passes the gate. The exception is safe as written only with F1 and F2. |
+| 7 | K1 and access | Composes (Section 2). `startRouteSignIn` only for `is_person_in_browser` (a browser token with no declared agent); `endRouteSession` `person_only` (login, browser, command-line; it also admits a request that declares an agent, which is acceptable because an end only removes access); both join `API_KEY_REFUSED_ROOTS`. No API key, builder token or agent can mint a ticket or a grant. F6 for `routeSessions`. |
+| 8 | Migration 1065 | Free on each of the 1,301 remote branches, and in the range of `work/routes` (Section 2). |
+
+## 6. Verdict
+
+Ready for the ruling of the operator after the listed changes. F1 to F4 change the text of K2 row 1065, K3 (the
+section on the sign-in and the wire) and Sections 6 and 9 of the proxy text, and must be in the text before the
+ruling. F5 to F12 are small and can be in the same revision.
+
+No finding goes to [security-findings.md](../../security-findings.md) before a ruling gives it a number. The reviewer
+approved nothing and changed no contract.
