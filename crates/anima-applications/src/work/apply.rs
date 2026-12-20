@@ -12,7 +12,9 @@ use sha2::{Digest, Sha256};
 
 use super::{Facts, free, managed};
 use crate::{
-    Apply, Command, FinalForm, Frame, Plan, Pulled, Refusal, final_form, forms::project_of,
+    Apply, Command, FinalForm, Frame, Plan, Pulled, Refusal,
+    final_form::{self, subnets},
+    forms::project_of,
     inventory::project_is_protected,
 };
 
@@ -89,6 +91,8 @@ pub struct Planned {
     pub holds_volumes: bool,
     /// The services of the file, whose containers the wait for health reads (HOST-033).
     pub services: Vec<String>,
+    /// The networks that got no subnet of the range (HOST-069): the program logs `subnet=none`.
+    pub without_subnet: usize,
 }
 
 pub(crate) fn sha256(bytes: &[u8]) -> String {
@@ -159,6 +163,12 @@ pub(crate) fn final_form_of(
     let project = project_of(&prepared.application);
     let binds = facts.paths.application(&prepared.application).binds();
     let own = facts.settings.limits.own(facts.machine);
+    let networks = subnets::networks_of(&prepared.checked.document);
+    let given = subnets::given(
+        &networks,
+        recorded_subnets(prepared, facts),
+        &facts.machine.networks_in_use,
+    );
     let frame = Frame {
         project: &project,
         binds: &binds,
@@ -166,8 +176,22 @@ pub(crate) fn final_form_of(
         open_to_network: facts.settings.open_to_network,
         digests,
         device_groups: &facts.machine.device_groups,
+        subnets: &given,
     };
-    final_form::formed(&prepared.checked, &frame)
+    let mut form = final_form::formed(&prepared.checked, &frame)?;
+    form.without_subnet = networks.len() - given.len();
+    Ok(form)
+}
+
+/// The subnets that the program recorded for the application (HOST-069).
+pub(crate) fn recorded_subnets<'a>(
+    prepared: &Prepared,
+    facts: &Facts<'a>,
+) -> &'a [subnets::Subnet] {
+    facts
+        .records
+        .installed(&prepared.application)
+        .map_or(&[], |installed| installed.subnets.as_slice())
 }
 
 /// The check of the two files of `application_apply` (Sections 6.4.4 and 6.4.6).

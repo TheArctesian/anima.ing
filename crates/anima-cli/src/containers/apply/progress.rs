@@ -8,7 +8,8 @@ use crate::{
 };
 
 use super::super::documents::{
-    ApplicationApplies, ApplicationApplyLog, application_applies, application_apply_log,
+    ApplicationApplies, ApplicationApplyLog, CancelApplicationApply, application_applies,
+    application_apply_log, cancel_application_apply,
 };
 
 #[derive(Debug, clap::Args, Deserialize, JsonSchema)]
@@ -45,6 +46,12 @@ pub enum ApplyRead {
 
 #[derive(Debug, clap::Args)]
 pub struct Log {
+    /// Apply ID printed when the apply was queued.
+    id: String,
+}
+
+#[derive(Debug, clap::Args)]
+pub struct Cancel {
     /// Apply ID printed when the apply was queued.
     id: String,
 }
@@ -91,16 +98,68 @@ impl Applies {
 }
 
 fn device_table(list: &Vec<application_applies::ApplicationAppliesApplicationApplies>) -> Table {
-    let mut table = Table::new(vec!["APPLY", "APPLICATION", "STATE", "REASON"]);
+    let mut table = Table::new(vec!["APPLY", "APPLICATION", "STATE", "STEP", "REASON"]);
     for apply in list {
         table.row(vec![
             apply.id.as_str().into(),
             apply.application_id.as_str().into(),
             apply.state.as_str().into(),
+            apply.step.as_deref().unwrap_or("").into(),
             apply.reason.as_deref().unwrap_or("").into(),
         ]);
     }
     table
+}
+
+impl Cancel {
+    /// Cancel an apply that waits or pulls: the machine changes nothing (K10 Section 6.4.6,
+    /// HOST-070). A login only: the hub refuses an API key (D-23).
+    ///
+    /// # Errors
+    /// Missing apply, a refused cancel, or a refusal from the hub.
+    pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        let answer = invocation
+            .hub()?
+            .run::<CancelApplicationApply>(cancel_application_apply::Variables { id: self.id })
+            .await?
+            .cancel_application_apply
+            .ok_or_else(|| Failure::NotFound {
+                message: "No Compose apply has that ID.".to_owned(),
+                hint: None,
+            })?;
+        if let Some(refusal) = &answer.refusal {
+            return Err(Failure::Conflict {
+                message: refused(refusal).to_owned(),
+            });
+        }
+        invocation.output.data(&answer.apply, |apply| {
+            let mut table = Table::record();
+            table.pair("Apply ID", apply.id.as_str());
+            table.pair("State", apply.state.as_str());
+            table.pair("Cancel", cancel_word(apply.cancel.as_ref()));
+            table
+        })
+    }
+}
+
+fn refused(refusal: &cancel_application_apply::ApplicationApplyCancelRefusal) -> &'static str {
+    use cancel_application_apply::ApplicationApplyCancelRefusal as Refusal;
+    match refusal {
+        Refusal::PROJECT_STOPPED => "Not cancelled: the new version is already starting.",
+        Refusal::ENDED | Refusal::Other(_) => "Not cancelled: the apply has ended or is stopping.",
+    }
+}
+
+fn cancel_word(
+    cancel: Option<&cancel_application_apply::ApplicationApplyCancelState>,
+) -> &'static str {
+    use cancel_application_apply::ApplicationApplyCancelState as State;
+    match cancel {
+        Some(State::CANCELLED) => "cancelled; nothing changed",
+        Some(State::ASKED) => "asked; the machine stops it before the start",
+        Some(State::REFUSED) => "too late; the new version is starting",
+        Some(State::Other(_)) | None => "",
+    }
 }
 
 impl Log {

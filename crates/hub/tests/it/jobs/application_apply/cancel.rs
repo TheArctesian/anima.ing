@@ -1,0 +1,164 @@
+//! HOST-070, K10 Section 6.4.6: the cancel of an apply that waits or pulls, and its refusal once
+//! the machine began the stop of the project.
+use super::{
+    COMPOSE, ENVIRONMENT, PVE_01, PgPool, StatusCode, Value, Work, final_report, hosting, json,
+    report_of,
+};
+
+const CANCEL: &str = "mutation($id:ID!) { cancelApplicationApply(id:$id) {
+    apply { state reason step cancellable cancel queuedAt } refusal } }";
+
+async fn queued(work: &Work) -> Value {
+    let queued = work
+        .daemons
+        .operate(
+            "mutation($input: ApplicationApplyInput!) { queueApplicationApply(input:$input) { id cancellable step } }",
+            json!({"input":{"deviceId":PVE_01,"composeFile":COMPOSE,"environmentFile":ENVIRONMENT}}),
+        )
+        .await;
+    let apply = &queued["data"]["queueApplicationApply"];
+    assert_eq!(apply["cancellable"], true, "{queued}");
+    assert_eq!(apply["step"], Value::Null, "{queued}");
+    apply["id"].clone()
+}
+
+async fn cancel(work: &Work, id: &Value) -> Value {
+    let answer = work.daemons.operate(CANCEL, json!({"id":id})).await;
+    answer["data"]["cancelApplicationApply"].clone()
+}
+
+/// The answer to a report that holds `steps` in its log.
+async fn reported(work: &Work, daemon: &str, item: &Value, (state, steps): (&str, &str)) -> Value {
+    let mut report = report_of(item, state);
+    if !steps.is_empty() {
+        report["log"] = json!({"from":0,"text":steps});
+    }
+    let (status, answer) = work.report(daemon, &report).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    answer
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn host_070_an_apply_that_waits_ends_cancelled_at_once_and_a_second_cancel_is_refused(
+    pool: PgPool,
+) {
+    let work = Work::new(&pool).await;
+    let id = queued(&work).await;
+    let cancelled = cancel(&work, &id).await;
+    assert_eq!(cancelled["refusal"], Value::Null, "{cancelled}");
+    assert_eq!(cancelled["apply"]["state"], "stopped");
+    assert_eq!(cancelled["apply"]["reason"], "cancelled");
+    assert_eq!(cancelled["apply"]["cancel"], "CANCELLED");
+    assert_eq!(cancelled["apply"]["cancellable"], false);
+    assert!(cancelled["apply"]["queuedAt"].is_string());
+    let again = cancel(&work, &id).await;
+    assert_eq!(again["refusal"], "ENDED", "{again}");
+    let daemon = work.daemons.token_for(PVE_01).await;
+    let claim = work.claim(&daemon, &hosting(PVE_01, &json!([]))).await;
+    assert_eq!(
+        claim.0,
+        StatusCode::NO_CONTENT,
+        "a cancelled apply is not claimed"
+    );
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn host_070_a_held_apply_gets_the_stop_and_ends_cancelled_from_its_report(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let daemon = work.daemons.token_for(PVE_01).await;
+    let id = queued(&work).await;
+    let (status, item) = work.claim(&daemon, &hosting(PVE_01, &json!([]))).await;
+    assert_eq!(status, StatusCode::OK);
+    let steps = "application_apply step=fetch_files\napplication_apply step=stage\n";
+    reported(&work, &daemon, &item, ("preparing", steps)).await;
+    let asked = cancel(&work, &id).await;
+    assert_eq!(asked["refusal"], Value::Null, "{asked}");
+    assert_eq!(asked["apply"]["cancel"], "ASKED");
+    assert_eq!(asked["apply"]["step"], "stage");
+    assert_eq!(asked["apply"]["cancellable"], false);
+    let answer = reported(&work, &daemon, &item, ("preparing", "")).await;
+    assert_eq!(answer["stop"], json!({"reason":"operator"}), "{answer}");
+    let mut stopped = final_report(&item, "stopped");
+    stopped["result"]["cause"] = json!("cancelled");
+    assert_eq!(work.report(&daemon, &stopped).await.0, StatusCode::OK);
+    let status = work
+        .daemons
+        .operate(
+            "query($id:ID!) { applicationApply(id:$id) { state reason cancel } }",
+            json!({"id":id}),
+        )
+        .await;
+    assert_eq!(
+        status["data"]["applicationApply"],
+        json!({"state":"stopped","reason":"cancelled","cancel":"CANCELLED"}),
+        "{status}"
+    );
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn host_070_once_the_project_stops_a_cancel_is_refused_and_changes_nothing(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let daemon = work.daemons.token_for(PVE_01).await;
+    let id = queued(&work).await;
+    let (_, item) = work.claim(&daemon, &hosting(PVE_01, &json!([]))).await;
+    let first = "application_apply step=fetch_files\n";
+    reported(&work, &daemon, &item, ("preparing", first)).await;
+    let mut running = report_of(&item, "running");
+    running["log"] = json!({"from":first.len(),
+        "text":"application_apply step=pull_and_start\napplication_apply step=start\n"});
+    let (status, answer) = work.report(&daemon, &running).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let refused = cancel(&work, &id).await;
+    assert_eq!(refused["refusal"], "PROJECT_STOPPED", "{refused}");
+    assert_eq!(refused["apply"]["state"], "running");
+    assert_eq!(refused["apply"]["step"], "start");
+    assert_eq!(refused["apply"]["cancel"], Value::Null);
+    let answer = reported(&work, &daemon, &item, ("running", "")).await;
+    assert_eq!(answer["stop"], Value::Null, "{answer}");
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn host_070_an_api_key_cannot_cancel_an_apply(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let id = queued(&work).await;
+    let key = work
+        .daemons
+        .operate(
+            "mutation($input:ApiKeyInput!) { createApiKey(input:$input) { secret } }",
+            json!({"input":{"name":"apply-write","scope":"WRITE","madeFor":"USER",
+            "expiresAt":work.now() + chrono::TimeDelta::days(14)}}),
+        )
+        .await;
+    let bearer = key["data"]["createApiKey"]["secret"].as_str().unwrap();
+    let answer = work
+        .daemons
+        .graphql(Some(bearer), CANCEL, json!({"id":id}))
+        .await;
+    assert_eq!(
+        answer["errors"][0]["extensions"]["code"], "FORBIDDEN",
+        "{answer}"
+    );
+    let status = work
+        .daemons
+        .operate(
+            "query($id:ID!) { applicationApply(id:$id) { state } }",
+            json!({"id":id}),
+        )
+        .await;
+    assert_eq!(
+        status["data"]["applicationApply"]["state"], "queued",
+        "{status}"
+    );
+}

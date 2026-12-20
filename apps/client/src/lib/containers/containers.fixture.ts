@@ -85,7 +85,10 @@ export const UPDATES: readonly ImageUpdate[] = [
   update('c'.repeat(64), 'recorder', { state: 'NOT_KNOWN', reason: 'NO_LOCAL_DIGEST' }),
 ];
 
-export const QUEUED: ApplyStatus = { id: 'apply-1', applicationId: 'application-1', deviceId: 'm-nas', state: 'queued', reason: null, health: null };
+/** HOST-070, HOST-071: what the hub gives of an apply before its first step, with no cancel asked. */
+export const APPLY_PROGRESS = { queuedAt: '2026-12-20T10:00:00Z', step: null, cancellable: false, cancel: null } as const satisfies Pick<ApplyStatus, 'queuedAt' | 'step' | 'cancellable' | 'cancel'>;
+
+export const QUEUED: ApplyStatus = { id: 'apply-1', applicationId: 'application-1', deviceId: 'm-nas', state: 'queued', reason: null, health: null, ...APPLY_PROGRESS };
 
 export interface FakeCalls extends ContainerCalls, CatalogueCalls {
   readonly detailsAsked: string[];

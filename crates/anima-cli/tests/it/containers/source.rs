@@ -21,6 +21,20 @@ fn request() -> Value {
             "deviceId": DEVICE, "state": "QUEUED", "reason": null, "health": null })
 }
 
+/// The read of an apply also gives its time, its last step and its cancel (H322, H323).
+fn status() -> Value {
+    let mut row = request();
+    for (field, value) in [
+        ("queuedAt", json!("2026-12-04T10:00:00Z")),
+        ("step", Value::Null),
+        ("cancellable", json!(true)),
+        ("cancel", Value::Null),
+    ] {
+        row[field] = value;
+    }
+    row
+}
+
 fn source(follow: &str) -> Value {
     json!({ "applicationId": APPLICATION, "repository": REPOSITORY, "path": "deploy/compose.yaml",
             "branch": "main", "commit": APPLIED, "follow": follow, "pending": WAITING,
@@ -146,7 +160,7 @@ async fn host_039_the_source_tool_reads_names_and_commits_and_no_tool_changes_a_
 async fn h85_cli_and_mcp_follow_only_the_requested_apply_id() {
     const APPLY: &str = "0190a000-0000-7000-8008-000000000001";
     let hub = hub().await;
-    let receipt = request();
+    let receipt = status();
     let mut wrong = receipt.clone();
     wrong["id"] = json!("0190a000-0000-7000-8008-000000000099");
     hub.answer(

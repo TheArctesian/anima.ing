@@ -1,3 +1,5 @@
 query ApplicationApplyStatus($id: ID!) {
-  applicationApply(id: $id) { id applicationId deviceId state reason health }
+  applicationApply(id: $id) {
+    id applicationId deviceId state reason health queuedAt step cancellable cancel
+  }
 }

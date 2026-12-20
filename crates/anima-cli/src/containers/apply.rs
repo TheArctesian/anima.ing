@@ -43,6 +43,8 @@ pub enum Command {
     Applies(progress::Applies),
     /// Show the step lines of a managed Compose apply (needs a login).
     ApplyLog(progress::Log),
+    /// Cancel an apply that waits or pulls; the machine changes nothing (needs a login).
+    Cancel(progress::Cancel),
     /// Roll back a verified installation to its kept images. Volumes keep their current data.
     Back(back::Back),
     /// Show the state and health of a way back of an application.
@@ -85,6 +87,7 @@ impl Command {
             Self::ApplyTargets => targets(invocation).await,
             Self::Applies(args) => args.run(invocation).await,
             Self::ApplyLog(args) => args.run(invocation).await,
+            Self::Cancel(args) => args.run(invocation).await,
             Self::Back(args) => args.run(invocation).await,
             Self::BackStatus(args) => args.run(invocation).await,
             Self::ApplySource(args) => args.run(invocation).await,

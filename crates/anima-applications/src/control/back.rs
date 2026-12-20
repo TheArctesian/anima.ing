@@ -18,7 +18,7 @@ use crate::{
 };
 
 use super::{
-    apply::{health, observe, open_application, records},
+    apply::{health, networks, observe, open_application, records},
     failed, refused, start_failed, wire,
 };
 
@@ -104,8 +104,10 @@ fn planned(
     let paths = ready.paths();
     let project = project_of(application);
     let observed = || -> Result<(Machine, Records, Inventory), Fault> {
+        let mut machine = observe::machine(paths, deadline)?;
+        machine.networks_in_use = networks::in_use(executor.store(), paths, application, deadline)?;
         Ok((
-            observe::machine(paths, deadline)?,
+            machine,
             records::read(executor.store(), paths, application)?,
             observe::inventory(paths, &project, deadline)?,
         ))

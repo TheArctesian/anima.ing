@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { APPLY_PROGRESS } from '$lib/containers/containers.fixture';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import { fakeHosting } from '../hosting.fixture';
 import ComposeApply from './ComposeApply.svelte';
@@ -34,7 +35,7 @@ function choose(field: HTMLSelectElement, value: string): void {
 }
 
 it('queues from a repository by its path and branch, warns before Auto, and keeps a commit pinned', async () => {
-  const queueFromRepository = vi.fn(async () => ({ ok: true as const, value: { id: 'apply-2', applicationId: 'app-2', deviceId: 'm-pop', state: 'queued', reason: null, health: null } }));
+  const queueFromRepository = vi.fn(async () => ({ ok: true as const, value: { id: 'apply-2', applicationId: 'app-2', deviceId: 'm-pop', state: 'queued', reason: null, health: null, ...APPLY_PROGRESS } }));
   const queue = vi.fn();
   const calls = { ...fakeHosting().apply, queue, queueFromRepository };
   mounted = mount(ComposeApply, { target: document.body, props: { calls, onlyId: 'm-pop', preferredId: 'm-pop', onApplied: vi.fn() } });
@@ -76,7 +77,7 @@ it('H86 reads an exact branch and freezes only the selected commit for the exist
     .mockResolvedValueOnce({ ok: true, value: { rows: [{ name: 'main', sha, protected: true, default: true }], next: null, read: { ...read, stale: true } } })
     .mockResolvedValueOnce({ ok: true, value: { rows: [{ name: 'main', sha, protected: true, default: true }], next: null, read } });
   const queueFromRepository = vi.fn(async () => ({
-    ok: true as const, value: { id: 'apply-86', applicationId: 'app-86', deviceId: 'm-pop', state: 'queued', reason: null, health: null },
+    ok: true as const, value: { id: 'apply-86', applicationId: 'app-86', deviceId: 'm-pop', state: 'queued', reason: null, health: null, ...APPLY_PROGRESS },
   }));
   const calls = { ...fakeHosting().apply, queueFromRepository, sourceBranches };
   mounted = mount(ComposeApply, { target: document.body, props: { calls, onlyId: 'm-pop', preferredId: 'm-pop', onApplied: vi.fn() } });

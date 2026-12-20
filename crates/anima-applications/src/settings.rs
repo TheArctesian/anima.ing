@@ -142,6 +142,10 @@ pub struct Machine {
     /// Each graphics device of [`compose_rules::GRAPHICS_DEVICES`] with the group of one of its
     /// files, other than the group root (K10 Section 6.4.4, version 0.11).
     pub device_groups: Vec<(&'static str, u32)>,
+    /// What a new subnet of a project must not overlap (K10 Section 6.4.4, HOST-069): the
+    /// addresses and the routes of the machine, the networks of the engine and the subnets that
+    /// the program recorded for the other applications. Empty until the plan of a start reads it.
+    pub networks_in_use: Vec<crate::final_form::subnets::Block>,
 }
 
 /// The limits of one service, each with a value.

@@ -20,6 +20,7 @@ fn own() -> OwnLimits {
         processors: 4,
         free_disk_bytes: 0,
         device_groups: Vec::new(),
+        networks_in_use: Vec::new(),
     })
 }
 
@@ -38,6 +39,7 @@ fn text_of(file: &str, own: &OwnLimits, open: bool) -> Result<String, Refusal> {
         open_to_network: open,
         digests: &digests,
         device_groups: &[],
+        subnets: &[],
     };
     formed(&checked, &frame).map(|form| form.text)
 }
@@ -78,6 +80,7 @@ fn k10_6_4_4_the_final_form_names_the_project_and_each_image_by_the_digest_of_it
         open_to_network: false,
         digests: &digests,
         device_groups: &[],
+        subnets: &[],
     };
     let text = formed(&checked, &frame).expect("a final form").text;
     assert!(text.contains(&format!(
@@ -205,6 +208,7 @@ fn k10_6_4_5_a_bind_mount_is_the_real_path_of_its_folder_below_binds() {
         open_to_network: false,
         digests: &digests,
         device_groups: &[],
+        subnets: &[],
     };
     let form = formed(&checked, &frame).expect("a final form");
     assert_eq!(form.binds, ["config"]);

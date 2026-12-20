@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { container } from '$lib/containers/containers.fixture';
+import { APPLY_PROGRESS, container } from '$lib/containers/containers.fixture';
 import type { Container } from '$lib/containers/api';
 import inventory from '../../../../../crates/anima-cli/tests/it/containers/applications.json';
 import { flushSync, mount, unmount } from 'svelte';
@@ -260,24 +260,24 @@ it('H78 opens the managed selection without taking unrelated members of the same
 });
 
 it('HSE-025: a queued install is a row at the top of its machine group until the machine reports the application', async () => {
-  vi.useFakeTimers();
-  const base = { id: 'apply-1', deviceId: 'm-nas', applicationId: 'app-1', reason: null, health: 'healthy' };
+  vi.useFakeTimers({ now: Date.parse(APPLY_PROGRESS.queuedAt) });
+  const base = { id: 'apply-1', deviceId: 'm-nas', applicationId: 'app-1', reason: null, health: 'healthy', ...APPLY_PROGRESS };
   const statuses = [{ ...base, id: 'other-apply', state: 'done' }, { ...base, state: 'running' }, { ...base, state: 'done' }];
   const status = vi.fn(async () => ({ ok: true as const, value: statuses.shift() ?? null }));
   const hosting: FakeHosting = { ...calls, apply: { ...calls.apply, status } };
   const store = await open(hosting);
-  store.follow({ id: 'apply-1', deviceId: 'm-nas', applicationId: 'app-1', state: 'queued', reason: null, health: null }, 'tracks');
+  store.follow({ id: 'apply-1', deviceId: 'm-nas', applicationId: 'app-1', state: 'queued', reason: null, health: null, ...APPLY_PROGRESS }, 'tracks');
   flushSync();
-  expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Waiting…', 'Log']);
+  expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Waiting… 0 s', 'Log']);
   await vi.advanceTimersByTimeAsync(2500);
   flushSync();
-  expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Waiting…', 'Log']);
+  expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Waiting… 2 s', 'Log']);
   await vi.advanceTimersByTimeAsync(2500);
   flushSync();
-  expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Pulling…', 'Log']);
+  expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Pulling… 5 s', 'Log']);
   await vi.advanceTimersByTimeAsync(2500);
   flushSync();
-  expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Starting…', 'Log']);
+  expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Starting… 7 s', 'Log']);
   expect(hosting.containersAsked.filter((id) => id === 'm-nas')).toHaveLength(2);
   store.dismiss('apply-1');
   flushSync();
@@ -285,11 +285,11 @@ it('HSE-025: a queued install is a row at the top of its machine group until the
 });
 
 it('R-825: an install that the hub holds is a row after a reload, and Log shows its step lines', async () => {
-  vi.useFakeTimers();
-  const running = { id: 'apply-9', deviceId: 'm-pop', applicationId: 'abcdef12-0000', state: 'running', reason: null, health: null };
+  vi.useFakeTimers({ now: Date.parse('2026-12-20T10:01:05Z') });
+  const running = { id: 'apply-9', deviceId: 'm-pop', applicationId: 'abcdef12-0000', state: 'running', reason: null, health: null, ...APPLY_PROGRESS, step: 'pull_and_start' };
   const hosting: FakeHosting = { ...calls, apply: { ...calls.apply, applies: (id) => Promise.resolve({ ok: true, value: id === 'm-pop' ? [running] : [] }), status: () => Promise.resolve({ ok: true, value: running }) } };
   const store = await open(hosting);
-  expect(text('tr.install > *').filter(Boolean)).toEqual(['Install abcdef12 Install from Anima', 'Pulling…', 'Log']);
+  expect(text('tr.install > *').filter(Boolean)).toEqual(['Install abcdef12 Install from Anima', 'Pulling… 1 min 5 s', 'Log']);
   await store.toggleLog('apply-9');
   flushSync();
   expect(document.querySelector('tr.install-log pre')?.textContent).toBe('application_apply step=fetch_files\napplication_apply step=stage\n');

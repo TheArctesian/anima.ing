@@ -6,6 +6,7 @@ use serde::de::DeserializeOwned;
 use crate::{
     Folders, Installed, Paths, Pulled, Records,
     execution::{Fault, files::Store, version},
+    final_form::subnets::{self, Subnet},
     forms::is_digest,
     inventory::digest_of,
     work::apply::MAX_PULLED_BYTES,
@@ -29,6 +30,7 @@ pub(in crate::control) fn read(
         return Err(invalid());
     }
 
+    let subnets = subnets(store, &folders)?;
     let current = current.unwrap_or_default();
     let applications = (has_files || !pulled.is_empty())
         .then_some(Installed {
@@ -37,6 +39,7 @@ pub(in crate::control) fn read(
             current,
             kept,
             pulled,
+            subnets,
         })
         .into_iter()
         .collect();
@@ -54,6 +57,19 @@ pub(in crate::control) fn committed(
     let current = complete_version(store, &folders.current())?.ok_or(Fault::VersionUnconfirmed)?;
     version::require_settled(store, folders)?;
     Ok(Some(current))
+}
+
+/// The record of the subnets of one application (HOST-069); none before its first apply.
+pub(in crate::control) fn subnets(
+    store: &Store<'_>,
+    folders: &Folders,
+) -> Result<Vec<Subnet>, Fault> {
+    let path = folders.subnets();
+    if !store.has_private_file(&path)? {
+        return Ok(Vec::new());
+    }
+    let bytes = store.read_small_file(&path, 8 * 1024)?;
+    subnets::recorded(&bytes).ok_or_else(invalid)
 }
 
 fn get<T: DeserializeOwned>(store: &Store<'_>, path: &str, limit: u64) -> Result<Option<T>, Fault> {

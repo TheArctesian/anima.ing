@@ -46,6 +46,7 @@ static MACHINE: Machine = Machine {
     processors: 4,
     free_disk_bytes: 100 << 30,
     device_groups: Vec::new(),
+    networks_in_use: Vec::new(),
 };
 
 impl World {
@@ -83,6 +84,7 @@ impl World {
                     current: Vec::new(),
                     kept: None,
                     pulled: Vec::new(),
+                    subnets: Vec::new(),
                 }],
             },
         }

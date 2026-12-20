@@ -1454,9 +1454,9 @@ The order is hub API, `anima` command, MCP tool, client (CMD-030). A task is bui
 | H318 | The tool of HOST-067 that proposes new pinned versions, one change for each entry, with the hold list and its test. | H314 | Not started | — |
 | H319 | The skip of one update of HOST-056 (R-658): a hub record (K2), a mutation and a query (K1), `anima containers skip` and `anima containers unskip`, the MCP tool, and Hosting. | H8, H13 | In progress (claim `docs/claims/h319.md`). | — |
 | H320 | The notes of HOST-057 and the change of the recipe of HOST-068 before an update of a catalogue entry. | H316, H317 | Not started | — |
-| H321 | A subnet for each project from a range that the applications program keeps (HOST-069, K10). | — | In progress (claim `docs/claims/h321.md`). | — |
-| H322 | The cancel of an apply (HOST-070, K10 and K1), with `anima containers cancel` and Hosting. | H19 | In progress (claim `docs/claims/h322.md`). | — |
-| H323 | The line of the current step and the time of an apply (HOST-071). | H20 | In progress (claim `docs/claims/h323.md`). | — |
+| H321 | A subnet for each project from a range that the applications program keeps (HOST-069, K10). | — | Built (2026-12-20), not tested on a machine; K10 text waits for its review (HT-NEW-applycontrol). | — |
+| H322 | The cancel of an apply (HOST-070, K10 and K1), with `anima containers cancel` and Hosting. | H19 | Built (2026-12-20), not tested on a machine; K10 text waits for its review (HT-NEW-applycontrol). | — |
+| H323 | The line of the current step and the time of an apply (HOST-071). | H20 | Built (2026-12-20), not tested on a machine; K10 text waits for its review (HT-NEW-applycontrol). | — |
 | H324 | The member `sign_in` of HOST-072 in each entry, and its line on the entry page. | H288 | In progress (claim `docs/claims/h324.md`). | — |
 | H325 | The two static checks of HOST-073. | H36 | In progress (claim `docs/claims/h325.md`). | — |
 | H326 | The design of the places of storage of HOST-074: the setting at the machine, the override of a named volume, and the text of K10, read by a reviewer separate from its writer. | H75 | In progress (claim `docs/claims/h326.md`). | — |

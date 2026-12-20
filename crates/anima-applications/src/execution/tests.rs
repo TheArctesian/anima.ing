@@ -182,3 +182,28 @@ fn replacing_the_engine_socket_with_a_symlink_refuses_a_pending_plan() {
     );
     assert!(!local.exists());
 }
+
+#[test]
+fn host_070_a_cancelled_pull_ends_its_command_and_what_it_started() {
+    let (_directory, paths, _listener) = fixture();
+    let root = Path::new(&paths.root);
+    let marker = root.join("late");
+    let pull = command(
+        &paths,
+        r#"( "$2" 0.4; printf late > "$1" ) & wait"#,
+        &[marker.to_str().unwrap(), &executable("sleep")],
+    );
+    let started = Instant::now();
+    let going_on = || started.elapsed() < Duration::from_millis(100);
+    let tail = process::Tail::default();
+    let result = process::capture_kept(
+        &paths,
+        &pull,
+        (Instant::now() + Duration::from_secs(5), 1024),
+        (&tail, &going_on),
+    );
+    assert_eq!(result, Err(Fault::CommandFailed));
+    assert!(started.elapsed() < Duration::from_millis(350));
+    thread::sleep(Duration::from_millis(500));
+    assert!(!marker.exists());
+}

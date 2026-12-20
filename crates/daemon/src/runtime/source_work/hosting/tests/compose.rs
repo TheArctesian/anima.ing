@@ -202,6 +202,8 @@ async fn one(
         Command::ItemWithConfigurationV1 { .. } => {
             panic!("an older owner received a new work command")
         }
+        // An owner of version 0.12 knows no cancel: it closes the probe (K10 Section 6.4.6).
+        Command::ProbeCancelV1 => (),
         Command::PublicPorts => {
             write_reply(&mut stream, &Reply::PublicPorts { ports: Vec::new() }).await;
         }

@@ -92,14 +92,14 @@ const INSTALL = graphql(`
     installCatalogueEntry(entryId: $entryId, deviceId: $deviceId, digest: $digest) {
       refusal
       reason
-      apply { id applicationId deviceId state reason health }
+      apply { id applicationId deviceId state reason health queuedAt step cancellable cancel }
     }
   }
 `);
 
 const APPLY = graphql(`
   query CatalogueInstallApply($id: ID!) {
-    applicationApply(id: $id) { id applicationId deviceId state reason health }
+    applicationApply(id: $id) { id applicationId deviceId state reason health queuedAt step cancellable cancel }
   }
 `);
 

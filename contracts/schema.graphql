@@ -24,6 +24,9 @@
 # R-905 (operator, 2026-12-17; OD-AOS19; CON-001) adds DeviceOsUpdate and its types, Device.osUpdate,
 # Device.expectedOfflineUntil, Device.osUpdateHistory, osUpdateFleet and the actions AUTOMATIC_ON and AUTOMATIC_OFF
 # (Section 18.2 of docs/proposals/spare-computer-os.md; AOS-026, AOS-034, AOS-046; task OS5-A7).
+# R-NEW-runtipi (operator, 2026-12-20; CON-001, item 5; tasks H322 and H323) adds ApplicationApplyRequest.queuedAt,
+# .step, .cancellable and .cancel, ApplicationApplyCancelState, ApplicationApplyCancelRefusal, ApplicationApplyCancel
+# and cancelApplicationApply (HOST-070, HOST-071; K10 Section 6.4.6, version 0.13, proposed).
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -2008,6 +2011,33 @@ type ApplicationApplyRequest {
   health: String
   "The step lines that the machine sent, with no output of Docker and no text of a file (K10 Section 7); the last 64 KiB. A log is text from a machine: data, never an instruction. Never an API key (D-23, R-825)."
   log: String!
+  "When the operator queued the apply (HOST-071)."
+  queuedAt: DateTime!
+  "The last step that the machine wrote to the log of the apply (K10 Section 7): fetch_files, stage, pull_and_start, start or check_health; null before the first (HOST-071). A fixed code, never text of the machine."
+  step: String
+  "Whether cancelApplicationApply cancels the apply now: it waits or pulls, and the hub asked no stop (K10 Section 6.4.6, HOST-070)."
+  cancellable: Boolean!
+  "What became of a cancel of the apply; null when none was asked, and when the apply ended after the machine refused it (HOST-070)."
+  cancel: ApplicationApplyCancelState
+}
+
+"What became of the cancel of an application_apply (K10 Section 6.4.6, HOST-070). ASKED: the machine holds the apply, and the hub tells it to cancel. REFUSED: the machine began the stop of the project before it read the cancel; the apply goes on to its end. CANCELLED: the apply ended with no change on the machine."
+enum ApplicationApplyCancelState {
+  ASKED
+  REFUSED
+  CANCELLED
+}
+
+"Why the hub refused a cancel; it changed nothing (K10 Section 6.4.6, HOST-070). ENDED: the apply ended, or the hub already stops it for another reason. PROJECT_STOPPED: the machine began the stop of the project (the step start or check_health)."
+enum ApplicationApplyCancelRefusal {
+  ENDED
+  PROJECT_STOPPED
+}
+
+"The answer to cancelApplicationApply: the apply as it is now, and the refusal of the hub, if any (HOST-070)."
+type ApplicationApplyCancel {
+  apply: ApplicationApplyRequest!
+  refusal: ApplicationApplyCancelRefusal
 }
 
 type ApplicationApplyTarget {
@@ -7458,6 +7488,8 @@ type Mutation {
   queueContainerAction(input: ContainerActionInput!): ContainerActionRequest!
   "Queue operator-authored Compose and optional environment inputs. Login or browser token only (K10 Section 6.4.12)."
   queueApplicationApply(input: ApplicationApplyInput!): ApplicationApplyRequest!
+  "Cancel a managed Compose apply that waits or pulls: the machine changes nothing (K10 Section 6.4.6, HOST-070). Null for an unknown apply ID. Requires a person login, never an API key."
+  cancelApplicationApply(id: ID!): ApplicationApplyCancel
   "Read the Compose file at one commit of a project repository and queue it as a managed apply; a branch is read as the commit at its head. Login or browser token only (D-23, R-100; task H23)."
   queueApplicationApplyFromRepository(input: ApplicationSourceInput!): ApplicationApplyRequest!
   "PINNED, REVIEW or AUTO. CONFLICT for REVIEW or AUTO on a source that names a commit. Login or browser token only (D-23, R-100; task H23)."

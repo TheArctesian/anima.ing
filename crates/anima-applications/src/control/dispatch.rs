@@ -92,6 +92,7 @@ impl HostingControl<'_> {
         };
         let apply_probe = matches!(message.command, Command::ProbeApply);
         let configuration_probe = matches!(message.command, Command::ProbeConfigurationV1);
+        let cancel_probe = matches!(message.command, Command::ProbeCancelV1);
         let follow_probe = matches!(message.command, Command::ProbeFollow);
         let public_ask = matches!(message.command, Command::PublicPorts);
         let graphics_ask = matches!(message.command, Command::GraphicsProcessors);
@@ -108,6 +109,9 @@ impl HostingControl<'_> {
         }
         if configuration_probe {
             return Reply::ConfigurationV1Available;
+        }
+        if cancel_probe {
+            return Reply::CancelV1Available;
         }
         if follow_probe {
             return probe_follow(self.ready);

@@ -24,8 +24,9 @@ pub(in crate::control) fn waited(
     if wire::send(stream, &Reply::CheckingHealth).is_err() {
         return held(Health::NotWaited);
     }
+    // A cancel that came after `starting` is read and dropped (K10 Section 6.4.6).
     wait(paths, (project, folder, services), deadline, || {
-        authorized() && wire::connected(stream)
+        authorized() && wire::peer(stream) != wire::Peer::Closed
     })
 }
 

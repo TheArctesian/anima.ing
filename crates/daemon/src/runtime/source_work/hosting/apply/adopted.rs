@@ -12,7 +12,7 @@ use crate::{
     hub::TIMEOUT,
 };
 
-use super::{End, Lease, State, observe, write};
+use super::{End, Lease, State, replies::observe, write};
 use crate::runtime::source_work::hosting::execution::Authority;
 
 pub(in crate::runtime::source_work::hosting) async fn run(

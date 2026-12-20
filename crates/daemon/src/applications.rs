@@ -8,7 +8,7 @@ mod graphics;
 mod pairing;
 mod public;
 
-pub(crate) use apply::{ApplyFiles, NotStaged, StagedApply, reason as apply_failure};
+pub(crate) use apply::{ApplyFiles, NotStaged, StagedApply, cancel, reason as apply_failure};
 pub(crate) use follow::PreparedFollow;
 pub(crate) use frames::read;
 use frames::{frame, read_within, send};

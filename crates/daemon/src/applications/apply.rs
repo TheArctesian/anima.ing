@@ -5,7 +5,7 @@ use anima_applications_wire::{
 use chrono::Utc;
 use daemon_core::wire::Reported;
 use serde_json::Value;
-use tokio::{net::UnixStream, time};
+use tokio::{io::AsyncWrite, net::UnixStream, time};
 
 use crate::hub::work::ReleasedSecret;
 
@@ -32,6 +32,8 @@ pub(crate) struct StagedApply {
     stream: UnixStream,
     hub: pairing::Hub,
     configured: bool,
+    /// The program can cancel the apply (K10 Section 6.4.6, version 0.13).
+    cancellable: bool,
 }
 
 impl Client {
@@ -39,6 +41,14 @@ impl Client {
         matches!(
             self.exchange(Command::ProbeApply, CONNECT).await,
             Ok((_, Reply::ApplyAvailable))
+        )
+    }
+
+    /// Whether the program can cancel an apply (K10 Section 6.4.6, version 0.13).
+    async fn supports_cancel(&self) -> bool {
+        matches!(
+            self.exchange(Command::ProbeCancelV1, CONNECT).await,
+            Ok((_, Reply::CancelV1Available))
         )
     }
 
@@ -50,6 +60,7 @@ impl Client {
         if !files.live() {
             return Err("secret_failed");
         }
+        let cancellable = self.supports_cancel().await;
         let (mut stream, reply, configured) = self
             .offer_configuration(item, true)
             .await
@@ -76,6 +87,7 @@ impl Client {
                 stream,
                 hub: self.hub.clone(),
                 configured,
+                cancellable,
             }),
             other => Err(reason(other)),
         }
@@ -94,6 +106,7 @@ impl Client {
                 stream,
                 hub: self.hub.clone(),
                 configured,
+                cancellable: false,
             }),
             other => Err(reason(other)),
         }
@@ -113,6 +126,7 @@ impl Client {
                 stream,
                 hub: self.hub.clone(),
                 configured: false,
+                cancellable: false,
             }),
             Reply::Refused { cause } => Err(NotStaged::Refused(super::container_refusal(&cause))),
             other => Err(NotStaged::Failed(reason(other))),
@@ -125,18 +139,34 @@ impl StagedApply {
         self.configured
     }
 
+    pub(crate) const fn cancellable(&self) -> bool {
+        self.cancellable
+    }
+
     pub(crate) async fn start(mut self, ack: Reported) -> Result<UnixStream, Error> {
         if ack.stop.is_some() || !self.hub.current().await || ack.lease.until <= Utc::now() {
             return Err(Error::NotAuthorized);
         }
-        time::timeout(
-            CONNECT,
-            send(&mut self.stream, &Decision::Start, MAX_REPLY_BYTES),
-        )
-        .await
-        .map_err(|_| Error::Connection)??;
+        let decision = if self.cancellable {
+            Decision::StartCancellableV1
+        } else {
+            Decision::Start
+        };
+        time::timeout(CONNECT, send(&mut self.stream, &decision, MAX_REPLY_BYTES))
+            .await
+            .map_err(|_| Error::Connection)??;
         Ok(self.stream)
     }
+}
+
+/// Ask the program to cancel the apply that it runs (K10 Section 6.4.6, version 0.13).
+///
+/// # Errors
+/// The socket is closed or does not take the frame in time.
+pub(crate) async fn cancel(stream: &mut (impl AsyncWrite + Unpin)) -> Result<(), Error> {
+    time::timeout(CONNECT, send(stream, &Decision::Cancel, MAX_REPLY_BYTES))
+        .await
+        .map_err(|_| Error::Connection)?
 }
 
 pub(crate) fn reason(reply: Reply) -> &'static str {

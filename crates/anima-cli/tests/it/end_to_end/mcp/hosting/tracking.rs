@@ -15,12 +15,16 @@ pub(super) async fn settled(
 ) {
     let client = hub.anima().with("ANIMA_TOKEN", token);
     let id = text(receipt, "jobId");
-    let expected = json!({
-        "id":id, "applicationId":receipt["applicationId"], "deviceId":receipt["deviceId"],
-        "state":"done", "reason":null, "health":health
-    });
     let cli = client.run(&args(id)).await;
     assert_eq!(cli.code, 0, "{cli:?}");
+    // A done apply can no longer be cancelled (H322); its time is the hub's.
+    let queued_at = cli.json()["queuedAt"].clone();
+    assert!(queued_at.is_string(), "{queued_at}");
+    let expected = json!({
+        "id":id, "applicationId":receipt["applicationId"], "deviceId":receipt["deviceId"],
+        "state":"done", "reason":null, "health":health, "queuedAt":queued_at, "step":null,
+        "cancellable":false, "cancel":null
+    });
     assert_eq!(cli.json(), expected);
     let peer = session.call(TOOL, json!({"id":id, "checks":2})).await;
     assert_eq!(peer["structuredContent"], json!({"apply":expected}));

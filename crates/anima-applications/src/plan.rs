@@ -235,6 +235,12 @@ impl Folders {
         self.file("pulled.json")
     }
 
+    /// The subnet of each network of the application (K10 Section 6.4.4, HOST-069).
+    #[must_use]
+    pub fn subnets(&self) -> String {
+        self.file("subnets.json")
+    }
+
     /// The records of the current version.
     #[must_use]
     pub fn current(&self) -> [String; 3] {

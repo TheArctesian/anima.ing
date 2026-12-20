@@ -64,7 +64,7 @@
       {#if group.status === 'failed'}<span class="summary problem">{group.problem}</span>{/if}
     </th>
   </tr>
-  {#if store.view === 'applications'}<InstallRows rows={visibleInstalls(store.installs, inventory, group.id)} logs={store.logs} onlog={(id) => void store.toggleLog(id)} ondismiss={(id) => { store.dismiss(id); }} />{/if}
+  {#if store.view === 'applications'}<InstallRows rows={visibleInstalls(store.installs, inventory, group.id)} logs={store.logs} onlog={(id) => void store.toggleLog(id)} ondismiss={(id) => { store.dismiss(id); }} oncancel={store.apply.cancel === undefined ? undefined : (id) => void store.cancel(id)} />{/if}
 {/snippet}
 
 {#snippet inventoryRow(group: PlaceGroup, row: ApplicationRow)}

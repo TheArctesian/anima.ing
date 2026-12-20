@@ -106,6 +106,7 @@ pub(in crate::control) fn machine(paths: &Paths, deadline: Instant) -> Result<Ma
         processors: engine.processors,
         free_disk_bytes: space.f_frsize.saturating_mul(space.f_bavail),
         device_groups: device_groups(),
+        networks_in_use: Vec::new(),
     })
 }
 

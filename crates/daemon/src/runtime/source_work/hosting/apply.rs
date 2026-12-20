@@ -1,27 +1,25 @@
 //! Fetch an apply's one-use inputs, then supervise its fenced local execution.
 pub(super) mod adopted;
 pub(super) mod back;
+mod cancel;
 mod lease;
 mod outcome;
+mod replies;
 
 use std::time::Duration;
 
+use anima_applications_wire::Health;
 use anima_applications_wire::configuration::Projection;
-use anima_applications_wire::{Health, Reply};
 use chrono::Utc;
 use daemon_core::wire::{
-    AdoptedVerb, ApplicationApply, COMPOSE_FILE, ENVIRONMENT_FILE, Held, StopReason, WorkState,
+    ApplicationApply, COMPOSE_FILE, ENVIRONMENT_FILE, Held, StopReason, WorkState,
 };
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
-use tokio::{
-    io::AsyncWriteExt as _,
-    net::UnixStream,
-    time::{self, Instant},
-};
+use tokio::time::{self, Instant};
 
 use crate::{
-    applications::{self, ApplyFiles, Client, apply_failure},
+    applications::{self, ApplyFiles, Client},
     hub::{TIMEOUT, answer::Answer, work::ReleasedSecret},
     model::fetch::hex,
 };
@@ -41,6 +39,8 @@ enum End {
     Configured(Health, Option<Projection>),
     WentBackConfigured(Health, bool, Option<Projection>),
     Stopped(StopReason),
+    /// A cancel ended the apply with no change (K10 Section 6.4.6, HOST-070).
+    Cancelled,
     Expired,
     Lost,
 }
@@ -134,7 +134,7 @@ async fn apply(
     lease.step("fetch_files");
     match lease.confirm(WorkState::Preparing).await {
         Ok(_) => (),
-        Err(end @ End::Stopped(_)) => return Err(end),
+        Err(end @ (End::Stopped(_) | End::Cancelled)) => return Err(end),
         Err(_) => return Err(End::Lost),
     }
     let files = fetch((client, authority), held, &mut lease, &work.parameters).await?;
@@ -159,12 +159,13 @@ async fn started(
     }
     lease.step("pull_and_start");
     let ack = lease.confirm(WorkState::Running).await?;
-    let configured = prepared.configured();
+    let (configured, cancellable) = (prepared.configured(), prepared.cancellable());
     let stream = time::timeout_at(lease.end(), prepared.start(ack))
         .await
         .map_err(|_| End::Failed("orphan"))?
         .map_err(|_| End::Failed("orphan"))?;
-    match observe(stream, lease, owner_deadline, (None, configured)).await? {
+    lease.cancel.started(cancellable);
+    match replies::observe(stream, lease, owner_deadline, (None, configured)).await? {
         End::Applied(_) | End::Configured(..) if back => Err(End::Failed("orphan")),
         End::WentBack(..) | End::WentBackConfigured(..) if !back => Err(End::Failed("orphan")),
         end => Ok(end),
@@ -218,87 +219,5 @@ async fn read_file(
         Ok(Answer::Accepted(file)) if hex(&Sha256::digest(file.bytes())) == hash => Ok(file),
         Ok(Answer::Refused(code)) if relinquished(code) => Err(End::Lost),
         _ => Err(End::Failed("secret_failed")),
-    }
-}
-
-async fn observe(
-    mut stream: UnixStream,
-    lease: &mut Lease<'_>,
-    drain_by: Instant,
-    options: (Option<AdoptedVerb>, bool),
-) -> Result<End, End> {
-    let result = result_of(&mut stream, lease, options).await;
-    if let Err(end) = result {
-        let _ = stream.shutdown().await;
-        let drained = time::timeout_at(
-            drain_by,
-            tokio::io::copy(&mut stream, &mut tokio::io::sink()),
-        )
-        .await;
-        if matches!(end, End::Stopped(_) | End::Expired) && !matches!(drained, Ok(Ok(_))) {
-            return Err(End::Failed("orphan"));
-        }
-        return Err(end);
-    }
-    result
-}
-
-async fn result_of(
-    stream: &mut UnixStream,
-    lease: &mut Lease<'_>,
-    (adopted_action, configured): (Option<AdoptedVerb>, bool),
-) -> Result<End, End> {
-    let mut phase = WorkState::Running;
-    loop {
-        let reply = lease
-            .while_held(phase, applications::read(stream))
-            .await?
-            .map_err(|_| End::Failed("orphan"))?;
-        match reply {
-            Reply::CheckingHealth if phase == WorkState::Running => {
-                phase = WorkState::Finishing;
-                lease.step("check_health");
-                lease.confirm(phase).await?;
-            }
-            Reply::Output { text } if phase == WorkState::Running => {
-                lease.output(&text)?;
-                lease.confirm(phase).await?;
-            }
-            Reply::Applied {
-                health: Health::NotWaited,
-            } if phase == WorkState::Running && adopted_action == Some(AdoptedVerb::Stop) => {
-                // A Stop has no health wait, but the hub requires Finishing before Done.
-                lease.confirm(WorkState::Finishing).await?;
-                return Ok(End::Applied(Health::NotWaited));
-            }
-            Reply::Applied { health } if phase == WorkState::Finishing && !configured => {
-                return Ok(End::Applied(health));
-            }
-            Reply::WentBack {
-                health,
-                data_not_restored,
-            } if phase == WorkState::Finishing && !configured => {
-                return Ok(End::WentBack(health, data_not_restored));
-            }
-            Reply::AppliedWithConfigurationV1 {
-                health,
-                configuration,
-            } if phase == WorkState::Finishing && configured => {
-                return Ok(End::Configured(health, configuration));
-            }
-            Reply::WentBackWithConfigurationV1 {
-                health,
-                data_not_restored,
-                configuration,
-            } if phase == WorkState::Finishing && configured => {
-                return Ok(End::WentBackConfigured(
-                    health,
-                    data_not_restored,
-                    configuration,
-                ));
-            }
-            other @ Reply::Failed { .. } => return Err(End::Failed(apply_failure(other))),
-            _ => return Err(End::Failed("orphan")),
-        }
     }
 }

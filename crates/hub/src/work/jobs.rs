@@ -45,7 +45,9 @@ pub(in crate::work) use application_apply::enqueue_repository_apply;
 pub(in crate::work) use application_apply::lock_application_binding;
 pub(crate) use application_apply::prepare_application_apply;
 pub use application_apply::{
-    ApplicationFiles, ReleasedApplicationFile, application_bound, enqueue_application_apply,
+    ApplicationFiles, Cancel, CancelRefusal, CancelState, ReleasedApplicationFile, Steps,
+    application_apply_steps, application_bound, cancel_application_apply, cancel_state,
+    cancellable, enqueue_application_apply,
 };
 pub(crate) use application_apply::{catalogue_file_requires_enrollment, take_application_file};
 pub use artifacts::{ArtifactAccess, ArtifactGuard, artifact_access};

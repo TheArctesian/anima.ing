@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { APPLY_PROGRESS } from '$lib/containers/containers.fixture';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import { fakeHosting } from '../hosting.fixture';
 import ComposeApply from './ComposeApply.svelte';
@@ -32,7 +33,7 @@ function text(field: HTMLTextAreaElement | HTMLInputElement, value: string): voi
 
 it('queues once on the selected device, exposes secret_failed, and opens a fresh form bound to the same application', async () => {
   vi.useFakeTimers();
-  const apply: ApplyStatus = { id: 'attempt-1', applicationId: APPLICATION, deviceId: 'm-pop', state: 'queued', reason: null, health: null };
+  const apply: ApplyStatus = { id: 'attempt-1', applicationId: APPLICATION, deviceId: 'm-pop', state: 'queued', reason: null, health: null, ...APPLY_PROGRESS };
   const queue = vi.fn(async (input: Parameters<ReturnType<typeof fakeHosting>['apply']['queue']>[0]) => {
     apply.applicationId = input.applicationId ?? APPLICATION;
     return { ok: true as const, value: apply };
@@ -97,7 +98,7 @@ it('converts a docker run command and puts the file in the Compose editor', asyn
 });
 
 async function applied(applicationId: string, keep: boolean, readBack: BackCalls['status'] = vi.fn()) {
-  const apply: ApplyStatus = { id: 'apply-3', applicationId, deviceId: 'm-pop', state: 'done', reason: null, health: 'healthy' };
+  const apply: ApplyStatus = { id: 'apply-3', applicationId, deviceId: 'm-pop', state: 'done', reason: null, health: 'healthy', ...APPLY_PROGRESS };
   const queue = vi.fn(async (input: Parameters<ReturnType<typeof fakeHosting>['apply']['queue']>[0]) => {
     apply.applicationId = input.applicationId ?? APPLICATION;
     return { ok: true as const, value: apply };
@@ -218,7 +219,7 @@ it('H91: does not offer a second queue after an unbound acknowledgement', async 
 });
 
 it('H85 withholds a different queue receipt and never treats it as the submitted app', async () => {
-  const unbound: ApplyStatus = { id: 'unbound', applicationId: APPLICATION, deviceId: 'wrong-device', state: 'done', reason: null, health: 'healthy' };
+  const unbound: ApplyStatus = { id: 'unbound', applicationId: APPLICATION, deviceId: 'wrong-device', state: 'done', reason: null, health: 'healthy', ...APPLY_PROGRESS };
   const queue = vi.fn(async () => ({ ok: true as const, value: unbound }));
   const status = vi.fn();
   const onApplied = vi.fn();

@@ -14,6 +14,7 @@ mod removing;
 mod requests;
 mod settings;
 mod starting;
+mod subnets;
 
 use crate::{
     Command, Container, EngineKind, Installed, Inventory, Pair, PairFile, PairRecord, Paths, Plan,
@@ -108,6 +109,7 @@ impl World {
                     current: vec![pulled("app", "example/tracks:1")],
                     kept: None,
                     pulled: vec![format!("example/tracks@{DIGEST}")],
+                    subnets: Vec::new(),
                 }],
             },
             pair: Some(PairRecord {
@@ -120,6 +122,7 @@ impl World {
                 processors: 4,
                 free_disk_bytes: 100 << 30,
                 device_groups: Vec::new(),
+                networks_in_use: Vec::new(),
             },
             busy: false,
         }

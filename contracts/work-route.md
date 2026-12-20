@@ -4,6 +4,8 @@ TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
 Sessions amendment: **accepted**, R-770 (2026-12-08, CON-001), Section 6.5 (the members `session` and `unattended`, the cause `session_unknown`, and the account of the Write tier). The draft text was Section 6.16.1 of [agent-threads.md](../docs/proposals/agent-threads.md) and [agent-sessions.graphql](agent-sessions.graphql); task TH208 moved it here.
 
+Version 0.13: **proposed** by R-NEW-runtipi (operator, 2026-12-20, CON-001, item 5), not accepted. It is the text of tasks H321 and H322 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md): the subnet of each network of a managed project (HOST-069), in Sections 6.4.4 and 6.4.5, and the cancel of an `application_apply` (HOST-070), in Sections 6.4.6 and 7. Item 5 of the ruling requires a read by a reviewer separate from its writer before the text is accepted; that read has not happened. The code of the two tasks is built to this text. The number 0.13 may change at the merge.
+
 Version 0.12: **accepted**, R-916 (operator, 2026-12-19, CON-001), which approves task H281 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md), whose row names this claim member; the text of R-916 names version 0.11 only, and its words "if you need to update the schema, update the schema" cover this addition: the claim member `graphicsProcessors`, in Section 4. A reviewer separate from the writer read this text on 2026-12-19 (the H281 review), and it has the corrections of that read.
 
 Version 0.11: **accepted**, R-916 (operator, 2026-12-19, CON-001): the setting "Graphics processors" at the machine and the keys `gpus`, `devices` and `shm_size` of a service (task H279 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md); `shm_size` as OD-HOST-51 decided, R-803), in Sections 6.4.2 and 6.4.4.
@@ -581,7 +583,8 @@ its own code, not with the reader of Compose.
    `\uXXXX` and no pair of surrogates (a NUL in a value is refused), each number and each truth value from its own typed
    value, `mode` as a string of octal digits, each service with the image by the digest that it
    pulled, each `$` written `$$`, the top-level `name` equal to the project name, and each path of
-   the machine as the real path. Compose reads only this file.
+   the machine as the real path, and (version 0.13) the `ipam` of each network of the project that
+   "The subnet of each network" below gives. Compose reads only this file.
 6. It starts the project from the final form only, with the project name and the path of the file
    as arguments. It never gives the environment file to Compose, and the file has a name that
    Compose does not read. Thus the check and the start read one input (SF-017).
@@ -634,6 +637,48 @@ kernel driver of that device, and shares the device with each other container th
 does not limit the memory of the graphics processor. The setting gives no other right: the container keeps each rule
 of this section.
 
+**The subnet of each network (version 0.13, proposed, HOST-069).** Docker gives each new network
+a subnet from its own pools, `172.17.0.0/16` to `172.31.0.0/16` and `192.168.0.0/16`: about 30
+networks, so a machine stops at about 30 projects. The program therefore gives each network of a
+project that Anima installed a subnet of a range that it keeps for Anima.
+
+- A file from the hub still may not name `ipam`: it is not a key of the list above. Only the
+  program writes it, in the final form.
+- The range is `10.231.0.0/16`, cut into 1,024 subnets of 64 addresses (`/26`). A subnet has 61
+  addresses for containers after the address of the gateway; a file has at most 32 services, and a
+  service has one container.
+- Why this range: Docker uses the pools above; home routers use `192.168.x.0/24` and the first
+  subnets of `10.0.0.0/8` (`10.0` to `10.10`); a VPN of Tailscale or Headscale uses
+  `100.64.0.0/10`; Kubernetes, k3s and Podman use `10.42`, `10.43`, `10.88`, `10.96` to `10.111`
+  and `10.244`; Runtipi uses `10.128`. `10.231.0.0/16` is none of these. The choice of the range
+  does not protect a machine that uses it anyway: the check below does.
+- The networks of a project: each top-level network of the file, and `default` when a service has
+  no `networks` or names `default`. Each gets its own subnet: `networks.<name>.ipam.config` is one
+  entry `{ "subnet": "10.231.x.y/26" }`. A `default` that the file does not name gets a top-level
+  entry with `ipam` only.
+- A network keeps the subnet that the program recorded for its application and its name. Else the
+  program gives it the first subnet of the range, in the order of the addresses, that overlaps none
+  of these: the network of each IPv4 address of an interface of the machine; each IPv4 route of the
+  machine other than the default route (on Linux, the main table, `/proc/net/route`; elsewhere
+  none: the engine of a Mac is in a virtual machine); the IPv4 subnet of each network of the
+  engine; each subnet that the program recorded for an application; and each subnet that this
+  item already gave. The program reads these facts directly before the plan of the start.
+- When no subnet of the range is free, the network gets no `ipam`. The engine then chooses its
+  subnet from its own pools, as before version 0.13, and the program writes `subnet=none` to its
+  own log.
+- The record is `files/subnets.json` of the application (Section 6.4.5): a list of
+  `{ "network": "<name>", "subnet": "10.231.x.y/26" }`. Each `application_apply` and each
+  `application_back` writes it before the start: first the networks of the version that it starts,
+  then the other entries of the old record, at most 32 entries in all. Thus an update and a way
+  back keep the subnet of each network, and the removal of the application frees its subnets with
+  its folder.
+- A recorded subnet is kept also when the machine later has an address or a route in it. The
+  administrator then changes the route, or removes the application.
+- An update of a project whose network has a subnet of the engine, from an apply before version
+  0.13, gives that network a subnet of the range. Compose makes the network again during the start,
+  after the stop of the project (Section 6.4.6).
+- An adopted project (Section 6.4.7) keeps its own files: the program writes no `ipam` for it.
+
 **The check of the hub.** The hub applies the same list to the text of the file before it makes an
 item, so that the operator sees a refusal early. It opens no file and no address, and shows no
 text of an error of a reader (SF-023). The check of the machine is the control.
@@ -643,7 +688,8 @@ text of an error of a reader (SF-023). The check of the machine is the control.
 The applications program keeps the applications that Anima installed below one folder that only
 the user that it runs as can reach. Each application has one folder, named by its UUID.
 
-- `files/` holds the Compose file as it came, the final form and the environment file; and, when
+- `files/` holds the Compose file as it came, the final form, the environment file and (version
+  0.13) the record of the subnets of Section 6.4.4, `subnets.json`; and, when
   `keep` is 1, the Compose file as it came, the environment file and the image digests of the
   earlier version.
   The final form holds values of the environment file, so only the user that the program runs as
@@ -731,6 +777,45 @@ the user that it runs as can reach. Each application has one folder, named by it
 - The result has `health`: `healthy`, `unhealthy`, `no_check` or `not_waited`.
 - A recipe of the catalogue of Anima names each image by a digest (R-233). A file of the operator
   can name a tag.
+
+**The cancel of an apply (version 0.13, proposed, HOST-070).** The operator can cancel an
+`application_apply` that waits or pulls; the machine then changes nothing. The point of the cancel is
+the stop of the project: the start of the Compose command `up` (the order above). Before that point a
+cancel ends the item with no change; after it, the cancel is refused and the item goes on to its end.
+
+- The operator asks with the mutation `cancelApplicationApply` of K1, with a login or a browser
+  session only, as for `stopJob`. The hub refuses, and changes nothing, the cancel of an item that
+  ended or that it already stops for another reason (`ENDED`), and of an item whose log has the step
+  `start` or `check_health` (Section 7) (`PROJECT_STOPPED`). It cancels an item that no machine
+  holds at once: the item is `stopped` with the reason `cancelled`. For an item that a machine
+  holds, it records the stop `operator` of Section 7, and each later answer to a report of the item
+  tells it.
+- For `application_apply`, a daemon of version 0.13 reads the stop `operator` as a cancel; the stops
+  `expired`, `update` and `superseded` keep the rules of Section 7. Before the daemon sends the start
+  of Section 6.4.1, the program has started nothing: the daemon closes the socket and reports
+  `stopped` with the cause `cancelled`.
+- Before the start, the daemon asks the program on the socket if it can cancel (the local message
+  `probe_cancel_v1`); a program of version 0.13 answers `cancel_v1_available`. The daemon then sends
+  the start as `start_cancellable_v1`, and the program and the daemon keep these rules:
+  - Directly before the command `up`, after each other check of the item, the program sends
+    `starting` and starts the command. After `starting` it reads no cancel: it drops a `cancel` that
+    comes later.
+  - When the daemon reads `starting`, it writes the step `start` to the log of the item and reports
+    at once.
+  - When the answer to a report has the stop `operator` and the daemon has not read `starting`, the
+    daemon sends `cancel` on the socket and keeps it open. The program ends the pull that runs (it
+    ends the process of the pull), starts no later step, and answers `cancelled`. The daemon then
+    reports `stopped` with the cause `cancelled`. When the daemon has read `starting`, it sends no
+    `cancel`, and the item ends `done` or `failed` as with no cancel.
+- "No change": the containers, the networks and the volumes of the project, the files in `binds/`,
+  `copies/`, the final form, the version that runs and the kept version are as they were. An image
+  that a pull got before the cancel stays in the engine; `docker_prune` removes it when no container
+  uses it. The records `pulled.json` and `subnets.json` of `files/` can name the images and the
+  subnets of the cancelled version, and `binds/` can hold an empty folder that it names; they are
+  records and folders of the program, which the next apply and the removal use.
+- A daemon or a program of an earlier version knows no cancel: the stop `operator` is then the stop
+  of Section 7, which can end the item during the command `up` and leave the project changed. Such a
+  daemon reports `stopped` with no cause `cancelled`, and K1 does not show the item as `CANCELLED`.
 
 #### 6.4.7 `adopted_apply`
 
@@ -1334,7 +1419,7 @@ claimed ─► preparing ─► running ─► finishing ─► done
 { "outcome": "succeeded", "cause": null, "seconds": 412, "cleanup": { "isolation": "deleted", "checkout": "deleted", "secrets": "deleted", "keychain": "none" } }
 ```
 
-  `outcome` is `succeeded`, `failed`, `idle`, `stopped` or `refused`. `cause` is a code of Section 5, or one of `step_failed`, `limit_seconds`, `limit_memory`, `limit_disk`, `program_mismatch` (the SHA-256 of the runner program), `secret_failed`, `isolation_failed`, `orphan`. The hub reads a cause that it does not know as `failed`. Each member of `cleanup` is `deleted`, `failed` or `none`.
+  `outcome` is `succeeded`, `failed`, `idle`, `stopped` or `refused`. `cause` is a code of Section 5, or one of `step_failed`, `limit_seconds`, `limit_memory`, `limit_disk`, `program_mismatch` (the SHA-256 of the runner program), `secret_failed`, `isolation_failed`, `orphan`; and (version 0.13, proposed) `cancelled`, for an `application_apply` that a cancel ended with no change (Section 6.4.6). The hub reads a cause that it does not know as `failed`. Each member of `cleanup` is `deleted`, `failed` or `none`.
 
 Log:
 
@@ -1347,6 +1432,7 @@ Log:
 Stop:
 
 - The hub tells a stop only in `Reported`: `"stop": { "reason": "operator" }`. The reasons are `operator`, `runners_off` (PRO-046), `update` (a rollout needs the machine, ROL-028), `superseded` and `expired`. Thus a stop reaches a machine in at most 15 seconds.
+- (version 0.13, proposed) For `application_apply`, the stop `operator` is the cancel of Section 6.4.6: a daemon and an applications program of version 0.13 end the item with no change before the stop of the project, and go on after it.
 - The machine then ends the job: it asks the job to end, waits at most 10 seconds, ends each process of the isolation, deletes each thing (Section 9), and reports `stopped` with the result.
 - `409 NOT_HOLDER` to a report is also a stop, with no later report: the machine ends the job and deletes each thing.
 - When the machine cannot reach the hub (SF-005): a `build` ends when the time of the lease, 90 seconds, has passed on the clock of the machine with no report that the hub accepted. The clock is one that does not go back. The hub gives the item to a second machine only after that time, so two machines never run one `build`. A `runner` continues: the hub makes no second attempt of a `runner` item, and GitHub gave the job to this runner only. It ends when the hub was not reached for `limits.orphanSeconds`. In each case the daemon keeps at most 2 MiB of log, deletes each thing at the end, and reports `failed` with the cause `orphan` when the hub answers again.
@@ -1367,7 +1453,8 @@ holds no output of the Docker program and no text of a file."
 holds two forms of line and no other; the hub refuses each other line with `MALFORMED`:
 
 - `application_apply step=<code>`, with one code of the fixed list `fetch_files`, `stage`, `pull_and_start`,
-  `check_health`.
+  `check_health`; and (version 0.13, proposed) `start`, which a daemon writes when the applications program
+  begins the stop of the project (Section 6.4.6). `pull_and_start` then means the pull only.
 - `application_apply output: <text>`: a line of the end of the output of the Docker commands of an apply that
   failed (the last pull, or the last command of the plan). The applications program sends at most 40 lines and
   4 KiB, once, in the local message `Output`, just before its `Failed`. Before the text leaves the applications

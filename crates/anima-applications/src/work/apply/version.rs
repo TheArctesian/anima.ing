@@ -1,6 +1,7 @@
 //! Build the checked command and private records for an apply or rollback.
 use crate::{
     Folders, Plan, Pulled, Refusal, Step,
+    final_form::subnets,
     forms::project_of,
     plan::{Project, Version},
 };
@@ -31,6 +32,12 @@ pub(crate) fn plan_version(
             content: pulled,
         });
     }
+    // The subnets are recorded before the start, so that a later apply keeps them (HOST-069).
+    let recorded = super::recorded_subnets(prepared, facts);
+    steps.push(Step::Write {
+        path: folders.subnets(),
+        content: subnets::written(&subnets::record(&form.subnets, recorded)),
+    });
     steps.extend(boundary_checks(&folders, &form.binds));
 
     let command = start_command(facts, &folders, &prepared.application);
@@ -56,6 +63,7 @@ pub(crate) fn plan_version(
         final_form_sha256,
         holds_volumes: form.holds_volumes,
         services: services_of(prepared),
+        without_subnet: form.without_subnet,
     })
 }
 

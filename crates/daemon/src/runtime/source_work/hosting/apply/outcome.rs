@@ -38,6 +38,12 @@ impl End {
                 seconds,
             )),
             Self::Stopped(reason) => Some(reports::stopped(held, reason, seconds)),
+            Self::Cancelled => Some(reports::terminal(
+                held,
+                WorkState::Stopped,
+                Some("cancelled"),
+                seconds,
+            )),
             Self::Expired => Some(reports::stopped(held, StopReason::Expired, seconds)),
         }
     }

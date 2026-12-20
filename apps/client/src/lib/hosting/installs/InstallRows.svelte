@@ -1,6 +1,6 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
-  import type { InstallRow } from './installs';
+  import { elapsed, type InstallRow } from './installs';
 
   /** HSE-025: each install that runs on a machine, at the top of its group, in the form of a pull of a model. */
   interface Props {
@@ -9,19 +9,34 @@
     logs: Readonly<Record<string, string>>;
     onlog: (applyId: string) => void;
     ondismiss: (applyId: string) => void;
+    /** HOST-070: cancels an install that waits or pulls; absent hides Cancel. */
+    oncancel?: (applyId: string) => void;
   }
 
-  const { rows, logs, onlog, ondismiss }: Props = $props();
+  const { rows, logs, onlog, ondismiss, oncancel }: Props = $props();
+
+  /** HOST-071: the time since each install was queued counts while one runs. */
+  let now = $state(Date.now());
+  $effect(() => {
+    if (rows.every((row) => row.ended)) return;
+    now = Date.now();
+    const timer = setInterval(() => { now = Date.now(); }, 1000);
+    return () => { clearInterval(timer); };
+  });
 </script>
 
 {#each rows as row (row.key)}
-  <tr class="install" class:wash={row.step === 'Failed'} aria-busy={row.step !== 'Failed'}>
+  <tr class="install" class:wash={row.step === 'Failed'} aria-busy={!row.ended}>
     <th scope="row">{row.name} <span class="sub">Install from Anima</span></th>
-    <td><span class="state {row.tone}" role="status"><span class="dot" aria-hidden="true"></span>{row.step === 'Failed' ? 'Failed' : `${row.step}…`}</span></td>
+    <td>
+      <span class="state {row.tone}" role="status"><span class="dot" aria-hidden="true"></span>{row.ended ? row.step : `${row.step}…`}</span>
+      <!-- HOST-071: the time counts outside the status, so that a screen reader does not read it each second. -->
+      {#if !row.ended}<span class="elapsed">{elapsed(row.queuedAt, now)}</span>{/if}</td>
     <td class="sub">{row.reason}</td>
     <td class="action">
       <FormButton size="sm" tone="ghost" aria-expanded={row.applyId in logs} onclick={() => { onlog(row.applyId); }}>Log</FormButton>
-      {#if row.step === 'Failed'}<FormButton size="sm" tone="ghost" onclick={() => { ondismiss(row.applyId); }}>Dismiss</FormButton>{/if}
+      {#if row.cancellable && oncancel !== undefined}<FormButton size="sm" tone="ghost" onclick={() => { oncancel(row.applyId); }}>Cancel</FormButton>{/if}
+      {#if row.ended}<FormButton size="sm" tone="ghost" onclick={() => { ondismiss(row.applyId); }}>Dismiss</FormButton>{/if}
     </td>
   </tr>
   {#if row.applyId in logs}
@@ -61,6 +76,11 @@
 
   .down .dot {
     background: var(--status-down);
+  }
+
+  .elapsed {
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
   }
 
   .action {

@@ -1,11 +1,11 @@
 //! Confirm each apply phase and bound local work by the last acknowledged lease.
-use std::{future::Future, pin::pin, time::Duration};
+use std::{future::Future, pin::Pin, pin::pin, time::Duration};
 
 use chrono::Utc;
 use daemon_core::wire::{Held, LogPart, RefusalCode, Reported, WorkState, WorkType};
 use tokio::time::{self, Instant};
 
-use super::{End, reports};
+use super::{End, cancel::Cancel, reports};
 use crate::{
     hub::answer::Answer,
     runtime::source_work::hosting::execution::{Authority, relinquished},
@@ -27,6 +27,8 @@ pub(super) struct Lease<'a> {
     lines: String,
     log_end: u64,
     kind: WorkType,
+    /// The cancel of an `application_apply` (K10 Section 6.4.6, HOST-070).
+    pub(super) cancel: Cancel,
 }
 
 impl<'a> Lease<'a> {
@@ -46,6 +48,7 @@ impl<'a> Lease<'a> {
             lines: String::new(),
             log_end: 0,
             kind,
+            cancel: Cancel::new(kind),
         }
     }
 
@@ -88,8 +91,8 @@ impl<'a> Lease<'a> {
         })
         .await
         .map_err(|_| End::Expired)??;
-        if let Some(order) = ack.stop {
-            return Err(End::Stopped(order.reason));
+        if let Some(end) = ack.stop.and_then(|order| self.cancel.on_stop(order.reason)) {
+            return Err(end);
         }
         self.lines.drain(..sent);
         self.log_end = ack.log_end.unwrap_or(self.log_end + sent as u64);
@@ -119,11 +122,30 @@ impl<'a> Lease<'a> {
     ) -> Result<T, End> {
         let mut future = pin!(future);
         loop {
+            if let Some(value) = self.until_asked(phase, future.as_mut()).await? {
+                return Ok(value);
+            }
+        }
+    }
+
+    /// As [`Self::while_held`], and none when the hub asks a cancel that the daemon must send to
+    /// the program (K10 Section 6.4.6): `future` is not dropped, so a frame is never cut.
+    pub(super) async fn until_asked<T>(
+        &mut self,
+        phase: WorkState,
+        mut future: Pin<&mut impl Future<Output = T>>,
+    ) -> Result<Option<T>, End> {
+        loop {
             tokio::select! {
                 biased;
                 () = time::sleep_until(self.end()) => return Err(End::Expired),
-                value = &mut future => return Ok(value),
-                () = time::sleep_until(self.report_at) => { self.confirm(phase).await?; }
+                value = &mut future => return Ok(Some(value)),
+                () = time::sleep_until(self.report_at) => {
+                    self.confirm(phase).await?;
+                    if self.cancel.asked() {
+                        return Ok(None);
+                    }
+                }
             }
         }
     }
@@ -229,5 +251,7 @@ mod work_types {
     }
 }
 
+#[cfg(test)]
+mod cancel;
 #[cfg(test)]
 mod stop;

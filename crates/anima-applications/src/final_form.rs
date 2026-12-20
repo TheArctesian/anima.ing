@@ -1,6 +1,7 @@
 //! The final form of a project: the one file that Compose reads (K10 Section 6.4.4, step 5).
 
 mod declared;
+pub mod subnets;
 
 use compose_rules::{Checked, Node, Rule, forms::truth};
 
@@ -21,6 +22,8 @@ pub struct Frame<'a> {
     pub digests: &'a [Pulled],
     /// The groups of the graphics devices of the machine ([`crate::settings::Machine`]).
     pub device_groups: &'a [(&'static str, u32)],
+    /// The subnet of each network that gets one (HOST-069, [`subnets::given`]).
+    pub subnets: &'a [subnets::Subnet],
 }
 
 /// Its text holds values of the environment file, so `{:?}` shows only its length.
@@ -30,6 +33,10 @@ pub struct FinalForm {
     pub binds: Vec<String>,
     /// A volume or a bind mount holds data that `application_back` does not bring back.
     pub holds_volumes: bool,
+    /// The subnets that the final form gives, from [`Frame::subnets`].
+    pub subnets: Vec<subnets::Subnet>,
+    /// The networks of the project that got no subnet: the range had none free.
+    pub without_subnet: usize,
 }
 
 impl std::fmt::Debug for FinalForm {
@@ -39,6 +46,8 @@ impl std::fmt::Debug for FinalForm {
             .field("text_bytes", &self.text.len())
             .field("binds", &self.binds)
             .field("holds_volumes", &self.holds_volumes)
+            .field("subnets", &self.subnets)
+            .field("without_subnet", &self.without_subnet)
             .finish()
     }
 }
@@ -99,7 +108,7 @@ fn services(document: &Node, frame: &Frame<'_>) -> Result<Json, Refusal> {
     Ok(Json::Record(members))
 }
 
-fn network(node: &Node) -> Result<Json, Refusal> {
+fn network(node: &Node, subnet: Option<&subnets::Subnet>) -> Result<Json, Refusal> {
     let mut members = Vec::new();
     if node.get("driver").and_then(Node::text).is_some() {
         members.push(("driver".to_owned(), Json::text("bridge")));
@@ -108,7 +117,36 @@ fn network(node: &Node) -> Result<Json, Refusal> {
         let internal = truth(internal).ok_or(refused(Rule::ValueNotPermitted, None))?;
         members.push(("internal".to_owned(), Json::Truth(internal)));
     }
+    members.extend(subnet.map(ipam));
     Ok(Json::Record(members))
+}
+
+/// `ipam` with the one subnet of the network; a file never names it (K10 Section 6.4.4).
+fn ipam(subnet: &subnets::Subnet) -> (String, Json) {
+    let config = Json::Record(vec![(
+        "subnet".to_owned(),
+        Json::Text(subnet.block.to_string()),
+    )]);
+    let ipam = Json::Record(vec![("config".to_owned(), Json::List(vec![config]))]);
+    ("ipam".to_owned(), ipam)
+}
+
+/// The top-level networks of the file, each with its subnet, and `default` when only a subnet
+/// names it.
+fn networks(document: &Node, given: &[subnets::Subnet]) -> Result<Option<(String, Json)>, Refusal> {
+    let declared = document.get("networks").and_then(Node::entries);
+    let subnet_of = |name: &str| given.iter().find(|subnet| subnet.network == name);
+    let mut members = Vec::new();
+    for (name, node) in declared.unwrap_or(&[]) {
+        members.push((name.clone(), network(node, subnet_of(name))?));
+    }
+    for subnet in given {
+        if !members.iter().any(|(name, _)| *name == subnet.network) {
+            members.push((subnet.network.clone(), Json::Record(vec![ipam(subnet)])));
+        }
+    }
+    let written = declared.is_some() || !members.is_empty();
+    Ok(written.then(|| ("networks".to_owned(), Json::Record(members))))
 }
 
 fn named(
@@ -180,7 +218,7 @@ pub fn formed(checked: &Checked, frame: &Frame<'_>) -> Result<FinalForm, Refusal
         )]))
     };
     members.extend(named(document, "volumes", |_| Ok(Json::empty()))?);
-    members.extend(named(document, "networks", network)?);
+    members.extend(networks(document, frame.subnets)?);
     members.extend(named(document, "configs", content)?);
     let binds = binds(document);
     let volumes = document
@@ -191,5 +229,7 @@ pub fn formed(checked: &Checked, frame: &Frame<'_>) -> Result<FinalForm, Refusal
         text: json::written(&Json::Record(members)),
         holds_volumes: !binds.is_empty() || !volumes.is_empty(),
         binds,
+        subnets: frame.subnets.to_vec(),
+        without_subnet: 0,
     })
 }

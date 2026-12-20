@@ -1,5 +1,5 @@
 //! H160 bounded tracking of direct and repository Compose applies.
-use super::{API_KEY, Desk, FakeHub, Value, data, hub, json, request};
+use super::{API_KEY, Desk, FakeHub, Value, data, hub, json, status};
 use crate::containers::TOKEN;
 use crate::kit::Anima;
 use crate::kit::fake_hub::refusal;
@@ -9,7 +9,7 @@ const OP: &str = "ApplicationApplyStatus";
 const ID: &str = "0190a000-0000-7000-8008-000000000001";
 
 fn receipt(state: &str) -> Value {
-    let mut row = request();
+    let mut row = status();
     row["state"] = json!(state);
     row
 }
