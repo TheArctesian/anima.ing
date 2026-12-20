@@ -10001,7 +10001,7 @@ The items below are the reading of the session that records it. Thus:
    OD-HOST-124 asks whether the catalogue lists any of the four as a plain application.
 4. This ruling approves no order and no spending. It does not change a contract (CON-001).
 
-## R-NEW-runtipi — The ideas of the review of Runtipi, built as ideas only
+## R-918 — The ideas of the review of Runtipi, built as ideas only
 
 Operator, 2026-12-20, first-hand in a coding session about the catalogue. The session had read the store and the
 platform of Runtipi (runtipi/runtipi@939168f, runtipi/runtipi-appstore@4124f25, both GPL-3.0) with five agents, had

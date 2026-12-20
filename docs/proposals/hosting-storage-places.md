@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 2 (2026-12-20) is the design of task H326 of hosted-applications-plan.md for HOST-074 (R-NEW-runtipi approves HOST-074 for a design first). A reviewer separate from its writer read version 1 (docs/research/hosting/h326-design-review.md); version 2 answers each finding (Section 16). The K10 text of Section 10 is proposed, not contract (CON-001). Nothing is built. Its open decisions are OD-HOST-129 to OD-HOST-133 of the plan; they wait for the operator.
+evidence: Version 2 (2026-12-20) is the design of task H326 of hosted-applications-plan.md for HOST-074 (R-918 approves HOST-074 for a design first). A reviewer separate from its writer read version 1 (docs/research/hosting/h326-design-review.md); version 2 answers each finding (Section 16). The K10 text of Section 10 is proposed, not contract (CON-001). Nothing is built. Its open decisions are OD-HOST-129 to OD-HOST-133 of the plan; they wait for the operator.
 ---
 
 # Proposal: storage places for the volumes of applications (HOST-074, task H326)
@@ -10,7 +10,7 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 
 Version: 2. Date: 2026-12-20. Version 1 (2026-12-20) was the first form; version 2 has the changes of the review
 ([h326-design-review.md](../research/hosting/h326-design-review.md), Section 16).
-From: task H326 of [hosted-applications-plan.md](../plans/hosted-applications-plan.md). R-NEW-runtipi approves
+From: task H326 of [hosted-applications-plan.md](../plans/hosted-applications-plan.md). R-918 approves
 HOST-074 for a design first: "the build waits for the design and its review".
 Status: the header of this document holds the state (PLN-020). It is a proposal: build nothing from it until the
 decisions of Section 14 and the ruling of its K10 text (PLN-007).
@@ -450,7 +450,7 @@ set of its own.
 This is the proposed text of version 0.13 of [work-route.md](../../contracts/work-route.md), or of the next free
 number at the merge. It is not contract. It needs a read by a reviewer separate from its writer, which
 [h326-design-review.md](../research/hosting/h326-design-review.md) is for version 1 of this design, and a ruling
-(CON-001; item 5 of R-NEW-runtipi).
+(CON-001; item 5 of R-918).
 
 ### 10.1 Section 4, the claim: a new paragraph
 

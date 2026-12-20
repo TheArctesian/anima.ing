@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 2 (2026-12-20) is the design of task H331 of hosted-applications-plan.md for HOST-075 and HOST-042 (R-NEW-runtipi approves HOST-075 for a design first, and says that OD-HOST-1 is not decided and that this design asks it). A reviewer separate from its writer read version 1 (docs/research/hosting/h331-design-review.md); version 2 answers each finding (Section 18). The K10 text of Section 13 is proposed, not contract (CON-001). Nothing is built. Its open decisions are OD-HOST-1 and OD-HOST-139 to OD-HOST-145 of the plan; they wait for the operator.
+evidence: Version 2 (2026-12-20) is the design of task H331 of hosted-applications-plan.md for HOST-075 and HOST-042 (R-918 approves HOST-075 for a design first, and says that OD-HOST-1 is not decided and that this design asks it). A reviewer separate from its writer read version 1 (docs/research/hosting/h331-design-review.md); version 2 answers each finding (Section 18). The K10 text of Section 13 is proposed, not contract (CON-001). Nothing is built. Its open decisions are OD-HOST-1 and OD-HOST-139 to OD-HOST-145 of the plan; they wait for the operator.
 ---
 
 # Proposal: copies of the data of applications on a schedule, at another site (HOST-075, task H331)
@@ -10,7 +10,7 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 
 Version: 2. Date: 2026-12-20. Version 1 (2026-12-20) was the first form; version 2 has the changes of the review
 ([h331-design-review.md](../research/hosting/h331-design-review.md), Section 18).
-From: task H331 of [hosted-applications-plan.md](../plans/hosted-applications-plan.md). R-NEW-runtipi approves HOST-075
+From: task H331 of [hosted-applications-plan.md](../plans/hosted-applications-plan.md). R-918 approves HOST-075
 for a design first, and says: "OD-HOST-1 is not decided; task H331 is a design that asks it."
 Status: the header of this document holds the state (PLN-020). It is a proposal: build nothing from it until the
 decisions of Section 16 and the ruling of its K10 text (PLN-007).

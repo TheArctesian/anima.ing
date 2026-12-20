@@ -2,7 +2,7 @@
 
 | Item | Value |
 | --- | --- |
-| Document | The read of [hosting-scheduled-copies.md](../../proposals/hosting-scheduled-copies.md) (task H331, HOST-042, OD-HOST-1) by a reviewer separate from its writer, as item 5 of R-NEW-runtipi and CON-001 ask for a change of K10. It adds no requirement (PLN-010). |
+| Document | The read of [hosting-scheduled-copies.md](../../proposals/hosting-scheduled-copies.md) (task H331, HOST-042, OD-HOST-1) by a reviewer separate from its writer, as item 5 of R-918 and CON-001 ask for a change of K10. It adds no requirement (PLN-010). |
 | Version | 1 |
 | Date | 2026-12-20 |
 | Status | Review done. Verdict: accept after the listed changes (Section 6). The design file is not changed. The open decisions stay rows OD-HOST-1 and OD-HOST-139 to OD-HOST-145 of the plan; Section 5 gives the view of the reviewer on each. |
@@ -14,7 +14,7 @@
 
 - **The shape is right.** A copy is read by the kind of each volume, cut into sealed pieces with keyed names, kept in
   the places of the bulk data plan, and tested each month by a restore into isolated places (H175). Only the program
-  sees a part with no seal. The design asks OD-HOST-1 and does not decide it, as item 4 of R-NEW-runtipi asks.
+  sees a part with no seal. The design asks OD-HOST-1 and does not decide it, as item 4 of R-918 asks.
 - **On a hub that a person hosts, `off-site` does not mean that the copy survives a fire.** The keys exist only on the
   hub and in its backup, and nothing says where the key of that backup is. This is a blocker (F1).
 - **The claim `copyKey` can be forged by the user of the daemon**, which removes the gain of OD-HOST-142 A on a system
@@ -31,7 +31,7 @@
 - [hosted-offering-plan.md](../../plans/hosted-offering-plan.md): OFR-015, OFR-017, OFR-043.
 - [hosted-applications-stage-2.md](../../proposals/hosted-applications-stage-2.md): HOST-042, HOST-054, Section 13.4.
 - [h175-isolated-recovery.md](h175-isolated-recovery.md), Section 5.
-- [rulings.md](../../rulings.md): R-226, R-236, R-246, R-249, R-NEW-runtipi. [purpose.md](../../plan/purpose.md):
+- [rulings.md](../../rulings.md): R-226, R-236, R-246, R-249, R-918. [purpose.md](../../plan/purpose.md):
   ETH-004. [extensions-plan.md](../../plans/extensions-plan.md): VLT-002.
 - The member `anima.volumes` (`volume`, `copy`) of each entry in `crates/catalogue/entries/`.
 

@@ -2,7 +2,7 @@
 
 | Item | Value |
 | --- | --- |
-| Document | The read of [hosting-storage-places.md](../../proposals/hosting-storage-places.md) (version 1, task H326, HOST-074) by a reviewer separate from its writer, as item 5 of R-NEW-runtipi and CON-001 ask for a change of K10. It adds no requirement (PLN-010). |
+| Document | The read of [hosting-storage-places.md](../../proposals/hosting-storage-places.md) (version 1, task H326, HOST-074) by a reviewer separate from its writer, as item 5 of R-918 and CON-001 ask for a change of K10. It adds no requirement (PLN-010). |
 | Version | 1 |
 | Date | 2026-12-20 |
 | Status | Review done. Verdict: accept after the listed changes (Section 5). The design file is not changed. The open decisions stay rows OD-HOST-129 to OD-HOST-133 of the plan; Section 4 gives the view of the reviewer on each. |
@@ -36,7 +36,7 @@
 - K1 [schema.graphql](../../../contracts/schema.graphql): `ContainerMount`, `ContainerDetail`, `Mount`, `Drive`,
   `StorageReport`.
 - [security-findings.md](../../security-findings.md): SF-016. [rulings.md](../../rulings.md): R-054, R-226, R-236,
-  R-246, R-658, R-819, R-856, R-NEW-runtipi.
+  R-246, R-658, R-819, R-856, R-918.
 - [h182-storage-safety.md](h182-storage-safety.md) (OD-HOST-104). The entry [sonarr](../../../crates/catalogue/entries/sonarr/entry.json)
   and the entry `immich` (its volume `pgdata` at `/var/lib/postgresql/data`).
 - The Docker and Compose source at the URLs of Section 3.

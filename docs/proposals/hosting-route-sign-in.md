@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 2 (2026-12-20) is the design of task H329 of hosted-applications-plan.md for HOST-075 and OD-HOST-49 B (R-NEW-runtipi approves HOST-075 for a design first). A reviewer separate from its writer read version 1 (docs/research/hosting/h329-design-review.md); version 2 answers each finding (Section 17). The K1, K2, K3 and proxy changes of Section 12 are proposed, not contract (CON-001). Nothing is built. Its open decisions are OD-HOST-134 to OD-HOST-138 of the plan; they wait for the operator.
+evidence: Version 2 (2026-12-20) is the design of task H329 of hosted-applications-plan.md for HOST-075 and OD-HOST-49 B (R-918 approves HOST-075 for a design first). A reviewer separate from its writer read version 1 (docs/research/hosting/h329-design-review.md); version 2 answers each finding (Section 17). The K1, K2, K3 and proxy changes of Section 12 are proposed, not contract (CON-001). Nothing is built. Its open decisions are OD-HOST-134 to OD-HOST-138 of the plan; they wait for the operator.
 ---
 
 # Proposal: a sign-in of Anima in front of a route (HOST-075, task H329)
@@ -11,7 +11,7 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 Version: 2. Date: 2026-12-20. Version 1 (2026-12-20) was the first form; version 2 has the changes of the review
 ([h329-design-review.md](../research/hosting/h329-design-review.md), Section 17).
 From: task H329 of [hosted-applications-plan.md](../plans/hosted-applications-plan.md). OD-HOST-49 was decided "A, then
-B (a sign-in of Anima in front of a route) after its design" (R-803). R-NEW-runtipi approves HOST-075 for a design
+B (a sign-in of Anima in front of a route) after its design" (R-803). R-918 approves HOST-075 for a design
 first.
 Status: the header of this document holds the state (PLN-020). It is a proposal: build nothing from it until the
 decisions of Section 15 and the ruling of step H330 a (PLN-007).
