@@ -127,6 +127,7 @@ From the client, the hub:
 
 - answers the internal instruction `0.,4.ping,<n>.<ts>;` with the same instruction, and does not forward it;
 - forwards only allow-listed instructions (R-035), each with at least the argument count guacd's handler reads: `key` (2), `mouse` (3), `touch` (7), `size` (2–3), `clipboard` (2), `blob` (2), `end` (1), `ack` (3), `sync` (1), `nop`, `disconnect`, `argv` (3);
+  - records, from each `key` and `mouse` that it forwards, the keys that are down (at most 64) and the buttons that are down with the last place of the pointer (RA-061, R-919); a value that is not a plain decimal number changes no record;
   - `size` is rebuilt from plain decimal numbers and forwarded only when width and height are 1..8192 and DPI, when present, is 48..480 (R-018);
   - `blob` and `end` only on streams the client opened;
   - `argv` only for `color-scheme`, or once per gateway `required` for `username`, `password`, `passphrase` or `domain` (GW-013 before GW-015); (Phase 2) for RDP `username`, `password`, `domain`; for VNC `username`, `password` (GW-015);
@@ -195,6 +196,8 @@ operator who removed the device. Historical sessions keep their device names and
 | Idle timeout | 4002 | `TIMEOUT` |
 | Hub shutdown | 1001 | `HUB_SHUTDOWN` |
 
+Before the hub closes its connection to the gateway, for any cause, it sends a release of each button that is down (`mouse` at the last place of the pointer with the mask 0) and then of each key that is down (`key` with 0), and then `disconnect`. When the client sends `disconnect`, the releases go before it. A view-only session forwards no input, so it sends no release (RA-061, R-919). Anima's gateway also releases its keys after a resize, as before.
+
 On every end the hub: closes both sockets; sets `ended_at` and `end_reason` on the session row; publishes an `events::Signal::Event` (`Source::Session`, severity Info; Error for `HOST_KEY_MISMATCH` and `SERVER_CERTIFICATE_MISMATCH`; Warning for `AUTH_FAILED`, `VNC_USER_NAME_NOT_USED`, `GATEWAY_ERROR` and `PROTOCOL_ERROR`; R-032, R-034); writes the audit entry `session.end`. The hub never records session content (RA-008).
 
 ## 6. Host keys (SEC-006, SEC-007)
@@ -216,6 +219,7 @@ On every end the hub: closes both sockets; sets `ended_at` and `end_reason` on t
 (Phase 3) Add:
 
 - `startSession` beyond the limit gives CONFLICT, and two parallel starts at the limit give one ticket.
+- (RA-061, R-919) A fake guacd hears the release of a key and of a button that are down before `disconnect`, both when the client sends `disconnect` and when the client drops.
 
 ## 8. Terminal tunnel (SSH, R-062)
 

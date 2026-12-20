@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/TheArctesian/anima/link/ports"
+	"github.com/TheArctesian/anima/link/testpath"
 )
 
 func closedPort(t *testing.T) string {
@@ -31,7 +33,14 @@ func TestALocalFailureHasAFixedReason(t *testing.T) {
 	<-ctx.Done()
 	var dialer net.Dialer
 	_, late := dialer.DialContext(ctx, "tcp", closedPort(t))
-	_, missing := net.Dial("unix", t.TempDir()+"/rdp.sock")
+	// A socket's path is short, so the folder is not under t.TempDir(): on macOS a longer path
+	// gives "invalid argument" in place of the missing socket.
+	folder, err := testpath.MkdirTemp("ports")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(folder) })
+	_, missing := net.Dial("unix", filepath.Join(folder, "rdp.sock"))
 	for _, c := range []struct {
 		err  error
 		want string

@@ -141,8 +141,20 @@ declare namespace Guacamole {
     listenTo(element: Element | Document): void;
     press(keysym: number): boolean | undefined;
     release(keysym: number): void;
-    /** Releases every pressed key, firing `onkeyup` for each. */
+    /** Releases every pressed key, firing `onkeyup` for each. It keeps `modifiers`. */
     reset(): void;
+    /** The modifiers that the keyboard sent as down; each key event first presses or releases the ones that differ. */
+    modifiers: Keyboard.ModifierState;
+  }
+
+  namespace Keyboard {
+    class ModifierState {
+      alt: boolean;
+      shift: boolean;
+      ctrl: boolean;
+      meta: boolean;
+      hyper: boolean;
+    }
   }
 
   /** Mouse input on `element`; the wheel becomes presses of the `up` and `down` buttons. */

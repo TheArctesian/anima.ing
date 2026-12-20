@@ -164,6 +164,7 @@ impl Link<'_> {
                 ClientStep::Drop => None,
                 ClientStep::End { forward, cause } => {
                     if let Some(instruction) = forward {
+                        self.release_held().await;
                         self.told_gateway = self.forward(&instruction).await.is_ok();
                     }
                     Some(cause.into())
@@ -227,16 +228,30 @@ impl Link<'_> {
         write_gateway(&mut self.gateway, wire.as_bytes(), self.tunnel, wait).await
     }
 
+    /// The release of each key and button that is down goes before the client's `disconnect`
+    /// (RA-061, K4 Section 5).
+    async fn release_held(&mut self) {
+        for release in self.relay.releases() {
+            if self.forward(&release).await.is_err() {
+                return;
+            }
+        }
+    }
+
     async fn close(self, cause: Cause) {
         let Self {
             client,
             gateway,
             told_gateway,
+            mut relay,
             ..
         } = self;
+        // For any other end the releases go before the hub's own `disconnect` (RA-061).
+        let releases: Zeroizing<String> =
+            Zeroizing::new(relay.releases().iter().map(encode).collect());
         let gateway = async move {
             if !told_gateway {
-                leave_gateway(gateway).await;
+                leave_gateway(gateway, releases.as_bytes()).await;
             }
         };
         tokio::join!(gateway, close(client, None, cause));

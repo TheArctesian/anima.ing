@@ -7,6 +7,8 @@
 //! guacd ignores an `ack` for a stream it has not open (guacamole-server 1.5.5 and 1.6.0
 //! `src/libguac/user-handlers.c`, `__guac_handle_ack`).
 
+mod held;
+
 use std::collections::BTreeSet;
 
 use guac_protocol::Instruction;
@@ -14,6 +16,7 @@ use guac_protocol::Instruction;
 use super::ending::Cause;
 use super::policy::Policy;
 use crate::fleet::sessions::quality::ClientReport;
+use held::Held;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum ClientStep {
@@ -51,6 +54,8 @@ pub(super) struct Relay {
     pub(super) client_streams: BTreeSet<u16>,
     pub(super) dropped_client_streams: BTreeSet<u16>,
     pub(super) withheld_streams: BTreeSet<u16>,
+    /// The keys and the buttons that are down at the gateway now (RA-061).
+    pub(super) held: Held,
 }
 
 impl Relay {
@@ -61,7 +66,14 @@ impl Relay {
             client_streams: BTreeSet::new(),
             dropped_client_streams: BTreeSet::new(),
             withheld_streams: BTreeSet::new(),
+            held: Held::new(),
         }
+    }
+
+    /// The releases of the keys and the buttons that are down, which the hub sends to the gateway
+    /// before it closes its connection (RA-061, K4 Section 5). Empty after the first call.
+    pub(super) fn releases(&mut self) -> Vec<Instruction> {
+        self.held.releases()
     }
 }
 
