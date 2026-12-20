@@ -4,6 +4,7 @@ mod ending;
 mod gateway;
 mod join_record;
 mod policy;
+mod quality;
 mod rdp_vnc_args;
 mod size;
 mod wire;
@@ -16,8 +17,8 @@ use uuid::Uuid;
 use super::policy::Policy;
 use super::relay::Relay;
 use crate::fleet::devices::{
-    Device, MetricsSource, OperatingSystem, RdpSecurity, RdpSettings, ResizeMethod, SshAuth,
-    SshSettings, TransferPolicy, VncSettings,
+    Device, MetricsSource, OperatingSystem, QualityPreset, RdpSecurity, RdpSettings, ResizeMethod,
+    SshAuth, SshSettings, TransferPolicy, VncSettings,
 };
 use crate::fleet::sessions::Desktop;
 use crate::ids::{DeviceId, SiteId};
@@ -60,9 +61,11 @@ fn device(host: &str) -> Device {
             username: Some("viewer".to_owned()),
         },
         mac_address: None,
+        mac_address_reported: false,
         metrics_source: MetricsSource::default(),
         distribution: None,
         session_limit: None,
+        quality_preset: QualityPreset::default(),
         transfer: TransferPolicy::default(),
         created_at: DateTime::UNIX_EPOCH,
         updated_at: DateTime::UNIX_EPOCH,

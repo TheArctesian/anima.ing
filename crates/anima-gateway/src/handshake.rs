@@ -19,13 +19,14 @@ const RDP: &str = "rdp";
 /// The protocol version the gateway speaks; the hub answers with the same (K4 Section 3).
 const VERSION: &str = "VERSION_1_5_0";
 /// The `connect` values read for both protocols, in `args` order; RDP adds `rdp::ARGUMENTS`.
-const ARGUMENTS: [&str; 6] = [
+const ARGUMENTS: [&str; 7] = [
     "hostname",
     "port",
     "username",
     "password",
     "disable-copy",
     "disable-paste",
+    "quality-preset",
 ];
 /// The only text an `error` carries, as guacd's (K4 Section 4).
 const ERROR_TEXT: &str = "Aborted. See logs.";
@@ -135,7 +136,8 @@ fn advance(state: State, instruction: Instruction) -> Result<(State, Step), Refu
                 .args
                 .iter()
                 .any(|mimetype| mimetype == "image/jpeg");
-            Ok((collecting(size, Formats { jpeg }), Step::Read))
+            let formats = Formats { jpeg, ..formats };
+            Ok((collecting(size, formats), Step::Read))
         }
         "audio" | "video" | "timezone" | "name" | "nop" => {
             Ok((collecting(size, formats), Step::Read))

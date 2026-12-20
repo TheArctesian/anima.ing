@@ -5,10 +5,12 @@ import (
 	"io"
 	"net"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/TheArctesian/anima/link/exit"
 	"github.com/TheArctesian/anima/link/tunnel"
+	"github.com/TheArctesian/anima/link/wake"
 	"github.com/TheArctesian/anima/link/workspaceauth"
 	"github.com/TheArctesian/anima/link/workspacepreview"
 )
@@ -25,6 +27,12 @@ type Local struct {
 	Permit func(port uint16) context.Context
 	Hub    func(ctx context.Context) (net.Conn, error)
 	RDP    func(ctx context.Context) (net.Conn, error)
+	// Awake keeps the computer awake while a stream to a local port is open (TRL-003). Nil keeps nothing awake.
+	Awake func(port uint16) (release func())
+	// Wake sends a Wake-on-LAN packet (TRL-004). Nil refuses each request.
+	Wake func(wake.MAC) error
+	// Failed gets the error of each failed connection to a permitted local port. Nil keeps none.
+	Failed func(port uint16, err error)
 	// Exits counts the exits that this device gives other devices (UPD-013). Nil gives none, so no exit runs uncounted.
 	Exits *exit.Peers
 }
@@ -33,6 +41,10 @@ type Local struct {
 func (l Local) Give(ctx context.Context, request Request) {
 	if request.Exit != "" {
 		l.offer(ctx, request)
+		return
+	}
+	if request.Wake != nil {
+		l.wakeOnLAN(ctx, request)
 		return
 	}
 	word, local, permit := l.destination(ctx, request)
@@ -61,7 +73,47 @@ func (l Local) Give(ctx context.Context, request Request) {
 		closeIfOpen(local)
 		return
 	}
+	local, release := l.keepAwake(request.Port, local)
+	defer release()
 	tunnel.Join(local, hub)
+}
+
+// keepAwake makes the first bytes of the hub keep the computer awake until release (TRL-003). A TCP check of
+// the port sends no byte and so keeps nothing awake; a client of a remote display always sends.
+func (l Local) keepAwake(port uint16, local net.Conn) (net.Conn, func()) {
+	if port == 0 || l.Awake == nil {
+		return local, func() {}
+	}
+	// Join waits for both of its copies, so release reads ended after the last write.
+	var ended func()
+	spoken := &firstBytes{Conn: local, first: func() { ended = l.Awake(port) }}
+	return spoken, func() {
+		if ended != nil {
+			ended()
+		}
+	}
+}
+
+// firstBytes calls first once, before the first bytes that go to the local port.
+type firstBytes struct {
+	net.Conn
+	once  sync.Once
+	first func()
+}
+
+func (f *firstBytes) Write(p []byte) (int, error) {
+	if len(p) > 0 {
+		f.once.Do(f.first)
+	}
+	return f.Conn.Write(p)
+}
+
+// CloseWrite keeps the half close of the local connection for Join.
+func (f *firstBytes) CloseWrite() error {
+	if half, ok := f.Conn.(interface{ CloseWrite() error }); ok {
+		return half.CloseWrite()
+	}
+	return f.Conn.Close()
 }
 
 func (l Local) destination(ctx context.Context, request Request) (string, net.Conn, context.Context) {
@@ -105,6 +157,9 @@ func (l Local) connect(ctx context.Context, port uint16) (string, net.Conn, cont
 		return WordRefused, nil, nil
 	}
 	if err != nil {
+		if l.Failed != nil {
+			l.Failed(port, err)
+		}
 		return WordClosed, nil, nil
 	}
 	return WordOK, local, permit

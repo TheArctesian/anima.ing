@@ -26,6 +26,16 @@ enum MetricsSourceArg {
     Ssh,
 }
 
+/// How a remote display session trades picture for bytes (RA-069).
+#[derive(Clone, Copy, Debug, ValueEnum, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+enum QualityPresetArg {
+    Low,
+    Balanced,
+    Sharp,
+    Lossless,
+}
+
 #[derive(Clone, Copy, Debug, ValueEnum, Serialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 enum SshAuthArg {
@@ -71,6 +81,10 @@ pub struct SettingsFlags {
     /// The most live sessions at once.
     #[arg(long)]
     session_limit: Option<i64>,
+    /// The quality preset of remote display sessions; Anima's gateway takes a change in a session
+    /// that is open, guacd at the next session.
+    #[arg(long, value_enum)]
+    quality_preset: Option<QualityPresetArg>,
     /// Whether SSH is on (`--ssh-*` flags send the whole SSH group).
     #[arg(long)]
     ssh_enabled: Option<bool>,
@@ -188,6 +202,7 @@ impl SettingsFlags {
         put(&mut input, "macAddress", self.mac_address.as_ref());
         put(&mut input, "metricsSource", self.metrics_source.as_ref());
         put(&mut input, "sessionLimit", self.session_limit.as_ref());
+        put(&mut input, "qualityPreset", self.quality_preset.as_ref());
         if !self.tags.is_empty() {
             input.insert("tags".to_owned(), json!(self.tags));
         }

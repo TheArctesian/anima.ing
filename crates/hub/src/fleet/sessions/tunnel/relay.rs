@@ -13,12 +13,15 @@ use guac_protocol::Instruction;
 
 use super::ending::Cause;
 use super::policy::Policy;
+use crate::fleet::sessions::quality::ClientReport;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum ClientStep {
     Forward(Instruction),
     /// Send this back to the client, not to guacd (the internal ping, GW-011).
     Reply(Instruction),
+    /// The client's report of its quality numbers; the hub keeps it and sends it nowhere (RA-067).
+    Report(ClientReport),
     Drop,
     /// Send `forward` to guacd if there is one, then end the session for `cause`.
     End {

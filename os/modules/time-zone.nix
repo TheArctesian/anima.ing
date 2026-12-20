@@ -95,7 +95,9 @@ in
       wantedBy = [ "sysinit.target" ];
       before = [ "sysinit.target" "time-set.target" ];
       after = [ "local-fs.target" ];
-      unitConfig.DefaultDependencies = false;
+      # No start limit: `anima-time-zone set` and the lookup start it again at each change, and a
+      # few changes within 10 s must not leave the zone of the change before.
+      unitConfig = { DefaultDependencies = false; StartLimitIntervalSec = 0; };
       serviceConfig = { Type = "oneshot"; RemainAfterExit = true; ExecStart = apply; };
     };
     systemd.services.anima-time-zone-detect = {

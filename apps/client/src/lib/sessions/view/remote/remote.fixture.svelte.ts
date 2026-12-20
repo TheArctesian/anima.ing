@@ -9,6 +9,7 @@ import { CERTIFICATE } from '../../fake/hub.fixture';
 import { sessionStart } from '../start';
 import { FakeResizeObserver, TOKEN_MARKER, settle } from '../view.fixture.svelte';
 import RemoteView from './RemoteView.svelte';
+import type { WindowClaims } from '../windows/claims';
 
 type Client = SessionTunnel['client'];
 
@@ -93,7 +94,12 @@ export const remoteFlags = $state({ visible: true, focused: true });
 
 export const REMOTE_DEVICE = { id: 'device-1', name: 'desk' };
 
-export function showRemote(protocol: RemoteProtocol = 'RDP', device: { readonly id: string; readonly name: string; readonly os?: OperatingSystem } = REMOTE_DEVICE) {
+export function showRemote(
+  protocol: RemoteProtocol = 'RDP',
+  device: { readonly id: string; readonly name: string; readonly os?: OperatingSystem } = REMOTE_DEVICE,
+  ownScreen?: (deviceId: string) => Promise<boolean>,
+  more: { readonly viewOnly?: boolean; readonly claims?: WindowClaims } = {},
+) {
   const { api, calls, answers } = remoteApi();
   const heard = { ended: [] as SessionEnding[], clients: [] as Client[], gone: 0 };
   const target = document.createElement('div');
@@ -118,6 +124,8 @@ export function showRemote(protocol: RemoteProtocol = 'RDP', device: { readonly 
           heard.gone += 1;
         };
       },
+      ownScreen,
+      ...more,
     },
   });
   flushSync();

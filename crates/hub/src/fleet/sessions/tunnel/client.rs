@@ -5,7 +5,7 @@
 
 use guac_protocol::{Display, Instruction};
 
-use crate::fleet::sessions::Desktop;
+use crate::fleet::sessions::{Desktop, quality::ClientReport};
 
 use super::decimal::decimal;
 use super::ending::Cause;
@@ -16,6 +16,10 @@ const COLOR_SCHEME: &str = "color-scheme";
 /// Most digits in a `size` value: 8192 has four; one more allows a leading zero.
 const SIZE_DIGITS: usize = 5;
 const NUMBER_DIGITS: usize = 5;
+/// The most digits of one number of a quality report (K4 Section 4).
+const REPORT_DIGITS: usize = 9;
+/// The quality presets the client may switch a session to (RA-069, K4 Section 4).
+const PRESETS: [&str; 4] = ["low", "balanced", "sharp", "lossless"];
 
 const INPUT_ARITY: [(&str, usize); 5] = [
     ("key", 2),
@@ -42,6 +46,7 @@ impl Relay {
                 cause: Cause::OperatorClosed,
             },
             "ack" => ack(i),
+            "preset" => preset(i),
             "clipboard" => self.clipboard(i),
             "argv" => self.argv(i),
             "audio" if self.policy.microphone => self.open_stream(i, 2, 0),
@@ -126,16 +131,47 @@ impl Relay {
     }
 }
 
-/// The internal ping is answered here and never reaches guacd (GW-011).
+/// The internal ping is answered here and the quality report is kept here; neither reaches
+/// guacd (GW-011, RA-067). Any other internal instruction, and a report of another form, is dropped.
 fn internal(i: Instruction) -> ClientStep {
-    if i.args.first().is_some_and(|first| first == "ping") {
-        ClientStep::Reply(i)
-    } else {
-        ClientStep::Drop
+    match i.args.split_first() {
+        Some((first, _)) if first == "ping" => ClientStep::Reply(i),
+        Some((first, numbers)) if first == "quality" => {
+            client_report(numbers).map_or(ClientStep::Drop, ClientStep::Report)
+        }
+        _ => ClientStep::Drop,
     }
 }
 
+/// The round trip (empty when unknown), the frames, the dropped frames and the bytes of one
+/// second, each a plain decimal (K4 Section 4).
+fn client_report(numbers: &[String]) -> Option<ClientReport> {
+    let [round_trip, frames, dropped, bytes] = numbers else {
+        return None;
+    };
+    let number = |text: &str| decimal(text, REPORT_DIGITS);
+    let hub_round_trip_ms = match round_trip.as_str() {
+        "" => None,
+        text => Some(number(text)?),
+    };
+    Some(ClientReport {
+        hub_round_trip_ms,
+        frames: number(frames)?,
+        dropped_frames: number(dropped)?,
+        bytes: number(bytes)?,
+    })
+}
+
 /// Bounds per K4 Section 4 and R-018; guacamole-common-js sends no DPI (WP-08 H-6).
+/// A switch of the preset passes to Anima's gateway, which changes the pictures that follow;
+/// guacd ignores the opcode. A malformed one is dropped: the session stays (RA-069).
+fn preset(i: Instruction) -> ClientStep {
+    match i.args.as_slice() {
+        [preset] if PRESETS.contains(&preset.as_str()) => ClientStep::Forward(i),
+        _ => ClientStep::Drop,
+    }
+}
+
 fn size(i: &Instruction) -> ClientStep {
     let numbers: Option<Vec<u32>> = i.args.iter().map(|arg| decimal(arg, SIZE_DIGITS)).collect();
     let sides = Display::MIN_SIDE_PX..=Display::MAX_SIDE_PX;

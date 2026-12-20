@@ -206,6 +206,20 @@ fn a_pointer_in_the_picture_is_over_the_device_pixel_it_shows() {
 }
 
 #[test]
+fn trl_012_each_edge_of_a_smaller_picture_reaches_the_edge_of_the_device() {
+    let device = Screen::new(4104, 3404).expect("a valid size");
+    let view = View::new(&device, (1440, 900));
+    let (width, height) = view.size(&device);
+    assert_eq!(view.to_device((0, 0), &device), (0, 0));
+    assert_eq!(view.to_device((width - 1, 0), &device), (4103, 0));
+    assert_eq!(view.to_device((0, height - 1), &device), (0, 3403));
+    assert_eq!(
+        view.to_device((width - 1, height - 1), &device),
+        (4103, 3403)
+    );
+}
+
+#[test]
 fn a_mac_with_three_displays_costs_what_the_client_view_holds() {
     // The size the spike measured on a Mac with three displays, in a 1440 x 900 window.
     let mut device = Screen::new(4104, 3404).expect("a valid size");

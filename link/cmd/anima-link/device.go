@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"log/slog"
 	"net"
@@ -15,11 +16,13 @@ import (
 
 	"github.com/TheArctesian/anima/link/control"
 	"github.com/TheArctesian/anima/link/devicelink"
+	"github.com/TheArctesian/anima/link/display"
 	"github.com/TheArctesian/anima/link/identity"
 	"github.com/TheArctesian/anima/link/ports"
 	"github.com/TheArctesian/anima/link/rdppeer"
 	"github.com/TheArctesian/anima/link/statedir"
 	"github.com/TheArctesian/anima/link/tunnel"
+	"github.com/TheArctesian/anima/link/wake"
 )
 
 type deviceStatus struct {
@@ -31,6 +34,8 @@ type deviceStatus struct {
 	LatencyMS float64 `json:"latencyMs"`
 	// OpenPorts is the local ports that the hub may reach (HMD-049).
 	OpenPorts []uint16 `json:"openPorts"`
+	// LocalFailures is the last failed connection of each local port since the link started, with a fixed reason.
+	LocalFailures []ports.Failure `json:"localFailures"`
 	// ExitPeers is the number of other devices that use this device as an exit now (UPD-013).
 	ExitPeers int `json:"exitPeers"`
 }
@@ -136,11 +141,38 @@ func bundledRDP(dir *statedir.Dir) func(context.Context) (net.Conn, error) {
 	}
 }
 
+// hooks are the two choices of the owner for the local network and the display of this computer.
+type hooks struct {
+	noDisplayWake, noWakeOnLAN *bool
+}
+
+func hookFlags(flags *flag.FlagSet) hooks {
+	return hooks{
+		noDisplayWake: flags.Bool("no-display-wake", false, "do not wake the display or keep this computer awake during a remote display session (TRL-003)"),
+		noWakeOnLAN:   flags.Bool("no-wake-on-lan", false, "refuse the hub's requests to send a Wake-on-LAN packet on the local network (TRL-004)"),
+	}
+}
+
+func (h hooks) awake(log *slog.Logger) func(port uint16) (release func()) {
+	if *h.noDisplayWake {
+		return nil
+	}
+	return display.New(display.System(), log).Keep
+}
+
+func (h hooks) wake() func(wake.MAC) error {
+	if *h.noWakeOnLAN {
+		return nil
+	}
+	return wake.Broadcast
+}
+
 func runDevice(ctx context.Context, args []string, streams stdio) error {
 	flags, statePath := stateFlags("device")
 	listen := flags.String("listen", "127.0.0.1:0", "the local loopback address, host:port")
 	daemonSocket := flags.String("daemon-socket", "", "the path of a Unix socket for the metrics daemon")
 	stopWithStdin := flags.Bool("stop-with-stdin", false, "stop when standard input closes")
+	choices := hookFlags(flags)
 	if err := flags.Parse(args); err != nil || *statePath == "" || flags.NArg() != 0 {
 		return errUsage
 	}
@@ -160,11 +192,15 @@ func runDevice(ctx context.Context, args []string, streams stdio) error {
 		return err
 	}
 	selected := ports.Selected(dir)
+	failures := &ports.Failures{}
 	link, err := devicelink.Start(devicelink.Config{
 		Identity: device, Listen: *listen, DaemonSocket: forDaemon,
-		Save:       func(renewed identity.Device) error { return renewed.Save(dir) },
-		PermitPort: selected.Permit,
-		DialRDP:    bundledRDP(dir),
+		Save:        func(renewed identity.Device) error { return renewed.Save(dir) },
+		PermitPort:  selected.Permit,
+		DialRDP:     bundledRDP(dir),
+		Awake:       choices.awake(log),
+		Wake:        choices.wake(),
+		LocalFailed: failures.Record,
 	})
 	if err != nil {
 		return err
@@ -181,25 +217,35 @@ func runDevice(ctx context.Context, args []string, streams stdio) error {
 		go stopWhenClosed(streams.in, stop)
 	}
 	log.Info("the device link is ready", "local", link.LocalAddr().String(), "daemonSocket", *daemonSocket, "key", device.Key.Public())
-	err = control.Serve(ctx, listener, deviceVerbs(link, dir, device, selected))
+	running := runningDevice{link: link, dir: dir, device: device, selected: selected, failures: failures}
+	err = control.Serve(ctx, listener, running.verbs())
 	log.Info("the device link stopped")
 	return err
 }
 
-func deviceVerbs(link *devicelink.Link, dir *statedir.Dir, device identity.Device, selected *ports.Selection) map[string]control.Verb {
+// runningDevice is what the verbs of a running device link read.
+type runningDevice struct {
+	link     *devicelink.Link
+	dir      *statedir.Dir
+	device   identity.Device
+	selected *ports.Selection
+	failures *ports.Failures
+}
+
+func (r runningDevice) verbs() map[string]control.Verb {
 	return map[string]control.Verb{
-		portTurnVerb: turnVerb(selected),
-		offerVerb:    offer(link),
+		portTurnVerb: turnVerb(r.selected),
+		offerVerb:    offer(r.link),
 		"hub.fingerprint": func(context.Context, json.RawMessage) (any, error) {
-			return device.Hub.HubFingerprint(), nil
+			return r.device.Hub.HubFingerprint(), nil
 		},
 		"status": func(context.Context, json.RawMessage) (any, error) {
-			path := link.Path()
-			open, err := ports.List(dir)
+			path := r.link.Path()
+			open, err := ports.List(r.dir)
 			return deviceStatus{
-				Role: "device", Local: link.LocalAddr().String(), PublicKey: device.Key.Public(),
+				Role: "device", Local: r.link.LocalAddr().String(), PublicKey: r.device.Key.Public(),
 				Path: string(path.Kind), LatencyMS: float64(path.Latency.Microseconds()) / 1000,
-				OpenPorts: append([]uint16{}, open...), ExitPeers: link.ExitPeers(),
+				OpenPorts: append([]uint16{}, open...), LocalFailures: r.failures.Last(), ExitPeers: r.link.ExitPeers(),
 			}, err
 		},
 	}

@@ -159,7 +159,7 @@ impl ModelTool {
                  detail, each file with its size and SHA-256 value. Null when there is no \
                  such model.",
             )
-            .returns(&[("model", "object", "The model; null when unknown.")]),
+            .returns_nullable("model", "object", "The model; null when unknown."),
             Self::Endpoint => endpoint::definition(),
             Self::Copies => Definition::new::<CopiesInput>(
                 "anima_model_copies",

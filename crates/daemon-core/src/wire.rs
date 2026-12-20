@@ -19,6 +19,8 @@ mod check;
 mod daemon_build;
 mod inventory;
 mod keys;
+#[path = "wire/batch/network.rs"]
+mod network;
 mod os_update;
 mod refusal;
 mod screen_sharing;
@@ -56,6 +58,7 @@ pub use keys::{
     BatchKeys, FetchedKey, KeyFetch, KeyValue, KeyVersion, KeysCurrent, MAX_KEYS, MAX_VALUE_BYTES,
     PushAccepted, is_key_name, versions_fit,
 };
+pub use network::{BatchInterface, BatchInterfaceKind};
 pub(crate) use os_update::is_time;
 pub use os_update::{
     BatchOsUpdate, BootState, MOST_RESTART_NOTICE, OsChannel, OsUpdateResult, OsUpdateTry,

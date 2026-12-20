@@ -34,7 +34,7 @@ const DEVICE = 'device_id="0190a000-0000-7000-8001-000000000001",device_name="pv
 const CHECK = `check_id="0190a000-0000-7000-8003-000000000001",check_name="ping \\"core\\"",check_type="ping",${DEVICE}`;
 
 export function exposition(faults: ReadonlySet<Fault>): string {
-  const family = (name: string, samples: string[]) => [`# HELP ${name} Synthetic.`, `# TYPE ${name} gauge`, ...samples];
+  const family = (name: string, samples: string[], type = "gauge") => [`# HELP ${name} Synthetic.`, `# TYPE ${name} ${type}`, ...samples];
   const check = faults.has("metrics-unknown-label") ? `${CHECK},severity="high"` : CHECK;
   const name = faults.has("metrics-volatile-label") ? CHECK.replace('ping \\"core\\"', "2026-11-11T09:30:00Z") : check;
   const lines = [
@@ -45,6 +45,9 @@ export function exposition(faults: ReadonlySet<Fault>): string {
     ...family("anima_check_certificate_days_left", []),
     ...(faults.has("metrics-family-missing") ? [] : family("anima_check_domain_days_left", [])),
     ...family("anima_device_status", [`anima_device_status{${DEVICE}} 1`]),
+    ...family("anima_link_device_path", [`anima_link_device_path{${DEVICE}} 2`]),
+    ...family("anima_link_device_sent_bytes_total", [`anima_link_device_sent_bytes_total{${DEVICE}} 1048576`], "counter"),
+    ...family("anima_link_device_received_bytes_total", [], "counter"),
     ...(faults.has("metrics-undeclared-family") ? [`anima_check_flaps{${check}} 3`] : []),
   ];
   return `${lines.join("\n")}\n`;

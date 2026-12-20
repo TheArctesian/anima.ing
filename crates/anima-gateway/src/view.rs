@@ -71,11 +71,20 @@ impl View {
     }
 
     /// The device pixel under the middle of the client's pixel (`x`, `y`), kept inside the screen.
+    /// A client pixel at an edge gives the device pixel at that edge, so that a hot corner and an
+    /// edge of the device stay in reach on a smaller picture (TRL-012).
     #[must_use]
     pub fn to_device(&self, (x, y): (usize, usize), device: &Screen) -> (usize, usize) {
         let (width, height) = self.size(device);
         let on = |at: usize, shown: usize, real: usize| {
-            scaled(2 * at.min(shown - 1) + 1, real, 2 * shown).min(real - 1)
+            let at = at.min(shown - 1);
+            if at == 0 {
+                0
+            } else if at == shown - 1 {
+                real - 1
+            } else {
+                scaled(2 * at + 1, real, 2 * shown).min(real - 1)
+            }
         };
         (
             self.source.x + on(x, width, self.source.width),

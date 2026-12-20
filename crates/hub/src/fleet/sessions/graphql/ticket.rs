@@ -10,7 +10,8 @@ use crate::{
         devices::graphql::StatusOf,
         events::Bus,
         sessions::{
-            DEFAULT_DPI, DisplayRequest, FieldError, Protocol, StartRequest, Ticket, Waking,
+            DEFAULT_DPI, DisplayRequest, FieldError, Protocol, StartRequest, Ticket, WakeSent,
+            Waking, Woken,
         },
         targets::AddressPolicy,
     },
@@ -87,12 +88,28 @@ impl Ticket {
     async fn wake_sent(&self) -> bool {
         self.wake_sent
     }
+
+    /// The packet that `startSession` sent first, and through which device (TRL-004).
+    async fn wake(&self) -> Option<&WakeSent> {
+        match &self.woken {
+            Woken::Sent(sent) => Some(sent),
+            Woken::NotAsked | Woken::NotSent(_) => None,
+        }
+    }
+
+    /// Why no packet left for a Down device, as a fixed sentence (LOG-007).
+    async fn wake_not_sent(&self) -> Option<&str> {
+        match &self.woken {
+            Woken::NotSent(sentence) => Some(sentence),
+            Woken::NotAsked | Woken::Sent(_) => None,
+        }
+    }
 }
 
 /// What `start` needs to wake `device` first: whether it is asleep, which this resolver reads
 /// as the device's status through devices' `StatusOf` loader, which checks fills, because
 /// sessions may not import checks; the one place in sessions that reads a status. Also the
-/// schema's vault, address policy and bus, the ones `wakeDevice` uses. A status that cannot
+/// schema's vault, address policy, bus and link control socket, the ones `wakeDevice` uses. A status that cannot
 /// be read counts as not asleep, so no packet is sent and the start goes on.
 ///
 /// # Errors
@@ -110,5 +127,8 @@ pub(super) async fn waking(ctx: &Context<'_>, device: DeviceId) -> Result<Waking
         vault: schema_dependency::<Vault>(ctx)?.clone(),
         policy: schema_dependency::<AddressPolicy>(ctx)?.clone(),
         bus: schema_dependency::<Bus>(ctx)?.clone(),
+        link: ctx
+            .data_opt::<std::sync::Arc<crate::config::Config>>()
+            .and_then(|config| config.link_control.clone()),
     })
 }

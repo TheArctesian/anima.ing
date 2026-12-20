@@ -13,7 +13,8 @@ pub fn device() -> Value {
     json!({
         "key": KEY, "fingerprint": "1a2b3c4d", "name": "laptop", "address": "fd41:4e49:4d41::7",
         "path": "RELAYED", "relay": "derp-ams", "expiresAt": "2030-08-03T12:00:00+00:00",
-        "streams": 2,
+        "streams": 2, "sentBytes": 1_610_612_736.0, "receivedBytes": 512.0,
+        "lastHandshake": "2030-05-06T07:08:09+00:00",
     })
 }
 
@@ -32,7 +33,15 @@ async fn lnk_004_link_devices_prints_each_device_with_its_path_and_key() {
     let row = (run.stdout.lines())
         .find(|line| line.starts_with("laptop"))
         .expect("a row");
-    for text in ["1a2b3c4d", "fd41:4e49:4d41::7", "RELAYED (derp-ams)", KEY] {
+    // LNK-019: the bytes in binary units.
+    for text in [
+        "1a2b3c4d",
+        "fd41:4e49:4d41::7",
+        "RELAYED (derp-ams)",
+        "1.5 GiB",
+        "512 B",
+        KEY,
+    ] {
         assert!(row.contains(text), "{text} missing: {row}");
     }
     let run = hub.operator(TOKEN).run("link devices --json").await;

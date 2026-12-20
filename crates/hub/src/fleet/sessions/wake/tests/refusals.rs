@@ -4,14 +4,13 @@ use sqlx::PgPool;
 
 use super::{
     MAC, PVE, assert_quiet, assert_stored_quiet, events, exiting, one_error_event, pve, refused,
-    relay, set_mac, set_relay, wake, woken,
+    relay, set_mac, set_relay, woken, woken_through,
 };
 use crate::{
     fleet::{
-        events::{ActorKind, Bus},
         sessions::{
             WakeError,
-            tests::fixture::{DOCKER_HOST, docker_host, now},
+            tests::fixture::{DOCKER_HOST, docker_host},
         },
         ssh::{
             LinkError,
@@ -139,8 +138,7 @@ async fn sec_006_a_relay_without_an_accepted_key_is_refused_before_connecting(po
 async fn p2_004_a_relay_on_a_denied_address_is_refused_before_connecting(pool: PgPool) {
     let bench = relay(&pool, exiting(0)).await;
     let denied = AddressPolicy::new(vec!["127.0.0.0/8".parse().unwrap()]).allowing_loopback();
-    let stores = (&bench.db, &bench.vault, &denied, &Bus::new(16));
-    let error = wake(stores, pve(), ActorKind::User, now())
+    let error = woken_through(&bench, (&denied, None), pve())
         .await
         .unwrap_err();
     assert!(matches!(error, WakeError::Link(LinkError::RefusedTarget)));

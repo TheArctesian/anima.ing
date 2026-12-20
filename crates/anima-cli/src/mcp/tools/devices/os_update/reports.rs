@@ -46,12 +46,12 @@ pub fn list_definition() -> Definition {
             "integer",
             "How many installed releases the fleet runs.",
         ),
-        (
-            "oldestRelease",
-            "string",
-            "The oldest installed release when the fleet runs more than one; null otherwise.",
-        ),
     ])
+    .returns_nullable(
+        "oldestRelease",
+        "string",
+        "The oldest installed release when the fleet runs more than one; null otherwise.",
+    )
 }
 
 pub fn history_definition() -> Definition {

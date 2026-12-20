@@ -37,6 +37,33 @@ fn check_get() -> Value {
 }
 
 #[tokio::test]
+async fn ra_069_device_update_sets_the_quality_preset() {
+    let hub = hub().await;
+    hub.answer(
+        "DeviceUpdate",
+        data(json!({ "updateDevice": {
+            "id": DEVICE, "name": "web-1", "host": "10.0.0.9", "kind": "server", "os": "LINUX",
+            "tags": [], "status": "UP",
+            "site": { "id": "0190a000-0000-7000-8001-000000000001", "name": "home" } } })),
+    );
+    let desk = Desk::new();
+    let mut session = writing(&hub, &desk).await;
+    let answer = session
+        .call(
+            "anima_device_update",
+            json!({ "device": DEVICE, "qualityPreset": "LOW" }),
+        )
+        .await;
+    assert_eq!(structured(&answer)["device"]["name"], "web-1");
+    assert_eq!(
+        sent(&hub, "DeviceUpdate")["input"],
+        json!({ "qualityPreset": "LOW" })
+    );
+    let (printed, stderr) = session.finish().await;
+    assert_protocol_only(&printed, &stderr, LOGIN_TOKEN);
+}
+
+#[tokio::test]
 async fn mcp_009_check_update_sends_only_the_fields_given() {
     let hub = hub().await;
     hub.answer(

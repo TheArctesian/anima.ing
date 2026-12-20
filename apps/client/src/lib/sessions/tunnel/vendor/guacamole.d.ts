@@ -35,6 +35,8 @@ declare namespace Guacamole {
 
   namespace Tunnel {
     const State: { readonly CONNECTING: 0; readonly OPEN: 1; readonly CLOSED: 2; readonly UNSTABLE: 3 };
+    /** The empty opcode of the tunnel's own instructions (the UUID, `ping`); `oninstruction` never gets one. */
+    const INTERNAL_DATA_OPCODE: '';
   }
 
   /**
@@ -123,6 +125,8 @@ declare namespace Guacamole {
     onname: ((name: string) => void) | null;
     /** The gateway's `required` instruction: the names of the connection parameters it needs to go on. */
     onrequired: ((parameters: string[]) => void) | null;
+    /** The gateway's `sync`, after its frame is queued on the display (before that frame is drawn). */
+    onsync: ((timestamp: number) => void) | null;
   }
 
   /**
