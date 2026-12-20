@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fakeAdd } from '$lib/application-routes/adding/tests/adding.fixture';
 import { fakeCalls as fakeRoutes, route } from '$lib/application-routes/tests/routes.fixture';
 import { fakeCalls as fakeCatalogue } from '$lib/containers/containers.fixture';
+import { WORK_CARD } from '$lib/devices/work/place';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import type { HubResult } from '$lib/hub/hub';
 import type { DeviceMetricsView, MetricRange } from '$lib/metrics/api';
@@ -212,10 +213,10 @@ it('HSE-018: a device that cannot host says why, and nothing else is read', asyn
 });
 
 
-it('H68 describes disabled SSH on the exact machine without probing Docker', async () => {
+it('H68, H224 describe disabled SSH on the exact machine without probing Docker, and give Install here the code of the block', async () => {
   hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'm-pop', name: 'pop-os', state: 'UP',
     setup: { enabled: false, credentialStored: false, acceptedHostKey: false } }] });
-  await open();
+  expect((await open()).pickerMachines.map((place) => [place.status, place.problemCode])).toEqual([['failed', 'SSH_DISABLED']]);
   const readiness = document.querySelector('section[aria-labelledby="readiness"]');
   expect(readiness?.textContent).toContain('SSH is turned off for this device.');
   expect(readiness?.querySelector('a[href$="/devices/m-pop?tab=settings&section=ssh"]')?.textContent).toBe('Open SSH settings');
@@ -236,8 +237,10 @@ it('H176 asks the Hub operator first when the Hub work switch withholds the Comp
   const readiness = document.querySelector('section[aria-labelledby="readiness"]');
   expect(readiness?.textContent).toContain('No recent advertisement');
   expect(readiness?.textContent).toContain('The Hub lists no advertisement while its work setting for this device is off.');
-  expect(nextSteps()).toEqual(['Hub operator · Review device work settings']);
-  expect(readiness?.querySelector('a[href$="/devices/m-pop?tab=settings#daemon"]')?.textContent).toBe('Review device work settings');
+  // H225: the Hub test h225_a_container_stop_still_goes_while_the_hub_switch_is_off proves the second sentence.
+  expect(nextSteps()).toEqual(["Hub operator · Review device work settings. The Hub's work setting does not hold back a stop of one container."]);
+  // H229: the device page test "opened at #overview-work ..." proves that this target holds the switch Takes work.
+  expect(readiness?.querySelector(`a[href$="/devices/m-pop#${WORK_CARD}"]`)?.textContent).toBe('Review device work settings');
 });
 
 it('H176 gives the machine owner no Hosting step for a build switch that is off on the machine', async () => {
@@ -318,7 +321,7 @@ it.each([true, false])('M6-4: Android reports PRoot from inventory only (%s) and
   hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'phone', name: 'Galaxy', state: 'UP',
     androidNode: true, metricsSource: 'DAEMON', setup: { enabled: false, credentialStored: false, acceptedHostKey: false } }] });
   const store = await open('phone', (id) => Promise.resolve({ ok: true, value: {
-    device: { id }, foundAt: at(2),
+    device: { id }, foundAt: at(2), os: 'android',
     tools: available ? [{ name: 'proot', usable: true, version: '5.1.107.95', reason: null }] : [],
   } }));
   await store.readDocker();

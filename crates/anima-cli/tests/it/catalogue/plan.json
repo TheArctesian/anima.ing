@@ -11,6 +11,7 @@
   "machine": {
     "id": "cafecafe-0000-4000-8000-000000000001",
     "name": "Atlas",
+    "os": "LINUX",
     "status": "DOWN",
     "metricsStale": true,
     "work": null,
@@ -19,6 +20,7 @@
   "refused": {
     "id": "cafecafe-0000-4000-8000-000000000002",
     "name": "Birch",
+    "os": "LINUX",
     "status": "UP",
     "metricsStale": false,
     "work": null,

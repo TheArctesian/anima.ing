@@ -12215,10 +12215,21 @@ Use Anima Nightly, a disposable Hub and a designated test machine.
    **Refresh readiness** in Hosting, Machines. Expected: Compose shows "No recent
    advertisement" and "The Hub lists no advertisement while its work setting for
    this device is off." The only next step is "Hub operator · Review device work
-   settings"; no step names the machine owner. `anima hosting setup DEVICE
-   --json` gives one step, `work_off_in_hub` with owner `hub_operator` (H176).
-   The link of that step opens the daemon settings of the device, not the
-   **Work** card (proposed T11 of the H176 record).
+   settings. The Hub's work setting does not hold back a stop of one
+   container."; no step names the machine owner. `anima hosting setup DEVICE
+   --json` gives one step, `work_off_in_hub` with owner `hub_operator` (H176),
+   with the path `/devices/ID#overview-work` and the same last sentence
+   (H225). Follow the link of that step in Hosting, Machines (H229).
+   Expected: the device page opens on **Overview**
+   with **Device details** open, focus on the **Work** heading, and **Takes
+   work** shown off. On a narrow window, the heading stays in view after the
+   late cards above it (VPN, charts) load. With **Takes work** still off, run
+   `anima containers stop DEVICE CONTAINER` for one running test container of
+   this machine, then `anima containers action-status ID` with the returned ID
+   until it is final (H225). Expected: the state is `done`, and
+   `anima containers list DEVICE` shows the container stopped. Start the
+   container again with `anima containers start DEVICE CONTAINER` after you
+   turn **Takes work** on in step 5.
 5. Turn **Takes work** on again on the **Work** card. Wait one minute, then
    press **Refresh readiness**. Expected: Compose shows "Recently advertised", and no
    Compose or work step is shown.
@@ -13710,3 +13721,19 @@ processor, and the harness test of the daemon with a real socket runs only as ro
     then queues `compose.yaml`, which the machine accepts.
 12. Stop the daemon of the machine, wait 40 seconds, and read the plan again. Expected: "compose.yaml: the machine
     sent no claim with Manage applications on in the last 30 seconds".
+## HT-480 — A nightly client lists, shows, adds and changes the devices of an older hub (OS5-A7)
+
+Status: Open. Task OS5-A7 of [spare-computer-os.md](proposals/spare-computer-os.md), Section 18.3; R-790; DEV-001,
+DEV-006, MW-005.
+
+What the gates did not cover: a real hub that is older than OS5-A7 (for example 0.8.41 or older) and the nightly
+application that holds this change. Use a test device. Never change a production machine.
+
+1. Open the nightly application on a hub that is older than OS5-A7. Expected: the Devices page lists the devices,
+   with no "This hub is older than this application".
+2. Open a device. Expected: the device page loads; it shows no "Expected offline".
+3. Change the name of a test device, then change it back. Expected: each save succeeds once, and the name changes.
+4. Add a test device, then delete it. Expected: the device is added once.
+5. Stop the checks of a test device so that its status changes. Expected: the status changes, and no notice says
+   that the hub is older than this application.
+6. Write the results, with the versions of the hub and of the application, in the record of OS5-A7.

@@ -30,8 +30,9 @@ pub(super) fn definition() -> Definition {
     )
     .returns(&[
         ("machine", "object", "Current ordinary machine readiness observations."),
-        ("steps", "array", "Setup guidance with the acting owner and an existing settings path where available."),
+        ("steps", "array", "Setup guidance with the acting owner and an existing path of the client where available."),
     ])
+    .returns_nullable("hostingLimit", "string", "Hosting takes container work only from Linux machines now: given in place of the machine owner's Compose step when the machine is known not to be Linux, and beside it when its operating system is unknown. The daemon's tool inventory decides first, then the Hub's device record unless it is OTHER.")
 }
 
 pub(super) async fn call(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {

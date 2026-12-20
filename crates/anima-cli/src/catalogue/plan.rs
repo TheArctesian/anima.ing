@@ -174,6 +174,26 @@ struct Overlap {
     container: String,
 }
 
+/// H224: whether `anima hosting setup` gives H69 guidance of this machine for an observation. An
+/// SSH block and an `UNAVAILABLE` or `CONFLICT` Docker read (H176, Section 4.4) have a step. A
+/// missing Compose advertisement has guidance (a step, the H227 limit or both), also for an offline
+/// machine. A refused credential, the recipe, the Docker row of an offline machine and the ports in
+/// use have none. `anima hosting setup` itself names the connection check for each failed Docker
+/// read, a wider rule than this one of H176.
+fn setup_has_a_step(ports: &Observation<PortOverlap>, advertised: &Observation<bool>) -> bool {
+    matches!(
+        ports,
+        Observation::Unknown {
+            code: "SSH_DISABLED"
+                | "SSH_CREDENTIAL_MISSING"
+                | "SSH_HOST_KEY_NOT_ACCEPTED"
+                | "UNAVAILABLE"
+                | "CONFLICT",
+            ..
+        }
+    ) || matches!(advertised, Observation::Observed { value: false, .. })
+}
+
 fn now() -> String {
     Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true)
 }

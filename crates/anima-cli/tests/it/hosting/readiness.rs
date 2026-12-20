@@ -77,14 +77,20 @@ fn seed(hub: &FakeHub, fixture: &Value, machine: &Value, reject_secondary: bool)
         .filter(|machine| machine["composeAdvertisement"] == true)
         .map(|machine| json!({"id": device_id(machine), "name": machine["device"]["name"]}))
         .collect();
-    let tools: Vec<Value> = candidates.iter().filter(|machine| !machine["tools"].is_null()).map(|machine| {
-        json!({"device":{"id":device_id(machine)},"foundAt":fixture["receivedAt"],"tools":machine["tools"]})
+    let tools: Vec<Value> = candidates.iter().filter(|machine| machine["tools"].is_array()).map(|machine| {
+        json!({"device":{"id":device_id(machine)},"foundAt":fixture["receivedAt"],"os":machine["inventoryOs"],"tools":machine["tools"]})
     }).collect();
     hub.answer(
         "ApplicationApplyTargets",
         data(json!({"applicationApplyTargets":targets})),
     );
-    hub.answer("HostingReadinessTools", data(json!({"capabilities":tools})));
+    // A machine whose `tools` is "refused" stands for a tool inventory that the Hub refuses.
+    let inventory = if machine["tools"] == "refused" {
+        refusal("UNAVAILABLE", "Synthetic tool inventory unavailable.")
+    } else {
+        data(json!({"capabilities":tools}))
+    };
+    hub.answer("HostingReadinessTools", inventory);
 }
 
 fn assert_root(query: &str, field_name: &str, variable: Option<&str>) {
@@ -244,6 +250,30 @@ async fn h68_cli_reports_missing_ssh_setup_without_a_docker_probe() {
     );
     assert_eq!(answer["daemonTools"], json!({"state":"not_reported"}));
     assert_reads(&hub, cedar, false);
+}
+
+/// H226, T8 of H176: SSH is on and a credential is stored, but the Hub has accepted no host key.
+/// That flag alone blocks the Docker read, and the daemon's Compose advertisement stays separate.
+#[tokio::test]
+async fn h226_an_unaccepted_host_key_alone_blocks_the_docker_read() {
+    let fixture = fixture();
+    let gum = &fixture["machines"][6];
+    let hub = FakeHub::start().await;
+    seed(&hub, &fixture, gum, false);
+    let answer = cli(&hub, "readiness", gum).await;
+    assert_eq!(
+        answer["ssh"],
+        json!({"enabled": true, "credentialStored": true, "acceptedHostKey": false})
+    );
+    assert_eq!(
+        answer["docker"],
+        json!({"state": "not_checked", "reason": "Anima has no accepted SSH host key for this device."})
+    );
+    assert_eq!(
+        answer["composeAdvertisement"],
+        json!({"state":"observed","value":true})
+    );
+    assert_reads(&hub, gum, false);
 }
 
 #[tokio::test]

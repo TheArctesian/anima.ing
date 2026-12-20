@@ -2,6 +2,7 @@ query HostingReadinessDevice($id: ID!) {
   device(id: $id) {
     id
     name
+    os
     status
     metricsStale
     ssh {

@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 
-use super::{Observation, Readiness};
+use super::{Observation, OperatingSystem, Readiness};
 use crate::{
     failure::Failure,
     hub::Hub,
@@ -24,6 +24,18 @@ impl SetupArgs {
         let guide = guide(hub, &self.device).await?;
         output.data(&guide, table)
     }
+}
+
+/// The Hub keeps the container work of a claim only when the claim is from Linux (`can_take` in
+/// the Hub). H62 removes the limit for a Mac.
+const LINUX_ONLY: &str = "Hosting takes container work only from Linux machines now.";
+
+/// The operating system that decides the Compose step of the machine owner (H227).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum KnownOs {
+    Linux,
+    NotLinux,
+    Unknown,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -58,6 +70,9 @@ struct Step {
 pub(crate) struct Guide {
     machine: Readiness,
     steps: Vec<Step>,
+    /// The Linux limit of Hosting: in place of the machine owner's Compose step when the known
+    /// operating system is not Linux, and beside it when the operating system is unknown.
+    hosting_limit: Option<&'static str>,
 }
 
 /// Reads and interprets only the exact device's existing ordinary observations.
@@ -67,28 +82,35 @@ pub(crate) struct Guide {
 pub(crate) async fn guide(hub: &Hub, device: &str) -> Result<Guide, Failure> {
     let machine = super::read(hub, device).await?;
     let steps = steps(&machine);
-    Ok(Guide { machine, steps })
+    let hosting_limit = hosting_limit(&machine, &steps);
+    Ok(Guide {
+        machine,
+        steps,
+        hosting_limit,
+    })
 }
 
 /// K10 gives container work under the machine's applications switch, not its build and runner
 /// switch, so `work.onAtMachine` is no Hosting step. The Hub's own switch withholds the Compose
-/// advertisement, so the machine owner has a step only while that switch is on.
+/// advertisement, so the machine owner has a step only while that switch is on. That switch,
+/// **Takes work**, is on the **Work** card of the device's Overview tab. It does not hold back
+/// `container_action` with `stop` (K10 Section 7; H225). The Hub keeps container
+/// work only from Linux, so the owner of a machine known not to be Linux has no Compose step (H227).
 fn steps(machine: &Readiness) -> Vec<Step> {
     let mut steps: Vec<_> = connection_step(machine).into_iter().collect();
     if machine.work.as_ref().is_some_and(|work| !work.on_in_hub) {
         steps.push(Step {
             issue: Issue::WorkOffInHub,
             owner: Owner::HubOperator,
-            action: "Review the Hub's work setting for this device. While it is off, the Hub lists no Compose advertisement for this machine.",
-            path: Some(format!(
-                "/devices/{}?tab=settings#daemon",
-                machine.device_id
-            )),
+            action: "Review the Hub's work setting for this device. While it is off, the Hub lists no Compose advertisement for this machine. The Hub's work setting does not hold back a stop of one container.",
+            path: Some(format!("/devices/{}#overview-work", machine.device_id)),
         });
-    } else if matches!(
-        machine.compose_advertisement,
-        Observation::Observed { value: false }
-    ) {
+    } else if known_os(machine) != KnownOs::NotLinux
+        && matches!(
+            machine.compose_advertisement,
+            Observation::Observed { value: false }
+        )
+    {
         steps.push(Step {
             issue: Issue::ComposeNotAdvertised,
             owner: Owner::MachineOwner,
@@ -97,6 +119,45 @@ fn steps(machine: &Readiness) -> Vec<Step> {
         });
     }
     steps
+}
+
+/// The Hub keeps container work by the operating system of the claim, which K1 does not give.
+/// The daemon reports its tool inventory from the same build as its claims, so that row comes
+/// first. Without it (none sent, or the read refused), the Hub's device record counts. Its
+/// default Other, which is never set from a claim, and a value that this build does not know
+/// leave the system unknown.
+fn known_os(machine: &Readiness) -> KnownOs {
+    if let Observation::Observed { value } = &machine.daemon_tools {
+        return match value.os() {
+            "linux" => KnownOs::Linux,
+            "macos" | "windows" | "android" => KnownOs::NotLinux,
+            _ => KnownOs::Unknown,
+        };
+    }
+    match machine.os {
+        OperatingSystem::LINUX => KnownOs::Linux,
+        OperatingSystem::MACOS
+        | OperatingSystem::WINDOWS
+        | OperatingSystem::IPADOS
+        | OperatingSystem::ANDROID => KnownOs::NotLinux,
+        OperatingSystem::OTHER | OperatingSystem::Other(_) => KnownOs::Unknown,
+    }
+}
+
+/// A machine on the Compose list claimed from Linux in the last 30 s (`save_said` in the Hub),
+/// so it has no limit. With an unknown operating system, the limit is a note beside the step.
+fn hosting_limit(machine: &Readiness, steps: &[Step]) -> Option<&'static str> {
+    let shown = match known_os(machine) {
+        KnownOs::Linux => false,
+        KnownOs::Unknown => steps
+            .iter()
+            .any(|step| step.issue == Issue::ComposeNotAdvertised),
+        KnownOs::NotLinux => !matches!(
+            machine.compose_advertisement,
+            Observation::Observed { value: true }
+        ),
+    };
+    shown.then_some(LINUX_ONLY)
 }
 
 fn connection_step(machine: &Readiness) -> Option<Step> {
@@ -156,6 +217,9 @@ fn table(guide: &Guide) -> Table {
         if let Some(path) = &step.path {
             table.pair("Open", path.as_str());
         }
+    }
+    if let Some(limit) = guide.hosting_limit {
+        table.pair("Limit", limit);
     }
     table.pair(
         "Verify",
