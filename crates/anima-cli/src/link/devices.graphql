@@ -1,4 +1,4 @@
-# `anima link devices` and the `anima_link_devices` tool (LNK-004).
+# `anima link devices` and the `anima_link_devices` tool (LNK-004, LNK-019).
 query LinkDevices {
   linkDevices {
     key
@@ -9,5 +9,8 @@ query LinkDevices {
     relay
     expiresAt
     streams
+    sentBytes
+    receivedBytes
+    lastHandshake
   }
 }

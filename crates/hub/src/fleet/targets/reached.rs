@@ -151,6 +151,33 @@ pub(crate) async fn os_update(policy: &AddressPolicy, device: Ipv6Addr) -> io::R
     .map(Reached::Link)
 }
 
+/// Asks the link device `device` to send a Wake-on-LAN packet for `mac` to the broadcast address
+/// of each of its own physical IPv4 interfaces (TRL-004): `wake <device> <mac>`, with `<mac>` six
+/// lower-case hex pairs joined by `:`. Nothing else is sent; the connection ends with the answer.
+///
+/// # Errors
+/// `PermissionDenied` for an address that is no link device or that the policy refuses;
+/// `NotConnected` without a dial socket; else the answer of the link as [`connect`] maps it. A
+/// device link older than TRL-004 does not know the request: the link answers `timeout`.
+pub async fn wake_through(
+    policy: &AddressPolicy,
+    device: Ipv6Addr,
+    mac: [u8; 6],
+) -> io::Result<()> {
+    if !LINK_DEVICES.contains(&device) || !policy.permits(IpAddr::V6(device)) {
+        return Err(io::ErrorKind::PermissionDenied.into());
+    }
+    let socket = policy.link_dial().ok_or(io::ErrorKind::NotConnected)?;
+    let mac = daemon_core::readings::network::hardware_text(mac);
+    tokio::time::timeout(
+        LINK_ANSWER,
+        dial_line(socket, format!("wake {device} {mac}\n")),
+    )
+    .await
+    .map_err(|_| io::ErrorKind::TimedOut)?
+    .map(drop)
+}
+
 async fn dial_line(socket: &Path, line: String) -> io::Result<UnixStream> {
     let mut stream = UnixStream::connect(socket).await?;
     #[cfg(unix)]

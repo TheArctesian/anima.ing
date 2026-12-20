@@ -20,7 +20,7 @@ afterEach(async () => {
   document.body.replaceChildren();
 });
 
-const api: WakeApi = { wakeDevice: vi.fn(() => Promise.resolve({ ok: true as const, value: { sentAt: 'now', relayName: 'pi' } })) };
+const api: WakeApi = { wakeDevice: vi.fn(() => Promise.resolve({ ok: true as const, value: { sentAt: 'now', relayName: 'pi', route: 'SITE_RELAY' as const } })) };
 
 function show(over: Partial<CardDevice>, wake: WakeApi | undefined = api): HTMLButtonElement | undefined {
   app = mount(DeviceCard, {

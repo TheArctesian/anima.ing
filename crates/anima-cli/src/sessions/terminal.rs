@@ -34,10 +34,8 @@ impl SshArgs {
         let device_id = resolve(&hub, &self.device).await?;
         let interactive = invocation.stdin_terminal();
         let started = start_ssh(&hub, device_id, console::pixels(console::size())).await?;
-        if started.wake_sent {
-            invocation.output.note(
-                "The device was asleep; a wake packet was sent. Opening can take up to two minutes.",
-            );
+        if let Some(note) = &started.wake_note {
+            invocation.output.note(note);
         }
         let session = started.session.clone();
         let wait = started.opening_wait();

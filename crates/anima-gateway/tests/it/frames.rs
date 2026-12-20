@@ -1,7 +1,9 @@
 mod budget;
+mod lag;
 mod pacing;
+mod preset;
 
-use anima_gateway::frames::{Formats, frame};
+use anima_gateway::frames::{Formats, Preset, frame};
 use anima_gateway::screen::{Area, BYTES_PER_PIXEL, Screen, TILE};
 use proptest::prelude::*;
 
@@ -9,8 +11,14 @@ use crate::drawn::Drawn;
 use crate::screen::props::{Picture, apply, step};
 use crate::screen::whole;
 
-const PNG_ONLY: Formats = Formats { jpeg: false };
-const WITH_JPEG: Formats = Formats { jpeg: true };
+const PNG_ONLY: Formats = Formats {
+    jpeg: false,
+    jpeg_quality: 80,
+};
+const WITH_JPEG: Formats = Formats {
+    jpeg: true,
+    jpeg_quality: 80,
+};
 
 pub(crate) fn send(screen: &mut Screen, client: &mut Drawn, formats: Formats, timestamp: u64) {
     let changes = screen.take_changes();
@@ -101,6 +109,29 @@ fn one_colour_goes_out_as_a_fill_and_not_as_an_image() {
     assert_eq!(client.opcodes, ["rect", "cfill", "sync"]);
     assert_eq!(client.rgb, whole(&screen));
     assert!(client.wire_bytes < 100, "{} bytes", client.wire_bytes);
+}
+
+#[test]
+fn ra_069_a_photograph_costs_fewer_bytes_at_low_and_goes_exact_at_lossless() {
+    let area = Area {
+        x: 0,
+        y: 0,
+        width: 256,
+        height: 256,
+    };
+    let drawn = |preset: Preset| {
+        let (mut screen, mut client) = shown(256, 256);
+        screen.write(area, &photograph(area)).expect("inside");
+        send(&mut screen, &mut client, preset.formats(WITH_JPEG), 1);
+        (client, whole(&screen))
+    };
+    let (low, _) = drawn(Preset::Low);
+    let (balanced, _) = drawn(Preset::Balanced);
+    let (lossless, shown) = drawn(Preset::Lossless);
+    assert_eq!(low.images, ["image/jpeg"]);
+    assert!(low.wire_bytes < balanced.wire_bytes);
+    assert_eq!(lossless.images, ["image/png"]);
+    assert_eq!(lossless.rgb, shown);
 }
 
 #[test]

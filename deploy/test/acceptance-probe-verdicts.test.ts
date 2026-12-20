@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { K7_FAMILIES, WINDOWS, familiesVerdict } from "../acceptance/exposition.ts";
+import { K7_COUNTERS, K7_FAMILIES, WINDOWS, familiesVerdict } from "../acceptance/exposition.ts";
 import { hubOrigin, proxyConfigured } from "../acceptance/hub-requests.ts";
 import type { Family } from "../acceptance/prometheus-text.ts";
 import * as refusals from "../acceptance/refusals.ts";
@@ -51,8 +51,10 @@ describe("the probe's copies of the hub's lists", () => {
   });
 
   test("INT-001 CHK-011: the families and windows are those render.rs and model.rs write", () => {
-    const render = source("crates/hub/src/fleet/checks/exposition/render.rs");
+    const render = ["render.rs", "link.rs"].map((file) => source(`crates/hub/src/fleet/checks/exposition/${file}`)).join("\n");
     expect(new Set(render.match(/"anima_[a-z_]+"/g)?.map((name) => name.slice(1, -1)))).toEqual(new Set(Object.keys(K7_FAMILIES)));
+    const counters = [...render.matchAll(/\("(anima_[a-z_]+)", Kind::Counter\)/g)].map((match) => match[1]);
+    expect(new Set(counters)).toEqual(new Set(K7_COUNTERS));
     const model = source("crates/hub/src/fleet/checks/exposition/model.rs");
     expect([...model.matchAll(/\(UptimeWindow::\w+, "(\w+)"\)/g)].map((match) => match[1])).toEqual([...WINDOWS]);
   });
@@ -123,11 +125,15 @@ describe("refusals, families and proxies", () => {
       .toBe("the foreign origin may send credentials");
   });
 
-  test("INT-001: a K7 family that is not a gauge fails", () => {
-    const families = new Map<string, Family>(Object.keys(K7_FAMILIES).map((name) => [name, { name, type: "gauge", help: true, samples: [] }]));
+  test("INT-001 LNK-019: a K7 family of another type fails", () => {
+    const typed = (name: string) => ({ name, type: K7_COUNTERS.has(name) ? "counter" : "gauge", help: true, samples: [] });
+    const families = new Map<string, Family>(Object.keys(K7_FAMILIES).map((name) => [name, typed(name)]));
     expect(familiesVerdict(families)).toBeUndefined();
     families.set("anima_check_up", { name: "anima_check_up", type: "counter", help: true, samples: [] });
     expect(familiesVerdict(families)).toBe("the family anima_check_up is not a gauge");
+    families.set("anima_check_up", typed("anima_check_up"));
+    families.set("anima_link_device_sent_bytes_total", { ...typed("anima_link_device_sent_bytes_total"), type: "gauge" });
+    expect(familiesVerdict(families)).toBe("the family anima_link_device_sent_bytes_total is not a counter");
   });
 
   test("S-S2: a proxy variable in either case counts; an empty one does not", () => {

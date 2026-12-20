@@ -124,3 +124,26 @@ async fn use_004_device_get_says_where_takes_work_is_off() {
         run.stdout
     );
 }
+
+#[tokio::test]
+async fn ra_075_device_get_says_where_the_mac_address_came_from() {
+    let hub = FakeHub::start().await;
+    let devices = fixture_devices();
+    let mut device = detail(&devices[0]);
+    device["data"]["device"]["macAddress"] = json!("3c:22:fb:aa:bb:cc");
+    device["data"]["device"]["macAddressSource"] = json!("REPORTED");
+    hub.answer("DeviceList", page(&[devices[0].clone()], None, 1))
+        .answer("DeviceGet", device);
+    let name = devices[0]["name"].as_str().expect("name");
+    let run = hub.operator(TOKEN).run(&format!("device get {name}")).await;
+    run.succeeds();
+    let line = run
+        .stdout
+        .lines()
+        .find(|line| line.starts_with("Wake-on-LAN"));
+    assert!(
+        line.is_some_and(|line| line.ends_with("3c:22:fb:aa:bb:cc (reported)")),
+        "{}",
+        run.stdout
+    );
+}

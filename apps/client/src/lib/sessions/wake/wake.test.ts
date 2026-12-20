@@ -9,8 +9,13 @@ function failed(code: HubCode | 'unreachable' | 'malformed', message = 'relay 10
 
 describe('wakeText (RA-031)', () => {
   it('RA-031: success names the relay', () => {
-    const sent: HubResult<WakeSent> = { ok: true, value: { sentAt: '2026-11-06T10:00:00Z', relayName: 'Pi at home' } };
-    expect(wakeText(sent, false)).toBe('Wake sent via Pi at home.');
+    const sent: HubResult<WakeSent> = { ok: true, value: { sentAt: '2026-11-06T10:00:00Z', relayName: 'Pi at home', route: 'SITE_RELAY' } };
+    expect(wakeText(sent, false)).toBe('Wake sent via Pi at home, the wake relay.');
+  });
+
+  it('TRL-004: success through a device of the link says so', () => {
+    const sent: HubResult<WakeSent> = { ok: true, value: { sentAt: '2026-11-06T10:00:00Z', relayName: 'nas', route: 'LINK_DEVICE' } };
+    expect(wakeText(sent, false)).toBe('Wake sent via nas, a device of the link.');
   });
 
   it.each(['NOT_FOUND', 'VALIDATION', 'CONFLICT', 'UNAVAILABLE', 'INTERNAL', 'unreachable', 'malformed', 'FORBIDDEN'] as const)(

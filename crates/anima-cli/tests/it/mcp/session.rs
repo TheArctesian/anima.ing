@@ -9,6 +9,7 @@ use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 
 use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, Seen, data};
+use crate::kit::output_shape;
 
 pub const LOGIN_TOKEN: &str = "login-token-for-mcp-tests";
 pub const API_KEY: &str = "anima_mcpTestKeyAbcdefghijklmnopqrstuvwxyz0123456";
@@ -32,6 +33,8 @@ pub struct Session {
     pub approval: Option<Value>,
     /// The `params` of each `elicitation/create` request the server sent.
     pub asked: Vec<Value>,
+    /// The output schema of each tool, read at the first call that succeeds.
+    schemas: Option<Value>,
 }
 
 /// A hub that accepts the token at start (`me`).
@@ -157,6 +160,7 @@ impl Desk {
             next_id: 1,
             approval: None,
             asked: Vec::new(),
+            schemas: None,
         };
         let initialised = session
             .request(
@@ -222,12 +226,31 @@ impl Session {
             .collect()
     }
 
+    /// Calls `name`. When it succeeds, requires that its structured content matches the output
+    /// schema of the tool, as a client does.
     pub async fn call(&mut self, name: &str, arguments: Value) -> Value {
-        self.request(
-            "tools/call",
-            json!({ "name": name, "arguments": arguments }),
-        )
-        .await
+        let answer = self
+            .request(
+                "tools/call",
+                json!({ "name": name, "arguments": arguments }),
+            )
+            .await;
+        if answer["isError"] == false && answer["structuredContent"].is_object() {
+            if self.schemas.is_none() {
+                self.schemas = Some(self.request("tools/list", json!({})).await);
+            }
+            let listed = self.schemas.as_ref().map(|listed| &listed["tools"]);
+            let tools = listed.and_then(Value::as_array).into_iter().flatten();
+            let tool = tools.into_iter().find(|tool| tool["name"] == name);
+            if let Some(schema) = tool.map(|tool| &tool["outputSchema"]) {
+                let wrong = output_shape::mismatches(schema, &answer["structuredContent"]);
+                assert!(
+                    wrong.is_empty(),
+                    "{name} breaks its output schema: {wrong:?}"
+                );
+            }
+        }
+        answer
     }
 
     /// Calls `name`, requires that the tool succeeded and returns its `structuredContent`.

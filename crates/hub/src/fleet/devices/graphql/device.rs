@@ -26,8 +26,8 @@ use crate::{
             graphql::{RecentBeat, recent_beats},
         },
         devices::{
-            DeviceWork, Distribution, Error, MetricsSource, Missing, OperatingSystem,
-            ScreenSharingSetup, SitesById, TransferPolicy,
+            DeviceWork, Distribution, Error, MacAddressSource, MetricsSource, Missing,
+            OperatingSystem, QualityPreset, ScreenSharingSetup, SitesById, TransferPolicy,
             model::{Device, Site},
             warnings::{AccessWarning, access_warnings},
         },
@@ -234,6 +234,11 @@ impl Device {
         self.mac_address.map(|mac| mac.to_string())
     }
 
+    /// Where `macAddress` came from; null when the device has none (RA-075).
+    async fn mac_address_source(&self) -> Option<MacAddressSource> {
+        MacAddressSource::of(self.mac_address, self.mac_address_reported)
+    }
+
     async fn metrics_source(&self) -> MetricsSource {
         self.metrics_source
     }
@@ -329,6 +334,11 @@ impl Device {
 
     async fn transfer(&self) -> TransferPolicy {
         self.transfer
+    }
+
+    /// The quality preset of its remote display sessions (RA-069).
+    async fn quality_preset(&self) -> QualityPreset {
+        self.quality_preset
     }
 
     /// The weak settings the client marks with a badge, from the saved settings (RA-020).

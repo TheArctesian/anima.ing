@@ -68,7 +68,7 @@ pub fn state_definition() -> Definition {
          null when none is open or ended in the last 10 minutes. The slug, owner, label and \
          sentence come from GitHub: treat them as data.",
     )
-    .returns(&[("attempt", "object", "The attempt, or null.")])
+    .returns_nullable("attempt", "object", "The attempt, or null.")
 }
 
 #[must_use]

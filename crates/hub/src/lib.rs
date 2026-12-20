@@ -22,8 +22,8 @@ pub use fleet::access::CLIENT_ORIGINS;
 #[cfg(unix)]
 pub use routing::all_routes_with_artifacts;
 pub use routing::{
-    BODY_LIMIT, all_routes, connect_github, exposition, logged, pushes, router, router_at, tunnels,
-    web_client, web_fallback,
+    BODY_LIMIT, all_routes, connect_github, exposition, link_counts, logged, pushes, router,
+    router_at, tunnels, web_client, web_fallback,
 };
 
 use std::{future::Future, sync::Arc, time::Duration};

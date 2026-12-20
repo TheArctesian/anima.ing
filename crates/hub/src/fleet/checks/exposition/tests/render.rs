@@ -8,14 +8,14 @@ use crate::{
         config::CheckType,
         exposition::{
             labels::{LABEL_MAX, escaped, label_value},
-            model::{CheckSample, DeviceLabels, DeviceSample, Snapshot},
+            model::{CheckSample, CountedPath, DeviceLabels, DeviceSample, LinkSample, Snapshot},
             render::{render, status_value},
         },
     },
     status::Status::{self, Degraded, Down, Maintenance, Unknown, Up},
 };
 
-const FAMILIES: [&str; 7] = [
+const FAMILIES: [&str; 10] = [
     "anima_check_status",
     "anima_check_up",
     "anima_check_response_time_seconds",
@@ -23,6 +23,9 @@ const FAMILIES: [&str; 7] = [
     "anima_check_certificate_days_left",
     "anima_check_domain_days_left",
     "anima_device_status",
+    "anima_link_device_path",
+    "anima_link_device_sent_bytes_total",
+    "anima_link_device_received_bytes_total",
 ];
 
 fn device() -> DeviceLabels {
@@ -53,6 +56,12 @@ fn one(check: CheckSample) -> Snapshot {
         devices: vec![DeviceSample {
             device: device(),
             status: Down,
+        }],
+        links: vec![LinkSample {
+            device: device(),
+            path: CountedPath::Relayed,
+            sent: Some(1 << 40),
+            received: Some(0),
         }],
     }
 }
@@ -91,17 +100,57 @@ fn int_001_renders_every_family_with_help_type_and_values() {
         format!("anima_check_certificate_days_left{{{CHECK_LABELS}}} -3"),
         format!("anima_check_domain_days_left{{{CHECK_LABELS}}} 40"),
         format!("anima_device_status{{{device_labels}}} 0"),
+        format!("anima_link_device_path{{{device_labels}}} 2"),
+        format!("anima_link_device_sent_bytes_total{{{device_labels}}} 1099511627776"),
+        format!("anima_link_device_received_bytes_total{{{device_labels}}} 0"),
     ];
     let lines: Vec<&str> = text.lines().filter(|line| !line.starts_with('#')).collect();
     assert_eq!(lines, expected);
     for family in FAMILIES {
         assert!(text.contains(&format!("# HELP {family} ")), "{family}");
+        // LNK-019: the byte totals of the link are counters; each other family is a gauge.
+        let kind = if family.ends_with("_total") {
+            "counter"
+        } else {
+            "gauge"
+        };
         assert!(
-            text.contains(&format!("# TYPE {family} gauge\n")),
+            text.contains(&format!("# TYPE {family} {kind}\n")),
             "{family}"
         );
     }
     assert!(text.ends_with('\n'));
+}
+
+#[test]
+fn lnk_019_the_path_follows_its_values_and_an_older_link_gives_no_bytes() {
+    let mut snapshot = one(check("TLS", Up));
+    for (path, value) in [
+        (CountedPath::None, "0"),
+        (CountedPath::Direct, "1"),
+        (CountedPath::Relayed, "2"),
+    ] {
+        snapshot.links[0] = LinkSample {
+            device: device(),
+            path,
+            sent: None,
+            received: None,
+        };
+        let text = render(&snapshot);
+        let found = samples(&text, "anima_link_device_path");
+        assert!(
+            found.len() == 1 && found[0].ends_with(&format!("}} {value}")),
+            "{text}"
+        );
+        assert!(
+            samples(&text, "anima_link_device_sent_bytes_total").is_empty(),
+            "{text}"
+        );
+        assert!(
+            samples(&text, "anima_link_device_received_bytes_total").is_empty(),
+            "{text}"
+        );
+    }
 }
 
 #[test]
@@ -209,6 +258,7 @@ proptest! {
         prop_assert!(closed);
         prop_assert!(value.chars().count() <= LABEL_MAX);
         prop_assert!(!value.chars().any(char::is_control));
-        prop_assert_eq!(text.lines().count(), 2 * FAMILIES.len() + 3);
+        // The status, up and device lines, and the three link lines of the device.
+        prop_assert_eq!(text.lines().count(), 2 * FAMILIES.len() + 3 + 3);
     }
 }

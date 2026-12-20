@@ -102,7 +102,7 @@ impl ReminderTool {
                 Effect::Reads,
                 "Shows one reminder rule; `rule` is null when no rule has this id.",
             )
-            .returns(&[("rule", "object", "The rule, or null.")]),
+            .returns_nullable("rule", "object", "The rule, or null."),
             Self::Add => Definition::new::<RuleInput>(
                 "anima_reminder_add",
                 Access::Write,

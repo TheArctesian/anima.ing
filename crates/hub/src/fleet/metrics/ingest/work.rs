@@ -105,9 +105,7 @@ async fn asked<T: DeserializeOwned>(
         now,
     )
     .await?;
-    let signed = confirmed_key
-        .as_ref()
-        .map_or(Signed::NoKey, |_| Signed::Confirmed);
+    let signed = Signed::by(confirmed_key.as_ref());
     let body_digest = <sha2::Sha256 as sha2::Digest>::digest(&bytes).into();
     let body = serde_json::from_slice::<T>(&bytes).map_err(|_| refused(RefusalCode::Malformed))?;
     Ok(Asked {

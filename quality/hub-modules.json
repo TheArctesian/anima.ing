@@ -74,7 +74,8 @@
       "events",
       "ssh",
       "trust",
-      "locations"
+      "locations",
+      "link"
     ],
     "ssh": [
       "devices",
