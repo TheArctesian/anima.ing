@@ -22,11 +22,22 @@ use super::super::{device_key::store, store as enrollment};
 struct Advertisement {
     #[serde(default)]
     application_configuration_v1: bool,
+    /// HOST-070: the daemon and its applications program can cancel an `application_apply`
+    /// (K10 Section 6.4.6, version 0.13).
+    #[serde(default)]
+    application_apply_cancel_v1: bool,
 }
 
 pub(super) fn advertised(raw: &[u8]) -> bool {
     serde_json::from_slice::<Advertisement>(raw)
         .is_ok_and(|claim| claim.application_configuration_v1)
+}
+
+/// The claim says that its holder can cancel an `application_apply`; it needs no signer, as
+/// the mark carries no evidence.
+pub(super) fn cancels(raw: &[u8]) -> bool {
+    serde_json::from_slice::<Advertisement>(raw)
+        .is_ok_and(|claim| claim.application_apply_cancel_v1)
 }
 
 #[derive(Deserialize)]

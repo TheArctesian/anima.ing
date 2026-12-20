@@ -9,18 +9,20 @@ use daemon_core::wire::{
 use serde_json::Value;
 
 use crate::{
-    hub::{HubClient, answer::Answer},
+    hub::{HubClient, answer::Answer, work::ClaimMarks},
     source_work::{Error, Selection, SourceOffer},
 };
 
 use super::{Coordinator, HubTarget, credential, hosting::Hosting};
 
-/// What the applications program answered for the members `publicPorts` and
-/// `graphicsProcessors` of the claim (K10 Section 4).
+/// What the applications program answered for the members `publicPorts`,
+/// `graphicsProcessors` and `applicationApplyCancelV1` of the claim (K10 Sections 4 and 6.4.6).
 #[derive(Default)]
 struct Answered {
     public: Option<Vec<PublicPort>>,
     graphics: Option<Switch>,
+    /// The program can cancel an apply (K10 Section 6.4.6, version 0.13).
+    cancel: bool,
 }
 
 /// Adds what the applications program offers, its answers and, when it is due, the adopted
@@ -76,20 +78,14 @@ pub(super) async fn poll(
     }) else {
         return Ok(());
     };
-    claim.holds = source
-        .as_deref()
-        .map(Coordinator::holds)
-        .transpose()?
-        .unwrap_or_default();
-    if !claim.holds.is_empty() {
-        claim.switch = Switch::On;
-    }
+    add_source_holds(source.as_deref(), &mut claim)?;
     claim.holds.extend(host_holds);
+    let cancel = answered.cancel;
     add_hosting(hosting.as_deref_mut(), &mut claim, &supported, answered).await;
     let hub = source
         .as_deref()
         .map_or_else(|| Ok(target.hub.clone()), |owner| owner.hub(&target.hub))?;
-    let answer = submit_claim(&hub, &token, &claim, &supported).await;
+    let answer = submit_claim(&hub, &token, &claim, (&supported, cancel)).await;
     if let (Some(hosting), Some(list)) = (hosting.as_mut(), claim.adopted.take()) {
         hosting.adopted_answered(list, &answer);
     }
@@ -109,17 +105,32 @@ pub(super) async fn poll(
     Ok(())
 }
 
+/// The source attempts that this device holds; one that it holds turns the switch on.
+fn add_source_holds(source: Option<&Coordinator>, claim: &mut Claim) -> Result<(), Error> {
+    claim.holds = source
+        .map(Coordinator::holds)
+        .transpose()?
+        .unwrap_or_default();
+    if !claim.holds.is_empty() {
+        claim.switch = Switch::On;
+    }
+    Ok(())
+}
+
 async fn submit_claim(
     hub: &HubClient,
     token: &DaemonToken,
     claim: &Claim,
-    supported: &[WorkType],
+    (supported, cancel): (&[WorkType], bool),
 ) -> Answer<Option<Value>> {
-    let configuration = supported
+    let configuration_v1 = supported
         .iter()
         .any(|kind| matches!(kind, WorkType::ApplicationApply | WorkType::ApplicationBack));
-    hub.claim_work_with_configuration(token, claim, configuration)
-        .await
+    let marks = ClaimMarks {
+        configuration_v1,
+        cancel_v1: cancel && supported.contains(&WorkType::ApplicationApply),
+    };
+    hub.claim_work_with_configuration(token, claim, marks).await
 }
 
 /// Add the adopted list to the claim when it is due (K10 Sections 4 and 7).
@@ -153,10 +164,15 @@ async fn host_answered(hosting: Option<&Hosting>) -> Answered {
     let Some(hosting) = hosting else {
         return Answered::default();
     };
-    let (public, graphics) = tokio::join!(hosting.public_ports(), hosting.graphics_processors());
+    let (public, graphics, cancel) = tokio::join!(
+        hosting.public_ports(),
+        hosting.graphics_processors(),
+        hosting.cancels()
+    );
     Answered {
         public: Some(public),
         graphics,
+        cancel,
     }
 }
 
@@ -231,6 +247,7 @@ mod tests {
             let answered = Answered {
                 public: Some(Vec::new()),
                 graphics,
+                cancel: true,
             };
             add_hosting(None, &mut sent, &[WorkType::ApplicationApply], answered).await;
             let body = serde_json::to_value(&sent).expect("a claim body");
@@ -248,6 +265,7 @@ mod tests {
         let answered = Answered {
             public: Some(Vec::new()),
             graphics: Some(Switch::On),
+            cancel: true,
         };
         add_hosting(None, &mut sent, &[], answered).await;
         let body = serde_json::to_value(&sent).expect("a claim body");

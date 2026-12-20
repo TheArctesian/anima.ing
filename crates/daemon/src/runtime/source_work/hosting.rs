@@ -80,6 +80,11 @@ impl Hosting {
         self.client.public_ports().await
     }
 
+    /// The member `applicationApplyCancelV1` of the claim (K10 Section 6.4.6, version 0.13).
+    pub(super) async fn cancels(&self) -> bool {
+        self.client.supports_cancel().await
+    }
+
     /// The member `graphicsProcessors` of the claim (K10 Section 4, version 0.12).
     pub(super) async fn graphics_processors(&self) -> Option<daemon_core::wire::Switch> {
         self.client.graphics_processors().await

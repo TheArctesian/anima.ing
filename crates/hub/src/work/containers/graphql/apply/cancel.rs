@@ -46,7 +46,7 @@ pub(in crate::work::containers::graphql) async fn cancel(
     else {
         return Ok(None);
     };
-    let apply = ApplicationApplyRequest::with_steps(cancel.job, cancel.steps).map_err(internal)?;
+    let apply = ApplicationApplyRequest::with_facts(cancel.job, cancel.facts).map_err(internal)?;
     Ok(Some(ApplicationApplyCancel {
         apply,
         refusal: cancel.refusal,

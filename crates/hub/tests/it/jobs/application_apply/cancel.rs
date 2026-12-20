@@ -1,5 +1,5 @@
 //! HOST-070, K10 Section 6.4.6: the cancel of an apply that waits or pulls, and its refusal once
-//! the machine began the stop of the project.
+//! the machine began the stop of the project or when its holder cannot cancel.
 use super::{
     COMPOSE, ENVIRONMENT, PVE_01, PgPool, StatusCode, Value, Work, final_report, hosting, json,
     report_of,
@@ -25,6 +25,13 @@ async fn queued(work: &Work) -> Value {
 async fn cancel(work: &Work, id: &Value) -> Value {
     let answer = work.daemons.operate(CANCEL, json!({"id":id})).await;
     answer["data"]["cancelApplicationApply"].clone()
+}
+
+/// The claim of a daemon whose applications program can cancel an apply (version 0.13).
+fn cancelling_claim() -> Value {
+    let mut claim = hosting(PVE_01, &json!([]));
+    claim["applicationApplyCancelV1"] = json!(true);
+    claim
 }
 
 /// The answer to a report that holds `steps` in its log.
@@ -73,8 +80,9 @@ async fn host_070_a_held_apply_gets_the_stop_and_ends_cancelled_from_its_report(
     let work = Work::new(&pool).await;
     let daemon = work.daemons.token_for(PVE_01).await;
     let id = queued(&work).await;
-    let (status, item) = work.claim(&daemon, &hosting(PVE_01, &json!([]))).await;
+    let (status, item) = work.claim(&daemon, &cancelling_claim()).await;
     assert_eq!(status, StatusCode::OK);
+    assert_eq!(item["applicationApplyCancelV1"], true, "{item}");
     let steps = "application_apply step=fetch_files\napplication_apply step=stage\n";
     reported(&work, &daemon, &item, ("preparing", steps)).await;
     let asked = cancel(&work, &id).await;
@@ -83,7 +91,7 @@ async fn host_070_a_held_apply_gets_the_stop_and_ends_cancelled_from_its_report(
     assert_eq!(asked["apply"]["step"], "stage");
     assert_eq!(asked["apply"]["cancellable"], false);
     let answer = reported(&work, &daemon, &item, ("preparing", "")).await;
-    assert_eq!(answer["stop"], json!({"reason":"operator"}), "{answer}");
+    assert_eq!(answer["stop"], json!({"reason":"cancel"}), "{answer}");
     let mut stopped = final_report(&item, "stopped");
     stopped["result"]["cause"] = json!("cancelled");
     assert_eq!(work.report(&daemon, &stopped).await.0, StatusCode::OK);
@@ -109,7 +117,7 @@ async fn host_070_once_the_project_stops_a_cancel_is_refused_and_changes_nothing
     let work = Work::new(&pool).await;
     let daemon = work.daemons.token_for(PVE_01).await;
     let id = queued(&work).await;
-    let (_, item) = work.claim(&daemon, &hosting(PVE_01, &json!([]))).await;
+    let (_, item) = work.claim(&daemon, &cancelling_claim()).await;
     let first = "application_apply step=fetch_files\n";
     reported(&work, &daemon, &item, ("preparing", first)).await;
     let mut running = report_of(&item, "running");
@@ -124,6 +132,57 @@ async fn host_070_once_the_project_stops_a_cancel_is_refused_and_changes_nothing
     assert_eq!(refused["apply"]["cancel"], Value::Null);
     let answer = reported(&work, &daemon, &item, ("running", "")).await;
     assert_eq!(answer["stop"], Value::Null, "{answer}");
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn host_070_an_older_holder_gets_no_mark_and_its_apply_is_not_cancellable(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let daemon = work.daemons.token_for(PVE_01).await;
+    let id = queued(&work).await;
+    let (_, item) = work.claim(&daemon, &hosting(PVE_01, &json!([]))).await;
+    assert!(item.get("applicationApplyCancelV1").is_none(), "{item}");
+    reported(
+        &work,
+        &daemon,
+        &item,
+        ("preparing", "application_apply step=fetch_files\n"),
+    )
+    .await;
+    let refused = cancel(&work, &id).await;
+    assert_eq!(refused["refusal"], "NOT_CANCELLABLE", "{refused}");
+    assert_eq!(refused["apply"]["cancellable"], false);
+    assert_eq!(refused["apply"]["cancel"], Value::Null);
+    let answer = reported(&work, &daemon, &item, ("preparing", "")).await;
+    assert_eq!(answer["stop"], Value::Null, "{answer}");
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn host_070_a_later_stop_of_the_operator_replaces_a_cancel(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let daemon = work.daemons.token_for(PVE_01).await;
+    let id = queued(&work).await;
+    let (_, item) = work.claim(&daemon, &cancelling_claim()).await;
+    reported(
+        &work,
+        &daemon,
+        &item,
+        ("preparing", "application_apply step=fetch_files\n"),
+    )
+    .await;
+    assert_eq!(cancel(&work, &id).await["apply"]["cancel"], "ASKED");
+    let stopped = work
+        .daemons
+        .operate("mutation($id:ID!) { stopJob(id:$id) }", json!({"id":id}))
+        .await;
+    assert_eq!(stopped["data"]["stopJob"], true, "{stopped}");
+    let answer = reported(&work, &daemon, &item, ("preparing", "")).await;
+    assert_eq!(answer["stop"], json!({"reason":"operator"}), "{answer}");
 }
 
 #[sqlx::test(

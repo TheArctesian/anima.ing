@@ -67,6 +67,7 @@ pub(super) struct ClaimDispatch {
 pub(super) struct Negotiation {
     pub(super) signer: Option<daemon_core::device_key::KeyId>,
     pub(super) configuration: bool,
+    pub(super) cancel: bool,
     pub(super) follow: Option<(jobs::FollowRegistry, bool)>,
 }
 
@@ -102,7 +103,7 @@ async fn issue(
         return Err(Error::Refused("MALFORMED"));
     }
     let (mut tx, at) = holder.locked(state).await?;
-    let (configuration_v1, follow) = negotiation.confirm(&mut tx, holder.device).await?;
+    let (host_marks, follow) = negotiation.confirm(&mut tx, holder.device).await?;
     let enabled = offer.enabled();
     if !restrict_source_image(&mut base, private_output) {
         return Ok(super::busy());
@@ -125,7 +126,7 @@ async fn issue(
                     model_policy: policy,
                     follow,
                     confirmed_device: true,
-                    configuration_v1,
+                    host_marks,
                 },
             ),
         )
@@ -153,30 +154,37 @@ async fn issue(
 }
 
 impl Negotiation {
+    /// The marks of the claim that the hub takes: the cancel always, as it carries no evidence;
+    /// the configuration and the follow only for a capable and current signer.
     async fn confirm(
         self,
         conn: &mut sqlx::PgConnection,
         device: crate::ids::DeviceId,
     ) -> Result<
         (
-            bool,
+            jobs::HostMarks,
             Option<(jobs::FollowRegistry, daemon_core::device_key::KeyId, bool)>,
         ),
         sqlx::Error,
     > {
+        let mut marks = jobs::HostMarks {
+            configuration_v1: false,
+            cancel_v1: self.cancel,
+        };
         if !(self.configuration || self.follow.is_some()) {
-            return Ok((false, None));
+            return Ok((marks, None));
         }
         let Some(signer) = self.signer else {
-            return Ok((false, None));
+            return Ok((marks, None));
         };
         if !super::configuration::capable(conn, device, Some(&signer)).await? {
-            return Ok((false, None));
+            return Ok((marks, None));
         }
         let follow = self
             .follow
             .map(|(registry, enabled)| (registry, signer, enabled));
-        Ok((self.configuration, follow))
+        marks.configuration_v1 = self.configuration;
+        Ok((marks, follow))
     }
 }
 

@@ -1,6 +1,7 @@
 //! The cancel of an `application_apply` at the daemon (contract K10 Section 6.4.6, version 0.13,
-//! HOST-070): the stop `operator` of the hub is a cancel until the program begins the stop of the
-//! project; after that the daemon drops it.
+//! HOST-070): the stop `cancel` of the hub ends the apply with no change until the program begins
+//! the stop of the project; after that the daemon drops it. Each other stop, `operator` too, is
+//! the stop of Section 7.
 use daemon_core::wire::{StopReason, WorkType};
 
 use super::End;
@@ -11,7 +12,8 @@ pub(super) enum Cancel {
     Off,
     /// The daemon has not sent the start, so the program has started nothing.
     BeforeStart,
-    /// Started for a program that knows no cancel: each stop is the stop of Section 7.
+    /// Started for a program that knows no cancel, or for an item with no mark: a stop
+    /// `cancel` is dropped, each other stop is the stop of Section 7.
     Plain,
     /// Started as `start_cancellable_v1`, and no cancel was asked.
     Open,
@@ -42,12 +44,12 @@ impl Cancel {
     /// What the stop `reason` of the hub ends: none when the apply goes on.
     pub(super) fn on_stop(&mut self, reason: StopReason) -> Option<End> {
         match (*self, reason) {
-            (Self::BeforeStart, StopReason::Operator) => Some(End::Cancelled),
-            (Self::Open, StopReason::Operator) => {
+            (Self::BeforeStart, StopReason::Cancel) => Some(End::Cancelled),
+            (Self::Open, StopReason::Cancel) => {
                 *self = Self::Asked;
                 None
             }
-            (Self::Asked | Self::Sent | Self::Starting, StopReason::Operator) => None,
+            (Self::Plain | Self::Asked | Self::Sent | Self::Starting, StopReason::Cancel) => None,
             (_, reason) => Some(End::Stopped(reason)),
         }
     }
@@ -87,15 +89,15 @@ mod tests {
     use super::{Cancel, End};
 
     #[test]
-    fn host_070_before_the_start_the_stop_of_the_operator_is_a_cancel() {
+    fn host_070_before_the_start_the_stop_cancel_is_a_cancel_and_operator_a_stop() {
         let mut cancel = Cancel::new(WorkType::ApplicationApply);
         assert!(matches!(
-            cancel.on_stop(StopReason::Operator),
+            cancel.on_stop(StopReason::Cancel),
             Some(End::Cancelled)
         ));
-        let mut other = Cancel::new(WorkType::ApplicationBack);
+        let mut stop = Cancel::new(WorkType::ApplicationApply);
         assert!(matches!(
-            other.on_stop(StopReason::Operator),
+            stop.on_stop(StopReason::Operator),
             Some(End::Stopped(StopReason::Operator))
         ));
     }
@@ -104,23 +106,25 @@ mod tests {
     fn host_070_a_cancel_is_sent_once_and_dropped_after_starting() {
         let mut cancel = Cancel::new(WorkType::ApplicationApply);
         cancel.started(true);
-        assert!(cancel.on_stop(StopReason::Operator).is_none());
+        assert!(cancel.on_stop(StopReason::Cancel).is_none());
         assert!(cancel.take_asked());
         assert!(!cancel.take_asked());
         assert!(cancel.sent());
         assert!(cancel.starting());
-        assert!(cancel.on_stop(StopReason::Operator).is_none());
+        assert!(cancel.on_stop(StopReason::Cancel).is_none());
         assert!(matches!(
-            cancel.on_stop(StopReason::Expired),
-            Some(End::Stopped(StopReason::Expired))
+            cancel.on_stop(StopReason::Operator),
+            Some(End::Stopped(StopReason::Operator))
         ));
     }
 
     #[test]
-    fn host_070_an_older_program_gets_the_stop_of_section_7() {
+    fn host_070_a_plain_start_drops_a_cancel_and_keeps_the_stop_of_section_7() {
         let mut cancel = Cancel::new(WorkType::ApplicationApply);
         cancel.started(false);
         assert!(!cancel.starting());
+        assert!(cancel.on_stop(StopReason::Cancel).is_none());
+        assert!(!cancel.take_asked());
         assert!(matches!(
             cancel.on_stop(StopReason::Operator),
             Some(End::Stopped(StopReason::Operator))

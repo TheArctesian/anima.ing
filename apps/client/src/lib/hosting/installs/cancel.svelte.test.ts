@@ -62,3 +62,9 @@ it('HOST-070: a cancel after the start is refused, and the row says that it is t
   await clickCancel();
   expect(row()).toEqual(['tracks Install from Anima', 'Starting… 12 s', 'Too late to cancel: the new version is starting.', 'Log']);
 });
+
+it('HOST-070: on a machine too old to cancel a started install, the row says to update Anima', async () => {
+  await open({ apply: { ...pulling, cancellable: false }, refusal: 'NOT_CANCELLABLE' });
+  await clickCancel();
+  expect(row()).toEqual(['tracks Install from Anima', 'Pulling… 12 s', 'Not cancelled: update Anima on this machine to cancel a started install.', 'Log']);
+});

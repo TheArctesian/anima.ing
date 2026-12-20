@@ -1,5 +1,7 @@
 mod compose;
 
+use compose::ApplyFixture;
+
 use std::{
     collections::HashSet,
     path::Path,
@@ -126,16 +128,6 @@ fn requested() -> Value {
 
 fn until() -> String {
     (Utc::now() + TimeDelta::seconds(90)).to_rfc3339_opts(SecondsFormat::Secs, true)
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum ApplyFixture {
-    Delivered,
-    OlderConfigurationOwner,
-    DropCompose,
-    DropEnvironment,
-    UnconfirmedVersion,
-    StopInHealth,
 }
 
 #[derive(Clone)]

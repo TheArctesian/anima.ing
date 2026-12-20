@@ -1,6 +1,7 @@
 //! Host queue reads and admission fences on the named device.
 
 pub(in crate::work::jobs) mod adopted;
+pub(in crate::work::jobs) mod cancel;
 
 use daemon_core::wire::{ADMISSION_QUEUE_SECONDS, Claim, WorkType};
 

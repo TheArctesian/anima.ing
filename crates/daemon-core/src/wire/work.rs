@@ -21,11 +21,13 @@ use super::times;
 
 mod claim;
 pub(super) mod model;
+mod reported;
 
 pub use claim::{Claim, Free, Held, PublicPort, Switch, WorkArchitecture, WorkOs};
 pub use model::{
     CopyOutcome, FileHash, FoundEntry, LoadEntry, ModelOutcome, ModelState, Progress, ServerLoads,
 };
+pub use reported::{Reported, StopOrder, StopReason};
 
 /// The most bytes of the log part of one report (K10 Section 7).
 pub const MAX_LOG_PART_BYTES: usize = 64 * 1024;
@@ -319,45 +321,6 @@ pub struct WorkReport {
     /// Only in a report of a running `model_pull` (K11 Section 3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub progress: Option<Progress>,
-}
-
-/// Why the hub tells a machine to stop a job (K10 Section 7).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum StopReason {
-    Operator,
-    RunnersOff,
-    Update,
-    Superseded,
-    Expired,
-}
-
-impl StopReason {
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Operator => "operator",
-            Self::RunnersOff => "runners_off",
-            Self::Update => "update",
-            Self::Superseded => "superseded",
-            Self::Expired => "expired",
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct StopOrder {
-    pub reason: StopReason,
-}
-
-/// The answer to a report; `log_end` is the end of the log that the hub holds.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Reported {
-    pub lease: Lease,
-    pub stop: Option<StopOrder>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub log_end: Option<u64>,
 }
 
 /// `POST /work/v1/secret` (K10 Section 8). The answer holds a value and has no type here.

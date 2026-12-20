@@ -1,5 +1,5 @@
 //! HOST-070, K10 Section 6.4.6: the daemon sends the cancel of the hub to the program, and drops
-//! it once the program began the stop of the project.
+//! it once the program began the stop of the project; the stop `operator` keeps its meaning.
 use anima_applications_wire::{Decision, Health, Reply};
 use chrono::{TimeDelta, Utc};
 use daemon_core::wire::{Held, StopReason, WorkState, WorkType};
@@ -43,7 +43,7 @@ fn lease() -> daemon_core::wire::Lease {
 
 #[tokio::test]
 async fn host_070_a_cancel_of_the_hub_reaches_the_program_and_the_item_ends_cancelled() {
-    let (authority, reports, server) = running_hub(lease(), Some(StopReason::Operator)).await;
+    let (authority, reports, server) = running_hub(lease(), Some(StopReason::Cancel)).await;
     let held = item();
     let mut lease = Lease::new(
         (&authority, held),
@@ -77,7 +77,7 @@ async fn host_070_a_cancel_of_the_hub_reaches_the_program_and_the_item_ends_canc
 
 #[tokio::test]
 async fn host_070_after_starting_the_daemon_sends_no_cancel_and_the_apply_goes_on() {
-    let (authority, reports, server) = running_hub(lease(), Some(StopReason::Operator)).await;
+    let (authority, reports, server) = running_hub(lease(), Some(StopReason::Cancel)).await;
     let mut lease = Lease::new(
         (&authority, item()),
         lease(),
@@ -111,7 +111,7 @@ async fn host_070_after_starting_the_daemon_sends_no_cancel_and_the_apply_goes_o
 }
 
 #[tokio::test]
-async fn host_070_a_program_that_knows_no_cancel_gets_the_stop_of_section_7() {
+async fn host_070_the_stop_of_the_operator_stays_the_stop_of_section_7() {
     let (authority, _reports, server) = running_hub(lease(), Some(StopReason::Operator)).await;
     let mut lease = Lease::new(
         (&authority, item()),

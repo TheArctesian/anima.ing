@@ -5,6 +5,19 @@ use anima_applications_wire::Health;
 
 use super::*;
 
+/// The owner and the hub of one exchange of an apply.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ApplyFixture {
+    Delivered,
+    OlderConfigurationOwner,
+    DropCompose,
+    DropEnvironment,
+    UnconfirmedVersion,
+    StopInHealth,
+    /// A program of version 0.13 that can cancel, and an item with no mark of an older hub.
+    CancellingOwner,
+}
+
 pub(super) const COMPOSE: &str = "services:\n  web:\n    image: example/web:1\n";
 pub(super) const ENVIRONMENT: &str = "SYNTHETIC=yes\n";
 
@@ -86,6 +99,23 @@ async fn apply_remains_available_when_the_owner_does_not_support_configuration()
     assert_eq!(end["state"], "done");
     assert_eq!(end["result"]["health"], "healthy");
     assert!(end.get("applicationConfiguration").is_none());
+}
+
+#[tokio::test]
+#[ignore = "requires a root-owned disposable Linux container with no applications socket"]
+async fn host_070_an_apply_with_no_mark_starts_plain_and_writes_no_step_start() {
+    let (events, applications, _) = exchange(ApplyFixture::CancellingOwner).await;
+    assert_eq!(applications, 1);
+    let claim = events.first().unwrap();
+    assert_eq!(claim["applicationApplyCancelV1"], true, "the claim says so");
+    assert!(
+        events
+            .iter()
+            .filter_map(|event| event["log"]["text"].as_str())
+            .all(|text| !text.contains("step=start")),
+        "an older hub refuses the step start"
+    );
+    assert_eq!(events.last().unwrap()["state"], "done");
 }
 
 #[tokio::test]
@@ -202,8 +232,7 @@ async fn one(
         Command::ItemWithConfigurationV1 { .. } => {
             panic!("an older owner received a new work command")
         }
-        // An owner of version 0.12 knows no cancel: it closes the probe (K10 Section 6.4.6).
-        Command::ProbeCancelV1 => (),
+        Command::ProbeCancelV1 => probe_cancel(&mut stream, fixture).await,
         Command::PublicPorts => {
             write_reply(&mut stream, &Reply::PublicPorts { ports: Vec::new() }).await;
         }
@@ -227,9 +256,17 @@ async fn one(
             let item: Value = serde_json::from_str(&json).unwrap();
             assert_eq!(item["type"], "application_apply");
             assert!(item.get("applicationConfigurationV1").is_none());
+            assert!(item.get("applicationApplyCancelV1").is_none());
             invocations.fetch_add(1, Ordering::SeqCst);
             apply(&mut stream, &closed, fixture).await;
         }
+    }
+}
+
+/// An owner of version 0.12 knows no cancel: it closes the probe (K10 Section 6.4.6).
+async fn probe_cancel(stream: &mut UnixStream, fixture: ApplyFixture) {
+    if fixture == ApplyFixture::CancellingOwner {
+        write_reply(stream, &Reply::CancelV1Available).await;
     }
 }
 

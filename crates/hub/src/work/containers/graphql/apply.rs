@@ -49,7 +49,8 @@ pub(crate) struct ApplicationApplyRequest {
     /// The last step that the machine wrote to the log of the apply (K10 Section 7); null before
     /// the first (HOST-071). A fixed code, never text of the machine.
     step: Option<String>,
-    /// Whether `cancelApplicationApply` cancels the apply now (K10 Section 6.4.6, HOST-070).
+    /// Whether `cancelApplicationApply` cancels the apply now: it waits, or it pulls on a machine
+    /// that can cancel it (K10 Section 6.4.6, HOST-070).
     cancellable: bool,
     /// What became of a cancel of the apply; null when none was asked (HOST-070).
     cancel: Option<jobs::CancelState>,
@@ -80,14 +81,14 @@ impl TryFrom<Job> for ApplicationApplyRequest {
 
     /// An apply with no step read: one that the caller has just queued.
     fn try_from(job: Job) -> std::result::Result<Self, Self::Error> {
-        Self::with_steps(job, jobs::Steps::default())
+        Self::with_facts(job, jobs::Facts::default())
     }
 }
 
 impl ApplicationApplyRequest {
-    pub(super) fn with_steps(
+    pub(super) fn with_facts(
         job: Job,
-        steps: jobs::Steps,
+        facts: jobs::Facts,
     ) -> std::result::Result<Self, jobs::Error> {
         let parameters: ApplicationApply = serde_json::from_value(job.asked.parameters.clone())
             .map_err(|_| jobs::Error::Unreadable)?;
@@ -100,19 +101,19 @@ impl ApplicationApplyRequest {
             state: job.state.as_str().to_owned(),
             health: health.map(health_name),
             queued_at: job.created_at,
-            step: steps.last.map(str::to_owned),
-            cancellable: jobs::cancellable(&job, steps),
-            cancel: jobs::cancel_state(&job, steps),
+            step: facts.steps.last.map(str::to_owned),
+            cancellable: jobs::cancellable(&job, facts),
+            cancel: jobs::cancel_state(&job, facts),
             reason: job.reason,
         })
     }
 
-    /// The apply with the steps of its log.
+    /// The apply with the steps of its log and the mark of its holder.
     async fn read(db: &sqlx::PgPool, job: Job) -> Result<Self> {
-        let steps = jobs::application_apply_steps(db, job.id)
+        let facts = jobs::application_apply_facts(db, &job)
             .await
             .map_err(internal)?;
-        Self::with_steps(job, steps).map_err(internal)
+        Self::with_facts(job, facts).map_err(internal)
     }
 }
 

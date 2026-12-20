@@ -176,6 +176,13 @@ pub struct HostWork {
         skip_serializing_if = "std::ops::Not::not"
     )]
     pub application_configuration_v1: bool,
+    /// HOST-070. Only for an `application_apply` offered to a claimant that can cancel it (K10
+    /// Section 6.4.6, version 0.13): the holder then starts it as cancellable.
+    #[serde(
+        rename = "applicationApplyCancelV1",
+        skip_serializing_if = "std::ops::Not::not"
+    )]
+    pub application_apply_cancel_v1: bool,
     pub id: Uuid,
     #[serde(rename = "type")]
     pub work_type: WorkType,

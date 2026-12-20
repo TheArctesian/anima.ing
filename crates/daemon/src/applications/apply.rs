@@ -44,8 +44,9 @@ impl Client {
         )
     }
 
-    /// Whether the program can cancel an apply (K10 Section 6.4.6, version 0.13).
-    async fn supports_cancel(&self) -> bool {
+    /// Whether the program can cancel an apply (K10 Section 6.4.6, version 0.13); the claim
+    /// says so to the hub.
+    pub(crate) async fn supports_cancel(&self) -> bool {
         matches!(
             self.exchange(Command::ProbeCancelV1, CONNECT).await,
             Ok((_, Reply::CancelV1Available))
@@ -60,7 +61,9 @@ impl Client {
         if !files.live() {
             return Err("secret_failed");
         }
-        let cancellable = self.supports_cancel().await;
+        // K10 Section 6.4.6: only an item that the hub marked starts as cancellable, so an older
+        // hub never gets the step `start`.
+        let cancellable = marked(item) && self.supports_cancel().await;
         let (mut stream, reply, configured) = self
             .offer_configuration(item, true)
             .await
@@ -93,6 +96,14 @@ impl Client {
         }
     }
 }
+
+/// The hub offered the item to a claimant that can cancel it (`applicationApplyCancelV1`).
+fn marked(item: &Value) -> bool {
+    item.get(CANCEL_MARK) == Some(&Value::Bool(true))
+}
+
+/// The mark of an `application_apply` that its holder may start as cancellable.
+pub(crate) const CANCEL_MARK: &str = "applicationApplyCancelV1";
 
 impl Client {
     /// Offer an `application_back`: the program reads its kept files, so the daemon sends none.
@@ -188,5 +199,22 @@ pub(crate) fn reason(reply: Reply) -> &'static str {
         "program_mismatch" => "program_mismatch",
         "protected" => "protected",
         _ => "step_failed",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::marked;
+
+    #[test]
+    fn host_070_only_an_apply_that_the_hub_marked_starts_as_cancellable() {
+        assert!(
+            !marked(&json!({"type": "application_apply"})),
+            "an older hub"
+        );
+        assert!(!marked(&json!({"applicationApplyCancelV1": "true"})));
+        assert!(marked(&json!({"applicationApplyCancelV1": true})));
     }
 }

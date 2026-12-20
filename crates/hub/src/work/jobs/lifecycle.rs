@@ -122,7 +122,7 @@ pub(super) fn reported(
             next.lease_ends_at = Some(lease::end(now));
         }
         next.progress = report.progress.or(job.progress);
-        if host && next.stop.is_none() && past_limit(job, now, 0) {
+        if host && replaceable(next.stop) && past_limit(job, now, 0) {
             next.stop = Some(StopReason::Expired);
         }
     }
@@ -263,11 +263,21 @@ pub(super) fn stop_asked(job: &Job, reason: StopReason, now: DateTime<Utc>) -> O
             ..job.clone()
         }),
         state if state.is_held() => Some(Job {
-            stop: job.stop.or(Some(reason)),
+            stop: if replaceable(job.stop) {
+                Some(reason)
+            } else {
+                job.stop
+            },
             ..job.clone()
         }),
         _ => None,
     }
+}
+
+/// The hub keeps the first stop of a job, but a later stop of a different reason replaces a
+/// cancel: the holder may have dropped the cancel after the step `start` (K10 Section 7).
+fn replaceable(stop: Option<StopReason>) -> bool {
+    stop.is_none_or(|stop| stop == StopReason::Cancel)
 }
 
 pub(super) fn log_fits(job: &Job, from: u64, bytes: usize) -> bool {

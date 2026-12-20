@@ -86,9 +86,10 @@ impl Mutation {
         super::apply::queue(ctx, input).await
     }
 
-    /// Cancel a managed Compose apply that waits or pulls: the machine changes nothing (K10
-    /// Section 6.4.6, HOST-070). Null for an unknown apply ID. Requires a person login, never an
-    /// API key.
+    /// Cancel a managed Compose apply that waits, or that pulls on a machine of K10 version 0.13:
+    /// the machine changes nothing (K10 Section 6.4.6, HOST-070). The refusal says why the hub
+    /// changed nothing; on an older machine only an apply that waits can be cancelled
+    /// (`NOT_CANCELLABLE`). Null for an unknown apply ID. Requires a person login, never an API key.
     #[graphql(guard = "Authenticated")]
     async fn cancel_application_apply(
         &self,

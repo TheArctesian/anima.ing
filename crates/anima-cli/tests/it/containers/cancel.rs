@@ -57,6 +57,15 @@ async fn host_070_a_cancel_after_the_start_is_refused_with_its_reason() {
         "{}",
         unknown.stderr
     );
+    let older = FakeHub::start().await;
+    older.answer(
+        "CancelApplicationApply",
+        data(json!({ "cancelApplicationApply": {
+            "apply": apply("preparing", Some("stage"), None), "refusal": "NOT_CANCELLABLE" } })),
+    );
+    let run = anima(&older, &format!("cancel {APPLY}")).await;
+    assert_ne!(run.code, 0, "{run:?}");
+    assert!(run.stderr.contains("too old to cancel"), "{}", run.stderr);
 }
 
 #[tokio::test]

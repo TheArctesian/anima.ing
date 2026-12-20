@@ -26,7 +26,8 @@
 # (Section 18.2 of docs/proposals/spare-computer-os.md; AOS-026, AOS-034, AOS-046; task OS5-A7).
 # R-918 (operator, 2026-12-20; CON-001, item 5; tasks H322 and H323) adds ApplicationApplyRequest.queuedAt,
 # .step, .cancellable and .cancel, ApplicationApplyCancelState, ApplicationApplyCancelRefusal, ApplicationApplyCancel
-# and cancelApplicationApply (HOST-070, HOST-071; K10 Section 6.4.6, version 0.13, proposed).
+# and cancelApplicationApply, and makes the text of stopJob exact for an application_apply (HOST-070, HOST-071;
+# K10 Sections 6.4.6 and 7, version 0.13, proposed).
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -2015,7 +2016,7 @@ type ApplicationApplyRequest {
   queuedAt: DateTime!
   "The last step that the machine wrote to the log of the apply (K10 Section 7): fetch_files, stage, pull_and_start, start or check_health; null before the first (HOST-071). A fixed code, never text of the machine."
   step: String
-  "Whether cancelApplicationApply cancels the apply now: it waits or pulls, and the hub asked no stop (K10 Section 6.4.6, HOST-070)."
+  "Whether cancelApplicationApply cancels the apply now: it waits, or it pulls on a machine whose daemon and applications program can cancel (K10 version 0.13), and the hub asked no stop (K10 Section 6.4.6, HOST-070). On an older machine only an apply that waits can be cancelled."
   cancellable: Boolean!
   "What became of a cancel of the apply; null when none was asked, and when the apply ended after the machine refused it (HOST-070)."
   cancel: ApplicationApplyCancelState
@@ -2028,10 +2029,11 @@ enum ApplicationApplyCancelState {
   CANCELLED
 }
 
-"Why the hub refused a cancel; it changed nothing (K10 Section 6.4.6, HOST-070). ENDED: the apply ended, or the hub already stops it for another reason. PROJECT_STOPPED: the machine began the stop of the project (the step start or check_health)."
+"Why the hub refused a cancel; it changed nothing (K10 Section 6.4.6, HOST-070). ENDED: the apply ended, or the hub already stops it for another reason. PROJECT_STOPPED: the machine began the stop of the project (the step start or check_health). NOT_CANCELLABLE: the machine that holds the apply cannot cancel it, as its daemon or its applications program is older than K10 version 0.13."
 enum ApplicationApplyCancelRefusal {
   ENDED
   PROJECT_STOPPED
+  NOT_CANCELLABLE
 }
 
 "The answer to cancelApplicationApply: the apply as it is now, and the refusal of the hub, if any (HOST-070)."
@@ -7238,7 +7240,7 @@ type Mutation {
   prepareHostingDomainConnection(input: HostingDomainInput!): HostingDomainConnection!
   "The signed-in browser operator selects the exact zone, never an API key. DNS proof remains pending."
   selectHostingDomainZone(id: ID!, zone: String!): HostingDomainConnection!
-  "Stop queued work immediately or tell its live holder to stop on the next report. Requires a person login, never an API key."
+  "Stop queued work immediately or tell its live holder to stop on the next report (the stop operator of K10 Section 7). For an application_apply this is not a cancel: a holder that pulls or starts ends the item, and the project can be changed; use cancelApplicationApply to end an apply with no change. Requires a person login, never an API key."
   stopJob(id: ID!): Boolean!
   "Set the hub work switch for one device. The local switch and cooldown keep their values. Requires a person login, never an API key."
   setDeviceWork(deviceId: ID!, on: Boolean!): Boolean!
@@ -7488,7 +7490,7 @@ type Mutation {
   queueContainerAction(input: ContainerActionInput!): ContainerActionRequest!
   "Queue operator-authored Compose and optional environment inputs. Login or browser token only (K10 Section 6.4.12)."
   queueApplicationApply(input: ApplicationApplyInput!): ApplicationApplyRequest!
-  "Cancel a managed Compose apply that waits or pulls: the machine changes nothing (K10 Section 6.4.6, HOST-070). Null for an unknown apply ID. Requires a person login, never an API key."
+  "Cancel a managed Compose apply that waits, or that pulls on a machine of K10 version 0.13: the machine changes nothing (K10 Section 6.4.6, HOST-070). The refusal says why the hub changed nothing; on an older machine only an apply that waits can be cancelled (NOT_CANCELLABLE). Null for an unknown apply ID. Requires a person login, never an API key."
   cancelApplicationApply(id: ID!): ApplicationApplyCancel
   "Read the Compose file at one commit of a project repository and queue it as a managed apply; a branch is read as the commit at its head. Login or browser token only (D-23, R-100; task H23)."
   queueApplicationApplyFromRepository(input: ApplicationSourceInput!): ApplicationApplyRequest!

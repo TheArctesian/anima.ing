@@ -146,6 +146,9 @@ fn refused(refusal: &cancel_application_apply::ApplicationApplyCancelRefusal) ->
     use cancel_application_apply::ApplicationApplyCancelRefusal as Refusal;
     match refusal {
         Refusal::PROJECT_STOPPED => "Not cancelled: the new version is already starting.",
+        Refusal::NOT_CANCELLABLE => {
+            "Not cancelled: the machine runs an Anima too old to cancel an apply it holds."
+        }
         Refusal::ENDED | Refusal::Other(_) => "Not cancelled: the apply has ended or is stopping.",
     }
 }

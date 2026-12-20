@@ -99,7 +99,9 @@ function cancelWords(apply: ApplyStatus, refused: string | undefined): string {
 
 /** HOST-070: the words of a refusal of the hub. */
 export function refusalWords(refusal: string): string {
-  return refusal === 'PROJECT_STOPPED' ? 'Too late to cancel: the new version is starting.' : 'Not cancelled: the install has ended.';
+  if (refusal === 'PROJECT_STOPPED') return 'Too late to cancel: the new version is starting.';
+  if (refusal === 'NOT_CANCELLABLE') return 'Not cancelled: update Anima on this machine to cancel a started install.';
+  return 'Not cancelled: the install has ended.';
 }
 
 /** HOST-071: the time since the install was queued, in whole seconds, minutes and hours. */

@@ -247,9 +247,10 @@ export type ApiKeyInput = {
   scope: TokenScope;
 };
 
-/** Why the hub refused a cancel; it changed nothing (K10 Section 6.4.6, HOST-070). ENDED: the apply ended, or the hub already stops it for another reason. PROJECT_STOPPED: the machine began the stop of the project (the step start or check_health). */
+/** Why the hub refused a cancel; it changed nothing (K10 Section 6.4.6, HOST-070). ENDED: the apply ended, or the hub already stops it for another reason. PROJECT_STOPPED: the machine began the stop of the project (the step start or check_health). NOT_CANCELLABLE: the machine that holds the apply cannot cancel it, as its daemon or its applications program is older than K10 version 0.13. */
 export type ApplicationApplyCancelRefusal =
   | 'ENDED'
+  | 'NOT_CANCELLABLE'
   | 'PROJECT_STOPPED';
 
 /** What became of the cancel of an application_apply (K10 Section 6.4.6, HOST-070). ASKED: the machine holds the apply, and the hub tells it to cancel. REFUSED: the machine began the stop of the project before it read the cancel; the apply goes on to its end. CANCELLED: the apply ended with no change on the machine. */
