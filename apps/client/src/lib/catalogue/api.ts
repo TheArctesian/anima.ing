@@ -14,6 +14,14 @@ const CATALOGUE_ENTRIES = graphql(`
       description
       kind
       version
+      revision
+      deprecated {
+        note
+        replacement {
+          id
+          name
+        }
+      }
       author
       tags
       documentationUrl

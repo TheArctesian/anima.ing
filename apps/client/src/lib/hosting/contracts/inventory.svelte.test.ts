@@ -50,6 +50,10 @@ function fixtureHub() {
     // H58 reads recent apply metadata only for machines whose inventory answered.
     startup.push(['applicationApplies']);
   }
+  if (schema.getQueryType()?.getFields()['catalogueApplications'] !== undefined) {
+    // H317 reads what the catalogue offers only for machines whose inventory answered.
+    startup.push(['catalogueApplications']);
+  }
   const operations: string[][] = [];
   const inventories: string[] = [];
   const details: { deviceId: string; containerId: string }[] = [];

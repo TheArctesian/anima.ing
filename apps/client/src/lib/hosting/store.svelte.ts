@@ -11,6 +11,7 @@ import { matchesApply } from './compose/deployment/receipt';
 import type { Install } from './installs/installs';
 import { APPLICATION_SORTS, type Place, type Show, type View } from './list';
 import { refusalCode } from './readiness/observations';
+import { CatalogueUpdates } from './catalogue-updates/updates.svelte';
 import { ignored, restored } from './skips/skips';
 import { KeptSort } from './toolbar/sort.svelte';
 
@@ -57,7 +58,12 @@ export class HostingStore {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- the timers of the installs are not shown, so they need no reactivity
   readonly #followers = new Map<string, ReturnType<typeof setTimeout>>();
 
-  constructor(private readonly calls: HostingCalls, readonly android?: AndroidInventory) {}
+  /** Tasks H317 and H320: what the catalogue offers each application installed from it, read when the containers answer. */
+  readonly catalogue: CatalogueUpdates;
+
+  constructor(private readonly calls: HostingCalls, readonly android?: AndroidInventory) {
+    this.catalogue = new CatalogueUpdates(calls.catalogueUpdates);
+  }
 
   get actions(): ContainerActionCalls {
     return this.calls.actions;
@@ -274,7 +280,7 @@ export class HostingStore {
     this.#change(id, result.ok ? { status: 'ready', containers: result.value, problem: '', olderHub: false } : {
       status: 'failed', problem: result.error.message, problemCode: refusalCode(result.error), olderHub: result.error.code === 'unserved',
     });
-    if (result.ok) await this.#readInstalls(id, generation);
+    if (result.ok) await Promise.all([this.#readInstalls(id, generation), this.catalogue.read(id)]);
     if (generation !== this.#generation) return null;
     const pane = this.pane;
     if (pane !== null && pane.machineId === id && (!result.ok || !result.value.some((container) => container.id === pane.containerId))) {
