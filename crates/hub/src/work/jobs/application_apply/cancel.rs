@@ -194,10 +194,8 @@ async fn cancel_in(
         store::save(conn, &next).await?;
         (next, true)
     } else {
-        (
-            job.clone(),
-            store::hosting::cancel::ask(conn, &job, now).await?,
-        )
+        let kept = store::hosting::cancel::ask(conn, &job, now).await?;
+        (job, kept)
     };
     if changed {
         trail::stop_asked(conn, &job, StopReason::Cancel, (asker, now)).await?;
@@ -218,7 +216,8 @@ async fn facts_in(conn: &mut PgConnection, job: &Job) -> Result<Facts, Error> {
     Ok(Facts {
         steps: Steps::of(&store::log_of(conn, job.id).await?),
         holder_cancels: offer.holder_cancels,
-        cancel_asked: offer.asked,
+        // The attempt of an apply that waits again is over: a new claim makes a new attempt.
+        cancel_asked: offer.asked && job.state.is_held(),
     })
 }
 
