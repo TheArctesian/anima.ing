@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | The proxy part of step H330 a of [hosting-route-sign-in.md](../../docs/proposals/hosting-route-sign-in.md) (version 2, HOST-075): what `anima-route-proxy` does on a route with `signIn`, its cookies, its pages and the flow with the hub. |
-| Version | 3 (draft): the changes of the review [h330a-contract-review.md](../../docs/research/hosting/h330a-contract-review.md) and of its re-read (Section 7) |
+| Version | 4 (draft): the changes of the review [h330a-contract-review.md](../../docs/research/hosting/h330a-contract-review.md), of its re-read (Section 7) and of its confirmation (Section 8) |
 | Date | 2026-12-20 |
 | Status | Proposed by R-NEW-runtipidesigns (H330 a). Not contract: a reviewer separate from its writer reads it, and then the operator rules on it (CON-001). No contract of the proxy exists, so the text is in `contracts/proposed/`. After the ruling, task H330 c moves it to a contract file of its own. |
 | The other parts | K1: [h330-k1.graphql](h330-k1.graphql). K2: migrations 1065 and 1066 of `routes` in [database.md](../database.md). K3: the section "routes: the sign-in in front of a route" and the wire in [hub-domains.md](../hub-domains.md). K7: the route cookies and `GET /routes/sign-in/go` in [conventions.md](../conventions.md). |
@@ -227,6 +227,9 @@ After the head, the proxy copies the bytes as today.
   - The cost: above the limit, only a value that this proxy never saw with `ok` (for example a cookie from before a
     restart of the proxy) is not valid. Its browser signs in again with no click at its next navigation (Section 5,
     step 3). A person with a session, a new sign-in and the checks of Section 10 still pass.
+  - The last cost of a shared address: the redeem limit of Section 5, step 7 counts each well-formed redeem. Anyone on
+    the same IPv4 address can send 11 grants that it made up in each minute, and each new sign-in of that address and
+    route then gets `429`. People who already have a session still pass.
   - The residual: a client with many `/64` (a `/48` holds 65,536) makes 30 checks in each minute from each. The limit
     bounds one address, not the hub.
   - The redeem has the limit of Section 5, step 7.
@@ -243,7 +246,11 @@ seconds or at the next read of the tables. These checks are of values that this 
 refused values never closes a connection of a session that lives.
 
 When a check of an open connection, or a read of the tables, gets no answer, the connection stays open until the
-`until` of its last `ok`, and then the proxy closes it (`withdrawal.rs`). A gated name that a read of the gated table
+first of the `until` of its last `ok` and 10 minutes after the last answer of the hub, and then the proxy closes it
+(`withdrawal.rs`). The checks go on each 60 seconds in that time, and the first answer applies: a `refused` closes
+the connection at once. Thus a door that stops while the hub still records ends keeps an ended session open for at
+most 10 minutes. The cost: a WebSocket of a gated route closes after 10 minutes with no answer, and it cannot open
+again in that time (`503`). A restart of the hub that takes less than 10 minutes closes no connection. A gated name that a read of the gated table
 that succeeds no longer holds closes its connections at once, as a name that leaves the table does today.
 
 ## 11. Service workers (OD-HOST-138 A)
