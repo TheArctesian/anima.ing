@@ -10040,4 +10040,26 @@ The items below are the reading of the session that records it. Thus:
 2. A value that the entry does not name, such as the password of a database, is never shown (OD-HOST-42 does not
    change).
 3. This ruling decides the behaviour; a change of a contract that task H288 needs still asks the operator (CON-001).
+## R-NEW-runtipi — The ideas of the review of Runtipi, built as ideas only
+
+Operator, 2026-12-20, first-hand in a coding session about the catalogue. The session had read the store and the
+platform of Runtipi (runtipi/runtipi@939168f, runtipi/runtipi-appstore@4124f25, both GPL-3.0) with five agents, had
+found that Anima should not copy its catalogue, and listed the ideas worth taking. It asked: "Do you want me to add the
+Runtipi ideas to the plan as proposed tasks, starting with the address-variable fix for the eight entries that
+hard-code `localhost`?" The operator wrote: "yes go ahead and build it out as well".
+
+The items below are the reading of the session that records it. Thus:
+
+1. HOST-063 to HOST-075 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) are approved, and tasks
+   H312 to H331 are named (PLN-007). HOST-074 and HOST-075 are approved for a design first: their build waits for the
+   design and its review (tasks H326 and H329).
+2. Anima takes ideas only from Runtipi: no file, no description and no logo. GPL-3.0 parts could never be in a build
+   under a commercial licence of [CLA.md](../CLA.md), and its recipes pin no image by a digest. Each entry is still
+   written from its upstream project.
+3. OD-HOST-68: (A) for the processor types of an image (HOST-064); the "B, for now" of R-678 stays for the rest.
+4. OD-HOST-49: the design of its (B) is task H329. OD-HOST-1 is not decided; task H331 is a design that asks it.
+5. This ruling permits the changes of contracts that tasks H312 to H325 need (CON-001), each named in its commit. A
+   change of K10 is read by a reviewer separate from its writer before it is accepted, as for task H61.
+6. Nothing merges an update of an image by itself, and an installed application changes only by an update that a
+   person starts (HOST-021, ETH-004).
 
