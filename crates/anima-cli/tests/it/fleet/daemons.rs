@@ -283,3 +283,32 @@ async fn w7_daemon_key_confirm_needs_yes_and_sends_the_compared_key_identifier()
         (json!(DEVICE), json!(key))
     );
 }
+
+#[tokio::test]
+async fn r_790_daemon_status_on_a_hub_older_than_r_897_gives_no_build() {
+    let hub = FakeHub::start().await;
+    let unknown = json!({ "message": "Unknown field \"daemonBuild\" on type \"Device\".",
+        "locations": [{ "line": 9, "column": 5 }] });
+    hub.answer("DaemonStatus", json!({ "data": null, "errors": [unknown] }))
+        .answer(
+            "LegacyDaemonStatus",
+            data(
+                json!({ "device": { "id": DEVICE, "name": "nas", "metricsSource": "DAEMON",
+                "metricsStale": false, "daemonVersion": "0.3.1",
+                "readings": { "at": "2026-11-13T09:00:00+00:00" } } }),
+            ),
+        );
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("daemon status {DEVICE} --json"))
+        .await;
+    run.succeeds();
+    let json = run.json();
+    assert_eq!(
+        (json["daemonVersion"].clone(), json["daemonBuild"].clone()),
+        (json!("0.3.1"), Value::Null)
+    );
+    let seen = hub.seen();
+    assert_eq!(seen.len(), 2);
+    assert!(seen[0].query.contains("daemonBuild") && !seen[1].query.contains("daemonBuild"));
+}
