@@ -13713,8 +13713,9 @@ processor, and the harness test of the daemon with a real socket runs only as ro
    (`docker inspect` shows a `DeviceRequests` entry for the GPU), and the log of Kokoro names the CUDA device.
 10. On the AMD machine of step 6, with the setting on, read the plan of Kokoro again. Expected: `compose.rocm.yaml`
     and "the GPU form for ROCm: the machine gives a graphics processor of AMD".
-11. Run `sudo anima-hosting-settings --graphics-processors off /var/lib/anima/applications` and read the plan again.
-    Expected: `compose.yaml`; until the program starts again with the new file it refuses the daemon, the claim has
+11. Run `sudo anima-hosting-settings --graphics-processors off /var/lib/anima/applications`, wait 40 seconds and
+    read the plan again: a claim with `applications` `off` changes nothing, so for up to 30 seconds the hub still reads
+    the last claim with the setting on. Expected: `compose.yaml`; until the program starts again with the new file it refuses the daemon, the claim has
     `applications` `off`, and after 30 seconds the reason is "compose.yaml: the machine sent no claim with Manage
     applications on in the last 30 seconds". Run `sudo systemctl restart anima-applications`, wait 20 seconds and
     read the plan again. Expected: "compose.yaml: the setting Graphics processors is off at the machine"; an install
