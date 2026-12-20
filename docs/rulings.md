@@ -9982,18 +9982,22 @@ The items below are the reading of the session that records it. Thus:
    OD-HOST-124 asks whether the catalogue lists any of the four as a plain application.
 4. This ruling approves no order and no spending. It does not change a contract (CON-001).
 
-## R-NEW-gpusetup — The setup that finds a graphics processor, the larger entries, and OD-HOST-124 and OD-HOST-125
+## R-NEW-gpusetup — The setup that finds a graphics processor, the larger entries, and the applications that Anima overlaps
 
-Operator, 2026-12-19, first-hand in a coding session about the catalogue. The session had built tasks H279, H280 and
-H282 to H284, and asked whether to build task H281, recommended (A) for OD-HOST-124 and OD-HOST-125, asked the operator
-to confirm the paid hosting of the LiteLLM entry, and said which larger applications it had left out. The operator
-wrote: "yes build H281 / Build ther rest out i approve get it on dev".
+Operator, 2026-12-19 and 2026-12-20, first-hand in a coding session about the catalogue. The session had built tasks
+H279, H280 and H282 to H284, and asked whether to build task H281, recommended (A) for OD-HOST-124 and OD-HOST-125, asked
+the operator to confirm the paid hosting of the LiteLLM entry, and said which larger applications it had left out. The
+operator wrote: "yes build H281 / Build ther rest out i approve get it on dev". On 2026-12-20, when the session reported
+that it had recorded (A) for OD-HOST-124, the operator wrote: "wait we can set all of these up, for people to self
+host", and "I would actualy like that a lot, nvm that we also offer it".
 
 The items below are the reading of the session that records it. Thus:
 
 1. Task H281 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) is approved by R-916; a different
    session built it, and its build is the one in `dev`.
-2. OD-HOST-124: (A), as recommended. The catalogue lists none of Ollama, Open WebUI, OpenClaw and Hermes Agent.
+2. OD-HOST-124: (B), against the recommendation. Ollama, Open WebUI, OpenClaw and Hermes Agent become entries of the
+   catalogue that a person runs (task H287), each where its project publishes an image and the rules of the catalogue
+   permit it. The features of Anima that overlap them do not change.
 3. OD-HOST-125: (A), as recommended. The Hosting setup sets "Graphics processors" on when it finds a graphics
    processor that a container can use, and says so (task H285). This ruling permits that change of K10 Section 6.4.2
    (CON-001).
