@@ -61,11 +61,11 @@
     ],
     "volumes": [
       { "volume": "logs", "copy": "files" },
-      { "volume": "infinity", "copy": "files" },
-      { "volume": "mysql", "copy": "files" },
+      { "volume": "infinity", "copy": "stopped" },
+      { "volume": "mysql", "copy": "stopped" },
       { "volume": "minio", "copy": "files" },
       { "volume": "kvrocks", "copy": "cache" },
-      { "volume": "nats", "copy": "files" }
+      { "volume": "nats", "copy": "stopped" }
     ],
     "generated": ["MYSQL_PASSWORD", "MINIO_PASSWORD", "REDIS_PASSWORD", "ADMIN_DEFAULT_PASSWORD"],
     "shown_once": { "ADMIN_DEFAULT_PASSWORD": "Password of admin@ragflow.io" },

@@ -23,7 +23,7 @@
     "marks": [],
     "exceptions": [],
     "volumes": [
-      { "volume": "data", "copy": "files" }
+      { "volume": "data", "copy": "stopped" }
     ],
     "generated": ["WEAVIATE_API_KEY"],
     "shown_once": { "WEAVIATE_API_KEY": "API key for apps that call it" },
