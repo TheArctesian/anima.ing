@@ -1,4 +1,5 @@
-//! The one part of the crate with I/O.
+//! The reads of the recipes of a catalogue folder. The other files that the crate reads or
+//! writes are those of the proposals of newer pins (`proposals::list` and `proposals::write`).
 
 use std::{fs, io, path::Path};
 

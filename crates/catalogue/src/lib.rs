@@ -14,6 +14,7 @@ pub mod linuxserver;
 pub mod overrides;
 pub mod postgresql;
 mod privileges;
+pub mod proposals;
 mod shipped;
 mod shown;
 mod sign_in;
