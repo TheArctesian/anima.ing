@@ -3,9 +3,9 @@
 | Item | Value |
 | --- | --- |
 | Document | The read of the proposed version 0.13 of K10 [work-route.md](../../../contracts/work-route.md) (the subnet of each network, the cancel of an apply and its step line; tasks H321, H322 and H323 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md), HOST-069 to HOST-071) by a reviewer separate from its writer, as item 5 of R-918 and CON-001 ask for a change of K10. It adds no requirement (PLN-010). |
-| Version | 2 (version 1, 2026-12-20: the first read; version 2: the re-read of the answers, Section 7) |
+| Version | 3 (version 1, 2026-12-20: the first read; version 2: the re-read of the answers, Section 7; version 3: the confirmation of the changes after the re-read, Section 8) |
 | Date | 2026-12-20 |
-| Status | Review done, and the answers re-read (Section 7). Verdict of the re-read: accept the K10 text after the listed changes; two important findings are in the migration and K2, not in K10. The contract and the code are not changed. |
+| Status | Review done, the answers re-read (Section 7), and the changes confirmed (Section 8). Verdict of the confirmation: ready to merge when the gates pass on GitHub; F18 to F22 are closed, and two new minor findings (F23, F24) do not block. The contract and the code are not changed. |
 | Reviewed at | Branch `hosted/runtipi-apply` (PR #125) at `86510a052`, the commits `63159f27d` and `86510a052` on `origin/dev` |
 | Scope | The diff `origin/dev...HEAD`: the K10 text, the K1 fields and the mutation, the code of the applications program, the daemon, the hub, the `anima` command and the client that the text describes. No Docker command and no machine. Docker and Linux facts come from their source, with the URL of each (Section 3). |
 | Language | ASD-STE100 Simplified Technical English (STE) |
@@ -405,3 +405,162 @@ check of `stop_reason`.
 Accept the K10 text after the changes of F20 and F22, which are two sentences of Sections 6.4.6 and 6.4.4. F18
 and F19 must change before the branch merges, in the migration and in K2, not in K10. F21 is a change of code only.
 The reviewer approved nothing and changed no contract and no code.
+
+## 8. Confirmation after `d0f2d994a` (2026-12-20)
+
+The reviewer read Section 3 of the answers ([h321-h323-k10-review-answers.md](h321-h323-k10-review-answers.md))
+and the diff `9503b71c6..d0f2d994a`: the commits `5f392ff41`, `dc610c250`, `35bb06864`, `5e9f33bf6`, `b7088ab22`,
+`3c126c9a7` and `d0f2d994a`. The reviewer ran these tests on this Mac, with a throwaway PostgreSQL 17 of
+`quality/bin/with-postgres.ts`:
+
+- `cargo test -p anima-hub --test it jobs::application_apply`: 57 passed, the seven tests of `cancel.rs` among them,
+  also `host_070_the_hub_before_1135_reads_each_row_while_a_cancel_is_open`;
+- `cargo test -p anima-hub --test it listening::way_back`: 4 passed (ROL-070, the names of `NOT_COMPATIBLE`);
+- `cargo test -p anima-applications --lib subnets`: 14 passed, the two new tests of F21 and F22 among them.
+
+The daemon code of F20 is in `runtime::source_work`, which compiles on Linux only (`runtime.rs:22`). The reviewer
+read it by hand. Its socket test is ignored like its neighbours; the job of `os-checks.yml` runs
+`cargo test -p anima-daemon --lib source_work:: -- --include-ignored` in a Linux container, so GitHub runs it.
+
+### 8.1 The findings of the re-read
+
+| Finding | State | Evidence |
+| --- | --- | --- |
+| F18 | Closed | The cancel of a held apply is `asked_at` of its row in `jobs.application_apply_cancel_offers` (`store/hosting/cancel.rs:56`). `stop_of` gives the stop of Section 7 first, else `cancel` when `asked_at` is set and a machine holds the item (`application_apply/cancel.rs:142`). It is the one source of the stop of each answer (`reporting.rs:179`) and of the release of a file (`application_apply.rs:278`, under the lock of the row). The check of `stop_reason` is that of 0980 (`0980_jobs_schema.sql:44`), and no migration of the branch changes it, so the database refuses `cancel` there. Section 8.2 gives the analysis of the hub before 1135. |
+| F19 | Closed | `1135_jobs_application_apply_cancel.sql`; its K2 row after 1134 (`database.md:40`); the commit `5f392ff41` names item 5 of R-918. Section 8.3. |
+| F20 | Closed | `plain_though_marked` (`applications/apply.rs:165`) and `confirm_start` (`apply.rs:178`): the report of `pull_and_start`, then `Cancel::started(false)` and the report of `start`, then the plain start. A stop `cancel` in the first answer still meets `BeforeStart` and ends the item `cancelled` with no change; in the second answer it meets `Plain` and is dropped; `StagedApply::start` holds the start only for a stop other than `cancel`. The hub refuses with `PROJECT_STOPPED` after `start` (`PROJECT_STOPPED`, `application_apply/cancel.rs:23`), and its test passes. |
+| F21 | Closed | `LEFT_OUT` (`subnets/routes.rs:8`) has `THROW`, `LOCAL`, `BROADCAST`, `MULTICAST` and `ANYCAST`; the test of an existing network with the route, the gateway and the broadcast of its bridge has no note. One limit stays, and the reviewer accepts it: a route `local` of a whole prefix (`ip route add local <prefix> dev lo`) is now left out, and it is not an address of an interface. It is rare on a machine that runs Anima. |
+| F22 | Closed | `existing` (`final_form/subnets.rs:228`): with no recorded subnet that the engine has, a network with one IPv4 subnet that is a `/26` of the range gets it again, and the record takes it. Section 8.4. |
+
+### 8.2 F18: the hub before 1135 on a database migrated to 1135
+
+- **The rules.** ROL-034 says that a migration can add, and must not remove or change what the previous hub reads
+  ([daemon-and-hub-update-plan.md](../../plans/daemon-and-hub-update-plan.md)). ROL-070 says that an older
+  `migrate` keeps a ledger row of a newer release that obeys ROL-034. `NOT_COMPATIBLE`
+  (`fleet/rollout/ledger.rs:12`) holds only 1134: each other migration of the program is named, with its checksum,
+  in `public.anima_compatible_migrations` (K2 0941), and an older `migrate` keeps an unknown row only when it is
+  named so. 1135 is not in the list, so it is named, and the way back keeps it. That is correct only when 1135
+  obeys ROL-034. It does: it only makes a table.
+- **What the hub before 1135 reads strictly.** `git grep StopReason origin/dev -- crates/hub/src` gives one read
+  of a stop from the database: `read_word::<StopReason>` of `stop_reason` (`store/job_row.rs:126` on
+  `origin/dev`). The database cannot hold `cancel` there (F18 row). The newer hub writes `reason` `cancelled` and
+  a result with the cause `cancelled`: the older hub reads `reason` as text, and its `host_cause` gives `unknown`
+  for a cause that is not in its `HOST_CAUSES` (`results.rs` of `origin/dev`). The audit entry of a cancel has the
+  action `cancel`, which the older hub knows, and a change `{"stop":"cancel"}` that it does not parse. No read of
+  the older hub fails.
+- **A job that looks held forever.** No. A host item is never in `ended_leases` (`store.rs:140`,
+  `kind <> 'host'`): a held host item ends by its report, or by `over_time` as `orphan` (`reporting.rs:294`), on
+  each hub. A daemon of version 0.13 that cancelled reports `stopped` with the cause `cancelled`; the older hub
+  accepts it (its `lifecycle::reported` asks no stop for a `stopped` report) and keeps the cause `unknown`.
+- **Files after a cancel.** On the newer hub, no: the release of a file asks `stop_of`. On the older hub the
+  cancel is not seen: if the daemon did not read the stop `cancel` before the way back, it takes the files and the
+  apply goes on with no cancel. That is the loss of a function of the newer release on the way back, not a read
+  that fails, and ROL-034 permits it. When the newer hub comes back while the machine holds the same attempt,
+  `asked_at` counts again.
+- **The test.** It is real for what it claims, and it passes. It reads each `stop_reason` with a copy of the
+  stop reasons of the older hub, while the cancel is open and after a later `stopJob`. It does not run the older
+  hub: the check `rol-034` of the gate `versions` does, with its own data and no open cancel. The check of 0980
+  gives the same guard in the database. The test fails if a later change adds `cancel` to that check and writes
+  it.
+- **Remark.** The commit `b7088ab22` and the comment in `facts_in` (`application_apply/cancel.rs:220`) speak of
+  an apply that "waits again after a lost lease". A host item never waits again: `ended_leases` leaves it out, a
+  host refusal ends `failed` (`lifecycle::reported_state`), and a lost answer to its claim ends `orphan`
+  (`lifecycle::answer_lost`). The check `is_held` is thus only a guard, and changes nothing.
+
+### 8.3 Migration 1135 and K2
+
+- **Free on each remote branch.** After `git fetch origin` (`origin/dev` at `c94035f0d`), `git ls-tree` of
+  `crates/hub/migrations/` on each of the 1,302 refs `origin/*` shows no file `1135_` to `1139_`. In 1130 to
+  1149 the refs hold only 1130 to 1134 and 1140. `origin/hosted/runtipi-apply` (`86510a052`) holds neither 2238
+  nor 1135: no pushed ref ever held 2238. Only a local database of the writer can hold 2238; such a database must
+  be made again.
+- **The range.** The range of `work/jobs` in K2 is 0980 to 0999 (`database.md:82`). 1135 is outside it, as 1130
+  to 1134 are, and K2 gives it its own row, as it does for them. No range of a different domain holds 1135
+  (1100 to 1119 `fleet/bots`, 1140 to 1159 `fleet/os_updates`; 1120 to 1128 are rows of `work/hosting`). The
+  range still has free numbers (0986 to 0988, 0994); F19 asked for 1135, and the reviewer accepts it with its
+  row. The row names the table, its columns, that the check of `stop_reason` does not change, and "only adds
+  (ROL-034)".
+- **Rights.** `anima_runtime` gets its rights on the new table from the default privileges of 0001, as for 1130 to
+  1134.
+
+### 8.4 F22: can one `/26` go to two applications?
+
+No, for networks that exist. The branch gives the subnet that the engine already holds for that same network
+(`<project>_<name>`), and the engine refuses a pool that overlaps a pool that it holds in the same address space
+(`allocateSubnetL` returns `ErrPoolOverlap`;
+[moby v28.0.0 address_space.go](https://raw.githubusercontent.com/moby/moby/v28.0.0/libnetwork/ipams/defaultipam/address_space.go)).
+The program puts each subnet of each network of the engine into what a new subnet must not overlap
+(`control/apply/networks.rs:33`), so a network that Compose makes never gets it. The lock of the store serializes
+the applies. The name of a managed project is `anima-` and 32 hexadecimal digits (K10 Section 6.4.6), with no
+`_`, so the networks of two managed applications cannot have one name. Two records can name one `/26` only after
+a person starts a project outside Anima from an old final form while a different application recorded that
+`/26`; even then the plan reads both as in use, and no network that exists gets it a second time. The program
+reads only the IPv4 subnets of a network (`Block::parse`), so a network with one IPv4 `/26` and an IPv6 subnet
+of the engine takes the branch, as the text says ("one IPv4 subnet").
+
+One limit stays: "which only the program gives" is not true on an engine whose `default-address-pools` give `/26`
+networks in `10.231.0.0/16`. Such a network, made with no `ipam`, would get one, and Compose 2.31 and later would
+make it again (X3, X4). The reviewer accepts this as a limit of a rare setting; no change is needed.
+
+### 8.5 The K10 text and the code
+
+- **Section 4.** The claim member, the mark of the attempt, and the removal of the member before the program agree
+  with the code. The sentence "a daemon of version 0.13 on an older hub writes no step `start`" holds for an item
+  that the older hub gave; F23 is the case of an item that a newer hub gave.
+- **Section 6.4.4.** The list of route types that are left out and the branch of F22 agree with `routes.rs` and
+  `existing`. The remedy of an unreadable record agrees with the new test.
+- **Section 6.4.6.** The refusals and their order (`ENDED`, `PROJECT_STOPPED`, `NOT_CANCELLABLE`,
+  `application_apply/cancel.rs:114`), the cancel of an item that waits, "a later stop of a different reason
+  replaces a recorded `cancel`" (`stop_of`, `lifecycle.rs:266`), and the plain start of a marked item (F20) agree
+  with the code. The text says that the hub "records the stop `cancel`"; it does not say where, which is correct
+  for K10, and K2 names the table.
+- **Section 7.** The reason `cancel`, the line of the step `start` with its two cases, and "the hub keeps the first
+  stop of an attempt, but a later stop of a different reason replaces a `cancel`" agree with the code.
+- **Section 14 and the header.** Both name the read and the re-read; version 0.13 stays proposed and not
+  accepted. The ruling that accepts it is for the operator.
+
+### 8.6 New findings
+
+#### F23 (minor): an apply that a newer hub marked ends `orphan` on the way back to an older hub
+
+- **Finding.** On the way back to a hub before version 0.13 (ROL-035 in the first 5 minutes, or ROL-070 with
+  `anima-local-hub`), a machine can hold an `application_apply` that the newer hub gave with the member
+  `applicationApplyCancelV1`. The daemon then writes the step `start`: at `starting`, or before the plain start
+  since F20. The older hub knows four steps only, and refuses each report with `start` as `MALFORMED`; the daemon
+  ends the item `orphan`. After `starting` the command `up` has begun: the project changes, and the hub shows the
+  apply `failed` with the cause `orphan`. This is the result of F1, in this one case. Section 3 of the answers
+  says that on the older hub the item "ends as it would with no cancel": that is true, but that end is `orphan`,
+  also with no cancel.
+- **Evidence.** `crates/daemon/src/runtime/source_work/hosting/apply/replies.rs:47` and `apply.rs:188` (the step
+  `start`), `apply/lease.rs:88` (a refusal gives `orphan`); `APPLY_STEPS` in `lifecycle.rs` of `origin/dev`
+  (line 278: `fetch_files`, `stage`, `pull_and_start`, `check_health`).
+- **Change.** Name the limit in K10 Section 4 or 6.4.6: on the way back to a hub before version 0.13, an item that
+  the newer hub gave with the member and that a machine still holds can end `orphan` at its step `start`. Or the
+  daemon sends a report again, once, with no line `start`, when the hub refuses it with `MALFORMED`. It does not
+  block the merge: it needs a way back while an apply runs.
+
+#### F24 (minor): no test shows that the files of an apply with an open cancel are not released
+
+- **Finding.** `take_application_file` now asks `stop_of` in place of `job.stop` (F18). No test opens a cancel and
+  then asks the file `compose_file`: the seven tests of `cancel.rs` take no file. A later change that removes the
+  call passes each test.
+- **Evidence.** `crates/hub/src/work/jobs/application_apply.rs:278`; `crates/hub/tests/it/jobs/application_apply/cancel.rs`.
+- **Change.** One test in `cancel.rs`: after the answer `ASKED`, a request of `POST /work/v1/secret` for
+  `compose_file` of the attempt gets no file.
+
+### 8.7 Verdict of the confirmation
+
+Ready to merge, when the gates pass on GitHub. Reasons:
+
+- F18 to F22 are closed. The hub before 1135 reads each row of a database migrated to 1135, with an open cancel
+  too: the database refuses `cancel` in `stop_reason`, and the migration only makes a table. 1135 is free on each
+  remote branch and has its row in K2. The branch of F22 cannot give one `/26` to two networks that exist.
+- F23 and F24 are minor. F23 is a case of the way back that the text must name; F24 is one test. Both can change
+  before the merge or in a later commit.
+- The branch is not pushed (37 commits after `origin/hosted/runtipi-apply`), so no run of `gates` or `os-checks`
+  proves it yet. The daemon code of F20 and the read of the routes on Linux compile only on Linux; their proof is
+  the Linux jobs of GitHub.
+- The acceptance of K10 version 0.13 is a ruling of the operator (Section 14). This record gives none.
+
+No finding goes to [security-findings.md](../../security-findings.md). The reviewer approved nothing and changed
+no contract and no code.
