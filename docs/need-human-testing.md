@@ -14380,7 +14380,7 @@ HOST-066, HOST-068, HOST-057; R-918 item 5.
 What is built: the hub record `catalogue.installs` (K2 1180), `Query.catalogueApplications`, the refusal
 `DEPRECATED`, `anima catalogue updates` and `anima catalogue diff`, the MCP tools `anima_catalogue_updates` and
 `anima_catalogue_diff`, "Update to" with its dialog in Hosting, and the deprecation line in the Catalogue. Nothing
-starts the update yet (OD-HOST-129). What the gates did not cover: a real hub, a real machine with Docker, and the
+starts the update yet (OD-HOST-146). What the gates did not cover: a real hub, a real machine with Docker, and the
 screens in a browser. The tests used a hub with a test database, a scripted hub for the command and the tools, and a
 fake of the hub calls for the client. Use a test hub built from this branch and a test machine.
 
