@@ -3,10 +3,10 @@
 | Item | Value |
 | --- | --- |
 | Document | The read of the proposed contract text of step H327 a of [hosting-storage-places.md](../../proposals/hosting-storage-places.md) (task H327, HOST-074) by a reviewer separate from its writer, as CON-001, item 5 of R-918 and item 7 of R-NEW-runtipidesigns ask for before the operator rules on a change of K10. It adds no requirement (PLN-010). |
-| Version | 2 (version 1: the review at `f97952dbf`; version 2: the re-read after `6971e6bab`, Section 9) |
+| Version | 3 (version 1: the review at `f97952dbf`; version 2: the re-read after `6971e6bab`, Section 9; version 3: the confirmation after `541bfbba4`, Section 10) |
 | Date | 2026-12-20 |
-| Status | Review done (verdict of version 1: Section 8). Re-read of the answers done (verdict: Section 9.4). The reviewer changed no contract and approved nothing. |
-| Reviewed at | Branch `hosted/runtipi-storage-contract` at `f97952dbf`, compared with `origin/dev` (`git diff origin/dev...HEAD`); re-read at `6971e6bab` (`git diff 82c8204f1..6971e6bab`) |
+| Status | Review done (verdict of version 1: Section 8). Re-read of the answers done (Section 9.4). Confirmation done; final verdict: Section 10.3. The reviewer changed no contract and approved nothing. |
+| Reviewed at | Branch `hosted/runtipi-storage-contract` at `f97952dbf`, compared with `origin/dev` (`git diff origin/dev...HEAD`); re-read at `6971e6bab` (`git diff 82c8204f1..6971e6bab`); confirmed at `541bfbba4` (`git diff eb18c6ed7..541bfbba4`) |
 | Scope | The K10 text marked "proposed by R-NEW-runtipidesigns (H327 a)" in [work-route.md](../../../contracts/work-route.md), version 2 of [catalogue-overrides.md](../../../contracts/catalogue-overrides.md), [h327-k1.graphql](../../../contracts/proposed/h327-k1.graphql), and the account of the writer [h327a-contract-text.md](h327a-contract-text.md). Also the text of K10 version 0.13 on the branch `hosted/runtipi-apply` (PR #125). No Docker command was run. |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 
@@ -566,3 +566,71 @@ kernel numbers, so the number is not the fact that the walk needs. Proposed chan
   does not name yet.
 - C10 holds against `d0f2d994a`, which is not pushed, not against the head of PR #125. The branch that merges second
   writes one merged text, and a reviewer reads it.
+
+## 10. Confirmation after 541bfbba4
+
+The writer answered Section 9 in commit `541bfbba4`, under "Answers to the re-read" in
+[h327a-contract-text.md](h327a-contract-text.md). The reviewer read `git diff eb18c6ed7..541bfbba4` only, and the
+rule of the built hub for a removal (H182, [h182-storage-safety.md](h182-storage-safety.md) lines 49 to 53).
+
+### 10.1 The state of each point
+
+| Point | State | Evidence |
+| --- | --- | --- |
+| N1 | Closed | Version 2: "K2 records the places with the receipt. The canonical JSON of the plan binds their names and states (above)." No text now puts the places in `deviceRevision`. |
+| C8 | Closed | K10 6.4.6: the program cleans each record with the state `first` when it starts, before it answers the daemon, when no item runs. An item that finds one also cleans it first. See N10 for one exactness point. |
+| N2 | Partly closed | K10 6.4.8 (line 1200) and version 2: the hub keeps an application with places, bound to the machine, after a removal with `volumes` false, a removal with kept folders and a failed `catalogue_override_apply`, and permits a new removal with `volumes` true. That way out works when the disk can come back. It does not work in each case (N8, N9). |
+| C5, C6, C10, C11, C12 residues | Closed | The `EACCES`/`EPERM` sentence; the refusal of an untested major version of the engine; the maintenance lock before `starting`; difference 8 and the character before a path; "these three codes". |
+| N3 to N7, C13 item 11 | Closed | The ioctls for `xfs` and `btrfs`, `major:minor` for `ext4`, `guid` for `zfs`; the walk in `copies/` of the folder of the application; a `copies.json` of 0.6; difference 30 for FUSE; `STATX_MNT_ID` in `stx_mask`; row H189 names the kind of a volume with no place and the merge with H327 a. |
+
+**Can a person always reach the end of N2?** No. The removal with `volumes` true first checks rules 1 to 8 of each
+place that `storage.json` names, and a place that fails gives `place_missing` with no change (line 1189). The way out
+of line 1200 therefore needs a place that passes rule 8 again. In these cases it never does:
+
+- The disk of a storage place is gone for good (broken, lost), or its file system was made again: the new UUID breaks
+  rule 8. The writer refuses `--not-storage-place` and a new folder for the name while a record names the place
+  (6.4.2). The name and the record stay for ever, and only a deletion of `storage.json` by hand helps.
+- The media place is named in `storage.json`, so the same check covers it, although no item deletes a file of the
+  media place. A NAS that is gone, or whose source changed (a new address for a server that the mount names by
+  address), blocks each removal with `volumes` true of each application that used it, and with it the storage places.
+- The design accepted the refusal ("The data on a disk that comes back thus keeps its owner in the records",
+  [hosting-storage-places.md](../../proposals/hosting-storage-places.md) Section 9), but no text gives an end for a
+  disk that does not come back.
+
+### 10.2 New points
+
+**N8 (important): no end for a place that does not come back.** Evidence: Section 10.1. Proposed change: (a) the
+writer accepts `--not-storage-place <name>` for a place that is `missing`, with a second option that says that the
+data is gone, and it then removes the place from each `storage.json`. An apply of such an application is then refused
+with `place_changed`, and a removal with `volumes` true checks and deletes only the places that stay. (b) The removal
+does not check the media place, because it deletes nothing there; it removes the media place from `storage.json` with
+the record. Add (a) as a difference for the operator, because it changes the rule of the design for a missing place.
+
+**N9 (minor): the hub rule is a change of the built hub and of K1.** Line 1200 says that `queueApplicationRemove` with
+`volumes` true "stays permitted". The built hub deletes the machine binding after a removal with `volumes` false that
+ends `done`, and refuses a later removal with `CONFLICT` (H182). For an application with places this text changes that
+rule. The K1 file `h327-k1.graphql` does not name the change. Also, after a failed first apply that the program
+cleaned, the machine has no `storage.json`, so its removal gives no `keptFolders` (K1: null for an application with no
+place). Proposed change: K1 names the change of `queueApplicationRemove` for an application with places, and the hub
+drops the places when `keptFolders` is null or 0.
+
+**N10 (minor): two small exactness points.** (a) The clean of a first apply at the start of the program: when a place
+fails rule 8 (a boot with the disk not mounted), the text still says "then it deletes `storage.json`". It should keep
+the record with the state `first` for a place that fails, so that a later start or item tries again, as the removal
+keeps the places of kept folders. (b) Between items, the claim can use "its last read for the same mount identifier"
+(line 619). Linux can give a freed mount identifier to a new mount, so the claim can show `ok` for a different disk at
+the same mount point until the next item. Each item reads the identity again, so no item uses the wrong disk. Name
+this in "What this does not protect", or also compare the field `major:minor`.
+
+### 10.3 Final verdict
+
+**Ready for the ruling of the operator on one condition: N8 changes first, or the ruling accepts N8 as a named limit
+with the change in H327 b.**
+
+- N1 and C8 are closed. Each residue of Section 9 and N3 to N7 are closed.
+- N2 is closed for a disk that can come back. For a disk or a NAS that does not come back, the administrator can never
+  remove the place or clear the record without a deletion by hand (N8). The change is short, but it changes a rule of
+  the design, so the operator must see it.
+- N9 and N10 are minor. They can change in the same pass or in H327 b.
+- The operator must know at the ruling the two narrowings of OD-HOST-132 B (differences 26 and 30), and that C10 holds
+  against `d0f2d994a` of `hosted/runtipi-apply`, which is not pushed.
