@@ -172,9 +172,9 @@ pub(crate) fn networks_of(document: &Node) -> Vec<String> {
 }
 
 /// The subnet of each of `networks` of `project` (K10 Section 6.4.4). A network that the engine
-/// has keeps the subnet that it has: its recorded subnet, else none, since a changed `ipam` makes
-/// Compose 2.31 and later stop the project and make the network again, and earlier versions keep
-/// the network as it is. A network that the engine does not have gets its recorded subnet when
+/// has keeps the subnet that it has (`existing`), since a changed `ipam` makes Compose 2.31
+/// and later stop the project and make the network again, and earlier versions keep the network
+/// as it is. A network that the engine does not have gets its recorded subnet when
 /// that overlaps nothing, else the first subnet of [`RANGE`] that overlaps nothing of `in_use`,
 /// of the other entries of `recorded` and of the subnets given before it, else none.
 pub(crate) fn given(
@@ -215,13 +215,20 @@ pub(crate) fn given(
     given
 }
 
-/// A network that the engine has: its recorded subnet when the engine has it, else none.
+/// A network that the engine has: its recorded subnet when the engine has it, else its one IPv4
+/// subnet when that is a subnet of [`RANGE`], which only the program gives (the record is gone or
+/// old), else none.
 fn existing(
     kept: Option<Block>,
     subnets: &[Block],
     blocks: &[Block],
 ) -> (Option<Block>, Vec<Note>) {
-    match kept.filter(|block| subnets.contains(block)) {
+    let own = match (kept.filter(|block| subnets.contains(block)), subnets) {
+        (Some(block), _) => Some(block),
+        (None, [one]) if one.is_of_the_range() => Some(*one),
+        (None, _) => None,
+    };
+    match own {
         // Its own bridge and route are the same block; any other overlap is noted.
         Some(block) => {
             let near = blocks

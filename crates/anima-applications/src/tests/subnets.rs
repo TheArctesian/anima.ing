@@ -96,7 +96,10 @@ fn host_069_a_network_that_exists_keeps_the_subnet_of_the_engine_and_loses_its_r
     world.records.applications[0].subnets = vec![subnet("default", "10.231.7.192/26")];
     world.machine.networks_in_use.engine = vec![
         (format!("{PROJECT}_default"), vec![block("172.18.0.0/16")]),
-        (format!("{PROJECT}_inner"), vec![block("10.231.0.0/26")]),
+        (
+            format!("{PROJECT}_inner"),
+            vec![block("10.231.0.0/26"), block("10.231.0.64/26")],
+        ),
     ];
     let networks = networks(&world);
     // An ipam that is not the one of the network would make Compose make the network again.
@@ -110,6 +113,42 @@ fn host_069_a_network_that_exists_keeps_the_subnet_of_the_engine_and_loses_its_r
         ]
     );
     assert_eq!(written_record(&world), []);
+}
+
+#[test]
+fn host_069_a_network_that_exists_with_a_subnet_of_the_range_and_no_record_keeps_its_ipam() {
+    // The administrator removed an unreadable `files/subnets.json` (K10 Section 6.4.4).
+    let mut world = World::new();
+    world.machine.networks_in_use.engine = vec![
+        (format!("{PROJECT}_inner"), vec![block("10.231.0.0/26")]),
+        (format!("{PROJECT}_default"), vec![block("10.231.0.64/26")]),
+    ];
+    let networks = networks(&world);
+    assert_eq!(subnet_of(&networks, "inner"), "10.231.0.0/26");
+    assert_eq!(subnet_of(&networks, "default"), "10.231.0.64/26");
+    assert_eq!(plan(&world, false).subnet_notes, []);
+    assert_eq!(
+        written_record(&world),
+        [
+            subnet("inner", "10.231.0.0/26"),
+            subnet("default", "10.231.0.64/26")
+        ]
+    );
+}
+
+#[test]
+fn host_069_the_entries_of_the_bridge_of_a_network_that_exists_are_no_overlap() {
+    let mut world = World::new();
+    world.records.applications[0].subnets = vec![subnet("inner", "10.231.0.0/26")];
+    world.machine.networks_in_use.engine =
+        vec![(format!("{PROJECT}_inner"), vec![block("10.231.0.0/26")])];
+    // The route of the bridge, the address of its gateway and its broadcast address.
+    let trie = "Main:\n  +-- 10.231.0.0/26 2 0 2\n     |-- 10.231.0.0\n        /26 link UNICAST\n\
+        Local:\n  +-- 10.231.0.0/26 2 0 2\n     |-- 10.231.0.1\n        /32 host LOCAL\n\
+        \x20    |-- 10.231.0.63\n        /32 link BROADCAST\n";
+    world.machine.networks_in_use.blocks = subnets::routes(trie);
+    assert_eq!(subnet_of(&networks(&world), "inner"), "10.231.0.0/26");
+    assert_eq!(plan(&world, false).subnet_notes, []);
 }
 
 #[test]
@@ -208,11 +247,13 @@ fn host_069_the_program_reads_only_a_record_that_it_could_have_written() {
 }
 
 #[test]
-fn host_069_the_routes_of_each_table_of_linux_are_read_but_the_default_and_throw() {
+fn host_069_the_routes_of_each_table_of_linux_are_read_but_the_default_throw_and_local() {
     // `/proc/net/fib_trie` with the table 52 of Tailscale and a table of a policy rule.
     let trie = "Main:\n  +-- 0.0.0.0/0 3 0 5\n     |-- 0.0.0.0\n        /0 universe UNICAST\n\
         \x20    +-- 172.16.0.0/12 2 0 2\n        |-- 172.17.0.0\n           /16 link UNICAST\n\
+        \x20       |-- 224.0.0.0\n           /4 universe MULTICAST\n\
         Local:\n  +-- 172.17.0.0/16 2 0 2\n     |-- 172.17.0.1\n        /32 host LOCAL\n\
+        \x20    |-- 172.17.255.255\n        /32 link BROADCAST\n\
         Id 52:\n  +-- 10.0.0.0/8 2 0 2\n     |-- 10.231.0.0\n        /24 link UNICAST\n\
         \x20    |-- 100.100.100.100\n        /32 link UNICAST\n\
         Id 220:\n  |-- 10.232.0.0\n     /16 universe THROW\n";
@@ -222,7 +263,6 @@ fn host_069_the_routes_of_each_table_of_linux_are_read_but_the_default_and_throw
             block("10.231.0.0/24"),
             block("100.100.100.100/32"),
             block("172.17.0.0/16"),
-            block("172.17.0.1/32"),
         ]
     );
 }

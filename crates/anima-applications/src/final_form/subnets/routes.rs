@@ -2,10 +2,15 @@
 //! of a start (K10 Section 6.4.4).
 use super::Block;
 
-/// The destination of each route of each table of `/proc/net/fib_trie`: the tables `Local` and
-/// `Main` and each other table, such as the table 52 where Tailscale puts the routes that it
-/// accepts. The default route and a route that sends the lookup to the next table (`THROW`) are
-/// left out. A line `+--` is a node of the trie, not a route.
+/// The types of route that name no network to route to: the next table (`THROW`), and the
+/// addresses of an interface and of its broadcast, which the program reads from the interfaces.
+#[cfg(any(target_os = "linux", test))]
+const LEFT_OUT: [&str; 5] = ["THROW", "LOCAL", "BROADCAST", "MULTICAST", "ANYCAST"];
+
+/// The destination of each route of each table of `/proc/net/fib_trie`: the table `Main` and each
+/// other table, such as the table 52 where Tailscale puts the routes that it accepts. The default
+/// route and each route of a type of [`LEFT_OUT`] are left out, thus also the entries of the table
+/// `Local`. A line `+--` is a node of the trie, not a route.
 #[cfg(any(target_os = "linux", test))]
 pub(crate) fn routes(trie: &str) -> Vec<Block> {
     let mut leaf: Option<std::net::Ipv4Addr> = None;
@@ -17,9 +22,9 @@ pub(crate) fn routes(trie: &str) -> Vec<Block> {
         } else if let Some(route) = line.strip_prefix('/') {
             let mut words = route.split_whitespace();
             let prefix = words.next().and_then(|prefix| prefix.parse::<u8>().ok());
-            let throw = words.any(|word| word == "THROW");
+            let left_out = words.any(|word| LEFT_OUT.contains(&word));
             if let (Some(address), Some(prefix), false) =
-                (leaf, prefix.filter(|prefix| *prefix > 0), throw)
+                (leaf, prefix.filter(|prefix| *prefix > 0), left_out)
             {
                 blocks.extend(Block::of(address, prefix));
             }
