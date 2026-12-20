@@ -700,28 +700,28 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-464 | The hub reads, checks and keeps a published daemon release (U6-hub) |
 | HT-470 | The updates of machines in the client on a real hub (U7) |
 | HT-471 | The VM trials of U6-daemon and U28 again, on the code of the final pass of U11 |
-| HT-NEW-mackeys | The keys of their own and the screen edges on the bundled RDP host of a Mac |
-| HT-NEW-sleepprobe | After a real sleep the device link probes the hub at once (LNK-017) |
-| HT-NEW-displaywake | A remote display session wakes the display and keeps it on (TRL-003) |
-| HT-NEW-wakeonlan | A device on the link wakes a sleeping computer of its local network (TRL-004, link side) |
-| HT-NEW-linkbytes | The bytes of each device and the name of the relay region (LNK-019, TRL-002) |
-| HT-NEW-mousepace | Mouse moves on a slow link do not fall behind (TRL-007) |
-| HT-NEW-sessionreconnect | A session connects again by itself after a real drop (RA-054, RA-060) |
-| HT-NEW-openingwaits | The stages of a slow opening and Reconnect with no picture (TRL-006) |
-| HT-NEW-ownscreen | The desktop app asks before it shows its own screen (TRL-008) |
-| HT-NEW-copydetails | "Copy details" in the end panel (TRL-009) |
-| HT-NEW-sidebuttons | The Back and Forward buttons of a mouse do not end a session |
-| HT-NEW-inputmethod | Keys reach the device while an input method is on |
-| HT-NEW-devicepaste | A paste in the session keeps the device's own clipboard |
-| HT-NEW-rdpsmallest | An RDP session in a small pane has room for its windows |
-| HT-NEW-onewindow | A display session is open in one tab or window of the web client |
-| HT-NEW-gatewaylab | The gateway lab runs on a machine of GitHub (TRL-T6, RA-076) |
-| HT-NEW-linkwake | A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004) |
-| HT-NEW-reportedmac | The MAC address filled from the daemon on a real Mac and on real Linux (RA-075) |
-| HT-NEW-relayfanout | The wake relay sends to the broadcast address of each of its networks (RA-075) |
-| HT-NEW-sessionquality | The quality numbers of a session on a direct and on a relayed path (RA-067, TRL-005) |
-| HT-NEW-unstablenotice | The notice "connection unstable" on a real slow network (RA-070) |
-| HT-NEW-qualitypreset | The quality presets of a device, and Low during a session (RA-069, RA-070) |
+| HT-488 | The keys of their own and the screen edges on the bundled RDP host of a Mac |
+| HT-500 | After a real sleep the device link probes the hub at once (LNK-017) |
+| HT-483 | A remote display session wakes the display and keeps it on (TRL-003) |
+| HT-502 | A device on the link wakes a sleeping computer of its local network (TRL-004, link side) |
+| HT-486 | The bytes of each device and the name of the relay region (LNK-019, TRL-002) |
+| HT-489 | Mouse moves on a slow link do not fall behind (TRL-007) |
+| HT-498 | A session connects again by itself after a real drop (RA-054, RA-060) |
+| HT-491 | The stages of a slow opening and Reconnect with no picture (TRL-006) |
+| HT-492 | The desktop app asks before it shows its own screen (TRL-008) |
+| HT-481 | "Copy details" in the end panel (TRL-009) |
+| HT-499 | The Back and Forward buttons of a mouse do not end a session |
+| HT-485 | Keys reach the device while an input method is on |
+| HT-482 | A paste in the session keeps the device's own clipboard |
+| HT-494 | An RDP session in a small pane has room for its windows |
+| HT-490 | A display session is open in one tab or window of the web client |
+| HT-484 | The gateway lab runs on a machine of GitHub (TRL-T6, RA-076) |
+| HT-487 | A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004) |
+| HT-496 | The MAC address filled from the daemon on a real Mac and on real Linux (RA-075) |
+| HT-495 | The wake relay sends to the broadcast address of each of its networks (RA-075) |
+| HT-497 | The quality numbers of a session on a direct and on a relayed path (RA-067, TRL-005) |
+| HT-501 | The notice "connection unstable" on a real slow network (RA-070) |
+| HT-493 | The quality presets of a device, and Low during a session (RA-069, RA-070) |
 | HT-NEW-heldkeys | No key stays down on the device after a session drops (RA-061) |
 | HT-NEW-relayqueue | The relay of the VPN keeps a burst of a remote screen (TRL-T10, OD-TRL2) |
 | HT-473 | The cloud places of a catalogue application with a real Anima.ing account (H195, H196) |

@@ -33,7 +33,7 @@ it refuses with CONFLICT ("This device has reached its session limit.") and `ext
 It counts under a transaction advisory lock on the device, so two starts cannot both pass. File tunnels do not count
 (RA-036). The automatic reconnect of the client tries a refused start again only for this reason, because the session
 that dropped can still be live; each other CONFLICT of `startSession` has no reason and stops the tries (RA-054,
-R-NEW-trldetails).
+R-917).
 
 `startSession` accepts `viewOnly: true` for RDP and VNC. The hub binds it to the
 ticket and records it in the start audit. SSH refuses this mode. Changing modes

@@ -33,14 +33,14 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
-| HT-NEW-sleepprobe | After a real sleep the device link probes the hub at once and stays connected (LNK-017, TRL-T2) | A laptop with `anima-link device` joined to a test hub, a lid or a sleep command | Open |
-| HT-NEW-displaywake | A remote display session wakes the display and keeps it on until the session ends, on macOS and on Linux (TRL-003) | A Mac with Screen Sharing on, a Linux computer with VNC or RDP and with Hyprland, both on the link of a test hub | Open |
-| HT-NEW-wakeonlan | A device on the link wakes a sleeping computer of its local network (TRL-004, link side) | Two computers on one wired network, one with Wake-on-LAN on in its firmware, the other on the link of a test hub | Open |
-| HT-NEW-linkbytes | The device row, `anima link devices` and `/metrics` show the bytes of a device, and a relayed device shows the name of its relay region (LNK-019, TRL-002) | A test hub with its link, one device joined, and a network that blocks UDP for the relayed step | Open |
-| HT-NEW-gatewaylab | The gateway lab runs on a machine of GitHub (TRL-T6, RA-076) | The rights to start a workflow in GitHub Actions, and a branch that holds TRL-T6 | Open |
-| HT-NEW-linkwake | A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004) | Two computers on one LAN with the daemon and `anima-link` of this branch, a hub with the link, one computer that can sleep with Wake-on-LAN on | Open |
-| HT-NEW-reportedmac | The MAC address of a device filled from the interfaces that its daemon reports, on a real Mac and on a real Linux computer (RA-075) | A Mac and a Linux computer, each with a wired connection and the daemon of this branch, a hub of this branch | Open |
-| HT-NEW-relayfanout | The wake relay sends one packet to the broadcast address of each of its networks (RA-075) | A Linux wake relay with two local networks (for example Ethernet and Wi-Fi), a device that sleeps on the second network | Open |
+| HT-500 | After a real sleep the device link probes the hub at once and stays connected (LNK-017, TRL-T2) | A laptop with `anima-link device` joined to a test hub, a lid or a sleep command | Open |
+| HT-483 | A remote display session wakes the display and keeps it on until the session ends, on macOS and on Linux (TRL-003) | A Mac with Screen Sharing on, a Linux computer with VNC or RDP and with Hyprland, both on the link of a test hub | Open |
+| HT-502 | A device on the link wakes a sleeping computer of its local network (TRL-004, link side) | Two computers on one wired network, one with Wake-on-LAN on in its firmware, the other on the link of a test hub | Open |
+| HT-486 | The device row, `anima link devices` and `/metrics` show the bytes of a device, and a relayed device shows the name of its relay region (LNK-019, TRL-002) | A test hub with its link, one device joined, and a network that blocks UDP for the relayed step | Open |
+| HT-484 | The gateway lab runs on a machine of GitHub (TRL-T6, RA-076) | The rights to start a workflow in GitHub Actions, and a branch that holds TRL-T6 | Open |
+| HT-487 | A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004) | Two computers on one LAN with the daemon and `anima-link` of this branch, a hub with the link, one computer that can sleep with Wake-on-LAN on | Open |
+| HT-496 | The MAC address of a device filled from the interfaces that its daemon reports, on a real Mac and on a real Linux computer (RA-075) | A Mac and a Linux computer, each with a wired connection and the daemon of this branch, a hub of this branch | Open |
+| HT-495 | The wake relay sends one packet to the broadcast address of each of its networks (RA-075) | A Linux wake relay with two local networks (for example Ethernet and Wi-Fi), a device that sleeps on the second network | Open |
 | HT-469 | The bootstrap of a real legacy daemon into the second unit of ROL-015, with its real check at the hub (U28, R-897) | A disposable Linux machine with a legacy daemon enrolled to a test hub, and a signed release that holds U6-daemon | Open |
 | HT-468 | A rollout of a real daemon release updates two machines and rolls one back (U6-hub) | A hub of this branch with `ANIMA_RELEASE_STORE`, two Linux machines with daemons of the U6-daemon branch, and a published daemon release above their version | Open |
 | HT-465 | The daemon replaces itself through the second unit with real releases and a real hub (U6-daemon) | A Linux x86_64 test machine with systemd, a hub with U6-hub, the installer of U28, two stable and two nightly daemon releases | Open |
@@ -13451,7 +13451,7 @@ Use an x86-64 Linux computer with KVM (the trials ran on framework), the disposa
    it refuses the unit that changed on the disk (B4b).
 6. Write the results in the two records as a new run.
 
-## HT-NEW-mackeys — The keys of their own and the screen edges on the bundled RDP host of a Mac
+## HT-488 — The keys of their own and the screen edges on the bundled RDP host of a Mac
 
 Status: Open. Task TRL-T8 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-013.
 
@@ -13472,7 +13472,7 @@ Use a Mac with Apple Silicon that runs the bundled RDP host, two Spaces, and in 
 4. Move the pointer slowly to the bottom edge of the session and keep it there. Expected: the Dock appears.
 5. Move the pointer to the left edge and to the right edge. Expected: nothing moves to a different display, and the
    pointer stays on the edge.
-## HT-NEW-sleepprobe — After a real sleep the device link probes the hub at once (LNK-017)
+## HT-500 — After a real sleep the device link probes the hub at once (LNK-017)
 
 Status: Open. Task TRL-T2 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); LNK-017 of the
 [one-click plan](plans/one-click/one-click-plan.md).
@@ -13492,7 +13492,7 @@ What the gates did not cover: a real sleep of a real computer. The test moves an
 3. Put the laptop to sleep, change the network while it sleeps (for example, from Wi-Fi to a phone hotspot), and wake
    it. Expected: the device connects again in less than 30 seconds, and the hub shows no second device.
 
-## HT-NEW-displaywake — A remote display session wakes the display and keeps it on (TRL-003)
+## HT-483 — A remote display session wakes the display and keeps it on (TRL-003)
 
 Status: Open. Task TRL-T2 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-003.
 
@@ -13522,7 +13522,7 @@ What the gates did not cover: a real display, a real screen lock and the real pr
 7. Send a TCP check to port 5900 from the hub (a check of the port, no session). Expected: the display does not turn
    on.
 
-## HT-NEW-wakeonlan — A device on the link wakes a sleeping computer of its local network (TRL-004, link side)
+## HT-502 — A device on the link wakes a sleeping computer of its local network (TRL-004, link side)
 
 Status: Open. Task TRL-T2 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-004. The part of
 the hub (the request and its screen) is a different task; until it is built, use the dial socket of the hub link.
@@ -13548,7 +13548,7 @@ sender.
    and no packet leaves computer B.
 5. Stop the device link of computer B and do step 2 again. Expected: the answer is `not_connected` or `timeout`.
 
-## HT-NEW-linkbytes — The bytes of each device and the name of the relay region (LNK-019, TRL-002)
+## HT-486 — The bytes of each device and the name of the relay region (LNK-019, TRL-002)
 
 Status: Open. Task TRL-T2 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); LNK-019 of the
 [one-click plan](plans/one-click/one-click-plan.md) and TRL-002.
@@ -13575,7 +13575,7 @@ What the gates did not cover: a real hub with its real relay map, real traffic o
    "Relayed through" and the name of the region of the relay map (for example a city name), not a number.
 
 What is not built: the latency in `/metrics` (it needs a report of the device, see the report of TRL-T2).
-## HT-NEW-mousepace — Mouse moves on a slow link do not fall behind (TRL-007)
+## HT-489 — Mouse moves on a slow link do not fall behind (TRL-007)
 
 Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-007.
 
@@ -13599,7 +13599,7 @@ that limits the upload of the client computer to about 1 Mbit/s.
 3. Type a word while you move the mouse. Expected: each letter arrives once, in order.
 4. Do steps 1 to 3 again in a VNC session. Expected: the same results.
 
-## HT-NEW-sessionreconnect — A session connects again by itself after a real drop (RA-054, RA-060)
+## HT-498 — A session connects again by itself after a real drop (RA-054, RA-060)
 
 Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-054, RA-060.
 
@@ -13628,7 +13628,7 @@ What the gates did not cover: a real network that goes and comes back, a compute
 7. On a phone that joined a hub through the link, open a session, put the phone in flight mode for 20 s, then turn
    flight mode off. Expected: the session connects again by itself after the link is back.
 
-## HT-NEW-openingwaits — The stages of a slow opening and Reconnect with no picture (TRL-006)
+## HT-491 — The stages of a slow opening and Reconnect with no picture (TRL-006)
 
 Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-006.
 
@@ -13649,7 +13649,7 @@ What the gates did not cover: a real computer that sleeps, a real gateway that s
    15 s after the gateway step is done, the tab says that no picture came and shows Reconnect; Reconnect starts a new
    opening.
 
-## HT-NEW-ownscreen — The desktop app asks before it shows its own screen (TRL-008)
+## HT-492 — The desktop app asks before it shows its own screen (TRL-008)
 
 Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-008.
 
@@ -13667,7 +13667,7 @@ What the gates did not cover: the real shell of the desktop app and a real devic
 2. Open a session to a different device. Expected: it connects at once, with no question.
 3. Open a session to this computer in the web client. Expected: no question (the web client cannot read the computer).
 
-## HT-NEW-copydetails — "Copy details" in the end panel (TRL-009)
+## HT-481 — "Copy details" in the end panel (TRL-009)
 
 Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-009.
 
@@ -13685,7 +13685,7 @@ What the gates did not cover: the clipboard of a real browser and of the desktop
 2. Do step 1 in the desktop app and in the web client in Safari. Expected: the same text; if the browser refuses the
    clipboard, the button says "Could not copy".
 
-## HT-NEW-sidebuttons — The Back and Forward buttons of a mouse do not end a session
+## HT-499 — The Back and Forward buttons of a mouse do not end a session
 
 Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
 session (TailRemote `909ceca`); D-8. Sending these buttons to the device is RA-071 and is not built.
@@ -13701,7 +13701,7 @@ What the gates did not cover: a real mouse with side buttons, and what each brow
    the display, then Forward. Expected: the page stays, and the session stays open.
 2. Do step 1 in Firefox, in Safari, and in the desktop app on macOS and on Linux. Expected: the same result.
 
-## HT-NEW-inputmethod — Keys reach the device while an input method is on
+## HT-485 — Keys reach the device while an input method is on
 
 Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
 session (TailRemote `df80a73`); D-8.
@@ -13726,7 +13726,7 @@ What the gates did not cover: real input methods, which differ in each operating
 4. With the input method on, type digits, Backspace and the arrows. Expected: each key works on the device once.
 5. Turn the input method off and type. Expected: typing works as before, each letter once.
 
-## HT-NEW-devicepaste — A paste in the session keeps the device's own clipboard
+## HT-482 — A paste in the session keeps the device's own clipboard
 
 Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
 session (TailRemote `web/transfer-clipboard.js`); RA-005.
@@ -13745,7 +13745,7 @@ What the gates did not cover: formatted text and the clipboards of real operatin
 3. Copy text in an editor on the client computer, then paste it in the session. Expected: that text arrives, as before.
 4. Do step 1 in a VNC session to a macOS computer (TextEdit, Command+V). Expected: the pasted word is bold.
 
-## HT-NEW-rdpsmallest — An RDP session in a small pane has room for its windows
+## HT-494 — An RDP session in a small pane has room for its windows
 
 Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
 session (TailRemote `49c3ec6`); RA-004, D-5.
@@ -13765,7 +13765,7 @@ What the gates did not cover: real RDP servers and how a shrunk desktop looks.
 3. Make the window large again. Expected: the desktop follows the pane and is sharp, one remote pixel for each device
    pixel.
 
-## HT-NEW-onewindow — A display session is open in one tab or window of the web client
+## HT-490 — A display session is open in one tab or window of the web client
 
 Status: Open. Task TRL-T5 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md), addition of the main
 session (TailRemote `web/session.js`); RA-060.
@@ -13786,7 +13786,7 @@ What the gates did not cover: real tabs and windows of a browser.
    another window."
 3. Open a VNC session to a different device in the second tab. Expected: the RDP session in the first tab stays open.
 4. Do steps 1 and 2 in Safari and Firefox. Expected: the same results.
-## HT-NEW-gatewaylab — The gateway lab runs on a machine of GitHub (TRL-T6, RA-076)
+## HT-484 — The gateway lab runs on a machine of GitHub (TRL-T6, RA-076)
 
 Status: Open. Task TRL-T6 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-076, and RA-061
 for a report only. The [record of the gateway lab](research/gateway-lab.md) has the results of the run on a computer.
@@ -13809,7 +13809,7 @@ there are not known.
    `gateway-lab-results`. The numbers of the bench are near the numbers of the record (the same order of size).
 4. Push a commit that changes only a file in `docs/` to a work branch. Expected: the workflow does not start. Push a
    commit that changes a file in `crates/anima-gateway/`. Expected: the workflow starts.
-## HT-NEW-linkwake — A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004)
+## HT-487 — A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004)
 
 Status: Open. Task TRL-T3 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); TRL-004, RA-031,
 RA-075 (R-911).
@@ -13843,7 +13843,7 @@ its firmware and its operating system. Give the site of B no wake relay.
 6. Run `anima ssh B` with B asleep. Expected: the note says that A, a device of the link on its network, sent a wake
    packet, and the session opens when B is awake.
 
-## HT-NEW-reportedmac — The MAC address filled from the daemon on a real Mac and on real Linux (RA-075)
+## HT-496 — The MAC address filled from the daemon on a real Mac and on real Linux (RA-075)
 
 Status: Open. Task TRL-T3 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-075, RA-031,
 K8 `networkInterfaces` (R-911).
@@ -13870,7 +13870,7 @@ output.
    stays, and the client says "Typed in these settings."
 5. Read the logs of the daemon and of the hub (`journalctl`, the hub's log). Expected: no MAC address is in a log line.
 
-## HT-NEW-relayfanout — The wake relay sends to the broadcast address of each of its networks (RA-075)
+## HT-495 — The wake relay sends to the broadcast address of each of its networks (RA-075)
 
 Status: Open. Task TRL-T3 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-075, RA-031
 (R-911).
@@ -13892,7 +13892,7 @@ on network 2.
    network 1 and one to that of network 2, and none to the Docker network or the VPN.
 3. Do step 1 with a Mac as the wake relay (with `wakeonlan` installed). Expected: the same result.
 4. Read the events and the hub's log. Expected: no broadcast address and no MAC address is in them.
-## HT-NEW-sessionquality — The quality numbers of a session on a direct and on a relayed path (RA-067, TRL-005)
+## HT-497 — The quality numbers of a session on a direct and on a relayed path (RA-067, TRL-005)
 
 Status: Open. Task TRL-T4 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-067, CMD-043,
 MCP-057, TRL-005.
@@ -13933,7 +13933,7 @@ relayed (for example, a device behind a strict NAT, or with UDP blocked by its f
 8. Open a session to a device on a hub with guacd. Expected: "Round trip of the frames" and "Drawing lag" show
    Unknown; the other numbers show.
 
-## HT-NEW-unstablenotice — The notice "connection unstable" on a real slow network (RA-070)
+## HT-501 — The notice "connection unstable" on a real slow network (RA-070)
 
 Status: Open. Task TRL-T4 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-070.
 
@@ -13952,7 +13952,7 @@ Use a Linux computer as the client, with `tc` of iproute2, and a hub with Anima'
 3. Close the notice. Keep the delay for 30 s. Expected: the notice does not come back in this session.
 4. Remove the delay: `sudo tc qdisc del dev <interface> root`. Expected: the session continues with no notice.
 
-## HT-NEW-qualitypreset — The quality presets of a device, and Low during a session (RA-069, RA-070)
+## HT-493 — The quality presets of a device, and Low during a session (RA-069, RA-070)
 
 Status: Open. Task TRL-T4 of [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md); RA-069, RA-070.
 
@@ -13975,7 +13975,7 @@ Use a hub with Anima's gateway, a Windows device with RDP and a device with VNC;
    moving window, and at most 15 frames each second.
 3. Set the preset to `lossless` and open a new session. Expected: the wallpaper, the theme and smooth fonts; a photo
    on the device is exact, with no JPEG blocks.
-4. Set the preset to `balanced`. Open a session on a network that is slow (see HT-NEW-unstablenotice, step 2) until
+4. Set the preset to `balanced`. Open a session on a network that is slow (see HT-501, step 2) until
    the notice "connection unstable" shows. Select "Use Low". Expected: the session stays open, the next pictures
    are coarser, "Received" in "Quality" goes down, and the notice does not come back in this session. The device's
    preset is still `balanced` in `anima device get`.

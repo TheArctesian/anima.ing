@@ -10,7 +10,7 @@
 
 The gateway lab tests the built gateway (`anima-gateway`) against real servers in containers and
 behind a slow link (RA-076). This record gives the results of one run on one computer. It did not
-run on a machine of GitHub: HT-NEW-gatewaylab in [need-human-testing.md](../need-human-testing.md)
+run on a machine of GitHub: HT-484 in [need-human-testing.md](../need-human-testing.md)
 has that check.
 
 ## 1. What ran
@@ -262,7 +262,7 @@ The other 39 tests of the lab passed after the change, on each server.
 
 ## 7. What is not covered
 
-- The run on a machine of GitHub (HT-NEW-gatewaylab).
+- The run on a machine of GitHub (HT-484).
 - RA-062 (UTF-8 clipboard), RA-064 (keyboard layouts on RDP, which needs an xrdp with a layout
   other than US) and RA-068 are not built, so the lab does not test them. The lab does not yet
   show which servers offer the Extended Clipboard pseudo-encoding.

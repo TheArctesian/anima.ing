@@ -9893,7 +9893,7 @@ Thus:
    Each item that it finds is built or gets a row.
 5. TailRemote is in [CREDITS.md](../CREDITS.md): ideas only, no code, because its licence is AGPL-3.0.
 
-## R-NEW-trldetails — The details of the connection lessons, and the reason of the session limit
+## R-917 — The details of the connection lessons, and the reason of the session limit
 
 Operator, 2026-12-19, first-hand in a coding session. The session put OD-TRL1 of
 [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) to the operator: the details of the contracts and
