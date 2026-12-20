@@ -26,6 +26,8 @@
 # (Section 18.2 of docs/proposals/spare-computer-os.md; AOS-026, AOS-034, AOS-046; task OS5-A7).
 # R-921 (operator, 2026-12-20; OD-HOST-127 A; CON-001; task H288) adds CatalogueShownValue and
 # CatalogueInstall.shownOnce, and the sentence of installCatalogueEntry about them.
+# R-918 (operator, 2026-12-20; item 5; CON-001; task H324) adds CatalogueSignIn, CatalogueSignInKind and
+# CatalogueEntry.signIn (HOST-072).
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -2665,6 +2667,31 @@ type CatalogueInstall {
   shownOnce: [CatalogueShownValue!]!
 }
 
+"How a person first signs in to an application (HOST-072, task H324)."
+enum CatalogueSignInKind {
+  "With a generated value that Hosting shows one time after the install; CatalogueSignIn.variable names it in CatalogueInstall.shownOnce."
+  SHOWN_ONCE
+  "With a first password that the documentation of the upstream project gives, which the person then changes."
+  FIXED_PASSWORD
+  "With a value that the application writes in the log of a container; CatalogueSignIn.service names the service."
+  CONTAINER_LOG
+  "The first visit makes the first account or sets the password."
+  FIRST_VISIT
+  "The application has no sign-in."
+  NONE
+}
+
+"How a person first signs in to an application, as the entry says it (HOST-072, task H324). It holds no value."
+type CatalogueSignIn {
+  kind: CatalogueSignInKind!
+  "For SHOWN_ONCE, the name of the variable whose value Hosting shows one time; null for each other kind."
+  variable: String
+  "For CONTAINER_LOG, the service of the Compose file whose log holds the value; null for each other kind."
+  service: String
+  "What the person does, in the plain text of the entry (1 to 120 characters)."
+  note: String!
+}
+
 "A generated value that a person types, such as a sign-in password or the API key that another application needs, shown one time after the install (OD-HOST-127, task H288). Never logged (LOG-007)."
 type CatalogueShownValue {
   "The name of the variable in the environment file of the application."
@@ -2990,6 +3017,8 @@ type CatalogueEntry {
   overrideSlots: [CatalogueOverrideSlot!]!
   "What the application needs of a machine; null when nobody read it, and then the fit checks no memory, disk or graphics processor (HOST-058)."
   needs: CatalogueNeeds
+  "How a person first signs in to the application (HOST-072, task H324); null for a generated entry whose sign-in nobody read. Never a value."
+  signIn: CatalogueSignIn
   "Whether the licence of the upstream project allows paid hosting; null when nobody read it, which counts as not allowed (HOST-059)."
   paidHosting: CataloguePaidHosting
   "The kinds of graphics processor that the recipe has a GPU form for, as Backend.name gives them: cuda, rocm (task H280). Empty for a recipe with only its Compose file. Each form needs the setting Graphics processors at the machine (K10 Section 6.4.2, version 0.11)."

@@ -8,7 +8,7 @@ use crate::{ANIMA_PORTS, entry::Protocol, example::is_secret_name};
 /// A credential variable of a shell, and the label that Hosting shows with its value one time
 /// after the install (task H288): a person types it to sign in.
 pub(super) type Credential = (&'static str, &'static str);
-const PASSWORD: &str = "Password to sign in";
+pub(super) const PASSWORD: &str = "Password to sign in";
 /// The shell images (Section 15.7 of the proposal) with their credential variables. The class
 /// comes from this fixed list, never from the data of the publisher.
 const SHELL: [(&str, &[Credential]); 7] = [

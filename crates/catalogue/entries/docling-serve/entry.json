@@ -10,18 +10,21 @@
   "documentation_url": "https://github.com/docling-project/docling-serve/blob/main/docs/configuration.md",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "docling-serve",
         "image": "quay.io/docling-project/docling-serve-cpu@sha256:1e16b2a58b0c54aece1b2fbed1f6fa6c9934d6b35222fd4678dd4f92aaecb731",
         "tag": "v1.43.0",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "docling-serve",
         "image": "quay.io/docling-project/docling-serve-cu13@sha256:60e967bb55bd046744fdeae6a6115215751f24ee69ac2f169c5cba121cd9a3c2",
         "tag": "v1.43.0",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       }
     ],
     "marks": [],
@@ -30,6 +33,7 @@
     "generated": ["DOCLING_SERVE_API_KEY"],
     "shown_once": { "DOCLING_SERVE_API_KEY": "API key for apps and the page /ui" },
     "paid_hosting": {"license": "MIT", "allowed": true, "read": "2026-12-19"},
+    "sign_in": { "kind": "shown-once", "variable": "DOCLING_SERVE_API_KEY", "note": "Apps send this key. The page /ui asks for it too." },
     "test": {
       "service": "docling-serve",
       "port": 5001,

@@ -62,6 +62,12 @@ const CATALOGUE_ENTRIES = graphql(`
         note
         read
       }
+      signIn {
+        kind
+        variable
+        service
+        note
+      }
     }
   }
 `);

@@ -11,7 +11,8 @@ use super::environment::files_with_shown;
 use super::form::{Form, Reason, Said, choose, usable};
 use super::model::{EntryClass, Tier, protocol_names};
 use super::parts::{
-    EntryNeeds, EntryPaidHosting, GeneratedFrom, NetworkPort, OptionalPart, Port, Stream,
+    EntryNeeds, EntryPaidHosting, EntrySignIn, GeneratedFrom, NetworkPort, OptionalPart, Port,
+    Stream,
 };
 use super::profiles::{HardwareProfile, hardware_profiles};
 use super::shown::Shown;
@@ -372,6 +373,11 @@ impl Listed {
     /// What the application needs of a machine; null when nobody read it (HOST-058).
     async fn needs(&self) -> Option<EntryNeeds<'_>> {
         self.entry.anima.needs.as_ref().map(EntryNeeds)
+    }
+
+    /// How a person first signs in (HOST-072); null for a generated entry that nobody read.
+    async fn sign_in(&self) -> Option<EntrySignIn<'_>> {
+        self.entry.anima.sign_in.as_ref().map(EntrySignIn)
     }
 
     /// The licence of the upstream project; null when nobody read it (HOST-059).

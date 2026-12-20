@@ -14377,3 +14377,44 @@ a Linux machine with hosting on, never the hub of production.
    Expected: the line of the queued apply and no value.
 8. Search the log of the hub, `anima event list` and `anima audit list` for the values of steps 1 and 6.
    Expected: no match.
+
+## HT-507 — The sign-in line of an entry and the first sign-in that it names (H312, H314, H316, H324, H325)
+
+Status: Open. Tasks H312, H314, H316, H324 and H325 of [hosted-applications-plan.md](plans/hosted-applications-plan.md);
+R-918; HOST-063, HOST-064, HOST-065, HOST-072 and HOST-073; K1 `CatalogueEntry.signIn`.
+
+What was built: the members `addresses`, `platforms`, `revision`, `deprecated`, `version_notes`, `sign_in` and `main` of
+`entry.json` and their static checks (`crates/catalogue/`), the field `signIn` of K1, the row Sign-in of
+`anima catalogue show`, and one line under the description of an entry in Hosting
+(`apps/client/src/lib/catalogue/CatalogueEntryPane.svelte`, Frames 4 and 10 of the Hosting mockup). What the gates did
+not cover: the line in the app as it is drawn, and whether each note is true of the real application. The notes and the
+forms of the addresses come from the upstream documents and files, not from a run. The processor types come from the
+registries, not from a pull on a machine. Use a test hub and a Linux machine with hosting on, never the hub of
+production.
+
+1. Sign in to the test hub in the Anima app. In Hosting, open the Catalogue and open Vaultwarden, Qdrant and PostgreSQL
+   in turn. Expected: under the description of each, one line: "Sign-ups are off. Turn them on for your first account,
+   then off again."; "Apps send this key. It is shown once after the install."; "No page to sign in to: each app
+   connects with its own database user."
+2. With `anima auth login` done, run `anima catalogue show qbittorrent`. Expected: the row Sign-in says "Sign in as
+   admin with the password in the container log, then set your own. (log of qbittorrent)".
+3. On the machine, install Gitea, Calibre-Web, qBittorrent, Khoj and Vaultwarden, one at a time, and sign in as the
+   line of each says. Expected: each first sign-in works as the line says. Write each line that is wrong in this entry.
+4. On a Linux arm64 computer with Docker, run `docker pull` with the image of the service `db` of
+   `crates/catalogue/entries/dawarich/entry.json`, then with the image of the service `app`. Expected: the first says
+   that no manifest matches the platform (its `platforms` is `linux/amd64` only); the second pulls.
+## HT-505 — The `anima` command shows a device of an older hub (U29, OS5-A7)
+
+Status: Open. Task U29 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) and task OS5-A7 of
+[spare-computer-os.md](proposals/spare-computer-os.md), Section 18.3; R-790; CMD-020.
+
+What the gates did not cover: a real hub that is older than R-897 or OS5-A7 (for example 0.8.41 or older), and an
+`anima` command that holds this change. These steps only read.
+
+1. Run `anima device get <device>` on a hub that is older than OS5-A7. Expected: the device is shown, with no
+   "Unknown field".
+2. Run `anima device get <device> --json`. Expected: `osUpdate`, `expectedOfflineUntil` and `macAddressSource` are
+   null, and `qualityPreset` is `BALANCED`. On a hub that is older than R-897, `daemonBuild` is null too.
+3. Run `anima daemon status <device>`. Expected: the status is shown, with no "Unknown field".
+4. In an MCP client, call `anima_device_get` for the device. Expected: the device, with no error.
+5. Write the results, with the versions of the hub and of `anima`, in the record of OS5-A7.
