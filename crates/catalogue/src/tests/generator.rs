@@ -5,7 +5,7 @@ use std::path::Path;
 use super::linuxserver::{image, made, pin, read_by};
 use crate::{
     Recipe,
-    entry::{Entry, MachineTest},
+    entry::{Entry, MachineTest, SignIn},
     linuxserver::{Change, Existing, Pin, Port, recipe, reviewed, tested, update},
     read,
 };
@@ -37,8 +37,7 @@ fn sf_lsgenerator_the_generator_changes_an_entry_only_by_its_digest_or_its_versi
     assert_eq!(kept, Some(read_by()));
     let around = Existing {
         reviewed: kept.as_ref(),
-        tested: None,
-        taken: &[],
+        ..Existing::default()
     };
     let repinned = recipe(&image("radarr"), &newer, around).expect("fits");
     assert_eq!(update(&existing, &repinned), Ok(()));
@@ -70,7 +69,7 @@ fn sf_revlsresidual_a_new_digest_never_keeps_a_passed_test_on_a_machine() {
     let around = Existing {
         reviewed: Some(&read),
         tested: Some(&passed),
-        taken: &[],
+        ..Existing::default()
     };
     let existing = recipe(&image("radarr"), &old, around).expect("fits");
     assert_eq!(
@@ -103,5 +102,42 @@ fn sf_revlsresidual_a_new_digest_never_keeps_a_passed_test_on_a_machine() {
         update(&existing, &failed),
         Err(Change::NotOnlyPin),
         "a pin update sets no other result"
+    );
+}
+
+#[test]
+fn h324_the_form_writes_the_password_of_a_shell_and_keeps_what_a_person_wrote() {
+    let sign_in = |recipe: &Recipe| {
+        let text = recipe.entry.as_deref().expect("an entry");
+        let anima = serde_json::from_str::<Entry>(text).expect("an entry").anima;
+        (anima.sign_in, anima.revision)
+    };
+    let shell = recipe(
+        &image("code-server"),
+        &pin("code-server"),
+        Existing::default(),
+    );
+    let password = SignIn::ShownOnce {
+        variable: "PASSWORD".to_owned(),
+        note: "Sign in with this password.".to_owned(),
+    };
+    assert_eq!(sign_in(&shell.expect("fits")), (Some(password), 1));
+    let application = recipe(&image("radarr"), &pin("radarr"), Existing::default());
+    assert_eq!(sign_in(&application.expect("fits")), (None, 1));
+    let written = SignIn::FirstVisit {
+        note: "The first visit sets the user name and password.".to_owned(),
+    };
+    let around = Existing {
+        sign_in: Some(&written),
+        revision: Some(3),
+        ..Existing::default()
+    };
+    let existing = recipe(&image("radarr"), &pin("radarr"), around).expect("fits");
+    let repinned = recipe(&image("radarr"), &newer(), around).expect("fits");
+    assert_eq!(sign_in(&repinned), (Some(written), 3));
+    assert_eq!(
+        update(&existing, &repinned),
+        Ok(()),
+        "a pin update keeps both"
     );
 }

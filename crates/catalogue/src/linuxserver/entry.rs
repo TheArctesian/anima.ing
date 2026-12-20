@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-use crate::entry::{MachineTest, Reviewed};
+use crate::entry::{MachineTest, Reviewed, SignIn};
 
 #[derive(Serialize)]
 pub(super) struct Written<'a> {
@@ -23,6 +23,7 @@ pub(super) struct Written<'a> {
 
 #[derive(Serialize)]
 pub(super) struct Anima<'a> {
+    pub revision: u32,
     pub class: &'static str,
     pub origin: Origin<'a>,
     pub reviewed: &'a Reviewed,
@@ -36,6 +37,9 @@ pub(super) struct Anima<'a> {
     /// The credentials of a shell, each with its label (task H288).
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub shown_once: BTreeMap<&'static str, &'static str>,
+    /// How a person first signs in (task H324): what a person wrote, or the credential of a shell.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sign_in: Option<SignIn>,
     pub test: Test<'a>,
     pub pinned: &'a str,
     pub last_test: MachineTest,
@@ -53,6 +57,7 @@ pub(super) struct Pinned<'a> {
     pub image: String,
     pub tag: &'a str,
     pub resolved: &'a str,
+    pub platforms: &'a [String],
 }
 
 #[derive(Serialize)]

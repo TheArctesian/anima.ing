@@ -13,6 +13,7 @@
   "documentation_url": "https://github.com/linuxserver/docker-calibre-web",
   "icon_url": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/calibre-web-icon.png",
   "anima": {
+    "revision": 1,
     "class": "application",
     "origin": {
       "from": "linuxserver",
@@ -26,7 +27,11 @@
         "service": "calibre-web",
         "image": "lscr.io/linuxserver/calibre-web@sha256:adb69d75b9c252e580fc691096f858833b901b5d106ae4080fb476bab104d946",
         "tag": "0.6.27-ls410",
-        "resolved": "2026-11-21"
+        "resolved": "2026-11-21",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ]
       }
     ],
     "marks": [],
@@ -51,6 +56,10 @@
       }
     ],
     "generated": [],
+    "sign_in": {
+      "kind": "fixed-password",
+      "note": "Sign in as admin with the first password in its documentation, then change it."
+    },
     "test": {
       "service": "calibre-web",
       "port": 8083,

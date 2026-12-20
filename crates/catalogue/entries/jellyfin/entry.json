@@ -15,6 +15,7 @@
   "documentation_url": "https://github.com/linuxserver/docker-jellyfin",
   "icon_url": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/jellyfin-logo.png",
   "anima": {
+    "revision": 1,
     "class": "application",
     "origin": {
       "from": "linuxserver",
@@ -28,7 +29,11 @@
         "service": "jellyfin",
         "image": "lscr.io/linuxserver/jellyfin@sha256:2f708001387aa9853e744a4a4d572d9970927c479c56d6c9e199f789c5173535",
         "tag": "12.4ubu2604-ls59",
-        "resolved": "2026-11-21"
+        "resolved": "2026-11-21",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ]
       }
     ],
     "marks": [],
@@ -62,6 +67,10 @@
       }
     ],
     "generated": [],
+    "sign_in": {
+      "kind": "first-visit",
+      "note": "The first visit makes the administrator account."
+    },
     "test": {
       "service": "jellyfin",
       "port": 8096,

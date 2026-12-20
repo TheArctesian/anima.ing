@@ -5,7 +5,7 @@
 )]
 
 use async_graphql::{Enum, Object};
-use catalogue::entry::{Gpu, Needs, Optional, Origin, PaidHosting, Publisher};
+use catalogue::entry::{Gpu, Needs, Optional, Origin, PaidHosting, Publisher, SignIn};
 
 /// A published port and its protocols: a port on the network (`CatalogueNetworkPort`) or a
 /// stream that a route of task H40 can carry (`CatalogueStream`).
@@ -167,5 +167,53 @@ impl EntryPaidHosting<'_> {
     /// The day (`YYYY-MM-DD`) of the read of the licence file.
     async fn read(&self) -> &str {
         &self.0.read
+    }
+}
+
+/// How a person first signs in (K1 `CatalogueSignInKind`, HOST-072).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Enum)]
+#[graphql(name = "CatalogueSignInKind")]
+pub enum SignInKind {
+    ShownOnce,
+    FixedPassword,
+    ContainerLog,
+    FirstVisit,
+    None,
+}
+
+/// How a person first signs in, as the entry says it (task H324). It holds no value.
+pub struct EntrySignIn<'a>(pub &'a SignIn);
+
+#[Object(name = "CatalogueSignIn")]
+impl EntrySignIn<'_> {
+    async fn kind(&self) -> SignInKind {
+        match self.0 {
+            SignIn::ShownOnce { .. } => SignInKind::ShownOnce,
+            SignIn::FixedPassword { .. } => SignInKind::FixedPassword,
+            SignIn::ContainerLog { .. } => SignInKind::ContainerLog,
+            SignIn::FirstVisit { .. } => SignInKind::FirstVisit,
+            SignIn::None { .. } => SignInKind::None,
+        }
+    }
+
+    /// For `SHOWN_ONCE`, the variable whose value Hosting shows one time; null for each other kind.
+    async fn variable(&self) -> Option<&str> {
+        match self.0 {
+            SignIn::ShownOnce { variable, .. } => Some(variable),
+            _ => None,
+        }
+    }
+
+    /// For `CONTAINER_LOG`, the service whose log holds the value; null for each other kind.
+    async fn service(&self) -> Option<&str> {
+        match self.0 {
+            SignIn::ContainerLog { service, .. } => Some(service),
+            _ => None,
+        }
+    }
+
+    /// What the person does, in the plain text of the entry (1 to 120 characters).
+    async fn note(&self) -> &str {
+        self.0.note()
     }
 }

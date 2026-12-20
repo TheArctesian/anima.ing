@@ -10,12 +10,14 @@
   "documentation_url": "https://docs.weaviate.io/deploy/installation-guides/docker-installation",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "weaviate",
         "image": "semitechnologies/weaviate@sha256:e300d41faf1cff599b567b3120c658a5bb7edc7eef8334951316cafb2ae814c2",
         "tag": "1.41.3",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       }
     ],
     "marks": [],
@@ -26,6 +28,7 @@
     "generated": ["WEAVIATE_API_KEY"],
     "shown_once": { "WEAVIATE_API_KEY": "API key for apps that call it" },
     "paid_hosting": {"license": "BSD-3-Clause", "allowed": true, "note": "The code in the wl folder (enterprise features, off without a licence key) is under the separate Weaviate License.", "read": "2026-12-19"},
+    "sign_in": { "kind": "shown-once", "variable": "WEAVIATE_API_KEY", "note": "Apps send this key." },
     "test": {
       "service": "weaviate",
       "port": 8080,

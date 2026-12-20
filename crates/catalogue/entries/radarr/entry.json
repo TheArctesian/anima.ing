@@ -13,6 +13,7 @@
   "documentation_url": "https://github.com/linuxserver/docker-radarr",
   "icon_url": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/radarr.png",
   "anima": {
+    "revision": 1,
     "class": "application",
     "origin": {
       "from": "linuxserver",
@@ -26,7 +27,11 @@
         "service": "radarr",
         "image": "lscr.io/linuxserver/radarr@sha256:044788f5508b7f67a3e0368cdd142c77c4d4cd5aec2efaba53e1a68b6b6231e7",
         "tag": "7.0.3.10918-ls328",
-        "resolved": "2026-11-21"
+        "resolved": "2026-11-21",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ]
       }
     ],
     "marks": [],
@@ -55,6 +60,10 @@
       }
     ],
     "generated": [],
+    "sign_in": {
+      "kind": "first-visit",
+      "note": "The first visit sets the user name and password."
+    },
     "test": {
       "service": "radarr",
       "port": 7878,

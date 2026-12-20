@@ -14,8 +14,8 @@ use std::{
 use catalogue::{
     Recipe,
     linuxserver::{
-        self, Assessment, Existing, Image, Pin, Unfit, assess, list, recipe, reviewed, tested,
-        update,
+        self, Assessment, Existing, Image, Pin, Unfit, assess, list, recipe, reviewed, revision,
+        signed_in, tested, update,
     },
     published, read,
 };
@@ -23,6 +23,9 @@ use serde::Deserialize;
 
 /// A digest that no registry gives: the report uses it for an image with no pin.
 const NO_DIGEST: &str = "sha256:0000000000000000000000000000000000000000000000000000000000000000";
+/// The platform that a registry gives a manifest of no platform: the report uses it for an image
+/// with no pin. No recipe is written with it.
+const NO_PLATFORM: &str = "unknown/unknown";
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -30,6 +33,8 @@ struct Read {
     tag: String,
     digest: String,
     resolved: String,
+    /// The platforms of the digest, read from the registry with no pull (task H314).
+    platforms: Vec<String>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -115,6 +120,7 @@ fn run(arguments: &[String]) -> Result<String, GenerateError> {
             digest: pinned.map_or(NO_DIGEST.to_owned(), |read| read.digest.clone()),
             resolved: pinned.map_or(fleet.read.clone(), |read| read.resolved.clone()),
             read: fleet.read.clone(),
+            platforms: pinned.map_or(vec![NO_PLATFORM.to_owned()], |read| read.platforms.clone()),
         };
         places.push((image.name.clone(), assess(image, &pin)));
         if pinned.is_none() {
@@ -123,10 +129,13 @@ fn run(arguments: &[String]) -> Result<String, GenerateError> {
         let old = existing.iter().find(|recipe| recipe.folder == image.name);
         let read = old.and_then(reviewed);
         let test = old.and_then(tested);
+        let sign_in = old.and_then(signed_in);
         let around = Existing {
             reviewed: read.as_ref(),
             tested: test.as_ref(),
             taken: &taken,
+            sign_in: sign_in.as_ref(),
+            revision: old.and_then(revision),
         };
         let made = recipe(image, &pin, around);
         if let Ok(made) = &made {

@@ -13,6 +13,7 @@
   "documentation_url": "https://github.com/linuxserver/docker-heimdall",
   "icon_url": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/heimdall-banner.png",
   "anima": {
+    "revision": 1,
     "class": "application",
     "origin": {
       "from": "linuxserver",
@@ -26,7 +27,11 @@
         "service": "heimdall",
         "image": "lscr.io/linuxserver/heimdall@sha256:47f70751f900be4499017a48c01206c02ab9d18f34a580c6213a13d24cdc1a4a",
         "tag": "v2.8.4-ls373",
-        "resolved": "2026-11-21"
+        "resolved": "2026-11-21",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ]
       }
     ],
     "marks": [],
@@ -54,6 +59,10 @@
       }
     ],
     "generated": [],
+    "sign_in": {
+      "kind": "none",
+      "note": "No sign-in: whoever reaches the page uses it."
+    },
     "test": {
       "service": "heimdall",
       "port": 80,

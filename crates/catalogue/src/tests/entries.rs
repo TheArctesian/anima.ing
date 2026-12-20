@@ -1,10 +1,15 @@
-//! The tests of single shipped entries, beyond the static test that `shipped.rs` runs on each
-//! (HOST-047, R-915).
+//! The tests of single shipped entries and of the members of an entry, beyond the static test
+//! that `shipped.rs` runs on each (HOST-047, R-915).
 
+mod addresses;
 mod immich;
 mod karakeep;
+mod lifecycle;
+mod platforms;
 mod searxng;
 mod shown;
+mod sign_in;
+mod version;
 
 use std::path::Path;
 

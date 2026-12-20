@@ -10,72 +10,84 @@
   "documentation_url": "https://docs.onyx.app/deployment/overview",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "migrate",
         "image": "onyxdotapp/onyx-backend@sha256:9b6444f3e7fabf44f791b6bb342983d53514186f1b06a744391f57c71629f9f2",
         "tag": "v5.2.9",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "api_server",
         "image": "onyxdotapp/onyx-backend@sha256:9b6444f3e7fabf44f791b6bb342983d53514186f1b06a744391f57c71629f9f2",
         "tag": "v5.2.9",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "background",
         "image": "onyxdotapp/onyx-backend@sha256:9b6444f3e7fabf44f791b6bb342983d53514186f1b06a744391f57c71629f9f2",
         "tag": "v5.2.9",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "mcp_server",
         "image": "onyxdotapp/onyx-backend@sha256:9b6444f3e7fabf44f791b6bb342983d53514186f1b06a744391f57c71629f9f2",
         "tag": "v5.2.9",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "web_server",
         "image": "onyxdotapp/onyx-web-server@sha256:cedfad074f7e15748202f1b1aebc47c797d9799b364f1a4358914a964800e5ff",
         "tag": "v5.2.9",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "inference_model_server",
         "image": "onyxdotapp/onyx-model-server@sha256:4b1b913df6ccd89c0b5283c2b215ab6a5ed455cf73cfb6c80d7a5491e437e079",
         "tag": "v5.2.9",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "indexing_model_server",
         "image": "onyxdotapp/onyx-model-server@sha256:4b1b913df6ccd89c0b5283c2b215ab6a5ed455cf73cfb6c80d7a5491e437e079",
         "tag": "v5.2.9",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "relational_db",
         "image": "postgres@sha256:d9c304353c031b21e9a7e33dc4781e272a9fa802a2ab9703fe4199d72ba1422c",
         "tag": "15.2-alpine",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/386", "linux/amd64", "linux/arm/v6", "linux/arm/v7", "linux/arm64/v8", "linux/ppc64le", "linux/s390x"]
       },
       {
         "service": "opensearch",
         "image": "opensearchproject/opensearch@sha256:e4376b22e50c281676aba06a35eefcb28c6481d956ac751c71f2a4551eb4a108",
         "tag": "3.10.1",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "cache",
         "image": "redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
         "tag": "7.4-alpine",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/386", "linux/amd64", "linux/arm/v6", "linux/arm/v7", "linux/arm64/v8", "linux/ppc64le", "linux/riscv64", "linux/s390x"]
       },
       {
         "service": "nginx",
         "image": "nginx@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3",
         "tag": "1.30.7-alpine",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/386", "linux/amd64", "linux/arm/v6", "linux/arm/v7", "linux/arm64/v8", "linux/ppc64le", "linux/riscv64", "linux/s390x"]
       }
     ],
     "marks": [],
@@ -91,6 +103,9 @@
     "generated": ["POSTGRES_PASSWORD", "USER_AUTH_SECRET", "ENCRYPTION_KEY_SECRET"],
     "needs": { "memory_mib": 10240, "disk_gib": 32, "gpu": "none" },
     "paid_hosting": { "license": "MIT", "allowed": true, "note": "The ee folders are under the Onyx Enterprise License: their features need a paid Onyx licence.", "read": "2026-12-19" },
+    "main": "api_server",
+    "addresses": { "WEB_DOMAIN": "origin" },
+    "sign_in": { "kind": "first-visit", "note": "The first account that signs up is the administrator." },
     "test": {
       "service": "nginx",
       "port": 80,

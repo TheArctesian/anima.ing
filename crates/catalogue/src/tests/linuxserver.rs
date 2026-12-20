@@ -5,7 +5,7 @@ use crate::{
     entry::{Class, Entry, Optional, Protocol, Reviewed},
     linuxserver::{
         Assessment, Capability, Custom, Device, Existing, Image, Pin, Port, Unfit, Variable,
-        Volume, assess, list, recipe, reviewed, tested,
+        Volume, assess, list, recipe, reviewed, revision, signed_in, tested,
     },
     published, read,
 };
@@ -36,11 +36,18 @@ pub(super) fn pin(name: &str) -> Pin {
             .expect("a pin has each key")
             .to_owned()
     };
+    let platforms = (pins[name]["platforms"]
+        .as_array()
+        .expect("a pin has its platforms"))
+    .iter()
+    .map(|platform| platform.as_str().expect("a platform").to_owned())
+    .collect();
     Pin {
         tag: text("tag"),
         digest: text("digest"),
         resolved: text("resolved"),
         read: "2026-11-17".to_owned(),
+        platforms,
     }
 }
 
@@ -56,8 +63,7 @@ pub(super) fn made(name: &str) -> Recipe {
     let read = read_by();
     let around = Existing {
         reviewed: Some(&read),
-        tested: None,
-        taken: &[],
+        ..Existing::default()
     };
     recipe(&image(name), &pin(name), around).expect("the image fits")
 }
@@ -81,10 +87,13 @@ fn h39_each_generated_entry_is_what_the_form_makes_and_passes_the_static_test() 
         let folder = shipped.iter().find(|recipe| &recipe.folder == name);
         let read = folder.and_then(reviewed);
         let test = folder.and_then(tested);
+        let sign_in = folder.and_then(signed_in);
         let around = Existing {
             reviewed: read.as_ref(),
             tested: test.as_ref(),
             taken: &taken,
+            sign_in: sign_in.as_ref(),
+            revision: folder.and_then(revision),
         };
         let made = recipe(&image(name), &pin(name), around).expect("the image fits");
         taken.extend(published(&made));

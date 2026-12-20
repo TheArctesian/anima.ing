@@ -33,9 +33,16 @@ fn listed_one(recipe: Recipe) -> Option<Listed> {
     })
 }
 
-/// A recipe with a finding is not listed (HOST-047).
+/// A recipe with a finding is not listed (HOST-047), and neither is a deprecated recipe whose
+/// replacement is not a sound entry of the catalogue (task H316).
 pub(super) fn listed(recipes: Vec<Recipe>) -> Vec<Listed> {
-    let mut found: Vec<Listed> = recipes.into_iter().filter_map(listed_one).collect();
+    let refused: Vec<String> = (catalogue::replacements(&recipes).into_iter())
+        .map(|finding| finding.recipe)
+        .collect();
+    let mut found: Vec<Listed> = (recipes.into_iter())
+        .filter(|recipe| !refused.contains(&recipe.folder))
+        .filter_map(listed_one)
+        .collect();
     found.sort_by(|left, right| left.entry.id.cmp(&right.entry.id));
     found
 }

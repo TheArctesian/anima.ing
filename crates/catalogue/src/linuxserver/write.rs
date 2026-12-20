@@ -3,11 +3,11 @@ use std::fmt::Write as _;
 use super::{
     Existing, Image, Pin,
     entry::{Anima, Device, Exception, Kept, Origin, Pinned, Stream, Test, Written},
-    plan::{Plan, Published, Value},
+    plan::{PASSWORD, Plan, Published, Value},
 };
 use crate::{
     Recipe,
-    entry::{MachineTest, Protocol, Reviewed},
+    entry::{MachineTest, Protocol, Reviewed, SignIn},
     example::GENERATED,
     fields::{COMPOSE, ENVIRONMENT},
 };
@@ -159,9 +159,38 @@ fn streams(plan: &Plan) -> Vec<Stream> {
     streams
 }
 
+/// The sign-in that a person wrote, or else the credential of a shell, which Hosting shows one
+/// time (task H324). The form knows no other sign-in of an image.
+fn sign_in(plan: &Plan, existing: Existing<'_>) -> Option<SignIn> {
+    existing.sign_in.cloned().or_else(|| {
+        (plan.credentials.iter())
+            .find(|(_, label)| *label == PASSWORD)
+            .map(|(variable, _)| SignIn::ShownOnce {
+                variable: (*variable).to_owned(),
+                note: "Sign in with this password.".to_owned(),
+            })
+    })
+}
+
+/// Each volume of the plan, with the way a copy reads it: `/config` holds a SQLite database.
+fn kept(plan: &Plan) -> Vec<Kept<'_>> {
+    plan.volumes
+        .iter()
+        .map(|(volume, target)| Kept {
+            volume,
+            copy: if target == "/config" {
+                "sqlite"
+            } else {
+                "files"
+            },
+        })
+        .collect()
+}
+
 fn anima<'a>(plan: &'a Plan, pin: &'a Pin, reference: String, existing: Existing<'a>) -> Anima<'a> {
     let service = plan.service.as_str();
     Anima {
+        revision: existing.revision.unwrap_or(1),
         class: if plan.shell { "shell" } else { "application" },
         origin: Origin {
             from: "linuxserver",
@@ -173,6 +202,7 @@ fn anima<'a>(plan: &'a Plan, pin: &'a Pin, reference: String, existing: Existing
             image: reference,
             tag: &pin.tag,
             resolved: &pin.resolved,
+            platforms: &pin.platforms,
         }],
         marks: [],
         exceptions: [Exception {
@@ -188,18 +218,7 @@ fn anima<'a>(plan: &'a Plan, pin: &'a Pin, reference: String, existing: Existing
                 path,
             })
             .collect(),
-        volumes: plan
-            .volumes
-            .iter()
-            .map(|(volume, target)| Kept {
-                volume,
-                copy: if target == "/config" {
-                    "sqlite"
-                } else {
-                    "files"
-                },
-            })
-            .collect(),
+        volumes: kept(plan),
         generated: plan
             .settings
             .iter()
@@ -207,6 +226,7 @@ fn anima<'a>(plan: &'a Plan, pin: &'a Pin, reference: String, existing: Existing
             .map(|setting| setting.name.as_str())
             .collect(),
         shown_once: plan.credentials.iter().copied().collect(),
+        sign_in: sign_in(plan, existing),
         test: Test {
             service,
             port: test_port(plan),

@@ -13,6 +13,7 @@
   "documentation_url": "https://github.com/linuxserver/docker-sonarr",
   "icon_url": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/sonarr-banner.png",
   "anima": {
+    "revision": 1,
     "class": "application",
     "origin": {
       "from": "linuxserver",
@@ -26,7 +27,11 @@
         "service": "sonarr",
         "image": "lscr.io/linuxserver/sonarr@sha256:c7d1df25e428da6c9ace05daea0d34e59522978a3843ea1944812f855af4086c",
         "tag": "4.0.20.3014-ls5",
-        "resolved": "2026-11-21"
+        "resolved": "2026-11-21",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ]
       }
     ],
     "marks": [],
@@ -55,6 +60,10 @@
       }
     ],
     "generated": [],
+    "sign_in": {
+      "kind": "first-visit",
+      "note": "The first visit sets the user name and password."
+    },
     "test": {
       "service": "sonarr",
       "port": 8989,

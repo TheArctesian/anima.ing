@@ -10,12 +10,14 @@
   "documentation_url": "https://qdrant.tech/documentation/installation/",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "qdrant",
         "image": "qdrant/qdrant@sha256:da8c67842e3d12bf4c553f43187e5777a23eaa73a40ed9014a14f6d7198a048c",
         "tag": "v1.20.4-unprivileged",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       }
     ],
     "marks": [],
@@ -27,6 +29,7 @@
     "generated": ["QDRANT_API_KEY"],
     "shown_once": { "QDRANT_API_KEY": "API key for apps that call it" },
     "paid_hosting": {"license": "Apache-2.0", "allowed": true, "read": "2026-12-19"},
+    "sign_in": { "kind": "shown-once", "variable": "QDRANT_API_KEY", "note": "Apps send this key." },
     "test": {
       "service": "qdrant",
       "port": 6333,

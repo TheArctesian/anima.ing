@@ -13,6 +13,7 @@
   "documentation_url": "https://github.com/linuxserver/docker-code-server",
   "icon_url": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/code-server-banner.png",
   "anima": {
+    "revision": 1,
     "class": "shell",
     "origin": {
       "from": "linuxserver",
@@ -26,7 +27,11 @@
         "service": "code-server",
         "image": "lscr.io/linuxserver/code-server@sha256:20ffca4512fcfc85dcd5612fb769233c1553192392d2ec417f0859135805f40c",
         "tag": "4.145.2-ls377",
-        "resolved": "2026-11-21"
+        "resolved": "2026-11-21",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ]
       }
     ],
     "marks": [],
@@ -51,6 +56,11 @@
     ],
     "shown_once": {
       "PASSWORD": "Password to sign in"
+    },
+    "sign_in": {
+      "kind": "shown-once",
+      "variable": "PASSWORD",
+      "note": "Sign in with this password."
     },
     "test": {
       "service": "code-server",

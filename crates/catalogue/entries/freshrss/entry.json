@@ -13,6 +13,7 @@
   "documentation_url": "https://github.com/linuxserver/docker-freshrss",
   "icon_url": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/freshrss-banner.png",
   "anima": {
+    "revision": 1,
     "class": "application",
     "origin": {
       "from": "linuxserver",
@@ -26,7 +27,11 @@
         "service": "freshrss",
         "image": "lscr.io/linuxserver/freshrss@sha256:2a7656d689b115cf5ade58b9dac1de5692df8e89fe92d77cc7f32b3d11622950",
         "tag": "1.30.4-ls331",
-        "resolved": "2026-11-21"
+        "resolved": "2026-11-21",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ]
       }
     ],
     "marks": [],
@@ -47,6 +52,10 @@
       }
     ],
     "generated": [],
+    "sign_in": {
+      "kind": "first-visit",
+      "note": "The first visit makes the first user."
+    },
     "test": {
       "service": "freshrss",
       "port": 80,
