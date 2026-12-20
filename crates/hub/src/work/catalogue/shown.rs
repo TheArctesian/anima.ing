@@ -1,17 +1,13 @@
 //! The generated values that a person types, shown one time in the answer to the install
-//! (OD-HOST-127, task H288): only to a person who signed in with a login, a browser or a
-//! command-line token, never to an API key, a builder token or an AI agent. Showing a value adds
+//! (OD-HOST-127, task H288). The root of the install gives them only to a person who signed in
+//! with a login, a browser or a command-line token, never to an API key, a builder token or an
+//! AI agent, whose install the queue refuses (`work::containers`). Showing a value adds
 //! no copy and no place that keeps it: it stays only where the install puts it already, the
 //! sealed environment file of the apply (`jobs.application_files`, kept until its job is
 //! deleted), and no log line, event, audit entry or job record names it (LOG-007).
 
-use async_graphql::{Context, Object};
+use async_graphql::Object;
 use zeroize::Zeroizing;
-
-use crate::fleet::{
-    access::{Identity, TokenKind},
-    events::ActorKind,
-};
 
 /// One generated value that the entry names, with its label (K1 `CatalogueShownValue`). It has
 /// no `Debug` and no `Clone`, so it reaches no log and leaves no stray copy.
@@ -47,31 +43,4 @@ impl Shown {
     async fn value(&self) -> &str {
         &self.value
     }
-}
-
-/// True for a person who signed in: a login, a browser or a command-line token whose request
-/// declares no AI agent. Never an API key or a builder token, whatever their actor.
-pub(super) const fn may_see(token: TokenKind, actor: ActorKind) -> bool {
-    matches!(
-        token,
-        TokenKind::Login | TokenKind::Browser | TokenKind::CommandLine
-    ) && matches!(actor, ActorKind::User)
-}
-
-fn from_person(ctx: &Context<'_>) -> bool {
-    ctx.data_opt::<Identity>().is_some_and(|identity| {
-        identity
-            .operator()
-            .is_some_and(|operator| may_see(identity.kind(), operator.actor.kind()))
-    })
-}
-
-/// `shown` for a person who signed in, with the answer marked `no-store`; none for any other
-/// request, whose values are dropped and zeroed here.
-pub(super) fn for_request(ctx: &Context<'_>, shown: Vec<Shown>) -> Vec<Shown> {
-    if shown.is_empty() || !from_person(ctx) {
-        return Vec::new();
-    }
-    ctx.insert_http_header("cache-control", "no-store");
-    shown
 }

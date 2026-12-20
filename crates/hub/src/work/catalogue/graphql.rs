@@ -14,18 +14,29 @@ use super::parts::{
     EntryNeeds, EntryPaidHosting, GeneratedFrom, NetworkPort, OptionalPart, Port, Stream,
 };
 use super::profiles::{HardwareProfile, hardware_profiles};
-use super::shown::{Shown, for_request};
+use super::shown::Shown;
 use super::{Ask, EntryKind, Install, Listed, MarkKind, Refusal, entries, entry, install};
 use crate::{
     api_errors::{FieldError, internal, invalid, pool, schema_dependency},
     clock::Clock,
-    fleet::access::{Authenticated, Identity},
+    fleet::access::{Authenticated, Identity, person_only},
     ids::DeviceId,
     work::{
         containers::graphql::{ApplicationApplyRequest, queue_new},
         jobs::GraphicsClaims,
     },
 };
+
+/// `shown` for a person who signed in, with the answer marked `no-store`; none for an API key or
+/// a builder token, whose values are dropped and zeroed here (task H288). The queue refuses an AI
+/// agent before this.
+fn shown_to_person(ctx: &Context<'_>, shown: Vec<Shown>) -> Vec<Shown> {
+    if shown.is_empty() || person_only(ctx).is_err() {
+        return Vec::new();
+    }
+    ctx.insert_http_header("cache-control", "no-store");
+    shown
+}
 
 /// The answer to an install: the refusal, or the apply that the hub queued with the values that
 /// a person types (K1 `CatalogueInstall`).
@@ -158,7 +169,7 @@ impl Mutation {
                 let form = form_on(ctx, listed, device).await?;
                 let (files, shown) = files_with_shown(listed, form.backend).map_err(internal)?;
                 let apply = queue_new(ctx, "installCatalogueEntry", device, files).await?;
-                (Some(apply), for_request(ctx, shown))
+                (Some(apply), shown_to_person(ctx, shown))
             }
             _ => (None, Vec::new()),
         };
