@@ -45,6 +45,15 @@ pub(super) async fn catalogue_intent(
             }
             other => internal(other),
         })?;
+    // HOST-064 (task H315): the request takes `compose.yaml`, so its images need a build for the
+    // processor of the machine.
+    let mut conn = pool(ctx)?.acquire().await.map_err(internal)?;
+    let fit = catalogue::platform_on(&mut conn, recipe, None, device_id)
+        .await
+        .map_err(internal)?;
+    if let Some(refusal) = fit.refusal() {
+        return Err(coded(refusal.reason(), ErrorCode::Conflict));
+    }
     Ok(CatalogueIntent {
         device_id,
         device_name: device.name,

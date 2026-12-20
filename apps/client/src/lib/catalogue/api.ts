@@ -4,7 +4,7 @@ import type { Hub, HubResult } from '$lib/hub/hub';
 import type { ApplyStatus } from '$lib/hosting/compose/api';
 import { overrideApi } from './overrides/api';
 import { readPlan, type Plan } from './plan/api';
-import type { MachineHardware } from './runs';
+import type { MachineHardware, MachinePlatform } from './runs';
 
 const CATALOGUE_ENTRIES = graphql(`
   query CatalogueEntries {
@@ -92,6 +92,13 @@ const HARDWARE = graphql(`
   }
 `);
 
+/** HOST-064 (task H315): whether the images of the file that Install takes have a build for the processor of the machine. */
+const PLATFORM = graphql(`
+  query CatalogueMachinePlatform($id: String!, $deviceId: ID!) {
+    catalogueEntry(id: $id) { platformFit(deviceId: $deviceId) { code platform services } }
+  }
+`);
+
 /** Task H60: the hub queues the entry as a managed apply on the machine, or gives its refusal. */
 const INSTALL = graphql(`
   mutation CatalogueInstallEntry($entryId: String!, $deviceId: ID!, $digest: String) {
@@ -134,6 +141,8 @@ export interface CatalogueCalls {
   addresses?(deviceId: string): Promise<HubResult<readonly WebAddress[]>>;
   /** HOST-060: the hardware of each machine that sent it, by the identifier of the device. */
   hardware?(): Promise<HubResult<ReadonlyMap<string, MachineHardware>>>;
+  /** HOST-064: the processor fit of the entry on each machine that the hub answered for, by the identifier of the device. */
+  platforms?(entryId: string, deviceIds: readonly string[]): Promise<ReadonlyMap<string, MachinePlatform>>;
 }
 
 type Sent = NonNullable<CatalogueHardwareQuery['capabilities'][number]['hardware']>;
@@ -167,6 +176,11 @@ export function catalogueApi(hub: Pick<Hub, 'request'>): CatalogueCalls {
     addresses: async (id) => {
       const result = await hub.request(ADDRESSES, { id });
       return result.ok ? { ok: true, value: result.value.device?.webInterfaces ?? [] } : result;
+    },
+    platforms: async (entryId, deviceIds) => {
+      const read = await Promise.all(deviceIds.map(async (deviceId) => [deviceId, await hub.request(PLATFORM, { id: entryId, deviceId })] as const));
+      // A machine whose read fails, as on a hub before task H315, is left out: it is not refused.
+      return new Map(read.flatMap(([deviceId, result]) => (result.ok && result.value.catalogueEntry ? [[deviceId, result.value.catalogueEntry.platformFit] as const] : [])));
     },
     hardware: async () => {
       const result = await hub.request(HARDWARE, {});

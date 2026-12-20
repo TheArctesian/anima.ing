@@ -2,7 +2,9 @@
 //! of the hardware profiles (AOS-051).
 
 mod deprecated;
+mod environment;
 mod form;
+mod platform;
 
 use catalogue::{
     Recipe,
@@ -10,9 +12,7 @@ use catalogue::{
 };
 
 use super::{
-    Ask, EntryKind, Refusal, entries, entry,
-    environment::environment_file,
-    install,
+    Ask, EntryKind, Refusal, entries, entry, install,
     listing::listed,
     model::Tier,
     profiles::{HardwareProfile, NOTICE, hardware_profiles, pci_vendor},
@@ -230,52 +230,6 @@ fn sf_revlsform_a_generated_entry_from_outside_the_browser_needs_a_test_with_its
     assert_eq!(
         install(Some(&generated), no_digest).refusal,
         Some(Refusal::GeneratedNeedsDigest)
-    );
-}
-
-fn counter() -> impl FnMut(&str) -> String {
-    let mut next = 0;
-    move |_| {
-        next += 1;
-        format!("value{next}")
-    }
-}
-
-#[test]
-fn h60_each_generated_variable_gets_a_new_value_and_the_rest_stays() {
-    let example = "# The address.\nDOMAIN=http://localhost:8222\nSECRET=\n";
-    let generated = vec!["SECRET".to_owned(), "PASSWORD".to_owned()];
-    assert_eq!(
-        environment_file(example, &generated, counter()),
-        "# The address.\nDOMAIN=http://localhost:8222\nSECRET=value1\nPASSWORD=value2\n"
-    );
-}
-
-#[test]
-fn h60_each_installable_entry_passes_the_compose_rules_of_a_managed_apply() {
-    for listed in entries() {
-        if install(Some(listed), person_with_digest(listed))
-            .refusal
-            .is_some()
-        {
-            continue;
-        }
-        let generated = &listed.entry.anima.generated;
-        let environment = environment_file(&listed.environment, generated, counter());
-        assert!(
-            compose_rules::check_portable(&listed.compose, &environment).is_ok(),
-            "{}",
-            listed.entry.id
-        );
-    }
-}
-
-#[test]
-fn h60_a_comment_that_names_a_generated_variable_is_kept() {
-    let generated = vec!["SECRET".to_owned()];
-    assert_eq!(
-        environment_file("# SECRET=example\n", &generated, counter()),
-        "# SECRET=example\nSECRET=value1\n"
     );
 }
 

@@ -206,6 +206,27 @@ it('H56: the description says on which machine the entry can run and why not, an
   expect(button('Install on pop-os')).toBeDefined();
 });
 
+it('H315: a machine whose processor no build of an image has says Not for this processor, and Install names the next one', async () => {
+  const asked: [string, readonly string[]][] = [];
+  calls.platforms = (entryId, deviceIds) => {
+    asked.push([entryId, deviceIds]);
+    return Promise.resolve(new Map([['m-pi', { code: 'NOT_FOR_THIS_PROCESSOR' as const, platform: 'linux/arm64', services: ['postgresql'] }]]));
+  };
+  await openCatalogue([
+    { id: 'm-pi', name: 'arm-pi', state: 'UP', status: 'ready', problem: '', containers: [] },
+    { id: 'm-pop', name: 'pop-os', state: 'UP', status: 'ready', problem: '', containers: [] },
+  ]);
+  row('PostgreSQL')?.click();
+  await settle();
+  const lines = [...document.querySelectorAll('.fits li')].map((line) => [...line.children].map((part) => part.textContent));
+  expect(lines).toEqual([
+    ['pop-os', expect.stringContaining('Docker answered') as string, 'Can run'],
+    ['arm-pi', 'No linux/arm64 build of postgresql.', 'Not for this processor'],
+  ]);
+  expect(asked).toEqual([['postgresql', ['m-pi', 'm-pop']]]);
+  expect(button('Install on pop-os')).toBeDefined();
+});
+
 it('H224: a fit that a setup step corrects links to that step of the same machine', async () => {
   await openCatalogue([
     { id: 'm-atlas', name: 'atlas', state: 'UP', status: 'failed', problem: 'Docker was not read.', problemCode: 'CONFLICT', containers: [] },

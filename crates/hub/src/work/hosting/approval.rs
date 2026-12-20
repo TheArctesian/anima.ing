@@ -204,11 +204,14 @@ async fn reviewed_files(
         .ok_or_else(|| coded("The catalogue recipe changed.", ErrorCode::Conflict))?;
     // Only the existing tested application install path participates in this executor.
     let install = catalogue::install(Some(entry), catalogue::Ask::default());
-    if let Some(refusal) = install.refusal {
+    let fit = catalogue::platform_on(conn, entry, None, intent.device_id)
+        .await
+        .map_err(internal)?;
+    if let Some(refusal) = install.refusal.or_else(|| fit.refusal()) {
         return Err(coded(refusal.reason(), ErrorCode::Conflict));
     }
     // The person reviewed this request with `compose.yaml`; the GPU form of task H281 is for
-    // `installCatalogueEntry` only.
+    // `installCatalogueEntry` only. Its images must have a build for the processor (task H315).
     let (compose, environment) = catalogue::files_of(entry, None).map_err(internal)?;
     Ok(jobs::ApplicationFiles {
         compose: Secret::from(compose),

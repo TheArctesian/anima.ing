@@ -212,3 +212,64 @@ async fn h281_a_claim_that_rolls_back_changes_nothing(pool: PgPool) {
     assert_eq!(work.claim(&daemon, &on).await.0, StatusCode::NO_CONTENT);
     assert_eq!(form(&work).await["code"], "CUDA");
 }
+
+const PLATFORM: &str = "query($device: ID!) { catalogueEntry(id: \"kokoro\") { \
+    platformFit(deviceId: $device) { code platform file services reason } } }";
+
+/// HOST-064 (task H315): the processor of `PVE_01` in its tool inventory (CAP-026).
+async fn processor(work: &Work, architecture: &str) {
+    sqlx::query(
+        "INSERT INTO metrics.inventories (device_id, architecture, os, os_version, found_at)
+         VALUES ($1::uuid, $2, 'linux', '24.04', $3)",
+    )
+    .bind(PVE_01)
+    .bind(architecture)
+    .bind(work.now())
+    .execute(&work.pool)
+    .await
+    .unwrap();
+}
+
+/// The images of the `ROCm` form of kokoro have a build for `linux/amd64` only (task H314).
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn h315_an_arm64_machine_is_refused_a_gpu_form_with_only_amd64_images(pool: PgPool) {
+    let work = served(&pool).await;
+    let daemon = work.daemons.token_for(PVE_01).await;
+    let fit = async || {
+        let reply = work
+            .daemons
+            .operate(PLATFORM, json!({"device": PVE_01}))
+            .await;
+        reply["data"]["catalogueEntry"]["platformFit"].clone()
+    };
+    assert_eq!(fit().await["code"], "UNKNOWN", "no inventory, no refusal");
+    processor(&work, "aarch64").await;
+    assert_eq!(
+        fit().await,
+        json!({"code": "FITS", "platform": "linux/arm64", "file": "compose.yaml",
+            "services": [], "reason": "Each image has a build for this processor."})
+    );
+    hardware(&work, &["rocm"], &[None]).await;
+    let on = claimed("on", Some("on"));
+    assert_eq!(work.claim(&daemon, &on).await.0, StatusCode::NO_CONTENT);
+    let rocm = fit().await;
+    assert_eq!(
+        (&rocm["code"], &rocm["file"], &rocm["services"]),
+        (
+            &json!("NOT_FOR_THIS_PROCESSOR"),
+            &json!("compose.rocm.yaml"),
+            &json!(["kokoro-tts"])
+        )
+    );
+    let query = "mutation($device: ID!) { installCatalogueEntry(entryId: \"kokoro\", \
+        deviceId: $device) { refusal reason apply { id } } }";
+    let reply = work.daemons.operate(query, json!({"device": PVE_01})).await;
+    let install = &reply["data"]["installCatalogueEntry"];
+    assert_eq!(install["refusal"], "NOT_FOR_THIS_PROCESSOR", "{reply}");
+    assert!(install["apply"].is_null());
+    let (status, _) = work.claim(&daemon, &on).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "the hub queued no apply");
+}

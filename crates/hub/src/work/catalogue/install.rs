@@ -33,6 +33,9 @@ pub enum Refusal {
     /// The entry is a database server, or needs one on the machine: task H6 of the hosted
     /// applications plan adds the database of a machine and is not built.
     InstallNotBuilt,
+    /// An image of the Compose file that the install takes on the machine has no build for its
+    /// processor (HOST-064, task H315).
+    NotForThisProcessor,
 }
 
 impl Refusal {
@@ -61,6 +64,10 @@ impl Refusal {
             Self::InstallNotBuilt => {
                 "This entry needs a database on the machine. The hub cannot install it until \
                  task H6 of the hosted applications plan is built. No machine was reached."
+            }
+            Self::NotForThisProcessor => {
+                "Not for this processor: an image of this entry has no build for the processor \
+                 of the machine. No machine was reached."
             }
         }
     }

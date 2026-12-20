@@ -49,7 +49,13 @@
     if (button?.isConnected) button.focus();
   }
 
-  const machineFits = $derived(shown === null ? [] : fits(shown, machines, store.hardware));
+  // HOST-064 (task H315): the hub reads the processor fit of the shown entry once for each machine.
+  const machineIds = $derived(machines.map((machine) => machine.id).join(' '));
+  const shownId = $derived(shown?.id ?? null);
+  $effect(() => {
+    if (shownId !== null) void store.readPlatforms(shownId, machineIds === '' ? [] : machineIds.split(' '));
+  });
+  const machineFits = $derived(shown === null ? [] : fits(shown, machines, store.hardware, store.platforms));
 </script>
 
 <section class="catalogue" aria-label="Catalogue">

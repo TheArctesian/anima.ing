@@ -44,7 +44,16 @@ fn facts(mut plan: Value, h: &FakeHub) -> Value {
     {
         assert_eq!(row["machineId"], expected);
         assert_eq!(row["portFit"], fit);
-        for field in ["record", "publishedPortOverlap", "composeAdvertisement"] {
+        assert_eq!(
+            row["platformFit"]["value"]["code"],
+            "NOT_FOR_THIS_PROCESSOR"
+        );
+        for field in [
+            "record",
+            "publishedPortOverlap",
+            "composeAdvertisement",
+            "platformFit",
+        ] {
             if !row[field]["readAt"].is_null() {
                 assert_timestamp(&row[field]["readAt"]);
                 row[field]["readAt"] = Value::Null;

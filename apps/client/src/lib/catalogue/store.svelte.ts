@@ -2,7 +2,7 @@ import type { CatalogueCalls, CatalogueEntry } from './api';
 import { grouped, tierCounts, type ClassChoice, type Group, type TierChoice } from './entry';
 import { Installs } from './install/installs.svelte';
 import { SvelteMap } from 'svelte/reactivity';
-import type { MachineHardware } from './runs';
+import type { MachineHardware, MachinePlatform } from './runs';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -21,6 +21,9 @@ export class CatalogueStore {
   hardware = $state.raw<ReadonlyMap<string, MachineHardware>>(new SvelteMap());
   /** Why the hardware did not load, in the words of the hub; empty when it did. */
   hardwareProblem = $state('');
+  /** HOST-064 (task H315): the processor fit of the shown entry on each machine that the hub answered for. */
+  platforms = $state.raw<ReadonlyMap<string, MachinePlatform>>(new SvelteMap());
+  #platformRead = 0;
   /** When the list last loaded, in milliseconds since the epoch (HSE-021). */
   readAt = $state<number | null>(null);
   #generation = 0;
@@ -91,6 +94,14 @@ export class CatalogueStore {
     this.problem = '';
     this.status = 'ready';
     this.readAt = Date.now();
+  }
+
+  /** Reads the processor fit of an entry on the machines; an answer to an earlier read is dropped. */
+  async readPlatforms(entryId: string, deviceIds: readonly string[]): Promise<void> {
+    const read = ++this.#platformRead;
+    this.platforms = new SvelteMap();
+    const found = await this.calls.platforms?.(entryId, deviceIds);
+    if (read === this.#platformRead && found !== undefined) this.platforms = found;
   }
 
   async open(): Promise<void> {

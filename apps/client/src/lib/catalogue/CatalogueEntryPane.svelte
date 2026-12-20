@@ -40,7 +40,7 @@
     onclose: () => void;
   } = $props();
   const TONES: Readonly<Record<Fit['word'], string>> = {
-    'Can run': 'up', 'Port in use': 'down', 'Too little memory': 'down', 'Too little disk': 'down', 'No GPU': 'down', 'Not read': 'down', Offline: 'quiet', Reading: 'quiet',
+    'Can run': 'up', 'Port in use': 'down', 'Not for this processor': 'down', 'Too little memory': 'down', 'Too little disk': 'down', 'No GPU': 'down', 'Not read': 'down', Offline: 'quiet', Reading: 'quiet',
   };
   let configurable = $state(false);
   $effect(() => {

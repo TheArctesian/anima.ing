@@ -180,7 +180,7 @@
       "ssh",
       "credentials"
     ],
-    "catalogue": [],
+    "catalogue": ["metrics"],
     "hosting": [
       "access",
       "catalogue",
