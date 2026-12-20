@@ -11,7 +11,9 @@ use crate::fleet::sessions::Protocol;
 
 use super::{
     bench::{PASSWORD, Setup, VNC_PASSWORD, bench},
-    fake_guacd::{Act, CONNECTION_ID, RDP_ARGS, Script, VNC_ARGS, connect_values, fake_guacd},
+    fake_guacd::{
+        Act, CONNECTION_ID, FakeGuacd, RDP_ARGS, Script, VNC_ARGS, connect_values, fake_guacd,
+    },
     heard, opened,
     records::{ended, stored_text},
     socket::{decoded_as_utf16, open},
@@ -76,6 +78,11 @@ async fn gw_010_gw_011_gw_014_ra_008_one_full_rdp_session(pool: PgPool) {
     assert_eq!(client.text().await, "5.mouse,1.0,1.0;");
 
     assert_eq!(client.close().await, Some(1000));
+    // Escape is still down, so its release goes before the hub's `disconnect` (RA-061).
+    assert_eq!(
+        heard(&mut guacd).await,
+        Instruction::new("key", ["65307", "0"])
+    );
     assert_eq!(heard(&mut guacd).await.opcode, "disconnect");
     let ended = ended(&pool, bench.session).await;
     assert_eq!(ended.reason, "operator");
@@ -243,4 +250,47 @@ async fn r_046_gw_014_r_035_a_non_bmp_title_cannot_forge_client_instructions(poo
     assert_eq!(opcodes, ["name"], "nothing forged reaches the client");
     let shown = format!("{}x;{forged}", "\u{FFFD}".repeat(k));
     assert_eq!(read[0].args, [shown]);
+}
+
+/// The next `count` instructions that guacd hears from the hub, as they were on the wire.
+async fn heard_wires(guacd: &mut FakeGuacd, count: usize) -> Vec<String> {
+    let mut wires = Vec::new();
+    for _ in 0..count {
+        wires.push(encode(&heard(guacd).await));
+    }
+    wires
+}
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
+)]
+async fn ra_061_the_keys_and_buttons_that_are_down_are_released_before_the_clients_disconnect(
+    pool: PgPool,
+) {
+    let (mut guacd, _bench, mut client) = super::session(&pool, Setup::default()).await;
+    client
+        .send("3.key,5.65507,1.1;5.mouse,2.10,2.20,1.1;10.disconnect;")
+        .await;
+    let released = [
+        "3.key,5.65507,1.1;",
+        "5.mouse,2.10,2.20,1.1;",
+        "5.mouse,2.10,2.20,1.0;",
+        "3.key,5.65507,1.0;",
+        "10.disconnect;",
+    ];
+    assert_eq!(heard_wires(&mut guacd, 5).await, released);
+}
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
+)]
+async fn ra_061_a_client_that_drops_leaves_no_key_down_at_the_gateway(pool: PgPool) {
+    let (mut guacd, _bench, mut client) = super::session(&pool, Setup::default()).await;
+    client.send("3.key,5.65505,1.1;").await;
+    assert_eq!(encode(&heard(&mut guacd).await), "3.key,5.65505,1.1;");
+    client.drop_connection();
+    let released = ["3.key,5.65505,1.0;", "10.disconnect;"];
+    assert_eq!(heard_wires(&mut guacd, 2).await, released);
 }

@@ -257,13 +257,18 @@ test('every config key exists in Headscale v0.29.7', () => {
 });
 
 describe('compose (VPS-002, VPS-003, D-9)', () => {
-  test('Headscale is the only service, with exactly the reviewed keys (no environment, user, pid, entrypoint)', () => {
-    // Guards against HEADSCALE_* overrides (viper AutomaticEnv) and unreviewed user, pid or entrypoint changes.
+  test('Headscale is the only service, with exactly the reviewed keys (no user, pid, entrypoint)', () => {
+    // Guards against unreviewed user, pid or entrypoint changes.
     expect(Object.keys(at(compose, 'services') as Tree)).toEqual(['headscale']);
     expect(Object.keys(service as Tree).sort()).toEqual([
-      'cap_add', 'cap_drop', 'command', 'healthcheck', 'image', 'logging', 'network_mode',
+      'cap_add', 'cap_drop', 'command', 'environment', 'healthcheck', 'image', 'logging', 'network_mode',
       'read_only', 'restart', 'security_opt', 'tmpfs', 'volumes',
     ]);
+  });
+
+  test('OD-TRL2: the one variable is the queue of the relay for each client; no HEADSCALE_* overrides config.yaml', () => {
+    // Headscale reads HEADSCALE_* over the config file (viper AutomaticEnv), so no other variable may be here.
+    expect(at(service, 'environment')).toEqual({ TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH: '1024' });
   });
 
   test('VPN-014: compose.yaml pins HEADSCALE_VERSION by tag and digest', () => {
