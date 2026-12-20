@@ -1,6 +1,6 @@
 //! `anima device get` (CMD-020, CMD-021).
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::{TOKEN, detail, fixture_devices, page};
 use crate::kit::fake_hub::{FakeHub, data, refusal};
@@ -122,5 +122,62 @@ async fn use_004_device_get_says_where_takes_work_is_off() {
         line.is_some_and(|line| line.ends_with("off in the hub; only work that names it")),
         "{}",
         run.stdout
+    );
+}
+
+/// A validation error of a hub that does not know `field` of `Device` (R-790).
+fn unknown(field: &str) -> Value {
+    json!({ "message": format!("Unknown field \"{field}\" on type \"Device\"."),
+        "locations": [{ "line": 21, "column": 5 }] })
+}
+
+#[tokio::test]
+async fn r_790_device_get_on_an_older_hub_gives_the_device_without_the_newer_members() {
+    let hub = FakeHub::start().await;
+    let devices = fixture_devices();
+    let id = devices[0]["id"].as_str().expect("id");
+    let errors = [
+        unknown("daemonBuild"),
+        unknown("expectedOfflineUntil"),
+        unknown("osUpdate"),
+    ];
+    hub.answer("DeviceGet", json!({ "data": null, "errors": errors }))
+        .answer("LegacyDeviceGet", detail(&devices[0]));
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device get {id} --json"))
+        .await;
+    run.succeeds();
+    let json = run.json();
+    assert_eq!(json["id"], devices[0]["id"]);
+    for member in ["daemonBuild", "expectedOfflineUntil", "osUpdate"] {
+        assert_eq!(json[member], Value::Null, "{member}: {json}");
+    }
+    let seen = hub.seen();
+    let operations: Vec<&str> = seen.iter().map(|seen| seen.operation.as_str()).collect();
+    assert_eq!(operations, ["DeviceGet", "LegacyDeviceGet"]);
+    assert_eq!(seen[0].variables, seen[1].variables);
+    for member in ["daemonBuild", "expectedOfflineUntil", "osUpdate"] {
+        assert!(seen[0].query.contains(member) && !seen[1].query.contains(member));
+    }
+}
+
+#[tokio::test]
+async fn r_790_device_get_does_not_retry_an_error_of_a_different_member() {
+    let hub = FakeHub::start().await;
+    let devices = fixture_devices();
+    let id = devices[0]["id"].as_str().expect("id");
+    hub.answer(
+        "DeviceGet",
+        json!({ "data": null, "errors": [unknown("daemonBuild"), unknown("sessionLimit")] }),
+    )
+    .answer("LegacyDeviceGet", detail(&devices[0]));
+    let run = hub.operator(TOKEN).run(&format!("device get {id}")).await;
+    assert_ne!(run.code, 0, "{run:?}");
+    assert!(run.stderr.contains("Unknown field"), "{}", run.stderr);
+    assert!(
+        hub.seen()
+            .iter()
+            .all(|seen| seen.operation != "LegacyDeviceGet")
     );
 }

@@ -13738,3 +13738,19 @@ application that holds this change. Use a test device. Never change a production
 5. Stop the checks of a test device so that its status changes. Expected: the status changes, and no notice says
    that the hub is older than this application.
 6. Write the results, with the versions of the hub and of the application, in the record of OS5-A7.
+
+## HT-NEW-cliolderhub — The `anima` command shows a device of an older hub (U29, OS5-A7)
+
+Status: Open. Task U29 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) and task OS5-A7 of
+[spare-computer-os.md](proposals/spare-computer-os.md), Section 18.3; R-790; CMD-020.
+
+What the gates did not cover: a real hub that is older than R-897 or OS5-A7 (for example 0.8.41 or older), and an
+`anima` command that holds this change. These steps only read.
+
+1. Run `anima device get <device>` on a hub that is older than OS5-A7. Expected: the device is shown, with no
+   "Unknown field".
+2. Run `anima device get <device> --json`. Expected: `osUpdate` and `expectedOfflineUntil` are null. On a hub that is
+   older than R-897, `daemonBuild` is null too.
+3. Run `anima daemon status <device>`. Expected: the status is shown, with no "Unknown field".
+4. In an MCP client, call `anima_device_get` for the device. Expected: the device, with no error.
+5. Write the results, with the versions of the hub and of `anima`, in the record of OS5-A7.

@@ -1,6 +1,6 @@
 pub mod battery;
 
-use super::documents::{DeviceGet, device_get, device_list};
+use super::documents::{device_get, device_list};
 use super::list::{Query, fetch};
 use crate::failure::{Failure, Hint};
 use crate::hub::Hub;
@@ -25,7 +25,7 @@ impl GetArgs {
         let hub = invocation.hub()?;
         let id = resolve(&hub, &self.device).await?;
         let answer = hub
-            .run::<DeviceGet>(device_get::Variables { id: id.clone() })
+            .read_device(device_get::Variables { id: id.clone() })
             .await?;
         let device = answer.device.ok_or_else(|| Failure::NotFound {
             message: format!("No device has the ID {id}."),

@@ -1,0 +1,79 @@
+# `anima device get` on a hub older than R-897 or OS5-A7 (R-790): the document of `get.graphql`
+# without the daemon build and the three members of the Anima OS update, which such a hub does not know.
+query LegacyDeviceGet($id: ID!) {
+  device(id: $id) {
+    id
+    name
+    host
+    ip
+    kind
+    os
+    distribution
+    tags
+    maintenance
+    status
+    macAddress
+    metricsSource
+    metricsStale
+    readings {
+      at
+    }
+    daemonVersion
+    daemonNeed
+    deviceKeys {
+      keyId
+      kind
+      state
+      lastSignedAt
+    }
+    work {
+      onAtMachine
+      onInHub
+      heldOffUntil
+      excluded
+    }
+    sessionLimit
+    accessWarnings
+    site {
+      id
+      name
+    }
+    ssh {
+      enabled
+      port
+      username
+      credentialStored
+      hostKey {
+        algorithm
+        fingerprintSha256
+      }
+    }
+    rdp {
+      enabled
+      port
+      username
+      credentialStored
+    }
+    vnc {
+      enabled
+      port
+      credentialStored
+    }
+    checks {
+      id
+      name
+      type
+      status
+      paused
+    }
+    batteries {
+      name
+      state
+      secondsLeft
+      healthPercent
+    }
+    uptime(window: DAY)
+    createdAt
+    updatedAt
+  }
+}
