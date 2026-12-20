@@ -3,10 +3,10 @@
 | Item | Value |
 | --- | --- |
 | Document | The read of the proposed contract text of step H327 a of [hosting-storage-places.md](../../proposals/hosting-storage-places.md) (task H327, HOST-074) by a reviewer separate from its writer, as CON-001, item 5 of R-918 and item 7 of R-NEW-runtipidesigns ask for before the operator rules on a change of K10. It adds no requirement (PLN-010). |
-| Version | 1 |
+| Version | 2 (version 1: the review at `f97952dbf`; version 2: the re-read after `6971e6bab`, Section 9) |
 | Date | 2026-12-20 |
-| Status | Review done. Verdict: ready for the ruling of the operator after the listed changes (Section 8). The reviewer changed no contract and approved nothing. |
-| Reviewed at | Branch `hosted/runtipi-storage-contract` at `f97952dbf`, compared with `origin/dev` (`git diff origin/dev...HEAD`) |
+| Status | Review done (verdict of version 1: Section 8). Re-read of the answers done (verdict: Section 9.4). The reviewer changed no contract and approved nothing. |
+| Reviewed at | Branch `hosted/runtipi-storage-contract` at `f97952dbf`, compared with `origin/dev` (`git diff origin/dev...HEAD`); re-read at `6971e6bab` (`git diff 82c8204f1..6971e6bab`) |
 | Scope | The K10 text marked "proposed by R-NEW-runtipidesigns (H327 a)" in [work-route.md](../../../contracts/work-route.md), version 2 of [catalogue-overrides.md](../../../contracts/catalogue-overrides.md), [h327-k1.graphql](../../../contracts/proposed/h327-k1.graphql), and the account of the writer [h327a-contract-text.md](h327a-contract-text.md). Also the text of K10 version 0.13 on the branch `hosted/runtipi-apply` (PR #125). No Docker command was run. |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 
@@ -449,3 +449,120 @@ of the overrides before the ruling, and C10 needs one agreed text with the branc
 can change in the same pass, or in H327 b and H327 c, with the agreement of the writer. No change needs a new design or
 a new decision of the operator, apart from a different owner rule for a NAS with `root_squash` (C5), if the operator
 wants one.
+
+## 9. Re-read after 6971e6bab
+
+The writer changed the text for C1 to C14 in commit `6971e6bab` and answered each finding under "Answers to the
+review" in version 2 of [h327a-contract-text.md](h327a-contract-text.md). The same reviewer read
+`git diff 82c8204f1..6971e6bab`: K10, version 2 of the overrides, the K1 file, the plan row H327 and the account of the
+writer. For C10 the reviewer read two texts of K10 version 0.13: the head of PR #125 (`origin/hosted/runtipi-apply`
+at `86510a052`) and the local branch `hosted/runtipi-apply` at `d0f2d994a`, which has 16 commits of its own after that head
+(37 with a merge of `dev`) and is not pushed. For C4 the reviewer searched `docs/` and `contracts/` for the lowest kernel that Anima supports. No Docker
+command was run.
+
+### 9.1 The state of each finding
+
+| Finding | State | Evidence | What stays |
+| --- | --- | --- | --- |
+| C1 (blocker) | Closed | K10 6.4.5: the recorded folders are `<place>/<application>`, `volumes/`, `copies/` and each `volumes/<volume>`, and a folder of a generation is not recorded. The deletion of the copy deletes the folders of each generation and never `<place>/<application>/copies/`. Step 3 of version 2 makes `copies/`. After a way back, the program deletes the folders of that generation only (6.4.9). Thus an apply with `keep` 0 and a way back with data keep each folder that the check after `up --no-start` asks for. | Nothing |
+| C2 | Closed | The kept version stays in `files/kept-*`, as the built program has it (E1). `copies.json` names the SHA-256 of the three kept files. The `.next` files go in after the one rename, and each item first ends a commit that a stop cut (6.4.6). A stop before the rename leaves `.next` files with a hash that `copies.json` does not name, and the program deletes them. A stop after the rename leaves `.next` files with the named hash, and the program renames them. A removal with `volumes` false deletes `files/` and the kept environment file (6.4.8). | N5 |
+| C3 | Closed | One walk (6.4.5) for each deletion in a place and for the count. Its limit is the mount identifier (`STATX_MNT_ID`) of `<place>/<application>`. It deletes a recorded folder only with its recorded inode. The removal checks each place and each inode before it stops a container (6.4.8). `storage.json` keeps the places of the kept folders, and `removed.keptFolders` counts them (Section 7, K1 `RemovedParts.keptFolders`). | N2, N4 |
+| C4 | Closed, with residues | Rule 11 permits `ext4`, `xfs`, `btrfs` and `zfs` only. The program finds the mount by `STATX_MNT_ID` of the opened folder. The record holds the mount point, the type, the field `root` and the identity: the UUID from the superblock, the dataset or the source. It holds no `f_fsid` and no device number. Rule 9 asks for Linux 5.8. **The floor:** no document of `docs/` or `contracts/` names a lowest kernel. The shipped daemon unit needs systemd 249 (`SocketBindDeny=`, [u3-system-unit.md](../updates/u3-system-unit.md) lines 238 to 239), and Anima OS uses Linux 6.18 ([redesign-implementation.md](../spare-computer-os/redesign-implementation.md) line 1600). Each distribution with systemd 249 or later has Linux 5.14 or later (RHEL 9: 5.14; Ubuntu 22.04: 5.15; Debian 12: 6.1; release facts, not checked on a machine). Debian 11 and Ubuntu 20.04 are already below the floor of systemd. Thus the 5.8 floor refuses no host that the daemon supports. | N3, N7 |
+| C5 | Closed, with one residue | K10 6.4.2: NFS only with `no_root_squash`, SMB only with the Unix or POSIX extensions, each other case refused with a named sentence. The writer reads the owner and the mode again after it sets them. The risk of `no_root_squash` is in "What this does not protect". Test D6 gates the network media place. | When `data` and its layout already exist, the writer sets nothing, so the second read does not occur. With `root_squash`, the open of the named folder then fails (others have no right), with no named sentence. Proposed change: the writer gives the NFS sentence when an open or a set in a network media place is refused with `EACCES` or `EPERM`. |
+| C6 | Closed, with one residue | The gate is D1, D3, D4 and D5, in version 2 and in K10 6.4.4. Until they pass, the program refuses an item with a place (`not_at_machine`). Each command of Compose gets `/dev/null` as stdin. D3, D4 and D5 have the points of the review. The tests run again for each new major version of the engine. | No text makes the program check the major version of the engine. Proposed change: the program refuses a place on an engine whose major version is not in the list that passed D1 to D5, with `not_at_machine`, as before the first pass. |
+| C7 | Closed | `deviceRevision` stays as in version 1. The canonical JSON of version 2 has the exact members `storagePlaces` and `mediaOwner` (RFC 8785). Preview, prepare and the approval read the newest claim of the last 30 seconds. The daemon sends a claim each 10 seconds while `applications` is `on`, also with no free slot (K10 Section 4, lines 201 to 203), so the 30 seconds also hold during a long item. | N1 |
+| C8 | Partly closed | K10 6.4.6 "The first apply": `storage.json` with the state `first` before the first folder, each inode directly after its folder, and the state `done` directly before the start. A first apply that fails before `done` is cleaned. After `done`, a failure keeps all. An apply after a removal with `volumes` false is a later apply. | The clean after a stop of the machine occurs only when "an item finds `storage.json` with the state `first`". For a first apply that item does not come: only `catalogue_override_apply` gives first places, and version 1 says "The apply never retries an unknown boundary by scheduling a second application". The record then stays, and the writer refuses `--not-storage-place` while a record names the place (6.4.2). Proposed change: the program also cleans each record with the state `first` at its own start, before it answers the daemon. No item runs at that time. |
+| C9 | Closed | K10 6.4.6: each later `application_apply` carries the recorded place of each top-level volume of its file, and no other key. The kind is the kind of the recipe of that version, and the program records it again. A dropped volume keeps its folders and its record. | Nothing |
+| C10 | Closed against the local branch | The writer quotes "the first step that changes the project". That text is on the local branch at `d0f2d994a` (line 823), with "when the copy of this section is built (task H61), the stop of the project before the copy". It is not on the head of PR #125 (`86510a052`), which says "The point of the cancel is the stop of the project: the start of the Compose command `up`". The five points agree with the local text: the step `start` begins at the stop of the project, `pull_and_start` holds "the pull and the checks after it", "No change" holds, the `files/` sentence stands alone, and `catalogue_override_apply` has no cancel. | On Anima OS the local text sends `starting` "after the admission of the maintenance lock" (lines 853 to 856). The H327 a text says only "after the check of the disk and the count". The merged text must keep both conditions. The branch that merges second must use the pushed text of the other branch. |
+| C11 | Partly closed | K10 6.4.2 and the K1 comment of `ContainerMount.source` now say: `_data` of the volume for a placed volume, and the real path of `data` for the media place. A login that can use Docker can read each `device`. K10 7 replaces a path only as a whole part of the text, the longest path first. | (a) Difference 8 of the account still says "The detail of a container gives the real path". (b) The rule checks the character after the path, not the character before it. When only `/mnt/hdd` is a place, `/srv/mnt/hdd/x` becomes `/srvplace:hdd/x`. Proposed change: the character before the path is also not a letter, a digit, `-`, `_`, `.` or `/`. (c) The design: Section 9.2. |
+| C12 | Closed | Version 2 gives the fixed codes `storage_place_missing`, `storage_folder_exists` and `storage_name_taken`, and the hub maps each one to the K1 value. The K1 descriptions name the codes. | "these four codes" is followed by three codes. Write "these three codes". |
+| C13 | Closed, apart from item 11 | Items 1 to 10 are in the text: the rules at each answer, the commands of the start, the check before the copy back, 300 seconds in all, `/sys/fs/selinux/enforce`, `mkdirat` with `fchmod`, `--media-owner`, 16 slots in all, the four sentences of version 1, and the two meanings of "media". | Item 11: Section 9.2. |
+| C14 | Closed | K10 6.4.2 "What this does not protect" names the copy of the image before the check and the boot with the disk not mounted. | Nothing |
+
+### 9.2 What the writer did not take
+
+- **C11, the correction of the design.** Step a changes no design (Section 3 of the account), and difference 8 records
+  the gap. This is acceptable when difference 8 says what K10 now says (residue a of C11). The next version of the
+  design takes the correction.
+- **C13 item 11, the kind of a volume with no place.** Accepted. It is a gap of version 0.6 (the kind `cache`), not of
+  this text, and a volume in a place carries its kind in `storage`. The gap needs an owner. Task H189 writes "the
+  corrections of the copy step of Section 6.4.6", so its row in the plan should name the gap.
+- **C7, the optional counter.** Accepted. The text says that the digest does not see a name that is set again for a
+  different folder. The probe and the worker check the place at the machine, and the person approves a name, not a
+  folder.
+- **A NAS with `root_squash`.** Accepted for this text. Difference 26 narrows OD-HOST-132 B: a media place on NFS
+  needs `no_root_squash`, and the text says what that exposes. A ruling on this text accepts the narrowing, so the
+  operator must know it. A different owner rule for `root_squash` is a new decision.
+
+### 9.3 New points
+
+**N1 (minor, change before the ruling): version 2 keeps a sentence of the old formula.** Version 2 says
+"`deviceRevision` stays as in version 1" (catalogue-overrides.md line 299), and then "K2 records the places with the
+receipt and in the device revision of the request" (line 356). An implementer of K2 can follow either sentence.
+Proposed change: "K2 records the places with the receipt. The canonical JSON of the plan binds their names and states
+(above)."
+
+**N2 (important): an end that leaves a record in a place needs a hub that keeps the application.** After a removal
+with kept folders, `storage.json` stays, and "A later `application_remove` with `volumes` true tries again" (6.4.8).
+After a `catalogue_override_apply` that fails after the state `done`, "the application is installed" (6.4.6). No text
+says that the hub keeps the application, bound to the machine, in these two cases. Version 1 keeps only "job state,
+fixed cause and observed runtime health". When the hub drops the application, no item can reach its folders, and the
+writer refuses `--not-storage-place` while `storage.json` names the place. Only a deletion by hand of the files of the
+program then helps. For a first install that fails before its start, the local text of 0.13 already says that "the
+hub keeps the application bound to the machine, with no version". Proposed change: K10 6.4.8 and version 2 say that
+the hub keeps the application, bound to the machine with its places, after each end that leaves `storage.json`, and
+that K1 permits a new `application_remove` with `volumes` true for it.
+
+**N3 (minor): how the program reads the identity of a file system.** K10 6.4.2 reads the UUID "from the superblock of
+the source device of the mount, as `blkid` does" (line 608), and the program applies the rules again for each answer
+about the places, which is each claim, each 10 seconds. The text does not say how a second implementation finds the
+device when the source field has no device node (the kernel writes `/dev/root` when it mounts the root file system with
+no initramfs), or for Btrfs, whose device number in `mountinfo` is an anonymous number. It does not say the cost of a
+read of a block device each 10 seconds. For `zfs`, the name of a dataset is not unique: a different pool with the same
+name passes rule 8. Proposed change, to verify in H327 c: XFS gives the UUID with `XFS_IOC_FSGEOMETRY` and Btrfs with
+`BTRFS_IOC_FS_INFO`, on the opened folder, with no read of a device. For `ext4`, the program finds the device by the
+field `major:minor` of the line of `mountinfo` and reads the UUID there. For `zfs` it also records the property `guid`
+of the dataset. The text says when the program reads the identity again.
+
+**N4 (minor): the walk in `copies/` of the folder of the application.** The program "deletes the folders of each older
+generation, in `copies/` and in each place, with the walk of a place" (6.4.6, line 1091). The limit of the walk is the
+mount identifier of `<place>/<application>`. The folder `copies/` of the application is not in a place, and the text
+gives no limit for it. Proposed change: in the folder of the application, the walk uses the mount identifier of that
+folder.
+
+**N5 (minor): a `copies.json` of version 0.6.** The text says "An application with no `copies.json`, which each
+application has before this version" (line 876). Version 0.6 (R-689) already has `copies/copies.json`, with no
+generation and no SHA-256. The sentence is true today only because H61 is not built (plan row H61: Not started; H175
+recommends no way back with data before OD-HOST-75). If H61 ships the layout of 0.6 first, its copy fails the rule of
+the SHA-256 (`nothing_kept`), and no rule deletes its folders, which are not folders of a generation. Task H189 also
+changes the copy step (6.4.6), and maybe the way back (6.4.9), after OD-HOST-75 to OD-HOST-77. Proposed change: the
+text says that H61 builds the layout of this text and that no layout of 0.6 ships, or it gives the rule for a
+`copies.json` of 0.6. Of H189 and H327 a, the text that is ruled second contains both changes in one text.
+
+**N6 (minor): rule 11 refuses a FUSE pool as the media place.** The media place must have one of the four types or NFS
+or SMB (line 671). The reason of rule 11 is the inode, but the media place records no inode: the program checks
+`data` and no owner or mode below the named folder (6.4.2). Thus the text refuses a media library on a pool of
+mergerfs (`fuse.mergerfs`), which keeps a Unix owner and mode. The design said "not FUSE without fixed inodes", and the
+account names the narrowing for storage places only (difference 25). Proposed change: name this narrowing as a
+difference for the operator, or permit named FUSE types for the media place after a test like D6.
+
+**N7 (minor): rule 9 checks a number.** Rule 9 asks for "Linux 5.8 or later". Distributions copy features into older
+kernel numbers, so the number is not the fact that the walk needs. Proposed change: rule 9 asks that `statx` sets
+`STATX_MNT_ID` in `stx_mask` for the opened place; the number 5.8 stays as a note.
+
+### 9.4 Verdict
+
+**Ready for the ruling of the operator after three small changes: N1, N2 and the residue of C8.**
+
+- C1, the blocker, is closed. C2 to C7, C9, C12 to C14 are closed, and C10 is closed against the local text of
+  `hosted/runtipi-apply`. No change needs a new design.
+- N1 is one sentence that contradicts the formula of C7. N2 and the residue of C8 leave a record that names a place
+  and that no item can clear: the administrator then cannot remove the place. Each change is one or two sentences and
+  needs no decision of the operator.
+- The other residues (C4, C5, C6, C11 and C12) and N3 to N7 are minor. They can change in the same pass, or go to H327 b
+  and H327 c with the agreement of the writer.
+- When the operator rules, the operator must know two narrowings of OD-HOST-132 B: difference 26 (NFS only with
+  `no_root_squash`, SMB only with the POSIX extensions) and N6 (no FUSE pool as the media place), which the account
+  does not name yet.
+- C10 holds against `d0f2d994a`, which is not pushed, not against the head of PR #125. The branch that merges second
+  writes one merged text, and a reviewer reads it.
