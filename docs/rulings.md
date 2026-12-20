@@ -10045,3 +10045,36 @@ The items below are the reading of the session that records it. Thus:
 6. Nothing merges an update of an image by itself, and an installed application changes only by an update that a
    person starts (HOST-021, ETH-004).
 
+## R-NEW-runtipidesigns — The open decisions of the designs of the storage places, the sign-in in front of a route and the copies at another site, and OD-HOST-128
+
+Operator, 2026-12-20, first-hand in a coding session about the catalogue. A separate reviewer had read the three
+designs of tasks H326, H329 and H331 ([hosting-storage-places.md](proposals/hosting-storage-places.md),
+[hosting-route-sign-in.md](proposals/hosting-route-sign-in.md) and
+[hosting-scheduled-copies.md](proposals/hosting-scheduled-copies.md)), and the writer had revised them. The session
+showed a table of OD-HOST-128, OD-HOST-1 and OD-HOST-129 to OD-HOST-145 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md), each with its recommendation, and wrote that "all
+recommended" covers them all. The operator wrote: "A, and i accept the deisgn decisions". The "A" answers OD-HOST-146,
+which a different record holds.
+
+The items below are the reading of the session that records it. Thus:
+
+1. Each of OD-HOST-1 and OD-HOST-129 to OD-HOST-145 takes the recommendation that its row states, with the changes
+   that the review made. Where a row recommends one option now and a different option later (OD-HOST-131, OD-HOST-135,
+   OD-HOST-139, OD-HOST-143), only the option for now is decided; the later option needs its own decision.
+2. OD-HOST-128: (A). The generator of task H39 takes facts only from the data of LinuxServer.io, as R-918 does for
+   Runtipi. Task H332 builds it.
+3. OD-HOST-1: (C), with (A) first. Anima copies the volumes of an application on a schedule (tasks H334 to H344);
+   replication that an application supplies comes later, for databases of level 2. It does not decide HOST-004 to
+   HOST-007 (OD-HOST-2).
+4. OD-HOST-136: (A). A public route with the sign-in of Anima, to an entry that trusts local addresses, does not need
+   the test of R-802 while no path passes the gate (OD-HOST-135 A), and only with the rules for sibling sites and
+   service workers of Sections 10.2 and 10.5 of the design. A route with no gate keeps R-802.
+5. OD-HOST-140: (A). A new actor of K10 Section 6.4.12, "A schedule that a person set", may ask only for a copy and
+   for the monthly test of the way back. It is "the hub by itself" of R-249, item 4, for these two items only. No
+   later work type uses it without its own ruling.
+6. OD-HOST-142: (A). The applications program seals the pieces of a scheduled copy, and the hub pins the first key of
+   each device. This changes STO-002 when the text of task H334 is accepted.
+7. These decisions accept no contract text. The texts of steps H327 a and H330 a and of task H334 are each read by a
+   reviewer separate from their writer, and the operator rules on each (CON-001). The build of each design starts
+   after that ruling.
+
