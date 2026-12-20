@@ -165,9 +165,8 @@ async fn save_report(
         store::configuration::settle(conn, &next, (device, configuration), now).await?;
     }
     record_end(conn, bus, (device, job, &next, report.state), (client, now)).await?;
-    // A cancel that came too late (K10 Section 6.4.6) does not change what the apply started.
     if next.state == State::Done
-        && job.stop.is_none_or(|stop| stop == StopReason::Cancel)
+        && job.stop.is_none()
         && job.asked.work_type == WorkType::ApplicationApply
         && let Some(proof) = evidence.source_confirmation
     {
@@ -177,7 +176,9 @@ async fn save_report(
         lease: Lease {
             until: next.lease_ends_at.unwrap_or(now),
         },
-        stop: next.stop.map(|reason| StopOrder { reason }),
+        stop: application_apply::stop_of(conn, &next)
+            .await?
+            .map(|reason| StopOrder { reason }),
         log_end: Some(next.log_end),
     }))
 }

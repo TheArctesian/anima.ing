@@ -25,6 +25,7 @@ use super::{
 use store::application_files;
 
 mod cancel;
+pub(super) use cancel::stop_of;
 pub use cancel::{
     Cancel, CancelRefusal, CancelState, Facts, Steps, application_apply_facts,
     cancel_application_apply, cancel_state, cancellable,
@@ -272,9 +273,9 @@ pub(crate) async fn take_application_file(
     ) || job.asked.machine != Some(device)
         || job.holder != Some(device)
         || job.attempt != request.attempt
-        || job.stop.is_some()
         || !matches!(job.state, State::Preparing | State::Running)
         || !job.asked.secrets.contains(&request.purpose)
+        || stop_of(conn, &job).await?.is_some()
     {
         return Ok(None);
     }

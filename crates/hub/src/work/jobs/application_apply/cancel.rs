@@ -1,6 +1,7 @@
 //! The cancel of an `application_apply` (K10 Section 6.4.6, HOST-070): before the stop of its
 //! project the machine changes nothing, and after it the hub refuses the cancel. The hub sends
 //! the stop `cancel` only to a holder that was offered the item with `applicationApplyCancelV1`.
+//! The cancel of a held apply is kept with that offer, never in `jobs.stop_reason` (ROL-034).
 #![expect(
     clippy::unused_async_trait_impl,
     reason = "the async-graphql Enum derive generates async trait impls"
@@ -71,12 +72,13 @@ impl Steps {
     }
 }
 
-/// What the hub knows of an apply beside its row: the steps of its log, and whether the holder
-/// of its attempt can cancel it.
+/// What the hub knows of an apply beside its row: the steps of its log, whether the holder of
+/// its attempt can cancel it, and whether the operator asked that cancel.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Facts {
     pub steps: Steps,
     pub holder_cancels: bool,
+    pub cancel_asked: bool,
 }
 
 /// The apply as it is after a cancel, and the refusal of the hub, if any.
@@ -92,7 +94,7 @@ pub struct Cancel {
 pub fn cancel_state(job: &Job, facts: Facts) -> Option<CancelState> {
     match job.state {
         State::Stopped if job.reason.as_deref() == Some(CANCELLED) => Some(CancelState::Cancelled),
-        state if state.is_held() && job.stop == Some(StopReason::Cancel) => {
+        state if state.is_held() && job.stop.is_none() && facts.cancel_asked => {
             Some(if facts.steps.project_stopped {
                 CancelState::Refused
             } else {
@@ -106,12 +108,11 @@ pub fn cancel_state(job: &Job, facts: Facts) -> Option<CancelState> {
 /// Whether a cancel of `job` would cancel it now.
 #[must_use]
 pub fn cancellable(job: &Job, facts: Facts) -> bool {
-    refusal(job, facts).is_none() && job.stop.is_none()
+    refusal(job, facts).is_none() && !facts.cancel_asked
 }
 
 fn refusal(job: &Job, facts: Facts) -> Option<CancelRefusal> {
-    let other_stop = job.stop.is_some_and(|stop| stop != StopReason::Cancel);
-    if job.state.is_final() || other_stop {
+    if job.state.is_final() || job.stop.is_some() {
         Some(CancelRefusal::Ended)
     } else if facts.steps.project_stopped {
         Some(CancelRefusal::ProjectStopped)
@@ -122,23 +123,34 @@ fn refusal(job: &Job, facts: Facts) -> Option<CancelRefusal> {
     }
 }
 
-/// An apply that waits ends at once with the cause `cancelled`; one that a machine holds gets
-/// the stop `cancel`.
-pub(in crate::work::jobs) fn asked(job: &Job, now: DateTime<Utc>) -> Job {
-    if job.state == State::Queued {
-        Job {
-            state: State::Stopped,
-            reason: Some(CANCELLED.to_owned()),
-            ended_at: Some(now),
-            changed_at: now,
-            ..job.clone()
-        }
-    } else {
-        Job {
-            stop: Some(StopReason::Cancel),
-            ..job.clone()
-        }
+/// An apply that waits ends at once with the cause `cancelled`.
+fn ended_waiting(job: &Job, now: DateTime<Utc>) -> Job {
+    Job {
+        state: State::Stopped,
+        reason: Some(CANCELLED.to_owned()),
+        ended_at: Some(now),
+        changed_at: now,
+        ..job.clone()
     }
+}
+
+/// The stop that the hub answers to the holder of `job`: its stop of Section 7, else `cancel`
+/// when the operator asked the cancel of its attempt.
+///
+/// # Errors
+/// `Database` when the offer cannot be read.
+pub(in crate::work::jobs) async fn stop_of(
+    conn: &mut PgConnection,
+    job: &Job,
+) -> Result<Option<StopReason>, Error> {
+    if job.stop.is_some()
+        || !job.state.is_held()
+        || job.asked.work_type != WorkType::ApplicationApply
+    {
+        return Ok(job.stop);
+    }
+    let offer = store::hosting::cancel::offer_of(conn, job).await?;
+    Ok(offer.asked.then_some(StopReason::Cancel))
 }
 
 /// Cancel the `application_apply` `id`. None for an unknown apply; a refusal changes nothing.
@@ -177,22 +189,36 @@ async fn cancel_in(
             refusal,
         }));
     }
-    let next = asked(&job, now);
-    if next.stop != job.stop || next.state != job.state {
+    let (job, changed) = if job.state == State::Queued {
+        let next = ended_waiting(&job, now);
         store::save(conn, &next).await?;
-        trail::stop_asked(conn, &next, StopReason::Cancel, (asker, now)).await?;
+        (next, true)
+    } else {
+        (
+            job.clone(),
+            store::hosting::cancel::ask(conn, &job, now).await?,
+        )
+    };
+    if changed {
+        trail::stop_asked(conn, &job, StopReason::Cancel, (asker, now)).await?;
     }
+    let facts = Facts {
+        cancel_asked: job.state.is_held(),
+        ..facts
+    };
     Ok(Some(Cancel {
-        job: next,
+        job,
         facts,
         refusal: None,
     }))
 }
 
 async fn facts_in(conn: &mut PgConnection, job: &Job) -> Result<Facts, Error> {
+    let offer = store::hosting::cancel::offer_of(conn, job).await?;
     Ok(Facts {
         steps: Steps::of(&store::log_of(conn, job.id).await?),
-        holder_cancels: store::hosting::cancel::holder_cancels(conn, job).await?,
+        holder_cancels: offer.holder_cancels,
+        cancel_asked: offer.asked,
     })
 }
 

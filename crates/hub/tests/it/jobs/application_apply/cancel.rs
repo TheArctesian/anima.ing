@@ -109,6 +109,63 @@ async fn host_070_a_held_apply_gets_the_stop_and_ends_cancelled_from_its_report(
     );
 }
 
+/// The stop reasons that the hub before migration 1135 reads from `jobs.jobs.stop_reason`: the
+/// `StopReason` of daemon-core before K10 version 0.13 (ROL-034).
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum PreviousStopReason {
+    Operator,
+    RunnersOff,
+    Update,
+    Superseded,
+    Expired,
+}
+
+/// The stop reason of each row of `jobs.jobs`, as the hub before migration 1135 reads it.
+async fn previous_stops(pool: &PgPool) -> Vec<Option<PreviousStopReason>> {
+    let words: Vec<Option<String>> = sqlx::query_scalar("SELECT stop_reason FROM jobs.jobs")
+        .fetch_all(pool)
+        .await
+        .unwrap();
+    words
+        .into_iter()
+        .map(|word| word.map(|word| serde_json::from_value(Value::String(word)).unwrap()))
+        .collect()
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn host_070_the_hub_before_1135_reads_each_row_while_a_cancel_is_open(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let daemon = work.daemons.token_for(PVE_01).await;
+    let id = queued(&work).await;
+    let (_, item) = work.claim(&daemon, &cancelling_claim()).await;
+    reported(
+        &work,
+        &daemon,
+        &item,
+        ("preparing", "application_apply step=fetch_files\n"),
+    )
+    .await;
+    assert_eq!(cancel(&work, &id).await["apply"]["cancel"], "ASKED");
+    let answer = reported(&work, &daemon, &item, ("preparing", "")).await;
+    assert_eq!(answer["stop"], json!({"reason":"cancel"}), "{answer}");
+    let stops = previous_stops(&pool).await;
+    assert!(
+        stops.iter().all(Option::is_none),
+        "an open cancel is not a stop reason: {stops:?}"
+    );
+    work.daemons
+        .operate("mutation($id:ID!) { stopJob(id:$id) }", json!({"id":id}))
+        .await;
+    assert!(matches!(
+        previous_stops(&pool).await[..],
+        [Some(PreviousStopReason::Operator)]
+    ));
+}
+
 #[sqlx::test(
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
