@@ -48,6 +48,7 @@ struct OsUpdatesToBuildsQuery(
 #[derive(MergedObject, Default)]
 struct CatalogueToDomainsQuery(
     catalogue::graphql::Query,
+    catalogue::graphql::ApplicationsQuery,
     compute::library::graphql::Query,
     compute::model_search::graphql::Query,
     compute::copies::graphql::Query,

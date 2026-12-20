@@ -1,6 +1,8 @@
 //! The catalogue through the hub's router (tasks H38 and H60, R-234): a refusal reaches no machine.
 //! The hardware profiles of Anima OS through the same router (AOS-051).
 
+mod updates;
+
 use serde_json::{Value, json};
 use sqlx::PgPool;
 

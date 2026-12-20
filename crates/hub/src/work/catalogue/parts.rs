@@ -5,7 +5,11 @@
 )]
 
 use async_graphql::{Enum, Object};
-use catalogue::entry::{Gpu, Needs, Optional, Origin, PaidHosting, Publisher, SignIn};
+use catalogue::entry::{
+    Deprecated, Gpu, Needs, Optional, Origin, PaidHosting, Publisher, SignIn, VersionNote,
+};
+
+use super::{Listed, entry};
 
 /// A published port and its protocols: a port on the network (`CatalogueNetworkPort`) or a
 /// stream that a route of task H40 can carry (`CatalogueStream`).
@@ -215,5 +219,37 @@ impl EntrySignIn<'_> {
     /// What the person does, in the plain text of the entry (1 to 120 characters).
     async fn note(&self) -> &str {
         self.0.note()
+    }
+}
+
+/// The deprecation of an entry (HOST-065): it is not installed again, and an installed copy
+/// keeps running and shows the entry that replaces it.
+pub struct EntryDeprecation<'a>(pub &'a Deprecated);
+
+#[Object(name = "CatalogueDeprecation")]
+impl EntryDeprecation<'_> {
+    /// Why, in the plain text of the entry (1 to 120 characters).
+    async fn note(&self) -> &str {
+        &self.0.note
+    }
+
+    /// The entry that replaces it; null when none does.
+    async fn replacement(&self) -> Option<&'static Listed> {
+        self.0.replacement.as_deref().and_then(entry)
+    }
+}
+
+/// The notes of one pinned version, in plain text (HOST-057).
+pub struct EntryVersionNote<'a>(pub &'a VersionNote);
+
+#[Object(name = "CatalogueVersionNote")]
+impl EntryVersionNote<'_> {
+    async fn version(&self) -> &str {
+        &self.0.version
+    }
+
+    /// The note of the person who pinned the version (1 to 300 characters of plain text).
+    async fn note(&self) -> &str {
+        &self.0.note
     }
 }

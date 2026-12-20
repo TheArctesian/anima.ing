@@ -1698,7 +1698,7 @@ Each top-level volume has one kind of copy. Task H25 (HOST-042) uses it.
 | `files` | Plain files. A copy of the files is good at any time |
 | `sqlite` | An SQLite database. A copy needs the backup function of SQLite or a stopped service |
 | `postgresql` | A PostgreSQL server. A copy needs `pg_dump` or a copy of the stopped server |
-| `stopped` | A database of its own kind: a search, vector, document or column store, or a message log. A copy is good only while its service is stopped (R-NEW-runtipi) |
+| `stopped` | A database of its own kind: a search, vector, document or column store, or a message log. A copy is good only while its service is stopped (R-918) |
 | `cache` | Data that the application makes again. No copy is needed |
 
 ### 13.5 The test of a machine

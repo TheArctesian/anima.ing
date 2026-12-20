@@ -7,7 +7,7 @@
     reason = "the async-graphql Enum derive generates async trait impls"
 )]
 
-use async_graphql::Enum;
+use async_graphql::{Enum, Object};
 use catalogue::gpu::Backend;
 use daemon_core::{
     hardware::{BackendName, Hardware},
@@ -173,5 +173,30 @@ impl Listed {
             .iter()
             .find(|gpu| Some(gpu.backend) == backend)
             .map_or(self.compose.as_str(), |gpu| gpu.compose.as_str())
+    }
+}
+
+/// Which Compose file an install takes, and why (K1 `CatalogueInstallForm`).
+pub struct InstallForm(pub Form);
+
+#[Object(name = "CatalogueInstallForm")]
+impl InstallForm {
+    /// `compose.yaml`, `compose.cuda.yaml` or `compose.rocm.yaml`.
+    async fn file(&self) -> &'static str {
+        self.0.file()
+    }
+
+    /// `cuda` or `rocm`; null for `compose.yaml`.
+    async fn backend(&self) -> Option<&'static str> {
+        self.0.backend.map(Backend::name)
+    }
+
+    async fn code(&self) -> Reason {
+        self.0.reason
+    }
+
+    /// The fixed text of the code, for a person.
+    async fn reason(&self) -> &'static str {
+        self.0.reason.text()
     }
 }

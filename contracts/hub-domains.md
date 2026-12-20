@@ -236,6 +236,8 @@ are private to `events`.
 | `containers` (work, new; R-149, operator, 2026-11-18; HOST-001, HOST-010) | `devices` (`Device`, `get`, `Error` only), `ssh` (`link`, `FixedCommand`, `HexDigits`, `CommandOutput`, `LinkError` only), `credentials` (`Vault` only) |
 | `catalogue` (work, new; R-299, R-300; HOST-047; task H38) | — (no domain; the crate `catalogue` and the leaf `ids` only) |
 | `catalogue` (R-786, adds; AOS-051) | — (no domain); the crate `anima-os-hardware` (`Profile` only) |
+| `catalogue` (R-918 item 5; tasks H317 and H320, adds) | — (no domain); its own `store.rs` (K2 1180, schema `catalogue`) |
+| `hosting` (R-918 item 5; task H317, adds) | no new edge: `catalogue::Installed` and `catalogue::record_install`, in the transaction that queues the approved install of a catalogue request |
 | `routes` (work, new; R-302, R-299; HOST-046; task H21) | `devices` (`get`, `Device`, `Error` only), `events` (the trail types), `credentials` (`Vault`, `Secret`, `Sealed`, `Error` only); the leaves `targets` (`resolve_checked`, `connect`, `on_link`, `AddressPolicy`) and `config`; the crate `anima-route-proxy` (`wire` only) |
 | `metrics` (R-135, adds) | `agent_usage` (`record` only, in the push transaction) |
 | `metrics` (TH21, adds) | `agent_threads` (`record_announced` only, in the push transaction) |
@@ -291,6 +293,7 @@ GraphQL composition edges (R-011). The domain's `graphql.rs` and modules under `
 | `containers` (R-658; HOST-056; task H319) | `catalogue` | `catalogue::entry` only, for the version and the revision of the recipe of an entry: `skipUpdate` checks a skip of `ENTRY_VERSION` against the version that the catalogue pins now, and `updateSkips` removes a skip whose recipe changed. The `Authenticated` guard (`access`) and the `Trail` (`events`) of `skipUpdate` and `unskipUpdate` use the edges above; neither joins `API_KEY_REFUSED_ROOTS`: the skip changes only a record of the hub (tier none, UI-033) |
 | `projects` (AnimaOS source builds, adds) | `jobs` | queue and read a source build for the selected project repository and commit |
 | `catalogue` (task H38) | `access` | the `Authenticated` guard on `catalogueEntries`, `catalogueEntry`, `hardwareProfiles` (R-786) and `installCatalogueEntry`; none joins `API_KEY_REFUSED_ROOTS`: a key and an agent may ask for the install of an entry of the tested catalogue (R-234) |
+| `catalogue` (R-918 item 5; tasks H317 and H320, adds) | `containers` | `containers::graphql::queue_new_in` (in place of `queue_new`, which goes): `installCatalogueEntry` queues the apply and records the install in one transaction; `containers::skips::of_device`, `Skip`, `SkipKind` and `containers::Error` for `catalogueApplications`. The `Authenticated` guard on `catalogueApplications`, which does not join `API_KEY_REFUSED_ROOTS`: it holds no secret |
 
 | `hosting` (H109) | `containers`, `routes` | compose the existing authenticated container observation and pending route registration for the [reviewed private route handoff](hosting-route-requests.md) |
 | `routes` (R-302; task H21) | `access` | the `Authenticated` guard on `applicationRoutes`, `applicationRoute`, `addApplicationRoute`, `checkApplicationRoute`, `removeApplicationRoute`; `operator_only` and `operator_status` on the three mutations, which join `API_KEY_REFUSED_ROOTS` (making an application public is for a person with a second factor, SF-232) |
@@ -994,6 +997,27 @@ pub fn install(listed: Option<&Listed>) -> Install;
 `hardwareProfiles` (R-786, AOS-051) lists each GPU hardware profile of Anima OS from `Profile` of the crate `anima-os-hardware`, in the order of `Profile::ALL`; a test of that crate compares each fact with `os/profiles/*.nix`. It reads no file and no machine, and nothing changes it.
 
 A `Listed` holds the entry, the text of its Compose file (with no secret: each secret is a variable that the install makes) and the names of the variables of its example environment file, never a value. `installCatalogueEntry` checks only the form of the device ID; it reads no device row and writes no audit entry, because it changes nothing.
+
+Addition of R-918 item 5 (tasks H317 and H320; HOST-065, HOST-066, HOST-068, HOST-057): the record of each install, the first table of the domain (K2 1180, schema `catalogue`, `store.rs`). The sentence above that the domain has no table and no store no longer holds. `installCatalogueEntry` and the approval of a catalogue request of Hosting write the record in the transaction that queues the apply; the removal of the application removes it (a cascade from `jobs.application_machines`). An install of a catalogue override is not recorded: its recipe is compiled. `installed` compares a record with the catalogue now, and `catalogueApplications` reads it. A deprecated entry gets the refusal `DEPRECATED`. Nothing starts an update: a person does (HOST-021, ETH-004).
+
+```rust
+/// The recipe files of an install: the Compose file of its form and `environment.example`. Never the filled environment file.
+pub struct Recipe { pub compose: String, pub example: String }
+/// One install of an entry of the catalogue, as the hub records it.
+pub struct Installed { pub application: Uuid, pub device: DeviceId, pub entry: String, pub name: String, pub version: String, pub revision: u32, pub recipe_revision: String, pub backend: Option<Backend>, pub recipe: Recipe, pub installed_at: DateTime<Utc> }
+/// Write the record of an install in the caller's transaction.
+pub async fn record(conn: &mut PgConnection, installed: &Installed) -> Result<(), Error>;
+/// The records of the installs on a device.
+pub async fn of_device(db: &PgPool, device: DeviceId) -> Result<Vec<Installed>, Error>;
+/// The state of an install against the catalogue now (K1 `CatalogueApplicationState`). Pure.
+pub fn offer(installed: &Installed, listed: Option<&Listed>, skipped: &[Skipped<'_>]) -> State;
+/// The notes of each version after `installed`, up to `offered`, newest first. Pure.
+pub fn notes_between<'a>(notes: &'a [VersionNote], installed: &str, offered: &str) -> Vec<&'a VersionNote>;
+/// The unified diff of two texts with three lines of context; empty when their lines are the same. Pure.
+pub fn unified(before: &str, after: &str, names: (&str, &str)) -> String;
+```
+
+`jobs` gains `enqueue_application_apply_in((conn, vault), target, files, (asker, now))`: the apply of `enqueue_application_apply`, in the caller's transaction.
 
 ## guac-protocol crate (WP-08)
 

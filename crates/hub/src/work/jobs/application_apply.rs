@@ -64,6 +64,22 @@ pub async fn enqueue_application_apply(
     .await
 }
 
+/// As [`enqueue_application_apply`], in the caller's transaction: the caller writes what goes
+/// with the apply, such as the record of a catalogue install, and commits both or neither.
+///
+/// # Errors
+/// As [`enqueue_application_apply`]; the caller rolls back.
+pub async fn enqueue_application_apply_in(
+    (conn, vault): (&mut PgConnection, &Vault),
+    target: (Uuid, DeviceId, bool, bool),
+    files: ApplicationFiles,
+    (asker, now): (Asker, DateTime<Utc>),
+) -> Result<Job, Error> {
+    operator(&asker)?;
+    let prepared = prepare_application_apply(vault, target, files, now).await?;
+    prepared.enqueue_with_source(conn, (asker, None), now).await
+}
+
 /// Queue bytes selected and fetched by Projects. An absent asker denotes the existing AUTO poller.
 pub(in crate::work) async fn enqueue_repository_apply(
     queue: (Queue<'_>, &Vault),

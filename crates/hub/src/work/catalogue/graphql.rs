@@ -2,17 +2,21 @@
 //! An API key may ask for the install of a tested entry (R-234), but not of a shell (OD-HOST-54) or of a generated entry with no passed test on a machine.
 //! An install that no refusal stops queues a managed apply, which needs an operator session.
 
+mod applications;
+
 use std::sync::Arc;
 
 use async_graphql::{Context, ID, Object, Result};
-use catalogue::gpu::Backend;
+
+pub use self::applications::Query as ApplicationsQuery;
+use self::applications::queue_install;
 
 use super::environment::files_with_shown;
-use super::form::{Form, Reason, Said, choose, usable};
+use super::form::{Form, InstallForm, Said, choose, usable};
 use super::model::{EntryClass, Tier, protocol_names};
 use super::parts::{
-    EntryNeeds, EntryPaidHosting, EntrySignIn, GeneratedFrom, NetworkPort, OptionalPart, Port,
-    Stream,
+    EntryDeprecation, EntryNeeds, EntryPaidHosting, EntrySignIn, EntryVersionNote, GeneratedFrom,
+    NetworkPort, OptionalPart, Port, Stream,
 };
 use super::profiles::{HardwareProfile, hardware_profiles};
 use super::shown::Shown;
@@ -22,10 +26,7 @@ use crate::{
     clock::Clock,
     fleet::access::{Authenticated, Identity, person_only},
     ids::DeviceId,
-    work::{
-        containers::graphql::{ApplicationApplyRequest, queue_new},
-        jobs::GraphicsClaims,
-    },
+    work::{containers::graphql::ApplicationApplyRequest, jobs::GraphicsClaims},
 };
 
 /// `shown` for a person who signed in, with the answer marked `no-store`; none for an API key or
@@ -78,31 +79,6 @@ async fn form_on(ctx: &Context<'_>, listed: &Listed, device: DeviceId) -> Result
             .map_err(internal)?
     };
     Ok(choose(&forms, said, &usable(hardware.as_ref())))
-}
-
-/// Which Compose file an install takes, and why (K1 `CatalogueInstallForm`).
-pub struct InstallForm(Form);
-
-#[Object(name = "CatalogueInstallForm")]
-impl InstallForm {
-    /// `compose.yaml`, `compose.cuda.yaml` or `compose.rocm.yaml`.
-    async fn file(&self) -> &'static str {
-        self.0.file()
-    }
-
-    /// `cuda` or `rocm`; null for `compose.yaml`.
-    async fn backend(&self) -> Option<&'static str> {
-        self.0.backend.map(Backend::name)
-    }
-
-    async fn code(&self) -> Reason {
-        self.0.reason
-    }
-
-    /// The fixed text of the code, for a person.
-    async fn reason(&self) -> &'static str {
-        self.0.reason.text()
-    }
 }
 
 #[derive(Default)]
@@ -169,7 +145,7 @@ impl Mutation {
             (Some(listed), None) => {
                 let form = form_on(ctx, listed, device).await?;
                 let (files, shown) = files_with_shown(listed, form.backend).map_err(internal)?;
-                let apply = queue_new(ctx, "installCatalogueEntry", device, files).await?;
+                let apply = queue_install(ctx, (listed, form.backend), device, files).await?;
                 (Some(apply), shown_to_person(ctx, shown))
             }
             _ => (None, Vec::new()),
@@ -247,6 +223,26 @@ impl Listed {
     /// The revision of the shipped recipe accepted by Hosting handoff.
     async fn hosting_revision(&self) -> &str {
         &self.revision
+    }
+
+    /// The revision of the entry: it grows with each change of the recipe (HOST-065).
+    async fn revision(&self) -> u32 {
+        self.entry.anima.revision
+    }
+
+    /// Set when the entry is not installed again (HOST-065); null otherwise.
+    async fn deprecated(&self) -> Option<EntryDeprecation<'_>> {
+        self.entry.anima.deprecated.as_ref().map(EntryDeprecation)
+    }
+
+    /// The notes of each pinned version, newest first (HOST-057).
+    async fn version_notes(&self) -> Vec<EntryVersionNote<'_>> {
+        self.entry
+            .anima
+            .version_notes
+            .iter()
+            .map(EntryVersionNote)
+            .collect()
     }
 
     async fn author(&self) -> &str {

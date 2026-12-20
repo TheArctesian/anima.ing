@@ -23,7 +23,7 @@ use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
 pub use self::actions::Mutation;
-pub(crate) use self::apply::{ApplicationApplyRequest, queue_new};
+pub(crate) use self::apply::{ApplicationApplyRequest, queue_new_in};
 use self::compose_file::{FromDockerRun, TEXT_COMPLEXITY, off_the_runtime};
 pub(super) use self::sentences::to_graphql;
 pub use self::skips::{Mutation as SkipsMutation, Query as SkipsQuery};
