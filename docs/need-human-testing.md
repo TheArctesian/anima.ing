@@ -14287,8 +14287,8 @@ What the gates did not cover: a real hub that is older than R-897 or OS5-A7 (for
 
 1. Run `anima device get <device>` on a hub that is older than OS5-A7. Expected: the device is shown, with no
    "Unknown field".
-2. Run `anima device get <device> --json`. Expected: `osUpdate` and `expectedOfflineUntil` are null. On a hub that is
-   older than R-897, `daemonBuild` is null too.
+2. Run `anima device get <device> --json`. Expected: `osUpdate`, `expectedOfflineUntil` and `macAddressSource` are
+   null, and `qualityPreset` is `BALANCED`. On a hub that is older than R-897, `daemonBuild` is null too.
 3. Run `anima daemon status <device>`. Expected: the status is shown, with no "Unknown field".
 4. In an MCP client, call `anima_device_get` for the device. Expected: the device, with no error.
 5. Write the results, with the versions of the hub and of `anima`, in the record of OS5-A7.
