@@ -16,30 +16,31 @@ use daemon_core::{
 
 use super::Listed;
 
-/// What the hub reads of the setting "Graphics processors" of a machine.
+/// What the hub reads of the setting "Graphics processors" of a machine, from its newest claim
+/// whose `applications` is `on` (K10 Section 4, version 0.12); a claim with `applications` `off`
+/// changes nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Said {
-    /// The newest claim says that the setting is on.
+    /// That claim says that the setting is on.
     On,
-    /// The newest claim says that the setting is off.
+    /// That claim says that the setting is off.
     Off,
-    /// The newest claim does not say it: no member (an older daemon or applications program),
-    /// or `applications` off.
+    /// That claim has no member: an older daemon or applications program.
     NotSaid,
-    /// No claim of the device in the last 30 seconds, or none since the hub started.
+    /// No such claim of the device in the last 30 seconds, or none since the hub started.
     NoRecentClaim,
 }
 
 impl Said {
-    /// What the newest claim of the last 30 seconds says from its `applications` and its
-    /// `graphicsProcessors` (K10 Section 4, version 0.12); `None` when there is no such claim.
+    /// What the member `graphicsProcessors` of that claim says; `None` when there is no such
+    /// claim of the last 30 seconds, `Some(None)` when the claim has no member.
     #[must_use]
-    pub const fn of(claimed: Option<(Switch, Option<Switch>)>) -> Self {
-        match claimed {
+    pub const fn of(member: Option<Option<Switch>>) -> Self {
+        match member {
             None => Self::NoRecentClaim,
-            Some((Switch::On, Some(Switch::On))) => Self::On,
-            Some((Switch::On, Some(Switch::Off))) => Self::Off,
-            Some(_) => Self::NotSaid,
+            Some(Some(Switch::On)) => Self::On,
+            Some(Some(Switch::Off)) => Self::Off,
+            Some(None) => Self::NotSaid,
         }
     }
 }
@@ -69,9 +70,11 @@ impl Reason {
                 "compose.yaml: the setting Graphics processors is off at the machine"
             }
             Self::SettingNotSaid => {
-                "compose.yaml: the machine does not say that the setting Graphics processors is on"
+                "compose.yaml: the applications program of the machine does not say the setting Graphics processors"
             }
-            Self::NoRecentClaim => "compose.yaml: the machine sent no claim in the last 30 seconds",
+            Self::NoRecentClaim => {
+                "compose.yaml: the machine sent no claim with Manage applications on in the last 30 seconds"
+            }
             Self::NoUsableGpu => {
                 "compose.yaml: the machine gives no graphics processor that a form of this recipe uses"
             }

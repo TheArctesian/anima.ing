@@ -46,14 +46,15 @@ fn device_of(device_id: &ID) -> Result<DeviceId> {
 }
 
 /// The file that an install of `listed` on `device` takes now (task H281): the newest claim of
-/// the device and its hardware, read here, then [`choose`]. The plan and the install both ask it.
+/// the device whose `applications` is `on` and its hardware, read here, then [`choose`]. The plan
+/// and the install both ask it.
 async fn form_on(ctx: &Context<'_>, listed: &Listed, device: DeviceId) -> Result<Form> {
     let forms = listed.form_backends();
     let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
-    let claimed = ctx
+    let member = ctx
         .data_opt::<GraphicsClaims>()
         .and_then(|claims| claims.fresh(device, now));
-    let said = Said::of(claimed);
+    let said = Said::of(member);
     let hardware = if forms.is_empty() || said != Said::On {
         None
     } else {
@@ -128,7 +129,8 @@ impl Mutation {
     /// but that app, a passed test on a machine with that image, and an entry with a database
     /// waits for task H6. An install that none of these stops queues the Compose file of the
     /// entry as a new managed application of the device, with a new value for each generated
-    /// variable (task H60): the GPU form that `CatalogueEntry.installForm` names (task H281).
+    /// variable (task H60), in the file that `CatalogueEntry.installForm` names at that time
+    /// (task H281).
     #[graphql(guard = "Authenticated")]
     #[expect(
         clippy::too_many_arguments,
@@ -363,7 +365,7 @@ impl Listed {
     }
 
     /// Which Compose file an install of this entry on the device takes now, and why (task H281);
-    /// `installCatalogueEntry` takes the same file.
+    /// `installCatalogueEntry` takes the file by the same rule at the time of the install.
     async fn install_form(&self, ctx: &Context<'_>, device_id: ID) -> Result<InstallForm> {
         let device = device_of(&device_id)?;
         Ok(InstallForm(form_on(ctx, self, device).await?))

@@ -126,7 +126,6 @@ async fn issue(
                     follow,
                     confirmed_device: true,
                     configuration_v1,
-                    graphics: graphics.unwrap_or_default(),
                 },
             ),
         )
@@ -146,6 +145,10 @@ async fn issue(
     };
     let answer = review(&mut tx, &holder, (&base, &offer), answer).await?;
     tx.commit().await?;
+    // Only a committed claim sets the setting that the catalogue reads (K10 Section 4).
+    if let Some(claims) = graphics {
+        claims.record(holder.device, &base, state.clock.now());
+    }
     Ok(answer)
 }
 

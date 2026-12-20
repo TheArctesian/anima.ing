@@ -13692,19 +13692,21 @@ in `crates/hub/src/work/catalogue/form.rs`, `CatalogueEntry.installForm`, the ro
 fake program socket and synthetic hardware; they did not cover a real daemon, a real program or a real graphics
 processor, and the harness test of the daemon with a real socket runs only as root in CI.
 
-8. On the NVIDIA machine of step 7, with the setting on, run `anima catalogue plan kokoro <machine> --json` against
-   the test hub. Expected: `installForm` is `observed` with `file` `compose.cuda.yaml` and the reason "the GPU form
-   for CUDA: the machine gives a graphics processor of NVIDIA". In the app, Hosting, Catalogue, Kokoro, Target plan
-   with that machine shows the same line in the row Compose file.
+8. On the NVIDIA machine of step 7, with the setting on and with model work on (the machine takes model work, so its
+   daemon also sends its model claim each 10 seconds), run `anima catalogue plan kokoro <machine> --json` against the
+   test hub five times, 5 seconds apart. Expected: each time `installForm` is `observed` with `file`
+   `compose.cuda.yaml` and the reason "the GPU form for CUDA: the machine gives a graphics processor of NVIDIA"; the
+   model claim does not change it. In the app, Hosting, Catalogue, Kokoro, Target plan with that machine shows the
+   same line in the row Compose file.
 9. Install Kokoro on that machine from the Catalogue. Expected: the container runs the image of `compose.cuda.yaml`
    (`docker inspect` shows a `DeviceRequests` entry for the GPU), and the log of Kokoro names the CUDA device.
 10. On the AMD machine of step 6, with the setting on, read the plan of Kokoro again. Expected: `compose.rocm.yaml`
     and "the GPU form for ROCm: the machine gives a graphics processor of AMD".
 11. Run `sudo anima-hosting-settings --graphics-processors off /var/lib/anima/applications` and read the plan again.
-    Expected: `compose.yaml`; until the program starts again with the new file the reason is "compose.yaml: the
-    machine does not say that the setting Graphics processors is on". Run
-    `sudo systemctl restart anima-applications`, wait 20 seconds and read the plan again. Expected: "compose.yaml:
-    the setting Graphics processors is off at the machine"; an install then queues `compose.yaml`, which the machine
-    accepts.
+    Expected: `compose.yaml`; until the program starts again with the new file it refuses the daemon, the claim has
+    `applications` `off`, and after 30 seconds the reason is "compose.yaml: the machine sent no claim with Manage
+    applications on in the last 30 seconds". Run `sudo systemctl restart anima-applications`, wait 20 seconds and
+    read the plan again. Expected: "compose.yaml: the setting Graphics processors is off at the machine"; an install
+    then queues `compose.yaml`, which the machine accepts.
 12. Stop the daemon of the machine, wait 40 seconds, and read the plan again. Expected: "compose.yaml: the machine
-    sent no claim in the last 30 seconds".
+    sent no claim with Manage applications on in the last 30 seconds".

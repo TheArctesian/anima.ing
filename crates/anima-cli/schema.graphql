@@ -2644,7 +2644,7 @@ type CatalogueInstallForm {
   reason: String!
 }
 
-"Why an install takes its Compose file (task H281). CUDA and ROCM: the GPU form of that backend. NO_GPU_FORM: the recipe has none. SETTING_OFF: the newest claim says that the setting Graphics processors is off. SETTING_NOT_SAID: the newest claim does not say that it is on (no member, an older program, or applications off). NO_RECENT_CLAIM: no claim of the device in the last 30 seconds. NO_USABLE_GPU: the hardware of the device names no usable backend of a form of the recipe."
+"Why an install takes its Compose file (task H281). The claim is the newest claim of the device whose applications is on; a claim with applications off changes nothing. CUDA and ROCM: the GPU form of that backend. NO_GPU_FORM: the recipe has none. SETTING_OFF: the claim says that the setting Graphics processors is off. SETTING_NOT_SAID: the claim has no member graphicsProcessors, as from an older daemon or applications program. NO_RECENT_CLAIM: no such claim in the last 30 seconds, or none since the hub started. NO_USABLE_GPU: the hardware of the device names no usable backend of a form of the recipe."
 enum CatalogueInstallFormReason {
   CUDA
   ROCM
@@ -2951,7 +2951,7 @@ type CatalogueEntry {
   paidHosting: CataloguePaidHosting
   "The kinds of graphics processor that the recipe has a GPU form for, as Backend.name gives them: cuda, rocm (task H280). Empty for a recipe with only its Compose file. Each form needs the setting Graphics processors at the machine (K10 Section 6.4.2, version 0.11)."
   gpuForms: [String!]!
-  "Which Compose file an install of this entry on the device takes, and why (task H281, R-916): the GPU form of the backend that the hardware of the device names usable, cuda before rocm, when the newest claim of the device, of the last 30 seconds, says that the setting Graphics processors is on (K10 Section 4, version 0.12); compose.yaml in each other case. installCatalogueEntry queues the same file. A device that the hub does not know gets compose.yaml."
+  "Which Compose file an install of this entry on the device takes, and why (task H281, R-916): the GPU form of the backend that the hardware of the device names usable, cuda before rocm, when the newest claim of the device, of the last 30 seconds, says that the setting Graphics processors is on (K10 Section 4, version 0.12); compose.yaml in each other case. Only a claim whose applications is on counts. installCatalogueEntry takes the file by the same rule at the time of the install. A device that the hub does not know gets compose.yaml."
   installForm(deviceId: ID!): CatalogueInstallForm!
 }
 

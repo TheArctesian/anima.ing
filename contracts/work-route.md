@@ -4,7 +4,7 @@ TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
 Sessions amendment: **accepted**, R-770 (2026-12-08, CON-001), Section 6.5 (the members `session` and `unattended`, the cause `session_unknown`, and the account of the Write tier). The draft text was Section 6.16.1 of [agent-threads.md](../docs/proposals/agent-threads.md) and [agent-sessions.graphql](agent-sessions.graphql); task TH208 moved it here.
 
-Version 0.12: **accepted**, R-916 (operator, 2026-12-19, CON-001): the claim member `graphicsProcessors` (task H281 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md)), in Section 4.
+Version 0.12: **accepted**, R-916 (operator, 2026-12-19, CON-001), which approves task H281 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md), whose row names this claim member; the text of R-916 names version 0.11 only, and its words "if you need to update the schema, update the schema" cover this addition: the claim member `graphicsProcessors`, in Section 4. A reviewer separate from the writer read this text on 2026-12-19 (the H281 review), and it has the corrections of that read.
 
 Version 0.11: **accepted**, R-916 (operator, 2026-12-19, CON-001): the setting "Graphics processors" at the machine and the keys `gpus`, `devices` and `shm_size` of a service (task H279 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md); `shm_size` as OD-HOST-51 decided, R-803), in Sections 6.4.2 and 6.4.4.
 
@@ -247,17 +247,20 @@ The daemon asks for work each 10 seconds while its switch is on and it has a fre
   `applications` `on`. The program answers only a request with the recorded pair while "Manage
   applications" is on and its settings file is the one that it read at its start. The daemon sends
   the member only in a claim whose `applications` is `on`. When the program gives no such answer, as
-  an older program does, the claim has no member. A claim with no member, or one with `applications`
-  `off`, is read as `off`.
+  an older program does, the claim has no member, and the hub reads the setting as `off`.
+- A claim whose `applications` is `off` changes nothing, as a claim with no `publicPorts` changes no
+  consent (R-827): the model claim and the runner claim of the same daemon do not change what the
+  hub reads. The hub reads the member of the newest claim of the device whose `applications` is
+  `on`, for 30 seconds, the age after which the hub no longer counts a claim as an advertisement of
+  `application_apply`. Only a claim that the hub committed counts. A device with no such claim of
+  the last 30 seconds is read as `off`, as is a device that has sent none since the hub started.
 - The hub uses the member only to choose which form of a recipe of the catalogue it queues: the GPU
   form of the backend that `capabilities.hardware` (K8) names usable, `cuda` before `rocm`, when the
-  member is `on` and the recipe has that form, and `compose.yaml` in each other case. The member never
-  gives the machine a right: the machine still refuses a file that uses `gpus` or `devices` while its
-  own setting is off (`not_at_machine`, Section 6.4.4).
-- The hub reads the member of the newest claim of the device. A device whose newest claim is older
-  than 30 seconds, the age after which the hub no longer counts a claim as an advertisement of
-  `application_apply`, is read as `off`, as is a device that has not claimed since the hub started.
-  Fail closed: `off` gives `compose.yaml`, which is always permitted.
+  member is `on` and the recipe has that form, and `compose.yaml` in each other case. An install of
+  an approved hosting request (K1 `approveHostingRequest`) queues the `compose.yaml` that the person
+  reviewed, whatever the member says. The member never gives the machine a right: the machine still
+  refuses a file that uses `gpus` or `devices` while its own setting is off (`not_at_machine`,
+  Section 6.4.4). Fail closed: `off` gives `compose.yaml`, which is always permitted.
 
 ## 5. What the daemon does with an item
 
