@@ -2,7 +2,7 @@
 
 | Item | Value |
 | --- | --- |
-| Document | The read of the proposed version 0.13 of K10 [work-route.md](../../../contracts/work-route.md) (the subnet of each network, the cancel of an apply and its step line; tasks H321, H322 and H323 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md), HOST-069 to HOST-071) by a reviewer separate from its writer, as item 5 of R-NEW-runtipi and CON-001 ask for a change of K10. It adds no requirement (PLN-010). |
+| Document | The read of the proposed version 0.13 of K10 [work-route.md](../../../contracts/work-route.md) (the subnet of each network, the cancel of an apply and its step line; tasks H321, H322 and H323 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md), HOST-069 to HOST-071) by a reviewer separate from its writer, as item 5 of R-918 and CON-001 ask for a change of K10. It adds no requirement (PLN-010). |
 | Version | 1 |
 | Date | 2026-12-20 |
 | Status | Review done. Verdict: accept after the listed changes (Section 6). The contract and the code are not changed. |

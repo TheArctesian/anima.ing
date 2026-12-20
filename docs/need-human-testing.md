@@ -14280,7 +14280,7 @@ application that holds this change. Use a test device. Never change a production
 ## HT-NEW-applycontrol — The subnet of a project, the cancel of an apply and its step line (H321, H322, H323)
 
 Status: Open. Tasks H321, H322 and H323 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-069,
-HOST-070 and HOST-071; K10 Sections 6.4.4, 6.4.5, 6.4.6 and 7, version 0.13 (proposed by R-NEW-runtipi, item 5); K1
+HOST-070 and HOST-071; K10 Sections 6.4.4, 6.4.5, 6.4.6 and 7, version 0.13 (proposed by R-918, item 5); K1
 `cancelApplicationApply`, `ApplicationApplyRequest.step`, `.queuedAt`, `.cancellable` and `.cancel`.
 
 What was built: the applications program gives each network of a project a `/26` subnet from `10.231.0.0/16` and
