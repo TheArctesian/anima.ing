@@ -45,7 +45,7 @@ commit that adds this record.
 
 ## 3. Answers to the re-read (2026-12-20)
 
-The re-read is Section 7 of [the review](h321-h323-k10-review.md). The code is in the commits `5f392ff41` (F18 and
+The re-read is Section 7 of [the review](h321-h323-k10-review.md). The code is in the commits `5f392ff41` and `b7088ab22` (F18 and
 F19: the hub, the migration and K2), `dc610c250` (F20: the daemon) and `35bb06864` (F21 and F22: the applications
 program); the text is in the commit that adds this section.
 
