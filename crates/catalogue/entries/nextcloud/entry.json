@@ -1,7 +1,7 @@
 {
   "id": "nextcloud",
   "name": "nextcloud",
-  "description": "nextcloud gives you access to all your files wherever you are.",
+  "description": "Your files, calendars and contacts on this machine, with sync apps for computers and phones and sharing by link. Its app store adds more, such as office documents and chat.",
   "version": "35.0.3-ls1",
   "author": "LinuxServer.io",
   "tags": [
@@ -12,7 +12,7 @@
   "compose_url": "compose.yaml",
   "env_url": "environment.example",
   "documentation_url": "https://github.com/linuxserver/docker-nextcloud",
-  "icon_url": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/nextcloud-icon.png",
+  "icon_url": null,
   "anima": {
     "revision": 1,
     "class": "application",
