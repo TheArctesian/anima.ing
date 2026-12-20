@@ -3,9 +3,9 @@
 | Item | Value |
 | --- | --- |
 | Document | The read of the proposed version 0.13 of K10 [work-route.md](../../../contracts/work-route.md) (the subnet of each network, the cancel of an apply and its step line; tasks H321, H322 and H323 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md), HOST-069 to HOST-071) by a reviewer separate from its writer, as item 5 of R-918 and CON-001 ask for a change of K10. It adds no requirement (PLN-010). |
-| Version | 1 |
+| Version | 2 (version 1, 2026-12-20: the first read; version 2: the re-read of the answers, Section 7) |
 | Date | 2026-12-20 |
-| Status | Review done. Verdict: accept after the listed changes (Section 6). The contract and the code are not changed. |
+| Status | Review done, and the answers re-read (Section 7). Verdict of the re-read: accept the K10 text after the listed changes; two important findings are in the migration and K2, not in K10. The contract and the code are not changed. |
 | Reviewed at | Branch `hosted/runtipi-apply` (PR #125) at `86510a052`, the commits `63159f27d` and `86510a052` on `origin/dev` |
 | Scope | The diff `origin/dev...HEAD`: the K10 text, the K1 fields and the mutation, the code of the applications program, the daemon, the hub, the `anima` command and the client that the text describes. No Docker command and no machine. Docker and Linux facts come from their source, with the URL of each (Section 3). |
 | Language | ASD-STE100 Simplified Technical English (STE) |
@@ -312,3 +312,96 @@ commit or in a later version.
 
 No finding goes to [security-findings.md](../../security-findings.md): none opens a way for an actor that the
 contract does not permit. The reviewer approved nothing and changed no contract and no code.
+
+## 7. Re-read (2026-12-20)
+
+The reviewer read the answers ([h321-h323-k10-review-answers.md](h321-h323-k10-review-answers.md)) and the diff
+`2f0144092..d4b5c4581`: the commits `eb37843ce`, `7e3ad63af`, `95d429339`, `cc899f5b6`, `3e33430bc` and
+`d4b5c4581`. The merge `b1d2f288e` of `origin/dev` changes none of the files of this review.
+
+### 7.1 The findings of version 1
+
+| Finding | State | Note |
+| --- | --- | --- |
+| F1 | Closed | The daemon starts as cancellable only an item with `applicationApplyCancelV1` (`crates/daemon/src/applications/apply.rs:66`), and an older hub gives no such item. The claim and the mark are in one transaction of the hub (`claiming.rs:28`, `hosting.rs:250`). |
+| F2 | Closed | `NOT_CANCELLABLE`, and `cancellable` reads the mark of the attempt (`store/hosting/cancel.rs:24`). A race remains: F20. |
+| F3 | Closed | The stop `cancel` goes only to a marked attempt, `operator` keeps Section 7, and a later stop replaces a `cancel` (`lifecycle.rs:279`). An older daemon never gets `cancel`: it sends no mark, so its attempts have none. Its storage: F18. |
+| F4 | Closed | A network that the engine has keeps the subnet that it has (`final_form/subnets.rs`, `existing`). One path back to the hazard: F22. |
+| F5 | Closed as text | Each table of `/proc/net/fib_trie` is read. The Mac and the readiness are now named limits, which the reviewer accepts. The log line `subnet=overlap` that takes the place of the readiness is wrong at each apply: F21. |
+| F6 to F15, F17 | Closed | As the answers say. F13 as text: accepted. |
+| F16 | Not taken; the reason holds | The client maps an unknown field to `UNSERVED` ("This hub is older than this application", `apps/client/src/lib/hub/error.ts:115`), which R-790 accepts. The hub checks a document before it runs it, so no install is queued in part. No rule asks `anima` to read again on an older hub. |
+
+### 7.2 New findings
+
+#### F18 (important): the stop `cancel` in `jobs.stop_reason` breaks ROL-034
+
+- **Finding.** Migration 2238 lets `jobs.jobs.stop_reason` hold `cancel`. The hub before it reads that column with
+  `read_word::<StopReason>`, which has no `cancel`, and each read of such a row fails with `Unreadable`. Thus the
+  previous hub cannot use the database while a cancel is open, against ROL-034 and the way back of ROL-070. 2238
+  is not in `NOT_COMPATIBLE`, as 1134 is for the same kind of change. The check `rol-034` of the gate `versions`
+  sees this only with such a row in its data.
+- **Evidence.** `crates/hub/migrations/2238_application_apply_cancel.sql`; `crates/hub/src/work/jobs/store/job_row.rs:123`
+  to `:127` and `store.rs:45`; `crates/hub/src/fleet/rollout/ledger.rs:7` to `:12`; ROL-034 and ROL-070 of
+  [daemon-and-hub-update-plan.md](../../plans/daemon-and-hub-update-plan.md).
+- **Change.** Keep the cancel out of `stop_reason`: for example a column `asked_at` in
+  `application_apply_cancel_offers`, from which the hub writes the stop `cancel` in its answer; `stop_reason` stays
+  null. Or name 2238 in `NOT_COMPATIBLE` and in the record of the release (ROL-036).
+
+#### F19 (important): migration 2238 has no row in K2, and its number is taken
+
+- **Finding.** `contracts/database.md` (K2) gives each migration of `jobs` outside its range 0980 to 0999 a row:
+  1130 to 1134, 2218, 2219 and 2224. 2238 has none, so it is in the range of Projects (2200 to 2299) with no
+  owner, against the rule of the ranges (CON-004). The branch `origin/feat/atlas-resolution` (claim
+  `d18-atlas-resolve`) already has `2238_map_reporting.sql`; the second branch to merge gets two migrations with one
+  version.
+- **Evidence.** `contracts/database.md`, "Rules" and the rows 1130 to 1134, 2218 to 2219 and 2224;
+  `git ls-tree origin/feat/atlas-resolution crates/hub/migrations/`.
+- **Change.** Move the migration to 1135, after the migrations of `jobs` for hosting (1130 to 1134) and before
+  `os_updates` (1140), and add its K2 row: the changed check of `stop_reason` (if F18 keeps it) and the table
+  `application_apply_cancel_offers`. Item 5 of R-918 permits this change of K2; name it in the commit.
+
+#### F20 (minor): a marked item can start plain, and the hub then takes a cancel that it cannot keep
+
+- **Finding.** The daemon probes the program at the claim and again at the start. When the second probe fails (the
+  program was replaced, or the probe timed out), a marked item starts plain. The daemon writes no step `start` for a
+  plain start, so during `up` the hub still gives `cancellable` true and takes the cancel, and the daemon drops it.
+  The project changes after the hub answered that it would not.
+- **Evidence.** `crates/daemon/src/applications/apply.rs:66`;
+  `crates/daemon/src/runtime/source_work/hosting/apply/cancel.rs:52` (`Plain` drops `cancel`); K10 line 841.
+- **Change.** For a marked item whose second probe fails, the daemon writes the step `start` before it sends the
+  plain start, so that the hub refuses with `PROJECT_STOPPED`; or it ends the item before the start with no
+  change. Write the rule in place of "else it sends the start of Section 6.4.1 and drops a stop `cancel`".
+
+#### F21 (minor): the note `subnet=overlap` is written for each network that exists
+
+- **Finding.** The table `Local` of `/proc/net/fib_trie` lists the address of the gateway of each bridge
+  (`/32 host LOCAL`) and its broadcast address (`/32 link BROADCAST`). For a network that exists with its recorded
+  `/26`, these blocks overlap it and are not equal to it, so `existing` notes `overlap` at each apply of each
+  installed project. The test of the trie has a `/32 host LOCAL`; the test of an existing network has no such block.
+  The note is the one signal that F5 keeps, and it then says nothing.
+- **Evidence.** `crates/anima-applications/src/final_form/subnets/routes.rs:10` to `:31` (only `THROW` is left out);
+  `final_form/subnets.rs:227`; `src/tests/subnets.rs:116` and `:211`.
+- **Change.** Leave out the routes `LOCAL`, `BROADCAST`, `MULTICAST` and `ANYCAST` in the parser (the program reads
+  the addresses from the interfaces), and add a test of an existing network with the entries of its bridge.
+
+#### F22 (minor): the remedy of an unreadable record brings back the hazard of F4
+
+- **Finding.** For an unreadable record, K10 tells the administrator to remove that application or its
+  `files/subnets.json`. With no record, each network of that application that exists with a subnet of the range
+  takes the branch `engine`: the final form gives no `ipam`. The network was made with that `ipam`, so its
+  configuration hash changes, and Compose 2.31 and later stop the project and make the network again (X3, X4).
+- **Evidence.** K10 lines 710 to 713; `final_form/subnets.rs:235` (`None => (None, vec![Note::Engine])`).
+- **Change.** A network that exists with one IPv4 subnet that is a `/26` of the range and no record gives that
+  subnet again and records it. Or name only the removal of the application as the remedy.
+
+### 7.3 The migration and K2
+
+Yes: 2238 needs a row in [database.md](../../../contracts/database.md), as 2218 and 2224 have, and a number that is
+free (F19). The row must name the table `application_apply_cancel_offers` and, if F18 keeps it, the change of the
+check of `stop_reason`.
+
+### 7.4 Verdict of the re-read
+
+Accept the K10 text after the changes of F20 and F22, which are two sentences of Sections 6.4.6 and 6.4.4. F18
+and F19 must change before the branch merges, in the migration and in K2, not in K10. F21 is a change of code only.
+The reviewer approved nothing and changed no contract and no code.
