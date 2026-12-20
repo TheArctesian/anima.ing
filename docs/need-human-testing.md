@@ -14280,7 +14280,7 @@ application that holds this change. Use a test device. Never change a production
 ## HT-NEW-applycontrol — The subnet of a project, the cancel of an apply and its step line (H321, H322, H323)
 
 Status: Open. Tasks H321, H322 and H323 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-069,
-HOST-070 and HOST-071; K10 Sections 6.4.4, 6.4.5, 6.4.6 and 7, version 0.13 (proposed by R-918, item 5); K1
+HOST-070 and HOST-071; K10 Sections 4, 6.4.4, 6.4.5, 6.4.6 and 7, version 0.13 (proposed by R-918, item 5); K1
 `cancelApplicationApply`, `ApplicationApplyRequest.step`, `.queuedAt`, `.cancellable` and `.cancel`.
 
 What was built: the applications program gives each network of a project a `/26` subnet from `10.231.0.0/16` and
@@ -14304,5 +14304,13 @@ hub and a test machine with hosting on, never the hub of production.
 6. Queue an apply of a small image that is on the machine, and run `anima containers cancel ID` when Hosting shows
    "Starting…" or "Checking health…". Expected: the command fails with "Not cancelled: the new version is already
    starting.", and the apply ends as usual.
-7. Queue an apply on a machine whose daemon is older than this change, and select Cancel while it pulls. Expected:
-   the apply stops as `stopJob` stops it, and its row does not say Cancelled.
+7. Queue an apply on a machine whose daemon is older than this change. While it pulls, Hosting shows no Cancel, and
+   `anima containers cancel ID` fails with "Not cancelled: the machine runs an Anima too old to cancel an apply it
+   holds." Expected: the apply goes on to its end.
+8. On a machine with this daemon and an older hub, queue an apply. Expected: it ends `done`; its log has no step
+   `start`.
+9. Install a project with an apply before this change (or remove `files/subnets.json` of an installed project), then
+   queue an update. Expected: each network keeps the subnet that it had, the containers of the project are not
+   stopped before the start, and the log of the program has `network=<name> subnet=engine`.
+10. On a machine with Tailscale and `--accept-routes`, with a subnet route of `10.231.0.0/24` approved, install a
+    project. Expected: no network of the project has a subnet in `10.231.0.0/24`.
