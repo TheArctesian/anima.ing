@@ -10040,7 +10040,7 @@ The items below are the reading of the session that records it. Thus:
 2. A value that the entry does not name, such as the password of a database, is never shown (OD-HOST-42 does not
    change).
 3. This ruling decides the behaviour; a change of a contract that task H288 needs still asks the operator (CON-001).
-## R-NEW-runtipi — The ideas of the review of Runtipi, built as ideas only
+## R-918 — The ideas of the review of Runtipi, built as ideas only
 
 Operator, 2026-12-20, first-hand in a coding session about the catalogue. The session had read the store and the
 platform of Runtipi (runtipi/runtipi@939168f, runtipi/runtipi-appstore@4124f25, both GPL-3.0) with five agents, had
