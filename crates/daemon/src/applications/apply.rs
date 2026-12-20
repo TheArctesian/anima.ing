@@ -3,7 +3,7 @@ use anima_applications_wire::{
     Command, Decision, MAX_COMPOSE_BYTES, MAX_ENVIRONMENT_BYTES, MAX_REPLY_BYTES, Reply,
 };
 use chrono::Utc;
-use daemon_core::wire::Reported;
+use daemon_core::wire::{Reported, StopReason};
 use serde_json::Value;
 use tokio::{io::AsyncWrite, net::UnixStream, time};
 
@@ -34,6 +34,8 @@ pub(crate) struct StagedApply {
     configured: bool,
     /// The program can cancel the apply (K10 Section 6.4.6, version 0.13).
     cancellable: bool,
+    /// The hub offered the item with the mark `applicationApplyCancelV1`.
+    marked: bool,
 }
 
 impl Client {
@@ -63,7 +65,8 @@ impl Client {
         }
         // K10 Section 6.4.6: only an item that the hub marked starts as cancellable, so an older
         // hub never gets the step `start`.
-        let cancellable = marked(item) && self.supports_cancel().await;
+        let is_marked = marked(item);
+        let cancellable = is_marked && self.supports_cancel().await;
         let (mut stream, reply, configured) = self
             .offer_configuration(item, true)
             .await
@@ -91,6 +94,7 @@ impl Client {
                 hub: self.hub.clone(),
                 configured,
                 cancellable,
+                marked: is_marked,
             }),
             other => Err(reason(other)),
         }
@@ -118,6 +122,7 @@ impl Client {
                 hub: self.hub.clone(),
                 configured,
                 cancellable: false,
+                marked: false,
             }),
             other => Err(reason(other)),
         }
@@ -138,6 +143,7 @@ impl Client {
                 hub: self.hub.clone(),
                 configured: false,
                 cancellable: false,
+                marked: false,
             }),
             Reply::Refused { cause } => Err(NotStaged::Refused(super::container_refusal(&cause))),
             other => Err(NotStaged::Failed(reason(other))),
@@ -154,8 +160,18 @@ impl StagedApply {
         self.cancellable
     }
 
+    /// The hub offered the item as cancellable, but the program starts it plain: its second
+    /// probe failed, so the hub may still take a cancel that the daemon cannot send.
+    pub(crate) const fn plain_though_marked(&self) -> bool {
+        self.marked && !self.cancellable
+    }
+
+    /// Send the start. A stop `cancel` that the daemon drops does not hold it (K10 Section 6.4.6).
     pub(crate) async fn start(mut self, ack: Reported) -> Result<UnixStream, Error> {
-        if ack.stop.is_some() || !self.hub.current().await || ack.lease.until <= Utc::now() {
+        let stopped = ack
+            .stop
+            .is_some_and(|order| order.reason != StopReason::Cancel);
+        if stopped || !self.hub.current().await || ack.lease.until <= Utc::now() {
             return Err(Error::NotAuthorized);
         }
         let decision = if self.cancellable {

@@ -159,9 +159,7 @@ async fn hub(
             "/work/v1/report",
             post(
                 |AxumState(hub): AxumState<Hub>, Json(body): Json<Value>| async move {
-                    let stop = (hub.fixture == ApplyFixture::StopInHealth
-                        && body["state"] == "finishing")
-                        .then(|| json!({"reason":"operator"}));
+                    let stop = compose::stop_of(hub.fixture, &body);
                     hub.events.send(body).unwrap();
                     Json(json!({"lease":{"until":until()},"stop":stop,"logEnd":0}))
                 },

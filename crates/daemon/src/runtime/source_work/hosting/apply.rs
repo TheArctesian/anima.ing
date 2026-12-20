@@ -12,7 +12,7 @@ use anima_applications_wire::Health;
 use anima_applications_wire::configuration::Projection;
 use chrono::Utc;
 use daemon_core::wire::{
-    ApplicationApply, COMPOSE_FILE, ENVIRONMENT_FILE, Held, StopReason, WorkState,
+    ApplicationApply, COMPOSE_FILE, ENVIRONMENT_FILE, Held, Reported, StopReason, WorkState,
 };
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
@@ -157,8 +157,7 @@ async fn started(
     if !write(state, |journal| journal.fence(held)) {
         return Err(End::Lost);
     }
-    lease.step("pull_and_start");
-    let ack = lease.confirm(WorkState::Running).await?;
+    let ack = confirm_start(lease, &prepared).await?;
     let (configured, cancellable) = (prepared.configured(), prepared.cancellable());
     let stream = time::timeout_at(lease.end(), prepared.start(ack))
         .await
@@ -170,6 +169,24 @@ async fn started(
         End::WentBack(..) | End::WentBackConfigured(..) if !back => Err(End::Failed("orphan")),
         end => Ok(end),
     }
+}
+
+/// Report the step `pull_and_start` before the start. For an item that the hub offered as
+/// cancellable and that starts plain, report the step `start` too, so that the hub refuses a
+/// cancel; the daemon drops a cancel that the hub took before it read that step (K10 Section
+/// 6.4.6).
+async fn confirm_start(
+    lease: &mut Lease<'_>,
+    prepared: &applications::StagedApply,
+) -> Result<Reported, End> {
+    lease.step("pull_and_start");
+    let ack = lease.confirm(WorkState::Running).await?;
+    if !prepared.plain_though_marked() {
+        return Ok(ack);
+    }
+    lease.cancel.started(false);
+    lease.step("start");
+    lease.confirm(WorkState::Running).await
 }
 
 async fn fetch(

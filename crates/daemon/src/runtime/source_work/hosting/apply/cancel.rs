@@ -12,8 +12,8 @@ pub(super) enum Cancel {
     Off,
     /// The daemon has not sent the start, so the program has started nothing.
     BeforeStart,
-    /// Started for a program that knows no cancel, or for an item with no mark: a stop
-    /// `cancel` is dropped, each other stop is the stop of Section 7.
+    /// Started, or about to start, for a program that knows no cancel, or for an item with no
+    /// mark: a stop `cancel` is dropped, each other stop is the stop of Section 7.
     Plain,
     /// Started as `start_cancellable_v1`, and no cancel was asked.
     Open,

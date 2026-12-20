@@ -16,6 +16,25 @@ pub(super) enum ApplyFixture {
     StopInHealth,
     /// A program of version 0.13 that can cancel, and an item with no mark of an older hub.
     CancellingOwner,
+    /// An item that the hub marked, and a program that does not answer the second probe (it was
+    /// replaced): the hub took a cancel before it read the step `start`.
+    ReplacedOwner,
+}
+
+/// The stop that the hub answers to `report`.
+pub(super) fn stop_of(fixture: ApplyFixture, report: &Value) -> Option<Value> {
+    let log = report["log"]["text"].as_str().unwrap_or_default();
+    match fixture {
+        ApplyFixture::StopInHealth if report["state"] == "finishing" => {
+            Some(json!({"reason":"operator"}))
+        }
+        ApplyFixture::ReplacedOwner
+            if report["state"] != "preparing" && !log.contains("step=pull_and_start") =>
+        {
+            Some(json!({"reason":"cancel"}))
+        }
+        _ => None,
+    }
 }
 
 pub(super) const COMPOSE: &str = "services:\n  web:\n    image: example/web:1\n";
@@ -120,6 +139,32 @@ async fn host_070_an_apply_with_no_mark_starts_plain_and_writes_no_step_start() 
 
 #[tokio::test]
 #[ignore = "requires a root-owned disposable Linux container with no applications socket"]
+async fn host_070_a_marked_apply_that_starts_plain_writes_the_step_start_first() {
+    let (events, applications, _) = exchange(ApplyFixture::ReplacedOwner).await;
+    assert_eq!(applications, 1, "the program got the plain start");
+    let step = |code: &str| {
+        events
+            .iter()
+            .position(|event| {
+                event["log"]["text"]
+                    .as_str()
+                    .is_some_and(|text| text.contains(&format!("step={code}\n")))
+            })
+            .unwrap()
+    };
+    assert!(
+        step("pull_and_start") < step("start"),
+        "the step start is in a later report, so a cancel before it still cancels"
+    );
+    assert_eq!(
+        events.last().unwrap()["state"],
+        "done",
+        "the cancel is dropped"
+    );
+}
+
+#[tokio::test]
+#[ignore = "requires a root-owned disposable Linux container with no applications socket"]
 async fn an_unconfirmed_owner_result_reaches_the_hub_as_orphan() {
     let (events, applications, _) = exchange(ApplyFixture::UnconfirmedVersion).await;
     assert_eq!(applications, 1);
@@ -161,6 +206,9 @@ async fn exchange(fixture: ApplyFixture) -> (Vec<Value>, usize, bool) {
     let mut item = requested_apply();
     if fixture == ApplyFixture::OlderConfigurationOwner {
         item["applicationConfigurationV1"] = json!(true);
+    }
+    if fixture == ApplyFixture::ReplacedOwner {
+        item["applicationApplyCancelV1"] = json!(true);
     }
     let (target, mut events) = hub(&home, (device, &origin), item, fixture).await;
     let mut hosting = Hosting::open(&home, &target).await.unwrap();
