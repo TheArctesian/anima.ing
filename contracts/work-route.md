@@ -604,14 +604,20 @@ authority and requires the settings file and pairing record to be absent.
   by the mount identifier of the opened folder (`statx` with `STATX_MNT_ID`), which is the first
   field of one line of `/proc/self/mountinfo`. From that line it records the mount point, the type
   of the file system and the field `root`. It also records the identity of the file system:
-  - for `ext4`, `xfs` and `btrfs`, the UUID of the file system, which it reads from the superblock of
-    the source device of the mount, as `blkid` does;
-  - for `zfs`, the name of the dataset (the source of the mount);
+  - for `xfs`, the UUID that `XFS_IOC_FSGEOMETRY` gives on the opened folder;
+  - for `btrfs`, the UUID that `BTRFS_IOC_FS_INFO` gives on the opened folder;
+  - for `ext4`, the UUID in the superblock of the device that the field `major:minor` of the line of
+    `mountinfo` names (not the source field, which can be `/dev/root`);
+  - for `zfs`, the name of the dataset (the source of the mount) and its property `guid`, because a
+    different pool can have a dataset of the same name;
   - for a network file system of the media place, the source of the mount (the server and the
     export, or the share).
 
   It records no device number and no `f_fsid` of `statfs`: XFS gives `f_fsid` from the device
-  number, which can change at a boot.
+  number, which can change at a boot. The program reads the identity again at each item that names
+  the place, and when the mount identifier of the place changes. For the answer about the places
+  between two items (Section 4), it can use its last read for the same mount identifier. Task H327 c
+  verifies each of these reads on a real machine.
 - The writer refuses a place that breaks a rule below. The applications program applies each rule
   each time it reads the settings file, and again for each answer about the places to the daemon
   (Section 4), so that a disk that goes away is `missing` at the next claim.
@@ -633,15 +639,17 @@ authority and requires the settings file and pairing record to be absent.
   8. The mount of the opened real path, found by its mount identifier, has the recorded mount point,
      type, field `root` and identity. Thus a place that was recorded on a file system that is not the
      root file system breaks this rule when the root file system holds its path.
-  9. The engine is a system engine on Linux 5.8 or later (Section 6.4.1). A place on an engine of a
-     user is refused.
+  9. The engine is a system engine on Linux (Section 6.4.1), and `statx` of the opened place sets
+     `STATX_MNT_ID` in `stx_mask` (Linux 5.8 and later have it). A place on an engine of a user is
+     refused.
   10. SELinux is not enforcing on the host: the file `/sys/fs/selinux/enforce` is absent or holds
       `0`. The writer says: "Storage places do not work with SELinux enforcing in this version."
   11. The type of the file system is `ext4`, `xfs`, `btrfs` or `zfs`. Each of these keeps a Unix
       owner and mode for each file, and an inode number that does not change at a mount. The writer
       refuses each other type and says: "A storage place must be on ext4, XFS, Btrfs or ZFS." For
       example, FAT and exFAT keep no owner on the disk and give new inode numbers at each mount. The
-      media place can also be on NFS or SMB (OD-HOST-132 B), in the cases below.
+      media place can also be on NFS or SMB (OD-HOST-132 B), in the cases below. A pool of FUSE, for
+      example `fuse.mergerfs`, is not a storage place and not a media place in this version.
 - The program applies rules 1 to 8 again after `up --no-start`, and before each item that names the
   place (Section 6.4.6). A place that breaks one gives `place_missing`.
 - The writer refuses `--not-storage-place` and `--not-media-place` while a record of the applications
@@ -679,7 +687,9 @@ authority and requires the settings file and pairing record to be absent.
     owner and the mode of `data` cannot be set. The writer then says: "A media place on SMB needs a
     mount with the POSIX extensions."
 
-  The writer refuses each other network type. Task H327 c tries NFS with and without `root_squash`,
+  The writer also gives the sentence of its type when an open or a set in a network media place is
+  refused with `EACCES` or `EPERM`, also when `data` and its layout exist and it sets nothing. The
+  writer refuses each other network type. Task H327 c tries NFS with and without `root_squash`,
   and SMB with and without the POSIX extensions (test D6 of the design). Until D6 passes, the writer
   refuses a media place on a network file system.
 - The program checks `data` as a folder with no link that it opens from the checked named folder. It
@@ -782,7 +792,8 @@ the places that the member `storage` of the item gives (Section 6.4.6):
   `type: none` with `o: bind` is not in the documentation of Docker. Task H327 c tries each fact on
   a real engine, and again for each new major version of the engine. Until each passes on the
   supported machine profile, the applications program refuses each item that names a place with
-  `not_at_machine`.
+  `not_at_machine`. It also refuses with `not_at_machine` an item that names a place on an engine
+  whose major version is not in the list of the versions that passed D1, D3, D4 and D5.
 
 No file of the machine other than the two files of the item is opened for this.
 
@@ -874,7 +885,10 @@ the user that it runs as can reach. Each application has one folder, named by it
   only when the three kept files have the SHA-256 that `copies.json` names. Else
   `application_back` with `data` true is refused with `nothing_kept`, and the next copy deletes it.
   An application with no `copies.json`, which each application has before this version, keeps its
-  kept version in `files/` with no copy, as before.
+  kept version in `files/` with no copy, as before. A `copies.json` of version 0.6 names no
+  generation and no SHA-256, so its copy is not of the kept version: `application_back` with `data`
+  true is refused with `nothing_kept`, and the next copy deletes it and each folder that it names, as
+  the next copy of version 0.6 does.
 - The deletion of the copy that the point above asks for deletes the folders of each generation: in
   `copies/`, with `copies.json`, and in `<place>/<application>/copies/` of each storage place of the
   application. It never deletes `<place>/<application>/copies/` itself, which only
@@ -902,9 +916,10 @@ the user that it runs as can reach. Each application has one folder, named by it
   - It goes from opened folders with `openat` and `unlinkat`. It follows no link, and removes a link as
     a link.
   - It does not enter a folder whose mount identifier (`statx` with `STATX_MNT_ID`) is not the one of
-    `<place>/<application>`. Thus it does not enter a bind mount below that folder, also a bind mount
-    of a folder of the same file system, and it does enter a subvolume of Btrfs, which is in the same
-    mount.
+    `<place>/<application>`, or, for `copies/` of the folder of the application, the one of the
+    folder of the application. Thus it does not enter a bind mount below that folder, also a bind
+    mount of a folder of the same file system, and it does enter a subvolume of Btrfs, which is in the
+    same mount.
   - It deletes a recorded folder only when its inode is the recorded one. A recorded folder that has
     no recorded inode, because a stop of the machine came between its creation and its record, is
     checked by rule 8 of its place only.
@@ -994,9 +1009,10 @@ the user that it runs as can reach. Each application has one folder, named by it
       removes the containers of the project and each volume of the project in a storage place whose
       definition is the one that it wrote; it deletes each folder that `storage.json` names, with the
       walk of a place (Section 6.4.5); then it deletes `storage.json`. It removes no volume that it did
-      not make. When an item finds `storage.json` with the state `first` (a stop of the machine cut
-      the first apply), the program cleans it before it does the item. Thus a first apply that failed
-      leaves no folder in a place, unless the walk kept one.
+      not make. A record that stays with the state `first` is a first apply that a stop of the
+      machine or of the program cut. The program cleans each such record when it starts, before it
+      answers the daemon, when no item runs; and an item that finds one cleans it before it does the
+      item. Thus a first apply that failed leaves no folder in a place, unless the walk kept one.
     - After the state `done`, a failure keeps the folders and `storage.json`, as it keeps each volume:
       the application is installed.
     - An apply after `application_remove` with `volumes` false is not a first apply. `storage.json`
@@ -1040,7 +1056,8 @@ the user that it runs as can reach. Each application has one folder, named by it
     `hosted/runtipi-apply` proposes), an item that names a place keeps these rules:
     - The point of the cancel is the first step that changes the project: the stop of the project,
       or `up --no-start` when no project runs. The program sends `starting` directly before that
-      step, after the check of the disk and the count. The check of the places after
+      step, after the check of the disk and the count and, on Anima OS, after the admission of the
+      maintenance lock, as version 0.13 says. The check of the places after
       `up --no-start` is a check after that point: when it fails, the item ends `failed`, as each
       failure after `starting` does.
     - A cancel before that point also ends the count of the bytes, as it ends the pull: the program
@@ -1180,6 +1197,14 @@ Brings to its files a Compose project that Anima did not install and that the ow
     different mount, or a recorded folder with a different inode), `storage.json` stays and names
     only the places of the kept folders, and the result counts the kept folders in `removed`
     (Section 7). A later `application_remove` with `volumes` true tries again.
+  - The hub keeps an application with places bound to the machine, with its places, after each end
+    that can leave `storage.json` at the machine: a removal with `volumes` false; a removal with `volumes`
+    true whose `removed.keptFolders` is above 0; and a `catalogue_override_apply` with places that
+    fails. For such an application, K1 `queueApplicationRemove` with `volumes` true stays permitted.
+    Thus the administrator removes a place that such an application still names in this way: mount
+    the disk again, or remove the mount below `<place>/<application>`, then ask a removal with
+    `volumes` true. When it keeps no folder, the program deletes `storage.json`, the hub drops the
+    places of the application, and the writer accepts `--not-storage-place` for the place.
   - `volumes` false keeps the folders in the places and `storage.json`, as it keeps each volume. It
     deletes `files/`, and with it the kept version: no environment file of the application stays on
     the machine. `copies/` and the places then hold copies of the data only.
@@ -1797,8 +1822,10 @@ holds two forms of line and no other; the hub refuses each other line with `MALF
   `place:<name>`, and the real path of the folder of the media place becomes `place:media`, as the
   values of the environment file become `[hidden]`. Thus a line names `place:hdd/<application>/volumes/<volume>`,
   never the path above the place. The program replaces a path only where it is a whole part of the
-  text: the character after it is `/`, or is not a letter, a digit, `-`, `_` or `.`, or the text ends.
-  It replaces the longest recorded path first. Thus `/mnt/hdd` does not change `/mnt/hdd2`.
+  text: the character before it is not a letter, a digit, `-`, `_`, `.` or `/`, or the text starts
+  there; and the character after it is `/`, or is not a letter, a digit, `-`, `_` or `.`, or the text
+  ends. It replaces the longest recorded path first. Thus `/mnt/hdd` does not change `/mnt/hdd2` or
+  `/srv/mnt/hdd`.
 
 The removal is a best effort, as for each log of this section: a value in a different form (encoded, split, or
 shorter than 4 characters) is not found. Only a person token reads the log of an `application_apply`: the field

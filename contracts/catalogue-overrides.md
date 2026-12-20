@@ -343,18 +343,20 @@ text (task H250).
   resource, the worker repeats the checks of the probe. It then follows the steps of the proof above
   and the rules of K10 Section 6.4.6, and records the places in `storage.json`. A first apply that
   fails before its start leaves no folder in a place (K10 Section 6.4.6): these are the confirmed
-  attempt-owned resources of version 1 that the worker cleans.
+  attempt-owned resources of version 1 that the worker cleans. A `catalogue_override_apply` with
+  places that fails leaves the application bound to the machine with its places (K10 Section
+  6.4.8), so that K1 `queueApplicationRemove` with `volumes` true can clear what the attempt left.
 - The worker reports the K10 cause `place_missing` with the fixed code `storage_place_missing`, and
   `name_taken` of a place (its folder exists, or a volume of the name was there before) with the
   fixed code `storage_name_taken`. Each other cause keeps its code of version 1.
-- The hub maps each of these four codes to the K1 value of the same name in capital letters
+- The hub maps each of these three codes to the K1 value of the same name in capital letters
   (`STORAGE_PLACE_MISSING`, `STORAGE_FOLDER_EXISTS`, `STORAGE_NAME_TAKEN`), and each other code as in
   version 1.
 - The hub records the places with the receipt. Each later `application_apply` of that application
   carries them (K10 Section 6.4.6). "No fallback to `application_apply`" stays: the first places come
   only from `catalogue_override_apply`.
-- K2 records the places with the receipt and in the device revision of the request. No new table is
-  needed.
+- K2 records the places with the receipt. The canonical JSON of the plan binds their names and
+  states (above). No new table is needed.
 
 ### Who can choose a place
 
