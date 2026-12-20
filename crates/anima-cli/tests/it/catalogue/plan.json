@@ -11,6 +11,7 @@
   "machine": {
     "id": "cafecafe-0000-4000-8000-000000000001",
     "name": "Atlas",
+    "os": "LINUX",
     "status": "DOWN",
     "metricsStale": true,
     "work": null,
@@ -19,10 +20,17 @@
   "refused": {
     "id": "cafecafe-0000-4000-8000-000000000002",
     "name": "Birch",
+    "os": "LINUX",
     "status": "UP",
     "metricsStale": false,
     "work": null,
     "ssh": {"enabled": true, "credentialStored": true, "hostKey": {"algorithm": "ssh-ed25519"}}
+  },
+  "form": {
+    "file": "compose.cuda.yaml",
+    "backend": "cuda",
+    "code": "CUDA",
+    "reason": "the GPU form for CUDA: the machine gives a graphics processor of NVIDIA"
   },
   "containers": [
     {"name": "reader", "ports": ["[::]:8080-8082->80-82/tcp", "0.0.0.0:8080-8082->80-82/tcp", "53/udp"]},

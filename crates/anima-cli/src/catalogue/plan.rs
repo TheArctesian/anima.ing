@@ -36,6 +36,17 @@ struct CataloguePlanRecipe;
 )]
 struct CataloguePlanInventory;
 
+/// Read apart from the recipe, so that a hub from before task H281 refuses only this one.
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/catalogue/plan_form.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+struct CataloguePlanForm;
+
+use catalogue_plan_form::CataloguePlanFormCatalogueEntryInstallForm as InstallForm;
 use catalogue_plan_recipe::CataloguePlanRecipeCatalogueEntryInstall;
 
 const SCOPE: &str = "Observed recipe and Docker ports only. Host sockets, available storage, binding paths and machine policy are unchecked. Install is a separate request.";
@@ -91,6 +102,8 @@ pub(crate) struct Plan {
     monitored_status: String,
     machine_record_read_at: String,
     compose_advertisement: Observation<bool>,
+    /// The Compose file that an install on the machine takes now, and why (task H281).
+    install_form: Observation<InstallForm>,
     published_port_overlap: Observation<PortOverlap>,
     scope: &'static str,
 }
@@ -161,6 +174,26 @@ struct Overlap {
     container: String,
 }
 
+/// H224: whether `anima hosting setup` gives H69 guidance of this machine for an observation. An
+/// SSH block and an `UNAVAILABLE` or `CONFLICT` Docker read (H176, Section 4.4) have a step. A
+/// missing Compose advertisement has guidance (a step, the H227 limit or both), also for an offline
+/// machine. A refused credential, the recipe, the Docker row of an offline machine and the ports in
+/// use have none. `anima hosting setup` itself names the connection check for each failed Docker
+/// read, a wider rule than this one of H176.
+fn setup_has_a_step(ports: &Observation<PortOverlap>, advertised: &Observation<bool>) -> bool {
+    matches!(
+        ports,
+        Observation::Unknown {
+            code: "SSH_DISABLED"
+                | "SSH_CREDENTIAL_MISSING"
+                | "SSH_HOST_KEY_NOT_ACCEPTED"
+                | "UNAVAILABLE"
+                | "CONFLICT",
+            ..
+        }
+    ) || matches!(advertised, Observation::Observed { value: false, .. })
+}
+
 fn now() -> String {
     Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true)
 }
@@ -187,9 +220,10 @@ pub(crate) async fn read(hub: &Hub, entry: &str, device: &str) -> Result<Plan, F
     let requirements = Requirements::read(&recipe.compose_file);
     let (device, ssh) = read_device(hub, device).await?;
     let machine_record_read_at = now();
-    let (ports, advertisement) = tokio::join!(
+    let (ports, advertisement, form) = tokio::join!(
         docker(hub, &device.id, &ssh, requirements.as_ref()),
         advertised(hub, &device.id),
+        install_form(hub, &recipe.id, &device.id),
     );
     Ok(Plan {
         entry_id: recipe.id,
@@ -205,9 +239,24 @@ pub(crate) async fn read(hub: &Hub, entry: &str, device: &str) -> Result<Plan, F
         monitored_status: enum_name(&device.status),
         machine_record_read_at,
         compose_advertisement: advertisement,
+        install_form: form,
         published_port_overlap: ports,
         scope: SCOPE,
     })
+}
+
+async fn install_form(hub: &Hub, entry: &str, device: &str) -> Observation<InstallForm> {
+    let variables = catalogue_plan_form::Variables {
+        id: entry.to_owned(),
+        device_id: device.to_owned(),
+    };
+    match hub.run::<CataloguePlanForm>(variables).await {
+        Ok(data) => data.catalogue_entry.map_or_else(
+            || Observation::failed("NOT_FOUND"),
+            |found| Observation::observed(found.install_form),
+        ),
+        Err(error) => Observation::failed(error.code().as_str()),
+    }
 }
 
 async fn advertised(hub: &Hub, id: &str) -> Observation<bool> {

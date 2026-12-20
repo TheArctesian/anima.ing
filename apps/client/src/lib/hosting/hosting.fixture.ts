@@ -11,7 +11,7 @@ const reading = (cpuPercent: number, memoryPercent: number, diskPercent: number)
 
 /** HSE-017: pop-os and nas have readings through the daemon; mini, down, has none. */
 export const MACHINES: readonly Machine[] = [
-  { id: 'm-pop', name: 'pop-os', state: 'UP', metricsSource: 'DAEMON', metricsStale: false, readings: reading(12, 40, 91) },
+  { id: 'm-pop', name: 'pop-os', os: 'LINUX', state: 'UP', metricsSource: 'DAEMON', metricsStale: false, readings: reading(12, 40, 91) },
   { id: 'm-nas', name: 'nas', state: 'UP', metricsSource: 'DAEMON', metricsStale: true, readings: reading(3, 22, 55) },
   { id: 'm-mini', name: 'mini', state: 'DOWN', metricsSource: 'DAEMON', metricsStale: true, readings: null },
 ];
@@ -39,7 +39,7 @@ export const VOLUMES: Readonly<Record<string, ContainerVolume[]>> = {
 export const DEVICE: Machine = { id: 'device-1', name: 'nas', state: 'UP' };
 
 /** H176: pop-os, Up with saved SSH setup, whose work switches are `work`. */
-export const popWithWork = (work: Machine['work']): Machine => ({ id: 'm-pop', name: 'pop-os', state: 'UP', setup: { enabled: true, credentialStored: true, acceptedHostKey: true }, work });
+export const popWithWork = (work: Machine['work']): Machine => ({ id: 'm-pop', name: 'pop-os', os: 'LINUX', state: 'UP', setup: { enabled: true, credentialStored: true, acceptedHostKey: true }, work });
 
 const actions = {
   queue: () => Promise.resolve(ok({ id: 'action-1', state: 'queued', reason: null })),

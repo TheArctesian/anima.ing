@@ -156,37 +156,50 @@ pub(super) fn table(report: &Comparison) -> Table {
         table.pair("Network access", "Required · machine setting unchecked");
     }
     for row in &report.machines {
-        table.pair("Machine", row.machine_id.as_str());
-        table.pair(
-            "Monitor",
-            row.record.show(|r| {
-                format!(
-                    "{} · {}{}",
-                    r.name,
-                    r.monitored_status,
-                    if r.metrics_stale {
-                        " · stale metrics"
-                    } else {
-                        ""
-                    }
-                )
-            }),
-        );
-        table.pair("Port fit", row.port_fit);
-        table.pair(
-            "Docker",
-            row.published_port_overlap.show(text::port_summary),
-        );
-        table.pair(
-            "Compose",
-            row.compose_advertisement.show(|v| {
-                if *v {
-                    "Advertised".into()
-                } else {
-                    "No recent advertisement".into()
-                }
-            }),
-        );
+        machine_rows(&mut table, row);
     }
     table
+}
+
+/// The rows of one compared machine. H224: the setup pointer needs a machine record that was read.
+fn machine_rows(table: &mut Table, row: &Target) {
+    table.pair("Machine", row.machine_id.as_str());
+    table.pair(
+        "Monitor",
+        row.record.show(|r| {
+            format!(
+                "{} · {}{}",
+                r.name,
+                r.monitored_status,
+                if r.metrics_stale {
+                    " · stale metrics"
+                } else {
+                    ""
+                }
+            )
+        }),
+    );
+    table.pair("Port fit", row.port_fit);
+    table.pair(
+        "Docker",
+        row.published_port_overlap.show(text::port_summary),
+    );
+    table.pair(
+        "Compose",
+        row.compose_advertisement.show(|v| {
+            if *v {
+                "Advertised".into()
+            } else {
+                "No recent advertisement".into()
+            }
+        }),
+    );
+    if matches!(row.record, Observation::Observed { .. }) {
+        text::setup_pointer(
+            table,
+            &row.machine_id,
+            &row.published_port_overlap,
+            &row.compose_advertisement,
+        );
+    }
 }

@@ -215,6 +215,24 @@ it('MW-005, DEV-006: a status change reads expectedOfflineUntil again, so a devi
   expect(document.querySelector('article')?.querySelector('.pill')?.textContent.trim()).toBe('Expected offline');
 });
 
+const UNSERVED = { code: 'unserved', message: 'This hub is older than this application. Update the hub to use this.' } as const;
+
+it('R-790: a hub older than this client lists the devices, and a status change shows no Expected offline and no notice', async () => {
+  const devices = [device('a'), device('b')];
+  await show(devices, CARDS, { Devices: UNSERVED, DevicesOnOlderHub: devicesAnswer(devices), ExpectedOfflineOf: UNSERVED });
+  // One more round: the list arrives on the second request.
+  await settle();
+  expect(document.body.textContent).not.toContain('Devices did not load');
+  expect(document.querySelectorAll('article')).toHaveLength(2);
+  fake.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: 'a', status: 'DOWN', at: 'now' } });
+  await settle();
+  await settle();
+  const pills = [...document.querySelectorAll('.pill')].map((pill) => pill.textContent.trim());
+  expect(pills).toContain('Down');
+  expect(pills).not.toContain('Expected offline');
+  expect(document.body.textContent).not.toContain(UNSERVED.message);
+});
+
 it('MW-005: a device that pushes again is not Expected offline after its next status change', async () => {
   const until = new Date(Date.now() + 10 * 60_000).toISOString();
   await show([device('a', { status: 'DOWN', expectedOfflineUntil: until })], CARDS, { ExpectedOfflineOf: { device: { expectedOfflineUntil: null } } });

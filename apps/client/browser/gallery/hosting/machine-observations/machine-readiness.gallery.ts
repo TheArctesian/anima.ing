@@ -22,8 +22,8 @@ const modes: readonly Mode[] = [
 const machines = scenario.machines.map(({ device }) => ({ ...device, readings: device.name === 'atlas'
   ? { at: scenario.receivedAt, cpuPercent: 34, memoryPercent: 61, diskPercent: 48, vramPercent: null, vramGpu: null } : null }));
 const targets = scenario.machines.filter((machine) => machine.composeAdvertisement).map(({ device }) => ({ id: device.id, name: device.name }));
-const capabilities = scenario.machines.filter((machine) => machine.tools !== null).map(({ device, tools }) => ({
-  device: { id: device.id }, foundAt: scenario.receivedAt, tools,
+const capabilities = scenario.machines.filter((machine) => machine.tools !== null).map(({ device, inventoryOs, tools }) => ({
+  device: { id: device.id }, foundAt: scenario.receivedAt, os: inventoryOs, tools,
 }));
 
 function data(value: object): object { return { data: value }; }
@@ -84,9 +84,9 @@ async function attach(page: Page, fleet = machines): Promise<string[]> {
         return;
       case 'HostingMachines': {
         // The sidebar asks only for ordinary inventory. Setup fields require the separate diagnostic selection.
-        const edges = fleet.map(({ id, name, status, metricsSource, metricsStale, readings, work, ssh }) => {
+        const edges = fleet.map(({ id, name, status, os, metricsSource, metricsStale, readings, work, ssh }) => {
           const setup = request.variables?.diagnose === true ? { work, ssh } : { ssh: { enabled: ssh.enabled } };
-          return { node: { id, name, status, os: 'LINUX', host: `${name}.example.invalid`, metricsSource, metricsStale, readings, ...setup } };
+          return { node: { id, name, status, os, host: `${name}.example.invalid`, metricsSource, metricsStale, readings, ...setup } };
         });
         await route.fulfill({ json: data({ devices: { edges, pageInfo: { hasNextPage: false, endCursor: null } } }) });
         return;
@@ -140,10 +140,11 @@ for (const mode of modes) {
     const reads = await attach(page);
     await page.goto(`${HUB_ORIGIN}/hosting/machines`);
     const fleet = page.locator('dl[aria-label="Hosting readiness"]');
-    await expect(fleet.locator('dd')).toHaveText(['6 of 6', '2', '2']);
+    await expect(fleet.locator('dd')).toHaveText(['7 of 7', '2', '3']);
     const machine = scenario.machines.find(({ device }) => device.name === 'elm');
     if (machine === undefined) throw new Error('The synthetic scene needs elm.');
-    expect(reads.toSorted()).toEqual(machines.filter((device) => device.ssh.enabled && device.ssh.credentialStored).map((device) => device.id).toSorted());
+    // H226: gum has a credential and no accepted host key, so its Docker is not read either.
+    expect(reads.toSorted()).toEqual(machines.filter(({ ssh }) => ssh.enabled && ssh.credentialStored && ssh.hostKey !== null).map((device) => device.id).toSorted());
     mkdirSync(FOLDER, { recursive: true });
     await page.evaluate(() => document.fonts.ready);
     const atlas = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'atlas', exact: true }) });

@@ -7,6 +7,12 @@ import type {
   SitesQuery,
 } from '$lib/hub/generated/graphql';
 
+/**
+ * R-790: a nightly client often talks to a stable hub, and a hub rejects a whole request that asks for one member it
+ * does not know. So each document of the devices that asks for a newer member has a twin, `…OnOlderHub`, that does
+ * not (here and in `./detail/api`); the client sends the twin when the hub answers that a member is unknown
+ * (`./client.ts`).
+ */
 export const Devices = graphql(`
   query Devices($filter: DeviceFilter, $sort: DeviceSort, $first: Int, $after: String) {
     devices(filter: $filter, sort: $sort, first: $first, after: $after) {
@@ -17,60 +23,84 @@ export const Devices = graphql(`
       }
       edges {
         node {
-          id
-          site { id name }
-          name
-          host
-          ip
-          kind
-          tags
-          maintenance
-          status
+          ...CardDeviceFields
           expectedOfflineUntil
-          uptime(window: DAY)
-          os
-          distribution
-          macAddress
-          metricsSource
-          readings {
-            ...CardReadings
-          }
-          batteries {
-            name
-            state
-          }
-          accessWarnings
-          webInterfaces {
-            ...WebInterfaceFields
-          }
-          rdp {
-            enabled
-          }
-          vnc {
-            enabled
-            username
-          }
-          ssh {
-            enabled
-            hostKey {
-              fingerprintSha256
-            }
-          }
-          checks {
-            id
-            name
+        }
+      }
+    }
+  }
+`);
+
+export const DevicesOnOlderHub = graphql(`
+  query DevicesOnOlderHub($filter: DeviceFilter, $sort: DeviceSort, $first: Int, $after: String) {
+    devices(filter: $filter, sort: $sort, first: $first, after: $after) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      edges {
+        node {
+          ...CardDeviceFields
+        }
+      }
+    }
+  }
+`);
+
+// The fragment is only read by codegen, which inlines it into the documents that spread it.
+void graphql(`
+  fragment CardDeviceFields on Device {
+    id
+    site { id name }
+    name
+    host
+    ip
+    kind
+    tags
+    maintenance
+    status
+    uptime(window: DAY)
+    os
+    distribution
+    macAddress
+    metricsSource
+    readings {
+      ...CardReadings
+    }
+    batteries {
+      name
+      state
+    }
+    accessWarnings
+    webInterfaces {
+      ...WebInterfaceFields
+    }
+    rdp {
+      enabled
+    }
+    vnc {
+      enabled
+      username
+    }
+    ssh {
+      enabled
+      hostKey {
+        fingerprintSha256
+      }
+    }
+    checks {
+      id
+      name
+      status
+      paused
+      heartbeats(first: 50) {
+        edges {
+          node {
+            at
             status
-            paused
-            heartbeats(first: 50) {
-              edges {
-                node {
-                  at
-                  status
-                  responseTimeMs
-                  message
-                }
-              }
-            }
+            responseTimeMs
+            message
           }
         }
       }
@@ -105,103 +135,6 @@ export const CardReadingsAdded = graphql(`
   }
 `);
 
-// The fragment is only read by codegen, which inlines it into the documents that spread it.
-void graphql(`
-  fragment DeviceDetailFields on Device {
-    id
-    name
-    host
-    ip
-    kind
-    os
-    distribution
-    tags
-    maintenance
-    status
-    expectedOfflineUntil
-    site {
-      id
-      name
-    }
-    ssh {
-      enabled
-      port
-      username
-      auth
-      credentialStored
-      hostKey {
-        algorithm
-        fingerprintSha256
-        firstSeenAt
-      }
-    }
-    macAddress
-    macAddressSource
-    metricsSource
-    metricsStale
-    daemonVersion
-    daemonBuild {
-      versionKnown
-      commit
-      architecture
-      updater
-    }
-    daemonNeed
-    update {
-      state
-    }
-    sessionLimit
-    accessWarnings
-    rdp {
-      enabled
-      port
-      username
-      domain
-      security
-      ignoreCertificate
-      resizeMethod
-      audioOut
-      microphone
-      sharedDrive
-      credentialStored
-      serverCertificate {
-        fingerprintSha256
-        subject
-        notAfter
-        firstSeenAt
-      }
-    }
-    vnc {
-      enabled
-      port
-      username
-      credentialStored
-      credentialSource
-      serverCertificate {
-        fingerprintSha256
-        subject
-        notAfter
-        firstSeenAt
-      }
-    }
-    transfer {
-      upload
-      download
-      copy
-      paste
-    }
-    webInterfaces {
-      ...WebInterfaceFields
-    }
-    webInterfaceSuggestions {
-      ...WebInterfaceSuggestionFields
-    }
-    day: uptime(window: DAY)
-    week: uptime(window: WEEK)
-    month: uptime(window: MONTH)
-  }
-`);
-
 // The latest readings a card shows (MET-004). Codegen inlines it.
 void graphql(`
   fragment CardReadings on Readings {
@@ -217,14 +150,6 @@ void graphql(`
       name
       vendor
       hasVram
-    }
-  }
-`);
-
-export const Device = graphql(`
-  query Device($id: ID!) {
-    device(id: $id) {
-      ...DeviceDetailFields
     }
   }
 `);
@@ -245,22 +170,6 @@ export const CreateSite = graphql(`
       id
       name
       subnet
-    }
-  }
-`);
-
-export const CreateDevice = graphql(`
-  mutation CreateDevice($input: CreateDeviceInput!) {
-    createDevice(input: $input) {
-      ...DeviceDetailFields
-    }
-  }
-`);
-
-export const UpdateDevice = graphql(`
-  mutation UpdateDevice($id: ID!, $input: UpdateDeviceInput!) {
-    updateDevice(id: $id, input: $input) {
-      ...DeviceDetailFields
     }
   }
 `);

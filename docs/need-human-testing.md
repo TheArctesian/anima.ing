@@ -12223,10 +12223,21 @@ Use Anima Nightly, a disposable Hub and a designated test machine.
    **Refresh readiness** in Hosting, Machines. Expected: Compose shows "No recent
    advertisement" and "The Hub lists no advertisement while its work setting for
    this device is off." The only next step is "Hub operator · Review device work
-   settings"; no step names the machine owner. `anima hosting setup DEVICE
-   --json` gives one step, `work_off_in_hub` with owner `hub_operator` (H176).
-   The link of that step opens the daemon settings of the device, not the
-   **Work** card (proposed T11 of the H176 record).
+   settings. The Hub's work setting does not hold back a stop of one
+   container."; no step names the machine owner. `anima hosting setup DEVICE
+   --json` gives one step, `work_off_in_hub` with owner `hub_operator` (H176),
+   with the path `/devices/ID#overview-work` and the same last sentence
+   (H225). Follow the link of that step in Hosting, Machines (H229).
+   Expected: the device page opens on **Overview**
+   with **Device details** open, focus on the **Work** heading, and **Takes
+   work** shown off. On a narrow window, the heading stays in view after the
+   late cards above it (VPN, charts) load. With **Takes work** still off, run
+   `anima containers stop DEVICE CONTAINER` for one running test container of
+   this machine, then `anima containers action-status ID` with the returned ID
+   until it is final (H225). Expected: the state is `done`, and
+   `anima containers list DEVICE` shows the container stopped. Start the
+   container again with `anima containers start DEVICE CONTAINER` after you
+   turn **Takes work** on in step 5.
 5. Turn **Takes work** on again on the **Work** card. Wait one minute, then
    press **Refresh readiness**. Expected: Compose shows "Recently advertised", and no
    Compose or work step is shown.
@@ -14193,10 +14204,10 @@ desktop: you lose the connection to it. On that computer:
    in steps 1 and 4, and exit code 7 for the command. With a hub on a different computer the hub read fails first, so
    `anima catalogue cloud` and `anima_catalogue_cloud` stay unproven; write that in the result.
 6. Turn on the network and run `anima cloud resources`. Expected: exit code 0 and the availability of the account.
-## HT-479 — A graphics processor in an application from the hub (H279, H282, H284)
+## HT-479 — A graphics processor in an application from the hub (H279, H281, H282, H284)
 
-Status: Open. Tasks H279, H282 and H284 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); K10 Sections 6.4.2 and
-6.4.4, version 0.11; R-916.
+Status: Open. Tasks H279, H281, H282 and H284 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); K10 Sections
+6.4.2 and 6.4.4, version 0.11, and Section 4, version 0.12; R-916.
 
 What was built: the setting "Graphics processors" of the applications program, its switch
 `anima-hosting-settings --graphics-processors on|off`, and the keys `gpus`, `devices` and `shm_size` of a file from
@@ -14223,3 +14234,45 @@ on, never the hub of production.
    `crates/catalogue/entries/immich/` with its example environment file and generated values. Expected: Immich
    starts, and in Administration, Jobs, "Smart Search" runs with the log of `immich-machine-learning` naming
    `CUDAExecutionProvider`.
+
+Task H281 (the install takes the form of the machine): the claim member `graphicsProcessors`, the choice of the hub
+in `crates/hub/src/work/catalogue/form.rs`, `CatalogueEntry.installForm`, the row Compose file of
+`anima catalogue plan`, of `anima_catalogue_plan` and of Target plan in the Catalogue. The gates used a fake hub, a
+fake program socket and synthetic hardware; they did not cover a real daemon, a real program or a real graphics
+processor, and the harness test of the daemon with a real socket runs only as root in CI.
+
+8. On the NVIDIA machine of step 7, with the setting on and with model work on (the machine takes model work, so its
+   daemon also sends its model claim each 10 seconds), run `anima catalogue plan kokoro <machine> --json` against the
+   test hub five times, 5 seconds apart. Expected: each time `installForm` is `observed` with `file`
+   `compose.cuda.yaml` and the reason "the GPU form for CUDA: the machine gives a graphics processor of NVIDIA"; the
+   model claim does not change it. In the app, Hosting, Catalogue, Kokoro, Target plan with that machine shows the
+   same line in the row Compose file.
+9. Install Kokoro on that machine from the Catalogue. Expected: the container runs the image of `compose.cuda.yaml`
+   (`docker inspect` shows a `DeviceRequests` entry for the GPU), and the log of Kokoro names the CUDA device.
+10. On the AMD machine of step 6, with the setting on, read the plan of Kokoro again. Expected: `compose.rocm.yaml`
+    and "the GPU form for ROCm: the machine gives a graphics processor of AMD".
+11. Run `sudo anima-hosting-settings --graphics-processors off /var/lib/anima/applications`, wait 40 seconds and
+    read the plan again: a claim with `applications` `off` changes nothing, so for up to 30 seconds the hub still reads
+    the last claim with the setting on. Expected: `compose.yaml`; until the program starts again with the new file it refuses the daemon, the claim has
+    `applications` `off`, and after 30 seconds the reason is "compose.yaml: the machine sent no claim with Manage
+    applications on in the last 30 seconds". Run `sudo systemctl restart anima-applications`, wait 20 seconds and
+    read the plan again. Expected: "compose.yaml: the setting Graphics processors is off at the machine"; an install
+    then queues `compose.yaml`, which the machine accepts.
+12. Stop the daemon of the machine, wait 40 seconds, and read the plan again. Expected: "compose.yaml: the machine
+    sent no claim with Manage applications on in the last 30 seconds".
+## HT-480 — A nightly client lists, shows, adds and changes the devices of an older hub (OS5-A7)
+
+Status: Open. Task OS5-A7 of [spare-computer-os.md](proposals/spare-computer-os.md), Section 18.3; R-790; DEV-001,
+DEV-006, MW-005.
+
+What the gates did not cover: a real hub that is older than OS5-A7 (for example 0.8.41 or older) and the nightly
+application that holds this change. Use a test device. Never change a production machine.
+
+1. Open the nightly application on a hub that is older than OS5-A7. Expected: the Devices page lists the devices,
+   with no "This hub is older than this application".
+2. Open a device. Expected: the device page loads; it shows no "Expected offline".
+3. Change the name of a test device, then change it back. Expected: each save succeeds once, and the name changes.
+4. Add a test device, then delete it. Expected: the device is added once.
+5. Stop the checks of a test device so that its status changes. Expected: the status changes, and no notice says
+   that the hub is older than this application.
+6. Write the results, with the versions of the hub and of the application, in the record of OS5-A7.

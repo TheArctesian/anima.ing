@@ -1,5 +1,6 @@
 mod catalogue_custody;
 mod going_back;
+mod graphics;
 mod lifecycle;
 mod placement;
 mod reasons;
@@ -95,6 +96,7 @@ fn claim_of(text: &str) -> Claim {
         holds: Vec::new(),
         unclean: false,
         public_ports: None,
+        graphics_processors: None,
         adopted: None,
     }
 }

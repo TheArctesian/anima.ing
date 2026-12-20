@@ -109,7 +109,7 @@
         {/if}
       </section>
     {/each}
-    <CataloguePicker store={store.catalogue} machines={store.applications.places.length > 0 ? store.applications.places : [{ ...machine, status: 'failed', problem: store.dockerSetupProblem ?? 'Docker inventory is unavailable.', containers: [] }]} bind:machine={chosen} open={picking} onClose={() => { picking = false; }} />
+    <CataloguePicker store={store.catalogue} machines={store.pickerMachines} bind:machine={chosen} open={picking} onClose={() => { picking = false; }} />
   {/if}
 {/if}
 

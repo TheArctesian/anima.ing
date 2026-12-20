@@ -90,6 +90,7 @@ impl SourceOffer {
                 holds: Vec::new(),
                 unclean: false,
                 public_ports: None,
+                graphics_processors: None,
                 adopted: None,
             },
             repositories,

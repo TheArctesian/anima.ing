@@ -109,5 +109,6 @@ pub(super) fn batch(device: Uuid, now: DateTime<Utc>, path: &Path) -> Option<Bat
         update: None,
         session_references: None,
         sign_ins: None,
+        os_update: None,
     })
 }

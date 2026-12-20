@@ -148,6 +148,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-HOST-123 | Two questions on the text of Section 7.2 of the H177 record for catalogue-overrides.md (R-856, CON-001). a: do you approve the two built rules of part a as an a… | Open. Recommendation: a A and b b2. Part a writes what the tests of the record prove. b2 compares the file with what the machine checked, and its cause names th… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-124 | Does the catalogue list Ollama, Open WebUI, OpenClaw or Hermes Agent as a plain application that the person runs, outside the features of Anima? R-196 makes Ope… | Open. Recommendation: A, because each overlaps a feature that Anima builds. It blocks no task. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-125 | Is the setting "Graphics processors" (K10 Section 6.4.2, version 0.11) on after the hosting setup of a machine on which the setup finds a graphics processor tha… | Open. Built: B (task H279). Recommendation: A, for an install in one step. It blocks no task. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-126 | How does a recipe give an optional variable that its application refuses when the variable is empty (R-915, HOST-047, task H276)? An optional variable whose lin… | Open. Recommendation: B now, as built in task H276: a local or OpenAI-compatible service, such as Ollama at `/v1`, wants `max_tokens`, and B gives it. The cost… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-OFR4 | DeepInfra's subprocessor page (2024-09-06) names Amazon Web Services and Google Cloud Platform. Does the supplier rule of the business plan cover the subprocess… | Open. Recommendation: A. The page is two years old, and DeepInfra's blog says that it runs its own GPUs. Build nothing that depends on the answer until DeepInfr… | [plans/hosted-offering-plan.md](plans/hosted-offering-plan.md) |
 | OD-MOT-1 | Under reduced motion the opacity fades of 150 to 200 ms (`duration-fast`, `duration-base`) stay; only movement and scale stop. Does "reduce" also make the fades… | Keep the fades: a short fade moves nothing, and it shows that the content changed (MOT-041) | [plans/ui-site-language-plan.md](plans/ui-site-language-plan.md) |
 | OD-AGL1 | Where is the list? | A. One place for agents; the mockup of v2 already asks this question. It changes AXT-046 | [proposals/agent-layer.md](proposals/agent-layer.md) |
@@ -294,6 +295,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
 ## 4. Checks that only the operator can do (470)
+## 4. Checks that only the operator can do (449)
 
 | Check | What |
 | --- | --- |
@@ -730,7 +732,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-476 | The planned steps in the confirmation, and "Off" holds an automatic rollout (U7, U8) |
 | HT-475 | The way back to a release that holds U30 keeps the database (U30) |
 | HT-478 | A refused page of account discovery names the capacity, not the plan (H218) |
-| HT-479 | A graphics processor in an application from the hub (H279, H282, H284) |
+| HT-479 | A graphics processor in an application from the hub (H279, H281, H282, H284) |
+| HT-480 | A nightly client lists, shows, adds and changes the devices of an older hub (OS5-A7) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |
