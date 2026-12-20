@@ -3,10 +3,10 @@
 | Item | Value |
 | --- | --- |
 | Document | The read of the contract text of step H330 a of [hosting-route-sign-in.md](../../proposals/hosting-route-sign-in.md) (task H329, HOST-075, OD-HOST-49 B) by a reviewer separate from its writer, as CON-001 and item 7 of R-NEW-runtipidesigns ask. It adds no requirement (PLN-010). |
-| Version | 1 |
+| Version | 2: the re-read after `f95f535b6` (Section 7) |
 | Date | 2026-12-20 |
-| Status | Review done. Verdict: ready for the ruling of the operator after the listed changes (Section 6). No blocker; four findings are important. The contract text is not changed. |
-| Reviewed at | Branch `hosted/runtipi-signin-contract` at `a0093a8ad`, read as `git diff origin/dev...HEAD` |
+| Status | Re-read done. Verdict: not ready as written; ready for the ruling of the operator after one change of F4 (Section 7.7). F1 to F3 and F5 to F12 are closed. The contract text is not changed. |
+| Reviewed at | Branch `hosted/runtipi-signin-contract` at `a0093a8ad`, read as `git diff origin/dev...HEAD`; again at `f95f535b6`, read as `git diff a4c2652ba..f95f535b6` |
 | Scope | [h330-k1.graphql](../../../contracts/proposed/h330-k1.graphql), [h330-route-proxy.md](../../../contracts/proposed/h330-route-proxy.md), K2 row 1065 of [database.md](../../../contracts/database.md), the parts of [hub-domains.md](../../../contracts/hub-domains.md) (K3) and [conventions.md](../../../contracts/conventions.md) (K7) marked "proposed by R-NEW-runtipidesigns (H330 a)", and the account of the writer [h330a-contract-text.md](h330a-contract-text.md) with its differences D1 to D15. The text is read as a gate in front of applications on public addresses. |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 
@@ -281,6 +281,195 @@ D1 to D11 and D13 to D15 are correct and need no change. D13 (each other value o
 Ready for the ruling of the operator after the listed changes. F1 to F4 change the text of K2 row 1065, K3 (the
 section on the sign-in and the wire) and Sections 6 and 9 of the proxy text, and must be in the text before the
 ruling. F5 to F12 are small and can be in the same revision.
+
+No finding goes to [security-findings.md](../../security-findings.md) before a ruling gives it a number. The reviewer
+approved nothing and changed no contract.
+
+## 7. Re-read after f95f535b6
+
+The writer revised the text in `f95f535b6` and answered each finding in Section 6 of
+[h330a-contract-text.md](h330a-contract-text.md). This section reads the change `git diff a4c2652ba..f95f535b6` (six
+files) as the same separate reviewer. Sections 1 to 6 stay as the record of the first read.
+
+### 7.1 What was checked again
+
+- K1 at `f95f535b6` composes with `contracts/schema.graphql`: graphql-js 17.0.2, `extendSchema` and `validateSchema`
+  give no error.
+- After `git fetch origin`, none of the 1,302 remote branches holds a migration 1065 to 1079. The rows 1065 and 1066
+  are in the range of `work/routes`.
+- The code that the answers name:
+  - the approval of a route request calls `routes::add`
+    (`crates/hub/src/work/hosting/graphql/route_requests/approval.rs`, line 203);
+  - `trail::added` writes `name` and `kind` (`crates/hub/src/work/routes/graphql/trail.rs`, `fields`);
+  - no code outside the tests sets `application_recorded` (`crates/hub/src/work/routes.rs`, line 252, writes
+    `false`), so no route serves before H112;
+  - a hub of today closes the connection with no answer for a request that it does not know (`door.rs`, `answer`,
+    `wire::parse_request`);
+  - the proxy offers only `http/1.1` (`crates/route-proxy/src/tls.rs`, line 35);
+  - on a hosted hub the proxy takes the client address from the PROXY header of the door
+    (`crates/route-proxy/src/door_header.rs`), so the limit of F4 sees the real client.
+
+### 7.2 The status of each finding
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| F1 | Closed | K2 row 1065 and K3 "A name with no worker": each transaction that leaves a `web` route with no gate under a name writes the name (`add`, the approval through `add`, and the two changes of H114). Each transaction that leaves a gated route under a name refuses a name of the table. The table lands with the first write of `application_recorded` (H112). Section 13 of the proxy text and the R-802 bullet of K3 name the rule as a condition. One gap in the seed: N3. |
+| F2 | Closed | Rule 2 of Section 3 refuses each request with no `Sec-Fetch-Site` before the redeem (rule 3). Thus a browser with no Fetch Metadata never gets a route cookie and never reaches the application. The row "Absent" of Section 6 is gone. Sections 12 and 13 say "a browser with Fetch Metadata". The exception for a WebSocket is correct and necessary (7.3); its text needs N2. |
+| F3 | Closed | `Table` does not change and leaves out each gated name; `GatedTable` is a new request. An older proxy serves no gated name and gets each withdrawal. An older hub closes the connection, so the proxy serves no gated name. Two reads in one refresh cannot open a gated name with no gate: a name that served with no gate never becomes gated under the same name (F1). N5 for open connections. |
+| F4 | Partly closed | The limit exists, but a normal client trips it, and the cost is larger than the text says (7.4). |
+| F5 | Closed | `ends_at` is the first of 12 hours and `expires_at`. The idle end stays a live condition of `Check`. K1 `signIn` and `endsAt` state the cost on a hosted hub. N4 for `until`. |
+| F6 | Closed | `person_only` on `routeSessions` (K1, and the composition table of K3), and no MCP tool, as `commandLineSessions`. |
+| F7 | Closed | The key of the cache is the name and `H(S)`. `Check` and `Redeem` refuse while `waits` is not `None`. The gated table holds only names that serve, so the proxy also withdraws the name. |
+| F8 | Closed | One conditional `UPDATE … RETURNING` in K3 and K2 1066, also bound to `route_name`. |
+| F9 | Closed | Section 8: the rules of `head::header`, the head written again, and the removal of a nameless `Set-Cookie` and of `Clear-Site-Data`. N1 for the status line. |
+| F10 | Closed | Each of the five lines is in the text: K7 "Browser"; `spend_ticket(conn, ticket, now)` and then `grant`; the term "Cleared"; a `Content-Type` on the three answers; the bytes 0x21 to 0x7E. |
+| F11 | Closed | (b) `Cross-Origin-Opener-Policy: same-origin` on the continue page. (a) The residual is stated, and the reviewer accepts it (7.5). |
+| F12 | Closed | Both residuals are in Sections 6 and 13. Part (b) no longer applies, because of F2. |
+| Audit | Closed | `startRouteSignIn` writes an entry with the route and the client address, never the ticket (K1, K3). |
+
+### 7.3 F2: the exception for a WebSocket
+
+- **The standards send the headers.** The WebSockets Standard,
+  ["establish a WebSocket connection"](https://websockets.spec.whatwg.org/), makes a
+  request with the mode "websocket" and runs "fetch" on it (step 11). In the Fetch Standard,
+  ["HTTP-network-or-cache fetch"](https://fetch.spec.whatwg.org/#http-network-or-cache-fetch) appends the Fetch
+  metadata headers with no condition. [Fetch Metadata](https://w3c.github.io/webappsec-fetch-metadata/) lists
+  `websocket` as a value of `Sec-Fetch-Mode`, and sets no header only for a URL that is not potentially trustworthy.
+  Thus, by the standards, a handshake to a route carries `Sec-Fetch-Site`.
+- **Not each engine sends them.** In [WebKit bug 237550](https://bugs.webkit.org/show_bug.cgi?id=237550), a test of
+  March 2022 found that Chromium sent no Fetch Metadata on a handshake and Firefox did. WebKit added them in November
+  2022 (256527@main). The folder `fetch/metadata` of the web platform tests has no WebSocket test (read with the
+  GitHub API), and the reviewer found no record that Chromium changed. Thus, with no exception, rule 2 would refuse
+  each WebSocket of Chrome and Edge.
+- **The exception opens no path for a page.**
+  - Fetch makes `Upgrade` and `Connection` forbidden request headers. A page cannot make a request that looks like an
+    upgrade: only a real handshake of `new WebSocket` is one.
+  - A handshake always carries `Origin` (RFC 6455, Section 10.2), and no page can set it. Rule 6 then needs the exact
+    route origin. In Firefox and Safari, rule 4 already refuses a handshake that a sibling starts.
+  - A program that is not a browser can send each header, but it still needs a valid route cookie (rule 7).
+  - The proxy offers only `http/1.1`, so a WebSocket over HTTP/2 (RFC 8441), which has no `Upgrade` header, cannot
+    arrive.
+- **Result.** The exception is necessary and safe. Its text needs N2.
+
+### 7.4 F4 (important, partly closed): a normal client trips the limit
+
+- **Finding.** The writer took the change of F4 as this review gave it. The defect is in that change, which counts
+  each refused check:
+  1. **A normal client trips it.** The proxy does not clear a route cookie that the hub refuses (Section 3, rules 8
+     and 9), so the browser keeps it to its `Max-Age`, up to 12 hours. After an end (the sign-out of the hub,
+     `endRouteSession`, or the idle end of 30 minutes on a hosted hub), each request of an open tab sends the ended
+     value. A `refused` stays in the cache for 1 second, so one value gives up to 60 refused checks in one minute.
+     One tab that asks each 2 seconds, or two tabs that ask each 4 seconds, give more than 30. A wall screen with a
+     dashboard, or a second computer that stays open, does this for hours.
+  2. **The lockout comes again in each minute** while that tab sends. An `ok` stays in the cache for at most 15
+     seconds, so each other person at the address then loses the route for the rest of the minute. A navigation
+     signs in again with no click, but the new cookie also passes for 15 seconds only, and the requests of the
+     application get `401` (rule 9). Above 10 redeems in one minute for one address and route, the redeem gives
+     `429`.
+  3. **Open connections.** Section 10 does not say if its checks are under the limit. If they are, the limit also
+     closes each WebSocket and each long answer of that address.
+  4. **A shared address.** A party on the same IPv4 address (a mobile network with carrier-grade NAT, an office, a
+     hotel) can keep each person at that address out with 31 requests in each minute. The text gives the cost only
+     as "for the rest of that minute".
+  5. **Many addresses.** A client with many `/64` (a `/48` holds 65,536) makes 30 checks in each minute from each.
+     The limit bounds one address, not the hub.
+- **Evidence.** Proxy text Section 9 ("The cache", "A limit on refused checks"), Section 3 (rules 7 to 9), Section 5
+  (step 7), Section 10; K3 `Check` and "Ends"; HMD-062 (the idle end of a hosted hub).
+- **Change.**
+  - Count values, not checks. For each client address the proxy keeps the set of `H(S)` that the hub refused in the
+    current minute (at most 31 values for each address and 4,096 addresses; the oldest goes out first). A value in
+    that set is not valid until the minute ends, with no `Check`. Above 30 values in the set, each new value of that
+    address is not valid until the minute ends, with no `Check`. A tab with one ended cookie then costs one value.
+  - Never apply the second rule to a value that this proxy saw with `ok`. The proxy keeps the `H(S)` of each `ok` (at
+    most 4,096; the oldest goes out first) and checks such a value as usual, also above the limit. Then a person with
+    a session, a new sign-in (the redeem puts its `ok`) and the checks of Section 10 pass. This weakens nothing: only
+    a browser of the operator can hold such a value, and an `ok` already has no limit.
+  - Correct the cost: above the limit, only a value that this proxy never saw with `ok` (for example a cookie from
+    before a restart of the proxy) needs a new sign-in, with no click. State the residual of many `/64`.
+  - Test 9 of the design: a tab that sends one ended value each second does not trip the limit; 31 new values in one
+    minute do; a value with an `ok` passes while its address is above the limit.
+- **Serves.** Predictable (normal use must not trip a defence) and Unix philosophy (the limit stops a flood and does
+  nothing else).
+
+### 7.5 F11 (a): the stated residual
+
+The reviewer accepts the stated residual in place of the button:
+
+- The site gets no cookie, no grant and no handle (the opener policy of the continue page). The session is the
+  person's own on this hub, so it is no sign-in to an account of a different person. The browser lands on `/`.
+- With F2, no browser with no Fetch Metadata reaches the application, so a session that a site starts gives a sibling
+  nothing to read.
+- It adds nothing to F12 (a). A site cannot make a navigation with `Sec-Fetch-Site: none`: only the person can, from a
+  bookmark, the address bar or a different program. Such a link reaches its deep path also with no session, because
+  step 3 keeps the return path and the sign-in needs no click.
+- Each start writes an audit entry, and at most 16 route sessions stay for one browser token and one route, so a site
+  cannot fill the table.
+
+Sections 6 and 13 of the proxy text say this correctly. The button stays a choice of the operator; its cost is one
+click at each sign-in, and on a hosted hub at each sign-in after 30 minutes with no use of the hub.
+
+### 7.6 New points of the revision
+
+#### N1 (minor): the status line of an answer
+
+- **Finding.** Section 8 says "The status line must be `HTTP/1.1`, three digits and a reason." An application can
+  answer with `HTTP/1.0`: the `http.server` of Python does so by default (`protocol_version`). The status line of
+  RFC 9112 can also have an empty reason. The relay of today takes each `HTTP/1.` (`crates/route-proxy/src/relay.rs`,
+  `status`). Thus such an answer gets `502` on a gated route only.
+- **Evidence.** [RFC 9112, Section 4](https://www.rfc-editor.org/rfc/rfc9112#section-4) (`HTTP-version SP
+  status-code SP [ reason-phrase ]`);
+  [Python, http.server](https://docs.python.org/3/library/http.server.html) (`protocol_version`).
+- **Change.** The status line is `HTTP/1.0` or `HTTP/1.1`, three digits, one space, and a reason of zero or more bytes
+  of HTAB, SP, VCHAR or obs-text. The proxy writes the version that the application sent.
+
+#### N2 (minor): the text of the exception for a WebSocket
+
+- **Finding.** Section 6 waits for "the test of the design (Section 14, item 8)". Item 8 is a test of the proxy. The
+  browser test is item 11 (Section 11 of the proxy text cites it so), and it runs only WebKit and Chromium, so it
+  cannot show "each engine". Item 8 of the design also says that a `POST` with no `Sec-Fetch-Site` passes with the
+  `Origin` of the route host, which rule 2 now refuses. Section 1 has no term "WebSocket upgrade", but rules 2 and 6
+  must use the same test.
+- **Change.** Add the term: a `GET` with `Upgrade: websocket` and the token `upgrade` in `Connection`, with no case.
+  Give the evidence of 7.3 in place of "until the test shows". Say that the tests of H330 b follow this text: item 8
+  for rule 2 (a request with no `Sec-Fetch-Site` gets `403`; a handshake with none and the exact `Origin` passes), and
+  item 11 with Firefox as well before the exception can end.
+
+#### N3 (minor): the seed of `open_name`
+
+- **Finding.** If H112 is built before the ruling, the migration of H330 b reads only the audit entries of a route add.
+  If H114 is also built before H330 b, a new name that a change of H114 gave is in no add entry. The audit entries
+  also go after one year (LOG-006, LOG-025).
+- **Change.** The migration reads each audit entry of a route whose change holds a name with the kind `web` (adds and
+  changes). K2 states that a name removed more than one year before the migration is not in the table. Or H114 is
+  built after the table.
+
+#### N4 (minor): `until` has no definition
+
+- **Finding.** K3 does not say what `until` of `Verdict::Ok` is. The proxy uses it for the `Max-Age` of the route
+  cookie (Section 5, step 8) and for the cache. If a builder takes the first of all ends (with `last_used_at` plus
+  `idle_seconds`, or `idle_at`), the cookie on a hosted hub lives for 30 minutes, and F5 comes back in the browser.
+  `BrowserSessionEnds.idle_at` has no user in the text.
+- **Change.** "`until` is the `ends_at` of the route session." Name the user of `idle_at`, or remove it.
+
+#### N5 (minor): open connections when the hub does not answer
+
+- **Finding.** "A failed read of `GatedTable` … makes the proxy serve no gated name" does not say if the proxy also
+  closes the open connections of the gated names. Section 10 closes a connection only when the hub answers
+  `refused`, not when it does not answer. Thus, while the hub is down, an open WebSocket of a gated route stays open
+  with no limit, also after the end of its session.
+- **Change.** Say what an open connection does when a read or a check gets no answer. The reviewer proposes: it stays
+  open until the `until` of its last `ok`, and then the proxy closes it (`withdrawal.rs`).
+
+### 7.7 Verdict after the re-read
+
+Not ready for the ruling as written, for one reason: the limit of F4 (7.4). A tab that keeps an ended cookie trips
+it, and then each person at that address loses the application for a part of each minute, for as long as that tab
+stays open. The text that the operator rules on also states a smaller cost than the real one. The change is one
+bullet of Section 9 and one sentence of Section 10. The cause is the change that this review gave in F4.
+
+With that change, the text is ready for the ruling of the operator. F1 to F3 and F5 to F12 are closed. The exception
+for a WebSocket is correct and necessary. The R-802 exception (item 4 of the ruling) holds as Section 13 of the proxy
+text states it. N1 to N5 are minor: they can be in the same revision, and they do not stop the ruling.
 
 No finding goes to [security-findings.md](../../security-findings.md) before a ruling gives it a number. The reviewer
 approved nothing and changed no contract.
