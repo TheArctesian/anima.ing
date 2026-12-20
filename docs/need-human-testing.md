@@ -14316,7 +14316,7 @@ a Linux machine with hosting on, never the hub of production.
 ## HT-NEW-entryformat — The sign-in line of an entry and the first sign-in that it names (H312, H314, H316, H324, H325)
 
 Status: Open. Tasks H312, H314, H316, H324 and H325 of [hosted-applications-plan.md](plans/hosted-applications-plan.md);
-R-NEW-runtipi; HOST-063, HOST-064, HOST-065, HOST-072 and HOST-073; K1 `CatalogueEntry.signIn`.
+R-918; HOST-063, HOST-064, HOST-065, HOST-072 and HOST-073; K1 `CatalogueEntry.signIn`.
 
 What was built: the members `addresses`, `platforms`, `revision`, `deprecated`, `version_notes`, `sign_in` and `main` of
 `entry.json` and their static checks (`crates/catalogue/`), the field `signIn` of K1, the row Sign-in of
