@@ -149,7 +149,7 @@ async fn host_056_a_skip_of_an_entry_ends_when_the_catalogue_pins_another_recipe
         .skip(
             "10.10.4".to_owned(),
             Some(("10.10.4", REVISION)),
-            Utc::now(),
+            crate::fleet::ssh::tests::fixture::now(),
         )
         .unwrap();
     let mut conn = bench.db.acquire().await.unwrap();
