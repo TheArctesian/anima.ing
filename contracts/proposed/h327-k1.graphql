@@ -69,7 +69,7 @@ type ApplicationVolumePlace {
   volume: String!
   "The name of a storage place, or media for the media place."
   place: String!
-  "The kind of copy of the volume: files, sqlite, postgresql, cache or media. Null for the volume in the media place."
+  "The kind of copy of the volume: files, sqlite, postgresql, stopped, cache or media. Null for the volume in the media place."
   kind: String
 }
 

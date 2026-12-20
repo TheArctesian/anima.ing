@@ -994,7 +994,7 @@ the user that it runs as can reach. Each application has one folder, named by it
   - `storage` is an object of at most 64 members. Each key is the name of a top-level volume of the
     file. Each value is `{ "place": "<name>", "kind": "<kind>" }` or `{ "media": "all" }`. `<name>`
     is the name of a storage place. `<kind>` is the kind of copy of the volume in the recipe:
-    `files`, `sqlite`, `postgresql`, `cache` or `media`. `{ "media": "all" }` puts the volume in the
+    `files`, `sqlite`, `postgresql`, `stopped`, `cache` or `media`. `{ "media": "all" }` puts the volume in the
     media place. A missing member is `{}`. The member names no path, no device and no mount point.
   - The word "media" has two meanings. The kind `media` is a kind of copy of a volume (OD-HOST-129
     C). The media place is a folder of the machine (Section 6.4.2), and the volume in it,
