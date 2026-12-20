@@ -521,7 +521,7 @@ authority and requires the settings file and pairing record to be absent.
 | Public ports | None | The ports of applications that may be on the internet through a public route of the hub (OD-HOST-43, R-390). Each entry names one application and one port that its record publishes. An entry says "the internet may reach this port through the hub"; it is not needed for a private route | (version 0.8, R-828)
 | Container terminal (version 0.10) | Off | A person who signed in to the hub can open a shell in a container (HOST-024, Section 6.4.14). The value is Off, "All reached containers", or a list of names of containers and of Compose projects. A container is in the list when its name or its project is named. Only a container that Section 6.4.3 reaches can be in it |
 | Terminal with more rights (version 0.10) | None | Names of containers in which a terminal may open although the check of Section 6.4.14 finds that the container has more rights than a file from the hub may give. The screen of the setting shows, for each name, why the check refuses it |
-| Storage places (the next version, proposed by R-NEW-runtipidesigns (H327 a)) | None | Folders of the machine, each with a name, in which a named volume of an application can be (Section 6.4.5). The administrator sets one with `anima-hosting-settings --storage-place <name> <folder>` and removes one with `--not-storage-place <name>`. The hub gets the names and the bytes only (Section 4) |
+| Storage places (the next version, proposed by R-NEW-runtipidesigns (H327 a)) | None | Folders of the machine, each with a name, in which a named volume of an application can be (Section 6.4.5). The administrator sets one with `anima-hosting-settings --storage-place <name> <folder>` and removes one with `--not-storage-place <name>` (with `--data-gone` for a disk that does not come back). The hub gets the names and the bytes only (Section 4) |
 | Media place (the next version, proposed by R-NEW-runtipidesigns (H327 a)) | None | One folder whose folder `data`, with the fixed layout of Section 6.4.5, applications share at `/data`. The administrator sets it with `anima-hosting-settings --media-place <folder> [--media-owner <user>:<group>]` and removes it with `--not-media-place`. No item deletes a folder or a file in it |
 
 - There is one profile for a file from the hub, `contained` (Section 6.4.4). There is no profile
@@ -615,9 +615,10 @@ authority and requires the settings file and pairing record to be absent.
 
   It records no device number and no `f_fsid` of `statfs`: XFS gives `f_fsid` from the device
   number, which can change at a boot. The program reads the identity again at each item that names
-  the place, and when the mount identifier of the place changes. For the answer about the places
-  between two items (Section 4), it can use its last read for the same mount identifier. Task H327 c
-  verifies each of these reads on a real machine.
+  the place, and when the mount identifier or the field `major:minor` of the mount of the place
+  changes. For the answer about the places between two items (Section 4), it can use its last read
+  for the same mount identifier and the same `major:minor`. Task H327 c verifies each of these reads
+  on a real machine.
 - The writer refuses a place that breaks a rule below. The applications program applies each rule
   each time it reads the settings file, and again for each answer about the places to the daemon
   (Section 4), so that a disk that goes away is `missing` at the next claim.
@@ -657,6 +658,17 @@ authority and requires the settings file and pairing record to be absent.
   of the folder of a name is a removal and an add, and the writer refuses it for the same reason. It
   also refuses a change of `--media-owner` while a record names the media place. `--not-media-place`
   removes the setting only. It never deletes a folder or a file.
+- A storage place whose disk does not come back. `--not-storage-place <name> --data-gone` tells Anima
+  that the data of that place is gone, for example after a disk broke or its file system was made
+  again. The writer accepts it only for a place that is `missing`: the place breaks rule 1 or rule 8.
+  It says: "Anima forgets the data of <applications> in <name>. It deletes nothing there." It then
+  removes the place from each `storage.json` that names it: each volume in that place and each
+  recorded folder in it. It deletes no folder and no file, and it removes the setting of the name.
+  It changes `storage.json` as the program does, with a new file and a rename, while it holds the lock
+  that each item of the program holds; while an item runs, it refuses and says so. After this, an
+  apply of such an application is refused with `place_changed` (the hub still gives the volume its
+  place, and no record has it), and a removal with `volumes` true checks and deletes only the places
+  that stay. A copy whose folders are in that place is not of the kept version (Section 6.4.5).
 
 *The media place.*
 
@@ -710,6 +722,11 @@ authority and requires the settings file and pairing record to be absent.
   folder before the program refuses the item with `name_taken`. Only a holder of the Docker right
   can make such a volume; an adopted project that holds the socket of the engine is one (R-232). No
   container of the item starts.
+- Linux can give a freed mount identifier to a new mount. When a different file system is mounted at
+  the same point with the same `major:minor` (for example a disk made again on a different computer
+  and plugged in again), the claim can show the place `ok` from the last read until the next item
+  that names the place. That item, the probe and the worker read the identity again, so none of them
+  uses the wrong disk.
 - At a boot with the disk of a place not mounted, a container that mounts the place does not start
   (fact D5 of the design). Anima does not start it when the disk comes later: the person starts the
   application. Test D5 records what the engine does then.
@@ -882,7 +899,8 @@ the user that it runs as can reach. Each application has one folder, named by it
   generation, the folder of each copy, and the SHA-256 of each of the three kept files below.
 - The kept version stays in `files/`, as in version 0.5: `kept-compose-as-it-came.yaml`,
   `kept-environment-of-the-application` and `kept-digests.json`. A copy belongs to the kept version
-  only when the three kept files have the SHA-256 that `copies.json` names. Else
+  only when the three kept files have the SHA-256 that `copies.json` names, and each place of its
+  folders is in `storage.json`. Else
   `application_back` with `data` true is refused with `nothing_kept`, and the next copy deletes it.
   An application with no `copies.json`, which each application has before this version, keeps its
   kept version in `files/` with no copy, as before. A `copies.json` of version 0.6 names no
@@ -895,7 +913,8 @@ the user that it runs as can reach. Each application has one folder, named by it
   `application_remove` with `volumes` true deletes (Section 6.4.8).
 - `storage.json` in the folder of the application is the record of its places: for each volume in a
   place, the place and the kind of the volume; the inode of each recorded folder; and the state
-  `first` or `done` of the first apply (Section 6.4.6). Only the program writes it, each time as a
+  `first` or `done` of the first apply (Section 6.4.6). Only the program writes it, apart from
+  `--data-gone` of the settings writer (Section 6.4.2), each time as a
   new file that it renames over the old one. It is not in `files/`, so `application_remove` with
   `volumes` false keeps it (Section 6.4.8). No mount can name it.
 - A storage place holds, for each application that `storage.json` names it for, the folder
@@ -1009,10 +1028,14 @@ the user that it runs as can reach. Each application has one folder, named by it
       removes the containers of the project and each volume of the project in a storage place whose
       definition is the one that it wrote; it deletes each folder that `storage.json` names, with the
       walk of a place (Section 6.4.5); then it deletes `storage.json`. It removes no volume that it did
-      not make. A record that stays with the state `first` is a first apply that a stop of the
-      machine or of the program cut. The program cleans each such record when it starts, before it
-      answers the daemon, when no item runs; and an item that finds one cleans it before it does the
-      item. Thus a first apply that failed leaves no folder in a place, unless the walk kept one.
+      not make. For a place that breaks one of rules 1 to 8 (for example a boot with the disk not
+      mounted), and for a folder that the walk keeps, the clean deletes nothing: `storage.json`
+      stays with the state `first` and names only those places, and a later clean tries again. A
+      record that stays with the state `first` is a first apply that a stop of the machine or of the
+      program cut, or a clean that kept a place. The program cleans each such record when it starts,
+      before it answers the daemon, when no item runs; and an item that finds one cleans it before it
+      does the item. Thus a first apply that failed leaves no folder in a place, unless the clean kept
+      one.
     - After the state `done`, a failure keeps the folders and `storage.json`, as it keeps each volume:
       the application is installed.
     - An apply after `application_remove` with `volumes` false is not a first apply. `storage.json`
@@ -1186,13 +1209,15 @@ Brings to its files a Compose project that Anima did not install and that the ow
 - (Storage places, the next version, proposed by R-NEW-runtipidesigns (H327 a).) `volumes` true also
   deletes, after the removal of the volumes, the folder `<place>/<application>` of each storage place
   that `storage.json` names, with each file in it, and then `storage.json`.
-  - Before its first change, before it stops a container, the program checks each place that
-    `storage.json` names (rules 1 to 8 of Section 6.4.2) and the inode of each recorded folder. A
-    place that is `missing`, or a recorded folder with a different inode, gives `place_missing`: the
-    item changes nothing, and `storage.json` keeps the place. A recorded folder that is gone is not a
-    fault of the removal. The person mounts the disk again, or removes the application with `volumes`
-    false. For a folder with a different inode, the administrator can also delete
-    `<place>/<application>` and ask again.
+  - Before its first change, before it stops a container, the program checks each storage place that
+    `storage.json` names (rules 1 to 8 of Section 6.4.2) and the inode of each recorded folder. It
+    does not check the media place, because it deletes nothing there; it removes the media place
+    from `storage.json` with the record. A storage place that is `missing`, or a recorded folder with
+    a different inode, gives `place_missing`: the item changes nothing, and `storage.json` keeps the
+    place. A recorded folder that is gone is not a fault of the removal. The person mounts the disk
+    again; or, when the disk does not come back, the administrator gives `--not-storage-place <name>
+    --data-gone` (Section 6.4.2) and the person asks again. For a folder with a different inode, the
+    administrator can also delete `<place>/<application>` and ask again.
   - The delete uses the walk of a place (Section 6.4.5). When the walk keeps a folder (a folder on a
     different mount, or a recorded folder with a different inode), `storage.json` stays and names
     only the places of the kept folders, and the result counts the kept folders in `removed`
@@ -1201,10 +1226,13 @@ Brings to its files a Compose project that Anima did not install and that the ow
     that can leave `storage.json` at the machine: a removal with `volumes` false; a removal with `volumes`
     true whose `removed.keptFolders` is above 0; and a `catalogue_override_apply` with places that
     fails. For such an application, K1 `queueApplicationRemove` with `volumes` true stays permitted.
+    This changes the built hub, which deletes the binding after a removal with `volumes` false and
+    refuses a later removal with `CONFLICT`; for an application with no places that rule stays.
     Thus the administrator removes a place that such an application still names in this way: mount
-    the disk again, or remove the mount below `<place>/<application>`, then ask a removal with
-    `volumes` true. When it keeps no folder, the program deletes `storage.json`, the hub drops the
-    places of the application, and the writer accepts `--not-storage-place` for the place.
+    the disk again, remove the mount below `<place>/<application>`, or give `--data-gone` for a disk
+    that does not come back, then ask a removal with `volumes` true. When it ends `done` with
+    `removed.keptFolders` 0 or absent, the program has no `storage.json` for the application, the hub
+    drops its places and its binding, and the writer accepts `--not-storage-place` for the place.
   - `volumes` false keeps the folders in the places and `storage.json`, as it keeps each volume. It
     deletes `files/`, and with it the kept version: no environment file of the application stays on
     the machine. `copies/` and the places then hold copies of the data only.
@@ -1912,10 +1940,12 @@ ends the item `failed` with the cause `orphan`, which an apply that failed shows
   { "outcome": "succeeded", "cause": null, "seconds": 3, "cleanup": { "isolation": "none", "checkout": "none", "secrets": "none", "keychain": "none" }, "removed": { "containers": { "count": 2, "bytes": 0 }, "images": { "count": 1, "bytes": 470400000 } } }
   ```
 
-  (Storage places, the next version, proposed by R-NEW-runtipidesigns (H327 a).) `application_remove`
-  with `volumes` true of an application with places also adds to `removed` the member `keptFolders`:
+  (Storage places, the next version, proposed by R-NEW-runtipidesigns (H327 a).) A program of this
+  version adds to `removed` of each `application_remove` with `volumes` true the member `keptFolders`:
   `{ "count": <the folders in a place that the walk kept>, "bytes": 0 }` (Section 6.4.8). A count of 0
-  means that the removal deleted each folder of the application in its places.
+  means that the removal deleted each folder of the application in its places, or that the
+  application has no `storage.json` (for example after a first apply that the program cleaned). An
+  older program sends no member, and has no places.
 
   Under R-849, a measurement-capable applications program
   reports a volume count only after an authorized removal with `volumes` true,

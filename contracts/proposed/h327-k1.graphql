@@ -16,6 +16,13 @@
 #   _data of the volume in the engine; the source of the media place is the real path of its folder data.
 #   The design asked for place:<name>; docs/research/hosting/h327a-contract-text.md gives the reason that
 #   this text does not.
+# - Mutation.queueApplicationRemove: "For an application with places (applicationVolumePlaces is not empty),
+#   the hub keeps the machine binding after a removal with volumes false, after a removal with volumes whose
+#   keptFolders count is above 0, and after a catalogue override apply with places that failed, and it accepts
+#   a later removal with volumes true. The hub drops the places and the binding when a removal with volumes
+#   ends done with keptFolders 0 or null (K10 Section 6.4.8)." The built hub deletes the binding after a
+#   removal with volumes false and refuses a later removal with CONFLICT (docs/research/hosting/
+#   h182-storage-safety.md); that rule stays for an application with no places.
 #
 # No field here holds a path, a device name or a mount point.
 
@@ -119,6 +126,6 @@ extend enum CatalogueOverrideOutcome {
 }
 
 extend type RemovedParts {
-  "The folders in a storage place that a removal with volumes kept, because they were on a different mount or had a different inode (K10 Sections 6.4.8 and 7). The machine still holds them, and a later removal with volumes tries again. Null when the removal did not delete volumes, or the application has no place."
+  "The folders in a storage place that a removal with volumes kept, because they were on a different mount or had a different inode (K10 Sections 6.4.8 and 7). The machine still holds them, and a later removal with volumes tries again. 0 when it kept none, also for an application with no place. Null when the removal did not delete volumes, or the machine is older and has no places."
   keptFolders: RemovedCount
 }
