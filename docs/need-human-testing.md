@@ -14282,3 +14282,33 @@ application that holds this change. Use a test device. Never change a production
 5. Stop the checks of a test device so that its status changes. Expected: the status changes, and no notice says
    that the hub is older than this application.
 6. Write the results, with the versions of the hub and of the application, in the record of OS5-A7.
+
+## HT-NEW-shownonce — The generated value that a person types is shown one time after an install (H288)
+
+Status: Open. Task H288 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); OD-HOST-127 (A),
+R-NEW-shownonce; K1 `CatalogueInstall.shownOnce`; LOG-007.
+
+What was built: the field `shown_once` of `entry.json` and its static test, the field `shownOnce` of the answer of
+`installCatalogueEntry` (`crates/hub/src/work/catalogue/shown.rs`), the lines of `anima catalogue install`, and the
+values in the description of an entry in Hosting (`apps/client/src/lib/catalogue/install/ShownOnce.svelte`, Frame 4b
+of the Hosting mockup). What the gates did not cover: a real machine that runs the application, the value used to sign
+in, the clipboard, and Open in the system browser. The tests used a test database and a fake hub. Use a test hub and
+a Linux machine with hosting on, never the hub of production.
+
+1. Sign in to the test hub in the Anima app. In Hosting, open the Catalogue, open Qdrant and select Install on the
+   machine. Expected: under the operation, the note "Shown once. Copy it now.", the label "API key for apps that call
+   it", a value of 64 hexadecimal digits, Copy and Hide.
+2. Select Copy. Expected: "Copied." under the value, and the clipboard holds the value.
+3. Wait until the apply is done. Expected: Qdrant publishes its port on 127.0.0.1 only, so no address is shown above
+   the value. For an entry whose port the machine publishes past itself, an address and Open are above the value, and
+   Open opens the application in the browser of the system.
+4. On the machine, run `curl -s -o /dev/null -w '%{http_code}\n' -H "api-key: <the value>"
+   http://127.0.0.1:6333/collections`, then the same with no header. Expected: 200, then 401.
+5. Select Hide, then close and open the entry again. Expected: the value is gone, and nothing on the page shows it.
+6. Remove Qdrant in Hosting. With `anima auth login` done, run
+   `anima catalogue install qdrant --device <the machine>`. Expected: the line of the queued apply, then one line
+   "API key for apps that call it: <value>", and on standard error that Anima does not show these values again.
+7. Remove Qdrant again. With `ANIMA_TOKEN` set to an API key with the scope WRITE, run the command of step 6.
+   Expected: the line of the queued apply and no value.
+8. Search the log of the hub, `anima event list` and `anima audit list` for the values of steps 1 and 6.
+   Expected: no match.

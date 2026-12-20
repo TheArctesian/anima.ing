@@ -10040,4 +10040,8 @@ The items below are the reading of the session that records it. Thus:
 2. A value that the entry does not name, such as the password of a database, is never shown (OD-HOST-42 does not
    change).
 3. This ruling decides the behaviour; a change of a contract that task H288 needs still asks the operator (CON-001).
+4. Later on 2026-12-20 the operator wrote: "H288 is good to go as well do it with a sub agent". This permits the
+   changes of K1 (`contracts/schema.graphql`) that task H288 needs (CON-001): the type `CatalogueShownValue`, the field
+   `CatalogueInstall.shownOnce`, the sentence of `Mutation.installCatalogueEntry` about them, and the line of the head
+   of the file that names this ruling. No other contract changes.
 
