@@ -14371,3 +14371,44 @@ the hub calls for the client. Use a test device. Nothing in the steps changes th
    the log of the hub. Expected: no token (LOG-007).
 8. On the device, run `docker image ls` and `docker ps -a`. Expected: no image and no container changed because of
    the steps.
+
+## HT-NEW-catalogueupdate — A catalogue update: its notes, its diff, Ignore, a deprecated entry and an entry that left (H317, H320)
+
+Status: Open. Tasks H317 and H320 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-065,
+HOST-066, HOST-068, HOST-057; R-918 item 5.
+
+What is built: the hub record `catalogue.installs` (K2 1180), `Query.catalogueApplications`, the refusal
+`DEPRECATED`, `anima catalogue updates` and `anima catalogue diff`, the MCP tools `anima_catalogue_updates` and
+`anima_catalogue_diff`, "Update to" with its dialog in Hosting, and the deprecation line in the Catalogue. Nothing
+starts the update yet (OD-HOST-129). What the gates did not cover: a real hub, a real machine with Docker, and the
+screens in a browser. The tests used a hub with a test database, a scripted hub for the command and the tools, and a
+fake of the hub calls for the client. Use a test hub built from this branch and a test machine.
+
+1. In Hosting, install Dawarich from the Catalogue on the test machine. Run `anima catalogue updates <device>`.
+   Expected: a row for Dawarich, version 1.23.0, state up to date.
+2. Stop the test hub. In `crates/catalogue/entries/dawarich/entry.json`, under `anima`, set `"revision": 2` and add
+   `"version_notes": [{"version": "1.23.0", "note": "The time zone is CET by default."}]`. In
+   `environment.example` of the same folder, change `TIME_ZONE=UTC` to `TIME_ZONE=CET`. Build and start the test hub.
+   Run `anima catalogue updates <device>`. Expected: the state says update, and the offered version is 1.23.0 with
+   revision 2.
+3. Run `anima catalogue diff <device> dawarich`. Expected: the note of 1.23.0, then a diff of `environment.example`
+   with `-TIME_ZONE=UTC` and `+TIME_ZONE=CET`, and no change of `compose.yaml`. No line holds a value of the
+   environment file of the machine.
+4. In the app, Hosting, look at the row of Dawarich. Expected: "Update to 1.23.0 (revision 2)". Press it. Expected: a
+   dialog with the note, the diff with the removed line in red and the added line in green, and "Anima does not start
+   this update yet." Press Ignore. Expected: the dialog closes, and the row says "1.23.0 ignored" with Undo. Press
+   Undo. Expected: "Update to 1.23.0 (revision 2)" again. Open the pane of Dawarich. Expected: a section Catalogue with
+   the same control.
+5. In an MCP client, call `anima_catalogue_updates` with the device, then `anima_catalogue_diff` with the device and
+   `dawarich`. Expected: the same state, note and diff; the diff keeps its line breaks. No confirmation was asked.
+6. Stop the test hub. In `entry.json` of Dawarich, under `anima`, add `"deprecated": {"note": "A test of a
+   deprecation.", "replacement": "owntracks-recorder"}`. Build and start the test hub. In the Catalogue, open
+   Dawarich. Expected: "Deprecated: A test of a deprecation." and the link "Use OwnTracks Recorder"; Install is off
+   with "This entry is deprecated. Anima no longer installs it." Press the link. Expected: OwnTracks Recorder is open.
+   In Hosting, the row of Dawarich says the same note, with the same link.
+7. Stop the test hub. Move the folder `crates/catalogue/entries/dawarich` out of the repository. Build and start the
+   test hub. Expected: in Hosting, the row of Dawarich says "No longer in the catalogue. It keeps running, with no
+   updates.", with no Update to; `anima catalogue updates <device>` says the same. On the machine, run `docker ps`.
+   Expected: the containers of Dawarich still run.
+8. Put the folder back and run `git checkout crates/catalogue/entries/dawarich`. Read the log of the hub for the time
+   of the steps. Expected: no token and no value of an environment file (LOG-007).
