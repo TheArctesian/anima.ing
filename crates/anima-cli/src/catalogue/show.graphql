@@ -5,6 +5,13 @@ query CatalogueShow($id: String!) {
     description
     kind
     version
+    revision
+    deprecated {
+      note
+      replacement {
+        id
+      }
+    }
     author
     tags
     iconUrl

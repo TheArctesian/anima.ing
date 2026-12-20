@@ -136,6 +136,14 @@ fn sign_in(entry: &Entry) -> String {
     }
 }
 
+/// Why the entry is not installed again, and the entry that replaces it (HOST-065).
+fn deprecation(deprecated: &catalogue_show::CatalogueShowCatalogueEntryDeprecated) -> String {
+    match &deprecated.replacement {
+        Some(replacement) => format!("{} Use {} instead.", deprecated.note, replacement.id),
+        None => deprecated.note.clone(),
+    }
+}
+
 fn table(entry: &Entry) -> Table {
     let mut table = Table::record();
     table.pair("ID", entry.id.as_str());
@@ -143,6 +151,10 @@ fn table(entry: &Entry) -> Table {
     table.pair("Description", entry.description.as_str());
     table.pair("Kind", words(&entry.kind));
     table.pair("Version", entry.version.as_str());
+    table.pair("Revision", entry.revision.to_string());
+    if let Some(deprecated) = &entry.deprecated {
+        table.pair("Deprecated", deprecation(deprecated));
+    }
     table.pair("Author", entry.author.as_str());
     table.pair("Tags", or_dash(&entry.tags));
     table.pair("Documentation", entry.documentation_url.as_str());

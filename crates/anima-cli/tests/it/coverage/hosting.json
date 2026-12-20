@@ -89,7 +89,9 @@
       "device trust accept-certificate": "Remote desktop server trust",
       "containers skip": "The skip of one update (HOST-056, task H319)",
       "containers unskip": "The skip of one update (HOST-056, task H319)",
-      "containers skipped": "The skip of one update (HOST-056, task H319)"
+      "containers skipped": "The skip of one update (HOST-056, task H319)",
+      "catalogue updates": "Catalogue updates of installed applications (HOST-065, HOST-068, tasks H317 and H320)",
+      "catalogue diff": "Catalogue updates of installed applications (HOST-065, HOST-068, tasks H317 and H320)"
     },
     "mcp": {
       "anima_device_group": "Shared device map grouping (D18-ATLAS-REPORTS)",
@@ -101,12 +103,15 @@
       "anima_device_wake": "Device wake",
       "anima_container_update_skip": "The skip of one update (HOST-056, task H319)",
       "anima_container_update_unskip": "The skip of one update (HOST-056, task H319)",
-      "anima_container_update_skips": "The skip of one update (HOST-056, task H319)"
+      "anima_container_update_skips": "The skip of one update (HOST-056, task H319)",
+      "anima_catalogue_updates": "Catalogue updates of installed applications (HOST-065, HOST-068, tasks H317 and H320)",
+      "anima_catalogue_diff": "Catalogue updates of installed applications (HOST-065, HOST-068, tasks H317 and H320)"
     },
     "hub": {
       "Query.updateSkips": "The skip of one update (HOST-056, task H319)",
       "Mutation.skipUpdate": "The skip of one update (HOST-056, task H319)",
-      "Mutation.unskipUpdate": "The skip of one update (HOST-056, task H319)"
+      "Mutation.unskipUpdate": "The skip of one update (HOST-056, task H319)",
+      "Query.catalogueApplications": "Catalogue updates of installed applications (HOST-065, HOST-068, tasks H317 and H320)"
     }
   }
 }

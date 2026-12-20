@@ -1,5 +1,6 @@
-//! `anima catalogue`: the catalogue of applications that ships with Anima (HOST-047, CMD-030), and
-//! the GPU hardware profiles of Anima OS (AOS-051).
+//! `anima catalogue`: the catalogue of applications that ships with Anima (HOST-047, CMD-030), the
+//! updates that it offers the applications installed from it (tasks H317 and H320), and the GPU
+//! hardware profiles of Anima OS (AOS-051).
 
 pub mod cloud;
 pub mod documents;
@@ -9,6 +10,7 @@ pub(crate) mod overrides;
 pub(crate) mod plan;
 pub mod profiles;
 pub mod show;
+pub mod updates;
 
 use crate::failure::Failure;
 use crate::invocation::Invocation;
@@ -40,6 +42,12 @@ pub enum CatalogueCommand {
     /// folders and the graphics packages of each module of `os/profiles/`. For Anima OS only;
     /// nothing here changes a device.
     Profiles(profiles::ProfilesArgs),
+    /// List the applications installed on a device from the catalogue, each with its state:
+    /// up to date, an update, a skipped update, or left the catalogue. Changes nothing.
+    Updates(updates::UpdatesArgs),
+    /// Show the version notes and the change of the recipe files (the Compose file and
+    /// environment.example) of the update of one application. Never the environment file.
+    Diff(updates::DiffArgs),
 }
 
 impl CatalogueCommand {
@@ -57,6 +65,8 @@ impl CatalogueCommand {
             Self::OverrideStatus(args) => args.run(invocation).await,
             Self::Install(args) => args.run(invocation).await,
             Self::Profiles(args) => args.run(invocation).await,
+            Self::Updates(args) => args.run(invocation).await,
+            Self::Diff(args) => args.run(invocation).await,
         }
     }
 }

@@ -19,7 +19,9 @@ pub mod thresholds;
 /// Its own tool set, kept with the other application tools of a device (H21).
 pub use applications::routes;
 
-use applications::{catalogue_entries, configuration, history, inventory, removal, repositories};
+use applications::{
+    catalogue_entries, catalogue_updates, configuration, history, inventory, removal, repositories,
+};
 
 use rmcp::model::JsonObject;
 use serde_json::Value;
@@ -79,6 +81,8 @@ pub enum DeviceTool {
     CataloguePlan,
     CatalogueApply,
     CatalogueOverrideStatus,
+    CatalogueUpdates,
+    CatalogueDiff,
     Create,
     SiteCreate,
     Wake,
@@ -90,7 +94,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 57] = [
+    pub const ALL: [Self; 59] = [
         Self::Group,
         Self::OsUpdate,
         Self::FleetOverview,
@@ -139,6 +143,8 @@ impl DeviceTool {
         Self::CataloguePlan,
         Self::CatalogueApply,
         Self::CatalogueOverrideStatus,
+        Self::CatalogueUpdates,
+        Self::CatalogueDiff,
         Self::Create,
         Self::SiteCreate,
         Self::Wake,
@@ -201,6 +207,7 @@ impl DeviceTool {
             | Self::CataloguePlan
             | Self::CatalogueApply
             | Self::CatalogueOverrideStatus => catalogue_entries::definition_of(self),
+            Self::CatalogueUpdates | Self::CatalogueDiff => catalogue_updates::definition_of(self),
             Self::FleetOverview | Self::Search | Self::Get => read::definition(self),
             other => change::definition(other),
         }
@@ -274,6 +281,9 @@ impl DeviceTool {
             | Self::CataloguePlan
             | Self::CatalogueApply
             | Self::CatalogueOverrideStatus => catalogue_entries::call(self, hub, arguments).await,
+            Self::CatalogueUpdates | Self::CatalogueDiff => {
+                catalogue_updates::call(self, hub, arguments).await
+            }
             other => change::call(other, hub, arguments).await,
         }
     }
