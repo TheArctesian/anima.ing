@@ -30,8 +30,8 @@ use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::hardware::Hardware;
 use daemon_core::points::{BATCH_POINTS, Backlog, Point};
 use daemon_core::wire::{
-    Announcements, BatchBattery, BatchDrive, BatchGpu, BatchInventory, ContainerUsageBatch,
-    RefusalCode,
+    Announcements, BatchBattery, BatchDrive, BatchGpu, BatchInterface, BatchInventory,
+    ContainerUsageBatch, RefusalCode,
 };
 use uuid::Uuid;
 
@@ -57,6 +57,8 @@ pub enum Event {
     Drives(Vec<BatchDrive>),
     /// The batteries read at start or after one came, went or changed its state (MET-032).
     Batteries(Vec<BatchBattery>),
+    /// The network interfaces read at start or after a change (RA-075, TRL-004).
+    NetworkInterfaces(Vec<BatchInterface>),
     /// The tool inventory probed at start or after a change; sent in the next batch (CAP-027).
     Inventory(BatchInventory),
     /// The hardware values read with the inventory; sent in the next batch (CAP-032).
@@ -202,6 +204,7 @@ impl Pusher {
             Event::Storage(report) => self.announced.storage = Some(report),
             Event::Drives(drives) => self.announced.drives = Some(drives),
             Event::Batteries(batteries) => self.announced.batteries = Some(batteries),
+            Event::NetworkInterfaces(found) => self.announced.network_interfaces = Some(found),
             Event::Inventory(inventory) => self.announced.inventory = Some(inventory),
             Event::Hardware(hardware) => self.announced.hardware = Some(hardware),
             Event::Containers(sample) => self.replace_containers(sample),

@@ -210,6 +210,11 @@ where
                 self.picture.drawn(&timestamp);
                 Ok(())
             }
+            // The device's effects were set when it signed in; the pictures change now.
+            Input::Preset(preset) => {
+                self.picture.set_preset(preset);
+                Ok(())
+            }
             Input::Disconnect => Err(Ended::ByHub),
             Input::Display(_) | Input::Nothing => Ok(()),
         }

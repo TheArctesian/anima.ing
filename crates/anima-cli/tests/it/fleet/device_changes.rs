@@ -114,18 +114,20 @@ async fn cmd_024_device_delete_needs_yes_and_then_prints_the_deleted_id() {
 }
 
 #[tokio::test]
-async fn cmd_020_device_wake_prints_the_relay_and_a_refusal_keeps_its_code() {
+async fn cmd_020_device_wake_prints_the_sender_and_its_way_and_a_refusal_keeps_its_code() {
     let hub = FakeHub::start().await;
     hub.answer(
         "DeviceWake",
-        data(json!({ "wakeDevice": { "sentAt": "2026-11-13T09:00:00+00:00", "relayName": "pi-home" } })),
+        data(json!({ "wakeDevice": {
+            "sentAt": "2026-11-13T09:00:00+00:00", "relayName": "nas-home", "route": "LINK_DEVICE"
+        } })),
     );
     let run = hub
         .operator(TOKEN)
         .run(&format!("device wake {DEVICE}"))
         .await;
     run.succeeds();
-    run.prints(&["pi-home"]);
+    run.prints(&["nas-home", "a device of the link on the same network"]);
     assert_eq!(hub.sent("DeviceWake")["deviceId"], DEVICE);
 
     let refusing = FakeHub::start().await;

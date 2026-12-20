@@ -6,3 +6,4 @@ mod drives;
 mod gpus;
 mod hardware;
 mod inventory;
+mod network;

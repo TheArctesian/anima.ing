@@ -57,7 +57,7 @@ def run(session, execution):
     observation = Path('/run/anima-maintenance-fixture-docker')
     boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
     boot_record = Path('/run/anima-os/reconciled-boot')
-    observation.write_text('1234567890ab\n')
+    observation.write_text('1234567890ab' * 5 + '1234' + '\n')
     owner = Session(session)
     try:
         expect_admission(owner, 'reconciling')
@@ -78,7 +78,7 @@ def run(session, execution):
         assert owner.request('maintenance-drain-begin', confirmed=True)['value'] == hold
         expect_admission(owner, 'draining')
         denied_power = owner.request('restart', confirmed=True)
-        assert not denied_power['ok'] and 'Docker containers are running' in denied_power['error'], denied_power
+        assert not denied_power['ok'] and 'Waiting on container fixture' in denied_power['error'], denied_power
         assert owner.request('maintenance-status')['value'] is None
     finally:
         owner.close()
@@ -101,7 +101,7 @@ def run(session, execution):
             impact = owner.request('maintenance-impact')['value']
             assert impact['reservations'] == 1 and impact['runningDocker'] == 0 and not impact['ready'], impact
             denied_power = owner.request('restart', confirmed=True)
-            assert not denied_power['ok'] and 'reservations are active' in denied_power['error'], denied_power
+            assert not denied_power['ok'] and 'a work reservation that needs reconciliation' in denied_power['error'], denied_power
         finally:
             reservation.unlink()
         assert owner.request('maintenance-drain-cancel', id=hold['id'], confirmed=True)['ok']

@@ -125,6 +125,48 @@ async fn use_004_device_get_says_where_takes_work_is_off() {
     );
 }
 
+#[tokio::test]
+async fn ra_075_device_get_says_where_the_mac_address_came_from() {
+    let hub = FakeHub::start().await;
+    let devices = fixture_devices();
+    let mut device = detail(&devices[0]);
+    device["data"]["device"]["macAddress"] = json!("3c:22:fb:aa:bb:cc");
+    device["data"]["device"]["macAddressSource"] = json!("REPORTED");
+    hub.answer("DeviceList", page(&[devices[0].clone()], None, 1))
+        .answer("DeviceGet", device);
+    let name = devices[0]["name"].as_str().expect("name");
+    let run = hub.operator(TOKEN).run(&format!("device get {name}")).await;
+    run.succeeds();
+    let line = run
+        .stdout
+        .lines()
+        .find(|line| line.starts_with("Wake-on-LAN"));
+    assert!(
+        line.is_some_and(|line| line.ends_with("3c:22:fb:aa:bb:cc (reported)")),
+        "{}",
+        run.stdout
+    );
+}
+
+/// The members of `Device` that a hub before R-897, OS5-A7 and R-911 does not know.
+const NEWER: [&str; 5] = [
+    "daemonBuild",
+    "expectedOfflineUntil",
+    "osUpdate",
+    "macAddressSource",
+    "qualityPreset",
+];
+
+/// The device of [`detail`] as such a hub gives it.
+fn older_detail(node: &Value) -> Value {
+    let mut answer = detail(node);
+    let device = answer["data"]["device"].as_object_mut().expect("a device");
+    for member in NEWER {
+        device.remove(member);
+    }
+    answer
+}
+
 /// A validation error of a hub that does not know `field` of `Device` (R-790).
 fn unknown(field: &str) -> Value {
     json!({ "message": format!("Unknown field \"{field}\" on type \"Device\"."),
@@ -136,13 +178,9 @@ async fn r_790_device_get_on_an_older_hub_gives_the_device_without_the_newer_mem
     let hub = FakeHub::start().await;
     let devices = fixture_devices();
     let id = devices[0]["id"].as_str().expect("id");
-    let errors = [
-        unknown("daemonBuild"),
-        unknown("expectedOfflineUntil"),
-        unknown("osUpdate"),
-    ];
+    let errors: Vec<Value> = NEWER.iter().map(|member| unknown(member)).collect();
     hub.answer("DeviceGet", json!({ "data": null, "errors": errors }))
-        .answer("LegacyDeviceGet", detail(&devices[0]));
+        .answer("LegacyDeviceGet", older_detail(&devices[0]));
     let run = hub
         .operator(TOKEN)
         .run(&format!("device get {id} --json"))
@@ -150,15 +188,27 @@ async fn r_790_device_get_on_an_older_hub_gives_the_device_without_the_newer_mem
     run.succeeds();
     let json = run.json();
     assert_eq!(json["id"], devices[0]["id"]);
-    for member in ["daemonBuild", "expectedOfflineUntil", "osUpdate"] {
+    for member in [
+        "daemonBuild",
+        "expectedOfflineUntil",
+        "osUpdate",
+        "macAddressSource",
+    ] {
         assert_eq!(json[member], Value::Null, "{member}: {json}");
     }
+    assert_eq!(
+        json["qualityPreset"], "BALANCED",
+        "the gateway's preset for such a hub"
+    );
     let seen = hub.seen();
     let operations: Vec<&str> = seen.iter().map(|seen| seen.operation.as_str()).collect();
     assert_eq!(operations, ["DeviceGet", "LegacyDeviceGet"]);
     assert_eq!(seen[0].variables, seen[1].variables);
-    for member in ["daemonBuild", "expectedOfflineUntil", "osUpdate"] {
-        assert!(seen[0].query.contains(member) && !seen[1].query.contains(member));
+    for member in NEWER {
+        assert!(
+            seen[0].query.contains(member) && !seen[1].query.contains(member),
+            "{member}"
+        );
     }
 }
 
@@ -171,7 +221,7 @@ async fn r_790_device_get_does_not_retry_an_error_of_a_different_member() {
         "DeviceGet",
         json!({ "data": null, "errors": [unknown("daemonBuild"), unknown("sessionLimit")] }),
     )
-    .answer("LegacyDeviceGet", detail(&devices[0]));
+    .answer("LegacyDeviceGet", older_detail(&devices[0]));
     let run = hub.operator(TOKEN).run(&format!("device get {id}")).await;
     assert_ne!(run.code, 0, "{run:?}");
     assert!(run.stderr.contains("Unknown field"), "{}", run.stderr);

@@ -1,7 +1,8 @@
-//! R-790. A hub older than R-897 or OS5-A7 rejects the device reads during validation, before
-//! they run, for the members it does not know. Retry only those reads, with the same token and
-//! variables, and read the answer into the full response: the members the hub lacks are null.
+//! R-790. A hub older than R-897, OS5-A7 or R-911 rejects the device reads during validation,
+//! before they run, for the members it does not know. Retry only those reads, with the same token
+//! and variables, and read the answer into the full response.
 use graphql_client::GraphQLQuery;
+use serde_json::Value;
 
 use super::legacy_required;
 use crate::{
@@ -10,6 +11,16 @@ use crate::{
     hub::{Hub, HubError, answer, encode},
 };
 
+/// The members of `Device` that `LegacyDeviceGet` leaves out: R-897, OS5-A7, and R-911 (RA-075,
+/// RA-069).
+const NEWER_MEMBERS: [&str; 5] = [
+    "daemonBuild",
+    "expectedOfflineUntil",
+    "osUpdate",
+    "macAddressSource",
+    "qualityPreset",
+];
+
 impl Hub {
     pub(crate) async fn read_device(
         &self,
@@ -17,19 +28,17 @@ impl Hub {
     ) -> Result<device_get::ResponseData, HubError> {
         let body = <DeviceGet as GraphQLQuery>::build_query(variables);
         let (status, bytes) = self.post(encode(&body)).await?;
-        if legacy_required(status, &bytes, false, |message| {
-            matches!(
-                message,
-                r#"Unknown field "daemonBuild" on type "Device"."#
-                    | r#"Unknown field "expectedOfflineUntil" on type "Device"."#
-                    | r#"Unknown field "osUpdate" on type "Device"."#
-            )
-        }) {
+        if legacy_required(status, &bytes, false, newer_member) {
             let legacy =
                 <LegacyDeviceGet as GraphQLQuery>::build_query(legacy_device_get::Variables {
                     id: body.variables.id,
                 });
-            return self.send(&legacy).await;
+            let mut older: Value = self.send(&legacy).await?;
+            // A hub before R-911 has no preset; the gateway gives its sessions Balanced (K4).
+            if let Some(device) = older.get_mut("device").and_then(Value::as_object_mut) {
+                device.insert("qualityPreset".to_owned(), Value::from("BALANCED"));
+            }
+            return serde_json::from_value(older).map_err(|_| HubError::Malformed { status });
         }
         answer::read(status, &bytes)
     }
@@ -52,4 +61,10 @@ impl Hub {
         }
         answer::read(status, &bytes)
     }
+}
+
+fn newer_member(message: &str) -> bool {
+    NEWER_MEMBERS
+        .iter()
+        .any(|member| message == format!(r#"Unknown field "{member}" on type "Device"."#))
 }

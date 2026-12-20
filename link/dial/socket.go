@@ -45,6 +45,7 @@ type Destinations struct {
 	Preview  PreviewOpener
 	Provider ProviderOpener
 	Update   UpdateOpener
+	Wake     WakeAsker
 }
 
 // ServeWithUpdates serves the enabled destinations on the private hub socket.
@@ -104,6 +105,12 @@ func (s Destinations) serve(local net.Conn) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), AnswerLimit)
+	defer cancel()
+	if strings.HasPrefix(line, "wake ") {
+		say(local, s.wakeLine(ctx, line))
+		local.Close()
+		return
+	}
 	stream, release, err := s.dial(ctx, line)
 	cancel()
 	if err != nil {

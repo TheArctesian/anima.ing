@@ -99,7 +99,16 @@ async fn r_790_device_get_on_an_older_hub_gives_the_device_without_the_newer_mem
     let web = data(json!({ "device": { "id": id, "name": devices[0]["name"],
         "webInterfaces": [], "webInterfaceSuggestions": [] } }));
     hub.answer("DeviceGet", json!({ "data": null, "errors": [unknown] }))
-        .answer("LegacyDeviceGet", detail(&devices[0]))
+        .answer("LegacyDeviceGet", {
+            let mut older = detail(&devices[0]);
+            for member in ["osUpdate", "macAddressSource", "qualityPreset"] {
+                older["data"]["device"]
+                    .as_object_mut()
+                    .expect("a device")
+                    .remove(member);
+            }
+            older
+        })
         .answer("WebList", web);
     let desk = Desk::new();
     let (mut session, _) = desk.start(&hub, LOGIN_TOKEN, &[]).await;

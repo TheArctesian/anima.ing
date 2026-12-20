@@ -11,7 +11,9 @@ import (
 
 	"github.com/TheArctesian/anima/link/exit"
 	"github.com/TheArctesian/anima/link/identity"
+	"github.com/TheArctesian/anima/link/sleep"
 	"github.com/TheArctesian/anima/link/tunnel"
+	"github.com/TheArctesian/anima/link/wake"
 )
 
 var (
@@ -55,7 +57,14 @@ type Config struct {
 	Service func(uint16) (net.Conn, error)
 	// DialRDP reaches the authenticated bundled host on Apple Silicon. Other hosts use loopback TCP.
 	DialRDP func(context.Context) (net.Conn, error)
-	// Now is the clock. Nil means the system clock.
+	// Awake keeps the computer and its display awake while a stream to the local port is open (TRL-003);
+	// the device link calls release when the stream closes. Nil keeps nothing awake.
+	Awake func(port uint16) (release func())
+	// Wake sends a Wake-on-LAN packet for a computer on the local network (TRL-004). Nil refuses each request.
+	Wake func(wake.MAC) error
+	// LocalFailed gets the error of each failed connection to a permitted local port. Nil keeps none.
+	LocalFailed func(port uint16, err error)
+	// Now is the clock. A jump of it starts a probe of the hub at once (LNK-017). Nil means the system clock.
 	Now       func() time.Time
 	DebugLogf tunnel.Logf
 }
@@ -85,8 +94,13 @@ type Link struct {
 	permitPort func(port uint16) context.Context
 	service    func(uint16) (net.Conn, error)
 	dialRDP    func(context.Context) (net.Conn, error)
+	awake      func(port uint16) (release func())
+	wake       func(wake.MAC) error
+	failed     func(port uint16, err error)
 	giving     chan struct{}
 	exits      exit.Peers
+	// woke has a value when the computer slept since the last keepalive (LNK-017).
+	woke chan struct{}
 }
 
 func (l *Link) tunnel() *tunnel.Device {
@@ -146,6 +160,7 @@ func start(cfg Config) (*Link, error) {
 		device: device, saved: cfg.Identity, listener: listener, daemon: cfg.DaemonSocket, stop: stop, path: tunnel.Path{Kind: tunnel.PathNone},
 		save: cfg.Save, now: cfg.Now, debugLogf: cfg.DebugLogf, presentNow: make(chan struct{}, 1), offered: make(chan tunnel.Address, 1),
 		permitPort: cfg.PermitPort, service: cfg.Service, dialRDP: cfg.DialRDP, giving: make(chan struct{}, maxLocalConnections),
+		awake: cfg.Awake, wake: cfg.Wake, failed: cfg.LocalFailed, woke: make(chan struct{}, 1),
 	}
 	if link.now == nil {
 		link.now = time.Now
@@ -167,7 +182,8 @@ func start(cfg Config) (*Link, error) {
 	if every <= 0 {
 		every = DefaultKeepalive
 	}
-	link.done.Add(3)
+	link.done.Add(4)
+	go link.watchSleep(ctx)
 	go link.keepAlive(ctx, every)
 	go link.stayPresent(ctx, every)
 	go link.accept(ctx, listener)
@@ -215,8 +231,34 @@ func (l *Link) keepAlive(ctx context.Context, every time.Duration) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+		case <-l.woke:
+			ticker.Reset(every)
 		case address := <-l.offered:
 			l.keepNext(address)
+		}
+	}
+}
+
+// watchSleep makes the keepalive probe the hub at once after the computer slept (LNK-017). The probe connects
+// again only when the hub does not answer, and it writes no new line on the presence stream: an older hub ends
+// the stream at a line that is not "here".
+func (l *Link) watchSleep(ctx context.Context) {
+	defer l.done.Done()
+	looks := time.NewTicker(sleep.Every)
+	defer looks.Stop()
+	var watch sleep.Watch
+	watch.Slept(l.now(), sleep.Every)
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-looks.C:
+		}
+		if watch.Slept(l.now(), sleep.Every) {
+			select {
+			case l.woke <- struct{}{}:
+			default:
+			}
 		}
 	}
 }

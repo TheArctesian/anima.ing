@@ -1,5 +1,5 @@
-# `anima device get` on a hub older than R-897 or OS5-A7 (R-790): the document of `get.graphql`
-# without the daemon build and the three members of the Anima OS update, which such a hub does not know.
+# `anima device get` on a hub older than R-897, OS5-A7 or R-911 (R-790): the document of `get.graphql`
+# without the members that such a hub does not know (`NEWER_MEMBERS` of `hub/compatibility/device.rs`).
 query LegacyDeviceGet($id: ID!) {
   device(id: $id) {
     id

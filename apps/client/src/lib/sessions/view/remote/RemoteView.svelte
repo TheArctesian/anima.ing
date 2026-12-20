@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { version } from '$app/environment';
   import { capabilities } from '$lib/platform/platform';
   import { isMobile } from '$lib/platform/mobile';
   import type { OperatingSystem } from '$lib/hub/generated/graphql';
@@ -7,15 +8,22 @@
   import type { SessionEnding } from '../../ending';
   import { receiveClipboard } from '../../tunnel/guacamole/input';
   import type { GuacamoleState, SessionTunnel } from '../../tunnel/guacamole/tunnel';
-  import { displayInput, type Size } from '../display';
+  import { displayInput, RDP_SMALLEST, type Size } from '../display';
   import EndedPanel from '../EndedPanel.svelte';
-  import { keyRoute, pasteText, sendCombination } from '../guacamole/input';
+  import { keyRoute, sendCombination } from '../guacamole/input';
   import CertificateModal from '../certificate/CertificateModal.svelte';
   import CredentialPrompt from '../credentials/CredentialPrompt.svelte';
   import { keyFilter, type KeyCombination, type KeyFilter } from '../guacamole/keys';
   import { REMOTE_CONFLICT, SessionConnection, progressOf, type Stage } from '../session.svelte';
   import type { RemoteStart } from '../start';
   import { clipboardRules, NO_CLIPBOARD } from '../clipboard/clipboard';
+  import { remoteClipboard } from '../clipboard/remote';
+  import { detailsText } from '../details/details';
+  import NoPicture from '../opening/NoPicture.svelte';
+  import OwnScreen from '../own-screen/OwnScreen.svelte';
+  import { remoteStarts } from '../reconnect/remote.svelte';
+  import { triesNote } from '../reconnect/series';
+  import type { WindowClaims } from '../windows/claims';
   import ConnectionPanel from '../steps/ConnectionPanel.svelte';
   import { playStartFeedback } from '../steps/feedback.svelte';
   import { displayScale, fillDisplay } from './fit';
@@ -24,7 +32,6 @@
   import { followPixelRatio, remotePane, type RemotePane } from './pane';
   import { gatewayAsk, PROMPT_CANCELLED, PROMPT_REFUSED } from './prompt';
   import RemoteToolbar from './RemoteToolbar.svelte';
-  import { vncReconnect } from './reconnect/state.svelte';
   import RemoteDisplay from './RemoteDisplay.svelte';
 
   type Client = SessionTunnel['client'];
@@ -47,13 +54,13 @@
     onended?: (ending: SessionEnding) => void;
     /** Hears the client of each opened tunnel before the gateway's first frame; the function it returns runs when that tunnel goes. */
     onclient?: (client: Client) => (() => void) | undefined;
+    /** Says whether the device is the computer that the desktop app runs on; the tab then asks first (TRL-008). */
+    ownScreen?: ((deviceId: string) => Promise<boolean>) | undefined;
+    /** The sessions of this window, which a newer window takes (RA-060); absent where one window holds each session. */
+    claims?: WindowClaims | undefined;
   }
 
-  const { device, protocol, viewOnly = false, onopenviewer, start, api, visible, focused, onback, onended, onclient }: Props = $props();
-  /** Fixed texts of the clipboard notices; never the clipboard's content (LOG-007). */
-  const COPY_FAILED = 'Could not copy to your clipboard.';
-  const PASTE_FAILED = 'Could not read your clipboard. Allow access, or use Paste in the Keys menu.';
-  const PASTE_REFUSED = 'Paste to the device is off. Nothing sent.';
+  const { device, protocol, viewOnly = false, onopenviewer, start, api, visible, focused, onback, onended, onclient, ownScreen, claims }: Props = $props();
 
   const connection = new SessionConnection<SessionTunnel, GuacamoleState>(
     (display, events) => start(display, events),
@@ -87,7 +94,18 @@
   const stage = $derived(connection.stage);
   const client = $derived(connection.tunnel?.client);
   const ready = $derived(connection.ready);
-  const reconnecting = untrack(() => protocol === 'VNC' ? vncReconnect(connection, { mobile, visible: () => visible, reconnect }) : () => false);
+  const starts = untrack(() => {
+    const own = ownScreen === undefined ? undefined : () => ownScreen(device.id);
+    const claim = viewOnly || claims === undefined ? undefined : { claims, session: `${device.id} ${protocol}` };
+    return remoteStarts(connection, { display: () => displayFor(paneSize ?? { width: 0, height: 0 }), visible: () => visible, phone: mobile, vnc: protocol === 'VNC', ownScreen: own, claim });
+  });
+  const clipboard = remoteClipboard({
+    client: () => (viewOnly || !ready ? undefined : client),
+    rules: () => rules,
+    keys: () => ({ held: filter.held, macVnc: protocol === 'VNC' && device.os === 'MACOS' }),
+    notify: (text) => (notice = text),
+    refocus: () => paneElement?.focus({ preventScroll: true }),
+  });
   playStartFeedback(() => progressOf(connection.stage));
   const displayState = $derived(protocol === 'VNC' && stage.kind === 'open' ? stage.state : undefined);
   const rules = $derived(!viewOnly && stage.kind === 'open' ? clipboardRules(stage.policy) : NO_CLIPBOARD);
@@ -102,10 +120,10 @@
   const bound = $derived(wanted && paneHasFocus);
   const scale = $derived(onback ? fillDisplay(remote, paneSize ?? remote) : displayScale(protocol, remote, paneSize ?? remote, pixelRatio));
 
-  function connect(css: Size) {
-    const display = displayInput(css, window.devicePixelRatio, Intl.DateTimeFormat().resolvedOptions().timeZone);
+  function displayFor(css: Size) {
+    const display = displayInput(css, window.devicePixelRatio, Intl.DateTimeFormat().resolvedOptions().timeZone, protocol === 'RDP' ? RDP_SMALLEST : undefined);
     startedAt = { width: display.widthPx, height: display.heightPx };
-    void connection.connect(display);
+    return display;
   }
 
   /** The last picture of the display that went; shown under the steps and the end panel while no display is (RA-088). */
@@ -117,40 +135,12 @@
   function reconnect() {
     dismissed = stage;
     notice = undefined;
-    connect(paneSize ?? { width: 0, height: 0 });
-  }
-
-  function copyToSystem(text: string) {
-    navigator.clipboard.writeText(text).catch(() => {
-      notice = COPY_FAILED;
-    });
-  }
-
-  /** The operator's paste shortcut (Command+V, or Ctrl+V and the others the filter leaves to the browser). */
-  function paste(event: ClipboardEvent) {
-    if (viewOnly || client === undefined || !ready) return;
-    event.preventDefault();
-    if (!rules.paste) notice = PASTE_REFUSED;
-    else pasteText(client, event.clipboardData?.getData('text/plain') ?? '', filter.held, protocol === 'VNC' && device.os === 'MACOS');
+    starts.connect();
   }
 
   function sendKeys(combination: KeyCombination) {
     if (client !== undefined) sendCombination(client, combination);
     paneElement?.focus({ preventScroll: true });
-  }
-
-  function pasteFromClipboard() {
-    const target = client;
-    if (target === undefined || !rules.paste) return;
-    navigator.clipboard.readText().then(
-      (text) => {
-        if (target === client && rules.paste) pasteText(target, text, filter.held, protocol === 'VNC' && device.os === 'MACOS');
-        paneElement?.focus({ preventScroll: true });
-      },
-      () => {
-        notice = PASTE_FAILED;
-      },
-    );
   }
 
   /** The pane's keyboard, focus and size: the first measure starts the session, later ones resize it (D-5). */
@@ -167,7 +157,7 @@
       measured: (css) => {
         const first = paneSize === undefined;
         paneSize = css;
-        if (first) connect(css);
+        if (first) starts.begin();
       },
       timer: {
         set: (callback, ms) => setTimeout(callback, ms),
@@ -197,7 +187,7 @@
     // Text the gateway sends while copy is off, or while the pane is not bound, is dropped: a background session
     // never writes the system clipboard (RA-033, D-8).
     receiveClipboard(target, (text) => {
-      if (allowed.copy && bound) copyToSystem(text);
+      if (allowed.copy && bound) clipboard.copied(target, text);
     });
     const gone = untrack(() => onclient?.(target));
     const sizes = protocol === 'RDP' && !viewOnly ? pane?.sendSizes(target, startedAt) : undefined;
@@ -261,8 +251,9 @@
     switching={displayState?.displayPending ?? false}
     selectDisplay={(id) => connection.tunnel?.selectDisplay?.(id)}
     onkeys={viewOnly ? undefined : sendKeys}
-    onpaste={pasteFromClipboard}
+    onpaste={clipboard.pasteFromSystem}
     ondismiss={() => (notice = undefined)}
+    session={stage.kind === 'open' ? stage : undefined}
   />
 {/snippet}
 
@@ -279,7 +270,7 @@
       role="application"
       aria-label="Remote display of {device.name}"
       tabindex="0"
-      onpaste={paste}
+      onpaste={clipboard.paste}
       {@attach attachPane}
     >
       {#if ready && client !== undefined}
@@ -287,20 +278,24 @@
       {/if}
     </div>
     {#if !ready && frame !== undefined}<LastFrame {frame} />{/if}
-    {#if !ready}
-      <ConnectionPanel progress={progressOf(stage)} deviceName={device.name} see={frame !== undefined}>
+    {#if starts.asking}
+      <OwnScreen deviceName={device.name} onconnect={starts.agree} />
+    {:else if !ready}
+      <ConnectionPanel progress={progressOf(stage)} deviceName={device.name} see={frame !== undefined} display note={triesNote(starts.tries)}>
+        {#snippet noPicture()}<NoPicture deviceName={device.name} onreconnect={starts.restart} />{/snippet}
         {#snippet end(underSteps)}
           {#if stage.kind === 'ending' || stage.kind === 'ended'}
             {@const changed = stage.kind === 'ended' && stage.certificateChanged}
             <EndedPanel
               bind:this={ended}
               ending={stage.ending}
-              reconnecting={reconnecting()}
+              reconnecting={starts.tries.reconnecting}
               settled={stage.kind === 'ended'}
               certificateChanged={changed}
               onreconnect={changed ? () => { dismissed = undefined; } : reconnect}
               {underSteps}
               over={frame !== undefined}
+              details={(at) => detailsText({ protocol, ending: stage.ending, at }, version)}
             />
           {/if}
         {/snippet}

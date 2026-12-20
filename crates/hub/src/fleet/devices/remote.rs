@@ -74,6 +74,21 @@ pub enum MetricsSource {
 
 stored_text!(MetricsSource, "metrics source", { None => "none", Ssh => "ssh", Daemon => "daemon" });
 
+/// How a remote display session of the device trades picture for bytes (RA-069), stored as
+/// lower-case text. The numbers of each preset are in `sessions::tunnel::preset`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Enum)]
+pub enum QualityPreset {
+    Low,
+    #[default]
+    Balanced,
+    Sharp,
+    Lossless,
+}
+
+stored_text!(QualityPreset, "quality preset", {
+    Low => "low", Balanced => "balanced", Sharp => "sharp", Lossless => "lossless",
+});
+
 /// How to reach a device over RDP. The password lives in `credentials`, never here.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[expect(
@@ -193,6 +208,7 @@ pub(super) struct RemoteForm {
     pub(super) transfer: Option<TransferPolicy>,
     /// On a create `null` is no limit; on an update `null` keeps the limit and `0` clears it.
     pub(super) session_limit: Option<i32>,
+    pub(super) quality_preset: Option<QualityPreset>,
 }
 
 /// The validated remote access part of a device to create.
@@ -205,6 +221,7 @@ pub(super) struct RemoteAccess {
     pub(super) transfer: TransferPolicy,
     /// `None` is no limit on simultaneous sessions (RA-036).
     pub(super) session_limit: Option<NonZeroU8>,
+    pub(super) quality_preset: QualityPreset,
 }
 
 /// The validated remote access part of a device update: `None` leaves the field as it is, and
@@ -225,4 +242,5 @@ pub(super) struct RemoteChange {
         reason = "absent keeps the limit, null clears it, a value sets it"
     )]
     pub(super) session_limit: Option<Option<NonZeroU8>>,
+    pub(super) quality_preset: Option<QualityPreset>,
 }

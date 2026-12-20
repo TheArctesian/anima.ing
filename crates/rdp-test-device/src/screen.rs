@@ -3,10 +3,12 @@ use std::borrow::Cow;
 use anima_gateway::screen::Area;
 use ironrdp_acceptor::{AcceptorResult, DesktopSize};
 use ironrdp_core::{Encode, encode_vec};
+use ironrdp_pdu::PduResult;
 use ironrdp_pdu::bitmap::{BitmapData, BitmapUpdateData, Compression};
 use ironrdp_pdu::fast_path::{
     EncryptionFlags, FastPathHeader, FastPathUpdatePdu, Fragmentation, UpdateCode,
 };
+use ironrdp_pdu::gcc::ChannelName;
 use ironrdp_pdu::geometry::InclusiveRectangle;
 use ironrdp_pdu::mcs::SendDataIndication;
 use ironrdp_pdu::rdp::capability_sets::{
@@ -14,6 +16,7 @@ use ironrdp_pdu::rdp::capability_sets::{
 };
 use ironrdp_pdu::rdp::headers::{ServerDeactivateAll, ShareControlHeader, ShareControlPdu};
 use ironrdp_pdu::x224::X224;
+use ironrdp_svc::{SvcMessage, SvcProcessor, SvcServerProcessor, impl_as_any};
 
 const PIXEL: usize = 4;
 /// Leaves room for the headers within the fast-path PDU's limit of 0x7fff bytes.
@@ -114,14 +117,42 @@ pub(super) fn deactivate_all(session: &AcceptorResult) -> Vec<u8> {
 
 /// A Format List Response (MS-RDPECLIP 2.2.3.2), which asks for no answer, on the client's
 /// first channel, where the gateway puts its clipboard.
+/// The clipboard channel by its name only: the device reads its messages nowhere, and learns
+/// the channel ID that the client gave it. The client chooses the order of its channels, so the
+/// first one is not always the clipboard.
+#[derive(Debug)]
+pub(super) struct ClipboardChannel;
+
+impl_as_any!(ClipboardChannel);
+
+impl SvcProcessor for ClipboardChannel {
+    fn channel_name(&self) -> ChannelName {
+        ChannelName::from_static(b"cliprdr\0")
+    }
+
+    fn process(&mut self, _payload: &[u8]) -> PduResult<Vec<SvcMessage>> {
+        Ok(Vec::new())
+    }
+}
+
+impl SvcServerProcessor for ClipboardChannel {}
+
+/// A clipboard Format List Response on the clipboard channel, as xrdp sends it while its screen
+/// changes; nothing when the client joined no clipboard channel.
 pub(super) fn clipboard_reply(session: &AcceptorResult) -> Vec<u8> {
+    let Some(channel_id) = session
+        .static_channels
+        .get_channel_id_by_type::<ClipboardChannel>()
+    else {
+        return Vec::new();
+    };
     // The channel header: the length of the message, then "first" and "last".
     let mut message = vec![8, 0, 0, 0, 3, 0, 0, 0];
     // `CB_FORMAT_LIST_RESPONSE`, `CB_RESPONSE_OK`, no data.
     message.extend([3, 0, 1, 0, 0, 0, 0, 0]);
     let indication = SendDataIndication {
         initiator_id: session.user_channel_id,
-        channel_id: session.io_channel_id + 1,
+        channel_id,
         user_data: Cow::Owned(message),
     };
     encode_vec(&X224(indication)).expect("an X.224 PDU")

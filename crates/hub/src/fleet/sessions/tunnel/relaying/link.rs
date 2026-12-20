@@ -17,7 +17,7 @@ use zeroize::Zeroizing;
 use super::{
     super::{
         ending::{Cause, End, GATEWAY_LOST},
-        gateway::tunnel_opened,
+        gateway::{gateway_lag, tunnel_opened},
         guacd::{ConnectionId, READ_BYTES},
         opening::Opened,
         relay::{ClientStep, GatewayStep, Relay},
@@ -38,7 +38,11 @@ pub(super) async fn relay(
         connected,
         policy,
         carried: _carried,
+        link_address,
     } = opened;
+    if let Some(address) = link_address {
+        tunnel.through_link(address);
+    }
     let now = Instant::now();
     let mut link = Link {
         client,
@@ -153,6 +157,10 @@ impl Link<'_> {
             let ended = match self.relay.on_client(instruction) {
                 ClientStep::Forward(instruction) => self.forward(&instruction).await.err(),
                 ClientStep::Reply(instruction) => self.tell_client(&instruction).await.err(),
+                ClientStep::Report(report) => {
+                    self.tunnel.hear_client(report);
+                    None
+                }
                 ClientStep::Drop => None,
                 ClientStep::End { forward, cause } => {
                     if let Some(instruction) = forward {
@@ -184,6 +192,9 @@ impl Link<'_> {
         for instruction in instructions {
             match self.relay.on_gateway(instruction) {
                 GatewayStep::Forward(instruction) => {
+                    if let Some(lag) = gateway_lag(&instruction) {
+                        self.tunnel.hear_gateway(lag);
+                    }
                     if let Err(end) = self.tell_client(&instruction).await {
                         return Some(end);
                     }
