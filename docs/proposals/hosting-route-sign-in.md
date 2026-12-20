@@ -1,19 +1,20 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 1 (2026-12-20) is the design of task H329 of hosted-applications-plan.md for HOST-075 and OD-HOST-49 B (R-NEW-runtipi approves HOST-075 for a design first). It waits for its read by a reviewer separate from its writer and for a security review. The K1, K2, K3 and proxy changes of Section 12 are proposed, not contract (CON-001). Nothing is built. Its open decisions are OD-HOST-134 to OD-HOST-138 of the plan.
+evidence: Version 2 (2026-12-20) is the design of task H329 of hosted-applications-plan.md for HOST-075 and OD-HOST-49 B (R-NEW-runtipi approves HOST-075 for a design first). A reviewer separate from its writer read version 1 (docs/research/hosting/h329-design-review.md); version 2 answers each finding (Section 17). The K1, K2, K3 and proxy changes of Section 12 are proposed, not contract (CON-001). Nothing is built. Its open decisions are OD-HOST-134 to OD-HOST-138 of the plan; they wait for the operator.
 ---
 
 # Proposal: a sign-in of Anima in front of a route (HOST-075, task H329)
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this proposal (PLN-005).
 
-Version: 1. Date: 2026-12-20.
+Version: 2. Date: 2026-12-20. Version 1 (2026-12-20) was the first form; version 2 has the changes of the review
+([h329-design-review.md](../research/hosting/h329-design-review.md), Section 17).
 From: task H329 of [hosted-applications-plan.md](../plans/hosted-applications-plan.md). OD-HOST-49 was decided "A, then
 B (a sign-in of Anima in front of a route) after its design" (R-803). R-NEW-runtipi approves HOST-075 for a design
 first.
-Status: the header of this document holds the state (PLN-020). It is a proposal: build nothing from it until its
-reviews and the decisions of Section 14 (PLN-007).
+Status: the header of this document holds the state (PLN-020). It is a proposal: build nothing from it until the
+decisions of Section 15 and the ruling of step H330 a (PLN-007).
 Map: [work-plan.md](../work-plan.md), category Use, row 4.9 of the [priority order](../plan/priorities.md) (hosted
 applications). The plan that this proposal changes is [hosted-applications-plan.md](../plans/hosted-applications-plan.md)
 (task H330).
@@ -66,6 +67,8 @@ This design needs H112: it gates a route that serves.
 - The cookie of the hub never leaves the hub origin. The route cookie never leaves the route host, and the proxy
   removes it from each request before the request goes to the application.
 - A route session ends with the browser session of the hub that made it, at its own end, and when the route changes.
+- A page of a sibling host or a different site can only navigate to the route, and lands on `/`. Each other request
+  of such a page gets `403`, and a WebSocket needs the `Origin` of the route host. A gated route has no service worker.
 
 ## 4. The flow
 
@@ -104,11 +107,15 @@ The steps, with their rules:
    that is not a navigation gets `401`, with `Cache-Control: no-store` and the short text "Sign in to Anima to open
    this." A navigation is a request with `Sec-Fetch-Mode: navigate`, or, with no such header, a `GET` or `HEAD` whose
    `Accept` holds `text/html`.
-2. **A navigation from a different site.** A browser does not send a `Strict` cookie on a navigation that a different
-   site starts, also when it holds one. Thus, for a navigation whose `Sec-Fetch-Site` is `cross-site`, `same-site` or
-   absent, the proxy answers `200` with a small page whose one script runs `location.replace('/.anima/continue')`.
-   That navigation starts on the route host, so the browser sends the cookie with it. The proxy keeps no path of such a
-   request: a link from a different site always lands on `/` (Section 13, cross-site request forgery).
+2. **A navigation from a different site.** A browser does not send a `Strict` cookie on a navigation that a
+   different site starts, also when it holds one. A sibling host below the same registered domain is the same site,
+   so the browser does send the cookie on a navigation that a sibling starts. Thus, for each top-level navigation
+   (`Sec-Fetch-Dest: document`) whose `Sec-Fetch-Site` is `cross-site` or `same-site`, with or without a route cookie,
+   the proxy answers `200` with a small page whose one script runs `location.replace('/.anima/continue')`. That
+   navigation starts on the route host, so the browser sends the cookie with it. The proxy keeps no path of such a
+   request: a link from a different site or from a sibling always lands on `/` (Section 10.2). A navigation with no
+   `Sec-Fetch-Site` (an old browser) gets the same page when it has no route cookie, and passes when it has one
+   (Section 13 gives this residual).
 3. **A navigation from the route host, a bookmark or a typed address.** For a `GET` or `HEAD` navigation whose
    `Sec-Fetch-Site` is `none` or `same-origin`, the proxy sets the cookie `__Host-anima-route-return` with the path
    and the query of the request (Section 6.3). It then answers `303` to `<hub origin>/routes/sign-in?route=<route
@@ -159,11 +166,13 @@ The steps, with their rules:
 | Life | 30 seconds, one use | 60 seconds, one use |
 | Bound to | The browser session and the route ID | The browser session, the route ID and the route name |
 | Where it goes | The address of a page of the hub origin | The body of a post to the route host. Never an address, so never a `Referer`, a history entry or a log line |
-| What the hub keeps | SHA-256, in memory | SHA-256, in the database, deleted one day after its end |
+| What the hub keeps | SHA-256, in memory; in the database when the hub runs more than one process | SHA-256, in the database, deleted one day after its end |
 | Spent by | The hub, in one statement | The hub, in one transaction with the new route session |
 
 The hub logs each route by its template only (conventions.md, HTTP surface), so the ticket in the address of
-`/routes/sign-in/go` is in no log. The proxy logs no path, no query, no header and no body (Section 12.3 of the
+`/routes/sign-in/go` is in no log of the hub. A reverse proxy in front of a hub that a person hosts can log the whole
+address, and the browser keeps it in its history. The hub spends the ticket before any other step of `/go`, so such a
+copy is of no use after the first load. The proxy logs no path, no query, no header and no body (Section 12.3 of the
 stage-2 proposal).
 
 ## 6. The cookies and their scope
@@ -192,8 +201,11 @@ the request. The link then lands on `/`, not on its deep path.
   `anima_`. Thus the application cannot set, replace or fix a gate cookie. A script of the application cannot write
   an `HttpOnly` cookie that exists. It can write one that does not exist, but the hub never made its value, so the
   check refuses it.
-- The proxy takes a route cookie only when the request has exactly one cookie of that name, as the hub does for its
-  own cookie.
+- The proxy reads the route cookie and the return cookie by their exact names (`__Host-anima-route`,
+  `__Host-anima-route-return`), because cookie names are case-sensitive. It takes a route cookie only when the request
+  has exactly one cookie of that exact name, as the hub does for its own cookie. A cookie `__host-anima-route` that a
+  script of the application makes does not count, and the removal of the first item, which compares names with no
+  case, still removes it.
 - The proxy makes S itself and never takes it from a request: a session value that a different person chose cannot
   become a session.
 
@@ -217,12 +229,18 @@ A route session ends at the first of these:
 - the removal of the session in the list of the hub (Section 12.1, `endRouteSession`).
 
 A browser session has at most 16 route sessions of one route; a new one ends the oldest. The record of a route session refers to its browser session with a foreign key that deletes it with that session.
-The hub raises a number of the table, `sessions`, each time a route session ends early. When the proxy reads that new
-number, it empties its cache of checks and checks each open upgraded connection again (Section 10.4). Thus an end
-reaches each connection within the time of one read of the table, and within 15 seconds in the worst case.
+The hub raises a number of the table, `sessions`, each time a route session ends early. The proxy reads the table
+each 15 seconds while a route of the table has `signIn` true, and each 60 seconds otherwise (`REFRESH` today). When it
+reads a new `sessions` number, it empties its cache of checks and checks each open upgraded connection and each long
+answer again (Section 10.4). An `End` that the proxy sends removes that entry from its own cache at once. Thus an end
+reaches each new request within 15 seconds (the cache, Section 10.3), and each open connection within 15 seconds of
+the next read of the table.
 
-A route session counts as a use of its browser session on a hosted hub, at most one time in each minute. A person who
-uses only a photo application then does not lose the session of the hub after 30 minutes.
+A route session does not count as a use of its browser session of the hub. HMD-062 (approved, R-266) ends a browser
+session of a hosted hub after 30 minutes with no use, and a page of the application, which is code of a different
+publisher, must not keep the session of the hub alive. On a hosted hub the 30 minutes with no request are counted on
+the route session and on the browser session apart. A change of that rule would be a new open decision that names
+HMD-062.
 
 ## 8. Which persons may pass
 
@@ -265,20 +283,34 @@ A route with `signIn` false passes each path, as today.
 ### 10.2 Requests that a different site starts
 
 A route cookie is `SameSite=Strict`, so a browser sends it on no request that a different site starts. A host below
-the same registered domain is the same site, so the browser does send the cookie on a request that a sibling
-application starts. Thus, on a route with `signIn` true, for each request that goes to the application, the proxy also
-refuses (`403`, before the check) a request
-whose `Sec-Fetch-Site` is `same-site` or `cross-site`, unless it is a `GET` or `HEAD` navigation. A request with no
-`Sec-Fetch-Site` and a method that is not `GET` or `HEAD` passes only with an `Origin` equal to the route host. The
-cost: one application behind the gate cannot load a resource of a different route from the page of the browser. This
-is rare for the entries of the catalogue.
+the same registered domain is the same site: `photos.example.com` and `sonarr.example.com` are one site, and a page
+of a sibling application (a different publisher) gets the cookie sent with its requests. A name that Anima gives is
+below a domain on the Public Suffix List, so it is its own site; a name below a domain of the person is not. Thus, on
+a route with `signIn` true, for each request that would go to the application:
+
+| `Sec-Fetch-Site` | `Sec-Fetch-Dest` | What the proxy does |
+| --- | --- | --- |
+| `same-origin` or `none` | Each | The check of Section 10.3, then the application |
+| `same-site` or `cross-site` | `document` (a top-level navigation) | The page of step 2 of Section 4: the browser lands on `/` with its cookie, as with no cookie |
+| `same-site` or `cross-site` | Each other value (`iframe`, `frame`, `embed`, `object`, `image`, `script`, `empty`, and the others) | `403`, before the check. Thus no sibling can frame the application, load a deep path in a frame, or read it with a request of its own |
+| Absent (a browser with no Fetch Metadata) | — | A `GET` or `HEAD` passes with a route cookie, or gets the page of step 2 with none. Each other method passes only with an `Origin` equal to the route host |
+
+- **A WebSocket.** The proxy accepts an upgrade only when `Origin` is equal to the route host. A browser always sends
+  `Origin` on the handshake (RFC 6455), also a browser with no Fetch Metadata. A WebSocket has no rule that stops a
+  different origin from reading its messages, so this check is the one stop.
+- **Frames.** On each answer of the application that has no `X-Frame-Options` and no `frame-ancestors` in a
+  `Content-Security-Policy`, the proxy adds `X-Frame-Options: SAMEORIGIN`. This also stops a frame of a sibling on a
+  browser with no Fetch Metadata. It uses the reader of the head of an answer of Section 6.2.
+- **The cost.** One application behind the gate cannot load a resource of a different route from the page of the
+  browser, and cannot be in a frame of a different route. This is rare for the entries of the catalogue.
 
 ### 10.3 The check
 
 - The proxy sends `Check` with the route name and SHA-256 of the cookie value. The hub answers `ok` with the end time,
   or `refused`. The hub compares the route name of the session with the name of the request.
 - The proxy keeps an `ok` for at most 15 seconds and never after the end time; it keeps a `refused` for 1 second. Its
-  cache holds at most 4,096 entries, the oldest out first.
+  cache holds at most 4,096 entries, the oldest out first. An `End` that the proxy sends removes the entry from its
+  cache.
 - The check has no limit of its own beyond the cache. (Runtipi's endpoint of the same kind had a limit, and its users
   saw applications break, runtipi/runtipi#2581.) The redeem has a limit: 10 in each minute for one client address and
   one route.
@@ -286,17 +318,34 @@ is rare for the entries of the catalogue.
 
 ### 10.4 Upgraded connections
 
-The proxy checks the request of a WebSocket upgrade as each request. After `101` the bytes go both ways as today. The
-proxy checks the session of each open upgraded connection again each 60 seconds and at each new `sessions` number of
-the table, and closes the connection when the session has ended. It uses the existing mechanism that closes the
-connections of a route that leaves the table (`withdrawal.rs`).
+The proxy checks the request of a WebSocket upgrade as each request, and its `Origin` (Section 10.2). After `101`
+the bytes go both ways as today. A long answer that is not an upgrade (server-sent events, a large download) is a long
+connection too. The proxy checks the session of each open upgraded connection and each answer that is open for more
+than 60 seconds again each 60 seconds and at each new `sessions` number of the table, and closes the connection when
+the session has ended. It uses the existing mechanism that closes the connections of a route that leaves the table
+(`withdrawal.rs`).
 
 ### 10.5 Service workers
 
-A service worker of the application would sit between the browser and each path of the route host, `/.anima/`
-included, and could read a grant in the post of step 7. A script of the application would then have a route session
-that it could send to a different computer. OD-HOST-138 asks whether the proxy refuses the script of a service worker
-on a route with `signIn` (the request header `Service-Worker: script`).
+A service worker of the application sits between the browser and each path of its scope on the route host,
+`/.anima/` included. It can read a grant in the post of step 7, and a program outside a browser can then redeem it
+from a different computer, because such a program can send any `Origin`. It can also answer each navigation from its
+cache, so that the gate never shows. When an update check of a worker fails, the browser keeps the worker that it has.
+Thus a refusal of new workers is not enough. The design has three parts (OD-HOST-138):
+
+1. **A name with no worker.** The hub keeps each name that a route of this hub served with no gate, also the name of
+   a route that was removed. When a person turns `signIn` on for a route whose name is in that list, the hub asks for a
+   new route name: a new origin has no worker. A name outside that list (a domain that the person used with a different
+   program before) can have a worker. The form of the route says: "A browser that opened this name before Anima served
+   it may keep code of the application in front of the sign-in."
+2. **A worker that removes itself.** On a route with `signIn`, the proxy answers each request with the header
+   `Service-Worker: script` itself, with a fixed script that takes the place of each worker of its scope and then
+   removes its own registration. A new registration of the application thus ends at once. A worker that exists ends at
+   its next update check, which a browser makes at least once in each 24 hours of use.
+3. **The test.** The browser test of Section 14, item 11, proves what each engine does with the script of part 2. It
+   also tries `Clear-Site-Data: "storage"`, which the reviewer proposes as a further barrier. The proxy does not send
+   it by default: it also deletes what the application keeps in the browser (its own sign-in, its offline data), and a
+   route with a name of part 1 has no worker to remove. The human check of H330 g includes a worker that exists.
 
 ## 11. Against the rules that exist
 
@@ -315,8 +364,10 @@ on a route with `signIn` (the request header `Service-Worker: script`).
 
 R-802 refuses a public route to a marked entry with no test of the machine, because each request through the proxy
 comes from a local address. Behind the gate, each request that reaches the application comes from the browser of
-the operator. OD-HOST-136 asks whether a public route with `signIn` true to a marked entry may serve without that
-test, while it has no bypass of Section 9. That changes item 4 of R-802, so it needs a ruling.
+the operator, and from no page of a sibling or of a different site: that holds only with the rules of Sections 10.2
+and 10.5. OD-HOST-136 asks whether a public route with `signIn` true to a marked entry may serve without that test,
+while it has no bypass of Section 9. That changes item 4 of R-802, which R-803 confirmed, so it needs a ruling. With
+OD-HOST-134 A it helps only a hosted hub.
 
 ### 11.3 SEC-008 and a hub that a person hosts
 
@@ -324,13 +375,21 @@ SEC-008 keeps the hub, and its sign-in, off the public internet. A hosted hub ha
 (`https://<hub id>.hub.anima.ing`, HMD-069), so a visitor on the internet can sign in there. A hub that a person
 hosts has its origin on the network of Anima or on the local network. A browser that cannot reach that origin cannot
 sign in, so a public route with `signIn` true on such a hub serves only the devices of the person that reach the hub.
-OD-HOST-134 asks what to do. The recommendation keeps SEC-008: on a hub that a person hosts, the main use of the gate
-is a second lock on a private route, against the other nodes and containers of the network of Anima (Section 16.7 of
-the stage-2 proposal says that "private" means each of them).
+OD-HOST-134 asks what to do. The recommendation keeps SEC-008: on a hub that a person hosts, the gate gives no public
+path, and its main use is a second lock on a private route, against the other nodes and containers of the network of
+Anima (Section 16.7 of the stage-2 proposal says that "private" means each of them). That lock is gone for each
+application whose mobile client or sync program needs a second private route with no gate (OD-HOST-135).
+
+On such a hub the redirect of step 3 names the origin of the hub to each visitor of a public route, also a visitor on
+the internet who cannot reach it. The name of the hub on its private network is then known. The form of a public route
+with `signIn` on a hub that a person hosts says: "Visitors see the address of your hub. Only your devices can open
+it." The proxy cannot know which browser reaches the hub, so it does not hide the address.
 
 On a hosted hub, the account site signs a person in (HMD-061). It must send the browser back to
 `/routes/sign-in?route=<id>` of the hub. HMD-060 lets a request name a page of the account to come back to; this needs
-the same for a page of the hub. That is a request to the private plan of the cloud service, not a change of it.
+the same for a page of the hub. The account site must take the ID of the hub and the ID of the route, never an
+address, and make the address itself from the public origin of that hub (HMD-069); an address in the request would be
+an open redirect. That is a request to the private plan of the cloud service, not a change of it.
 
 ### 11.4 R-801, R-815 and H112
 
@@ -438,7 +497,8 @@ current state of one browser token). The wire of `anima-route-proxy` gets:
 
 - in each `Named` of the table: `sign_in` (a truth value);
 - in the answer `Table`: `hub_origin` (the origin of the hub, the one source of the address of step 3) and
-  `sessions` (a whole number that grows when route sessions end early);
+  `sessions` (a whole number that grows when route sessions end early); the proxy reads the table each 15 seconds
+  while a route has `sign_in` true (Section 7);
 - the request `Redeem { name, grant, session }` (`session` is the SHA-256 of S in lower-case hexadecimal), with the
   answer `{"ok":{"until":"<RFC 3339>"}}` or `{"refused":null}`;
 - the request `Check { name, session }`, with the same answers;
@@ -450,13 +510,16 @@ The socket keeps its rules: mode `0660`, one peer user, JSON lines, no other req
 
 - The paths of Section 10.1, the pages and the redirect of steps 2 and 3, the return cookie, the pages of steps 8
   and 9.
-- A reader of the head of an answer, for the removal of `Set-Cookie` of Section 6.2, only on a route with `signIn`.
-- The cache of checks, the refusals of Section 10.2, the checks of upgraded connections.
+- A reader of the head of an answer, only on a route with `signIn`: the removal of `Set-Cookie` of Section 6.2 and
+  the header `X-Frame-Options` of Section 10.2.
+- The cache of checks, the table of Section 10.2, the check of `Origin` on an upgrade, the checks of upgraded
+  connections and long answers, the script of a service worker of Section 10.5.
 - Short words: "Sign in to Anima to open this." "This link expired. Open the application again."
 
 ### 12.6 Hosting
 
-The form of a route gets "Ask for the Anima sign-in", under the access. The list of routes marks such a route. The
+The form of a route gets "Ask for the Anima sign-in", under the access, with the words of Sections 10.5 and 11.3
+where they apply, and the request for a new name of Section 10.5. The list of routes marks such a route. The
 page of the browser sessions lists the route sessions under the session that made them, each with "End".
 
 ## 13. The threat model
@@ -466,20 +529,23 @@ page of the browser sessions lists the route sessions under the session that mad
 | An application reads the cookie of the hub | The browser never sends it to a different host (`__Host-`, no `Domain`). The names of routes are never below the hub or its cookie domains. The proxy removes it anyway |
 | An application reads the route cookie | It is `HttpOnly`, and the proxy removes it from each request. A script of the application can make the browser send requests to its own host, which is the access it has already |
 | A route cookie of route A is used on route B | The hub binds the session to the route name and compares it with the name of the request |
-| A sibling host sets a gate cookie for a different host | A browser refuses a `__Host-` cookie with `Domain`. The proxy reads only the `__Host-` name |
+| A sibling host sets a gate cookie for a different host | A browser refuses a `__Host-` cookie with `Domain`. The proxy reads only the exact `__Host-` names (Section 6.2) |
 | The application sets or fixes a gate cookie | The proxy removes such a `Set-Cookie`. A script cannot replace an `HttpOnly` cookie. A value that the hub did not make is refused. The proxy makes S and never takes it from a request |
-| A grant is stolen or replayed | One use, 60 seconds, bound to one route name and one browser session, in the body of a post, never in an address. The hub keeps only its hash. Residual: a service worker of the application can read it (Section 10.5, OD-HOST-138) |
+| A grant is stolen or replayed | One use, 60 seconds, bound to one route name and one browser session, in the body of a post, never in an address. The hub keeps only its hash. A service worker of the application could read it: Section 10.5 gives a gated route a name with no worker and removes each worker. Residual: a name that a different program served before, until the next update check of its worker |
+| A service worker answers navigations from its cache, so the gate never shows | The same three parts of Section 10.5 |
 | A ticket is stolen | One use, 30 seconds, on the hub origin only; spent at the first load of `/go`. The hub logs the template only |
 | Open redirect from the hub | The hub takes a route ID, never an address. The host comes from the record of the route. The proxy takes the hub origin from the table, never from the request |
 | Open redirect from the route host | The return path is a path of the same host (Section 6.3) |
-| Cross-site request forgery against the application | A `Strict` route cookie goes with no request of a different site, and the proxy refuses a request of a sibling site that is not a navigation (Section 10.2). A link from a different site lands on `/`, not on a deep path. For an application that trusts local addresses this is a protection that it does not have today |
+| Cross-site request forgery against the application | A `Strict` route cookie goes with no request of a different site. A sibling below the same registered domain is the same site, so the proxy uses Fetch Metadata (Section 10.2): a request of a sibling or a different site that is not a top-level navigation gets `403`, and a top-level navigation lands on `/`, not on a deep path, with or without the cookie. For an application that trusts local addresses this is a protection that it does not have today. Residual: on a browser with no Fetch Metadata (Safari before 16.4), a sibling can still navigate to a deep path with the cookie; such a browser also gets no protection from wrong values of Safari for some frames, apart from `X-Frame-Options` |
+| A sibling frames the application and tricks the operator into clicks | A frame of a sibling or a different site gets `403` (Section 10.2). The proxy adds `X-Frame-Options: SAMEORIGIN` to each answer with no rule of its own for frames |
+| A sibling opens a WebSocket to the application and reads its messages | The proxy accepts an upgrade only with an `Origin` equal to the route host (Section 10.2) |
 | Cross-site request forgery against the gate | `/routes/sign-in/go` needs a ticket that only a same-origin request can get. `/.anima/sign-in` needs the `Origin` of the hub and a grant. `/.anima/sign-out` needs the same origin |
 | A page on the internet asks for the password of Anima | The proxy never serves a sign-in form. The person signs in only on the hub origin |
 | The page of the hub is framed | `frame-ancestors 'none'` on each page of the flow |
 | The proxy is taken over | It sees each request and holds each key already (Section 12.3 of the stage-2 proposal). It cannot make a grant. It can pass requests with no check: the gate is only as strong as the proxy |
 | The database is read | Hashes only |
 | A guess of a value | 256 bits each |
-| A denial of service | An application can fill the cookie store of its host and so remove the route cookie: the person signs in again. A flood of redeems is limited (Section 10.3) |
+| A denial of service | An application can fill the cookie store of its host and so remove the route cookie: the person signs in again. A sibling can set cookies with `Domain=example.com` until the head of each request is larger than 16 KiB, and each request of the route then fails; the person must remove those cookies in the browser. A script of the application can make a `__host-anima-route` beside the real cookie; the exact name of Section 6.2 keeps the person signed in. A flood of redeems is limited (Section 10.3) |
 
 What this design does not protect: an application that is hostile in itself (the gate lets the operator in, and the
 application then does what it wants with its own data); a browser of the operator that is taken over; the account of
@@ -494,42 +560,55 @@ a hosted hub, whose sign-in has no second factor at first (HMD-062).
    route; `sessions` of the table grows.
 3. Hub: the page of `/go` has the policy with `form-action` of exactly the route host, `no-store` and
    `strict-origin`, and the grant only in the form. A browser test shows that the post carries the `Origin` of the hub.
-4. Proxy: a navigation with no cookie gets `303` to the hub origin of the table, never to a host of the request; a
-   different request gets `401`.
+4. Proxy: a navigation with no cookie from `none` or `same-origin` gets `303` to the hub origin of the table, never to
+   a host of the request; a request that is not a navigation gets `401`.
 5. Proxy: the return cookie is set for `Sec-Fetch-Site: none` and `same-origin` only, and each bad path of Section
    6.3 becomes `/`.
 6. Proxy: a redeem with a wrong `Origin`, a large body or a different type is `400`; on `ok`, the cookie has exactly
    the attributes of Section 6.1; S is never a value of the request.
 7. Proxy: the route cookie and the return cookie never reach the application (a fake application records each
    header); a `Set-Cookie` of `__Host-anima-route` from the application never reaches the browser.
-8. Proxy: a `same-site` request that is not a navigation gets `403`; a `POST` with no `Sec-Fetch-Site` passes only
-   with the `Origin` of the route host.
-9. Proxy: a check result is not kept after 15 seconds or after the end time; a new `sessions` number empties the
-   cache and closes an upgraded connection whose session ended; the hub does not answer, so the proxy answers `503`.
+8. Proxy: each row of the table of Section 10.2: a `same-site` or `cross-site` request with a `Sec-Fetch-Dest` that is
+   not `document` gets `403` (frames included); a top-level navigation of a sibling with the cookie gets the page of
+   step 2 and lands on `/`; a `POST` with no `Sec-Fetch-Site` passes only with the `Origin` of the route host; an
+   upgrade passes only with the `Origin` of the route host; an answer with no rule for frames gets
+   `X-Frame-Options: SAMEORIGIN`, and an answer with one keeps it.
+9. Proxy: a check result is not kept after 15 seconds or after the end time; an `End` removes its entry; the table is
+   read each 15 seconds with a gated route; a new `sessions` number empties the cache and closes an upgraded connection
+   and a long answer whose session ended; the hub does not answer, so the proxy answers `503`.
 10. Proxy: a route with `signIn` false passes `/.anima/` to the application, as today.
-11. A browser test (WebKit and Chromium) of the whole flow against a test hub and a fake application on two hosts:
-    the cookie of the hub is not in each request to the application host, and the deep path of a bookmark survives.
-12. The command and the MCP tool: `anima route sessions` and `anima_route_sessions` show no value of a cookie.
+11. A browser test (WebKit and Chromium) of the whole flow against a test hub, a fake application and a fake sibling,
+    on three hosts of which two share a registered domain: the cookie of the hub is not in each request to the
+    application host; the deep path of a bookmark survives; a link and a frame of the sibling get what Section 10.2
+    says; the script of a service worker of Section 10.5 removes a worker that the application registered before the
+    gate; and what each engine does with `Clear-Site-Data: "storage"`.
+12. Proxy: a cookie `__host-anima-route` (other case) beside the real one does not refuse the person; the removal
+    still takes it out of the request.
+13. Hub: the list of names that served with no gate; `signIn` on such a name asks for a new name.
+14. The command and the MCP tool: `anima route sessions` and `anima_route_sessions` show no value of a cookie.
 
 A human check on a hosted hub and on a hub that a person hosts goes in
 [need-human-testing.md](../need-human-testing.md) with task H330 (PLN-014).
 
 ## 15. Open decisions
 
-Each is a row of the open decisions of [hosted-applications-plan.md](../plans/hosted-applications-plan.md).
+Each is a row of the open decisions of [hosted-applications-plan.md](../plans/hosted-applications-plan.md). Section 4
+of the review gives the view of the reviewer on each. It agrees with each recommendation, with conditions that this
+version adds to the text.
 
 ### OD-HOST-134: where a visitor signs in on a hub that a person hosts
 
 - **A.** Only on the origin of the hub, which SEC-008 keeps off the internet. On such a hub, a route with `signIn`
-  serves only a browser that reaches the hub (the network of Anima or the local network). The form of the route says
-  so.
+  serves only a browser that reaches the hub (the network of Anima or the local network), so the gate gives no public
+  path there. The redirect names the address of the hub to each visitor, and the form of the route says so (Section
+  11.3).
 - **B.** A sign-in name of its own on the public listener of the proxy, which serves only the sign-in of routes.
   This changes SEC-008 and NET-003, and puts the guessing of the password and the TOTP code on the internet.
 - **C.** No `signIn` on a hub that a person hosts.
 
 Recommendation: A. It keeps SEC-008. The devices of the person are on the network of Anima, and the gate in front of
 a private route still stops the other nodes of that network. A hosted hub, which has a public origin, gets the full
-use.
+use. The reviewer agrees, and asks that the plan says that the gate gives no public path on a hub that a person hosts.
 
 ### OD-HOST-135: clients of the application that cannot do the sign-in
 
@@ -539,7 +618,10 @@ use.
 - **C.** The person adds paths that pass, on each route.
 
 Recommendation: A in this version, B later for each entry with its test. C lets a person open an application that
-trusts local addresses to the internet by a mistake of one path.
+trusts local addresses to the internet by a mistake of one path. The cost of A, which the reviewer asks the plan to
+say: on a hub that a person hosts, an application with a mobile client or a sync program then needs a second private
+route with no gate, which reaches the same application, so the second lock on a private route (Section 11.3) is gone
+for that application. The reviewer agrees with A for this version.
 
 ### OD-HOST-136: R-802 behind the gate
 
@@ -548,30 +630,35 @@ trusts local addresses to the internet by a mistake of one path.
 - **B.** R-802 stays: the test is needed also behind the gate.
 
 Recommendation: A. Behind the gate, each request that reaches the application comes from the browser of the operator,
-so the trust of local addresses no longer opens it to the internet. This gives the family of Sonarr and Radarr a safe
-public path. It changes item 4 of R-802.
+and from no page of a sibling or a different site (Sections 10.2 and 10.5), so the trust of local addresses no longer
+opens it to the internet. This gives the family of Sonarr and Radarr a safe public path on a hosted hub. The reviewer
+agrees only with the rules of Sections 10.2 and 10.5 in the design, which version 2 adds; without them its view is B,
+because the statement "each request comes from the browser of the operator" is then false. With OD-HOST-134 A it helps
+only a hosted hub. It changes item 4 of R-802, which R-803 confirmed, so it needs a ruling.
 
 ### OD-HOST-137: the life of a route session
 
 - **A.** At most 12 hours, never after the end of its browser session of the hub, and 30 minutes with no request on a
-  hosted hub.
+  hosted hub, counted on the route session and on the browser session apart (Section 7).
 - **B.** The life of the browser session of the hub: 7 days on a hub that a person hosts.
 
 Recommendation: A. A route cookie is a pass to an application on the internet; a shorter life limits a stolen cookie.
 The cost is a sign-in to the hub, or only a short trip through it, once each day. With a session of the hub, the trip
-needs no typing.
+needs no typing. A route session never keeps the browser session alive (HMD-062). The reviewer agrees.
 
 ### OD-HOST-138: service workers of an application behind the gate
 
-- **A.** The proxy refuses the script of a service worker (`Service-Worker: script`) on a route with `signIn`, so no
-  script of the application sits between the browser and `/.anima/`.
-- **B.** The proxy passes it. A service worker of the application can then read the grant of each later sign-in, and a
-  fault of the application (a cross-site script) can send a route session to a different computer.
+- **A.** The three parts of Section 10.5: a gated route gets a name that served with no gate never before; the proxy
+  answers each script of a service worker with a script that removes the worker; a browser test proves both.
+- **B.** The proxy passes the script of a service worker. A worker of the application can then read the grant of each
+  later sign-in, and a fault of the application (a cross-site script) can send a route session to a different
+  computer.
 
 Recommendation: A. The gate exists for applications whose own security is weak. The cost: the offline part of an
-application (for example the web application of Immich or Jellyfin) does not work behind the gate. It works on a
-route without `signIn`. A service worker that the application registered before the gate was on stays until the browser drops
-it; the form of the route says so when a person turns the gate on for a route that exists.
+application (for example the web application of Immich or Jellyfin) does not work behind the gate, and a route that
+gets the gate later gets a new name. It works on a route without `signIn`. The reviewer agrees that a refusal of new
+workers is needed, and showed that it is not enough for a worker that exists (F3); version 2 adds parts 1 and 3, and
+part 2 removes such a worker at its next update check.
 
 ## 16. Tasks
 
@@ -579,10 +666,28 @@ This design splits task H330 of the plan into these steps, in the order of CMD-0
 
 | Step | Content | Needs |
 | --- | --- | --- |
-| H330 a | The security review of this design by a reviewer separate from its writer, then the ruling for the K1, K2, K3 and conventions changes of Section 12 (CON-001) | This design; OD-HOST-134 to OD-HOST-138 |
+| H330 a | The ruling for the K1, K2, K3 and conventions changes of Section 12 (CON-001), after the read of version 1 by a separate reviewer ([h329-design-review.md](../research/hosting/h329-design-review.md)) and a read of the changes of version 2 | This version; OD-HOST-134 to OD-HOST-138 |
 | H330 b | K2 and the hub: `sign_in` on a route, the tickets, the grants and the route sessions, `startRouteSignIn`, `GET /routes/sign-in/go`, the ends of Section 7, the wire requests `Redeem`, `Check`, `End` and the table members | H330 a, H112 |
-| H330 c | The proxy: the paths of the gate, the redirect, the cookies, the reader of the head of an answer, the cache, the refusals of Section 10.2, upgraded connections, and OD-HOST-138 | H330 b |
+| H330 c | The proxy: the paths of the gate, the redirect, the cookies by their exact names, the reader of the head of an answer, the cache, the table of Section 10.2, the `Origin` of an upgrade, `X-Frame-Options`, upgraded connections and long answers, and the script of a service worker of Section 10.5 | H330 b |
 | H330 d | `anima route add --sign-in`, `anima route sessions`, `anima route end-session`, the MCP reads, and the setting in the route request of H109 and H114 | H330 b |
 | H330 e | The web client: the page `/routes/sign-in`, the switch in the form of a route, the route sessions in the list of sessions; the mockup (PLN-019); the browser test of Section 14, item 11 | H330 c, H330 d |
-| H330 f | The return to the hub after the sign-in at the account site, for a hosted hub | The cloud plan (Section 11.3) |
-| H330 g | The human check on both kinds of hub | H330 e |
+| H330 f | The return to the hub after the sign-in at the account site, for a hosted hub: the account site takes the ID of the hub and of the route, never an address | The cloud plan (Section 11.3) |
+| H330 g | The human check on both kinds of hub, with a sibling application below the same domain and a service worker that exists | H330 e |
+
+## 17. Review and changes
+
+The record of the review is [h329-design-review.md](../research/hosting/h329-design-review.md) (version 1 of this
+design, at `59ed1ca89`). Its verdict: accept after the listed changes, with no blocker. Version 2 answers each finding.
+
+| Finding | Severity | What changed |
+| --- | --- | --- |
+| F1 | Important | A sibling below the same registered domain is the same site. Step 2 of Section 4 now sends each top-level navigation of a sibling or a different site to `/`, with or without the cookie; Section 10.2 refuses each other request of such a page (frames included) with `403`, and adds `X-Frame-Options: SAMEORIGIN` to an answer with no rule for frames. The threat rows on cross-site request forgery and frames are corrected. Tests 8 and 11 |
+| F2 | Important | The proxy accepts an upgrade only with an `Origin` equal to the route host (Section 10.2). Test 8 |
+| F3 | Important | Section 10.5 has three parts: a gated route gets a name with no worker (the hub keeps the names that served with no gate); the proxy answers each script of a worker with a script that removes the worker, so a worker that exists ends at its next update check; the browser test proves both, and the human check includes a worker that exists. Not taken as a default: `Clear-Site-Data: "storage"` at each new route session, because it also deletes the sign-in and the offline data that the application keeps in the browser; test 11 tries it |
+| F4 | Important | The sentence that made a route session a use of the browser session is removed. The 30 minutes are counted on each session apart; a change is a new open decision that names HMD-062 (Section 7, OD-HOST-137) |
+| F5 | Minor | Taken: the proxy reads the table each 15 seconds while a route has `signIn`; long answers are checked as upgraded connections; `End` removes the entry from the cache (Sections 7, 10.3, 10.4, 12.4) |
+| F6 | Minor | Taken: the proxy reads the two cookies by their exact names and keeps the removal with no case; the large head of a sibling is in the row on denial of service (Sections 6.2, 13). Test 12 |
+| F7 | Minor | Taken: the form of a public route with `signIn` on a hub that a person hosts says that visitors see the address of the hub; OD-HOST-134 A says it. The proxy cannot know which browser reaches the hub, so it does not hide the address (Section 11.3) |
+| F8 | Minor | Taken: the ticket is spent before any other step, and its store is in the database when the hub runs more than one process (Section 5) |
+| F9 | Minor | Taken: the account site takes the ID of the hub and of the route, never an address (Section 11.3, step H330 f) |
+| Section 4 | — | OD-HOST-134, 135 and 136 now give the conditions and the costs that the reviewer asks for; their recommendations stay, with which the reviewer agrees on those conditions |
