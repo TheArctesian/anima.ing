@@ -4,7 +4,7 @@ TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
 Sessions amendment: **accepted**, R-770 (2026-12-08, CON-001), Section 6.5 (the members `session` and `unattended`, the cause `session_unknown`, and the account of the Write tier). The draft text was Section 6.16.1 of [agent-threads.md](../docs/proposals/agent-threads.md) and [agent-sessions.graphql](agent-sessions.graphql); task TH208 moved it here.
 
-Version 0.13: **proposed** by R-918 (operator, 2026-12-20, CON-001, item 5), not accepted. It is the text of tasks H321 and H322 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md): the subnet of each network of a managed project (HOST-069), in Sections 6.4.4 and 6.4.5, and the cancel of an `application_apply` (HOST-070), in Sections 4, 6.4.6, 6.4.12 and 7. Item 5 of the ruling requires a read by a reviewer separate from its writer before the text is accepted. That read was on 2026-12-20 ([its record](../docs/research/hosting/h321-h323-k10-review.md)); this text has the change of each finding, or [the answers](../docs/research/hosting/h321-h323-k10-review-answers.md) give the reason why not. The code of the two tasks is built to this text. The number 0.13 may change at the merge.
+Version 0.13: **proposed** by R-918 (operator, 2026-12-20, CON-001, item 5), not accepted. It is the text of tasks H321 and H322 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md): the subnet of each network of a managed project (HOST-069), in Sections 6.4.4 and 6.4.5, and the cancel of an `application_apply` (HOST-070), in Sections 4, 6.4.6, 6.4.12 and 7. Item 5 of the ruling requires a read by a reviewer separate from its writer before the text is accepted. That read, and a second read of the answers, were on 2026-12-20 ([its record](../docs/research/hosting/h321-h323-k10-review.md)); this text has the change of each finding, or [the answers](../docs/research/hosting/h321-h323-k10-review-answers.md) give the reason why not. The code of the two tasks is built to this text. The number 0.13 may change at the merge.
 
 Version 0.12: **accepted**, R-916 (operator, 2026-12-19, CON-001), which approves task H281 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md), whose row names this claim member; the text of R-916 names version 0.11 only, and its words "if you need to update the schema, update the schema" cover this addition: the claim member `graphicsProcessors`, in Section 4. A reviewer separate from the writer read this text on 2026-12-19 (the H281 review), and it has the corrections of that read.
 
@@ -676,9 +676,11 @@ project that Anima installed a subnet of a range that it keeps for Anima.
   `networks.<name>.ipam.config`, one entry `{ "subnet": "10.231.x.y/26" }`. A `default` that the
   file does not name gets a top-level entry with `ipam` only.
 - What a new subnet must not overlap: the network of each IPv4 address of an interface of the
-  machine; on Linux each IPv4 route of each table of `/proc/net/fib_trie` (the tables `Local` and
-  `Main`, each table of a policy rule, and the table 52 where Tailscale puts the routes that it
-  accepts) other than the default route and a route `THROW`; the IPv4 subnet of each network of
+  machine; on Linux each IPv4 route of each table of `/proc/net/fib_trie` (the table `Main`, each
+  table of a policy rule, and the table 52 where Tailscale puts the routes that it accepts) other
+  than the default route and a route of the type `THROW`, `LOCAL`, `BROADCAST`, `MULTICAST` or
+  `ANYCAST`, which names no network (the program reads the addresses of the interfaces from the
+  interfaces); the IPv4 subnet of each network of
   the engine; each subnet that the program recorded for an application; and each subnet that this
   item already gave. The program reads these facts directly before the plan of the start. Limits of
   the check: on a Mac it reads no route; it does not see a network of Podman with no running
@@ -690,8 +692,11 @@ project that Anima installed a subnet of a range that it keeps for Anima.
   - when the engine has the recorded subnet for the network, the final form gives it again, which
     changes nothing for Compose. When it also overlaps an address or a route that is not its own,
     the program writes `network=<name> subnet=overlap` to its own log and keeps it;
-  - else (a network of an apply before version 0.13, or one that the engine made again) the final
-    form gives no `ipam` for it, the record drops its entry, and the program writes
+  - else, when the network has one IPv4 subnet and it is a `/26` of the range, which only the
+    program gives (the record is gone or old), the final form gives that subnet again and the
+    record takes it, with the same note of an overlap;
+  - else (a network of an apply before version 0.13, or one that the engine made from its own
+    pools) the final form gives no `ipam` for it, the record drops its entry, and the program writes
     `network=<name> subnet=engine` to its own log. The network gets a subnet of the range when the
     engine makes it again: after the removal of the application, or of the network.
 - A network that the engine does not have gets the subnet that the program recorded for its
@@ -710,7 +715,8 @@ project that Anima installed a subnet of a range that it keeps for Anima.
 - A record of a different application that the program cannot read stops the plan, so that a
   subnet is never given two times on a guess: the item fails with the cause `step_failed`, and the
   program writes `subnet=record_unreadable application=<UUID>` to its own log. The administrator
-  removes that application, or its file `files/subnets.json`.
+  removes that application, or its file `files/subnets.json`: each network of it that the engine
+  has keeps its subnet of the range (above), and its next apply writes the record again.
 - An adopted project (Section 6.4.7) keeps its own files: the program writes no `ipam` for it.
 
 **The check of the hub.** The hub applies the same list to the text of the file before it makes an
@@ -838,7 +844,11 @@ change; after it, the cancel is refused and the item goes on to its end.
 - Before the start, the daemon asks the program on the socket if it can cancel (the local message
   `probe_cancel_v1`); a program of version 0.13 answers `cancel_v1_available`. Only for an item
   with the member `applicationApplyCancelV1` does the daemon then send the start as
-  `start_cancellable_v1`; else it sends the start of Section 6.4.1 and drops a stop `cancel`. With
+  `start_cancellable_v1`; else it sends the start of Section 6.4.1 and drops a stop `cancel`. When
+  the item has the member but the program does not answer `cancel_v1_available` (it was replaced
+  after the claim, or the probe timed out), the daemon reports the step `start` before that start,
+  in a report after the one of the step `pull_and_start`, so that the hub refuses each later
+  cancel; it drops a stop `cancel` in the answer to that report. With
   `start_cancellable_v1` the program and the daemon keep these rules:
   - Directly before the command `up`, after each other check of the item and, on Anima OS, after
     the admission of the maintenance lock, the program sends `starting` and starts the command.
@@ -1508,7 +1518,8 @@ holds two forms of line and no other; the hub refuses each other line with `MALF
 
 - `application_apply step=<code>`, with one code of the fixed list `fetch_files`, `stage`, `pull_and_start`,
   `check_health`; and (version 0.13, proposed) `start`, which a daemon writes when the applications program
-  begins the stop of the project (Section 6.4.6). `pull_and_start` then means the steps before the start: the
+  begins the stop of the project, or directly before the start of an item with the member
+  `applicationApplyCancelV1` that it starts with no cancel (Section 6.4.6). `pull_and_start` then means the steps before the start: the
   pull and the checks after it.
 - `application_apply output: <text>`: a line of the end of the output of the Docker commands of an apply that
   failed (the last pull, or the last command of the plan). The applications program sends at most 40 lines and
@@ -1802,7 +1813,7 @@ Version 0.7 (2026-12-05) is R-750. It adds Section 15, the key of a device, and 
 
 Version 0.9 (2026-12-04, renumbered from 0.6 on 2026-12-10 after versions 0.6 and 0.7 of R-689 and R-750, and 0.8 of the public ports of task H21) adds the adopted list (Section 7, with one sentence in Sections 2 and 4) for task H16 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md). It is R-823 (operator, 2026-12-10). It changes no rule of `adopted_apply`, no actor of Section 6.4.12 and no setting of Section 6.4.2. A reviewer separate from the writer read the change (R-251); its findings are SF-497, SF-496, SF-495, SF-498, SF-492, SF-493 and SF-494 of [security-findings.md](../docs/security-findings.md), and this text has the change of each.
 
-Version 0.13 (2026-12-20) is proposed by R-918, item 5 (CON-001), for tasks H321 and H322 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md): the subnet of each network of a managed project (Sections 6.4.4 and 6.4.5) and the cancel of an `application_apply` (Sections 4, 6.4.6, 6.4.12 and 7), with the K1 fields of task H323. A reviewer separate from the writer read it on 2026-12-20 ([its record](../docs/research/hosting/h321-h323-k10-review.md)); this text has the change of each finding, or [the answers](../docs/research/hosting/h321-h323-k10-review-answers.md) give the reason why not. It is not accepted: the ruling that accepts it goes here, with the sentence that the operator selects.
+Version 0.13 (2026-12-20) is proposed by R-918, item 5 (CON-001), for tasks H321 and H322 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md): the subnet of each network of a managed project (Sections 6.4.4 and 6.4.5) and the cancel of an `application_apply` (Sections 4, 6.4.6, 6.4.12 and 7), with the K1 fields of task H323. A reviewer separate from the writer read it, and read the answers again, on 2026-12-20 ([its record](../docs/research/hosting/h321-h323-k10-review.md)); this text has the change of each finding, or [the answers](../docs/research/hosting/h321-h323-k10-review-answers.md) give the reason why not. It is not accepted: the ruling that accepts it goes here, with the sentence that the operator selects.
 
 ## 15. The key of a device (version 0.7, task W7)
 

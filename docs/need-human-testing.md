@@ -14343,7 +14343,8 @@ hub and a test machine with hosting on, never the hub of production.
 1. Queue an apply of a file with two networks (for example `front` and `back`) and one service with no `networks:`.
    Expected: `docker network inspect` of each network of the project shows a subnet in `10.231.0.0/16` with a prefix
    of 26, and no two are the same.
-2. Queue an update of the same project with a changed image tag. Expected: each network keeps its subnet of step 1.
+2. Queue an update of the same project with a changed image tag. Expected: each network keeps its subnet of step 1,
+   and the log of the program has no line `subnet=`.
 3. On the machine, make a Docker network with `docker network create --subnet 10.231.0.0/26 test-taken`, then install
    a second project. Expected: no network of the second project has `10.231.0.0/26`.
 4. Queue an apply of a file with a large image that is not on the machine. While Hosting shows "Pulling…" with a
@@ -14359,11 +14360,15 @@ hub and a test machine with hosting on, never the hub of production.
    holds." Expected: the apply goes on to its end.
 8. On a machine with this daemon and an older hub, queue an apply. Expected: it ends `done`; its log has no step
    `start`.
-9. Install a project with an apply before this change (or remove `files/subnets.json` of an installed project), then
-   queue an update. Expected: each network keeps the subnet that it had, the containers of the project are not
-   stopped before the start, and the log of the program has `network=<name> subnet=engine`.
-10. On a machine with Tailscale and `--accept-routes`, with a subnet route of `10.231.0.0/24` approved, install a
+9. Install a project with an apply before this change, then queue an update. Expected: each network keeps the subnet
+   that it had, the containers of the project are not stopped before the start, and the log of the program has
+   `network=<name> subnet=engine`.
+10. Remove `files/subnets.json` of the project of step 1, then queue an update. Expected: each network keeps its
+    subnet of step 1, the containers of the project are not stopped before the start, the log of the program has no
+    line `subnet=`, and `files/subnets.json` is there again.
+11. On a machine with Tailscale and `--accept-routes`, with a subnet route of `10.231.0.0/24` approved, install a
     project. Expected: no network of the project has a subnet in `10.231.0.0/24`.
+
 ## HT-505 — The `anima` command shows a device of an older hub (U29, OS5-A7)
 
 Status: Open. Task U29 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) and task OS5-A7 of
