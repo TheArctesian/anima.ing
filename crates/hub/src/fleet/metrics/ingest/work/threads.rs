@@ -61,6 +61,7 @@ pub(super) struct ClaimDispatch {
     pub(super) private_output: bool,
     pub(super) policy: Option<jobs::ModelPolicy>,
     pub(super) negotiation: Negotiation,
+    pub(super) graphics: Option<jobs::GraphicsClaims>,
 }
 
 pub(super) struct Negotiation {
@@ -89,6 +90,7 @@ async fn issue(
         private_output,
         policy,
         negotiation,
+        graphics,
     }: ClaimDispatch,
 ) -> Result<Response, Error> {
     let mut base: Claim = parse(body.clone())?;
@@ -124,6 +126,7 @@ async fn issue(
                     follow,
                     confirmed_device: true,
                     configuration_v1,
+                    graphics: graphics.unwrap_or_default(),
                 },
             ),
         )

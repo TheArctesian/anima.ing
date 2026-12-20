@@ -168,6 +168,7 @@ async fn claim(State(state): State<DaemonState>, request: Request) -> Response {
     let private_output = false;
     let policy = request.extensions().get::<jobs::ModelPolicy>().copied();
     let follow = request.extensions().get::<jobs::FollowRegistry>().cloned();
+    let graphics = request.extensions().get::<jobs::GraphicsClaims>().cloned();
     let limit = state.deadlines.answer;
     within(limit, async move {
         served!(
@@ -177,7 +178,8 @@ async fn claim(State(state): State<DaemonState>, request: Request) -> Response {
             claimed,
             private_output,
             policy,
-            follow
+            follow,
+            graphics
         )
     })
     .await
@@ -244,12 +246,13 @@ fn failed(error: jobs::Error) -> Stop {
 async fn claimed(
     state: &DaemonState,
     request: (&HeaderMap, Body),
-    (address, client, private_output, policy, follow): (
+    (address, client, private_output, policy, follow, graphics): (
         Turn<IpAddr>,
         ClientAddr,
         bool,
         Option<jobs::ModelPolicy>,
         Option<jobs::FollowRegistry>,
+        Option<jobs::GraphicsClaims>,
     ),
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {
@@ -282,6 +285,7 @@ async fn claimed(
                 configuration: configuration::advertised(&asked.raw),
                 follow,
             },
+            graphics,
         },
     )
     .await)

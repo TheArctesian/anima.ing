@@ -23,6 +23,7 @@ function assertBinding(name: string, operation: OperationDefinitionNode | null |
   const expectedArgs: Readonly<Record<string, string>> = {
     CatalogueOverrideDiscovery: 'id',
     CataloguePlanRecipe: 'id',
+    CataloguePlanForm: 'id',
     CataloguePlanMachine: 'id',
     CataloguePlanInventory: 'deviceId',
   };
@@ -33,6 +34,15 @@ function assertBinding(name: string, operation: OperationDefinitionNode | null |
     expect(argument?.name.value).toBe(expected);
     expect(argument?.value.kind === Kind.VARIABLE ? argument.value.name.value : null).toBe(expected);
   }
+}
+
+/** H281: the plan of Atlas names the GPU form; the hub refuses the form of Birch. */
+function installForm({ deviceId }: { deviceId: string }): typeof fixture.form {
+  if (deviceId === fixture.refused.id) {
+    throw new GraphQLError('Synthetic refusal.', { extensions: { code: 'FORBIDDEN' } });
+  }
+  expect(deviceId).toBe(fixture.machine.id);
+  return fixture.form;
 }
 
 function syntheticHub() {
@@ -49,7 +59,7 @@ function syntheticHub() {
     assertBinding(name, operation);
     const rootValue = {
       catalogueEntries: () => [entry],
-      catalogueEntry: ({ id }: { id: string }) => id === entry.id ? { ...entry, overrideSlots: [] } : null,
+      catalogueEntry: ({ id }: { id: string }) => id === entry.id ? { ...entry, overrideSlots: [], installForm } : null,
       device: ({ id }: { id: string }) => [fixture.machine, fixture.refused].find((machine) => machine.id === id) ?? null,
       containers: ({ deviceId }: { deviceId: string }) => {
         const fields: string[] = [];
@@ -87,6 +97,7 @@ function requests(device: string): [string, Record<string, unknown>][] {
     ['CataloguePlanMachine', { id: device }],
     ['CataloguePlanInventory', { deviceId: device }],
     ['CataloguePlanTargets', {}],
+    ['CataloguePlanForm', { id: entry.id, deviceId: device }],
   ];
 }
 
@@ -118,6 +129,7 @@ it('H73: the selected recipe and machine read observed ports separately from Ins
     expect(plan.textContent).toContain('Recently advertised');
     expect(plan.textContent).toContain('Requires an exact listed image digest');
     expect(plan.textContent).toContain('Required · machine setting unchecked');
+    expect(plan.textContent).toContain(`compose.cuda.yaml · ${fixture.form.reason}`);
     expect(plan.textContent).not.toContain('synthetic-bind-canary');
     expect(plan.querySelectorAll('time')).toHaveLength(4);
     expect(seen.slice(2)).toEqual([['CatalogueOverrideDiscovery', { id: entry.id }], ...requests(fixture.machine.id)]);
@@ -133,7 +145,8 @@ it('H73: the selected recipe and machine read observed ports separately from Ins
     });
     expect(plan.textContent).toContain('FORBIDDEN');
     expect(plan.textContent).not.toContain('No matching Docker-published port');
-    expect(seen.slice(7)).toEqual(requests(fixture.refused.id));
+    expect(seen.slice(8)).toEqual(requests(fixture.refused.id));
+    expect(plan.textContent).not.toContain(fixture.form.reason);
   } finally {
     await unmount(view);
   }

@@ -44,6 +44,8 @@ pub(crate) struct Dispatch {
     pub follow: Option<(super::FollowRegistry, daemon_core::device_key::KeyId, bool)>,
     pub confirmed_device: bool,
     pub configuration_v1: bool,
+    /// Where the hub keeps the member `graphicsProcessors` of this claim (K10 Section 4).
+    pub graphics: graphics::GraphicsClaims,
 }
 
 /// Places work in the caller's authenticated claim transaction.
@@ -61,6 +63,7 @@ pub(crate) async fn claim_in(
     if let Some(ports) = &claim.public_ports {
         crate::work::routes::consent::at_claim(conn, bus, (device, ports), (client, now)).await?;
     }
+    dispatch.graphics.record(device, claim, now);
     let machine = record_offer(conn, bus, (device, name, claim), now).await?;
     let work_off = placement::is_off(&machine, now);
     let slots = reconcile(conn, (device, claim, !work_off), (client, now)).await?;
@@ -307,3 +310,4 @@ fn wire_job(job: &Job) -> Result<WorkJob, Error> {
     })
 }
 pub(in crate::work) mod checkout;
+pub(super) mod graphics;

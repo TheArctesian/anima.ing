@@ -4,6 +4,8 @@ TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
 Sessions amendment: **accepted**, R-770 (2026-12-08, CON-001), Section 6.5 (the members `session` and `unattended`, the cause `session_unknown`, and the account of the Write tier). The draft text was Section 6.16.1 of [agent-threads.md](../docs/proposals/agent-threads.md) and [agent-sessions.graphql](agent-sessions.graphql); task TH208 moved it here.
 
+Version 0.12: **accepted**, R-916 (operator, 2026-12-19, CON-001): the claim member `graphicsProcessors` (task H281 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md)), in Section 4.
+
 Version 0.11: **accepted**, R-916 (operator, 2026-12-19, CON-001): the setting "Graphics processors" at the machine and the keys `gpus`, `devices` and `shm_size` of a service (task H279 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md); `shm_size` as OD-HOST-51 decided, R-803), in Sections 6.4.2 and 6.4.4.
 
 Version 0.10: **accepted**, R-822 (operator, 2026-12-10, CON-001; R-795): the terminal in a running container (HOST-024, task H12), in a new Section 6.4.14 and in Sections 2, 3, 6.4.2, 6.4.13, 11, 12 and 15.9. The text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md). It reverses the answer of 2026-12-05 that Section 15.9 recorded: each opening of a container terminal needs the signature of the key of the hub. The number 0.10 follows 0.8 and 0.9, which other branches take (the setting "Public ports" and the adopted list); it may change at the merge. Nothing of it is built yet. A reviewer separate from the writer read it in this file on 2026-12-10 ("Read of the contract text (2026-12-10)" in [security-findings.md](../docs/security-findings.md)); this text has the corrections of that read, which the addendum to R-822 records as within the approved intent, and the change of K-E5 Section 3a of R-821. A re-read of the corrections (2026-12-10, "Re-read of the corrections (2026-12-10)") found that the list of the rights did not read the masked and read-only paths (SF-489) and was wider than Section 6.4.4 (SF-477); this text has those corrections too, which the second addendum to R-822 records. A second re-read (2026-12-10, "Second re-read (2026-12-10)") found no High finding; this text has its corrections (the inspect of a volume, the limits, the networks, the forms of root), which the third addendum records. The build comes next.
@@ -237,6 +239,25 @@ The daemon asks for work each 10 seconds while its switch is on and it has a fre
 
 **The adopted list (version 0.9).** A claim whose `applications` is `on` can have the member
 `adopted`. Section 7, "The adopted list", gives its form and its rules.
+
+**Graphics processors (version 0.12, R-916).** *Claim.*
+
+- `Claim` gains the member `graphicsProcessors`: `on` or `off`, the setting "Graphics processors" of
+  Section 6.4.2, as the applications program answers on its socket in the same poll whose answer makes
+  `applications` `on`. The program answers only a request with the recorded pair while "Manage
+  applications" is on and its settings file is the one that it read at its start. The daemon sends
+  the member only in a claim whose `applications` is `on`. When the program gives no such answer, as
+  an older program does, the claim has no member. A claim with no member, or one with `applications`
+  `off`, is read as `off`.
+- The hub uses the member only to choose which form of a recipe of the catalogue it queues: the GPU
+  form of the backend that `capabilities.hardware` (K8) names usable, `cuda` before `rocm`, when the
+  member is `on` and the recipe has that form, and `compose.yaml` in each other case. The member never
+  gives the machine a right: the machine still refuses a file that uses `gpus` or `devices` while its
+  own setting is off (`not_at_machine`, Section 6.4.4).
+- The hub reads the member of the newest claim of the device. A device whose newest claim is older
+  than 30 seconds, the age after which the hub no longer counts a claim as an advertisement of
+  `application_apply`, is read as `off`, as is a device that has not claimed since the hub started.
+  Fail closed: `off` gives `compose.yaml`, which is always permitted.
 
 ## 5. What the daemon does with an item
 

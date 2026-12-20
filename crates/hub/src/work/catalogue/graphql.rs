@@ -2,9 +2,13 @@
 //! An API key may ask for the install of a tested entry (R-234), but not of a shell (OD-HOST-54) or of a generated entry with no passed test on a machine.
 //! An install that no refusal stops queues a managed apply, which needs an operator session.
 
+use std::sync::Arc;
+
 use async_graphql::{Context, ID, Object, Result};
+use catalogue::gpu::Backend;
 
 use super::files_of;
+use super::form::{Form, Reason, Said, choose, usable};
 use super::model::{EntryClass, Tier, protocol_names};
 use super::parts::{
     EntryNeeds, EntryPaidHosting, GeneratedFrom, NetworkPort, OptionalPart, Port, Stream,
@@ -12,10 +16,14 @@ use super::parts::{
 use super::profiles::{HardwareProfile, hardware_profiles};
 use super::{Ask, EntryKind, Install, Listed, MarkKind, Refusal, entries, entry, install};
 use crate::{
-    api_errors::{FieldError, internal, invalid},
+    api_errors::{FieldError, internal, invalid, pool, schema_dependency},
+    clock::Clock,
     fleet::access::{Authenticated, Identity},
     ids::DeviceId,
-    work::containers::graphql::{ApplicationApplyRequest, queue_new},
+    work::{
+        containers::graphql::{ApplicationApplyRequest, queue_new},
+        jobs::GraphicsClaims,
+    },
 };
 
 /// The answer to an install: the refusal, or the apply that the hub queued (K1
@@ -29,6 +37,57 @@ pub struct Installed {
 fn in_browser(ctx: &Context<'_>) -> bool {
     ctx.data_opt::<Identity>()
         .is_some_and(Identity::is_person_in_browser)
+}
+
+fn device_of(device_id: &ID) -> Result<DeviceId> {
+    device_id
+        .parse::<DeviceId>()
+        .map_err(|_| invalid(&[FieldError::new("deviceId", "That device id is not valid.")]))
+}
+
+/// The file that an install of `listed` on `device` takes now (task H281): the newest claim of
+/// the device and its hardware, read here, then [`choose`]. The plan and the install both ask it.
+async fn form_on(ctx: &Context<'_>, listed: &Listed, device: DeviceId) -> Result<Form> {
+    let forms = listed.form_backends();
+    let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
+    let claimed = ctx
+        .data_opt::<GraphicsClaims>()
+        .and_then(|claims| claims.fresh(device, now));
+    let said = Said::of(claimed);
+    let hardware = if forms.is_empty() || said != Said::On {
+        None
+    } else {
+        let mut conn = pool(ctx)?.acquire().await.map_err(internal)?;
+        crate::fleet::metrics::hardware_for(&mut conn, device)
+            .await
+            .map_err(internal)?
+    };
+    Ok(choose(&forms, said, &usable(hardware.as_ref())))
+}
+
+/// Which Compose file an install takes, and why (K1 `CatalogueInstallForm`).
+pub struct InstallForm(Form);
+
+#[Object(name = "CatalogueInstallForm")]
+impl InstallForm {
+    /// `compose.yaml`, `compose.cuda.yaml` or `compose.rocm.yaml`.
+    async fn file(&self) -> &'static str {
+        self.0.file()
+    }
+
+    /// `cuda` or `rocm`; null for `compose.yaml`.
+    async fn backend(&self) -> Option<&'static str> {
+        self.0.backend.map(Backend::name)
+    }
+
+    async fn code(&self) -> Reason {
+        self.0.reason
+    }
+
+    /// The fixed text of the code, for a person.
+    async fn reason(&self) -> &'static str {
+        self.0.reason.text()
+    }
 }
 
 #[derive(Default)]
@@ -69,7 +128,7 @@ impl Mutation {
     /// but that app, a passed test on a machine with that image, and an entry with a database
     /// waits for task H6. An install that none of these stops queues the Compose file of the
     /// entry as a new managed application of the device, with a new value for each generated
-    /// variable (task H60).
+    /// variable (task H60): the GPU form that `CatalogueEntry.installForm` names (task H281).
     #[graphql(guard = "Authenticated")]
     #[expect(
         clippy::too_many_arguments,
@@ -82,9 +141,7 @@ impl Mutation {
         device_id: ID,
         digest: Option<String>,
     ) -> Result<Installed> {
-        let device = device_id
-            .parse::<DeviceId>()
-            .map_err(|_| invalid(&[FieldError::new("deviceId", "That device id is not valid.")]))?;
+        let device = device_of(&device_id)?;
         let ask = Ask {
             in_browser: in_browser(ctx),
             digest: digest.as_deref(),
@@ -93,7 +150,8 @@ impl Mutation {
         let answer = install(listed, ask);
         let apply = match (listed, answer.refusal) {
             (Some(listed), None) => {
-                let files = files_of(listed).map_err(internal)?;
+                let form = form_on(ctx, listed, device).await?;
+                let files = files_of(listed, form.backend).map_err(internal)?;
                 Some(queue_new(ctx, "installCatalogueEntry", device, files).await?)
             }
             _ => None,
@@ -302,5 +360,12 @@ impl Listed {
             .iter()
             .map(|form| form.backend.name())
             .collect()
+    }
+
+    /// Which Compose file an install of this entry on the device takes now, and why (task H281);
+    /// `installCatalogueEntry` takes the same file.
+    async fn install_form(&self, ctx: &Context<'_>, device_id: ID) -> Result<InstallForm> {
+        let device = device_of(&device_id)?;
+        Ok(InstallForm(form_on(ctx, self, device).await?))
     }
 }

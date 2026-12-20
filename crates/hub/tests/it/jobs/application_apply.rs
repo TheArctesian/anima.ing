@@ -2,6 +2,7 @@
 mod changes;
 mod configuration;
 mod device_key;
+mod gpu_form;
 mod graphql;
 mod history;
 mod history_scope;

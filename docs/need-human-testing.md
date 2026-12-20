@@ -13655,10 +13655,10 @@ desktop: you lose the connection to it. On that computer:
    in steps 1 and 4, and exit code 7 for the command. With a hub on a different computer the hub read fails first, so
    `anima catalogue cloud` and `anima_catalogue_cloud` stay unproven; write that in the result.
 6. Turn on the network and run `anima cloud resources`. Expected: exit code 0 and the availability of the account.
-## HT-479 — A graphics processor in an application from the hub (H279, H282, H284)
+## HT-479 — A graphics processor in an application from the hub (H279, H281, H282, H284)
 
-Status: Open. Tasks H279, H282 and H284 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); K10 Sections 6.4.2 and
-6.4.4, version 0.11; R-916.
+Status: Open. Tasks H279, H281, H282 and H284 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); K10 Sections
+6.4.2 and 6.4.4, version 0.11, and Section 4, version 0.12; R-916.
 
 What was built: the setting "Graphics processors" of the applications program, its switch
 `anima-hosting-settings --graphics-processors on|off`, and the keys `gpus`, `devices` and `shm_size` of a file from
@@ -13685,3 +13685,26 @@ on, never the hub of production.
    `crates/catalogue/entries/immich/` with its example environment file and generated values. Expected: Immich
    starts, and in Administration, Jobs, "Smart Search" runs with the log of `immich-machine-learning` naming
    `CUDAExecutionProvider`.
+
+Task H281 (the install takes the form of the machine): the claim member `graphicsProcessors`, the choice of the hub
+in `crates/hub/src/work/catalogue/form.rs`, `CatalogueEntry.installForm`, the row Compose file of
+`anima catalogue plan`, of `anima_catalogue_plan` and of Target plan in the Catalogue. The gates used a fake hub, a
+fake program socket and synthetic hardware; they did not cover a real daemon, a real program or a real graphics
+processor, and the harness test of the daemon with a real socket runs only as root in CI.
+
+8. On the NVIDIA machine of step 7, with the setting on, run `anima catalogue plan kokoro <machine> --json` against
+   the test hub. Expected: `installForm` is `observed` with `file` `compose.cuda.yaml` and the reason "the GPU form
+   for CUDA: the machine gives a graphics processor of NVIDIA". In the app, Hosting, Catalogue, Kokoro, Target plan
+   with that machine shows the same line in the row Compose file.
+9. Install Kokoro on that machine from the Catalogue. Expected: the container runs the image of `compose.cuda.yaml`
+   (`docker inspect` shows a `DeviceRequests` entry for the GPU), and the log of Kokoro names the CUDA device.
+10. On the AMD machine of step 6, with the setting on, read the plan of Kokoro again. Expected: `compose.rocm.yaml`
+    and "the GPU form for ROCm: the machine gives a graphics processor of AMD".
+11. Run `sudo anima-hosting-settings --graphics-processors off /var/lib/anima/applications` and read the plan again.
+    Expected: `compose.yaml`; until the program starts again with the new file the reason is "compose.yaml: the
+    machine does not say that the setting Graphics processors is on". Run
+    `sudo systemctl restart anima-applications`, wait 20 seconds and read the plan again. Expected: "compose.yaml:
+    the setting Graphics processors is off at the machine"; an install then queues `compose.yaml`, which the machine
+    accepts.
+12. Stop the daemon of the machine, wait 40 seconds, and read the plan again. Expected: "compose.yaml: the machine
+    sent no claim in the last 30 seconds".

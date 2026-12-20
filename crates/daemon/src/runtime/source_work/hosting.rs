@@ -80,6 +80,11 @@ impl Hosting {
         self.client.public_ports().await
     }
 
+    /// The member `graphicsProcessors` of the claim (K10 Section 4, version 0.12).
+    pub(super) async fn graphics_processors(&self) -> Option<daemon_core::wire::Switch> {
+        self.client.graphics_processors().await
+    }
+
     pub(super) async fn available(&self) -> Vec<WorkType> {
         let room = self
             .journal

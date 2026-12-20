@@ -1435,6 +1435,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           <dl class="facts">
             <dt>Docker published ports</dt><dd><code>5432/tcp</code> is reported by postgres<br><span class="sec">Hub inventory read at 16:41</span></dd>
             <dt>Compose advertisement</dt><dd>Recently advertised<br><span class="sec">Hub targets read at 16:41</span></dd>
+            <dt>Compose file</dt><dd>compose.yaml: the recipe has no GPU form</dd>
             <dt>Recipe revision</dt><dd class="mono">c2db7a49c338</dd>
             <dt>Declared volumes</dt><dd>data</dd>
             <dt>Environment binding names</dt><dd>TZ</dd>
@@ -1500,7 +1501,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </main>
 </div>
-<figcaption>Frame 4, dark, Catalogue recipe (H146, H55, HSE-004, HSE-022). Machine observations and refusal reasons appear before the expandable evidence. The list and recipe share a 1280 px window. When the available pane narrows to 46 rem, the recipe moves below the list. Close returns focus to the opening control. HOST-060 (H194): a row also says Too little memory, Too little disk or No GPU from the hardware that the daemon of the machine sent. HOST-061 (H196): when no row says Can run, the desktop app shows Run in the cloud: your hardware, then a connected cloud account, then Anima Cloud, with the monthly estimate or Price unknown. Anima Cloud only when the licence of the application allows paid hosting. Order is off, with its reason. Each group is a heading over its offers; the offers that cannot take the entry are in a closed list, n left out, with their reasons.</figcaption>
+<figcaption>Frame 4, dark, Catalogue recipe (H146, H55, HSE-004, HSE-022). Machine observations and refusal reasons appear before the expandable evidence. The list and recipe share a 1280 px window. When the available pane narrows to 46 rem, the recipe moves below the list. Close returns focus to the opening control. HOST-060 (H194): a row also says Too little memory, Too little disk or No GPU from the hardware that the daemon of the machine sent. HOST-061 (H196): when no row says Can run, the desktop app shows Run in the cloud: your hardware, then a connected cloud account, then Anima Cloud, with the monthly estimate or Price unknown. Anima Cloud only when the licence of the application allows paid hosting. Order is off, with its reason. Each group is a heading over its offers; the offers that cannot take the entry are in a closed list, n left out, with their reasons. R-916 (H281): Target plan has the row Compose file, the file that Install takes on the machine and why: the GPU form for CUDA or ROCm when the machine says that its setting Graphics processors is on and gives that graphics processor, compose.yaml in each other case. A recipe with a GPU form shows, for example, compose.cuda.yaml · the GPU form for CUDA: the machine gives a graphics processor of NVIDIA.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 1120px;">
@@ -2083,6 +2084,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           <dl class="facts">
             <dt>Docker published ports</dt><dd>Unknown · The Hub could not read this source. <code>UNAVAILABLE</code><br><span class="sec">Hub inventory read at 16:41</span></dd>
             <dt>Compose advertisement</dt><dd>No recent advertisement in the Hub</dd>
+            <dt>Compose file</dt><dd>compose.yaml: the recipe has no GPU form</dd>
           </dl>
           <p class="sec">Host sockets, available storage, binding paths and machine policy are unchecked.</p>
         </section>

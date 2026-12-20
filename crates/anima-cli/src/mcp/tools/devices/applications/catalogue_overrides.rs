@@ -113,7 +113,7 @@ pub(super) fn plan_definition() -> Definition {
         "anima_catalogue_plan",
         Access::Read,
         Effect::Reads,
-        "Read an advisory plan for one exact Catalogue recipe and machine. Use also with up to seven more exact machine UUIDs to compare port fit without overrides. Shows shipped recipe facts, the recent Compose advertisement and matching ports reported by Docker. Each read can be refused or unknown. With typed overrides, an opted-in requester gets the exact Hub plan without contacting the machine. Install requires a separate request.",
+        "Read an advisory plan for one exact Catalogue recipe and machine. Use also with up to seven more exact machine UUIDs to compare port fit without overrides. Shows shipped recipe facts, the recent Compose advertisement, the Compose file that an install takes and why (a GPU form or compose.yaml) and matching ports reported by Docker. Each read can be refused or unknown. With typed overrides, an opted-in requester gets the exact Hub plan without contacting the machine. Install requires a separate request.",
     )
     .returns(&[("plan", "object", "Recipe revision, image digests, requirements and dated observations. With also, machines contains the port fit and evidence for each requested UUID in order.")])
 }

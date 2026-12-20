@@ -4,6 +4,7 @@ mod apply;
 mod causes;
 mod follow;
 mod frames;
+mod graphics;
 mod pairing;
 mod public;
 
