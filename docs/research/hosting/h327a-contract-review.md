@@ -3,10 +3,10 @@
 | Item | Value |
 | --- | --- |
 | Document | The read of the proposed contract text of step H327 a of [hosting-storage-places.md](../../proposals/hosting-storage-places.md) (task H327, HOST-074) by a reviewer separate from its writer, as CON-001, item 5 of R-918 and item 7 of R-NEW-runtipidesigns ask for before the operator rules on a change of K10. It adds no requirement (PLN-010). |
-| Version | 3 (version 1: the review at `f97952dbf`; version 2: the re-read after `6971e6bab`, Section 9; version 3: the confirmation after `541bfbba4`, Section 10) |
+| Version | 3 (version 1: the review at `f97952dbf`; version 2: the re-read after `6971e6bab`, Section 9; version 3: the confirmation after `541bfbba4`, Section 10; version 4: the confirmation after `d73f0e92a`, Section 11) |
 | Date | 2026-12-20 |
-| Status | Review done (verdict of version 1: Section 8). Re-read of the answers done (Section 9.4). Confirmation done; final verdict: Section 10.3. The reviewer changed no contract and approved nothing. |
-| Reviewed at | Branch `hosted/runtipi-storage-contract` at `f97952dbf`, compared with `origin/dev` (`git diff origin/dev...HEAD`); re-read at `6971e6bab` (`git diff 82c8204f1..6971e6bab`); confirmed at `541bfbba4` (`git diff eb18c6ed7..541bfbba4`) |
+| Status | Review done (verdict of version 1: Section 8). Re-read of the answers done (Section 9.4). Confirmations done; final verdict: Section 11.3. The reviewer changed no contract and approved nothing. |
+| Reviewed at | Branch `hosted/runtipi-storage-contract` at `f97952dbf`, compared with `origin/dev` (`git diff origin/dev...HEAD`); re-read at `6971e6bab` (`git diff 82c8204f1..6971e6bab`); confirmed at `541bfbba4` (`git diff eb18c6ed7..541bfbba4`) and `d73f0e92a` (`git diff c28bd041b..d73f0e92a`) |
 | Scope | The K10 text marked "proposed by R-NEW-runtipidesigns (H327 a)" in [work-route.md](../../../contracts/work-route.md), version 2 of [catalogue-overrides.md](../../../contracts/catalogue-overrides.md), [h327-k1.graphql](../../../contracts/proposed/h327-k1.graphql), and the account of the writer [h327a-contract-text.md](h327a-contract-text.md). Also the text of K10 version 0.13 on the branch `hosted/runtipi-apply` (PR #125). No Docker command was run. |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 
@@ -634,3 +634,54 @@ with the change in H327 b.**
 - N9 and N10 are minor. They can change in the same pass or in H327 b.
 - The operator must know at the ruling the two narrowings of OD-HOST-132 B (differences 26 and 30), and that C10 holds
   against `d0f2d994a` of `hosted/runtipi-apply`, which is not pushed.
+
+## 11. Confirmation after d73f0e92a
+
+The writer answered N8 to N10 in commit `d73f0e92a`. The reviewer read `git diff c28bd041b..d73f0e92a` only.
+
+### 11.1 The state of each point
+
+| Point | State | Evidence |
+| --- | --- | --- |
+| N8 | Closed | K10 6.4.2 (line 661): `--not-storage-place <name> --data-gone`, only for a place that breaks rule 1 or rule 8. The writer removes the place from each `storage.json` under the lock of the items, deletes no folder and no file, and removes the name. Then an apply is refused with `place_changed`, a removal with `volumes` true checks and deletes only the places that stay, and a copy with folders in that place is not of the kept version. K10 6.4.8: the removal does not check the media place and removes it from the record. Differences 31 and 32 say this for the operator. Thus each case of Section 10.1 now has an end: a disk that comes back (mount it), a disk that does not (`--data-gone`), and a NAS that is gone (no check). A place that is `ok` but whose application no hub knows can also reach the end: the administrator unmounts the disk, which breaks rule 8, and gives `--data-gone`. |
+| N9 | Closed | The K1 file names the change of `queueApplicationRemove`: for an application with places the hub keeps the binding after the three ends of K10 6.4.8 and accepts a later removal with `volumes` true; the `CONFLICT` of the built hub (H182) stays for an application with no places. K10 6.4.8 (line 1229) says the same. A program of this version always sends `keptFolders` with `volumes` true, 0 also with no `storage.json` (K10 7), and the hub drops the places and the binding at 0 or null. |
+| N10 | Closed | (a) K10 6.4.6 (line 1031): the clean deletes nothing for a place that breaks rules 1 to 8 or for a kept folder, and keeps `storage.json` with the state `first` for those places. (b) K10 6.4.2: the last read of the identity is used between items only for the same mount identifier and the same `major:minor`. The case that stays (a different file system at the same point with the same `major:minor`) is in "What this does not protect" (line 725): the claim can show `ok` until the next item that names the place, and each item, the probe and the worker read the identity again. That residual is exact and bounded. |
+
+**Can `--data-gone` delete data, or skip a check that should hold?** No.
+
+- It deletes no folder and no file. If the disk comes back later, its folders stay, with no record. No item deletes a
+  folder that no record names, and the removal of the Docker volume of that place deletes only `_data` in the engine
+  (fact D3, Y4).
+- It skips no check that protects data. A forgotten place is never written again: each apply that names it is refused,
+  the way back refuses its copy, and a removal does not walk it. The checks of the places that stay do not change.
+- The writer accepts it only for rule 1 or rule 8, not for rules 2 to 7. A place that becomes writable by others
+  (rule 5) is a fault of security, and `--data-gone` cannot hide it.
+
+**Can a hostile program of the daemon's user trigger it?** No, and that holds. Each setting of K10 6.4.2 is in a file
+that the identifier 0 owns, and only the administrator writes it: "The hub cannot set one, the daemon cannot, and a
+request on the socket cannot (SF-007, SF-018)". `storage.json` is in the folder that only the user of the applications
+program (root on a system engine) can reach, and rule 9 permits places only on a system engine. Such a program can at
+most make a place `missing` where it can unmount the disk (for example a removable disk that it mounted itself through
+udisks). That stops the applications that use the place, but it does not forget their data. The only remaining way is
+the general risk of an administrator account that the program can use through `sudo`, which is the same for each
+setting.
+
+### 11.2 New points
+
+- **N11 (minor): the sentence of the writer does not say what stays after it.** The applications that it names can
+  then only be removed: the hub still gives the forgotten place, so each apply ends `place_changed`, also for the
+  volumes in their other places. The forget cannot be undone. Proposed change, short: "Anima forgets the data of
+  <applications> in <name>. It deletes nothing there. These applications can then only be removed."
+- **N12 (minor): the word `missing`.** In the claim, `missing` means a break of any rule (Section 4), but
+  `--data-gone` accepts rules 1 and 8 only. Write "only for a place that breaks rule 1 or rule 8", without "that is
+  `missing`".
+
+Both can change in the same pass or in H327 b.
+
+### 11.3 Final verdict
+
+**Ready for the ruling of the operator.** Each finding (C1 to C14) and each point (N1 to N10) is closed. N11 and N12
+are minor wording. At the ruling the operator decides differences 31 and 32 (the forget of a disk that does not come
+back, and no check of the media place at a removal). The operator must also know the two narrowings of OD-HOST-132 B
+(differences 26 and 30). C10 holds against `d0f2d994a` of `hosted/runtipi-apply`, which is not pushed. The branch
+that merges second writes one merged text, and a reviewer reads it.
