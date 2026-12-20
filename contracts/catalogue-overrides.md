@@ -216,10 +216,21 @@ prove that a fresh volume belongs to the new installation (OD-HOST-104).
 Version 2 admits a recipe with volumes only when each top-level volume of its Compose file has a
 `VOLUME_PLACE` slot. A plan for such a recipe must change each of those slots from `default`: to a
 storage place, or, for the media volume, to `media`. A plan that leaves a volume at `default` is
-refused: that volume would be a plain named volume on the disk of the engine. A recipe with more
-than 16 volumes cannot be admitted, because a plan changes at most 16 slots. For such a recipe,
-"a new volume-free installation" of version 1 becomes "a new installation whose volumes each have a
-place".
+refused: that volume would be a plain named volume on the disk of the engine. A plan changes at most
+16 slots in all, so a plan whose volume slots and other changed slots are more than 16 together
+cannot be admitted.
+
+For such a recipe, version 2 changes four sentences of version 1:
+
+- "a new volume-free installation" becomes "a new installation whose volumes each have a place";
+- "Refuse volume-bearing recipes" becomes "Refuse a recipe with a volume that has no
+  `VOLUME_PLACE` slot, and a plan that leaves such a slot at `default`";
+- "No volume slot or choice is accepted" becomes "No volume slot or choice is accepted other than
+  `VOLUME_PLACE`";
+- "No environment or volume value is sent" stays true for each value apart from the member
+  `storage` (Admission and apply, below).
+
+Each other sentence of version 1 about volumes stays.
 
 ### The proof of a volume in a storage place
 
@@ -231,10 +242,11 @@ in these steps, in this order. A step that fails stops the apply before a contai
 2. The probe, and the worker again directly before it creates a resource, open `<place>/<application>`
    from the checked place with no link and find it absent. Else the probe refuses, and the worker
    ends the apply with `name_taken`.
-3. The worker makes `<place>/<application>`, `volumes/` and `volumes/<volume>` itself, as the user
-   that it runs as, with the mode `0700`. It records the inode of each in `storage.json`. Only the
-   identifier 0, an administrator account and that user can write the place and each folder above it
-   (K10 Section 6.4.2, rules 4 to 6).
+3. The worker writes `storage.json` with the state `first`, and then makes `<place>/<application>`,
+   `volumes/`, `copies/` and `volumes/<volume>` itself, with `mkdirat` from the opened parent, as the
+   user that it runs as, with the mode `0700` that it sets itself. It records the inode of each in
+   `storage.json` (K10 Sections 6.4.5 and 6.4.6). Only the identifier 0, an administrator account and
+   that user can write the place and each folder above it (K10 Section 6.4.2, rules 4 to 6).
 4. The final form gives the volume the driver `local` and exactly the options `type` `none`, `o`
    `bind` and `device`, the real path of that folder.
 5. After `up --no-start` and before any start, the worker reads the volume of that name from the
@@ -242,17 +254,32 @@ in these steps, in this order. A step that fails stops the apply before a contai
    same `device` and no other option. Else the apply ends with `name_taken`: a volume of that name was
    there before.
 6. The worker then opens `volumes/<volume>` from its checked parent with no link, and finds a folder
-   with the recorded inode.
+   with the recorded inode and the mount identifier of its place.
 
 When each step passes, a container of the installation that attaches the volume by its name gets
 the folder of step 3. This is true for each Docker volume that can hold that name: a local volume
 with these options mounts its `device` folder and nothing else. The worker never gives `--yes` to
-Compose, and the final form never has `x-disposable`, so Compose does not make the volume again with
-a different definition.
+Compose, it gives Compose `/dev/null` as stdin, and the final form never has `x-disposable`, so
+Compose does not make the volume again with a different definition. After the check, the worker
+starts the containers with the Compose command `start`, which makes no volume.
 
-The proof rests on Docker facts that the design names D1, D3 and D4 (its Section 13). Task H327 c
-tries each on a real engine. Until each passes on the supported machine profile, no recipe with a
-`VOLUME_PLACE` slot is enabled.
+The proof, and the protection of a boot with a disk that is not mounted, rest on the Docker facts
+that the design names D1, D3, D4 and D5 (its Section 13). Task H327 c tries each on a real engine,
+with these points that the design does not name:
+
+- D3: the engine removes the folder `_data` of the volume only after it unmounts it, so the removal
+  of the volume deletes no file of `volumes/<volume>`.
+- D4: Compose, with `/dev/null` as stdin and no `--yes`, does not answer its question "Recreate (data
+  will be lost)?" and keeps a volume whose definition differs, with no error. The options that
+  `docker volume inspect` gives and the options that the driver mounts are the same.
+- D5: a boot with the disk of a place not mounted starts no container that mounts a placed volume
+  or the media place, also after a restart of the engine. The test also records what the engine does
+  when the disk comes later.
+
+`type: none` with `o: bind` is not in the documentation of Docker, so the tests run again for each
+new major version of the engine. Until each of D1, D3, D4 and D5 passes on the supported machine
+profile, no recipe with a `VOLUME_PLACE` slot is enabled, and the applications program refuses an
+item that names a place (K10 Section 6.4.4).
 
 The media volume needs no proof of attachment. The final form makes each of its mounts a bind of
 `<media place>/data`, not a Docker volume, with `bind.create_host_path` false (K10 Section 6.4.4).
@@ -269,11 +296,26 @@ text (task H250).
   "Shares the media place. The application can read each file of the media place."
 - A plan with a `VOLUME_PLACE` change has `version` 2 in its canonical JSON. Each other plan keeps
   `version` 1 and the digest of version 1.
-- For a plan with a `VOLUME_PLACE` change, `deviceRevision` also binds the `name` and the `state` of
-  each object of `storagePlaces` of the newest claim of the device, in ASCII order of `name`, and the
-  `owner` of the media place when the plan uses it. It does not bind `freeBytes` or `totalBytes`, so
+- `deviceRevision` stays as in version 1. The canonical JSON of version 2 contains exactly the
+  members of version 1, with `version` 2, and two more:
+  - `storagePlaces`: a list with one object `{ "name": <text>, "state": "ok" | "missing" }` for each
+    object of the member `storagePlaces` of the claim that the plan read (K10 Section 4), the media
+    place with the name `media`, in ASCII order of `name`. An empty list when that claim has no
+    place.
+  - `mediaOwner`: `{ "user": <whole number>, "group": <whole number> }`, the `owner` of the media
+    place in that claim, when the plan puts the media volume in the media place; else `null`.
+
+  The digest is the same SHA-256 over the RFC 8785 canonical JSON, so a second hub that reads the
+  same claim computes the same digest. It does not bind `freeBytes`, `totalBytes` or `network`, so
   that a change of free space does not make each plan stale. A change of a name, a state or the owner
   makes the person prepare the plan again.
+- Preview, prepare and the approval each read the newest claim of the device of the last 30 seconds
+  whose `applications` is `on` (K10 Section 4). With no such claim the plan has no place: preview and
+  prepare refuse a `VOLUME_PLACE` value that is not `default`, and the approval of a plan with a
+  `VOLUME_PLACE` change is refused as stale, as for a changed device revision in version 1.
+- A name that the administrator removes and sets again for a different folder, while no application
+  uses it, keeps its name and its state. The digest does not see that change. The plan names a
+  place, and the probe and the worker check that place at the machine.
 - The plan shows the free bytes of each place that it names, from the same claim, as display text.
   The digest omits them.
 - When the plan puts the media volume in the media place, the compiler sets the two variables that
@@ -294,11 +336,20 @@ text (task H250).
   of K10 Section 6.4.2, and `<place>/<application>` is absent. For `{ "media": "all" }` it checks that
   the media place is set, passes its rules and has the owner that the plan binds. The probe makes no
   folder. A probe that fails gives a fixed refusal, which only the browser review shows by name, as in
-  version 1.
+  version 1. The fixed codes are `storage_place_missing` (a place is not set, breaks a rule, or has a
+  different owner) and `storage_folder_exists` (`<place>/<application>` exists).
 - The local proof of the applications program also binds the exact member `storage`.
 - `catalogue_override_apply` carries `storage`, the same as the admission payload. Before it creates a
   resource, the worker repeats the checks of the probe. It then follows the steps of the proof above
-  and the rules of K10 Section 6.4.6, and records the places in `storage.json`.
+  and the rules of K10 Section 6.4.6, and records the places in `storage.json`. A first apply that
+  fails before its start leaves no folder in a place (K10 Section 6.4.6): these are the confirmed
+  attempt-owned resources of version 1 that the worker cleans.
+- The worker reports the K10 cause `place_missing` with the fixed code `storage_place_missing`, and
+  `name_taken` of a place (its folder exists, or a volume of the name was there before) with the
+  fixed code `storage_name_taken`. Each other cause keeps its code of version 1.
+- The hub maps each of these four codes to the K1 value of the same name in capital letters
+  (`STORAGE_PLACE_MISSING`, `STORAGE_FOLDER_EXISTS`, `STORAGE_NAME_TAKEN`), and each other code as in
+  version 1.
 - The hub records the places with the receipt. Each later `application_apply` of that application
   carries them (K10 Section 6.4.6). "No fallback to `application_apply`" stays: the first places come
   only from `catalogue_override_apply`.

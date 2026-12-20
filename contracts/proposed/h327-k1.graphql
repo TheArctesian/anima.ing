@@ -11,9 +11,11 @@
 #   for each other kind."
 # - CatalogueOverrideValueInput: "volumePlace: the text default, the name of a storage place that the
 #   newest claim of the device reports OK, or media for the media volume. Never a path."
-# - ContainerMount.source: no change. The hub reads the detail of a container with docker inspect
-#   (HOST-017), so the source of a mount in a place is its real path. The design asked for place:<name>;
-#   docs/research/hosting/h327a-contract-text.md gives the reason that this text does not.
+# - ContainerMount.source: no change. The hub reads the detail of a container itself with docker container
+#   inspect over its SSH login (HOST-017). The source of a mount of a volume in a storage place is the folder
+#   _data of the volume in the engine; the source of the media place is the real path of its folder data.
+#   The design asked for place:<name>; docs/research/hosting/h327a-contract-text.md gives the reason that
+#   this text does not.
 #
 # No field here holds a path, a device name or a mount point.
 
@@ -103,15 +105,20 @@ extend type CatalogueOverridePlan {
 }
 
 extend enum CatalogueOverrideAdmissionReason {
-  "A storage place or the media place that the plan names is not set at the machine, or breaks a rule of K10 Section 6.4.2."
+  "The probe refused with the fixed code storage_place_missing: a storage place or the media place that the plan names is not set at the machine, breaks a rule of K10 Section 6.4.2, or has a different media owner."
   STORAGE_PLACE_MISSING
-  "A storage place that the plan names already holds a folder for the new application."
+  "The probe refused with the fixed code storage_folder_exists: a storage place that the plan names already holds a folder for the new application."
   STORAGE_FOLDER_EXISTS
 }
 
 extend enum CatalogueOverrideOutcome {
-  "The apply ended with place_missing (K10 Section 6.4.6)."
+  "The worker reported the fixed code storage_place_missing: the apply ended with place_missing (K10 Section 6.4.6)."
   STORAGE_PLACE_MISSING
-  "The apply ended with name_taken for a place: its folder existed, or a volume of the name was there before."
+  "The worker reported the fixed code storage_name_taken: the apply ended with name_taken for a place, because its folder existed or a volume of the name was there before."
   STORAGE_NAME_TAKEN
+}
+
+extend type RemovedParts {
+  "The folders in a storage place that a removal with volumes kept, because they were on a different mount or had a different inode (K10 Sections 6.4.8 and 7). The machine still holds them, and a later removal with volumes tries again. Null when the removal did not delete volumes, or the application has no place."
+  keptFolders: RemovedCount
 }
