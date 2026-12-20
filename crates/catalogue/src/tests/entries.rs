@@ -4,6 +4,7 @@
 mod immich;
 mod karakeep;
 mod searxng;
+mod shown;
 
 use std::path::Path;
 

@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (227)
+## 2. Open decisions (225)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -144,8 +144,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-HOST-121 | Does R-868's disposable approval cover a round driver in the test-support Hub? Today only tests start a threshold round (H188 record, F1 and T6). The status lin… | Open. Recommendation: A. HT-410 checks the H125 screens with the evidence, incident and mute that a disposable Hub decides, and only a round makes that evidence… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-122 | Does the direct default install bind the recipe revision that its H73 plan read (H177 record, F5 and Section 7.3)? Today `installCatalogueEntry(entryId, deviceI… | Open. Recommendation: A. It is optional, so older clients keep working, and the person installs only the recipe that the plan showed. The ports and sockets stay… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-123 | Two questions on the text of Section 7.2 of the H177 record for catalogue-overrides.md (R-856, CON-001). a: do you approve the two built rules of part a as an a… | Open. Recommendation: a A and b b2. Part a writes what the tests of the record prove. b2 compares the file with what the machine checked, and its cause names th… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-124 | Does the catalogue list Ollama, Open WebUI, OpenClaw or Hermes Agent as a plain application that the person runs, outside the features of Anima? R-196 makes Ope… | Open. Recommendation: A, because each overlaps a feature that Anima builds. It blocks no task. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-125 | Is the setting "Graphics processors" (K10 Section 6.4.2, version 0.11) on after the hosting setup of a machine on which the setup finds a graphics processor tha… | Open. Built: B (task H279). Recommendation: A, for an install in one step. It blocks no task. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-126 | How does a recipe give an optional variable that its application refuses when the variable is empty (R-915, HOST-047, task H276)? An optional variable whose lin… | Open. Recommendation: B now, as built in task H276: a local or OpenAI-compatible service, such as Ollama at `/v1`, wants `max_tokens`, and B gives it. The cost… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-128 | The generator of task H39 writes entries from the data of LinuxServer.io (GPL-3.0): its descriptions and the addresses of its icons, with no notice. (A) The gen… | Open. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-129 | Where does the copy before an update (HOST-054) of a volume in a storage place go (HOST-074, hosting-storage-places.md Section 14)? (A) Into the same storage pl… | Open. Recommendation: C. With B a library on a second disk needs the same free space on the system disk before each update; with A only, each update of Immich f… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
@@ -313,7 +311,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (474)
+## 4. Checks that only the operator can do (475)
 
 | Check | What |
 | --- | --- |
@@ -752,9 +750,10 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-476 | The planned steps in the confirmation, and "Off" holds an automatic rollout (U7, U8) |
 | HT-475 | The way back to a release that holds U30 keeps the database (U30) |
 | HT-478 | A refused page of account discovery names the capacity, not the plan (H218) |
-| HT-479 | A graphics processor in an application from the hub (H279, H281, H282, H284) |
+| HT-479 | A graphics processor in an application from the hub (H279, H281, H282, H284, H285) |
 | HT-480 | A nightly client lists, shows, adds and changes the devices of an older hub (OS5-A7) |
 | HT-505 | The `anima` command shows a device of an older hub (U29, OS5-A7) |
+| HT-506 | The generated value that a person types is shown one time after an install (H288) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

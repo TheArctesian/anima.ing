@@ -206,6 +206,7 @@ fn anima<'a>(plan: &'a Plan, pin: &'a Pin, reference: String, existing: Existing
             .filter(|setting| setting.value == Value::Generated)
             .map(|setting| setting.name.as_str())
             .collect(),
+        shown_once: plan.credentials.iter().copied().collect(),
         test: Test {
             service,
             port: test_port(plan),

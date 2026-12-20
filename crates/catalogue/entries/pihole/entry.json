@@ -43,6 +43,7 @@
     "generated": [
       "WEB_PASSWORD"
     ],
+    "shown_once": { "WEB_PASSWORD": "Password of the web interface" },
     "needs": {"memory_mib": 512, "disk_gib": 2},
     "paid_hosting": {"license": "EUPL-1.2", "allowed": true, "read": "2026-12-18"},
     "test": {

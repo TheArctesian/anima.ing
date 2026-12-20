@@ -32,6 +32,7 @@
       { "volume": "postgres_data", "copy": "postgresql" }
     ],
     "generated": ["LITELLM_MASTER_KEY", "LITELLM_SALT_KEY", "POSTGRES_PASSWORD"],
+    "shown_once": { "LITELLM_MASTER_KEY": "Password of the user admin and the admin API key" },
     "needs": {"memory_mib": 4096, "gpu": "none"},
     "paid_hosting": {"license": "MIT", "allowed": true, "note": "The image also holds the enterprise/ folder, under the BerriAI Enterprise licence: its features need a paid LiteLLM licence.", "read": "2026-12-19"},
     "test": {

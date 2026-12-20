@@ -1619,6 +1619,7 @@ in the tables makes the entry unreadable.
 | `volumes` | Each top-level volume of the Compose file, with the kind of copy that it needs (Section 13.4) |
 | `generated` | The variables that the install makes, for example a password. The example file has no value for them |
 | `generated_bytes` | Optional: the random bytes of a variable of `generated` whose value is not 32 bytes, from 16 to 64 (task H283). The install writes twice as many hexadecimal digits |
+| `shown_once` | Optional: the variables of `generated` that a person types, for example a sign-in password or an API key that another application needs, each with a label of 1 to 60 characters of plain text (letters, digits, spaces and `. , : ; ' ( ) / - @`) that says what it is for. Hosting shows their values one time after the install, to a person signed in (OD-HOST-127, task H288) |
 | `test` | The test of a machine (Section 13.5). Task H37 runs it |
 | `pinned` | The day of the last pin of the digests |
 | `last_test` | The last test on a machine: `not-tested`, or `passed` or `failed` with the day |
@@ -1758,6 +1759,7 @@ file. One recipe can have more than one code.
 | `optional_not_permitted` | An optional part is not a device below `/dev/` |
 | `shell_not_contained` | An entry of the class `shell` has no generated credential, or a `network-port` mark (OD-HOST-54) |
 | `generated_length_not_permitted` | A length of `generated_bytes` is for a variable that is not in `generated`, or is not 16 to 64 bytes |
+| `shown_not_permitted` | A variable of `shown_once` is not in `generated`, or its label is not plain text of 1 to 60 characters |
 | `gpu_form_not_permitted` | The folder has a GPU form, and `needs` names `gpu` `none` |
 | `gpu_form_not_needed` | The GPU form passes with "Graphics processors" off: it gives no graphics processor. The second part is the backend |
 | `gpu_form_not_matched` | The services or the published ports of the GPU form are not those of `compose.yaml`. The second part is the backend |

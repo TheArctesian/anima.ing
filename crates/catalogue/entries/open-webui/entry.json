@@ -1,0 +1,60 @@
+{
+  "id": "open-webui",
+  "name": "Open WebUI",
+  "description": "Chat with language models in your browser. It comes with Ollama, which runs open models on this machine, and can also use a model service with an OpenAI-compatible API when you give its address and key.",
+  "version": "0.14.3",
+  "author": "Open WebUI",
+  "tags": ["chat", "language-models", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://docs.openwebui.com/getting-started/quick-start/",
+  "icon_url": null,
+  "anima": {
+    "images": [
+      {
+        "service": "ollama",
+        "image": "ollama/ollama@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d",
+        "tag": "0.40.25",
+        "resolved": "2026-12-20"
+      },
+      {
+        "service": "ollama",
+        "image": "ollama/ollama@sha256:8fe02f1eac700d5149e154bb9ac9297ef192abaff0e0756a39912c8961d13e07",
+        "tag": "0.40.25-rocm",
+        "resolved": "2026-12-20"
+      },
+      {
+        "service": "open-webui",
+        "image": "ghcr.io/open-webui/open-webui@sha256:49abb55aed2a250949a39c37078a997b8ab3df6a4dee1affc3e52f706349d076",
+        "tag": "v0.14.3",
+        "resolved": "2026-12-20"
+      },
+      {
+        "service": "open-webui",
+        "image": "ghcr.io/open-webui/open-webui@sha256:924550eec4aebffecfd00d25fe793365c96c414b4b4db0d121b201ef74a6ee6d",
+        "tag": "v0.14.3-cuda",
+        "resolved": "2026-12-20"
+      }
+    ],
+    "marks": [],
+    "exceptions": [],
+    "volumes": [
+      { "volume": "ollama", "copy": "files" },
+      { "volume": "open-webui", "copy": "sqlite" }
+    ],
+    "generated": ["WEBUI_SECRET_KEY"],
+    "needs": {"memory_mib": 8192, "gpu": "optional"},
+    "paid_hosting": {"license": "LicenseRef-Open-WebUI", "allowed": true, "note": "Keep the Open WebUI name, logo and other branding as they are. Only a deployment with at most 50 users in any 30 days, or one with written permission or an enterprise licence, may change them.", "read": "2026-12-20"},
+    "test": {
+      "service": "open-webui",
+      "port": 8080,
+      "reach": "http",
+      "path": "/health",
+      "statuses": [200],
+      "body": "{\"status\":true}",
+      "limit_seconds": 600
+    },
+    "pinned": "2026-12-20",
+    "last_test": { "result": "not-tested" }
+  }
+}
