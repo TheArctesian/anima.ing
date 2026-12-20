@@ -279,6 +279,8 @@ type Documents = {
     "query HostingReview($id: ID!) {\n  hostingReview(id: $id) { id entryId entryName entryVersion deviceId deviceName recipeRevision revision state blocker expiresAt needsOpenToNetwork jobId applicationId jobState }\n}": typeof types.HostingReviewDocument,
     "mutation ApproveHostingReview($input: HostingApprovalInput!) {\n  approveHostingRequest(input: $input) { id entryId entryName entryVersion deviceId deviceName recipeRevision revision state blocker expiresAt needsOpenToNetwork jobId applicationId jobState }\n}": typeof types.ApproveHostingReviewDocument,
     "query HostingInstallObservation($id: ID!) {\n  applicationApply(id: $id) { id applicationId deviceId state health }\n}": typeof types.HostingInstallObservationDocument,
+    "\n  mutation HostingSkipUpdate($target: UpdateSkipTarget!, $skipped: String!) {\n    skipUpdate(target: $target, skipped: $skipped) { subject skipped }\n  }\n": typeof types.HostingSkipUpdateDocument,
+    "\n  mutation HostingUnskipUpdate($target: UpdateSkipTarget!) {\n    unskipUpdate(target: $target)\n  }\n": typeof types.HostingUnskipUpdateDocument,
     "\n  query HostingRecordedApplicationSource($applicationId: ID!) {\n    applicationSource(applicationId: $applicationId) {\n      applicationId repository path branch commit follow pending held checkedAt problem\n    }\n  }\n": typeof types.HostingRecordedApplicationSourceDocument,
     "\n  query HostingAppliedRepositorySource($applicationId: ID!, $deviceId: ID!) {\n    applicationAppliedSource(applicationId: $applicationId, deviceId: $deviceId) {\n      commit settledAt\n    }\n  }\n": typeof types.HostingAppliedRepositorySourceDocument,
     "\n  query HostingVolumeDetail($deviceId: ID!) {\n    containerStorage(deviceId: $deviceId) {\n      volumes {\n        name\n        driver\n        size\n        containerCount\n        containers\n        observedConsumers { containerId name }\n      }\n    }\n  }\n": typeof types.HostingVolumeDetailDocument,
@@ -749,6 +751,8 @@ const documents: Documents = {
     "query HostingReview($id: ID!) {\n  hostingReview(id: $id) { id entryId entryName entryVersion deviceId deviceName recipeRevision revision state blocker expiresAt needsOpenToNetwork jobId applicationId jobState }\n}": types.HostingReviewDocument,
     "mutation ApproveHostingReview($input: HostingApprovalInput!) {\n  approveHostingRequest(input: $input) { id entryId entryName entryVersion deviceId deviceName recipeRevision revision state blocker expiresAt needsOpenToNetwork jobId applicationId jobState }\n}": types.ApproveHostingReviewDocument,
     "query HostingInstallObservation($id: ID!) {\n  applicationApply(id: $id) { id applicationId deviceId state health }\n}": types.HostingInstallObservationDocument,
+    "\n  mutation HostingSkipUpdate($target: UpdateSkipTarget!, $skipped: String!) {\n    skipUpdate(target: $target, skipped: $skipped) { subject skipped }\n  }\n": types.HostingSkipUpdateDocument,
+    "\n  mutation HostingUnskipUpdate($target: UpdateSkipTarget!) {\n    unskipUpdate(target: $target)\n  }\n": types.HostingUnskipUpdateDocument,
     "\n  query HostingRecordedApplicationSource($applicationId: ID!) {\n    applicationSource(applicationId: $applicationId) {\n      applicationId repository path branch commit follow pending held checkedAt problem\n    }\n  }\n": types.HostingRecordedApplicationSourceDocument,
     "\n  query HostingAppliedRepositorySource($applicationId: ID!, $deviceId: ID!) {\n    applicationAppliedSource(applicationId: $applicationId, deviceId: $deviceId) {\n      commit settledAt\n    }\n  }\n": types.HostingAppliedRepositorySourceDocument,
     "\n  query HostingVolumeDetail($deviceId: ID!) {\n    containerStorage(deviceId: $deviceId) {\n      volumes {\n        name\n        driver\n        size\n        containerCount\n        containers\n        observedConsumers { containerId name }\n      }\n    }\n  }\n": types.HostingVolumeDetailDocument,
@@ -2028,6 +2032,14 @@ export function graphql(source: "mutation ApproveHostingReview($input: HostingAp
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "query HostingInstallObservation($id: ID!) {\n  applicationApply(id: $id) { id applicationId deviceId state health }\n}"): (typeof documents)["query HostingInstallObservation($id: ID!) {\n  applicationApply(id: $id) { id applicationId deviceId state health }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation HostingSkipUpdate($target: UpdateSkipTarget!, $skipped: String!) {\n    skipUpdate(target: $target, skipped: $skipped) { subject skipped }\n  }\n"): (typeof documents)["\n  mutation HostingSkipUpdate($target: UpdateSkipTarget!, $skipped: String!) {\n    skipUpdate(target: $target, skipped: $skipped) { subject skipped }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation HostingUnskipUpdate($target: UpdateSkipTarget!) {\n    unskipUpdate(target: $target)\n  }\n"): (typeof documents)["\n  mutation HostingUnskipUpdate($target: UpdateSkipTarget!) {\n    unskipUpdate(target: $target)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

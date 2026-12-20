@@ -288,6 +288,7 @@ GraphQL composition edges (R-011). The domain's `graphql.rs` and modules under `
 | `containers` (R-149; R-150 adds) | `access` | the `Authenticated` guard on `containers`, `containerLog`, `containerDetail`, `containerStorage`, `containerNetworks`, `containerImageUpdates`, `composeFileCheck` and `composeFromDockerRun`; `containerLog` and `containerDetail` join `API_KEY_REFUSED_ROOTS` (a log, a command or a label can hold a secret) |
 | `containers` (AnimaOS Hosting, adds) | `events`, `jobs` | operator context for queueing, readback of container actions and Compose applies, and matching Docker inventory to completed applies |
 | `containers` (H10, HOST-018, R-843) | `metrics` | `metrics::current_container_usage` only. Read the selected device after the existing authorized Docker inventory succeeds, only when `Container.use` is selected and inventory contains rows. Match exact full container IDs. |
+| `containers` (R-658; HOST-056; task H319) | `catalogue` | `catalogue::entry` only, for the version and the revision of the recipe of an entry: `skipUpdate` checks a skip of `ENTRY_VERSION` against the version that the catalogue pins now, and `updateSkips` removes a skip whose recipe changed. The `Authenticated` guard (`access`) and the `Trail` (`events`) of `skipUpdate` and `unskipUpdate` use the edges above; neither joins `API_KEY_REFUSED_ROOTS`: the skip changes only a record of the hub (tier none, UI-033) |
 | `projects` (AnimaOS source builds, adds) | `jobs` | queue and read a source build for the selected project repository and commit |
 | `catalogue` (task H38) | `access` | the `Authenticated` guard on `catalogueEntries`, `catalogueEntry`, `hardwareProfiles` (R-786) and `installCatalogueEntry`; none joins `API_KEY_REFUSED_ROOTS`: a key and an agent may ask for the install of an entry of the tested catalogue (R-234) |
 
@@ -954,6 +955,23 @@ pub fn convert(command: &str) -> Result<Converted, Refusal>;
 They reach no device and no network, run nothing and keep nothing, and the two root queries take no device. Each has the complexity 100 (at most four in one request) and runs on a thread for blocking work. `check` reads at most 256 KiB, 64 levels and 100,000 events of the YAML parser, takes the events one at a time (no recursion in the parser), and reads an alias as one node (it expands nothing). `convert` reads at most 64 KiB with its own reader of shell words (`compose_file/words.rs`), which expands nothing and refuses each form that a shell would run, fill or expand; it takes at most 32 networks and 32 network aliases, and refuses a file larger than 256 KiB. A `Problem` holds a fixed code, a line, a column, the number of its service and the name of a key only when Compose defines that name; it holds no text that the operator wrote (LOG-007), because a value or a name in the wrong place can be a secret. The list of the options that are not converted holds the names of options of Docker only. Neither text reaches a log: the request span records no query text and no variables, and the error boundary of the hub replaces each error text that can quote a value (`events/process_log`).
 
 The list of the containers also asks Docker for two more labels of Compose, the folder and the files of the project of a container (R-211, task H15); `Container` has them as `compose_working_dir` and `compose_files`.
+
+Addition of R-658 for HOST-056 (task H319): the skip of one update, the first table of the domain (K2 1160, schema `containers`, `store.rs`), with the new `graphql` edge to `catalogue` above. `image_updates` gains the state `Skipped` (K1 `SKIPPED`): a newer digest that the operator skipped for the tag; it removes each skip whose tag the registry gives a different digest for.
+
+```rust
+/// What a skip names (K1 `UpdateSkipKind`) and what one skip is of.
+pub enum SkipKind { ImageDigest, EntryVersion }
+pub struct Target { pub device: DeviceId, pub kind: SkipKind, pub subject: String }
+/// One skipped update (K1 `UpdateSkip`); `revision` is the revision of the recipe of an entry at the skip.
+pub struct Skip { pub device: DeviceId, pub kind: SkipKind, pub subject: String, pub skipped: String, pub revision: Option<String>, pub skipped_at: DateTime<Utc> }
+/// An image as the hub reads it at its registry, `registry/repository:tag`; `None` for one it cannot read.
+pub fn image_subject(image: &str) -> Option<String>;
+/// The skips of a device; it removes each skip of an entry whose recipe changed or that left the catalogue.
+pub async fn of_device(db: &Db, device: DeviceId, revision_of: impl Fn(&str) -> Option<String>) -> Result<Vec<Skip>, Error>;
+/// Write a skip in place of an earlier one of its target, or remove the skip of a target, in the caller's transaction.
+pub async fn put(conn: &mut PgConnection, skip: &Skip) -> Result<(), Error>;
+pub async fn remove(conn: &mut PgConnection, target: &Target) -> Result<Option<Skip>, Error>;
+```
 
 Each read is one fixed command line of `docker` words that only read (`container inspect`, `top`, `system df`, `network ls`, `ps`), joined with `&&`. The only operator value in one is the container identifier.
 

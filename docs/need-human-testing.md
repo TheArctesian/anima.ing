@@ -14338,3 +14338,36 @@ production.
 4. On a Linux arm64 computer with Docker, run `docker pull` with the image of the service `db` of
    `crates/catalogue/entries/dawarich/entry.json`, then with the image of the service `app`. Expected: the first says
    that no manifest matches the platform (its `platforms` is `linux/amd64` only); the second pulls.
+## HT-NEW-skipupdate — Ignore one update, and take that back (H319)
+
+Status: Open. Task H319 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-056; R-658.
+
+What is built: the hub record `containers.update_skips` (K2 1160), `Query.updateSkips`, `Mutation.skipUpdate` and
+`Mutation.unskipUpdate`, the state `SKIPPED` of `containerImageUpdates`, `anima containers skip`, `unskip` and
+`skipped`, the MCP tools `anima_container_update_skip`, `anima_container_update_unskip` and
+`anima_container_update_skips`, and Ignore and Undo beside an update in Hosting. What the gates did not cover: a real
+hub, a real device with Docker, the real public registries, and the screen in a browser. The tests used a test SSH
+server, a local HTTPS server in place of each registry, a scripted hub for the command and the tools, and a fake of
+the hub calls for the client. Use a test device. Nothing in the steps changes the device.
+
+1. Find a container on the device whose tag has a newer image (step 1 of HT-039). Run `anima containers updates
+   <device>`. Expected: "newer image" on its row.
+2. Run `anima containers skip <device> <image>`, with the image as step 1 shows it. Expected: the skipped digest is
+   the `registryDigest` of `anima containers updates <device> --json`. Run `anima containers updates <device>` again.
+   Expected: the row says "skipped". `anima containers skipped <device>` lists the skip, with the image as the hub
+   names it (for example `docker.io/library/nginx:latest`).
+3. In the app, Hosting, press Look for newer images. Expected: the row says "Update ignored" with Undo, and the
+   application is not counted as having a newer image. Press Undo. Expected: "Newer image" with Ignore. Press Ignore.
+   Expected: "Update ignored" again.
+4. Run `anima containers unskip <device> <image>`. Expected: "The update is listed again.", and the updates say "newer
+   image".
+5. In an MCP client with change tools allowed, call `anima_container_update_skip` with the device and the image, then
+   `anima_container_updates`. Expected: `SKIPPED`, and `newer` does not count it; no confirmation was asked.
+   `anima_container_update_unskip` takes it back.
+6. Skip an image of a tag that you own at a registry (for example a test image at ghcr.io), then push a new image to
+   that tag. Run `anima containers updates <device>`. Expected: "newer image" again, and `anima containers skipped
+   <device>` no longer lists the skip.
+7. Read the audit log for the time of the steps. Expected: one entry on the device for each skip and each undo. Read
+   the log of the hub. Expected: no token (LOG-007).
+8. On the device, run `docker image ls` and `docker ps -a`. Expected: no image and no container changed because of
+   the steps.

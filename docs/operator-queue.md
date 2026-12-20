@@ -293,7 +293,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (473)
+## 4. Checks that only the operator can do (474)
 
 | Check | What |
 | --- | --- |
@@ -734,6 +734,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-480 | A nightly client lists, shows, adds and changes the devices of an older hub (OS5-A7) |
 | HT-NEW-shownonce | The generated value that a person types is shown one time after an install (H288) |
 | HT-NEW-entryformat | The sign-in line of an entry and the first sign-in that it names (H312, H314, H316, H324, H325) |
+| HT-NEW-skipupdate | Ignore one update, and take that back (H319) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

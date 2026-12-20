@@ -86,7 +86,10 @@
       "device credential clear rdp": "Remote desktop authentication",
       "device credential set vnc": "Remote desktop authentication",
       "device credential clear vnc": "Remote desktop authentication",
-      "device trust accept-certificate": "Remote desktop server trust"
+      "device trust accept-certificate": "Remote desktop server trust",
+      "containers skip": "The skip of one update (HOST-056, task H319)",
+      "containers unskip": "The skip of one update (HOST-056, task H319)",
+      "containers skipped": "The skip of one update (HOST-056, task H319)"
     },
     "mcp": {
       "anima_device_group": "Shared device map grouping (D18-ATLAS-REPORTS)",
@@ -95,8 +98,15 @@
       "anima_device_os_update_history": "Device OS management",
       "anima_device_create": "Fleet enrolment",
       "anima_device_delete": "Fleet enrolment",
-      "anima_device_wake": "Device wake"
+      "anima_device_wake": "Device wake",
+      "anima_container_update_skip": "The skip of one update (HOST-056, task H319)",
+      "anima_container_update_unskip": "The skip of one update (HOST-056, task H319)",
+      "anima_container_update_skips": "The skip of one update (HOST-056, task H319)"
     },
-    "hub": {}
+    "hub": {
+      "Query.updateSkips": "The skip of one update (HOST-056, task H319)",
+      "Mutation.skipUpdate": "The skip of one update (HOST-056, task H319)",
+      "Mutation.unskipUpdate": "The skip of one update (HOST-056, task H319)"
+    }
   }
 }

@@ -51,7 +51,10 @@ const fn stated(error: &Error) -> Option<(ErrorCode, &'static str)> {
             "Docker was not read: the hub could not read the answer of docker.",
         )),
         Error::Link(link) => link_stated(link),
-        Error::InvalidContainerId | Error::InvalidLineCount | Error::Devices(_) => None,
+        Error::InvalidContainerId
+        | Error::InvalidLineCount
+        | Error::Devices(_)
+        | Error::Store(_) => None,
     }
 }
 
