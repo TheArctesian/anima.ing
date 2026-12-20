@@ -26,7 +26,7 @@
 # (Section 18.2 of docs/proposals/spare-computer-os.md; AOS-026, AOS-034, AOS-046; task OS5-A7).
 # R-NEW-shownonce (operator, 2026-12-20; OD-HOST-127 A; CON-001; task H288) adds CatalogueShownValue and
 # CatalogueInstall.shownOnce, and the sentence of installCatalogueEntry about them.
-# R-NEW-runtipi (operator, 2026-12-20; item 5; CON-001; task H324) adds CatalogueSignIn, CatalogueSignInKind and
+# R-918 (operator, 2026-12-20; item 5; CON-001; task H324) adds CatalogueSignIn, CatalogueSignInKind and
 # CatalogueEntry.signIn (HOST-072).
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
