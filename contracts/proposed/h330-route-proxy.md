@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | The proxy part of step H330 a of [hosting-route-sign-in.md](../../docs/proposals/hosting-route-sign-in.md) (version 2, HOST-075): what `anima-route-proxy` does on a route with `signIn`, its cookies, its pages and the flow with the hub. |
-| Version | 2 (draft): the changes of the review [h330a-contract-review.md](../../docs/research/hosting/h330a-contract-review.md) |
+| Version | 3 (draft): the changes of the review [h330a-contract-review.md](../../docs/research/hosting/h330a-contract-review.md) and of its re-read (Section 7) |
 | Date | 2026-12-20 |
 | Status | Proposed by R-NEW-runtipidesigns (H330 a). Not contract: a reviewer separate from its writer reads it, and then the operator rules on it (CON-001). No contract of the proxy exists, so the text is in `contracts/proposed/`. After the ruling, task H330 c moves it to a contract file of its own. |
 | The other parts | K1: [h330-k1.graphql](h330-k1.graphql). K2: migrations 1065 and 1066 of `routes` in [database.md](../database.md). K3: the section "routes: the sign-in in front of a route" and the wire in [hub-domains.md](../hub-domains.md). K7: the route cookies and `GET /routes/sign-in/go` in [conventions.md](../conventions.md). |
@@ -21,6 +21,8 @@
 | Top-level navigation | A navigation with `Sec-Fetch-Dest: document`. |
 | Route cookie | The one cookie with the exact name `__Host-anima-route` (names are case-sensitive). |
 | Valid route cookie | Exactly one route cookie in the request, with a value of 43 base64url characters, for which `Check` gives `ok` (Section 9). |
+| `until` | The `ends_at` of the route session, as the hub gives it with `ok` (K3). |
+| WebSocket upgrade | A `GET` with `Upgrade: websocket` and the token `upgrade` in `Connection`, with no case. Rules 2 and 6 of Section 3 use this one test. |
 | `S` | The value of a route cookie: 32 random bytes that the proxy made, as 43 base64url characters with no padding. |
 | `H(S)` | The SHA-256 of the 32 bytes of `S`, as 64 lower-case hexadecimal digits. |
 | Cleared | A cookie that the proxy removes with `Set-Cookie: <name>=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0`. A browser refuses a `__Host-` cookie with other attributes, also to delete it. |
@@ -120,11 +122,18 @@ refuses a request that has none, so each request that gets to this table has the
   frame-ancestors 'none'`. Its one script is `location.replace('/.anima/continue')`. That navigation starts on the
   route host, so the browser sends the `Strict` cookie with it. The opener policy cuts the handle of a sibling that
   opened the route with `window.open`, before the application loads. It changes no answer of the application.
-- **A WebSocket.** The proxy accepts an upgrade only when its one `Origin` is exactly the route origin (Section 3,
-  rule 6). A browser always sends `Origin` on the handshake (RFC 6455), and a WebSocket has no rule that stops a
-  different origin from reading its messages. Rule 2 does not apply to an upgrade, because the test of the design
-  (Section 14, item 8) must first show that each engine sends Fetch Metadata on a handshake; the `Origin` rule holds
-  either way.
+- **A WebSocket.** The proxy accepts a WebSocket upgrade only when its one `Origin` is exactly the route origin
+  (Section 3, rule 6). A browser always sends `Origin` on the handshake (RFC 6455, Section 10.2), no page can set it,
+  and a WebSocket has no rule that stops a different origin from reading its messages. Rule 2 does not apply to a
+  WebSocket upgrade, because not each engine sends Fetch Metadata on a handshake: in 2022 Chromium sent none
+  ([WebKit bug 237550](https://bugs.webkit.org/show_bug.cgi?id=237550)), and no record shows a change. The exception
+  opens no path for a page: Fetch makes `Upgrade` and `Connection` forbidden request headers, so only a real handshake
+  of `new WebSocket` is an upgrade, and the proxy offers only `http/1.1`, so a WebSocket over HTTP/2 (RFC 8441)
+  cannot arrive. A program that is not a browser still needs a valid route cookie (rule 7).
+- **The tests of H330 b follow this text**, also where item 8 of Section 14 of the design says otherwise. Item 8:
+  a request with no `Sec-Fetch-Site` gets `403`, also a `POST` with the `Origin` of the route host; a WebSocket
+  upgrade with no `Sec-Fetch-Site` and the exact `Origin` passes. Item 11 runs with Firefox as well as WebKit and
+  Chromium, and the exception can end only when it shows that each of them sends Fetch Metadata on a handshake.
 - **Frames.** On each answer of the application with no `X-Frame-Options` and no `frame-ancestors` in a
   `Content-Security-Policy` header (a `Content-Security-Policy-Report-Only` header does not count), the proxy adds
   `X-Frame-Options: SAMEORIGIN` (Section 8). This is a second layer: the table above already refuses each frame that
@@ -175,7 +184,9 @@ On a gated route only, the proxy reads the head of each answer of the applicatio
 
 - It reads the head with the rules of `head::header` for a request: a line ends only at CRLF; a bare CR or LF, a
   NUL, a name that is not a token, more than 16 KiB or more than 100 headers give `502`, and the proxy closes the
-  connection. The status line must be `HTTP/1.1`, three digits and a reason.
+  connection. The status line is `HTTP/1.0` or `HTTP/1.1`, one space, three digits, one space and a reason of zero
+  or more bytes of HTAB, SP, VCHAR or obs-text (RFC 9112, Section 4). Each other status line gives `502`. The proxy
+  writes the version that the application sent.
 - It writes the head again, as `head::rewrite` does for a request. Thus the browser gets only lines that the proxy
   read.
 - It removes each `Set-Cookie` whose text before the first `;`, with leading white space and `=` removed, starts with
@@ -203,12 +214,22 @@ After the head, the proxy copies the bytes as today.
 - **The cache.** Its key is the name and `H(S)`, so a cookie of one route never passes on a different route. The
   proxy keeps an `ok` for at most 15 seconds and never after `until`. It keeps a `refused` for 1 second. The cache
   holds at most 4,096 entries; the oldest goes out first. An `End` that the proxy sends removes its entry at once.
-- **A limit on refused checks.** The proxy counts, for each client address, the checks that the hub answers with
-  `refused`. Above 30 in one minute, until that minute ends, each route cookie of that address that has no `ok` in the
-  cache is not valid, and the proxy sends no `Check` for it (Section 3, rules 8 and 9). A check that the hub answers
-  with `ok` does not count and has no limit. Thus a client with new cookie values cannot make the hub work at the rate
-  of the client. The cost: a person who shares the address with such a client can lose the route for the rest of that
-  minute. The redeem has the limit of Section 5, step 7.
+- **A limit on refused values.** The proxy counts values, not checks:
+  - For each client address it keeps the set of the `H(S)` that the hub answered with `refused` in the current
+    minute: at most 31 values for each address and 4,096 addresses; the oldest goes out first. A value in that set is
+    not valid until the minute ends, and the proxy sends no `Check` for it. Thus a tab that sends one ended cookie
+    costs one check in each minute.
+  - Above 30 values in the set of an address, each new value of that address is not valid until the minute ends,
+    with no `Check` (Section 3, rules 8 and 9).
+  - The second rule never applies to a value that this proxy saw with `ok`. The proxy keeps the `H(S)` of each `ok`,
+    also of each redeem: at most 4,096; the oldest goes out first. It checks such a value as usual, also above the
+    limit. Only a browser of the operator can hold such a value, and an `ok` has no limit.
+  - The cost: above the limit, only a value that this proxy never saw with `ok` (for example a cookie from before a
+    restart of the proxy) is not valid. Its browser signs in again with no click at its next navigation (Section 5,
+    step 3). A person with a session, a new sign-in and the checks of Section 10 still pass.
+  - The residual: a client with many `/64` (a `/48` holds 65,536) makes 30 checks in each minute from each. The limit
+    bounds one address, not the hub.
+  - The redeem has the limit of Section 5, step 7.
 - When the hub does not answer, the proxy passes nothing (`503`).
 
 ## 10. Long connections
@@ -218,7 +239,12 @@ proxy checks the route session of each open upgraded connection, and of each ans
 seconds (server-sent events, a large download), again each 60 seconds and at each new `sessions` number. It closes the
 connection when the hub answers `refused`, with the mechanism that closes the connections of a name that leaves the
 table (`withdrawal.rs`). Thus an end reaches each new request within 15 seconds, and each open connection within 60
-seconds or at the next read of the tables.
+seconds or at the next read of the tables. These checks are of values that this proxy saw with `ok`, so the limit of
+refused values never closes a connection of a session that lives.
+
+When a check of an open connection, or a read of the tables, gets no answer, the connection stays open until the
+`until` of its last `ok`, and then the proxy closes it (`withdrawal.rs`). A gated name that a read of the gated table
+that succeeds no longer holds closes its connections at once, as a name that leaves the table does today.
 
 ## 11. Service workers (OD-HOST-138 A)
 

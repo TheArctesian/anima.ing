@@ -124,12 +124,10 @@ a person, for the sign-in in front of a route (the section "routes: the sign-in 
 ```rust
 /// The browser token of a person in the Anima app in a browser: `None` when `is_person_in_browser` is false.
 impl Identity { pub fn browser_session(&self) -> Option<TokenId>; }
-/// The two ends of one browser session.
-pub struct BrowserSessionEnds { pub expires_at: DateTime<Utc>, pub idle_at: Option<DateTime<Utc>> }
-/// The ends of one browser session that is current at `now`: its `expires_at` and, when it has `idle_seconds`, its
-/// `last_used_at` plus those seconds. `None` when it ended (also by the idle end) or its row is gone. It never writes
-/// `last_used_at`: a route session is not a use of its browser session (HMD-062).
-pub async fn browser_session_ends(conn: &mut PgConnection, token: TokenId, now: DateTime<Utc>) -> Result<Option<BrowserSessionEnds>, Error>;
+/// The `expires_at` of one browser session that is current at `now`. `None` when it ended, also by its idle end
+/// (`last_used_at` plus `idle_seconds`), or its row is gone. It never writes `last_used_at`: a route session is not a
+/// use of its browser session (HMD-062).
+pub async fn browser_session_expiry(conn: &mut PgConnection, token: TokenId, now: DateTime<Utc>) -> Result<Option<DateTime<Utc>>, Error>;
 /// The current browser token of the one `__Host-anima` cookie of a request with no `Authorization` header, with no
 /// check of `Origin`. Only `GET /routes/sign-in/go` uses it, together with a ticket bound to that token (K7).
 pub async fn browser_cookie_session(db: &Db, headers: &HeaderMap, now: DateTime<Utc>) -> Result<Option<TokenId>, Error>;
@@ -254,7 +252,7 @@ are private to `events`.
 | `catalogue` (work, new; R-299, R-300; HOST-047; task H38) | — (no domain; the crate `catalogue` and the leaf `ids` only) |
 | `catalogue` (R-786, adds; AOS-051) | — (no domain); the crate `anima-os-hardware` (`Profile` only) |
 | `routes` (work, new; R-302, R-299; HOST-046; task H21) | `devices` (`get`, `Device`, `Error` only), `events` (the trail types), `credentials` (`Vault`, `Secret`, `Sealed`, `Error` only); the leaves `targets` (`resolve_checked`, `connect`, `on_link`, `AddressPolicy`) and `config`; the crate `anima-route-proxy` (`wire` only) |
-| `routes` (adds; proposed by R-NEW-runtipidesigns (H330 a), not contract until its ruling; HOST-075) | `access` (`Identity::browser_session`, `BrowserSessionEnds`, `browser_session_ends`, `browser_cookie_session`, `PublicOrigin` only): the tickets, the grants and the route sessions of `door.rs` and of `GET /routes/sign-in/go`. `access` does not import `routes`; the foreign keys of K2 1066 end the route sessions of a deleted browser token |
+| `routes` (adds; proposed by R-NEW-runtipidesigns (H330 a), not contract until its ruling; HOST-075) | `access` (`Identity::browser_session`, `browser_session_expiry`, `browser_cookie_session`, `PublicOrigin` only): the tickets, the grants and the route sessions of `door.rs` and of `GET /routes/sign-in/go`. `access` does not import `routes`; the foreign keys of K2 1066 end the route sessions of a deleted browser token |
 | `metrics` (R-135, adds) | `agent_usage` (`record` only, in the push transaction) |
 | `metrics` (TH21, adds) | `agent_threads` (`record_announced` only, in the push transaction) |
 | `files` (engine, new; R-148; K-E4 Sections 9, 10) | `events` (the trail types, `audit`, `NewAudit`), `extensions` (`Key`, `Sensitivity` only: the data class of the extension of a form, VIS-002), `access` (`identify`, `client_addr`, `Identity`, `Scope` only, and only in `files/routes.rs`: the bearer of `/files/v1`); the leaves `sealing_keys` and `records` |
@@ -1051,13 +1049,13 @@ serves). Task H112 owns `open_name` (K2 1065).
 - **`Redeem`.** In one transaction the hub spends the grant with one conditional statement: `UPDATE … SET spent_at =
   $now WHERE hash = $1 AND route_name = $2 AND spent_at IS NULL AND expires_at > $now RETURNING …`. When it returns no
   row, the answer is `refused`; two redeems of one grant at the same time thus give one route session. It also
-  refuses when `browser_session_ends` is `None` or the route does not serve now (`waits` is not `None`) or has
+  refuses when `browser_session_expiry` is `None` or the route does not serve now (`waits` is not `None`) or has
   `sign_in` false. Else it writes the route session: the hash of the session value of the proxy, a new
   `RouteSessionId` (in the leaf `ids`), `last_used_at` now, `ends_at` the first of 12 hours after now and the
-  `expires_at` of the browser token (OD-HOST-137 A), and `idle_seconds` from the browser token (HMD-062). A browser
+  `browser_session_expiry` (OD-HOST-137 A), and `idle_seconds` from the browser token (HMD-062). A browser
   token has at most 16 route sessions of one route: the same transaction deletes the oldest above 16.
 - **`Check`.** The hub finds the route session by its hash and refuses it when its `route_name` is not the name of
-  the request, `ends_at` is past, `last_used_at` plus `idle_seconds` is past, `browser_session_ends` is `None` (this
+  the request, `ends_at` is past, `last_used_at` plus `idle_seconds` is past, `browser_session_expiry` is `None` (this
   includes the idle end of the browser session on a hosted hub), or the route waits for something (`waits` is not
   `None`, for example a consent of the machine that ran out). A route session survives such a wait and passes again
   when the wait ends. On `ok` the hub writes `last_used_at` of the route session. No write goes to the browser token:
@@ -1086,6 +1084,8 @@ pub struct Ticket(/* 32 random bytes; no Debug, no Display */);
 pub struct Grant(/* 32 random bytes; no Debug, no Display */);
 /// The SHA-256 of the 32 bytes of a value of the route cookie; 64 lower-case hexadecimal digits on the wire.
 pub struct SessionHash(/* [u8; 32] */);
+/// `until` is the `ends_at` of the route session. The proxy uses it for the `Max-Age` of the route cookie and for
+/// its cache; the idle ends stay conditions of `Check` and never shorten it.
 pub enum Verdict { Ok { until: DateTime<Utc> }, Refused }
 pub async fn start_sign_in(conn: &mut PgConnection, browser: TokenId, route: RouteId, now: DateTime<Utc>) -> Result<Ticket, Error>;
 /// `None` for a spent, expired or unknown ticket. The caller compares the token with the cookie after this call.
@@ -1108,7 +1108,7 @@ these requests, and no other:
 | Request | Text on the wire | Answer |
 | --- | --- | --- |
 | `GatedTable` | `"gated_table"` | `{"hub_origin":"<ANIMA_PUBLIC_ORIGIN>","sessions":<generation>,"names":[…]}`. Each entry of `names` has the members of `Named` and `"route":"<route id>"`, for each `web` name with `sign_in` true that serves. `hub_origin` is the one source of the address of the sign-in (h330-route-proxy.md Section 5). A hub of an older image refuses the request: it closes the connection with no answer |
-| `Redeem` | `{"redeem":{"name":"<name>","grant":"<43 base64url>","session":"<64 hex>"}}` | `session` is the `SessionHash` of the value that the proxy made. `{"ok":{"until":"<RFC 3339>"}}` or `"refused"` |
+| `Redeem` | `{"redeem":{"name":"<name>","grant":"<43 base64url>","session":"<64 hex>"}}` | `session` is the `SessionHash` of the value that the proxy made. `{"ok":{"until":"<RFC 3339>"}}`, where `until` is the `ends_at` of the route session, or `"refused"` |
 | `Check` | `{"check":{"name":"<name>","session":"<64 hex>"}}` | The same answers |
 | `End` | `{"end":{"name":"<name>","session":"<64 hex>"}}` | The word `ok`, as for `Count`, also when no such session exists |
 
