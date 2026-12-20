@@ -10006,3 +10006,19 @@ The items below are the reading of the session that records it. Thus:
    project exists and the rules of the catalogue permit it (task H286).
 6. The session merges this work into `dev` when its gates pass. This ruling approves no order and no spending.
 
+## R-NEW-shownonce — A generated value that a person types is shown one time after the install (OD-HOST-127)
+
+Operator, 2026-12-20, first-hand in a coding session about the catalogue. The session had found that nine entries sign
+in with a generated value and six give a generated API key, which only a root shell on the machine reads, and asked:
+"Do you want A, showing the values once after the install, or B, asking for them during the install?" The operator
+wrote: "a".
+
+The items below are the reading of the session that records it. Thus:
+
+1. OD-HOST-127: (A), as recommended. An entry names the generated variables that a person types, and Hosting shows
+   their values one time after the install, to the person with a login who installed it; never to an API key or an
+   MCP tool (task H288 of [hosted-applications-plan.md](plans/hosted-applications-plan.md)).
+2. A value that the entry does not name, such as the password of a database, is never shown (OD-HOST-42 does not
+   change).
+3. This ruling decides the behaviour; a change of a contract that task H288 needs still asks the operator (CON-001).
+
