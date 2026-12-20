@@ -68,9 +68,9 @@
     ],
     "volumes": [
       { "volume": "postgres-data", "copy": "postgresql" },
-      { "volume": "clickhouse-data", "copy": "files" },
+      { "volume": "clickhouse-data", "copy": "stopped" },
       { "volume": "clickhouse-logs", "copy": "cache" },
-      { "volume": "minio-data", "copy": "files" },
+      { "volume": "minio-data", "copy": "stopped" },
       { "volume": "redis-data", "copy": "cache" }
     ],
     "generated": ["DATABASE_PASSWORD", "CLICKHOUSE_PASSWORD", "MINIO_ROOT_PASSWORD", "SALT", "ENCRYPTION_KEY", "NEXTAUTH_SECRET"],

@@ -30,7 +30,7 @@
     "marks": [],
     "exceptions": [],
     "volumes": [
-      { "volume": "surreal-data", "copy": "files" },
+      { "volume": "surreal-data", "copy": "stopped" },
       { "volume": "notebook-data", "copy": "files" }
     ],
     "generated": ["OPEN_NOTEBOOK_ENCRYPTION_KEY", "OPEN_NOTEBOOK_PASSWORD", "SURREAL_PASSWORD"],
