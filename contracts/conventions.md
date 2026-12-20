@@ -49,7 +49,9 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
     `Authorization` header and its `Origin` equals `ANIMA_PUBLIC_ORIGIN`. That applies to `POST /graphql` and
     to the `GET /graphql` WebSocket upgrade. A socket that signed in by cookie may send an empty
     `connection_init` payload. A cookie with any other Origin, or with none, is ignored: the request is
-    signed out.
+    signed out. (Proposed by R-NEW-runtipidesigns (H330 a), not contract until its ruling.) One exception:
+    `GET /routes/sign-in/go` reads the cookie with no `Origin`, only together with a ticket of the same browser
+    session (the row of that route below).
   - **Connect GitHub binding cookie** (operator, 2026-11-14; ruling number to be assigned): `__Host-anima-connect` (`Secure; HttpOnly; SameSite=Lax; Path=/`,
     `Max-Age` 3600), set by `GET /connect/github` (with a ticket) or `POST /connect/github/open`, cleared by the done and
     failure pages. It is not a token: it only binds one browser to one GitHub connection attempt (K-E1 Section 7a). `Lax`
@@ -86,7 +88,7 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
   | `GET /health` | None; body `ok` | wiring |
   | `GET /connect/github`, `POST /connect/github/open`, `GET /connect/github/start`, `/created`, `/installed` (operator, 2026-11-14; ruling number to be assigned) | The one-time ticket, or the `__Host-anima` browser session with a same Origin, then the `__Host-anima-connect` cookie and a state value (K-E1 Section 7a); fixed paths, no path parameters | `sources` (`registration/routes.rs`) |
   | `POST /atlas/vector/{z}/{x}/{y}` | Same-origin browser cookie for a person. Public OpenFreeMap tiles only, zoom 0–14, no upstream credentials or custom URLs. | `routing/atlas.rs` |
-  | `GET /routes/sign-in/go` (proposed by R-NEW-runtipidesigns (H330 a), not contract until its ruling) | The ticket of `startRouteSignIn` in the query (one use, 30 seconds), spent before any other step, and the one `__Host-anima` cookie of the browser session that the ticket names, which must still be current. A navigation has no `Origin`, so this route reads the cookie with no `Origin` check; the ticket, which only a same-origin request gets, takes the place of that check | `routes`, with `access` |
+  | `GET /routes/sign-in/go` (proposed by R-NEW-runtipidesigns (H330 a), not contract until its ruling) | The ticket of `startRouteSignIn` in the query (one use, 30 seconds), spent before any other step, then the one `__Host-anima` cookie of the browser session that the ticket names, which must still be current. A navigation has no `Origin`, so this route reads the cookie with no `Origin` check; the ticket, which only a same-origin request gets, takes the place of that check | `routes`, with `access` |
   | Any other `GET` (the web client) | None; static files only, `index.html` for unknown paths | `web_client.rs` |
 
   The `/connect/github*` routes answer with `Cache-Control: no-store`, `Referrer-Policy: no-referrer`,
@@ -96,13 +98,15 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
 
   (Proposed by R-NEW-runtipidesigns (H330 a), not contract until its ruling.) `GET /routes/sign-in/go` answers `200`
   with a page that holds one hidden form, `POST https://<route name>/.anima/sign-in` with the one field `grant`, and
-  one script that submits it. Its headers: `Cache-Control: no-store`, `Referrer-Policy: strict-origin` (the post then
+  one script that submits it. Its headers: `Content-Type: text/html; charset=utf-8`, `Cache-Control: no-store`,
+  `Referrer-Policy: strict-origin` (the post then
   carries the public origin as `Origin` and `Referer`, with no path and no ticket), `X-Content-Type-Options: nosniff`,
   HSTS, `Cross-Origin-Opener-Policy: same-origin` and the policy `default-src 'none'; script-src 'sha256-<hash of the
   script>'; form-action https://<route name>; base-uri 'none'; frame-ancestors 'none'`. A spent, expired or unknown
-  ticket, or a cookie of a different or ended browser session, gets `410` with the same headers, the policy
-  `default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` and the text "This link expired.
-  Open the application again." The route is merged before the web client fallback. The page `/routes/sign-in` is a
+  ticket, or a cookie of a different or ended browser session, gets `410` with the same headers but
+  `Content-Type: text/plain; charset=utf-8` and the policy `default-src 'none'; base-uri 'none'; form-action 'none';
+  frame-ancestors 'none'`, and the text "This link expired. Open the application again." The ticket is spent before
+  the cookie is read (K3). The route is merged before the web client fallback. The page `/routes/sign-in` is a
   page of the web client (the row "Any other `GET`").
 
   Static file headers: `Content-Security-Policy: default-src 'self'; script-src 'self' <SvelteKit hashes>;

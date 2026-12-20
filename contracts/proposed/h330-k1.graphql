@@ -10,24 +10,25 @@
 # - contracts/proposed/h330-route-proxy.md: the proxy, the cookies, the pages and the flow;
 # - contracts/hub-domains.md (K3), "routes: the sign-in in front of a route": tickets, grants, route sessions, the
 #   wire requests Redeem, Check and End, and R-802 behind the gate;
-# - contracts/database.md (K2), migration 1065 of `routes`;
+# - contracts/database.md (K2), migrations 1065 and 1066 of `routes`;
 # - contracts/conventions.md (K7): the two route cookies and GET /routes/sign-in/go.
 #
 # Commands and tools (CMD-030, CMD-031):
 # - startRouteSignIn: no `anima` command and no MCP tool. It gives a secret value and opens a session (Section 7 of
 #   docs/plans/cli-mcp-plan.md). The coverage test of CMD-031 lists it as excluded, with that reason.
-# - routeSessions: `anima route sessions` and the MCP tool anima_route_sessions (a read).
+# - routeSessions: `anima route sessions`. No MCP tool: it is personal data for the person's own clients (THR-149),
+#   as commandLineSessions. The coverage test of CMD-031 has the command.
 # - endRouteSession: `anima route end-session <id>`. No MCP tool: no MCP tool ends a session of a person.
 # - signIn: in `anima route list`, `anima route show`, anima_route_list and anima_route_get; in the request of
 #   `anima route add --sign-in` and of the MCP tool anima_route_add.
 
 extend type ApplicationRoute {
-  "The proxy passes a request of this route only for a browser that signed in to this hub (HOST-075). Only a WEB route can have it. Nothing passes the gate without the sign-in: a client of the application that cannot sign in (a mobile application, a sync program) uses a private route of the same application with signIn false (OD-HOST-135 A). On a hub that a person hosts, a public route with signIn serves only a browser that reaches the hub, because the sign-in is only on the origin of the hub (OD-HOST-134 A)."
+  "The proxy passes a request of this route only for a browser that signed in to this hub (HOST-075). Only a WEB route can have it. Nothing passes the gate without the sign-in: a client of the application that cannot sign in (a mobile application, a sync program) uses a private route of the same application with signIn false (OD-HOST-135 A). On a hub that a person hosts, a public route with signIn serves only a browser that reaches the hub, because the sign-in is only on the origin of the hub (OD-HOST-134 A). On a hosted hub, a route session ends when the browser session of the hub idles out (30 minutes after the last use of the hub, HMD-062), so a person who uses only the application signs in again after 30 minutes."
   signIn: Boolean!
 }
 
 extend input ApplicationRouteInput {
-  "Ask for the sign-in of Anima in front of the route (HOST-075). VALIDATION (field signIn) for each kind but WEB. VALIDATION (field name) with the message 'This name was used without the Anima sign-in. Choose a new name.' when a WEB route of this hub had this name with signIn false, also a route that was removed: a browser can keep a service worker of that name (OD-HOST-138 A). A public route with signIn to an entry that trusts local addresses needs no machine test of R-802 (R-NEW-runtipidesigns, item 4; K3)."
+  "Ask for the sign-in of Anima in front of the route (HOST-075). VALIDATION (field signIn) for each kind but WEB. VALIDATION (field name) with the message 'This name was used without the Anima sign-in. Choose a new name.' when a WEB route of this hub had this name with signIn false, also a route that was removed, or a request that was approved: a browser can keep a service worker of that name (OD-HOST-138 A). A public route with signIn to an entry that trusts local addresses needs no machine test of R-802 (R-NEW-runtipidesigns, item 4; K3)."
   signIn: Boolean! = false
 }
 
@@ -48,7 +49,7 @@ type RouteSession {
   "The name of the route when the session started. The proxy compares it with the name of each request."
   name: String!
   createdAt: DateTime!
-  "At most 12 hours after createdAt, and never after the end of its browser session (OD-HOST-137 A). On a hosted hub the session also ends 30 minutes after lastUsedAt."
+  "At most 12 hours after createdAt, and never after the expiry of its browser token (OD-HOST-137 A). The session can end before endsAt: when its browser session ends (also by the idle end of a hosted hub), and on a hosted hub 30 minutes after lastUsedAt."
   endsAt: DateTime!
   "The last check of the proxy that the hub answered with ok."
   lastUsedAt: DateTime!
@@ -65,12 +66,12 @@ type RouteSignInTicket {
 }
 
 extend type Query {
-  "The route sessions of this operator that have not ended, newest first. Each token of the operator may read them: they hold no secret."
+  "The route sessions of this operator that have not ended, newest first. A login, browser or command-line token of a person; FORBIDDEN for an API key and a builder token, because the list shows when the person opened which application (THR-149, as commandLineSessions)."
   routeSessions: [RouteSession!]!
 }
 
 extend type Mutation {
-  "A person in the Anima app in a browser only: a browser token whose request declares no AI agent; FORBIDDEN for each other token (it joins API_KEY_REFUSED_ROOTS). NOT_FOUND when no route has this ID, or the route is not WEB, or its signIn is false. CONFLICT when the route does not serve now (its waitsFor is not null). The response is no-store."
+  "A person in the Anima app in a browser only: a browser token whose request declares no AI agent; FORBIDDEN for each other token (it joins API_KEY_REFUSED_ROOTS). NOT_FOUND when no route has this ID, or the route is not WEB, or its signIn is false. CONFLICT when the route does not serve now (its waitsFor is not null). Writes an audit entry with the route and the client address, never the ticket. The response is no-store."
   startRouteSignIn(route: ID!): RouteSignInTicket!
   "Ends one route session of this operator at once. A login, browser or command-line token of a person; FORBIDDEN for an API key (it joins API_KEY_REFUSED_ROOTS). False when this operator has no route session with this ID. Writes an audit entry."
   endRouteSession(id: ID!): Boolean!
