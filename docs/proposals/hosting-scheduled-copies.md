@@ -50,7 +50,7 @@ copies on an engine of a user (Section 6.2).
 | Part | Today | Where |
 | --- | --- | --- |
 | The copy before an update | `docker container cp` of each mount of the stopped containers into `copies/` of the folder of the application; the kind `cache` is not copied; `copies.json` lists each copy with its bytes and digest. Accepted text, not built | HOST-054; K10 Sections 6.4.5 and 6.4.6 (version 0.6) |
-| The kinds of copy | Each object of `anima.volumes` of a recipe has a kind: `files`, `sqlite`, `postgresql` or `cache` | Section 13.4 of [hosted-applications-stage-2.md](hosted-applications-stage-2.md) |
+| The kinds of copy | Each object of `anima.volumes` of a recipe has a kind: `files`, `sqlite`, `postgresql`, `stopped` or `cache`. The kind `stopped` (a database of its own kind, good only while stopped) comes with the catalogue format work of PR #122 | Section 13.4 of [hosted-applications-stage-2.md](hosted-applications-stage-2.md) |
 | A restore into isolated places | `application_restore`: new volumes `anima-restore-<attempt>-<key>` and folders `restores/<attempt>/<key>`, a check against `copies.json`, an end with no switch. A design, not contract | [H175 record](../research/hosting/h175-isolated-recovery.md) Section 5; OD-HOST-75 to OD-HOST-77 |
 | The switch to a restored copy | A different item with its own approval | Task H192 (increment 3A) |
 | Bulk data | Sealed pieces of at most 16 MiB, each named by its content hash; at least two copies, at two sites when possible, in any place; three places (Anima.ing storage, the own bucket, own machines); checks at intervals; deletes in all places; a cache area of a fixed size on the hub; the hub seals | STO-001 to STO-015 (R-675); BDP1 to BDP8, none built |
@@ -95,7 +95,7 @@ copies on an engine of a user (Section 6.2).
   while it stops and starts services, not for the whole read, so that an apply does not wait for hours. A copy that
   needs the slot while an apply holds it waits up to 15 minutes, then gets `busy`. The hub then tries again after 15
   minutes, at most four times.
-- A machine with an application that keeps no data (no volume of the kinds `files`, `sqlite` or `postgresql`) gets no
+- A machine with an application that keeps no data (no volume of the kinds `files`, `sqlite`, `postgresql` or `stopped`) gets no
   copy. The page says: "Nothing to copy."
 - On a hosted hub, the copies of the machines of the person need the hub to be awake. A free hub that sleeps (HMD-024)
   makes no copy, and cannot keep pieces on own machines (STO-013). Copies are thus on paid plans only, or on a hub that
@@ -105,7 +105,7 @@ copies on an engine of a user (Section 6.2).
 
 | Part | In the copy | Why |
 | --- | --- | --- |
-| Each top-level volume of the kinds `files`, `sqlite` and `postgresql` | Yes, as the files of the volume | The data of the application |
+| Each top-level volume of the kinds `files`, `sqlite`, `postgresql` and `stopped` | Yes, as the files of the volume | The data of the application |
 | Each `binds/<name>` of the application | Yes | The data of the application (K10 Section 6.4.5) |
 | A volume of the kind `cache` | No | It can be made again (Section 13.4 of the stage-2 proposal) |
 | A volume in a storage place (H326) | Yes, as each volume. The manifest names its place | It is data of the application |
@@ -156,9 +156,9 @@ the program read only what changed (Section 6.3). The copy before an update keep
    read.
 2. **The stop.** The program stops the services of the project that mount a volume before it reads that volume, and
    starts them again after the read, unless the recipe marks the volume as safe to read live (the member `live` true of
-   its object in `anima.volumes`). The kinds `sqlite` and `postgresql` are never live. A volume of the kind `files`
-   that holds a live database (a vector store, a search index) must not have `live` true; the static test refuses
-   `live` true at a known data folder of a database image (OD-HOST-139). The time of each stop is in the result.
+   its object in `anima.volumes`). The kinds `sqlite`, `postgresql` and `stopped` are never live. A database of its own kind (a vector store, a search
+   index, a document store) has the kind `stopped`, never `files`; the static test refuses `live` true on any kind but
+   `files`, and at a known data folder of a database image (OD-HOST-139). The time of each stop is in the result.
 3. **The index.** For each volume the program keeps an index of its files: the path, the size, the time of change of
    the content and of the entry, the inode, and the names of the parts of the file. The index is in
    `<application folder>/index/<volume>`, mode `0700`, readable only by the user of the program. A file whose entry in
