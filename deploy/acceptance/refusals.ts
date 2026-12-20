@@ -93,6 +93,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   "stopContainerFollow",
   "containerDetail",
   "queueApplicationApply",
+  "cancelApplicationApply",
   "queueApplicationApplyFromRepository",
   "setApplicationFollow",
   "applyPendingSource",
