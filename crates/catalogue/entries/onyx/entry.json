@@ -96,7 +96,7 @@
     ],
     "volumes": [
       { "volume": "db", "copy": "postgresql" },
-      { "volume": "opensearch", "copy": "files" },
+      { "volume": "opensearch", "copy": "stopped" },
       { "volume": "inference-model-cache", "copy": "cache" },
       { "volume": "indexing-model-cache", "copy": "cache" }
     ],

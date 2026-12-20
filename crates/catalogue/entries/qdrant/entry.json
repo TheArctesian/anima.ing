@@ -23,7 +23,7 @@
     "marks": [],
     "exceptions": [],
     "volumes": [
-      { "volume": "storage", "copy": "files" },
+      { "volume": "storage", "copy": "stopped" },
       { "volume": "snapshots", "copy": "files" }
     ],
     "generated": ["QDRANT_API_KEY"],

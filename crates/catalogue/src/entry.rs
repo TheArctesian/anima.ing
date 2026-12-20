@@ -333,6 +333,9 @@ pub enum Copy {
     Sqlite,
     /// A PostgreSQL server: a copy needs `pg_dump` or a copy of the stopped server.
     Postgresql,
+    /// A database of its own kind (a search, vector, document or column store, or a message log):
+    /// a copy is good only while its service is stopped.
+    Stopped,
     /// A cache that the application makes again: no copy is needed.
     Cache,
 }

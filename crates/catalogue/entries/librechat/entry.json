@@ -57,7 +57,7 @@
       { "volume": "uploads", "copy": "files" },
       { "volume": "logs", "copy": "cache" },
       { "volume": "skill", "copy": "files" },
-      { "volume": "data-node", "copy": "files" },
+      { "volume": "data-node", "copy": "stopped" },
       { "volume": "meili-data", "copy": "cache" },
       { "volume": "pgdata2", "copy": "postgresql" }
     ],
