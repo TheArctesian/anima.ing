@@ -97,7 +97,8 @@
       "jobs",
       "artifacts",
       "checkout",
-      "rollout"
+      "rollout",
+      "os_updates"
     ],
     "notifications": [
       "events",
@@ -259,7 +260,8 @@
       "metrics",
       "trust",
       "web_interfaces",
-      "rollout"
+      "rollout",
+      "os_updates"
     ],
     "checks": [
       "access",

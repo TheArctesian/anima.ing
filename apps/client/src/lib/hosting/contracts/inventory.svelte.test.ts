@@ -144,3 +144,9 @@ it('M6-4: Android appears in Machines without entering Docker inventory', async 
   if (!docker.ok) throw new Error(docker.error.message);
   expect(docker.value.some((machine) => machine.id === 'phone')).toBe(false);
 });
+
+it('H227: the setup cohort keeps the operating system of each device record for the Compose step', async () => {
+  const fleet = await hostingApi(fixtureHub().hub).machines(true);
+  if (!fleet.ok) throw new Error(fleet.error.message);
+  expect(fleet.value.map((machine) => [machine.id, machine.os])).toEqual([[scenario.readable.id, 'LINUX'], [scenario.denied.id, 'LINUX'], ['phone', 'ANDROID']]);
+});

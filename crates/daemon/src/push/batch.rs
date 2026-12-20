@@ -74,6 +74,16 @@ impl Pusher {
         }
     }
 
+    /// After a `MALFORMED` batch: each list and report that rode along with it waits for its next
+    /// change, so that it does not sink the batches after it (K8 Section 4).
+    pub(super) fn forget_malformed(&mut self, keep_inventory: bool) {
+        self.clear_announcements(keep_inventory);
+        self.os_update = None;
+        self.usage.done();
+        #[cfg(unix)]
+        self.revised.drop_refused();
+    }
+
     pub(super) fn replace_containers(&mut self, sample: ContainerUsageBatch) {
         if self
             .containers
@@ -120,6 +130,10 @@ impl Pusher {
         #[cfg(target_os = "linux")]
         if let Some(updates) = &self.updates {
             batch = batch.with_update(updates.member());
+        }
+        // Only the daemon of Anima OS sends the report; from any other it is `MALFORMED`.
+        if self.updater == Updater::AnimaOs {
+            batch.os_update.clone_from(&self.os_update);
         }
         #[cfg(unix)]
         {

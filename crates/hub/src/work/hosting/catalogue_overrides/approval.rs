@@ -197,7 +197,7 @@ async fn enqueue(
         &review.request,
         check.admission_id.ok_or_else(needs_admission)?,
     );
-    let files = catalogue::filled_environment(&compiled.environment, &recipe.entry.anima.generated)
+    let files = catalogue::filled_environment(&compiled.environment, &recipe.entry.anima)
         .map_err(internal)?;
     let files = ApplicationFiles {
         compose: Secret::from(compiled.compose),

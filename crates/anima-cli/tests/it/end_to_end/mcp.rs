@@ -189,6 +189,8 @@ async fn mcp_009_every_read_tool_answers_from_the_real_hub(pool: PgPool) {
             json!({ "device": "nas", "detail": true }),
         ),
         ("anima_device_metrics", metrics),
+        ("anima_device_os_update_list", json!({})),
+        ("anima_device_os_update_history", json!({ "device": "nas" })),
         ("anima_capability_list", json!({ "tool": "cargo" })),
         ("anima_compute_policy_list", json!({ "device": "nas" })),
         ("anima_agents_usage", json!({ "by": ["MODEL", "DAY"] })),

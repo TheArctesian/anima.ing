@@ -1,6 +1,7 @@
 import type { RouteCalls } from '$lib/application-routes/api';
 import { RoutesStore } from '$lib/application-routes/store.svelte';
 import type { CatalogueCalls } from '$lib/catalogue/api';
+import type { CatalogueMachine } from '$lib/catalogue/runs';
 import { CatalogueStore } from '$lib/catalogue/store.svelte';
 import type { HubResult } from '$lib/hub/hub';
 import type { DeviceMetricsView, MetricRange } from '$lib/metrics/api';
@@ -9,7 +10,7 @@ import { CopiesStore } from '$lib/model-copies/store.svelte';
 import type { HostingCalls, Machine } from '../api';
 import type { ApplyTarget } from '../compose/api';
 import type { ToolProbe, VersionReport } from '../readiness/api';
-import { setupProblem } from '../readiness/observations';
+import { setupBlockCode, setupProblem } from '../readiness/observations';
 import { VolumeStore } from '../storage/store.svelte';
 import { HostingStore, type ReadStatus } from '../store.svelte';
 import { metricSpan, metricTiles, type HourTile } from './hour';
@@ -44,6 +45,12 @@ export class MachinePageStore {
   version = $state.raw<HubResult<VersionReport> | null>(null);
   tools = $state.raw<HubResult<ToolProbe | null> | null>(null);
   dockerSetupProblem = $derived(setupProblem(this.machine?.setup));
+  /** HSE-022: the machines of Install here. Before Docker is read, this machine with why, and with the code of an SSH block so that its fit names the setup step (H224). */
+  pickerMachines = $derived.by((): readonly CatalogueMachine[] => {
+    if (this.applications.places.length > 0 || this.machine === null) return this.applications.places;
+    const problem = this.dockerSetupProblem ?? 'Docker inventory is unavailable.';
+    return [{ ...this.machine, status: 'failed', problem, problemCode: setupBlockCode(this.machine.setup) ?? undefined, containers: [] }];
+  });
   metricsStatus = $state<ReadStatus>('idle');
   metricsProblem = $state('');
   metricsRange = $state<MetricRange>('HOUR');

@@ -3,6 +3,7 @@
 mod artex;
 mod commands;
 mod database;
+mod entries;
 mod generator;
 mod linuxserver;
 mod overrides;
@@ -85,6 +86,7 @@ fn sound() -> Recipe {
         entry: Some(ENTRY.to_owned()),
         compose: Some(COMPOSE.to_owned()),
         environment: Some(ENVIRONMENT.to_owned()),
+        gpu_forms: Vec::new(),
     }
 }
 

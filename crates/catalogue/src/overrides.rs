@@ -192,7 +192,7 @@ pub fn compile(
         .map_err(|_| Refusal::InvalidFiles)?;
     if derived.unfilled != unfilled
         || derived.document != expected
-        || !file::check(anima, &compose, &environment).is_empty()
+        || !file::sound_alone(anima, &compose, &environment)
         || !crate::example::check(&environment, &anima.generated).is_empty()
     {
         return Err(Refusal::InvalidFiles);

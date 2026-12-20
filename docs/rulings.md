@@ -9959,3 +9959,26 @@ Thus:
    It goes on when the setting is on again, and the operator can stop it or roll it back.
 4. The session builds items 1 and 3 (tasks U7 and U8) and merges them into `dev` when their gates pass.
 
+## R-915 — The first wave of applications that use language models in the catalogue
+
+Operator, 2026-12-18 and 2026-12-19, first-hand in a coding session about the catalogue. On 2026-12-18 the operator
+wrote: "expanding it to these types of llm first apps would be a good idea look at the competitors value to see what
+else we can add to the hosting catalogue". The session read the stores of competing products and proposed a first
+wave: Ollama, Open WebUI, OpenClaw, Hermes Agent, Immich, Karakeep and SearXNG. On 2026-12-19 the session asked
+whether to write the plan rows for the offers of the workload `app` and for that first wave. The operator answered
+"yes".
+
+The items below are the reading of the session that records it. Thus:
+
+1. Immich, Karakeep and SearXNG become tested entries of the catalogue (tasks H275, H276 and H277 of
+   [hosted-applications-plan.md](plans/hosted-applications-plan.md)). Each entry gives `needs` and `paid_hosting`
+   (HOST-058, HOST-059) from the documentation and the licence file of its upstream project.
+2. The account service lists the workload `app` on its offers (task H278), so that the cloud places of HOST-061 can
+   show a place. This is work of the account and private Cloud owners. A change of the account service needs the
+   confirmation of the operator in chat (VPS-005). Offers with the capability `gpu` wait for OD-HOST-103.
+3. Ollama, Open WebUI, OpenClaw and Hermes Agent are not in this wave, because each overlaps a feature of Anima:
+   R-196 makes Open WebUI a rival of the Chat page, R-766 makes Hermes Agent a later extension, the model service of
+   [compute-plan.md](plans/compute-plan.md) does the work of Ollama, and OpenClaw overlaps the bots of Code.
+   OD-HOST-124 asks whether the catalogue lists any of the four as a plain application.
+4. This ruling approves no order and no spending. It does not change a contract (CON-001).
+

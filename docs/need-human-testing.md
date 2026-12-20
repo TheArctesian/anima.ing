@@ -12215,10 +12215,21 @@ Use Anima Nightly, a disposable Hub and a designated test machine.
    **Refresh readiness** in Hosting, Machines. Expected: Compose shows "No recent
    advertisement" and "The Hub lists no advertisement while its work setting for
    this device is off." The only next step is "Hub operator · Review device work
-   settings"; no step names the machine owner. `anima hosting setup DEVICE
-   --json` gives one step, `work_off_in_hub` with owner `hub_operator` (H176).
-   The link of that step opens the daemon settings of the device, not the
-   **Work** card (proposed T11 of the H176 record).
+   settings. The Hub's work setting does not hold back a stop of one
+   container."; no step names the machine owner. `anima hosting setup DEVICE
+   --json` gives one step, `work_off_in_hub` with owner `hub_operator` (H176),
+   with the path `/devices/ID#overview-work` and the same last sentence
+   (H225). Follow the link of that step in Hosting, Machines (H229).
+   Expected: the device page opens on **Overview**
+   with **Device details** open, focus on the **Work** heading, and **Takes
+   work** shown off. On a narrow window, the heading stays in view after the
+   late cards above it (VPN, charts) load. With **Takes work** still off, run
+   `anima containers stop DEVICE CONTAINER` for one running test container of
+   this machine, then `anima containers action-status ID` with the returned ID
+   until it is final (H225). Expected: the state is `done`, and
+   `anima containers list DEVICE` shows the container stopped. Start the
+   container again with `anima containers start DEVICE CONTAINER` after you
+   turn **Takes work** on in step 5.
 5. Turn **Takes work** on again on the **Work** card. Wait one minute, then
    press **Refresh readiness**. Expected: Compose shows "Recently advertised", and no
    Compose or work step is shown.
@@ -13494,6 +13505,43 @@ at a version below the daemon release of the version of the hub, as in HT-468. G
    version.
 7. Write the results, with the versions and the times, in a record of task U8.
 
+## HT-477 — The report of the Anima OS updater on a test hub, and the automatic switch (OS5-A7)
+
+Status: Open. Task OS5-A7 of [spare-computer-os.md](proposals/spare-computer-os.md), Section 18.3; R-905
+(OD-AOS19); AOS-034, AOS-046, DEV-006, MW-005, NOT-010.
+
+What the gates did not cover: an Anima OS device with a nightly that holds OS5-A7, a test hub, and the screens of
+the client. A real device gives no restart deadline until task OS5-A8, so part A uses a test daemon that sends the
+batch. Never use a production machine or a production Anima OS device.
+
+A. Expected offline (acceptance check 6, with a test daemon).
+
+1. To the test hub, send a batch with `daemonBuild.updater` `anima_os` and
+   `osUpdate.restart = {reason: "update", deadline: <now + 10 minutes>}`. Expected: the batch is accepted.
+2. Stop the test daemon, so that it sends no batch for more than 30 seconds, and stop the checks of the device so
+   that they go Down. Look at the device in the device table, the grid, the list on a phone, the device bar and the
+   head of the device on a phone. Expected: "Expected offline" with "Restarting, expected back by HH:MM", and no red
+   edge.
+3. Send the batch with the notice again each 15 minutes, with a new deadline each time. Expected: right after each
+   batch the device is not Expected offline: a device that sends batches is never Expected offline.
+4. Wait until the deadline. Expected: within 30 seconds after it, the device shows Down.
+5. Run `anima device get <device>` during the restart. Expected: "Expected offline until …".
+6. Send a deadline of now + 31 minutes, and send the member from a daemon that is not `anima_os`. Expected: each
+   batch is refused as MALFORMED.
+
+B. The reports, the history and the switch, on an Anima OS device with a test hub.
+
+1. Run `anima device os-update list` with two devices on two releases. Expected: the older release is marked
+   "(oldest)", and each device shows its release and its boot state.
+2. After a refused or held release, run `anima device os-update <device> history`. Expected: one entry for each new
+   result, with no device text.
+3. Run `anima device os-update <device> automatic off`, then wait for the next report. Expected: the Automatic column
+   says off, and `anima-os-update status` on the device says that unattended activation is off. Turn it on again
+   the same way.
+4. In an MCP client, list the tools. Expected: `anima_device_os_update_list` and `anima_device_os_update_history`
+   are there, and no tool turns the switch.
+5. After the feed withdraws a staged release (HT-457), run `anima-os-update status` on the device. Expected: it gives
+   the status, not "The retained update state is invalid".
 ## HT-474 — The restart by itself waits while another device uses this computer as a VPN exit (U31)
 
 Status: Open. Task U31 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The restart
@@ -13526,3 +13574,142 @@ that can use A as its VPN exit. Do not use a production machine.
    Expected: the banner still names the exit and A does not restart. Then run `kill -CONT <pid>`.
 8. While B uses the exit, select "Restart to update" on A. Expected: A restarts at once and the exit of B drops; the
    button is not blocked.
+
+## HT-476 — The planned steps in the confirmation, and "Off" holds an automatic rollout (U7, U8)
+
+Status: Open. R-914 (OD-W72 and OD-W74) of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md),
+section "The planned steps and the hold of Off as built"; ROL-023, ROL-025, ROL-046 to ROL-048.
+
+What the gates did not cover: the confirmation and the rollout view in the running app on a real hub with real
+daemons. Use a test hub and disposable machines, never a production machine.
+
+A. The confirmation shows the planned steps. You need a hub that holds a checked release newer than at least two
+connected machines, and no open rollout.
+
+1. Open Settings > Hub and account > Machine updates and select "Update machines". Expected: the sheet says "N
+   machines take Anima X.", says "Reading the planned steps from the hub." for a moment, then "<name> updates
+   first.", the line "Then, each step starts 10 minutes after the step before it passes its check:" and the next
+   steps, with the hub's own computer last, and a line for each machine that is not connected.
+2. Run `anima update plan X`. Expected: the same steps as the sheet.
+3. Change "First machine" to a different machine. Expected: the first line names that machine, and `anima update
+   status` shows no rollout.
+4. Select "Update machines". Expected: the steps of the rollout panel are the steps of the plan.
+
+B. "Off" holds an automatic rollout.
+
+1. Set "Update automatically" to "Machines", with no window, so that the hub starts a rollout by itself ("Started by
+   the hub").
+2. When its first step passes its check, set the setting to "Off". Expected: the panel says that no new step starts
+   while "Update automatically" is "Off"; `anima update status` shows "Next step: held"; "Stop" and "Roll back" are
+   there; after more than 1 hour no second step started.
+3. Set the setting to "Machines" again. Expected: the next step starts at the next minute pass.
+4. Do steps 2 and 3 again with a window that is closed at that time. Expected: the step waits until the window opens.
+5. With the setting "Off", start a rollout with "Update machines". Expected: its steps go on 10 minutes apart, with no
+   line that says that it is held.
+
+## HT-475 — The way back to a release that holds U30 keeps the database (U30)
+
+Status: Open. Task U30 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), section "The way
+back across a newer ledger as built (task U30)"; ROL-070, ROL-034, ROL-036; R-913.
+
+What the gates did not cover: two real releases, the way back through `anima-local-hub`, a hub on a server, macOS.
+Use a test hub, never the hub of production.
+
+1. Install a nightly A that holds U30. As the owner of the database, run
+   `SELECT count(*) FROM public.anima_compatible_migrations WHERE version = 1134` and
+   `SELECT count(*) FROM public.anima_compatible_migrations`. Expected: 0, and the number of migrations of A less 1.
+2. Make the copy (ROL-033, ROL-054). Update to a nightly B that adds at least one migration. Expected: the table
+   names each new migration of B, with release B.
+3. Stop B. Run `anima-hub migrate --check-history` of A (through `anima-local-hub` on a desktop hub), then
+   `anima-hub migrate` of A, then start A. Expected: the check says ready, `migrate` ends with exit 0, the health
+   check of A is good, the devices of before show, and the rows of `_sqlx_migrations` do not change.
+4. On a copy of that database, delete the name of one new migration of B
+   (`DELETE FROM public.anima_compatible_migrations WHERE version = <v>`) and run `anima-hub migrate` of A.
+   Expected: exit 1, a message that names `<v>` and ROL-070, and no change of the ledger.
+5. Run a release from before U30 on the database of B. Expected: "rollback history upgrade held"; the way back to
+   that release is the copy.
+
+## HT-478 — A refused page of account discovery names the capacity, not the plan (H218)
+
+Status: Open. Task H218 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); G8 and T5 of the
+[H174 record](research/hosting/h174-placement-discovery.md); CMD-021, CMD-030, MCP-010.
+
+What is built: `anima cloud resources` and `anima catalogue cloud` say "The capacity of your Anima.ing account is not
+available just now." with exit code 7 and the code `UNAVAILABLE` when the account does not give a discovery page, or
+gives a page that breaks the contract (`crates/anima-cli/src/cloud/refusal.rs`). The MCP tools
+`anima_cloud_resources` and `anima_catalogue_cloud` give the same words and "Try again later. If it repeats, tell the
+operator." (`crates/anima-cli/src/mcp/outcome.rs`). `anima billing` keeps "The figures of the plan are not available
+just now."
+
+What the gates did not cover: the program with a real sign-in of the account. The unit tests give the words, the
+codes and the MCP text for each refusal to the code that the program calls. No test of the program can sign in,
+because the sign-in always asks WorkOS and the account site at fixed addresses.
+
+Use a computer that you sit at. Do not turn off the network of a computer that you reach through a VPN or a remote
+desktop: you lose the connection to it. On that computer:
+
+- `anima billing login` is done, with a test Anima.ing account;
+- `anima auth login` is done, or `ANIMA_TOKEN` holds an API key, for a hub that the computer can reach. `anima mcp`
+  asks the hub who you are before it serves.
+
+1. Turn off the network of the computer. Run `anima cloud resources`, then `echo $?`. Expected: "The capacity of your
+   Anima.ing account is not available just now." and 7. The words do not name the plan.
+2. Run `anima cloud resources --json`. Expected: exit code 7, and on standard error a JSON error with the code
+   `UNAVAILABLE` and the same words.
+3. Run `anima billing`. Expected: exit code 7 and "The figures of the plan are not available just now."
+4. Turn on the network. Start an MCP client with `anima mcp --toolsets cloud --read-only`. Turn off the network and
+   call `anima_cloud_resources` with no arguments. Expected: an error result with the text "The capacity of your
+   Anima.ing account is not available just now. Try again later. If it repeats, tell the operator." The text does not
+   say that this is a problem on the operator's computer.
+5. Only with a hub on the same computer (the desktop hub): with the network off, run `anima catalogue cloud dawarich`,
+   and call `anima_catalogue_cloud` with `{"id":"dawarich"}` in the MCP client of step 4. Expected: the same words as
+   in steps 1 and 4, and exit code 7 for the command. With a hub on a different computer the hub read fails first, so
+   `anima catalogue cloud` and `anima_catalogue_cloud` stay unproven; write that in the result.
+6. Turn on the network and run `anima cloud resources`. Expected: exit code 0 and the availability of the account.
+## HT-479 — A graphics processor in an application from the hub (H279, H282, H284)
+
+Status: Open. Tasks H279, H282 and H284 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); K10 Sections 6.4.2 and
+6.4.4, version 0.11; R-916.
+
+What was built: the setting "Graphics processors" of the applications program, its switch
+`anima-hosting-settings --graphics-processors on|off`, and the keys `gpus`, `devices` and `shm_size` of a file from
+the hub, in `crates/compose-rules` and the final form of `crates/anima-applications`. What the gates did not cover: a
+real engine, a real graphics processor, and the NVIDIA container toolkit. Use a test hub and a machine with hosting
+on, never the hub of production.
+
+1. On a Linux machine with an NVIDIA graphics processor and the NVIDIA container toolkit, with hosting on, queue an
+   apply of a file whose service has `gpus: all` and runs `nvidia-smi` (for example the image
+   `nvidia/cuda` by digest, with that command). Expected: the item is refused with `not_at_machine`.
+2. As the administrator, run `sudo anima-hosting-settings --graphics-processors on /var/lib/anima/applications`, then
+   queue the same apply. Expected: the application starts, and its log shows the graphics processor of the machine.
+3. On a machine with an AMD graphics processor and ROCm, do steps 1 and 2 with `devices: [/dev/kfd, /dev/dri]` and
+   the image `rocm/rocm-terminal` running `rocm-smi`. Expected: as in steps 1 and 2.
+4. Queue a file with `shm_size: 64g` and `mem_limit: 1g`. Expected: `docker inspect` of the container shows a shared
+   memory of 1 GiB.
+5. Run `sudo anima-hosting-settings --graphics-processors off /var/lib/anima/applications`, and queue the apply of
+   step 2 again. Expected: refused with `not_at_machine`; the application that runs keeps running.
+6. On the AMD machine, with the setting on, queue the apply of `compose.rocm.yaml` of
+   `crates/catalogue/entries/kokoro/` (its service runs as uid 1000) with its example environment file. Expected:
+   `docker inspect` of the container shows in `GroupAdd` the group of `/dev/kfd` and of the files of `/dev/dri` on
+   the machine (`stat -c %g`), and the log of Kokoro names the ROCm device, not the processor.
+7. On the NVIDIA machine, with the setting on, queue the apply of `compose.cuda.yaml` of
+   `crates/catalogue/entries/immich/` with its example environment file and generated values. Expected: Immich
+   starts, and in Administration, Jobs, "Smart Search" runs with the log of `immich-machine-learning` naming
+   `CUDAExecutionProvider`.
+
+## HT-480 — A nightly client lists, shows, adds and changes the devices of an older hub (OS5-A7)
+
+Status: Open. Task OS5-A7 of [spare-computer-os.md](proposals/spare-computer-os.md), Section 18.3; R-790; DEV-001,
+DEV-006, MW-005.
+
+What the gates did not cover: a real hub that is older than OS5-A7 (for example 0.8.41 or older) and the nightly
+application that holds this change. Use a test device. Never change a production machine.
+
+1. Open the nightly application on a hub that is older than OS5-A7. Expected: the Devices page lists the devices,
+   with no "This hub is older than this application".
+2. Open a device. Expected: the device page loads; it shows no "Expected offline".
+3. Change the name of a test device, then change it back. Expected: each save succeeds once, and the name changes.
+4. Add a test device, then delete it. Expected: the device is added once.
+5. Stop the checks of a test device so that its status changes. Expected: the status changes, and no notice says
+   that the hub is older than this application.
+6. Write the results, with the versions of the hub and of the application, in the record of OS5-A7.

@@ -1,0 +1,133 @@
+services:
+  api:
+    image: ghcr.io/librechat-ai/librechat@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3080"
+      DOMAIN_CLIENT: ${DOMAIN_CLIENT:-http://localhost:3080}
+      DOMAIN_SERVER: ${DOMAIN_SERVER:-http://localhost:3080}
+      MONGO_URI: mongodb://mongodb:27017/LibreChat
+      SEARCH: "true"
+      MEILI_HOST: http://meilisearch:7700
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      MEILI_NO_ANALYTICS: "true"
+      RAG_PORT: "8000"
+      RAG_API_URL: http://rag_api:8000
+      CREDS_KEY: ${CREDS_KEY}
+      CREDS_IV: ${CREDS_IV}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      ALLOW_EMAIL_LOGIN: "true"
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+      ALLOW_SOCIAL_LOGIN: "false"
+      ALLOW_SOCIAL_REGISTRATION: "false"
+      ALLOW_UNVERIFIED_EMAIL_LOGIN: "true"
+      NO_INDEX: "true"
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_REVERSE_PROXY: ${OPENAI_REVERSE_PROXY:-https://api.openai.com/v1}
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      - mongodb
+      - rag_api
+    ports:
+      - target: 3080
+        published: 3080
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: images
+        target: /app/client/public/images
+      - type: volume
+        source: uploads
+        target: /app/uploads
+      - type: volume
+        source: logs
+        target: /app/logs
+      - type: volume
+        source: skill
+        target: /app/skill
+  mongodb:
+    image: mongo@sha256:098862b1339f031900ca66cf8fef799e616d6324fa41b9a263f2ec899552c1ef
+    user: "999:999"
+    command: ["mongod", "--noauth"]
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - type: volume
+        source: data-node
+        target: /data/db
+  meilisearch:
+    image: getmeili/meilisearch@sha256:8b57fc3c7f46535ddef3828df1538465ac19d892eb57c9a10da6df0880bd5856
+    environment:
+      MEILI_HOST: http://meilisearch:7700
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - type: volume
+        source: meili-data
+        target: /meili_data
+  vectordb:
+    image: pgvector/pgvector@sha256:8809cfffff0082cf260c9ac752f1dd1afc77f6f0a55c4e6411321e78efc3d9a5
+    environment:
+      POSTGRES_DB: mydatabase
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - AUDIT_WRITE
+      - FSETID
+      - KILL
+      - MKNOD
+      - NET_BIND_SERVICE
+      - NET_RAW
+      - SETFCAP
+      - SETPCAP
+      - SYS_CHROOT
+    volumes:
+      - type: volume
+        source: pgdata2
+        target: /var/lib/postgresql/data
+  rag_api:
+    image: ghcr.io/librechat-ai/librechat-rag-api-dev-lite@sha256:d26428698ca3cf06e51b9d35fabe3742def3d01fb1a7b0f101589053cf31b141
+    environment:
+      DB_HOST: vectordb
+      RAG_PORT: "8000"
+      POSTGRES_DB: mydatabase
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      RAG_OPENAI_API_KEY: ${RAG_OPENAI_API_KEY}
+      RAG_OPENAI_BASEURL: ${RAG_OPENAI_BASEURL:-https://api.openai.com/v1}
+      EMBEDDINGS_PROVIDER: openai
+      EMBEDDINGS_MODEL: ${EMBEDDINGS_MODEL:-text-embedding-3-small}
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      - vectordb
+volumes:
+  images:
+  uploads:
+  logs:
+  skill:
+  data-node:
+  meili-data:
+  pgdata2:

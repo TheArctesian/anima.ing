@@ -39,6 +39,7 @@ const WORKSPACE_MAPS = [
   "deploy/test/cli-release.test.ts",
   "deploy/test/compose.test.ts",
   "deploy/test/compose-hub.test.ts",
+  "deploy/test/release-daemon-jobs.test.ts",
 ];
 
 export function workspaceMaps(rust: Touched, deployTested: boolean): Gate[] {

@@ -40,6 +40,7 @@ mod places;
 mod projects;
 mod reminders;
 mod retention;
+mod route_transitions;
 mod sessions;
 mod sources;
 mod start;
@@ -48,6 +49,8 @@ mod tokens;
 mod totp;
 mod transport;
 mod trust;
+#[path = "updates/plan.rs"]
+mod updates;
 mod vpn;
 mod web_client;
 mod web_interfaces;

@@ -1,0 +1,18 @@
+# AnythingLLM. The install makes each secret; this file holds none.
+# The key that signs the sessions.
+# generated at install
+JWT_SECRET=
+# The key and salt that encrypt the data that AnythingLLM stores.
+# generated at install
+SIG_KEY=
+# generated at install
+SIG_SALT=
+# The language model. generic-openai: any OpenAI-compatible API, at the address below.
+# embedded_lemonade: the built-in engine (also set ENABLE_BUILT_IN_LLM=true).
+LLM_PROVIDER=generic-openai
+# The address, key and model of the OpenAI-compatible API. Empty key: no chat until you give one.
+GENERIC_OPEN_AI_BASE_PATH=https://api.openai.com/v1
+GENERIC_OPEN_AI_API_KEY=
+GENERIC_OPEN_AI_MODEL_PREF=gpt-5.6-luna
+# true: run models inside the container with the built-in engine, on the CPU.
+ENABLE_BUILT_IN_LLM=false

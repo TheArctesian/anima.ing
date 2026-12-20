@@ -227,3 +227,4 @@ async fn h73_refused_and_unknown_inventory_do_not_report_zero_overlap() {
 }
 
 mod comparison;
+mod setup;

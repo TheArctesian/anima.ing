@@ -1,0 +1,64 @@
+services:
+  surrealdb:
+    image: surrealdb/surrealdb@sha256:e5d7387e3727bbe2f7cd6d869e48cd34777272258572ead37c9656b25f745723
+    command: ["start", "--log", "info", "rocksdb:/data/mydatabase.db"]
+    environment:
+      SURREAL_USER: root
+      SURREAL_PASS: ${SURREAL_PASSWORD}
+      SURREAL_EXPERIMENTAL_GRAPHQL: "true"
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "/surreal", "is-ready"]
+      interval: 10s
+      retries: 10
+      start_period: 10s
+    volumes:
+      - type: volume
+        source: surreal-data
+        target: /data
+  open_notebook:
+    image: lfnovo/open_notebook@sha256:c68615cc01ce2c6fc1b57ef368e114bd9dc7eff8ff555f3100e3e9986dc356a6
+    environment:
+      OPEN_NOTEBOOK_ENCRYPTION_KEY: ${OPEN_NOTEBOOK_ENCRYPTION_KEY}
+      OPEN_NOTEBOOK_PASSWORD: ${OPEN_NOTEBOOK_PASSWORD}
+      SURREAL_URL: ws://surrealdb:8000/rpc
+      SURREAL_USER: root
+      SURREAL_PASSWORD: ${SURREAL_PASSWORD}
+      SURREAL_NAMESPACE: open_notebook
+      SURREAL_DATABASE: open_notebook
+      API_URL: ${API_URL:-}
+      OPENAI_COMPATIBLE_BASE_URL: ${OPENAI_COMPATIBLE_BASE_URL:-}
+      OPENAI_COMPATIBLE_API_KEY: ${OPENAI_COMPATIBLE_API_KEY}
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      surrealdb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5055/health"]
+      interval: 10s
+      retries: 30
+      start_period: 30s
+    ports:
+      - target: 8502
+        published: 8502
+        host_ip: 127.0.0.1
+        protocol: tcp
+      - target: 5055
+        published: 5055
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: notebook-data
+        target: /app/data
+volumes:
+  surreal-data:
+  notebook-data:

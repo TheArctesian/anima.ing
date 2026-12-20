@@ -1,0 +1,18 @@
+# Paperclip. The install makes each secret; this file holds none.
+# The password of the PostgreSQL user of Paperclip.
+# generated at install
+DB_PASSWORD=
+# The key that signs the sessions.
+# generated at install
+BETTER_AUTH_SECRET=
+# The key that signs the tool actions that wait for an approval.
+# generated at install
+PAPERCLIP_TOOL_ACTION_SIGNING_SECRET=
+# The address that people open Paperclip at.
+PAPERCLIP_PUBLIC_URL=http://localhost:3100
+# Other host names that may open it (LAN or VPN names), comma-separated.
+PAPERCLIP_ALLOWED_HOSTNAMES=
+# Keys for the Codex and Claude Code agents in the container. Empty: none.
+# A model of your own is added in Paperclip's settings, not here.
+OPENAI_API_KEY=
+ANTHROPIC_API_KEY=

@@ -261,5 +261,6 @@ pub(super) fn recipe(image: &Image, plan: &Plan, pin: &Pin, existing: Existing<'
         entry: Some(entry(image, plan, pin, existing)),
         compose: Some(compose(plan, &reference(image, pin))),
         environment: Some(environment(plan, &image.name)),
+        gpu_forms: Vec::new(),
     }
 }

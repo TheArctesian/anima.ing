@@ -10,6 +10,7 @@ import fixture from '../../../../../../crates/anima-cli/tests/it/catalogue/plan.
 import { RecipeReview } from './review.svelte';
 import { catalogueApi } from '../api';
 import CatalogueView from '../CatalogueView.svelte';
+import CataloguePlan from './CataloguePlan.svelte';
 import { ENTRIES } from '../fixtures/entries';
 import type { CatalogueMachine } from '../runs';
 import { CatalogueStore } from '../store.svelte';
@@ -35,7 +36,7 @@ function assertBinding(name: string, operation: OperationDefinitionNode | null |
   }
 }
 
-function syntheticHub() {
+function syntheticHub(change: Readonly<Record<string, unknown>> = {}) {
   const schema = buildSchema(schemaText);
   const seen: [string, Record<string, unknown>][] = [];
   const fetch: typeof globalThis.fetch = (_request, init) => {
@@ -63,6 +64,7 @@ function syntheticHub() {
       },
       applicationApplyTargets: () => [fixture.machine],
       capabilities: () => [],
+      ...change,
     };
     return Promise.resolve(Response.json(graphqlSync({ schema, source: wire.query, variableValues: wire.variables, rootValue })));
   };
@@ -87,6 +89,8 @@ function requests(device: string): [string, Record<string, unknown>][] {
     ['CataloguePlanMachine', { id: device }],
     ['CataloguePlanInventory', { deviceId: device }],
     ['CataloguePlanTargets', {}],
+    ['CataloguePlanWork', { id: device }],
+    ['HostingMachineTools', {}],
   ];
 }
 
@@ -133,7 +137,7 @@ it('H73: the selected recipe and machine read observed ports separately from Ins
     });
     expect(plan.textContent).toContain('FORBIDDEN');
     expect(plan.textContent).not.toContain('No matching Docker-published port');
-    expect(seen.slice(7)).toEqual(requests(fixture.refused.id));
+    expect(seen.slice(3 + requests('').length)).toEqual(requests(fixture.refused.id));
   } finally {
     await unmount(view);
   }
@@ -152,4 +156,68 @@ it('H164 ignores a late plan after changing machines and returning to the first'
   expect(review.read).toBeNull();
   await review.refresh(fixture.machine.id, load);
   expect(review.read?.result).toEqual({ ok: false, error: UNREACHABLE });
+});
+
+interface Device { readonly id: string; readonly name: string }
+
+/** The next-step lines of the Target plan of one machine, each with the place of its link, after one read. */
+async function planSteps(hub: ReturnType<typeof syntheticHub>['hub'], machine: Device): Promise<(string | null)[][]> {
+  const review = new RecipeReview(entry.id, machine.id);
+  const view = mount(CataloguePlan, { target: document.body, props: { review, machines, fixed: machine, load: catalogueApi(hub).plan } });
+  try {
+    button(document, 'Read plan').click();
+    await vi.waitFor(() => {
+      flushSync();
+      expect(document.body.textContent).toContain('Compose advertisement');
+    });
+    return [...document.querySelectorAll('.next')].map((line) => [line.textContent.trim(), line.querySelector('a')?.getAttribute('href') ?? null]);
+  } finally {
+    await unmount(view);
+  }
+}
+
+const OWNER_STEP = ['Machine owner · Check Hosting and the applications program on this machine.', null];
+const LINUX_ONLY = ['Hosting takes container work only from Linux machines now.', null];
+
+it('H224: each plan refusal that a setup step corrects links to that step of the same machine, and no other', async () => {
+  const ssh = { enabled: true, credentialStored: true, hostKey: { algorithm: 'ssh-ed25519' } };
+  const cedar = { ...fixture.refused, id: 'cafecafe-0000-4000-8000-000000000011', name: 'Cedar', ssh: { ...ssh, credentialStored: false } };
+  const dock = { ...fixture.refused, id: 'cafecafe-0000-4000-8000-000000000012', name: 'Dock', ssh, work: { onAtMachine: true, onInHub: false, heldOffUntil: null } };
+  const devices = [cedar, dock, fixture.refused];
+  const { hub } = syntheticHub({
+    device: ({ id }: { id: string }) => devices.find((machine) => machine.id === id) ?? null,
+    containers: ({ deviceId }: { deviceId: string }) => {
+      const code = deviceId === dock.id ? 'CONFLICT' : 'FORBIDDEN';
+      throw new GraphQLError('Synthetic refusal.', { extensions: { code } });
+    },
+    applicationApplyTargets: () => [cedar],
+  });
+  expect(await planSteps(hub, cedar)).toEqual([['Hub operator · Open SSH settings', `/devices/${cedar.id}?tab=settings&section=ssh`]]);
+  expect(await planSteps(hub, dock)).toEqual([
+    ['Hub operator · Open device connection check, then ask the machine owner to verify Docker access.', `/devices/${dock.id}?tab=settings&section=test`],
+    ['The Hub lists no advertisement while its work setting for this device is off.', null],
+    ["Hub operator · Review device work settings. The Hub's work setting does not hold back a stop of one container.", `/devices/${dock.id}#overview-work`],
+  ]);
+  expect(await planSteps(hub, fixture.refused)).toEqual([OWNER_STEP]);
+});
+
+it('H224, H227: the Compose step of the Target plan follows the operating system that readiness knows for the machine', async () => {
+  const id = (end: number) => `cafecafe-0000-4000-8000-0000000000${String(end)}`;
+  const mac = { ...fixture.refused, id: id(21), name: 'Elm', os: 'MACOS' };
+  const other = { ...fixture.refused, id: id(22), name: 'Oak', os: 'OTHER' };
+  const reported = { ...fixture.refused, id: id(23), name: 'Pine', os: 'OTHER' };
+  const devices = [mac, other, reported];
+  const { hub } = syntheticHub({
+    device: ({ id: wanted }: { id: string }) => devices.find((machine) => machine.id === wanted) ?? null,
+    capabilities: () => [{ device: reported, foundAt: '2026-12-19T08:00:00Z', os: 'macos', tools: [] }],
+  });
+  expect(await planSteps(hub, mac)).toEqual([LINUX_ONLY]);
+  expect(await planSteps(hub, other)).toEqual([OWNER_STEP, LINUX_ONLY]);
+  expect(await planSteps(hub, reported)).toEqual([LINUX_ONLY]);
+});
+
+it('H224: a Hub that refuses the read of the work switch still gives the Target plan, with no Compose guidance', async () => {
+  const older = { ...fixture.refused, work: () => { throw new GraphQLError('Cannot query field "work" on type "Device".'); } };
+  const { hub } = syntheticHub({ device: ({ id }: { id: string }) => (id === older.id ? older : null) });
+  expect(await planSteps(hub, older)).toEqual([]);
 });

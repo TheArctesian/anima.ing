@@ -8,7 +8,7 @@ import { containerActionApi, type ContainerActionCalls } from '$lib/containers/a
 import type { SavedSetup } from './readiness/observations';
 import { graphql } from '$lib/hub/generated';
 import { containersApi, type Container, type ContainerCalls, type ContainerStorage, type ImageUpdate } from '$lib/containers/api';
-import type { HostingMachinesQuery, MetricsSource } from '$lib/hub/generated/graphql';
+import type { HostingMachinesQuery, MetricsSource, OperatingSystem } from '$lib/hub/generated/graphql';
 import type { BarReadings } from '$lib/metrics/bars/bars';
 import type { Hub, HubResult } from '$lib/hub/hub';
 
@@ -56,6 +56,8 @@ export interface Machine {
   readonly linkAddress?: string;
   readonly address?: string;
   readonly platform?: string;
+  /** The operating system of the Hub's device record, for setup diagnosis (H227). */
+  readonly os?: OperatingSystem;
   /** The status of the device in the hub: Up, Down, Degraded, Maintenance or Unknown. */
   readonly state: HostingMachinesQuery['devices']['edges'][number]['node']['status'];
   /** HSE-017: where its metrics come from and the last of them, as the Devices list shows them; absent for the machine of a device page. */
@@ -125,6 +127,7 @@ export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
           ...(diagnose ? {
             address: node.host,
             platform: { LINUX: 'Linux', WINDOWS: 'Windows', MACOS: 'macOS', IPADOS: 'iPadOS', ANDROID: 'Android', OTHER: 'Other' }[node.os],
+            os: node.os,
             setup: { enabled: node.ssh.enabled, credentialStored: node.ssh.credentialStored ?? null,
               acceptedHostKey: node.ssh.hostKey === undefined ? null : node.ssh.hostKey !== null },
             work: node.work,
