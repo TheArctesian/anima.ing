@@ -9978,6 +9978,27 @@ Thus:
    It goes on when the setting is on again, and the operator can stop it or roll it back.
 4. The session builds items 1 and 3 (tasks U7 and U8) and merges them into `dev` when their gates pass.
 
+## R-919 — Held keys now, the relay queue of the VPN, and no small questions
+
+Operator, 2026-12-19, first-hand in a coding session. The session asked OD-TRL3 of
+[connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) as a table: build RA-061 now (A), later (B), or in
+the client only (C). The operator wrote: "A, i don't want to be making this granular of decisions just build it all
+out".
+
+Thus:
+
+1. OD-TRL3 is decided: A. Task TRL-T9 builds RA-061 now. The relay of the hub records each key and each button that
+   is down and releases them before it closes its connection to the gateway, for any reason. This changes K4
+   Sections 4 and 5 (CON-001). The client also sends the state of the modifiers again after a reconnect and after
+   the tab goes to the back, because the keyboard of Guacamole 1.5.5 keeps its record of the modifiers after a
+   reset.
+2. OD-TRL2 is decided as it proposes: task TRL-T10 adds the one variable
+   `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024` to `deploy/headscale/compose.yaml`, with a test that permits only
+   it. The change of the VPS still needs a yes of the operator in chat (VPS-005).
+3. For the rest of this plan, the session chooses each small detail of a contract or of the behaviour itself, as the
+   plan or its review recommends, and records it. It lists each such choice in its report, so that the operator can
+   refuse one. It still asks before a deploy, a change of a server, the VPS or Headscale, a push to `main`, and new
+   scope.
 ## R-915 — The first wave of applications that use language models in the catalogue
 
 Operator, 2026-12-18 and 2026-12-19, first-hand in a coding session about the catalogue. On 2026-12-18 the operator
