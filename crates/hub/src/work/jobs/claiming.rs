@@ -307,3 +307,4 @@ fn wire_job(job: &Job) -> Result<WorkJob, Error> {
     })
 }
 pub(in crate::work) mod checkout;
+pub(super) mod graphics;

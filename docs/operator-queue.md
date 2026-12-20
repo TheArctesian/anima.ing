@@ -708,7 +708,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-476 | The planned steps in the confirmation, and "Off" holds an automatic rollout (U7, U8) |
 | HT-475 | The way back to a release that holds U30 keeps the database (U30) |
 | HT-478 | A refused page of account discovery names the capacity, not the plan (H218) |
-| HT-479 | A graphics processor in an application from the hub (H279, H282, H284) |
+| HT-479 | A graphics processor in an application from the hub (H279, H281, H282, H284) |
 | HT-480 | A nightly client lists, shows, adds and changes the devices of an older hub (OS5-A7) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |

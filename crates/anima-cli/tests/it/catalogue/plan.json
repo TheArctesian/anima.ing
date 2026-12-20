@@ -26,6 +26,12 @@
     "work": null,
     "ssh": {"enabled": true, "credentialStored": true, "hostKey": {"algorithm": "ssh-ed25519"}}
   },
+  "form": {
+    "file": "compose.cuda.yaml",
+    "backend": "cuda",
+    "code": "CUDA",
+    "reason": "the GPU form for CUDA: the machine gives a graphics processor of NVIDIA"
+  },
   "containers": [
     {"name": "reader", "ports": ["[::]:8080-8082->80-82/tcp", "0.0.0.0:8080-8082->80-82/tcp", "53/udp"]},
     {"name": "dns", "ports": ["0.0.0.0:5353->53/tcp"]}

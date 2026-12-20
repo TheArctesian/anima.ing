@@ -1,12 +1,18 @@
 //! The environment file of an install: the example file of the entry, with a new value for each
 //! variable that the entry generates (Section 13.6 of the stage 2 proposal, task H60).
 
+use catalogue::gpu::Backend;
+
 use super::Listed;
 
-/// The Compose file and environment file of an install of this exact recipe.
-pub(crate) fn files_of(listed: &Listed) -> Result<(String, String), getrandom::Error> {
+/// The Compose file and environment file of an install of this exact recipe: the GPU form of
+/// `backend`, or `compose.yaml` for `None` (task H281). Each form takes the same variables.
+pub(crate) fn files_of(
+    listed: &Listed,
+    backend: Option<Backend>,
+) -> Result<(String, String), getrandom::Error> {
     let environment = filled_environment(&listed.environment, &listed.entry.anima)?;
-    Ok((listed.compose.clone(), environment))
+    Ok((listed.compose_of(backend).to_owned(), environment))
 }
 
 pub(in crate::work) fn filled_environment(

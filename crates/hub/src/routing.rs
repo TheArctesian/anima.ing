@@ -173,6 +173,8 @@ fn all_routes_with_devices(
         Some(service) => routes.layer(axum::Extension(service)),
         None => routes,
     };
+    // The claim route writes it and `/graphql` reads it (K10 Section 4, version 0.12).
+    let routes = routes.layer(axum::Extension(crate::work::jobs::GraphicsClaims::default()));
     let routes = if link_mode {
         routes.layer(fleet::access::loopback_names_layer(
             &CLIENT_ORIGINS,
