@@ -27,6 +27,7 @@
     ],
     "generated": ["HERMES_DASHBOARD_BASIC_AUTH_PASSWORD", "HERMES_DASHBOARD_BASIC_AUTH_SECRET"],
     "generated_bytes": { "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD": 16 },
+    "shown_once": { "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD": "Password of the user admin" },
     "needs": { "memory_mib": 2048, "disk_gib": 2, "gpu": "none" },
     "paid_hosting": { "license": "MIT", "allowed": true, "note": "Forks and redistributions use their own Google Cloud OAuth client, not the one of Nous Research (notice in LICENSE).", "read": "2026-12-20" },
     "test": {

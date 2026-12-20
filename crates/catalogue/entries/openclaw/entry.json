@@ -26,6 +26,7 @@
       { "volume": "auth-secrets", "copy": "files" }
     ],
     "generated": ["OPENCLAW_GATEWAY_TOKEN"],
+    "shown_once": { "OPENCLAW_GATEWAY_TOKEN": "Token for Gateway secret at the first visit" },
     "needs": { "memory_mib": 2048, "gpu": "none" },
     "paid_hosting": { "license": "MIT", "allowed": true, "read": "2026-12-20" },
     "test": {

@@ -22,6 +22,7 @@
     "exceptions": [],
     "volumes": [],
     "generated": ["CRAWL4AI_API_TOKEN"],
+    "shown_once": { "CRAWL4AI_API_TOKEN": "API token for apps that call it" },
     "needs": {"memory_mib": 4096, "gpu": "none"},
     "paid_hosting": {"license": "Apache-2.0", "allowed": true, "note": "Name UncleCode and the Crawl4AI project (https://github.com/unclecode/crawl4ai) in an About or Credits section, as the licence file asks.", "read": "2026-12-19"},
     "test": {

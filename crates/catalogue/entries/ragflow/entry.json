@@ -61,6 +61,7 @@
       { "volume": "nats", "copy": "files" }
     ],
     "generated": ["MYSQL_PASSWORD", "MINIO_PASSWORD", "REDIS_PASSWORD", "ADMIN_DEFAULT_PASSWORD"],
+    "shown_once": { "ADMIN_DEFAULT_PASSWORD": "Password of admin@ragflow.io" },
     "needs": { "memory_mib": 16384, "disk_gib": 50, "gpu": "none" },
     "paid_hosting": { "license": "Apache-2.0", "allowed": true, "read": "2026-12-19" },
     "test": {

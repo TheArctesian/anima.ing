@@ -121,6 +121,8 @@ fn h39_the_form_writes_streams_an_optional_device_volumes_and_a_shell() {
         (shell.class, shell.generated),
         (Class::Shell, vec!["PASSWORD".to_owned()])
     );
+    let label = shell.shown_once.get("PASSWORD").map(String::as_str);
+    assert_eq!(label, Some("Password to sign in"), "task H288");
     let heimdall = made("heimdall").compose.unwrap_or_default();
     assert!(heimdall.contains("published: 8080") && heimdall.contains("published: 8444"));
     let duplicati = entry(&made("duplicati")).anima.generated;

@@ -30,6 +30,7 @@
       { "volume": "cache", "copy": "cache" }
     ],
     "generated": ["API_KEY"],
+    "shown_once": { "API_KEY": "API key for apps that call it" },
     "paid_hosting": {"license": "MIT", "allowed": true, "read": "2026-12-19"},
     "test": {
       "service": "speaches",

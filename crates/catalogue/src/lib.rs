@@ -13,6 +13,7 @@ pub mod overrides;
 pub mod postgresql;
 mod privileges;
 mod shipped;
+mod shown;
 
 #[cfg(test)]
 mod tests;
@@ -78,6 +79,9 @@ pub enum Code {
     /// A length of `generated_bytes` is for a variable that is not generated, or is not 16 to
     /// 64 bytes (task H283).
     GeneratedLengthNotPermitted,
+    /// A variable that the entry shows one time is not generated, or its label is not a short
+    /// plain text (OD-HOST-127, task H288).
+    ShownNotPermitted,
     /// The last test on a machine failed: the entry leaves the list.
     MachineTestFailed,
     /// The fields about a database are not complete: a server of kind `database`, or the
@@ -146,6 +150,7 @@ impl Code {
             Self::SecretInExample => "secret_in_example",
             Self::GeneratedNotMarked => "generated_not_marked",
             Self::GeneratedLengthNotPermitted => "generated_length_not_permitted",
+            Self::ShownNotPermitted => "shown_not_permitted",
             Self::MachineTestFailed => "machine_test_failed",
             Self::DatabaseNotDescribed => "database_not_described",
             Self::DatabasePortPublished => "database_port_published",
@@ -279,6 +284,10 @@ fn codes(recipe: &Recipe) -> Vec<Code> {
     codes.extend(example::lengths(
         &entry.anima.generated,
         &entry.anima.generated_bytes,
+    ));
+    codes.extend(shown::check(
+        &entry.anima.generated,
+        &entry.anima.shown_once,
     ));
     codes.extend(compose_files(&entry.anima, recipe, compose, environment));
     if !entry.anima.override_slots.is_empty()

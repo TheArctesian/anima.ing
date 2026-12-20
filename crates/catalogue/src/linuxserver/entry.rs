@@ -1,5 +1,7 @@
 //! The entry file of a generated recipe; its fields keep the order of Section 13.2.
 
+use std::collections::BTreeMap;
+
 use serde::Serialize;
 
 use crate::entry::{MachineTest, Reviewed};
@@ -31,6 +33,9 @@ pub(super) struct Anima<'a> {
     pub optional: Vec<Device<'a>>,
     pub volumes: Vec<Kept<'a>>,
     pub generated: Vec<&'a str>,
+    /// The credentials of a shell, each with its label (task H288).
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub shown_once: BTreeMap<&'static str, &'static str>,
     pub test: Test<'a>,
     pub pinned: &'a str,
     pub last_test: MachineTest,
