@@ -145,7 +145,7 @@ pub struct Machine {
     /// What a new subnet of a project must not overlap (K10 Section 6.4.4, HOST-069): the
     /// addresses and the routes of the machine, the networks of the engine and the subnets that
     /// the program recorded for the other applications. Empty until the plan of a start reads it.
-    pub networks_in_use: Vec<crate::final_form::subnets::Block>,
+    pub networks_in_use: crate::final_form::subnets::InUse,
 }
 
 /// The limits of one service, each with a value.

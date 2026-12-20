@@ -1,6 +1,12 @@
 //! One subnet for each network of a managed project, from a range that the program keeps for
 //! Anima (contract K10 Section 6.4.4, "The subnet of each network", HOST-069).
 
+mod routes;
+
+pub(crate) use routes::engine_networks;
+#[cfg(any(target_os = "linux", test))]
+pub(crate) use routes::routes;
+
 use std::{fmt, net::Ipv4Addr};
 
 use compose_rules::Node;
@@ -92,6 +98,48 @@ pub struct Subnet {
     pub block: Block,
 }
 
+/// What the program reads of the machine directly before the plan of a start.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct InUse {
+    /// What a new subnet must not overlap: the addresses and the routes of the machine, the
+    /// networks of the engine and the subnets that the program recorded for other applications.
+    pub blocks: Vec<Block>,
+    /// The IPv4 subnets of each network of the engine, by the name of the network.
+    pub engine: Vec<(String, Vec<Block>)>,
+}
+
+/// Why a network of the project has no subnet of the range, or keeps one that overlaps; the
+/// program writes `subnet=` with the word of the note to its log (K10 Section 6.4.4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Note {
+    /// The network exists with a subnet that is not recorded: it keeps the subnet of the engine,
+    /// so that Compose never makes it again (`engine`).
+    Engine,
+    /// The recorded subnet overlaps an address, a route or a network of the machine. A network
+    /// that exists keeps it; one that does not gets a new subnet or none (`overlap`).
+    Overlap,
+    /// The range has no free subnet: the engine chooses one (`none`).
+    None,
+}
+
+impl Note {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Engine => "engine",
+            Self::Overlap => "overlap",
+            Self::None => "none",
+        }
+    }
+}
+
+/// The subnets that the final form gives, and the notes of the networks of the project.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Given {
+    pub subnets: Vec<Subnet>,
+    pub notes: Vec<(String, Note)>,
+}
+
 /// The networks of a project that Compose makes: each top-level network, and `default` when a
 /// service has no `networks` or names `default`.
 pub(crate) fn networks_of(document: &Node) -> Vec<String> {
@@ -123,31 +171,85 @@ pub(crate) fn networks_of(document: &Node) -> Vec<String> {
     names
 }
 
-/// Each of `networks` with its subnet in `recorded`, else with the first subnet of [`RANGE`] that
-/// overlaps nothing of `in_use`, of `recorded` and of the subnets given before it. A network for
-/// which no subnet is free gets no entry.
-pub(crate) fn given(networks: &[String], recorded: &[Subnet], in_use: &[Block]) -> Vec<Subnet> {
-    let mut given: Vec<Subnet> = Vec::new();
+/// The subnet of each of `networks` of `project` (K10 Section 6.4.4). A network that the engine
+/// has keeps the subnet that it has: its recorded subnet, else none, since a changed `ipam` makes
+/// Compose 2.31 and later stop the project and make the network again, and earlier versions keep
+/// the network as it is. A network that the engine does not have gets its recorded subnet when
+/// that overlaps nothing, else the first subnet of [`RANGE`] that overlaps nothing of `in_use`,
+/// of the other entries of `recorded` and of the subnets given before it, else none.
+pub(crate) fn given(
+    (project, networks): (&str, &[String]),
+    recorded: &[Subnet],
+    in_use: &InUse,
+) -> Given {
+    let mut given = Given::default();
     for network in networks {
         let kept = recorded
             .iter()
             .find(|one| &one.network == network)
             .map(|one| one.block);
-        let used = |candidate: Block| {
-            in_use
-                .iter()
-                .chain(recorded.iter().map(|one| &one.block))
-                .chain(given.iter().map(|one| &one.block))
-                .any(|block| block.overlaps(candidate))
+        let name = format!("{project}_{network}");
+        let existing = in_use.engine.iter().find(|(one, _)| *one == name);
+        let (block, notes) = if let Some((_, subnets)) = existing {
+            self::existing(kept, subnets, &in_use.blocks)
+        } else {
+            let used = |candidate: Block| {
+                let others = recorded.iter().filter(|one| &one.network != network);
+                in_use
+                    .blocks
+                    .iter()
+                    .chain(others.map(|one| &one.block))
+                    .chain(given.subnets.iter().map(|one| &one.block))
+                    .any(|block| block.overlaps(candidate))
+            };
+            made(kept, used)
         };
-        if let Some(block) = kept.or_else(|| free(used)) {
-            given.push(Subnet {
-                network: network.clone(),
-                block,
-            });
-        }
+        given
+            .notes
+            .extend(notes.iter().map(|note| (network.clone(), *note)));
+        given.subnets.extend(block.map(|block| Subnet {
+            network: network.clone(),
+            block,
+        }));
     }
     given
+}
+
+/// A network that the engine has: its recorded subnet when the engine has it, else none.
+fn existing(
+    kept: Option<Block>,
+    subnets: &[Block],
+    blocks: &[Block],
+) -> (Option<Block>, Vec<Note>) {
+    match kept.filter(|block| subnets.contains(block)) {
+        // Its own bridge and route are the same block; any other overlap is noted.
+        Some(block) => {
+            let near = blocks
+                .iter()
+                .any(|one| one.overlaps(block) && *one != block);
+            (
+                Some(block),
+                near.then_some(Note::Overlap).into_iter().collect(),
+            )
+        }
+        None => (None, vec![Note::Engine]),
+    }
+}
+
+/// A network that Compose makes: its recorded subnet when it is free, else a free one, else none.
+fn made(kept: Option<Block>, used: impl Fn(Block) -> bool) -> (Option<Block>, Vec<Note>) {
+    let mut notes = Vec::new();
+    if let Some(block) = kept {
+        if !used(block) {
+            return (Some(block), notes);
+        }
+        notes.push(Note::Overlap);
+    }
+    let block = free(used);
+    if block.is_none() {
+        notes.push(Note::None);
+    }
+    (block, notes)
 }
 
 fn free(used: impl Fn(Block) -> bool) -> Option<Block> {
@@ -161,12 +263,13 @@ fn free(used: impl Fn(Block) -> bool) -> Option<Block> {
         .find(|candidate| !used(*candidate))
 }
 
-/// The record to write: the subnets of the version that starts, then each other entry of
-/// `recorded`, at most [`MAX_RECORDED`] entries.
-pub(crate) fn record(given: &[Subnet], recorded: &[Subnet]) -> Vec<Subnet> {
+/// The record to write: the subnets of the version that starts, then each entry of `recorded` for
+/// a network that this version does not have, at most [`MAX_RECORDED`] entries. A network of this
+/// version with no subnet loses its entry: the engine does not have that subnet.
+pub(crate) fn record(given: &[Subnet], networks: &[String], recorded: &[Subnet]) -> Vec<Subnet> {
     let others = recorded
         .iter()
-        .filter(|old| !given.iter().any(|new| new.network == old.network));
+        .filter(|old| !networks.contains(&old.network));
     given
         .iter()
         .chain(others)
@@ -219,28 +322,4 @@ pub(crate) fn recorded(bytes: &[u8]) -> Option<Vec<Subnet>> {
         });
     }
     Some(record)
-}
-
-/// The networks of the routes of `/proc/net/route` (Linux), other than the default route. Each
-/// address is the hexadecimal of the bytes of the network in the order of the machine.
-#[cfg(any(target_os = "linux", test))]
-pub(crate) fn routes(table: &str) -> Vec<Block> {
-    let field = |text: &str| {
-        u32::from_str_radix(text, 16)
-            .ok()
-            .map(|value| Ipv4Addr::from(value.to_ne_bytes()))
-    };
-    table
-        .lines()
-        .skip(1)
-        .filter_map(|line| {
-            let columns: Vec<&str> = line.split_whitespace().collect();
-            let destination = field(columns.get(1)?)?;
-            let mask = u32::from(field(columns.get(7)?)?);
-            let prefix = u8::try_from(mask.count_ones()).ok()?;
-            (prefix > 0 && mask == self::mask(prefix))
-                .then(|| Block::of(destination, prefix))
-                .flatten()
-        })
-        .collect()
 }

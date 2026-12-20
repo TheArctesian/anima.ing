@@ -122,7 +122,7 @@ impl World {
                 processors: 4,
                 free_disk_bytes: 100 << 30,
                 device_groups: Vec::new(),
-                networks_in_use: Vec::new(),
+                networks_in_use: crate::final_form::subnets::InUse::default(),
             },
             busy: false,
         }

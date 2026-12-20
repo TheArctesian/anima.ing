@@ -61,10 +61,9 @@ pub(super) fn run(
             Err(Fault::CommandFailed)
         }
     };
-    eprintln!(
-        "application_back application={application} final_form_sha256={}",
-        planned.final_form_sha256
-    );
+    let line = format!("application_back application={application}");
+    eprintln!("{line} final_form_sha256={}", planned.final_form_sha256);
+    networks::log_notes(&line, &planned.subnet_notes);
     let report = executor.run_while(&planned.plan, deadline, permitted);
     if let Some(failure) = report.failed {
         return failed(failure.fault);

@@ -244,9 +244,10 @@ fn execute(
         "application_apply project={project} final_form_sha256={}",
         plan.final_form_sha256
     );
-    if plan.without_subnet > 0 {
-        eprintln!("application_apply project={project} subnet=none");
-    }
+    networks::log_notes(
+        &format!("application_apply project={project}"),
+        &plan.subnet_notes,
+    );
     // The only check of the plan of an apply is the one directly before `up`: `starting`.
     let report = executor.run_while(&plan.plan, deadline, || link.starting());
     if let Some(failure) = report.failed {

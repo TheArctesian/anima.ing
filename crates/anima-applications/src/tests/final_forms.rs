@@ -20,7 +20,7 @@ fn own() -> OwnLimits {
         processors: 4,
         free_disk_bytes: 0,
         device_groups: Vec::new(),
-        networks_in_use: Vec::new(),
+        networks_in_use: crate::final_form::subnets::InUse::default(),
     })
 }
 

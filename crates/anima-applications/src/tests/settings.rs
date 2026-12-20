@@ -44,7 +44,7 @@ fn k10_6_4_2_the_limits_after_the_install_are_those_of_the_table() {
         processors: 8,
         free_disk_bytes: 0,
         device_groups: Vec::new(),
-        networks_in_use: Vec::new(),
+        networks_in_use: crate::final_form::subnets::InUse::default(),
     };
     let limits = Limits::after_install();
     let own = limits.own(&machine);

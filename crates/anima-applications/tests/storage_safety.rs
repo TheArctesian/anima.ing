@@ -46,7 +46,10 @@ static MACHINE: Machine = Machine {
     processors: 4,
     free_disk_bytes: 100 << 30,
     device_groups: Vec::new(),
-    networks_in_use: Vec::new(),
+    networks_in_use: anima_applications::final_form::subnets::InUse {
+        blocks: Vec::new(),
+        engine: Vec::new(),
+    },
 };
 
 impl World {

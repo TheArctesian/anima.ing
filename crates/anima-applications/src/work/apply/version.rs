@@ -36,7 +36,11 @@ pub(crate) fn plan_version(
     let recorded = super::recorded_subnets(prepared, facts);
     steps.push(Step::Write {
         path: folders.subnets(),
-        content: subnets::written(&subnets::record(&form.subnets, recorded)),
+        content: subnets::written(&subnets::record(
+            &form.subnets,
+            &subnets::networks_of(&prepared.checked.document),
+            recorded,
+        )),
     });
     steps.extend(boundary_checks(&folders, &form.binds));
 
@@ -63,7 +67,7 @@ pub(crate) fn plan_version(
         final_form_sha256,
         holds_volumes: form.holds_volumes,
         services: services_of(prepared),
-        without_subnet: form.without_subnet,
+        subnet_notes: form.subnet_notes,
     })
 }
 

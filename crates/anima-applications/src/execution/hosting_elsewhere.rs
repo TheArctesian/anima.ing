@@ -21,12 +21,14 @@ pub(crate) const fn available(_paths: &Paths) -> bool {
     true
 }
 
+/// Run `command` after the last check `admitted` (K10 Section 6.4.6).
 pub(super) fn run(
     paths: &Paths,
     _operation: Operation,
     command: &Command,
-    (deadline, tail): (Instant, Option<&Tail>),
+    (deadline, tail, admitted): (Instant, Option<&Tail>, &dyn Fn() -> Result<(), Fault>),
 ) -> Result<(), Fault> {
+    admitted()?;
     match tail {
         Some(tail) => process::run_kept(paths, command, deadline, tail),
         None => process::run(paths, command, deadline),

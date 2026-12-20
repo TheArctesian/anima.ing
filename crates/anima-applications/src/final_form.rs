@@ -35,8 +35,8 @@ pub struct FinalForm {
     pub holds_volumes: bool,
     /// The subnets that the final form gives, from [`Frame::subnets`].
     pub subnets: Vec<subnets::Subnet>,
-    /// The networks of the project that got no subnet: the range had none free.
-    pub without_subnet: usize,
+    /// The notes of the networks of the project that the program logs ([`subnets::Note`]).
+    pub subnet_notes: Vec<(String, subnets::Note)>,
 }
 
 impl std::fmt::Debug for FinalForm {
@@ -47,7 +47,7 @@ impl std::fmt::Debug for FinalForm {
             .field("binds", &self.binds)
             .field("holds_volumes", &self.holds_volumes)
             .field("subnets", &self.subnets)
-            .field("without_subnet", &self.without_subnet)
+            .field("subnet_notes", &self.subnet_notes)
             .finish()
     }
 }
@@ -230,6 +230,6 @@ pub fn formed(checked: &Checked, frame: &Frame<'_>) -> Result<FinalForm, Refusal
         holds_volumes: !binds.is_empty() || !volumes.is_empty(),
         binds,
         subnets: frame.subnets.to_vec(),
-        without_subnet: 0,
+        subnet_notes: Vec::new(),
     })
 }

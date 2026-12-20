@@ -91,8 +91,8 @@ pub struct Planned {
     pub holds_volumes: bool,
     /// The services of the file, whose containers the wait for health reads (HOST-033).
     pub services: Vec<String>,
-    /// The networks that got no subnet of the range (HOST-069): the program logs `subnet=none`.
-    pub without_subnet: usize,
+    /// The notes of the networks of the project (HOST-069): the program logs each as `subnet=`.
+    pub subnet_notes: Vec<(String, subnets::Note)>,
 }
 
 pub(crate) fn sha256(bytes: &[u8]) -> String {
@@ -165,7 +165,7 @@ pub(crate) fn final_form_of(
     let own = facts.settings.limits.own(facts.machine);
     let networks = subnets::networks_of(&prepared.checked.document);
     let given = subnets::given(
-        &networks,
+        (&project, &networks),
         recorded_subnets(prepared, facts),
         &facts.machine.networks_in_use,
     );
@@ -176,10 +176,10 @@ pub(crate) fn final_form_of(
         open_to_network: facts.settings.open_to_network,
         digests,
         device_groups: &facts.machine.device_groups,
-        subnets: &given,
+        subnets: &given.subnets,
     };
     let mut form = final_form::formed(&prepared.checked, &frame)?;
-    form.without_subnet = networks.len() - given.len();
+    form.subnet_notes = given.notes;
     Ok(form)
 }
 
