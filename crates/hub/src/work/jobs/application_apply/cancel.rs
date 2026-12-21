@@ -216,7 +216,7 @@ async fn facts_in(conn: &mut PgConnection, job: &Job) -> Result<Facts, Error> {
     Ok(Facts {
         steps: Steps::of(&store::log_of(conn, job.id).await?),
         holder_cancels: offer.holder_cancels,
-        // The attempt of an apply that waits again is over: a new claim makes a new attempt.
+        // A guard: only the attempt that a machine holds has an open cancel.
         cancel_asked: offer.asked && job.state.is_held(),
     })
 }

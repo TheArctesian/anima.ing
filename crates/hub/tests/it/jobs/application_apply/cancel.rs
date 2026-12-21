@@ -1,8 +1,8 @@
 //! HOST-070, K10 Section 6.4.6: the cancel of an apply that waits or pulls, and its refusal once
 //! the machine began the stop of the project or when its holder cannot cancel.
 use super::{
-    COMPOSE, ENVIRONMENT, PVE_01, PgPool, StatusCode, Value, Work, final_report, hosting, json,
-    report_of,
+    COMPOSE, ENVIRONMENT, PVE_01, PgPool, StatusCode, Value, Work, deny, fetch_for, final_report,
+    hosting, json, released, report_of,
 };
 
 const CANCEL: &str = "mutation($id:ID!) { cancelApplicationApply(id:$id) {
@@ -164,6 +164,27 @@ async fn host_070_the_hub_before_1135_reads_each_row_while_a_cancel_is_open(pool
         previous_stops(&pool).await[..],
         [Some(PreviousStopReason::Operator)]
     ));
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn host_070_an_apply_with_an_open_cancel_gets_no_more_files(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let daemon = work.daemons.token_for(PVE_01).await;
+    let id = queued(&work).await;
+    let (_, item) = work.claim(&daemon, &cancelling_claim()).await;
+    reported(
+        &work,
+        &daemon,
+        &item,
+        ("preparing", "application_apply step=fetch_files\n"),
+    )
+    .await;
+    released(&work, &daemon, &fetch_for(&item, "compose_file"), COMPOSE).await;
+    assert_eq!(cancel(&work, &id).await["apply"]["cancel"], "ASKED");
+    deny(&work, &daemon, &fetch_for(&item, "environment_file")).await;
 }
 
 #[sqlx::test(
