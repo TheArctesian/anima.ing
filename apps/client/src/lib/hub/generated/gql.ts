@@ -222,6 +222,8 @@ type Documents = {
     "\n  mutation UpdateDevice($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n      ...NewerDeviceFields\n    }\n  }\n": typeof types.UpdateDeviceDocument,
     "\n  mutation UpdateDeviceOnOlderHub($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n": typeof types.UpdateDeviceOnOlderHubDocument,
     "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n": typeof types.DeviceBeatsDocument,
+    "\n  query PhoneRequests($after: String) {\n    agentThreads(state: \"needs_you\", after: $after) {\n      nodes { id deviceId program title activityAt state }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.PhoneRequestsDocument,
+    "\n  query PhoneProblems($after: String) {\n    devices(filter: { status: [DOWN, DEGRADED] }, after: $after) {\n      edges { node { id name status expectedOfflineUntil checks { id name status paused lastHeartbeat { at } } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.PhoneProblemsDocument,
     "\n  query DevicePolicy($id: ID!) {\n    device(id: $id) {\n      sessionLimit\n    }\n  }\n": typeof types.DevicePolicyDocument,
     "\n  mutation SetDevicePolicy($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      sessionLimit\n    }\n  }\n": typeof types.SetDevicePolicyDocument,
     "\n  mutation SetUpScreenSharing($deviceId: ID!) {\n    setUpScreenSharing(deviceId: $deviceId) {\n      state\n      message\n    }\n  }\n": typeof types.SetUpScreenSharingDocument,
@@ -692,6 +694,8 @@ const documents: Documents = {
     "\n  mutation UpdateDevice($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n      ...NewerDeviceFields\n    }\n  }\n": types.UpdateDeviceDocument,
     "\n  mutation UpdateDeviceOnOlderHub($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n": types.UpdateDeviceOnOlderHubDocument,
     "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n": types.DeviceBeatsDocument,
+    "\n  query PhoneRequests($after: String) {\n    agentThreads(state: \"needs_you\", after: $after) {\n      nodes { id deviceId program title activityAt state }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.PhoneRequestsDocument,
+    "\n  query PhoneProblems($after: String) {\n    devices(filter: { status: [DOWN, DEGRADED] }, after: $after) {\n      edges { node { id name status expectedOfflineUntil checks { id name status paused lastHeartbeat { at } } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.PhoneProblemsDocument,
     "\n  query DevicePolicy($id: ID!) {\n    device(id: $id) {\n      sessionLimit\n    }\n  }\n": types.DevicePolicyDocument,
     "\n  mutation SetDevicePolicy($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      sessionLimit\n    }\n  }\n": types.SetDevicePolicyDocument,
     "\n  mutation SetUpScreenSharing($deviceId: ID!) {\n    setUpScreenSharing(deviceId: $deviceId) {\n      state\n      message\n    }\n  }\n": types.SetUpScreenSharingDocument,
@@ -1800,6 +1804,14 @@ export function graphql(source: "\n  mutation UpdateDeviceOnOlderHub($id: ID!, $
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PhoneRequests($after: String) {\n    agentThreads(state: \"needs_you\", after: $after) {\n      nodes { id deviceId program title activityAt state }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"): (typeof documents)["\n  query PhoneRequests($after: String) {\n    agentThreads(state: \"needs_you\", after: $after) {\n      nodes { id deviceId program title activityAt state }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PhoneProblems($after: String) {\n    devices(filter: { status: [DOWN, DEGRADED] }, after: $after) {\n      edges { node { id name status expectedOfflineUntil checks { id name status paused lastHeartbeat { at } } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"): (typeof documents)["\n  query PhoneProblems($after: String) {\n    devices(filter: { status: [DOWN, DEGRADED] }, after: $after) {\n      edges { node { id name status expectedOfflineUntil checks { id name status paused lastHeartbeat { at } } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

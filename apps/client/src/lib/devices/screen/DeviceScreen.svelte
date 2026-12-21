@@ -20,6 +20,10 @@
   import DeviceGrid from '../card/DeviceGrid.svelte';
   import DeviceTable from '../card/DeviceTable.svelte';
   import PhoneHead from '../phone/PhoneHead.svelte';
+  import { phoneAttention } from '../phone/watch.svelte';
+  import { inbox } from '../phone/attention';
+  import { statusNow } from '../status/clock.svelte';
+  import NeedsYou from '../phone/NeedsYou.svelte';
   import PhoneRows from '../phone/PhoneRows.svelte';
   import type { ListQuery } from '../query';
   import Toolbar from '../toolbar/Toolbar.svelte';
@@ -77,6 +81,9 @@
       ? { ...device, readings: { ...device.readings, diskPercent: localDisk.percent, diskMount: null, otherDrives: 0 } }
       : device,
   ) ?? []);
+  const readAttention = phoneAttention(hub);
+  const pending = $derived(readAttention());
+  const items = $derived(pending && inbox(pending, new Map(shownDevices.map(({ id, name }) => [id, name])), statusNow()));
   const mapShown = $derived(map && !phoneLayout());
   const inventory = $derived(mapShown && scope !== null ? shownDevices.filter((device) => scope?.includes(device.id)) : shownDevices);
   onMount(() => {
@@ -174,6 +181,12 @@
 <div class="results" class:table={query.view === 'table'} aria-busy={listing.skeleton}>
   {#key face}
     <div class="layer" transition:crossFade>
+      {#if phoneLayout() && items}
+        <NeedsYou {items} now={statusNow()} />
+        {#if pending?.devices === null || pending?.threads === null}
+          <p role="status">Some requests could not be checked.</p>
+        {/if}
+      {/if}
       {#if listing.skeleton}
         <Skeleton view={query.view} grouped={grouped(query)} />
       {:else if list === null}
@@ -202,7 +215,7 @@
           {/if}
         </div>
       {:else if phoneLayout()}
-        <PhoneRows devices={shownDevices} beats={listing.beats} {query} {onConnect} charges={listing.charges} memory={listing.memory} />
+        <PhoneRows counts={items?.counts} devices={shownDevices} beats={listing.beats} {query} {onConnect} charges={listing.charges} memory={listing.memory} />
       {:else if query.view === 'table'}
         <DeviceTable devices={inventory} {currentId} beats={listing.beats} {query} {onConnect} {onOpenWeb} {wake} screenSharing={sharing} charges={listing.charges} memory={listing.memory} />
       {:else}

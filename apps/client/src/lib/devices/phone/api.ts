@@ -26,3 +26,21 @@ export async function deviceBeats(hub: Hub, deviceId: string): Promise<HubResult
   const result = await hub.request(DeviceBeats, { deviceId });
   return result.ok ? { ok: true, value: latestBeats(result.value.device?.checks ?? []) } : result;
 }
+
+export const requests = graphql(`
+  query PhoneRequests($after: String) {
+    agentThreads(state: "needs_you", after: $after) {
+      nodes { id deviceId program title activityAt state }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`);
+
+export const problems = graphql(`
+  query PhoneProblems($after: String) {
+    devices(filter: { status: [DOWN, DEGRADED] }, after: $after) {
+      edges { node { id name status expectedOfflineUntil checks { id name status paused lastHeartbeat { at } } } }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`);
