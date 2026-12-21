@@ -34,12 +34,13 @@ function identity(gate: Gate): string {
 // A single database serves one repository. Each guest ID is good for one job only.
 export class Pilot {
   private readonly db: Database;
-  constructor(path: string) {
+  constructor(path: string, private readonly confirmationMs = 120_000) {
     this.db = new Database(path);
     this.db.exec(`PRAGMA busy_timeout=5000;
       CREATE TABLE IF NOT EXISTS policy (enabled INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS excluded (host TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS used (guest INTEGER PRIMARY KEY, gate TEXT NOT NULL, host TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS offers (ticket TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS registered (guest INTEGER PRIMARY KEY, host TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS workers (owner TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS placements (
@@ -54,6 +55,12 @@ export class Pilot {
     return this.db.query<RecordOfGate, [string]>(
       "SELECT phase,guest,owner,deadline,host,losses FROM placements WHERE id=?"
     ).get(identity(gate));
+  }
+
+  // An offer belongs to exactly one disposable VM. Competing requests must look elsewhere.
+  takeOffer(ticket: string) {
+    return /^[a-f0-9]{64}$/.test(ticket)
+      && this.db.run("INSERT OR IGNORE INTO offers VALUES(?)", [ticket]).changes === 1;
   }
 
   // Called only by the registration controller with the authenticated Anima device ID.
@@ -90,7 +97,7 @@ export class Pilot {
       AND (? IS NULL OR host=?) AND phase IN ('local','running','lost','closing')`, [host, host]);
   }
 
-  private account() {
+  account() {
     const enabled = Boolean(this.db.query("SELECT 1 FROM policy WHERE enabled=1").get());
     const rows = this.db.query<{ host: string }, []>("SELECT host FROM excluded").all();
     return { enabled, excluded: new Set(rows.map(row => row.host)) };
@@ -155,7 +162,7 @@ export class Pilot {
         ELSE 'lost' END,
       losses=losses+(phase='running'), deadline=?
       WHERE id=? AND phase IN ('local','hosted','running','lost','closing') AND deadline<=?`,
-    [now + 120_000, identity(gate), now]).changes === 1;
+    [now + this.confirmationMs, identity(gate), now]).changes === 1;
   }
 
   // A controller must verify terminal cancellation and teardown of the exact guest, never the parent.

@@ -191,12 +191,13 @@ Never resume a partial workspace. The third lost lease, loss of a hosted
 worker, a failed test or missing cancellation proof after 120 seconds fails
 the gate. Parent cancellation is final. Never replay signing or publication.
 
-### Before activation
+### Private integration trial (B8live)
 
-The pilot implements controller decisions and a read-only inventory adapter.
-It has no live dispatch or account settings UI. Bind it to authenticated hub
-events, the one-job registration controller and uniquely targeted isolated
-children. Reconcile duplicate dispatch receipts and implement the watchdog
-poll loop outside the workers. Verify cancellation, guest removal, stale
-results and the parent check in a disposable repository before activation.
-Do not grant release credentials or allow fork jobs (R-805).
+The [live trial](live/README.md) connects the controller to an isolated
+repository with single-use registration, per-account controls, admission and
+cancellation. The simulation above has a two-minute cancellation window.
+The trial keeps the 120-second pickup and 90-second lease limits but permits
+eight minutes to verify terminal cancellation, removal and replacement.
+The [GitHub cancellation procedure](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-cancellation)
+can take five minutes when a machine disconnects. Neither the preview nor
+the trial routes any job from the production repository.

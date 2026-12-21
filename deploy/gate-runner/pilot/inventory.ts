@@ -5,7 +5,7 @@ const QUERY = `query MacGateInventory {
   capabilities(buildTarget:"aarch64-apple-darwin") { device { id } architecture os }
   devices(first:100) {
     pageInfo { hasNextPage }
-    edges { node { id status maintenance metricsStale work { onAtMachine onInHub excluded heldOffUntil } } }
+    edges { node { id name status maintenance metricsStale work { onAtMachine onInHub excluded heldOffUntil } } }
   }
 }`;
 
@@ -18,7 +18,7 @@ function readHost(edge: unknown): Host | null {
   const n = edge.node;
   const w = n.work;
   if (typeof n.id !== "string" || !n.id || typeof n.status !== "string") return null;
-  return { id: n.id, status: n.status, maintenance: n.maintenance !== false, metricsStale: n.metricsStale !== false,
+  return { id: n.id, ...(typeof n.name === "string" ? { name: n.name } : {}), status: n.status, maintenance: n.maintenance !== false, metricsStale: n.metricsStale !== false,
     work: record(w) && w.heldOffUntil === null ? {
       onAtMachine: w.onAtMachine === true, onInHub: w.onInHub === true,
       excluded: w.excluded !== false, heldOffUntil: null,
@@ -73,12 +73,16 @@ function read(cmd: string[], input?: string): unknown {
   return JSON.parse(result.stdout.toString()) as unknown;
 }
 
-export function snapshot(registrations: Inventory["registrations"]): Inventory | null {
+export function readMachines() {
+  return macs(read(["anima", "--no-input", "api", "-"], QUERY));
+}
+
+export function snapshot(registrations: Inventory["registrations"], repository = "TheArctesian/anima.ing"): Inventory | null {
   const observedAt = Date.now();
   try {
-    const hosts = macs(read(["anima", "--no-input", "api", "-"], QUERY));
+    const hosts = readMachines();
     if (!hosts) return null;
-    const guests = runners(read(["gh", "api", "repos/TheArctesian/anima.ing/actions/runners?per_page=100"]));
+    const guests = runners(read(["gh", "api", `repos/${repository}/actions/runners?per_page=100`]));
     return guests ? { observedAt, hosts, guests, registrations } : null;
   } catch {
     // An unavailable CLI or invalid JSON is unknown capacity, never permission to use a host.

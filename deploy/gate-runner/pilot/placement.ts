@@ -1,5 +1,6 @@
 // Only Anima's controller supplies these inputs. A workflow requests a gate, never a device.
 export interface Host {
+  name?: string;
   id: string;
   status: string;
   maintenance: boolean;

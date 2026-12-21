@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build machines · Anima.ing</title>
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#17232c,#eff4f6);--sub:light-dark(#536471,#a8b6c1);--bg:light-dark(#f9fafb,#15171b);--line:light-dark(#d6dfe4,#333940);--blue:light-dark(#006478,#98d5e4)}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+main{max-width:780px;margin:auto;padding:clamp(22px,6vw,72px) 24px}
+nav{color:var(--sub);font-size:14px;display:flex;align-items:center;gap:12px}
+svg{color:var(--blue)}h1{font-size:clamp(28px,5vw,40px);margin:32px 0 6px;letter-spacing:-.04em;font-weight:600}
+h2{font-size:19px;margin:34px 0 8px}p{margin:4px 0;color:var(--sub);max-width:62ch}
+label{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:19px 0;border-top:1px solid var(--line);cursor:pointer}
+label:first-of-type{margin-top:15px}strong{font-weight:580;overflow-wrap:anywhere}small{display:block;color:var(--sub);margin-top:4px;font-size:14px}
+input{appearance:none;margin:0;flex:none;width:44px;height:26px;border-radius:20px;background:#67727e;padding:3px;cursor:pointer}
+input:checked{background:var(--blue)}input:before{content:"";display:block;width:20px;height:20px;background:white;border-radius:50%}
+input:checked:before{transform:translateX(18px);background:var(--bg)}input:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+input:disabled{opacity:.58}footer{border-top:1px solid var(--line);padding-top:18px;color:var(--sub);font-size:14px}
+#message{min-height:24px;color:var(--blue)}#error{color:light-dark(#ae301b,#ffae9b)}button{font:inherit;padding:4px 10px}
+</style>
+<main>
+<nav><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 21V7l9-5 9 5v14M7 21V9l5-3 5 3v12M11 21V11h2v10"/></svg>Anima.ing &nbsp; / &nbsp; Account settings</nav>
+<h1>Build machines</h1>
+<p>Anima chooses an available Mac for each test. If none is ready, the test runs on GitHub.</p>
+<p id="error" role="alert"></p><div id="panel"></div>
+<footer>Private test repository only · No signing or publishing</footer>
+<p role="status" id="message">Loading machines…</p><button hidden>Retry</button>
+</main>
+<script type="module" src="/settings.js"></script></html>
