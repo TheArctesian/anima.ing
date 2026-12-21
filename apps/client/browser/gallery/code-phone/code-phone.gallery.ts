@@ -283,6 +283,17 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
   { name: 'phone-saved', open: savedProject },
   { name: 'phone-reconnect', open: reconnect },
   { name: 'phone-refusal', open: (page) => customLocation(page, true) },
+  {
+    name: 'phone-inspect',
+    open: async (page) => {
+      await page.goto(`${HUB_ORIGIN}/code?thread=attention`);
+      await page.locator('.conversation-heading summary').click();
+      for (const name of ['SSH terminal', 'View RDP', 'Control RDP', 'View VNC', 'Control VNC']) {
+        await expect(page.getByRole('button', { name, exact: true })).toBeInViewport();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    },
+  },
 ];
 
 // The phone shell: the iPhone user agent makes the stand-in shell answer as the mobile app, so the route shows MobileCode.

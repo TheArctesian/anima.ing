@@ -273,7 +273,7 @@
     color: var(--on-accent);
     font-size: var(--text-xs);
   }
-  nav:has(.jump) + .conversation-heading { padding-inline-end: calc(var(--target-min-touch) * 2 + var(--space-5)); }
+  nav:has(.jump) + .conversation-heading { --heading-end: calc(var(--target-min-touch) * 2 + var(--space-5)); }
 
   h1 {
     margin: 0 0 var(--space-2);
@@ -318,9 +318,12 @@
   .latest { block-size: var(--border-thin); scroll-margin-block-end: var(--space-3); }
   .conversation-heading {
     text-align: center;
-    padding-inline: calc(var(--target-min-touch) + var(--space-2));
+    --heading-side: calc(var(--target-min-touch) + var(--space-2));
     padding-block-end: var(--space-3);
     border-block-end: var(--border-thin) solid var(--border-subtle);
+  }
+  .conversation-heading h1, .context summary {
+    padding-inline: var(--heading-side) var(--heading-end, var(--heading-side));
   }
   .conversation-heading h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; font-weight: var(--weight-medium); }
   .conversation-heading:has(details[open]) h1 { white-space: normal; }
@@ -328,5 +331,5 @@
   .context summary::-webkit-details-marker { display: none; }
   .context[open] summary :global(svg) { transform: rotate(180deg); }
   .context > span { display: block; padding-block-start: var(--space-2); }
-  .embedded .conversation-heading { padding-inline: 0; }
+  .embedded .conversation-heading { --heading-side: 0px; }
 </style>

@@ -50,12 +50,14 @@
   {#if target}
     <div class="ways">
       {#each connectProtocols(target) as protocol (protocol)}
+        <div class="pair">
         {#if protocol !== 'SSH'}
           <button type="button" disabled={busy} onclick={(event) => void open(protocol, event.currentTarget, true)} {@attach press()}>View {protocol}</button>
         {/if}
         <button type="button" disabled={busy} onclick={(event) => void open(protocol, event.currentTarget)} {@attach press()}>
           {protocol === 'SSH' ? 'SSH terminal' : `Control ${protocol}`}
         </button>
+        </div>
       {/each}
     </div>
   {:else}
@@ -65,11 +67,14 @@
 {#if error}<p role="alert">{error}</p>{/if}
 
 <style>
-  .ways {
+  .ways, .pair {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--space-2);
+  }
+
+  .ways {
     margin-block-start: var(--space-2);
   }
 
@@ -79,7 +84,7 @@
     border: 0;
     border-radius: var(--radius-md);
     background: var(--surface-raised);
-    color: var(--text-primary);
+    color: var(--text);
     font: inherit;
     cursor: pointer;
   }
