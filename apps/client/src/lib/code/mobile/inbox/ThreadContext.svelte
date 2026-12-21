@@ -13,13 +13,13 @@
     available: boolean;
   }
 
-  const { summary, machines, displayProgram, state, available }: Props = $props();
+  const { summary, machines, displayProgram, state: threadState, available }: Props = $props();
   let inspect = $state(false);
 </script>
 
 <details class="context" bind:open={inspect}><summary>
   <span>{displayProgram}</span>
-  <ThreadState {state} />
+  <ThreadState state={threadState} />
   <CodeIcon name="chevron-down" />
 </summary>
   <span>{threadPlace(summary, machines)}{summary.repository ? ` · ${summary.repository}` : ''}</span>
@@ -39,7 +39,17 @@
 
   .context summary {
     padding-inline: var(--heading-side) var(--heading-end, var(--heading-side));
-    display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: var(--space-2); min-block-size: var(--target-min-touch); margin-block-start: calc(-1 * var(--space-5)); padding-block-start: var(--space-5); box-sizing: border-box; cursor: pointer; }
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+    min-block-size: var(--target-min-touch);
+    margin-block-start: calc(-1 * var(--space-5));
+    padding-block-start: var(--space-5);
+    box-sizing: border-box;
+    cursor: pointer;
+  }
   .context summary::-webkit-details-marker { display: none; }
   .context[open] summary :global(svg) { transform: rotate(180deg); }
   .context > span { display: block; padding-block-start: var(--space-2); }
