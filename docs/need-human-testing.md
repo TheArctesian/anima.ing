@@ -14286,9 +14286,9 @@ desktop: you lose the connection to it. On that computer:
    in steps 1 and 4, and exit code 7 for the command. With a hub on a different computer the hub read fails first, so
    `anima catalogue cloud` and `anima_catalogue_cloud` stay unproven; write that in the result.
 6. Turn on the network and run `anima cloud resources`. Expected: exit code 0 and the availability of the account.
-## HT-479 — A graphics processor in an application from the hub (H279, H281, H282, H284)
+## HT-479 — A graphics processor in an application from the hub (H279, H281, H282, H284, H285)
 
-Status: Open. Tasks H279, H281, H282 and H284 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); K10 Sections
+Status: Open. Tasks H279, H281, H282, H284 and H285 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); K10 Sections
 6.4.2 and 6.4.4, version 0.11, and Section 4, version 0.12; R-916.
 
 What was built: the setting "Graphics processors" of the applications program, its switch
@@ -14342,6 +14342,12 @@ processor, and the harness test of the daemon with a real socket runs only as ro
     then queues `compose.yaml`, which the machine accepts.
 12. Stop the daemon of the machine, wait 40 seconds, and read the plan again. Expected: "compose.yaml: the machine
     sent no claim with Manage applications on in the last 30 seconds".
+13. Task H285. On the NVIDIA machine of step 1, with no Hosting settings yet, run the Hosting setup
+    (`sudo anima-hosting-settings --enable ...`, the command that the machine page of Hosting gives). Expected: it
+    prints `NVIDIA GPU found: Graphics processors is on.`, and the plan of step 8 names `compose.cuda.yaml` with no
+    `--graphics-processors on`. On a machine with an NVIDIA graphics processor but no NVIDIA Container Toolkit,
+    expected: it prints that the toolkit is missing, and the setting stays off.
+
 ## HT-480 — A nightly client lists, shows, adds and changes the devices of an older hub (OS5-A7)
 
 Status: Open. Task OS5-A7 of [spare-computer-os.md](proposals/spare-computer-os.md), Section 18.3; R-790; DEV-001,
@@ -14555,3 +14561,32 @@ Use a Windows device with OpenSSH Server, whose system is Windows in Anima, with
 6. On a Linux device, upload `con.txt`. Expected: it uploads (the rule is for Windows only).
 7. With a desktop client from before this change, do step 1. Expected: the files panel ends with "The hub sent a
    message this client does not understand.", and the terminal stays open.
+## HT-506 — The generated value that a person types is shown one time after an install (H288)
+
+Status: Open. Task H288 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); OD-HOST-127 (A),
+R-921; K1 `CatalogueInstall.shownOnce`; LOG-007.
+
+What was built: the field `shown_once` of `entry.json` and its static test, the field `shownOnce` of the answer of
+`installCatalogueEntry` (`crates/hub/src/work/catalogue/shown.rs`), the lines of `anima catalogue install`, and the
+values in the description of an entry in Hosting (`apps/client/src/lib/catalogue/install/ShownOnce.svelte`, Frame 4b
+of the Hosting mockup). What the gates did not cover: a real machine that runs the application, the value used to sign
+in, the clipboard, and Open in the system browser. The tests used a test database and a fake hub. Use a test hub and
+a Linux machine with hosting on, never the hub of production.
+
+1. Sign in to the test hub in the Anima app. In Hosting, open the Catalogue, open Qdrant and select Install on the
+   machine. Expected: under the operation, the note "Shown once. Copy it now.", the label "API key for apps that call
+   it", a value of 64 hexadecimal digits, Copy and Hide.
+2. Select Copy. Expected: "Copied." under the value, and the clipboard holds the value.
+3. Wait until the apply is done. Expected: Qdrant publishes its port on 127.0.0.1 only, so no address is shown above
+   the value. For an entry whose port the machine publishes past itself, an address and Open are above the value, and
+   Open opens the application in the browser of the system.
+4. On the machine, run `curl -s -o /dev/null -w '%{http_code}\n' -H "api-key: <the value>"
+   http://127.0.0.1:6333/collections`, then the same with no header. Expected: 200, then 401.
+5. Select Hide, then close and open the entry again. Expected: the value is gone, and nothing on the page shows it.
+6. Remove Qdrant in Hosting. With `anima auth login` done, run
+   `anima catalogue install qdrant --device <the machine>`. Expected: the line of the queued apply, then one line
+   "API key for apps that call it: <value>", and on standard error that Anima does not show these values again.
+7. Remove Qdrant again. With `ANIMA_TOKEN` set to an API key with the scope WRITE, run the command of step 6.
+   Expected: the line of the queued apply and no value.
+8. Search the log of the hub, `anima event list` and `anima audit list` for the values of steps 1 and 6.
+   Expected: no match.

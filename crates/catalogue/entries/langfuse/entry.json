@@ -1,0 +1,83 @@
+{
+  "id": "langfuse",
+  "name": "Langfuse",
+  "description": "Records the calls that your applications make to language models, with their prompts, answers, costs and times, and keeps versions of your prompts. Its playground and evaluations call a model at the address and key that you add in a project.",
+  "version": "4.101.0",
+  "author": "Langfuse",
+  "tags": ["observability", "llm", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://langfuse.com/self-hosting/deployment/docker-compose",
+  "icon_url": null,
+  "anima": {
+    "images": [
+      {
+        "service": "langfuse-web",
+        "image": "langfuse/langfuse@sha256:4992628a2ba61e49224819c66a7de2aac7a0c7255ee51e1023ee492480ca0a47",
+        "tag": "4.101.0",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "langfuse-worker",
+        "image": "langfuse/langfuse-worker@sha256:870d9eda1a14f7667a13c2078a966a5968e932ac156f23651737d488a7729a85",
+        "tag": "4.101.0",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "clickhouse",
+        "image": "clickhouse/clickhouse-server@sha256:de3e47c64078aa196dae2349e048fc98ba81947f651f5c20e06e46baea8ae40a",
+        "tag": "26.3.62.3",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "minio",
+        "image": "cgr.dev/chainguard/minio@sha256:e4d7e793dd1057d6b5c1157100022f00b3f78ca562aded06e88a6c32f75cb9a6",
+        "tag": "latest",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "minio-bucket",
+        "image": "cgr.dev/chainguard/minio-client@sha256:539c8423e32b186cacfb5d02730337a8ad1aa1b2af32db23bbbc5b68d4692a78",
+        "tag": "latest",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "redis",
+        "image": "valkey/valkey@sha256:d7fbb828d41b0d6859be1f33d53f65b5f7c3f07a4052e6b83b3b3664d2f147cd",
+        "tag": "8.1.13",
+        "resolved": "2026-12-19"
+      },
+      {
+        "service": "postgres",
+        "image": "postgres@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a",
+        "tag": "17.12",
+        "resolved": "2026-12-19"
+      }
+    ],
+    "marks": [],
+    "exceptions": [
+      { "exception": "init-capabilities", "services": ["redis", "postgres"] }
+    ],
+    "volumes": [
+      { "volume": "postgres-data", "copy": "postgresql" },
+      { "volume": "clickhouse-data", "copy": "files" },
+      { "volume": "clickhouse-logs", "copy": "cache" },
+      { "volume": "minio-data", "copy": "files" },
+      { "volume": "redis-data", "copy": "cache" }
+    ],
+    "generated": ["DATABASE_PASSWORD", "CLICKHOUSE_PASSWORD", "MINIO_ROOT_PASSWORD", "SALT", "ENCRYPTION_KEY", "NEXTAUTH_SECRET"],
+    "needs": {"memory_mib": 16384, "disk_gib": 100, "gpu": "none"},
+    "paid_hosting": {"license": "MIT", "allowed": true, "note": "The MIT licence covers the core. The parts in the ee folders need a Langfuse Enterprise licence.", "read": "2026-12-19"},
+    "test": {
+      "service": "langfuse-web",
+      "port": 3000,
+      "reach": "http",
+      "path": "/api/public/health",
+      "statuses": [200],
+      "body": "\"status\":\"OK\"",
+      "limit_seconds": 600
+    },
+    "pinned": "2026-12-19",
+    "last_test": { "result": "not-tested" }
+  }
+}

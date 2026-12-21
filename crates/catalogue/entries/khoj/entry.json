@@ -48,6 +48,7 @@
       { "volume": "search-cache", "copy": "cache" }
     ],
     "generated": ["POSTGRES_PASSWORD", "KHOJ_DJANGO_SECRET_KEY", "KHOJ_ADMIN_PASSWORD", "SEARXNG_SECRET"],
+    "shown_once": { "KHOJ_ADMIN_PASSWORD": "Password of username@example.com at /server/admin" },
     "paid_hosting": {
       "license": "AGPL-3.0-or-later",
       "allowed": true,

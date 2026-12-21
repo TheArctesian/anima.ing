@@ -1,0 +1,23 @@
+# The AMD form: the -rocm image of the same release with /dev/kfd and /dev/dri, as docs/docker.mdx of v0.40.25 gives it.
+services:
+  ollama:
+    image: ollama/ollama@sha256:8fe02f1eac700d5149e154bb9ac9297ef192abaff0e0756a39912c8961d13e07
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - target: 11434
+        published: 11434
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: ollama
+        target: /root/.ollama
+volumes:
+  ollama:

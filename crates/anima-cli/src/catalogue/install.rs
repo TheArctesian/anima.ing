@@ -1,5 +1,6 @@
 //! `anima catalogue install`: asks the hub to install one entry on a device (R-234). When no
-//! refusal applies, the hub queues it as a managed apply (task H60).
+//! refusal applies, the hub queues it as a managed apply (task H60), and a person who signed in
+//! gets the generated values that the entry names one time (task H288).
 
 use super::documents::{CatalogueInstallAsk, catalogue_install_ask};
 use crate::devices::get::resolve;
@@ -8,9 +9,10 @@ use crate::hosting;
 use crate::hub::Hub;
 use crate::invocation::Invocation;
 use crate::output::Table;
-use crate::output::text::enum_name;
+use crate::output::text::{clean, enum_name};
 
 pub type Answer = catalogue_install_ask::CatalogueInstallAskInstallCatalogueEntry;
+type Shown = catalogue_install_ask::CatalogueInstallAskInstallCatalogueEntryShownOnce;
 
 #[derive(Debug, clap::Args)]
 pub struct InstallArgs {
@@ -75,19 +77,37 @@ impl InstallArgs {
                 .output
                 .note("The entry needs the setting Open to the network at the machine.");
         }
-        match (answer.refusal, answer.reason) {
-            (Some(refusal), reason) => Err(Failure::Ended {
-                message: reason.unwrap_or_else(|| enum_name(&refusal)),
+        if let Some(refusal) = answer.refusal {
+            return Err(Failure::Ended {
+                message: answer.reason.unwrap_or_else(|| enum_name(&refusal)),
                 status: exit::FAILURE,
-            }),
-            (None, _) => match answer.apply {
-                Some(apply) => invocation.output.line(&format!(
-                    "Queued the install as apply {} of application {} ({}). Follow it with \
-                     `anima containers apply-status {}`.",
-                    apply.id, apply.application_id, apply.state, apply.id
-                )),
-                None => invocation.output.line("The hub accepted the install."),
-            },
+            });
         }
+        match &answer.apply {
+            Some(apply) => invocation.output.line(&format!(
+                "Queued the install as apply {} of application {} ({}). Follow it with \
+                 `anima containers apply-status {}`.",
+                apply.id, apply.application_id, apply.state, apply.id
+            ))?,
+            None => invocation.output.line("The hub accepted the install.")?,
+        }
+        print_shown(invocation, &answer.shown_once)
     }
+}
+
+/// Prints each value that the hub shows one time with its label, on standard output, and the
+/// note on standard error (CMD-014). With `--json` the values are in the answer. Nothing writes
+/// them to a log (LOG-007).
+fn print_shown(invocation: &Invocation, shown: &[Shown]) -> Result<(), Failure> {
+    if shown.is_empty() || invocation.output.json() {
+        return Ok(());
+    }
+    invocation
+        .output
+        .note("Shown one time: Anima does not show these values again.");
+    for value in shown {
+        let line = format!("{}: {}", clean(&value.label), clean(&value.value));
+        invocation.output.line(&line)?;
+    }
+    Ok(())
 }

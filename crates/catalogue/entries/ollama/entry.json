@@ -1,0 +1,47 @@
+{
+  "id": "ollama",
+  "name": "Ollama",
+  "description": "Runs open language models on this machine, on the processor or a graphics processor, and serves them to other apps through its own API and an OpenAI-compatible one. It has no sign-in, so any program on this machine can use it.",
+  "version": "0.40.25",
+  "author": "Ollama",
+  "tags": ["language-models", "api", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://docs.ollama.com/docker",
+  "icon_url": null,
+  "anima": {
+    "images": [
+      {
+        "service": "ollama",
+        "image": "ollama/ollama@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d",
+        "tag": "0.40.25",
+        "resolved": "2026-12-20"
+      },
+      {
+        "service": "ollama",
+        "image": "ollama/ollama@sha256:8fe02f1eac700d5149e154bb9ac9297ef192abaff0e0756a39912c8961d13e07",
+        "tag": "0.40.25-rocm",
+        "resolved": "2026-12-20"
+      }
+    ],
+    "marks": [],
+    "exceptions": [],
+    "volumes": [
+      { "volume": "ollama", "copy": "files" }
+    ],
+    "generated": [],
+    "needs": {"memory_mib": 8192, "gpu": "optional"},
+    "paid_hosting": {"license": "MIT", "allowed": true, "read": "2026-12-20"},
+    "test": {
+      "service": "ollama",
+      "port": 11434,
+      "reach": "http",
+      "path": "/",
+      "statuses": [200],
+      "body": "Ollama is running",
+      "limit_seconds": 600
+    },
+    "pinned": "2026-12-20",
+    "last_test": { "result": "not-tested" }
+  }
+}
