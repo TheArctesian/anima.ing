@@ -76,3 +76,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `3564f2dab` (M2-18, M4-5, 2026-12-21). Compared Devices and the Code header by source and component tests. A held machine links to the device. The expanded thread header offers SSH and separate desktop view and control buttons.
 
 - Compared: `06b220cbf` (M2-18, 2026-12-21). The phone list adds collapsed failure history below active requests. Compared by source and tested a retried job. Desktop views are unchanged.
+
+- Compared: `add354031` (M4-5, 2026-12-21). The phone header groups View and Control by protocol below the title. All 12 WebKit conversation and inspection cases passed at 320, 390 and 720 CSS pixels in both themes. The desktop list is unchanged.
