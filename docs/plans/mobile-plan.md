@@ -139,7 +139,6 @@ The operator decided the rows OD-M1 to OD-M8 on 2026-11-16, and OD-M11 on 2026-1
 | OD-M38 | Do you approve MOB-102 to MOB-105 (a spare phone as a panel that is always on: panel mode, standby from presence, a panel key with a read-only list, and battery care)? From the operating systems sweep of 2026-11-29. | **Decided (R-625, operator, 2026-12-02: "D"):** all four as changed, in this order: MOB-104 first, a key made for a panel on the operation list of MCP-044 in the table of MCP-059; then MOB-102 (the parts in the app, on Android) and MOB-103 (Android, never a PIN); the ADB parts of MOB-102 with MOB-107. MOB-105 only for its part with no switch: the phone's own charge limit; the switch waits for a ruling on a power switch that the hub controls. The row said, 2026-11-29: Open. Recommendation: yes, MOB-105 first. It is the only protection for a phone that stays on a charger for years. AOR-023 keeps the range inside an Orchard device, with no switch (R-606). |
 | OD-M39 | Do you approve MOB-106 (Wake-on-LAN from the phone) and MOB-107 (a USB link to an Android phone)? From the operating systems sweep of 2026-11-29. | **Decided (R-628, operator, 2026-12-03: "d"):** MOB-106 approved as changed: the phone offers the send only when the hub cannot wake the device (`NoRelay`, `RelayIsDevice`, `Link`, `NotSent` or no answer), sends only on a link whose subnet holds the device's IPv4 `ip`, keeps the MAC address protected and removes it on sign-out and on Revoke, and reports the send to the audit (K1, CON-001); Android first. MOB-107 not approved: it is to be rewritten with the ADB parts of MOB-102, with its purpose, its contract, its cost and a security read. The row said, 2026-11-29: Open. Recommendation: yes for MOB-106, which extends RA-031 when no computer at home is awake. MOB-107 later, after MOB-102. |
 | OD-M40 | Do you approve MOB-108 (a list of known read tools that closes by default) in place of the list of destructive patterns of MOB-075? From the operating systems sweep of 2026-11-29. | **Decided (R-574, operator, 2026-12-02: "d"):** as changed, both rules. A tool that the runner does not know is held (each MCP tool, each new tool, WebFetch, a Codex request of another kind), and the patterns of MOB-075 stay for commands and file writes, with the Codex paths from the diff. The field is `held` with a reason. This amends MOB-075 (R-552). The row said, 2026-11-29: Open. Recommendation: yes. A short list of patterns misses a new tool and each MCP tool, and a list of known read tools fails closed. |
-| OD-M41 | Approve the [phone and relay interface](#proposed-phone-and-relay-interface) for M7-2 and M7-3 under CON-001? | Open. Recommend approval for the contract only. Keep provider setup and deployment separate. |
 
 ## 4. Requirements
 
@@ -469,36 +468,6 @@ For M7-1 the operator supplies the full HTTPS destination and a relay bearer tok
 M7-2, M7-3 and M7-4 are release work under R-457 in [the Code owner](../proposals/agent-threads.md#67-stage-6-code-on-ios-and-android). TH52 owns writes after the phone opens Code. Notification and widget entry points use the same read and command checks as the app.
 
 A source for the tap of M7-2 (monitoring sweep of 2026-11-28, idea 6): Peekaping `apps/server/internal/modules/notification_channel/providers/common.go:59-71,106-129` at `0xfurai/peekaping@93e8c86` (MIT) makes the link of a check from its identifier and removes the user name, the password, the query and the fragment of the target. NOT-012 of the design specification (not approved) gives the same link to the ntfy channel. MOB-046 and MOB-047 add to M7-2 and M7-4: R-520 approves them (OD-M12).
-
-### Proposed phone and relay interface
-
-OD-M41 covers the interface between the hub, the signed phone application and the relay. The current
-[version 1 encoder](../../crates/hub/src/fleet/notifications/encode.rs) carries a rendered check title and body.
-Keep that path for operator-configured check relays only. Do not pass Code data to it.
-
-| Call | Caller and input | Result and failure behavior |
-| --- | --- | --- |
-| enrollMobilePush | Signed-in phone. Submit the sealed handle, public alert key, expiry and proof of the install. Derive the owner and phone from the authenticated session. | Return the enrollment ID and expiry. An identical retry returns the same enrollment. Rotation invalidates the old handle. Reject expired or mismatched proof. |
-| mobilePushEnrollments | Owner of this hub. List only this owner's phones. | Return the enrollment ID, phone ID, platform, expiry and last delivery result. Omit handles, provider tokens and key material. |
-| revokeMobilePush | Owner or the enrolled phone for itself. Give the enrollment ID. | Stop sends immediately and queue relay revocation in the same transaction. A repeated revoke succeeds. The same operation runs at sign-out, removal and phone revocation. |
-| Relay send | Authenticated hub. One sealed handle and one version 2 alert per target. | Give one MOB-067 outcome per target. Remove a turned-off handle only if it is still the version sent. Bound retries to the lifetime of the alert. |
-| Relay revoke | Authenticated hub. Identify the old handle or revoked phone and expiry. | Acknowledge after recording the revocation. Retry an outage from the hub. Retain only the revocation identifiers until expiry. |
-
-On enrollment verify the signed application and bind the handle to the install and the relay environment.
-Keep native tokens out of the hub, API responses, errors and logs. Apply MOB-069 before a send.
-Expose list and revoke through the CLI and MCP. Enrollment belongs to the signed phone and requires native proof.
-
-For Code, send the version, kind, opaque destination, tag, sequence and fixed wording only.
-A new request gets a new tag. A withdrawal advances the sequence on that tag. Keep the highest sequence
-through expiry, including a withdrawal received before its alert. Ignore repeats and older messages.
-On a tap, use the enrolled hub, authenticate and fetch the thread again. Match the live request and the tag
-before opening it. Discard stale, cross-hub or unauthorized destinations. Do not answer from a notification.
-Use the sealed payload rules of MOB-070 for checks and OS updates.
-
-Before integration, test rotation during delivery, sign-out during a retry, a stale tap after a second phone
-answers, withdrawal before delivery and a phone without Google Play services. Verify native key storage,
-the iOS extension and background delivery on physical devices before fixing the wire encoding.
-This proposal does not activate a relay, add entitlements or register a live provider.
 
 ### Needs you across devices
 
