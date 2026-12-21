@@ -314,7 +314,7 @@ fn policy_definition() -> Definition {
         Access::Read,
         Effect::Reads,
         "Read Mac test consent and exclusions for the current person. Only a person can change consent.",
-    )
+    ).returns(&[("macTestBuilders", "object", "Account consent and excluded device IDs.")])
 }
 
 async fn read_policy(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
