@@ -102,9 +102,7 @@ async fn issue(
         return Err(Error::Refused("MALFORMED"));
     }
     let (mut tx, at) = holder.locked(state).await?;
-    let publish = graphics
-        .as_ref()
-        .map(|claims| claims.pending(holder.device, &base, state.clock.now()));
+    let publish = graphics.map(|claims| claims.pending(holder.device, &base, state.clock.now()));
     let (configuration_v1, follow) = negotiation.confirm(&mut tx, holder.device).await?;
     let enabled = offer.enabled();
     if !restrict_source_image(&mut base, private_output) {
