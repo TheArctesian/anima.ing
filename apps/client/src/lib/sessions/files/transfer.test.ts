@@ -8,6 +8,22 @@ import { HOME, bar, button, click, entry, file, listed, off, pick, removePanels,
 beforeEach(resetPanels);
 afterEach(removePanels);
 
+describe('RA-032: a name that turns the text', () => {
+  it('RA-032: the list shows a name with no mark that turns the text, and Download still asks for the name as listed', async () => {
+    const { target, socket, saved } = await listed([entry('a\u202Etxt.exe', 'file', 2)]);
+    const name = target.querySelector('.entry .name');
+    expect(name?.textContent).toBe('atxt.exe');
+    expect(name?.getAttribute('title')).toBe('atxt.exe');
+    await click(button(target, 'Download atxt.exe'));
+    expect(socket.messages().at(-1)).toEqual({ type: 'download', path: `${HOME}/a\u202Etxt.exe` });
+    socket.text({ type: 'download', size: 2 });
+    socket.bytes(2);
+    socket.text({ type: 'done' });
+    await settle();
+    expect(saved.map((each) => each.name)).toEqual(['atxt.exe']);
+  });
+});
+
 describe('RA-032, MOT-009: download', () => {
   it('MOT-009: progress is received over size, exact and linear, with no transition on the value', async () => {
     const { target, socket } = await listed([entry('big.bin', 'file', 200)]);
@@ -129,6 +145,7 @@ describe('RA-032, MOT-009: upload progress and refusals', () => {
     ['EXISTS', 'A file with this name exists. Anima.ing never replaces a file.'],
     ['DENIED', 'The device did not allow that.'],
     ['NOT_FOUND', 'The device has no file or folder there.'],
+    ['NAME_NOT_ALLOWED', 'Windows does not allow this name.'],
   ] as const)('RA-032: an upload refused with %s shows its fixed text and the folder is listed again', async (reason, text) => {
     const { target, socket } = await listed([]);
     pick(target, file('x.txt'));

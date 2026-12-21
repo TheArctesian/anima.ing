@@ -47,7 +47,7 @@ describe('hub messages, a closed set (K4 §9)', () => {
   it('K4 §9: download, done, refused and ping', () => {
     expect(decode({ type: 'download', size: 0 })).toEqual({ kind: 'download', size: 0 });
     expect(decode({ type: 'done' })).toEqual({ kind: 'done' });
-    for (const reason of ['DOWNLOAD_OFF', 'UPLOAD_OFF', 'NOT_FOUND', 'DENIED', 'EXISTS']) {
+    for (const reason of ['DOWNLOAD_OFF', 'UPLOAD_OFF', 'NOT_FOUND', 'DENIED', 'EXISTS', 'NAME_NOT_ALLOWED']) {
       expect(decode({ type: 'refused', reason })).toEqual({ kind: 'refused', reason });
     }
     expect(decodeHubMessage(' { "type" : "ping" } ')).toEqual({ kind: 'ping' });

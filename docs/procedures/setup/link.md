@@ -294,13 +294,24 @@ no token, no code and no metric value (LOG-007; R-312):
 What the operator accepts with this version, the most important first:
 
 1. With a domain name, the list of permitted devices is the only protection of the hub.
-2. Each local user of a device can use that device's local port, and so reach the service.
+2. On macOS, each local user of a device can use that device's local port, and so reach the service. On
+   Linux and Windows the link closes a connection to its local port that comes from a different user of
+   the computer, also from `sudo` (TRL-037), and `anima-link ctl -state <DIR> status` counts them in
+   `otherUserRefusals`.
 3. A relay can always stop the link. It cannot read it.
 4. A stolen device renews its key like any other, until you revoke it.
 
 Other limits:
 
 
+- On each system the link runs only while the person is signed in (HMD-058: a LaunchAgent on macOS,
+  a user unit of systemd on Linux, a task at sign-in on Windows). After a restart or an update of
+  Windows, nobody can reach the computer through the link until somebody signs in. A computer that
+  must be reachable then needs automatic sign-in, or the VPN in unattended mode
+  ([setup/vpn.md](vpn.md), TRL-011).
+- During a session to a device of the link, the hub opens a port on loopback for its gateway. On Linux
+  that port carries only a connection of the user of the hub (TRL-038). On Windows and macOS each local
+  user of the hub computer can reach the sign-in of the device through it while the session is open.
 - The clock of the hub computer decides when keys and invites expire. A clock that is set forward
   expires every device.
 - The first connection of a device is sometimes 5 to 10 seconds late (found in the spike; the
