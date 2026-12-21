@@ -10088,3 +10088,18 @@ The items below are the reading of the session that records it. Thus:
 6. Nothing merges an update of an image by itself, and an installed application changes only by an update that a
    person starts (HOST-021, ETH-004).
 
+
+## R-922 — The revision covers all GPU forms of the recipe
+
+The operator asked for GPU installs and said "if you need to update the schema, update the schema".
+For H305 this permits a change to the revision rule in [Catalogue overrides](../contracts/catalogue-overrides.md)
+(K1 and K10, CON-001). The revision binds the name and text of each GPU file that H281 can select.
+This applies both to the hub listing and to the check of an earlier review. With no GPU files, keep
+the existing revision. This changes no permission to apply an override.
+## R-923 — The phone and relay contract for mobile push
+
+Operator, 2026-12-21, OD-M41 of the [mobile plan](plans/mobile-plan.md). The operator chose
+“Publish the contract and ruling to dev” for sealed enrollment, revocation, generic alerts and withdrawals.
+This approves [the shared contract](../contracts/mobile-push.md) under CON-001 for M7-2 and M7-3.
+R-524, R-525 and R-527 continue to apply. Live providers and infrastructure stay off.
+This decision does not authorize a deployment, new privileges or a merge of the application branch.
