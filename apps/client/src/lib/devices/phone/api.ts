@@ -44,3 +44,24 @@ export const problems = graphql(`
     }
   }
 `);
+
+export const threadComputer = graphql(`
+  query PhoneThreadComputer($thread: ID!, $device: ID!) {
+    agentThread(id: $thread) { summary { id deviceId onHub } }
+    device(id: $device) {
+      id name kind os distribution
+      ssh { enabled hostKey { fingerprintSha256 } }
+      rdp { enabled }
+      vnc { enabled }
+    }
+  }
+`);
+
+export const machines = graphql(`
+  query PhoneMachines($after: String) {
+    devices(after: $after) {
+      edges { node { id name work { heldOffUntil } } }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`);

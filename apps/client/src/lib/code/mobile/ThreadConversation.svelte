@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ThreadSessions from '$lib/devices/phone/ThreadSessions.svelte';
   import type { Snippet } from 'svelte';
   import type { PendingRequest } from './transcript.svelte';
   import PendingChange from './requests/PendingChange.svelte';
@@ -16,6 +17,7 @@
   import { createConversation, threadTitle } from './transcript.svelte';
   import { threadPlace } from '../inbox/nodes/place';
 
+  let inspect = $state(false);
   let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine);
 
   interface Props {
@@ -147,12 +149,17 @@
   {:else}
     <header class="conversation-heading">
       <h1 id="mobile-thread-title">{threadTitle(summary)}</h1>
-      <details class="context"><summary>
+      <details class="context" bind:open={inspect}><summary>
         <span>{displayProgram}</span>
         <ThreadState state={conversation.pending.length > 0 ? 'needs_you' : displayedState} />
         <CodeIcon name="chevron-down" />
       </summary>
         <span>{threadPlace(summary, machines)}{summary.repository ? ` · ${summary.repository}` : ''}</span>
+        {#if inspect && !embedded && !summary.onHub && summary.deviceId && !staleSummary && connection === 'connected'}
+          {#key JSON.stringify([id, summary.deviceId])}
+            <ThreadSessions thread={id} device={summary.deviceId} />
+          {/key}
+        {/if}
       </details>
     </header>
 

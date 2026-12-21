@@ -18,6 +18,7 @@ it('M2-18: refreshing after another client answers removes the count from the co
     Devices: devicesAnswer(devices),
     PhoneRequests: { agentThreads: { nodes, pageInfo: { hasNextPage: false, endCursor: null } } },
     PhoneProblems: devicesAnswer([]),
+    PhoneMachines: devicesAnswer([]),
   }).hub;
   const target = document.createElement('div');
   const app = mount(DeviceScreen, {

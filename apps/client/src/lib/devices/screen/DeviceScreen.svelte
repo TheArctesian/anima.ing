@@ -183,7 +183,7 @@
     <div class="layer" transition:crossFade>
       {#if phoneLayout() && items}
         <NeedsYou {items} now={statusNow()} />
-        {#if pending?.devices === null || pending?.threads === null}
+        {#if pending?.fleet === null || pending?.devices === null || pending?.threads === null}
           <p role="status">Some requests could not be checked.</p>
         {/if}
       {/if}

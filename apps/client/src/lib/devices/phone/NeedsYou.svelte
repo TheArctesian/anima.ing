@@ -25,6 +25,12 @@
         <span class="reason">{alert.check}</span>
       </a>
     {/each}
+    {#each items.holds as hold (hold.deviceId)}
+      <a href="{resolve('/devices')}/{encodeURIComponent(hold.deviceId)}" {@attach press()}>
+        <span>{hold.name} · Work paused</span>
+        <span class="reason">Jobs refused or lost · Paused until {new Date(hold.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+      </a>
+    {/each}
   </details>
 {/if}
 

@@ -11,6 +11,7 @@ const check = { id: 'ping', name: 'Ping', status: 'DOWN', paused: false, lastHea
 const host = { id: 'two', name: 'Mini', status: 'DOWN', expectedOfflineUntil: null, checks: [check] } as const;
 const names = new Map([['one', 'Mini'], ['two', 'Mini']]);
 const data: Attention = {
+  fleet: [],
   threads: [request, { ...request, id: 'second', deviceId: 'two', program: 'claude_code' }, { ...request, id: 'busy', state: 'working' }],
   devices: [{ ...host, checks: [check, { ...check, id: 'paused', paused: true }] }],
 };
@@ -20,8 +21,8 @@ it('M2-18: joins by ID, clears answered requests and excludes expected restarts'
   expect(first.total).toBe(3);
   expect([...first.counts]).toEqual([['one', 1], ['two', 2]]);
   const restart = { ...host, checks: [check], expectedOfflineUntil: '2026-12-21T12:01:00Z' };
-  expect(inbox({ threads: [], devices: [restart] }, names, now).total).toBe(0);
-  expect(inbox({ threads: null, devices: [restart] }, names, now + 61_000).total).toBe(1);
+  expect(inbox({ fleet: [], threads: [], devices: [restart] }, names, now).total).toBe(0);
+  expect(inbox({ fleet: [], threads: null, devices: [restart] }, names, now + 61_000).total).toBe(1);
 });
 
 it('M2-18: keeps the whole fleet in the inbox when the device list is filtered', async () => {
@@ -49,4 +50,13 @@ it('M2-18: a broken cursor or revoked access discards partial results', async ()
   expect(await collect(async () => page, () => true)).toBeNull();
   expect(await collect(async (after) => after === null ? page : null, () => true)).toBeNull();
   expect(await collect(async () => page, () => false)).toBeNull();
+});
+
+it('M2-18: counts an active job hold once and drops it at the hub deadline', () => {
+  const fleet = [{ id: 'one', name: 'Studio', work: { heldOffUntil: new Date(now + 1000).toISOString() } }];
+  const result = inbox({ ...data, fleet }, new Map(), now);
+  expect(result.threads[0]?.name).toBe('Studio');
+  expect(result.counts.get('one')).toBe(2);
+  expect(result.total).toBe(4);
+  expect(inbox({ ...data, fleet }, names, now + 1000).holds).toEqual([]);
 });

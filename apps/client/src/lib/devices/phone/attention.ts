@@ -1,9 +1,10 @@
-import { requests, problems } from './api';
-import type { PhoneRequestsQuery, PhoneProblemsQuery } from '$lib/hub/generated/graphql';
+import { requests, problems, machines } from './api';
+import type { PhoneRequestsQuery, PhoneProblemsQuery, PhoneMachinesQuery } from '$lib/hub/generated/graphql';
 import type { Hub } from '$lib/hub/hub';
 import { shownStatus, shownLabel } from '../status/precedence';
 
 type Request = PhoneRequestsQuery['agentThreads']['nodes'][number];
+type Machine = PhoneMachinesQuery['devices']['edges'][number]['node'];
 type Problem = PhoneProblemsQuery['devices']['edges'][number]['node'];
 
 interface Page<T> {
@@ -31,7 +32,7 @@ export async function collect<T extends { id: string }>(
 }
 
 export async function attention(hub: Hub, active: () => boolean) {
-  const [threads, devices] = await Promise.all([
+  const [threads, devices, fleet] = await Promise.all([
     collect<Request>(async (after) => {
       const result = await hub.request(requests, { after });
       return result.ok ? result.value.agentThreads : null;
@@ -42,13 +43,24 @@ export async function attention(hub: Hub, active: () => boolean) {
       const { edges, pageInfo } = result.value.devices;
       return { nodes: edges.map(({ node }) => node), pageInfo };
     }, active),
+    collect<Machine>(async (after) => {
+      const result = await hub.request(machines, { after });
+      if (!result.ok) return null;
+      const { edges, pageInfo } = result.value.devices;
+      return { nodes: edges.map(({ node }) => node), pageInfo };
+    }, active),
   ]);
-  return { threads, devices };
+  return { threads, devices, fleet };
 }
 
 export type Attention = Awaited<ReturnType<typeof attention>>;
 
 export function inbox(data: Attention, names: ReadonlyMap<string, string>, now: number) {
+  const fleetNames = new Map(data.fleet?.map(({ id, name }) => [id, name]));
+  const holds = (data.fleet ?? []).flatMap(({ id, name, work }) => {
+    const until = work?.heldOffUntil;
+    return until && Date.parse(until) > now ? [{ deviceId: id, name, until }] : [];
+  });
   const counts = new Map<string, number>();
   const threads = (data.threads ?? []).filter((row) => row.state === 'needs_you');
   const alerts = (data.devices ?? []).flatMap((device) => {
@@ -57,11 +69,11 @@ export function inbox(data: Attention, names: ReadonlyMap<string, string>, now: 
     return device.checks.filter((check) => !check.paused && (check.status === 'DOWN' || check.status === 'DEGRADED'))
       .map((check) => ({ deviceId: device.id, name: device.name, id: check.id, label: shownLabel(check.status), check: check.name, at: check.lastHeartbeat?.at }));
   });
-  for (const { deviceId } of [...threads, ...alerts]) {
+  for (const { deviceId } of [...threads, ...alerts, ...holds]) {
     if (deviceId !== null) counts.set(deviceId, (counts.get(deviceId) ?? 0) + 1);
   }
   return {
-    counts, alerts, total: threads.length + alerts.length,
-    threads: threads.map((row) => ({ ...row, name: row.deviceId === null ? 'Hub' : names.get(row.deviceId) ?? row.deviceId })),
+    counts, alerts, holds, total: threads.length + alerts.length + holds.length,
+    threads: threads.map((row) => ({ ...row, name: row.deviceId === null ? 'Hub' : fleetNames.get(row.deviceId) ?? names.get(row.deviceId) ?? row.deviceId })),
   };
 }
