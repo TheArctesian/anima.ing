@@ -6866,6 +6866,8 @@ type Query {
   hostingDomainZones: [HostingDomainConnection!]!
   "One visible connection request, or null for an unknown or foreign ID."
   hostingDomainStatus(id: ID!): HostingDomainConnection
+  "Personal Mac test policy. Person login only."
+  macTestBuilders: MacTestBuilders!
   "List work in descending creation order. First is from 1 to 100. With projectId, only the work of that project (R-809)."
   jobs(first: Int = 50, after: String, state: WorkJobState, projectId: ID): WorkJobPage!
   "Read one work item and the bounded tail of its log."
@@ -7253,6 +7255,8 @@ type Mutation {
   selectHostingDomainZone(id: ID!, zone: String!): HostingDomainConnection!
   "Stop queued work immediately or tell its live holder to stop on the next report. Requires a person login, never an API key."
   stopJob(id: ID!): Boolean!
+  "Set personal test consent or include one device. Does not grant signing rights. Person login only."
+  setMacTestBuilders(enabled: Boolean!, deviceId: ID): Boolean!
   "Set the hub work switch for one device. The local switch and cooldown keep their values. Requires a person login, never an API key."
   setDeviceWork(deviceId: ID!, on: Boolean!): Boolean!
   "Person login only. Replace the project's complete list of at most 100 devices that may receive work that needs its secrets. Requires a person login, never an API key."
@@ -8447,3 +8451,8 @@ input LibraryFilmInput { id: String!, title: String!, released: Int, format: Str
 input LibraryRegionInput { batchId: String!, copyId: String!, ordinal: Int!, bounds: [Int!]!, previous: [Int!]! }
 type LibraryRegion { captured: String!, batchId: String!, copyId: String!, placeId: String, bounds: [Int!]!, ordinal: Int! }
 type LibraryHit { copyId: String!, locator: String!, excerpt: String!, score: Int! }
+
+type MacTestBuilders {
+  enabled: Boolean!
+  excluded: [ID!]!
+}

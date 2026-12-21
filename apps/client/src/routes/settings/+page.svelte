@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BuilderSettings from '$lib/settings/builders/BuilderSettings.svelte';
   import ApiKeysSection from '$lib/api-keys/ApiKeysSection.svelte';
   import DefaultsSection from '$lib/checks/defaults/DefaultsSection.svelte';
   import SignOutRow from '$lib/access/SignOutRow.svelte';
@@ -109,6 +110,7 @@
         <a class="row-link" href={resolve('/device')}>Open<Icon name="carbon:arrow-right" size="sm" /></a>
       </SettingRow>
       {/if}
+      <BuilderSettings />
     </SettingsSection>
   </div>
 
