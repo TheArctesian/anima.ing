@@ -135,3 +135,42 @@ Keep sensitive networks isolated from the build network.
    `systemctl --user disable --now anima-build`, retire the unit, check
    for stale GitHub registrations and remove only that builder's files.
    Preserve any pre-existing linger policy.
+
+## Offline Mac gate pilot (B8fallback)
+
+Run `bun test deploy/test/runner-fallback.test.ts` from the repository root.
+The pilot uses temporary SQLite databases. It does not register a runner, change a
+repository variable or contact GitHub. The switches above retain their current meaning.
+
+The trial controller owns one durable database per repository. It belongs on a
+machine independent of the Macs. Only the controller can write it. A request
+identifies the parent run and attempt, Mac gate, source commit and comparison
+commit. A redelivery reads the same decision. A changed commit requires a new
+attempt. Use the controller clock in milliseconds.
+
+1. Validate the trusted parent workflow, event and pinned commits. Reject fork
+   and pull request jobs. Only the Mac test job is eligible. Never give a worker
+   an inventory token or let branch code supply trust, timestamps or results.
+2. In automatic mode, reserve one registered disposable guest with all four
+   labels, online and idle in a snapshot at most 15 seconds old. Pass null on
+   missing, malformed or incomplete inventory. Otherwise select GitHub directly.
+   Each guest ID is single use. Target that guest specifically in an isolated
+   child run. The shared pool labels alone cannot guarantee this.
+3. Require admission before checkout or execution on either backend. Bind each
+   unique worker identity to its authenticated child attempt. Only one database
+   update can win. Deny work if the controller is unreachable.
+4. After 120 seconds without admission, close local admission first. Cancel only
+   the isolated child. Verify terminal cancellation of that exact child and a
+   still-active parent before dispatching on GitHub. An accepted request is
+   insufficient. On ambiguous delivery reconcile the child by identity. On
+   lost evidence, a dead admitted worker or a controller deadline, fail the gate.
+   Never convert a test failure into another attempt. Stop on parent cancellation.
+5. Require verified success from the admitted worker for the exact parent
+   attempt. Keep the existing required gate and every sibling check. Preserve
+   the disposable VM, signing and publication boundaries of R-805.
+
+Before a live trial, implement and review the authenticated controller, guest
+targeting, dispatch reconciliation and bounded watchdog. Exercise loss of a Mac
+before and after admission in a disposable repository. Confirm one test execution
+at most and a failed required check on missing proof. Keep signing, publication
+and release jobs outside the trial. No automatic mode is enabled by this code.
