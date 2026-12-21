@@ -25,3 +25,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `5c57106b7` (2026-12-18, OS5-A7, R-905), by source and component tests. A device with a restart notice that is ahead shows the status "Expected offline" (DEV-006 order 2) and the reason "Restarting, expected back by" with the time, in the calm look of Maintenance, until the deadline. The mockup draws no device in that state. The Devices table, the grid and the phone list show it. Nothing else on the list changes.
 
 - Compared: `3564f2dab` (M2-18, M4-5, 2026-12-21). The desktop list and grid are unchanged. The phone branch of DeviceScreen shows the inbox and counts in mobile/index.html. Checked two devices with the same name and a cleared request.
+
+- Compared: `06b220cbf` (M2-18, 2026-12-21). The phone list adds collapsed failure history below active requests. Compared by source and tested a retried job. Desktop views are unchanged.
