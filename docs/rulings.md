@@ -10089,7 +10089,7 @@ The items below are the reading of the session that records it. Thus:
    person starts (HOST-021, ETH-004).
 
 
-## R-922 — The phone and relay contract for mobile push
+## R-NEW-phonepush — The phone and relay contract for mobile push
 
 Operator, 2026-12-21, OD-M41 of the [mobile plan](plans/mobile-plan.md). The operator chose
 “Publish the contract and ruling to dev” for sealed enrollment, revocation, generic alerts and withdrawals.

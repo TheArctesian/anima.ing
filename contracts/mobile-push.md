@@ -1,6 +1,6 @@
 # Mobile push enrollment and alert delivery
 
-Version 1. Accepted on 2026-12-21 under R-922 (OD-M41, CON-001).
+Version 1. Accepted on 2026-12-21 under R-NEW-phonepush (OD-M41, CON-001).
 The [mobile plan](../docs/plans/mobile-plan.md) owns MOB-064 through MOB-072 and tasks M7-2 and M7-3.
 This version specifies behavior. Alert payloads use version 2. Native wire encoding awaits the device checks below.
 

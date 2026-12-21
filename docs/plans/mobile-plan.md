@@ -139,7 +139,7 @@ The operator decided the rows OD-M1 to OD-M8 on 2026-11-16, and OD-M11 on 2026-1
 | OD-M38 | Do you approve MOB-102 to MOB-105 (a spare phone as a panel that is always on: panel mode, standby from presence, a panel key with a read-only list, and battery care)? From the operating systems sweep of 2026-11-29. | **Decided (R-625, operator, 2026-12-02: "D"):** all four as changed, in this order: MOB-104 first, a key made for a panel on the operation list of MCP-044 in the table of MCP-059; then MOB-102 (the parts in the app, on Android) and MOB-103 (Android, never a PIN); the ADB parts of MOB-102 with MOB-107. MOB-105 only for its part with no switch: the phone's own charge limit; the switch waits for a ruling on a power switch that the hub controls. The row said, 2026-11-29: Open. Recommendation: yes, MOB-105 first. It is the only protection for a phone that stays on a charger for years. AOR-023 keeps the range inside an Orchard device, with no switch (R-606). |
 | OD-M39 | Do you approve MOB-106 (Wake-on-LAN from the phone) and MOB-107 (a USB link to an Android phone)? From the operating systems sweep of 2026-11-29. | **Decided (R-628, operator, 2026-12-03: "d"):** MOB-106 approved as changed: the phone offers the send only when the hub cannot wake the device (`NoRelay`, `RelayIsDevice`, `Link`, `NotSent` or no answer), sends only on a link whose subnet holds the device's IPv4 `ip`, keeps the MAC address protected and removes it on sign-out and on Revoke, and reports the send to the audit (K1, CON-001); Android first. MOB-107 not approved: it is to be rewritten with the ADB parts of MOB-102, with its purpose, its contract, its cost and a security read. The row said, 2026-11-29: Open. Recommendation: yes for MOB-106, which extends RA-031 when no computer at home is awake. MOB-107 later, after MOB-102. |
 | OD-M40 | Do you approve MOB-108 (a list of known read tools that closes by default) in place of the list of destructive patterns of MOB-075? From the operating systems sweep of 2026-11-29. | **Decided (R-574, operator, 2026-12-02: "d"):** as changed, both rules. A tool that the runner does not know is held (each MCP tool, each new tool, WebFetch, a Codex request of another kind), and the patterns of MOB-075 stay for commands and file writes, with the Codex paths from the diff. The field is `held` with a reason. This amends MOB-075 (R-552). The row said, 2026-11-29: Open. Recommendation: yes. A short list of patterns misses a new tool and each MCP tool, and a list of known read tools fails closed. |
-| OD-M41 | Approve the [phone and relay interface](../../contracts/mobile-push.md) for M7-2 and M7-3 under CON-001? | Decided (R-922, operator, 2026-12-21). Approved for publication. Providers and infrastructure stay off. |
+| OD-M41 | Approve the [phone and relay interface](../../contracts/mobile-push.md) for M7-2 and M7-3 under CON-001? | Decided (R-NEW-phonepush, operator, 2026-12-21). Approved for publication. Providers and infrastructure stay off. |
 
 ## 4. Requirements
 
@@ -473,7 +473,7 @@ A source for the tap of M7-2 (monitoring sweep of 2026-11-28, idea 6): Peekaping
 ### Phone and relay interface
 
 [Mobile push enrollment and alert delivery](../../contracts/mobile-push.md) defines the shared operations
-and delivery rules for M7-2 and M7-3 (OD-M41, R-922). Physical phone checks precede the final wire encoding.
+and delivery rules for M7-2 and M7-3 (OD-M41, R-NEW-phonepush). Physical phone checks precede the final wire encoding.
 
 ### Needs you across devices
 
