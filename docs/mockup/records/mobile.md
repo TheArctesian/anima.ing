@@ -84,3 +84,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `f14823b9f` (M4-5, 2026-12-21). Checked the thread state binding against the phone heading. No layout change.
 
 - Compared: `62aa99844` (2026-12-21, B8account), by source and component tests. The Account panel adds Mac test builders below command-line sign-in.
+
+- Compared: `23d017439` (2026-12-21, B8account and M4-5), by source. The phone keeps its thread heading and View and Control menu. Account shows Mac test builders under command-line sign-in.
