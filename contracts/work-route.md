@@ -278,6 +278,10 @@ The daemon asks for work each 10 seconds while its switch is on and it has a fre
 - The daemon starts an apply as one that it can cancel only when the item has the member, and it
   removes the member before it sends the item to the program. Thus a daemon of version 0.13 on an
   older hub writes no step `start`, which that hub refuses.
+- A limit of the way back (ROL-035, ROL-070): when the hub goes back to a release before version
+  0.13 while a machine holds an item that the newer hub gave with the member, the daemon still
+  writes the step `start` (Section 6.4.6). The older hub refuses that report as `MALFORMED`, and the
+  item ends `failed` with the cause `orphan`. After `starting` the project can have changed.
 
 ## 5. What the daemon does with an item
 

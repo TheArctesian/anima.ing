@@ -3,9 +3,9 @@
 | Item | Value |
 | --- | --- |
 | Document | The answer of the writer to each finding of [the review](h321-h323-k10-review.md) of the proposed version 0.13 of K10 [work-route.md](../../../contracts/work-route.md) (tasks H321, H322 and H323 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md), HOST-069 to HOST-071). It adds no requirement (PLN-010). |
-| Version | 2 |
+| Version | 3 |
 | Date | 2026-12-20 |
-| Status | Each finding of the read and of the re-read (Section 3) has its change, or the reason why it is not taken. The review record is not changed. Version 0.13 stays proposed until a ruling accepts it (K10 Section 14). |
+| Status | Each finding of the read, the re-read (Section 3) and the confirmation (Section 4) has its change, or the reason why it is not taken. The review record is not changed. Version 0.13 stays proposed until a ruling accepts it (K10 Section 14). |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 
 ## 1. The findings and what changed
@@ -56,3 +56,12 @@ program); the text is in the commit that adds this section.
 | F20 (minor) | Taken, the first change | When the item has the member but the second probe fails, the daemon reports the step `start` in a report after the one of `pull_and_start`, and only then sends the plain start. The hub then refuses each later cancel (`PROJECT_STOPPED`). The daemon drops a stop `cancel` in the answer to that report, and that stop does not hold the start. A cancel that the hub took before it read `pull_and_start` cancels with no change, as before. Test: the Linux socket test `host_070_a_marked_apply_that_starts_plain_writes_the_step_start_first`. K10 Sections 6.4.6 and 7. |
 | F21 (minor) | Taken | The parse of `/proc/net/fib_trie` leaves out the routes `LOCAL`, `BROADCAST`, `MULTICAST` and `ANYCAST`, as `THROW`; the addresses of the interfaces come from the interfaces. Tests: the trie test now has a `LOCAL`, a `BROADCAST` and a `MULTICAST` route, and a new test gives an existing network the entries of its bridge (the route, the gateway and the broadcast address) with no note. K10 Section 6.4.4. HT-NEW-applycontrol step 2 asks for no line `subnet=`. |
 | F22 (minor) | Taken, the first change | A network that the engine has with one IPv4 subnet that is a `/26` of the range gets that subnet again and the record takes it, when the record has no subnet that the engine has for it. Only the program gives such a subnet, so the network was made with that `ipam`. Thus the remedy of an unreadable record changes no network. Test: `host_069_a_network_that_exists_with_a_subnet_of_the_range_and_no_record_keeps_its_ipam`. K10 Section 6.4.4; HT-NEW-applycontrol step 10. |
+
+## 4. Answers to the confirmation (2026-12-20)
+
+The confirmation is Section 8 of [the review](h321-h323-k10-review.md).
+
+| Finding | Answer | What changed |
+| --- | --- | --- |
+| F23 (minor) | Taken, the first change (the simpler one) | K10 Section 4 names the limit: on the way back to a hub before version 0.13, an item that the newer hub gave with the member and that a machine still holds ends `failed` with the cause `orphan` at its step `start`, and after `starting` the project can have changed. The daemon does not send the report again with no line `start`: that needs a second path of the report for one case of the way back. |
+| F24 (minor) | Taken | Test `host_070_an_apply_with_an_open_cancel_gets_no_more_files`: the file `compose_file` is released, then the cancel is asked, then the file `environment_file` of the same attempt is refused. The remark of Section 8.2 is taken too: the comment of the check `is_held` in `facts_in` now says that it is a guard. |
