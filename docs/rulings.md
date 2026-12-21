@@ -10088,3 +10088,11 @@ The items below are the reading of the session that records it. Thus:
 6. Nothing merges an update of an image by itself, and an installed application changes only by an update that a
    person starts (HOST-021, ETH-004).
 
+
+## R-922 — The phone and relay contract for mobile push
+
+Operator, 2026-12-21, OD-M41 of the [mobile plan](plans/mobile-plan.md). The operator chose
+“Publish the contract and ruling to dev” for sealed enrollment, revocation, generic alerts and withdrawals.
+This approves [the shared contract](../contracts/mobile-push.md) under CON-001 for M7-2 and M7-3.
+R-524, R-525 and R-527 continue to apply. Live providers and infrastructure stay off.
+This decision does not authorize a deployment, new privileges or a merge of the application branch.
