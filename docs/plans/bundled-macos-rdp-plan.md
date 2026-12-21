@@ -62,6 +62,12 @@ The remote access sweep of 2026-11-28 read the macOS hosts of Airhand and Sunshi
 3. Add the host to the signed bundle and wire local setup and the Link allowlist. Verify deny by default, an occupied port, absent permission, restart, revocation and simultaneous availability of VNC and RDP.
 4. On this Mac, use the same Anima device entry to connect over both protocols. Check RDP drawing and input from another device. Record the live result through the human test list.
 
+Run MRDP-T7 alongside the [mobile inbox](mobile-plan.md#needs-you-across-devices). Compare the current Fit
+control with a virtual display that matches the phone or tablet. Check a Mac without a monitor or dummy plug,
+portrait and landscape, text size, pointer accuracy, rotation and a second viewer. Record whether disconnect,
+host failure and restart restore the original displays and window positions. If a test needs an unsupported API,
+record the gap and keep Fit available. The private API in [deferred work](../deferred.md) needs a separate decision.
+
 ## Tasks
 
 | Task | Work | State |
@@ -72,6 +78,7 @@ The remote access sweep of 2026-11-28 read the macOS hosts of Airhand and Sunshi
 | MRDP-T4 | Ask for the macOS permission "Remote Desktop" in addition to Screen Recording (MRDP-008, R-596): the entitlement `com.apple.developer.persistent-content-capture` on `anima-desktop` with its provisioning profile, the release check and procedure changed to admit that one key, the host offered only on macOS 14.4 or later, and the setup and the live list of MRDP-007. | Not started. The operator submits the request to Apple first; the build waits for Apple's approval. |
 | MRDP-T5 | Lock the Mac at the end of the last session and add the privacy screen (MRDP-009, MRDP-010, R-595), and list who is connected (MRDP-011, R-597): the message from the hub with its ruling on the contract (CON-001), the list with Disconnect and Disconnect all, the kind of the holder stored on the session, the lock with its notice and fallback, the local switch, the black window left out of the capture, the Stop panel, the marker on the host's events, and the control in the session toolbar with its mockup (PLN-019). | Not started. After MRDP-T3; it needs the indicator of MRDP-005. |
 | MRDP-T6 | Tests for the known faults of RDP hosts (MRDP-012, R-597): a case for each advisory that MRDP-012 lists and for each advisory of xrdp that applies, in the job `macos`. | Not started. It can start now; it must pass before the first release of the host. |
+| MRDP-T7 | Investigate a phone-sized display on a headless Mac. Document public API support, permissions, macOS compatibility, recovery and the fallback. | Not started. Research only. Report the results and a recommendation before implementation. |
 
 ## Sources
 
