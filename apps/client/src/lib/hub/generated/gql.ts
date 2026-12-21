@@ -226,6 +226,8 @@ type Documents = {
     "\n  query PhoneProblems($after: String) {\n    devices(filter: { status: [DOWN, DEGRADED] }, after: $after) {\n      edges { node { id name status expectedOfflineUntil checks { id name status paused lastHeartbeat { at } } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.PhoneProblemsDocument,
     "\n  query PhoneThreadComputer($thread: ID!, $device: ID!) {\n    agentThread(id: $thread) { summary { id deviceId onHub } }\n    device(id: $device) {\n      id name kind os distribution\n      ssh { enabled hostKey { fingerprintSha256 } }\n      rdp { enabled }\n      vnc { enabled }\n    }\n  }\n": typeof types.PhoneThreadComputerDocument,
     "\n  query PhoneMachines($after: String) {\n    devices(after: $after) {\n      edges { node { id name work { heldOffUntil } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.PhoneMachinesDocument,
+    "\n  query PhoneFailedJobs($after: String) {\n    jobs(state: FAILED, first: 10, after: $after) {\n      nodes { id deviceId type attempt endedAt changedAt }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.PhoneFailedJobsDocument,
+    "\n  query PhoneFailedJob($id: ID!) {\n    job(id: $id) {\n      job { id state deviceId attempt type repository reason endedAt changedAt }\n    }\n  }\n": typeof types.PhoneFailedJobDocument,
     "\n  query DevicePolicy($id: ID!) {\n    device(id: $id) {\n      sessionLimit\n    }\n  }\n": typeof types.DevicePolicyDocument,
     "\n  mutation SetDevicePolicy($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      sessionLimit\n    }\n  }\n": typeof types.SetDevicePolicyDocument,
     "\n  mutation SetUpScreenSharing($deviceId: ID!) {\n    setUpScreenSharing(deviceId: $deviceId) {\n      state\n      message\n    }\n  }\n": typeof types.SetUpScreenSharingDocument,
@@ -700,6 +702,8 @@ const documents: Documents = {
     "\n  query PhoneProblems($after: String) {\n    devices(filter: { status: [DOWN, DEGRADED] }, after: $after) {\n      edges { node { id name status expectedOfflineUntil checks { id name status paused lastHeartbeat { at } } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.PhoneProblemsDocument,
     "\n  query PhoneThreadComputer($thread: ID!, $device: ID!) {\n    agentThread(id: $thread) { summary { id deviceId onHub } }\n    device(id: $device) {\n      id name kind os distribution\n      ssh { enabled hostKey { fingerprintSha256 } }\n      rdp { enabled }\n      vnc { enabled }\n    }\n  }\n": types.PhoneThreadComputerDocument,
     "\n  query PhoneMachines($after: String) {\n    devices(after: $after) {\n      edges { node { id name work { heldOffUntil } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.PhoneMachinesDocument,
+    "\n  query PhoneFailedJobs($after: String) {\n    jobs(state: FAILED, first: 10, after: $after) {\n      nodes { id deviceId type attempt endedAt changedAt }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.PhoneFailedJobsDocument,
+    "\n  query PhoneFailedJob($id: ID!) {\n    job(id: $id) {\n      job { id state deviceId attempt type repository reason endedAt changedAt }\n    }\n  }\n": types.PhoneFailedJobDocument,
     "\n  query DevicePolicy($id: ID!) {\n    device(id: $id) {\n      sessionLimit\n    }\n  }\n": types.DevicePolicyDocument,
     "\n  mutation SetDevicePolicy($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      sessionLimit\n    }\n  }\n": types.SetDevicePolicyDocument,
     "\n  mutation SetUpScreenSharing($deviceId: ID!) {\n    setUpScreenSharing(deviceId: $deviceId) {\n      state\n      message\n    }\n  }\n": types.SetUpScreenSharingDocument,
@@ -1824,6 +1828,14 @@ export function graphql(source: "\n  query PhoneThreadComputer($thread: ID!, $de
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query PhoneMachines($after: String) {\n    devices(after: $after) {\n      edges { node { id name work { heldOffUntil } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"): (typeof documents)["\n  query PhoneMachines($after: String) {\n    devices(after: $after) {\n      edges { node { id name work { heldOffUntil } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PhoneFailedJobs($after: String) {\n    jobs(state: FAILED, first: 10, after: $after) {\n      nodes { id deviceId type attempt endedAt changedAt }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"): (typeof documents)["\n  query PhoneFailedJobs($after: String) {\n    jobs(state: FAILED, first: 10, after: $after) {\n      nodes { id deviceId type attempt endedAt changedAt }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PhoneFailedJob($id: ID!) {\n    job(id: $id) {\n      job { id state deviceId attempt type repository reason endedAt changedAt }\n    }\n  }\n"): (typeof documents)["\n  query PhoneFailedJob($id: ID!) {\n    job(id: $id) {\n      job { id state deviceId attempt type repository reason endedAt changedAt }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

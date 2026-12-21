@@ -2,9 +2,11 @@
   import { resolve } from '$app/paths';
   import { ago, programName } from '$lib/agent-threads/thread';
   import { press } from '$lib/motion/roles/press';
+  import FailedJobs from './jobs/FailedJobs.svelte';
   import type { inbox } from './attention';
 
   const { items, now }: { items: ReturnType<typeof inbox>; now: number } = $props();
+  let history = $state(false);
   const time = $derived(new Date(now));
 </script>
 
@@ -34,7 +36,21 @@
   </details>
 {/if}
 
+<details class="history" bind:open={history}>
+  <summary>Failed job history</summary>
+  {#if history}<FailedJobs names={items.fleetNames} />{/if}
+</details>
+
 <style>
+  details.history {
+    background: none;
+    font-size: var(--text-sm);
+  }
+
+  .history summary {
+    color: var(--text-secondary);
+  }
+
   details {
     margin-block: var(--space-2);
     border-radius: var(--radius-md);

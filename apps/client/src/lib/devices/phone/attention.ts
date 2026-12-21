@@ -73,7 +73,7 @@ export function inbox(data: Attention, names: ReadonlyMap<string, string>, now: 
     if (deviceId !== null) counts.set(deviceId, (counts.get(deviceId) ?? 0) + 1);
   }
   return {
-    counts, alerts, holds, total: threads.length + alerts.length + holds.length,
+    counts, alerts, holds, fleetNames, total: threads.length + alerts.length + holds.length,
     threads: threads.map((row) => ({ ...row, name: row.deviceId === null ? 'Hub' : fleetNames.get(row.deviceId) ?? names.get(row.deviceId) ?? row.deviceId })),
   };
 }

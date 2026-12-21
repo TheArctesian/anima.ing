@@ -65,3 +65,20 @@ export const machines = graphql(`
     }
   }
 `);
+
+export const failures = graphql(`
+  query PhoneFailedJobs($after: String) {
+    jobs(state: FAILED, first: 10, after: $after) {
+      nodes { id deviceId type attempt endedAt changedAt }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`);
+
+export const failureDetail = graphql(`
+  query PhoneFailedJob($id: ID!) {
+    job(id: $id) {
+      job { id state deviceId attempt type repository reason endedAt changedAt }
+    }
+  }
+`);
