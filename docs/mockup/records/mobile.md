@@ -80,3 +80,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `add354031` (M4-5, 2026-12-21). The phone header groups View and Control by protocol below the title. All 12 WebKit conversation and inspection cases passed at 320, 390 and 720 CSS pixels in both themes. The desktop list is unchanged.
 
 - Compared: `9d57684ca` (M4-5, 2026-12-21). Checked the extracted ThreadContext against the same phone mockup by source. The menu, order and labels stayed the same.
+
+- Compared: `f14823b9f` (M4-5, 2026-12-21). Checked the thread state binding against the phone heading. No layout change.
