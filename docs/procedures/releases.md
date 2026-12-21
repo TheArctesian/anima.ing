@@ -340,7 +340,7 @@ internal TestFlight and the Anima OS preview, to the qualified `staging` tree.
    permission and permission to advance protected `main`. Keep the environment limited
    to `main`. Enable `ANIMA_SUNDAY_PROMOTION` only when the operator commissions the
    schedule. It switches the promotion on both days, Sunday and Wednesday. The job refuses a changed parent at Git's push negotiation. The normal
-   push workflows publish, including the private hosted canary and fleet handoff. Check
+   push workflows publish. The hosted pool checks the successful run before it updates its canary and fleet. Check
    each publication's outcome and rerun its failed jobs on the same commit if necessary.
    `ANIMA_STABLE_RELEASE_HOLD=on` stops the scheduled promotion before it moves `main`.
 

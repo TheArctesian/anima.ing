@@ -489,18 +489,14 @@ The inspect command prints the full release commit. Use steps 4 and 5 of
 image, run migrations and check the hub. Keep the previous image and backup
 until the upgrade checks pass.
 
-## Hand off a hosted hub release manually
+## Automatic hosted hub releases
 
-After the stable hub archive publishes, the main release's **Hosted canary
-handoff** prints a `gh workflow run` command when the dispatch token is absent.
-Use that command with your private repository access. The command pins the
-published version, its main commit and the public release run.
-
-Verify the private canary run succeeded before approving `hosted-hub-production`
-on that same public run. After approval, **Hosted fleet handoff** gives the
-command for the remaining hubs. The pool checks the protected approval and the
-successful canary for the exact release before continuing. The private workflow
-run is the deployment result when you use the manual handoff.
+The pool checks each successful stable promotion, including Sunday releases, against its
+published hub archive and staging proof. A successful nightly publishes the hub archive
+and checksum under `hub/<version>/<source>/` in the nightly bucket. The final staging
+job binds its digest to the qualified source. Only enrolled hubs take that channel.
+The pool verifies the canary before replacing followers. Check the pool journal and
+completion receipt for deployment status. A successful public run confirms publication only.
 
 ## Build the hub image on GitHub
 
