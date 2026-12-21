@@ -2,10 +2,14 @@
 
 package wake
 
-import "golang.org/x/sys/unix"
+import (
+	"net"
+
+	"golang.org/x/sys/unix"
+)
 
 // kindOf is unknown: on macOS the flags and the name of an interface decide.
-func kindOf(string) Kind { return KindUnknown }
+func kindOf(net.Interface) Kind { return KindUnknown }
 
 // bindInterface names the interface of the socket (IP_BOUND_IF), which needs no privilege.
 func bindInterface(fd uintptr, to Target) error {

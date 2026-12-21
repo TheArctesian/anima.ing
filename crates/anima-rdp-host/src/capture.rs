@@ -63,6 +63,8 @@ pub fn request_permissions() -> Permissions {
 pub struct Desktop {
     pub id: u32,
     pub size: DesktopSize,
+    /// The size of the display in points, as Quartz places the pointer on it.
+    pub points: (f64, f64),
 }
 
 impl Desktop {
@@ -87,6 +89,7 @@ impl Desktop {
         if width == 0 || height == 0 {
             bail!("no main display");
         }
+        let points = (f64::from(width), f64::from(height));
         let width = u64::from(width);
         let height = u64::from(height);
         let bounds = if width * 720 > height * 1280 {
@@ -101,6 +104,7 @@ impl Desktop {
                 width: to_even(bounds.0),
                 height: to_even(bounds.1),
             },
+            points,
         })
     }
 }

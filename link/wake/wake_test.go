@@ -84,6 +84,13 @@ func TestTRL004NoPacketGoesThroughATunnelABridgeOrALinkLocalInterface(t *testing
 		{Name: "veth12ab", Flags: card, Addrs: networks("10.11.0.1/24")},
 		{Name: "vEthernet (WSL)", Flags: card, Addrs: networks("172.20.0.1/20")},
 		{Name: "Tailscale", Flags: card, Addrs: networks("100.70.0.5/10")},
+		// The friendly names of Windows adapters, when Windows does not say what the adapter is (TRL-036).
+		{Name: "VirtualBox Host-Only Network", Flags: card, Addrs: networks("192.168.56.1/24")},
+		{Name: "VMware Network Adapter VMnet8", Flags: card, Addrs: networks("192.168.80.1/24")},
+		{Name: "ZeroTier One [8056c2e21c000001]", Flags: card, Addrs: networks("10.147.17.5/24")},
+		{Name: "OpenVPN TAP-Windows6", Flags: card, Addrs: networks("10.8.1.6/24")},
+		// A Hyper-V external switch carries the local network, but by its name alone it is a virtual adapter.
+		{Name: "vEthernet (External)", Flags: card, Addrs: networks("192.168.1.30/24")},
 		// The system says it has no card, whatever its name.
 		{Name: "lan0", Flags: card, Kind: wake.KindVirtual, Addrs: networks("192.168.3.1/24")},
 		{Name: "en5", Flags: net.FlagBroadcast, Addrs: networks("192.168.4.2/24")}, // down

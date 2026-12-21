@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (227)
+## 2. Open decisions (228)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -67,6 +67,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-MI4 | Does the application set up the agents by itself at the first sign-in? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-C3 | Level 2, parked: which tolerances does the conformance test use? | Set them from the C4 measurements (RNG-032). | [plans/compute-plan.md](plans/compute-plan.md) |
 | OD-C4 | Level 2, parked: are the block adapters offered to the Shard project first? | Yes: offer them to the Shard project first. Keep them in `blocks/` only if Shard does not accept them. | [plans/compute-plan.md](plans/compute-plan.md) |
+| OD-TRL4 | `SECURITY.md` (TRL-042) tells a reporter to use the private vulnerability reporting of GitHub. It is off for `TheArctesian/anima.ing` (read 2026-12-20), so the… | Open | [plans/connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) |
 | OD-E3 | Later sync only. Aggregator for the US accounts (BofA, Chase, Robinhood, Acorns) | SimpleFIN Bridge. It is for private persons and it is paid, each year. Check each institution on bridge.simplefin.org before payment. HSBC HK and Revolut use st… | [plans/extensions-plan.md](plans/extensions-plan.md) |
 | OD-E8 | Obsidian two-way sync | Read-only in this version (WRT-005). Decide after XP-03. | [plans/extensions-plan.md](plans/extensions-plan.md) |
 | OD-E10 | Later holdings only. Price source for holdings that the source does not price | IBKR, Coinbase and Gemini give their own prices. For MetaMask tokens and the SimpleFIN holdings, select one free price API. | [plans/extensions-plan.md](plans/extensions-plan.md) |
@@ -313,7 +314,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (474)
+## 4. Checks that only the operator can do (480)
 
 | Check | What |
 | --- | --- |
@@ -755,6 +756,12 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-479 | A graphics processor in an application from the hub (H279, H281, H282, H284) |
 | HT-480 | A nightly client lists, shows, adds and changes the devices of an older hub (OS5-A7) |
 | HT-505 | The `anima` command shows a device of an older hub (U29, OS5-A7) |
+| HT-NEW-trlinput | Dead keys, mouse buttons and the clipboard of a remote session (TRL-029 to TRL-031, TRL-039) |
+| HT-NEW-trldisplay | A sharp VNC picture, the own screen by its LAN address, Tailscale.localized and file names (TRL-027, TRL-032, TRL-033, TRL-041) |
+| HT-NEW-trllinkuser | The link closes a local connection of a different user, and a failed unit step gives its status (TRL-026, TRL-037) |
+| HT-NEW-trlwindows | Wake-on-LAN interfaces and a display that stays awake on Windows (TRL-036, TRL-040) |
+| HT-NEW-trlhubuser | The loopback port of a link session carries only the user of the hub (TRL-038) |
+| HT-NEW-trlwinnames | An upload to Windows refuses a name that Windows changes (TRL-028) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

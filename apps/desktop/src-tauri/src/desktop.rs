@@ -114,6 +114,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         process_log::process_log_folder_open,
         system_settings::sharing_settings_open,
         this_machine::this_machine_read,
+        this_machine::this_machine_addresses,
         daemon::daemon_bundled,
         daemon::tools::daemon_tools,
         daemon::enrollment::daemon_enrollment,

@@ -1,5 +1,5 @@
 // Package display wakes the display of this computer when a remote display session opens, and keeps the computer
-// and its display awake until the last such session closes (TRL-003).
+// and its display awake until the last such session closes (TRL-003; on Windows TRL-040).
 //
 // A failed command goes to the log and never stops the session.
 package display

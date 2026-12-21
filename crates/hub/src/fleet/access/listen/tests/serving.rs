@@ -1,6 +1,7 @@
 //! TLS serving on a loopback port the system picks (SEC-001): a client that trusts the
 //! throwaway certificate gets an answer and the handler sees the TCP peer; a swapped
-//! certificate reaches the next handshake. Every network step has a deadline.
+//! certificate reaches the next handshake; an accepted connection sends without Nagle
+//! (TRL-025). Every network step has a deadline.
 
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 
@@ -21,9 +22,11 @@ use tokio_rustls::{
 use super::super::{
     Listening, TlsListener,
     certificate::{self, Current},
-    listen, tls,
+    listen,
+    serve::{SERVED, Serving},
+    tls,
 };
-use super::{Files, Throwaway, pem, provider, throwaway};
+use super::{Files, Throwaway, nowhere, pem, provider, throwaway};
 use crate::clock::{Clock, FixedClock};
 
 const DEADLINE: Duration = Duration::from_secs(20);
@@ -157,4 +160,32 @@ async fn r_021_h_2_a_swapped_certificate_reaches_the_next_handshake() {
     assert!(response.starts_with("HTTP/1.1 200"), "{response}");
     assert_eq!(shown, second.der);
     server.abort();
+}
+
+#[tokio::test]
+async fn trl_025_an_accepted_connection_has_nagle_off() {
+    let serving = Serving::new(peer_router(), nowhere(), None, SERVED);
+    let tcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let mut client = TcpStream::connect(tcp.local_addr().unwrap()).await.unwrap();
+    let (accepted, peer) = tcp.accept().await.unwrap();
+    let accepted = accepted.into_std().unwrap();
+    // The same socket: the test reads its option after the hub took the connection.
+    let twin = accepted.try_clone().unwrap();
+    assert!(!twin.nodelay().unwrap(), "the system accepts with Nagle on");
+    let accepted = TcpStream::from_std(accepted).unwrap();
+    let connection = serving.admit(accepted, peer).expect("a place");
+    let _served = tokio::spawn(connection);
+
+    client
+        .write_all(b"GET / HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        .await
+        .unwrap();
+    let mut status = [0; 12];
+    tokio::time::timeout(DEADLINE, client.read_exact(&mut status))
+        .await
+        .expect("an answer in time")
+        .unwrap();
+
+    assert_eq!(&status, b"HTTP/1.1 200");
+    assert!(twin.nodelay().unwrap(), "the hub turned Nagle off");
 }
