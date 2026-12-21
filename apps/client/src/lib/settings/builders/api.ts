@@ -18,7 +18,7 @@ const change = graphql(`
   }
 `);
 
-export async function readBuilders(hub: Hub) {
+export async function readBuilders(hub: Pick<Hub, 'request'>) {
   const result = await hub.request(read, {});
   if (!result.ok) return null;
   const { macTestBuilders, capabilities } = result.value;
@@ -34,7 +34,7 @@ export async function readBuilders(hub: Hub) {
   return { enabled: macTestBuilders.enabled, machines };
 }
 
-export async function changeBuilders(hub: Hub, enabled: boolean, deviceId: string | null) {
+export async function changeBuilders(hub: Pick<Hub, 'request'>, enabled: boolean, deviceId: string | null) {
   const result = await hub.request(change, { enabled, deviceId });
   return result.ok && result.value.setMacTestBuilders;
 }
