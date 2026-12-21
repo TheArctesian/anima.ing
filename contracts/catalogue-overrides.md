@@ -3,15 +3,21 @@
 | Item | Value |
 | --- | --- |
 | Contract | K1 and K10 under CON-001 |
-| Version | 1 |
-| Date | 2026-12-11 |
-| Ruling | [R-856](../docs/rulings.md#r-new-h75overridecontract--catalogue-port-and-environment-overrides) |
+| Version | 1.1 |
+| Date | 2026-12-20 |
+| Ruling | R-NEW-gpurevision (H305), [R-856](../docs/rulings.md#r-new-h75overridecontract--catalogue-port-and-environment-overrides) |
 | Status | Approved for disposable implementation. Each shipped recipe and machine profile needs independent evidence and review before enablement. |
 
 ## Recipe, plan and receipt
 
 The shipped recipe revision covers its manifest, Compose file and environment
-template. The manifest may declare an existing port's exact service, target,
+template. Version 1.1 appends each GPU form in CUDA then ROCm order. For each
+present form, hash its file name (`compose.cuda.yaml` or `compose.rocm.yaml`)
+and its full text as two more length-prefixed parts in the same digest.
+A recipe without a GPU form keeps its revision. A change to any form requires
+a new review of overrides for this recipe.
+
+The manifest may declare an existing port's exact service, target,
 default published port and permitted range. Version 1 admits an unchanged
 TCP/127.0.0.1 bind and a single published number at each declared field.
 All published ports must fit 1024–65535, exclude Anima's reserved ports and
