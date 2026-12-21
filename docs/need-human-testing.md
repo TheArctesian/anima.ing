@@ -14639,3 +14639,18 @@ What the gates did not cover: a real hub that is older than R-897 or OS5-A7 (for
 3. Run `anima daemon status <device>`. Expected: the status is shown, with no "Unknown field".
 4. In an MCP client, call `anima_device_get` for the device. Expected: the device, with no error.
 5. Write the results, with the versions of the hub and of `anima`, in the record of OS5-A7.
+
+## HT-NEW-autohubs — Automatic hosted hub releases (U15-nightly)
+
+Status: Open. Task U15-nightly of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md), R-790.
+
+The tests do not publish to the nightly bucket or replace production hubs. Use separate stable and
+nightly test hubs on a pool with the qualified updater.
+
+1. After a successful nightly, compare the commit in the final Nightly hub job with the staging commit.
+   Expect the same commit. Check the journal of the pool updater. Expect the nightly canary first and
+   the other nightly hubs after its checks. The stable hubs keep their version.
+2. Open Devices with the nightly client. Expect the device list to load. A failed build or a run that
+   only checks publishing credentials leaves all the hubs on their previous versions.
+3. After the next Sunday promotion, compare the stable hub tag with the commit of each running stable
+   hub. Expect the same commit after the pool reports completion. The nightly hubs keep their version.

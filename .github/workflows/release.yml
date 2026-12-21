@@ -1212,47 +1212,8 @@ jobs:
       release_version: ${{ needs.commit.outputs.version }}
 
 
-  hosted-hub:
-    name: Hosted canary handoff
-    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.hub-image.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
-    needs: [commit, hub-image]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    environment: hosted-hub-dispatch
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ needs.commit.outputs.sha }}
-      - name: Dispatch the hosted canary or print its manual command
-        env:
-          GH_TOKEN: ${{ secrets.CLOUD_RELEASE_TOKEN }}
-          VERSION: ${{ needs.commit.outputs.version }}
-          SHA: ${{ needs.commit.outputs.sha }}
-        run: deploy/bin/dispatch-hosted-hub canary "$VERSION" "$SHA" "$GITHUB_RUN_ID"
-
-  hosted-hub-rollout:
-    name: Hosted fleet handoff
-    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.hosted-hub.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
-    needs: [commit, hosted-hub]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    environment: hosted-hub-production
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ needs.commit.outputs.sha }}
-      - name: Dispatch the hosted fleet or print its manual command
-        env:
-          GH_TOKEN: ${{ secrets.CLOUD_RELEASE_TOKEN }}
-          VERSION: ${{ needs.commit.outputs.version }}
-          SHA: ${{ needs.commit.outputs.sha }}
-        run: deploy/bin/dispatch-hosted-hub rollout "$VERSION" "$SHA" "$GITHUB_RUN_ID"
+  # The pool observes successful main releases and verifies the hub assets itself.
+  # It owns both canary and fleet. A public job cannot attest to private deployment.
 
   # The daemon alone goes to the bucket when its record is signed (task U2; ROL-005, R-897), not
   # after the desktop application: a fault of a desktop build or of a different platform does not
