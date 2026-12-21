@@ -74,6 +74,15 @@ export class Pilot {
     return new Map(rows.map(row => [row.guest, row.host]));
   }
 
+  syncAccount(enabled: boolean, exclusions: Set<string>) {
+    this.db.transaction(() => {
+      const before = this.account();
+      if (enabled !== before.enabled) this.setEnabled(enabled);
+      for (const id of before.excluded) if (!exclusions.has(id)) this.exclude(id, false);
+      for (const id of exclusions) if (!before.excluded.has(id)) this.exclude(id, true);
+    }).immediate();
+  }
+
   setEnabled(enabled: boolean) {
     this.db.transaction(() => {
       this.db.run("DELETE FROM policy");

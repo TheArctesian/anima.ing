@@ -58,6 +58,7 @@ function deliver(session: Session, host: string, folder: string, offer: { path: 
       guest.configuration);
     const path = join(folder, "envelope");
     writeFileSync(path, envelope, { mode: 0o600 });
+    session.refresh();
     const machine = readMachines()?.find(row => row.id === host);
     if (!machine || !available(machine, session.store.account()) || !session.store.registered(guest.id, host))
       throw new Error("Machine no longer eligible");
@@ -70,15 +71,31 @@ function deliver(session: Session, host: string, folder: string, offer: { path: 
   }
 }
 
+function requestGuest(host: string, folder: string) {
+  const ready = join(folder, "ready");
+  try {
+    command(["anima", "--no-input", "files", "get", remote(host, "ready-" + host), ready], undefined, 5000);
+    if (!/^[0-9a-f]{32}$/.test(readFileSync(ready, "utf8"))) return null;
+    command(["anima", "--no-input", "files", "put", ready, remote(host, "request-" + host)], undefined, 5000);
+  } catch { return null; }
+  const until = Date.now() + 55_000;
+  while (Date.now() < until) {
+    Bun.sleepSync(2500);
+    const offer = certificate(host, folder);
+    if (offer) return offer;
+  }
+  return null;
+}
+
 export function enrol(session: Session, avoid = new Set<string>()) {
-  session.check();
+  session.refresh();
   if (!session.store.account().enabled) return null;
   const hosts = readMachines() ?? [];
   for (const host of hosts) {
     if (avoid.has(host.id) || !available(host, session.store.account())) continue;
     const folder = mkdtempSync(join(tmpdir(), "anima-guest-"));
     try {
-      const offer = certificate(host.id, folder);
+      const offer = certificate(host.id, folder) ?? requestGuest(host.id, folder);
       if (offer && session.store.takeOffer(offer.ticket)) return deliver(session, host.id, folder, offer);
     } finally { rmSync(folder, { recursive: true, force: true }); }
   }

@@ -12,15 +12,20 @@ Use a trusted controller independent of the Macs. It needs Bun, OpenSSL, a
 personal Anima login and GitHub access to the private trial repository.
 Run these from the repository root.
 
-1. Open the local account page with `bun deploy/gate-runner/settings/server.ts`.
-   It binds to loopback only. The session belongs to the current Anima login.
-   Enabling the switch includes future eligible Macs. Exclusions survive a
-   switch cycle. Keep the settings window on the controller.
-2. A participating Mac needs the approved Tart base image and Anima file
-   transfer to the same user's home. Run `python3 deploy/gate-runner/live/guest.py`
-   there to offer one temporary VM. A host with no offer receives no job.
-   The guest creates its own key. Only its public certificate goes to the
-   controller. Never copy the controller login to a guest.
+1. In Account settings, choose Manage under Mac test builders. The switch
+   includes newly eligible machines. A device exclusion survives turning
+   the account off and on. The CLI equivalents are `anima job mac-test-builders`
+   and `anima job set-mac-test-builders true`. Exclude a machine with
+   `anima job set-mac-test-builders false --device-id <id>`. These settings
+   require a personal login. Missing hub support leaves Mac placement off.
+2. The Apple silicon daemon needs a signed-in HTTPS connection, local work
+   permission, the trial repository on its local allowlist, Homebrew Tart,
+   system Python 3 and the reviewed anima-gate-base image. A supervised helper
+   advertises a one-time challenge in the device home. The controller returns
+   that challenge over Anima file transfer to request one VM. The VM creates
+   its own key. Only its certificate goes to the controller. An exclusive lock
+   prevents overlapping helpers. On restart the helper checks its exact guest
+   marker before removing interrupted work.
 3. Run `bun deploy/gate-runner/live/run.ts smoke` on the controller. There is
    no host argument. Anima checks capabilities, work policy, freshness and
    account exclusions. It reads the guest offer over Anima, registers one
@@ -48,7 +53,8 @@ late result. A machine that goes completely offline may prevent verification of
 its removal. Fail closed in that case. A human cancellation, exclusion, failed
 test or expired budget must never trigger a fresh run.
 
-This UI controls a per-account database on the controller. It is separate from
-the shipped desktop UI. A controller outage stops supervision. The child has
+The hub stores the personal switch and exclusions. The trial rechecks them
+before admission and during local runs. The original loopback UI is a local
+simulation only and cannot grant live consent. A controller outage stops supervision. The child has
 a hard timeout and the journal prevents a blind redispatch. Review an interrupted
 controller's job and runner records before starting a new request.

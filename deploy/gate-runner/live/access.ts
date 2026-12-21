@@ -1,3 +1,4 @@
+import { syncPolicy } from "./policy.ts";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { homedir } from "node:os";
@@ -56,8 +57,9 @@ export function accountKey() {
   return createHash("sha256").update(JSON.stringify([auth.hub, auth.operator.id, repository])).digest("hex");
 }
 
-export function openAccount() {
-  const key = accountKey();
+export function openAccount(mode: "live" | "preview" = "live") {
+  const login = accountKey();
+  const key = mode === "preview" ? login + "-preview" : login;
   const folder = join(homedir(), ".anima-builder-trial");
   mkdirSync(folder, { mode: 0o700, recursive: true });
   const stat = lstatSync(folder);
@@ -65,14 +67,24 @@ export function openAccount() {
   // Allow GitHub five minutes to cancel, plus verification and new guest startup.
   const store = new Pilot(join(folder, key + ".sqlite"), 480_000);
   const check = () => {
-    if (accountKey() !== key) throw new Error("Anima account changed");
+    if (accountKey() !== login) throw new Error("Anima account changed");
+  };
+  const refresh = () => {
+    check();
+    let response: unknown = null;
+    try {
+      response = JSON.parse(command(["anima", "--no-input", "api", "-"],
+        "query AccountGate { macTestBuilders { enabled excluded } }", 5000).toString()) as unknown;
+    } catch { /* Missing consent always disables local placement. */ }
+    check();
+    syncPolicy(store, response);
   };
   const active = new Set<number>();
   const tasks = new MacTests(store, ids => {
     check();
     return snapshot(new Map([...ids].filter(([id]) => active.has(id))), repository);
   });
-  return { check, store, tasks, folder, key, active };
+  return { check, refresh, store, tasks, folder, key, active };
 }
 
 export type Session = ReturnType<typeof openAccount>;

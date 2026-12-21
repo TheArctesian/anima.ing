@@ -64,7 +64,8 @@ async function monitor(session: Session, gate: Gate, child: Child, binding: Bind
   let admitted = false;
   while (true) {
     await Bun.sleep(2500);
-    session.check();
+    if (binding) session.refresh();
+    else session.check();
     const status = inspect(child);
     const action = session.tasks.check(gate, true).action;
     if (action === "cancelled" || action === "failed") throw new Error("Parent closed");

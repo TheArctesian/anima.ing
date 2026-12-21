@@ -1,3 +1,4 @@
+import { syncPolicy } from "../gate-runner/live/policy.ts";
 import { afterEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,7 +15,7 @@ function account() {
   const store = new Pilot(":memory:");
   stores.push(store);
   return { store, active: new Set<number>(), tasks: new MacTests(store), key: "account", folder: "",
-    check: () => { if (stores.length === 0) throw new Error("No session"); } };
+    refresh: () => undefined, check: () => { if (stores.length === 0) throw new Error("No session"); } };
 }
 const mac = { id: "mac", name: "Test Mac", status: "UP", metricsStale: false, maintenance: false,
   work: { onAtMachine: true, onInHub: true, excluded: false, heldOffUntil: null } };
@@ -95,4 +96,19 @@ test("a handoff removes only the injected disconnect and preserves a failing tes
   expect(scenarioForAttempt("interrupt", 1)).toBe("smoke");
   expect(scenarioForAttempt("failure", 1)).toBe("failure");
   expect(scenarioForAttempt("smoke", 2)).toBe("smoke");
+});
+
+test("the hub replaces stale local settings and missing consent fails closed", () => {
+  const { store } = account();
+  const host = "12345678-0000-0000-0000-123456789abc";
+  const apply = (excluded: string[]) => syncPolicy(store, { data: { macTestBuilders: { enabled: true, excluded } } });
+  apply([host]);
+  expect(store.account().excluded.has(host)).toBeTrue();
+  apply([]);
+  expect(store.account().excluded.size).toBe(0);
+  expect(store.account().enabled).toBeTrue();
+  syncPolicy(store, { errors: [{}] });
+  expect(store.account().enabled).toBeFalse();
+  apply(["bad"]);
+  expect(store.account().enabled).toBeFalse();
 });

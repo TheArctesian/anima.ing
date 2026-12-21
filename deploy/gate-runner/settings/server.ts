@@ -59,7 +59,7 @@ export function serve(session: Session, machines = readMachines) {
 }
 
 if (import.meta.main) {
-  const session = openAccount();
+  const session = openAccount("preview");
   const ui = serve(session);
   Bun.spawnSync(["open", ui.url]);
   console.log("Builder settings open locally. Stop this process to close access.");
