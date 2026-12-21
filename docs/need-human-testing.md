@@ -687,6 +687,14 @@ For hosted Code (TH231), repeat on both phones with a disposable repository and 
 
 ### HT-170-code-handoff: shared Code threads on a phone (TH50, TH51)
 
+For M2-18 and M4-5 run the [two-computer test](plans/mobile-plan.md#needs-you-across-devices)
+on both phones. From the expanded thread heading open SSH and return. Open View RDP or View VNC and
+verify that typing and pointer input do not reach the Mac. Close the tab and verify the same thread and project.
+Repeat with explicit control in a disposable desktop. Drop the link and revoke access before reconnect.
+Verify that the phone cannot send input or open another computer. For MRDP-T7 record the
+[headless Mac checks](research/bundled-macos-rdp/headless.md#hardware-checks-still-open) separately.
+
+
 - State: Open.
 - On an opted-in test computer, disconnect the hub before starting an Anima thread in a permitted folder. Complete one turn, restart the runner and reconnect. Check on the phone and with `anima code hub-thread` that the prompt and reply appear once. Restart again and check that the next live prompt follows without duplicates. Repeat with an excluded folder and with sharing off. Neither test may send content.
 - On iOS and Android, sign in as the operator and open the shared Anima-started desk thread in Code. Check that it shows the computer, project, agent and state. Open it and check that recent prompts and replies display in order.
