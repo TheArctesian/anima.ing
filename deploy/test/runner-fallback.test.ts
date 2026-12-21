@@ -2,26 +2,32 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Pilot, type Gate, type Pool } from "../gate-runner/pilot/store.ts";
+import { Pilot, type Gate } from "../gate-runner/pilot/store.ts";
+
+import type { Inventory } from "../gate-runner/pilot/placement.ts";
 
 const gate: Gate = { run: 1, attempt: 1, source: "a".repeat(40), base: "b".repeat(40),
   event: "push", trusted: true, job: "macos" };
 const guest = { id: 4, status: "online", busy: false,
   labels: ["self-hosted", "macOS", "ARM64", "anima-vm"].map(name => ({ name })) };
-const pool: Pool = { observedAt: 0, mode: "auto", guests: [guest], registered: new Set([4]) };
+const host = { id: "mac", status: "UP", maintenance: false, metricsStale: false,
+  work: { onAtMachine: true, onInHub: true, excluded: false, heldOffUntil: null } };
+const pool: Inventory = { observedAt: 0, hosts: [host], guests: [guest], registrations: new Map([[4, "mac"]]) };
+const proof = { guest: 4, child: "cancelled", parentActive: true, removed: true };
 const local = { id: "local", guest: 4 };
 const hosted = { id: "hosted", guest: null };
 const stores: Pilot[] = [];
 function open(path = ":memory:") {
   const store = new Pilot(path);
+  store.setEnabled(true);
   stores.push(store);
   return store;
 }
 afterEach(() => { for (const store of stores.splice(0)) store.close(); });
 
 test("unknown, stale, unregistered, incompatible and busy pools select GitHub immediately", () => {
-  const cases = [null, { ...pool, mode: undefined }, { ...pool, mode: "off" },
-    { ...pool, registered: new Set<number>() }, { ...pool, observedAt: -15_001 },
+  const cases = [null, { ...pool, hosts: [] }, { ...pool, hosts: [{ ...host, work: null }] },
+    { ...pool, registrations: new Map<number, string>() }, { ...pool, observedAt: -15_001 },
     { ...pool, observedAt: 1 }, { ...pool, guests: [] },
     ...[{ busy: true }, { status: "offline" }, { labels: guest.labels.slice(1) },
       { labels: guest.labels.slice(0, -1) }].map(change => ({ ...pool, guests: [{ ...guest, ...change }] }))];
@@ -40,12 +46,12 @@ test("trust boundaries and immutable source, base, run and attempt", () => {
     expect(() => store.plan({ ...gate, ...change }, pool, 0)).toThrow();
   store.plan(gate, pool, 0);
   expect(() => store.plan({ ...gate, base: gate.source }, pool, 1)).toThrow();
-  expect(store.admit(gate, { ...local, guest: 7 }, 1)).toBeFalse();
-  expect(store.admit(gate, local, 2)).toBeTrue();
+  expect(store.admit(gate, { ...local, guest: 7 }, 1, pool)).toBeFalse();
+  expect(store.admit(gate, local, 2, pool)).toBeTrue();
   for (const change of [{ source: gate.base }, { base: gate.source }, { attempt: 2 }, { run: 3 }])
-    expect(store.finish({ ...gate, ...change }, local.id, "success")).toBeFalse();
-  expect(store.finish(gate, hosted.id, "success")).toBeFalse();
-  expect(store.finish(gate, local.id, "failure")).toBeTrue();
+    expect(store.finish({ ...gate, ...change }, local.id, "success", 3)).toBeFalse();
+  expect(store.finish(gate, hosted.id, "success", 3)).toBeFalse();
+  expect(store.finish(gate, local.id, "failure", 3)).toBeTrue();
   expect(store.expire(gate, 130_000)).toBeFalse();
   expect(store.admit(gate, hosted, 130_001)).toBeFalse();
   expect(store.plan(gate, null, 130_002).phase).toBe("failed");
@@ -55,17 +61,17 @@ test("only confirmed cancellation of the expired guest permits a hosted attempt"
   const store = open();
   store.plan(gate, pool, 0);
   expect(store.expire(gate, 119_999)).toBeFalse();
-  expect(store.admit(gate, local, 120_000)).toBeFalse();
+  expect(store.admit(gate, local, 120_000, { ...pool, observedAt: 120_000 })).toBeFalse();
   expect(store.expire(gate, 120_000)).toBeTrue();
   for (const state of ["accepted", "running", "unknown", "success", "failure"])
-    expect(store.confirmStopped(gate, 4, state, true)).toBeFalse();
-  expect(store.confirmStopped(gate, 7, "cancelled", true)).toBeFalse();
-  expect(store.confirmStopped(gate, 4, "cancelled", false)).toBeFalse();
+    expect(store.confirmStopped(gate, { ...proof, child: state }, 120_001)).toBeFalse();
+  expect(store.confirmStopped(gate, { ...proof, guest: 7 }, 120_001)).toBeFalse();
+  expect(store.confirmStopped(gate, { ...proof, parentActive: false }, 120_001)).toBeFalse();
   expect(store.admit(gate, hosted, 130_000)).toBeFalse();
-  expect(store.confirmStopped(gate, 4, "cancelled", true)).toBeTrue();
-  expect(store.confirmStopped(gate, 4, "cancelled", true)).toBeFalse();
+  expect(store.confirmStopped(gate, proof, 120_001)).toBeTrue();
+  expect(store.confirmStopped(gate, proof, 120_001)).toBeFalse();
   expect(store.admit(gate, hosted, 130_001)).toBeTrue();
-  expect(store.finish(gate, hosted.id, "success")).toBeTrue();
+  expect(store.finish(gate, hosted.id, "success", 130_002)).toBeTrue();
   expect(store.state(gate)?.phase).toBe("passed");
 });
 
@@ -74,6 +80,7 @@ test("a restart preserves reservations and cancellation", () => {
   try {
     const path = join(folder, "pilot.sqlite");
     const first = new Pilot(path);
+    first.setEnabled(true);
     first.plan(gate, pool, 0);
     first.close();
     const second = new Pilot(path);
@@ -82,7 +89,7 @@ test("a restart preserves reservations and cancellation", () => {
       expect(second.plan({ ...gate, run: 2 }, pool, 50).phase).toBe("hosted");
       second.expire(gate, 120_000);
       second.stop(gate, "cancelled");
-      expect(second.confirmStopped(gate, 4, "cancelled", true)).toBeFalse();
+      expect(second.confirmStopped(gate, proof, 120_001)).toBeFalse();
       expect(second.admit(gate, hosted, 120_002)).toBeFalse();
     } finally { second.close(); }
   } finally { rmSync(folder, { recursive: true, force: true }); }
@@ -98,13 +105,14 @@ test("all 5040 orders of timeout, cancellation, two deliveries per worker and st
     }
     const key = { ...gate, run: ++count };
     const id = count + 10;
-    store.plan(key, { ...pool, registered: new Set([id]), guests: [{ ...guest, id }] }, 0);
+    const inventory = { ...pool, registrations: new Map([[id, "mac"]]), guests: [{ ...guest, id }] };
+    store.plan(key, inventory, 0);
     const starts: string[] = [];
     for (const step of order) {
       if (step === "T") store.expire(key, 120_000);
-      else if (step === "C") store.confirmStopped(key, id, "cancelled", true);
+      else if (step === "C") store.confirmStopped(key, { ...proof, guest: id }, 120_001);
       else if (step === "X") store.stop(key, "cancelled");
-      else if (store.admit(key, { id: order + step, guest: "AB".includes(step) ? id : null }, 119_999))
+      else if (store.admit(key, { id: order + step, guest: "AB".includes(step) ? id : null }, 119_999, { ...inventory, observedAt: 119_999 }))
         starts.push(step);
     }
     expect(starts.length, order).toBeLessThanOrEqual(1);

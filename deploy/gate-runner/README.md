@@ -136,41 +136,67 @@ Keep sensitive networks isolated from the build network.
    for stale GitHub registrations and remove only that builder's files.
    Preserve any pre-existing linger policy.
 
-## Offline Mac gate pilot (B8fallback)
+## Anima placement pilot for Mac tests (B8fallback, B8placement)
 
-Run `bun test deploy/test/runner-fallback.test.ts` from the repository root.
-The pilot uses temporary SQLite databases. It does not register a runner, change a
-repository variable or contact GitHub. The switches above retain their current meaning.
+Run these commands from the repository root.
 
-The trial controller owns one durable database per repository. It belongs on a
-machine independent of the Macs. Only the controller can write it. A request
-identifies the parent run and attempt, Mac gate, source commit and comparison
-commit. A redelivery reads the same decision. A changed commit requires a new
-attempt. Use the controller clock in milliseconds.
+```sh
+bun test deploy/test/runner-fallback.test.ts deploy/test/runner-placement.test.ts
+bun deploy/gate-runner/pilot/preview.ts
+```
 
-1. Validate the trusted parent workflow, event and pinned commits. Reject fork
-   and pull request jobs. Only the Mac test job is eligible. Never give a worker
-   an inventory token or let branch code supply trust, timestamps or results.
-2. In automatic mode, reserve one registered disposable guest with all four
-   labels, online and idle in a snapshot at most 15 seconds old. Pass null on
-   missing, malformed or incomplete inventory. Otherwise select GitHub directly.
-   Each guest ID is single use. Target that guest specifically in an isolated
-   child run. The shared pool labels alone cannot guarantee this.
-3. Require admission before checkout or execution on either backend. Bind each
-   unique worker identity to its authenticated child attempt. Only one database
-   update can win. Deny work if the controller is unreachable.
-4. After 120 seconds without admission, close local admission first. Cancel only
-   the isolated child. Verify terminal cancellation of that exact child and a
-   still-active parent before dispatching on GitHub. An accepted request is
-   insufficient. On ambiguous delivery reconcile the child by identity. On
-   lost evidence, a dead admitted worker or a controller deadline, fail the gate.
-   Never convert a test failure into another attempt. Stop on parent cancellation.
-5. Require verified success from the admitted worker for the exact parent
-   attempt. Keep the existing required gate and every sibling check. Preserve
-   the disposable VM, signing and publication boundaries of R-805.
+The tests use synthetic clocks and disposable databases. The preview reads the
+current Anima hub and the GitHub runner list with the signed-in operator's CLI.
+It prints counts and a decision only. It uses a temporary account with no
+trusted bindings, so the expected destination is GitHub. It cannot dispatch
+a job or change a setting. The production switches above keep their meaning.
 
-Before a live trial, implement and review the authenticated controller, guest
-targeting, dispatch reconciliation and bounded watchdog. Exercise loss of a Mac
-before and after admission in a disposable repository. Confirm one test execution
-at most and a failed required check on missing proof. Keep signing, publication
-and release jobs outside the trial. No automatic mode is enabled by this code.
+### Who chooses the host
+
+Run the controller independently of the workstations. Use one durable database
+per account for this repository. Keep credentials and database access on the
+controller. Authenticate the parent and pin its run, attempt, Mac gate,
+source and comparison commits. Never trust a branch to specify eligibility,
+runner IDs, timestamps, results or the trusted flag.
+
+- The account starts off. The controller's `setEnabled(true)` includes newly
+  discovered and existing eligible hosts. `exclude(deviceId, true)` always wins
+  and survives switching off and on. Disabling a host invalidates any pending
+  or running local attempt on it. The executor must stop that child.
+- Read the hub's Apple silicon build capability and device work settings.
+  Require fresh metrics, active work on both sides and no hold, exclusion or
+  maintenance. Treat missing, partial or stale inventory as no local capacity.
+- Record each disposable guest's ID and authenticated Anima host ID together
+  at registration with `registered`. Never derive identity from names or labels.
+  Match an online idle guest against the fresh inventory. Each guest ID can be
+  used once. A workflow requests the Mac gate without naming any machine.
+- Reserve atomically and require admission before checkout. Pass a fresh
+  authenticated child identity to each attempt. Recheck policy at admission.
+  Keep the required parent check and every sibling gate intact.
+
+### Loss and recovery
+
+Use controller time in milliseconds. Poll `check` even after restart.
+A 120-second admission timeout closes local admission before cancellation.
+Cancel only the isolated child. Require its terminal cancellation and verified
+removal before moving to GitHub. An accepted cancellation request is insufficient.
+
+Send heartbeats more often than the 90-second lease. A silent worker loses
+ownership at expiry. Reject its late heartbeat and result even before a poll.
+The runner job stays single use under K10 Section 7. Only its parent test request
+can start another isolated child. Verify termination of the old child and removal
+of the registration, then call `stopped` while the parent is still active.
+Restart from the same two commits on a different eligible host or GitHub.
+Never resume a partial workspace. The third lost lease, loss of a hosted
+worker, a failed test or missing cancellation proof after 120 seconds fails
+the gate. Parent cancellation is final. Never replay signing or publication.
+
+### Before activation
+
+The pilot implements controller decisions and a read-only inventory adapter.
+It has no live dispatch or account settings UI. Bind it to authenticated hub
+events, the one-job registration controller and uniquely targeted isolated
+children. Reconcile duplicate dispatch receipts and implement the watchdog
+poll loop outside the workers. Verify cancellation, guest removal, stale
+results and the parent check in a disposable repository before activation.
+Do not grant release credentials or allow fork jobs (R-805).
