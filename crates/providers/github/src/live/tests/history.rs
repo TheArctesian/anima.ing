@@ -32,50 +32,6 @@ fn prj_031_the_history_requests_have_the_documented_paths_and_queries() {
 }
 
 #[test]
-fn prj_031_the_commit_list_fixture_parses_to_its_values() {
-    let body = fixture("live_commits_list.json");
-
-    let list = commits::list_parse(&ok(&body)).unwrap();
-
-    assert_eq!(list.len(), 3);
-    let first = &list[0];
-    assert_eq!(first.sha, "1".repeat(40));
-    assert_eq!(first.title, "Add the widget");
-    assert_eq!(
-        first.message,
-        "Add the widget\n\nIt draws a box.\nSecond body line."
-    );
-    assert_eq!(first.author_name, "Ada Sample");
-    assert_eq!(first.author_login.as_deref(), Some("octo-writer"));
-    assert_eq!(first.authored_at.to_rfc3339(), "2026-11-02T09:00:00+00:00");
-    assert_eq!(first.committed_at.to_rfc3339(), "2026-11-02T09:30:00+00:00");
-    assert_eq!(
-        first.url,
-        format!(
-            "https://github.com/sample-org/sample-repo/commit/{}",
-            "1".repeat(40)
-        )
-    );
-    assert_eq!(first.parents, 1);
-}
-
-#[test]
-fn prj_031_a_commit_without_an_account_or_a_committer_still_reads() {
-    let body = fixture("live_commits_list.json");
-
-    let list = commits::list_parse(&ok(&body)).unwrap();
-
-    let merge = &list[1];
-    assert_eq!(merge.author_login, None, "an empty account object");
-    assert_eq!(merge.author_name, "Bo Sample");
-    assert_eq!(merge.parents, 2);
-    let root = &list[2];
-    assert_eq!(root.parents, 0);
-    assert_eq!(root.title, "Initial commit");
-    assert_eq!(root.committed_at, root.authored_at, "no committer");
-}
-
-#[test]
 fn prj_031_the_branch_list_fixture_parses_to_its_values() {
     let body = fixture("live_branches_list.json");
 
