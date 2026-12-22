@@ -173,11 +173,12 @@ func TestTheDeviceProgramGivesALocalPortThatReachesTheHub(t *testing.T) {
 	deadline := time.Now().Add(30 * time.Second)
 	for {
 		text, _ := runningHub{state: state}.ctl(t, "status")
-		if strings.Contains(text, `"path":"direct"`) {
+		// The request came from this user: the link refused no connection (TRL-037).
+		if strings.Contains(text, `"path":"direct"`) && strings.Contains(text, `"otherUserRefusals":0`) {
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("device status = %s, want a direct path on one machine", text)
+			t.Fatalf("device status = %s, want a direct path on one machine and no refusal", text)
 		}
 		time.Sleep(200 * time.Millisecond)
 	}

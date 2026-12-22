@@ -128,7 +128,8 @@ fn gpu_entry(gpu: &str) -> String {
         "service": "notes",
         "image": "{CUDA_IMAGE}",
         "tag": "1.2.3-cuda",
-        "resolved": "2026-11-20"
+        "resolved": "2026-11-20",
+        "platforms": ["linux/amd64"]
       }}
     ],"#
     );

@@ -134,8 +134,11 @@ fn show_definition() -> Definition {
              environmentVariables (names only), needs (memoryMib, diskGib, gpu NONE, OPTIONAL or \
              REQUIRED, gpuMemoryMib; null when nobody read them), paidHosting (license, \
              allowed, note, read; null when nobody read the licence, which counts as not \
-             allowed on Anima Cloud) and gpuForms (cuda, rocm: the GPU forms of the recipe, \
-             which need the machine setting Graphics processors; empty for none).",
+             allowed on Anima Cloud), gpuForms (cuda, rocm: the GPU forms of the recipe, \
+             which need the machine setting Graphics processors; empty for none) and signIn \
+             (kind SHOWN_ONCE, FIXED_PASSWORD, CONTAINER_LOG, FIRST_VISIT or NONE, variable, \
+             service, note: how a person first signs in; never a value; null for a generated \
+             entry that nobody read).",
         ),
         (
             "composeFile",

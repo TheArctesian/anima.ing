@@ -103,6 +103,7 @@ async fn issue(
         return Err(Error::Refused("MALFORMED"));
     }
     let (mut tx, at) = holder.locked(state).await?;
+    let publish = graphics.map(|claims| claims.pending(holder.device, &base, state.clock.now()));
     let (host_marks, follow) = negotiation.confirm(&mut tx, holder.device).await?;
     let enabled = offer.enabled();
     if !restrict_source_image(&mut base, private_output) {
@@ -147,8 +148,8 @@ async fn issue(
     let answer = review(&mut tx, &holder, (&base, &offer), answer).await?;
     tx.commit().await?;
     // Only a committed claim sets the setting that the catalogue reads (K10 Section 4).
-    if let Some(claims) = graphics {
-        claims.record(holder.device, &base, state.clock.now());
+    if let Some(publish) = publish {
+        publish();
     }
     Ok(answer)
 }

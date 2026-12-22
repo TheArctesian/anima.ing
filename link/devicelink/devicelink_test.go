@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -17,6 +18,7 @@ import (
 	"github.com/TheArctesian/anima/link/devices"
 	"github.com/TheArctesian/anima/link/hublink"
 	"github.com/TheArctesian/anima/link/identity"
+	"github.com/TheArctesian/anima/link/localuser"
 	"github.com/TheArctesian/anima/link/statedir"
 	"github.com/TheArctesian/anima/link/tunnel"
 	"github.com/TheArctesian/anima/link/tunnel/testbed"
@@ -127,6 +129,34 @@ func TestTheLocalPortReachesTheHub(t *testing.T) {
 			t.Fatalf("path = %+v, want direct on one machine", device.Path())
 		}
 		time.Sleep(100 * time.Millisecond)
+	}
+}
+
+func TestTRL037TheLocalPortClosesAConnectionOfAnotherUserBeforeItReachesTheHub(t *testing.T) {
+	s := newSite(t)
+	s.startHub(t)
+	start := func(check func(net.Conn) error) *devicelink.Link {
+		link, err := devicelink.Start(devicelink.Config{Identity: s.device, Listen: "127.0.0.1:0", Keepalive: time.Second, SameUser: check})
+		if err != nil {
+			t.Fatalf("devicelink.Start: %v", err)
+		}
+		t.Cleanup(func() { link.Close() })
+		return link
+	}
+	own := start(localuser.Check)
+	getUntil(t, own, 30*time.Second)
+	if refused := own.OtherUserRefusals(); refused != 0 {
+		t.Errorf("a connection of this user: %d refusals, want 0", refused)
+	}
+	own.Close()
+
+	other := start(func(net.Conn) error { return localuser.ErrNotThisUser })
+	begun := time.Now()
+	if got, err := get(other, 10*time.Second); err == nil {
+		t.Fatalf("a connection of another user got %q from the hub", got)
+	}
+	if took := time.Since(begun); took > 2*time.Second || other.OtherUserRefusals() != 1 {
+		t.Errorf("the refusal took %v and the link counts %d refusals, want at once and 1", took, other.OtherUserRefusals())
 	}
 }
 

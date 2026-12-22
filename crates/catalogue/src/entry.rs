@@ -1,9 +1,13 @@
 //! The entry file of a recipe (`entry.json`): Arcane's template registry fields at the top level (HOST-025), Anima's below `anima` (HOST-047).
 
 mod eligibility;
+mod lifecycle;
 mod needs;
+mod sign_in;
 
+pub use lifecycle::{Deprecated, VersionNote};
 pub use needs::{Gpu, Needs, PaidHosting};
+pub use sign_in::SignIn;
 
 use std::collections::BTreeMap;
 
@@ -29,6 +33,10 @@ pub struct Entry {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Anima {
+    /// The revision of the recipe, from 1: it grows with each change of the recipe, so that a
+    /// change of the recipe alone is an update (HOST-065). Absent reads as 0, which is refused.
+    #[serde(default)]
+    pub revision: u32,
     /// What the entry installs: an application, or a database server (R-216).
     #[serde(default)]
     pub kind: Kind,
@@ -75,6 +83,20 @@ pub struct Anima {
     /// their values one time after the install (OD-HOST-127, task H288); each is in `generated`.
     #[serde(default)]
     pub shown_once: BTreeMap<String, String>,
+    /// The variables of the example environment file that hold the address at which people open
+    /// the application, each with its form (HOST-063, task H312).
+    #[serde(default)]
+    pub addresses: BTreeMap<String, AddressForm>,
+    /// How a person first signs in (HOST-072, task H324). Each entry that a person wrote has
+    /// it; a generated entry has it when the form knows it or a person wrote it.
+    pub sign_in: Option<SignIn>,
+    /// The service whose image tag gives `version`; absent: the service of `test` (HOST-073).
+    pub main: Option<String>,
+    /// The notes of each pinned version, newest first (HOST-057, task H316).
+    #[serde(default)]
+    pub version_notes: Vec<VersionNote>,
+    /// Set when the entry is not installed again (HOST-065, task H316).
+    pub deprecated: Option<Deprecated>,
     /// What the application needs of a machine; absent when nobody read it (HOST-058).
     pub needs: Option<Needs>,
     /// Whether the licence of the upstream project allows paid hosting; absent when nobody
@@ -179,6 +201,20 @@ pub struct Pinned {
     pub tag: String,
     /// The day the tag was read, `YYYY-MM-DD`.
     pub resolved: String,
+    /// The processor types of the digest, as the registry gives them for it: `os/architecture`
+    /// or `os/architecture/variant`, for example `linux/arm/v7` (HOST-064, task H314).
+    #[serde(default)]
+    pub platforms: Vec<String>,
+}
+
+/// The form of the value of a variable that holds the address of the application (HOST-063).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AddressForm {
+    /// `scheme://host:port`, with no path.
+    Origin,
+    /// `scheme://host:port/`: the origin and a final slash.
+    OriginSlash,
 }
 
 /// A need of a recipe that the default rules of a Compose file do not permit.
@@ -297,6 +333,9 @@ pub enum Copy {
     Sqlite,
     /// A PostgreSQL server: a copy needs `pg_dump` or a copy of the stopped server.
     Postgresql,
+    /// A database of its own kind (a search, vector, document or column store, or a message log):
+    /// a copy is good only while its service is stopped.
+    Stopped,
     /// A cache that the application makes again: no copy is needed.
     Cache,
 }

@@ -1,7 +1,7 @@
 {
   "id": "code-server",
   "name": "code-server",
-  "description": "code-server is VS Code running on a remote server, accessible through the browser.",
+  "description": "The VS Code editor in your browser, with its terminal and extensions, running on this machine. Anyone who signs in can run commands in its container.",
   "version": "4.145.2-ls377",
   "author": "LinuxServer.io",
   "tags": [
@@ -11,8 +11,9 @@
   "compose_url": "compose.yaml",
   "env_url": "environment.example",
   "documentation_url": "https://github.com/linuxserver/docker-code-server",
-  "icon_url": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/code-server-banner.png",
+  "icon_url": null,
   "anima": {
+    "revision": 1,
     "class": "shell",
     "origin": {
       "from": "linuxserver",
@@ -26,7 +27,11 @@
         "service": "code-server",
         "image": "lscr.io/linuxserver/code-server@sha256:20ffca4512fcfc85dcd5612fb769233c1553192392d2ec417f0859135805f40c",
         "tag": "4.145.2-ls377",
-        "resolved": "2026-11-21"
+        "resolved": "2026-11-21",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ]
       }
     ],
     "marks": [],
@@ -51,6 +56,11 @@
     ],
     "shown_once": {
       "PASSWORD": "Password to sign in"
+    },
+    "sign_in": {
+      "kind": "shown-once",
+      "variable": "PASSWORD",
+      "note": "Sign in with this password."
     },
     "test": {
       "service": "code-server",

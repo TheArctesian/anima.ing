@@ -529,8 +529,8 @@ Added 2026-11-08.
 Added 2026-12-18. The review of TRL-T8 found these items and did not build them. Each names the place in TailRemote
 (`github.com/LewisOrton/tailremote`, AGPL-3.0: ideas only).
 
-- [ ] The client could say why the VPN of the operator does not work: Tailscale is starting (wait 2 s and try once
-  more), is not running, or runs in userspace mode (`TUN` false), where other programs cannot reach 100.64.0.0/10.
+- [ ] The client could say why the VPN of the operator does not work: Tailscale is starting, or is running but its
+  own node is not yet online (`Self.Online` false; wait 2 s and try once more), is not running, or runs in userspace mode (`TUN` false), where other programs cannot reach 100.64.0.0/10.
   `apps/desktop/src-tauri/src/this_machine/vpn_client.rs` reads the state only to find the address of this computer.
   Hop 1 of RA-056 says only "Start the VPN". TailRemote: `macos/Sources/TailRemote/TSAccess.swift`.
 - [ ] An SFTP transfer could slow down while a display session to the same device is slow: start at 2 MiB/s, halve
@@ -551,8 +551,9 @@ Added 2026-12-18. The review of TRL-T8 found these items and did not build them.
 - [ ] The round trip from the hub to a device of the link: Tailcat gives no latency, so it needs a request of the
   link (for example `latency <id>` on the dial socket) and a probe. Then the device row of LNK-019 and
   `deviceRoundTripMs` of RA-067, which is always null now, can show it.
-- [ ] TRL-003 wakes the display on macOS and Linux only. On Windows the link runs as a service in session 0, which
-  cannot wake the display; it needs a helper in the session of the person.
+- [x] TRL-003 wakes the display on macOS and Linux only. The cause that this line gave was wrong: on Windows the link
+  runs in the session of the person (a task at sign-in, HMD-058), not in session 0. Closed by TRL-040 (TRL-T11,
+  2026-12-20): the link holds `SetThreadExecutionState` itself while a display stream is open.
 - [ ] The opening stages of TRL-006 could say how the wake went: K1 gives `SessionTicket.wake` (the route and the
   sender) and `wakeNotSent` (TRL-004), and today only the device page shows the route.
 - [ ] The phone bar of a remote desktop has no Quality button (RA-067); the two notices show there.
@@ -566,6 +567,44 @@ Added 2026-12-18. The review of TRL-T8 found these items and did not build them.
   job that does not depend on the network: keep the images in a registry of Anima, pinned by digest.
 - [ ] The lab of RA-076 proves only the refusal of NLA (xrdp 0.9.21 has none), and it has no slow link between the
   hub and the gateway, and no loss of packets.
+
+### Connection lessons from TailRemote, the third read (connectivity-lessons-plan.md, TRL-T11)
+
+Added 2026-12-20. TRL-T11 read the 371 other commits of TailRemote and did not build these items.
+
+- [ ] The bundled RDP host of macOS captures at most 10 frames each second, with the shortest interval of
+  ScreenCaptureKit set to exactly one frame and a queue of 3 (`crates/anima-rdp-host/mac_capture.m`). No plan gives a
+  reason for 10. Measure the frames that it sends while a video plays on a Mac; if the cap goes up, set the interval a
+  little under the period of a frame. TailRemote: `6e70fa0` (85 % of the period and a queue of 6, with no reason given).
+- [ ] On a local hub on Windows (WIN2), the gateway paces its frames with a timer of 33 ms, and Windows ends a wait at
+  a tick of 15.6 ms by default, so a gap can be 33 to 49 ms. Measure the gaps on Windows first; if they fall on steps
+  of 15.6 ms, ask for a timer of 1 ms while a session runs (`crates/anima-windows`). TailRemote: `6e82321`.
+- [ ] TRL-031 marks the device as the owner of the clipboard only after a copy shortcut. A copy from a menu of the
+  device is not seen. The gateway could report a copy on the device that is not text (the RDP format list with no
+  text), which needs a message of K4 and its ruling (CON-001). TailRemote: `244db38`.
+- [ ] When the bundled RDP host of macOS gets a clipboard (MRDP-005 leaves it out), it must not send content that a
+  password manager marks as secret (`org.nspasteboard.ConcealedType` and `org.nspasteboard.TransientType`).
+  TailRemote: `6c41c38`.
+- [ ] Before Anima adds a privileged helper (a link in session 0 of Windows, or a root helper for the login window of
+  macOS), it needs the list of TailRemote: install only a binary whose folders only SYSTEM, the Administrators or
+  TrustedInstaller can write; open a named pipe as a client with `SECURITY_SQOS_PRESENT | SECURITY_ANONYMOUS`; give
+  paths to an uninstaller in the environment, not on its command line; accept only the signed client of the user at
+  the console, and drop it when that user changes. TailRemote: `7e1ce50`, `3abff71`, `9e64127`, `43839d5`.
+- [ ] TRL-037 checks the user of a local connection on Linux and Windows only. On macOS only `lsof` gives the owner of
+  a socket, and it is not known whether it shows the client end of the network process of WebKit, which makes the
+  connections of the desktop application; a wrong answer would cut the application off. Android lets no application
+  read `/proc/net`. Measure `lsof` on a Mac first (HT entry of TRL-037, step 7). TailRemote: `36641f5`.
+- [ ] TRL-038 checks the user of a connection to the loopback port of a link session on Linux only. The hub forbids
+  unsafe code, so on Windows it needs a public function in `crates/anima-windows` (the TCP table with the owning
+  process, `GetExtendedTcpTable`, and the user of that process), and on macOS a safe way to read the owner of a
+  socket (`lsof` for each connection, or a crate that may use unsafe code). TailRemote: `36641f5`, `0867034`.
+- [ ] TRL-030 releases a mouse button that is down when the pane loses the focus. A change to "view only" while a
+  button is down does not release it. TailRemote: `1d81371`.
+- [ ] The desktop shell lists the addresses of this computer for TRL-033 on macOS and Linux only. On Windows it needs
+  `GetAdaptersAddresses` of IP Helper; until then the check there finds this computer only by its link address, its
+  VPN address and, on a local hub, loopback. TailRemote: `8dac2b7`.
+- [ ] The daemon of Windows sends no interfaces (`contracts/daemon-push.md`), so TRL-004 cannot choose a Windows
+  computer as the sender of a wake packet. When it sends them, it must use the rule of TRL-036. TailRemote: `c787aa9`.
 
 ## 7. Deployment, VPN, network and the agent
 

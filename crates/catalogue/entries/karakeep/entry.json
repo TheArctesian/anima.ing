@@ -10,24 +10,28 @@
   "documentation_url": "https://docs.karakeep.com/installation/docker",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "web",
         "image": "ghcr.io/karakeep-app/karakeep@sha256:b6edd18580d4db13093fcddc6cd1fafc9787524a265c4060352f34c91ca8c9d2",
         "tag": "0.36.0",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "chrome",
         "image": "ghcr.io/karakeep-app/karakeep-chrome@sha256:c3c6c4c0ec25cc0a843bbf3bc92f51f6c4ba0bbf2bbcbef97854fc83cf88196d",
         "tag": "158.0.8127.88-r2",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "meilisearch",
         "image": "getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c",
         "tag": "v1.55.0",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       }
     ],
     "marks": [],
@@ -37,6 +41,8 @@
     ],
     "generated": ["NEXTAUTH_SECRET", "MEILI_MASTER_KEY"],
     "paid_hosting": {"license": "AGPL-3.0", "allowed": true, "note": "A changed program offers its source to its users (section 13 of the licence).", "read": "2026-12-19"},
+    "addresses": { "NEXTAUTH_URL": "origin" },
+    "sign_in": { "kind": "first-visit", "note": "The first account that signs up is the administrator." },
     "test": {
       "service": "web",
       "port": 3000,

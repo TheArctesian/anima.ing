@@ -12,7 +12,7 @@
   import CloudPlaces from './cloud/CloudPlaces.svelte';
   import { readsCloudPlaces } from '$lib/desktop/cloud/apps';
   import type { CatalogueMachine, Fit } from './runs';
-  import { TIER_LABELS, UNREVIEWED_NOTE, entryMark, unreviewed } from './entry';
+  import { TIER_LABELS, UNREVIEWED_NOTE, entryMark, signInLine, unreviewed } from './entry';
   import type { Installs } from './install/installs.svelte';
   import ShownOnce from './install/ShownOnce.svelte';
 
@@ -23,6 +23,7 @@
    * entry needs beyond an application that Anima tested. Task H56 (HSE-023): one row for each machine says whether the
    * entry can run there and why not. Task H196 (HOST-061): in the desktop app, an entry that no machine can run shows its
    * cloud places. Task H288: the values that the hub shows one time after the install, beside the address of the application.
+   * Task H324 (HOST-072): one line says how a person first signs in.
    */
   const { entry, workspace = false, full = false, review, machineFits = [], machines = [], fixedPlanTarget = null, loadPlan, loadOverrides, installOn = null, installs = null, onclose }: {
     entry: CatalogueEntry;
@@ -52,6 +53,7 @@
   const inCloud = $derived(fixedPlanTarget === null && readsCloudPlaces() && !machineFits.some((fit) => fit.word === 'Can run' || fit.word === 'Reading'));
   const installTarget = $derived(fixedPlanTarget ?? (review.choice === '' ? installOn : machines.find((machine) => machine.id === review.choice) ?? null));
   const progress = $derived(installs?.of(entry.id) ?? null);
+  const signIn = $derived(signInLine(entry));
   const shown = $derived(installs?.shownOf(entry.id) ?? null);
   const off = $derived(entry.install.refusal !== null || installTarget === null || installs === null
     || progress?.running === true || progress?.canRetryRead === true);
@@ -81,6 +83,7 @@
     {#if !workspace}<FormButton size="sm" tone="ghost" icon="carbon:close" label="Close the description" onclick={onclose} />{/if}
   </header>
   <p class="description">{entry.description}</p>
+  {#if signIn !== null}<p class="reason"><Icon name="carbon:password" size="sm" />{signIn}</p>{/if}
   {#if unreviewed(entry)}
     <p class="reason" role="note"><Icon name="carbon:warning-alt" size="sm" />{UNREVIEWED_NOTE}</p>
   {/if}
