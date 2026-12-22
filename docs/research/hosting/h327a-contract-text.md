@@ -5,7 +5,7 @@
 | Document | The list of the contract text that step H327 a of [hosting-storage-places.md](../../proposals/hosting-storage-places.md) (HOST-074) writes, and of each place where it differs from the design. It adds no requirement (PLN-010). |
 | Version | 2 (version 1: the text as written; version 2: the answers to its review) |
 | Date | 2026-12-20 |
-| Status | Text written and changed after the read of a separate reviewer ([h327a-contract-review.md](h327a-contract-review.md), verdict: ready for the ruling after the listed changes). It is proposed by R-NEW-runtipidesigns (H327 a), not accepted. Next: the ruling (CON-001). Nothing is built. |
+| Status | Accepted by R-NEW-placestext (operator, 2026-12-22, CON-001), after three reads of a separate reviewer ([h327a-contract-review.md](h327a-contract-review.md), final verdict: ready for the ruling). Nothing is built. |
 | Written at | Branch `hosted/runtipi-storage-contract`, from `origin/dev` at `5bfc82d17` |
 | Decisions | OD-HOST-129 C, OD-HOST-130 B, OD-HOST-131 A, OD-HOST-132 B and OD-HOST-133 B of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md), as R-NEW-runtipidesigns decides them (branch `hosted/runtipi-decisions`) |
 | Language | ASD-STE100 Simplified Technical English (STE) |

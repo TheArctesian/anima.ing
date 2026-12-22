@@ -1,6 +1,6 @@
 # K10 — Work route: claim, report, log, stop and a secret for one job
 
-Storage places, the next version: **proposed by R-NEW-runtipidesigns (H327 a)**, not accepted. It is the text of step H327 a of [hosting-storage-places.md](../docs/proposals/hosting-storage-places.md) (HOST-074, its Section 10), with OD-HOST-129 to OD-HOST-133 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md) as R-NEW-runtipidesigns decides them. It adds storage places and the media place for the volumes of applications, in Sections 4, 5, 6.4.2, 6.4.4, 6.4.5, 6.4.6, 6.4.8, 6.4.9, 6.4.15 and 7; each part has the mark "proposed by R-NEW-runtipidesigns (H327 a)". A reviewer separate from its writer reads it, and then the operator rules on it (CON-001). Nothing of it is built. It changes no actor of Section 6.4.12, no rule of Section 6.4.3 and no rule of Section 8. A file from the hub still names no path, no `driver`, no `driver_opts` and no `subpath`. [h327a-contract-text.md](../docs/research/hosting/h327a-contract-text.md) lists each change and each difference from the design. The number of the version is given at the ruling.
+Storage places amendment: **accepted**, R-NEW-placestext (operator, 2026-12-22, CON-001). It is the text of step H327 a of [hosting-storage-places.md](../docs/proposals/hosting-storage-places.md) (HOST-074, its Section 10), with OD-HOST-129 to OD-HOST-133 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md) as R-NEW-runtipidesigns decides them. It adds storage places and the media place for the volumes of applications, in Sections 4, 5, 6.4.2, 6.4.4, 6.4.5, 6.4.6, 6.4.8, 6.4.9, 6.4.15 and 7; each part has the mark "accepted by R-NEW-placestext (H327 a)". A reviewer separate from its writer read it before the ruling ([h327a-contract-review.md](../docs/research/hosting/h327a-contract-review.md)). Nothing of it is built. It changes no actor of Section 6.4.12, no rule of Section 6.4.3 and no rule of Section 8. A file from the hub still names no path, no `driver`, no `driver_opts` and no `subpath`. [h327a-contract-text.md](../docs/research/hosting/h327a-contract-text.md) lists each change and each difference from the design. It is an amendment, as the Sessions amendment, and takes no number of a version.
 
 TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
@@ -264,7 +264,7 @@ The daemon asks for work each 10 seconds while its switch is on and it has a fre
   refuses a file that uses `gpus` or `devices` while its own setting is off (`not_at_machine`,
   Section 6.4.4). Fail closed: `off` gives `compose.yaml`, which is always permitted.
 
-**Storage places (the next version, proposed by R-NEW-runtipidesigns (H327 a)).** *Claim.*
+**Storage places (the storage places amendment, accepted by R-NEW-placestext (H327 a)).** *Claim.*
 
 - `Claim` gains the member `storagePlaces`: a list of at most 17 objects, one for each storage place
   and one for the media place of Section 6.4.2:
@@ -339,7 +339,7 @@ application has one machine, and a container identifier has meaning on one machi
 
 More causes of a refusal of a container item, each a fixed code: `busy` (the machine runs an item that changes Docker); `nothing_kept` (`application_back` with no kept version, or a second one); `no_digest` (`pull` false for a service with no digest of an earlier apply); `name_taken` (a project of that name exists with a different folder); `protected` (the item names something of the list "Protected"); `start_not_permitted` (a `start` that Section 6.4.6 does not permit); `no_container` (an identifier that the engine does not have); `copy_not_possible` (version 0.6: the engine gives no size for a volume of the copy of Section 6.4.6). The cause `busy` is final as each refusal of a container item is: when the count of the hub and the state of the machine differ for a moment, the item fails, and neither the hub nor the machine tries it again by itself. The person or the caller asks again, which makes a new item.
 
-(Storage places, the next version, proposed by R-NEW-runtipidesigns (H327 a).) Three more causes of a
+(Storage places, the storage places amendment, accepted by R-NEW-placestext (H327 a).) Three more causes of a
 refusal of a container item, each a fixed code:
 
 - `place_missing`: a storage place or the media place that the item or the records of the application
@@ -521,8 +521,8 @@ authority and requires the settings file and pairing record to be absent.
 | Public ports | None | The ports of applications that may be on the internet through a public route of the hub (OD-HOST-43, R-390). Each entry names one application and one port that its record publishes. An entry says "the internet may reach this port through the hub"; it is not needed for a private route | (version 0.8, R-828)
 | Container terminal (version 0.10) | Off | A person who signed in to the hub can open a shell in a container (HOST-024, Section 6.4.14). The value is Off, "All reached containers", or a list of names of containers and of Compose projects. A container is in the list when its name or its project is named. Only a container that Section 6.4.3 reaches can be in it |
 | Terminal with more rights (version 0.10) | None | Names of containers in which a terminal may open although the check of Section 6.4.14 finds that the container has more rights than a file from the hub may give. The screen of the setting shows, for each name, why the check refuses it |
-| Storage places (the next version, proposed by R-NEW-runtipidesigns (H327 a)) | None | Folders of the machine, each with a name, in which a named volume of an application can be (Section 6.4.5). The administrator sets one with `anima-hosting-settings --storage-place <name> <folder>` and removes one with `--not-storage-place <name>` (with `--data-gone` for a disk that does not come back). The hub gets the names and the bytes only (Section 4) |
-| Media place (the next version, proposed by R-NEW-runtipidesigns (H327 a)) | None | One folder whose folder `data`, with the fixed layout of Section 6.4.5, applications share at `/data`. The administrator sets it with `anima-hosting-settings --media-place <folder> [--media-owner <user>:<group>]` and removes it with `--not-media-place`. No item deletes a folder or a file in it |
+| Storage places (the storage places amendment, accepted by R-NEW-placestext (H327 a)) | None | Folders of the machine, each with a name, in which a named volume of an application can be (Section 6.4.5). The administrator sets one with `anima-hosting-settings --storage-place <name> <folder>` and removes one with `--not-storage-place <name>` (with `--data-gone` for a disk that does not come back). The hub gets the names and the bytes only (Section 4) |
+| Media place (the storage places amendment, accepted by R-NEW-placestext (H327 a)) | None | One folder whose folder `data`, with the fixed layout of Section 6.4.5, applications share at `/data`. The administrator sets it with `anima-hosting-settings --media-place <folder> [--media-owner <user>:<group>]` and removes it with `--not-media-place`. No item deletes a folder or a file in it |
 
 - There is one profile for a file from the hub, `contained` (Section 6.4.4). There is no profile
   `full` (R-228). A file that needs more is started by the owner at the machine and adopted.
@@ -594,7 +594,7 @@ authority and requires the settings file and pairing record to be absent.
 - With a consent for each port, a login token can later add a new public name for a port that has
   the consent and the machine is not asked again; that is the threat of R-384 for each later name.
 
-**Storage places and the media place (the next version, proposed by R-NEW-runtipidesigns (H327 a)).**
+**Storage places and the media place (the storage places amendment, accepted by R-NEW-placestext (H327 a)).**
 
 - The name of a storage place has 1 to 32 characters of `a-z`, `0-9` and `-`, and starts with a
   letter. `default` and `media` are not names of a storage place. A machine has at most 16 storage
@@ -784,7 +784,7 @@ its own code, not with the reader of Compose.
    as arguments. It never gives the environment file to Compose, and the file has a name that
    Compose does not read. Thus the check and the start read one input (SF-017).
 
-(Storage places, the next version, proposed by R-NEW-runtipidesigns (H327 a).) Step 5 also writes
+(Storage places, the storage places amendment, accepted by R-NEW-placestext (H327 a).) Step 5 also writes
 the places that the member `storage` of the item gives (Section 6.4.6):
 
 - For a volume in a storage place, the top-level volume of the final form has `driver: local` and
@@ -889,7 +889,7 @@ the user that it runs as can reach. Each application has one folder, named by it
   unless it makes a new copy in the same apply. `copies/` never holds the data of a version that
   `keep` does not hold.
 
-(Storage places, the next version, proposed by R-NEW-runtipidesigns (H327 a).)
+(Storage places, the storage places amendment, accepted by R-NEW-placestext (H327 a).)
 
 - Each copy is in a folder of its generation (OD-HOST-129 C). `<generation>` is a whole number, 1
   more than the generation that `copies.json` names, or 1. `copies/<generation>/` of the folder of
@@ -983,7 +983,7 @@ the user that it runs as can reach. Each application has one folder, named by it
 - The start removes the containers of the project that the new file no longer names.
 - `keep` is 0 or 1: with 1, the machine keeps the Compose file as it came, the environment file and
   the image digests of the version before this apply.
-- (Storage places, the next version, proposed by R-NEW-runtipidesigns (H327 a).) The item can have
+- (Storage places, the storage places amendment, accepted by R-NEW-placestext (H327 a).) The item can have
   the member `storage`, the place of each volume:
 
   ```json
@@ -1110,14 +1110,14 @@ the user that it runs as can reach. Each application has one folder, named by it
   that is already at the destination (the check of SF-016).
 - A volume whose kind is `cache` in the recipe (Section 13.4 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md)) is not copied. A file
   of the operator has no kinds, so each of its volumes is copied.
-- (Storage places, the next version, proposed by R-NEW-runtipidesigns (H327 a).) A volume whose kind
+- (Storage places, the storage places amendment, accepted by R-NEW-placestext (H327 a).) A volume whose kind
   is `media` (OD-HOST-129 C) is not copied either: it holds large files that an update does not
   change. The scheduled copies of HOST-042 still copy it.
 - The program writes the new copy beside the old one and checks, for each folder, that the count of
   the entries and the bytes of the regular files agree with the source. Only then it replaces, in one
   rename, the old copy, `copies.json` and the kept Compose file, environment file and digests. Until
   then the old copy and the old kept version stay as they were.
-- (Storage places, the next version, proposed by R-NEW-runtipidesigns (H327 a).) This point replaces
+- (Storage places, the storage places amendment, accepted by R-NEW-placestext (H327 a).) This point replaces
   the one rename of the point above, for each application.
   - The program writes the new copy in the folders of a new generation (Section 6.4.5) and checks
     each folder as above.
@@ -1206,7 +1206,7 @@ Brings to its files a Compose project that Anima did not install and that the ow
   Section 15.11, the applications program also checks the signature of the key of the operator on
   such an item (R-230, Section 15.9). `volumes` true also deletes `copies/`. With `volumes` false, `copies/`
   stays with the volumes until a later `application_remove` with `volumes` true (version 0.6).
-- (Storage places, the next version, proposed by R-NEW-runtipidesigns (H327 a).) `volumes` true also
+- (Storage places, the storage places amendment, accepted by R-NEW-placestext (H327 a).) `volumes` true also
   deletes, after the removal of the volumes, the folder `<place>/<application>` of each storage place
   that `storage.json` names, with each file in it, and then `storage.json`.
   - Before its first change, before it stops a container, the program checks each storage place that
@@ -1266,7 +1266,7 @@ The item:
   `binds/<name>` again without following a link (SF-016); start the kept version; wait for health. A
   volume that is not in `copies.json` (a `cache` volume, or a volume that the new version added) is
   not changed.
-- (Storage places, the next version, proposed by R-NEW-runtipidesigns (H327 a).) With `data` true,
+- (Storage places, the storage places amendment, accepted by R-NEW-placestext (H327 a).) With `data` true,
   each folder of the copy is the one of the generation that `copies.json` names; for a volume in a
   storage place it is in that place (Section 6.4.5). The program refuses the item with `nothing_kept`
   when the kept files do not have the SHA-256 that `copies.json` names. It does the check of the
@@ -1578,8 +1578,8 @@ types for the disposable implementation approved in
 This amendment supplies the placement, authenticated claim/report, supported
 machine profile, one-use file custody, audit and refusal rules for those types.
 
-(Storage places, the next version, proposed by R-NEW-runtipidesigns (H327 a).) Version 2 of the
-[Catalogue overrides amendment](catalogue-overrides.md#version-2-volume-places-proposed) adds the
+(Storage places, the storage places amendment, accepted by R-NEW-placestext (H327 a).) Version 2 of the
+[Catalogue overrides amendment](catalogue-overrides.md#version-2-volume-places) adds the
 member `storage` of Section 6.4.6 to the admission payload of `application_admission` and to
 `catalogue_override_apply`. `catalogue_override_apply` is the one item that gives an application its
 first places. The rules of `storage` in Sections 6.4.5, 6.4.6 and 6.4.8 apply to it as to
@@ -1845,7 +1845,7 @@ holds two forms of line and no other; the hub refuses each other line with `MALF
   cuts a line at 400 bytes. The daemon removes each control character and each character that changes the
   direction of text, applies the redaction crate, cuts the line at 400 bytes, and adds the prefix. The hub
   cleans and redacts each line again when it stores it and when it gives it (LOG-007).
-- (Storage places, the next version, proposed by R-NEW-runtipidesigns (H327 a).) Before the text
+- (Storage places, the storage places amendment, accepted by R-NEW-placestext (H327 a).) Before the text
   leaves the applications program, each recorded real path of a storage place becomes
   `place:<name>`, and the real path of the folder of the media place becomes `place:media`, as the
   values of the environment file become `[hidden]`. Thus a line names `place:hdd/<application>/volumes/<volume>`,
@@ -1917,7 +1917,7 @@ ends the item `failed` with the cause `orphan`, which an apply that failed shows
   The codes of `rule` are: `key_not_permitted`, `value_not_permitted`, `variable_not_permitted`,
   `name_not_permitted`, `too_large`, `yaml_not_permitted`, `image_not_permitted`,
   `port_not_permitted`, `mount_not_permitted`, `label_not_permitted`, `limit_not_permitted`.
-  (Storage places, the next version, proposed by R-NEW-runtipidesigns (H327 a).) Also
+  (Storage places, the storage places amendment, accepted by R-NEW-placestext (H327 a).) Also
   `storage_volume` and `media_target` (Section 6.4.6), each with `service` null for `storage_volume`
   and the position of the service for `media_target`.
 
@@ -1940,7 +1940,7 @@ ends the item `failed` with the cause `orphan`, which an apply that failed shows
   { "outcome": "succeeded", "cause": null, "seconds": 3, "cleanup": { "isolation": "none", "checkout": "none", "secrets": "none", "keychain": "none" }, "removed": { "containers": { "count": 2, "bytes": 0 }, "images": { "count": 1, "bytes": 470400000 } } }
   ```
 
-  (Storage places, the next version, proposed by R-NEW-runtipidesigns (H327 a).) A program of this
+  (Storage places, the storage places amendment, accepted by R-NEW-placestext (H327 a).) A program of this
   version adds to `removed` of each `application_remove` with `volumes` true the member `keptFolders`:
   `{ "count": <the folders in a place that the walk kept>, "bytes": 0 }` (Section 6.4.8). A count of 0
   means that the removal deleted each folder of the application in its places, or that the

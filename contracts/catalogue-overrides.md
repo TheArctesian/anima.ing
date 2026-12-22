@@ -3,9 +3,9 @@
 | Item | Value |
 | --- | --- |
 | Contract | K1 and K10 under CON-001 |
-| Version | 1 is in force. Version 2 is proposed: [Version 2: volume places (proposed)](#version-2-volume-places-proposed) |
+| Version | 1 and 2 are in force. Version 2 adds volume places: [Version 2: volume places](#version-2-volume-places) |
 | Date | 2026-12-11. Version 2: 2026-12-20 |
-| Ruling | [R-856](../docs/rulings.md#r-new-h75overridecontract--catalogue-port-and-environment-overrides). Version 2: proposed by R-NEW-runtipidesigns (H327 a), not accepted |
+| Ruling | [R-856](../docs/rulings.md#r-new-h75overridecontract--catalogue-port-and-environment-overrides). Version 2: R-NEW-placestext (operator, 2026-12-22, CON-001) |
 | Status | Approved for disposable implementation. Each shipped recipe and machine profile needs independent evidence and review before enablement. Version 2 waits for a read by a reviewer separate from its writer and for a ruling (CON-001). |
 
 ## Recipe, plan and receipt
@@ -183,16 +183,16 @@ and approval. Keep the exact target, effective settings, dated admission,
 queue receipt and runtime result independently legible in the existing
 Hosting shell. CLI and MCP never accept browser approval or TOTP.
 
-## Version 2: volume places (proposed)
+## Version 2: volume places
 
-Proposed by R-NEW-runtipidesigns (H327 a), not accepted. It is the text of Section 5.2 of
+Accepted by R-NEW-placestext (operator, 2026-12-22, CON-001; H327 a). It is the text of Section 5.2 of
 [hosting-storage-places.md](../docs/proposals/hosting-storage-places.md) (HOST-074). Item 1 of
 [R-816](../docs/rulings.md#r-816--reviewed-hosting-changes-and-local-model-controls) permits typed
 named-volume overrides "where the recipe allows them"; this is their form. A reviewer separate from
 its writer reads it, and then the operator rules on it (CON-001). Version 1 stays in force until
 that ruling. Each rule of version 1 that this section does not change stays. The rules at the
 machine are in K10 ([work-route.md](work-route.md)), Sections 4, 6.4.2, 6.4.5, 6.4.6 and 6.4.8,
-with the same mark. The proposed K1 text is [h327-k1.graphql](proposed/h327-k1.graphql).
+with the same mark. The K1 text is [h327-k1.graphql](proposed/h327-k1.graphql).
 
 ### The slot kind `VOLUME_PLACE`
 

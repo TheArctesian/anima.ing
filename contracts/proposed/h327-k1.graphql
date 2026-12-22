@@ -1,7 +1,7 @@
-# Proposed K1 text for storage places and the media place (HOST-074, step H327 a of
-# docs/proposals/hosting-storage-places.md). Proposed by R-NEW-runtipidesigns (H327 a), not accepted.
-# It is not contract, and the hub does not serve it. A reviewer separate from its writer reads it with the
-# K10 text and version 2 of contracts/catalogue-overrides.md, and then the operator rules on it (CON-001).
+# K1 text for storage places and the media place (HOST-074, step H327 a of
+# docs/proposals/hosting-storage-places.md). K1 amendment accepted under R-NEW-placestext (operator, 2026-12-22;
+# CON-001), with the K10 text and version 2 of contracts/catalogue-overrides.md. Until its tasks move it
+# into schema.graphql, the hub does not serve it.
 # It composes with contracts/schema.graphql. A K1 change needs its code in the same commit: task H327 d
 # moves the read of the places, and task H327 e the override, into schema.graphql with the hub, the anima
 # command and the MCP tool. The last of the two deletes this file.
