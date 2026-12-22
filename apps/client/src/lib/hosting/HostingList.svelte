@@ -20,6 +20,7 @@
   import RemoveApplication from './removal/RemoveApplication.svelte';
   import type { HostingStore } from './store.svelte';
   import ResourceUsage from './usage/ResourceUsage.svelte';
+  import UpdateCell from './skips/UpdateCell.svelte';
 
   /** HSE-002 and HSE-009: one inventory group for each machine. */
   /** `oninstall` opens the picker of the Catalogue with a machine chosen (HSE-022); without it, the link opens the Catalogue. */
@@ -93,7 +94,7 @@
         <span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span>
         {#if row.grouped}<span class="sub">{row.runningCount} of {row.containers.length} running</span>{/if}
       </td>
-      <td class="sub">{update(row)}</td>
+      <td class="sub">{#if !opens && single !== undefined}<UpdateCell {store} machineId={group.id} name={single.name} mark={single.update} words={update(row)} />{:else}{update(row)}{/if}</td>
       <td class="action">{#if !opens && single !== undefined}<HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} container={single} onaction={(opener) => { chooseAction(group, single, opener); }} />{:else if row.projectControls}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
     </tr>
   {/if}
@@ -109,7 +110,7 @@
           {#if canReadUsage && store.usageVisible}<ResourceUsage rows={[container]} />{/if}
         </th>
         <td title={container.status}><span class="state {container.tone}"><span class="dot" aria-hidden="true"></span>{container.state}</span></td>
-        <td class="sub">{container.update?.words ?? ''}</td>
+        <td class="sub"><UpdateCell {store} machineId={group.id} name={container.name} mark={container.update} words={container.update?.words ?? ''} /></td>
         <td class="action"><HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} {container} onaction={(opener) => { chooseAction(group, container, opener); }} /></td>
       </tr>
     {/each}
