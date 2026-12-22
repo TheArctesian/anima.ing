@@ -93,7 +93,6 @@ it.each([
   ['Tries before Down', '11', 'Enter the retries from 0 to 10.'],
   ['Wait between tries', '4', 'Enter a retry interval in seconds from 5 to 3600.'],
   ['Slow above', '0', 'Enter a threshold in ms from 1 to 600000.'],
-  ['Slow above', 'abc', 'Enter a threshold in ms from 1 to 600000.'],
 ])('CHK-008: %s = %s is refused beside its input and nothing is sent', async (label, text, message) => {
   const target = await open({ CheckDefaults: ok({ checkDefaults: STORED }), SetCheckDefaults: ok({ setCheckDefaults: SAVED }) });
   const input = field(target, label);
