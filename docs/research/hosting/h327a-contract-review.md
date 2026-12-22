@@ -2,12 +2,12 @@
 
 | Item | Value |
 | --- | --- |
-| Document | The read of the proposed contract text of step H327 a of [hosting-storage-places.md](../../proposals/hosting-storage-places.md) (task H327, HOST-074) by a reviewer separate from its writer, as CON-001, item 5 of R-918 and item 7 of R-NEW-runtipidesigns ask for before the operator rules on a change of K10. It adds no requirement (PLN-010). |
+| Document | The read of the proposed contract text of step H327 a of [hosting-storage-places.md](../../proposals/hosting-storage-places.md) (task H327, HOST-074) by a reviewer separate from its writer, as CON-001, item 5 of R-918 and item 7 of R-924 ask for before the operator rules on a change of K10. It adds no requirement (PLN-010). |
 | Version | 3 (version 1: the review at `f97952dbf`; version 2: the re-read after `6971e6bab`, Section 9; version 3: the confirmation after `541bfbba4`, Section 10; version 4: the confirmation after `d73f0e92a`, Section 11) |
 | Date | 2026-12-20 |
 | Status | Review done (verdict of version 1: Section 8). Re-read of the answers done (Section 9.4). Confirmations done; final verdict: Section 11.3. The reviewer changed no contract and approved nothing. |
 | Reviewed at | Branch `hosted/runtipi-storage-contract` at `f97952dbf`, compared with `origin/dev` (`git diff origin/dev...HEAD`); re-read at `6971e6bab` (`git diff 82c8204f1..6971e6bab`); confirmed at `541bfbba4` (`git diff eb18c6ed7..541bfbba4`) and `d73f0e92a` (`git diff c28bd041b..d73f0e92a`) |
-| Scope | The K10 text marked "proposed by R-NEW-runtipidesigns (H327 a)" in [work-route.md](../../../contracts/work-route.md), version 2 of [catalogue-overrides.md](../../../contracts/catalogue-overrides.md), [h327-k1.graphql](../../../contracts/proposed/h327-k1.graphql), and the account of the writer [h327a-contract-text.md](h327a-contract-text.md). Also the text of K10 version 0.13 on the branch `hosted/runtipi-apply` (PR #125). No Docker command was run. |
+| Scope | The K10 text marked "proposed by R-924 (H327 a)" in [work-route.md](../../../contracts/work-route.md), version 2 of [catalogue-overrides.md](../../../contracts/catalogue-overrides.md), [h327-k1.graphql](../../../contracts/proposed/h327-k1.graphql), and the account of the writer [h327a-contract-text.md](h327a-contract-text.md). Also the text of K10 version 0.13 on the branch `hosted/runtipi-apply` (PR #125). No Docker command was run. |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 
 ## 1. Result in short
@@ -37,7 +37,7 @@
 - K1 [schema.graphql](../../../contracts/schema.graphql): `ContainerMount`, `CatalogueOverrideSlot`,
   `CatalogueOverrideValueInput`, `CatalogueOverrideAdmissionReason`, `CatalogueOverrideOutcome`.
 - The design, all sections, and its review [h326-design-review.md](h326-design-review.md) (findings F1 to F15).
-- R-NEW-runtipidesigns on `origin/hosted/runtipi-decisions` (`docs/rulings.md`).
+- R-924 on `origin/hosted/runtipi-decisions` (`docs/rulings.md`).
 - K10 version 0.13 on `origin/hosted/runtipi-apply` (`git diff 72416523e origin/hosted/runtipi-apply -- contracts/work-route.md`).
 - Code, for the facts of the built system only: `crates/anima-applications/src/plan.rs` (`Folders::kept`),
   `crates/hub/src/work/hosting/catalogue_overrides/plan.rs` (the plan digest),

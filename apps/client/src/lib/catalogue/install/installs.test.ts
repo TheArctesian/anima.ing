@@ -38,7 +38,7 @@ it('H76: retry reads the bound operation again and never submits another install
 it('H60 and H76: a refusal or missing status has its own message and only known jobs offer a read retry', async () => {
   const calls = fakeCalls();
   const installs = new Installs(
-    { ...calls, install: () => Promise.resolve({ ok: true, value: { refusal: 'INSTALL_NOT_BUILT', reason: 'Needs task H6.', apply: null } }) },
+    { ...calls, install: () => Promise.resolve({ ok: true, value: { refusal: 'INSTALL_NOT_BUILT', reason: 'Needs task H6.', apply: null, shownOnce: [] } }) },
     () => Promise.resolve(),
   );
   await installs.start(entry('postgresql'), 'm-nas');
@@ -56,4 +56,38 @@ it('H60 and H76: a refusal or missing status has its own message and only known 
   expect(forgotten.of('owntracks-recorder')).toMatchObject({
     line: 'This install has no readable status.', running: false, canRetryRead: true, apply: QUEUED,
   });
+});
+
+it('H288: the named values stay until Hide or the next install, and the address is a web interface at a published port', async () => {
+  const calls = fakeCalls();
+  const file = 'services:\n  app:\n    image: example/app@sha256:0\n    ports:\n      - target: 80\n        published: 8080\n';
+  const values = [{ variable: 'API_KEY', label: 'API key for apps that call it', value: 'secret-value' }];
+  const asked: string[] = [];
+  const installs = new Installs({
+    ...calls,
+    install: () => Promise.resolve({ ok: true, value: { refusal: null, reason: null, apply: QUEUED, shownOnce: values } }),
+    addresses: (deviceId) => {
+      asked.push(deviceId);
+      return Promise.resolve({ ok: true, value: [{ id: 'a', label: 'app', url: 'http://nas:8080/' }, { id: 'b', label: 'db', url: 'http://nas:5432/' }] });
+    },
+  }, () => Promise.resolve());
+  const recipe = { ...entry('owntracks-recorder'), composeFile: file };
+  await installs.start(recipe, 'm-nas');
+  expect(asked).toEqual(['m-nas']);
+  expect(installs.shownOf(recipe.id)).toEqual({ values, addresses: [{ id: 'a', label: 'app', url: 'http://nas:8080/' }] });
+  installs.hide(recipe.id);
+  expect(installs.shownOf(recipe.id)).toBeNull();
+
+  const failed = fakeCalls();
+  failed.applies = [{ ...QUEUED, state: 'failed', reason: 'file_not_permitted' }];
+  const answers = [values, []];
+  const kept = new Installs({ ...failed, install: () => Promise.resolve({ ok: true, value: { refusal: null, reason: null, apply: QUEUED, shownOnce: answers.shift() ?? [] } }) }, () => Promise.resolve());
+  await kept.start(recipe, 'm-nas');
+  expect(kept.shownOf(recipe.id)).toEqual({ values, addresses: [] });
+  await kept.start(recipe, 'm-nas');
+  expect(kept.shownOf(recipe.id)).toBeNull();
+
+  const none = new Installs(fakeCalls(), () => Promise.resolve());
+  await none.start(entry('owntracks-recorder'), 'm-nas');
+  expect(none.shownOf('owntracks-recorder')).toBeNull();
 });

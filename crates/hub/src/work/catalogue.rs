@@ -11,6 +11,7 @@ mod model;
 pub(in crate::work) mod overrides;
 mod parts;
 mod profiles;
+mod shown;
 #[cfg(test)]
 mod tests;
 

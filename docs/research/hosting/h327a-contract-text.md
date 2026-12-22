@@ -7,12 +7,12 @@
 | Date | 2026-12-20 |
 | Status | Accepted by R-NEW-placestext (operator, 2026-12-22, CON-001), after three reads of a separate reviewer ([h327a-contract-review.md](h327a-contract-review.md), final verdict: ready for the ruling). Nothing is built. |
 | Written at | Branch `hosted/runtipi-storage-contract`, from `origin/dev` at `5bfc82d17` |
-| Decisions | OD-HOST-129 C, OD-HOST-130 B, OD-HOST-131 A, OD-HOST-132 B and OD-HOST-133 B of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md), as R-NEW-runtipidesigns decides them (branch `hosted/runtipi-decisions`) |
+| Decisions | OD-HOST-129 C, OD-HOST-130 B, OD-HOST-131 A, OD-HOST-132 B and OD-HOST-133 B of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md), as R-924 decides them (branch `hosted/runtipi-decisions`) |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 
 ## 1. The changes, by contract and section
 
-Each change in a contract has the mark "proposed by R-NEW-runtipidesigns (H327 a)". K10 gets no version
+Each change in a contract has the mark "proposed by R-924 (H327 a)". K10 gets no version
 number: the branch `hosted/runtipi-apply` proposes version 0.13, so the text says "the next version".
 
 | Contract | Section | Change | Design |
@@ -96,7 +96,7 @@ The reviewer answered each point in Section 6.5 of [h327a-contract-review.md](h3
 3. The branch `hosted/runtipi-apply` (version 0.13) also changes Sections 6.4.6 and 7. Its cancel point is
    before `up`, and the check of the places is after `up --no-start`, so the meanings agree. The texts need a
    careful merge.
-4. R-NEW-runtipidesigns is on the branch `hosted/runtipi-decisions`. When that branch merges first, this
+4. R-924 is on the branch `hosted/runtipi-decisions`. When that branch merges first, this
    branch must use the number that it gets, as `1aaa74c96` did for R-918.
 5. The word "media" has two meanings: the kind of copy `media` (OD-HOST-129 C) and the media place
    (`{ "media": "all" }`).
@@ -104,7 +104,7 @@ The reviewer answered each point in Section 6.5 of [h327a-contract-review.md](h3
 ## Answers to the review
 
 One answer for each finding of [h327a-contract-review.md](h327a-contract-review.md). Each change is in the text with
-the mark "proposed by R-NEW-runtipidesigns (H327 a)".
+the mark "proposed by R-924 (H327 a)".
 
 | Finding | Taken? | Answer |
 | --- | --- | --- |

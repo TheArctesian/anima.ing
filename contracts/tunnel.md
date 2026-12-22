@@ -338,8 +338,9 @@ The remote host controls the bytes the client draws, so the client sets each of 
 - Request `GET /files?token=<token>`, subprotocol `anima-files`, refusals as Section 8.1. The ticket comes from `openFiles(sessionId)`: the session must be a live SSH session of the same operator and client address. The files tunnel ends when that session ends.
 - The hub opens its own SSH connection through the link (pinned key, stored credential) and requests only the `sftp` subsystem. The terminal connection (Section 8) is unchanged.
 - Client text messages (JSON, closed set, at most 4 KiB): `list {path}`, `download {path}`, `upload {path, size}`, `cancel`, `ping`. Paths: UTF-8, at most 4096 bytes, no NUL. Binary frames from the client carry upload data only after `upload`, at most 64 KiB each, `size` bytes in all.
-- Hub text messages: `entries {path, entries: [{name, kind: file|dir|link, size, modifiedAt}]}` (at most 10 000), `download {size}` then binary frames, `done`, `refused {reason: DOWNLOAD_OFF | UPLOAD_OFF | NOT_FOUND | DENIED | EXISTS}`, `ping`.
+- Hub text messages: `entries {path, entries: [{name, kind: file|dir|link, size, modifiedAt}]}` (at most 10 000), `download {size}` then binary frames, `done`, `refused {reason: DOWNLOAD_OFF | UPLOAD_OFF | NOT_FOUND | DENIED | EXISTS | NAME_NOT_ALLOWED}`, `ping`.
 - One transfer at a time. Upload never overwrites (`EXISTS`). The flags are read at each request.
+- When the device runs Windows, the hub refuses an upload whose name Windows changes or refuses with `NAME_NOT_ALLOWED` (TRL-028), and audits it like the other refusals. The name is the part of the path after the last `/` or `\`.
 - Backpressure and silence limits as Sections 8.4 and 8.5. Each finished or refused transfer writes the audit entry `file.upload` or `file.download` with the path and size and no content, and an Info event (LOG-005, LOG-007).
 
 ## 10. Watch tunnel (withdrawn, R-111)

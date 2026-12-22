@@ -8,16 +8,17 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
 const stepDeadline = 30 * time.Second
 
-// Runner runs one step and reports success; the error means the step could not run.
-type Runner func(ctx context.Context, step Step) (bool, error)
+// Runner runs one step and returns the exit status of its program; the error means the step could not run.
+type Runner func(ctx context.Context, step Step) (status int, err error)
 
-// Run is the Runner of the real system.
-func Run(ctx context.Context, step Step) (bool, error) {
+// Run is the Runner of the real system. It keeps no output of the program, as the output can name paths (LOG-007).
+func Run(ctx context.Context, step Step) (int, error) {
 	ctx, cancel := context.WithTimeout(ctx, stepDeadline)
 	defer cancel()
 	command := exec.CommandContext(ctx, step.Program, step.Args...)
@@ -26,30 +27,42 @@ func Run(ctx context.Context, step Step) (bool, error) {
 	command.Dir = directory
 	err := command.Run()
 	var exit *exec.ExitError
-	if errors.As(err, &exit) && ctx.Err() == nil {
-		return false, nil
+	if errors.As(err, &exit) && exit.Exited() && ctx.Err() == nil {
+		return exit.ExitCode(), nil
 	}
-	return err == nil, err
+	return 0, err
+}
+
+// stepName is the file name of the program and its first argument that is not an option, like "launchctl bootstrap".
+// The other arguments can name paths, so they stay out of an error.
+func stepName(step Step) string {
+	name := step.Program[strings.LastIndexAny(step.Program, `/\`)+1:]
+	for _, arg := range step.Args {
+		if !strings.HasPrefix(arg, "-") {
+			return name + " " + arg
+		}
+	}
+	return name
 }
 
 func runAll(ctx context.Context, run Runner, steps []Step) error {
 	for _, step := range steps {
-		ok, err := run(ctx, step)
-		if !ok && err == nil && step.RetryAfter > 0 {
+		status, err := run(ctx, step)
+		if status != 0 && err == nil && step.RetryAfter > 0 {
 			select {
 			case <-ctx.Done():
 				return ctx.Err()
 			case <-time.After(step.RetryAfter):
 			}
-			ok, err = run(ctx, step)
+			status, err = run(ctx, step)
 		}
-		if step.MayFail || (ok && err == nil) {
+		if step.MayFail || (status == 0 && err == nil) {
 			continue
 		}
 		if err != nil {
-			return fmt.Errorf("unit: %s %v: %w", step.Program, step.Args, err)
+			return fmt.Errorf("unit: %s: %w", stepName(step), err)
 		}
-		return fmt.Errorf("unit: %s %v failed", step.Program, step.Args)
+		return fmt.Errorf("unit: %s failed with exit status %d", stepName(step), status)
 	}
 	return nil
 }

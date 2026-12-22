@@ -43,7 +43,7 @@ function show(...args: Parameters<typeof showRemote>) {
   return view;
 }
 
-it('RA-054: an RDP session that times out connects again by itself with a new ticket, and says which try it is', async () => {
+it('RA-054: an RDP session that times out connects again by itself with a new ticket, and says how long it goes on', async () => {
   const { answers, calls, target } = show('RDP');
   const first = await connectRemote();
   answers.endReason = 'TIMEOUT';
@@ -56,7 +56,7 @@ it('RA-054: an RDP session that times out connects again by itself with a new ti
   expect(second).not.toBe(first);
   second.closeWith(1006);
   await settle();
-  expect(target.textContent).toContain('Reconnecting: try 2 of 10');
+  expect(target.textContent).toContain('Reconnecting: 119 s left');
   await vi.advanceTimersByTimeAsync(Math.ceil((RECONNECT_BACKOFF.steps[1] ?? 0) * (1 + RECONNECT_BACKOFF.jitter)));
   const third = FakeTunnelSocket.latest();
   expect(third).not.toBe(second);
@@ -96,14 +96,14 @@ it('RA-060: while the pane is in a hidden tab the try waits, and showing the pan
   expect(calls.startSession).toHaveLength(2);
 });
 
-it('RA-060: with no network the try waits, and the online event starts it', async () => {
+it('RA-060: with no network for 5 minutes the try waits, and the online event starts it at once', async () => {
   const { answers, calls } = show('RDP');
   const first = await connectRemote();
   online = false;
   answers.endReason = 'TIMEOUT';
   first.closeWith(4002);
   await settle();
-  await vi.advanceTimersByTimeAsync(60_000);
+  await vi.advanceTimersByTimeAsync(5 * 60_000);
   expect(calls.startSession).toHaveLength(1);
   online = true;
   window.dispatchEvent(new Event('online'));

@@ -151,7 +151,7 @@ export function fakeCalls(containers: readonly Container[] = CONTAINERS): FakeCa
     },
     install: (entryId, deviceId, digest) => {
       calls.installsAsked.push([entryId, deviceId, digest]);
-      return answer({ refusal: null, reason: null, apply: QUEUED });
+      return answer({ refusal: null, reason: null, apply: QUEUED, shownOnce: [] });
     },
     apply: () => answer(calls.applies.length > 1 ? (calls.applies.shift() ?? null) : (calls.applies[0] ?? null)),
   };

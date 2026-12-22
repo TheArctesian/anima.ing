@@ -3,15 +3,21 @@
 | Item | Value |
 | --- | --- |
 | Contract | K1 and K10 under CON-001 |
-| Version | 1 and 2 are in force. Version 2 adds volume places: [Version 2: volume places](#version-2-volume-places) |
-| Date | 2026-12-11. Version 2: 2026-12-20 |
-| Ruling | [R-856](../docs/rulings.md#r-new-h75overridecontract--catalogue-port-and-environment-overrides). Version 2: R-NEW-placestext (operator, 2026-12-22, CON-001) |
-| Status | Approved for disposable implementation. Each shipped recipe and machine profile needs independent evidence and review before enablement. Version 2 waits for a read by a reviewer separate from its writer and for a ruling (CON-001). |
+| Version | 1.1 and 2 are in force. Version 2 adds volume places and keeps each rule of version 1.1: [Version 2: volume places](#version-2-volume-places) |
+| Date | 2026-12-20. Version 2: 2026-12-22 |
+| Ruling | R-922 (H305), [R-856](../docs/rulings.md#r-new-h75overridecontract--catalogue-port-and-environment-overrides). Version 2: R-NEW-placestext (operator, 2026-12-22, CON-001) |
+| Status | Approved for disposable implementation. Each shipped recipe and machine profile needs independent evidence and review before enablement. Version 2 is accepted; nothing of it is enabled before the tests of the Docker facts of task H327 c pass on a real engine. |
 
 ## Recipe, plan and receipt
 
 The shipped recipe revision covers its manifest, Compose file and environment
-template. The manifest may declare an existing port's exact service, target,
+template. Version 1.1 appends each GPU form in CUDA then ROCm order. For each
+present form, hash its file name (`compose.cuda.yaml` or `compose.rocm.yaml`)
+and its full text as two more length-prefixed parts in the same digest.
+A recipe without a GPU form keeps its revision. A change to any form requires
+a new review of overrides for this recipe.
+
+The manifest may declare an existing port's exact service, target,
 default published port and permitted range. Version 1 admits an unchanged
 TCP/127.0.0.1 bind and a single published number at each declared field.
 All published ports must fit 1024–65535, exclude Anima's reserved ports and

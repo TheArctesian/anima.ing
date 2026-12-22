@@ -11,15 +11,16 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 From: a coding session of 2026-12-18. The operator asked what Anima can learn from TailRemote
 (`github.com/LewisOrton/tailremote`, AGPL-3.0) to make its connections better, and then asked to build
 all of the improvements (R-911).
-Version: 1. Date: 2026-12-18.
+Version: 2. Date: 2026-12-20 (TRL-T11 adds TRL-025 to TRL-042).
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md). It serves Section 4, row 4.1 (finish the device manager: the
-remote-access functions), and row 4.16 (one-click install: the link). This plan owns TRL-001 to TRL-024 and the tasks TRL-T1 to TRL-T11.
+remote-access functions), and row 4.16 (one-click install: the link). This plan owns TRL-001 to TRL-042 and the tasks TRL-T1 to TRL-T11.
 It builds requirements that other documents own and does not copy them: RA-054, RA-060, RA-067, RA-069,
 RA-070 (the notice "connection unstable" only), RA-075 and RA-076 of
 [design-spec.md](../spec/design-spec.md) Section 6.3; LNK-017 and LNK-019 of
 [one-click-plan.md](one-click/one-click-plan.md); CMD-043 and MCP-057 of [cli-mcp-plan.md](cli-mcp-plan.md).
-Identifiers: TRL-001 to TRL-024, approved (R-911; TRL-012 to TRL-024 from the review that R-911 orders). Tasks TRL-T1 to TRL-T8 (R-911), TRL-T9 and TRL-T10 (R-919), TRL-T11 (R-911).
+Identifiers: TRL-001 to TRL-042, approved (R-911; TRL-012 to TRL-024 from the review that R-911 orders; TRL-025 to
+TRL-042 from the third read, TRL-T11, with the details that R-919 lets the session choose). Tasks TRL-T1 to TRL-T8 (R-911), TRL-T9 and TRL-T10 (R-919), TRL-T11 (R-911).
 
 **Ideas only, no code.** TailRemote is AGPL-3.0. Anima takes its designs and its measured numbers, and
 copies no code from it. [CREDITS.md](../../CREDITS.md) thanks it.
@@ -99,8 +100,8 @@ own and is not in this plan. This plan builds the parts that work with the proto
 
 ### 2.1 From the review of TRL-T8
 
-The review of TRL-T8 read TailRemote a second time (each folder, and each of the 95 commits of its
-history), and read the work of TRL-T1 to TRL-T7. R-911 orders these items: the operator asked to find what
+The review of TRL-T8 read TailRemote a second time (each folder at `ad11d54` and the 95 commits of a
+shallow clone; TRL-T11 read the 371 other commits), and read the work of TRL-T1 to TRL-T7. R-911 orders these items: the operator asked to find what
 is missing and to build it before the merge into `dev`.
 
 - **TRL-012.** When Anima's gateway shows a smaller picture of the device, a pointer on an edge pixel of
@@ -151,6 +152,91 @@ is missing and to build it before the merge into `dev`.
   and 1.15 do after a change of size inside the desktop, Anima's gateway must take it as one change.
   Today it ends the session (515). A second size that is different still ends the session.
 
+### 2.2 From the third read (TRL-T11)
+
+TRL-T11 read the 371 commits of TailRemote that the review of TRL-T8 did not read (Section 4.1). R-911 orders these
+items, and R-919 lets the session choose their details. Each item names the commits of TailRemote that it comes from.
+
+- **TRL-025.** The hub must turn off the delay of small segments (`TCP_NODELAY`) on each TCP connection that it
+  accepts, before TLS, and on each connection that the loopback port of a session to a device of the link carries,
+  as it does on its connection to guacd. Then the small end of a frame of the display tunnel does not wait one round
+  trip for the acknowledgement of the frame. TailRemote: `db7af78`.
+- **TRL-026.** When a step of `anima-link unit install` or `unit remove` fails, the error must name the program and
+  its exit status (for example "launchctl bootstrap failed with exit status 5"). It does not keep the output of the
+  program (LOG-007). TailRemote: `a8e96be`.
+- **TRL-027.** The desktop application must also find the Tailscale program at
+  `/Applications/Tailscale.localized/Tailscale.app/Contents/MacOS/Tailscale`. TailRemote: `335386f`, `6c41c38`.
+- **TRL-028.** When the device of a file session runs Windows, the hub must refuse an upload whose name Windows
+  changes or refuses: CON, PRN, AUX, NUL, COM1 to COM9, LPT1 to LPT9 and COM and LPT with ¹, ² or ³ (in any case, also
+  with an extension), a name that ends in a dot or a space, and a name with a colon, `< > " | ? *` or a control
+  character. It refuses with the reason `NAME_NOT_ALLOWED` of K4 Section 9, and the client says "Windows does not
+  allow this name." Today Windows makes `nul.txt` a device and removes a dot at the end, so the file is not where the
+  operator put it. The files tunnel has no new folder and no rename. TailRemote: `5f0d5f0`.
+- **TRL-029.** A dead key (the accent key of a German or a US-International layout, Option+E on a Mac) must reach
+  the device as the character that it composes. A key-down with the key code 229 and the key "Dead" sends nothing.
+  The next key-down that is not a modifier, if it has the key code 229 and one printable character as its key, sends
+  that character. Each other key-down with 229 keeps TRL-016, because WebKit also gives a character of an input method
+  (Korean) with 229, and the input method of the device needs the physical key. Today the
+  client sends the US sign of the physical key: "=" for the German accent key, "e" for Option+E. TailRemote:
+  `24f7e0c`, `05239f0`.
+- **TRL-030.** When the browser says that a mouse button is up (the `buttons` of a pointer event) and the client sent
+  it as down, the client must send its release. When the pane loses the focus while a button is down, the client
+  sends a release of each button that is down. Today a release outside the window leaves the button down on the device, and
+  the next move drags. TailRemote: `1d81371`, `4e04932`.
+- **TRL-031.** After the operator sends the copy or the cut shortcut to the device, the client must take the device
+  as the owner of the clipboard until the pane loses the focus or the tab goes to the back. While the device owns
+  it, a paste sends only the keys of the paste, as TRL-017 does. Then a copy of a picture or of files on the device
+  is not lost at the next paste: the gateway sends no clipboard instruction for a copy that is not text. The copy
+  shortcuts are Ctrl+C, Ctrl+X, Ctrl+Insert and Shift+Delete with no other modifier (Ctrl+Shift+C of a terminal does
+  not count). Command+C to a Mac over VNC counts only after RA-065, because today Command stays on this computer.
+  TailRemote:
+  `244db38`, `ab7884d`, `161cce7`.
+- **TRL-032.** A VNC picture that is not made smaller must cover a whole number of device pixels for each pixel of
+  the device: its scale is the ratio of device pixels rounded to a whole number (at least 1), divided by that ratio,
+  and it starts on a whole device pixel. When that picture does not fit in the pane, the client fits it as before.
+  At a ratio of 1.25 the picture is 20 % smaller than before, and at 1.5 it is 33 % larger when it fits. Today at a
+  ratio of 1.25 or 1.5 the browser resamples the picture, and text is soft. TailRemote: `2fc9857`,
+  `39ec632`.
+- **TRL-033.** In the desktop application on macOS and Linux, the check of TRL-008 must also find this computer by an
+  address of one of its network interfaces that is up and, on a local hub, by a loopback address or `localhost`. It compares an IPv4-mapped IPv6 address as IPv4.
+  Today a device that was added by the LAN address of this computer opens the mirror with no question. TailRemote:
+  `8dac2b7`, `cbdcbff`.
+- **TRL-034.** The bundled RDP host of macOS must count clicks: a press of the same button within 0.5 s and within 5
+  points of the last press is the next click, up to 3, and the host writes that count in the press and in its
+  release. macOS does not count the clicks of an event that a program posts, so today a double click does not open a
+  file. TailRemote: `af5c1d8`.
+- **TRL-035.** The bundled RDP host of macOS must send the buttons X1 and X2 of RDP as the other mouse buttons 3 and 4
+  of macOS (press, release and drag), and release them at the end of the session. The gateway sends them after
+  RA-071. TailRemote: `5498d58`.
+- **TRL-036.** On Windows, the device link must take the kind of an interface from Windows (the hardware flag and
+  the type of the interface row). A virtual adapter is usable only when it carries the IPv4 default route. The names
+  stay as the fallback when Windows does not answer. Today a host-only network of VirtualBox or VMware, ZeroTier and
+  a TAP adapter get Wake-on-LAN packets, and the external switch of Hyper-V, which carries the LAN, gets none.
+  TailRemote: `c787aa9`.
+- **TRL-037.** On Linux and Windows, the device link must close a connection to its local port (`-listen`) that comes
+  from a process of a different user of the computer, before it opens a stream to the hub, and count these refusals in
+  `anima-link status` with no address (LOG-007). Today a different user of the computer can take the 64 places of
+  the device on the hub, or lock the sign-in from that computer for 15 minutes. TailRemote: `59b7f49`, `0050ff6`,
+  `36641f5`.
+- **TRL-038.** On Linux, the loopback port that the hub opens for a session to a device of the link must carry only
+  a connection from a process of the user of the hub. Today a different user of the hub computer can reach the sign-in
+  of the device during a session (SF-457 covers only the hosted pool). TailRemote: `36641f5`, `0867034`, `f41ebc5`.
+- **TRL-039.** When the client cannot write the text that the device copied to the clipboard of the operator (WebKit
+  can refuse a write that does not come from a click or a key), it must keep the text and offer Copy, which writes
+  it in the click. TailRemote: `79c794a`.
+- **TRL-040.** On Windows, while a display stream is open, the device link must keep the computer and the display
+  awake (`SetThreadExecutionState`), as TRL-003 does on macOS and Linux. The link runs in the session of the person
+  (HMD-058), not in session 0, so it needs no helper. TailRemote: `5d78f72`, `c5b8281`.
+- **TRL-041.** The files panel of a session must show a name with its Unicode direction controls removed and keep the
+  name apart from the text around it, so that "a", U+202E, "txt.exe" does not show as a text file. Each action still
+  uses the real name. A download already removes them (`saveName`). TailRemote: `f36c3ac`.
+- **TRL-042.** The repository must have `SECURITY.md`: the private way to report a vulnerability, what each part of
+  Anima trusts, and what is safe to put in a public report. TailRemote: `c5b8281`, `d138a14`, `6c41c38`.
+
+RA-054 and RA-060 change too (R-919): the automatic reconnect tries for 120 s after the drop, not 10 times, because
+a restart of Windows or macOS takes longer than the 35 s of 10 fast failures. The time while a try waits for the
+network, for the tab or for the link of a phone does not count. TailRemote: `54aad1b`.
+
 ## 3. Tasks
 
 | Task | Work | Done when | State |
@@ -165,7 +251,7 @@ is missing and to build it before the merge into `dev`.
 | TRL-T8 | A review of the whole work against TailRemote: what is missing, and its build before the merge into `dev` | The review is written in this plan, Section 4, and each item that it finds is built or has a row | Built: Section 4, in `9dbd42f7d`, `10db20c03`, `0d93b01d4`, `53890b2d2`, `562527be2` and the commit of this text. Waits for HT-488 |
 | TRL-T9 | RA-061: the relay of the hub records the keys and the buttons that are down and releases them before each close of the gateway connection; the client sends the state of the modifiers again after a reconnect and after the tab goes to the back (R-919) | Hub tests of the record and of the releases on the wire, before the client's `disconnect` and after a drop; a client test of the modifiers after a reconnect | Built in the commit of this text. Waits for HT-503 |
 | TRL-T10 | OD-TRL2: the queue of the relay of the VPN for each client, `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024` in `deploy/headscale/compose.yaml` (R-919) | The tests of `deploy/headscale` permit only this one variable | Built in `3117fefc0`. On the VPS since 2026-12-19: the operator said yes in chat (VPS-005) and ran the install; Headscale is healthy with the variable (HT-504 steps 1 and 2). Waits for step 3 of HT-504 |
-| TRL-T11 | A third read of TailRemote: the 356 commits before `1ffe4c6` and the 15 commits after `ad11d54`, which the review of TRL-T8 did not read, because its clone held only the 95 newest commits. Each lesson is built, or gets a row or a line of [deferred.md](../deferred.md) (R-911; the operator said yes in chat, 2026-12-20) | Section 4 lists each range that was read, each finding and what was done with it | In progress ([claim](../claims/trl-t11.md)) |
+| TRL-T11 | A third read of TailRemote: the 371 commits that the review of TRL-T8 did not read, because its clone held only 95 of the 466 commits (the history has two merges of a line of releases). Each lesson is built, or gets a row or a line of [deferred.md](../deferred.md) (R-911; the operator said yes in chat, 2026-12-20) | Section 4 lists each range that was read, each finding and what was done with it | Built: Section 4.1 and the commit of this text. Waits for HT-510, HT-508, HT-511, HT-512, HT-509, HT-513, HT-488 and HT-498 |
 
 RA-076 is built before RA-075 (design specification). TRL-T6 and TRL-T3 merge together, or TRL-T6 first.
 
@@ -175,7 +261,7 @@ Written by TRL-T8, 2026-12-18.
 
 The review did three things:
 
-1. It read TailRemote a second time: each folder, and each of the 95 commits of its history. It found 18
+1. It read TailRemote a second time: each folder at `ad11d54`, and the 95 commits of a shallow clone. It found 18
    ideas. Ten became TRL-012 to TRL-021 (Section 2.1) and are built. Five wait as lines of
    [deferred.md](../deferred.md), area 6, "Connection lessons from TailRemote". The broadcast to
    255.255.255.255 is in TRL-004, and the IPv6 range of the VPN is in TRL-005. One idea is not taken: a
@@ -200,6 +286,52 @@ The review did three things:
 | The keyboard of Guacamole 1.5.5 keeps its record of the modifiers after `reset`, so after a reconnect or a tab that went to the back, Shift and a key that are down sent the key without Shift | TRL-T9: the pane gives the keyboard a new record of the modifiers when it unbinds (R-919) |
 | The tasks chose details of the contracts and of the behaviour themselves | The operator approved them as built (R-917, OD-TRL1) |
 
+### 4.1 The third read (TRL-T11)
+
+Written by TRL-T11, 2026-12-20. The history of TailRemote on `main` has 466 commits, from v1.0.0 (`17841fc`,
+2026-12-06) to v2.3.2 (`38c2dde`, 2026-12-19). The clone of TRL-T8 was shallow: it held the 95 commits of a line of
+releases up to `ad11d54`, which two merges (`eaa6c5c` and `8366622`) join to `main`. TRL-T11 read the other 371
+commits, each once, in five parts in the order of the history:
+
+| Part | Commits | New | Covered | Not applicable |
+| --- | --- | --- | --- | --- |
+| 1 | 75, `17841fc` to `d915cbd` | 3 | 7 | 3 |
+| 2 | 74, `8f34454` to `38b6ceb` | 2 | 8 | 2 |
+| 3 | 74, `442ff4d` to `62e97f8` | 6 | 4 | 3 |
+| 4 | 74, `17afc2c` to `73a1ba4` | 5 | 5 | 3 |
+| 5 | 74, `be26fb4` to `38c2dde` | 4 | 9 | 4 |
+
+The other commits change only documents, the brand, the WebRTC stack and the encoders of TailRemote, its packages,
+its tests, or code with no change of behaviour.
+
+| Finding | What was done |
+| --- | --- |
+| A copy of a picture or of files on the device was lost at the next paste | TRL-031; a line of [deferred.md](../deferred.md) for a copy from a menu |
+| The reconnect stopped after 10 fast failures, about 35 s, before a restart of Windows or macOS ends | RA-054 and RA-060 changed: 120 s of tries (R-919) |
+| An upload to Windows could get a name that Windows changes (`nul.txt`, a dot at the end) | TRL-028, with the reason `NAME_NOT_ALLOWED` in K4 Section 9 (R-919) |
+| The bundled RDP host of macOS gave no click count, so a double click did nothing | TRL-034, HT-488 |
+| A dead key went to the device as the US sign of its physical key | TRL-029 |
+| On Windows the link took the kind of an interface from its name only | TRL-036; a line of [deferred.md](../deferred.md) for the interfaces of the daemon of Windows |
+| The write of a copy of the device to the clipboard does not come from a gesture, and WebKit can refuse it | TRL-039 |
+| The own-screen check did not find this computer by its LAN address or by loopback | TRL-033 |
+| The bundled RDP host of macOS dropped the side buttons | TRL-035 |
+| A VNC picture at a ratio of 1.25 or 1.5 was resampled | TRL-032 |
+| The bundled RDP host of macOS captures at most 10 frames each second | A line of [deferred.md](../deferred.md): measure first |
+| A different user of the computer could use the local port of the link | TRL-037 on Linux and Windows; a line of [deferred.md](../deferred.md) for macOS |
+| The hub left Nagle on for its clients | TRL-025 |
+| A release of a mouse button outside the window left the button down | TRL-030 |
+| The timer of Windows can make the pace of the frames of the gateway coarse | A line of [deferred.md](../deferred.md): measure first |
+| A failed step of `anima-link unit install` gave no exit status | TRL-026 |
+| A different user of the hub computer could use the loopback port of a session | TRL-038 on Linux (SF-457 covers the hosted pool); a line of [deferred.md](../deferred.md) for Windows and macOS |
+| Anima had no `SECURITY.md` and no private way to report a vulnerability | TRL-042; OD-TRL4 |
+| The line of [deferred.md](../deferred.md) about the display wake of Windows named a wrong cause: the link runs in the session of the person, not in session 0 | TRL-040; the line is closed; [setup/link.md](../procedures/setup/link.md) Section 8 says that the link runs only while the person is signed in |
+| The desktop application did not find Tailscale at `/Applications/Tailscale.localized/` | TRL-027 |
+| The files panel showed a name with direction controls as it is (covered for a download by `saveName`) | TRL-041 |
+| Text that is sharp again after motion (RA-068, not built): TailRemote is sharp within about 630 ms | Covered by RA-068; its task can measure a wait of 1 s in place of 5 s |
+| A capture of macOS that survives a wake and a change of the displays | Covered by MRDP-006; the details are in the row of MRDP-T3 |
+| The scancodes of the US keyboard on a device with a different layout | Covered by RA-064; the comment at the top of `crates/anima-gateway/src/rdp/keys.rs` said that text is right for each layout, and now says what goes wrong |
+| The list for a privileged helper and the markers of a password manager on the clipboard | Not applicable today; two lines of [deferred.md](../deferred.md) |
+
 ## 5. Open decisions
 
 | ID | Question | State |
@@ -207,3 +339,4 @@ The review did three things:
 | OD-TRL1 | The changes of the contracts K1, K2, K4 and K8 and of the requests of the link that the tasks need: R-911 permits them (CON-001). Each detail that a task chooses itself goes to the operator as a question before its merge into `dev`. | Decided (R-917, 2026-12-19): A. The operator answered "a": the details as built, and the session limit gets the reason `SESSION_LIMIT` |
 | OD-TRL2 | The relay of the VPN is the relay that Headscale 0.29.7 holds (`deploy/headscale/config/config.yaml`, `derp.server`). It uses the same code of Tailscale (v1.104.4, `derp/derpserver`), which reads `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH`, so its queue for each client is also 32 packets. `deploy/headscale/compose.yaml` has no `environment:` on purpose: the reviewed `config.yaml` is the only source of settings, and a test holds that. Add one variable, `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024`, with a test that permits only it? A change of the VPS also needs a yes of the operator (VPS-005). | Decided (R-919, 2026-12-19): yes, as TRL-T10. The operator answered "just build it all out", and said yes in chat to the change of the VPS (VPS-005) |
 | OD-TRL3 | RA-061 (approved, R-635) says that the hub records each key and button that is down and releases them before it closes its connection to the gateway. The lab of RA-076 shows that xrdp and x11vnc keep a key down after a close. Build it now? It changes K4 Sections 4 and 5 and needs its ruling (CON-001). | Decided (R-919, 2026-12-19): A, as TRL-T9. The operator answered "A" |
+| OD-TRL4 | `SECURITY.md` (TRL-042) tells a reporter to use the private vulnerability reporting of GitHub. It is off for `TheArctesian/anima.ing` (read 2026-12-20), so the link gives an error. Turning it on changes the settings of the account on GitHub, which needs the yes of the operator (VPS-005). A: the session turns it on with `gh api -X PUT repos/TheArctesian/anima.ing/private-vulnerability-reporting` after a yes in chat. B: the operator turns it on (Settings, "Code security", "Private vulnerability reporting"). C: keep it off and name a different route in `SECURITY.md`. Recommendation: A. | Open |

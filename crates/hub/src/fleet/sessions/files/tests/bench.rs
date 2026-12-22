@@ -133,6 +133,14 @@ impl Bench {
         .unwrap();
     }
 
+    pub(super) async fn os(&self, os: &str) {
+        sqlx::query("update devices.devices set os = $1 where name = 'docker-host'")
+            .bind(os)
+            .execute(&self.db)
+            .await
+            .unwrap();
+    }
+
     pub(super) async fn audits(&self) -> Vec<(String, String, String, Value)> {
         sqlx::query_as(
             "select action, operator_name, host(client_addr), change from events.audit_log \
