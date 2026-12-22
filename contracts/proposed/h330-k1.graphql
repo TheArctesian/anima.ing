@@ -1,8 +1,8 @@
-# K1 text proposed by R-NEW-runtipidesigns (H330 a): the sign-in of Anima in front of a route (HOST-075).
+# K1 text accepted by R-NEW-signintext (H330 a; operator, 2026-12-22, CON-001): the sign-in of Anima in front of a route (HOST-075).
 # Design: docs/proposals/hosting-route-sign-in.md, version 2, Section 12.1; R-NEW-runtipidesigns decides OD-HOST-134
-# to OD-HOST-138, each as its row recommends. This text is not contract. A reviewer separate from its writer reads it,
-# then the operator rules on it (CON-001). Until that ruling the hub does not serve it and no code is built from it.
-# Compose it with schema.graphql. After the ruling, task H330 b moves these definitions into schema.graphql, in the
+# to OD-HOST-138, each as its row recommends. A reviewer separate from its writer read it
+# before the ruling. Until task H330 b moves it into schema.graphql, the hub does not serve it.
+# Compose it with schema.graphql. Task H330 b moves these definitions into schema.graphql, in the
 # same commit as the code of the hub, and deletes this file (as catalogue-registries.graphql waits for task H7).
 # Task H330 b also adds one line to contracts/hosting-route-requests.md: the request binds signIn as it binds access.
 #

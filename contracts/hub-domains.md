@@ -118,7 +118,7 @@ pub async fn issue_builder_token(conn: &mut PgConnection, operator: OperatorId, 
 pub async fn revoke_builder_token(conn: &mut PgConnection, id: TokenId) -> Result<bool, Error>;
 ```
 
-(Proposed by R-NEW-runtipidesigns (H330 a), not contract until its ruling, CON-001; HOST-075.) The browser session of
+(Accepted by R-NEW-signintext (H330 a), CON-001; HOST-075.) The browser session of
 a person, for the sign-in in front of a route (the section "routes: the sign-in in front of a route"):
 
 ```rust
@@ -252,7 +252,7 @@ are private to `events`.
 | `catalogue` (work, new; R-299, R-300; HOST-047; task H38) | — (no domain; the crate `catalogue` and the leaf `ids` only) |
 | `catalogue` (R-786, adds; AOS-051) | — (no domain); the crate `anima-os-hardware` (`Profile` only) |
 | `routes` (work, new; R-302, R-299; HOST-046; task H21) | `devices` (`get`, `Device`, `Error` only), `events` (the trail types), `credentials` (`Vault`, `Secret`, `Sealed`, `Error` only); the leaves `targets` (`resolve_checked`, `connect`, `on_link`, `AddressPolicy`) and `config`; the crate `anima-route-proxy` (`wire` only) |
-| `routes` (adds; proposed by R-NEW-runtipidesigns (H330 a), not contract until its ruling; HOST-075) | `access` (`Identity::browser_session`, `browser_session_expiry`, `browser_cookie_session`, `PublicOrigin` only): the tickets, the grants and the route sessions of `door.rs` and of `GET /routes/sign-in/go`. `access` does not import `routes`; the foreign keys of K2 1066 end the route sessions of a deleted browser token |
+| `routes` (adds; accepted by R-NEW-signintext (H330 a); HOST-075) | `access` (`Identity::browser_session`, `browser_session_expiry`, `browser_cookie_session`, `PublicOrigin` only): the tickets, the grants and the route sessions of `door.rs` and of `GET /routes/sign-in/go`. `access` does not import `routes`; the foreign keys of K2 1066 end the route sessions of a deleted browser token |
 | `metrics` (R-135, adds) | `agent_usage` (`record` only, in the push transaction) |
 | `metrics` (TH21, adds) | `agent_threads` (`record_announced` only, in the push transaction) |
 | `files` (engine, new; R-148; K-E4 Sections 9, 10) | `events` (the trail types, `audit`, `NewAudit`), `extensions` (`Key`, `Sensitivity` only: the data class of the extension of a form, VIS-002), `access` (`identify`, `client_addr`, `Identity`, `Scope` only, and only in `files/routes.rs`: the bearer of `/files/v1`); the leaves `sealing_keys` and `records` |
@@ -309,7 +309,7 @@ GraphQL composition edges (R-011). The domain's `graphql.rs` and modules under `
 
 | `hosting` (H109) | `containers`, `routes` | compose the existing authenticated container observation and pending route registration for the [reviewed private route handoff](hosting-route-requests.md) |
 | `routes` (R-302; task H21) | `access` | the `Authenticated` guard on `applicationRoutes`, `applicationRoute`, `addApplicationRoute`, `checkApplicationRoute`, `removeApplicationRoute`; `operator_only` and `operator_status` on the three mutations, which join `API_KEY_REFUSED_ROOTS` (making an application public is for a person with a second factor, SF-232) |
-| `routes` (adds; proposed by R-NEW-runtipidesigns (H330 a), not contract until its ruling) | `access` | the `Authenticated` guard on `routeSessions`, `startRouteSignIn` and `endRouteSession`; `Identity::browser_session` on `startRouteSignIn` (FORBIDDEN when it is `None`); `person_only` on `routeSessions` and `endRouteSession`; both mutations join `API_KEY_REFUSED_ROOTS` |
+| `routes` (adds; accepted by R-NEW-signintext (H330 a)) | `access` | the `Authenticated` guard on `routeSessions`, `startRouteSignIn` and `endRouteSession`; `Identity::browser_session` on `startRouteSignIn` (FORBIDDEN when it is `None`); `person_only` on `routeSessions` and `endRouteSession`; both mutations join `API_KEY_REFUSED_ROOTS` |
 | `bots` (TH189; R-768) | `access`, `events`, `agent_threads` | the `Authenticated` guard on the 3 queries and 8 mutations of bots; `person_only` and the declared actor kind (`Operator`, `ActorKind::Agent`) on `setBotAskers`, which joins `API_KEY_REFUSED_ROOTS` (THR-268); the `Trail` of each mutation; `agent_threads::graphql::LaunchProgram` for `Bot.program` and `BotInput.program` |
 
 `sessions` already depends on `access`. GraphQL adapters use `access` for admission. `Operator` and `ClientAddr` belong to `events` (R-019).
@@ -1025,9 +1025,9 @@ pub async fn target_of(db: &PgPool, application: ApplicationId, now: DateTime<Ut
 pub async fn count(db: &PgPool, name: &str, traffic: Traffic, now: DateTime<Utc>) -> Result<(), Error>;
 ```
 
-### routes: the sign-in in front of a route (proposed by R-NEW-runtipidesigns (H330 a))
+### routes: the sign-in in front of a route (accepted by R-NEW-signintext (H330 a))
 
-Not contract until the operator rules on it after a separate review (CON-001). HOST-075; the design is
+Accepted by R-NEW-signintext (operator, 2026-12-22, CON-001), after the read of a separate reviewer. HOST-075; the design is
 [hosting-route-sign-in.md](../docs/proposals/hosting-route-sign-in.md), version 2; R-NEW-runtipidesigns decides
 OD-HOST-134 to OD-HOST-138. K1 is [h330-k1.graphql](proposed/h330-k1.graphql), K2 is migrations 1065 and 1066 of
 `routes`, the cookies and `GET /routes/sign-in/go` are in K7, and the proxy is
@@ -1079,7 +1079,7 @@ serves). Task H112 owns `open_name` (K2 1065).
   public.
 
 ```rust
-// routes (proposed by R-NEW-runtipidesigns (H330 a), not contract until its ruling)
+// routes (accepted by R-NEW-signintext (H330 a))
 pub struct Ticket(/* 32 random bytes; no Debug, no Display */);
 pub struct Grant(/* 32 random bytes; no Debug, no Display */);
 /// The SHA-256 of the 32 bytes of a value of the route cookie; 64 lower-case hexadecimal digits on the wire.

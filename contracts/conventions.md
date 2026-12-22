@@ -49,7 +49,7 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
     `Authorization` header and its `Origin` equals `ANIMA_PUBLIC_ORIGIN`. That applies to `POST /graphql` and
     to the `GET /graphql` WebSocket upgrade. A socket that signed in by cookie may send an empty
     `connection_init` payload. A cookie with any other Origin, or with none, is ignored: the request is
-    signed out. (Proposed by R-NEW-runtipidesigns (H330 a), not contract until its ruling.) One exception:
+    signed out. (Accepted by R-NEW-signintext (H330 a), CON-001.) One exception:
     `GET /routes/sign-in/go` reads the cookie with no `Origin`, only together with a ticket of the same browser
     session (the row of that route below).
   - **Connect GitHub binding cookie** (operator, 2026-11-14; ruling number to be assigned): `__Host-anima-connect` (`Secure; HttpOnly; SameSite=Lax; Path=/`,
@@ -58,7 +58,7 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
     is required so that GitHub's top-level redirect carries it. It never appears in a URL, GraphQL answer or log.
   - **API keys:** the same `Authorization: Bearer` header. The secret is `anima_` plus 43 base64url characters.
     The kind rules of D-23 are enforced in the access guard, before any resolver, with FORBIDDEN.
-  - **Route cookies** (proposed by R-NEW-runtipidesigns (H330 a), not contract until its ruling, CON-001; HOST-075):
+  - **Route cookies** (accepted by R-NEW-signintext (H330 a), CON-001; HOST-075):
     the proxy `anima-route-proxy` sets them, not the hub, each on the host of one route with the sign-in of Anima
     only. `__Host-anima-route` (`Secure; HttpOnly; SameSite=Strict; Path=/`, no `Domain`, `Max-Age` the seconds to
     the end of its route session, at most 12 hours): 43 base64url characters, 32 random bytes that the proxy made. It
@@ -88,7 +88,7 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
   | `GET /health` | None; body `ok` | wiring |
   | `GET /connect/github`, `POST /connect/github/open`, `GET /connect/github/start`, `/created`, `/installed` (operator, 2026-11-14; ruling number to be assigned) | The one-time ticket, or the `__Host-anima` browser session with a same Origin, then the `__Host-anima-connect` cookie and a state value (K-E1 Section 7a); fixed paths, no path parameters | `sources` (`registration/routes.rs`) |
   | `POST /atlas/vector/{z}/{x}/{y}` | Same-origin browser cookie for a person. Public OpenFreeMap tiles only, zoom 0–14, no upstream credentials or custom URLs. | `routing/atlas.rs` |
-  | `GET /routes/sign-in/go` (proposed by R-NEW-runtipidesigns (H330 a), not contract until its ruling) | The ticket of `startRouteSignIn` in the query (one use, 30 seconds), spent before any other step, then the one `__Host-anima` cookie of the browser session that the ticket names, which must still be current. A navigation has no `Origin`, so this route reads the cookie with no `Origin` check; the ticket, which only a same-origin request gets, takes the place of that check | `routes`, with `access` |
+  | `GET /routes/sign-in/go` (accepted by R-NEW-signintext (H330 a)) | The ticket of `startRouteSignIn` in the query (one use, 30 seconds), spent before any other step, then the one `__Host-anima` cookie of the browser session that the ticket names, which must still be current. A navigation has no `Origin`, so this route reads the cookie with no `Origin` check; the ticket, which only a same-origin request gets, takes the place of that check | `routes`, with `access` |
   | Any other `GET` (the web client) | None; static files only, `index.html` for unknown paths | `web_client.rs` |
 
   The `/connect/github*` routes answer with `Cache-Control: no-store`, `Referrer-Policy: no-referrer`,
@@ -96,7 +96,7 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
   client's `form-action 'none'` would stop the page that posts the manifest to GitHub). They are merged before the
   web client fallback.
 
-  (Proposed by R-NEW-runtipidesigns (H330 a), not contract until its ruling.) `GET /routes/sign-in/go` answers `200`
+  (Accepted by R-NEW-signintext (H330 a), CON-001.) `GET /routes/sign-in/go` answers `200`
   with a page that holds one hidden form, `POST https://<route name>/.anima/sign-in` with the one field `grant`, and
   one script that submits it. Its headers: `Content-Type: text/html; charset=utf-8`, `Cache-Control: no-store`,
   `Referrer-Policy: strict-origin` (the post then
@@ -124,7 +124,7 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
 - (Phase 3) Never log API key secrets, browser tokens and cookie values, notification secrets (whole webhook URLs, webhook header values, ntfy topics and tokens, SMTP passwords, Apprise URLs and keys), email recipient addresses in the process log, a notification target's reply body, daemon tokens and daemon enrolment codes (K8).
 - (K12) Never log the runner token, a challenge, a nonce or a proof of the channel of the runner, a copied sign-in, the
   git token of a run, or the name of the home or the workspace of a run ([hub-runner.md](hub-runner.md)).
-- (Proposed by R-NEW-runtipidesigns (H330 a), not contract until its ruling.) Never log a ticket or a grant of the
+- (Accepted by R-NEW-signintext (H330 a), CON-001.) Never log a ticket or a grant of the
   sign-in of a route, a value of a route cookie or its hash, or a return path. The proxy logs no path, query, header or
   body (Section 12.3 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md)).
 

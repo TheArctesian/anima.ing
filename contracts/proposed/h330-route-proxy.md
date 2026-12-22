@@ -1,11 +1,11 @@
-# Proposed: the proxy in front of a route with the sign-in of Anima (H330 a)
+# The proxy in front of a route with the sign-in of Anima (H330 a)
 
 | Item | Value |
 | --- | --- |
 | Document | The proxy part of step H330 a of [hosting-route-sign-in.md](../../docs/proposals/hosting-route-sign-in.md) (version 2, HOST-075): what `anima-route-proxy` does on a route with `signIn`, its cookies, its pages and the flow with the hub. |
 | Version | 4 (draft): the changes of the review [h330a-contract-review.md](../../docs/research/hosting/h330a-contract-review.md), of its re-read (Section 7) and of its confirmation (Section 8) |
 | Date | 2026-12-20 |
-| Status | Proposed by R-NEW-runtipidesigns (H330 a). Not contract: a reviewer separate from its writer reads it, and then the operator rules on it (CON-001). No contract of the proxy exists, so the text is in `contracts/proposed/`. After the ruling, task H330 c moves it to a contract file of its own. |
+| Status | Accepted by R-NEW-signintext (operator, 2026-12-22, CON-001; H330 a), after the read of a separate reviewer. No contract of the proxy exists, so the text is in `contracts/proposed/`. Task H330 c moves it to a contract file of its own. |
 | The other parts | K1: [h330-k1.graphql](h330-k1.graphql). K2: migrations 1065 and 1066 of `routes` in [database.md](../database.md). K3: the section "routes: the sign-in in front of a route" and the wire in [hub-domains.md](../hub-domains.md). K7: the route cookies and `GET /routes/sign-in/go` in [conventions.md](../conventions.md). |
 | Decisions | R-NEW-runtipidesigns: OD-HOST-134 A, OD-HOST-135 A, OD-HOST-136 A, OD-HOST-137 A, OD-HOST-138 A of [hosted-applications-plan.md](../../docs/plans/hosted-applications-plan.md). |
 

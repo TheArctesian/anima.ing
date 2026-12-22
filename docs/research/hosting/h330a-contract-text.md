@@ -5,7 +5,7 @@
 | Document | The list of the contract text that step H330 a of [hosting-route-sign-in.md](../../proposals/hosting-route-sign-in.md) (version 2, Section 12) proposes, and of each place where that text differs from the design. It adds no requirement (PLN-010). |
 | Version | 4: the answers to the review [h330a-contract-review.md](h330a-contract-review.md), to its re-read and to its confirmation (Section 6) |
 | Date | 2026-12-20 |
-| Status | Revised after the separate review and its re-read (verdict of the re-read: ready for the ruling after one change of F4, now made). It waits for the ruling of the operator (CON-001). No code is built from it. |
+| Status | Accepted by R-NEW-signintext (operator, 2026-12-22, CON-001), after three reads of a separate reviewer ([h330a-contract-review.md](h330a-contract-review.md), final verdict: ready for the ruling). No code is built from it yet. |
 | Decisions | R-NEW-runtipidesigns decides OD-HOST-134 to OD-HOST-138 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md), each as its row recommends. Its item 4 changes item 4 of R-802. Its item 7 says that it accepts no contract text. |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 

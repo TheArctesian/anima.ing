@@ -10045,3 +10045,25 @@ The items below are the reading of the session that records it. Thus:
 6. Nothing merges an update of an image by itself, and an installed application changes only by an update that a
    person starts (HOST-021, ETH-004).
 
+
+## R-NEW-signintext — The contract text of the sign-in in front of a route is accepted (H330 a, K1, K2, K3, K7 and the proxy)
+
+Operator, 2026-12-22, first-hand in a coding session about the catalogue. The session had the text of step H330 a of
+[hosting-route-sign-in.md](proposals/hosting-route-sign-in.md) written, read by a separate reviewer three times
+([h330a-contract-review.md](research/hosting/h330a-contract-review.md), final verdict: ready for the ruling) and
+changed after each read. It listed what the text does and asked: "Do you accept the sign-in contract text (H330 a) as
+written?", with the same question for H327 a and H334. The operator wrote: "yes, accept all three as written".
+
+The items below are the reading of the session that records it. Thus:
+
+1. The text of step H330 a is accepted as written on the branch `hosted/runtipi-signin-contract` (CON-001): K1
+   [h330-k1.graphql](../contracts/proposed/h330-k1.graphql), the proxy
+   [h330-route-proxy.md](../contracts/proposed/h330-route-proxy.md), and the parts of K2
+   ([database.md](../contracts/database.md), rows 1065 and 1066), K3 ([hub-domains.md](../contracts/hub-domains.md))
+   and K7 ([conventions.md](../contracts/conventions.md)) with the mark "accepted by R-NEW-signintext (H330 a)". K1 goes into
+   `schema.graphql` with its code in task H330 b, and the proxy text gets a contract file of its own in task H330 c.
+2. The differences from the design that [h330a-contract-text.md](research/hosting/h330a-contract-text.md) lists are
+   accepted with the text. Among them: a browser that sends no Fetch Metadata (Chrome before 76, Firefox before 90,
+   Safari before 16.4) cannot open a gated route; the hub gives the grant with no extra click, with the residual that
+   the record states; and a client that shares an IPv4 address can stop new sign-ins there for a minute.
+3. This ruling approves no order of the build and no spending.
