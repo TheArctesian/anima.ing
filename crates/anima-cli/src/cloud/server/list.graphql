@@ -1,0 +1,13 @@
+query CloudServers {
+  cloudServers {
+    id
+    name
+    type
+    location
+    state
+    fault
+    createdAt
+    device { id name }
+    account { id label state provider { key name } }
+  }
+}

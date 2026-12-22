@@ -1,0 +1,87 @@
+//! A connected account and a server that Anima made in it.
+#![expect(
+    clippy::unused_async_trait_impl,
+    reason = "the async-graphql Enum derive generates async trait impls"
+)]
+
+use async_graphql::Enum;
+use chrono::{DateTime, TimeDelta, Utc};
+
+use super::providers::Provider;
+use crate::ids::{CloudAccountId, CloudServerId, DeviceId, SourceSecretId};
+
+/// K1 `CloudAccountState`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Enum, sqlx::Type)]
+#[graphql(name = "CloudAccountState")]
+#[sqlx(type_name = "text", rename_all = "lowercase")]
+pub enum AccountState {
+    Connected,
+    /// The provider refused the credentials the last time that the hub used them.
+    Failing,
+}
+
+/// K1 `CloudServerState`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Enum, sqlx::Type)]
+#[graphql(name = "CloudServerState")]
+#[sqlx(type_name = "text", rename_all = "lowercase")]
+pub enum Stage {
+    /// The provider makes and starts it.
+    Creating,
+    /// It installs Anima and joins this hub.
+    Joining,
+    /// It is a device of this hub.
+    Joined,
+    /// It did not become a device. It can still exist at the provider, which then bills it.
+    Failed,
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct Account {
+    pub id: CloudAccountId,
+    pub provider: Provider,
+    pub label: String,
+    pub state: AccountState,
+    pub secret: SourceSecretId,
+    pub fault: Option<String>,
+    pub connected_at: DateTime<Utc>,
+}
+
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct CloudServer {
+    pub id: CloudServerId,
+    pub account_id: CloudAccountId,
+    pub provider_id: Option<String>,
+    pub name: String,
+    pub location: String,
+    pub server_type: String,
+    pub image: String,
+    pub state: Stage,
+    /// What the adapter needs to follow the creation; no secret.
+    pub follow: String,
+    pub fault: Option<String>,
+    pub device_id: Option<DeviceId>,
+    pub created_at: DateTime<Utc>,
+}
+
+/// How long after an order with no answer the provider can still list the server for the first
+/// time. Proxmox names a clone only when its copy ends.
+pub(super) const fn longest_unseen(provider: Provider) -> TimeDelta {
+    if provider.installs_after_start() {
+        LONGEST_MAKING
+    } else {
+        TimeDelta::minutes(5)
+    }
+}
+
+/// The install downloads some 100 MB on a small server, and a clone copies a whole disk.
+pub(super) const LONGEST_MAKING: TimeDelta = TimeDelta::minutes(30);
+
+/// Small letters, digits and hyphens: a name that is a host name at each provider.
+pub(super) fn is_name(name: &str) -> bool {
+    let plain = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit();
+    let bytes = name.as_bytes();
+    (1..=63).contains(&bytes.len())
+        && bytes.iter().all(|&byte| plain(byte) || byte == b'-')
+        && bytes.first().copied().is_some_and(plain)
+        && bytes.last().copied().is_some_and(plain)
+}

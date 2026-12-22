@@ -141,6 +141,13 @@
       "events"
     ],
     "link": [],
+    "cloud_servers": [
+      "credentials",
+      "devices",
+      "events",
+      "link",
+      "rollout"
+    ],
     "agent_threads": [
       "access",
       "devices",
@@ -374,6 +381,9 @@
       "access",
       "maintenance",
       "metrics"
+    ],
+    "cloud_servers": [
+      "access"
     ]
   }
 }

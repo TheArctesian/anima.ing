@@ -214,6 +214,16 @@ pub async fn wake_relay(db: &PgPool, site: SiteId) -> Result<Option<Device>, Err
     store::wake_relay(db, site).await
 }
 
+/// The device whose host is `host`, if there is one (CVM-030).
+///
+/// # Errors
+/// `Database` when the read fails.
+pub async fn at_host(db: &PgPool, host: &str) -> Result<Option<DeviceId>, Error> {
+    let mut conn = db.acquire().await?;
+    let device = store::device_at_host(&mut conn, host).await?;
+    Ok(device.map(|device| device.id))
+}
+
 /// Locks the device row (`FOR UPDATE`) until the caller's transaction ends, so no other
 /// transaction changes or deletes the device meanwhile. A transaction that writes rows deleted
 /// with the device takes this first, the order a device delete takes the rows in, so the two

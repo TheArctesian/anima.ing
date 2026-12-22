@@ -1,0 +1,93 @@
+import { graphql } from '$lib/hub/generated';
+import type {
+  CloudAccountOptionsQuery,
+  CloudAccountsQuery,
+  CloudProvidersQuery,
+  CloudServersQuery,
+  ConnectCloudAccountInput,
+  CreateCloudServerInput,
+} from '$lib/hub/generated/graphql';
+import type { Hub, HubResult } from '$lib/hub/hub';
+
+const CloudProviders = graphql(`
+  query CloudProviders {
+    cloudProviders {
+      key
+      name
+      fields { key label secret required help link choices { value label } }
+    }
+  }
+`);
+
+const CloudAccounts = graphql(`
+  query CloudAccounts {
+    cloudAccounts { id label state fault provider { key name sizedByHand } }
+  }
+`);
+
+const CloudAccountOptions = graphql(`
+  query CloudAccountOptions($account: ID!) {
+    cloudAccountOptions(account: $account) {
+      currency
+      locations { id name }
+      types { id name cores memoryMb diskGb prices { location hourly monthly } }
+      images { id name location }
+      sshKeys { id name }
+    }
+  }
+`);
+
+const CloudServers = graphql(`
+  query CloudServers {
+    cloudServers { id name location type state fault device { id } account { id label provider { name } } }
+  }
+`);
+
+const ConnectCloudAccount = graphql(`
+  mutation ConnectCloudAccount($input: ConnectCloudAccountInput!) {
+    connectCloudAccount(input: $input) { id }
+  }
+`);
+
+const DisconnectCloudAccount = graphql(`
+  mutation DisconnectCloudAccount($id: ID!) {
+    disconnectCloudAccount(id: $id)
+  }
+`);
+
+const CreateCloudServer = graphql(`
+  mutation CreateCloudServer($input: CreateCloudServerInput!) {
+    createCloudServer(input: $input) { id }
+  }
+`);
+
+const DeleteCloudServer = graphql(`
+  mutation DeleteCloudServer($id: ID!, $confirm: String!) {
+    deleteCloudServer(id: $id, confirm: $confirm)
+  }
+`);
+
+export type Provider = CloudProvidersQuery['cloudProviders'][number];
+export type Account = CloudAccountsQuery['cloudAccounts'][number];
+export type Options = CloudAccountOptionsQuery['cloudAccountOptions'];
+export type Server = CloudServersQuery['cloudServers'][number];
+
+function mapValue<T, U>(result: HubResult<T>, pick: (value: T) => U): HubResult<U> {
+  return result.ok ? { ok: true, value: pick(result.value) } : result;
+}
+
+/** The person's own cloud accounts, which the hub keeps, and the servers in them (CVM-030). */
+export function cloudApi(hub: Pick<Hub, 'request'>) {
+  return {
+    providers: async (): Promise<HubResult<readonly Provider[]>> => mapValue(await hub.request(CloudProviders, {}), (value) => value.cloudProviders),
+    accounts: async (): Promise<HubResult<readonly Account[]>> => mapValue(await hub.request(CloudAccounts, {}), (value) => value.cloudAccounts),
+    options: async (account: string): Promise<HubResult<Options>> => mapValue(await hub.request(CloudAccountOptions, { account }), (value) => value.cloudAccountOptions),
+    servers: async (): Promise<HubResult<readonly Server[]>> => mapValue(await hub.request(CloudServers, {}), (value) => value.cloudServers),
+    connect: async (input: ConnectCloudAccountInput): Promise<HubResult<string>> => mapValue(await hub.request(ConnectCloudAccount, { input }), (value) => value.connectCloudAccount.id),
+    disconnect: async (id: string): Promise<HubResult<string>> => mapValue(await hub.request(DisconnectCloudAccount, { id }), (value) => value.disconnectCloudAccount),
+    create: async (input: CreateCloudServerInput): Promise<HubResult<string>> => mapValue(await hub.request(CreateCloudServer, { input }), (value) => value.createCloudServer.id),
+    delete: async (id: string, confirm: string): Promise<HubResult<string>> => mapValue(await hub.request(DeleteCloudServer, { id, confirm }), (value) => value.deleteCloudServer),
+  };
+}
+
+export type CloudApi = ReturnType<typeof cloudApi>;

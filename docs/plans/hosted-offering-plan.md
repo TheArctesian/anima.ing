@@ -83,7 +83,7 @@ Read at: anima `origin/dev` `1c8b55381`; the pool service `anima-cloud` `main` `
 | S3-compatible storage | Nothing | All of it | This plan |
 | Hosted AI | Nothing. Until R-676 (OD-OFR3), [ai-direction.md](../proposals/ai-direction.md) said that Anima does not sell tokens. | All of it | This plan |
 | Hosted applications | Stage 2 parts on `dev`: Storage and Machines screens, the Catalogue as a list, the overview, the managed Compose apply. On branches for the train: `hosted/h60-catalogue-install`, `hosted/h6-remove`, `hosted/h32-applications-install` (part 2), `hosted/h33-bundle-applications`. | Stage 3, the parts that Coolify and Dokploy have | [hosted-applications-plan.md](../plans/hosted-applications-plan.md), [hosted-applications-stage-2.md](../proposals/hosted-applications-stage-2.md) |
-| Cloud machines | No rented workload capacity verified | R-614 covers the customer's own Hetzner Cloud account (CVM-025 to CVM-028). R-676 places metered hours under the shared account cap (CVM-029). Neither ruling supplies workload capacity. Anima-supplied capacity (CVM-015) still needs approval. Fixed mode remains open. See the [Hosting roadmap](hosted-applications-plan.md#hosting-platform-roadmap). | [cloud-machines.md](../proposals/cloud-machines.md) |
+| Cloud machines | No rented workload capacity verified | R-NEW-owncloud covers the customer's own accounts at six providers (CVM-030). R-676 places metered hours under the shared account cap (CVM-029). Neither ruling supplies workload capacity. Anima-supplied capacity (CVM-015) still needs approval. Fixed mode remains open. See the [Hosting roadmap](hosted-applications-plan.md#hosting-platform-roadmap). | [cloud-machines.md](../proposals/cloud-machines.md) |
 | The marketing site | The home page with Sign up and Install | A pricing page (SITE-012, OD-22), legal pages, an Enterprise contact form, the waitlist toggle | Design specification Section 3.12; `anima-site` |
 
 ### Workload eligibility review (2026-12-13)
@@ -453,7 +453,7 @@ These decisions of other documents must also be made before a stage of Section 6
 | Private pool plan | AC-D1, AC-D2, AC-C-D1 (decided on 2026-12-03) | 1 |
 | Private pool plan | AC-D26 (the yearly plan; decided on 2026-12-03: the year is paid up front, as one invoice) | 2 |
 | [extensions-plan.md](../plans/extensions-plan.md) | OD-E33 | 4 |
-| [cloud-machines.md](../proposals/cloud-machines.md) | OD-CVM1 (decided by R-614 on 2026-12-02) | After stage 1 |
+| [cloud-machines.md](../proposals/cloud-machines.md) | OD-CVM1 (decided by R-614 on 2026-12-02, replaced by R-NEW-owncloud) | After stage 1 |
 
 ## 9. Tasks in this repository
 

@@ -6,26 +6,22 @@
 use std::sync::Arc;
 
 use async_graphql::{Context, Object, Result, SimpleObject};
-use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{DateTime, Utc};
 
 use super::{
-    super::{
-        claims::{CLAIM_BYTES, ClaimHash, ComputerClaims, OpenClaim},
-        model::ListedInvite,
-    },
-    Change, Control, ListedDevice, MadeInvite, NAME_CHARS, NAME_RULE, Request, change, control_of,
-    hosted::CLAIM_LIFE,
+    super::claims::{ClaimHash, ComputerClaims},
+    ListedDevice, NAME_CHARS, NAME_RULE, Request, control_of,
+    desk::Desk,
     to_graphql,
 };
 use crate::{
     api_errors::{
-        ErrorCode, FieldError, begin, coded, commit, internal, invalid, pool, schema_dependency,
+        ErrorCode, FieldError, begin, coded, commit, internal, invalid, schema_dependency,
     },
     clock::Clock,
     config::LINK_DEVICES,
     fleet::{
-        access::{self, Authenticated, operator_only},
+        access::{Authenticated, operator_only},
         devices::{self, LinkComputer, OperatingSystem},
         events::{Bus, ClientAddr, Operator, Trail},
         metrics::{self, DaemonEnrolment, DaemonError},
@@ -34,8 +30,6 @@ use crate::{
 
 const WRONG_CLAIM: &str =
     "The claim is used, expired or wrong, or this computer did not join with its invite.";
-const NAME_TWICE: &str = "More than one device of the link has this name. Revoke the one that \
-                          is not this computer from the link, then make the install code again.";
 const NO_DEVICE_NAME: &str = "The hub cannot add this computer to its devices: each free form of \
                               its link name is taken. Free the name in Devices, then make a new \
                               install code.";
@@ -73,37 +67,13 @@ impl ComputerMutation {
         if length == 0 || length > NAME_CHARS || name.chars().any(char::is_control) {
             return Err(invalid(&[FieldError::new("name", NAME_RULE)]));
         }
-        let control = control_of(ctx)?;
-        let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
-        let devices: Vec<ListedDevice> =
-            (control.call(Request::DevicesList).await).map_err(|error| to_graphql(&error, None))?;
-        let named = devices.iter().filter(|device| device.name == name).count();
-        if named > 1 {
-            return Err(coded(NAME_TWICE, ErrorCode::Conflict));
-        }
-        // An older invite of the name could join a second computer with the same name.
-        cancel_open_invites(ctx, &control, &name).await?;
+        let admission = Desk::from_context(ctx)?.admit(&name).await?;
         // The answer holds a secret: no cache may keep it.
         ctx.insert_http_header("cache-control", "no-store");
-        let (invite, expires) = if named == 1 {
-            claim_made(ctx, &name).await?;
-            (None, now + CLAIM_LIFE)
-        } else {
-            let made = made_invite(ctx, &name).await?;
-            (Some(made.invite.expose().to_owned()), made.expires)
-        };
-        let claim =
-            URL_SAFE_NO_PAD.encode(access::random_bytes::<CLAIM_BYTES>().map_err(internal)?);
-        let open = OpenClaim {
-            device_name: name,
-            expires,
-        };
-        let claims = &schema_dependency::<ComputerClaims>(ctx)?.0;
-        claims.open(ClaimHash::of(&claim), open, now);
         Ok(ComputerInstall {
-            invite,
-            claim,
-            expires_at: expires,
+            invite: admission.invite.map(|invite| invite.to_string()),
+            claim: admission.claim.to_string(),
+            expires_at: admission.expires,
         })
     }
 
@@ -198,58 +168,4 @@ fn daemon_error(error: DaemonError) -> async_graphql::Error {
         DaemonError::NoDevice => coded(DEVICE_GONE, ErrorCode::NotFound),
         other => internal(other),
     }
-}
-
-/// Cancels each open invite of the link for `name`, with one audit entry when there was one.
-async fn cancel_open_invites(ctx: &Context<'_>, control: &Control, name: &str) -> Result<()> {
-    let open: Vec<ListedInvite> =
-        (control.call(Request::InvitesList).await).map_err(|error| to_graphql(&error, None))?;
-    let mut cancelled = 0_usize;
-    for invite in open.iter().filter(|invite| invite.name == name) {
-        let cancel = Request::InvitesCancel { id: &invite.id };
-        (control.call::<()>(cancel).await).map_err(|error| to_graphql(&error, None))?;
-        cancelled += 1;
-    }
-    if cancelled == 0 {
-        return Ok(());
-    }
-    let trail = Trail::from_context(ctx)?;
-    let mut conn = pool(ctx)?.acquire().await.map_err(internal)?;
-    let entry = change::invites_cancelled(name, cancelled);
-    trail.write(&mut conn, entry).await.map_err(internal)
-}
-
-/// A link invite for `name`, with its audit entry; an invite whose entry cannot be written is
-/// withdrawn (LOG-005).
-async fn made_invite(ctx: &Context<'_>, name: &str) -> Result<MadeInvite> {
-    let control = control_of(ctx)?;
-    let (asked, entry_name, undo_name, name) = (
-        control.clone(),
-        name.to_owned(),
-        name.to_owned(),
-        name.to_owned(),
-    );
-    change::run(
-        ctx,
-        Change {
-            call: async move {
-                let request = Request::InvitesMake { name: &name };
-                asked.call::<MadeInvite>(request).await
-            },
-            field: Some("name"),
-            entry_of: move |made: &MadeInvite| change::invite_made(&entry_name, made),
-            unwritten: move |made: MadeInvite| async move {
-                change::withdrawn(&control, &undo_name, made.expires).await
-            },
-        },
-    )
-    .await
-}
-
-/// The audit entry of a claim for a computer that is on the link already; never the claim.
-async fn claim_made(ctx: &Context<'_>, name: &str) -> Result<()> {
-    let trail = Trail::from_context(ctx)?;
-    let mut conn = pool(ctx)?.acquire().await.map_err(internal)?;
-    let entry = change::install_claim_made(name);
-    trail.write(&mut conn, entry).await.map_err(internal)
 }

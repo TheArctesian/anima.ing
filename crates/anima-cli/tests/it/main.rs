@@ -3,6 +3,7 @@
 
 mod basics;
 mod catalogue;
+mod cloud_servers;
 mod containers;
 mod coverage;
 mod domains;

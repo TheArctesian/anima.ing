@@ -10136,3 +10136,23 @@ Operator, 2026-12-21, OD-M41 of the [mobile plan](plans/mobile-plan.md). The ope
 This approves [the shared contract](../contracts/mobile-push.md) under CON-001 for M7-2 and M7-3.
 R-524, R-525 and R-527 continue to apply. Live providers and infrastructure stay off.
 This decision does not authorize a deployment, new privileges or a merge of the application branch.
+
+## R-NEW-owncloud — Servers in the person's own cloud accounts: the hub keeps the credentials, six providers, agents too
+
+Operator, 2026-12-22, in chat: "I want to finish off the bring your own server thing look at their implementation for
+inspiration or to directly copy it". "Their" is ServerOS Panel, whose version 2026.12.21 added cloud servers in connected accounts.
+The session built the route of R-614 first (Hetzner only, `hcloud` on the person's computer, no key kept, no agent) and
+named these limits. The operator then wrote: "serveros has it right for all decisions credentials should be stored in
+hub, match all their providers and agents can create and delete servers".
+
+- This approves CVM-030 of [cloud-machines.md](proposals/cloud-machines.md) and names task CVM-T1 for the build (PLN-007).
+- It replaces the limits of R-614 for a machine of the person's own account: the hub keeps the credentials sealed, the
+  providers are Hetzner Cloud, DigitalOcean, Vultr, Amazon Web Services, OVHcloud and Proxmox VE, and an agent with the
+  permission `CLOUD_SERVERS` can make and delete servers. For such a machine it amends THR-078, THR-079
+  and THR-081: Anima sets no limit on the number, the hub does not ask the person at each request, and nothing removes a
+  machine by itself. ETH-007 (the hub only reads) does not apply to these accounts.
+- R-910 does not change. It says who supplies Anima.ing. Here the person brings their own account at Amazon Web Services,
+  and Anima.ing buys nothing from it. The session gave this reading to the operator and asked. The operator answered on
+  2026-12-23: "yes all providers should be covered for those who brind their own cloud not for us tho".
+- R-115 continues to apply: ServerOS gives ideas and facts, and no code is copied from it (AGPL-3.0).
+- The K1 members, the permission and the K2 range 1200 to 1219 come in under this ruling (CON-001, CON-004).

@@ -8,15 +8,15 @@
 
 use async_graphql::MergedObject;
 
-use super::{DeviceRemoval, TokenRevocation};
+use super::{CloudServerRemoval, DeviceRemoval, TokenRevocation};
 use crate::{
     engine::{
         extensions, files, links, locations, places, reminders, sealed_records, sources, timeline,
     },
     fleet::{
-        access, agent_threads, agent_usage, bots, builds, checks, compute, credentials, devices,
-        events, link, maintenance, metrics, notifications, os_updates, retention, rollout,
-        sessions, trust, vpn, web_interfaces,
+        access, agent_threads, agent_usage, bots, builds, checks, cloud_servers, compute,
+        credentials, devices, events, link, maintenance, metrics, notifications, os_updates,
+        retention, rollout, sessions, trust, vpn, web_interfaces,
     },
     work::{catalogue, containers, domains, hosting, jobs, projects, routes},
 };
@@ -53,6 +53,7 @@ struct CatalogueToDomainsQuery(
     compute::copies::graphql::Query,
     compute::copies::graphql::ValidationQuery,
     checks::graphql::Query,
+    cloud_servers::graphql::Query,
     compute::graphql::Query,
     compute::model_key::graphql::Query,
     compute::model_address::operator::Query,
@@ -137,6 +138,8 @@ struct BuildsToComputeMutation(
     builds::graphql::BuilderMutation,
     catalogue::graphql::Mutation,
     checks::graphql::Mutation,
+    cloud_servers::graphql::Mutation,
+    CloudServerRemoval,
     compute::graphql::Mutation,
     compute::model_key::graphql::Mutation,
     compute::model_address::operator::Mutation,
