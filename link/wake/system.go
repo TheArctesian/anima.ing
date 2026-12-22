@@ -17,7 +17,7 @@ func System() ([]Interface, error) {
 		if err != nil {
 			continue
 		}
-		described := Interface{Name: iface.Name, Index: iface.Index, Flags: iface.Flags, Kind: kindOf(iface.Name)}
+		described := Interface{Name: iface.Name, Index: iface.Index, Flags: iface.Flags, Kind: kindOf(iface)}
 		for _, addr := range addrs {
 			if network, ok := addr.(*net.IPNet); ok {
 				if prefix, ok := prefixOf(network); ok {

@@ -59,7 +59,8 @@ pub(super) async fn connected(
             link::relay(client, *opened, tunnel, timing).await
         }
         (Opening::Gateway(opened), Err(end)) => {
-            leave_gateway(opened.connected.stream).await;
+            // No input reached the gateway yet, so no key is down.
+            leave_gateway(opened.connected.stream, &[]).await;
             end
         }
         (Opening::CertificateChanged, Ok(client)) => {

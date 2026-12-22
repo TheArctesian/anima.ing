@@ -141,13 +141,31 @@ declare namespace Guacamole {
     listenTo(element: Element | Document): void;
     press(keysym: number): boolean | undefined;
     release(keysym: number): void;
-    /** Releases every pressed key, firing `onkeyup` for each. */
+    /** Releases every pressed key, firing `onkeyup` for each. It keeps `modifiers`. */
     reset(): void;
+    /** The modifiers that the keyboard sent as down; each key event first presses or releases the ones that differ. */
+    modifiers: Keyboard.ModifierState;
+  }
+
+  namespace Keyboard {
+    class ModifierState {
+      alt: boolean;
+      shift: boolean;
+      ctrl: boolean;
+      meta: boolean;
+      hyper: boolean;
+    }
   }
 
   /** Mouse input on `element`; the wheel becomes presses of the `up` and `down` buttons. */
   class Mouse {
     constructor(element: Element);
+    /** The buttons that the mouse holds down now, and its position. */
+    readonly currentState: Mouse.State;
+    /** Releases `button` if it is down, and fires `mouseup`. */
+    release(button: Mouse.Button): void;
+    /** Releases each button that is down, and fires `mouseup` for each. */
+    reset(): void;
     on(type: Mouse.EventType, listener: (event: Mouse.Event) => void): void;
     onEach(types: readonly Mouse.EventType[], listener: (event: Mouse.Event) => void): void;
     off(type: Mouse.EventType, listener: (event: Mouse.Event) => void): boolean;
@@ -156,10 +174,13 @@ declare namespace Guacamole {
 
   namespace Mouse {
     type EventType = 'mousedown' | 'mouseup' | 'mousemove' | 'mouseout';
+    type Button = 'left' | 'middle' | 'right' | 'up' | 'down';
 
     /** Touch on `element` as a mouse: a tap is a click, a drag moves; it fires the same events as `Mouse`. */
     class Touchscreen {
       constructor(element: Element);
+      /** Releases each button that is down, and fires `mouseup` for each. */
+      reset(): void;
       onEach(types: readonly EventType[], listener: (event: Event) => void): void;
       offEach(types: readonly EventType[], listener: (event: Event) => void): boolean;
     }

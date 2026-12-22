@@ -94,8 +94,10 @@ in pkgs.testers.runNixOSTest {
     machine.succeed("systemd-run --unit=update-fixture ${pkgs.python3}/bin/python3 ${server}")
     machine.wait_for_open_port(443, timeout=15)
     # OD-AOS22: a detected zone is applied; a hostile or oversized answer leaves it; the owner's zone wins.
+    # The lookup keeps the start limit of systemd, so that a network that goes up and down does not
+    # ask again and again. Each step here starts it afresh.
     def detected(answer):
-        machine.succeed("printf %s " + shlex.quote(answer) + " > /run/update-origin/timezone; systemctl start anima-time-zone-detect")
+        machine.succeed("printf %s " + shlex.quote(answer) + " > /run/update-origin/timezone; systemctl reset-failed anima-time-zone-detect; systemctl start anima-time-zone-detect")
         return machine.succeed("date +%Z").strip()
     assert detected("Asia/Tokyo\n") == "JST"
     for bad in ["../../etc/passwd", "Europe/Nowhere", "/etc/zoneinfo/UTC", "Europe/" + "A" * 80, "Etc/UTC; reboot"]:

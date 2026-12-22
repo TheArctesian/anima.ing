@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionEnding, SessionEndReason } from '../../ending';
-import { MOST_TRIES, RECONNECT_BACKOFF, SETTLE_MS, canRetry, type StartRefusal } from './retry';
+import { RECONNECT_BACKOFF, SETTLE_MS, TRY_WINDOW_MS, canRetry, type StartRefusal } from './retry';
 import { GATE_POLL_MS, ReconnectSeries, triesNote, type SeenStage, type Tries } from './series';
 
 const LOST: SessionEnding = { reason: undefined, opened: true, text: 'Connection to the hub lost.' };
@@ -10,16 +10,20 @@ const ended = (reason: SessionEndReason | undefined, refusal?: StartRefusal): Se
   refusal,
 });
 
-function series(options: { gate?: () => boolean | Promise<boolean>; random?: number } = {}) {
+/** With `fails`, each try ends at once, as a device that does not answer yet. */
+function series(options: { gate?: () => boolean | Promise<boolean>; random?: number; fails?: boolean } = {}) {
   const tries: number[] = [];
   const told: Tries[] = [];
   const started = Date.now();
-  const under = new ReconnectSeries({
+  const under: ReconnectSeries = new ReconnectSeries({
     timer: { set: (callback, ms) => setTimeout(callback, ms), clear: (handle) => clearTimeout(handle as number) },
     now: () => Date.now(),
     random: () => options.random ?? 0.5,
     gate: options.gate ?? (() => true),
-    retry: () => tries.push(Date.now() - started),
+    retry: () => {
+      tries.push(Date.now() - started);
+      if (options.fails === true) tryEnds(under, { kind: 'ended', ending: LOST });
+    },
     onchange: (next) => told.push(next),
   });
   return { under, tries, last: () => told.at(-1) };
@@ -73,26 +77,61 @@ describe('RA-054: what can be tried again', () => {
   });
 });
 
-describe('RA-054: the back-off of the tries', () => {
-  it('waits 1.5 s after the drop, then each step of TailRemote, then each 5 s, and stops after 10 tries', async () => {
-    const { under, tries, last } = series();
+describe('RA-054, RA-060: the window of the tries', () => {
+  it('waits 1.5 s after the drop, then each step of TailRemote, then each 5 s, until 120 s; the last try starts at 120 s', async () => {
+    const { under, tries, last } = series({ fails: true });
     dropped(under);
-    expect(last()).toEqual({ reconnecting: true, attempt: 1, gaveUp: false });
-    const steps = [...RECONNECT_BACKOFF.steps, ...Array.from({ length: MOST_TRIES - RECONNECT_BACKOFF.steps.length }, () => RECONNECT_BACKOFF.steady)];
-    let at = SETTLE_MS;
+    expect(last()).toEqual({ reconnecting: true, secondsLeft: 120, gaveUp: false });
     const expected: number[] = [];
-    for (const step of steps) {
-      at += step;
+    for (let at = SETTLE_MS, step = 0; at < TRY_WINDOW_MS; step += 1) {
+      at = Math.min(TRY_WINDOW_MS, at + (RECONNECT_BACKOFF.steps[step] ?? RECONNECT_BACKOFF.steady));
       expected.push(at);
-      await vi.advanceTimersByTimeAsync(step + (expected.length === 1 ? SETTLE_MS : 0));
-      tryEnds(under, { kind: 'ended', ending: LOST });
     }
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(last()).toEqual({ reconnecting: true, secondsLeft: 110, gaveUp: false });
+    await vi.advanceTimersByTimeAsync(TRY_WINDOW_MS - 10_000);
     expect(tries).toEqual(expected);
-    expect(last()).toEqual({ reconnecting: false, attempt: 0, gaveUp: true });
+    expect(tries.at(-1)).toBe(TRY_WINDOW_MS);
+    expect(last()).toEqual({ reconnecting: false, secondsLeft: 0, gaveUp: true });
+    under.trigger();
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(tries).toHaveLength(MOST_TRIES);
+    expect(tries).toEqual(expected);
   });
 
+  it('a try that runs at the end of the window may still reach the picture', async () => {
+    const { under, tries, last } = series();
+    dropped(under);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS + 250);
+    under.see({ kind: 'starting' });
+    await vi.advanceTimersByTimeAsync(TRY_WINDOW_MS);
+    expect(last()).toEqual({ reconnecting: true, secondsLeft: 0, gaveUp: false });
+    under.see({ kind: 'open', connected: true });
+    expect(last()).toEqual({ reconnecting: false, secondsLeft: 0, gaveUp: false });
+    expect(tries).toHaveLength(1);
+  });
+
+  it('offline for 5 minutes, then online: a try starts at once, and the window keeps the time it had left', async () => {
+    let online = true;
+    const { under, tries, last } = series({ gate: () => online, fails: true });
+    dropped(under);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS + 250);
+    online = false;
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(tries).toEqual([SETTLE_MS + 250]);
+    const waited = SETTLE_MS + 250 + 500;
+    expect(last()).toEqual({ reconnecting: true, secondsLeft: Math.ceil((TRY_WINDOW_MS - waited) / 1000), gaveUp: false });
+    online = true;
+    under.trigger();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(tries).toEqual([SETTLE_MS + 250, SETTLE_MS + 250 + 5 * 60_000]);
+    await vi.advanceTimersByTimeAsync(TRY_WINDOW_MS - waited - 1);
+    expect(last()?.reconnecting).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(last()).toEqual({ reconnecting: false, secondsLeft: 0, gaveUp: true });
+  });
+});
+
+describe('RA-054: the back-off of the tries', () => {
   it('spreads each wait by 20 % to each side', async () => {
     const early = series({ random: 0 });
     dropped(early.under);
@@ -141,7 +180,7 @@ describe('RA-054: the ends that start no tries or stop them', () => {
     dropped(under, ended('AUTH_FAILED'));
     await vi.advanceTimersByTimeAsync(120_000);
     expect(tries).toEqual([]);
-    expect(last()).toEqual({ reconnecting: false, attempt: 0, gaveUp: false });
+    expect(last()).toEqual({ reconnecting: false, secondsLeft: 0, gaveUp: false });
   });
 
   it('never tries after a session that did not reach its picture', async () => {
@@ -181,12 +220,12 @@ describe('RA-054: the ends that start no tries or stop them', () => {
     under.see(ended('OPERATOR'));
     await vi.advanceTimersByTimeAsync(60_000);
     expect(tries).toEqual([]);
-    expect(last()).toEqual({ reconnecting: false, attempt: 0, gaveUp: false });
+    expect(last()).toEqual({ reconnecting: false, secondsLeft: 0, gaveUp: false });
   });
 });
 
 describe('RA-060: the triggers and the wait while the tab is hidden', () => {
-  it('a trigger starts the due try at once, and the count goes on from it', async () => {
+  it('a trigger starts the due try at once, and the steps go on from it', async () => {
     const { under, tries } = series();
     dropped(under);
     under.trigger();
@@ -214,7 +253,7 @@ describe('RA-060: the triggers and the wait while the tab is hidden', () => {
     dropped(under);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(tries).toEqual([]);
-    expect(last()).toEqual({ reconnecting: true, attempt: 1, gaveUp: false });
+    expect(last()).toEqual({ reconnecting: true, secondsLeft: 119, gaveUp: false });
     open = true;
     under.trigger();
     await vi.advanceTimersByTimeAsync(0);
@@ -243,9 +282,9 @@ describe('RA-060: the triggers and the wait while the tab is hidden', () => {
 });
 
 describe('RA-054: the line of the tries', () => {
-  it('names the try and the limit, and says when the tries stopped', () => {
-    expect(triesNote({ reconnecting: true, attempt: 3, gaveUp: false })).toBe('Reconnecting: try 3 of 10');
-    expect(triesNote({ reconnecting: false, attempt: 0, gaveUp: true })).toBe('Not connected after 10 tries');
-    expect(triesNote({ reconnecting: false, attempt: 0, gaveUp: false })).toBeUndefined();
+  it('names the seconds left of the window, and says when the tries stopped', () => {
+    expect(triesNote({ reconnecting: true, secondsLeft: 95, gaveUp: false })).toBe('Reconnecting: 95 s left');
+    expect(triesNote({ reconnecting: false, secondsLeft: 0, gaveUp: true })).toBe('Not connected after 2 minutes of tries');
+    expect(triesNote({ reconnecting: false, secondsLeft: 0, gaveUp: false })).toBeUndefined();
   });
 });

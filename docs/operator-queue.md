@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (210)
+## 2. Open decisions (226)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -67,8 +67,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-MI4 | Does the application set up the agents by itself at the first sign-in? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-C3 | Level 2, parked: which tolerances does the conformance test use? | Set them from the C4 measurements (RNG-032). | [plans/compute-plan.md](plans/compute-plan.md) |
 | OD-C4 | Level 2, parked: are the block adapters offered to the Shard project first? | Yes: offer them to the Shard project first. Keep them in `blocks/` only if Shard does not accept them. | [plans/compute-plan.md](plans/compute-plan.md) |
-| OD-TRL2 | The relay of the VPN is the relay that Headscale 0.29.7 holds (`deploy/headscale/config/config.yaml`, `derp.server`). It uses the same code of Tailscale (v1.104… | Open | [plans/connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) |
-| OD-TRL3 | RA-061 (approved, R-635) says that the hub records each key and button that is down and releases them before it closes its connection to the gateway. The lab of… | Open | [plans/connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) |
+| OD-TRL4 | `SECURITY.md` (TRL-042) tells a reporter to use the private vulnerability reporting of GitHub. It is off for `TheArctesian/anima.ing` (read 2026-12-20), so the… | Open | [plans/connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) |
 | OD-E3 | Later sync only. Aggregator for the US accounts (BofA, Chase, Robinhood, Acorns) | SimpleFIN Bridge. It is for private persons and it is paid, each year. Check each institution on bridge.simplefin.org before payment. HSBC HK and Revolut use st… | [plans/extensions-plan.md](plans/extensions-plan.md) |
 | OD-E8 | Obsidian two-way sync | Read-only in this version (WRT-005). Decide after XP-03. | [plans/extensions-plan.md](plans/extensions-plan.md) |
 | OD-E10 | Later holdings only. Price source for holdings that the source does not price | IBKR, Coinbase and Gemini give their own prices. For MetaMask tokens and the SimpleFIN holdings, select one free price API. | [plans/extensions-plan.md](plans/extensions-plan.md) |
@@ -79,7 +78,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-HOST-56 | Who may install an entry of the class shell, now that the header that names an agent is the claim of the client (SF-253)? | Only a person signed in to the Anima app in a web browser (a browser token whose request does not name an agent). A login token gets `SHELL_NEEDS_PERSON`: the `… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-57 | What does the install of a generated entry need from a request that is not the Anima app in a web browser (SF-253)? | A passed test on a machine with the image of the entry: `last_test` gives the digests that it ran with, and a pass with other digests does not count. Else `GENE… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-58 | The ports of Anima and the interpreters of the shell check (SF-254)? | ` are a shell. A pin update resets a passed test on a machine to `not-tested`; a pass stays only for the digest that it ran with. Made overnight on this recomme… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-1 | How is the data copy of HOST-005 made: a backup of the volume, or replication that the application supplies? | A backup of the volume, kept by bulk-data-placement.md. It is asked when HOST-004 to HOST-008 come to approval; it blocks no task of this plan. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-1 | How does Anima copy the data of an application to another site (HOST-005, HOST-042)? (A) Anima copies the volumes of the application on a schedule, as sealed pi… | Open. Recommendation: C, with A first. A covers each entry with one design and one restore with its test; a replica copies a fault or a delete at once, so it is… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-2 | Do you approve HOST-004 to HOST-007 (the home machine, the data copy, the move, and the start on a different machine)? HOST-008 is approved (R-212) and HOST-009… | Yes, after stage 2 is in use. It blocks no task of this plan. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-35 | Each folder of `binds/` can be reached only by the user of the applications program (Section 6.4.5 of the contract), so a service that does not run as root cann… | B. The folders above it stay closed, so no other user of the machine reaches the leaf. It blocks no part of part 1 of task H31; part 2 makes the folders. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-36 | Docker writes the key `https://index.docker.io/v1/` for a login at Docker Hub. "Registries with a login" (Section 6.4.2) permits no `/` in a name, so the applic… | A. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
@@ -148,6 +147,23 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-HOST-123 | Two questions on the text of Section 7.2 of the H177 record for catalogue-overrides.md (R-856, CON-001). a: do you approve the two built rules of part a as an a… | Open. Recommendation: a A and b b2. Part a writes what the tests of the record prove. b2 compares the file with what the machine checked, and its cause names th… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-126 | How does a recipe give an optional variable that its application refuses when the variable is empty (R-915, HOST-047, task H276)? An optional variable whose lin… | Open. Recommendation: B now, as built in task H276: a local or OpenAI-compatible service, such as Ollama at `/v1`, wants `max_tokens`, and B gives it. The cost… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-128 | The generator of task H39 writes entries from the data of LinuxServer.io (GPL-3.0): its descriptions and the addresses of its icons, with no notice. (A) The gen… | Open. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-129 | Where does the copy before an update (HOST-054) of a volume in a storage place go (HOST-074, hosting-storage-places.md Section 14)? (A) Into the same storage pl… | Open. Recommendation: C. With B a library on a second disk needs the same free space on the system disk before each update; with A only, each update of Immich f… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-130 | Who owns the folders of the shared media place (HOST-074, hosting-storage-places.md Section 14)? (A) A fixed owner, the user and the group 1000, and each media… | Open. Recommendation: B. The user 1000 is often a real person on the machine, and A would give that person each file of the library with no question. The review… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-131 | Can a person change the storage place of a volume after the install (HOST-074, hosting-storage-places.md Section 14)? (A) No: the place is fixed at the first ap… | Open. Recommendation: A now, B after H192. A move is a switch of live data, and H192 is the review of that switch. The reviewer agrees. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-132 | Can a place be on a network file system, NFS or SMB (HOST-074, hosting-storage-places.md Section 14)? (A) No place. (B) The media place only; no storage place i… | Open. Recommendation: B. The writer first recommended C, because a NAS is a common place for a library. The reviewer recommends B: NFS with `root_squash` refuse… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-133 | What rights can the folder of the media place give to other users of the machine (HOST-074, hosting-storage-places.md Section 14)? (A) None, as a storage place.… | Open. Recommendation: B. People read their library from other computers; a container can make a file with the setuid bit, and `nosuid` stops a user of the machi… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-134 | Where does a visitor sign in for a route with the sign-in of Anima on a hub that a person hosts (HOST-075, hosting-route-sign-in.md Section 15)? (A) Only on the… | Open. Recommendation: A. It keeps SEC-008; the gate still stops the other nodes of the network of Anima in front of a private route, and a hosted hub, which has… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-135 | How do clients of an application that cannot do the sign-in (a mobile application, a sync program) reach a route with the sign-in of Anima (HOST-075, hosting-ro… | Open. Recommendation: A now, B later for each entry with its test. C lets one wrong path open an application that trusts local addresses to the internet. The co… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-136 | Does a public route with the sign-in of Anima to an entry that trusts local addresses still need the test of R-802 (HOST-075, hosting-route-sign-in.md Section 1… | Open. Recommendation: A. Behind the gate each request that reaches the application comes from the browser of the operator, and from no page of a sibling or a di… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-137 | How long does a route session of the sign-in of Anima last (HOST-075, hosting-route-sign-in.md Section 15)? (A) At most 12 hours, never after the end of its bro… | Open. Recommendation: A. A route cookie is a pass to an application on the internet, so a short life limits a stolen cookie; with a session of the hub, a new on… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-138 | How does the gate deal with service workers of an application behind the sign-in of Anima (HOST-075, hosting-route-sign-in.md Section 15)? (A) A gated route get… | Open. Recommendation: A. The gate is for applications whose own security is weak. The cost: the offline part of an application does not work behind the gate, an… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-139 | How does a scheduled copy read a volume while its application runs (HOST-042, hosting-scheduled-copies.md Section 16)? (A) Stop the whole project for each copy.… | Open. Recommendation: B now, C later for PostgreSQL. A stops a photo application for hours for files that need no stop; B keeps a database in a volume of the ki… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-140 | Who is the actor of a copy at the time of a schedule (HOST-042, hosting-scheduled-copies.md Section 16)? (A) A new actor of K10 Section 6.4.12, "A schedule that… | Open. Recommendation: A. A copy that waits for a person is not made on the night before a fault; the actor only reads data and adds copies. It is "the hub by it… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-141 | How long do scheduled copies stay (HOST-042, hosting-scheduled-copies.md Section 16)? (A) The last 7 copies. (B) Calendar buckets: the first copy of each of 7 d… | Open. Recommendation: B. A fault found after two weeks (a deleted album, a ransomware) needs an older copy, and a key or a ransomware must not push good copies… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-142 | Who seals the pieces of a scheduled copy (HOST-042, hosting-scheduled-copies.md Section 16)? (A) The applications program, with keys that the hub wraps to a key… | Open. Recommendation: A. The daemon has no right to the data of the applications on a system engine (R-226), and C fills the area of transit of a small hub. A c… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-143 | Where can a scheduled copy be restored (HOST-042, hosting-scheduled-copies.md Section 16)? (A) The same entry on the same device, beside the live data or as a n… | Open. Recommendation: A now, B after OD-HOST-2. The writer first recommended a restore only to the same installation; the reviewer disagreed, because after a re… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-144 | Is the shared media place in scheduled copies (HOST-074, HOST-042, hosting-scheduled-copies.md Section 16)? (A) Never. (B) A copy set of its own, off by default… | Open. Recommendation: B. A library can be 10 TB, so a copy by default would surprise a person with the cost; some libraries cannot be found again, so a person m… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-145 | How much does the monthly test of the way back of scheduled copies restore (HOST-042, hosting-scheduled-copies.md Section 16)? (A) The whole copy of each applic… | Open. Recommendation: B. A full test of a library of 2 TB reads 2 TB through the link each month; the checks of STO-007 already check each piece in each place.… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-OFR4 | DeepInfra's subprocessor page (2024-09-06) names Amazon Web Services and Google Cloud Platform. Does the supplier rule of the business plan cover the subprocess… | Open. Recommendation: A. The page is two years old, and DeepInfra's blog says that it runs its own GPUs. Build nothing that depends on the answer until DeepInfr… | [plans/hosted-offering-plan.md](plans/hosted-offering-plan.md) |
 | OD-MOT-1 | Under reduced motion the opacity fades of 150 to 200 ms (`duration-fast`, `duration-base`) stay; only movement and scale stop. Does "reduce" also make the fades… | Keep the fades: a short fade moves nothing, and it shows that the content changed (MOT-041) | [plans/ui-site-language-plan.md](plans/ui-site-language-plan.md) |
 | OD-AGL1 | Where is the list? | A. One place for agents; the mockup of v2 already asks this question. It changes AXT-046 | [proposals/agent-layer.md](proposals/agent-layer.md) |
@@ -254,7 +270,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-PAL3 | What does the palette show before a letter is typed? | The pages, then the devices that need a look, at most 8 rows. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 | OD-PAL4 | What is there on a phone, and in the bar that is collapsed to icons? | On a phone: no field and no shortcut; the Devices page keeps its own search. In the collapsed bar: one icon button with the same accessible name. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 
-## 3. Documents that wait for an approval (34)
+## 3. Documents that wait for an approval (37)
 
 | Document | Kind | State |
 | --- | --- | --- |
@@ -279,7 +295,10 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/first-run-setup.md](proposals/first-run-setup.md) | Proposal | Draft. Deferred; not built |
 | [proposals/hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md) | Proposal, with a task table | Direction decided |
 | [proposals/hosted-web-hub.md](proposals/hosted-web-hub.md) | Proposal | Direction decided |
+| [proposals/hosting-route-sign-in.md](proposals/hosting-route-sign-in.md) | Proposal | Draft |
+| [proposals/hosting-scheduled-copies.md](proposals/hosting-scheduled-copies.md) | Proposal | Draft |
 | [proposals/hosting-section.md](proposals/hosting-section.md) | Proposal | Direction decided |
+| [proposals/hosting-storage-places.md](proposals/hosting-storage-places.md) | Proposal | Draft |
 | [proposals/in-app-enrolment.md](proposals/in-app-enrolment.md) | Proposal | Draft. Deferred; partly built |
 | [proposals/jobs.md](proposals/jobs.md) | Proposal, with a task table | Direction decided |
 | [proposals/machine-profiles.md](proposals/machine-profiles.md) | Proposal | Draft |
@@ -293,7 +312,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (474)
+## 4. Checks that only the operator can do (485)
 
 | Check | What |
 | --- | --- |
@@ -723,6 +742,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-497 | The quality numbers of a session on a direct and on a relayed path (RA-067, TRL-005) |
 | HT-501 | The notice "connection unstable" on a real slow network (RA-070) |
 | HT-493 | The quality presets of a device, and Low during a session (RA-069, RA-070) |
+| HT-503 | No key stays down on the device after a session drops (RA-061) |
+| HT-504 | The relay of the VPN keeps a burst of a remote screen (TRL-T10, OD-TRL2) |
 | HT-473 | The cloud places of a catalogue application with a real Anima.ing account (H195, H196) |
 | HT-472 | An automatic rollout of a real daemon release on disposable machines (U8) |
 | HT-477 | The report of the Anima OS updater on a test hub, and the automatic switch (OS5-A7) |
@@ -732,9 +753,18 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-478 | A refused page of account discovery names the capacity, not the plan (H218) |
 | HT-479 | A graphics processor in an application from the hub (H279, H281, H282, H284, H285) |
 | HT-480 | A nightly client lists, shows, adds and changes the devices of an older hub (OS5-A7) |
-| HT-NEW-shownonce | The generated value that a person types is shown one time after an install (H288) |
-| HT-NEW-entryformat | The sign-in line of an entry and the first sign-in that it names (H312, H314, H316, H324, H325) |
+| HT-505 | The `anima` command shows a device of an older hub (U29, OS5-A7) |
+| HT-510 | Dead keys, mouse buttons and the clipboard of a remote session (TRL-029 to TRL-031, TRL-039) |
+| HT-508 | A sharp VNC picture, the own screen by its LAN address, Tailscale.localized and file names (TRL-027, TRL-032, TRL-033, TRL-041) |
+| HT-511 | The link closes a local connection of a different user, and a failed unit step gives its status (TRL-026, TRL-037) |
+| HT-512 | Wake-on-LAN interfaces and a display that stays awake on Windows (TRL-036, TRL-040) |
+| HT-509 | The loopback port of a link session carries only the user of the hub (TRL-038) |
+| HT-513 | An upload to Windows refuses a name that Windows changes (TRL-028) |
+| HT-506 | The generated value that a person types is shown one time after an install (H288) |
+| HT-507 | The sign-in line of an entry and the first sign-in that it names (H312, H314, H316, H324, H325) |
 | HT-NEW-pinproposals | The proposals of newer pins against the real registries (H318) |
+| HT-505 | The `anima` command shows a device of an older hub (U29, OS5-A7) |
+| HT-514 | Automatic hosted hub releases (U15-nightly) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

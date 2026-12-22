@@ -1,4 +1,6 @@
 # `anima device get`. Secrets are never in K1; `credentialStored` only says one is kept.
+# A new member of `Device` goes in `NEWER_MEMBERS` of `hub/compatibility/device.rs` and not in
+# `get/legacy.graphql`, so that `anima device get` still works on an older hub (R-790).
 query DeviceGet($id: ID!) {
   device(id: $id) {
     id

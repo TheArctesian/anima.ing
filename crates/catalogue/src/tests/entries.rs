@@ -2,6 +2,7 @@
 //! that `shipped.rs` runs on each (HOST-047, R-915).
 
 mod addresses;
+mod descriptions;
 mod immich;
 mod karakeep;
 mod lifecycle;

@@ -22,6 +22,8 @@ mod sign_ins;
 #[cfg(target_os = "linux")]
 mod source_work;
 mod storage;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod test_builders;
 pub(crate) mod thread_content;
 #[cfg(unix)]
 pub(crate) mod thread_sync;
@@ -29,21 +31,18 @@ mod token_wait;
 #[cfg(target_os = "linux")]
 mod workspaces;
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::{path::PathBuf, sync::Arc};
 
 use chrono::Utc;
 use tokio::sync::mpsc;
 use tokio::time::{Instant, sleep_until};
 use uuid::Uuid;
 
-use std::path::PathBuf;
-
 use crate::config::home::{Home, HomeError};
 use crate::hub::{HubClient, HubError, TIMEOUT};
 use crate::keys::{keeper::Keeper, store::KeyStore};
-use crate::push::pacing::RHYTHM;
-use crate::push::{Event, Pusher};
+use crate::push::{Event, Pusher, pacing::RHYTHM};
 use crate::readers::Platform;
 use crate::report;
 #[cfg(target_os = "linux")]
@@ -238,6 +237,8 @@ fn managed_tasks(home: &Home, target: HubTarget) -> tokio::task::JoinSet<()> {
 #[cfg(target_os = "macos")]
 fn managed_tasks(home: &Home, target: HubTarget) -> tokio::task::JoinSet<()> {
     let mut tasks = tokio::task::JoinSet::new();
+    #[cfg(target_arch = "aarch64")]
+    tasks.spawn(test_builders::run(home.clone(), target.clone()));
     tasks.spawn(jobs::run(home.clone(), target));
     tasks
 }

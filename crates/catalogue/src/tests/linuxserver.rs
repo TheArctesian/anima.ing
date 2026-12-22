@@ -12,7 +12,7 @@ use crate::{
 
 type Edit = fn(&mut Image);
 
-const FLEET: &str = include_str!("../../linuxserver/fleet.json");
+pub(super) const FLEET: &str = include_str!("../../linuxserver/fleet.json");
 const PINS: &str = include_str!("../../linuxserver/pins.json");
 
 fn images() -> Vec<Image> {

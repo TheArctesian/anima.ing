@@ -58,7 +58,10 @@ impl Relay {
             "blob" => self.on_stream(i, 2, false),
             "end" => self.on_stream(i, 1, true),
             opcode => match INPUT_ARITY.iter().find(|(name, _)| *name == opcode) {
-                Some(&(_, arity)) if i.args.len() >= arity => ClientStep::Forward(i),
+                Some(&(_, arity)) if i.args.len() >= arity => {
+                    self.held.see(&i);
+                    ClientStep::Forward(i)
+                }
                 _ => invalid(),
             },
         }

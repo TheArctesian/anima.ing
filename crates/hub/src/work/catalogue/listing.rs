@@ -25,7 +25,10 @@ fn listed_one(recipe: Recipe) -> Option<Listed> {
     let environment = recipe.environment?;
     Some(Listed {
         entry,
-        revision: catalogue::overrides::recipe_revision([metadata, &compose, &environment]),
+        revision: catalogue::overrides::recipe_revision(
+            [metadata, &compose, &environment],
+            &recipe.gpu_forms,
+        ),
         compose,
         variables: variable_names(&environment),
         environment,
@@ -45,4 +48,18 @@ pub(super) fn listed(recipes: Vec<Recipe>) -> Vec<Listed> {
         .collect();
     found.sort_by(|left, right| left.entry.id.cmp(&right.entry.id));
     found
+}
+
+#[test]
+fn h305_listing_changes_revision_for_a_gpu_only_edit() {
+    let mut recipe = catalogue::shipped()
+        .into_iter()
+        .find(|recipe| recipe.folder == "immich")
+        .expect("shipped Immich");
+    let original = listed_one(recipe.clone()).expect("valid recipe");
+    for form in &mut recipe.gpu_forms {
+        form.compose.push_str("\n# changed GPU file\n");
+    }
+    let edited = listed_one(recipe).expect("valid after a comment");
+    assert_ne!(original.revision, edited.revision);
 }

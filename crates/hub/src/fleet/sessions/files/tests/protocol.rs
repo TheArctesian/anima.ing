@@ -135,6 +135,7 @@ fn ra_032_the_hub_messages_have_k4_shapes() {
         (Refusal::NotFound, "NOT_FOUND"),
         (Refusal::Denied, "DENIED"),
         (Refusal::Exists, "EXISTS"),
+        (Refusal::NameNotAllowed, "NAME_NOT_ALLOWED"),
     ] {
         assert_eq!(
             refused(reason),
