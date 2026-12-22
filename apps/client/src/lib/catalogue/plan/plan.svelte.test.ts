@@ -136,7 +136,9 @@ it('H73: the selected recipe and machine read observed ports separately from Ins
     expect(plan.textContent).toContain(`compose.cuda.yaml · ${fixture.form.reason}`);
     expect(plan.textContent).not.toContain('synthetic-bind-canary');
     expect(plan.querySelectorAll('time')).toHaveLength(4);
-    expect(seen.slice(2)).toEqual([['CatalogueOverrideDiscovery', { id: entry.id }], ...requests(fixture.machine.id)]);
+    // H315: the entry that is shown reads its processor fit once for each machine.
+    const platforms = machines.map((each): [string, Record<string, unknown>] => ['CatalogueMachinePlatform', { id: entry.id, deviceId: each.id }]);
+    expect(seen.slice(2)).toEqual([['CatalogueOverrideDiscovery', { id: entry.id }], ...platforms, ...requests(fixture.machine.id)]);
     expect(document.querySelector('a[href*="catalogue/settings"]')).toBeNull();
 
     choose(select, fixture.refused.id);
@@ -149,7 +151,7 @@ it('H73: the selected recipe and machine read observed ports separately from Ins
     });
     expect(plan.textContent).toContain('FORBIDDEN');
     expect(plan.textContent).not.toContain('No matching Docker-published port');
-    expect(seen.slice(3 + requests('').length)).toEqual(requests(fixture.refused.id));
+    expect(seen.slice(3 + platforms.length + requests('').length)).toEqual(requests(fixture.refused.id));
     expect(plan.textContent).not.toContain(fixture.form.reason);
   } finally {
     await unmount(view);

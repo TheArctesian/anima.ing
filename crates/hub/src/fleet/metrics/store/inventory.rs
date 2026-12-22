@@ -34,6 +34,20 @@ pub(in crate::fleet::metrics) async fn inventories(
     rows.into_iter().map(Capabilities::try_from).collect()
 }
 
+/// The processor of `device` from its stored inventory; `None` when its daemon sent none, or
+/// one that this version does not read (CAP-026).
+pub(in crate::fleet::metrics) async fn architecture_for(
+    conn: &mut PgConnection,
+    device: DeviceId,
+) -> Result<Option<Architecture>, Error> {
+    let stored: Option<String> =
+        sqlx::query_scalar("SELECT architecture FROM metrics.inventories WHERE device_id = $1")
+            .bind(device)
+            .fetch_optional(conn)
+            .await?;
+    Ok(stored.as_deref().and_then(Architecture::parse))
+}
+
 pub(in crate::fleet::metrics) async fn write_inventory(
     conn: &mut PgConnection,
     device: DeviceId,

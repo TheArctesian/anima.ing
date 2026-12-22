@@ -236,6 +236,7 @@ are private to `events`.
 | `containers` (work, new; R-149, operator, 2026-11-18; HOST-001, HOST-010) | `devices` (`Device`, `get`, `Error` only), `ssh` (`link`, `FixedCommand`, `HexDigits`, `CommandOutput`, `LinkError` only), `credentials` (`Vault` only) |
 | `catalogue` (work, new; R-299, R-300; HOST-047; task H38) | — (no domain; the crate `catalogue` and the leaf `ids` only) |
 | `catalogue` (R-786, adds; AOS-051) | — (no domain); the crate `anima-os-hardware` (`Profile` only) |
+| `catalogue` (task H315, adds; HOST-064) | `metrics` (`architecture_for` and `Error` only: the processor of the machine, for the processor fit of the install, of a Hosting request and of its approval). No cycle: `metrics` does not import `catalogue` |
 | `routes` (work, new; R-302, R-299; HOST-046; task H21) | `devices` (`get`, `Device`, `Error` only), `events` (the trail types), `credentials` (`Vault`, `Secret`, `Sealed`, `Error` only); the leaves `targets` (`resolve_checked`, `connect`, `on_link`, `AddressPolicy`) and `config`; the crate `anima-route-proxy` (`wire` only) |
 | `metrics` (R-135, adds) | `agent_usage` (`record` only, in the push transaction) |
 | `metrics` (TH21, adds) | `agent_threads` (`record_announced` only, in the push transaction) |
@@ -961,7 +962,7 @@ Each read is one fixed command line of `docker` words that only read (`container
 
 ## catalogue (work; R-299, R-300; HOST-047; task H38)
 
-Folder `crates/hub/src/work/catalogue/` (group `work/`). The catalogue that ships with Anima. The recipes of the crate `catalogue` are built into the hub binary by the build script of that crate; at the first read the hub runs the static test of task H36 on each one and keeps, for the life of the process, only those with no finding. The domain has no table, no store, no event and no log line, and it reaches no machine and no network. No domain imports `catalogue`; `schema.rs` merges `catalogue::graphql::Query` and `catalogue::graphql::Mutation`.
+Folder `crates/hub/src/work/catalogue/` (group `work/`). The catalogue that ships with Anima. The recipes of the crate `catalogue` are built into the hub binary by the build script of that crate; at the first read the hub runs the static test of task H36 on each one and keeps, for the life of the process, only those with no finding. The domain has no table, no store, no event and no log line, and it reaches no machine and no network. For the processor fit (`platform.rs`, task H315) it reads the processor that the daemon of the machine last sent through `metrics::architecture_for`. No domain imports `catalogue`; `schema.rs` merges `catalogue::graphql::Query` and `catalogue::graphql::Mutation`.
 
 ```rust
 /// Each entry that passed the static test, in the order of the identifiers.

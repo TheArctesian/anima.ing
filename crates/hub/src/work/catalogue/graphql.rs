@@ -8,12 +8,13 @@ use async_graphql::{Context, ID, Object, Result};
 use catalogue::gpu::Backend;
 
 use super::environment::files_with_shown;
-use super::form::{Form, Reason, Said, choose, usable};
+use super::form::{Form, InstallForm, Said, choose, usable};
 use super::model::{EntryClass, Tier, protocol_names};
 use super::parts::{
     EntryNeeds, EntryPaidHosting, EntrySignIn, GeneratedFrom, NetworkPort, OptionalPart, Port,
     Stream,
 };
+use super::platform;
 use super::profiles::{HardwareProfile, hardware_profiles};
 use super::shown::Shown;
 use super::{Ask, EntryKind, Install, Listed, MarkKind, Refusal, entries, entry, install};
@@ -80,29 +81,34 @@ async fn form_on(ctx: &Context<'_>, listed: &Listed, device: DeviceId) -> Result
     Ok(choose(&forms, said, &usable(hardware.as_ref())))
 }
 
-/// Which Compose file an install takes, and why (K1 `CatalogueInstallForm`).
-pub struct InstallForm(Form);
+/// The processor fit of the GPU form of `backend` of `listed` on `device` (task H315).
+async fn platform_of(
+    ctx: &Context<'_>,
+    listed: &Listed,
+    backend: Option<Backend>,
+    device: DeviceId,
+) -> Result<platform::Fit> {
+    let mut conn = pool(ctx)?.acquire().await.map_err(internal)?;
+    (super::platform_on(&mut conn, listed, backend, device).await).map_err(internal)
+}
 
-#[Object(name = "CatalogueInstallForm")]
-impl InstallForm {
-    /// `compose.yaml`, `compose.cuda.yaml` or `compose.rocm.yaml`.
-    async fn file(&self) -> &'static str {
-        self.0.file()
+/// Queues the install of `listed` on `device` in the file that the machine takes now, with the
+/// values that a person types; the refusal when the processor of the machine does not fit.
+async fn queue_install(
+    ctx: &Context<'_>,
+    listed: &Listed,
+    device: DeviceId,
+) -> Result<Result<(ApplicationApplyRequest, Vec<Shown>), Refusal>> {
+    let form = form_on(ctx, listed, device).await?;
+    if let Some(refusal) = platform_of(ctx, listed, form.backend, device)
+        .await?
+        .refusal()
+    {
+        return Ok(Err(refusal));
     }
-
-    /// `cuda` or `rocm`; null for `compose.yaml`.
-    async fn backend(&self) -> Option<&'static str> {
-        self.0.backend.map(Backend::name)
-    }
-
-    async fn code(&self) -> Reason {
-        self.0.reason
-    }
-
-    /// The fixed text of the code, for a person.
-    async fn reason(&self) -> &'static str {
-        self.0.reason.text()
-    }
+    let (files, shown) = files_with_shown(listed, form.backend).map_err(internal)?;
+    let apply = queue_new(ctx, "installCatalogueEntry", device, files).await?;
+    Ok(Ok((apply, shown_to_person(ctx, shown))))
 }
 
 #[derive(Default)]
@@ -141,10 +147,11 @@ impl Mutation {
     /// Asks for the install of an entry on a device. A shell needs a person in the Anima app in
     /// a browser, a generated entry needs `digest`, the digest of its image, and, from anything
     /// but that app, a passed test on a machine with that image, and an entry with a database
-    /// waits for task H6. An install that none of these stops queues the Compose file of the
-    /// entry as a new managed application of the device, with a new value for each generated
-    /// variable (task H60), in the file that `CatalogueEntry.installForm` names at that time
-    /// (task H281). A person who signed in gets the values that the entry names one time
+    /// waits for task H6. An install that none of these stops, and whose file has a build for
+    /// the processor of the device (`CatalogueEntry.platformFit`, task H315), queues the Compose
+    /// file of the entry as a new managed application of the device, with a new value for each
+    /// generated variable (task H60), in the file that `CatalogueEntry.installForm` names at that
+    /// time (task H281). A person who signed in gets the values that the entry names one time
     /// (task H288).
     #[graphql(guard = "Authenticated")]
     #[expect(
@@ -164,14 +171,15 @@ impl Mutation {
             digest: digest.as_deref(),
         };
         let listed = entry(&entry_id);
-        let answer = install(listed, ask);
+        let mut answer = install(listed, ask);
         let (apply, shown) = match (listed, answer.refusal) {
-            (Some(listed), None) => {
-                let form = form_on(ctx, listed, device).await?;
-                let (files, shown) = files_with_shown(listed, form.backend).map_err(internal)?;
-                let apply = queue_new(ctx, "installCatalogueEntry", device, files).await?;
-                (Some(apply), shown_to_person(ctx, shown))
-            }
+            (Some(listed), None) => match queue_install(ctx, listed, device).await? {
+                Ok((apply, shown)) => (Some(apply), shown),
+                Err(refusal) => {
+                    answer.refusal = Some(refusal);
+                    (None, Vec::new())
+                }
+            },
             _ => (None, Vec::new()),
         };
         Ok(Installed {
@@ -398,5 +406,13 @@ impl Listed {
     async fn install_form(&self, ctx: &Context<'_>, device_id: ID) -> Result<InstallForm> {
         let device = device_of(&device_id)?;
         Ok(InstallForm(form_on(ctx, self, device).await?))
+    }
+
+    /// Whether each image of the file that `installForm` names has a build for the processor of
+    /// the device (HOST-064, task H315); `installCatalogueEntry` refuses what does not fit.
+    async fn platform_fit(&self, ctx: &Context<'_>, device_id: ID) -> Result<platform::Fit> {
+        let device = device_of(&device_id)?;
+        let form = form_on(ctx, self, device).await?;
+        platform_of(ctx, self, form.backend, device).await
     }
 }

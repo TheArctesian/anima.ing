@@ -84,6 +84,10 @@ pub(super) fn table(report: &Plan) -> Table {
         }),
     );
     table.pair("Compose file", report.install_form.show(form_summary));
+    table.pair(
+        "Processor",
+        report.platform_fit.show(super::platform::summary),
+    );
     declared_requirements(&mut table, report);
     table.pair(
         "Docker published-port overlap",

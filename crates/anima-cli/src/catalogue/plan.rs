@@ -1,6 +1,7 @@
 //! H73: bounded observations for one exact Catalogue recipe and machine.
 
 pub(crate) mod comparison;
+mod platform;
 mod requirements;
 mod text;
 
@@ -18,6 +19,7 @@ use crate::{
     invocation::Invocation,
     output::text::enum_name,
 };
+use platform::PlatformFit;
 use requirements::{Port, Requirements, inspect};
 
 #[derive(GraphQLQuery)]
@@ -49,7 +51,7 @@ struct CataloguePlanForm;
 use catalogue_plan_form::CataloguePlanFormCatalogueEntryInstallForm as InstallForm;
 use catalogue_plan_recipe::CataloguePlanRecipeCatalogueEntryInstall;
 
-const SCOPE: &str = "Observed recipe and Docker ports only. Host sockets, available storage, binding paths and machine policy are unchecked. Install is a separate request.";
+const SCOPE: &str = "Observed recipe, processor and Docker ports only. Host sockets, available storage, binding paths and machine policy are unchecked. Install is a separate request.";
 
 #[derive(Debug, clap::Args)]
 pub struct Args {
@@ -104,6 +106,8 @@ pub(crate) struct Plan {
     compose_advertisement: Observation<bool>,
     /// The Compose file that an install on the machine takes now, and why (task H281).
     install_form: Observation<InstallForm>,
+    /// Whether the images of that file have a build for the processor of the machine (task H315).
+    platform_fit: Observation<PlatformFit>,
     published_port_overlap: Observation<PortOverlap>,
     scope: &'static str,
 }
@@ -220,10 +224,11 @@ pub(crate) async fn read(hub: &Hub, entry: &str, device: &str) -> Result<Plan, F
     let requirements = Requirements::read(&recipe.compose_file);
     let (device, ssh) = read_device(hub, device).await?;
     let machine_record_read_at = now();
-    let (ports, advertisement, form) = tokio::join!(
+    let (ports, advertisement, form, platform_fit) = tokio::join!(
         docker(hub, &device.id, &ssh, requirements.as_ref()),
         advertised(hub, &device.id),
         install_form(hub, &recipe.id, &device.id),
+        platform::read(hub, &recipe.id, &device.id),
     );
     Ok(Plan {
         entry_id: recipe.id,
@@ -240,6 +245,7 @@ pub(crate) async fn read(hub: &Hub, entry: &str, device: &str) -> Result<Plan, F
         machine_record_read_at,
         compose_advertisement: advertisement,
         install_form: form,
+        platform_fit,
         published_port_overlap: ports,
         scope: SCOPE,
     })

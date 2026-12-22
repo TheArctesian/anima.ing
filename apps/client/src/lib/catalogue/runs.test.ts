@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fits, installTarget, repository, runsOn, type CatalogueMachine, type MachineHardware, type Needs } from './runs';
+import { fits, installTarget, repository, runsOn, type CatalogueMachine, type MachineHardware, type MachinePlatform, type Needs } from './runs';
 import { requirements } from './plan/requirements';
 
 describe('repository', () => {
@@ -158,5 +158,31 @@ describe('fits with the needs of the entry (HOST-060)', () => {
     const busy = machine({ containers: [{ name: 'web', image: 'x', ports: ['0.0.0.0:8084->80/tcp'] }] });
     const result = fits({ composeFile: COMPOSE, needs: { memoryMib: 999999, diskGib: null, gpu: 'NONE', gpuMemoryMib: null } }, [busy], new Map([['m-pop', sent()]]));
     expect(result[0]?.word).toBe('Port in use');
+  });
+});
+
+describe('fits with the processor of the machine (HOST-064)', () => {
+  const entry = { composeFile: COMPOSE };
+  const on = (platform: MachinePlatform) => fits(entry, [machine({})], new Map(), new Map([['m-pop', platform]]))[0];
+
+  it('says Not for this processor with the platform and the services that have no build, and Install skips it', () => {
+    const fit = on({ code: 'NOT_FOR_THIS_PROCESSOR', platform: 'linux/arm64', services: ['app', 'db'] });
+    expect([fit?.word, fit?.reason]).toEqual(['Not for this processor', 'No linux/arm64 build of app, db.']);
+    const both = fits(entry, [machine({}), machine({ id: 'm-nas', name: 'nas' })], new Map(), new Map([['m-pop', { code: 'NOT_FOR_THIS_PROCESSOR', platform: 'linux/arm64', services: ['app'] }]]));
+    expect(both.map((row) => row.word)).toEqual(['Can run', 'Not for this processor']);
+    expect(installTarget(both, null)).toEqual({ id: 'm-nas', name: 'nas' });
+  });
+
+  it('runs where each image has a build, and an unknown processor is never a refusal', () => {
+    expect(on({ code: 'FITS', platform: 'linux/amd64', services: [] })?.word).toBe('Can run');
+    const unknown = on({ code: 'UNKNOWN', platform: null, services: [] });
+    expect(unknown?.word).toBe('Can run');
+    expect(unknown?.reason).toContain('The processor of the machine is not read.');
+    expect(fits(entry, [machine({})])[0]?.reason).not.toContain('processor');
+  });
+
+  it('keeps the state of the machine first', () => {
+    const fit = fits(entry, [machine({ state: 'DOWN' })], new Map(), new Map([['m-pop', { code: 'NOT_FOR_THIS_PROCESSOR', platform: 'linux/arm64', services: ['app'] }]]))[0];
+    expect(fit?.word).toBe('Offline');
   });
 });

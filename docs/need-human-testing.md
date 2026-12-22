@@ -14624,6 +14624,37 @@ production.
 4. On a Linux arm64 computer with Docker, run `docker pull` with the image of the service `db` of
    `crates/catalogue/entries/dawarich/entry.json`, then with the image of the service `app`. Expected: the first says
    that no manifest matches the platform (its `platforms` is `linux/amd64` only); the second pulls.
+
+## HT-NEW-processorfit — The catalogue says Not for this processor and the hub refuses that install (H315)
+
+Status: Open. Task H315 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); R-918; HOST-064
+(OD-HOST-68 A); K1 `CatalogueEntry.platformFit` and the refusal `NOT_FOR_THIS_PROCESSOR`.
+
+What was built: the processor fit of the file that an install takes (`crates/hub/src/work/catalogue/platform.rs`), from
+the architecture of the tool inventory that the daemon sent (CAP-026) and the `platforms` of each image (task H314); the
+refusal of `installCatalogueEntry`, of a Hosting request and of its approval; the row Processor of
+`anima catalogue plan` (also with `--also`) and `platformFit` of `anima_catalogue_plan`; the row Not for this processor
+in the description of an entry in Hosting (`apps/client/src/lib/catalogue/runs.ts`, Frame 4 of the Hosting mockup).
+What the gates did not cover: real machines, real daemons and a real pull. The tests used a test database, a fake hub
+and changed platforms. Use a test hub, never the hub of production, with one Linux arm64 machine (for example a
+Raspberry Pi) and one Linux x86_64 machine, each with its daemon and hosting on.
+
+1. Sign in to the test hub in the Anima app. In Hosting, open the Catalogue and open Dawarich. Expected: the row of the
+   arm64 machine says Not for this processor and "No linux/arm64 build of db."; the row of the x86_64 machine says
+   Can run; Install names the x86_64 machine. Dawarich is still in the list.
+2. Open Immich. Expected: both rows say Can run (each image of `compose.yaml` has a build for both processors).
+3. Open Dawarich again, choose the arm64 machine in Target plan and select Install on it. Expected: the line under the
+   head says "Not for this processor: an image of this entry has no build for the processor of the machine. No machine
+   was reached.", and Hosting shows no new application on that machine.
+4. With `anima auth login` done, run `anima catalogue plan dawarich <the arm64 machine>`. Expected: the row Processor
+   says "Not for this processor · no linux/arm64 build of db". Run it for the x86_64 machine. Expected: "Fits
+   linux/amd64".
+5. Run `anima catalogue install dawarich --device <the arm64 machine>`. Expected: the command fails with the text of
+   step 3, and the machine gets no apply.
+6. Ask an agent to call `anima_catalogue_plan` for Dawarich on the arm64 machine. Expected: `platformFit` has the code
+   `NOT_FOR_THIS_PROCESSOR`, the platform `linux/arm64` and the services `["db"]`.
+7. Open Dawarich with a machine that has no daemon (its metrics come over SSH). Expected: its row is not refused for
+   the processor; when Docker answers, it says Can run and "The processor of the machine is not read."
 ## HT-505 — The `anima` command shows a device of an older hub (U29, OS5-A7)
 
 Status: Open. Task U29 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) and task OS5-A7 of

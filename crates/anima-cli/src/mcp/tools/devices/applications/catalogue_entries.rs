@@ -171,8 +171,9 @@ fn install_definition() -> Definition {
          entry that needs the socket of the container engine is never installed; a shell is \
          installed only by a person in the Anima app in a web browser, never by an agent; a \
          generated entry needs digest, the digest of its image, and from an agent a passed \
-         test on a machine with that image; a database waits for task H6. A refusal reaches no \
-         machine. When no refusal applies, the hub queues the install as a managed apply, \
+         test on a machine with that image; a database waits for task H6; a machine whose \
+         processor no build of an image has is NOT_FOR_THIS_PROCESSOR (task H315). A refusal \
+         reaches no machine. When no refusal applies, the hub queues the install as a managed apply, \
          which needs an operator session: an API key or an agent gets FORBIDDEN. Set request \
          to true to prepare the tested default install through the scoped Hosting handoff. \
          This requires the existing Hosting request permission and separate browser approval. \
@@ -192,7 +193,7 @@ fn install_definition() -> Definition {
         ),
     ])
     .returns_nullable("refusal", "string", "NOT_LISTED, ENGINE_SOCKET, SHELL_NEEDS_PERSON, GENERATED_NEEDS_DIGEST, \
-             GENERATED_NOT_TESTED or INSTALL_NOT_BUILT; null when the hub queued the install.")
+             GENERATED_NOT_TESTED, INSTALL_NOT_BUILT or NOT_FOR_THIS_PROCESSOR; null when the hub queued the install.")
     .returns_nullable("apply", "object", "The queued apply (id, applicationId, state); null with a refusal.")
     .returns_nullable("reason", "string", "The fixed text of the refusal; null when the hub queued the install.")
 }

@@ -1,0 +1,5 @@
+query CataloguePlanPlatform($id: String!, $deviceId: ID!) {
+  catalogueEntry(id: $id) {
+    platformFit(deviceId: $deviceId) { code platform file services reason }
+  }
+}

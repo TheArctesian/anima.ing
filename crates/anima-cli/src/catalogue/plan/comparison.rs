@@ -1,7 +1,7 @@
 //! H134 compares observed Docker port fit using one recipe and one target list.
 use super::{
-    CataloguePlanRecipeCatalogueEntryInstall, Observation, PortOverlap, Requirements, SCOPE, apply,
-    docker, enum_name, now, read_device, recipe, text,
+    CataloguePlanRecipeCatalogueEntryInstall, Observation, PlatformFit, PortOverlap, Requirements,
+    SCOPE, apply, docker, enum_name, now, platform, read_device, recipe, text,
 };
 use crate::{failure::Failure, hub::Hub, output::Table};
 use serde::Serialize;
@@ -50,6 +50,9 @@ struct Target {
     compose_advertisement: Observation<bool>,
     published_port_overlap: Observation<PortOverlap>,
     port_fit: &'static str,
+    /// Task H315: whether the images of the file that the install takes have a build for the
+    /// processor of the machine.
+    platform_fit: Observation<PlatformFit>,
 }
 
 #[derive(Serialize)]
@@ -76,7 +79,8 @@ pub(crate) async fn read(hub: &Hub, entry: &str, ids: Vec<Uuid>) -> Result<Compa
             },
             Err(error) => Observation::failed_at(error.code(), at.clone()),
         };
-        machines.push(observe(hub, machine_id, requirements.as_ref(), advertisement).await);
+        let wanted = (entry.id.as_str(), requirements.as_ref());
+        machines.push(observe(hub, machine_id, wanted, advertisement).await);
     }
     Ok(Comparison {
         entry_id: entry.id,
@@ -90,10 +94,11 @@ pub(crate) async fn read(hub: &Hub, entry: &str, ids: Vec<Uuid>) -> Result<Compa
     })
 }
 
+/// The third argument is the entry identifier and the requirements of its Compose file.
 async fn observe(
     hub: &Hub,
     machine_id: String,
-    requirements: Option<&Requirements>,
+    (entry_id, requirements): (&str, Option<&Requirements>),
     compose_advertisement: Observation<bool>,
 ) -> Target {
     let (record, ports) = match read_device(hub, &machine_id).await {
@@ -125,12 +130,14 @@ async fn observe(
         Observation::Observed { value, .. } if value.complete => "Can run",
         _ => "Not read",
     };
+    let platform_fit = platform::read(hub, entry_id, &machine_id).await;
     Target {
         machine_id,
         record,
         compose_advertisement,
         published_port_overlap: ports,
         port_fit,
+        platform_fit,
     }
 }
 
@@ -180,6 +187,7 @@ fn machine_rows(table: &mut Table, row: &Target) {
         }),
     );
     table.pair("Port fit", row.port_fit);
+    table.pair("Processor", row.platform_fit.show(platform::summary));
     table.pair(
         "Docker",
         row.published_port_overlap.show(text::port_summary),

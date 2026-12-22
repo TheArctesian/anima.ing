@@ -56,6 +56,15 @@ pub(crate) async fn hardware_for(
     store::hardware_for(conn, device).await
 }
 
+/// The processor of `device` from the inventory that its daemon last sent; `None` when it sent
+/// none (CAP-026). The catalogue fit of HOST-064 reads it (task H315).
+pub(crate) async fn architecture_for(
+    conn: &mut sqlx::PgConnection,
+    device: DeviceId,
+) -> Result<Option<daemon_core::inventory::Architecture>, Error> {
+    store::architecture_for(conn, device).await
+}
+
 pub(crate) use store::threshold::{
     FixtureProfile, lock_fixture_profile, source_uses_fixture_profile, start_collection,
 };

@@ -2562,7 +2562,7 @@ enum CatalogueMarkKind {
   DEVICE
 }
 
-"Why the hub does not install an entry of the catalogue (task H38). NOT_LISTED: the catalogue lists no entry with this identifier. ENGINE_SOCKET: the entry needs the socket of the container engine (R-247). SHELL_NEEDS_PERSON: the entry is a shell, which only a person signed in to the Anima app in a web browser installs (a browser token), never the anima command, the desktop app or another login token, an API key or an agent (OD-HOST-54, SF-252). GENERATED_NEEDS_DIGEST: the entry is generated from the data of a publisher, and the request does not name the digest of its image (OD-HOST-50). GENERATED_NOT_TESTED: the entry is generated, the request is not from the Anima app in a web browser, and no test on a machine passed with the image of the entry (SF-252). INSTALL_NOT_BUILT: the entry is a database server or needs a database on the machine, which task H6 of the hosted applications plan adds and which is not built."
+"Why the hub does not install an entry of the catalogue (task H38). NOT_LISTED: the catalogue lists no entry with this identifier. ENGINE_SOCKET: the entry needs the socket of the container engine (R-247). SHELL_NEEDS_PERSON: the entry is a shell, which only a person signed in to the Anima app in a web browser installs (a browser token), never the anima command, the desktop app or another login token, an API key or an agent (OD-HOST-54, SF-252). GENERATED_NEEDS_DIGEST: the entry is generated from the data of a publisher, and the request does not name the digest of its image (OD-HOST-50). GENERATED_NOT_TESTED: the entry is generated, the request is not from the Anima app in a web browser, and no test on a machine passed with the image of the entry (SF-252). INSTALL_NOT_BUILT: the entry is a database server or needs a database on the machine, which task H6 of the hosted applications plan adds and which is not built. NOT_FOR_THIS_PROCESSOR: an image of the Compose file that the install takes on the device has no build for its processor (CatalogueEntry.platformFit, HOST-064, task H315); only installCatalogueEntry, a Hosting request and its approval give it, never CatalogueEntry.install, which names no device."
 enum CatalogueInstallRefusal {
   NOT_LISTED
   ENGINE_SOCKET
@@ -2570,6 +2570,7 @@ enum CatalogueInstallRefusal {
   GENERATED_NEEDS_DIGEST
   GENERATED_NOT_TESTED
   INSTALL_NOT_BUILT
+  NOT_FOR_THIS_PROCESSOR
 }
 
 "What a person may do with an entry of the catalogue (OD-HOST-54). SHELL: who reaches it is root in a container (a desktop in a browser, a code editor): it needs a credential that the machine makes at the install, only a person installs it, and it gets no public route."
@@ -2723,6 +2724,26 @@ enum CatalogueInstallFormReason {
   SETTING_NOT_SAID
   NO_RECENT_CLAIM
   NO_USABLE_GPU
+}
+
+"Whether each image of the Compose file that an install of an entry on one device takes has a build for the processor of the device (HOST-064, task H315, OD-HOST-68 A). The processor is the architecture of the tool inventory that the daemon of the device last sent (DeviceCapabilities.architecture, CAP-026): aarch64 is the platform linux/arm64, x86_64 is linux/amd64. An image fits when its platforms, read from the registry for its digest (task H314), have that platform; linux/arm64/v8 counts as linux/arm64."
+type CataloguePlatformFit {
+  code: CataloguePlatformFitCode!
+  "linux/amd64 or linux/arm64; null when the hub has not read the processor of the device."
+  platform: String
+  "The file whose images the hub compared, the one that installForm names: compose.yaml, compose.cuda.yaml or compose.rocm.yaml."
+  file: String!
+  "The services of that file whose image has no build for the platform, in the order of the file; empty unless the code is NOT_FOR_THIS_PROCESSOR."
+  services: [String!]!
+  "The fixed text of the code, for a person."
+  reason: String!
+}
+
+"FITS: each image of the file has a build for the processor of the device. NOT_FOR_THIS_PROCESSOR: an image has none; installCatalogueEntry refuses the install, and the entry is still listed. UNKNOWN: the hub has not read the processor of the device (no daemon, or a daemon that sent no inventory), or an image names no platform; nothing is refused."
+enum CataloguePlatformFitCode {
+  FITS
+  NOT_FOR_THIS_PROCESSOR
+  UNKNOWN
 }
 
 "One GPU hardware profile of Anima OS (AOS-050, AOS-051): the firmware and the drivers of one GPU vendor, from its NixOS module in os/profiles/. A profile is for Anima OS only. Enabling a profile is a change of the system of the computer (AOS-010), not a change in the hub."
@@ -3025,6 +3046,8 @@ type CatalogueEntry {
   gpuForms: [String!]!
   "Which Compose file an install of this entry on the device takes, and why (task H281, R-916): the GPU form of the backend that the hardware of the device names usable, cuda before rocm, when the newest claim of the device, of the last 30 seconds, says that the setting Graphics processors is on (K10 Section 4, version 0.12); compose.yaml in each other case. Only a claim whose applications is on counts. installCatalogueEntry takes the file by the same rule at the time of the install. A device that the hub does not know gets compose.yaml."
   installForm(deviceId: ID!): CatalogueInstallForm!
+  "Whether each image of the file that installForm names for the device has a build for the processor of the device (HOST-064, task H315). installCatalogueEntry takes the file and refuses the install with NOT_FOR_THIS_PROCESSOR by the same rule at the time of the install."
+  platformFit(deviceId: ID!): CataloguePlatformFit!
 }
 
 # Catalogue overrides (H75, catalogue-overrides.md).

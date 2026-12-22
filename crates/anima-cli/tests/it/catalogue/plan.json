@@ -32,6 +32,13 @@
     "code": "CUDA",
     "reason": "the GPU form for CUDA: the machine gives a graphics processor of NVIDIA"
   },
+  "platform": {
+    "code": "NOT_FOR_THIS_PROCESSOR",
+    "platform": "linux/arm64",
+    "file": "compose.cuda.yaml",
+    "services": ["relay"],
+    "reason": "Not for this processor: an image has no build for it."
+  },
   "containers": [
     {"name": "reader", "ports": ["[::]:8080-8082->80-82/tcp", "0.0.0.0:8080-8082->80-82/tcp", "53/udp"]},
     {"name": "dns", "ports": ["0.0.0.0:5353->53/tcp"]}
