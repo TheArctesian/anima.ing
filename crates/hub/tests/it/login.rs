@@ -77,6 +77,19 @@ async fn sec_002_four_failures_do_not_throttle(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn sec_002_throttle_counts_failures_per_client_address(pool: PgPool) {
+    set_operator(&pool).await;
+    let hub = Hub::new(&pool, start());
+    for name in ["a", "b", "c", "d", "e"] {
+        hub.login(name, "guess").await;
+    }
+    assert_eq!(
+        error(&hub.login(USERNAME, PASSWORD).await),
+        wrong_credentials()
+    );
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_every_attempt_is_recorded(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
