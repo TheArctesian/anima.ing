@@ -10,20 +10,24 @@
   "documentation_url": "https://github.com/unclecode/crawl4ai/blob/main/deploy/docker/README.md",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "crawl4ai",
         "image": "unclecode/crawl4ai@sha256:4603d7c4d69769673dfa1214fa9abbcac2a874d4d9af07d784782af528b65c68",
         "tag": "0.9.6",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       }
     ],
     "marks": [],
     "exceptions": [],
     "volumes": [],
     "generated": ["CRAWL4AI_API_TOKEN"],
+    "shown_once": { "CRAWL4AI_API_TOKEN": "API token for apps that call it" },
     "needs": {"memory_mib": 4096, "gpu": "none"},
     "paid_hosting": {"license": "Apache-2.0", "allowed": true, "note": "Name UncleCode and the Crawl4AI project (https://github.com/unclecode/crawl4ai) in an About or Credits section, as the licence file asks.", "read": "2026-12-19"},
+    "sign_in": { "kind": "shown-once", "variable": "CRAWL4AI_API_TOKEN", "note": "Apps send this token. The page /playground asks for it too." },
     "test": {
       "service": "crawl4ai",
       "port": 11235,

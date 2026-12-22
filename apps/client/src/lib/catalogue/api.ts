@@ -62,6 +62,12 @@ const CATALOGUE_ENTRIES = graphql(`
         note
         read
       }
+      signIn {
+        kind
+        variable
+        service
+        note
+      }
     }
   }
 `);
@@ -93,7 +99,15 @@ const INSTALL = graphql(`
       refusal
       reason
       apply { id applicationId deviceId state reason health }
+      shownOnce { variable label value }
     }
+  }
+`);
+
+/** Task H288: the web interfaces of the machine, which a done apply adds for the ports that it publishes past the machine. */
+const ADDRESSES = graphql(`
+  query CatalogueAddresses($id: ID!) {
+    device(id: $id) { webInterfaces { id label url } }
   }
 `);
 
@@ -106,6 +120,10 @@ const APPLY = graphql(`
 export type CatalogueEntry = CatalogueEntriesQuery['catalogueEntries'][number];
 
 export type CatalogueInstall = CatalogueInstallEntryMutation['installCatalogueEntry'];
+/** A generated value that the hub shows one time to the person who installs (task H288). May be a secret: never logged. */
+export type ShownValue = CatalogueInstall['shownOnce'][number];
+/** A web interface of the machine: where to open an installed application. */
+export interface WebAddress { readonly id: string; readonly label: string; readonly url: string }
 
 export interface CatalogueCalls {
   overrides?(id: string): Promise<boolean>;
@@ -113,6 +131,7 @@ export interface CatalogueCalls {
   entries(): Promise<HubResult<readonly CatalogueEntry[]>>;
   install(entryId: string, deviceId: string, digest: string | null): Promise<HubResult<CatalogueInstall>>;
   apply(id: string): Promise<HubResult<ApplyStatus | null>>;
+  addresses?(deviceId: string): Promise<HubResult<readonly WebAddress[]>>;
   /** HOST-060: the hardware of each machine that sent it, by the identifier of the device. */
   hardware?(): Promise<HubResult<ReadonlyMap<string, MachineHardware>>>;
 }
@@ -144,6 +163,10 @@ export function catalogueApi(hub: Pick<Hub, 'request'>): CatalogueCalls {
     apply: async (id) => {
       const result = await hub.request(APPLY, { id });
       return result.ok ? { ok: true, value: result.value.applicationApply ?? null } : result;
+    },
+    addresses: async (id) => {
+      const result = await hub.request(ADDRESSES, { id });
+      return result.ok ? { ok: true, value: result.value.device?.webInterfaces ?? [] } : result;
     },
     hardware: async () => {
       const result = await hub.request(HARDWARE, {});

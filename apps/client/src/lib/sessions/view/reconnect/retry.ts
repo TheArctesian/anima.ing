@@ -13,8 +13,11 @@ export function startRefusal(error: HubError): StartRefusal {
   return error.code === 'CONFLICT' && error.reason === 'SESSION_LIMIT' ? 'SESSION_LIMIT' : error.code;
 }
 
-/** At most this many tries after one drop; then the Reconnect button of RA-007 (RA-054). */
-export const MOST_TRIES = 10;
+/**
+ * The tries after one drop go on for this much time in which a try can start; then the Reconnect button of RA-007
+ * (RA-054). A restart of Windows or macOS takes longer than the steps of the back-off.
+ */
+export const TRY_WINDOW_MS = 120_000;
 
 /** The waits between the tries: the steps of TailRemote, then each 5 s, with the jitter of RA-054. */
 export const RECONNECT_BACKOFF: Backoff = { steps: [250, 500, 1000, 2000, 3500, 5000], steady: 5000, jitter: 0.2 };

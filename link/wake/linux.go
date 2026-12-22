@@ -3,6 +3,7 @@
 package wake
 
 import (
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,7 +14,7 @@ import (
 // netClass is where Linux describes each interface.
 const netClass = "/sys/class/net"
 
-func kindOf(name string) Kind { return kindIn(netClass, name) }
+func kindOf(iface net.Interface) Kind { return kindIn(netClass, iface.Name) }
 
 // kindIn reads the kind from the description of the system: a card has the type Ethernet (ARPHRD_ETHER, also for
 // Wi-Fi) and a device folder. A bridge, a veth, a Docker network or a WireGuard interface has no device folder, and

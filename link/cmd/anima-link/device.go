@@ -18,6 +18,7 @@ import (
 	"github.com/TheArctesian/anima/link/devicelink"
 	"github.com/TheArctesian/anima/link/display"
 	"github.com/TheArctesian/anima/link/identity"
+	"github.com/TheArctesian/anima/link/localuser"
 	"github.com/TheArctesian/anima/link/ports"
 	"github.com/TheArctesian/anima/link/rdppeer"
 	"github.com/TheArctesian/anima/link/statedir"
@@ -38,6 +39,9 @@ type deviceStatus struct {
 	LocalFailures []ports.Failure `json:"localFailures"`
 	// ExitPeers is the number of other devices that use this device as an exit now (UPD-013).
 	ExitPeers int `json:"exitPeers"`
+	// OtherUserRefusals is the number of connections to the local port that came from a process of another OS
+	// user and were closed since the link started (TRL-037). It holds no address.
+	OtherUserRefusals int `json:"otherUserRefusals"`
 }
 
 type openPorts struct {
@@ -201,6 +205,7 @@ func runDevice(ctx context.Context, args []string, streams stdio) error {
 		Awake:       choices.awake(log),
 		Wake:        choices.wake(),
 		LocalFailed: failures.Record,
+		SameUser:    localuser.Check,
 	})
 	if err != nil {
 		return err
@@ -246,6 +251,7 @@ func (r runningDevice) verbs() map[string]control.Verb {
 				Role: "device", Local: r.link.LocalAddr().String(), PublicKey: r.device.Key.Public(),
 				Path: string(path.Kind), LatencyMS: float64(path.Latency.Microseconds()) / 1000,
 				OpenPorts: append([]uint16{}, open...), LocalFailures: r.failures.Last(), ExitPeers: r.link.ExitPeers(),
+				OtherUserRefusals: r.link.OtherUserRefusals(),
 			}, err
 		},
 	}
