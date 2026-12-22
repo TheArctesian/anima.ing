@@ -2,7 +2,6 @@
 //! thread of the hub, and no Nagle delay, as `sshd` has none.
 
 use std::{
-    fmt::Write as _,
     future::ready,
     sync::{
         Arc,
@@ -18,35 +17,15 @@ use russh::{
 };
 use tokio::net::{TcpListener, TcpStream};
 
+use super::listings;
+
 pub const USER: &str = "operator";
 pub const PASSWORD: &str = "a password of the bench device";
-pub const CONTAINERS: usize = 60;
 
 pub struct Device {
     pub port: u16,
     pub host_key: PublicKey,
-    pub listing_bytes: usize,
     commands: Arc<AtomicUsize>,
-}
-
-/// 60 containers in 12 Compose projects, one line each, in the form of the hub's `--format`.
-fn listing() -> String {
-    let mut lines = String::new();
-    for i in 0..CONTAINERS {
-        let project = i / 5;
-        let line = serde_json::json!({
-            "id": format!("{i:064x}"), "names": format!("project-{project}-service-{}-1", i % 5),
-            "image": format!("registry.example.test/project-{project}/service-{}:1.{i}.0", i % 5),
-            "state": if i % 9 == 0 { "exited" } else { "running" },
-            "status": if i % 9 == 0 { "Exited (0) 3 days ago" } else { "Up 3 weeks (healthy)" },
-            "ports": format!("0.0.0.0:{0}->8080/tcp, [::]:{0}->8080/tcp", 20_000 + i),
-            "created": "2026-11-18 10:00:00 +0000 UTC", "project": format!("project-{project}"),
-            "service": format!("service-{}", i % 5), "dir": format!("/srv/project-{project}"),
-            "files": format!("/srv/project-{project}/compose.yaml"),
-        });
-        writeln!(lines, "{line}").unwrap();
-    }
-    lines
 }
 
 impl Device {
@@ -57,12 +36,11 @@ impl Device {
         listener.set_nonblocking(true).unwrap();
         let port = listener.local_addr().unwrap().port();
         let commands = Arc::new(AtomicUsize::new(0));
-        let listing = listing();
         let connection = Connection {
-            listing: Arc::from(listing.as_bytes()),
+            listing: Arc::from(listings::containers().as_bytes()),
+            storage: Arc::from(listings::storage().as_bytes()),
             commands: Arc::clone(&commands),
         };
-        let listing_bytes = listing.len();
         std::thread::spawn(move || {
             tokio::runtime::Builder::new_current_thread()
                 .enable_all()
@@ -73,7 +51,6 @@ impl Device {
         Self {
             port,
             host_key,
-            listing_bytes,
             commands,
         }
     }
@@ -83,7 +60,7 @@ impl Device {
     }
 
     /// What the device alone costs: a new connection, the sign-in and one command, by a bare client.
-    pub async fn read_alone(&self) -> usize {
+    pub async fn read_alone(&self, command: &str) -> usize {
         let stream = TcpStream::connect(("127.0.0.1", self.port)).await.unwrap();
         stream.set_nodelay(true).unwrap();
         let mut handle = client::connect_stream(Arc::default(), stream, Client)
@@ -92,7 +69,7 @@ impl Device {
         let signed_in = handle.authenticate_password(USER, PASSWORD).await.unwrap();
         assert!(signed_in.success());
         let mut channel = handle.channel_open_session().await.unwrap();
-        channel.exec(true, "docker ps").await.unwrap();
+        channel.exec(true, command).await.unwrap();
         let mut bytes = 0;
         while let Some(message) = channel.wait().await {
             match message {
@@ -139,6 +116,7 @@ impl client::Handler for Client {
 #[derive(Clone)]
 struct Connection {
     listing: Arc<[u8]>,
+    storage: Arc<[u8]>,
     commands: Arc<AtomicUsize>,
 }
 
@@ -181,12 +159,16 @@ impl Connection {
         line: &[u8],
         session: &mut Session,
     ) -> Result<(), russh::Error> {
-        if !line.starts_with(b"docker ps") {
+        let answer = if line.starts_with(b"docker ps") {
+            &self.listing
+        } else if line.starts_with(b"docker system df") {
+            &self.storage
+        } else {
             return session.channel_failure(channel);
-        }
+        };
         self.commands.fetch_add(1, Ordering::SeqCst);
         session.channel_success(channel)?;
-        session.data(channel, self.listing.to_vec())?;
+        session.data(channel, answer.to_vec())?;
         session.exit_status_request(channel, 0)?;
         session.eof(channel)?;
         session.close(channel)

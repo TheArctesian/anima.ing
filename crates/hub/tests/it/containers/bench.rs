@@ -1,9 +1,11 @@
-//! The time of `containers` through the router, the hub's SSH link and a device on loopback that
-//! prints 60 lines of `docker ps` at once (HOST-001), and of a bare SSH client on the same device.
+//! The time of `containers` and of `containerStorage` through the router, the hub's SSH link and a
+//! device on loopback that prints its answer at once: 60 containers (HOST-001), or 200 images and 200
+//! volumes (HOST-020). Beside each, the time of a bare SSH client on the same device.
 //! The release hub refuses loopback, so this runs in the test build, in release form:
 //! `bun quality/bin/with-postgres.ts cargo test --release -p anima-hub --test it containers::bench -- --ignored --nocapture`
 
 mod device;
+mod listings;
 
 use std::{
     sync::Arc,
@@ -18,24 +20,24 @@ use russh::keys::HashAlg;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use self::device::{CONTAINERS, Device, PASSWORD, USER};
+use self::{
+    device::{Device, PASSWORD, USER},
+    listings::{CONTAINERS, IMAGES, VOLUMES},
+};
 use super::DOCKER_HOST;
 use crate::hub::{Hub, dependencies, set_operator};
 
 const WARM_UPS: usize = 5;
 const REQUESTS: usize = 40;
 
-/// The document of the Hosting page, as the hub bench froze it from the client.
-fn document() -> String {
+/// A document of the client, as the hub bench froze it.
+fn document(name: &str) -> String {
     let frozen = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../quality/src/bench/hub/documents/documents.json"
     );
     let frozen: Value = serde_json::from_str(&std::fs::read_to_string(frozen).unwrap()).unwrap();
-    frozen["documents"]["Containers"]
-        .as_str()
-        .unwrap()
-        .to_owned()
+    frozen["documents"][name].as_str().unwrap().to_owned()
 }
 
 /// Points `docker-host` at the device, with its host key accepted.
@@ -72,12 +74,64 @@ fn report(name: &str, mut samples: Vec<Duration>) {
     println!("METRIC {name}.p50 {median:.3} ms");
 }
 
+/// One page that reads the device: its document, the command that the device then runs, what the
+/// device prints, and whether an answer holds all of it.
+struct Page {
+    name: &'static str,
+    command: &'static str,
+    printed: usize,
+    whole: fn(&Value) -> bool,
+}
+
+async fn time(hub: &Hub, token: &str, device: &Device, page: &Page) {
+    let document = document(page.name);
+    let before = device.commands();
+    let (mut through_the_hub, mut alone) = (Vec::new(), Vec::new());
+    for round in 0..WARM_UPS + REQUESTS {
+        let started = Instant::now();
+        let text = hub
+            .post_text(Some(token), &document, json!({ "deviceId": DOCKER_HOST }))
+            .await;
+        let hub_time = started.elapsed();
+        let answer: Value = serde_json::from_str(&text).unwrap();
+        assert!((page.whole)(&answer["data"]), "{answer}");
+        let started = Instant::now();
+        let bytes = device.read_alone(page.command).await;
+        let device_time = started.elapsed();
+        assert_eq!(bytes, page.printed);
+        if round >= WARM_UPS {
+            through_the_hub.push(hub_time);
+            alone.push(device_time);
+        }
+    }
+    assert_eq!(device.commands() - before, 2 * (WARM_UPS + REQUESTS));
+    report(page.name, through_the_hub);
+    report(&format!("{}.device_alone", page.name), alone);
+}
+
+fn count(list: &Value) -> Option<usize> {
+    list.as_array().map(Vec::len)
+}
+
+/// Every image and volume, each with the containers that use it.
+fn whole_storage(data: &Value) -> bool {
+    let storage = &data["containerStorage"];
+    let used = |list: &str| {
+        let rows = storage[list].as_array().into_iter().flatten();
+        rows.filter(|row| count(&row["containers"]) == Some(1))
+            .count()
+    };
+    count(&storage["images"]) == Some(IMAGES)
+        && count(&storage["volumes"]) == Some(VOLUMES)
+        && (used("images"), used("volumes")) == (CONTAINERS, 2 * CONTAINERS)
+}
+
 #[sqlx::test(
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 #[ignore = "a benchmark; run it alone and in release form"]
-async fn host_001_bench_the_containers_of_a_device(pool: PgPool) {
+async fn host_001_bench_the_containers_and_the_storage_of_a_device(pool: PgPool) {
     set_operator(&pool).await;
     let device = Device::start();
     point_at(&pool, &device).await;
@@ -99,30 +153,18 @@ async fn host_001_bench_the_containers_of_a_device(pool: PgPool) {
         "{stored}"
     );
 
-    let document = document();
-    let (mut through_the_hub, mut alone) = (Vec::new(), Vec::new());
-    for round in 0..WARM_UPS + REQUESTS {
-        let started = Instant::now();
-        let text = hub
-            .post_text(Some(&token), &document, json!({ "deviceId": DOCKER_HOST }))
-            .await;
-        let hub_time = started.elapsed();
-        let answer: Value = serde_json::from_str(&text).unwrap();
-        assert_eq!(
-            answer["data"]["containers"].as_array().map(Vec::len),
-            Some(CONTAINERS),
-            "{answer}"
-        );
-        let started = Instant::now();
-        let bytes = device.read_alone().await;
-        let device_time = started.elapsed();
-        assert_eq!(bytes, device.listing_bytes);
-        if round >= WARM_UPS {
-            through_the_hub.push(hub_time);
-            alone.push(device_time);
-        }
-    }
-    assert_eq!(device.commands(), 2 * (WARM_UPS + REQUESTS));
-    report("Containers", through_the_hub);
-    report("device_alone", alone);
+    let containers = Page {
+        name: "Containers",
+        command: "docker ps",
+        printed: listings::containers().len(),
+        whole: |data| count(&data["containers"]) == Some(CONTAINERS),
+    };
+    let storage = Page {
+        name: "ContainerStorage",
+        command: "docker system df",
+        printed: listings::storage().len(),
+        whole: whole_storage,
+    };
+    time(&hub, &token, &device, &containers).await;
+    time(&hub, &token, &device, &storage).await;
 }

@@ -1,4 +1,6 @@
 // The GraphQL operations that the heavy screens send, and the variables that each one gets from a real device of the fleet.
+import { COMPOSE_FILE, DOCKER_RUN } from "./compose-text.ts";
+
 export interface Target {
   /** A device in the middle of the fleet that has checks. */
   deviceId: string;
@@ -8,7 +10,7 @@ export interface Target {
 export interface Operation {
   /** The id of the metric: the document name, or the name and the variant. */
   id: string;
-  screen: "layout" | "devices" | "device-detail" | "hosting" | "logs" | "map" | "audit" | "command-line";
+  screen: "layout" | "devices" | "device-detail" | "hosting" | "logs" | "map" | "audit" | "projects" | "command-line";
   /** The name of the document in `documents/documents.json` (the name of the client operation). */
   document: string;
   variables(target: Target): Record<string, unknown> | null;
@@ -60,6 +62,10 @@ function sessionsBefore(days: number): string {
   bytes.writeBigInt64BE(BigInt(Date.now() - days * 86_400_000) * 1000n);
   return `s1.${bytes.toString("base64url")}`;
 }
+/** The Projects screen asks for the first 50 of the kept projects and of the left out ones at the same time. */
+const PROJECTS = (leftOut: boolean) => ({ leftOut, first: 50, after: null, browse: {} });
+/** The cursor of a list of projects is the name of the project before the page, in hexadecimal, and its ID. */
+const projectsAfter = (name: string): string => `p1.${Buffer.from(name).toString("hex")}.ffffffff-ffff-ffff-ffff-ffffffffffff`;
 const BY_NAME = { sort: "NAME", first: 50 };
 /** Variants that run only when `--only` names them; the list above stays the one of the scorecard. */
 export const VARIANTS: Operation[] = [
@@ -89,6 +95,14 @@ export const VARIANTS: Operation[] = [
   { id: "DeliveryList", screen: "command-line", document: "DeliveryList", variables: () => ({ first: 50 }), holds: MORE },
   { id: "DeliveryList.deep", screen: "command-line", document: "DeliveryList", variables: () => ({ first: 50, after: daysBack("d1", 25) }), holds: MORE },
   { id: "MaintenanceList", screen: "command-line", document: "MaintenanceList", variables: NONE, holds: "Window 200" },
+  { id: "ContainerStorage", screen: "hosting", document: "ContainerStorage", variables: DEVICE_ID, holds: '"volumes":[{' },
+  { id: "CatalogueEntries", screen: "hosting", document: "CatalogueEntries", variables: NONE, holds: '"composeFile":"' },
+  { id: "HostingCheckCompose", screen: "hosting", document: "HostingCheckCompose", variables: () => ({ file: COMPOSE_FILE }), holds: '"syntaxValid":true,"problems":[],"cut":false' },
+  { id: "HostingComposeFromRun", screen: "hosting", document: "HostingComposeFromRun", variables: () => ({ command: DOCKER_RUN }), holds: '"refusal":null' },
+  { id: "Projects", screen: "projects", document: "Projects", variables: () => PROJECTS(false), holds: MORE },
+  { id: "Projects.leftOut", screen: "projects", document: "Projects", variables: () => PROJECTS(true), holds: '"leftOut":true' },
+  { id: "Projects.deep", screen: "projects", document: "Projects", variables: () => ({ ...PROJECTS(false), after: projectsAfter("bench-project-0400") }), holds: MORE },
+  { id: "SharedProjectGroups", screen: "projects", document: "SharedProjectGroups", variables: NONE, holds: '"name":"Group 11"' },
 ];
 /** The operations of a run: the scorecard's, or those that `--only a,b` names (pure). */
 export function chosen(only: string | undefined): Operation[] {
