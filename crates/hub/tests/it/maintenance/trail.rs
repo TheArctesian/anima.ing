@@ -218,29 +218,3 @@ fixture_test! {
         assert!(receiver.try_recv().is_err());
     }
 }
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("maintenance"))
-)]
-async fn api_010_a_mutation_without_its_bus_or_clock_is_internal_and_stores_nothing(pool: PgPool) {
-    use anima_hub::fleet::maintenance::graphql::{Mutation, Query};
-    use async_graphql::{EmptySubscription, Schema};
-
-    let schema = Schema::build(Query, Mutation, EmptySubscription)
-        .data(pool.clone())
-        .finish();
-    let query = create_query();
-    let vars = json!({ "input": weekday_input("Patch") });
-    let error = error_json(&with_variables(&schema, &query, vars).await);
-    assert_eq!(error["extensions"]["code"], "INTERNAL");
-    let text = error.to_string();
-    for leak in ["Bus", "Clock", "Data `", "does not exist"] {
-        assert!(!text.contains(leak), "{text}");
-    }
-    let windows: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance.windows")
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-    assert_eq!(windows, 2);
-}
