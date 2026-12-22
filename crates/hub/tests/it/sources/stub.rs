@@ -8,7 +8,7 @@ use std::{
     collections::{HashMap, HashSet, VecDeque},
     net::SocketAddr,
     sync::{Arc, Mutex},
-    time::Instant,
+    time::{Duration, Instant},
 };
 
 use axum::{
@@ -69,6 +69,8 @@ pub struct Script {
     pub queued: HashMap<String, VecDeque<Reply>>,
     /// Bytes served by path, as an image host would.
     pub images: HashMap<String, Vec<u8>>,
+    /// How long each answer takes; zero but for a benchmark.
+    pub delay: Duration,
 }
 
 #[derive(Clone)]
@@ -97,6 +99,7 @@ impl Stub {
             dropped: HashSet::new(),
             queued: HashMap::new(),
             images: HashMap::new(),
+            delay: Duration::ZERO,
         };
         let stub = Self {
             script: Arc::new(Mutex::new(script)),
@@ -240,6 +243,10 @@ async fn answer(
 ) -> Response {
     if let Some(sql) = hear(&stub, (&method, &uri, &headers), &body) {
         sqlx::query(&sql).execute(&stub.pool).await.unwrap();
+    }
+    let delay = stub.with(|s| s.delay);
+    if !delay.is_zero() {
+        tokio::time::sleep(delay).await;
     }
     if let Some(gate) = stub.with(|s| s.gates.get(uri.path()).cloned()) {
         gate.acquire().await.unwrap().forget();

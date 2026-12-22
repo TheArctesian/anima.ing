@@ -31,7 +31,7 @@ const WARM_UPS: usize = 5;
 const REQUESTS: usize = 40;
 
 /// A document of the client, as the hub bench froze it.
-fn document(name: &str) -> String {
+pub fn document(name: &str) -> String {
     let frozen = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../quality/src/bench/hub/documents/documents.json"
@@ -68,7 +68,8 @@ async fn point_at(pool: &PgPool, device: &Device) {
     .unwrap();
 }
 
-fn report(name: &str, mut samples: Vec<Duration>) {
+/// Prints the median for `bench.py`.
+pub fn report(name: &str, mut samples: Vec<Duration>) {
     samples.sort_unstable();
     let median = samples[samples.len() / 2].as_secs_f64() * 1000.0;
     println!("METRIC {name}.p50 {median:.3} ms");

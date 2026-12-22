@@ -4,7 +4,7 @@ import { numberOf, valueOf } from "../arguments.ts";
 import { record } from "../run-record.ts";
 import { summarise } from "../samples.ts";
 import { documentOf } from "./documents/frozen.ts";
-import { chosen, type Operation, type Target } from "./operations.ts";
+import { chosen, devicesAfter, type Operation, type Target } from "./operations.ts";
 import { BenchError, benchContext, eachRun, problemOf, settle, targetOf, waitForHealth, type BenchContext } from "./runs.ts";
 import { graphql, type Answer, type HubSession } from "./session.ts";
 import { perRequest, readStatements, resetStatements, totalCalls } from "./statements.ts";
@@ -26,12 +26,11 @@ interface Plan {
   requests: number;
   warmups: number;
 }
-/** The cursor of the page of `devices` after this answer, or `null` on the last one; an answer with a problem ends the run. */
-function nextPage(operation: Operation, answer: Answer): string | null {
+/** The cursor of the page after this answer, or `null` on the last one; an answer with a problem ends the run. */
+function nextPage(operation: Operation, answer: Answer, cursor: (data: unknown) => string | number | null): string | number | null {
   const problem = problemOf(answer);
   if (problem !== null) throw new BenchError(`${operation.id}: ${problem}`);
-  const { pageInfo } = (answer.body as { data: { devices: { pageInfo: { hasNextPage: boolean; endCursor: string } } } }).data.devices;
-  return pageInfo.hasNextPage ? pageInfo.endCursor : null;
+  return cursor((answer.body as { data: unknown }).data);
 }
 /** The variables of an operation; for a last page, with the cursor that the pages before it lead to. */
 async function variablesOf(hub: HubSession, operation: Operation, target: Target): Promise<unknown> {
@@ -39,7 +38,7 @@ async function variablesOf(hub: HubSession, operation: Operation, target: Target
   if (operation.lastPage === undefined) return first;
   let variables = { ...first };
   for (;;) {
-    const after = nextPage(operation, await graphql(hub, documentOf(operation.document), variables));
+    const after = nextPage(operation, await graphql(hub, documentOf(operation.document), variables), devicesAfter);
     if (after === null) return variables;
     variables = { ...first, after };
   }
@@ -47,13 +46,14 @@ async function variablesOf(hub: HubSession, operation: Operation, target: Target
 async function send({ hub, variables }: Plan, operation: Operation): Promise<Answer> {
   const first = variables.get(operation.id);
   const answer = await graphql(hub, documentOf(operation.document), first);
-  if (operation.everyPage === undefined) return answer;
+  const cursor = operation.everyPage;
+  if (cursor === undefined) return answer;
   const whole = { ...answer };
-  for (let after = nextPage(operation, answer); after !== null; ) {
+  for (let after = nextPage(operation, answer, cursor); after !== null; ) {
     const page = await graphql(hub, documentOf(operation.document), { ...(first as object), after });
     whole.ms += page.ms;
     whole.bytes += page.bytes;
-    after = nextPage(operation, page);
+    after = nextPage(operation, page, cursor);
   }
   return whole;
 }

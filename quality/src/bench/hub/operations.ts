@@ -1,4 +1,5 @@
 // The GraphQL operations that the heavy screens send, and the variables that each one gets from a real device of the fleet.
+import { createHash } from "node:crypto";
 import { COMPOSE_FILE, DOCKER_RUN } from "./compose-text.ts";
 
 export interface Target {
@@ -10,17 +11,28 @@ export interface Target {
 export interface Operation {
   /** The id of the metric: the document name, or the name and the variant. */
   id: string;
-  screen: "layout" | "devices" | "device-detail" | "hosting" | "logs" | "map" | "audit" | "projects" | "command-line";
+  screen: "layout" | "devices" | "device-detail" | "hosting" | "logs" | "map" | "audit" | "projects" | "updates" | "models" | "code" | "command-line";
   /** The name of the document in `documents/documents.json` (the name of the client operation). */
   document: string;
   variables(target: Target): Record<string, unknown> | null;
   /** Follow `endCursor` of `devices` first, so that the timed request asks for the last page. */
   lastPage?: true;
-  /** One sample is the walk over all pages of `devices`, one request after another, as a screen that needs the whole list does. */
-  everyPage?: true;
+  /** One sample is the walk over all pages, one request after another, as a screen that needs the whole list does; gives the `after` of
+   * the next page from the data of an answer, or `null` on the last page. */
+  everyPage?: (data: unknown) => string | number | null;
   /** Text that the answer must hold, so that an operation on a seeded log cannot be timed on an empty one. */
   holds?: string;
 }
+/** The cursor of the page of `devices` after this one. */
+export function devicesAfter(data: unknown): string | null {
+  const { pageInfo } = (data as { devices: { pageInfo: { hasNextPage: boolean; endCursor: string } } }).devices;
+  return pageInfo.hasNextPage ? pageInfo.endCursor : null;
+}
+/** The log of a build has no `pageInfo`: a page that is not full is the last one, as in the client (`board.svelte.ts`). */
+const linesAfter = (first: number) => (data: unknown): number | null => {
+  const lines = (data as { buildJobLog: { sequence: number }[] }).buildJobLog;
+  return lines.length < first ? null : (lines.at(-1)?.sequence ?? null);
+};
 /** First page of the Devices screen: the default query of the client (`devices/query.ts`: sort STATUS, first 200). */
 export const DEVICES_VARIABLES = { sort: "STATUS", first: 200 };
 const NONE = (): null => null;
@@ -66,6 +78,11 @@ function sessionsBefore(days: number): string {
 const PROJECTS = (leftOut: boolean) => ({ leftOut, first: 50, after: null, browse: {} });
 /** The cursor of a list of projects is the name of the project before the page, in hexadecimal, and its ID. */
 const projectsAfter = (name: string): string => `p1.${Buffer.from(name).toString("hex")}.ffffffff-ffff-ffff-ffff-ffffffffffff`;
+/** The ID of a seeded row: PostgreSQL's `md5(name)::uuid`. */
+const seeded = (name: string): string => createHash("md5").update(name).digest("hex").replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
+const LONGEST_LOG = (first: number) => ({ id: seeded("bench-build-1"), first });
+/** The cursor of the threads is the time of the last activity and the ID. */
+const threadsBefore = (days: number): string => `${new Date(Date.now() - days * 86_400_000).toISOString()}/${seeded("no thread")}`;
 const BY_NAME = { sort: "NAME", first: 50 };
 /** Variants that run only when `--only` names them; the list above stays the one of the scorecard. */
 export const VARIANTS: Operation[] = [
@@ -73,7 +90,7 @@ export const VARIANTS: Operation[] = [
   { id: "Devices.UPTIME.last", screen: "devices", document: "Devices", variables: () => BY_UPTIME, lastPage: true },
   { id: "Devices.NAME", screen: "devices", document: "Devices", variables: () => BY_NAME },
   { id: "Devices.NAME.last", screen: "devices", document: "Devices", variables: () => BY_NAME, lastPage: true },
-  { id: "HostingMachines.all", screen: "hosting", document: "HostingMachines", variables: () => ({ diagnose: false }), everyPage: true },
+  { id: "HostingMachines.all", screen: "hosting", document: "HostingMachines", variables: () => ({ diagnose: false }), everyPage: devicesAfter },
   { id: "CheckHeartbeats", screen: "device-detail", document: "CheckHeartbeats", variables: HISTORY },
   { id: "CheckHeartbeats.deep", screen: "device-detail", document: "CheckHeartbeats", variables: (target) => ({ ...HISTORY(target), after: SIX_DAYS_BACK() }) },
   { id: "ReadDeviceMap", screen: "map", document: "ReadDeviceMap", variables: NONE },
@@ -103,6 +120,23 @@ export const VARIANTS: Operation[] = [
   { id: "Projects.leftOut", screen: "projects", document: "Projects", variables: () => PROJECTS(true), holds: '"leftOut":true' },
   { id: "Projects.deep", screen: "projects", document: "Projects", variables: () => ({ ...PROJECTS(false), after: projectsAfter("bench-project-0400") }), holds: MORE },
   { id: "SharedProjectGroups", screen: "projects", document: "SharedProjectGroups", variables: NONE, holds: '"name":"Group 11"' },
+  { id: "ForgePullRequests", screen: "projects", document: "ForgePullRequests", variables: () => ({ repository: seeded("bench-repository-1") }), holds: MORE },
+  { id: "MachineUpdates", screen: "updates", document: "MachineUpdates", variables: NONE, holds: '"state":"PAUSED"' },
+  { id: "OsUpdateFleet", screen: "command-line", document: "OsUpdateFleet", variables: NONE, holds: '"oldestRelease":"2026' },
+  { id: "Releases", screen: "updates", document: "Releases", variables: () => ({ first: 50 }), holds: '"version":"0.9.0"' },
+  { id: "Builders", screen: "updates", document: "Builders", variables: NONE, holds: '"name":"builder-3"' },
+  { id: "NextReleaseVersion", screen: "updates", document: "NextReleaseVersion", variables: NONE, holds: '"0.9.50"' },
+  { id: "BuildJobLog", screen: "updates", document: "BuildJobLog", variables: () => LONGEST_LOG(500), everyPage: linesAfter(500), holds: '"sequence":500,' },
+  { id: "BuildJobLog.1000", screen: "updates", document: "BuildJobLog", variables: () => LONGEST_LOG(1000), everyPage: linesAfter(1000), holds: '"sequence":1000,' },
+  { id: "HostingModelCopies", screen: "models", document: "HostingModelCopies", variables: NONE, holds: '"state":"READY"' },
+  { id: "HostingFoundModels", screen: "models", document: "HostingFoundModels", variables: NONE, holds: '"name":"found-model-9:latest"' },
+  { id: "HostingLibrary", screen: "models", document: "HostingLibrary", variables: NONE, holds: '"name":"bench-model-50"' },
+  { id: "HostingModelFits", screen: "models", document: "HostingModelFits", variables: () => ({ model: "bench-model-07" }), holds: '"address":"bench-model-07:q8"' },
+  { id: "MobileThreadInbox", screen: "code", document: "MobileThreadInbox", variables: NONE, holds: '"choices":["A partial index"' },
+  { id: "PhoneCodeAttention", screen: "code", document: "PhoneCodeAttention", variables: NONE, holds: '"nodes":[{"id":' },
+  { id: "HubThreads.200", screen: "command-line", document: "HubThreads", variables: () => ({ first: 200 }), holds: MORE },
+  { id: "HubThreads.deep", screen: "command-line", document: "HubThreads", variables: () => ({ first: 50, after: threadsBefore(300) }), holds: MORE },
+  { id: "HubThreads.device", screen: "command-line", document: "HubThreads", variables: (target) => ({ device: target.deviceId, first: 50 }), holds: MORE },
 ];
 /** The operations of a run: the scorecard's, or those that `--only a,b` names (pure). */
 export function chosen(only: string | undefined): Operation[] {

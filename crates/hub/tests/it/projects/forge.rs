@@ -2,6 +2,7 @@
 //! Section 13; PRJ-027 to PRJ-035); GitHub's text passes through unchanged and is never logged.
 
 mod access;
+mod bench;
 mod cache;
 pub mod changes;
 mod code;
