@@ -14624,6 +14624,35 @@ production.
 4. On a Linux arm64 computer with Docker, run `docker pull` with the image of the service `db` of
    `crates/catalogue/entries/dawarich/entry.json`, then with the image of the service `app`. Expected: the first says
    that no manifest matches the platform (its `platforms` is `linux/amd64` only); the second pulls.
+
+## HT-NEW-pinproposals — The proposals of newer pins against the real registries (H318)
+
+Status: Open. Task H318 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); R-918 item 6; HOST-067;
+Section 15.11 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md).
+
+What was built: the tool `propose` (`crates/catalogue/src/bin/propose/`, `crates/catalogue/src/proposals/`) and the
+hold list `crates/catalogue/holds.json`. What the gates did not cover: the tests use a registry in memory, so the
+reads of the real registries (their tokens, their pages of tags, their indexes and the time of each build) and the
+change that a write makes from them were seen only in one run of `--list` on 2026-12-20, which wrote nothing. Run each
+step in a worktree of your own, never in the checkout that you work in.
+
+1. Run `cargo run -p catalogue --bin propose -- --list > proposals.json`. Expected: it ends with no error and
+   `git status` shows no change. Open the registry page of three entries of `proposed` (for example Gitea, n8n and
+   Sonarr). Expected: each `to` is the newest stable tag in the same major version, and its digest is the digest of
+   that tag on the page. Sonarr is not proposed at a tag that was built before its pinned image.
+2. Run `cargo run -p catalogue --bin propose -- --write --entry gitea`, then `git diff`. Expected: only
+   `crates/catalogue/entries/gitea/entry.json` and `compose.yaml` change; the version, the image, the tag, the
+   day, `pinned`, `revision` plus 1 and `last_test` change, and no other line. `cargo nextest run -p catalogue`
+   passes.
+3. Do step 2 again with `--entry radarr`. Expected: `crates/catalogue/linuxserver/pins.json` changes too, only in the
+   pin of radarr, and `cargo nextest run -p catalogue` passes.
+4. On a Linux machine with Docker, run `docker pull` with the new image of step 2. Expected: it pulls, and
+   `docker image inspect` gives a processor type that `platforms` of the entry names.
+5. Add a hold of Gitea at its version to `crates/catalogue/holds.json` with a reason, and run
+   `cargo run -p catalogue --bin propose -- --list --entry gitea`. Expected: Gitea is in `held`, with your reason.
+   Write `"entry": "gitea, n8n"` and run it again. Expected: it stops with an error about the hold list and proposes
+   nothing.
+6. Remove each change of steps 2, 3 and 5 (`git checkout -- crates/catalogue`).
 ## HT-505 — The `anima` command shows a device of an older hub (U29, OS5-A7)
 
 Status: Open. Task U29 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) and task OS5-A7 of

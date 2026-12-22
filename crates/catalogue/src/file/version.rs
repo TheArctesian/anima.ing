@@ -5,21 +5,31 @@
 use crate::entry::Entry;
 
 /// The text without one leading `v` before a digit: `v1.2.3` is `1.2.3`.
-fn bare(text: &str) -> &str {
+pub(crate) fn bare(text: &str) -> &str {
     text.strip_prefix('v')
         .filter(|rest| rest.starts_with(|first: char| first.is_ascii_digit()))
         .unwrap_or(text)
 }
 
-/// Whether `tag` names `version`: the same text with or without a leading `v`, alone or with a
-/// variant joined by `-` after it or before it (`v1.2.3`, `1.2.3-cpu`, `slim-v1.2.3`).
+/// The text of `tag` before and after the version when `tag` names `version`: the same text with
+/// or without a leading `v`, alone or with a variant joined by `-` after it or before it
+/// (`v1.2.3`, `1.2.3-cpu`, `slim-v1.2.3`). The version of HOST-067 moves only that part.
+pub(crate) fn around<'a>(tag: &'a str, version: &str) -> Option<(&'a str, &'a str)> {
+    let version = bare(version);
+    if version.is_empty() {
+        return None;
+    }
+    let lead = tag.len() - bare(tag).len();
+    let rest = &tag[lead..];
+    if rest == version || rest.starts_with(&format!("{version}-")) {
+        return Some((&tag[..lead], &tag[lead + version.len()..]));
+    }
+    let ends = rest.ends_with(&format!("-{version}")) || rest.ends_with(&format!("-v{version}"));
+    ends.then(|| (&tag[..tag.len() - version.len()], ""))
+}
+
 fn names(tag: &str, version: &str) -> bool {
-    let (tag, version) = (bare(tag), bare(version));
-    !version.is_empty()
-        && (tag == version
-            || tag.starts_with(&format!("{version}-"))
-            || tag.ends_with(&format!("-{version}"))
-            || tag.ends_with(&format!("-v{version}")))
+    around(tag, version).is_some()
 }
 
 /// The tag of the image that the main service uses in `used` (the service and the image of each

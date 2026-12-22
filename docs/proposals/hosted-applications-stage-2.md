@@ -2219,6 +2219,71 @@ qBittorrent (6881, TCP and UDP) and of Heimdall and Nextcloud (their second port
 routes of task H40. The hub lists the generated entries with the others; it does not show the
 tier, the class or the optional parts yet, and its install stays refused (task H6).
 
+### 15.11 Proposals of newer pins (HOST-067, task H318)
+
+A person runs the tool `propose` (`crates/catalogue/src/bin/propose/`). No workflow runs it, and
+nothing merges by itself (R-918 item 6). It reads the registries with no account and pulls no
+image. It runs no code of a recipe and starts no container (Section 15.9).
+
+```sh
+cargo run -p catalogue --bin propose -- --list                  # each entry, as JSON; writes nothing
+cargo run -p catalogue --bin propose -- --list --entry ollama   # one entry
+cargo run -p catalogue --bin propose -- --list --major          # also a newer major version
+cargo run -p catalogue --bin propose -- --write --entry radarr  # writes the change of one entry
+```
+
+`--catalogue <folder>` names a different folder with `entries/`, `linuxserver/pins.json` and
+`holds.json`. The default is `crates/catalogue`.
+
+- **What it reads.** The tags of the main image. For the tag that it proposes: the index or
+  manifest of each image that moves, and the configuration of one image (no layer). It reads
+  Docker Hub, `ghcr.io`, `lscr.io`, `quay.io`, `cgr.dev` and `mcr.microsoft.com` over HTTPS. Each
+  digest is the SHA-256 of the bytes that the registry gives.
+- **The tag rule.** The tag of the main image names the version of the entry (Section 13,
+  HOST-073). A newer tag has the same text around the version, and its version has the same
+  scheme: the same text between the numbers. A commit name (7 or more hexadecimal digits) matches
+  each commit name. The tool never proposes a pre-release (a part `alpha`, `beta`, `rc`, `pre`,
+  `preview`, `dev`, `develop`, `nightly`, `canary`, `snapshot`, `test`, `next`, `edge`,
+  `unstable`, `experimental`, `latest`, `main` or `master`) or a tag with no number. It skips an
+  entry that is pinned at one. The numbers give the order. The major version is each number up to
+  the first that is not 0 (`4.2.1` is 4, `0.40.25` is 0.40). The tool proposes the highest tag of
+  the same major version; with `--major`, the highest tag. The report names a newer major version
+  that it did not propose.
+- **An older build.** A higher number is not always a newer image: LinuxServer.io started the
+  build numbers of Sonarr again (`-ls329` was built before `-ls1`). The tool reads the time of the
+  build (`created` in the configuration). It never proposes an image that was built before the
+  pinned image. It tries the next tags down, up to 8 reads, and else skips the entry. Of tags that
+  differ only by a commit name, it proposes the one built last.
+- **The images that move.** Each image whose tag names the version moves to the new tag: the main
+  image, the images of other services of the same release, and the GPU forms with their own tags
+  (`-cuda`, `-rocm`). The image of a database server of a fixed list (`postgres`, `postgis`,
+  `pgvector`, `mysql`, `mariadb`, `mongo`, `redis`, `valkey`, `kvrocks`, `clickhouse-server`,
+  `surrealdb`, `opensearch`, `meilisearch`) in a different service never moves. An entry of kind
+  `database` never changes its major version through the tool. If an image of the new tag is not
+  there, the tool skips the entry.
+- **The hold list,** `crates/catalogue/holds.json`: `{"holds": [{"entry": …, "version": …,
+  "reason": …}]}`. The tool keeps a held entry at its version and says so. One error refuses the
+  whole list: a key that is not of the form, a hold of no entry (Runtipi held
+  `"nextcloud, grav"`, which named neither), a version that the entry does not have, an empty
+  reason, or two holds of one entry. So a typing error never lifts a hold. A static test checks
+  the list that ships. Only a person removes a hold.
+- **A deprecated entry** is never proposed.
+- **`--write --entry <id>`** changes one entry: `version`; for each image that moves `image`,
+  `tag`, `resolved` and `platforms`; `pinned`; `revision` plus 1; `last_test` back to
+  `not-tested`; the image in `compose.yaml` and in each GPU form; and for a generated entry its pin
+  in `linuxserver/pins.json`, so that the test of the generator still passes. It keeps each other
+  byte of each file. If the changed recipe fails the static test, it writes nothing. It leaves
+  `version_notes` to the person and names each comment of a Compose file that still names the old
+  version. A write with no `--entry` is refused: one change is one entry.
+- **The report** of `--list`: `proposed` (each image that moves, with its digest and processor
+  types), `current` (with `newer_major`), `held`, `deprecated`, and `skipped` with a code:
+  `not-readable`, `version-not-in-tag`, `moving-tag`, `pre-release`, `registry-not-known`,
+  `registry-not-read`, `tag-missing`, `no-platform`, `database-major` or `older-build`.
+- **Limits of the registries.** Docker Hub counts each read of a manifest with no account (about
+  100 in 6 hours). The tool reads manifests only for an entry with a newer tag. A registry that
+  refuses (for example `429 Too Many Requests`) skips its entry as `registry-not-read`, with one
+  line on the standard error. Run `--entry <id>` again later.
+
 
 ## 16. The hub as the proxy manager, with streams (R-319, HOST-050)
 

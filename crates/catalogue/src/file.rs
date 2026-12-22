@@ -5,7 +5,7 @@ mod version;
 
 pub(crate) use images::each_image_used;
 use images::{images, used};
-pub(crate) use version::matched as version_matched;
+pub(crate) use version::{around, bare, matched as version_matched};
 
 use compose_rules::{Node, Settings, forms::whole};
 

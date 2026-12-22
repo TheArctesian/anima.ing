@@ -10065,6 +10065,7 @@ The items below are the reading of the session that records it. Thus:
    changes of K1 (`contracts/schema.graphql`) that task H288 needs (CON-001): the type `CatalogueShownValue`, the field
    `CatalogueInstall.shownOnce`, the sentence of `Mutation.installCatalogueEntry` about them, and the line of the head
    of the file that names this ruling. No other contract changes.
+
 ## R-918 — The ideas of the review of Runtipi, built as ideas only
 
 Operator, 2026-12-20, first-hand in a coding session about the catalogue. The session had read the store and the
