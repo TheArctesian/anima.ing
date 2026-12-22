@@ -6,7 +6,6 @@
   import type { OperatingSystem } from '$lib/hub/generated/graphql';
   import type { RemoteProtocol, SessionsApi } from '../../api';
   import type { SessionEnding } from '../../ending';
-  import { receiveClipboard } from '../../tunnel/guacamole/input';
   import type { GuacamoleState, SessionTunnel } from '../../tunnel/guacamole/tunnel';
   import { displayInput, RDP_SMALLEST, type Size } from '../display';
   import EndedPanel from '../EndedPanel.svelte';
@@ -17,6 +16,7 @@
   import { REMOTE_CONFLICT, SessionConnection, progressOf, type Stage } from '../session.svelte';
   import type { RemoteStart } from '../start';
   import { clipboardRules, NO_CLIPBOARD } from '../clipboard/clipboard';
+  import { ClipboardNotice } from '../clipboard/notice.svelte';
   import { remoteClipboard } from '../clipboard/remote';
   import { detailsText } from '../details/details';
   import NoPicture from '../opening/NoPicture.svelte';
@@ -78,7 +78,7 @@
   let remote: Size = $state({ width: 0, height: 0 });
   /** What the device holds and which keys reach it, for the open tunnel; the paste reads it too. */
   let filter: KeyFilter = keyFilter({ paste: false });
-  let notice: string | undefined = $state();
+  const notice = new ClipboardNotice();
   /** Whether the keyboard focus is inside the pane, and the window has it (D-8). */
   let paneHasFocus = $state(false);
   /** `devicePixelRatio`, followed as state so the display scale and the RDP size follow a monitor change. */
@@ -103,7 +103,7 @@
     client: () => (viewOnly || !ready ? undefined : client),
     rules: () => rules,
     keys: () => ({ held: filter.held, macVnc: protocol === 'VNC' && device.os === 'MACOS' }),
-    notify: (text) => (notice = text),
+    notice,
     refocus: () => paneElement?.focus({ preventScroll: true }),
   });
   playStartFeedback(() => progressOf(connection.stage));
@@ -134,7 +134,7 @@
 
   function reconnect() {
     dismissed = stage;
-    notice = undefined;
+    notice.dismiss();
     starts.connect();
   }
 
@@ -186,9 +186,7 @@
     };
     // Text the gateway sends while copy is off, or while the pane is not bound, is dropped: a background session
     // never writes the system clipboard (RA-033, D-8).
-    receiveClipboard(target, (text) => {
-      if (allowed.copy && bound) clipboard.copied(target, text);
-    });
+    const stopCopies = clipboard.follow(target, () => allowed.copy && bound);
     const gone = untrack(() => onclient?.(target));
     const sizes = protocol === 'RDP' && !viewOnly ? pane?.sendSizes(target, startedAt) : undefined;
     return () => {
@@ -197,7 +195,7 @@
       sizes?.();
       gone?.();
       display.onresize = null;
-      target.onclipboard = null;
+      stopCopies();
     };
   });
 
@@ -217,9 +215,11 @@
   $effect(() => {
     if (!bound || client === undefined || pane === undefined) return;
     const keyboard = pane.keyboard;
-    keyboard.bind(keyRoute(client, filter));
+    keyboard.bind(clipboard.watchKeys(client, keyRoute(client, filter)));
     return () => {
       keyboard.unbind();
+      // Out of the pane, the person can copy on this computer (TRL-031).
+      clipboard.left();
     };
   });
 
@@ -243,7 +243,8 @@
     policy={viewOnly ? 'View only' : rules.notice}
     pasteOff={rules.pasteOff}
     {onopenviewer}
-    {notice}
+    notice={notice.text}
+    noticeAction={notice.action}
     fit={displayView ?? undefined}
     touchFit={mobile}
     vnc={protocol === 'VNC'}
@@ -252,7 +253,7 @@
     selectDisplay={(id) => connection.tunnel?.selectDisplay?.(id)}
     onkeys={viewOnly ? undefined : sendKeys}
     onpaste={clipboard.pasteFromSystem}
-    ondismiss={() => (notice = undefined)}
+    ondismiss={notice.dismiss}
     session={stage.kind === 'open' ? stage : undefined}
   />
 {/snippet}

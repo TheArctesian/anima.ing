@@ -1,12 +1,14 @@
 //! The tier 2 recipe form of LinuxServer.io images (H39, HOST-049); the caller reads the network.
 
 mod assess;
+mod description;
 mod entry;
 mod plan;
 mod update;
 mod write;
 
 pub use assess::{Assessment, assess};
+pub use description::description;
 pub use update::{Change, reviewed, revision, signed_in, tested, update};
 
 use serde::Deserialize;
@@ -56,17 +58,17 @@ pub fn list(text: &str) -> Result<List, FleetError> {
     })
 }
 
+/// The facts of one image in the list. The form reads no description and no icon of the
+/// publisher: that text is GPL-3.0 (OD-HOST-128).
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default)]
 pub struct Image {
     pub name: String,
-    pub description: String,
     /// The tag of the last build, for example `7.0.3.10918-ls328`.
     pub version: String,
     /// The categories, separated by `,`.
     pub category: String,
     pub github_url: String,
-    pub project_logo: String,
     pub deprecated: bool,
     pub config: Config,
 }

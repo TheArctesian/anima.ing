@@ -2,6 +2,7 @@ mod arguments;
 mod client;
 mod ending;
 mod gateway;
+mod held;
 mod join_record;
 mod policy;
 mod quality;

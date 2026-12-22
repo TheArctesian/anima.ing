@@ -81,7 +81,9 @@ certificate of a real xrdp is accepted and a different pin is refused; R7 of
 
 ## 4. Held keys after a connection closes (RA-061)
 
-RA-061 is not built: the gateway sends no release when a session ends. The test presses the left
+This measurement was made before RA-061 was built: then no gateway sent a release when a session ended. Task TRL-T9
+of [connectivity-lessons-plan.md](../plans/connectivity-lessons-plan.md) built it in the relay of the hub (R-919); the
+lab connects to the gateway directly, so it still measures the servers alone. The test presses the left
 Shift key, closes the connection, waits 2 s and reads the keys that the server holds down. Then a
 second session presses and releases the key.
 

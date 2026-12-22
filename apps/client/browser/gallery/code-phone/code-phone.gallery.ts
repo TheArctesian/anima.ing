@@ -1,3 +1,4 @@
+import { hubScreens } from './hub-screens';
 import { reconnect, savedProject, largeProject, managedProject, customLocation } from './project-layout';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -121,15 +122,6 @@ for (const theme of THEMES) {
 }
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
-async function showHub(page: Page): Promise<void> {
-  await page.goto(`${HUB_ORIGIN}/code?new`);
-  await page.getByRole('button', { name: 'Choose project' }).click();
-  await page.getByText('Run on the hub', { exact: true }).click();
-  await expect(page.getByText('Ready · 2 of 2 slots free')).toBeVisible();
-  const dialog = page.getByRole('dialog');
-  expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
-}
-
 const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Page) => Promise<void> }[] = [
   { name: 'phone-managed', open: managedProject },
   {
@@ -259,30 +251,21 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
       expect(bottom).toBeLessThanOrEqual(await list.evaluate((node) => node.getBoundingClientRect().top));
     },
   },
-  {
-    name: 'phone-hub',
-    open: async (page) => {
-      await showHub(page);
-      await page.getByRole('combobox', { name: 'Repository', exact: true }).selectOption({ index: 1 });
-      await page.getByLabel('Keep workspace on hub').check();
-      await expect(page.getByText(/512 MiB limit includes Git history/)).toBeVisible();
-      await page.getByText('Run on the hub', { exact: true }).evaluate((node) => node.scrollIntoView());
-    },
-  },
-  {
-    name: 'phone-hub-sign-in',
-    open: async (page) => {
-      await showHub(page);
-      await page.getByRole('button', { name: 'Codex', exact: true }).click();
-      await page.getByRole('button', { name: /No sign-in on the hub/ }).click();
-      await page.getByRole('button', { name: /build-box.*Copy/ }).click();
-      await expect(page.getByRole('button', { name: 'Confirm copy' })).toBeVisible();
-      await page.getByText('Run on the hub', { exact: true }).evaluate((node) => node.scrollIntoView());
-    },
-  },
+  ...hubScreens,
   { name: 'phone-saved', open: savedProject },
   { name: 'phone-reconnect', open: reconnect },
   { name: 'phone-refusal', open: (page) => customLocation(page, true) },
+  {
+    name: 'phone-inspect',
+    open: async (page) => {
+      await page.goto(`${HUB_ORIGIN}/code?thread=attention`);
+      await page.locator('.conversation-heading summary').click();
+      for (const name of ['SSH terminal', 'View RDP', 'Control RDP', 'View VNC', 'Control VNC']) {
+        await expect(page.getByRole('button', { name, exact: true })).toBeInViewport();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    },
+  },
 ];
 
 // The phone shell: the iPhone user agent makes the stand-in shell answer as the mobile app, so the route shows MobileCode.

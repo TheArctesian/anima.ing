@@ -8,7 +8,7 @@ import { FakeTunnelSocket } from '../../tunnel/fake/socket.fixture';
 import { RESIZE_SETTLE_MS } from '../display';
 import { SETTLE_MS } from '../reconnect/retry';
 import { FakeResizeObserver, installBrowserFakes, settle } from '../view.fixture.svelte';
-import { displayScale } from './fit';
+import { centredAt, displayScale } from './fit';
 import { connectRemote, remoteFlags, sentOf, showRemote } from './remote.fixture.svelte';
 
 let cleanups: (() => unknown)[] = [];
@@ -238,6 +238,43 @@ describe('displayScale (D-5)', () => {
     ['a broken pane', { width: 1600, height: 1200 }, { width: Number.NaN, height: 600 }, 1],
   ])('VNC: %s', (_name, remote, pane, expected) => {
     expect(displayScale('VNC', remote, pane, 2)).toBe(expected);
+  });
+
+  it.each([
+    [1, 1, 1],
+    [1.25, 0.8, 1],
+    [1.5, 4 / 3, 2],
+    [2, 1, 2],
+  ])('TRL-032: VNC that fits at ratio %s is drawn at %s, %s device pixels for each remote pixel', (ratio, scale, pixels) => {
+    const shown = displayScale('VNC', { width: 1280, height: 800 }, { width: 2560, height: 1600 }, ratio);
+    expect(shown).toBeCloseTo(scale);
+    expect(shown * ratio).toBeCloseTo(pixels);
+  });
+
+  it('TRL-032: VNC in a pane too small for the sharp scale fits as before, and never enlarges', () => {
+    const remote = { width: 1280, height: 800 };
+    expect(displayScale('VNC', remote, { width: 1000, height: 1000 }, 1.25)).toBe(0.78125);
+    expect(displayScale('VNC', remote, { width: 1600, height: 1000 }, 1.5)).toBe(1);
+    expect(displayScale('VNC', remote, { width: 640, height: 400 }, 2)).toBe(0.5);
+  });
+
+  it.each([
+    [1, 100, 50],
+    [1.25, 100, 49.6],
+    [1.5, 100, 50],
+    [2, 100, 50],
+    [Number.NaN, 100, 50],
+  ])('TRL-032: at ratio %s the picture in the middle starts at %s × %s CSS px, a whole device pixel', (ratio, x, y) => {
+    const offset = centredAt({ width: 1200, height: 700 }, { width: 1000, height: 600 }, ratio);
+    expect(offset.x).toBeCloseTo(x);
+    expect(offset.y).toBeCloseTo(y);
+    const device = Number.isNaN(ratio) ? 1 : ratio;
+    for (const side of [offset.x, offset.y]) expect(side * device).toBeCloseTo(Math.round(side * device));
+  });
+
+  it('TRL-032: a picture as large as the space or larger starts at its start', () => {
+    expect(centredAt({ width: 1000, height: 600 }, { width: 1000, height: 700 }, 1.25)).toEqual({ x: 0, y: 0 });
+    expect(centredAt({ width: 800, height: 0 }, { width: 1000, height: 600 }, 2)).toEqual({ x: 0, y: 0 });
   });
 });
 

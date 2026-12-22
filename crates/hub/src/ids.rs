@@ -57,6 +57,8 @@ entity_id! {
     MetricSeriesId,
     ApiKeyId,
     ChannelId,
+    MobileEnrollmentId,
+    MobileHandleId,
     DeliveryId,
     TokenId,
     ReleaseId,

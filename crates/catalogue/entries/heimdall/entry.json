@@ -1,7 +1,7 @@
 {
   "id": "heimdall",
   "name": "heimdall",
-  "description": "heimdall is a way to organise all those links to your most used web sites and web applications in a simple way.",
+  "description": "A start page with a tile for each web application and site that you use, and a search bar. Some tiles show live figures from their application.",
   "version": "v2.8.4-ls373",
   "author": "LinuxServer.io",
   "tags": [
@@ -11,7 +11,7 @@
   "compose_url": "compose.yaml",
   "env_url": "environment.example",
   "documentation_url": "https://github.com/linuxserver/docker-heimdall",
-  "icon_url": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/heimdall-banner.png",
+  "icon_url": null,
   "anima": {
     "revision": 1,
     "class": "application",
