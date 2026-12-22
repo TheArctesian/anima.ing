@@ -1,4 +1,4 @@
-use crate::live::paging::next_page;
+use crate::live::paging::related_page;
 
 const FIRST: &str = "<https://api.github.com/repositories/500/pulls?per_page=100&page=2>; rel=\"next\", \
      <https://api.github.com/repositories/500/pulls?per_page=100&page=5>; rel=\"last\"";
@@ -9,14 +9,14 @@ const LAST: &str = "<https://api.github.com/repositories/500/pulls?per_page=100&
 
 #[test]
 fn prj_031_the_next_page_is_the_page_number_of_the_next_link() {
-    assert_eq!(next_page(FIRST), Some(2));
-    assert_eq!(next_page(MIDDLE), Some(4));
+    assert_eq!(related_page(FIRST, "next"), Some(2));
+    assert_eq!(related_page(MIDDLE, "next"), Some(4));
 }
 
 #[test]
 fn prj_031_the_last_page_has_no_next_page() {
-    assert_eq!(next_page(LAST), None);
-    assert_eq!(next_page(""), None);
+    assert_eq!(related_page(LAST, "next"), None);
+    assert_eq!(related_page("", "next"), None);
 }
 
 #[test]
@@ -29,6 +29,6 @@ fn prj_031_a_link_without_a_usable_page_number_ends_the_listing() {
         "https://api.github.com/x?page=3; rel=\"next\"",
         "garbage",
     ] {
-        assert_eq!(next_page(link), None, "{link}");
+        assert_eq!(related_page(link, "next"), None, "{link}");
     }
 }
