@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cloneCluster, databaseUrl, psql, removeClone, startServer, stopServer, type Server } from "../postgres.ts";
 import { FAST_CPUS } from "../processes.ts";
+import { plant } from "./seeds/seed.ts";
 
 export const FLEET_CLUSTER = "fleet";
 /** Fleet hosts are in TEST-NET 1 to 3 (RFC 5737) and every probe is refused, so the hub reaches nothing. */
@@ -22,6 +23,8 @@ export interface HubOptions {
   cpus?: string;
   /** Run on a copy-on-write clone of the whole fleet cluster, not on a FILE_COPY of the template. */
   clone?: boolean;
+  /** Seeds that fill the run database before the start (see `seeds/seed.ts`). */
+  seeds?: string[];
   log?: string;
 }
 
@@ -104,6 +107,7 @@ export function startHub(options: HubOptions): HubSession {
   const clone = options.clone ?? false;
   const { server, database } = openFleet(options.fleet, clone);
   const token = insertToken(server, database);
+  plant(server, database, options.seeds ?? []);
   const folder = hubFolder(server, database);
   const port = options.port ?? 18443;
   const hubLog = join(folder, "hub.log");

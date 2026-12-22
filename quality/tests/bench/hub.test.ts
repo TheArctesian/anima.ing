@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { documentOf } from "../../src/bench/hub/documents/frozen.ts";
 import { fits, pushBody, startCursor } from "../../src/bench/hub/ingest.ts";
 import { parseMemory } from "../../src/bench/hub/memory.ts";
-import { OPERATIONS } from "../../src/bench/hub/operations.ts";
+import { OPERATIONS, VARIANTS } from "../../src/bench/hub/operations.ts";
 import { classify } from "../../src/bench/hub/socket.ts";
 import { parseRow, perRequest } from "../../src/bench/hub/statements.ts";
 
@@ -29,9 +29,9 @@ describe("perRequest", () => {
 });
 describe("the frozen documents", () => {
   test("each operation supplies each required variable of its document", () => {
-    for (const operation of OPERATIONS) {
+    for (const operation of [...OPERATIONS, ...VARIANTS]) {
       const required = [...documentOf(operation.document).matchAll(/\$(\w+): [\w[\]]+!(?! =)/g)].map((match) => match[1]);
-      const given = Object.keys(operation.variables({ deviceId: "d" }) ?? {});
+      const given = Object.keys(operation.variables({ deviceId: "d", checkId: "c" }) ?? {});
       expect(given, operation.id).toEqual(expect.arrayContaining(required as string[]));
     }
   });

@@ -26,22 +26,36 @@ interface Plan {
   requests: number;
   warmups: number;
 }
+/** The cursor of the page of `devices` after this answer, or `null` on the last one; an answer with a problem ends the run. */
+function nextPage(operation: Operation, answer: Answer): string | null {
+  const problem = problemOf(answer);
+  if (problem !== null) throw new BenchError(`${operation.id}: ${problem}`);
+  const { pageInfo } = (answer.body as { data: { devices: { pageInfo: { hasNextPage: boolean; endCursor: string } } } }).data.devices;
+  return pageInfo.hasNextPage ? pageInfo.endCursor : null;
+}
 /** The variables of an operation; for a last page, with the cursor that the pages before it lead to. */
 async function variablesOf(hub: HubSession, operation: Operation, target: Target): Promise<unknown> {
   const first = operation.variables(target);
   if (operation.lastPage === undefined) return first;
   let variables = { ...first };
   for (;;) {
-    const answer = await graphql(hub, documentOf(operation.document), variables);
-    const problem = problemOf(answer);
-    if (problem !== null) throw new BenchError(`${operation.id}: ${problem}`);
-    const { pageInfo } = (answer.body as { data: { devices: { pageInfo: { hasNextPage: boolean; endCursor: string } } } }).data.devices;
-    if (!pageInfo.hasNextPage) return variables;
-    variables = { ...first, after: pageInfo.endCursor };
+    const after = nextPage(operation, await graphql(hub, documentOf(operation.document), variables));
+    if (after === null) return variables;
+    variables = { ...first, after };
   }
 }
-function send({ hub, variables }: Plan, operation: Operation): Promise<Answer> {
-  return graphql(hub, documentOf(operation.document), variables.get(operation.id));
+async function send({ hub, variables }: Plan, operation: Operation): Promise<Answer> {
+  const first = variables.get(operation.id);
+  const answer = await graphql(hub, documentOf(operation.document), first);
+  if (operation.everyPage === undefined) return answer;
+  const whole = { ...answer };
+  for (let after = nextPage(operation, answer); after !== null; ) {
+    const page = await graphql(hub, documentOf(operation.document), { ...(first as object), after });
+    whole.ms += page.ms;
+    whole.bytes += page.bytes;
+    after = nextPage(operation, page);
+  }
+  return whole;
 }
 async function cold(plan: Plan, operation: Operation, position: number): Promise<Cold | string> {
   const { hub } = plan;
@@ -66,7 +80,8 @@ async function warm(plan: Plan, operation: Operation): Promise<{ samples: number
   }
   return { samples, bytes };
 }
-async function oneOperation(plan: Plan, operation: Operation, first: Cold): Promise<void> {
+/** Records the operation and gives its warm median. */
+async function oneOperation(plan: Plan, operation: Operation, first: Cold): Promise<number> {
   const { hub, context, target, requests, warmups } = plan;
   const { samples, bytes } = await warm(plan, operation);
   const per = perRequest(readStatements(hub.server, hub.database), requests);
@@ -88,7 +103,7 @@ async function oneOperation(plan: Plan, operation: Operation, first: Cold): Prom
     notes: [
       "cold = the first request of this operation in a settled new hub process; the operations before it in this run had run already (position in cold_position)",
       "statements and rows: pg_stat_statements of role anima_hub, reset after the warm-ups, the calls-modulo-N method; the answer bytes are of the last warm request",
-      `variables: device ${target.deviceId}`,
+      `variables: device ${target.deviceId}, check ${target.checkId}`,
     ],
   });
   console.log(`METRIC ${operation.id}.p50 ${summarise(samples).median.toFixed(3)} ms`);
@@ -96,6 +111,7 @@ async function oneOperation(plan: Plan, operation: Operation, first: Cold): Prom
   console.log(`METRIC ${operation.id}.statements ${round(per.statements)} count`);
   console.log(`METRIC ${operation.id}.bytes ${bytes} B`);
   console.log(`${operation.id}: warm p50 ${[...samples].sort((a, b) => a - b)[Math.floor(samples.length / 2)]?.toFixed(2)} ms, ${per.statements} statements, ${bytes} bytes`);
+  return summarise(samples).median;
 }
 export const operations: Command = async (root, args) => {
   const context = benchContext(root, args, 18444);
@@ -114,9 +130,11 @@ export const operations: Command = async (root, args) => {
       else colds.set(operation.id, result);
     }
     console.log(`s7-operations run ${run}`);
+    let sum = 0;
     for (const operation of operationsOfRun) {
       const first = colds.get(operation.id);
-      if (first !== undefined) await oneOperation(plan, operation, first);
+      if (first !== undefined) sum += await oneOperation(plan, operation, first);
     }
+    if (colds.size === operationsOfRun.length) console.log(`METRIC sum.p50 ${sum.toFixed(3)} ms`);
   });
 };

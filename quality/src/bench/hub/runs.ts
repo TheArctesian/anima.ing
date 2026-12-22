@@ -6,6 +6,7 @@ import { psql, removeClone, startServer, stopServer } from "../postgres.ts";
 import { RUNS_DIR } from "../run-record.ts";
 import { commitOf } from "../count/tree.ts";
 import type { Target } from "./operations.ts";
+import { seedsOf } from "./seeds/seed.ts";
 import { graphql, startHub, stopHub, FLEET_CLUSTER, type Answer, type HubSession } from "./session.ts";
 
 export class BenchError extends Error {}
@@ -17,6 +18,8 @@ export interface BenchContext {
   port: number;
   /** `--clone`: each run on a copy-on-write clone of the fleet cluster (see `openFleet`). */
   clone: boolean;
+  /** `--seed a,b`: extra rows for each run database (see `seeds/seed.ts`). */
+  seeds: string[];
 }
 /** A `timeout` or a Ctrl-C ends the harness through `exit`, so that no hub is left holding the template database. */
 process.once("SIGTERM", () => process.exit(143));
@@ -26,13 +29,13 @@ export function benchContext(root: string, args: string[], defaultPort: number):
   const fleet = valueOf(args, "--fleet") ?? "fleet_1000";
   if (!existsSync(join(tree, "target", "release", "anima-hub"))) throw new BenchError(`no release anima-hub in ${tree}/target/release`);
   if (!existsSync(join(RUNS_DIR, `fleet-volumes-${fleet}.json`))) throw new BenchError(`fleet ${fleet} is not made: bench.ts fleet --kind ...`);
-  return { tree, commit: commitOf(tree, "HEAD"), fleet, runs: numberOf(args, "--runs", 5), port: numberOf(args, "--port", defaultPort), clone: args.includes("--clone") };
+  return { tree, commit: commitOf(tree, "HEAD"), fleet, runs: numberOf(args, "--runs", 5), port: numberOf(args, "--port", defaultPort), clone: args.includes("--clone"), seeds: seedsOf(valueOf(args, "--seed")) };
 }
 /** Run `body` once for each run, each on a hub of its own, and stop the server when no other harness run is left. */
 export async function eachRun(context: BenchContext, body: (hub: HubSession, run: number) => Promise<void>, env?: Record<string, string>): Promise<number> {
   try {
     for (let run = 1; run <= context.runs; run++) {
-      const hub = startHub({ tree: context.tree, fleet: context.fleet, port: context.port, clone: context.clone, ...(env === undefined ? {} : { env }) });
+      const hub = startHub({ tree: context.tree, fleet: context.fleet, port: context.port, clone: context.clone, seeds: context.seeds, ...(env === undefined ? {} : { env }) });
       const killOnExit = (): void => {
         hub.process.kill("SIGKILL");
         if (hub.clone) removeClone(hub.server);
@@ -111,9 +114,11 @@ export async function settle(ms: number): Promise<void> {
 }
 /** The device that the detail screens ask for: the first with checks from `name` on, or from the middle of the fleet (by name). */
 export function targetOf(hub: HubSession, name = ""): Target {
-  const deviceId = psql(hub.server, hub.database, `SELECT d.id FROM devices.devices d
+  const line = psql(hub.server, hub.database, `SELECT d.id, (SELECT c.id FROM checks.checks c WHERE c.device_id = d.id AND c.type <> 'group' ORDER BY c.interval_seconds, c.id LIMIT 1)
+    FROM devices.devices d
     WHERE EXISTS (SELECT 1 FROM checks.checks c WHERE c.device_id = d.id) AND d.name >= :'name'
     ORDER BY d.name OFFSET CASE WHEN :'name' = '' THEN (SELECT count(*) / 2 FROM devices.devices) ELSE 0 END LIMIT 1;`, { name }).trim();
+  const [deviceId = "", checkId = ""] = line.split("|");
   if (deviceId === "") throw new BenchError(`the fleet ${hub.database} has no device with checks`);
-  return { deviceId };
+  return { deviceId, checkId };
 }
