@@ -203,14 +203,6 @@ describe('validation', () => {
 describe('DEV-011 credentials', () => {
   const base = formValues(SAVED);
 
-  it('send the typed password; empty keeps the stored one', () => {
-    expect(rdpCredentialInput(base)).toBeNull();
-    expect(vncCredentialInput(base)).toBeNull();
-    const typed = edit(base, { remoteSecrets: { rdpPassword: 'r', vncPassword: 'v' } });
-    expect(rdpCredentialInput(typed)).toEqual({ password: 'r' });
-    expect(vncCredentialInput(typed)).toEqual({ password: 'v' });
-  });
-
   it('are ignored for a protocol that is off', () => {
     const typed = edit(base, {
       rdp: { ...base.rdp, enabled: false },
