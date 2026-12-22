@@ -25,6 +25,8 @@ export interface HubOptions {
   clone?: boolean;
   /** Seeds that fill the run database before the start (see `seeds/seed.ts`). */
   seeds?: string[];
+  /** Give the hub a folder of data keys, which seal positions. */
+  dataKeys?: boolean;
   log?: string;
 }
 
@@ -88,6 +90,7 @@ export function hubEnvironment(folder: string, urlFile: string, options: HubOpti
     ANIMA_PERMITTED_NETWORKS: "127.0.0.0/8",
     ANIMA_PROBE_DENY: options.probeDeny ?? DEFAULT_PROBE_DENY,
     ANIMA_LOG: options.log ?? "warn",
+    ...(options.dataKeys === true ? { ANIMA_DATA_KEY_DIR: join(folder, "data-keys") } : {}),
     ...options.env,
   };
 }
@@ -150,12 +153,12 @@ export interface Answer {
   body: unknown;
 }
 
-/** One GraphQL request, timed at the client on loopback. */
+/** One GraphQL request, timed at the client on loopback; an empty token sends no `Authorization`. */
 export async function graphql(session: Pick<HubSession, "origin" | "token">, query: string, variables: unknown = null): Promise<Answer> {
   const started = performance.now();
   const response = await fetch(`${session.origin}/graphql`, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${session.token}` },
+    headers: { "content-type": "application/json", ...(session.token === "" ? {} : { authorization: `Bearer ${session.token}` }) },
     body: JSON.stringify({ query, variables }),
   });
   const text = await response.text();

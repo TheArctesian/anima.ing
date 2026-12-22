@@ -9,7 +9,8 @@ import { migrateCurrent } from "./start/migrate.ts";
 import { hubStart } from "./start/first-read.ts";
 import { sessionContent } from "./threads/session-content.ts";
 import { threadLive } from "./threads/live.ts";
-import { write } from "./write.ts";
+import { write } from "./writes/device-name.ts";
+import { queueApplies } from "./writes/queue-apply.ts";
 
 export const commands: Record<string, Command> = {
   "s6-hub-start": hubStart,
@@ -17,6 +18,7 @@ export const commands: Record<string, Command> = {
   "s7-operations": operations,
   "g1-ingest": ingest,
   "g2-write": write,
+  "g4-queue-apply": queueApplies,
   "g3-hub-memory": hubMemory,
   "s8-ingest-to-socket": ingestToSocket,
   "s13-thread-live": threadLive,

@@ -18,6 +18,28 @@ const numbers = (count: number): number[] => Array.from({ length: count }, (_, i
 
 /** 20 services in 322 lines, with no problem in it. */
 export const COMPOSE_FILE = ["services:", ...numbers(20).map(service), "volumes:", ...numbers(20).map((i) => `  data-${i}:`)].join("\n") + "\n";
+/** One service in the long forms, the only ones that the rules for an install take (`compose-rules/src/keys.rs`). */
+const installed = (i: number): string => `  service-${i}:
+    image: registry.example.test/project/service-${i}:1.${i}.0
+    environment:
+      DATABASE_URL: postgres://app:\${DB_PASSWORD}@service-0/app
+      LOG_LEVEL: info
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f localhost:8080/health"]
+      interval: 30s
+      retries: 3
+    ports:
+      - target: 8080
+        published: ${20000 + i}
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: data-${i}
+        target: /data`;
+/** 20 services in 402 lines that a machine can install. */
+export const INSTALL_FILE = ["services:", ...numbers(20).map(installed), "volumes:", ...numbers(20).map((i) => `  data-${i}:`)].join("\n") + "\n";
 /** 35 options, 30 of them ports, folders and variables. */
 export const DOCKER_RUN = [
   "docker run -d --name media --restart unless-stopped --memory 2g --network media",

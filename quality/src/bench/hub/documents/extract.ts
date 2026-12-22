@@ -20,6 +20,9 @@ const COMMAND_LINE: Record<string, string | undefined> = {
   OsUpdateFleet: "devices/os_update/reports.graphql",
   HubThreads: "agents/hub_threads.graphql",
   AgentSessions: "agents/sessions.graphql",
+  PlaceList: "places/documents/list.graphql",
+  LocationList: "locations/list.graphql",
+  QueueApplicationApply: "containers/apply.graphql",
 };
 const documents: Record<string, string> = {};
 for (const name of documentNames()) {

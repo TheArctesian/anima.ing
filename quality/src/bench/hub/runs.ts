@@ -20,6 +20,8 @@ export interface BenchContext {
   clone: boolean;
   /** `--seed a,b`: extra rows for each run database (see `seeds/seed.ts`). */
   seeds: string[];
+  /** `--data-keys`: the hub can seal positions. */
+  dataKeys: boolean;
 }
 /** A `timeout` or a Ctrl-C ends the harness through `exit`, so that no hub is left holding the template database. */
 process.once("SIGTERM", () => process.exit(143));
@@ -29,13 +31,13 @@ export function benchContext(root: string, args: string[], defaultPort: number):
   const fleet = valueOf(args, "--fleet") ?? "fleet_1000";
   if (!existsSync(join(tree, "target", "release", "anima-hub"))) throw new BenchError(`no release anima-hub in ${tree}/target/release`);
   if (!existsSync(join(RUNS_DIR, `fleet-volumes-${fleet}.json`))) throw new BenchError(`fleet ${fleet} is not made: bench.ts fleet --kind ...`);
-  return { tree, commit: commitOf(tree, "HEAD"), fleet, runs: numberOf(args, "--runs", 5), port: numberOf(args, "--port", defaultPort), clone: args.includes("--clone"), seeds: seedsOf(valueOf(args, "--seed")) };
+  return { tree, commit: commitOf(tree, "HEAD"), fleet, runs: numberOf(args, "--runs", 5), port: numberOf(args, "--port", defaultPort), clone: args.includes("--clone"), seeds: seedsOf(valueOf(args, "--seed")), dataKeys: args.includes("--data-keys") };
 }
 /** Run `body` once for each run, each on a hub of its own, and stop the server when no other harness run is left. */
 export async function eachRun(context: BenchContext, body: (hub: HubSession, run: number) => Promise<void>, env?: Record<string, string>): Promise<number> {
   try {
     for (let run = 1; run <= context.runs; run++) {
-      const hub = startHub({ tree: context.tree, fleet: context.fleet, port: context.port, clone: context.clone, seeds: context.seeds, ...(env === undefined ? {} : { env }) });
+      const hub = startHub({ tree: context.tree, fleet: context.fleet, port: context.port, clone: context.clone, seeds: context.seeds, dataKeys: context.dataKeys, ...(env === undefined ? {} : { env }) });
       const killOnExit = (): void => {
         hub.process.kill("SIGKILL");
         if (hub.clone) removeClone(hub.server);

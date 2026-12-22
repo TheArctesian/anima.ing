@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { documentOf } from "../../src/bench/hub/documents/frozen.ts";
 import { fits, pushBody, startCursor } from "../../src/bench/hub/ingest.ts";
+import { daySamples, LAST_SAMPLE } from "../../src/bench/hub/location-day.ts";
 import { parseMemory } from "../../src/bench/hub/memory.ts";
 import { OPERATIONS, VARIANTS } from "../../src/bench/hub/operations.ts";
 import { classify, readingsOf } from "../../src/bench/hub/socket.ts";
@@ -57,6 +58,16 @@ describe("push window", () => {
     }
     expect(fits(cursor, 100, now)).toBe(false);
     expect(fits(cursor, 1, now)).toBe(true);
+  });
+});
+describe("the day of positions", () => {
+  test("ends with the sample that the read must hold, and lies in the last 24 hours", () => {
+    const now = 1_700_000_005_000;
+    const samples = daySamples(now) as { key: string; observedAt: string }[];
+    expect(samples.at(-1)?.key).toBe(LAST_SAMPLE);
+    const times = samples.map((sample) => Date.parse(sample.observedAt));
+    expect(Math.min(...times)).toBeGreaterThan(now - 86_400_000);
+    expect(Math.max(...times)).toBeLessThan(now);
   });
 });
 describe("memory and socket parsing", () => {

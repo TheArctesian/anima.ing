@@ -43,7 +43,8 @@ async function variablesOf(hub: HubSession, operation: Operation, target: Target
     variables = { ...first, after };
   }
 }
-async function send({ hub, variables }: Plan, operation: Operation): Promise<Answer> {
+async function send({ hub: signedIn, variables }: Plan, operation: Operation): Promise<Answer> {
+  const hub = operation.signedOut === true ? { origin: signedIn.origin, token: "" } : signedIn;
   const first = variables.get(operation.id);
   const answer = await graphql(hub, documentOf(operation.document), first);
   const cursor = operation.everyPage;
@@ -93,7 +94,7 @@ async function oneOperation(plan: Plan, operation: Operation, first: Cold): Prom
     clock: {
       start: "performance.now() just before fetch() of POST /graphql with the frozen client document",
       stop: "the whole response body is read, in the harness (bun) on loopback; the samples are the warm requests",
-    where: "client side, loopback, signed in with a login token; not the screen",
+    where: `client side, loopback, ${operation.signedOut === true ? "with no token" : "signed in with a login token"}; not the screen`,
     },
     samples,
     counts: {
@@ -121,6 +122,12 @@ export const operations: Command = async (root, args) => {
     await settle(numberOf(args, "--settle-ms", 2000));
     const target = targetOf(hub, valueOf(args, "--device"));
     const operationsOfRun = chosen(valueOf(args, "--only"));
+    for (const { id, before } of operationsOfRun) {
+      await before?.(async (query, given) => {
+        const problem = problemOf(await graphql(hub, query, given));
+        if (problem !== null) throw new BenchError(`${id}: ${problem}`);
+      });
+    }
     const variables = new Map<string, unknown>();
     for (const operation of operationsOfRun) variables.set(operation.id, await variablesOf(hub, operation, target));
     const plan: Plan = { hub, variables, context, target, requests: numberOf(args, "--requests", 50), warmups: numberOf(args, "--warmups", 5) };

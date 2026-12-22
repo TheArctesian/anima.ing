@@ -1,6 +1,8 @@
 // The GraphQL operations that the heavy screens send, and the variables that each one gets from a real device of the fleet.
 import { createHash } from "node:crypto";
+import { OPERATOR } from "../fleet.ts";
 import { COMPOSE_FILE, DOCKER_RUN } from "./compose-text.ts";
+import { LAST_SAMPLE, recordDay } from "./location-day.ts";
 
 export interface Target {
   /** A device in the middle of the fleet that has checks. */
@@ -11,7 +13,7 @@ export interface Target {
 export interface Operation {
   /** The id of the metric: the document name, or the name and the variant. */
   id: string;
-  screen: "layout" | "devices" | "device-detail" | "hosting" | "logs" | "map" | "audit" | "projects" | "updates" | "models" | "code" | "command-line";
+  screen: "layout" | "devices" | "device-detail" | "hosting" | "logs" | "map" | "audit" | "projects" | "updates" | "models" | "code" | "library" | "sign-in" | "command-line";
   /** The name of the document in `documents/documents.json` (the name of the client operation). */
   document: string;
   variables(target: Target): Record<string, unknown> | null;
@@ -22,6 +24,10 @@ export interface Operation {
   everyPage?: (data: unknown) => string | number | null;
   /** Text that the answer must hold, so that an operation on a seeded log cannot be timed on an empty one. */
   holds?: string;
+  /** Rows that only the hub can write, sent once before the first request. */
+  before?: (send: (query: string, variables: unknown) => Promise<void>) => Promise<void>;
+  /** Send no token, as the sign-in does. */
+  signedOut?: true;
 }
 /** The cursor of the page of `devices` after this one. */
 export function devicesAfter(data: unknown): string | null {
@@ -33,6 +39,11 @@ const linesAfter = (first: number) => (data: unknown): number | null => {
   const lines = (data as { buildJobLog: { sequence: number }[] }).buildJobLog;
   return lines.length < first ? null : (lines.at(-1)?.sequence ?? null);
 };
+/** The books have no `pageInfo` either: the Library screen asks for the next 200 until a page is not full (`library/api.ts`). */
+function booksAfter(data: unknown): string | null {
+  const books = (data as { libraryBooks: { id: string }[] }).libraryBooks;
+  return books.length < 200 ? null : (books.at(-1)?.id ?? null);
+}
 /** First page of the Devices screen: the default query of the client (`devices/query.ts`: sort STATUS, first 200). */
 export const DEVICES_VARIABLES = { sort: "STATUS", first: 200 };
 const NONE = (): null => null;
@@ -151,6 +162,10 @@ export const VARIANTS: Operation[] = [
   { id: "AgentSessions", screen: "command-line", document: "AgentSessions", variables: () => ({ filter: lastDays(30), first: 200 }), holds: '"sessionsLeftOut":1' },
   { id: "AgentSessions.366", screen: "command-line", document: "AgentSessions", variables: () => ({ filter: lastDays(366), first: 200 }), holds: '"sessionsLeftOut":19' },
   { id: "HubThreads.device", screen: "command-line", document: "HubThreads", variables: (target) => ({ device: target.deviceId, first: 50 }), holds: MORE },
+  { id: "LibraryList", screen: "library", document: "LibraryList", variables: NONE, everyPage: booksAfter, holds: '"title":"Volume ' },
+  { id: "PlaceList", screen: "command-line", document: "PlaceList", variables: NONE, holds: '"name":"Place 500"' },
+  { id: "LocationList", screen: "command-line", document: "LocationList", variables: () => ({ ...span(1), first: 1000 }), before: recordDay, holds: `"key":"${LAST_SAMPLE}"` },
+  { id: "Login", screen: "sign-in", document: "Login", variables: () => ({ input: OPERATOR }), signedOut: true, holds: '"token":"' },
 ];
 /** The operations of a run: the scorecard's, or those that `--only a,b` names (pure). */
 export function chosen(only: string | undefined): Operation[] {
@@ -164,9 +179,11 @@ export function chosen(only: string | undefined): Operation[] {
 /** Documents that are not reads of a screen: the metrics subscription of the Devices screen and the rename of a device. */
 export const SUBSCRIPTION_DOCUMENT = "CardReadingsAdded";
 export const WRITE_DOCUMENT = "UpdateDevice";
+/** The install of a Compose application (`writes/queue-apply.ts`). */
+export const QUEUE_DOCUMENT = "QueueApplicationApply";
 /** The live entries of a thread, and the content of a session that its computer holds (`threads/`). */
 export const THREAD_ENTRIES_DOCUMENT = "MobileThreadEntries";
 export const SESSION_CONTENT_DOCUMENT = "CodeSessionContent";
 export function documentNames(): string[] {
-  return [...new Set([...[...OPERATIONS, ...VARIANTS].map((operation) => operation.document), SUBSCRIPTION_DOCUMENT, WRITE_DOCUMENT, THREAD_ENTRIES_DOCUMENT, SESSION_CONTENT_DOCUMENT])];
+  return [...new Set([...[...OPERATIONS, ...VARIANTS].map((operation) => operation.document), SUBSCRIPTION_DOCUMENT, WRITE_DOCUMENT, QUEUE_DOCUMENT, THREAD_ENTRIES_DOCUMENT, SESSION_CONTENT_DOCUMENT])];
 }
