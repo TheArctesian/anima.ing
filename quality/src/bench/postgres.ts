@@ -1,5 +1,5 @@
 // A throwaway PostgreSQL 17 server that the harness starts and removes, with the fleet kept as template databases.
-import { existsSync, mkdirSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
 import { binaryDirs, findTools } from "../gates/postgres.ts";
@@ -64,6 +64,23 @@ export function stopServer(server: Server): void {
     + (SELECT count(*) FROM pg_stat_activity WHERE backend_type = 'client backend' AND pid <> pg_backend_pid());`).trim();
   if (others !== "0") return;
   run([join(server.tools, "pg_ctl"), "-D", join(server.dir, "data"), "-m", "fast", "-w", "stop"]);
+}
+
+/** The folder name of a copy-on-write copy of a cluster (`cp -c` on APFS, `--reflink` on Linux): made in seconds, whatever its size. */
+export function cloneCluster(name: string): string {
+  const source = join(CLUSTER_DIR, name);
+  if (isRunning(postgresTools(), source)) throw new Error(`bench: stop the cluster ${source} before it is cloned`);
+  const copy = `${name}-copy-${process.pid}`;
+  mkdirSync(join(CLUSTER_DIR, copy), { recursive: true });
+  run(["cp", ...(process.platform === "darwin" ? ["-c", "-R", "-p"] : ["--reflink=always", "-a"]), join(source, "data"), join(CLUSTER_DIR, copy, "data")]);
+  return copy;
+}
+
+/** Stop the server of a cloned cluster and delete its files. */
+export function removeClone(server: Server): void {
+  if (!/-copy-\d+$/.test(server.dir)) throw new Error(`bench: ${server.dir} is not a clone`);
+  if (isRunning(server.tools, server.dir)) run([join(server.tools, "pg_ctl"), "-D", join(server.dir, "data"), "-m", "immediate", "-w", "stop"]);
+  rmSync(server.dir, { recursive: true, force: true });
 }
 
 export function databaseUrl(server: Server, database: string): string {

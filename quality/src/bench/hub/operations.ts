@@ -10,6 +10,8 @@ export interface Operation {
   /** The name of the document in `documents/documents.json` (the name of the client operation). */
   document: string;
   variables(target: Target): Record<string, unknown> | null;
+  /** Follow `endCursor` of `devices` first, so that the timed request asks for the last page. */
+  lastPage?: true;
 }
 /** First page of the Devices screen: the default query of the client (`devices/query.ts`: sort STATUS, first 200). */
 export const DEVICES_VARIABLES = { sort: "STATUS", first: 200 };
@@ -33,6 +35,21 @@ export const OPERATIONS: Operation[] = [
   { id: "Containers", screen: "hosting", document: "Containers", variables: DEVICE_ID },
   { id: "Events", screen: "logs", document: "Events", variables: () => ({ first: 100 }) },
 ];
+const BY_UPTIME = { sort: "UPTIME", first: 200 };
+/** Variants that run only when `--only` names them; the list above stays the one of the scorecard. */
+export const VARIANTS: Operation[] = [
+  { id: "Devices.UPTIME", screen: "devices", document: "Devices", variables: () => BY_UPTIME },
+  { id: "Devices.UPTIME.last", screen: "devices", document: "Devices", variables: () => BY_UPTIME, lastPage: true },
+];
+/** The operations of a run: the scorecard's, or those that `--only a,b` names (pure). */
+export function chosen(only: string | undefined): Operation[] {
+  if (only === undefined) return OPERATIONS;
+  return only.split(",").map((id) => {
+    const operation = [...OPERATIONS, ...VARIANTS].find((one) => one.id === id);
+    if (operation === undefined) throw new Error(`bench: no operation named ${id}`);
+    return operation;
+  });
+}
 /** Documents that are not reads of a screen: the metrics subscription of the Devices screen and the rename of a device. */
 export const SUBSCRIPTION_DOCUMENT = "CardReadingsAdded";
 export const WRITE_DOCUMENT = "UpdateDevice";

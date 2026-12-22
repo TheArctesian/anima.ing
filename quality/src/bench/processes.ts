@@ -1,7 +1,7 @@
 // Starting and waiting for the processes of a measured run: the fast cores, the release binaries, the hub's readiness.
 import { join } from "node:path";
 
-/** The fast cores of the machine (5.1 GHz); every timed process is pinned to them. */
+/** The fast cores of the Linux machine (5.1 GHz); every timed process is pinned to them there. */
 export const FAST_CPUS = "0-3,12-15";
 
 export type Binary = "anima" | "anima-hub" | "anima-daemon";

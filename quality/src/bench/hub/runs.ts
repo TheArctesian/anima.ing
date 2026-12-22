@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { numberOf, valueOf } from "../arguments.ts";
-import { psql, startServer, stopServer } from "../postgres.ts";
+import { psql, removeClone, startServer, stopServer } from "../postgres.ts";
 import { RUNS_DIR } from "../run-record.ts";
 import { commitOf } from "../count/tree.ts";
 import type { Target } from "./operations.ts";
@@ -15,6 +15,8 @@ export interface BenchContext {
   fleet: string;
   runs: number;
   port: number;
+  /** `--clone`: each run on a copy-on-write clone of the fleet cluster (see `openFleet`). */
+  clone: boolean;
 }
 /** A `timeout` or a Ctrl-C ends the harness through `exit`, so that no hub is left holding the template database. */
 process.once("SIGTERM", () => process.exit(143));
@@ -24,14 +26,17 @@ export function benchContext(root: string, args: string[], defaultPort: number):
   const fleet = valueOf(args, "--fleet") ?? "fleet_1000";
   if (!existsSync(join(tree, "target", "release", "anima-hub"))) throw new BenchError(`no release anima-hub in ${tree}/target/release`);
   if (!existsSync(join(RUNS_DIR, `fleet-volumes-${fleet}.json`))) throw new BenchError(`fleet ${fleet} is not made: bench.ts fleet --kind ...`);
-  return { tree, commit: commitOf(tree, "HEAD"), fleet, runs: numberOf(args, "--runs", 5), port: numberOf(args, "--port", defaultPort) };
+  return { tree, commit: commitOf(tree, "HEAD"), fleet, runs: numberOf(args, "--runs", 5), port: numberOf(args, "--port", defaultPort), clone: args.includes("--clone") };
 }
 /** Run `body` once for each run, each on a hub of its own, and stop the server when no other harness run is left. */
 export async function eachRun(context: BenchContext, body: (hub: HubSession, run: number) => Promise<void>, env?: Record<string, string>): Promise<number> {
   try {
     for (let run = 1; run <= context.runs; run++) {
-      const hub = startHub({ tree: context.tree, fleet: context.fleet, port: context.port, ...(env === undefined ? {} : { env }) });
-      const killOnExit = (): void => void hub.process.kill("SIGKILL");
+      const hub = startHub({ tree: context.tree, fleet: context.fleet, port: context.port, clone: context.clone, ...(env === undefined ? {} : { env }) });
+      const killOnExit = (): void => {
+        hub.process.kill("SIGKILL");
+        if (hub.clone) removeClone(hub.server);
+      };
       process.on("exit", killOnExit);
       try {
         await body(hub, run);
@@ -46,7 +51,7 @@ export async function eachRun(context: BenchContext, body: (hub: HubSession, run
     console.error(`bench: ${error.message}`);
     return 1;
   } finally {
-    stopServer(startServer(FLEET_CLUSTER));
+    if (!context.clone) stopServer(startServer(FLEET_CLUSTER));
   }
 }
 /** `null` when the answer holds data and no error; otherwise why not. */
@@ -58,7 +63,8 @@ export function problemOf(answer: Answer): string | null {
 }
 /** A connection refused is the normal answer before the listener is up (`null`); any other failure of fetch is a fault. */
 export function refusal(error: unknown): null {
-  if (error instanceof TypeError && (error as { code?: string }).code === "ECONNREFUSED") return null;
+  // Bun names the same refusal in one of two ways, by the path that the connection took.
+  if (error instanceof Error && ["ECONNREFUSED", "ConnectionRefused"].includes((error as { code?: string }).code ?? "")) return null;
   throw error;
 }
 export interface FirstAnswer {

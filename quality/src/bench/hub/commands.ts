@@ -5,11 +5,13 @@ import { ingest } from "./ingest.ts";
 import { hubMemory } from "./memory.ts";
 import { operations } from "./measure.ts";
 import { ingestToSocket } from "./socket.ts";
-import { hubStart } from "./start.ts";
+import { migrateCurrent } from "./start/migrate.ts";
+import { hubStart } from "./start/first-read.ts";
 import { write } from "./write.ts";
 
 export const commands: Record<string, Command> = {
   "s6-hub-start": hubStart,
+  "s6-hub-migrate": migrateCurrent,
   "s7-operations": operations,
   "g1-ingest": ingest,
   "g2-write": write,

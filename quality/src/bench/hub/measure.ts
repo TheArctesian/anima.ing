@@ -1,10 +1,11 @@
 // S7: each GraphQL operation that the heavy screens send, cold (first request after the start) and warm (N requests).
 import type { Command } from "../command.ts";
-import { numberOf } from "../arguments.ts";
+import { numberOf, valueOf } from "../arguments.ts";
 import { record } from "../run-record.ts";
+import { summarise } from "../samples.ts";
 import { documentOf } from "./documents/frozen.ts";
-import { OPERATIONS, type Operation, type Target } from "./operations.ts";
-import { benchContext, eachRun, problemOf, settle, targetOf, waitForHealth, type BenchContext } from "./runs.ts";
+import { chosen, type Operation, type Target } from "./operations.ts";
+import { BenchError, benchContext, eachRun, problemOf, settle, targetOf, waitForHealth, type BenchContext } from "./runs.ts";
 import { graphql, type Answer, type HubSession } from "./session.ts";
 import { perRequest, readStatements, resetStatements, totalCalls } from "./statements.ts";
 
@@ -18,28 +19,48 @@ interface Cold {
 /** What one run of the sub-command fixes for every operation. */
 interface Plan {
   hub: HubSession;
+  /** The variables of each operation, by its id; found once, before the clock starts. */
+  variables: Map<string, unknown>;
   context: BenchContext;
   target: Target;
   requests: number;
   warmups: number;
 }
-function send(hub: HubSession, operation: Operation, target: Target): Promise<Answer> {
-  return graphql(hub, documentOf(operation.document), operation.variables(target));
+/** The variables of an operation; for a last page, with the cursor that the pages before it lead to. */
+async function variablesOf(hub: HubSession, operation: Operation, target: Target): Promise<unknown> {
+  const first = operation.variables(target);
+  if (operation.lastPage === undefined) return first;
+  let variables = { ...first };
+  for (;;) {
+    const answer = await graphql(hub, documentOf(operation.document), variables);
+    const problem = problemOf(answer);
+    if (problem !== null) throw new BenchError(`${operation.id}: ${problem}`);
+    const { pageInfo } = (answer.body as { data: { devices: { pageInfo: { hasNextPage: boolean; endCursor: string } } } }).data.devices;
+    if (!pageInfo.hasNextPage) return variables;
+    variables = { ...first, after: pageInfo.endCursor };
+  }
 }
-async function cold(hub: HubSession, operation: Operation, target: Target, position: number): Promise<Cold | string> {
+function send({ hub, variables }: Plan, operation: Operation): Promise<Answer> {
+  return graphql(hub, documentOf(operation.document), variables.get(operation.id));
+}
+async function cold(plan: Plan, operation: Operation, position: number): Promise<Cold | string> {
+  const { hub } = plan;
   const before = totalCalls(hub.server, hub.database);
-  const answer = await send(hub, operation, target);
+  const answer = await send(plan, operation);
   const statements = totalCalls(hub.server, hub.database) - before;
   const problem = problemOf(answer);
   return problem === null ? { answer, statements, position } : problem;
 }
-async function warm({ hub, target, requests, warmups }: Plan, operation: Operation): Promise<{ samples: number[]; bytes: number }> {
-  for (let i = 0; i < warmups; i++) await send(hub, operation, target);
+async function warm(plan: Plan, operation: Operation): Promise<{ samples: number[]; bytes: number }> {
+  const { hub, requests, warmups } = plan;
+  for (let i = 0; i < warmups; i++) await send(plan, operation);
   resetStatements(hub.server, hub.database);
   const samples: number[] = [];
   let bytes = 0;
   for (let i = 0; i < requests; i++) {
-    const answer = await send(hub, operation, target);
+    const answer = await send(plan, operation);
+    const problem = problemOf(answer);
+    if (problem !== null) throw new BenchError(`${operation.id}: ${problem}`);
     samples.push(answer.ms);
     bytes = answer.bytes;
   }
@@ -70,6 +91,10 @@ async function oneOperation(plan: Plan, operation: Operation, first: Cold): Prom
       `variables: device ${target.deviceId}`,
     ],
   });
+  console.log(`METRIC ${operation.id}.p50 ${summarise(samples).median.toFixed(3)} ms`);
+  console.log(`METRIC ${operation.id}.cold ${first.answer.ms.toFixed(3)} ms`);
+  console.log(`METRIC ${operation.id}.statements ${round(per.statements)} count`);
+  console.log(`METRIC ${operation.id}.bytes ${bytes} B`);
   console.log(`${operation.id}: warm p50 ${[...samples].sort((a, b) => a - b)[Math.floor(samples.length / 2)]?.toFixed(2)} ms, ${per.statements} statements, ${bytes} bytes`);
 }
 export const operations: Command = async (root, args) => {
@@ -77,16 +102,19 @@ export const operations: Command = async (root, args) => {
   return eachRun(context, async (hub, run) => {
     await waitForHealth(hub);
     await settle(numberOf(args, "--settle-ms", 2000));
-    const plan: Plan = { hub, context, target: targetOf(hub), requests: numberOf(args, "--requests", 50), warmups: numberOf(args, "--warmups", 5) };
-    const { target } = plan;
+    const target = targetOf(hub);
+    const operationsOfRun = chosen(valueOf(args, "--only"));
+    const variables = new Map<string, unknown>();
+    for (const operation of operationsOfRun) variables.set(operation.id, await variablesOf(hub, operation, target));
+    const plan: Plan = { hub, variables, context, target, requests: numberOf(args, "--requests", 50), warmups: numberOf(args, "--warmups", 5) };
     const colds = new Map<string, Cold>();
-    for (const [position, operation] of OPERATIONS.entries()) {
-      const result = await cold(hub, operation, target, position);
+    for (const [position, operation] of operationsOfRun.entries()) {
+      const result = await cold(plan, operation, position);
       if (typeof result === "string") console.error(`s7-operations ${operation.id}: not measured, ${result}`);
       else colds.set(operation.id, result);
     }
     console.log(`s7-operations run ${run}`);
-    for (const operation of OPERATIONS) {
+    for (const operation of operationsOfRun) {
       const first = colds.get(operation.id);
       if (first !== undefined) await oneOperation(plan, operation, first);
     }

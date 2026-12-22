@@ -93,7 +93,10 @@ export function fleetAdvance(_root: string, args: string[]): number {
 
 export function fleet(root: string, args: string[]): number {
   const tree = valueOf(args, "--tree") ?? root;
-  const shape = fleetShape(valueOf(args, "--kind") ?? "normal", numberOf(args, "--raw-days", 30));
+  const kind = fleetShape(valueOf(args, "--kind") ?? "normal", numberOf(args, "--raw-days", 30));
+  const shape = {
+    ...kind, denseDays: numberOf(args, "--dense-days", kind.rawDays), sampleDenseDays: numberOf(args, "--sample-dense-days", kind.rawDays),
+  };
   const server = startServer(FLEET_CLUSTER);
   try {
     ensureRoles(server, root);
@@ -106,7 +109,7 @@ export function fleet(root: string, args: string[]): number {
     const migratedMs = performance.now() - started;
     rmSync(folder, { recursive: true, force: true });
     fillWith(server, shape, "fleet.sql", [`devices=${shape.devices}`, `checks_per_device=${shape.checksPerDevice}`,
-      `skew_device_factor=${shape.skew}`, `raw_days=${shape.rawDays}`]);
+      `skew_device_factor=${shape.skew}`, `raw_days=${shape.rawDays}`, `dense_days=${shape.denseDays}`, `sample_dense_days=${shape.sampleDenseDays}`]);
     const report = {
       fleet: shape, commit: commitOf(tree, "HEAD"), made: new Date().toISOString(),
       migrate_ms: Math.round(migratedMs), fill_ms: Math.round(performance.now() - started - migratedMs),
