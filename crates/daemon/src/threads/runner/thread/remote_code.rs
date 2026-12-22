@@ -1,9 +1,12 @@
-use agent_threads::drive::Answer as ProviderAnswer;
+use agent_threads::{
+    drive::Answer as ProviderAnswer,
+    offer::{Answer, Request},
+};
 use uuid::Uuid;
 
 use super::{ClaudeInput, Driver, ProgramState, RunState, Step, Thread};
 use crate::remote_code::{
-    command::{Action, Answer, Offer, Target, provider::request},
+    command::{Action, Offer, Target},
     launch::ProcessIdentity,
 };
 
@@ -67,7 +70,7 @@ impl Thread {
             .open
             .iter()
             .filter(|(_, open)| !open.answering)
-            .filter_map(|(id, open)| request(*id, &open.request))
+            .filter_map(|(id, open)| Request::of_program(id.to_string(), &open.request))
             .collect();
         if !offer.requests.is_empty() {
             offer.actions.push(Action::Answer);
@@ -81,6 +84,6 @@ impl Thread {
         answer: &Answer,
     ) -> Option<ProviderAnswer> {
         let open = self.open.get(&id).filter(|open| !open.answering)?;
-        crate::remote_code::command::provider::selected(&open.request, answer)
+        answer.for_program(&open.request)
     }
 }

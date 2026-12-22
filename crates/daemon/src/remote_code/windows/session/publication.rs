@@ -1,5 +1,5 @@
 //! Upload the redacted sequence and its matching controls with stable revisions.
-use super::{Answer, Change, DispatchRequest, Duration, Runner, Session, Target, Utc, command};
+use super::{Answer, Change, DispatchRequest, Duration, Runner, Session, Target, Utc};
 use crate::remote_code::{
     command::{Action, Offer},
     wire::ControlUpload,
@@ -15,7 +15,7 @@ impl Session {
         let requests: Vec<_> = self
             .open
             .iter()
-            .filter_map(|(id, r)| command::provider::request(*id, r))
+            .filter_map(|(id, r)| agent_threads::offer::Request::of_program(id.to_string(), r))
             .collect();
         if !requests.is_empty() {
             actions.push(Action::Answer);

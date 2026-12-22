@@ -53,6 +53,8 @@ use zeroize::Zeroizing;
 use crate::user_folders::Channel;
 #[cfg(unix)]
 pub use at_start::{Notices, update_at_start};
+#[cfg(unix)]
+use daemon_core::unix_accounts::private_group;
 pub use error::DaemonError;
 pub use installing::Installing;
 use request::{EnrolmentCode, HubOrigin};
@@ -156,7 +158,7 @@ pub(crate) fn this_user() -> User {
     let group = fs::read_to_string(GROUP).ok();
     User {
         uid,
-        private_group: trust::private_group(uid, passwd.as_deref(), group.as_deref()),
+        private_group: passwd.and_then(|passwd| private_group(uid, &passwd, group.as_deref())),
     }
 }
 
