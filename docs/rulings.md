@@ -10110,6 +10110,31 @@ The items below are the reading of the session that records it. Thus:
    Safari before 16.4) cannot open a gated route; the hub gives the grant with no extra click, with the residual that
    the record states; and a client that shares an IPv4 address can stop new sign-ins there for a minute.
 3. This ruling approves no order of the build and no spending.
+## R-926 — The contract text of the storage places is accepted (H327 a, K10, the catalogue overrides and K1)
+
+Operator, 2026-12-22, first-hand in a coding session about the catalogue. The session had the text of step H327 a of
+[hosting-storage-places.md](proposals/hosting-storage-places.md) written, read by a separate reviewer three times
+([h327a-contract-review.md](research/hosting/h327a-contract-review.md), final verdict: ready for the ruling) and
+changed after each read. It listed what the text does and asked: "Do you accept the storage places contract text
+(H327 a) as written?", with the same question for H330 a and H334. The operator wrote: "yes, accept all three as
+written".
+
+The items below are the reading of the session that records it. Thus:
+
+1. The storage places amendment of K10 ([work-route.md](../contracts/work-route.md)), version 2 of
+   [catalogue-overrides.md](../contracts/catalogue-overrides.md) and the K1 text
+   [h327-k1.graphql](../contracts/proposed/h327-k1.graphql) are accepted as written on the branch
+   `hosted/runtipi-storage-contract` (CON-001). Each part has the mark "accepted by R-926 (H327 a)". The K1 text goes
+   into `schema.graphql` with its code, in tasks H327 d and H327 e.
+2. The differences from the design that
+   [h327a-contract-text.md](research/hosting/h327a-contract-text.md) lists are accepted with the text. Among them:
+   differences 26 and 30 narrow (B) of OD-HOST-132: a media place on NFS needs `no_root_squash`, one on SMB needs the
+   POSIX extensions, and no FUSE pool is a media place; differences 31 and 32 add `--not-storage-place <name>
+   --data-gone` for a place whose disk is gone.
+3. Nothing of the text is enabled before the tests of the Docker facts of task H327 c pass on a real engine.
+4. Where this text and other K10 text of the same sections (tasks H321 to H323 and H334) merge, the merge keeps both.
+   A merge that changes the meaning of either needs a read by a reviewer separate from its writer.
+5. This ruling approves no order of the build and no spending.
 ## R-924 — The open decisions of the designs of the storage places, the sign-in in front of a route and the copies at another site, and OD-HOST-128
 
 Operator, 2026-12-20, first-hand in a coding session about the catalogue. A separate reviewer had read the three
