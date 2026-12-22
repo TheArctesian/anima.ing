@@ -1,8 +1,10 @@
 // Package wake sends a Wake-on-LAN packet for a computer on the local network of this device (TRL-004).
 //
 // The packet goes by UDP to port 9 of the broadcast address of each physical IPv4 interface, and to
-// 255.255.255.255 on that interface where the system lets a socket name its interface. It never goes through a
-// loopback, tunnel, bridge, veth, Docker or link-local interface, nor to 100.64.0.0/10, 198.18.0.0/15 or 169.254.0.0/16.
+// 255.255.255.255 on that interface where the system lets a socket name its interface. On Windows a virtual
+// adapter that carries the IPv4 default route, such as a Hyper-V external switch, is also used (TRL-036). It never
+// goes through a loopback, tunnel, bridge, veth, Docker or link-local interface, nor to 100.64.0.0/10,
+// 198.18.0.0/15 or 169.254.0.0/16.
 package wake
 
 import (

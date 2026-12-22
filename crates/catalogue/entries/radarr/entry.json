@@ -1,7 +1,7 @@
 {
   "id": "radarr",
   "name": "radarr",
-  "description": "radarr - A fork of Sonarr to work with movies à la Couchpotato.",
+  "description": "Keeps a list of the films that you want, finds their releases on Usenet and BitTorrent indexers, sends them to your download client and files the result in your library. You add the indexers and the download client, such as qBittorrent, in its settings.",
   "version": "7.0.3.10918-ls328",
   "author": "LinuxServer.io",
   "tags": [
@@ -11,7 +11,7 @@
   "compose_url": "compose.yaml",
   "env_url": "environment.example",
   "documentation_url": "https://github.com/linuxserver/docker-radarr",
-  "icon_url": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/radarr.png",
+  "icon_url": null,
   "anima": {
     "revision": 1,
     "class": "application",

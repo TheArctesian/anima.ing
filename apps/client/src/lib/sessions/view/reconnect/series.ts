@@ -1,9 +1,11 @@
 import { backoffDelay } from '$lib/hub/hub';
 import type { SessionEnding } from '../../ending';
-import { canRetry, MOST_TRIES, RECONNECT_BACKOFF, SETTLE_MS, type StartRefusal } from './retry';
+import { canRetry, RECONNECT_BACKOFF, SETTLE_MS, TRY_WINDOW_MS, type StartRefusal } from './retry';
 
 /** While a try is due and may not start, the gate is read again this often: the link of a phone sends no event. */
 export const GATE_POLL_MS = 1000;
+
+const SECOND_MS = 1000;
 
 /** The stages of a session as the tries read them (`Stage` of `../session.svelte`). */
 export type SeenStage =
@@ -21,9 +23,9 @@ export interface Timer {
 export interface Tries {
   /** A try is due or runs: the tab says "Reconnecting" (RA-054). */
   readonly reconnecting: boolean;
-  /** The try that runs, or the next one, from 1 to `MOST_TRIES`; 0 when no try is due. */
-  readonly attempt: number;
-  /** The last tries stopped after `MOST_TRIES` of them; the Reconnect button of RA-007 is the way on. */
+  /** The whole seconds that are left of the window of the tries, rounded up; 0 when no try is due. */
+  readonly secondsLeft: number;
+  /** The tries stopped at the end of `TRY_WINDOW_MS`; the Reconnect button of RA-007 is the way on. */
   readonly gaveUp: boolean;
 }
 
@@ -40,16 +42,52 @@ export interface SeriesParts {
 
 type Phase = 'idle' | 'waiting' | 'due' | 'trying';
 
-export const NO_TRIES: Tries = { reconnecting: false, attempt: 0, gaveUp: false };
+export const NO_TRIES: Tries = { reconnecting: false, secondsLeft: 0, gaveUp: false };
+
+/**
+ * The time of the tries after one drop. It runs only while a try can start: it stops while a due try waits for the
+ * gate (no network, a hidden page or pane, a phone's link that is not Up), and runs again when that try starts.
+ */
+class TryWindow {
+  #used = 0;
+  #since: number | undefined;
+
+  open(at: number): void {
+    this.#used = 0;
+    this.#since = at;
+  }
+
+  pause(at: number): void {
+    if (this.#since === undefined) return;
+    this.#used += at - this.#since;
+    this.#since = undefined;
+  }
+
+  run(at: number): void {
+    this.#since ??= at;
+  }
+
+  get running(): boolean {
+    return this.#since !== undefined;
+  }
+
+  left(at: number): number {
+    const used = this.#used + (this.#since === undefined ? 0 : at - this.#since);
+    return Math.max(0, TRY_WINDOW_MS - used);
+  }
+}
 
 /**
  * The tries after one drop (RA-054, RA-060): only a session that was ready starts them, and only after an end that
- * can be retried; each later end decides again. A trigger starts the due try at once, within the same limit.
+ * can be retried; each later end decides again. They go on until `TRY_WINDOW_MS` of the window are used; the last try
+ * starts when the window ends. A trigger starts the due try at once, within the same window.
  */
 export class ReconnectSeries {
   readonly #parts: SeriesParts;
+  readonly #window = new TryWindow();
   #phase: Phase = 'idle';
   #handle: unknown;
+  #tick: unknown;
   #seen: SeenStage | undefined;
   #tries = 0;
   #active = false;
@@ -85,6 +123,7 @@ export class ReconnectSeries {
   stop(): void {
     this.#stopped = true;
     this.#clear();
+    this.#stopTicking();
   }
 
   #started(): void {
@@ -92,6 +131,7 @@ export class ReconnectSeries {
     this.#wasReady = false;
     this.#gaveUp = false;
     if (!this.#active) return;
+    this.#window.run(this.#parts.now());
     this.#tries += 1;
     this.#phase = 'trying';
   }
@@ -108,10 +148,12 @@ export class ReconnectSeries {
   #ended(ending: SessionEnding, refusal: StartRefusal | undefined): void {
     this.#clear();
     const retry = canRetry(ending, refusal);
+    const now = this.#parts.now();
     if (!this.#active && this.#wasReady && retry) {
       this.#active = true;
       this.#tries = 0;
-    } else if (this.#active && (!retry || this.#tries >= MOST_TRIES)) {
+      this.#window.open(this.#droppedAt ?? now);
+    } else if (this.#active && (!retry || this.#window.left(now) === 0)) {
       this.#active = false;
       this.#gaveUp = retry;
     }
@@ -119,10 +161,12 @@ export class ReconnectSeries {
     else this.#phase = 'idle';
   }
 
+  /** The next try waits its step of the back-off, but never past the end of the window. */
   #wait(): void {
     const { now, random, timer } = this.#parts;
-    const settle = this.#tries === 0 ? Math.max(0, SETTLE_MS - (now() - (this.#droppedAt ?? now()))) : 0;
-    const delay = settle + backoffDelay(RECONNECT_BACKOFF, this.#tries, random());
+    const at = now();
+    const settle = this.#tries === 0 ? Math.max(0, SETTLE_MS - (at - (this.#droppedAt ?? at))) : 0;
+    const delay = Math.min(settle + backoffDelay(RECONNECT_BACKOFF, this.#tries, random()), this.#window.left(at));
     this.#phase = 'waiting';
     this.#handle = timer.set(() => {
       this.#handle = undefined;
@@ -130,7 +174,7 @@ export class ReconnectSeries {
     }, delay);
   }
 
-  /** The try is due: it starts when the gate is open, else the gate is read again later or at the next trigger. */
+  /** The try is due: it starts when the gate is open, else the window stops and the gate is read again later. */
   #due(): void {
     this.#phase = 'due';
     if (this.#checking) return;
@@ -139,8 +183,13 @@ export class ReconnectSeries {
       this.#checking = false;
       if (this.#phase !== 'due' || this.#stopped || !this.#active) return;
       if (open) {
+        this.#window.run(this.#parts.now());
         this.#parts.retry();
         return;
+      }
+      if (this.#window.running) {
+        this.#window.pause(this.#parts.now());
+        this.#tell();
       }
       this.#handle = this.#parts.timer.set(() => {
         this.#handle = undefined;
@@ -154,15 +203,27 @@ export class ReconnectSeries {
     this.#handle = undefined;
   }
 
+  #stopTicking(): void {
+    if (this.#tick !== undefined) this.#parts.timer.clear(this.#tick);
+    this.#tick = undefined;
+  }
+
+  /** Tells the tries, and again each time the whole seconds left change while the window runs. */
   #tell(): void {
     const reconnecting = this.#active && this.#phase !== 'idle';
-    const attempt = !reconnecting ? 0 : this.#phase === 'trying' ? this.#tries : this.#tries + 1;
-    this.#parts.onchange({ reconnecting, attempt, gaveUp: this.#gaveUp });
+    const left = reconnecting ? this.#window.left(this.#parts.now()) : 0;
+    this.#parts.onchange({ reconnecting, secondsLeft: Math.ceil(left / SECOND_MS), gaveUp: this.#gaveUp });
+    this.#stopTicking();
+    if (!reconnecting || !this.#window.running || left === 0 || this.#stopped) return;
+    this.#tick = this.#parts.timer.set(() => {
+      this.#tick = undefined;
+      this.#tell();
+    }, left % SECOND_MS || SECOND_MS);
   }
 }
 
 /** The line of the tries under the steps (RA-054); fixed text. */
 export function triesNote(tries: Tries): string | undefined {
-  if (tries.reconnecting) return `Reconnecting: try ${String(tries.attempt)} of ${String(MOST_TRIES)}`;
-  return tries.gaveUp ? `Not connected after ${String(MOST_TRIES)} tries` : undefined;
+  if (tries.reconnecting) return `Reconnecting: ${String(tries.secondsLeft)} s left`;
+  return tries.gaveUp ? `Not connected after ${String(TRY_WINDOW_MS / 60_000)} minutes of tries` : undefined;
 }

@@ -1,7 +1,7 @@
 {
   "id": "calibre-web",
   "name": "calibre-web",
-  "description": "calibre-web is a web app providing a clean interface for browsing, reading and downloading eBooks using an existing Calibre database.",
+  "description": "A web page for the e-books of a Calibre library: browse, read and download them, and edit their details. It needs a library that Calibre made, with its metadata.db file, in the books volume.",
   "version": "0.6.27-ls410",
   "author": "LinuxServer.io",
   "tags": [
@@ -11,7 +11,7 @@
   "compose_url": "compose.yaml",
   "env_url": "environment.example",
   "documentation_url": "https://github.com/linuxserver/docker-calibre-web",
-  "icon_url": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/calibre-web-icon.png",
+  "icon_url": null,
   "anima": {
     "revision": 1,
     "class": "application",

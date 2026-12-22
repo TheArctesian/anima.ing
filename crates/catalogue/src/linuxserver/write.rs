@@ -1,7 +1,7 @@
 use std::fmt::Write as _;
 
 use super::{
-    Existing, Image, Pin,
+    Existing, Image, Pin, description,
     entry::{Anima, Device, Exception, Kept, Origin, Pinned, Stream, Test, Written},
     plan::{PASSWORD, Plan, Published, Value},
 };
@@ -13,7 +13,6 @@ use crate::{
 };
 
 const REGISTRY: &str = "lscr.io/linuxserver/";
-const LONGEST_DESCRIPTION: usize = 300;
 const TEST_SECONDS: u32 = 300;
 /// The capabilities that a service with the exception of the init drops (Section 13.3).
 const INIT_DROP: [&str; 9] = [
@@ -108,25 +107,6 @@ fn environment(plan: &Plan, name: &str) -> String {
         }
     }
     text
-}
-
-fn description(image: &Image) -> String {
-    let flat = image
-        .description
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
-    let first = flat
-        .split(". ")
-        .next()
-        .unwrap_or_default()
-        .trim_end_matches('.');
-    let short: String = first.chars().take(LONGEST_DESCRIPTION).collect();
-    if short.is_empty() {
-        format!("The image {} of LinuxServer.io.", image.name)
-    } else {
-        format!("{short}.")
-    }
 }
 
 fn tags(image: &Image) -> Vec<String> {
@@ -260,14 +240,14 @@ fn entry(image: &Image, plan: &Plan, pin: &Pin, existing: Existing<'_>) -> Strin
     let written = Written {
         id: service,
         name: &image.name,
-        description: description(image),
+        description: description(&image.name).unwrap_or(&image.name),
         version: &pin.tag,
         author: "LinuxServer.io",
         tags: tags(image),
         compose_url: COMPOSE,
         env_url: ENVIRONMENT,
         documentation_url: &image.github_url,
-        icon_url: Some(image.project_logo.as_str()).filter(|logo| logo.starts_with("https://")),
+        icon_url: (),
         anima: anima(plan, pin, reference(image, pin), existing),
     };
     let mut text =

@@ -223,6 +223,12 @@ type Documents = {
     "\n  mutation UpdateDevice($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n      ...NewerDeviceFields\n    }\n  }\n": typeof types.UpdateDeviceDocument,
     "\n  mutation UpdateDeviceOnOlderHub($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n": typeof types.UpdateDeviceOnOlderHubDocument,
     "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n": typeof types.DeviceBeatsDocument,
+    "\n  query PhoneRequests($after: String) {\n    agentThreads(state: \"needs_you\", after: $after) {\n      nodes { id deviceId program title activityAt state }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.PhoneRequestsDocument,
+    "\n  query PhoneProblems($after: String) {\n    devices(filter: { status: [DOWN, DEGRADED] }, after: $after) {\n      edges { node { id name status expectedOfflineUntil checks { id name status paused lastHeartbeat { at } } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.PhoneProblemsDocument,
+    "\n  query PhoneThreadComputer($thread: ID!, $device: ID!) {\n    agentThread(id: $thread) { summary { id deviceId onHub } }\n    device(id: $device) {\n      id name kind os distribution\n      ssh { enabled hostKey { fingerprintSha256 } }\n      rdp { enabled }\n      vnc { enabled }\n    }\n  }\n": typeof types.PhoneThreadComputerDocument,
+    "\n  query PhoneMachines($after: String) {\n    devices(after: $after) {\n      edges { node { id name work { heldOffUntil } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.PhoneMachinesDocument,
+    "\n  query PhoneFailedJobs($after: String) {\n    jobs(state: FAILED, first: 10, after: $after) {\n      nodes { id deviceId type attempt endedAt changedAt }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.PhoneFailedJobsDocument,
+    "\n  query PhoneFailedJob($id: ID!) {\n    job(id: $id) {\n      job { id state deviceId attempt type repository reason endedAt changedAt }\n    }\n  }\n": typeof types.PhoneFailedJobDocument,
     "\n  query DevicePolicy($id: ID!) {\n    device(id: $id) {\n      sessionLimit\n    }\n  }\n": typeof types.DevicePolicyDocument,
     "\n  mutation SetDevicePolicy($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      sessionLimit\n    }\n  }\n": typeof types.SetDevicePolicyDocument,
     "\n  mutation SetUpScreenSharing($deviceId: ID!) {\n    setUpScreenSharing(deviceId: $deviceId) {\n      state\n      message\n    }\n  }\n": typeof types.SetUpScreenSharingDocument,
@@ -441,6 +447,8 @@ type Documents = {
     "\n  query LiveSessionRoutes($first: Int) {\n    sessions(live: true, first: $first) {\n      edges {\n        node {\n          id\n          deviceId\n          quality {\n            path\n            network\n            relay\n            deviceRoundTripMs\n          }\n        }\n      }\n    }\n  }\n": typeof types.LiveSessionRoutesDocument,
     "\n  query DeviceQualityPreset($id: ID!) {\n    device(id: $id) {\n      qualityPreset\n    }\n  }\n": typeof types.DeviceQualityPresetDocument,
     "\n  mutation WakeDevice($deviceId: ID!) {\n    wakeDevice(deviceId: $deviceId) {\n      sentAt\n      relayName\n      route\n    }\n  }\n": typeof types.WakeDeviceDocument,
+    "\n  query AccountMacTestBuilders {\n    macTestBuilders { enabled excluded }\n    capabilities(buildTarget: \"aarch64-apple-darwin\") {\n      os architecture\n      device { id name status maintenance metricsStale work { onAtMachine onInHub heldOffUntil excluded } }\n    }\n  }\n": typeof types.AccountMacTestBuildersDocument,
+    "\n  mutation ChangeMacTestBuilders($enabled: Boolean!, $deviceId: ID) {\n    setMacTestBuilders(enabled: $enabled, deviceId: $deviceId)\n  }\n": typeof types.ChangeMacTestBuildersDocument,
     "\n  query Sources {\n    sources {\n      key\n      name\n      accounts {\n        id\n        sourceKey\n        label\n        instanceKey\n        health\n        pausedBy\n        lastSyncAt\n        lastError\n        syncing\n        runs(first: 20) {\n          id\n          trigger\n          startedAt\n          endedAt\n          outcome\n          inserted\n          changed\n          unchanged\n          removed\n          error\n        }\n      }\n    }\n  }\n": typeof types.SourcesDocument,
     "\n  mutation ConnectGithubApp($input: GithubAppInput!) {\n    connectGithubApp(input: $input) {\n      id\n      sourceKey\n      label\n      instanceKey\n      health\n      pausedBy\n      lastSyncAt\n      lastError\n      syncing\n      runs(first: 20) {\n        id\n        trigger\n        startedAt\n        endedAt\n        outcome\n        inserted\n        changed\n        unchanged\n        removed\n        error\n      }\n    }\n  }\n": typeof types.ConnectGithubAppDocument,
     "\n  mutation SyncSourceAccount($id: ID!) {\n    syncSourceAccount(id: $id) {\n      id\n      sourceKey\n      label\n      instanceKey\n      health\n      pausedBy\n      lastSyncAt\n      lastError\n      syncing\n      runs(first: 20) {\n        id\n        trigger\n        startedAt\n        endedAt\n        outcome\n        inserted\n        changed\n        unchanged\n        removed\n        error\n      }\n    }\n  }\n": typeof types.SyncSourceAccountDocument,
@@ -694,6 +702,12 @@ const documents: Documents = {
     "\n  mutation UpdateDevice($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n      ...NewerDeviceFields\n    }\n  }\n": types.UpdateDeviceDocument,
     "\n  mutation UpdateDeviceOnOlderHub($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n": types.UpdateDeviceOnOlderHubDocument,
     "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n": types.DeviceBeatsDocument,
+    "\n  query PhoneRequests($after: String) {\n    agentThreads(state: \"needs_you\", after: $after) {\n      nodes { id deviceId program title activityAt state }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.PhoneRequestsDocument,
+    "\n  query PhoneProblems($after: String) {\n    devices(filter: { status: [DOWN, DEGRADED] }, after: $after) {\n      edges { node { id name status expectedOfflineUntil checks { id name status paused lastHeartbeat { at } } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.PhoneProblemsDocument,
+    "\n  query PhoneThreadComputer($thread: ID!, $device: ID!) {\n    agentThread(id: $thread) { summary { id deviceId onHub } }\n    device(id: $device) {\n      id name kind os distribution\n      ssh { enabled hostKey { fingerprintSha256 } }\n      rdp { enabled }\n      vnc { enabled }\n    }\n  }\n": types.PhoneThreadComputerDocument,
+    "\n  query PhoneMachines($after: String) {\n    devices(after: $after) {\n      edges { node { id name work { heldOffUntil } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.PhoneMachinesDocument,
+    "\n  query PhoneFailedJobs($after: String) {\n    jobs(state: FAILED, first: 10, after: $after) {\n      nodes { id deviceId type attempt endedAt changedAt }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.PhoneFailedJobsDocument,
+    "\n  query PhoneFailedJob($id: ID!) {\n    job(id: $id) {\n      job { id state deviceId attempt type repository reason endedAt changedAt }\n    }\n  }\n": types.PhoneFailedJobDocument,
     "\n  query DevicePolicy($id: ID!) {\n    device(id: $id) {\n      sessionLimit\n    }\n  }\n": types.DevicePolicyDocument,
     "\n  mutation SetDevicePolicy($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      sessionLimit\n    }\n  }\n": types.SetDevicePolicyDocument,
     "\n  mutation SetUpScreenSharing($deviceId: ID!) {\n    setUpScreenSharing(deviceId: $deviceId) {\n      state\n      message\n    }\n  }\n": types.SetUpScreenSharingDocument,
@@ -912,6 +926,8 @@ const documents: Documents = {
     "\n  query LiveSessionRoutes($first: Int) {\n    sessions(live: true, first: $first) {\n      edges {\n        node {\n          id\n          deviceId\n          quality {\n            path\n            network\n            relay\n            deviceRoundTripMs\n          }\n        }\n      }\n    }\n  }\n": types.LiveSessionRoutesDocument,
     "\n  query DeviceQualityPreset($id: ID!) {\n    device(id: $id) {\n      qualityPreset\n    }\n  }\n": types.DeviceQualityPresetDocument,
     "\n  mutation WakeDevice($deviceId: ID!) {\n    wakeDevice(deviceId: $deviceId) {\n      sentAt\n      relayName\n      route\n    }\n  }\n": types.WakeDeviceDocument,
+    "\n  query AccountMacTestBuilders {\n    macTestBuilders { enabled excluded }\n    capabilities(buildTarget: \"aarch64-apple-darwin\") {\n      os architecture\n      device { id name status maintenance metricsStale work { onAtMachine onInHub heldOffUntil excluded } }\n    }\n  }\n": types.AccountMacTestBuildersDocument,
+    "\n  mutation ChangeMacTestBuilders($enabled: Boolean!, $deviceId: ID) {\n    setMacTestBuilders(enabled: $enabled, deviceId: $deviceId)\n  }\n": types.ChangeMacTestBuildersDocument,
     "\n  query Sources {\n    sources {\n      key\n      name\n      accounts {\n        id\n        sourceKey\n        label\n        instanceKey\n        health\n        pausedBy\n        lastSyncAt\n        lastError\n        syncing\n        runs(first: 20) {\n          id\n          trigger\n          startedAt\n          endedAt\n          outcome\n          inserted\n          changed\n          unchanged\n          removed\n          error\n        }\n      }\n    }\n  }\n": types.SourcesDocument,
     "\n  mutation ConnectGithubApp($input: GithubAppInput!) {\n    connectGithubApp(input: $input) {\n      id\n      sourceKey\n      label\n      instanceKey\n      health\n      pausedBy\n      lastSyncAt\n      lastError\n      syncing\n      runs(first: 20) {\n        id\n        trigger\n        startedAt\n        endedAt\n        outcome\n        inserted\n        changed\n        unchanged\n        removed\n        error\n      }\n    }\n  }\n": types.ConnectGithubAppDocument,
     "\n  mutation SyncSourceAccount($id: ID!) {\n    syncSourceAccount(id: $id) {\n      id\n      sourceKey\n      label\n      instanceKey\n      health\n      pausedBy\n      lastSyncAt\n      lastError\n      syncing\n      runs(first: 20) {\n        id\n        trigger\n        startedAt\n        endedAt\n        outcome\n        inserted\n        changed\n        unchanged\n        removed\n        error\n      }\n    }\n  }\n": types.SyncSourceAccountDocument,
@@ -1809,6 +1825,30 @@ export function graphql(source: "\n  query DeviceBeats($deviceId: ID!) {\n    de
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  query PhoneRequests($after: String) {\n    agentThreads(state: \"needs_you\", after: $after) {\n      nodes { id deviceId program title activityAt state }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"): (typeof documents)["\n  query PhoneRequests($after: String) {\n    agentThreads(state: \"needs_you\", after: $after) {\n      nodes { id deviceId program title activityAt state }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PhoneProblems($after: String) {\n    devices(filter: { status: [DOWN, DEGRADED] }, after: $after) {\n      edges { node { id name status expectedOfflineUntil checks { id name status paused lastHeartbeat { at } } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"): (typeof documents)["\n  query PhoneProblems($after: String) {\n    devices(filter: { status: [DOWN, DEGRADED] }, after: $after) {\n      edges { node { id name status expectedOfflineUntil checks { id name status paused lastHeartbeat { at } } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PhoneThreadComputer($thread: ID!, $device: ID!) {\n    agentThread(id: $thread) { summary { id deviceId onHub } }\n    device(id: $device) {\n      id name kind os distribution\n      ssh { enabled hostKey { fingerprintSha256 } }\n      rdp { enabled }\n      vnc { enabled }\n    }\n  }\n"): (typeof documents)["\n  query PhoneThreadComputer($thread: ID!, $device: ID!) {\n    agentThread(id: $thread) { summary { id deviceId onHub } }\n    device(id: $device) {\n      id name kind os distribution\n      ssh { enabled hostKey { fingerprintSha256 } }\n      rdp { enabled }\n      vnc { enabled }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PhoneMachines($after: String) {\n    devices(after: $after) {\n      edges { node { id name work { heldOffUntil } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"): (typeof documents)["\n  query PhoneMachines($after: String) {\n    devices(after: $after) {\n      edges { node { id name work { heldOffUntil } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PhoneFailedJobs($after: String) {\n    jobs(state: FAILED, first: 10, after: $after) {\n      nodes { id deviceId type attempt endedAt changedAt }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"): (typeof documents)["\n  query PhoneFailedJobs($after: String) {\n    jobs(state: FAILED, first: 10, after: $after) {\n      nodes { id deviceId type attempt endedAt changedAt }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PhoneFailedJob($id: ID!) {\n    job(id: $id) {\n      job { id state deviceId attempt type repository reason endedAt changedAt }\n    }\n  }\n"): (typeof documents)["\n  query PhoneFailedJob($id: ID!) {\n    job(id: $id) {\n      job { id state deviceId attempt type repository reason endedAt changedAt }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  query DevicePolicy($id: ID!) {\n    device(id: $id) {\n      sessionLimit\n    }\n  }\n"): (typeof documents)["\n  query DevicePolicy($id: ID!) {\n    device(id: $id) {\n      sessionLimit\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -2678,6 +2718,14 @@ export function graphql(source: "\n  query DeviceQualityPreset($id: ID!) {\n    
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation WakeDevice($deviceId: ID!) {\n    wakeDevice(deviceId: $deviceId) {\n      sentAt\n      relayName\n      route\n    }\n  }\n"): (typeof documents)["\n  mutation WakeDevice($deviceId: ID!) {\n    wakeDevice(deviceId: $deviceId) {\n      sentAt\n      relayName\n      route\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query AccountMacTestBuilders {\n    macTestBuilders { enabled excluded }\n    capabilities(buildTarget: \"aarch64-apple-darwin\") {\n      os architecture\n      device { id name status maintenance metricsStale work { onAtMachine onInHub heldOffUntil excluded } }\n    }\n  }\n"): (typeof documents)["\n  query AccountMacTestBuilders {\n    macTestBuilders { enabled excluded }\n    capabilities(buildTarget: \"aarch64-apple-darwin\") {\n      os architecture\n      device { id name status maintenance metricsStale work { onAtMachine onInHub heldOffUntil excluded } }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ChangeMacTestBuilders($enabled: Boolean!, $deviceId: ID) {\n    setMacTestBuilders(enabled: $enabled, deviceId: $deviceId)\n  }\n"): (typeof documents)["\n  mutation ChangeMacTestBuilders($enabled: Boolean!, $deviceId: ID) {\n    setMacTestBuilders(enabled: $enabled, deviceId: $deviceId)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -5,7 +5,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::DeviceTool;
-use crate::devices::documents::{DeviceGet, device_get, device_list};
+use crate::devices::documents::{device_get, device_list};
 use crate::devices::get::{battery, resolve};
 use crate::devices::list::{Query, fetch, site_id};
 use crate::hub::Hub;
@@ -239,7 +239,7 @@ pub async fn get(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, Tool
     let input: GetInput = parse(arguments)?;
     let id = resolve(hub, &input.device).await?;
     let device = hub
-        .run::<DeviceGet>(device_get::Variables { id: id.clone() })
+        .read_device(device_get::Variables { id: id.clone() })
         .await?
         .device
         .ok_or_else(|| ToolError::Refused(gone(&id)))?;

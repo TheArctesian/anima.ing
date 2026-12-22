@@ -16,6 +16,8 @@ macro_rules! documents {
 }
 
 documents!(
+    MacTestPolicy,
+    SetMacTestPolicy,
     JobList,
     JobDetail,
     JobProgress,

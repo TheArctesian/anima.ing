@@ -1,7 +1,7 @@
 {
   "id": "freshrss",
   "name": "freshrss",
-  "description": "freshrss is a free, self-hostable aggregator for rss feeds.",
+  "description": "Follow news sites and blogs through their RSS and Atom feeds, read in one web page. Phone apps can sync with it once you turn on its API in the settings.",
   "version": "1.30.4-ls331",
   "author": "LinuxServer.io",
   "tags": [
@@ -11,7 +11,7 @@
   "compose_url": "compose.yaml",
   "env_url": "environment.example",
   "documentation_url": "https://github.com/linuxserver/docker-freshrss",
-  "icon_url": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/freshrss-banner.png",
+  "icon_url": null,
   "anima": {
     "revision": 1,
     "class": "application",

@@ -1,7 +1,7 @@
 {
   "id": "jellyfin",
   "name": "jellyfin",
-  "description": "jellyfin is a Free Software Media System that puts you in control of managing and streaming your media.",
+  "description": "A media server for your films, series and music: it sorts them with artwork and streams them to its web page and its apps for phones and TVs. It converts a format on the fly when a player cannot play it.",
   "version": "12.4ubu2604-ls59",
   "author": "LinuxServer.io",
   "tags": [
@@ -13,7 +13,7 @@
   "compose_url": "compose.yaml",
   "env_url": "environment.example",
   "documentation_url": "https://github.com/linuxserver/docker-jellyfin",
-  "icon_url": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/jellyfin-logo.png",
+  "icon_url": null,
   "anima": {
     "revision": 1,
     "class": "application",

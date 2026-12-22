@@ -10,14 +10,17 @@ use crate::entry::{MachineTest, Reviewed, SignIn};
 pub(super) struct Written<'a> {
     pub id: &'a str,
     pub name: &'a str,
-    pub description: String,
+    /// The text of Anima for the image, else its name, as in the assessment of the fleet; the
+    /// generator writes no entry with no text of Anima (OD-HOST-128).
+    pub description: &'a str,
     pub version: &'a str,
     pub author: &'static str,
     pub tags: Vec<String>,
     pub compose_url: &'static str,
     pub env_url: &'static str,
     pub documentation_url: &'a str,
-    pub icon_url: Option<&'a str>,
+    /// Always `null`, as in the entries that a person wrote: no icon of the publisher (OD-HOST-128).
+    pub icon_url: (),
     pub anima: Anima<'a>,
 }
 

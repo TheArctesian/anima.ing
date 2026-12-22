@@ -6,7 +6,7 @@ use super::linuxserver::{image, made, pin, read_by};
 use crate::{
     Recipe,
     entry::{Entry, MachineTest, SignIn},
-    linuxserver::{Change, Existing, Pin, Port, recipe, reviewed, tested, update},
+    linuxserver::{Change, Existing, Pin, Port, description, recipe, reviewed, tested, update},
     read,
 };
 
@@ -56,6 +56,26 @@ fn sf_lsgenerator_the_generator_changes_an_entry_only_by_its_digest_or_its_versi
         .find(|recipe| recipe.folder == "gitea")
         .expect("shipped");
     assert_eq!(update(&gitea, &existing), Err(Change::Reviewed));
+}
+
+#[test]
+fn h332_the_generator_writes_the_description_of_anima_over_an_entry_and_takes_its_icon_away() {
+    let existing = made("radarr");
+    let text = existing.entry.as_deref().expect("an entry");
+    let written = description("radarr").expect("Anima describes radarr");
+    let older = super::replaced(text, written, "An older description.");
+    let icon = r#""icon_url": "https://example.org/radarr.png""#;
+    let older = Recipe {
+        entry: Some(super::replaced(&older, r#""icon_url": null"#, icon)),
+        ..existing.clone()
+    };
+    let kept = reviewed(&existing);
+    let around = Existing {
+        reviewed: kept.as_ref(),
+        ..Existing::default()
+    };
+    let repinned = recipe(&image("radarr"), &newer(), around).expect("fits");
+    assert_eq!(update(&older, &repinned), Ok(()));
 }
 
 #[test]
