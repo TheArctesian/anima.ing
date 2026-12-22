@@ -20,7 +20,7 @@ export interface BenchContext {
   clone: boolean;
   /** `--seed a,b`: extra rows for each run database (see `seeds/seed.ts`). */
   seeds: string[];
-  /** `--data-keys`: the hub can seal positions. */
+  /** `--data-keys`: the hub can seal positions and files. */
   dataKeys: boolean;
 }
 /** A `timeout` or a Ctrl-C ends the harness through `exit`, so that no hub is left holding the template database. */

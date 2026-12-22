@@ -3,6 +3,7 @@
 import type { Command } from "../command.ts";
 import { numberOf } from "../arguments.ts";
 import { record } from "../run-record.ts";
+import { summarise } from "../samples.ts";
 import { documentOf } from "./documents/frozen.ts";
 import { openSource, pushPoints, type Source } from "./ingest.ts";
 import { SUBSCRIPTION_DOCUMENT } from "./operations.ts";
@@ -120,7 +121,8 @@ export const ingestToSocket: Command = async (root, args) => {
         counts: { run, fleet: context.fleet, events: requests, warmups, post_p50_ms: Math.round((posts[Math.floor(posts.length / 2)] ?? Number.NaN) * 100) / 100 },
         notes: ["post_p50_ms is the time of the push request alone; the event can arrive before or after the answer of the push"],
       });
-      console.log(`s8-ingest-to-socket run ${run}: ${events.length} events`);
+      console.log(`METRIC PushToEvent.p50 ${summarise(events.map((event) => event.eventMs)).median.toFixed(3)} ms`);
+      console.log(`METRIC PushToEvent.post.p50 ${summarise(posts).median.toFixed(3)} ms`);
     } finally {
       subscription.close();
     }

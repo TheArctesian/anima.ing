@@ -25,7 +25,7 @@ export interface HubOptions {
   clone?: boolean;
   /** Seeds that fill the run database before the start (see `seeds/seed.ts`). */
   seeds?: string[];
-  /** Give the hub a folder of data keys, which seal positions. */
+  /** Give the hub a folder of data keys, which seal positions, and one of files, which are sealed with them. */
   dataKeys?: boolean;
   log?: string;
 }
@@ -90,7 +90,7 @@ export function hubEnvironment(folder: string, urlFile: string, options: HubOpti
     ANIMA_PERMITTED_NETWORKS: "127.0.0.0/8",
     ANIMA_PROBE_DENY: options.probeDeny ?? DEFAULT_PROBE_DENY,
     ANIMA_LOG: options.log ?? "warn",
-    ...(options.dataKeys === true ? { ANIMA_DATA_KEY_DIR: join(folder, "data-keys") } : {}),
+    ...(options.dataKeys === true ? { ANIMA_DATA_KEY_DIR: join(folder, "data-keys"), ANIMA_FILES_DIR: join(folder, "files") } : {}),
     ...options.env,
   };
 }

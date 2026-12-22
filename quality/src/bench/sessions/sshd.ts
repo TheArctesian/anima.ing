@@ -1,4 +1,4 @@
-// The stand-in device: a user-level `sshd` on a local address that prints `ready` at once and echoes what it gets.
+// The stand-in device: a user-level `sshd` on a local address that prints `ready` at once; its terminal echoes each key, and the first line starts a flood of output.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { userInfo } from "node:os";
 import { join } from "node:path";
@@ -21,6 +21,13 @@ export class SshdFailed extends Error {
 }
 
 export const READY = "ready";
+const FLOOD_LINE = `${"output of a program ".repeat(4).slice(0, 79)}\n`;
+const FLOOD_LINES = 625_000;
+/** The last line of the flood. */
+export const FLOOD_END = "end of the flood";
+/** What the first line brings at least: 50 MB in lines of 80 bytes, to each of which the terminal adds a carriage return (macOS now and
+ * then a second one). */
+export const FLOOD_BYTES = FLOOD_LINES * (FLOOD_LINE.length + 1);
 
 function keygen(file: string): void {
   const done = Bun.spawnSync(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "bench", "-f", file]);
@@ -33,7 +40,7 @@ export function sshdConfig(dir: string, address: string, port: number): string {
     `Port ${port}`, `ListenAddress ${address}`, `HostKey ${join(dir, "host")}`, `PidFile ${join(dir, "sshd.pid")}`,
     `AuthorizedKeysFile ${join(dir, "authorized_keys")}`, "PasswordAuthentication no", "KbdInteractiveAuthentication no",
     "PubkeyAuthentication yes", "UsePAM no", "StrictModes no", "PrintMotd no", "LogLevel ERROR",
-    `ForceCommand printf '${READY}\\r\\n'; exec cat`,
+    `ForceCommand printf '${READY}\\r\\n'; read -r line && cat ${join(dir, "flood")}; exec cat`,
   ].join("\n") + "\n";
 }
 
@@ -42,8 +49,9 @@ export async function startSshd(dir: string, address: string, port: number): Pro
   keygen(join(dir, "host"));
   keygen(join(dir, "user"));
   writeFileSync(join(dir, "authorized_keys"), readFileSync(join(dir, "user.pub"), "utf8"));
+  writeFileSync(join(dir, "flood"), `${FLOOD_LINE.repeat(FLOOD_LINES)}${FLOOD_END}\n`);
   writeFileSync(join(dir, "sshd_config"), sshdConfig(dir, address, port));
-  const child = Bun.spawn(["/usr/bin/sshd", "-D", "-e", "-f", join(dir, "sshd_config")], { stdout: Bun.file(join(dir, "sshd.log")), stderr: Bun.file(join(dir, "sshd.log")) });
+  const child = Bun.spawn([Bun.which("sshd") ?? "/usr/sbin/sshd", "-D", "-e", "-f", join(dir, "sshd_config")], { stdout: Bun.file(join(dir, "sshd.log")), stderr: Bun.file(join(dir, "sshd.log")) });
   for (let wait = 0; wait < 100; wait++) {
     const probe = Bun.spawnSync(["bash", "-c", `exec 3<>/dev/tcp/${address}/${port}`], { stderr: "ignore" });
     if (probe.exitCode === 0) {
