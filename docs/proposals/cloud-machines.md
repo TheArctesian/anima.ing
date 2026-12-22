@@ -377,6 +377,10 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
   the client of the person runs `hcloud`; the default of THR-079 (no question inside the allowance)
   does not apply, because an own account has no allowance.
 
+| Task | What | State |
+| --- | --- | --- |
+| CVM-T1 | Machines in the person's own cloud account, made and deleted through Anima (R-614; the operator widened it on 2026-12-22 to the providers of ServerOS Panel, with the credentials sealed on the hub and with agents) | In progress |
+
 Evidence. Omnara lets a person connect the account of a sandbox provider and make a pool of
 machines from it (`docs/machines/pools.mdx@2ef7f95:12-15`). It gives each failure of the check of
 the key as one plain sentence (`internal/machinepool/manager.go@2ef7f95:754-850`, for example
