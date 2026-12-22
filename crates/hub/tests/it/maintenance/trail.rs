@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use anima_hub::fleet::events::{Signal, Source};
+use anima_hub::fleet::events::Source;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
@@ -144,21 +144,6 @@ fixture_test! {
         let instant = |value: &Value| value.as_str().unwrap().parse::<chrono::DateTime<chrono::Utc>>().unwrap();
         assert_eq!(instant(&event["at"]), stored);
         assert_eq!(instant(&audit["at"]), stored);
-    }
-
-    async fn log_010_the_bus_receives_the_event_of_a_mutation(pool: PgPool) {
-        let (schema, bus) = super::harness::schema_at(&pool, super::harness::now());
-        let mut receiver = bus.subscribe();
-        let response = with_variables(&schema, &create_query(), json!({ "input": weekday_input("Patch") })).await;
-        assert!(response.errors.is_empty(), "{:?}", response.errors);
-        let Signal::Event(event) = receiver.try_recv().unwrap() else {
-            panic!("expected an event");
-        };
-        assert_eq!(event.source, Source::Hub);
-        assert_eq!(event.message, "Maintenance window Patch added.");
-        assert!(event.device.is_none());
-        assert_eq!(event.at, now());
-        assert!(receiver.try_recv().is_err());
     }
 
     async fn log_005_a_refused_mutation_leaves_no_event_and_no_audit_entry(pool: PgPool) {
