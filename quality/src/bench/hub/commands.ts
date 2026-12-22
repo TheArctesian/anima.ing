@@ -7,6 +7,8 @@ import { operations } from "./measure.ts";
 import { ingestToSocket } from "./socket.ts";
 import { migrateCurrent } from "./start/migrate.ts";
 import { hubStart } from "./start/first-read.ts";
+import { sessionContent } from "./threads/session-content.ts";
+import { threadLive } from "./threads/live.ts";
 import { write } from "./write.ts";
 
 export const commands: Record<string, Command> = {
@@ -17,5 +19,7 @@ export const commands: Record<string, Command> = {
   "g2-write": write,
   "g3-hub-memory": hubMemory,
   "s8-ingest-to-socket": ingestToSocket,
+  "s13-thread-live": threadLive,
+  "s14-session-content": sessionContent,
   "c-axum-row": axumRow,
 };

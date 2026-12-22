@@ -9,6 +9,8 @@ import { perRequest, readStatements, resetStatements } from "./statements.ts";
 export interface Enrolled {
   deviceId: string;
   token: string;
+  /** The identity of the hub, which each signature of a device key names. */
+  hub: string;
 }
 /**
  * Where the next point goes: UTC seconds, a multiple of 10, strictly increasing for one device. The hub takes a batch whose oldest
@@ -42,6 +44,17 @@ async function mutate(hub: HubSession, query: string, variables: unknown): Promi
   if (problem !== null) throw new BenchError(`${query.slice(0, 40)}: ${problem}`);
   return (answer.body as { data: Record<string, Record<string, string>> }).data;
 }
+/** Enrols a device as a daemon does, through GraphQL and the enrolment route; `keyFor` gives the device key that goes with the code. */
+export async function enrolDevice(hub: HubSession, deviceId: string, keyFor?: (code: string) => unknown): Promise<Enrolled> {
+  const enrolment = await mutate(hub, "mutation($d:ID!){enrolDaemon(deviceId:$d){code}}", { d: deviceId });
+  const code = enrolment["enrolDaemon"]?.["code"] ?? "";
+  const reply = await fetch(`${hub.origin}/daemon/v1/enrol`, {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, key: keyFor?.(code) }),
+  });
+  const answer = (await reply.json()) as { token?: string; hub?: string };
+  if (!reply.ok || answer.token === undefined || answer.hub === undefined) throw new BenchError(`enrol answered HTTP ${reply.status}`);
+  return { deviceId, token: answer.token, hub: answer.hub };
+}
 /** Enrols new devices, as daemons, on one new site of the run copy: the way R1 does it, through GraphQL. */
 async function enroller(hub: HubSession): Promise<() => Promise<Enrolled>> {
   const site = await mutate(hub, "mutation($n:String!,$s:String!){createSite(name:$n,subnet:$s){id}}", { n: "bench-ingest", s: "198.18.0.0/24" });
@@ -50,14 +63,7 @@ async function enroller(hub: HubSession): Promise<() => Promise<Enrolled>> {
     count++;
     const device = await mutate(hub, "mutation($s:ID!,$n:String!){createDevice(input:{siteId:$s,name:$n,host:\"198.18.0.5\",os:LINUX,addDefaultCheck:false}){id}}",
       { s: site["createSite"]?.["id"], n: `bench-ingest-${count}` });
-    const deviceId = device["createDevice"]?.["id"] ?? "";
-    const enrolment = await mutate(hub, "mutation($d:ID!){enrolDaemon(deviceId:$d){code}}", { d: deviceId });
-    const reply = await fetch(`${hub.origin}/daemon/v1/enrol`, {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: enrolment["enrolDaemon"]?.["code"] }),
-    });
-    const token = ((await reply.json()) as { token?: string }).token;
-    if (!reply.ok || token === undefined) throw new BenchError(`enrol answered HTTP ${reply.status}`);
-    return { deviceId, token };
+    return enrolDevice(hub, device["createDevice"]?.["id"] ?? "");
   };
 }
 /** The daemon of a run: one enrolled device with a cursor, and a new one when the slots of the hour are used. */

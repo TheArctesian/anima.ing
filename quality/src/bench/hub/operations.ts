@@ -83,6 +83,12 @@ const seeded = (name: string): string => createHash("md5").update(name).digest("
 const LONGEST_LOG = (first: number) => ({ id: seeded("bench-build-1"), first });
 /** The cursor of the threads is the time of the last activity and the ID. */
 const threadsBefore = (days: number): string => `${new Date(Date.now() - days * 86_400_000).toISOString()}/${seeded("no thread")}`;
+/** The usage screen opens on 30 UTC days with today, and asks for all its lists in one request; its longest choice is 90 days. */
+const lastDays = (days: number) => ({ firstDay: new Date(Date.now() - (days - 1) * 86_400_000).toISOString().slice(0, 10), lastDay: new Date().toISOString().slice(0, 10) });
+function USAGE(days: number) {
+  const filter = lastDays(days);
+  return { filter, everything: filter, everyone: { firstDay: filter.lastDay, lastDay: filter.lastDay } };
+}
 const BY_NAME = { sort: "NAME", first: 50 };
 /** Variants that run only when `--only` names them; the list above stays the one of the scorecard. */
 export const VARIANTS: Operation[] = [
@@ -136,6 +142,14 @@ export const VARIANTS: Operation[] = [
   { id: "PhoneCodeAttention", screen: "code", document: "PhoneCodeAttention", variables: NONE, holds: '"nodes":[{"id":' },
   { id: "HubThreads.200", screen: "command-line", document: "HubThreads", variables: () => ({ first: 200 }), holds: MORE },
   { id: "HubThreads.deep", screen: "command-line", document: "HubThreads", variables: () => ({ first: 50, after: threadsBefore(300) }), holds: MORE },
+  { id: "MobileThreadSnapshot", screen: "code", document: "MobileThreadSnapshot", variables: () => ({ id: seeded("bench-long-working") }), holds: '"lastSequence":"20000"' },
+  { id: "MobileThreadSnapshot.question", screen: "code", document: "MobileThreadSnapshot", variables: () => ({ id: seeded("bench-long-question") }), holds: '"choices":["A partial index"' },
+  { id: "MobileThreadSnapshot.permission", screen: "code", document: "MobileThreadSnapshot", variables: () => ({ id: seeded("bench-long-permission") }), holds: '"kind":"command"' },
+  { id: "AgentUsage", screen: "code", document: "AgentUsage", variables: () => USAGE(30), holds: '"plan":"max"' },
+  { id: "AgentUsage.90", screen: "code", document: "AgentUsage", variables: () => USAGE(90), holds: '"plan":"max"' },
+  { id: "AgentUsage.366", screen: "code", document: "AgentUsage", variables: () => USAGE(366), holds: '"plan":"max"' },
+  { id: "AgentSessions", screen: "command-line", document: "AgentSessions", variables: () => ({ filter: lastDays(30), first: 200 }), holds: '"sessionsLeftOut":1' },
+  { id: "AgentSessions.366", screen: "command-line", document: "AgentSessions", variables: () => ({ filter: lastDays(366), first: 200 }), holds: '"sessionsLeftOut":19' },
   { id: "HubThreads.device", screen: "command-line", document: "HubThreads", variables: (target) => ({ device: target.deviceId, first: 50 }), holds: MORE },
 ];
 /** The operations of a run: the scorecard's, or those that `--only a,b` names (pure). */
@@ -150,6 +164,9 @@ export function chosen(only: string | undefined): Operation[] {
 /** Documents that are not reads of a screen: the metrics subscription of the Devices screen and the rename of a device. */
 export const SUBSCRIPTION_DOCUMENT = "CardReadingsAdded";
 export const WRITE_DOCUMENT = "UpdateDevice";
+/** The live entries of a thread, and the content of a session that its computer holds (`threads/`). */
+export const THREAD_ENTRIES_DOCUMENT = "MobileThreadEntries";
+export const SESSION_CONTENT_DOCUMENT = "CodeSessionContent";
 export function documentNames(): string[] {
-  return [...new Set([...[...OPERATIONS, ...VARIANTS].map((operation) => operation.document), SUBSCRIPTION_DOCUMENT, WRITE_DOCUMENT])];
+  return [...new Set([...[...OPERATIONS, ...VARIANTS].map((operation) => operation.document), SUBSCRIPTION_DOCUMENT, WRITE_DOCUMENT, THREAD_ENTRIES_DOCUMENT, SESSION_CONTENT_DOCUMENT])];
 }

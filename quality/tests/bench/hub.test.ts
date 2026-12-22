@@ -3,7 +3,7 @@ import { documentOf } from "../../src/bench/hub/documents/frozen.ts";
 import { fits, pushBody, startCursor } from "../../src/bench/hub/ingest.ts";
 import { parseMemory } from "../../src/bench/hub/memory.ts";
 import { OPERATIONS, VARIANTS } from "../../src/bench/hub/operations.ts";
-import { classify } from "../../src/bench/hub/socket.ts";
+import { classify, readingsOf } from "../../src/bench/hub/socket.ts";
 import { parseRow, perRequest } from "../../src/bench/hub/statements.ts";
 
 describe("perRequest", () => {
@@ -65,11 +65,12 @@ describe("memory and socket parsing", () => {
     expect(() => parseMemory("Name:\tx\n")).toThrow();
   });
   test("tells an event of the device from other messages and faults", () => {
+    const ofA = readingsOf("a");
     const next = (deviceId: string): string => JSON.stringify({ type: "next", payload: { data: { metricsAdded: { deviceId } } } });
-    expect(classify(next("a"), "a")).toBe("event");
-    expect(classify(next("b"), "a")).toBe("other");
-    expect(classify('{"type":"connection_ack"}', "a")).toBe("ack");
-    expect(classify('{"type":"ping"}', "a")).toBe("other");
-    expect(classify('{"type":"error","payload":[]}', "a")).toEqual({ fault: '{"type":"error","payload":[]}' });
+    expect(classify(next("a"), ofA)).toBe("event");
+    expect(classify(next("b"), ofA)).toBe("other");
+    expect(classify('{"type":"connection_ack"}', ofA)).toBe("ack");
+    expect(classify('{"type":"ping"}', ofA)).toBe("other");
+    expect(classify('{"type":"error","payload":[]}', ofA)).toEqual({ fault: '{"type":"error","payload":[]}' });
   });
 });
