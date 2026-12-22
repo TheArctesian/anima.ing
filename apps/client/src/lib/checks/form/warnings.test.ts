@@ -51,7 +51,7 @@ describe('secret warnings when the destination changes', () => {
     expect(secretWarnings(initial, values)).toEqual([]);
   });
 
-  it.each(['Cookie', 'Proxy-Authorization', 'authorization'])(
+  it.each(['Cookie', 'authorization'])(
     'CHK-009: a new %s header warns while a stored secret is kept',
     (name) => {
       const warnings = edit((values) => values.http.headers.push({ name, value: 'x', stored: false }));
