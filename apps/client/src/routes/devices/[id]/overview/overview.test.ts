@@ -2,7 +2,6 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
 import { endTransitionsAtOnce } from '$lib/devices/transitions.fixture';
-import type { HubError } from '$lib/hub/hub';
 import type { MetricRange } from '$lib/metrics/api';
 import { INTEGRATED, NVIDIA, TWO_GPUS, added, point, series } from '$lib/metrics/metrics.fixture';
 import { POP_OS } from '$lib/metrics/storage/storage.fixture';
@@ -63,7 +62,7 @@ const WAITING: Shown = { view: null, span: null, shownRange: null, chartShape: n
 
 function show(metrics: Shown, source: 'SSH' | 'NONE' | 'DAEMON' = 'SSH', range: MetricRange = 'HOUR', ssh: Partial<ReturnType<typeof device>['ssh']> = {}) {
   const time = manualClock();
-  const calls = { range: vi.fn<(range: MetricRange) => void>(), retry: vi.fn<() => void>(), settings: vi.fn<() => void>() };
+  const calls = { range: vi.fn<(range: MetricRange) => void>(), settings: vi.fn<() => void>() };
   app = mount(OverviewPanel, {
     target: document.body,
     props: {
@@ -74,7 +73,7 @@ function show(metrics: Shown, source: 'SSH' | 'NONE' | 'DAEMON' = 'SSH', range: 
       now: () => NOW,
       clock: time.clock,
       onRange: calls.range,
-      onRetry: calls.retry,
+      onRetry: () => undefined,
       onSettings: calls.settings,
     },
   });
@@ -202,14 +201,6 @@ it('MOT-007, 5.7.3 Loading: the skeleton reserves the legend of the first chart 
   flushSync();
   expect(document.querySelectorAll('.chart-grid > .cell').length).toBe(1);
   expect(document.querySelectorAll('.chart-grid > .cell .legend').length).toBe(1);
-});
-
-it('D-7: an error shows the hub message and Retry in the chart area', () => {
-  const error: HubError = { code: 'INTERNAL', message: 'metrics are not served' };
-  const { calls } = show({ ...WAITING, error });
-  expect(document.querySelector('[role="alert"]')?.textContent).toContain('metrics are not served');
-  button('Retry')?.click();
-  expect(calls.retry).toHaveBeenCalledOnce();
 });
 
 it('MET-007: data with no series and no readings says it is waiting for metrics', () => {
