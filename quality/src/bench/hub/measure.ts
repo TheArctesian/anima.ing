@@ -102,7 +102,7 @@ export const operations: Command = async (root, args) => {
   return eachRun(context, async (hub, run) => {
     await waitForHealth(hub);
     await settle(numberOf(args, "--settle-ms", 2000));
-    const target = targetOf(hub);
+    const target = targetOf(hub, valueOf(args, "--device"));
     const operationsOfRun = chosen(valueOf(args, "--only"));
     const variables = new Map<string, unknown>();
     for (const operation of operationsOfRun) variables.set(operation.id, await variablesOf(hub, operation, target));

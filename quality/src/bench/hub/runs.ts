@@ -109,11 +109,11 @@ export async function waitForHealth(hub: HubSession, timeoutMs = 30_000): Promis
 export async function settle(ms: number): Promise<void> {
   await Bun.sleep(ms);
 }
-/** A device from the middle of the fleet (by name) that has checks: the one that the detail screens ask for. */
-export function targetOf(hub: HubSession): Target {
+/** The device that the detail screens ask for: the first with checks from `name` on, or from the middle of the fleet (by name). */
+export function targetOf(hub: HubSession, name = ""): Target {
   const deviceId = psql(hub.server, hub.database, `SELECT d.id FROM devices.devices d
-    WHERE EXISTS (SELECT 1 FROM checks.checks c WHERE c.device_id = d.id)
-    ORDER BY d.name OFFSET (SELECT count(*) / 2 FROM devices.devices) LIMIT 1;`).trim();
+    WHERE EXISTS (SELECT 1 FROM checks.checks c WHERE c.device_id = d.id) AND d.name >= :'name'
+    ORDER BY d.name OFFSET CASE WHEN :'name' = '' THEN (SELECT count(*) / 2 FROM devices.devices) ELSE 0 END LIMIT 1;`, { name }).trim();
   if (deviceId === "") throw new BenchError(`the fleet ${hub.database} has no device with checks`);
   return { deviceId };
 }

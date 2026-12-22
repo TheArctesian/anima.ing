@@ -36,10 +36,13 @@ export const OPERATIONS: Operation[] = [
   { id: "Events", screen: "logs", document: "Events", variables: () => ({ first: 100 }) },
 ];
 const BY_UPTIME = { sort: "UPTIME", first: 200 };
+const BY_NAME = { sort: "NAME", first: 50 };
 /** Variants that run only when `--only` names them; the list above stays the one of the scorecard. */
 export const VARIANTS: Operation[] = [
   { id: "Devices.UPTIME", screen: "devices", document: "Devices", variables: () => BY_UPTIME },
   { id: "Devices.UPTIME.last", screen: "devices", document: "Devices", variables: () => BY_UPTIME, lastPage: true },
+  { id: "Devices.NAME", screen: "devices", document: "Devices", variables: () => BY_NAME },
+  { id: "Devices.NAME.last", screen: "devices", document: "Devices", variables: () => BY_NAME, lastPage: true },
 ];
 /** The operations of a run: the scorecard's, or those that `--only a,b` names (pure). */
 export function chosen(only: string | undefined): Operation[] {
