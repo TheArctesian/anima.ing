@@ -8,7 +8,7 @@ export interface Target {
 export interface Operation {
   /** The id of the metric: the document name, or the name and the variant. */
   id: string;
-  screen: "layout" | "devices" | "device-detail" | "hosting" | "logs" | "map";
+  screen: "layout" | "devices" | "device-detail" | "hosting" | "logs" | "map" | "audit";
   /** The name of the document in `documents/documents.json` (the name of the client operation). */
   document: string;
   variables(target: Target): Record<string, unknown> | null;
@@ -16,6 +16,8 @@ export interface Operation {
   lastPage?: true;
   /** One sample is the walk over all pages of `devices`, one request after another, as a screen that needs the whole list does. */
   everyPage?: true;
+  /** Text that the answer must hold, so that an operation on a seeded log cannot be timed on an empty one. */
+  holds?: string;
 }
 /** First page of the Devices screen: the default query of the client (`devices/query.ts`: sort STATUS, first 200). */
 export const DEVICES_VARIABLES = { sort: "STATUS", first: 200 };
@@ -44,6 +46,12 @@ const BY_UPTIME = { sort: "UPTIME", first: 200 };
 const HISTORY = (target: Target) => ({ id: target.checkId, first: 100 });
 /** Six days back: older raw beats of the fleet are thinned, so a page there would span days that a real one does not. */
 const SIX_DAYS_BACK = (): string => `h1.${(Date.now() - 6 * 86_400_000) * 1000}`;
+/** The Logs screen opens on the last 24 hours and asks for the page and for the counts at the same time. */
+const LAST_DAY = () => ({ filter: { since: new Date(Date.now() - 86_400_000).toISOString() }, first: 100 });
+const DISK_FAILURE = () => ({ filter: { text: "disk failure" }, first: 100 });
+const MORE = '"hasNextPage":true';
+/** The cursor of a log is the time of the entry before the page, in microseconds, and its ID. */
+const daysBack = (log: "e1" | "a1", days: number): string => `${log}.${(Date.now() - days * 86_400_000) * 1000}.${"0".repeat(32)}`;
 const BY_NAME = { sort: "NAME", first: 50 };
 /** Variants that run only when `--only` names them; the list above stays the one of the scorecard. */
 export const VARIANTS: Operation[] = [
@@ -55,6 +63,15 @@ export const VARIANTS: Operation[] = [
   { id: "CheckHeartbeats", screen: "device-detail", document: "CheckHeartbeats", variables: HISTORY },
   { id: "CheckHeartbeats.deep", screen: "device-detail", document: "CheckHeartbeats", variables: (target) => ({ ...HISTORY(target), after: SIX_DAYS_BACK() }) },
   { id: "ReadDeviceMap", screen: "map", document: "ReadDeviceMap", variables: NONE },
+  { id: "Events.DAY", screen: "logs", document: "Events", variables: LAST_DAY, holds: MORE },
+  { id: "Events.deep", screen: "logs", document: "Events", variables: () => ({ first: 100, after: daysBack("e1", 60) }), holds: MORE },
+  { id: "Events.text", screen: "logs", document: "Events", variables: DISK_FAILURE, holds: "disk failure" },
+  { id: "IntervalCounts.DAY", screen: "logs", document: "IntervalCounts", variables: () => ({ filter: LAST_DAY().filter }), holds: '"error":' },
+  { id: "IntervalCounts.all", screen: "logs", document: "IntervalCounts", variables: NONE, holds: '"error":' },
+  { id: "IntervalCounts.text", screen: "logs", document: "IntervalCounts", variables: () => ({ filter: DISK_FAILURE().filter }), holds: '"error":' },
+  { id: "AuditList", screen: "audit", document: "AuditList", variables: () => ({ first: 100 }), holds: MORE },
+  { id: "AuditList.deep", screen: "audit", document: "AuditList", variables: () => ({ first: 100, after: daysBack("a1", 300) }), holds: MORE },
+  { id: "AuditChain", screen: "audit", document: "AuditChain", variables: NONE, holds: '"intact":true' },
 ];
 /** The operations of a run: the scorecard's, or those that `--only a,b` names (pure). */
 export function chosen(only: string | undefined): Operation[] {

@@ -63,6 +63,7 @@ async function cold(plan: Plan, operation: Operation, position: number): Promise
   const answer = await send(plan, operation);
   const statements = totalCalls(hub.server, hub.database) - before;
   const problem = problemOf(answer);
+  if (problem === null && !JSON.stringify(answer.body).includes(operation.holds ?? "")) return `the answer does not hold ${operation.holds ?? ""}`;
   return problem === null ? { answer, statements, position } : problem;
 }
 async function warm(plan: Plan, operation: Operation): Promise<{ samples: number[]; bytes: number }> {
