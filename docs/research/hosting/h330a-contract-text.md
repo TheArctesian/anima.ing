@@ -6,12 +6,12 @@
 | Version | 4: the answers to the review [h330a-contract-review.md](h330a-contract-review.md), to its re-read and to its confirmation (Section 6) |
 | Date | 2026-12-20 |
 | Status | Accepted by R-NEW-signintext (operator, 2026-12-22, CON-001), after three reads of a separate reviewer ([h330a-contract-review.md](h330a-contract-review.md), final verdict: ready for the ruling). No code is built from it yet. |
-| Decisions | R-NEW-runtipidesigns decides OD-HOST-134 to OD-HOST-138 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md), each as its row recommends. Its item 4 changes item 4 of R-802. Its item 7 says that it accepts no contract text. |
+| Decisions | R-924 decides OD-HOST-134 to OD-HOST-138 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md), each as its row recommends. Its item 4 changes item 4 of R-802. Its item 7 says that it accepts no contract text. |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 
 ## 1. Where the text is
 
-Each new text says "proposed by R-NEW-runtipidesigns (H330 a)" and "not contract until its ruling".
+Each new text says "proposed by R-924 (H330 a)" and "not contract until its ruling".
 
 | Contract | Where | How |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ Each new text says "proposed by R-NEW-runtipidesigns (H330 a)" and "not contract
 
 ## 5. Open points for the reviewer
 
-- **The placeholder.** R-NEW-runtipidesigns is defined only on the branch of PR #129. If that branch merges into
+- **The placeholder.** R-924 is defined only on the branch of PR #129. If that branch merges into
   `dev` before this one, the merge gives it a number, and this branch must use that number before its own merge;
   else the merge gives the same placeholder a second number (PLN-021).
 - **The migration number.** 1065 is the next free number of 1060–1079 today; task H112 or H114 can take it first.

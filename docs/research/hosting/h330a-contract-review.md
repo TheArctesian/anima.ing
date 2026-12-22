@@ -2,12 +2,12 @@
 
 | Item | Value |
 | --- | --- |
-| Document | The read of the contract text of step H330 a of [hosting-route-sign-in.md](../../proposals/hosting-route-sign-in.md) (task H329, HOST-075, OD-HOST-49 B) by a reviewer separate from its writer, as CON-001 and item 7 of R-NEW-runtipidesigns ask. It adds no requirement (PLN-010). |
+| Document | The read of the contract text of step H330 a of [hosting-route-sign-in.md](../../proposals/hosting-route-sign-in.md) (task H329, HOST-075, OD-HOST-49 B) by a reviewer separate from its writer, as CON-001 and item 7 of R-924 ask. It adds no requirement (PLN-010). |
 | Version | 3: the re-read after `f95f535b6` (Section 7) and the confirmation after `2f6b702e4` (Section 8) |
 | Date | 2026-12-20 |
 | Status | Confirmation done. Final verdict: ready for the ruling of the operator (Section 8.3). F1 to F12 and N1 to N5 are closed; two minor points remain. The contract text is not changed. |
 | Reviewed at | Branch `hosted/runtipi-signin-contract` at `a0093a8ad`, read as `git diff origin/dev...HEAD`; again at `f95f535b6`, read as `git diff a4c2652ba..f95f535b6`; and at `2f6b702e4`, read as `git diff fd9abb7e9..2f6b702e4` |
-| Scope | [h330-k1.graphql](../../../contracts/proposed/h330-k1.graphql), [h330-route-proxy.md](../../../contracts/proposed/h330-route-proxy.md), K2 row 1065 of [database.md](../../../contracts/database.md), the parts of [hub-domains.md](../../../contracts/hub-domains.md) (K3) and [conventions.md](../../../contracts/conventions.md) (K7) marked "proposed by R-NEW-runtipidesigns (H330 a)", and the account of the writer [h330a-contract-text.md](h330a-contract-text.md) with its differences D1 to D15. The text is read as a gate in front of applications on public addresses. |
+| Scope | [h330-k1.graphql](../../../contracts/proposed/h330-k1.graphql), [h330-route-proxy.md](../../../contracts/proposed/h330-route-proxy.md), K2 row 1065 of [database.md](../../../contracts/database.md), the parts of [hub-domains.md](../../../contracts/hub-domains.md) (K3) and [conventions.md](../../../contracts/conventions.md) (K7) marked "proposed by R-924 (H330 a)", and the account of the writer [h330a-contract-text.md](h330a-contract-text.md) with its differences D1 to D15. The text is read as a gate in front of applications on public addresses. |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 
 ## 1. Result in short
@@ -31,7 +31,7 @@
 
 - The changed contracts and the account of the writer, all parts. The design, version 2, and its review
   [h329-design-review.md](h329-design-review.md).
-- R-NEW-runtipidesigns on `origin/hosted/runtipi-decisions` at `702216bc7` (items 1, 4 and 7), and the rows
+- R-924 on `origin/hosted/runtipi-decisions` at `702216bc7` (items 1, 4 and 7), and the rows
   OD-HOST-134 to OD-HOST-138 of the plan on that branch.
 - R-802 and R-815 in [rulings.md](../../rulings.md); SEC-008 and NET-003 in
   [design-spec.md](../../spec/design-spec.md); HMD-062 in [hosted-mode.md](../../proposals/hosted-mode.md); AC-D45
@@ -97,7 +97,7 @@
   names only a navigation to a deep path. Section 13 of the proxy text and item 4 of the ruling say that each request
   that reaches the application comes "from no page of a sibling". For such a browser that is false, and the marked
   entries of R-802 are the applications that ask for no sign-in at all.
-- **Evidence.** Proxy text Section 6, the row "Absent" and "The residual"; Section 13; R-NEW-runtipidesigns item 4.
+- **Evidence.** Proxy text Section 6, the row "Absent" and "The residual"; Section 13; R-924 item 4.
   [MDN, Sec-Fetch-Site](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Site)
   (available in each browser since March 2023, and sent on each request to a potentially trustworthy URL);
   [Lekies and others, The Unexpected Dangers of Dynamic JavaScript, USENIX Security 2015](https://www.usenix.org/conference/usenixsecurity15/technical-sessions/presentation/lekies)
@@ -250,7 +250,7 @@
 
 | Open point | View of the reviewer |
 | --- | --- |
-| The placeholder R-NEW-runtipidesigns | Agree with the writer. If PR #129 merges first, this branch takes that number before its own merge (PLN-021). |
+| The placeholder R-924 | Agree with the writer. If PR #129 merges first, this branch takes that number before its own merge (PLN-021). |
 | The migration number 1065 | Free on each branch today (Section 2). F1 asks that `open_name` lands with H112, which can change the number of that part. |
 | The statement trigger on a cascade | Holds on PostgreSQL 17.12 (Section 2). Keep the test of H330 b. |
 | A failed read of the table keeps the last table | With F1, a gated name never served with no gate, so a stale table never serves it with no gate, and a stale table after a change to `sign_in` false keeps the gate (fail closed). What is left is the older proxy of F3. |

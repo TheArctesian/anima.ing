@@ -7,7 +7,10 @@
 
 use std::{
     collections::HashMap,
-    sync::{Arc, Mutex, PoisonError},
+    sync::{
+        Arc, Mutex, PoisonError,
+        atomic::{AtomicU64, Ordering},
+    },
 };
 
 use chrono::{DateTime, Utc};
@@ -18,24 +21,49 @@ use crate::{ids::DeviceId, work::jobs::placement::FRESH};
 /// The member `graphicsProcessors` of a claim; `None` when the claim has none.
 pub type Member = Option<Switch>;
 
-type Newest = HashMap<DeviceId, (Member, DateTime<Utc>)>;
+struct Reading {
+    member: Member,
+    at: DateTime<Utc>,
+    sequence: u64,
+}
+
+type Newest = HashMap<DeviceId, Reading>;
 
 /// The newest claim of each device whose `applications` is `on`. One value for the whole hub: the
 /// claim route writes it after its transaction commits, and the schema reads it.
 #[derive(Clone, Default)]
-pub struct GraphicsClaims(Arc<Mutex<Newest>>);
+pub struct GraphicsClaims {
+    newest: Arc<Mutex<Newest>>,
+    sequence: Arc<AtomicU64>,
+}
 
 impl GraphicsClaims {
-    /// Keeps the member of the committed claim of `device` at `at`, in place of each earlier one,
-    /// when its `applications` is `on`; any other claim changes nothing.
-    pub(crate) fn record(&self, device: DeviceId, claim: &Claim, at: DateTime<Utc>) {
-        if claim.applications != Switch::On {
-            return;
-        }
-        // A map of copied values is whole after any panic, so a poisoned lock is still read.
-        let mut newest = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        if newest.get(&device).is_none_or(|(_, kept)| *kept <= at) {
-            newest.insert(device, (claim.graphics_processors, at));
+    /// Call under the device lock. Publish only after commit. Sequence numbers preserve
+    /// lock order even if the hub clock has the same reading for both claims (H307).
+    pub(crate) fn pending(
+        &self,
+        device: DeviceId,
+        claim: &Claim,
+        at: DateTime<Utc>,
+    ) -> impl FnOnce() + use<> {
+        let enabled = claim.applications == Switch::On;
+        let newest = Arc::clone(&self.newest);
+        let reading = Reading {
+            member: claim.graphics_processors,
+            at,
+            sequence: self.sequence.fetch_add(1, Ordering::Relaxed),
+        };
+        move || {
+            if !enabled {
+                return;
+            }
+            let mut newest = newest.lock().unwrap_or_else(PoisonError::into_inner);
+            if newest
+                .get(&device)
+                .is_none_or(|kept| kept.sequence < reading.sequence)
+            {
+                newest.insert(device, reading);
+            }
         }
     }
 
@@ -44,9 +72,9 @@ impl GraphicsClaims {
     /// when there is none.
     #[must_use]
     pub fn fresh(&self, device: DeviceId, now: DateTime<Utc>) -> Option<Member> {
-        let newest = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let newest = self.newest.lock().unwrap_or_else(PoisonError::into_inner);
         newest
             .get(&device)
-            .and_then(|(member, at)| (*at >= now - FRESH).then_some(*member))
+            .and_then(|reading| (reading.at >= now - FRESH).then_some(reading.member))
     }
 }

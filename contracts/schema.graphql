@@ -24,6 +24,10 @@
 # R-905 (operator, 2026-12-17; OD-AOS19; CON-001) adds DeviceOsUpdate and its types, Device.osUpdate,
 # Device.expectedOfflineUntil, Device.osUpdateHistory, osUpdateFleet and the actions AUTOMATIC_ON and AUTOMATIC_OFF
 # (Section 18.2 of docs/proposals/spare-computer-os.md; AOS-026, AOS-034, AOS-046; task OS5-A7).
+# R-921 (operator, 2026-12-20; OD-HOST-127 A; CON-001; task H288) adds CatalogueShownValue and
+# CatalogueInstall.shownOnce, and the sentence of installCatalogueEntry about them.
+# R-918 (operator, 2026-12-20; item 5; CON-001; task H324) adds CatalogueSignIn, CatalogueSignInKind and
+# CatalogueEntry.signIn (HOST-072).
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -2659,6 +2663,43 @@ type CatalogueInstall {
   needsOpenToNetwork: Boolean!
   "The managed apply of the entry's Compose file as a new application of the device; follow it with applicationApply. Null with a refusal."
   apply: ApplicationApplyRequest
+  "The generated values that the entry names for a person to type (anima.shown_once of entry.json), in the order of the environment file, each with its label, one time (OD-HOST-127, task H288). Only for a person signed in with a login, a browser or a command-line token whose request declares no AI agent; empty for an API key, a builder token and an agent, with a refusal, and for an entry that names none. No other field, query, event, audit entry or job record gives a value. Showing a value adds no copy: it stays only in the sealed environment file of the apply, which the hub keeps until the job is deleted, and on the machine. An answer with a value is no-store."
+  shownOnce: [CatalogueShownValue!]!
+}
+
+"How a person first signs in to an application (HOST-072, task H324)."
+enum CatalogueSignInKind {
+  "With a generated value that Hosting shows one time after the install; CatalogueSignIn.variable names it in CatalogueInstall.shownOnce."
+  SHOWN_ONCE
+  "With a first password that the documentation of the upstream project gives, which the person then changes."
+  FIXED_PASSWORD
+  "With a value that the application writes in the log of a container; CatalogueSignIn.service names the service."
+  CONTAINER_LOG
+  "The first visit makes the first account or sets the password."
+  FIRST_VISIT
+  "The application has no sign-in."
+  NONE
+}
+
+"How a person first signs in to an application, as the entry says it (HOST-072, task H324). It holds no value."
+type CatalogueSignIn {
+  kind: CatalogueSignInKind!
+  "For SHOWN_ONCE, the name of the variable whose value Hosting shows one time; null for each other kind."
+  variable: String
+  "For CONTAINER_LOG, the service of the Compose file whose log holds the value; null for each other kind."
+  service: String
+  "What the person does, in the plain text of the entry (1 to 120 characters)."
+  note: String!
+}
+
+"A generated value that a person types, such as a sign-in password or the API key that another application needs, shown one time after the install (OD-HOST-127, task H288). Never logged (LOG-007)."
+type CatalogueShownValue {
+  "The name of the variable in the environment file of the application."
+  variable: String!
+  "What the value is for, in the plain text of the entry (1 to 60 characters), for example Password of the user admin."
+  label: String!
+  "The value as the install made it."
+  value: String!
 }
 
 "Which Compose file of an entry an install on one device takes, and why (task H281, R-916)."
@@ -2976,6 +3017,8 @@ type CatalogueEntry {
   overrideSlots: [CatalogueOverrideSlot!]!
   "What the application needs of a machine; null when nobody read it, and then the fit checks no memory, disk or graphics processor (HOST-058)."
   needs: CatalogueNeeds
+  "How a person first signs in to the application (HOST-072, task H324); null for a generated entry whose sign-in nobody read. Never a value."
+  signIn: CatalogueSignIn
   "Whether the licence of the upstream project allows paid hosting; null when nobody read it, which counts as not allowed (HOST-059)."
   paidHosting: CataloguePaidHosting
   "The kinds of graphics processor that the recipe has a GPU form for, as Backend.name gives them: cuda, rocm (task H280). Empty for a recipe with only its Compose file. Each form needs the setting Graphics processors at the machine (K10 Section 6.4.2, version 0.11)."
@@ -6823,6 +6866,8 @@ type Query {
   hostingDomainZones: [HostingDomainConnection!]!
   "One visible connection request, or null for an unknown or foreign ID."
   hostingDomainStatus(id: ID!): HostingDomainConnection
+  "Personal Mac test policy. Person login only."
+  macTestBuilders: MacTestBuilders!
   "List work in descending creation order. First is from 1 to 100. With projectId, only the work of that project (R-809)."
   jobs(first: Int = 50, after: String, state: WorkJobState, projectId: ID): WorkJobPage!
   "Read one work item and the bounded tail of its log."
@@ -7210,6 +7255,8 @@ type Mutation {
   selectHostingDomainZone(id: ID!, zone: String!): HostingDomainConnection!
   "Stop queued work immediately or tell its live holder to stop on the next report. Requires a person login, never an API key."
   stopJob(id: ID!): Boolean!
+  "Set personal test consent or include one device. Does not grant signing rights. Person login only."
+  setMacTestBuilders(enabled: Boolean!, deviceId: ID): Boolean!
   "Set the hub work switch for one device. The local switch and cooldown keep their values. Requires a person login, never an API key."
   setDeviceWork(deviceId: ID!, on: Boolean!): Boolean!
   "Person login only. Replace the project's complete list of at most 100 devices that may receive work that needs its secrets. Requires a person login, never an API key."
@@ -7642,7 +7689,7 @@ type Mutation {
   revokeModelAddressCredential(device: ID!): Boolean!
 
   # The catalogue (HOST-047, R-234; task H38)
-  "Asks for the install of an entry of the catalogue on a device (task H60). An entry with the mark ENGINE_SOCKET is never installed (R-247); a shell needs a person signed in to the Anima app in a web browser (SHELL_NEEDS_PERSON, OD-HOST-54); a generated entry from anything but that app needs a passed test on a machine with its image (GENERATED_NOT_TESTED), and each generated entry needs digest, the digest of its image (GENERATED_NEEDS_DIGEST, OD-HOST-50); a database server, or an entry that needs a database, waits for task H6 (INSTALL_NOT_BUILT). A refusal reaches no machine and keeps nothing. Otherwise the hub queues the entry's Compose file and its example environment file, with a new random value for each generated variable, as a new managed application of the device, exactly as queueApplicationApply with pull and keepPrevious, and returns it in apply. VALIDATION for a deviceId that is not an ID of a device. A refusal is open to a write API key and an AI agent (R-234); the queue needs an operator session: FORBIDDEN for an API key or an agent, CONFLICT as queueApplicationApply when the device cannot take the apply."
+  "Asks for the install of an entry of the catalogue on a device (task H60). An entry with the mark ENGINE_SOCKET is never installed (R-247); a shell needs a person signed in to the Anima app in a web browser (SHELL_NEEDS_PERSON, OD-HOST-54); a generated entry from anything but that app needs a passed test on a machine with its image (GENERATED_NOT_TESTED), and each generated entry needs digest, the digest of its image (GENERATED_NEEDS_DIGEST, OD-HOST-50); a database server, or an entry that needs a database, waits for task H6 (INSTALL_NOT_BUILT). A refusal reaches no machine and keeps nothing. Otherwise the hub queues the entry's Compose file and its example environment file, with a new random value for each generated variable, as a new managed application of the device, exactly as queueApplicationApply with pull and keepPrevious, and returns it in apply. VALIDATION for a deviceId that is not an ID of a device. A refusal is open to a write API key and an AI agent (R-234); the queue needs an operator session: FORBIDDEN for an API key or an agent, CONFLICT as queueApplicationApply when the device cannot take the apply. A person signed in gets the generated values that the entry names one time in shownOnce (OD-HOST-127, task H288)."
   installCatalogueEntry(entryId: String!, deviceId: ID!, digest: String): CatalogueInstall!
 
   "Prepare an exact proposal for operator review."
@@ -8404,3 +8451,8 @@ input LibraryFilmInput { id: String!, title: String!, released: Int, format: Str
 input LibraryRegionInput { batchId: String!, copyId: String!, ordinal: Int!, bounds: [Int!]!, previous: [Int!]! }
 type LibraryRegion { captured: String!, batchId: String!, copyId: String!, placeId: String, bounds: [Int!]!, ordinal: Int! }
 type LibraryHit { copyId: String!, locator: String!, excerpt: String!, score: Int! }
+
+type MacTestBuilders {
+  enabled: Boolean!
+  excluded: [ID!]!
+}

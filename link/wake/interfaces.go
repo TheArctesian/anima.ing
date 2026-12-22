@@ -17,6 +17,9 @@ const (
 	KindPhysical
 	// KindVirtual is an interface with no card: a tunnel, a bridge, a veth, a Docker network, a loopback.
 	KindVirtual
+	// KindSwitch is a virtual adapter that carries the IPv4 default route, such as a Hyper-V external switch:
+	// the local network of a card is behind it (Windows only).
+	KindSwitch
 )
 
 // Interface is one network interface of this computer.
@@ -50,10 +53,42 @@ var never = []netip.Prefix{
 	netip.MustParsePrefix("127.0.0.0/8"),
 }
 
-// virtualNames start the names of interfaces with no card, for a system that does not give the kind.
+// virtualNames start the names of interfaces with no card, for a system that does not give the kind. The
+// names of Windows are the friendly names of the adapters, such as "VirtualBox Host-Only Network".
 var virtualNames = []string{
 	"lo", "tun", "utun", "tap", "wg", "br", "bridge", "virbr", "veth", "docker", "vmnet", "vboxnet", "vethernet",
 	"tailscale", "zt", "awdl", "llw", "ipsec", "ppp", "gif", "stf", "anpi",
+	"virtualbox", "vmware", "zerotier", "openvpn",
+}
+
+// The IANA types of interface that can carry a local network: Ethernet and Wi-Fi (IEEE 802.11).
+const (
+	ifTypeEthernet = 6
+	ifTypeWiFi     = 71
+)
+
+// adapter is what Windows says of an interface: the HardwareInterface flag and the Type of its row (MIB_IF_ROW2),
+// and whether the IPv4 default route 0.0.0.0/0 goes out of it.
+type adapter struct {
+	hardware     bool
+	ifType       uint32
+	defaultRoute bool
+}
+
+// kind refuses each type but Ethernet and Wi-Fi, such as a tunnel or PPP. A card is physical. A virtual adapter
+// is a switch when it carries the default route, such as a Hyper-V external switch, and virtual when it does not,
+// such as a host-only or a TAP adapter.
+func (a adapter) kind() Kind {
+	switch {
+	case a.ifType != ifTypeEthernet && a.ifType != ifTypeWiFi:
+		return KindVirtual
+	case a.hardware:
+		return KindPhysical
+	case a.defaultRoute:
+		return KindSwitch
+	default:
+		return KindVirtual
+	}
 }
 
 // usable reports whether a packet may go out of an interface.
@@ -62,7 +97,7 @@ func (i Interface) usable() bool {
 		return false
 	}
 	switch i.Kind {
-	case KindPhysical:
+	case KindPhysical, KindSwitch:
 		return true
 	case KindVirtual:
 		return false

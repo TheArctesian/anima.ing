@@ -7,7 +7,7 @@
 | Date | 2026-12-20 |
 | Status | Accepted by R-NEW-signintext (operator, 2026-12-22, CON-001; H330 a), after the read of a separate reviewer. No contract of the proxy exists, so the text is in `contracts/proposed/`. Task H330 c moves it to a contract file of its own. |
 | The other parts | K1: [h330-k1.graphql](h330-k1.graphql). K2: migrations 1065 and 1066 of `routes` in [database.md](../database.md). K3: the section "routes: the sign-in in front of a route" and the wire in [hub-domains.md](../hub-domains.md). K7: the route cookies and `GET /routes/sign-in/go` in [conventions.md](../conventions.md). |
-| Decisions | R-NEW-runtipidesigns: OD-HOST-134 A, OD-HOST-135 A, OD-HOST-136 A, OD-HOST-137 A, OD-HOST-138 A of [hosted-applications-plan.md](../../docs/plans/hosted-applications-plan.md). |
+| Decisions | R-924: OD-HOST-134 A, OD-HOST-135 A, OD-HOST-136 A, OD-HOST-137 A, OD-HOST-138 A of [hosted-applications-plan.md](../../docs/plans/hosted-applications-plan.md). |
 
 ## 1. Terms
 
@@ -302,7 +302,7 @@ gets a new name.
 
 ## 13. R-802 behind the gate
 
-Item 4 of R-NEW-runtipidesigns changes item 4 of R-802 (K3 has the rule of the hub). A public gated route to an
+Item 4 of R-924 changes item 4 of R-802 (K3 has the rule of the hub). A public gated route to an
 entry that trusts local addresses needs no machine test of R-802 only while:
 
 - Section 12 gives no path past the gate (OD-HOST-135 A);

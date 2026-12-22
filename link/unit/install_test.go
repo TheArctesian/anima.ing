@@ -12,15 +12,16 @@ import (
 	"testing"
 )
 
+// recorded runs no program; each answer is an exit status, and no answer is a success.
 type recorded struct {
 	ran     []string
-	answers []bool
+	answers []int
 }
 
-func (r *recorded) run(_ context.Context, step Step) (bool, error) {
+func (r *recorded) run(_ context.Context, step Step) (int, error) {
 	r.ran = append(r.ran, strings.Join(step.Args, " "))
 	if len(r.answers) == 0 {
-		return true, nil
+		return 0, nil
 	}
 	answer := r.answers[0]
 	r.answers = r.answers[1:]
@@ -66,7 +67,7 @@ func TestHMD058InstallWritesTheFileThenStartsTheUnitAndRemoveTakesBothAway(t *te
 func TestAUnitThatIsNotLoadedMayFailToStopAndTheStartIsTriedOnceMore(t *testing.T) {
 	plan := planIn(t)
 	// The bootout fails (nothing is loaded), the first bootstrap fails, the second passes.
-	runner := &recorded{answers: []bool{false, false, true}}
+	runner := &recorded{answers: []int{3, 5, 0}}
 	if err := Install(context.Background(), plan, runner.run); err != nil {
 		t.Fatalf("install: %v", err)
 	}
@@ -74,9 +75,51 @@ func TestAUnitThatIsNotLoadedMayFailToStopAndTheStartIsTriedOnceMore(t *testing.
 		t.Errorf("ran %v, want the bootstrap twice", runner.ran)
 	}
 
-	runner = &recorded{answers: []bool{true, false, false}}
-	if err := Install(context.Background(), plan, runner.run); err == nil || errors.Is(err, ErrRefused) {
-		t.Errorf("a start that fails twice: err = %v, want a failure that names the command", err)
+	runner = &recorded{answers: []int{0, 5, 5}}
+	err := Install(context.Background(), plan, runner.run)
+	if err == nil || err.Error() != "unit: launchctl bootstrap failed with exit status 5" {
+		t.Errorf("a start that fails twice: err = %v, want a failure that names the command and its status", err)
+	}
+}
+
+func TestTRL026AStepThatExitsWithAStatusNamesTheProgramAndTheStatusAndNoPathOrOutput(t *testing.T) {
+	folder := t.TempDir()
+	program := filepath.Join(folder, "launchctl")
+	script := "#!/bin/sh\necho \"/Users/someone/private\" >&2\nexit 5\n"
+	if err := os.WriteFile(program, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	plan := Plan{
+		File:  filepath.Join(folder, "LaunchAgents", "ing.anima.link.plist"),
+		Start: []Step{{Program: program, Args: []string{"bootstrap", "gui/501", "/Users/someone/unit.plist"}}},
+	}
+	err := Install(context.Background(), plan, Run)
+	if err == nil || err.Error() != "unit: launchctl bootstrap failed with exit status 5" {
+		t.Fatalf("install = %v, want the program, its first argument and its exit status only", err)
+	}
+
+	plan.Stop = []Step{{Program: filepath.Join(folder, "absent"), Args: []string{"bootout"}}}
+	if err := Remove(context.Background(), plan, Run); err == nil || !strings.HasPrefix(err.Error(), "unit: absent bootout: ") {
+		t.Errorf("remove with a program that cannot run = %v, want the step and the cause", err)
+	}
+}
+
+func TestTRL026AFailedStepIsNamedByItsProgramAndItsFirstArgumentThatIsNotAnOption(t *testing.T) {
+	linux, err := PlanFor(settings, System{GOOS: "linux", UID: 1000, Home: "/home/me"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	windows, err := Place(System{GOOS: "windows", SID: "S-1-5-21-1-2-3-1001", Windows: `C:\Windows`, ConfigHome: `C:\Users\me\AppData\Local`})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for want, steps := range map[string][]Step{
+		"unit: systemctl daemon-reload failed with exit status 1": linux.Start,
+		"unit: schtasks.exe /Create failed with exit status 1":    windows.Start,
+	} {
+		if err := runAll(context.Background(), (&recorded{answers: []int{1, 1}}).run, steps); err == nil || err.Error() != want {
+			t.Errorf("err = %v, want %q", err, want)
+		}
 	}
 }
 

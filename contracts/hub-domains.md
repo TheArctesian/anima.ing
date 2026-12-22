@@ -1028,7 +1028,7 @@ pub async fn count(db: &PgPool, name: &str, traffic: Traffic, now: DateTime<Utc>
 ### routes: the sign-in in front of a route (accepted by R-NEW-signintext (H330 a))
 
 Accepted by R-NEW-signintext (operator, 2026-12-22, CON-001), after the read of a separate reviewer. HOST-075; the design is
-[hosting-route-sign-in.md](../docs/proposals/hosting-route-sign-in.md), version 2; R-NEW-runtipidesigns decides
+[hosting-route-sign-in.md](../docs/proposals/hosting-route-sign-in.md), version 2; R-924 decides
 OD-HOST-134 to OD-HOST-138. K1 is [h330-k1.graphql](proposed/h330-k1.graphql), K2 is migrations 1065 and 1066 of
 `routes`, the cookies and `GET /routes/sign-in/go` are in K7, and the proxy is
 [h330-route-proxy.md](proposed/h330-route-proxy.md). Task H330 b builds this part; it needs H112 (a route that
@@ -1070,7 +1070,7 @@ serves). Task H112 owns `open_name` (K2 1065).
   in task H114 a change of `sign_in` to false and a change of the name of such a route. Each transaction that leaves a
   route with `sign_in` true under a name refuses a name in `open_name` with a new `NameRefusal` (VALIDATION, field
   `name`): `add`, and in task H114 a change of `sign_in` to true and a change of the name of a gated route.
-- **R-802 behind the gate.** R-NEW-runtipidesigns, item 4, changes item 4 of R-802. When the mark of R-802 exists
+- **R-802 behind the gate.** R-924, item 4, changes item 4 of R-802. When the mark of R-802 exists
   (tasks H36 and H209), the hub refuses a public route to a marked entry with no passed test of R-802, item 3, unless
   the route is `web` with `sign_in` true. That exception holds only while no path passes the gate (OD-HOST-135 A: this
   text gives none), the name has no worker (the rule above), and the proxy applies Sections 3, 6 and 11 of
