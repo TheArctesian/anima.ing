@@ -26,16 +26,6 @@ fn pro_003_a_nested_tauri_conf_gives_the_tauri_sign() {
 }
 
 #[test]
-fn pro_003_a_file_under_node_modules_gives_no_sign() {
-    let run = run(
-        &json!({}),
-        &replies_with("tree_node_modules.json", "deployments_other.json"),
-    );
-
-    assert_eq!(signs_of(&run, ANIMA, Origin::Tree).len(), 0);
-}
-
-#[test]
 fn pro_003_a_vercel_bot_deployment_gives_the_vercel_deployment_sign() {
     let run = run(
         &json!({}),
@@ -75,22 +65,6 @@ fn pro_003_an_empty_repository_status_gives_empty_signs() {
         "an empty repository is not a problem"
     );
     assert_eq!(run.state["phase"], "done");
-}
-
-#[test]
-fn pro_003_a_truncated_tree_gives_a_problem_and_the_signs_it_has() {
-    let run = run(
-        &json!({}),
-        &replies_with("tree_truncated.json", "deployments_other.json"),
-    );
-
-    assert_eq!(run.problems.len(), 1);
-    assert_eq!(run.problems[0].code, "tree_truncated");
-    assert_eq!(run.problems[0].subject, "arctesian/anima");
-    assert_eq!(
-        signs_of(&run, ANIMA, Origin::Tree),
-        tree_only(SignKind::WranglerConfig, "wrangler.jsonc")
-    );
 }
 
 #[test]

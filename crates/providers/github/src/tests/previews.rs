@@ -237,6 +237,7 @@ fn pro_074_the_query_asks_for_at_most_one_hundred_repositories() {
 
 #[test]
 fn prj_017_each_declared_document_is_a_query() {
+    assert!(DECLARATION.api_base.starts_with("https://"));
     assert_eq!(
         DECLARATION.queries,
         [

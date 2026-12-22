@@ -160,6 +160,12 @@ fn pro_003_a_truncated_tree_is_read_for_its_pushed_at_and_its_signs_are_kept() {
 
     assert_eq!(run.state["phase"], "done", "the run ends; it does not stop");
     assert_eq!(run.state["seen"][ANIMA], "2026-11-10T17:01:58Z");
+    let problems: Vec<_> = run
+        .problems
+        .iter()
+        .map(|problem| (problem.code, problem.subject.as_str()))
+        .collect();
+    assert_eq!(problems, [("tree_truncated", "arctesian/anima")]);
     assert_eq!(
         signs_of(&run, ANIMA, Origin::Tree),
         tree_only(SignKind::WranglerConfig, "wrangler.jsonc")
