@@ -2,16 +2,13 @@
 //! more than the limit of the frame.
 use anima_applications_wire::{MAX_REPLY_BYTES, Reply};
 use serde::{Serialize, de::DeserializeOwned};
-use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
-    net::UnixStream,
-};
+use tokio::io::{AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 use super::Error;
 use zeroize::Zeroizing;
 
 pub(super) async fn send(
-    stream: &mut UnixStream,
+    stream: &mut (impl AsyncWrite + Unpin),
     value: &impl Serialize,
     limit: usize,
 ) -> Result<(), Error> {
@@ -20,7 +17,7 @@ pub(super) async fn send(
 }
 
 pub(super) async fn frame(
-    stream: &mut UnixStream,
+    stream: &mut (impl AsyncWrite + Unpin),
     bytes: &[u8],
     limit: usize,
 ) -> Result<(), Error> {

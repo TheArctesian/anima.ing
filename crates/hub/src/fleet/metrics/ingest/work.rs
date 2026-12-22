@@ -281,6 +281,7 @@ async fn claimed(
             negotiation: threads::Negotiation {
                 signer: asked.signer,
                 configuration: configuration::advertised(&asked.raw),
+                cancel: configuration::cancels(&asked.raw),
                 follow,
             },
             graphics,

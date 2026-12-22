@@ -108,6 +108,8 @@ const HOST_CAUSES: &[&str] = &[
     "protected",
     "start_not_permitted",
     "no_container",
+    // An `application_apply` that a cancel ended with no change (K10 Section 6.4.6, HOST-070).
+    "cancelled",
 ];
 
 const OVERRIDE_CAUSES: &[&str] = &[

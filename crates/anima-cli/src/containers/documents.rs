@@ -186,6 +186,14 @@ pub struct ApplicationApplyLog;
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
+    query_path = "src/containers/apply/cancel.graphql",
+    response_derives = "Debug, Serialize"
+)]
+pub struct CancelApplicationApply;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
     query_path = "src/containers/apply/source.graphql",
     response_derives = "Debug, Serialize",
     variables_derives = "Debug"

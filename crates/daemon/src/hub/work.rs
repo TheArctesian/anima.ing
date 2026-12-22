@@ -20,8 +20,24 @@ struct ClaimEnvelope<'a> {
         skip_serializing_if = "std::ops::Not::not"
     )]
     configuration_v1: bool,
+    /// HOST-070: this daemon and its applications program can cancel an `application_apply`
+    /// (K10 Section 6.4.6, version 0.13). An older hub ignores the member.
+    #[serde(
+        rename = "applicationApplyCancelV1",
+        skip_serializing_if = "std::ops::Not::not"
+    )]
+    cancel_v1: bool,
     #[serde(rename = "containerFollowV1", skip_serializing_if = "Option::is_none")]
     follow: Option<bool>,
+}
+
+/// What the claim tells the hub that this daemon can do with a hosting item.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct ClaimMarks {
+    /// H89: the evidence of the configuration of an apply or a way back.
+    pub(crate) configuration_v1: bool,
+    /// HOST-070: the cancel of an apply.
+    pub(crate) cancel_v1: bool,
 }
 
 impl HubClient {
@@ -75,7 +91,7 @@ impl HubClient {
     }
     /// The caller checks the item, as it knows the fixed lists.
     pub async fn claim_work(&self, token: &DaemonToken, claim: &Claim) -> Answer<Option<Value>> {
-        self.claim_work_with_configuration(token, claim, false)
+        self.claim_work_with_configuration(token, claim, ClaimMarks::default())
             .await
     }
 
@@ -83,14 +99,15 @@ impl HubClient {
         &self,
         token: &DaemonToken,
         claim: &Claim,
-        configuration_v1: bool,
+        marks: ClaimMarks,
     ) -> Answer<Option<Value>> {
         let call = Call {
             route: "work/v1/claim",
             bearer: Some(token),
             body: json(&ClaimEnvelope {
                 claim,
-                configuration_v1,
+                configuration_v1: marks.configuration_v1,
+                cancel_v1: marks.cancel_v1,
                 follow: claim
                     .types
                     .contains(&WorkType::ContainerFollow)
@@ -166,20 +183,25 @@ mod tests {
         let disabled = json(&ClaimEnvelope {
             claim: &claim,
             configuration_v1: false,
+            cancel_v1: false,
             follow: None,
         });
         assert_eq!(*disabled, *legacy);
         let enabled = json(&ClaimEnvelope {
             claim: &claim,
             configuration_v1: true,
+            cancel_v1: true,
             follow: None,
         });
         let mut advertised: Value = serde_json::from_slice(&enabled).expect("claim JSON");
+        let members = advertised.as_object_mut().unwrap();
         assert_eq!(
-            advertised
-                .as_object_mut()
-                .unwrap()
-                .remove("applicationConfigurationV1"),
+            members.remove("applicationConfigurationV1"),
+            Some(value!(true))
+        );
+        // HOST-070: the mark of a daemon that can cancel an apply.
+        assert_eq!(
+            members.remove("applicationApplyCancelV1"),
             Some(value!(true))
         );
         assert_eq!(advertised, serde_json::to_value(&claim).unwrap());

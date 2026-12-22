@@ -136,6 +136,7 @@ pub(super) const fn installed(application: String) -> Installed {
         current: Vec::new(),
         kept: None,
         pulled: Vec::new(),
+        subnets: Vec::new(),
     }
 }
 

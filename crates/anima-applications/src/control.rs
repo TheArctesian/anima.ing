@@ -119,7 +119,7 @@ impl HostingControl<'_> {
             Ok(message) => self.handle(&mut stream, message),
             Err(_) => refused(Refusal::MemberUnknown),
         };
-        let _ = wire::send(&mut stream, &reply);
+        let _ = wire::send(&stream, &reply);
     }
 
     fn authorize(&self, set_on_at: u64, pair: &Pair) -> Result<(), Refusal> {

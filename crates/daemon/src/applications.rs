@@ -8,7 +8,7 @@ mod graphics;
 mod pairing;
 mod public;
 
-pub(crate) use apply::{ApplyFiles, NotStaged, StagedApply, reason as apply_failure};
+pub(crate) use apply::{ApplyFiles, NotStaged, StagedApply, cancel, reason as apply_failure};
 pub(crate) use follow::PreparedFollow;
 pub(crate) use frames::read;
 use frames::{frame, read_within, send};
@@ -132,6 +132,10 @@ impl Client {
             return Err(Error::Connection);
         }
         let mut item = item.clone();
+        // The program reads the item strictly: the marks of the hub are for this daemon only.
+        if let Some(job) = item.as_object_mut() {
+            job.remove(apply::CANCEL_MARK);
+        }
         let offered = item
             .as_object_mut()
             .and_then(|job| job.remove("applicationConfigurationV1"))

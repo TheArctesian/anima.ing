@@ -1,5 +1,7 @@
 mod compose;
 
+use compose::ApplyFixture;
+
 use std::{
     collections::HashSet,
     path::Path,
@@ -128,16 +130,6 @@ fn until() -> String {
     (Utc::now() + TimeDelta::seconds(90)).to_rfc3339_opts(SecondsFormat::Secs, true)
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum ApplyFixture {
-    Delivered,
-    OlderConfigurationOwner,
-    DropCompose,
-    DropEnvironment,
-    UnconfirmedVersion,
-    StopInHealth,
-}
-
 #[derive(Clone)]
 struct Hub {
     item: Value,
@@ -167,9 +159,7 @@ async fn hub(
             "/work/v1/report",
             post(
                 |AxumState(hub): AxumState<Hub>, Json(body): Json<Value>| async move {
-                    let stop = (hub.fixture == ApplyFixture::StopInHealth
-                        && body["state"] == "finishing")
-                        .then(|| json!({"reason":"operator"}));
+                    let stop = compose::stop_of(hub.fixture, &body);
                     hub.events.send(body).unwrap();
                     Json(json!({"lease":{"until":until()},"stop":stop,"logEnd":0}))
                 },
@@ -274,6 +264,7 @@ async fn on_socket(mut stream: UnixStream, invocations: Arc<AtomicUsize>, execut
         }
         Command::ProbeApply
         | Command::ProbeConfigurationV1
+        | Command::ProbeCancelV1
         | Command::ItemWithConfigurationV1 { .. }
         | Command::Adopted
         | Command::GraphicsProcessors

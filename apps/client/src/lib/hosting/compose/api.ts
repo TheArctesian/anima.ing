@@ -1,5 +1,6 @@
 import { graphql } from '$lib/hub/generated';
 import type {
+  ApplicationApplyCancelRefusal,
   ApplicationApplyInput,
   ApplicationSourceInput,
   HostingSourceRepositoriesQuery,
@@ -14,22 +15,27 @@ import { historyApi } from '$lib/projects/history/api';
 
 const QUEUE = graphql(`
   mutation HostingQueueApply($input: ApplicationApplyInput!) {
-    queueApplicationApply(input: $input) { id applicationId deviceId state reason health }
+    queueApplicationApply(input: $input) { id applicationId deviceId state reason health queuedAt step cancellable cancel }
   }
 `);
 const STATUS = graphql(`
   query HostingApplyStatus($id: ID!) {
-    applicationApply(id: $id) { id applicationId deviceId state reason health }
+    applicationApply(id: $id) { id applicationId deviceId state reason health queuedAt step cancellable cancel }
   }
 `);
 const APPLIES = graphql(`
   query HostingApplies($deviceId: ID!) {
-    applicationApplies(deviceId: $deviceId) { id applicationId deviceId state reason health }
+    applicationApplies(deviceId: $deviceId) { id applicationId deviceId state reason health queuedAt step cancellable cancel }
   }
 `);
 const LOG = graphql(`
   query HostingApplyLog($id: ID!) {
     applicationApply(id: $id) { id log }
+  }
+`);
+const CANCEL = graphql(`
+  mutation HostingCancelApply($id: ID!) {
+    cancelApplicationApply(id: $id) { apply { id applicationId deviceId state reason health queuedAt step cancellable cancel } refusal }
   }
 `);
 const TARGETS = graphql(`
@@ -39,7 +45,7 @@ const TARGETS = graphql(`
 `);
 const FROM_REPOSITORY = graphql(`
   mutation HostingQueueApplyFromRepository($input: ApplicationSourceInput!) {
-    queueApplicationApplyFromRepository(input: $input) { id applicationId deviceId state reason health }
+    queueApplicationApplyFromRepository(input: $input) { id applicationId deviceId state reason health queuedAt step cancellable cancel }
   }
 `);
 const REPOSITORIES = graphql(`
@@ -75,6 +81,11 @@ export interface RepositoryChoices {
   readonly next: string | null;
 }
 export type ComposeFromRun = HostingComposeFromRunQuery['composeFromDockerRun'];
+/** HOST-070: the apply after a cancel, and the refusal of the hub, if any. */
+export interface ApplyCancel {
+  readonly apply: ApplyStatus;
+  readonly refusal: ApplicationApplyCancelRefusal | null;
+}
 
 export interface ApplyCalls {
   targets(): Promise<HubResult<readonly ApplyTarget[]>>;
@@ -85,6 +96,8 @@ export interface ApplyCalls {
   applies(deviceId: string): Promise<HubResult<readonly ApplyStatus[]>>;
   /** HSE-025: the step lines of one apply (K10 Section 7); empty for an unknown apply. */
   log(id: string): Promise<HubResult<string>>;
+  /** HOST-070: cancels an apply that waits or pulls; null for an unknown apply. Absent in a fixture hides Cancel. */
+  cancel?(id: string): Promise<HubResult<ApplyCancel | null>>;
   repositories(after?: string): Promise<HubResult<RepositoryChoices>>;
   sourceBranches?: ReturnType<typeof historyApi>['branches'];
   queueFromRepository(input: ApplicationSourceInput): Promise<HubResult<ApplyStatus>>;
@@ -115,6 +128,10 @@ export function composeApplyApi(hub: Pick<Hub, 'request'>): ApplyCalls {
     log: async (id) => {
       const result = await hub.request(LOG, { id });
       return result.ok ? { ok: true, value: result.value.applicationApply?.log ?? '' } : result;
+    },
+    cancel: async (id) => {
+      const result = await hub.request(CANCEL, { id });
+      return result.ok ? { ok: true, value: result.value.cancelApplicationApply ?? null } : result;
     },
     check: async (file) => {
       const result = await hub.request(CHECK, { file });

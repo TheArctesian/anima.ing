@@ -26,12 +26,40 @@ pub(super) fn receive(stream: &mut UnixStream) -> io::Result<Message> {
     frame(stream, MAX_REQUEST_BYTES, Instant::now() + FRAME_TIME)
 }
 
+/// The start of an item; a `Cancel` is not a start.
 pub(super) fn await_start(stream: &mut UnixStream, deadline: Instant) -> io::Result<Decision> {
-    frame(
+    let decision = frame(
         stream,
         MAX_REPLY_BYTES,
         deadline.min(Instant::now() + START_TIME),
-    )
+    )?;
+    if matches!(decision, Decision::Cancel) {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    Ok(decision)
+}
+
+/// The daemon of a running apply, read without a wait (K10 Section 6.4.6, HOST-070).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Peer {
+    Open,
+    /// The daemon sent `Cancel`; the frame is read.
+    Cancelled,
+    /// The daemon closed the socket or sent something that is not a cancel.
+    Closed,
+}
+
+pub(super) fn peer(stream: &UnixStream) -> Peer {
+    if connected(stream) {
+        return Peer::Open;
+    }
+    let Ok(mut reader) = stream.try_clone() else {
+        return Peer::Closed;
+    };
+    match frame(&mut reader, MAX_REPLY_BYTES, Instant::now() + FRAME_TIME) {
+        Ok(Decision::Cancel) => Peer::Cancelled,
+        _ => Peer::Closed,
+    }
 }
 
 pub(super) struct Files {
@@ -117,12 +145,13 @@ fn read(stream: &mut UnixStream, mut rest: &mut [u8], deadline: Instant) -> io::
     Ok(())
 }
 
-pub(super) fn send(stream: &mut UnixStream, reply: &Reply) -> io::Result<()> {
+pub(super) fn send(stream: &UnixStream, reply: &Reply) -> io::Result<()> {
     let body = serde_json::to_vec(reply).map_err(|_| io::ErrorKind::InvalidData)?;
     let length = u32::try_from(body.len()).map_err(|_| io::ErrorKind::InvalidData)?;
     stream.set_write_timeout(Some(FRAME_TIME))?;
-    stream.write_all(&length.to_be_bytes())?;
-    stream.write_all(&body)
+    let mut writer = stream;
+    writer.write_all(&length.to_be_bytes())?;
+    writer.write_all(&body)
 }
 
 pub(super) fn start_failed(kind: io::ErrorKind) -> Reply {
@@ -202,7 +231,7 @@ mod tests {
             }),
         );
         assert_eq!(result.unwrap_err().kind(), io::ErrorKind::PermissionDenied);
-        assert!(send(&mut write, &Reply::Succeeded).is_err());
+        assert!(send(&write, &Reply::Succeeded).is_err());
         drop(write);
         let mut body = Vec::new();
         read.read_to_end(&mut body).unwrap();

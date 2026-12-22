@@ -43,7 +43,7 @@
 /// token only (K10 Section 15.10, R-750).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 159] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 160] = [
     "libraryLookup",
     "libraryConnections",
     "libraryIncoming",
@@ -145,6 +145,8 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 159] = [
     "stopContainerFollow",
     "containerDetail",
     "queueApplicationApply",
+    // The cancel of an apply is a stop: a person, as for `stopJob` (HOST-070).
+    "cancelApplicationApply",
     // A Compose file from a repository and the follow of its branch (task H23, R-760).
     "queueApplicationApplyFromRepository",
     "setApplicationFollow",

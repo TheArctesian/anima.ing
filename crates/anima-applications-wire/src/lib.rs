@@ -6,7 +6,9 @@
 //! if the item names it, one length-prefixed environment file. Those two
 //! frames contain the original bytes, including an optional empty file.
 //! A failed apply can send one `Output` with the redacted end of the Docker output before its
-//! `Failed` (contract K10 Section 7, container types).
+//! `Failed` (contract K10 Section 7, container types). An apply that started as
+//! `StartCancellableV1` sends `Starting` before the stop of its project, and may end as
+//! `Cancelled` (Section 6.4.6, version 0.13).
 
 mod adopted;
 pub mod configuration;
@@ -48,6 +50,9 @@ pub enum Command {
     ProbeApply,
     ProbeConfigurationV1,
     ProbeFollow,
+    /// Whether the program can cancel an apply (contract K10 Section 6.4.6, version 0.13). An
+    /// older program refuses it.
+    ProbeCancelV1,
     /// The ports that the administrator made public, as the program reports them (K10
     /// Section 6.4.2, "Public ports").
     PublicPorts,
@@ -67,10 +72,16 @@ pub enum Command {
     },
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Decision {
     Start,
+    /// The start of an apply by a daemon that reads `Starting` and `Cancelled`, and that may
+    /// send `Cancel` (K10 Section 6.4.6, version 0.13). Sent only after `CancelV1Available`.
+    StartCancellableV1,
+    /// The cancel of an apply that started as [`Decision::StartCancellableV1`]. The program
+    /// drops it after `Starting`.
+    Cancel,
 }
 
 #[derive(Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -80,6 +91,7 @@ pub enum Reply {
     ApplyAvailable,
     ConfigurationV1Available,
     FollowAvailable,
+    CancelV1Available,
     PublicPorts {
         ports: Vec<PublicPort>,
     },
@@ -92,6 +104,11 @@ pub enum Reply {
     NeedsFiles,
     Ready,
     Succeeded,
+    /// Directly before the command `up` of an apply that started as
+    /// [`Decision::StartCancellableV1`]: a cancel after it is refused.
+    Starting,
+    /// The end of an apply that a cancel ended with no change.
+    Cancelled,
     CheckingHealth,
     /// The end of the Docker output of a failed apply, with each value of the environment file
     /// hidden. Lines end with a line end; at most [`MAX_OUTPUT_BYTES`]. A `Failed` follows.

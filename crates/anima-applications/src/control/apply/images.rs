@@ -16,13 +16,20 @@ use super::Failure;
 
 const PULL_OUTPUT_BYTES: usize = 16 * 1024 * 1024;
 
+/// `going_on` false ends the pull that runs: the daemon cancelled the apply (K10 Section 6.4.6).
 pub(super) fn pull(
     paths: &Paths,
     request: &Pull,
     (deadline, tail): (Instant, &Tail),
+    going_on: &dyn Fn() -> bool,
 ) -> Result<Pulled, Failure> {
     check_socket(paths)?;
-    let output = process::capture_kept(paths, &request.pull, (deadline, PULL_OUTPUT_BYTES), tail)?;
+    let output = process::capture_kept(
+        paths,
+        &request.pull,
+        (deadline, PULL_OUTPUT_BYTES),
+        (tail, going_on),
+    )?;
     let digest = pull_digest(&output).ok_or(Refusal::NoDigest)?;
     if request
         .image

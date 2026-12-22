@@ -275,7 +275,20 @@ pub(super) fn log_fits(job: &Job, from: u64, bytes: usize) -> bool {
 }
 
 /// The steps that an `application_apply` may name in its log (K10 Section 7, container types).
-const APPLY_STEPS: [&str; 4] = ["fetch_files", "stage", "pull_and_start", "check_health"];
+/// `start` is the step of a daemon of version 0.13 when the program begins the stop of the
+/// project (Section 6.4.6, HOST-070).
+const APPLY_STEPS: [&str; 5] = [
+    "fetch_files",
+    "stage",
+    "pull_and_start",
+    "start",
+    "check_health",
+];
+
+/// The step `code` of the fixed list, or none.
+pub(super) fn apply_step(code: &str) -> Option<&'static str> {
+    APPLY_STEPS.iter().copied().find(|step| *step == code)
+}
 
 /// Whether a log part of a host item holds only the lines of an `application_apply`: a fixed
 /// step, or a line of the redacted Docker output of a failed apply (K10 Section 7,

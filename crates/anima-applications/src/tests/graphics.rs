@@ -32,6 +32,7 @@ fn form_of(file: &str, settings: &Settings) -> Value {
         processors: 4,
         free_disk_bytes: 0,
         device_groups: Vec::new(),
+        networks_in_use: crate::final_form::subnets::InUse::default(),
     });
     let checked = check(file, ENVIRONMENT, &settings.of_a_file()).expect("the file passes");
     let digests = digests();
@@ -42,6 +43,7 @@ fn form_of(file: &str, settings: &Settings) -> Value {
         open_to_network: false,
         digests: &digests,
         device_groups: &DEVICE_GROUPS,
+        subnets: &[],
     };
     let form = formed(&checked, &frame).expect("a final form");
     serde_json::from_str(&form.text).expect("the final form is JSON")

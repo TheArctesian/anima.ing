@@ -1,0 +1,6 @@
+mutation CancelApplicationApply($id: ID!) {
+  cancelApplicationApply(id: $id) {
+    apply { id applicationId deviceId state reason step cancellable cancel }
+    refusal
+  }
+}

@@ -1,9 +1,14 @@
 //! The operator-facing entry for a managed Compose application.
+mod cancel;
+
 use std::sync::Arc;
 
 use async_graphql::{ComplexObject, Context, ID, InputObject, Result, SimpleObject};
+use chrono::{DateTime, Utc};
 use daemon_core::wire::{ApplicationApply, ApplicationHealth};
 use uuid::Uuid;
+
+pub(super) use cancel::{ApplicationApplyCancel, cancel};
 
 use crate::{
     api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
@@ -39,6 +44,16 @@ pub(crate) struct ApplicationApplyRequest {
     state: String,
     reason: Option<String>,
     health: Option<String>,
+    /// When the operator queued the apply (HOST-071).
+    queued_at: DateTime<Utc>,
+    /// The last step that the machine wrote to the log of the apply (K10 Section 7); null before
+    /// the first (HOST-071). A fixed code, never text of the machine.
+    step: Option<String>,
+    /// Whether `cancelApplicationApply` cancels the apply now: it waits, or it pulls on a machine
+    /// that can cancel it (K10 Section 6.4.6, HOST-070).
+    cancellable: bool,
+    /// What became of a cancel of the apply; null when none was asked (HOST-070).
+    cancel: Option<jobs::CancelState>,
 }
 
 #[ComplexObject]
@@ -64,19 +79,41 @@ pub(super) struct ApplicationApplyTarget {
 impl TryFrom<Job> for ApplicationApplyRequest {
     type Error = jobs::Error;
 
+    /// An apply with no step read: one that the caller has just queued.
     fn try_from(job: Job) -> std::result::Result<Self, Self::Error> {
-        let parameters: ApplicationApply =
-            serde_json::from_value(job.asked.parameters).map_err(|_| jobs::Error::Unreadable)?;
+        Self::with_facts(job, jobs::Facts::default())
+    }
+}
+
+impl ApplicationApplyRequest {
+    pub(super) fn with_facts(
+        job: Job,
+        facts: jobs::Facts,
+    ) -> std::result::Result<Self, jobs::Error> {
+        let parameters: ApplicationApply = serde_json::from_value(job.asked.parameters.clone())
+            .map_err(|_| jobs::Error::Unreadable)?;
         let device = job.asked.machine.ok_or(jobs::Error::Unreadable)?;
-        let health = job.result.and_then(|result| result.health).map(health_name);
+        let health = job.result.as_ref().and_then(|result| result.health);
         Ok(Self {
             id: ID(job.id.to_string()),
             application_id: ID(parameters.application.to_string()),
             device_id: ID(device.to_string()),
             state: job.state.as_str().to_owned(),
+            health: health.map(health_name),
+            queued_at: job.created_at,
+            step: facts.steps.last.map(str::to_owned),
+            cancellable: jobs::cancellable(&job, facts),
+            cancel: jobs::cancel_state(&job, facts),
             reason: job.reason,
-            health,
         })
+    }
+
+    /// The apply with the steps of its log and the mark of its holder.
+    async fn read(db: &sqlx::PgPool, job: Job) -> Result<Self> {
+        let facts = jobs::application_apply_facts(db, &job)
+            .await
+            .map_err(internal)?;
+        Self::with_facts(job, facts).map_err(internal)
     }
 }
 
@@ -162,12 +199,11 @@ pub(super) async fn status(ctx: &Context<'_>, id: ID) -> Result<Option<Applicati
     let id = id
         .parse::<JobId>()
         .map_err(|_| bad("id", "Enter a valid apply ID."))?;
-    jobs::application_apply(pool(ctx)?, id)
-        .await
-        .map_err(internal)?
-        .map(TryInto::try_into)
-        .transpose()
-        .map_err(internal)
+    let db = pool(ctx)?;
+    match jobs::application_apply(db, id).await.map_err(internal)? {
+        Some(job) => ApplicationApplyRequest::read(db, job).await.map(Some),
+        None => Ok(None),
+    }
 }
 
 pub(super) async fn of_device(
@@ -178,13 +214,15 @@ pub(super) async fn of_device(
         .parse::<DeviceId>()
         .map_err(|_| bad("deviceId", "Choose a valid device."))?;
     let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
-    jobs::application_applies(pool(ctx)?, device, now)
+    let db = pool(ctx)?;
+    let mut applies = Vec::new();
+    for job in jobs::application_applies(db, device, now)
         .await
         .map_err(internal)?
-        .into_iter()
-        .map(TryInto::try_into)
-        .collect::<std::result::Result<_, _>>()
-        .map_err(internal)
+    {
+        applies.push(ApplicationApplyRequest::read(db, job).await?);
+    }
+    Ok(applies)
 }
 
 pub(super) async fn targets(ctx: &Context<'_>) -> Result<Vec<ApplicationApplyTarget>> {

@@ -1,7 +1,7 @@
 //! Read Compose apply, removal and adopted project metadata and where an application's file comes
 //! from, and bring an application back to its kept images (K10 Section 6.4.12 lets a tool ask).
-//! Submitting files, removing an application, changing its source and acting on an adopted project
-//! belong to the signed-in operator.
+//! Submitting files, cancelling an apply, removing an application, changing its source and acting
+//! on an adopted project belong to the signed-in operator.
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -104,7 +104,7 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
             Access::Read,
             Effect::Reads,
             "Read the state and health of a managed Compose apply. Use checks for bounded tracking. Resume a pending read with the same ID. A failure with reason secret_failed needs a fresh operator submission.",
-        ).returns(&[("apply", "object", "The apply ID, application ID, device ID, state, health and reason.")])
+        ).returns(&[("apply", "object", "The apply ID, application ID, device ID, state, health, reason, queuedAt, the last step, whether the operator can cancel it and what became of a cancel.")])
     } else {
         Definition::new::<Targets>(
             "anima_application_apply_targets",

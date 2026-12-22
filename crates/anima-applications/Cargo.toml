@@ -35,7 +35,7 @@ anima-os-maintenance = { path = "../anima-os-maintenance" }
 
 [target.'cfg(unix)'.dependencies]
 getrandom.workspace = true
-nix = { version = "0.31", default-features = false, features = ["signal", "socket", "user"] }
+nix = { version = "0.31", default-features = false, features = ["net", "signal", "socket", "user"] }
 rustix = { version = "1.1", features = ["event", "fs", "net", "process", "termios"] }
 
 [target.'cfg(unix)'.dev-dependencies]

@@ -43,7 +43,16 @@ pub(crate) struct Dispatch {
     pub model_policy: Option<super::ModelPolicy>,
     pub follow: Option<(super::FollowRegistry, daemon_core::device_key::KeyId, bool)>,
     pub confirmed_device: bool,
+    pub host_marks: HostMarks,
+}
+
+/// What the claim tells the hub that its daemon can do with a hosting item.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct HostMarks {
+    /// H89: the evidence of the configuration of an apply or a way back.
     pub configuration_v1: bool,
+    /// The cancel of an `application_apply` (K10 Section 6.4.6, HOST-070).
+    pub cancel_v1: bool,
 }
 
 /// Places work in the caller's authenticated claim transaction.
@@ -64,7 +73,7 @@ pub(crate) async fn claim_in(
     let machine = record_offer(conn, bus, (device, name, claim), now).await?;
     let work_off = placement::is_off(&machine, now);
     let slots = reconcile(conn, (device, claim, !work_off), (client, now)).await?;
-    let hosting_offer = (&machine, slots.mutation, claim, dispatch.configuration_v1);
+    let hosting_offer = (&machine, slots.mutation, claim, dispatch.host_marks);
     if hosting::can_take(claim)
         && let Some(host) = hosting::claim_next(conn, hosting_offer, (client, now)).await?
     {

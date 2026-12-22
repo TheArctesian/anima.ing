@@ -188,7 +188,6 @@ impl<'a> Executor<'a> {
                 process::run_kept(self.paths, command, deadline, &self.tail)
             }
             Step::ApplyVersion { command, version } => version::apply(&self.store, version, || {
-                permitted()?;
                 crate::migration::check_start(
                     &self.store,
                     (&version.folders, &self.paths.socket),
@@ -198,11 +197,13 @@ impl<'a> Executor<'a> {
                 if Instant::now() >= deadline {
                     return Err(Fault::LimitSeconds);
                 }
+                // The last check before the stop of the project, after the admission of the
+                // dispatch on Anima OS: a cancel is refused after it.
                 hosting::run(
                     self.paths,
                     Operation::Apply,
                     command,
-                    (deadline, Some(&self.tail)),
+                    (deadline, Some(&self.tail), &permitted),
                 )
             }),
             Step::DeleteFolderInEachCase { .. } => Err(Fault::UnsafePlan),
@@ -234,7 +235,17 @@ pub(crate) fn run_container(
     check_socket(paths)?;
     match action {
         Action::Stop => process::run(paths, command, deadline),
-        Action::Start => hosting::run(paths, Operation::Start, command, (deadline, None)),
-        Action::Restart => hosting::run(paths, Operation::Restart, command, (deadline, None)),
+        Action::Start => hosting::run(
+            paths,
+            Operation::Start,
+            command,
+            (deadline, None, &|| Ok(())),
+        ),
+        Action::Restart => hosting::run(
+            paths,
+            Operation::Restart,
+            command,
+            (deadline, None, &|| Ok(())),
+        ),
     }
 }

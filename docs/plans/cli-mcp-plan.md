@@ -682,6 +682,11 @@ applies at a time. The result format stays the same. No check resubmits an apply
 `Mutation.queueApplicationApply` has no MCP tool (CMD-030, K10 Section 6.4.12).
 It accepts operator-authored Compose and environment files, which can hold secrets.
 The operator submits them through Hosting or `anima containers apply` with a login.
+`Mutation.cancelApplicationApply` has no MCP tool either (task H322, HOST-070, K10 Section 6.4.6): a
+cancel is a stop, and the hub takes a stop only from a person, as for `stopJob`. The operator
+cancels with Cancel in Hosting or `anima containers cancel ID` with a login. The read tools
+`anima_application_apply_status` and `anima_application_applies` give `queuedAt`, the last `step`,
+`cancellable` and `cancel` of each apply (H322, H323).
 `anima_application_back` (change, tool set `devices`) queues the way back of a managed application to its kept images, and `anima_application_back_status` (read) gives its state, its health and `dataNotRestored` (task H19, HOST-032): K10 Section 6.4.12 lets an API key or an MCP tool ask, because it pulls nothing and deletes nothing. The command is `anima containers back` and `back-status`.
 `anima_application_remove_status` (read, tool set `devices`) gives the state of a removal of a managed application and what it removed. `Mutation.queueApplicationRemove` has no MCP tool (task H6, K10 Section 6.4.8): with `volumes` it deletes the data of the application, and the hub refuses each API key. The operator removes an application with `anima containers remove` and a login.
 `anima_application_config` (read, tool set `devices`, H89) and `anima application config APP --device DEVICE` read the recorded restart declaration, version and receipt time for the exact installation. The Hub allows a sign-in, a linked command-line session with a current parent, or an Agent WRITE key with an independent current configuration grant. Key creation uses `--permission application-configuration --configuration-scope APP/DEVICE/RFC3339` from a Login or Browser credential. The browser keys form offers the same exact scope.

@@ -7,7 +7,7 @@ import { ContainersStore } from '$lib/containers/store.svelte';
 import type { HostingCalls, Machine } from './api';
 import { ended, type ApplyStatus } from './compose/api';
 import { matchesApply } from './compose/deployment/receipt';
-import type { Install } from './installs/installs';
+import { refusalWords, type Install } from './installs/installs';
 import { APPLICATION_SORTS, type Place, type Show, type View } from './list';
 import { refusalCode } from './readiness/observations';
 import { KeptSort } from './toolbar/sort.svelte';
@@ -114,7 +114,20 @@ export class HostingStore {
     this.logs = { ...this.logs, [applyId]: answer.ok ? answer.value : answer.error.message };
   }
 
-  /** Removes the row of a failed install. */
+  /** HOST-070: cancels an install that waits or pulls; the row then follows the cancel, or says why the hub refused it. */
+  async cancel(applyId: string): Promise<void> {
+    const cancel = this.calls.apply.cancel;
+    if (cancel === undefined) return;
+    const answer = await cancel(applyId);
+    const install = this.installs.find((each) => each.apply.id === applyId);
+    if (install === undefined) return;
+    const apply = answer.ok && answer.value !== null ? answer.value.apply : install.apply;
+    const refused = answer.ok ? (answer.value?.refusal == null ? undefined : refusalWords(answer.value.refusal)) : answer.error.message;
+    this.installs = this.installs.map((each) => (each.apply.id === applyId ? { ...each, apply, refused } : each));
+    if (this.#followers.has(applyId)) this.#followLater(apply);
+  }
+
+  /** Removes the row of an install that ended. */
   dismiss(applyId: string): void {
     clearTimeout(this.#followers.get(applyId));
     this.#followers.delete(applyId);

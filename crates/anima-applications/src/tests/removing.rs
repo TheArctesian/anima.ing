@@ -118,6 +118,7 @@ fn k10_6_4_8_images_true_leaves_out_an_image_that_a_different_application_holds(
         current: Vec::new(),
         kept: Some(vec![pulled("web", "docker.io/example/tracks:1")]),
         pulled: Vec::new(),
+        subnets: Vec::new(),
     });
     let plan = removed(&removal(false, true), &world.facts()).expect("installed");
     assert_eq!(attempts(&plan), Vec::<String>::new());

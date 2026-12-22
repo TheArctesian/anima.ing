@@ -164,6 +164,7 @@ mod tests {
             current: version('c'),
             kept: Some(version('b')),
             pulled: pulled.to_vec(),
+            subnets: Vec::new(),
         }
     }
 

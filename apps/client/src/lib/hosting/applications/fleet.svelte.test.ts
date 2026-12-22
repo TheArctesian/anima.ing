@@ -3,6 +3,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { RoutesStore } from '$lib/application-routes/store.svelte';
 import { fakeCalls, NOW, route } from '$lib/application-routes/tests/routes.fixture';
+import { APPLY_PROGRESS } from '$lib/containers/containers.fixture';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import type { HubError } from '$lib/hub/hub';
 import { CONTAINERS, fakeHosting, MACHINES } from '../hosting.fixture';
@@ -108,8 +109,8 @@ it('H129: a failed machine read leaves install receipts operable, without stale 
   const calls = fakeHosting();
   const { store } = await open(calls);
   calls.containers = () => Promise.resolve({ ok: false, error: UNSERVED });
-  store.follow({ id: 'done', applicationId: 'done-app', deviceId: 'm-pop', state: 'done', reason: null, health: null }, 'Completed');
-  store.follow({ id: 'a', applicationId: 'app', deviceId: 'm-pop', state: 'failed', reason: 'name_taken', health: null }, 'Pending');
+  store.follow({ id: 'done', applicationId: 'done-app', deviceId: 'm-pop', state: 'done', reason: null, health: null, ...APPLY_PROGRESS }, 'Completed');
+  store.follow({ id: 'a', applicationId: 'app', deviceId: 'm-pop', state: 'failed', reason: 'name_taken', health: null, ...APPLY_PROGRESS }, 'Pending');
   await store.refreshMachine('m-pop');
   flushSync();
   expect(document.body.textContent).not.toContain(UNSERVED.message);

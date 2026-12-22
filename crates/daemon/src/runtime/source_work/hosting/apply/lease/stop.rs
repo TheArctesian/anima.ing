@@ -17,7 +17,7 @@ async fn only_an_adopted_stop_transitions_to_done_without_a_health_wait() {
     let initial = daemon_core::wire::Lease {
         until: Utc::now() + TimeDelta::seconds(90),
     };
-    let (authority, reports, server) = running_hub(initial).await;
+    let (authority, reports, server) = running_hub(initial, None).await;
     for (kind, action) in [
         (WorkType::ApplicationApply, None),
         (WorkType::ApplicationBack, None),
@@ -75,11 +75,13 @@ async fn applied_without_wait(
         .await
         .unwrap();
     writer.write_all(&bytes).await.unwrap();
-    super::super::result_of(&mut reader, lease, (action, false)).await
+    super::super::replies::result_of(&mut reader, lease, (action, false)).await
 }
 
-async fn running_hub(
+/// A hub that accepts each report that follows the last, and answers with `stop`.
+pub(super) async fn running_hub(
     lease: daemon_core::wire::Lease,
+    stop: Option<daemon_core::wire::StopReason>,
 ) -> (
     Authority,
     Arc<std::sync::Mutex<Vec<daemon_core::wire::WorkReport>>>,
@@ -107,7 +109,7 @@ async fn running_hub(
                 recorded.push(report);
                 Ok(Json(Reported {
                     lease,
-                    stop: None,
+                    stop: stop.map(|reason| daemon_core::wire::StopOrder { reason }),
                     log_end: None,
                 }))
             }

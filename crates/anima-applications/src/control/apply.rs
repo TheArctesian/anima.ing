@@ -4,6 +4,8 @@ pub mod adoption;
 mod cutover;
 pub(in crate::control) mod health;
 mod images;
+mod link;
+pub(in crate::control) mod networks;
 pub(in crate::control) mod observe;
 mod output;
 pub(in crate::control) mod records;
@@ -14,7 +16,7 @@ pub(crate) use cutover::verify_candidate;
 
 use std::{os::unix::net::UnixStream, time::Instant};
 
-use anima_applications_wire::Reply;
+use anima_applications_wire::{Decision, Reply};
 
 use crate::{
     Apply, Inventory, PairFile, Records, Refusal,
@@ -53,23 +55,18 @@ pub(super) fn run(
     if !authorized() {
         return refused(Refusal::ApplicationsOff);
     }
-    let prepared = match stage(stream, apply, &facts, deadline) {
-        Ok(prepared) => prepared,
+    let (prepared, cancellable) = match stage(stream, apply, &facts, deadline) {
+        Ok(staged) => staged,
         Err(reply) => return reply,
     };
-    let permitted = || {
-        if authorized() && wire::connected(stream) {
-            Ok(())
-        } else {
-            Err(Fault::CommandFailed)
-        }
-    };
+    let link = link::Link::new(stream, &authorized, cancellable);
     let result = execute(
         (ready, &mut executor),
         (&prepared, &project),
         inputs,
-        (deadline, permitted),
+        (deadline, &link),
     );
+    let cancelled = link.cancelled();
     let recorded = (configuration && result.is_ok())
         .then(|| super::configuration::recorded(executor.store(), &folders, &project))
         .flatten();
@@ -77,6 +74,7 @@ pub(super) fn run(
     drop(executor);
     let services = match result {
         Ok(services) => services,
+        Err(_) if cancelled => return Reply::Cancelled,
         Err(failure) => return failure.reply_with(stream, &tail, &prepared.environment),
     };
     drop((tail, prepared));
@@ -166,8 +164,11 @@ impl Inputs {
         deadline: Instant,
     ) -> Result<Self, Fault> {
         let paths = ready.paths();
+        let mut machine = observe::machine(paths, deadline)?;
+        machine.networks_in_use =
+            networks::in_use(executor.store(), paths, &apply.application, deadline)?;
         Ok(Self {
-            machine: observe::machine(paths, deadline)?,
+            machine,
             records: records::read(executor.store(), paths, &apply.application)?,
             inventory: observe::inventory(paths, project, deadline)?,
         })
@@ -186,12 +187,13 @@ impl Inputs {
     }
 }
 
+/// The checked files, and whether the daemon started the apply as one that it can cancel.
 fn stage(
     stream: &mut UnixStream,
     apply: &Apply,
     facts: &Facts<'_>,
     deadline: Instant,
-) -> Result<Prepared, Reply> {
+) -> Result<(Prepared, bool), Reply> {
     wire::send(stream, &Reply::NeedsFiles).map_err(|error| start_failed(error.kind()))?;
     let received = wire::receive_files(stream, apply.environment_sha256.is_some(), deadline)
         .map_err(|error| start_failed(error.kind()))?;
@@ -203,41 +205,51 @@ fn stage(
         apply::prepared(apply, &files, facts).map_err(|cause| Failure::Check(cause).reply())?;
     drop(received);
     wire::send(stream, &Reply::Ready).map_err(|error| start_failed(error.kind()))?;
-    wire::await_start(stream, deadline).map_err(|error| start_failed(error.kind()))?;
-    Ok(prepared)
+    let decision =
+        wire::await_start(stream, deadline).map_err(|error| start_failed(error.kind()))?;
+    Ok((prepared, decision == Decision::StartCancellableV1))
 }
 
 fn execute(
     (ready, executor): (&Ready, &mut Executor<'_>),
     (prepared, project): (&Prepared, &str),
     mut inputs: Inputs,
-    (deadline, permitted): (Instant, impl Fn() -> Result<(), Fault>),
+    (deadline, link): (Instant, &link::Link<'_>),
 ) -> Result<Vec<String>, Failure> {
     let paths = ready.paths();
     let mut digests = Vec::with_capacity(prepared.pulls.len());
     for request in &prepared.pulls {
-        permitted()?;
+        link.permitted()?;
         if observe::machine(paths, deadline)?.free_disk_bytes
             < ready.settings().limits.free_disk_bytes
         {
             return Err(Refusal::LimitDisk.into());
         }
-        permitted()?;
-        let pulled = images::pull(paths, request, (deadline, executor.tail()))?;
+        link.permitted()?;
+        let going_on = || !link.cancel_asked();
+        let pulled = images::pull(paths, request, (deadline, executor.tail()), &going_on)?;
         eprintln!(
             "application_apply project={project} image_digest={}",
             pulled.digest
         );
         digests.push(pulled);
     }
-    permitted()?;
+    link.permitted()?;
     inputs.inventory = observe::inventory(paths, project, deadline)?;
+    let store = executor.store();
+    inputs.machine.networks_in_use =
+        networks::in_use(store, paths, &prepared.application, deadline)?;
     let plan = apply::planned(prepared, &digests, &inputs.facts(ready))?;
     eprintln!(
         "application_apply project={project} final_form_sha256={}",
         plan.final_form_sha256
     );
-    let report = executor.run_while(&plan.plan, deadline, permitted);
+    networks::log_notes(
+        &format!("application_apply project={project}"),
+        &plan.subnet_notes,
+    );
+    // The only check of the plan of an apply is the one directly before `up`: `starting`.
+    let report = executor.run_while(&plan.plan, deadline, || link.starting());
     if let Some(failure) = report.failed {
         return Err(failure.fault.into());
     }

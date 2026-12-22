@@ -24,32 +24,34 @@ pub(crate) fn bounded(
 }
 
 /// As [`bounded`], and keep the end of what the command writes to its error output in `tail`.
+/// `going_on` false ends the command (`command_failed`).
 pub(crate) fn bounded_kept(
     paths: &Paths,
     command: &Command,
     (deadline, limit): (Instant, usize),
-    tail: &Tail,
+    (tail, going_on): (&Tail, &dyn Fn() -> bool),
 ) -> Result<Vec<u8>, Fault> {
     tail.clear();
     let mut program = prepared(paths, command)?;
     program.stderr(Stdio::piped());
     let mut readers = Vec::new();
-    let bytes = run(program, deadline, limit, |child| {
+    let spawned = |child: &mut std::process::Child| {
         readers.extend(child.stderr.take().map(|output| tail.follow(output)));
-    });
+    };
+    let bytes = run(program, (deadline, limit), spawned, going_on);
     Tail::settle(readers);
     bytes
 }
 
 pub(crate) fn program(program: Program, deadline: Instant, limit: usize) -> Result<Vec<u8>, Fault> {
-    run(program, deadline, limit, |_| ())
+    run(program, (deadline, limit), |_| (), &|| true)
 }
 
 fn run(
     mut program: Program,
-    deadline: Instant,
-    limit: usize,
+    (deadline, limit): (Instant, usize),
     spawned: impl FnOnce(&mut std::process::Child),
+    going_on: &dyn Fn() -> bool,
 ) -> Result<Vec<u8>, Fault> {
     if Instant::now() >= deadline {
         return Err(Fault::LimitSeconds);
@@ -63,7 +65,7 @@ fn run(
         .stdout
         .take()
         .ok_or(Fault::Process(io::ErrorKind::BrokenPipe))
-        .and_then(|output| collect(output, deadline, limit));
+        .and_then(|output| collect(output, (deadline, limit), going_on));
     let bytes = match collected {
         Ok(bytes) => bytes,
         Err(fault) => {
@@ -75,7 +77,11 @@ fn run(
     Ok(bytes)
 }
 
-fn collect(mut output: ChildStdout, deadline: Instant, limit: usize) -> Result<Vec<u8>, Fault> {
+fn collect(
+    mut output: ChildStdout,
+    (deadline, limit): (Instant, usize),
+    going_on: &dyn Fn() -> bool,
+) -> Result<Vec<u8>, Fault> {
     let mut buffer = [0; 1024];
     let mut bytes = Vec::new();
     let flags = fs::fcntl_getfl(&output)
@@ -88,6 +94,9 @@ fn collect(mut output: ChildStdout, deadline: Instant, limit: usize) -> Result<V
         let remaining = deadline.saturating_duration_since(Instant::now());
         if remaining.is_zero() {
             return Err(Fault::LimitSeconds);
+        }
+        if !going_on() {
+            return Err(Fault::CommandFailed);
         }
         match output.read(&mut buffer) {
             Ok(0) => return Ok(bytes),

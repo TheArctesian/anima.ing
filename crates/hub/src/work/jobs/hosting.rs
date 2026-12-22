@@ -17,7 +17,8 @@ use daemon_core::wire::{
 use sqlx::PgConnection;
 
 use super::{
-    Claimed, Error, Job, Machine, NewJob, State, Target, ended, lifecycle, queued, store, trail,
+    Claimed, Error, HostMarks, Job, Machine, NewJob, State, Target, ended, lifecycle, queued,
+    store, trail,
 };
 use crate::{
     fleet::{
@@ -212,7 +213,7 @@ fn is_stop(job: &Job) -> bool {
 
 pub(super) async fn claim_next(
     conn: &mut PgConnection,
-    (machine, occupied, claim, configuration): (&Machine, bool, &Claim, bool),
+    (machine, occupied, claim, marks): (&Machine, bool, &Claim, HostMarks),
     (client, now): (ClientAddr, DateTime<Utc>),
 ) -> Result<Option<Claimed>, Error> {
     let allow_mutation = !occupied && !machine.off_by_operator;
@@ -243,14 +244,20 @@ pub(super) async fn claim_next(
     super::trail::host_started(conn, &job, (machine.device, client, now)).await?;
     super::repository_source::claimed(conn, &job, machine.device).await?;
     let configuration =
-        store::configuration::at_claim(conn, &job, (machine.device, configuration)).await?;
+        store::configuration::at_claim(conn, &job, (machine.device, marks.configuration_v1))
+            .await?;
+    // K10 Section 6.4.6: only a claimant that can cancel gets the mark, and the stop `cancel`.
+    let cancel = marks.cancel_v1 && job.asked.work_type == WorkType::ApplicationApply;
+    if cancel {
+        store::hosting::cancel::offered(conn, &job).await?;
+    }
     Ok(Some(Claimed::Host(Box::new(wire_item(
         &job,
-        configuration,
+        (configuration, cancel),
     )))))
 }
 
-fn wire_item(job: &Job, configuration: bool) -> HostWork {
+fn wire_item(job: &Job, (configuration, cancel): (bool, bool)) -> HostWork {
     HostWork {
         id: job.id.into(),
         work_type: job.asked.work_type,
@@ -270,6 +277,7 @@ fn wire_item(job: &Job, configuration: bool) -> HostWork {
         secrets: job.asked.secrets.clone(),
         parameters: job.asked.parameters.clone(),
         application_configuration_v1: configuration,
+        application_apply_cancel_v1: cancel,
     }
 }
 

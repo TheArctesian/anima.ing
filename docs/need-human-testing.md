@@ -14373,6 +14373,48 @@ application that holds this change. Use a test device. Never change a production
    that the hub is older than this application.
 6. Write the results, with the versions of the hub and of the application, in the record of OS5-A7.
 
+## HT-NEW-applycontrol — The subnet of a project, the cancel of an apply and its step line (H321, H322, H323)
+
+Status: Open. Tasks H321, H322 and H323 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-069,
+HOST-070 and HOST-071; K10 Sections 4, 6.4.4, 6.4.5, 6.4.6 and 7, version 0.13 (proposed by R-918, item 5); K1
+`cancelApplicationApply`, `ApplicationApplyRequest.step`, `.queuedAt`, `.cancellable` and `.cancel`.
+
+What was built: the applications program gives each network of a project a `/26` subnet from `10.231.0.0/16` and
+keeps it in `files/subnets.json`; a cancel of an apply that waits or pulls, from `anima containers cancel ID` or Cancel
+in Hosting; and the line of the last step with the time since the queue in Hosting. What the gates did not cover: a
+real engine, real interfaces and routes, a real pull that is stopped, and a real daemon and program on Linux (the
+tests of the daemon that use the program run only on Linux, and this change was not run on a machine). Use a test
+hub and a test machine with hosting on, never the hub of production.
+
+1. Queue an apply of a file with two networks (for example `front` and `back`) and one service with no `networks:`.
+   Expected: `docker network inspect` of each network of the project shows a subnet in `10.231.0.0/16` with a prefix
+   of 26, and no two are the same.
+2. Queue an update of the same project with a changed image tag. Expected: each network keeps its subnet of step 1,
+   and the log of the program has no line `subnet=`.
+3. On the machine, make a Docker network with `docker network create --subnet 10.231.0.0/26 test-taken`, then install
+   a second project. Expected: no network of the second project has `10.231.0.0/26`.
+4. Queue an apply of a file with a large image that is not on the machine. While Hosting shows "Pulling…" with a
+   time that counts, select Cancel. Expected: the row says "Cancelled. Nothing changed on the machine." with Dismiss;
+   on the machine, `docker ps` shows the containers of the version before, unchanged, and no `docker pull` runs.
+5. Queue an apply and, while it waits in the queue (stop the daemon first, then start it again after the cancel),
+   run `anima containers cancel ID`. Expected: "cancelled; nothing changed", and the machine never gets the item.
+6. Queue an apply of a small image that is on the machine, and run `anima containers cancel ID` when Hosting shows
+   "Starting…" or "Checking health…". Expected: the command fails with "Not cancelled: the new version is already
+   starting.", and the apply ends as usual.
+7. Queue an apply on a machine whose daemon is older than this change. While it pulls, Hosting shows no Cancel, and
+   `anima containers cancel ID` fails with "Not cancelled: the machine runs an Anima too old to cancel an apply it
+   holds." Expected: the apply goes on to its end.
+8. On a machine with this daemon and an older hub, queue an apply. Expected: it ends `done`; its log has no step
+   `start`.
+9. Install a project with an apply before this change, then queue an update. Expected: each network keeps the subnet
+   that it had, the containers of the project are not stopped before the start, and the log of the program has
+   `network=<name> subnet=engine`.
+10. Remove `files/subnets.json` of the project of step 1, then queue an update. Expected: each network keeps its
+    subnet of step 1, the containers of the project are not stopped before the start, the log of the program has no
+    line `subnet=`, and `files/subnets.json` is there again.
+11. On a machine with Tailscale and `--accept-routes`, with a subnet route of `10.231.0.0/24` approved, install a
+    project. Expected: no network of the project has a subnet in `10.231.0.0/24`.
+
 ## HT-505 — The `anima` command shows a device of an older hub (U29, OS5-A7)
 
 Status: Open. Task U29 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) and task OS5-A7 of

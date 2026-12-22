@@ -3,6 +3,7 @@
 mod adopted;
 mod applications;
 mod back;
+mod cancel;
 mod compose_file;
 mod details;
 mod follow;

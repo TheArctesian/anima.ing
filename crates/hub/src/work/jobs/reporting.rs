@@ -176,7 +176,9 @@ async fn save_report(
         lease: Lease {
             until: next.lease_ends_at.unwrap_or(now),
         },
-        stop: next.stop.map(|reason| StopOrder { reason }),
+        stop: application_apply::stop_of(conn, &next)
+            .await?
+            .map(|reason| StopOrder { reason }),
         log_end: Some(next.log_end),
     }))
 }

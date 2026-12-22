@@ -83,6 +83,8 @@ pub struct Installed {
     pub kept: Option<Vec<Pulled>>,
     /// Each image pulled for it and not removed, as `name@sha256:…`.
     pub pulled: Vec<String>,
+    /// The subnet of each of its networks, from `files/subnets.json` (HOST-069).
+    pub subnets: Vec<crate::final_form::subnets::Subnet>,
 }
 
 /// The records of the program: the applications that Anima installed on this machine.

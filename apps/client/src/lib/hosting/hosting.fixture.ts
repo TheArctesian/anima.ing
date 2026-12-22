@@ -1,5 +1,5 @@
 import { SvelteMap } from 'svelte/reactivity';
-import { container, fakeCalls, type FakeCalls } from '$lib/containers/containers.fixture';
+import { APPLY_PROGRESS, container, fakeCalls, type FakeCalls } from '$lib/containers/containers.fixture';
 import type { Container, ContainerStorage, ContainerVolume, ImageUpdate } from '$lib/containers/api';
 import type { HubResult } from '$lib/hub/hub';
 import type { HostingCalls, Machine } from './api';
@@ -48,10 +48,10 @@ const actions = {
 
 const apply: HostingCalls['apply'] = {
   targets: () => Promise.resolve(ok(MACHINES.map(({ id, name }) => ({ id, name })))),
-  queue: (input) => Promise.resolve(ok({ id: 'apply-1', deviceId: input.deviceId, applicationId: 'app-1', state: 'queued', reason: null, health: null })),
-  status: () => Promise.resolve(ok({ id: 'apply-1', deviceId: 'm-pop', applicationId: 'app-1', state: 'done', reason: null, health: 'healthy' })),
+  queue: (input) => Promise.resolve(ok({ id: 'apply-1', deviceId: input.deviceId, applicationId: 'app-1', state: 'queued', reason: null, health: null, ...APPLY_PROGRESS })),
+  status: () => Promise.resolve(ok({ id: 'apply-1', deviceId: 'm-pop', applicationId: 'app-1', state: 'done', reason: null, health: 'healthy', ...APPLY_PROGRESS })),
   repositories: () => Promise.resolve(ok({ choices: [{ id: 'repo-1', fullName: 'acme/tracks' }], next: null })),
-  queueFromRepository: (input) => Promise.resolve(ok({ id: 'apply-2', deviceId: input.deviceId, applicationId: 'app-2', state: 'queued', reason: null, health: null })),
+  queueFromRepository: (input) => Promise.resolve(ok({ id: 'apply-2', deviceId: input.deviceId, applicationId: 'app-2', state: 'queued', reason: null, health: null, ...APPLY_PROGRESS })),
   check: () => Promise.resolve(ok({ syntaxValid: true, problems: [], cut: false })),
   fromRun: () => Promise.resolve(ok({ composeFile: 'services:\n  web:\n    image: example/web:1\n', refusal: null, refusedAt: null, notes: [], notConverted: [] })),
   applies: () => Promise.resolve(ok([])),
