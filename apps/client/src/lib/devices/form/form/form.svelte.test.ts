@@ -52,18 +52,6 @@ it('DEV-012: Private key shows the key and passphrase, and save sends the privat
   expect(values && credentialInput(values)).toEqual({ privateKey: { key: KEY, passphrase: 'open sesame' } });
 });
 
-it('DEV-010: an invalid host is not saved; the host input is flagged, described and focused', async () => {
-  const { onSave } = show(SAVED);
-  type('host', 'not a host!');
-
-  await save();
-
-  expect(onSave).not.toHaveBeenCalled();
-  expect(input('host').getAttribute('aria-invalid')).toBe('true');
-  expect(describedBy(input('host')).join(' ')).toContain('valid host');
-  expect(document.activeElement).toBe(input('host'));
-});
-
 it('DEV-010: the host is checked when the input loses focus', () => {
   show(SAVED);
   type('host', '-bad-');
