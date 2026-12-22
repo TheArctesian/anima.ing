@@ -9,13 +9,20 @@ import { documentNames } from "../operations.ts";
 
 const root = join(import.meta.dir, "..", "..", "..", "..", "..");
 const table = generated as unknown as Record<string, Parameters<typeof print>[0] | undefined>;
-/** The audit log has no screen; `anima audit list` and `anima audit verify` read it. */
-const COMMAND_LINE: Record<string, string | undefined> = { AuditList: "audit.graphql", AuditChain: "verify.graphql" };
+/** What no screen reads whole: the documents of `anima`, by their file under its `src`. */
+const COMMAND_LINE: Record<string, string | undefined> = {
+  AuditList: "events/audit.graphql",
+  AuditChain: "events/verify.graphql",
+  TimelineList: "timeline/list.graphql",
+  SessionList: "sessions/list.graphql",
+  DeliveryList: "notifications/deliveries.graphql",
+  MaintenanceList: "maintenance/list.graphql",
+};
 const documents: Record<string, string> = {};
 for (const name of documentNames()) {
   const file = COMMAND_LINE[name];
   if (file !== undefined) {
-    documents[name] = readFileSync(join(root, "crates", "anima-cli", "src", "events", file), "utf8").trimEnd();
+    documents[name] = readFileSync(join(root, "crates", "anima-cli", "src", file), "utf8").trimEnd();
     continue;
   }
   const node = table[`${name}Document`];

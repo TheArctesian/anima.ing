@@ -8,7 +8,7 @@ export interface Target {
 export interface Operation {
   /** The id of the metric: the document name, or the name and the variant. */
   id: string;
-  screen: "layout" | "devices" | "device-detail" | "hosting" | "logs" | "map" | "audit";
+  screen: "layout" | "devices" | "device-detail" | "hosting" | "logs" | "map" | "audit" | "command-line";
   /** The name of the document in `documents/documents.json` (the name of the client operation). */
   document: string;
   variables(target: Target): Record<string, unknown> | null;
@@ -51,7 +51,15 @@ const LAST_DAY = () => ({ filter: { since: new Date(Date.now() - 86_400_000).toI
 const DISK_FAILURE = () => ({ filter: { text: "disk failure" }, first: 100 });
 const MORE = '"hasNextPage":true';
 /** The cursor of a log is the time of the entry before the page, in microseconds, and its ID. */
-const daysBack = (log: "e1" | "a1", days: number): string => `${log}.${(Date.now() - days * 86_400_000) * 1000}.${"0".repeat(32)}`;
+const daysBack = (log: "e1" | "a1" | "d1", days: number): string => `${log}.${(Date.now() - days * 86_400_000) * 1000}.${"0".repeat(32)}`;
+/** `anima timeline list` with no times asks for the day before now. */
+const span = (days: number) => ({ from: new Date(Date.now() - days * 86_400_000).toISOString(), to: new Date().toISOString() });
+/** The cursor of the session history is the same time as 8 bytes and the ID as 16, in base64url. */
+function sessionsBefore(days: number): string {
+  const bytes = Buffer.alloc(24);
+  bytes.writeBigInt64BE(BigInt(Date.now() - days * 86_400_000) * 1000n);
+  return `s1.${bytes.toString("base64url")}`;
+}
 const BY_NAME = { sort: "NAME", first: 50 };
 /** Variants that run only when `--only` names them; the list above stays the one of the scorecard. */
 export const VARIANTS: Operation[] = [
@@ -72,6 +80,15 @@ export const VARIANTS: Operation[] = [
   { id: "AuditList", screen: "audit", document: "AuditList", variables: () => ({ first: 100 }), holds: MORE },
   { id: "AuditList.deep", screen: "audit", document: "AuditList", variables: () => ({ first: 100, after: daysBack("a1", 300) }), holds: MORE },
   { id: "AuditChain", screen: "audit", document: "AuditChain", variables: NONE, holds: '"intact":true' },
+  { id: "TimelineList", screen: "command-line", document: "TimelineList", variables: () => ({ ...span(1), first: 100 }), holds: MORE },
+  { id: "TimelineList.max", screen: "command-line", document: "TimelineList", variables: () => ({ ...span(1), first: 200 }), holds: MORE },
+  { id: "TimelineList.library", screen: "command-line", document: "TimelineList", variables: () => ({ ...span(88), categories: ["READING", "MEDIA"], first: 100 }), holds: '"source":"library"' },
+  { id: "SessionList", screen: "command-line", document: "SessionList", variables: () => ({ first: 50 }), holds: MORE },
+  { id: "SessionList.deep", screen: "command-line", document: "SessionList", variables: () => ({ first: 50, after: sessionsBefore(300) }), holds: MORE },
+  { id: "DeviceSessions", screen: "device-detail", document: "DeviceSessions", variables: (target) => ({ ...DEVICE_ID(target), first: 50 }), holds: MORE },
+  { id: "DeliveryList", screen: "command-line", document: "DeliveryList", variables: () => ({ first: 50 }), holds: MORE },
+  { id: "DeliveryList.deep", screen: "command-line", document: "DeliveryList", variables: () => ({ first: 50, after: daysBack("d1", 25) }), holds: MORE },
+  { id: "MaintenanceList", screen: "command-line", document: "MaintenanceList", variables: NONE, holds: "Window 200" },
 ];
 /** The operations of a run: the scorecard's, or those that `--only a,b` names (pure). */
 export function chosen(only: string | undefined): Operation[] {

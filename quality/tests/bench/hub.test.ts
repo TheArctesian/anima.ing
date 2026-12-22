@@ -30,7 +30,7 @@ describe("perRequest", () => {
 describe("the frozen documents", () => {
   test("each operation supplies each required variable of its document", () => {
     for (const operation of [...OPERATIONS, ...VARIANTS]) {
-      const required = [...documentOf(operation.document).matchAll(/\$(\w+): [\w[\]]+!(?! =)/g)].map((match) => match[1]);
+      const required = [...documentOf(operation.document).matchAll(/\$(\w+): [\w[\]!]+!(?! =|\])/g)].map((match) => match[1]);
       const given = Object.keys(operation.variables({ deviceId: "d", checkId: "c" }) ?? {});
       expect(given, operation.id).toEqual(expect.arrayContaining(required as string[]));
     }
