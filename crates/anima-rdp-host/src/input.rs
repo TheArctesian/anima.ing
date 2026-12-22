@@ -4,13 +4,24 @@
 )]
 
 use ironrdp_server::{KeyboardEvent, MouseButton, MouseEvent, RdpServerInputHandler};
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, time::Instant};
 
-use super::capture::Desktop;
+use super::{
+    buttons::{BACK, Buttons, Event, FORWARD, LEFT, MIDDLE, RIGHT},
+    capture::Desktop,
+};
 
 unsafe extern "C" {
     fn anima_rdp_key(code: u16, down: bool, flags: u64, unit: u16);
-    fn anima_rdp_pointer(display: u32, x: f64, y: f64, kind: u32, button: u32, flags: u64);
+    fn anima_rdp_pointer(
+        display: u32,
+        x: f64,
+        y: f64,
+        kind: u32,
+        button: u32,
+        flags: u64,
+        clicks: i64,
+    );
     fn anima_rdp_scroll(x: i32, y: i32, flags: u64);
 }
 
@@ -50,10 +61,22 @@ fn key_code(code: u8, extended: bool) -> Option<u16> {
     (found != NONE).then_some(found)
 }
 
+/// The Quartz number of an RDP button. The side buttons X1 and X2 are back and forward.
+fn quartz_button(button: MouseButton) -> Option<u32> {
+    match button {
+        MouseButton::Left => Some(LEFT),
+        MouseButton::Right => Some(RIGHT),
+        MouseButton::Middle => Some(MIDDLE),
+        MouseButton::X1 => Some(BACK),
+        MouseButton::X2 => Some(FORWARD),
+        _ => None,
+    }
+}
+
 pub struct Input {
     desktop: Desktop,
     keys: BTreeSet<u16>,
-    buttons: [bool; 3],
+    buttons: Buttons,
     cursor: (u16, u16),
 }
 
@@ -62,7 +85,7 @@ impl Input {
         Self {
             desktop,
             keys: BTreeSet::new(),
-            buttons: [false; 3],
+            buttons: Buttons::default(),
             cursor: (0, 0),
         }
     }
@@ -89,37 +112,45 @@ impl Input {
         unsafe { anima_rdp_key(code, down, self.flags(), 0) };
     }
 
-    fn pointer(&self, event: u32, button: u32) {
+    /// The cursor as a fraction of the width and the height of the display.
+    fn position(&self) -> (f64, f64) {
         let (x, y) = self.cursor;
         let size = self.desktop.size;
         let fraction = |at: u16, side: u16| f64::from(at.min(side - 1)) / f64::from(side);
+        (fraction(x, size.width), fraction(y, size.height))
+    }
+
+    fn pointer(&self, event: Event) {
+        let (x, y) = self.position();
         // The bridge clamps events to the selected Quartz display.
         unsafe {
             anima_rdp_pointer(
                 self.desktop.id,
-                fraction(x, size.width),
-                fraction(y, size.height),
-                event,
-                button,
+                x,
+                y,
+                event.kind,
+                event.button,
                 self.flags(),
+                event.clicks,
             );
         }
     }
 
-    fn button(&mut self, button: usize, down: bool) {
-        self.buttons[button] = down;
-        let kind = [[2, 1], [4, 3], [26, 25]][button][usize::from(down)];
-        self.pointer(kind, u32::try_from(button).unwrap_or(0));
-    }
-
     fn pressed(&mut self, button: MouseButton, pressed: bool) {
-        let index = match button {
-            MouseButton::Left => 0,
-            MouseButton::Right => 1,
-            MouseButton::Middle => 2,
-            _ => return,
+        let Some(button) = quartz_button(button) else {
+            return;
         };
-        self.button(index, pressed);
+        let event = if pressed {
+            let (x, y) = self.position();
+            let (width, height) = self.desktop.points;
+            self.buttons
+                .press(button, (x * width, y * height), Instant::now())
+        } else {
+            self.buttons.release(button)
+        };
+        if let Some(event) = event {
+            self.pointer(event);
+        }
     }
 
     fn relative(&self, x: i32, y: i32) -> (u16, u16) {
@@ -132,11 +163,7 @@ impl Input {
 
     fn moved(&mut self, x: u16, y: u16) {
         self.cursor = (x, y);
-        if let Some(button) = self.buttons.iter().position(|down| *down) {
-            self.pointer([6, 7, 27][button], u32::try_from(button).unwrap_or(0));
-        } else {
-            self.pointer(5, 0);
-        }
+        self.pointer(self.buttons.moved());
     }
 }
 
@@ -211,10 +238,8 @@ impl Drop for Input {
         while let Some(key) = self.keys.iter().next().copied() {
             self.key(key, false);
         }
-        for index in 0..self.buttons.len() {
-            if self.buttons[index] {
-                self.button(index, false);
-            }
+        for event in self.buttons.release_all() {
+            self.pointer(event);
         }
     }
 }

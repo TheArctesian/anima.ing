@@ -27,21 +27,22 @@ fn h281_the_newest_claim_counts_for_30_seconds_and_a_late_older_one_does_not_rep
     let device = DeviceId::from(on.device);
     let at = Utc::now();
     assert_eq!(claims.fresh(device, at), None);
-    claims.record(device, &on, at);
-    let said_on = Some(Some(Switch::On));
-    assert_eq!(claims.fresh(device, at + TimeDelta::seconds(30)), said_on);
-    assert_eq!(claims.fresh(device, at + TimeDelta::seconds(31)), None);
-    claims.record(
+    let older = claims.pending(
         device,
         &claim("on", Some("off")),
         at - TimeDelta::seconds(1),
     );
+    claims.pending(device, &on, at)();
+    let said_on = Some(Some(Switch::On));
+    assert_eq!(claims.fresh(device, at + TimeDelta::seconds(30)), said_on);
+    assert_eq!(claims.fresh(device, at + TimeDelta::seconds(31)), None);
+    older();
     assert_eq!(
         claims.fresh(device, at),
         said_on,
         "an older claim came late"
     );
-    claims.record(device, &claim("on", None), at + TimeDelta::seconds(2));
+    claims.pending(device, &claim("on", None), at + TimeDelta::seconds(2))();
     assert_eq!(claims.fresh(device, at + TimeDelta::seconds(2)), Some(None));
 }
 
@@ -51,13 +52,29 @@ fn h281_a_claim_with_applications_off_changes_nothing() {
     let widened = claim("off", Some("on"));
     let device = DeviceId::from(widened.device);
     let at = Utc::now();
-    claims.record(device, &widened, at);
+    claims.pending(device, &widened, at)();
     assert_eq!(claims.fresh(device, at), None, "the member on is not read");
-    claims.record(device, &claim("on", Some("on")), at);
-    claims.record(device, &claim("off", None), at + TimeDelta::seconds(10));
+    claims.pending(device, &claim("on", Some("on")), at)();
+    claims.pending(device, &claim("off", None), at + TimeDelta::seconds(10))();
     assert_eq!(
         claims.fresh(device, at + TimeDelta::seconds(10)),
         Some(Some(Switch::On)),
         "a model or runner claim of the same daemon"
     );
+}
+
+#[test]
+fn h307_reverse_publication_with_identical_hub_times_keeps_the_last_locked_claim() {
+    let claims = GraphicsClaims::default();
+    let on = claim("on", Some("on"));
+    let device = DeviceId::from(on.device);
+    let at = Utc::now();
+    let first = claims.pending(device, &on, at);
+    let second = claims
+        .clone()
+        .pending(device, &claim("on", Some("off")), at);
+    assert_eq!(claims.fresh(device, at), None);
+    second();
+    first();
+    assert_eq!(claims.fresh(device, at), Some(Some(Switch::Off)));
 }

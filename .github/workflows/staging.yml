@@ -128,3 +128,17 @@ jobs:
           test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$SOURCE" origin/dev
           git push origin "$SOURCE:refs/heads/staging"
+
+  hosted-nightly:
+    needs: [select, nightly, advance]
+    if: github.ref == 'refs/heads/main' && vars.ANIMA_NIGHTLY_PUBLISH == 'on'
+    name: Nightly hub ${{ needs.select.outputs.source }} ${{ needs.nightly.outputs.hub_digest }}
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Record the qualified hub for the pool
+        env:
+          DIGEST: ${{ needs.nightly.outputs.hub_digest }}
+        run: |
+          [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          echo "The hosted pool checks this digest after staging succeeds." >> "$GITHUB_STEP_SUMMARY"

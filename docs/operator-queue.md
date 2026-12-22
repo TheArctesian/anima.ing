@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (226)
+## 2. Open decisions (225)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -67,6 +67,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-MI4 | Does the application set up the agents by itself at the first sign-in? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-C3 | Level 2, parked: which tolerances does the conformance test use? | Set them from the C4 measurements (RNG-032). | [plans/compute-plan.md](plans/compute-plan.md) |
 | OD-C4 | Level 2, parked: are the block adapters offered to the Shard project first? | Yes: offer them to the Shard project first. Keep them in `blocks/` only if Shard does not accept them. | [plans/compute-plan.md](plans/compute-plan.md) |
+| OD-TRL4 | `SECURITY.md` (TRL-042) tells a reporter to use the private vulnerability reporting of GitHub. It is off for `TheArctesian/anima.ing` (read 2026-12-20), so the… | Open | [plans/connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) |
 | OD-E3 | Later sync only. Aggregator for the US accounts (BofA, Chase, Robinhood, Acorns) | SimpleFIN Bridge. It is for private persons and it is paid, each year. Check each institution on bridge.simplefin.org before payment. HSBC HK and Revolut use st… | [plans/extensions-plan.md](plans/extensions-plan.md) |
 | OD-E8 | Obsidian two-way sync | Read-only in this version (WRT-005). Decide after XP-03. | [plans/extensions-plan.md](plans/extensions-plan.md) |
 | OD-E10 | Later holdings only. Price source for holdings that the source does not price | IBKR, Coinbase and Gemini give their own prices. For MetaMask tokens and the SimpleFIN holdings, select one free price API. | [plans/extensions-plan.md](plans/extensions-plan.md) |
@@ -143,8 +144,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-HOST-121 | Does R-868's disposable approval cover a round driver in the test-support Hub? Today only tests start a threshold round (H188 record, F1 and T6). The status lin… | Open. Recommendation: A. HT-410 checks the H125 screens with the evidence, incident and mute that a disposable Hub decides, and only a round makes that evidence… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-122 | Does the direct default install bind the recipe revision that its H73 plan read (H177 record, F5 and Section 7.3)? Today `installCatalogueEntry(entryId, deviceI… | Open. Recommendation: A. It is optional, so older clients keep working, and the person installs only the recipe that the plan showed. The ports and sockets stay… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-123 | Two questions on the text of Section 7.2 of the H177 record for catalogue-overrides.md (R-856, CON-001). a: do you approve the two built rules of part a as an a… | Open. Recommendation: a A and b b2. Part a writes what the tests of the record prove. b2 compares the file with what the machine checked, and its cause names th… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-124 | Does the catalogue list Ollama, Open WebUI, OpenClaw or Hermes Agent as a plain application that the person runs, outside the features of Anima? R-196 makes Ope… | Open. Recommendation: A, because each overlaps a feature that Anima builds. It blocks no task. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-125 | Is the setting "Graphics processors" (K10 Section 6.4.2, version 0.11) on after the hosting setup of a machine on which the setup finds a graphics processor tha… | Open. Built: B (task H279). Recommendation: A, for an install in one step. It blocks no task. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-126 | How does a recipe give an optional variable that its application refuses when the variable is empty (R-915, HOST-047, task H276)? An optional variable whose lin… | Open. Recommendation: B now, as built in task H276: a local or OpenAI-compatible service, such as Ollama at `/v1`, wants `max_tokens`, and B gives it. The cost… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-OFR4 | DeepInfra's subprocessor page (2024-09-06) names Amazon Web Services and Google Cloud Platform. Does the supplier rule of the business plan cover the subprocess… | Open. Recommendation: A. The page is two years old, and DeepInfra's blog says that it runs its own GPUs. Build nothing that depends on the answer until DeepInfr… | [plans/hosted-offering-plan.md](plans/hosted-offering-plan.md) |
 | OD-MOT-1 | Under reduced motion the opacity fades of 150 to 200 ms (`duration-fast`, `duration-base`) stay; only movement and scale stop. Does "reduce" also make the fades… | Keep the fades: a short fade moves nothing, and it shows that the content changed (MOT-041) | [plans/ui-site-language-plan.md](plans/ui-site-language-plan.md) |
@@ -312,7 +311,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (474)
+## 4. Checks that only the operator can do (484)
 
 | Check | What |
 | --- | --- |
@@ -751,9 +750,19 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-476 | The planned steps in the confirmation, and "Off" holds an automatic rollout (U7, U8) |
 | HT-475 | The way back to a release that holds U30 keeps the database (U30) |
 | HT-478 | A refused page of account discovery names the capacity, not the plan (H218) |
-| HT-479 | A graphics processor in an application from the hub (H279, H281, H282, H284) |
+| HT-479 | A graphics processor in an application from the hub (H279, H281, H282, H284, H285) |
 | HT-480 | A nightly client lists, shows, adds and changes the devices of an older hub (OS5-A7) |
 | HT-505 | The `anima` command shows a device of an older hub (U29, OS5-A7) |
+| HT-510 | Dead keys, mouse buttons and the clipboard of a remote session (TRL-029 to TRL-031, TRL-039) |
+| HT-508 | A sharp VNC picture, the own screen by its LAN address, Tailscale.localized and file names (TRL-027, TRL-032, TRL-033, TRL-041) |
+| HT-511 | The link closes a local connection of a different user, and a failed unit step gives its status (TRL-026, TRL-037) |
+| HT-512 | Wake-on-LAN interfaces and a display that stays awake on Windows (TRL-036, TRL-040) |
+| HT-509 | The loopback port of a link session carries only the user of the hub (TRL-038) |
+| HT-513 | An upload to Windows refuses a name that Windows changes (TRL-028) |
+| HT-506 | The generated value that a person types is shown one time after an install (H288) |
+| HT-507 | The sign-in line of an entry and the first sign-in that it names (H312, H314, H316, H324, H325) |
+| HT-505 | The `anima` command shows a device of an older hub (U29, OS5-A7) |
+| HT-514 | Automatic hosted hub releases (U15-nightly) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

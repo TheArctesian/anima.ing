@@ -200,6 +200,31 @@ async fn hmd_048_a_program_beside_the_hub_reaches_a_port_of_a_computer_through_a
     }
 }
 
+/// A program whose socket is IPv6 reaches the IPv4 port by the mapped address. Linux lists that
+/// socket in its IPv6 table, where the hub finds its user (SF-457).
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn sf_457_a_program_of_the_hub_user_with_an_ipv6_socket_is_carried() {
+    let screen = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let screen_port = screen.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        let (mut stream, _) = screen.accept().await.unwrap();
+        stream.write_all(b"RFB 003.008\n").await.unwrap();
+    });
+    let (_folder, policy) = link(Link::Carries);
+    let port = LinkPort::open(&policy, computer(screen_port))
+        .await
+        .unwrap()
+        .unwrap();
+    let mapped = SocketAddr::new("::ffff:127.0.0.1".parse().unwrap(), port.local().port());
+
+    let mut program = TcpStream::connect(mapped).await.unwrap();
+
+    let mut banner = [0; 12];
+    program.read_exact(&mut banner).await.unwrap();
+    assert_eq!(&banner, b"RFB 003.008\n");
+}
+
 #[tokio::test]
 async fn hmd_049_a_port_that_the_computer_did_not_turn_on_gives_a_closed_connection_and_no_byte() {
     let (_folder, policy) = link(Link::Says("refused"));

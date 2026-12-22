@@ -4,6 +4,8 @@ TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
 Sessions amendment: **accepted**, R-770 (2026-12-08, CON-001), Section 6.5 (the members `session` and `unattended`, the cause `session_unknown`, and the account of the Write tier). The draft text was Section 6.16.1 of [agent-threads.md](../docs/proposals/agent-threads.md) and [agent-sessions.graphql](agent-sessions.graphql); task TH208 moved it here.
 
+Version 0.12 as amended by R-920 (operator, 2026-12-19, CON-001): the setup sets "Graphics processors" on when it finds a graphics processor that a container can use, and says so (OD-HOST-125, task H285), in Section 6.4.2.
+
 Version 0.12: **accepted**, R-916 (operator, 2026-12-19, CON-001), which approves task H281 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md), whose row names this claim member; the text of R-916 names version 0.11 only, and its words "if you need to update the schema, update the schema" cover this addition: the claim member `graphicsProcessors`, in Section 4. A reviewer separate from the writer read this text on 2026-12-19 (the H281 review), and it has the corrections of that read.
 
 Version 0.11: **accepted**, R-916 (operator, 2026-12-19, CON-001): the setting "Graphics processors" at the machine and the keys `gpus`, `devices` and `shm_size` of a service (task H279 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md); `shm_size` as OD-HOST-51 decided, R-803), in Sections 6.4.2 and 6.4.4.
@@ -459,7 +461,7 @@ authority and requires the settings file and pairing record to be absent.
 | Manage applications | Off | The machine takes container work (R-210). With it go: the user of the daemon that is accepted, the socket of the engine, and the paths of the Docker programs |
 | All containers | Off | The types also reach containers that Anima did not install and that are not of an adopted project (R-227) |
 | Open to the network | Off | A file may publish a port on each address of the machine, not only on the machine itself (R-229) |
-| Graphics processors (version 0.11) | Off | A file may give a service the graphics processors of the machine: `gpus` and `devices` of Section 6.4.4. The administrator sets it with `anima-hosting-settings --graphics-processors on` or `off`. A settings file with no member `graphicsProcessors` is read as Off (OD-HOST-125) |
+| Graphics processors (version 0.11) | Off; on when the setup finds a graphics processor that a container can use (an NVIDIA driver with the NVIDIA container toolkit, or `/dev/kfd` of AMD), and it says so (OD-HOST-125, R-920) | A file may give a service the graphics processors of the machine: `gpus` and `devices` of Section 6.4.4. The administrator sets it with `anima-hosting-settings --graphics-processors on` or `off`. A settings file with no member `graphicsProcessors` is read as Off (OD-HOST-125) |
 | The hub may delete volumes | Off | A request of the hub can remove the volumes of an application (R-230) |
 | Adopted projects | None | The Compose projects that Anima did not install and may manage (R-211), each with its recorded paths |
 | Protected | None | Names of containers and of Compose projects that no item can change |

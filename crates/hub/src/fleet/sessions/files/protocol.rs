@@ -111,6 +111,8 @@ pub(super) enum Refusal {
     Denied,
     /// Something is already at the upload's path; the hub never overwrites.
     Exists,
+    /// The device runs Windows, and Windows changes or refuses the upload's name (TRL-028).
+    NameNotAllowed,
 }
 
 impl Refusal {
@@ -121,6 +123,7 @@ impl Refusal {
             Self::NotFound => "NOT_FOUND",
             Self::Denied => "DENIED",
             Self::Exists => "EXISTS",
+            Self::NameNotAllowed => "NAME_NOT_ALLOWED",
         }
     }
 }

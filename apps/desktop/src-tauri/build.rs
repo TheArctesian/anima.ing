@@ -52,6 +52,7 @@ const APP_COMMANDS: &[&str] = &[
     "process_log_folder_open",
     "sharing_settings_open",
     "this_machine_read",
+    "this_machine_addresses",
     "daemon_bundled",
     "daemon_tools",
     "daemon_enrollment",

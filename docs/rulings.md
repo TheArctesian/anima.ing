@@ -10022,6 +10022,49 @@ The items below are the reading of the session that records it. Thus:
    OD-HOST-124 asks whether the catalogue lists any of the four as a plain application.
 4. This ruling approves no order and no spending. It does not change a contract (CON-001).
 
+## R-920 — The setup that finds a graphics processor, the larger entries, and the applications that Anima overlaps
+
+Operator, 2026-12-19 and 2026-12-20, first-hand in a coding session about the catalogue. The session had built tasks
+H279, H280 and H282 to H284, and asked whether to build task H281, recommended (A) for OD-HOST-124 and OD-HOST-125, asked
+the operator to confirm the paid hosting of the LiteLLM entry, and said which larger applications it had left out. The
+operator wrote: "yes build H281 / Build ther rest out i approve get it on dev". On 2026-12-20, when the session reported
+that it had recorded (A) for OD-HOST-124, the operator wrote: "wait we can set all of these up, for people to self
+host", and "I would actualy like that a lot, nvm that we also offer it".
+
+The items below are the reading of the session that records it. Thus:
+
+1. Task H281 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) is approved by R-916; a different
+   session built it, and its build is the one in `dev`.
+2. OD-HOST-124: (B), against the recommendation. Ollama, Open WebUI, OpenClaw and Hermes Agent become entries of the
+   catalogue that a person runs (task H287), each where its project publishes an image and the rules of the catalogue
+   permit it. The features of Anima that overlap them do not change.
+3. OD-HOST-125: (A), as recommended. The Hosting setup sets "Graphics processors" on when it finds a graphics
+   processor that a container can use, and says so (task H285). This ruling permits that change of K10 Section 6.4.2
+   (CON-001).
+4. The paid hosting of the LiteLLM entry is allowed, with its note on the enterprise folder.
+5. "The rest": the larger applications that the session had left out become entries where an image of the upstream
+   project exists and the rules of the catalogue permit it (task H286).
+6. The session merges this work into `dev` when its gates pass. This ruling approves no order and no spending.
+
+## R-921 — A generated value that a person types is shown one time after the install (OD-HOST-127)
+
+Operator, 2026-12-20, first-hand in a coding session about the catalogue. The session had found that nine entries sign
+in with a generated value and six give a generated API key, which only a root shell on the machine reads, and asked:
+"Do you want A, showing the values once after the install, or B, asking for them during the install?" The operator
+wrote: "a".
+
+The items below are the reading of the session that records it. Thus:
+
+1. OD-HOST-127: (A), as recommended. An entry names the generated variables that a person types, and Hosting shows
+   their values one time after the install, to the person with a login who installed it; never to an API key or an
+   MCP tool (task H288 of [hosted-applications-plan.md](plans/hosted-applications-plan.md)).
+2. A value that the entry does not name, such as the password of a database, is never shown (OD-HOST-42 does not
+   change).
+3. This ruling decides the behaviour; a change of a contract that task H288 needs still asks the operator (CON-001).
+4. Later on 2026-12-20 the operator wrote: "H288 is good to go as well do it with a sub agent". This permits the
+   changes of K1 (`contracts/schema.graphql`) that task H288 needs (CON-001): the type `CatalogueShownValue`, the field
+   `CatalogueInstall.shownOnce`, the sentence of `Mutation.installCatalogueEntry` about them, and the line of the head
+   of the file that names this ruling. No other contract changes.
 ## R-918 — The ideas of the review of Runtipi, built as ideas only
 
 Operator, 2026-12-20, first-hand in a coding session about the catalogue. The session had read the store and the
@@ -10078,3 +10121,18 @@ The items below are the reading of the session that records it. Thus:
    reviewer separate from their writer, and the operator rules on each (CON-001). The build of each design starts
    after that ruling.
 
+
+## R-922 — The revision covers all GPU forms of the recipe
+
+The operator asked for GPU installs and said "if you need to update the schema, update the schema".
+For H305 this permits a change to the revision rule in [Catalogue overrides](../contracts/catalogue-overrides.md)
+(K1 and K10, CON-001). The revision binds the name and text of each GPU file that H281 can select.
+This applies both to the hub listing and to the check of an earlier review. With no GPU files, keep
+the existing revision. This changes no permission to apply an override.
+## R-923 — The phone and relay contract for mobile push
+
+Operator, 2026-12-21, OD-M41 of the [mobile plan](plans/mobile-plan.md). The operator chose
+“Publish the contract and ruling to dev” for sealed enrollment, revocation, generic alerts and withdrawals.
+This approves [the shared contract](../contracts/mobile-push.md) under CON-001 for M7-2 and M7-3.
+R-524, R-525 and R-527 continue to apply. Live providers and infrastructure stay off.
+This decision does not authorize a deployment, new privileges or a merge of the application branch.
