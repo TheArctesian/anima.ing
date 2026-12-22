@@ -125,9 +125,7 @@ pub(super) async fn file_at(
                 text,
             })
         }
-        FileRead::Directory | FileRead::Submodule { .. } | FileRead::Symlink { .. } => {
-            Err(Unread::NotFound)
-        }
+        FileRead::Directory | FileRead::Submodule | FileRead::Symlink => Err(Unread::NotFound),
         _ => Err(Unread::NotText),
     }
 }

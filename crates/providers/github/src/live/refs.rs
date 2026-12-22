@@ -58,7 +58,6 @@ pub struct Release {
     pub published_at: Option<DateTime<Utc>>,
     pub author_login: String,
     pub url: String,
-    pub body: String,
 }
 
 #[derive(Deserialize)]
@@ -71,7 +70,6 @@ struct RawRelease {
     published_at: Option<DateTime<Utc>>,
     author: Option<User>,
     html_url: String,
-    body: Option<String>,
 }
 
 /// `GET /repos/{o}/{r}/releases`, 100 to a page; a key with write access also sees drafts.
@@ -97,7 +95,6 @@ pub fn releases_parse(response: &Response<'_>) -> Result<Vec<Release>, Problem> 
             published_at: release.published_at,
             author_login: login(release.author),
             url: release.html_url,
-            body: release.body.unwrap_or_default(),
         })
         .collect())
 }

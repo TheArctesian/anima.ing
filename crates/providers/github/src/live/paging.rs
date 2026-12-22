@@ -2,21 +2,16 @@ pub(super) fn query(page: &str) -> [(&'static str, &str); 2] {
     [("per_page", "100"), ("page", page)]
 }
 
-/// The page number of the `rel="next"` link, or `None` on the last page.
+/// The page number of the link with this `rel`, or `None` when the header has none.
 /// Only the number is taken: the hub never follows a URL from the header.
-#[must_use]
-pub fn next_page(link_header: &str) -> Option<u32> {
-    related_page(link_header, "next")
-}
-
 pub(crate) fn related_page(link_header: &str, relation: &str) -> Option<u32> {
     let expected = format!("rel=\"{relation}\"");
     link_header.split(',').find_map(|link| {
         let (target, parameters) = link.split_once(';')?;
-        let is_next = parameters
+        let is_related = parameters
             .split(';')
             .any(|parameter| parameter.replace(' ', "") == expected);
-        if !is_next {
+        if !is_related {
             return None;
         }
         let url = target.trim().strip_prefix('<')?.strip_suffix('>')?;

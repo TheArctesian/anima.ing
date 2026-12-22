@@ -9,7 +9,7 @@ pub mod commits;
 pub use commits::compare;
 pub mod contents;
 pub mod issues;
-pub mod paging;
+pub(crate) mod paging;
 mod path;
 pub mod pulls;
 pub mod refs;
