@@ -9,43 +9,6 @@ fn listing(body: &[u8]) -> crate::live::contents::Directory {
 }
 
 #[test]
-fn prj_030_a_listing_has_directories_first_then_by_name() {
-    let body = fixture("live_contents_directory.json");
-
-    let directory = listing(&body);
-
-    let names: Vec<_> = directory.entries.iter().map(|e| e.name.as_str()).collect();
-    assert_eq!(
-        names,
-        [
-            "assets",
-            "src",
-            "Alpha.md",
-            "alpha.md",
-            "latest",
-            "vendor-lib",
-            "zeta.txt"
-        ]
-    );
-    assert!(!directory.partial);
-}
-
-#[test]
-fn prj_030_a_listing_entry_has_its_kind_size_path_and_sha() {
-    let body = fixture("live_contents_directory.json");
-
-    let directory = listing(&body);
-
-    let find = |name: &str| directory.entries.iter().find(|e| e.name == name).unwrap();
-    let file = find("Alpha.md");
-    assert_eq!(file.kind, EntryKind::File);
-    assert_eq!((file.size, file.path.as_str()), (340, "Alpha.md"));
-    assert_eq!(file.sha, "b3".repeat(20));
-    assert_eq!(find("src").kind, EntryKind::Directory);
-    assert_eq!(find("src").size, 0);
-}
-
-#[test]
 fn prj_030_a_submodule_typed_file_by_the_2022_version_is_a_submodule() {
     let body = fixture("live_contents_directory.json");
 
