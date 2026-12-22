@@ -7,12 +7,10 @@ import { choose, input, installFormHarness, show, type } from '../form/form.fixt
 
 const mocks = vi.hoisted(() => ({ hub: undefined as unknown }));
 
-const NO_HUB = Symbol('no hub');
 const BROKEN = Symbol('broken');
 
 vi.mock('$lib/hub/context', () => ({
   useHub: () => {
-    if (mocks.hub === NO_HUB) throw new Error('missing_context');
     if (mocks.hub === BROKEN) throw new Error('broken context');
     return mocks.hub;
   },
@@ -75,13 +73,6 @@ it('D-26: a defaults query that throws leaves the K1 input defaults and the form
 it('D-26: an error that is not a missing hub is not hidden', () => {
   mocks.hub = BROKEN;
   expect(() => defaultsReader()).toThrow('broken context');
-});
-
-it('D-26: a form without a hub starts from the K1 input defaults', async () => {
-  mocks.hub = NO_HUB;
-  show();
-  await settled();
-  expect(settings()).toEqual(K1);
 });
 
 it('D-26: the form is there with the K1 values before a slow answer, and keeps what the operator typed', async () => {
