@@ -46,6 +46,17 @@ impl Step {
     }
 }
 
+/// A temporary file with `text` that only this user can read, for a step that installs it as root.
+/// It is removed when the value is dropped, so keep it until the steps end.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(super) fn source_file(text: &str) -> io::Result<tempfile::NamedTempFile> {
+    use io::Write as _;
+    let mut file = tempfile::NamedTempFile::new()?;
+    file.write_all(text.as_bytes())?;
+    file.flush()?;
+    Ok(file)
+}
+
 /// `Ok(false)` is a failure exit.
 ///
 /// # Errors
