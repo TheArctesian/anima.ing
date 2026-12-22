@@ -10088,6 +10088,26 @@ The items below are the reading of the session that records it. Thus:
 6. Nothing merges an update of an image by itself, and an installed application changes only by an update that a
    person starts (HOST-021, ETH-004).
 
+## R-NEW-machinevalues — An update of a catalogue application uses the values that the machine keeps
+
+Operator, 2026-12-20, first-hand in a coding session about the catalogue. The session reported that the address
+update of task H313, as built, kept a sealed copy of the environment file of each application on the hub until its
+removal, although the hub removes each such value when its job ends (migration 0983 of
+[database.md](../contracts/database.md)). It reported that task H317 could not start an update for the same reason,
+and asked OD-HOST-146 of [hosted-applications-plan.md](plans/hosted-applications-plan.md): (A) a work type of K10 that
+applies the recipe with the values that the machine keeps, or (B) the hub keeps a sealed copy. The operator wrote:
+"A, and i accept the deisgn decisions".
+
+The items below are the reading of the session that records it. Thus:
+
+1. OD-HOST-146: (A). Task H333 adds a work type of K10 that applies a catalogue recipe with the values of the
+   environment file that the machine keeps (K10 Section 6.4.5). The hub sends the recipe and the new values of the
+   variables that HOST-063 names, never the other values. No value of the environment file goes back to the hub.
+2. The hub keeps no copy of the environment file of an application after its job ends. The table of task H313 that
+   kept one is not merged; task H313 uses task H333.
+3. The K10 text of task H333 is read by a reviewer separate from its writer before it is accepted, as item 5 of R-918
+   says for K10.
+
 
 ## R-922 — The revision covers all GPU forms of the recipe
 

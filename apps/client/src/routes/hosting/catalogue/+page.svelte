@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import { catalogueApi } from '$lib/catalogue/api';
   import CatalogueView from '$lib/catalogue/CatalogueView.svelte';
   import { CatalogueStore } from '$lib/catalogue/store.svelte';
@@ -25,6 +26,11 @@
     void store.open();
     void machines.load();
     void profiles.load();
+  });
+  // Task H317: `?entry=` opens one entry, as the replacement of a deprecated entry links to it.
+  const wanted = $derived(page.url.searchParams.get('entry'));
+  $effect(() => {
+    if (wanted !== null && store.status === 'ready') store.select(wanted);
   });
 </script>
 

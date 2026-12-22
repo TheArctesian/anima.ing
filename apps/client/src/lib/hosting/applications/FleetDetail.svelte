@@ -6,6 +6,7 @@
   import type { ApplicationRow, PlaceGroup } from '../list';
   import type { HostingStore } from '../store.svelte';
   import ResourceUsage from '../usage/ResourceUsage.svelte';
+  import CatalogueUpdate from '../catalogue-updates/CatalogueUpdate.svelte';
 
   const { row, group, store, routes, inventoryRow, full, drawerOpen }: {
     row: ApplicationRow; group: PlaceGroup; store: HostingStore; routes: RoutesStore; full: boolean; drawerOpen: boolean;
@@ -15,6 +16,7 @@
   const matches = $derived(row.managedApplicationId === null || routes.status !== 'ready' ? [] :
     routes.routes.filter((r) => r.applicationId === row.managedApplicationId && r.deviceId === group.id));
   const pane = $derived(store.pane);
+  const installed = $derived(store.catalogue.of(group.id, row.managedApplicationId));
 </script>
 
 <div class="detail" class:full>
@@ -38,6 +40,13 @@
         <p>{routes.status === 'ready' ? 'No linked route in this inventory.' : 'Route information unavailable.'}</p>
       {/each}
     </section>
+    {#if installed !== null}
+      <section>
+        <h3>Catalogue</h3>
+        <p>{installed.name} {installed.version}, revision {installed.revision}</p>
+        <CatalogueUpdate updates={store.catalogue} machineId={group.id} machineName={group.name} applicationId={row.managedApplicationId} />
+      </section>
+    {/if}
   </div>
   <h3>Runtime</h3>
 

@@ -14624,6 +14624,80 @@ production.
 4. On a Linux arm64 computer with Docker, run `docker pull` with the image of the service `db` of
    `crates/catalogue/entries/dawarich/entry.json`, then with the image of the service `app`. Expected: the first says
    that no manifest matches the platform (its `platforms` is `linux/amd64` only); the second pulls.
+## HT-NEW-skipupdate — Ignore one update, and take that back (H319)
+
+Status: Open. Task H319 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-056; R-658.
+
+What is built: the hub record `containers.update_skips` (K2 1160), `Query.updateSkips`, `Mutation.skipUpdate` and
+`Mutation.unskipUpdate`, the state `SKIPPED` of `containerImageUpdates`, `anima containers skip`, `unskip` and
+`skipped`, the MCP tools `anima_container_update_skip`, `anima_container_update_unskip` and
+`anima_container_update_skips`, and Ignore and Undo beside an update in Hosting. What the gates did not cover: a real
+hub, a real device with Docker, the real public registries, and the screen in a browser. The tests used a test SSH
+server, a local HTTPS server in place of each registry, a scripted hub for the command and the tools, and a fake of
+the hub calls for the client. Use a test device. Nothing in the steps changes the device.
+
+1. Find a container on the device whose tag has a newer image (step 1 of HT-039). Run `anima containers updates
+   <device>`. Expected: "newer image" on its row.
+2. Run `anima containers skip <device> <image>`, with the image as step 1 shows it. Expected: the skipped digest is
+   the `registryDigest` of `anima containers updates <device> --json`. Run `anima containers updates <device>` again.
+   Expected: the row says "skipped". `anima containers skipped <device>` lists the skip, with the image as the hub
+   names it (for example `docker.io/library/nginx:latest`).
+3. In the app, Hosting, press Look for newer images. Expected: the row says "Update ignored" with Undo, and the
+   application is not counted as having a newer image. Press Undo. Expected: "Newer image" with Ignore. Press Ignore.
+   Expected: "Update ignored" again.
+4. Run `anima containers unskip <device> <image>`. Expected: "The update is listed again.", and the updates say "newer
+   image".
+5. In an MCP client with change tools allowed, call `anima_container_update_skip` with the device and the image, then
+   `anima_container_updates`. Expected: `SKIPPED`, and `newer` does not count it; no confirmation was asked.
+   `anima_container_update_unskip` takes it back.
+6. Skip an image of a tag that you own at a registry (for example a test image at ghcr.io), then push a new image to
+   that tag. Run `anima containers updates <device>`. Expected: "newer image" again, and `anima containers skipped
+   <device>` no longer lists the skip.
+7. Read the audit log for the time of the steps. Expected: one entry on the device for each skip and each undo. Read
+   the log of the hub. Expected: no token (LOG-007).
+8. On the device, run `docker image ls` and `docker ps -a`. Expected: no image and no container changed because of
+   the steps.
+
+## HT-NEW-catalogueupdate — A catalogue update: its notes, its diff, Ignore, a deprecated entry and an entry that left (H317, H320)
+
+Status: Open. Tasks H317 and H320 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-065,
+HOST-066, HOST-068, HOST-057; R-918 item 5.
+
+What is built: the hub record `catalogue.installs` (K2 1180), `Query.catalogueApplications`, the refusal
+`DEPRECATED`, `anima catalogue updates` and `anima catalogue diff`, the MCP tools `anima_catalogue_updates` and
+`anima_catalogue_diff`, "Update to" with its dialog in Hosting, and the deprecation line in the Catalogue. Nothing
+starts the update yet (OD-HOST-146). What the gates did not cover: a real hub, a real machine with Docker, and the
+screens in a browser. The tests used a hub with a test database, a scripted hub for the command and the tools, and a
+fake of the hub calls for the client. Use a test hub built from this branch and a test machine.
+
+1. In Hosting, install Dawarich from the Catalogue on the test machine. Run `anima catalogue updates <device>`.
+   Expected: a row for Dawarich, version 1.23.0, state up to date.
+2. Stop the test hub. In `crates/catalogue/entries/dawarich/entry.json`, under `anima`, set `"revision": 2` and add
+   `"version_notes": [{"version": "1.23.0", "note": "The time zone is CET by default."}]`. In
+   `environment.example` of the same folder, change `TIME_ZONE=UTC` to `TIME_ZONE=CET`. Build and start the test hub.
+   Run `anima catalogue updates <device>`. Expected: the state says update, and the offered version is 1.23.0 with
+   revision 2.
+3. Run `anima catalogue diff <device> dawarich`. Expected: the note of 1.23.0, then a diff of `environment.example`
+   with `-TIME_ZONE=UTC` and `+TIME_ZONE=CET`, and no change of `compose.yaml`. No line holds a value of the
+   environment file of the machine.
+4. In the app, Hosting, look at the row of Dawarich. Expected: "Update to 1.23.0 (revision 2)". Press it. Expected: a
+   dialog with the note, the diff with the removed line in red and the added line in green, and "Anima does not start
+   this update yet." Press Ignore. Expected: the dialog closes, and the row says "1.23.0 ignored" with Undo. Press
+   Undo. Expected: "Update to 1.23.0 (revision 2)" again. Open the pane of Dawarich. Expected: a section Catalogue with
+   the same control.
+5. In an MCP client, call `anima_catalogue_updates` with the device, then `anima_catalogue_diff` with the device and
+   `dawarich`. Expected: the same state, note and diff; the diff keeps its line breaks. No confirmation was asked.
+6. Stop the test hub. In `entry.json` of Dawarich, under `anima`, add `"deprecated": {"note": "A test of a
+   deprecation.", "replacement": "owntracks-recorder"}`. Build and start the test hub. In the Catalogue, open
+   Dawarich. Expected: "Deprecated: A test of a deprecation." and the link "Use OwnTracks Recorder"; Install is off
+   with "This entry is deprecated. Anima no longer installs it." Press the link. Expected: OwnTracks Recorder is open.
+   In Hosting, the row of Dawarich says the same note, with the same link.
+7. Stop the test hub. Move the folder `crates/catalogue/entries/dawarich` out of the repository. Build and start the
+   test hub. Expected: in Hosting, the row of Dawarich says "No longer in the catalogue. It keeps running, with no
+   updates.", with no Update to; `anima catalogue updates <device>` says the same. On the machine, run `docker ps`.
+   Expected: the containers of Dawarich still run.
+8. Put the folder back and run `git checkout crates/catalogue/entries/dawarich`. Read the log of the hub for the time
+   of the steps. Expected: no token and no value of an environment file (LOG-007).
 ## HT-505 — The `anima` command shows a device of an older hub (U29, OS5-A7)
 
 Status: Open. Task U29 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) and task OS5-A7 of

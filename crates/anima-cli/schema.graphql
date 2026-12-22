@@ -28,6 +28,10 @@
 # CatalogueInstall.shownOnce, and the sentence of installCatalogueEntry about them.
 # R-918 (operator, 2026-12-20; item 5; CON-001; task H324) adds CatalogueSignIn, CatalogueSignInKind and
 # CatalogueEntry.signIn (HOST-072).
+# R-918 (operator, 2026-12-20; item 5; CON-001; tasks H317 and H320) adds catalogueApplications,
+# CatalogueApplication, CatalogueApplicationState, CatalogueUpdate, CatalogueRecipeChange, CatalogueVersionNote,
+# CatalogueDeprecation, CatalogueEntry.revision, CatalogueEntry.deprecated, CatalogueEntry.versionNotes and the
+# refusal DEPRECATED (HOST-065, HOST-066, HOST-068, HOST-057).
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -2378,10 +2382,11 @@ type ContainerNetwork {
   containers: [String!]!
 }
 
-"Whether a newer image exists for a container (HOST-021; R-150). UP_TO_DATE: the registry gives the digest that the device has for the tag. NEWER_IMAGE: it gives a different digest, so a pull would get a newer image. NOT_KNOWN: the hub cannot say; reason says why."
+"Whether a newer image exists for a container (HOST-021; R-150). UP_TO_DATE: the registry gives the digest that the device has for the tag. NEWER_IMAGE: it gives a different digest, so a pull would get a newer image. SKIPPED: it gives a newer digest that the operator skipped for the tag on this device (HOST-056, task H319); no list of updates holds it, and a different digest at the registry ends the skip. NOT_KNOWN: the hub cannot say; reason says why."
 enum ContainerImageUpdateState {
   UP_TO_DATE
   NEWER_IMAGE
+  SKIPPED
   NOT_KNOWN
 }
 
@@ -2417,6 +2422,40 @@ type ContainerImageUpdate {
   localDigest: String
   "The digest that the registry gives for the tag now."
   registryDigest: String
+}
+
+"What a skipped update names (HOST-056). IMAGE_DIGEST: the newer digest that the registry gives for the tag of an image (HOST-021). ENTRY_VERSION: the newer pinned version of a catalogue entry."
+enum UpdateSkipKind {
+  IMAGE_DIGEST
+  ENTRY_VERSION
+}
+
+"""
+One update that the operator skipped on a device (HOST-056, task H319). It is a record of the hub: nothing changes on the
+device. A skip of IMAGE_DIGEST holds while the registry gives the skipped digest for the tag; when containerImageUpdates
+reads a different digest, the skip ends, the hub removes it, and the update is listed again. A skip of ENTRY_VERSION holds
+while the catalogue pins the same version and recipe of the entry; a different one, or an entry that left the catalogue,
+ends it.
+"""
+type UpdateSkip {
+  deviceId: ID!
+  kind: UpdateSkipKind!
+  "For IMAGE_DIGEST, the image as the hub names it at its registry, for example docker.io/library/nginx:latest. For ENTRY_VERSION, the identifier of the catalogue entry."
+  subject: String!
+  "For IMAGE_DIGEST, the skipped digest (sha256: and 64 hexadecimal digits). For ENTRY_VERSION, the skipped version."
+  skipped: String!
+  skippedAt: DateTime!
+}
+
+"""
+The subject of one skip (HOST-056). For IMAGE_DIGEST, subject is an image as a container names it, of a registry that
+the hub reads (HOST-021); the hub keeps it in its own form, so that nginx and docker.io/library/nginx:latest are one
+subject. For ENTRY_VERSION, subject is the identifier of a catalogue entry.
+"""
+input UpdateSkipTarget {
+  deviceId: ID!
+  kind: UpdateSkipKind!
+  subject: String!
 }
 
 """
@@ -2562,9 +2601,10 @@ enum CatalogueMarkKind {
   DEVICE
 }
 
-"Why the hub does not install an entry of the catalogue (task H38). NOT_LISTED: the catalogue lists no entry with this identifier. ENGINE_SOCKET: the entry needs the socket of the container engine (R-247). SHELL_NEEDS_PERSON: the entry is a shell, which only a person signed in to the Anima app in a web browser installs (a browser token), never the anima command, the desktop app or another login token, an API key or an agent (OD-HOST-54, SF-252). GENERATED_NEEDS_DIGEST: the entry is generated from the data of a publisher, and the request does not name the digest of its image (OD-HOST-50). GENERATED_NOT_TESTED: the entry is generated, the request is not from the Anima app in a web browser, and no test on a machine passed with the image of the entry (SF-252). INSTALL_NOT_BUILT: the entry is a database server or needs a database on the machine, which task H6 of the hosted applications plan adds and which is not built."
+"Why the hub does not install an entry of the catalogue (task H38). NOT_LISTED: the catalogue lists no entry with this identifier. ENGINE_SOCKET: the entry needs the socket of the container engine (R-247). SHELL_NEEDS_PERSON: the entry is a shell, which only a person signed in to the Anima app in a web browser installs (a browser token), never the anima command, the desktop app or another login token, an API key or an agent (OD-HOST-54, SF-252). GENERATED_NEEDS_DIGEST: the entry is generated from the data of a publisher, and the request does not name the digest of its image (OD-HOST-50). GENERATED_NOT_TESTED: the entry is generated, the request is not from the Anima app in a web browser, and no test on a machine passed with the image of the entry (SF-252). INSTALL_NOT_BUILT: the entry is a database server or needs a database on the machine, which task H6 of the hosted applications plan adds and which is not built. DEPRECATED: the entry is deprecated, and the hub does not install it again (HOST-065, task H317); CatalogueEntry.deprecated names its replacement."
 enum CatalogueInstallRefusal {
   NOT_LISTED
+  DEPRECATED
   ENGINE_SOCKET
   SHELL_NEEDS_PERSON
   GENERATED_NEEDS_DIGEST
@@ -2700,6 +2740,76 @@ type CatalogueShownValue {
   label: String!
   "The value as the install made it."
   value: String!
+}
+
+"Why an entry is not installed again (HOST-065, task H317). An installed copy keeps running and gets no update from it."
+type CatalogueDeprecation {
+  "Why, in the plain text of the entry (1 to 120 characters)."
+  note: String!
+  "The listed entry that replaces it; null when none does."
+  replacement: CatalogueEntry
+}
+
+"The notes of one pinned version of an entry, in plain text (HOST-057, task H320)."
+type CatalogueVersionNote {
+  version: String!
+  "The note of the person who pinned the version (1 to 300 characters)."
+  note: String!
+}
+
+"""
+An installed application against the catalogue now (HOST-065, HOST-066, task H317). UP_TO_DATE: the catalogue pins the
+installed version, at the installed revision or a lower one. UPDATE: it pins another version or a higher revision.
+SKIPPED: as UPDATE, while a skip of ENTRY_VERSION holds for that version and recipe (HOST-056, task H319). LEFT_CATALOGUE:
+the catalogue no longer lists the entry; the application keeps running, gets no update, and the hub removes and stops
+nothing.
+"""
+enum CatalogueApplicationState {
+  UP_TO_DATE
+  UPDATE
+  SKIPPED
+  LEFT_CATALOGUE
+}
+
+"""
+One managed application that the hub installed on a device from the catalogue (tasks H317 and H320). The hub records the
+entry, its version, its revision and its recipe files at the install; the record ends with the removal of the application.
+It holds no value of the environment file.
+"""
+type CatalogueApplication {
+  applicationId: ID!
+  deviceId: ID!
+  entryId: String!
+  "The name of the entry at the install."
+  name: String!
+  "The version of the entry at the install."
+  version: String!
+  "The revision of the entry at the install."
+  revision: Int!
+  installedAt: DateTime!
+  state: CatalogueApplicationState!
+  "The deprecation of the entry now; null when it is not deprecated or left the catalogue."
+  deprecated: CatalogueDeprecation
+  "The update that the catalogue offers, for UPDATE and SKIPPED; null otherwise. Nothing changes the application until a person starts the update (HOST-021, ETH-004)."
+  update: CatalogueUpdate
+}
+
+"The version of an entry that the catalogue pins now, against an installed application (HOST-065, HOST-068, task H320)."
+type CatalogueUpdate {
+  version: String!
+  revision: Int!
+  "The notes of each version that the update crosses, newest first: after the installed version, up to the offered one (HOST-057). Empty when none was written."
+  notes: [CatalogueVersionNote!]!
+  "Each recipe file that the update changes: the Compose file of the install form and environment.example (HOST-068). Never the environment file of the machine, and never a value of it."
+  changes: [CatalogueRecipeChange!]!
+}
+
+"The change of one recipe file (HOST-068, task H320)."
+type CatalogueRecipeChange {
+  "compose.yaml, compose.cuda.yaml, compose.rocm.yaml or environment.example, as the catalogue names it now."
+  file: String!
+  "The unified diff of the installed file (installed/<file>) against the offered one (offered/<file>), with three lines of context."
+  diff: String!
 }
 
 "Which Compose file of an entry an install on one device takes, and why (task H281, R-916)."
@@ -2977,6 +3087,12 @@ type CatalogueEntry {
   version: String!
   "The revision of the shipped recipe accepted by Hosting handoff."
   hostingRevision: String!
+  "The revision of the entry, from 1: it grows with each change of the recipe of the same version (HOST-065, task H317)."
+  revision: Int!
+  "Set when the entry is not installed again (HOST-065); null otherwise. The catalogue still lists it."
+  deprecated: CatalogueDeprecation
+  "The notes of each pinned version, newest first (HOST-057, task H320). Empty when none was written."
+  versionNotes: [CatalogueVersionNote!]!
   author: String!
   tags: [String!]!
   kind: CatalogueEntryKind!
@@ -7076,6 +7192,8 @@ type Query {
   containerNetworks(deviceId: ID!): [ContainerNetwork!]!
   "Whether a newer image exists for each container of a device (HOST-021): the hub compares the digest that the device has for the tag of the image with the digest that the public registry of the image gives now. The hub sends no credential to a registry and reads no private image. It updates nothing (ETH-004). A registry that is not read is no error: the container has the state NOT_KNOWN. The read can take up to 40 seconds. Each read asks the registries again: the hub keeps no answer. The errors of containers apply. Open to a read key."
   containerImageUpdates(deviceId: ID!): [ContainerImageUpdate!]!
+  "The updates that the operator skipped on a device (HOST-056, task H319), by kind and subject. The read removes each skip of ENTRY_VERSION that ended; a skip of IMAGE_DIGEST ends at the read of containerImageUpdates. NOT_FOUND for an unknown device. Open to a read key."
+  updateSkips(deviceId: ID!): [UpdateSkip!]!
   "The check of the syntax of a Compose file before an install (HOST-022): is the text YAML, and does it have the form of a Compose file. It is a check of the syntax only: it does not say that a machine accepts the file. The hub reaches no device, runs nothing and keeps nothing; it writes the text to no log, no event and no error (LOG-007), and a problem holds no text of the file. A text of more than 256 KiB has the one problem TOO_LARGE. Complexity 100: one request holds at most four. Open to a read key."
   composeFileCheck(file: String!): ComposeFileCheck!
   "The Compose file of one `docker run` command (HOST-022). The hub reads the words of the command with its own reader: it expands nothing, runs nothing, reaches no device and keeps nothing; it writes the command to no log, no event and no error (LOG-007). A command that the reader cannot read has a refusal, not an error. An option with no key in a Compose file is in notConverted. Complexity 100: one request holds at most four. Open to a read key."
@@ -7090,6 +7208,8 @@ type Query {
   catalogueEntries: [CatalogueEntry!]!
   "The listed entry with this identifier; null when none is listed. Open to a read key."
   catalogueEntry(id: String!): CatalogueEntry
+  "Each managed application that the hub installed on the device from the catalogue, with its state against the catalogue now, the notes and the change of the recipe of an offered update (HOST-065, HOST-066, HOST-068, HOST-057; tasks H317 and H320). A read of records of the hub: it reaches no machine and changes nothing. NOT_FOUND for an unknown device. Open to a read key."
+  catalogueApplications(deviceId: ID!): [CatalogueApplication!]!
   "Plan an exact reviewed Catalogue override without requesting machine work."
   catalogueOverridePlan(input: CatalogueOverrideProposalInput!): CatalogueOverridePlan!
   "Read the precise Catalogue override prepared by this credential."
@@ -7503,6 +7623,10 @@ type Mutation {
   setProjectBuildPin(project: ID!, device: ID): ProjectBuildPlacement!
   "Queue a start, stop or restart by full Docker ID on one named device."
   queueContainerAction(input: ContainerActionInput!): ContainerActionRequest!
+  "Skip one update on a device (HOST-056, task H319): skipped is the newer digest that containerImageUpdates gave as registryDigest (IMAGE_DIGEST), or the version that the catalogue pins now (ENTRY_VERSION). It replaces an earlier skip of the same target. It changes only a record of the hub, so its tier is none (UI-033), and it writes an audit entry. VALIDATION for a subject or a value that is not one, an image of a registry that the hub does not read, or a version that the catalogue does not pin now; NOT_FOUND for an unknown device. A write credential."
+  skipUpdate(target: UpdateSkipTarget!, skipped: String!): UpdateSkip!
+  "Remove the skip of one update (HOST-056, task H319), so that the update is listed again. True when a skip was removed, false when there was none. Tier none (UI-033); an audit entry when it removes one. A write credential."
+  unskipUpdate(target: UpdateSkipTarget!): Boolean!
   "Queue operator-authored Compose and optional environment inputs. Login or browser token only (K10 Section 6.4.12)."
   queueApplicationApply(input: ApplicationApplyInput!): ApplicationApplyRequest!
   "Read the Compose file at one commit of a project repository and queue it as a managed apply; a branch is read as the commit at its head. Login or browser token only (D-23, R-100; task H23)."

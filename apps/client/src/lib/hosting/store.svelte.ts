@@ -2,7 +2,8 @@ import { SvelteMap } from 'svelte/reactivity';
 import type { AdoptedAttempt } from './adopted/attempt.svelte';
 import type { AndroidInventory } from './remote/inventory.svelte';
 import type { ContainerActionCalls } from '$lib/containers/action/api';
-import type { ContainerCalls } from '$lib/containers/api';
+import type { ContainerCalls, ImageUpdate } from '$lib/containers/api';
+import type { UpdateMark } from '$lib/containers/rows';
 import { ContainersStore } from '$lib/containers/store.svelte';
 import type { HostingCalls, Machine } from './api';
 import { ended, type ApplyStatus } from './compose/api';
@@ -10,6 +11,8 @@ import { matchesApply } from './compose/deployment/receipt';
 import type { Install } from './installs/installs';
 import { APPLICATION_SORTS, type Place, type Show, type View } from './list';
 import { refusalCode } from './readiness/observations';
+import { CatalogueUpdates } from './catalogue-updates/updates.svelte';
+import { ignored, restored } from './skips/skips';
 import { KeptSort } from './toolbar/sort.svelte';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -55,7 +58,12 @@ export class HostingStore {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- the timers of the installs are not shown, so they need no reactivity
   readonly #followers = new Map<string, ReturnType<typeof setTimeout>>();
 
-  constructor(private readonly calls: HostingCalls, readonly android?: AndroidInventory) {}
+  /** Tasks H317 and H320: what the catalogue offers each application installed from it, read when the containers answer. */
+  readonly catalogue: CatalogueUpdates;
+
+  constructor(private readonly calls: HostingCalls, readonly android?: AndroidInventory) {
+    this.catalogue = new CatalogueUpdates(calls.catalogueUpdates);
+  }
 
   get actions(): ContainerActionCalls {
     return this.calls.actions;
@@ -202,6 +210,35 @@ export class HostingStore {
     this.updatesStatus = failed === undefined ? 'ready' : 'failed';
   }
 
+  /** HOST-056: whether the hub of this client takes the skip of an update. */
+  get canIgnore(): boolean {
+    return this.calls.skips !== undefined;
+  }
+
+  /** HOST-056: ignore one newer image until the registry gives another; the problem, or '' when the hub took it. */
+  async ignoreUpdate(machineId: string, mark: UpdateMark): Promise<string> {
+    const digest = mark.digest;
+    if (this.calls.skips === undefined || digest === null) return '';
+    const result = await this.calls.skips.skip(machineId, mark.image, digest);
+    if (!result.ok) return result.error.message;
+    this.#answers(machineId, (updates) => ignored(updates, mark.image, digest));
+    return '';
+  }
+
+  /** HOST-056: list the ignored newer image again. */
+  async restoreUpdate(machineId: string, mark: UpdateMark): Promise<string> {
+    if (this.calls.skips === undefined) return '';
+    const result = await this.calls.skips.unskip(machineId, mark.image);
+    if (!result.ok) return result.error.message;
+    this.#answers(machineId, (updates) => restored(updates, mark.image));
+    return '';
+  }
+
+  #answers(id: string, change: (updates: readonly ImageUpdate[]) => readonly ImageUpdate[]): void {
+    const place = this.places.find((candidate) => candidate.id === id);
+    if (place !== undefined) this.#change(id, { updates: change(place.updates) });
+  }
+
   async toggleUsage(readInventory: () => Promise<void>): Promise<void> {
     if (this.usageVisible) {
       this.usageVisible = false;
@@ -243,7 +280,7 @@ export class HostingStore {
     this.#change(id, result.ok ? { status: 'ready', containers: result.value, problem: '', olderHub: false } : {
       status: 'failed', problem: result.error.message, problemCode: refusalCode(result.error), olderHub: result.error.code === 'unserved',
     });
-    if (result.ok) await this.#readInstalls(id, generation);
+    if (result.ok) await Promise.all([this.#readInstalls(id, generation), this.catalogue.read(id)]);
     if (generation !== this.#generation) return null;
     const pane = this.pane;
     if (pane !== null && pane.machineId === id && (!result.ok || !result.value.some((container) => container.id === pane.containerId))) {

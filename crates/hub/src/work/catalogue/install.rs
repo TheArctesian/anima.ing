@@ -1,8 +1,8 @@
 //! Whether the hub installs a catalogue entry (R-299, task H60). A shell entry needs a person
 //! signed in to the Anima app in a browser (OD-HOST-54), a generated entry needs its image digest
 //! and, from anything but that app, a passed test on a machine with that image (OD-HOST-50,
-//! SF-252), and an entry that needs a database of the machine waits for task H6. Pure: the
-//! caller queues the install.
+//! SF-252), an entry that needs a database of the machine waits for task H6, and a deprecated
+//! entry is not installed again (HOST-065, task H317). Pure: the caller queues the install.
 #![expect(
     clippy::unused_async_trait_impl,
     reason = "the async-graphql Enum derive generates async trait impls"
@@ -19,6 +19,9 @@ use super::model::Listed;
 pub enum Refusal {
     /// The catalogue lists no entry with this identifier.
     NotListed,
+    /// The entry is deprecated: it is not installed again (HOST-065). Its replacement, if any,
+    /// is in `CatalogueEntry.deprecated`.
+    Deprecated,
     /// The entry needs the socket of the engine; no such entry is installed (R-247).
     EngineSocket,
     /// The entry is a shell: only a person signed in to the Anima app in a browser installs it,
@@ -41,6 +44,7 @@ impl Refusal {
     pub const fn reason(self) -> &'static str {
         match self {
             Self::NotListed => "The catalogue lists no entry with this identifier.",
+            Self::Deprecated => "This entry is deprecated. Anima no longer installs it.",
             Self::EngineSocket => {
                 "This entry needs the socket of the container engine. Anima installs no \
                  such entry (R-247)."
@@ -96,7 +100,9 @@ fn digest_named(listed: &Listed, digest: Option<&str>) -> bool {
 /// The first refusal that applies to the install of `listed` by `ask`; `None` when none does.
 fn refusal(listed: &Listed, ask: Ask<'_>) -> Option<Refusal> {
     let anima = &listed.entry.anima;
-    if anima.marks.contains(&Mark::EngineSocket) {
+    if anima.deprecated.is_some() {
+        Some(Refusal::Deprecated)
+    } else if anima.marks.contains(&Mark::EngineSocket) {
         Some(Refusal::EngineSocket)
     } else if anima.class == Class::Shell && !ask.in_browser {
         Some(Refusal::ShellNeedsPerson)

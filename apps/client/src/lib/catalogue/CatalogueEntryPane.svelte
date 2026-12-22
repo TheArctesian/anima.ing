@@ -15,6 +15,7 @@
   import { TIER_LABELS, UNREVIEWED_NOTE, entryMark, signInLine, unreviewed } from './entry';
   import type { Installs } from './install/installs.svelte';
   import ShownOnce from './install/ShownOnce.svelte';
+  import Deprecation from './details/Deprecation.svelte';
 
   /**
    * Tasks H38, H39 and H60: the description of one entry. Install queues the entry on the machine that the picker chose,
@@ -23,7 +24,8 @@
    * entry needs beyond an application that Anima tested. Task H56 (HSE-023): one row for each machine says whether the
    * entry can run there and why not. Task H196 (HOST-061): in the desktop app, an entry that no machine can run shows its
    * cloud places. Task H288: the values that the hub shows one time after the install, beside the address of the application.
-   * Task H324 (HOST-072): one line says how a person first signs in.
+   * Task H324 (HOST-072): one line says how a person first signs in. Task H317 (HOST-065): a deprecated entry says why
+   * and names its replacement, and Install is off.
    */
   const { entry, workspace = false, full = false, review, machineFits = [], machines = [], fixedPlanTarget = null, loadPlan, loadOverrides, installOn = null, installs = null, onclose }: {
     entry: CatalogueEntry;
@@ -83,6 +85,7 @@
     {#if !workspace}<FormButton size="sm" tone="ghost" icon="carbon:close" label="Close the description" onclick={onclose} />{/if}
   </header>
   <p class="description">{entry.description}</p>
+  {#if entry.deprecated !== null}<Deprecation deprecated={entry.deprecated} />{/if}
   {#if signIn !== null}<p class="reason"><Icon name="carbon:password" size="sm" />{signIn}</p>{/if}
   {#if unreviewed(entry)}
     <p class="reason" role="note"><Icon name="carbon:warning-alt" size="sm" />{UNREVIEWED_NOTE}</p>

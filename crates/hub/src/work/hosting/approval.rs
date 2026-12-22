@@ -140,7 +140,7 @@ async fn queue(
     request: Request,
 ) -> Result<Request> {
     let intent = &request.intent;
-    let files = reviewed_files(conn, intent).await?;
+    let (entry, files) = reviewed_files(conn, intent).await?;
     let vault = schema_dependency::<Vault>(ctx)?;
     let operator = reviewer.operator().ok_or_else(unavailable)?.clone();
     let client = *schema_dependency::<ClientAddr>(ctx)?;
@@ -157,6 +157,10 @@ async fn queue(
         .enqueue_in(conn, (operator.clone(), client), now)
         .await
         .map_err(queue_error)?;
+    let installed = catalogue::Installed::of(entry, None, (application, intent.device_id), now);
+    catalogue::record_install(conn, &installed)
+        .await
+        .map_err(internal)?;
     let receipt = store::queued(
         conn,
         request.id,
@@ -181,10 +185,11 @@ async fn queue(
     Ok(receipt)
 }
 
+/// The entry of the request and the files of its install.
 async fn reviewed_files(
     conn: &mut PgConnection,
     intent: &CatalogueIntent,
-) -> Result<jobs::ApplicationFiles> {
+) -> Result<(&'static catalogue::Listed, jobs::ApplicationFiles)> {
     let device_revision = devices::lock_hosting_revision(conn, intent.device_id)
         .await
         .map_err(|error| match error {
@@ -210,10 +215,11 @@ async fn reviewed_files(
     // The person reviewed this request with `compose.yaml`; the GPU form of task H281 is for
     // `installCatalogueEntry` only.
     let (compose, environment) = catalogue::files_of(entry, None).map_err(internal)?;
-    Ok(jobs::ApplicationFiles {
+    let files = jobs::ApplicationFiles {
         compose: Secret::from(compose),
         environment: Some(Secret::from(environment)),
-    })
+    };
+    Ok((entry, files))
 }
 
 fn unavailable() -> async_graphql::Error {

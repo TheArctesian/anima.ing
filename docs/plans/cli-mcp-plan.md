@@ -557,7 +557,7 @@ Every tool is `allow` by default (MCP-002, MCP-024, R-120). The switch of MCP-02
 
 | Set | Read | Change |
 | --- | --- | --- |
-| `devices` | `anima_fleet_overview`, `anima_devices_search`, `anima_device_get`, `anima_device_metrics`, `anima_device_os_update_list` and `anima_device_os_update_history` (R-905, OS5-A7: the reports and the update history of the Anima OS devices; the automatic switch has no tool, because it is the choice of the owner for the restarts of a device), `anima_capability_list`, `anima_compute_policy_list`, `anima_agents_usage`, `anima_agents_sessions`, `anima_container_list`, `anima_container_inspect` (H79 ordinary inventory summary), `anima_container_storage`, `anima_container_prune_plan` (H106 cleanup preview), `anima_container_volume`, `anima_container_networks`, `anima_container_updates`, `anima_compose_check`, `anima_compose_from_run`, `anima_catalogue_list`, `anima_catalogue_show`, `anima_catalogue_profiles`, `anima_catalogue_plan` | `anima_catalogue_install`, `anima_device_create`, `anima_site_create`, `anima_device_wake`, `anima_device_update` L, `anima_device_delete` L, `anima_compute_policy_set` L (R-335, task L1-5b of the compute plan: an API key sees it only when the key holds the permission `DEVICE_POLICY`; it sets no switch, so MCP-005 does not stop it), `anima_daemon_set_need` L (R-364; it takes no secret and makes no trust decision: it changes only what the device page says), `anima_screen_sharing_set_up` L (LVS-010; the daemon makes the VNC password and sends it to the hub, so the tool takes and returns no secret, MCP-004), and the read tool `anima_screen_sharing_get` (the setup and the VNC settings, never the password) |
+| `devices` | `anima_fleet_overview`, `anima_devices_search`, `anima_device_get`, `anima_device_metrics`, `anima_device_os_update_list` and `anima_device_os_update_history` (R-905, OS5-A7: the reports and the update history of the Anima OS devices; the automatic switch has no tool, because it is the choice of the owner for the restarts of a device), `anima_capability_list`, `anima_compute_policy_list`, `anima_agents_usage`, `anima_agents_sessions`, `anima_container_list`, `anima_container_inspect` (H79 ordinary inventory summary), `anima_container_storage`, `anima_container_prune_plan` (H106 cleanup preview), `anima_container_volume`, `anima_container_networks`, `anima_container_updates`, `anima_container_update_skips` (HOST-056, task H319), `anima_compose_check`, `anima_compose_from_run`, `anima_catalogue_list`, `anima_catalogue_show`, `anima_catalogue_updates` and `anima_catalogue_diff` (HOST-065, HOST-068, tasks H317 and H320), `anima_catalogue_profiles`, `anima_catalogue_plan` | `anima_catalogue_install`, `anima_container_update_skip` and `anima_container_update_unskip` (HOST-056, task H319: they change only a record of the hub, so MCP-006 does not apply and the tier is none, UI-033), `anima_device_create`, `anima_site_create`, `anima_device_wake`, `anima_device_update` L, `anima_device_delete` L, `anima_compute_policy_set` L (R-335, task L1-5b of the compute plan: an API key sees it only when the key holds the permission `DEVICE_POLICY`; it sets no switch, so MCP-005 does not stop it), `anima_daemon_set_need` L (R-364; it takes no secret and makes no trust decision: it changes only what the device page says), `anima_screen_sharing_set_up` L (LVS-010; the daemon makes the VNC password and sends it to the hub, so the tool takes and returns no secret, MCP-004), and the read tool `anima_screen_sharing_get` (the setup and the VNC settings, never the password) |
 | `checks` | `anima_check_get` (with heartbeats and uptime) | `anima_check_create`, `anima_check_update`, `anima_check_set_paused`, `anima_check_delete` |
 | `maintenance` | `anima_maintenance_list` | `anima_maintenance_create`, `anima_maintenance_update`, `anima_maintenance_delete`, `anima_maintenance_set_active` |
 | `events` | `anima_events_search`, `anima_audit_list`, `anima_audit_verify` (R-138), `anima_settings_history` (SET-007, R-647; not built) | |
@@ -620,7 +620,10 @@ not report. Reported amounts keep Docker's rounded units and percentages.
 one state of each Compose project (HOST-019) and where Compose found the project (R-211, task H15;
 `anima containers projects` lists the projects). `anima_container_updates` (read, tool set `devices`)
 says for each container whether its public registry has a newer image (HOST-021); it pulls and
-updates nothing. `anima_compose_check` and `anima_compose_from_run` (read, tool set `devices`; HOST-022, task
+updates nothing. A newer image that the operator skipped (HOST-056, task H319; `anima containers skip`,
+`unskip` and `skipped`, and the tools `anima_container_update_skip`, `anima_container_update_unskip` and
+`anima_container_update_skips`) has the state `SKIPPED` and is in no count of newer images, until the
+registry gives a different digest. `anima_compose_check` and `anima_compose_from_run` (read, tool set `devices`; HOST-022, task
 H29) give the syntax check of a Compose file and the Compose file of one `docker run` command
 (`anima containers check-file` and `anima containers from-run`). The hub reads only the text that
 the agent gives: it reaches no device, runs nothing and keeps nothing. A problem of the check holds
@@ -633,7 +636,14 @@ length of the whole file. `anima_catalogue_list` and `anima_catalogue_show` (rea
 `devices`; task H38 of [hosted-applications-plan.md](hosted-applications-plan.md)) list the entries
 of the catalogue that ships with Anima and describe one, with the names of its environment variables
 (never a value) and its Compose file, whose field `composeFile` keeps its lines and is cut at 4,000
-characters (`anima catalogue list` and `anima catalogue show`). `anima_catalogue_install` (change,
+characters (`anima catalogue list` and `anima catalogue show`). `anima_catalogue_updates` and
+`anima_catalogue_diff` (read, tool set `devices`; HOST-065 and HOST-068, tasks H317 and H320) give, for
+each application that the hub installed from the catalogue on a device, its state against the catalogue
+now (up to date, an update, a skipped update, deprecated, or no longer in the catalogue), and for one
+update the notes of each version and the unified diff of its recipe files (`anima catalogue updates`
+and `anima catalogue diff`). The hub keeps no environment file with values, so no value can be in the
+diff; only the field `diff` of `anima_catalogue_diff` keeps its lines (`mcp/untrusted.rs`). Neither
+starts an update. `anima_catalogue_install` (change,
 tool set `devices`) asks for the install of an entry on a device, which R-234 opens to an API key and
 an agent (`anima catalogue install`); the hub refuses it with a fixed reason until task H6 exists,
 and it reaches no machine. `anima_catalogue_profiles` (read, tool set `devices`;

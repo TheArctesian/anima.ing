@@ -19,7 +19,9 @@ pub mod thresholds;
 /// Its own tool set, kept with the other application tools of a device (H21).
 pub use applications::routes;
 
-use applications::{catalogue_entries, configuration, history, inventory, removal, repositories};
+use applications::{
+    catalogue_entries, catalogue_updates, configuration, history, inventory, removal, repositories,
+};
 
 use rmcp::model::JsonObject;
 use serde_json::Value;
@@ -52,6 +54,9 @@ pub enum DeviceTool {
     ContainerUpdates,
     ContainerAction,
     ContainerActionStatus,
+    ContainerUpdateSkip,
+    ContainerUpdateUnskip,
+    ContainerUpdateSkips,
     ApplicationList,
     ApplicationGet,
     ApplicationHistory,
@@ -76,6 +81,8 @@ pub enum DeviceTool {
     CataloguePlan,
     CatalogueApply,
     CatalogueOverrideStatus,
+    CatalogueUpdates,
+    CatalogueDiff,
     Create,
     SiteCreate,
     Wake,
@@ -87,7 +94,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 54] = [
+    pub const ALL: [Self; 59] = [
         Self::Group,
         Self::OsUpdate,
         Self::FleetOverview,
@@ -109,6 +116,9 @@ impl DeviceTool {
         Self::ContainerUpdates,
         Self::ContainerAction,
         Self::ContainerActionStatus,
+        Self::ContainerUpdateSkip,
+        Self::ContainerUpdateUnskip,
+        Self::ContainerUpdateSkips,
         Self::ApplicationList,
         Self::ApplicationGet,
         Self::ApplicationHistory,
@@ -133,6 +143,8 @@ impl DeviceTool {
         Self::CataloguePlan,
         Self::CatalogueApply,
         Self::CatalogueOverrideStatus,
+        Self::CatalogueUpdates,
+        Self::CatalogueDiff,
         Self::Create,
         Self::SiteCreate,
         Self::Wake,
@@ -168,7 +180,10 @@ impl DeviceTool {
             | Self::ContainerNetworks
             | Self::ContainerUpdates
             | Self::ContainerAction
-            | Self::ContainerActionStatus => containers::definition_of(self),
+            | Self::ContainerActionStatus
+            | Self::ContainerUpdateSkip
+            | Self::ContainerUpdateUnskip
+            | Self::ContainerUpdateSkips => containers::definition_of(self),
             Self::ApplicationList => inventory::list_definition(),
             Self::ApplicationGet => inventory::get_definition(),
             Self::ApplicationHistory => history::definition(),
@@ -192,6 +207,7 @@ impl DeviceTool {
             | Self::CataloguePlan
             | Self::CatalogueApply
             | Self::CatalogueOverrideStatus => catalogue_entries::definition_of(self),
+            Self::CatalogueUpdates | Self::CatalogueDiff => catalogue_updates::definition_of(self),
             Self::FleetOverview | Self::Search | Self::Get => read::definition(self),
             other => change::definition(other),
         }
@@ -236,7 +252,10 @@ impl DeviceTool {
             | Self::ContainerNetworks
             | Self::ContainerUpdates
             | Self::ContainerAction
-            | Self::ContainerActionStatus => containers::call(self, hub, arguments).await,
+            | Self::ContainerActionStatus
+            | Self::ContainerUpdateSkip
+            | Self::ContainerUpdateUnskip
+            | Self::ContainerUpdateSkips => containers::call(self, hub, arguments).await,
             Self::ApplicationList => inventory::list(hub, arguments).await,
             Self::ApplicationGet => inventory::get(hub, arguments).await,
             Self::ApplicationHistory => history::call(hub, arguments).await,
@@ -262,6 +281,9 @@ impl DeviceTool {
             | Self::CataloguePlan
             | Self::CatalogueApply
             | Self::CatalogueOverrideStatus => catalogue_entries::call(self, hub, arguments).await,
+            Self::CatalogueUpdates | Self::CatalogueDiff => {
+                catalogue_updates::call(self, hub, arguments).await
+            }
             other => change::call(other, hub, arguments).await,
         }
     }

@@ -312,7 +312,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (484)
+## 4. Checks that only the operator can do (486)
 
 | Check | What |
 | --- | --- |
@@ -762,6 +762,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-513 | An upload to Windows refuses a name that Windows changes (TRL-028) |
 | HT-506 | The generated value that a person types is shown one time after an install (H288) |
 | HT-507 | The sign-in line of an entry and the first sign-in that it names (H312, H314, H316, H324, H325) |
+| HT-NEW-skipupdate | Ignore one update, and take that back (H319) |
+| HT-NEW-catalogueupdate | A catalogue update: its notes, its diff, Ignore, a deprecated entry and an entry that left (H317, H320) |
 | HT-505 | The `anima` command shows a device of an older hub (U29, OS5-A7) |
 | HT-514 | Automatic hosted hub releases (U15-nightly) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |

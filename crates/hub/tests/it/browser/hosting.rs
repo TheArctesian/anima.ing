@@ -147,6 +147,14 @@ async fn h65_separate_fresh_browser_review_queues_one_job_under_replay(pool: PgP
         .await
         .unwrap();
     assert_eq!(count, 1);
+    let recorded: Vec<String> = sqlx::query_scalar(
+        "select entry_id from catalogue.installs where application_id = $1::text::uuid",
+    )
+    .bind(receipt["applicationId"].as_str())
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(recorded.len(), 1, "the hub records the install (task H317)");
 }
 
 #[sqlx::test(

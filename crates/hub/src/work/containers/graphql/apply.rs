@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use async_graphql::{ComplexObject, Context, ID, InputObject, Result, SimpleObject};
 use daemon_core::wire::{ApplicationApply, ApplicationHealth};
+use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::{
@@ -109,53 +110,67 @@ pub(super) async fn queue(
     queued(ctx, "queueApplicationApply", target, files).await
 }
 
-/// Queues a Compose file and its environment file as a new managed application on `device` for
-/// the root field `root`: the images are pulled and the previous version is kept (task H60).
-pub(crate) async fn queue_new(
+/// Queues a Compose file and its environment file as the new managed application `application`
+/// on `device` for the root field `root`, with the images pulled and the previous version kept
+/// (task H60), in the caller's transaction: the caller writes what goes with the install (the
+/// record of a catalogue install, task H317) and commits both or neither.
+pub(crate) async fn queue_new_in(
     ctx: &Context<'_>,
-    root: &str,
-    device: DeviceId,
+    conn: &mut PgConnection,
+    (root, device, application): (&str, DeviceId, Uuid),
     (compose, environment): (String, String),
 ) -> Result<ApplicationApplyRequest> {
     let files = ApplicationFiles {
         compose: Secret::from(compose),
         environment: Some(Secret::from(environment)),
     };
-    queued(ctx, root, (Uuid::now_v7(), device, true, true), files).await
+    let asker = asker(ctx, root)?;
+    let vault = schema_dependency::<Vault>(ctx)?;
+    let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
+    let target = (application, device, true, true);
+    jobs::enqueue_application_apply_in((conn, vault), target, files, (asker, now))
+        .await
+        .map_err(queue_error)?
+        .try_into()
+        .map_err(internal)
+}
+
+/// The operator session and the address that ask for an apply at the root field `root`.
+fn asker(ctx: &Context<'_>, root: &str) -> Result<jobs::Asker> {
+    let identity = operator_only(ctx, root)?;
+    let operator = identity
+        .operator()
+        .filter(|operator| operator.actor.kind() == ActorKind::User)
+        .ok_or_else(|| coded("An operator session is required.", ErrorCode::Forbidden))?;
+    Ok((operator.clone(), *schema_dependency::<ClientAddr>(ctx)?))
+}
+
+fn queue_error(error: jobs::Error) -> async_graphql::Error {
+    match error {
+        jobs::Error::Invalid(message) => coded(message, ErrorCode::Conflict),
+        error => internal(error),
+    }
 }
 
 /// Queues the apply of `files` for an operator session: (application, device, pull, keep).
 async fn queued(
     ctx: &Context<'_>,
     root: &str,
-    (application, device, pull, keep): (Uuid, DeviceId, bool, bool),
+    target: (Uuid, DeviceId, bool, bool),
     files: ApplicationFiles,
 ) -> Result<ApplicationApplyRequest> {
-    let identity = operator_only(ctx, root)?;
-    let operator = identity
-        .operator()
-        .filter(|operator| operator.actor.kind() == ActorKind::User)
-        .ok_or_else(|| coded("An operator session is required.", ErrorCode::Forbidden))?;
+    let asker = asker(ctx, root)?;
     let queue = Queue {
         db: pool(ctx)?,
         bus: schema_dependency::<Bus>(ctx)?,
     };
     let vault = schema_dependency::<Vault>(ctx)?;
-    let client = *schema_dependency::<ClientAddr>(ctx)?;
     let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
-    jobs::enqueue_application_apply(
-        (queue, vault),
-        (application, device, pull, keep),
-        files,
-        ((operator.clone(), client), now),
-    )
-    .await
-    .map_err(|error| match error {
-        jobs::Error::Invalid(message) => coded(message, ErrorCode::Conflict),
-        error => internal(error),
-    })?
-    .try_into()
-    .map_err(internal)
+    jobs::enqueue_application_apply((queue, vault), target, files, (asker, now))
+        .await
+        .map_err(queue_error)?
+        .try_into()
+        .map_err(internal)
 }
 
 pub(super) async fn status(ctx: &Context<'_>, id: ID) -> Result<Option<ApplicationApplyRequest>> {

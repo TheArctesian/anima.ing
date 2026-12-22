@@ -1,0 +1,30 @@
+query CatalogueUpdates($deviceId: ID!) {
+  catalogueApplications(deviceId: $deviceId) {
+    applicationId
+    entryId
+    name
+    version
+    revision
+    installedAt
+    state
+    deprecated {
+      note
+      replacement {
+        id
+        name
+      }
+    }
+    update {
+      version
+      revision
+      notes {
+        version
+        note
+      }
+      changes {
+        file
+        diff
+      }
+    }
+  }
+}

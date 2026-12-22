@@ -6,6 +6,7 @@ mod parity;
 mod placement;
 mod plan;
 mod shown;
+mod updates;
 
 use serde_json::{Value, json};
 
@@ -66,7 +67,7 @@ fn listed() -> Value {
 fn described() -> Value {
     json!({ "catalogueEntry": {
         "id": "postgresql", "name": "PostgreSQL", "description": "A PostgreSQL server.",
-        "kind": "DATABASE", "version": "18.7", "author": "PGDG", "tags": ["database"],
+        "kind": "DATABASE", "version": "18.7", "revision": 1, "author": "PGDG", "tags": ["database"],
         "iconUrl": null, "documentationUrl": "https://www.postgresql.org/docs/18/",
         "marks": [], "networkPorts": [], "lastMachineTest": null, "pinned": "2026-11-20",
         "class": "APPLICATION", "tier": "TESTED", "origin": null, "reviewedBy": null,
@@ -80,7 +81,7 @@ fn described() -> Value {
 fn generated() -> Value {
     json!({ "catalogueEntry": {
         "id": "jellyfin", "name": "jellyfin", "description": "A media server.",
-        "kind": "APPLICATION", "version": "10.11.3", "author": "LinuxServer.io",
+        "kind": "APPLICATION", "version": "10.11.3", "revision": 2, "author": "LinuxServer.io",
         "tags": ["linuxserver", "media servers"], "iconUrl": null,
         "documentationUrl": "https://github.com/linuxserver/docker-jellyfin", "marks": [],
         "networkPorts": [], "lastMachineTest": null, "pinned": "2026-11-21",

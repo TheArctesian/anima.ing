@@ -41,6 +41,8 @@ function entry(id: string, name: string, changes: Partial<CatalogueEntry>): Cata
     description: `${name} for the tests.`,
     kind: 'APPLICATION',
     version: '1.0.0',
+    revision: 1,
+    deprecated: null,
     author: 'Example',
     tags: ['test'],
     documentationUrl: 'https://example.org/docs',

@@ -1,4 +1,5 @@
-//! Anima reports newer images and updates nothing by itself (HOST-021, ETH-004).
+//! Anima reports newer images and updates nothing by itself (HOST-021, ETH-004). A newer image
+//! that the operator skipped shows as `skipped` (HOST-056).
 
 use super::documents::{ContainerUpdateList, container_update_list};
 use crate::devices::get::resolve;
