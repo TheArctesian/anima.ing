@@ -86,3 +86,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `62aa99844` (2026-12-21, B8account), by source and component tests. The Account panel adds Mac test builders below command-line sign-in.
 
 - Compared: `23d017439` (2026-12-21, B8account and M4-5), by source. The phone keeps its thread heading and View and Control menu. Account shows Mac test builders under command-line sign-in.
+
+- Compared: `4bfebce6b` (CVM-T1, 2026-12-23), by source and in a browser at phone width with made-up accounts. The Add device screen has a fourth choice, "Server in your own cloud", and the mockup has it now. The dialog behind it is not drawn.
