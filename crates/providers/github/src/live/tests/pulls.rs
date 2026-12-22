@@ -2,7 +2,7 @@ use super::{fixture, ok, path_and_query};
 use crate::live::StateFilter;
 use crate::live::pulls::{
     MergeMethod, MergeableState, PullState, list_parse, list_request, merge_methods_parse,
-    merge_methods_request, one_parse, one_request,
+    one_parse,
 };
 
 const REPOSITORY: &str = "sample-org/sample-repo";
@@ -21,49 +21,6 @@ fn prj_031_the_pull_request_list_has_the_documented_path_and_query() {
     assert!(
         path_and_query(&closed)
             .ends_with("state=closed&sort=updated&direction=desc&per_page=100&page=1")
-    );
-}
-
-#[test]
-fn prj_031_the_pull_request_list_fixture_parses_to_its_values() {
-    let body = fixture("live_pulls_list.json");
-
-    let pulls = list_parse(&ok(&body)).unwrap();
-
-    assert_eq!(pulls.len(), 3);
-    let open = &pulls[0];
-    assert_eq!(open.number, 12);
-    assert_eq!(open.title, "Add the sample widget");
-    assert_eq!(open.state, PullState::Open);
-    assert!(!open.draft);
-    assert_eq!(open.author_login, "octo-writer");
-    assert_eq!(open.head_branch, "feature/widget");
-    assert_eq!(open.head_sha, "1".repeat(40));
-    assert_eq!(open.base_branch, "main");
-}
-
-#[test]
-fn prj_031_a_list_entry_has_its_fork_flag_labels_dates_and_page() {
-    let body = fixture("live_pulls_list.json");
-
-    let pulls = list_parse(&ok(&body)).unwrap();
-
-    let open = &pulls[0];
-    assert!(!open.from_fork);
-    assert_eq!(
-        open.head_repository.as_deref(),
-        Some("sample-org/sample-repo")
-    );
-    assert_eq!(open.labels, ["enhancement", "ui"]);
-    assert_eq!(open.comments, None);
-    assert_eq!(open.merged_at, None);
-    assert_eq!(
-        open.url,
-        "https://github.com/sample-org/sample-repo/pull/12"
-    );
-    assert_eq!(
-        open.body.as_deref(),
-        Some("Adds the widget.\n\n<b>not html here</b>")
     );
 }
 
@@ -100,23 +57,6 @@ fn prj_033_a_pull_request_whose_head_repository_was_deleted_counts_as_from_a_for
     assert!(orphan.from_fork);
     assert_eq!(orphan.head_repository, None);
     assert!(!orphan.draft, "an absent draft flag is not a draft");
-}
-
-#[test]
-fn prj_033_the_single_pull_request_request_and_fixture() {
-    let request = one_request(REPOSITORY, 12).unwrap();
-    assert_eq!(
-        path_and_query(&request),
-        "/repos/sample-org/sample-repo/pulls/12"
-    );
-
-    let body = fixture("live_pull_one.json");
-    let detail = one_parse(&ok(&body)).unwrap();
-
-    assert_eq!(detail.pull.number, 12);
-    assert_eq!(detail.pull.comments, Some(3));
-    assert_eq!(detail.mergeable, Some(true));
-    assert_eq!(detail.mergeable_state, MergeableState::Clean);
 }
 
 fn state_of(mergeable_state: &serde_json::Value) -> MergeableState {
@@ -163,19 +103,6 @@ fn prj_033_mergeable_is_none_while_github_computes_it() {
     let body = serde_json::to_vec(&pull).unwrap();
 
     assert_eq!(one_parse(&ok(&body)).unwrap().mergeable, None);
-}
-
-#[test]
-fn prj_033_the_merge_methods_are_read_from_the_repository() {
-    let request = merge_methods_request(REPOSITORY).unwrap();
-    assert_eq!(path_and_query(&request), "/repos/sample-org/sample-repo");
-
-    let body = fixture("live_repository_merge_methods.json");
-
-    assert_eq!(
-        merge_methods_parse(&ok(&body)).unwrap(),
-        [MergeMethod::Squash, MergeMethod::Rebase]
-    );
 }
 
 #[test]

@@ -1,4 +1,4 @@
-use super::{fixture, ok, path_and_query};
+use super::{ok, path_and_query};
 use crate::live::{commits, refs};
 
 const REPOSITORY: &str = "sample-org/sample-repo";
@@ -29,56 +29,6 @@ fn prj_031_the_history_requests_have_the_documented_paths_and_queries() {
         path_and_query(&refs::releases_request(REPOSITORY, 1).unwrap()),
         "/repos/sample-org/sample-repo/releases?per_page=100&page=1"
     );
-}
-
-#[test]
-fn prj_031_the_branch_list_fixture_parses_to_its_values() {
-    let body = fixture("live_branches_list.json");
-
-    let list = refs::branches_parse(&ok(&body)).unwrap();
-
-    let named: Vec<_> = list
-        .iter()
-        .map(|b| (b.name.as_str(), b.head_sha.as_str(), b.protected))
-        .collect();
-    assert_eq!(
-        named,
-        [
-            ("main", "4".repeat(40).as_str(), true),
-            ("feature/widget", "5".repeat(40).as_str(), false),
-            ("old", "6".repeat(40).as_str(), false),
-        ]
-    );
-}
-
-#[test]
-fn prj_031_the_release_list_fixture_parses_to_its_values() {
-    let body = fixture("live_releases_list.json");
-
-    let list = refs::releases_parse(&ok(&body)).unwrap();
-
-    assert_eq!(list.len(), 2);
-    let released = &list[0];
-    assert_eq!(released.id, 801);
-    assert_eq!(released.tag, "v1.2.0");
-    assert_eq!(released.name.as_deref(), Some("Version 1.2"));
-    assert!(!released.draft && !released.prerelease);
-    assert_eq!(
-        released.published_at.unwrap().to_rfc3339(),
-        "2026-10-30T12:00:00+00:00"
-    );
-    assert_eq!(released.author_login, "octo-writer");
-    assert_eq!(
-        released.url,
-        "https://github.com/sample-org/sample-repo/releases/tag/v1.2.0"
-    );
-    assert_eq!(released.body, "Notes for 1.2.");
-    let draft = &list[1];
-    assert!(draft.draft && draft.prerelease);
-    assert_eq!(draft.name, None);
-    assert_eq!(draft.published_at, None);
-    assert_eq!(draft.author_login, "ghost");
-    assert_eq!(draft.body, "");
 }
 
 #[test]

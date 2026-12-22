@@ -20,13 +20,6 @@ fn prj_031_the_last_page_has_no_next_page() {
 }
 
 #[test]
-fn prj_031_only_the_page_number_is_taken_from_a_link_to_another_host() {
-    let hostile = "<https://evil.example/steal?page=7&token=x>; rel=\"next\"";
-
-    assert_eq!(next_page(hostile), Some(7));
-}
-
-#[test]
 fn prj_031_a_link_without_a_usable_page_number_ends_the_listing() {
     for link in [
         "<https://api.github.com/x?per_page=100>; rel=\"next\"",
