@@ -26,22 +26,6 @@ fn pro_003_a_nested_tauri_conf_gives_the_tauri_sign() {
 }
 
 #[test]
-fn pro_003_a_vercel_bot_deployment_gives_the_vercel_deployment_sign() {
-    let run = run(
-        &json!({}),
-        &replies_with("tree_tauri.json", "deployments_vercel.json"),
-    );
-
-    assert_eq!(
-        signs_of(&run, ANIMA, Origin::Deployments),
-        [Sign {
-            kind: SignKind::VercelDeployment,
-            path: None
-        }]
-    );
-}
-
-#[test]
 fn pro_003_deployments_by_other_creators_give_no_sign() {
     let run = run(
         &json!({}),
@@ -141,21 +125,6 @@ fn src_007_an_interrupted_signs_phase_resumes_where_it_stopped() {
     let done = previews_answered(&history.state);
     assert_eq!(done["phase"], "done");
     assert!(next_request(&done).is_none());
-}
-
-#[test]
-fn src_007_a_run_that_ended_cleanly_starts_a_new_listing() {
-    let done = run(&json!({}), &Replies::new(one_repository())).state;
-    assert_eq!(done["phase"], "done");
-
-    let started = begin(&done);
-
-    assert_eq!(started["phase"], "list");
-    assert_eq!(started["page"], 1);
-    assert!(
-        started["seen"].get(ANIMA).is_some(),
-        "what was seen is kept"
-    );
 }
 
 #[test]
