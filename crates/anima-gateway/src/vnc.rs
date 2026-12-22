@@ -9,13 +9,14 @@ mod messages;
 pub mod requests;
 mod sign_in;
 mod vencrypt;
+pub mod viewer;
 mod zrle;
 pub(crate) use vencrypt::{plain_sign_in, secure};
 
 use crate::screen::Screen;
 pub use layout::Monitor;
 use messages::{Body, Start};
-pub use sign_in::{Account, Offered, SignIn, SignInError, offered};
+pub use sign_in::{Account, Offered, SignIn, SignInError, init, offered};
 
 /// One update may send this many times the screen's pixels, so one message cannot keep the gateway busy.
 const MOST_SCREENS_IN_AN_UPDATE: usize = 2;

@@ -7,6 +7,7 @@ use anima_gateway::frames::{Lag, Pace, Pacing, lag};
 const PACE: Pace = Pace {
     least_interval: Duration::ZERO,
     most_unanswered: 8,
+    most_on_long_path: 8,
 };
 
 const fn at(millis: u64) -> Duration {

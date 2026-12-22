@@ -49,10 +49,44 @@ pub(super) trait DeviceStream: AsyncRead + AsyncWrite + Unpin + Send {}
 impl<T: AsyncRead + AsyncWrite + Unpin + Send> DeviceStream for T {}
 pub(super) type Connection = Box<dyn DeviceStream>;
 
+/// A device that took the sign-in and waits for the init exchange.
+pub(super) struct SignedIn {
+    pub(super) allowed: Allowed,
+    pub(super) device: Connection,
+    pub(super) apple_server: bool,
+    /// The viewer's keys and pointer may go to the device.
+    pub(super) input: bool,
+}
+
 pub(super) struct Opened {
     pub(super) allowed: Allowed,
     pub(super) device: Connection,
     pub(super) size: (usize, usize),
+}
+
+/// The init exchange of a session whose picture the gateway draws.
+pub(super) async fn init<S>(
+    hub: &mut Hub<S>,
+    signed_in: SignedIn,
+    settings: &Settings,
+) -> Result<Opened, Ended>
+where
+    S: AsyncRead + AsyncWrite + Send + 'static,
+{
+    let SignedIn {
+        allowed,
+        mut device,
+        apple_server,
+        input: _,
+    } = signed_in;
+    match timeout(settings.device_wait, vnc::init(&mut device, apple_server)).await {
+        Ok(Ok(size)) => Ok(Opened {
+            allowed,
+            device,
+            size,
+        }),
+        _ => Err(refuse(hub, status::UPSTREAM_ERROR, Ended::SignInFailed).await),
+    }
 }
 
 pub(super) enum First {
@@ -110,7 +144,7 @@ pub(super) async fn sign_in<S>(
     hub: &mut Hub<S>,
     mut opening: Opening,
     settings: &Settings,
-) -> Result<Opened, Ended>
+) -> Result<SignedIn, Ended>
 where
     S: AsyncRead + AsyncWrite + Send + 'static,
 {
@@ -160,14 +194,14 @@ where
     };
     let signing = sign_in.sign_in(&mut device, account, &mut hand_out);
     let signed_in = timeout(settings.device_wait, signing).await;
-    let allowed = Allowed::from(&opening);
     match signed_in {
         // A sign-in that asked for more random bytes than were made used zeros for the rest.
-        Ok(Ok(_)) if short => Err(refuse(hub, status::SERVER_ERROR, Ended::NoRandomNumbers).await),
-        Ok(Ok(size)) => Ok(Opened {
-            allowed,
+        Ok(Ok(())) if short => Err(refuse(hub, status::SERVER_ERROR, Ended::NoRandomNumbers).await),
+        Ok(Ok(())) => Ok(SignedIn {
+            allowed: Allowed::from(&opening),
             device: Box::new(device),
-            size,
+            apple_server: offered.apple_server(),
+            input: !opening.view_only,
         }),
         Ok(Err(SignInError::Refused)) => {
             Err(refuse(hub, status::CLIENT_UNAUTHORIZED, Ended::SignInRefused).await)

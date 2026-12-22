@@ -4,7 +4,7 @@ use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 use tokio::time::{Instant, sleep_until};
 
-use super::hub::{Hub, write_unless_stalled};
+use super::hub::{Heard, Hub, write_unless_stalled};
 use super::input::{Clipboard, Input, copy_to_client};
 use super::opening::{Allowed, Connection, Opened, refuse};
 use super::picture::Picture;
@@ -101,19 +101,20 @@ where
     S: AsyncRead + AsyncWrite + Send + 'static,
 {
     async fn turn(&mut self, reads: &mut mpsc::Receiver<Vec<u8>>) -> Result<(), Ended> {
-        let due = self.picture.due();
+        let due = self.picture.due().filter(|_| !self.hub.sends_frame());
         tokio::select! {
-            instruction = self.hub.next() => {
-                let instruction = instruction.ok_or(Ended::ByHub)?;
-                self.on_client(&instruction).await?;
-            }
+            heard = self.hub.turn() => match heard {
+                Heard::Instruction(instruction) => self.on_client(&instruction).await?,
+                Heard::FrameSent => {}
+                Heard::Gone => return Err(Ended::ByHub),
+            },
             bytes = reads.recv() => match bytes {
                 Some(bytes) => self.on_device(&bytes).await?,
                 None => return Err(self.device_left().await),
             },
             () = sleep_until(due.unwrap_or_else(Instant::now)), if due.is_some() => {}
         }
-        self.picture.send_frame(self.hub).await
+        self.picture.start_frame(self.hub).await
     }
 
     /// The device closed: the client is told, as guacd tells it.

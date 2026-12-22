@@ -14687,3 +14687,25 @@ nightly test hubs on a pool with the qualified updater.
    only checks publishing credentials leaves all the hubs on their previous versions.
 3. After the next Sunday promotion, compare the stable hub tag with the commit of each running stable
    hub. Expect the same commit after the pool reports completion. The nightly hubs keep their version.
+
+## HT-516 — A Mac on the native screen of the iPhone app (M4-6)
+
+Status: Open. Task M4-6 of [mobile-plan.md](plans/mobile-plan.md), RA-084.
+
+The tests use a server that they make themselves. No test connected to the Screen Sharing of a real Mac, ran on a real
+iPhone or measured the delay. Use a hub, a gateway and an iPhone app that are all built from this work, and a Mac with
+Screen Sharing on, a stored VNC account and copying on.
+
+1. Open the Mac over VNC on the iPhone, on Wi-Fi. Expect the desktop in a few seconds, with sharp text.
+2. Move one finger, tap, tap with two fingers, scroll with two fingers and pinch. Expect the pointer to move with the
+   finger, a click, a secondary click, a smooth scroll and a zoom of the picture.
+3. Play a video on the Mac for one minute, and move the pointer. Expect the pointer to stay under the finger. Do the
+   same with the version of the app before this work, and write which one is smoother.
+4. Type a word and send Command-C and Paste from the Keys menu. Expect the word and the text on the Mac. Expect the
+   menu to stand over the picture and to take the taps.
+5. Turn the phone, open a different page and come back. Expect the picture to fill the pane and to go with the page.
+6. Lock the phone for one minute, then unlock it. Expect the session to connect again.
+7. Turn copying off for the Mac and connect. Expect a session that works, with the picture of before.
+8. Connect to a Linux VNC server. Expect a session that works, with the picture of before.
+9. Log in as a different person at the Mac's own screen, then connect. Expect a session or a clear message, not a
+   black pane.

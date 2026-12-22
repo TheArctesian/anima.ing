@@ -16,7 +16,7 @@ use super::{
     },
     heard, opened,
     records::{ended, stored_text},
-    socket::{decoded_as_utf16, open},
+    socket::{decoded_as_utf16, open, open_bounded},
 };
 
 const OPCODES: [&str; 7] = [
@@ -157,6 +157,34 @@ async fn k4_4_guacd_traffic_holds_the_nop_back(pool: PgPool) {
         assert_eq!(client.text().await, "4.sync,1.1;");
     }
     assert_eq!(client.text().await, "3.nop;", "until guacd goes quiet");
+}
+
+/// The client reads nothing, and the picture is far larger than the pipe to it.
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
+)]
+async fn a_key_reaches_the_gateway_while_a_picture_waits_for_the_client(pool: PgPool) {
+    let script = Script::Serve {
+        args: VNC_ARGS,
+        with_ready: "",
+    };
+    let mut guacd = fake_guacd(script).await;
+    let bench = bench(&pool, &guacd.address, Setup::protocol(Protocol::Vnc)).await;
+    let mut client = open_bounded(&bench).await;
+    opened(&mut client).await;
+    let blob = encode(&Instruction::new("blob", ["1", &"x".repeat(6000)]));
+    guacd.act.send(Act::Send(blob.repeat(20))).ok();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    client.send("3.key,5.65307,1.1;").await;
+    let key = timeout(Duration::from_secs(2), heard(&mut guacd)).await;
+    assert_eq!(
+        key.expect("the key does not wait for the picture"),
+        Instruction::new("key", ["65307", "1"])
+    );
+    for _ in 0..20 {
+        assert_eq!(client.text().await, blob, "the picture comes whole");
+    }
 }
 
 #[sqlx::test(

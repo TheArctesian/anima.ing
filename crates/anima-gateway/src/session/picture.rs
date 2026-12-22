@@ -81,11 +81,15 @@ impl Picture {
         (on_wire(x), on_wire(y))
     }
 
-    /// The next frame when one may go, and the report of the client's lag when one is due (RA-067).
-    pub(super) async fn send_frame<S>(&mut self, hub: &mut Hub<S>) -> Result<(), Ended>
+    /// Starts the next frame when one may go, with the report of the client's lag when one is due (RA-067).
+    /// While a frame is on its way, the changes wait: the next frame then holds only the newest pixels.
+    pub(super) async fn start_frame<S>(&mut self, hub: &mut Hub<S>) -> Result<(), Ended>
     where
         S: AsyncRead + AsyncWrite + Send + 'static,
     {
+        if hub.sends_frame() {
+            return Ok(());
+        }
         let now = self.started.elapsed();
         let mut sent: Vec<Instruction> = self
             .pacing
@@ -106,9 +110,9 @@ impl Picture {
             sent.extend(frame);
             sent.extend(self.after_frame.take());
         }
-        if sent.is_empty() {
-            return Ok(());
+        if !sent.is_empty() {
+            hub.start_frame(&sent);
         }
-        hub.send(&sent).await.map_err(|_| Ended::ByHub)
+        Ok(())
     }
 }

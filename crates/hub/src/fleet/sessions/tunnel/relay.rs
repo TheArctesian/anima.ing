@@ -8,6 +8,7 @@
 //! `src/libguac/user-handlers.c`, `__guac_handle_ack`).
 
 mod held;
+mod passed;
 
 use std::collections::BTreeSet;
 
@@ -17,6 +18,7 @@ use super::ending::Cause;
 use super::policy::Policy;
 use crate::fleet::sessions::quality::ClientReport;
 use held::Held;
+pub(super) use passed::VNC;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum ClientStep {
@@ -36,6 +38,8 @@ pub(super) enum ClientStep {
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum GatewayStep {
     Forward(Instruction),
+    /// The device's own VNC bytes, for a viewer that decodes them (RA-084).
+    Picture(Vec<u8>),
     Drop,
     /// Send this `ack` back to guacd, which closes a stream that waits for the client's `ack`.
     Refuse(Instruction),
