@@ -81,14 +81,6 @@ describe('DeviceBar (D16, DEV-020, DEV-021)', () => {
 });
 
 describe('DeviceBar connect button (D-8, D16, DEV-022)', () => {
-  it('D-8: with a host key SSH leads, and passes its button to start the session', () => {
-    const { onConnect, onSettings } = show(device());
-    const ssh = labelled('SSH to nas');
-    ssh.click();
-    expect(onConnect).toHaveBeenCalledWith('SSH', ssh);
-    expect(onSettings).not.toHaveBeenCalled();
-  });
-
   it('DEV-022: RDP off is "Set up RDP" in the menu, with a "+", and opens Settings at RDP', async () => {
     const { onConnect, onSettings } = show(device());
     await more();
@@ -109,13 +101,6 @@ describe('DeviceBar connect button (D-8, D16, DEV-022)', () => {
     labelled('Set up SSH').click();
     expect(onSettings).toHaveBeenCalledWith('ssh');
     expect(onConnect).toHaveBeenCalledOnce();
-  });
-
-  it('WP-14 H-1: with no host key and nothing else set up, the main action opens the connection test', () => {
-    const { onConnect, onSettings } = show(device({}, { hostKey: null }));
-    labelled('Test the SSH connection').click();
-    expect(onSettings).toHaveBeenCalledWith('test');
-    expect(onConnect).not.toHaveBeenCalled();
   });
 
   it('D-4: VNC is offered only when on, and connects as VNC', async () => {

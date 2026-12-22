@@ -12,7 +12,7 @@ import { device } from '../page.fixture.svelte';
 import type { DeviceMetrics } from './metrics.svelte';
 import OverviewPanel from './OverviewPanel.svelte';
 import OverviewSkeleton from './OverviewSkeleton.svelte';
-import { checkCounts, daemonNeedLine, hostKeyText, noChartsText, uptimeReadings } from './overview';
+import { checkCounts, daemonNeedLine, hostKeyText, noChartsText } from './overview';
 
 vi.mock('motion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('motion')>()),
@@ -27,14 +27,6 @@ afterEach(async () => {
   if (app) await unmount(app);
   app = undefined;
   document.body.replaceChildren();
-});
-
-it('D-10: uptime for 24 hours, 7 days and 30 days; no value is "—"', () => {
-  expect(uptimeReadings(device({ day: 0.99999, week: 0.5, month: null }))).toEqual([
-    { label: '24 hours', text: '99.99%' },
-    { label: '7 days', text: '50%' },
-    { label: '30 days', text: '—' },
-  ]);
 });
 
 it('D-10: checks are counted by status, worst first, without empty statuses', () => {

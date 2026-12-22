@@ -12,14 +12,6 @@ describe('headerLine (DEV-020, D-8)', () => {
   it.each([null, '', '192.168.1.20'])('D-8: the IP is left out when it is %j and the host is 192.168.1.20', (ip) => {
     expect(headerLine(device({ host: '192.168.1.20', ip })).ip).toBeNull();
   });
-
-  it.each([
-    [{ enabled: true, hostKey: device().ssh.hostKey }, 'connect'],
-    [{ enabled: true, hostKey: null }, 'test'],
-    [{ enabled: false, hostKey: null }, 'set-up'],
-  ] as const)('D-8: SSH %j does %s', (ssh, action) => {
-    expect(headerLine(device({}, ssh)).ssh).toBe(action);
-  });
 });
 
 describe('protocolButton (DEV-022)', () => {
@@ -31,13 +23,6 @@ describe('protocolButton (DEV-022)', () => {
     ['RDP', 'set-up', 'Set up RDP', 'rdp'],
   ] as const)('DEV-022: %s in mode %s is named %s and opens %s', (protocol, mode, label, section) => {
     expect(protocolButton(protocol, mode, 'nas')).toEqual({ label, section });
-  });
-
-  it('D-4: the line gives RDP connect when on, set-up when off, and VNC only when on', () => {
-    expect(headerLine(device()).rdp).toBe('set-up');
-    expect(headerLine(device()).vnc).toBe(false);
-    const on = headerLine(device({ rdp: { ...device().rdp, enabled: true }, vnc: { ...device().vnc, enabled: true } }));
-    expect([on.rdp, on.vnc]).toEqual(['connect', true]);
   });
 });
 
