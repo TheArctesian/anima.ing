@@ -15,7 +15,7 @@ use crate::fleet::credentials::{PasswordKind, Secret};
 use crate::fleet::devices::{Device, QualityPreset, RdpSecurity, ResizeMethod, TransferPolicy};
 use crate::fleet::{sessions::Desktop, trust::ServerCertificate};
 
-use super::policy::Policy;
+use super::policy::{Picture, Policy};
 
 /// The time zone when the client's is not zone-shaped (sites have no zone, R-032).
 const FALLBACK_ZONE: &str = "UTC";
@@ -24,6 +24,8 @@ const SOUND: &[&str] = &["audio/L8", "audio/L16"];
 const FINGERPRINT_HASH: &str = "sha256";
 /// The name Anima's gateway lists for the preset (RA-069); guacd lists no such name, so it gets none.
 const QUALITY_PRESET: &str = "quality-preset";
+/// Only Anima's gateway lists it: the client decodes the picture itself (RA-084).
+pub(super) const PASS_THROUGH: &str = "pass-through";
 /// guacd's visual effects of RDP (spec Section 6.3.2); each is off unless it is `true`.
 const EFFECTS: [&str; 6] = [
     "enable-wallpaper",
@@ -111,6 +113,7 @@ pub(super) fn connect_values(
         Desktop::Rdp => rdp(&mut values, sources, policy),
         Desktop::Vnc => {
             flag(&mut values, "disable-display-resize", policy.view_only);
+            flag(&mut values, PASS_THROUGH, policy.picture == Picture::Passed);
             if let Some(certificate) = sources.certificate {
                 values.set("cert-fingerprints", accepted_fingerprint(certificate));
             }

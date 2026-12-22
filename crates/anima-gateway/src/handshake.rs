@@ -28,6 +28,8 @@ const ARGUMENTS: [&str; 7] = [
     "disable-paste",
     "quality-preset",
 ];
+/// The `connect` values read for VNC after [`ARGUMENTS`].
+const VNC_ARGUMENTS: [&str; 3] = ["cert-fingerprints", "read-only", "pass-through"];
 /// The only text an `error` carries, as guacd's (K4 Section 4).
 const ERROR_TEXT: &str = "Aborted. See logs.";
 
@@ -157,11 +159,7 @@ fn select(instruction: &Instruction) -> Result<(State, Step), Refused> {
         Some(RDP) => true,
         _ => return Err(Refused::NotServed),
     };
-    let more: &[&str] = if rdp {
-        &rdp::ARGUMENTS
-    } else {
-        &["cert-fingerprints"]
-    };
+    let more: &[&str] = if rdp { &rdp::ARGUMENTS } else { &VNC_ARGUMENTS };
     let names = [VERSION]
         .into_iter()
         .chain(ARGUMENTS)

@@ -146,6 +146,8 @@ pub struct PendingTicket {
     pub expires_at: DateTime<Utc>,
     pub wake_sent: bool,
     pub view_only: bool,
+    /// The tunnel request asked for the device's own VNC stream (RA-084, K4 Section 2).
+    pub pass_through: bool,
 }
 
 impl PendingTicket {

@@ -29,10 +29,12 @@
   import { displayScale, fillDisplay } from './fit';
   import { lastFrame } from './frame/frame';
   import LastFrame from './frame/LastFrame.svelte';
-  import { followPixelRatio, remotePane, type RemotePane } from './pane';
+  import { followPixelRatio, PANE_TIMER, remotePane, type RemotePane } from './pane';
   import { gatewayAsk, PROMPT_CANCELLED, PROMPT_REFUSED } from './prompt';
+  import { sizeRequest } from './quality/size';
   import RemoteToolbar from './RemoteToolbar.svelte';
   import RemoteDisplay from './RemoteDisplay.svelte';
+  import NativePicture from './native/NativePicture.svelte';
 
   type Client = SessionTunnel['client'];
 
@@ -63,7 +65,7 @@
   const { device, protocol, viewOnly = false, onopenviewer, start, api, visible, focused, onback, onended, onclient, ownScreen, claims }: Props = $props();
 
   const connection = new SessionConnection<SessionTunnel, GuacamoleState>(
-    (display, events) => start(display, events),
+    (display, events) => start(display, events, device.os === 'MACOS'),
     { endSession: (id) => api.endSession(id) },
     (ending) => onended?.(ending),
     untrack(() => ({ conflict: REMOTE_CONFLICT[protocol], target: { protocol, os: device.os } })),
@@ -93,6 +95,7 @@
   let displayView: RemoteDisplay | undefined = $state();
   const stage = $derived(connection.stage);
   const client = $derived(connection.tunnel?.client);
+  const screen = $derived(connection.tunnel?.screen);
   const ready = $derived(connection.ready);
   const starts = untrack(() => {
     const own = ownScreen === undefined ? undefined : () => ownScreen(device.id);
@@ -159,12 +162,7 @@
         paneSize = css;
         if (first) starts.begin();
       },
-      timer: {
-        set: (callback, ms) => setTimeout(callback, ms),
-        clear: (handle) => {
-          clearTimeout(handle as ReturnType<typeof setTimeout>);
-        },
-      },
+      timer: PANE_TIMER,
     });
     pane = attached;
     return () => {
@@ -173,7 +171,7 @@
     };
   }
 
-  // Each open tunnel gets a key filter for its policy, its clipboard and display hooks and, for RDP, a size sender.
+  // Each open tunnel gets a key filter for its policy, its clipboard and display hooks and a size sender.
   $effect(() => {
     if (client === undefined) return;
     const target = client;
@@ -188,7 +186,8 @@
     // never writes the system clipboard (RA-033, D-8).
     const stopCopies = clipboard.follow(target, () => allowed.copy && bound);
     const gone = untrack(() => onclient?.(target));
-    const sizes = protocol === 'RDP' && !viewOnly ? pane?.sendSizes(target, startedAt) : undefined;
+    const quality = untrack(() => connection.tunnel?.quality);
+    const sizes = viewOnly ? undefined : pane?.sendSizes(sizeRequest(target, protocol, quality), startedAt, protocol === 'RDP' ? RDP_SMALLEST : undefined);
     return () => {
       // The tunnel goes when its stage leaves `open`; its display still holds the last picture it drew.
       frame = lastFrame(display) ?? frame;
@@ -274,7 +273,9 @@
       onpaste={clipboard.paste}
       {@attach attachPane}
     >
-      {#if ready && client !== undefined}
+      {#if ready && screen !== undefined}
+        <NativePicture {screen} />
+      {:else if ready && client !== undefined}
         <RemoteDisplay bind:this={displayView} {client} pane={paneElement} paneSize={paneSize ?? remote} fitKey={displayState?.displays} {remote} {scale} {mobile} centered={protocol === 'VNC'} {viewOnly} interactive={visible && ask.kind !== 'ask' && displayState?.displayPending !== true} />
       {/if}
     </div>

@@ -229,6 +229,7 @@ pub async fn start(
         expires_at: now + LIFETIME,
         wake_sent: matches!(woken, Woken::Sent(_)),
         view_only: req.view_only,
+        pass_through: false,
     };
     let mut tx = db.begin().await?;
     limit::check_locked(&mut tx, device.id).await?;

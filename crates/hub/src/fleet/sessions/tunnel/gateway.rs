@@ -6,7 +6,7 @@ use guac_protocol::Instruction;
 
 use super::decimal::decimal;
 use super::ending::Cause;
-use super::relay::{GatewayStep, MAX_STREAMS, Relay};
+use super::relay::{GatewayStep, MAX_STREAMS, Relay, VNC};
 use crate::fleet::sessions::{Desktop, quality::GatewayLag};
 
 /// `GUAC_PROTOCOL_STATUS_CLIENT_UNAUTHORIZED` (1.5.5 `src/libguac/guacamole/protocol-types.h:135`).
@@ -53,6 +53,11 @@ pub(super) fn certificate_changed() -> Instruction {
     )
 }
 
+/// What the client hears when the hub cannot read the gateway.
+pub(super) fn gateway_fault() -> Instruction {
+    Instruction::new("error", [ERROR_TEXT.to_owned(), SERVER_ERROR.to_string()])
+}
+
 /// The numbers of Anima's gateway's `lag`, which the relay still forwards (RA-067); `None` for any
 /// other instruction and for a `lag` of another form.
 pub(super) fn gateway_lag(i: &Instruction) -> Option<GatewayLag> {
@@ -89,6 +94,7 @@ impl Relay {
             }
             // Internal instructions belong to the hub-client tunnel; guacd's could pass for the hub's (K4 Section 4).
             "" => GatewayStep::Drop,
+            VNC => self.on_picture(&i),
             "clipboard" if !self.policy.transfer.copy => self.withhold(&i, 0, false),
             "file" if !self.policy.downloads() => self.withhold(&i, 0, true),
             "body" if !self.may_send_body(&i) => self.withhold(&i, 1, true),

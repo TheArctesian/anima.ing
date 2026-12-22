@@ -10136,3 +10136,15 @@ Operator, 2026-12-21, OD-M41 of the [mobile plan](plans/mobile-plan.md). The ope
 This approves [the shared contract](../contracts/mobile-push.md) under CON-001 for M7-2 and M7-3.
 R-524, R-525 and R-527 continue to apply. Live providers and infrastructure stay off.
 This decision does not authorize a deployment, new privileges or a merge of the application branch.
+
+## R-NEW-macscreen — The iPhone app may use the protocol of Apple's Screen Sharing
+
+Operator, 2026-12-22, first-hand in the session that compared Anima with
+[OpenScreens](https://github.com/burakgon/OpenScreens). He asked to copy its implementation where it is better, because
+VNC from an iPhone to a Mac is slow, and was told that Apple's protocol is not documented and that R-662 had refused it.
+His answer: "yes, I approve using Apple's protocol". This changes R-662 and OD-80 for RA-084 only, as RA-084 now says.
+RA-083 stays as R-662 decided. The code comes from OpenScreens `v1.6.5` (MIT).
+
+On the same day, he was asked OD-M42 of the [mobile plan](plans/mobile-plan.md): does he approve the message format of
+the passed picture? His answer: "yes to both", for the format and for the push of the work. This approves "The passed
+picture of a Mac" of Section 4 of [the tunnel contract](../contracts/tunnel.md) (K4) under CON-001.

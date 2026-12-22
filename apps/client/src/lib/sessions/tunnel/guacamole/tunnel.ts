@@ -2,6 +2,7 @@
 import Guacamole from '../vendor/guacamole.js';
 import { paceMoves } from '../pacing/moves';
 import { withObservedSocket } from './socket';
+import type { NativeScreen } from '../native/screen';
 import { watchQuality, type QualityFeed } from '../quality/watch';
 import { refusal, type SocketConstructor, type TunnelPhase, type TunnelRefusal, type TunnelState, type TunnelTicket } from '../state';
 import { tunnelUrl } from '../url';
@@ -44,6 +45,8 @@ export interface SessionTunnel {
   selectDisplay?(id: string): void;
   /** The numbers of RA-067 of this tunnel, from this client and from Anima's gateway. */
   readonly quality?: QualityFeed;
+  /** The app draws the picture itself, over the page (RA-084). */
+  readonly screen?: NativeScreen;
   /** Safe to call more than once. */
   close(): void;
 }

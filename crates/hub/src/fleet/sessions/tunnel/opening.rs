@@ -123,6 +123,10 @@ async fn through_gateway(
         .await
         .map_err(|_| NotOpened::Unreachable)?;
     let for_guacd = carried.as_ref().map_or(device_port, LinkPort::local);
+    let mut policy = Policy::of(desktop, device, ticket.view_only);
+    if ticket.pass_through {
+        policy = policy.passing_through().ok_or(NotOpened::NotPassed)?;
+    }
     let password = password(route, device, desktop).await?;
     let sources = Sources {
         device,
@@ -132,7 +136,6 @@ async fn through_gateway(
         certificate,
         drive_root: &route.drive_root,
     };
-    let policy = Policy::of(desktop, device, ticket.view_only);
     let values = connect_values(policy, &sources)?;
     drop(password);
     let params = ConnectParams {

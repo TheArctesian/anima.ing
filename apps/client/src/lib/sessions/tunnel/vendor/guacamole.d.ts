@@ -15,6 +15,14 @@
 // or `error` instruction, the client stays WAITING or CONNECTED until `disconnect()` is called.
 
 declare namespace Guacamole {
+  /** Reads and writes instructions; element lengths count code points. */
+  class Parser {
+    oninstruction: ((opcode: string, parameters: string[]) => void) | null;
+    /** Throws on a malformed instruction. */
+    receive(packet: string): void;
+    static toInstruction(elements: ArrayLike<string | number>): string;
+  }
+
   /** A Guacamole protocol status: a numeric code (0x0000 success, 0x0200.. errors) and an optional text. */
   class Status {
     readonly code: number;

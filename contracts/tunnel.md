@@ -56,7 +56,7 @@ Sec-WebSocket-Protocol: guacamole
   | No token, unknown, used or expired token | 403 |
   | Ticket whose `tunnelPath` is not this path | 403 |
   | Client address differs from the ticket | 403 |
-  | Subprotocol `guacamole` missing | 400 |
+  | Neither the subprotocol `guacamole` nor `anima-vnc` (Section 4, "The passed picture of a Mac") | 400 |
   | Gateway unreachable | 503 (and the session ends with `GATEWAY_ERROR`) |
   | (Phase 2) Protocol off, no accepted certificate, or target refused by the rule or the deny list (P2-004) | 503 (and the session ends with `GATEWAY_ERROR`) |
 
@@ -174,6 +174,30 @@ next frame; the effects of RDP stay as the device signed in with them. guacd ign
 (`__guac_user_call_opcode_handler`), so on guacd a preset takes effect only at the next session.
 
 The hub sends a `nop` to the client when the gateway has sent nothing for 5 seconds. If the client sends nothing for 15 seconds (no ping, no input), the hub ends the session with `TIMEOUT`.
+
+### The passed picture of a Mac (R-NEW-macscreen, RA-084)
+
+A client that decodes the picture of a Mac itself asks for the tunnel with the subprotocol `anima-vnc` in place of
+`guacamole`. A client that does not ask gets the session of the sections above.
+
+- The hub sends the gateway the connect value `pass-through` (`true`), and only to a gateway that lists it in `args`.
+  Else it answers 503 before it sends the user name or the password. guacd does not list it. It also answers 503 for a
+  device that is not VNC, for a view-only session and for a session that may not copy from the device (RA-033).
+- The gateway signs in (GW-015, SEC-005). If the device is not a Mac, or the session may not copy, it sends `error` with status 0x0203, and the session ends with `GATEWAY_ERROR`. The client then starts a
+  new session with `guacamole`.
+- After the sign-in, the gateway and the hub carry the VNC stream in both directions in the instruction `vnc` (1): the
+  bytes in base64, at most 6,000 bytes before the encoding. The hub and the client carry the same bytes in binary
+  messages. A `vnc` from the gateway that does not decode ends the session with `GATEWAY_ERROR`. A binary message in a
+  `guacamole` session closes the tunnel with 1002.
+- Text messages stay Guacamole instructions, with the rules of this section: `ping`, `required`, `argv`, `error`,
+  `nop` and `disconnect`.
+- The stream starts with a greeting that the gateway makes: the version `RFB 003.889`, one sign-in method that asks for
+  nothing (1), and its success. The client answers with the version, the method and one byte (0x01 or 0x81). The bytes
+  after these are the device's own, from its init message on.
+- The gateway checks each message of the client. It drops input in a view-only session, and clipboard text when `paste`
+  is off. A message that it does not know, or that is longer than its limit, ends the session with `error` 0x0300. At
+  the end, it releases each key and button that is down (RA-061).
+- Neither the hub nor the gateway logs or keeps bytes of the stream (LOG-007, RA-008).
 
 ## 5. End of session
 
