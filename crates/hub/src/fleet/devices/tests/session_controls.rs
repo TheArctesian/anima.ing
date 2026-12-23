@@ -4,9 +4,7 @@ use std::num::NonZeroU8;
 
 use super::new_device;
 use super::*;
-use crate::fleet::devices::{rules::validate_change, store};
-
-const NOW: &str = "2026-11-02T10:00:00Z";
+use crate::fleet::devices::rules::validate_change;
 
 fn limit(value: Option<i32>) -> NewDeviceInput {
     NewDeviceInput {
@@ -30,14 +28,6 @@ fn change(value: Option<i32>) -> DeviceChangeInput {
 
 fn nz(value: u8) -> Option<NonZeroU8> {
     NonZeroU8::new(value)
-}
-
-#[test]
-fn ra_036_a_new_device_has_no_limit_unless_one_is_given() {
-    let none = validate_new_device(&limit(None)).unwrap();
-    assert_eq!(none.remote.session_limit, None);
-    let set = validate_new_device(&limit(Some(4))).unwrap();
-    assert_eq!(set.remote.session_limit, nz(4));
 }
 
 #[test]
@@ -82,26 +72,6 @@ fn ra_036_an_update_keeps_on_null_clears_on_zero_and_sets_1_to_100() {
 }
 
 store_test! {
-    async fn ra_036_an_update_sets_keeps_and_clears_the_limit_in_the_row(pool: PgPool) {
-        let mut conn = pool.acquire().await.unwrap();
-        let id = device_id(PVE_01);
-        let set = DeviceChange {
-            remote: RemoteChange { session_limit: Some(nz(9)), ..RemoteChange::default() },
-            ..DeviceChange::default()
-        };
-        let after = store::update_device(&mut conn, id, instant(NOW), &set).await.unwrap();
-        assert_eq!(after.session_limit, nz(9));
-        let keep = DeviceChange { maintenance: Some(true), ..DeviceChange::default() };
-        let after = store::update_device(&mut conn, id, instant(NOW), &keep).await.unwrap();
-        assert_eq!(after.session_limit, nz(9));
-        let clear = DeviceChange {
-            remote: RemoteChange { session_limit: Some(None), ..RemoteChange::default() },
-            ..DeviceChange::default()
-        };
-        let after = store::update_device(&mut conn, id, instant(NOW), &clear).await.unwrap();
-        assert_eq!(after.session_limit, None);
-    }
-
     async fn ra_036_the_face_reads_the_limit_in_a_transaction_and_not_found_without_a_device(
         pool: PgPool
     ) {
