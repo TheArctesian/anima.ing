@@ -27,6 +27,8 @@ use crate::{
 
 const NOT_THERE: &str = "The cloud account has no server with that ID.";
 const IS_HERE: &str = "This server is in Anima already.";
+const NAME_TAKEN: &str = "A different computer of this hub has the name of this server now. Take the \
+                          server out of the list, then import it with a different name.";
 const NOT_IMPORTED: &str = "Anima made this server. Delete it, or disconnect its account.";
 
 /// A server of the account that is not in Anima.
@@ -64,14 +66,9 @@ impl CloudServers {
         let known = store::servers_in(&self.db, account.id).await?;
         servers.retain(|server| !known.iter().any(|known| is_same(known, server)));
         servers.sort_by_key(|server| server.name.to_lowercase());
-        let addresses: Vec<String> = (servers.iter())
-            .filter_map(|server| server.address.clone())
-            .collect();
-        let devices = self.devices_at(&addresses).await?;
+        let devices = self.devices_of(account, &servers).await?;
         let found = servers.into_iter().map(|server| Found {
-            device: (server.address.as_ref())
-                .and_then(|address| devices.get(address))
-                .copied(),
+            device: devices.get(&server.id).copied(),
             server,
         });
         Ok(found.collect())
@@ -88,9 +85,9 @@ impl CloudServers {
         let server = (self.noted(account, server).await?).ok_or(Error::NotFound(NOT_THERE))?;
         let known = store::servers_in(&self.db, account.id).await?;
         if let Some(known) = known.into_iter().find(|known| is_same(known, &server)) {
-            return self.install_again(known, &server, by).await;
+            return self.install_again((account, known), &server, by).await;
         }
-        let device = self.device_of(&server).await?;
+        let device = self.device_of(account, &server).await?;
         let name = name.unwrap_or_else(|| suggested(&server.name));
         let desk = self.desk(by.who.clone())?;
         self.check_import_name(&desk, (&name, device)).await?;
@@ -141,7 +138,7 @@ impl CloudServers {
 
     async fn install_again(
         &self,
-        known: CloudServer,
+        (account, known): (&Account, CloudServer),
         server: &Server,
         by: Record,
     ) -> Result<Imported, Error> {
@@ -149,7 +146,7 @@ impl CloudServers {
             return Err(Error::Conflict(IS_HERE));
         }
         let desk = self.desk(by.who.clone())?;
-        if let Some(device) = self.device_of(server).await? {
+        if let Some(device) = self.device_of(account, server).await? {
             // An open code would install Anima on the device a second time.
             desk.cancel_invites(&known.name)
                 .await
@@ -163,7 +160,7 @@ impl CloudServers {
         // A different computer can have joined with the name since the first code.
         for address in desk.addresses(&known.name).await.map_err(Error::Link)? {
             if (devices::at_host(&self.db, &address.to_string()).await?).is_some() {
-                return Err(Error::Conflict(ON_LINK));
+                return Err(Error::Conflict(NAME_TAKEN));
             }
         }
         let line = self.line().await?;
@@ -175,18 +172,38 @@ impl CloudServers {
         })
     }
 
-    async fn device_of(&self, server: &Server) -> Result<Option<DeviceId>, Error> {
-        let devices = self.devices_at(server.address.as_slice()).await?;
+    async fn device_of(
+        &self,
+        account: &Account,
+        server: &Server,
+    ) -> Result<Option<DeviceId>, Error> {
+        let devices = self
+            .devices_of(account, std::slice::from_ref(server))
+            .await?;
         Ok(devices.into_values().next())
     }
 
-    /// The device at each address, without the devices of the servers in the list: a provider gives
-    /// the address of a deleted server to a new one, and the old device still has it here.
-    async fn devices_at(&self, addresses: &[String]) -> Result<HashMap<String, DeviceId>, Error> {
-        let mut devices = devices::at_addresses(&self.db, addresses).await?;
-        let known = store::servers(&self.db).await?;
-        devices.retain(|_, device| !known.iter().any(|known| known.device_id == Some(*device)));
-        Ok(devices)
+    /// The device of each server, by the ID of the server: the one that has its public address. The
+    /// device of a different server in the list does not count: a provider gives the address of a
+    /// deleted server to a new one, and the old device still has it here.
+    async fn devices_of(
+        &self,
+        account: &Account,
+        servers: &[Server],
+    ) -> Result<HashMap<String, DeviceId>, Error> {
+        let addresses: Vec<String> = (servers.iter())
+            .filter_map(|server| server.address.clone())
+            .collect();
+        let devices = devices::at_addresses(&self.db, &addresses).await?;
+        let known = store::servers_with_device(&self.db, account.provider).await?;
+        let of = |server: &Server| {
+            let device = *devices.get(server.address.as_ref()?)?;
+            // A second account can list the same server.
+            let free =
+                (known.iter()).all(|(id, tied)| *tied != device || id.as_ref() == Some(&server.id));
+            free.then(|| (server.id.clone(), device))
+        };
+        Ok(servers.iter().filter_map(of).collect())
     }
 
     /// The link takes a computer off by its name, so a different computer must not have it.

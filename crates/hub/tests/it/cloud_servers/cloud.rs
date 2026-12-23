@@ -8,6 +8,8 @@ use serde_json::{Value, json};
 use crate::hub::start;
 
 pub const TOKEN: &str = "fake-token-of-a-test-account";
+/// A second token of the same account at the provider.
+pub const SECOND_TOKEN: &str = "fake-second-token-of-a-test-account";
 const API: &str = "https://api.hetzner.cloud/v1/";
 const HOST: &str = "https://releases.anima.ing/linux-x86_64/";
 const SCRIPT: &str = "https://releases.anima.ing/install/0.8.42/anima-install.sh";
@@ -65,9 +67,10 @@ impl FakeCloud {
 
     fn api(&self, call: &Call, path: &str) -> Result<Answer, Unreachable> {
         let mut state = self.state();
-        let bearer = format!("Bearer {TOKEN}");
-        let signed = (call.headers.iter())
-            .any(|(name, value)| *name == "authorization" && value.as_str() == bearer);
+        let bearers = [TOKEN, SECOND_TOKEN].map(|token| format!("Bearer {token}"));
+        let signed = (call.headers.iter()).any(|(name, value)| {
+            *name == "authorization" && bearers.iter().any(|one| one.as_str() == value.as_str())
+        });
         if state.fault == Some(Fault::SignedOut) || !signed {
             return Ok(refusal(401, "unauthorized"));
         }

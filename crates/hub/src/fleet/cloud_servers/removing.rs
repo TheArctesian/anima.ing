@@ -70,7 +70,7 @@ impl CloudServers {
                 .map_or(addresses, |address| vec![address]);
         }
         for address in addresses {
-            if self.is_other(server, address).await? {
+            if server.is_imported() && !self.is_its_device(server, address).await? {
                 continue;
             }
             desk.revoke(address).await.map_err(Error::Link)?;
@@ -78,14 +78,11 @@ impl CloudServers {
         Ok(())
     }
 
-    /// Whether the link address is that of a different device. An imported server that never joined
-    /// did not hold its name, so another computer can have it.
-    async fn is_other(&self, server: &CloudServer, address: IpAddr) -> Result<bool, Error> {
-        if !server.is_imported() {
-            return Ok(false);
-        }
+    /// Whether the link address is that of the device of the server. An imported server that never
+    /// joined did not hold its name, so another computer or a phone can have it.
+    async fn is_its_device(&self, server: &CloudServer, address: IpAddr) -> Result<bool, Error> {
         let device = devices::at_host(&self.db, &address.to_string()).await?;
-        Ok(device.is_some() && device != server.device_id)
+        Ok(device.is_some() && device == server.device_id)
     }
 }
 

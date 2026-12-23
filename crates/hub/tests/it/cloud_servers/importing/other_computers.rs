@@ -3,7 +3,10 @@
 use serde_json::Value;
 use sqlx::PgPool;
 
-use super::{super::yard::text, *};
+use super::{
+    super::{cloud::SECOND_TOKEN, yard::text},
+    *,
+};
 
 /// A server of the list whose install line was not run in time, and its ID.
 async fn lapsed(yard: &Yard, account: &str) -> String {
@@ -27,6 +30,8 @@ async fn cvm_033_another_computer_with_the_name_is_not_taken_and_not_revoked(poo
     device(&pool, "web-1", "fd41:4e49:4d41::7", None).await;
     let refused = import(&yard, &yard.token, &account).await;
     assert_eq!(code(&refused), "CONFLICT", "{refused}");
+    let words = text(&refused["errors"][0]["message"]);
+    assert!(words.contains("out of the list"), "{words}");
     yard.round().await;
     let kept = yard.servers().await[0].clone();
     assert_eq!(kept["state"], "FAILED", "{kept}");
@@ -77,4 +82,26 @@ async fn cvm_033_a_server_that_became_a_device_by_another_way_gets_no_new_code(p
     let server: Value = yard.servers().await[0].clone();
     assert_eq!(server["device"]["name"], "own-name", "{server}");
     assert!(server["fault"].is_null(), "{server}");
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn cvm_033_a_phone_on_the_link_with_the_name_stays_there(pool: PgPool) {
+    let (yard, account) = with_server(&pool).await;
+    let id = lapsed(&yard, &account).await;
+    // On the link, and not in Devices.
+    yard.joins_link();
+    let gone = yard.delete(&yard.token, &id, "web-1").await;
+    assert!(gone["errors"].is_null(), "{gone}");
+    assert!(!revoked(&yard));
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn cvm_033_a_server_in_two_accounts_is_the_same_device(pool: PgPool) {
+    let (yard, account) = with_server(&pool).await;
+    device(&pool, "old-web", "192.0.2.7", None).await;
+    import(&yard, &yard.token, &account).await;
+    let second = yard.connect(&yard.token, SECOND_TOKEN).await;
+    let second = text(&second["data"]["connectCloudAccount"]["id"]);
+    let listed = found(&yard, &yard.token, &second).await;
+    assert_eq!(listed[0]["device"]["name"], "old-web", "{listed:?}");
 }
