@@ -37,9 +37,24 @@ export interface Page {
   click(selector: string): Promise<void>;
   on(event: "response", listener: (response: Response) => void): void;
   on(event: "websocket", listener: (socket: WebSocketLike) => void): void;
+  fill(selector: string, value: string): Promise<void>;
   close(): Promise<void>;
 }
+/** A request that the harness answers in place of the hub. */
+export interface Route {
+  request(): Request;
+  abort(reason: string): Promise<void>;
+  fetch(): Promise<{ text(): Promise<string> }>;
+  fulfill(answer: { response: unknown; body: string }): Promise<void>;
+  continue(): Promise<void>;
+}
+export interface SocketRoute {
+  close(): Promise<void>;
+  connectToServer(): unknown;
+}
 export interface BrowserContext {
+  route(url: string, handler: (route: Route) => Promise<void>): Promise<void>;
+  routeWebSocket(url: RegExp, handler: (socket: SocketRoute) => void): Promise<void>;
   addCookies(cookies: Record<string, unknown>[]): Promise<void>;
   addInitScript(script: string): Promise<void>;
   newPage(): Promise<Page>;
@@ -52,6 +67,7 @@ export interface Browser {
 }
 interface BrowserType {
   launch(options: Record<string, unknown>): Promise<Browser>;
+  launchPersistentContext(folder: string, options: Record<string, unknown>): Promise<BrowserContext>;
 }
 interface PlaywrightModule {
   chromium: BrowserType;
@@ -74,12 +90,19 @@ async function playwrightOf(tree: string): Promise<PlaywrightModule> {
   return (await import(path)) as PlaywrightModule;
 }
 
+/** What the engine needs to start: Playwright installs a WebKit that runs as it is on macOS. */
+function startOptions(name: BrowserName): Record<string, unknown> {
+  if (name === "chromium" || process.platform === "darwin") return { headless: true };
+  process.env["LD_LIBRARY_PATH"] = `${WEBKIT_LIBS}:${process.env["LD_LIBRARY_PATH"] ?? ""}`;
+  return { headless: true, executablePath: WEBKIT_RUNNER };
+}
+
 export async function launch(tree: string, name: BrowserName): Promise<Browser> {
   const playwright = await playwrightOf(tree);
-  if (name === "chromium") return playwright.chromium.launch({ headless: true });
-  process.env["LD_LIBRARY_PATH"] = `${WEBKIT_LIBS}:${process.env["LD_LIBRARY_PATH"] ?? ""}`;
-  return playwright.webkit.launch({ headless: true, executablePath: WEBKIT_RUNNER });
+  return playwright[name].launch(startOptions(name));
 }
+
+const PAGE_OPTIONS = { viewport: { width: 1280, height: 800 }, ignoreHTTPSErrors: true };
 
 export interface Signed {
   origin: string;
@@ -92,9 +115,21 @@ export interface Signed {
  * whatever the form, so WebKit runs on TLS (see `ClientOptions.tls`).
  */
 export async function signedContext(browser: Browser, signed: Signed): Promise<BrowserContext> {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, ignoreHTTPSErrors: true });
+  const context = await browser.newContext(PAGE_OPTIONS);
+  await signIn(context, signed);
+  return context;
+}
+
+/** A browser with its profile in `folder`: only such a context keeps files in a disk cache. */
+export async function signedProfile(tree: string, name: BrowserName, folder: string, signed: Signed): Promise<BrowserContext> {
+  const playwright = await playwrightOf(tree);
+  const context = await playwright[name].launchPersistentContext(folder, { ...startOptions(name), ...PAGE_OPTIONS });
+  await signIn(context, signed);
+  return context;
+}
+
+async function signIn(context: BrowserContext, signed: Signed): Promise<void> {
   await context.addCookies([
     { name: "__Host-anima", value: signed.cookie, domain: new URL(signed.origin).hostname, path: "/", secure: true, httpOnly: true, sameSite: "Strict" },
   ]);
-  return context;
 }

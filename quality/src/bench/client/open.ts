@@ -1,10 +1,11 @@
 // S2, S3, S4: from a click to the content of the next screen painted (the click is stamped by the page), and what the screen sends.
 import type { Command } from "../command.ts";
+import { summarise } from "../samples.ts";
 import { launch, pinToBrowserCpus, type Browser } from "./engine.ts";
 import { DETAIL_CONTENT, DEVICE_ROW, SCREENS, START_SCREEN, linkSelector } from "./screens.ts";
-import { clientOptions, freshVisit, startStack, stopStack, write, type ClientOptions, type Stack } from "./stack.ts";
+import { clientOptions, freshVisit, print, startStack, stopStack, visit, write, type ClientOptions, type Stack } from "./stack.ts";
 import { countsOf } from "./traffic.ts";
-import { arm, painted, until } from "./watch.ts";
+import { STALL_MS, arm, painted, sampled, until } from "./watch.ts";
 
 /** One opening: the screen to start on, what to wait for there, what to click, and what shows the content of the next screen. */
 interface Opening {
@@ -18,24 +19,25 @@ interface Opening {
 
 interface Opened {
   ms: number;
+  shownMs: number;
   counts: Record<string, number>;
 }
 
-async function open(browser: Browser, stack: Stack, opening: Opening): Promise<Opened> {
-  const { context, page, traffic } = await freshVisit(browser, stack.signed);
+async function open(browser: Browser, stack: Stack, opening: Opening, timed: boolean): Promise<Opened> {
+  const { context, page, traffic } = await visit(browser, stack.signed, { timed });
   try {
     await page.goto(`${stack.signed.origin}${opening.startPath}`);
-    await until(page, `document.querySelector(${JSON.stringify(opening.startReady)})`);
+    await until(page, `document.querySelector(${JSON.stringify(opening.startReady)})`, STALL_MS);
     await page.waitForLoadState("networkidle");
     await traffic.settle();
     traffic.reset();
     await arm(page, opening.content);
     await page.click(opening.click);
-    const { painted: frame, clicked } = await painted(page);
+    const { painted: frame, shown, clicked } = await painted(page, STALL_MS);
     if (clicked === null || frame < clicked) throw new Error(`bench: \`${opening.content}\` was on the screen before the click (a selector that is true too early)`);
     await page.waitForLoadState("networkidle");
     await traffic.settle();
-    return { ms: frame - clicked, counts: countsOf(traffic.exchanges, traffic.socket) };
+    return { ms: frame - clicked, shownMs: shown - clicked, counts: countsOf(traffic.exchanges, traffic.socket) };
   } finally {
     await context.close();
   }
@@ -43,11 +45,13 @@ async function open(browser: Browser, stack: Stack, opening: Opening): Promise<O
 
 async function measure(options: ClientOptions, opening: Opening, browser: Browser, stack: Stack): Promise<void> {
   const clock = { start: opening.clickText, stop: `the animation frame after \`${opening.content}\` matched`, where: `${options.browser} headless in the page (event time stamp of the click to performance.now()), loopback` };
-  await open(browser, stack, opening);
+  await sampled(1, () => open(browser, stack, opening, true));
   for (let run = 0; run < options.runs; run++) {
-    const opened: Opened[] = [];
-    for (let sample = 0; sample < options.samples; sample++) opened.push(await open(browser, stack, opening));
-    write(options, { metric: opening.metric, unit: "ms", clock, samples: opened.map((one) => one.ms), counts: opened.at(-1)?.counts ?? {}, notes: ["counts are those of the last sample of the run, from the click until the network was idle for 500 ms"] });
+    const { all: opened, stalls } = await sampled(options.samples, () => open(browser, stack, opening, true));
+    const [counted] = (await sampled(1, () => open(browser, stack, opening, false))).all;
+    const counts = { ...counted?.counts, stalls };
+    write(options, { metric: opening.metric, unit: "ms", clock, samples: opened.map((one) => one.ms), counts, notes: ["counts are those of one more opening, which is not timed, from the click until the network was idle for 500 ms"] });
+    print(opening.metric.replaceAll("-", "_"), opened.map((one) => one.shownMs), { ...counts, frame_ms: summarise(opened.map((one) => one.ms)).median });
   }
 }
 

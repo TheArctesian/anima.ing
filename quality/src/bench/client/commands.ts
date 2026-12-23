@@ -2,15 +2,21 @@
 import type { Command } from "../command.ts";
 import { s8Screen } from "./delay.ts";
 import { s5Frames } from "./frames.ts";
-import { s1Launch } from "./launch.ts";
+import { s18DevicesFilter } from "./filter.ts";
+import { s1LaunchAgain } from "./launch/again.ts";
+import { s1Launch } from "./launch/first.ts";
 import { s2DevicesOpen, s3DetailOpen, s4HeavyOpen, s4Survey } from "./open.ts";
+import { s19RecentCopy } from "./launch/recent-copy.ts";
 
 export const commands: Record<string, Command> = {
   "s1-launch": s1Launch,
+  "s1-launch-again": s1LaunchAgain,
   "s2-devices-open": s2DevicesOpen,
   "s3-detail-open": s3DetailOpen,
   "s4-heavy-open": s4HeavyOpen,
   "s4-survey": s4Survey,
   "s5-frames": s5Frames,
   "s8-screen": s8Screen,
+  "s18-devices-filter": s18DevicesFilter,
+  "s19-recent-copy": s19RecentCopy,
 };

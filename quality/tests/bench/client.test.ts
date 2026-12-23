@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { delaysOf } from "../../src/bench/client/delay.ts";
 import { frameCounts } from "../../src/bench/client/frames.ts";
+import { shortened } from "../../src/bench/client/launch/recent-copy.ts";
 import { countsOf, operationOf } from "../../src/bench/client/traffic.ts";
+import { Stalled, sampled } from "../../src/bench/client/watch.ts";
 
 describe("operationOf", () => {
   test("takes the operation name that the client sends", () => {
@@ -47,5 +49,31 @@ describe("frameCounts", () => {
 describe("delaysOf", () => {
   test("measures from the send, the DOM change and the acknowledgement", () => {
     expect(delaysOf({ sentAt: 1000, ackAt: 1008 }, { domAt: 1012, frameAt: 1020 })).toEqual({ frame: 20, dom: 12, afterAck: 12 });
+  });
+});
+
+describe("shortened", () => {
+  const answer = (devices: number): string =>
+    JSON.stringify({ data: { devices: { totalCount: devices, pageInfo: { hasNextPage: true }, edges: Array.from({ length: devices }, (_, at) => ({ node: { id: String(at).padStart(90, "0") } })) } } });
+  test("leaves as many devices as the limit holds and says that the list is whole", () => {
+    const { body, devices } = shortened(answer(100), 5000);
+    const list = (JSON.parse(body) as { data: { devices: { totalCount: number; pageInfo: { hasNextPage: boolean }; edges: unknown[] } } }).data.devices;
+    expect(body.length).toBeLessThanOrEqual(5000);
+    expect(devices).toBeGreaterThan(30);
+    expect(list).toMatchObject({ totalCount: devices, pageInfo: { hasNextPage: false } });
+    expect(list.edges).toHaveLength(devices);
+  });
+  test("a short answer stays as the hub sent it", () => {
+    expect(shortened(answer(3), 5000)).toEqual({ body: answer(3), devices: 3 });
+  });
+});
+
+describe("sampled", () => {
+  test("counts and repeats a visit that stalled, and passes any other failure on", async () => {
+    let visits = 0;
+    const visit = (): Promise<number> => (++visits === 2 ? Promise.reject(new Stalled("no rows")) : Promise.resolve(visits));
+    expect(await sampled(3, visit)).toEqual({ all: [1, 3, 4], stalls: 1 });
+    expect(sampled(1, () => Promise.reject(new Error("other")))).rejects.toThrow("other");
+    expect(sampled(1, () => Promise.reject(new Stalled("always")))).rejects.toThrow("always");
   });
 });

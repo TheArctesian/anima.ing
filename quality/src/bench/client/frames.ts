@@ -4,7 +4,7 @@ import type { Command } from "../command.ts";
 import { launch, pinToBrowserCpus, type Browser, type Page } from "./engine.ts";
 import { enrolDevices, firstDevices, type Pusher } from "./push.ts";
 import { DEVICE_ROW } from "./screens.ts";
-import { clientOptions, freshVisit, startStack, stopStack, write, type ClientOptions, type Stack } from "./stack.ts";
+import { clientOptions, startStack, stopStack, visit, write, type ClientOptions, type Stack } from "./stack.ts";
 import { startFrames, stopFrames, until, type FrameLog } from "./watch.ts";
 
 const FRAME_BUDGET_MS = 1000 / 60;
@@ -67,7 +67,7 @@ interface Setup {
 }
 
 async function oneRun({ options, browser, stack, pusher, windowMs }: Setup): Promise<void> {
-  const { context, page } = await freshVisit(browser, stack.signed, DEVICE_ROW);
+  const { context, page } = await visit(browser, stack.signed, { firstSelector: DEVICE_ROW, timed: true });
   try {
     await page.goto(`${stack.signed.origin}/devices`);
     await until(page, "window.__bench.painted !== null");

@@ -5,7 +5,7 @@ import { launch, pinToBrowserCpus, type Browser, type Page } from "./engine.ts";
 import { until } from "./watch.ts";
 import { enrolDevices, type Pusher } from "./push.ts";
 import { DEVICE_ROW } from "./screens.ts";
-import { clientOptions, freshVisit, startStack, stopStack, write, type ClientOptions, type Stack } from "./stack.ts";
+import { clientOptions, startStack, stopStack, visit, write, type ClientOptions, type Stack } from "./stack.ts";
 
 /** Watch the row of a device: the first change of its text after `arm` is stamped when the DOM changed and one frame later. */
 const ROW_WATCH = `(() => {
@@ -52,7 +52,7 @@ async function onePush(page: Page, pusher: Pusher, deviceId: string, round: numb
 
 /** The device of the first row of the list, so that its row is in the page. */
 async function firstRowDevice(browser: Browser, stack: Stack): Promise<string> {
-  const { context, page } = await freshVisit(browser, stack.signed, DEVICE_ROW);
+  const { context, page } = await visit(browser, stack.signed, { firstSelector: DEVICE_ROW, timed: true });
   try {
     await page.goto(`${stack.signed.origin}/devices`);
     await until(page, "window.__bench.painted !== null");
@@ -63,7 +63,7 @@ async function firstRowDevice(browser: Browser, stack: Stack): Promise<string> {
 }
 
 async function oneRun(options: ClientOptions, browser: Browser, stack: Stack, pusher: Pusher): Promise<void> {
-  const { context, page } = await freshVisit(browser, stack.signed, DEVICE_ROW);
+  const { context, page } = await visit(browser, stack.signed, { firstSelector: DEVICE_ROW, timed: true });
   try {
     await page.goto(`${stack.signed.origin}/devices`);
     await until(page, "window.__bench.painted !== null");

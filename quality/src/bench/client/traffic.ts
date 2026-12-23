@@ -41,14 +41,15 @@ export function operationOf(postData: string | null): string | null {
   return null;
 }
 
-async function exchangeOf(response: Response): Promise<Exchange> {
+async function exchangeOf(response: Response, readBody: boolean): Promise<Exchange> {
   const request = response.request();
-  const bytes = await response.body().then((body) => body.length, () => 0);
+  const bytes = readBody ? await response.body().then((body) => body.length, () => 0) : 0;
   const operation = request.method() === "POST" ? operationOf(request.postData()) : null;
   return { url: new URL(response.url()).pathname, status: response.status(), operation, bytes };
 }
 
-export function watchTraffic(page: Page): Traffic {
+/** Without `readBodies` each exchange has 0 bytes. */
+export function watchTraffic(page: Page, readBodies = true): Traffic {
   const pending: Promise<void>[] = [];
   const traffic: Traffic = {
     exchanges: [],
@@ -62,7 +63,7 @@ export function watchTraffic(page: Page): Traffic {
     },
   };
   page.on("response", (response) => {
-    pending.push(exchangeOf(response).then((exchange) => void traffic.exchanges.push(exchange)));
+    pending.push(exchangeOf(response, readBodies).then((exchange) => void traffic.exchanges.push(exchange)));
   });
   page.on("websocket", (socket) => {
     socket.on("framereceived", ({ payload }) => {
