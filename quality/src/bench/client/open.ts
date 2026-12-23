@@ -2,7 +2,7 @@
 import type { Command } from "../command.ts";
 import { summarise } from "../samples.ts";
 import { launch, pinToBrowserCpus, type Browser } from "./engine.ts";
-import { DETAIL_CONTENT, DEVICE_ROW, SCREENS, START_SCREEN, linkSelector } from "./screens.ts";
+import { DETAIL_CONTENT, DEVICE_ROW, PHONE_ATTENTION, PHONE_ROW, SCREENS, START_SCREEN, linkSelector } from "./screens.ts";
 import { clientOptions, freshVisit, print, startStack, stopStack, visit, write, type ClientOptions, type Stack } from "./stack.ts";
 import { countsOf } from "./traffic.ts";
 import { STALL_MS, arm, painted, sampled, until } from "./watch.ts";
@@ -15,6 +15,7 @@ interface Opening {
   click: string;
   content: string;
   clickText: string;
+  phone?: boolean;
 }
 
 interface Opened {
@@ -24,7 +25,7 @@ interface Opened {
 }
 
 async function open(browser: Browser, stack: Stack, opening: Opening, timed: boolean): Promise<Opened> {
-  const { context, page, traffic } = await visit(browser, stack.signed, { timed });
+  const { context, page, traffic } = await visit(browser, stack.signed, { timed, phone: opening.phone === true });
   try {
     await page.goto(`${stack.signed.origin}${opening.startPath}`);
     await until(page, `document.querySelector(${JSON.stringify(opening.startReady)})`, STALL_MS);
@@ -76,6 +77,13 @@ const fromScreen = (metric: string, startPath: string, tap: string, content: str
 
 export const s2DevicesOpen: Command = (root, args) =>
   withOpenings(root, args, 18451, () => [fromScreen("s2-devices-open", START_SCREEN, linkSelector("/devices"), DEVICE_ROW)]);
+
+/** The first row, and the failed job history, which stands above the rows once the reads of "Needs you" came to their end. */
+export const s22DevicesPhone: Command = (root, args) =>
+  withOpenings(root, args, 18459, () => [
+    { ...fromScreen("s22-devices-phone", START_SCREEN, linkSelector("/devices"), PHONE_ROW), phone: true },
+    { ...fromScreen("s22-devices-phone-attention", START_SCREEN, linkSelector("/devices"), PHONE_ATTENTION), phone: true },
+  ]);
 
 export const s3DetailOpen: Command = (root, args) =>
   withOpenings(root, args, 18452, () => [{

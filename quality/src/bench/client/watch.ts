@@ -40,10 +40,13 @@ const FRAME_RECORDER = `(() => {
   const frames = { deltas: [], longTasks: [], running: false, longTaskSupport: true, observer: null };
   frames.start = () => {
     frames.running = true;
-    try {
+    frames.deltas = [];
+    frames.longTasks = [];
+    frames.longTaskSupport = PerformanceObserver.supportedEntryTypes.includes('longtask');
+    if (frames.longTaskSupport) {
       frames.observer = new PerformanceObserver((list) => { for (const entry of list.getEntries()) frames.longTasks.push(entry.duration); });
       frames.observer.observe({ entryTypes: ['longtask'] });
-    } catch { frames.longTaskSupport = false; }
+    }
     let last = performance.now();
     const tick = (now) => {
       if (!frames.running) return;

@@ -1,11 +1,11 @@
 // S18: from the input to the changed list of Devices: a search that leaves 100 devices, and a new order of the whole list.
-import type { Command } from "../command.ts";
-import { psql } from "../postgres.ts";
-import { launch, pinToBrowserCpus, type Browser, type Page } from "./engine.ts";
-import { DEVICE_ROW } from "./screens.ts";
-import { clientOptions, print, startStack, stopStack, visit, write, type Stack } from "./stack.ts";
-import { countsOf } from "./traffic.ts";
-import { STALL_MS, armWhen, painted, sampled, until } from "./watch.ts";
+import type { Command } from "../../command.ts";
+import { psql } from "../../postgres.ts";
+import { launch, pinToBrowserCpus, type Browser, type Page } from "../engine.ts";
+import { DEVICE_ROW } from "../screens.ts";
+import { clientOptions, print, startStack, stopStack, visit, write, type Stack } from "../stack.ts";
+import { countsOf } from "../traffic.ts";
+import { STALL_MS, armWhen, painted, sampled, until } from "../watch.ts";
 
 const SEARCH = "device-005";
 /** The rows that stay: Svelte marks a row that fades out as `inert`. */

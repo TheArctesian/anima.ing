@@ -167,10 +167,12 @@ export interface VisitOptions {
   script?: string;
   /** Count without the bodies: to read 9 MB back through the protocol takes the browser's time, so a timed visit does not. */
   timed?: boolean;
+  /** The phone layout. */
+  phone?: boolean;
 }
 
-export async function visit(browser: Browser, signed: Signed, { firstSelector, script, timed = false }: VisitOptions): Promise<Visit> {
-  const context = await signedContext(browser, signed);
+export async function visit(browser: Browser, signed: Signed, { firstSelector, script, timed = false, phone = false }: VisitOptions): Promise<Visit> {
+  const context = await signedContext(browser, signed, phone);
   if (script !== undefined) await context.addInitScript(script);
   await install(context, firstSelector);
   const page = await context.newPage();

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { delaysOf } from "../../src/bench/client/delay.ts";
-import { frameCounts } from "../../src/bench/client/frames.ts";
+import { pagesOf } from "../../src/bench/client/devices/more.ts";
+import { frameCounts, lateMs } from "../../src/bench/client/frames.ts";
 import { shortened } from "../../src/bench/client/launch/recent-copy.ts";
 import { countsOf, operationOf } from "../../src/bench/client/traffic.ts";
 import { Stalled, sampled } from "../../src/bench/client/watch.ts";
@@ -46,9 +47,23 @@ describe("frameCounts", () => {
   });
 });
 
+describe("lateMs", () => {
+  test("adds what each frame took over its budget, and a fast frame takes nothing off", () => {
+    expect(lateMs([10, 1000 / 60, 1000 / 60 + 5, 1000 / 60 + 40])).toBe(45);
+  });
+});
+
+describe("pagesOf", () => {
+  test("gives the rows after each click, and the last page holds the rest", () => {
+    expect(pagesOf(950)).toEqual([400, 600, 800, 950]);
+    expect(pagesOf(400)).toEqual([400]);
+    expect(pagesOf(200)).toEqual([]);
+  });
+});
+
 describe("delaysOf", () => {
   test("measures from the send, the DOM change and the acknowledgement", () => {
-    expect(delaysOf({ sentAt: 1000, ackAt: 1008 }, { domAt: 1012, frameAt: 1020 })).toEqual({ frame: 20, dom: 12, afterAck: 12 });
+    expect(delaysOf({ sentAt: 1000, ackAt: 1008 }, { domAt: 1012, frameAt: 1020, shownAt: 1023 })).toEqual({ shown: 23, frame: 20, dom: 12, afterAck: 12 });
   });
 });
 

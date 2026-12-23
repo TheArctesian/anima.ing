@@ -34,10 +34,11 @@ export interface Page {
   goto(url: string, options?: { waitUntil?: "commit" | "load" | "domcontentloaded" | "networkidle" }): Promise<unknown>;
   evaluate<T = unknown>(script: string): Promise<T>;
   waitForLoadState(state: "networkidle" | "load"): Promise<void>;
-  click(selector: string): Promise<void>;
+  click(selector: string, options?: { timeout: number }): Promise<void>;
   on(event: "response", listener: (response: Response) => void): void;
   on(event: "websocket", listener: (socket: WebSocketLike) => void): void;
   fill(selector: string, value: string): Promise<void>;
+  mouse: { move(x: number, y: number): Promise<void>; wheel(deltaX: number, deltaY: number): Promise<void> };
   close(): Promise<void>;
 }
 /** A request that the harness answers in place of the hub. */
@@ -103,6 +104,8 @@ export async function launch(tree: string, name: BrowserName): Promise<Browser> 
 }
 
 const PAGE_OPTIONS = { viewport: { width: 1280, height: 800 }, ignoreHTTPSErrors: true };
+/** The size of a phone, below the compact breakpoint of the client. */
+export const PHONE_OPTIONS = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true };
 
 export interface Signed {
   origin: string;
@@ -114,8 +117,8 @@ export interface Signed {
  * Chromium refuses it as `url` on http and takes it as `domain` + `path`; WebKit refuses the `__Host-` cookie on http
  * whatever the form, so WebKit runs on TLS (see `ClientOptions.tls`).
  */
-export async function signedContext(browser: Browser, signed: Signed): Promise<BrowserContext> {
-  const context = await browser.newContext(PAGE_OPTIONS);
+export async function signedContext(browser: Browser, signed: Signed, phone = false): Promise<BrowserContext> {
+  const context = await browser.newContext({ ...PAGE_OPTIONS, ...(phone ? PHONE_OPTIONS : {}) });
   await signIn(context, signed);
   return context;
 }

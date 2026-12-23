@@ -9,7 +9,7 @@ export interface Pusher {
   remaining(): number;
   /** One value for each device in one round, back to back, at most `concurrency` at the same time. Returns the pushes that the hub took. */
   round(value: (device: number) => number): Promise<{ taken: number; refused: number }>;
-  /** One push; the times are `performance.timeOrigin + performance.now()` so that the page's clock compares. */
+  /** One push at the present time; the times are `performance.timeOrigin + performance.now()` so that the page's clock compares. */
   one(device: number, value: number): Promise<{ sentAt: number; ackAt: number; ok: boolean }>;
 }
 
@@ -69,6 +69,8 @@ export async function enrolDevices(stack: Stack, wanted: string[]): Promise<Push
   const tokens = found.filter((token): token is string => token !== null);
   if (ids.length < wanted.length) console.error(`bench: ${wanted.length - ids.length} of ${wanted.length} devices could not be enrolled (NOT_FOUND) and are left out`);
   let lastAt = Math.floor(Date.now() / 1000 / POINT_STEP_S) * POINT_STEP_S - POINTS_BEHIND_S;
+  /** The last point of each device that `one` pushed. */
+  const presentAt: number[] = [];
   let reported = false;
   const push = async (device: number, value: number, at: number): Promise<{ sentAt: number; ackAt: number; ok: boolean }> => {
     const sentAt = wallNow();
@@ -88,7 +90,11 @@ export async function enrolDevices(stack: Stack, wanted: string[]): Promise<Push
   return {
     devices: ids,
     remaining: () => Math.floor(Date.now() / 1000 / POINT_STEP_S) - lastAt / POINT_STEP_S - 1,
-    one: (device, value) => push(device, value, (lastAt += POINT_STEP_S)),
+    one: (device, value) => {
+      const at = Math.max(Math.floor(Date.now() / 1000 / POINT_STEP_S) * POINT_STEP_S, (presentAt[device] ?? 0) + POINT_STEP_S);
+      presentAt[device] = at;
+      return push(device, value, at);
+    },
     round: async (value) => {
       const at = (lastAt += POINT_STEP_S);
       let taken = 0;

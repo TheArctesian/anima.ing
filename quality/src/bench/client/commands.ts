@@ -2,10 +2,12 @@
 import type { Command } from "../command.ts";
 import { s8Screen } from "./delay.ts";
 import { s5Frames } from "./frames.ts";
-import { s18DevicesFilter } from "./filter.ts";
+import { s21DevicesFace } from "./devices/face.ts";
+import { s18DevicesFilter } from "./devices/filter.ts";
+import { s20LoadMore } from "./devices/more.ts";
 import { s1LaunchAgain } from "./launch/again.ts";
 import { s1Launch } from "./launch/first.ts";
-import { s2DevicesOpen, s3DetailOpen, s4HeavyOpen, s4Survey } from "./open.ts";
+import { s2DevicesOpen, s22DevicesPhone, s3DetailOpen, s4HeavyOpen, s4Survey } from "./open.ts";
 import { s19RecentCopy } from "./launch/recent-copy.ts";
 
 export const commands: Record<string, Command> = {
@@ -19,4 +21,7 @@ export const commands: Record<string, Command> = {
   "s8-screen": s8Screen,
   "s18-devices-filter": s18DevicesFilter,
   "s19-recent-copy": s19RecentCopy,
+  "s20-load-more": s20LoadMore,
+  "s21-devices-face": s21DevicesFace,
+  "s22-devices-phone": s22DevicesPhone,
 };

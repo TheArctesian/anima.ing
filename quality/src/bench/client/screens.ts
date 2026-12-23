@@ -13,6 +13,10 @@ export interface Screen {
 /** `tbody tr th.c-name a[data-device-id]` is a device of the table view (`DeviceTable.svelte:92`); the status badge also has the attribute. */
 export const DEVICE_ROW = "tbody tr th.c-name a[data-device-id]";
 
+/** A device of the phone layout (`PhoneRows.svelte`), and the last part of its "Needs you" (`NeedsYou.svelte`). */
+export const PHONE_ROW = ".phone-devices a[data-device-id]";
+export const PHONE_ATTENTION = ".results details.history";
+
 /** Where a tap on a navigation link starts: a screen that sends little (`/settings`). */
 export const START_SCREEN = "/settings";
 
