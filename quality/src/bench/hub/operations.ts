@@ -13,7 +13,7 @@ export interface Target {
 export interface Operation {
   /** The id of the metric: the document name, or the name and the variant. */
   id: string;
-  screen: "layout" | "devices" | "device-detail" | "hosting" | "logs" | "map" | "audit" | "projects" | "updates" | "models" | "code" | "library" | "sign-in" | "command-line";
+  screen: "layout" | "devices" | "device-detail" | "hosting" | "logs" | "map" | "audit" | "projects" | "updates" | "models" | "code" | "library" | "sign-in" | "settings" | "command-line";
   /** The name of the document in `documents/documents.json` (the name of the client operation). */
   document: string;
   variables(target: Target): Record<string, unknown> | null;
@@ -128,6 +128,7 @@ export const VARIANTS: Operation[] = [
   { id: "DeviceSessions", screen: "device-detail", document: "DeviceSessions", variables: (target) => ({ ...DEVICE_ID(target), first: 50 }), holds: MORE },
   { id: "DeliveryList", screen: "command-line", document: "DeliveryList", variables: () => ({ first: 50 }), holds: MORE },
   { id: "DeliveryList.deep", screen: "command-line", document: "DeliveryList", variables: () => ({ first: 50, after: daysBack("d1", 25) }), holds: MORE },
+  { id: "NotificationChannels", screen: "settings", document: "NotificationChannels", variables: NONE, holds: '"lastDelivery":{"id":' },
   { id: "MaintenanceList", screen: "command-line", document: "MaintenanceList", variables: NONE, holds: "Window 200" },
   { id: "ContainerStorage", screen: "hosting", document: "ContainerStorage", variables: DEVICE_ID, holds: '"volumes":[{' },
   { id: "CatalogueEntries", screen: "hosting", document: "CatalogueEntries", variables: NONE, holds: '"composeFile":"' },
