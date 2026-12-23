@@ -85,6 +85,8 @@ fn make_row(folder: PathBuf) -> ThreadRow {
         session: None,
         title: "synthetic thread".to_owned(),
         started: chrono::DateTime::UNIX_EPOCH,
+        prompted: None,
+        turn_ended: None,
         ended: None,
         open: Vec::new(),
         queued: Vec::new(),

@@ -24,6 +24,8 @@ const EVERY: Duration = Duration::from_secs(5);
 
 const TOO_LATE: &str = "The server did not join this hub in 30 minutes. It can still run, and the \
                         provider bills it: delete it here, or look at it at the provider.";
+const NOT_INSTALLED: &str = "The server did not join this hub in 30 minutes. Get a new install \
+                             command and run it on the server.";
 const NEVER_MADE: &str = "The provider did not answer the order and does not list the server. \
                           Delete it here, then make it again.";
 
@@ -47,6 +49,14 @@ pub fn spawn(cloud: CloudServers) -> JoinHandle<()> {
 
 fn hub() -> (Operator, ClientAddr) {
     (Operator::hub(), ClientAddr(IpAddr::from([127, 0, 0, 1])))
+}
+
+const fn too_late(server: &CloudServer) -> &'static str {
+    if server.is_imported() {
+        NOT_INSTALLED
+    } else {
+        TOO_LATE
+    }
 }
 
 impl CloudServers {
@@ -73,7 +83,7 @@ impl CloudServers {
             let failed = match done {
                 Ok(true) => None,
                 Err(error) if !error.passes() => Some(error.words()),
-                Ok(false) | Err(_) => late.then(|| TOO_LATE.to_owned()),
+                Ok(false) | Err(_) => late.then(|| too_late(&server).to_owned()),
             };
             if let Some(words) = failed {
                 let failed = (Stage::Failed, Some(words.as_str()));

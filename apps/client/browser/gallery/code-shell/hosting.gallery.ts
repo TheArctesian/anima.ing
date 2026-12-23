@@ -132,7 +132,7 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && mode.width === 128
       for (const width of [1440, 1920, 2560]) await expectHostingEdges(page, width);
       await sections.getByRole('button', { name: 'Collapse Hosting sidebar' }).click();
       await expectHostingEdges(page, 2560);
-      await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
+      await page.getByRole('button', { name: 'Expand sidebar', exact: true }).click();
       await expectHostingEdges(page, 1920);
       await sections.getByRole('button', { name: 'Expand Hosting sidebar' }).click();
       await expectHostingEdges(page, 1920);

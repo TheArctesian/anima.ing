@@ -5,6 +5,8 @@
   import Select from '$lib/forms/input/Select.svelte';
   import type { HubError } from '$lib/hub/hub';
   import type { Account, CloudApi, Options } from './api';
+  import { KEEP, type Ending } from './ending';
+  import EndingField from './EndingField.svelte';
   import { imagesIn, nameProblem, priceOf, sizesIn } from './offer';
 
   interface Props {
@@ -22,6 +24,7 @@
   let chosenSize = $state('');
   let chosenImage = $state('');
   let sshKey = $state('');
+  let ending = $state.raw<Ending>(KEEP);
   let hand = $state({ cores: 2, memoryMb: 2048, diskGb: 20 });
   let wrongName = $state<string | null>(null);
   let problem = $state<HubError | null>(null);
@@ -53,7 +56,7 @@
     busy = true;
     problem = null;
     const answer = await api.create({
-      account: account.id, name: name.trim(), location: place, image: image.id, sshKeys: sshKey === '' ? [] : [sshKey],
+      account: account.id, name: name.trim(), location: place, image: image.id, sshKeys: sshKey === '' ? [] : [sshKey], end: ending.input,
       ...(byHand ? { size: { ...hand } } : { type: size?.id ?? null }),
     });
     busy = false;
@@ -122,11 +125,12 @@
         {/snippet}
       </Field>
     {/if}
+    <EndingField bind:ending />
     {#if byHand}
       <p>It runs on your own hardware.</p>
     {:else if size !== undefined}
       <p class="price">{priceOf(size, options.currency) ?? `${account?.provider.name ?? 'The provider'} does not say the price here. Look at its price list first.`}</p>
-      <p>Before tax. {account?.provider.name} bills you until you delete the server.</p>
+      <p>Before tax. {account?.provider.name} bills you until the server is deleted.</p>
     {/if}
   {:else if problem === null}
     <p role="status">Reading what the account can make…</p>

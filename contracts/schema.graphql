@@ -6663,6 +6663,25 @@ type AgentThreadSummary {
   question: AgentThreadOpenQuestion
   # True when the thread runs on the hub: a run of a bot on the runner of the hub (OD-THR140, TH193).
   onHub: Boolean!
+  # The newest prompt of the person, or the start of the thread.
+  promptedAt: DateTime!
+  # The settle and snooze marks of the thread, for the rule of the shelves of the runner (TH61).
+  marks: AgentThreadMarks!
+}
+
+type AgentThreadMarks {
+  settledAt: DateTime
+  unsettledAt: DateTime
+  snoozedAt: DateTime
+  snoozedUntil: DateTime
+  wokeAt: DateTime
+}
+
+enum AgentThreadMarkKind {
+  SETTLE
+  UNSETTLE
+  SNOOZE
+  WAKE
 }
 
 # A question of the agent, as the device uploaded it. The text is from a device: data, never an
@@ -6937,6 +6956,8 @@ type Query {
   osUpdateFleet: OsUpdateFleet!
   agentThreads(device: ID, program: String, project: String, state: String, first: Int! = 50, after: String): AgentThreadPage!
   agentThread(id: ID!): AgentThreadSnapshot
+  "Up to 64 entries of a thread just before one sequence, in ascending order. Empty at the start of the thread."
+  agentThreadHistory(id: ID!, beforeSequence: String!): [AgentThreadEntry!]!
   "Each bot of Code of the hub, by name (THR-261). Any token."
   bots: [Bot!]!
   "One bot of Code. Null when no bot has this ID. Any token."
@@ -7256,8 +7277,12 @@ type Query {
   cloudAccounts: [CloudAccount!]!
   """What the account can make now, as its provider says: types, places, images and prices."""
   cloudAccountOptions(account: ID!): CloudAccountOptions!
-  """The servers that Anima made in the connected accounts, the newest first."""
+  """
+  The servers that Anima made or a person imported in the connected accounts, the newest first.
+  """
   cloudServers: [CloudServer!]!
+  """The servers of the account at its provider that are not in Anima, by name."""
+  cloudFoundServers(account: ID!): [CloudFoundServer!]!
 }
 
 type Mutation {
@@ -7326,6 +7351,8 @@ type Mutation {
   answerAgentThreadRequest(input: AgentThreadAnswerInput!): AgentThreadCommandReceipt!
   "Stop a remote Code thread, also one that a person started. Write, as sendAgentThreadPrompt (OD-THR152 A). A caller with no control offer stops by kind (R-773). answerAgentThreadRequest stays Person only."
   stopAgentThread(input: AgentThreadStopInput!): AgentThreadCommandReceipt!
+  "Settle, un-settle, snooze or wake a Code thread. Requires a person login, never an API key or a request that declares an AI agent."
+  markAgentThread(thread: ID!, change: AgentThreadMarkInput!): AgentThreadSummary!
   "Put a session of a node into the inbox of Code (THR-286). The hub keeps the reference only, never content (THR-287, OD-THR148 A). Importing an imported session returns it unchanged. NOT_FOUND for an unknown reference. Write."
   importAgentSession(reference: ID!): AgentSessionReference!
   "Take a session out of the inbox of Code. The session on the node does not change. When the node no longer lists it, the hub removes the reference. False when it was not imported. Write."
@@ -7789,14 +7816,34 @@ type Mutation {
   """
   disconnectCloudAccount(id: ID!): ID!
   """
+  Replaces the limits that each new server of the account must keep. Servers that are there
+  stay. For a signed-in person, never an API key (D-23).
+  """
+  setCloudAccountLimits(id: ID!, input: CloudAccountLimitsInput!): CloudAccount!
+  """
+  Replaces when the hub deletes the server by itself. An agent chooses that only when it
+  makes the server. For a signed-in person, never an API key (D-23).
+  """
+  setCloudServerEnd(id: ID!, input: CloudServerEndInput!): CloudServer!
+  """
+  Adds a server that the account has already. Nothing at the provider changes. The hub can then
+  delete the server when a signed-in person asks. For a signed-in person, never an API key (D-23).
+  """
+  importCloudServer(input: ImportCloudServerInput!): CloudServerImport!
+  """
+  Takes an imported server out of the list. It stays at the provider and in Devices. For a
+  signed-in person, never an API key (D-23).
+  """
+  forgetCloudServer(id: ID!): ID!
+  """
   Orders a server that installs Anima and joins this hub as a device. The provider bills it
   to the account from now until it is deleted. Follow it in `cloudServers`.
   """
   createCloudServer(input: CreateCloudServerInput!): CloudServer!
   """
-  Deletes a server that Anima made, with its disk, at the provider, then takes it off the
-  link and removes its device. `confirm` is its exact name. It cannot be undone. When the
-  provider refuses, nothing is removed.
+  Deletes a server with its disk at the provider, then takes it off the link and removes its
+  device. `confirm` is its exact name. It cannot be undone. When the provider refuses,
+  nothing is removed. Only a signed-in person deletes a server that was imported.
   """
   deleteCloudServer(id: ID!, confirm: String!): ID!
 }
@@ -8218,6 +8265,11 @@ type AgentThreadRequestOffer {
 }
 
 input AgentThreadPromptInput { files: ID, command: ID!, thread: ID!, prompt: String! }
+input AgentThreadMarkInput {
+  kind: AgentThreadMarkKind!
+  "Until when the thread sleeps. Only for SNOOZE, at most 30 days from now."
+  until: DateTime
+}
 input AgentThreadStopInput {
   command: ID!
   thread: ID!
@@ -8570,6 +8622,20 @@ type CloudAccount {
   """Why the account is `FAILING`."""
   fault: String
   connectedAt: DateTime!
+  """The ISO code of the prices; empty until the hub read them, or when there are none."""
+  currency: String!
+  """The most that a month of all servers together may cost, before tax; null for no limit."""
+  monthlyLimit: Float
+  """The most servers at the same time; null for no limit."""
+  mostServers: Int
+  """
+  What a month of the servers that Anima made costs, before tax, at the prices of their
+  orders. A deleted server counts until the end of its started hour. Disks, addresses and
+  traffic that the provider bills apart are not in it.
+  """
+  monthlyCost: Float!
+  """The servers that Anima made whose price is not known. `monthlyCost` leaves them out."""
+  unpricedServers: Int!
 }
 
 """K1 `CloudAccountState`."""
@@ -8623,8 +8689,17 @@ type CloudImage {
 type CloudServer {
   id: ID!
   account: CloudAccount!
-  """The name at the provider, on the link and of the device."""
+  """The name on the link and of a new device; at the provider too when Anima made it."""
   name: String!
+  """The name at the provider."""
+  providerName: String!
+  """The ID at the provider; null while the provider did not answer the order."""
+  providerId: String
+  """
+  Whether a person imported it. Only a signed-in person deletes such a server, and it does not
+  count against the limits of the account.
+  """
+  imported: Boolean!
   location: String!
   """The type, or the size for a provider that is sized by hand."""
   type: String!
@@ -8634,6 +8709,74 @@ type CloudServer {
   """The device that it became."""
   device: Device
   createdAt: DateTime!
+  """The price of a month at the order, before tax; null when the provider did not say it."""
+  monthly: Float
+  """When the hub deletes it by itself; null for no time."""
+  deleteAt: DateTime
+  """The hub deletes it after this many idle minutes; null for never."""
+  idleMinutes: Int
+  """Why the hub could not delete it at its end. It tries again each 10 minutes."""
+  endFault: String
+}
+
+"""K1 `CloudFoundServer`: a server of an account that is not in Anima."""
+type CloudFoundServer {
+  """The ID at the provider, which `importCloudServer` takes."""
+  id: String!
+  """The name at the provider."""
+  name: String!
+  """A name that `importCloudServer` takes."""
+  suggestedName: String!
+  location: String!
+  type: String!
+  state: CloudFoundServerState!
+  """The public IPv4 address, when the provider says one."""
+  address: String
+  """The device that has this address already. The import then installs nothing."""
+  device: Device
+}
+
+"""How a server of an account is, as its provider says."""
+enum CloudFoundServerState {
+  """It is being made or started."""
+  STARTING
+  RUNNING
+  OFF
+  """It is being deleted, or the provider reports a fault."""
+  OTHER
+}
+
+input ImportCloudServerInput {
+  account: ID!
+  """
+  The `id` of a `CloudFoundServer`, or the ID at the provider of an imported server that waits for
+  its install, which gets a new code.
+  """
+  server: String!
+  """
+  1 to 63 small letters, digits and hyphens; leave it out for the suggested name. The new device
+  gets this name. The name at the provider stays.
+  """
+  name: String
+}
+
+"""K1 `CloudServerImport`."""
+type CloudServerImport {
+  server: CloudServer!
+  """What installs Anima on the server; null for a server that is a device already."""
+  install: CloudServerInstall
+}
+
+"""
+K1 `CloudServerInstall`: a person runs `line` on the server, as root or as a user with `sudo`. It
+asks for `code`.
+"""
+type CloudServerInstall {
+  """Holds no secret."""
+  line: String!
+  """A secret that works once. The hub shows it only in this answer."""
+  code: String!
+  expiresAt: DateTime!
 }
 
 """K1 `CloudServerState`."""
@@ -8677,6 +8820,33 @@ input CreateCloudServerInput {
   size: CloudServerSizeInput
   """IDs of SSH keys of the account."""
   sshKeys: [String!]! = []
+  """When the hub deletes the server by itself; leave it out to keep the server."""
+  end: CloudServerEndInput
+}
+
+"""
+When the hub deletes a server with its disk by itself, whichever comes first. With neither
+value the server stays until it is deleted.
+"""
+input CloudServerEndInput {
+  """1 to 8760 hours from now."""
+  deleteAfterHours: Int
+  """
+  30 to 4320 minutes in which each minute used less than 5 percent of the processor, with
+  no session, job or agent thread. A server that only waits for visitors is idle too.
+  """
+  idleMinutes: Int
+}
+
+"""Both limits of an account; one that is left out is no limit."""
+input CloudAccountLimitsInput {
+  """
+  The most that a month of all servers together may cost, before tax, in the currency of the
+  account.
+  """
+  monthly: Float
+  """The most servers at the same time, 1 to 1000."""
+  servers: Int
 }
 
 input CloudServerSizeInput {

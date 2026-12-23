@@ -34,6 +34,9 @@ pub enum Error {
     },
     #[error("{0}")]
     Conflict(&'static str),
+    /// A limit that a person set on the account (CVM-031).
+    #[error("{0}")]
+    Limit(String),
     #[error("{0}")]
     NotFound(&'static str),
     #[error("{0}")]
@@ -85,7 +88,7 @@ impl Error {
             Self::Provider(ProviderError::Unavailable | ProviderError::Limited) => {
                 coded(self.words(), ErrorCode::Unavailable)
             }
-            Self::Provider(ProviderError::Busy) | Self::Conflict(_) => {
+            Self::Provider(ProviderError::Busy) | Self::Conflict(_) | Self::Limit(_) => {
                 coded(self.words(), ErrorCode::Conflict)
             }
             Self::Provider(ProviderError::NotFound) | Self::NotFound(_) => {

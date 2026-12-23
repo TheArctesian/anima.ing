@@ -234,3 +234,31 @@ it('H224: a Hub that refuses the read of the work switch still gives the Target 
   const { hub } = syntheticHub({ device: ({ id }: { id: string }) => (id === older.id ? older : null) });
   expect(await planSteps(hub, older)).toEqual([]);
 });
+
+it('H324: a hub without sign-in guidance still supplies the full recipe and its install restrictions', async () => {
+  const seen: string[] = [];
+  const schema = buildSchema(schemaText.replace('signIn: CatalogueSignIn', 'unused: CatalogueSignIn'));
+  const fetch: typeof globalThis.fetch = (_request, init) => {
+    if (typeof init?.body !== 'string') throw new Error('Expected a GraphQL request body.');
+    const { query } = JSON.parse(init.body) as { query: string };
+    const operation = getOperationAST(parse(query));
+    seen.push(operation?.operation ?? '');
+    const answer = graphqlSync({ schema, source: query, rootValue: { catalogueEntries: ENTRIES } });
+    // The Rust hub reports this GraphQL validation error in async-graphql's wording.
+    if (answer.errors?.[0]?.message.includes('Cannot query field "signIn"') === true) {
+      return Promise.resolve(Response.json({ errors: [{ message: 'Unknown field "signIn" on type "CatalogueEntry".' }] }));
+    }
+    return Promise.resolve(Response.json(answer));
+  };
+  const hub = createRequestHub({ address: NO_HUB_ADDRESS, token: () => Promise.resolve(null), fetch });
+  expect(await catalogueApi(hub).entries()).toEqual({ ok: true, value: ENTRIES.map((recipe) => ({ ...recipe, signIn: null })) });
+  expect(seen).toEqual(['query', 'query']);
+});
+
+it('H324: refusal to read the catalogue reaches the caller without a second request', async () => {
+  const { hub, seen } = syntheticHub({
+    catalogueEntries: () => { throw new GraphQLError('Access denied.', { extensions: { code: 'FORBIDDEN' } }); },
+  });
+  expect(await catalogueApi(hub).entries()).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
+  expect(seen).toEqual([['CatalogueEntries', {}]]);
+});

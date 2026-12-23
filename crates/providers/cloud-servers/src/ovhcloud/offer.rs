@@ -143,6 +143,8 @@ impl Ovhcloud<'_> {
     async fn catalogue(&self) -> Catalogue {
         let subsidiary = match self.api.get::<Me>("me").await {
             Ok(me) if part(&me.ovh_subsidiary).is_ok() => me.ovh_subsidiary,
+            // The prices of another country can be in a different currency.
+            Err(error) if error.passes() => return Catalogue::default(),
             // An older key without the right to read the account.
             _ => match self.api.endpoint() {
                 "ovh-ca" => "CA".to_owned(),

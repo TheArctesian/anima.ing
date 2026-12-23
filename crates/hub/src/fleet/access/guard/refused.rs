@@ -46,9 +46,13 @@
 /// `CLOUD_SERVERS` (CVM-030, `Permission::gating`).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 161] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 166] = [
     "connectCloudAccount",
     "disconnectCloudAccount",
+    "setCloudAccountLimits",
+    "setCloudServerEnd",
+    "importCloudServer",
+    "forgetCloudServer",
     "libraryLookup",
     "libraryConnections",
     "libraryIncoming",
@@ -197,6 +201,8 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 161] = [
     "uploadAgentThreadPart",
     "installAgentThreadTool",
     "answerAgentThreadRequest",
+    // Only the person hides a thread from the list, as in the runner (TH61, MCP-005).
+    "markAgentThread",
     "stopJob",
     "setDeviceWork",
     "setProjectWorkDevices",

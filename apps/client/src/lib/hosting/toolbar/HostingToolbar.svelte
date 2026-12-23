@@ -165,7 +165,27 @@
   @container (min-width: 29rem) and (max-width: 43rem) {
     .fleet :global(.segmented:first-child) { flex-basis: 100%; }
   }
-  .fleet .secondary { flex: 1 0 100%; }
+  .fleet .secondary {
+    flex: 1 0 100%;
+    column-gap: var(--space-4);
+    row-gap: var(--space-1);
+  }
+
+  .fleet .secondary :global(a) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-min-desktop);
+  }
+
+  @container (max-width: 50rem) {
+    .fleet .secondary {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: var(--space-2);
+      justify-items: start;
+    }
+    .fleet .secondary :global(button:not(.icon-only)) { max-inline-size: 100%; white-space: normal; block-size: auto; }
+  }
   .fleet .choice { max-inline-size: 11rem; }
   .fleet .secondary .read { margin-inline-end: auto; }
 

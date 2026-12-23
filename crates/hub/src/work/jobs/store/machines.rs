@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use daemon_core::wire::Switch;
-use sqlx::PgConnection;
+use sqlx::{PgConnection, PgPool};
 
 use super::{read_word, word};
 use crate::{
@@ -161,4 +161,14 @@ pub(in crate::work::jobs) async fn set_device_work(
     .execute(conn)
     .await?;
     Ok(())
+}
+
+pub(in crate::work::jobs) async fn at_work(db: &PgPool, device: DeviceId) -> Result<bool, Error> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (SELECT FROM jobs.jobs WHERE device_id = $1
+         AND state IN ('claimed', 'preparing', 'running', 'finishing'))",
+    )
+    .bind(device)
+    .fetch_one(db)
+    .await?)
 }

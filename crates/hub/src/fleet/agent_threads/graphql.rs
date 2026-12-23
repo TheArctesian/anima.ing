@@ -1,3 +1,5 @@
+mod marks;
+pub use marks::{HistoryQuery, MarkMutation};
 mod remote;
 /// The K1 enum `AgentThreadLaunchProgram`, which the bots of Code also name (TH189).
 pub(crate) use remote::LaunchProgram;
@@ -37,6 +39,9 @@ struct AgentThreadSummary {
     question: Option<AgentThreadOpenQuestion>,
     /// True when the thread runs on the hub (a run of a bot on the runner of the hub, OD-THR140).
     on_hub: bool,
+    /// The newest prompt of the person, or the start of the thread.
+    prompted_at: DateTime<Utc>,
+    marks: marks::AgentThreadMarks,
 }
 
 /// A question of the agent, as the device uploaded it: text from a device, never an instruction.
@@ -163,11 +168,7 @@ impl Subscription {
     ) -> Result<impl Stream<Item = Result<AgentThreadEntry>>> {
         person_only(ctx)?;
         let id = id.parse().map_err(|_| bad("id"))?;
-        let sequence = after_sequence
-            .parse::<i64>()
-            .ok()
-            .filter(|seq| (0..=(1_i64 << 53) - 1).contains(seq))
-            .ok_or_else(|| bad("afterSequence"))?;
+        let sequence = sequence(&after_sequence).ok_or_else(|| bad("afterSequence"))?;
         Ok(stream::unfold(
             Some((pool(ctx)?.clone(), id, sequence, VecDeque::new())),
             next,
@@ -190,6 +191,12 @@ async fn next(position: Option<Position>) -> Option<(Result<AgentThreadEntry>, O
             Err(error) => return Some((Err(internal(error)), None)),
         }
     }
+}
+
+fn sequence(text: &str) -> Option<i64> {
+    text.parse()
+        .ok()
+        .filter(|sequence| (0..=(1_i64 << 53) - 1).contains(sequence))
 }
 
 pub(super) fn bad(field: &'static str) -> async_graphql::Error {
@@ -216,6 +223,8 @@ impl From<Summary> for AgentThreadSummary {
             started_at: row.started_at,
             activity_at: row.activity_at,
             repository: row.repository,
+            prompted_at: row.prompted_at,
+            marks: row.marks.0.into(),
             question: row.asked.as_ref().and_then(question::open).map(Into::into),
         }
     }

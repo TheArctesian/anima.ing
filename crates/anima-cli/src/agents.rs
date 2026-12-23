@@ -64,6 +64,9 @@ pub enum AgentCommand {
     HubThread(hub_threads::ReadArgs),
     /// Stream a connected thread starting after an acknowledged sequence.
     WatchHubThread(hub_threads::WatchArgs),
+    /// Settle, take back, snooze or wake a connected thread, on each of your devices. The hub
+    /// refuses an AI agent.
+    MarkHubThread(hub_threads::marks::MarkArgs),
     /// Start Claude Code or Codex in a folder of this computer as a new thread, through the
     /// thread runner of the daemon. Full access is the default: the program asks nothing.
     #[cfg(unix)]
@@ -183,6 +186,7 @@ impl AgentCommand {
             Self::Thread(args) => args.run(invocation),
             Self::HubThread(args) => args.run(invocation).await,
             Self::WatchHubThread(args) => args.run(invocation).await,
+            Self::MarkHubThread(args) => args.run(invocation).await,
             #[cfg(unix)]
             local => local.run_local(invocation).await,
         }

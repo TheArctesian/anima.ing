@@ -15,7 +15,7 @@ use super::releases::Programs;
 
 /// The copy of `deploy/bin/anima-install` in this crate, because the image build of the hub has
 /// no `deploy/`; a test holds the two equal.
-const INSTALL_SCRIPT: &str = include_str!("anima-install.sh");
+pub(super) const INSTALL_SCRIPT: &str = include_str!("anima-install.sh");
 
 /// The install script refuses root, so it runs as `anima`, whose units run with no login.
 const FIRST_BOOT: &str = r#"#!/bin/sh

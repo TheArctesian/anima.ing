@@ -4,6 +4,7 @@ pub(in crate::fleet) mod any_device;
 pub mod graphql;
 pub(crate) mod handoffs;
 pub mod managed;
+pub(in crate::fleet) mod marks;
 mod model;
 pub mod provisioning;
 pub(in crate::fleet) mod remote;
@@ -15,6 +16,7 @@ mod upload;
 
 pub(in crate::fleet) use upload::{append, append_on_hub};
 
+use chrono::{DateTime, Utc};
 use daemon_core::wire::{ThreadSummaries, ThreadSummariesReceipt};
 use sqlx::PgConnection;
 
@@ -28,19 +30,29 @@ pub(in crate::fleet) async fn record_announced(
     tx: &mut PgConnection,
     device: DeviceId,
     batch: Option<&ThreadSummaries>,
+    now: DateTime<Utc>,
 ) -> Result<Option<ThreadSummariesReceipt>, sqlx::Error> {
     let Some(batch) = batch else {
         return Ok(None);
     };
-    let count_revision = store::record_count(tx, device, batch).await?;
+    let count_revision = store::publication::record_count(tx, device, batch).await?;
     let mut summaries = Vec::with_capacity(batch.summaries.len());
     for row in &batch.summaries {
-        summaries.push(store::record_summary(tx, device, row).await?);
+        summaries.push(store::publication::record_summary(tx, device, row, now).await?);
     }
     Ok(Some(ThreadSummariesReceipt {
         count_revision,
         summaries,
     }))
+}
+
+/// Whether an agent thread on `device` works, or waits for a person. A state that the hub does
+/// not know counts as work.
+///
+/// # Errors
+/// Returns a store error if the threads cannot be read.
+pub async fn at_work(db: &sqlx::PgPool, device: DeviceId) -> Result<bool, sqlx::Error> {
+    store::at_work(db, device).await
 }
 
 /// Whether "Threads may start here" (TH33) was on at the last claim of `device`, with `folder`

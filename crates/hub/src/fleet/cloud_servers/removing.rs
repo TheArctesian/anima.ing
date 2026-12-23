@@ -1,13 +1,13 @@
-//! The end of a server that Anima made: first at the provider, then on the link, then here. A
+//! The end of a server: first at the provider, then on the link, then here. A
 //! step that fails leaves the rest as it is, and each step can run again.
 
-use std::time::Duration;
+use std::{net::IpAddr, time::Duration};
 
 use serde_json::json;
 
 use super::{
-    CloudServers, Error,
-    model::{Account, CloudServer, longest_unseen},
+    CloudServers, Error, limits,
+    model::{Account, CloudServer, Stage, longest_unseen},
     providers::{ProviderError, ServerAccount},
     store,
 };
@@ -45,6 +45,8 @@ impl CloudServers {
         self.noted(&account, gone).await?;
         self.leave_link(server, &by).await?;
         let mut tx = self.db.begin().await?;
+        let until = limits::billed_until(server, by.now);
+        store::keep_billed(&mut tx, server, (by.now, until)).await?;
         store::delete_server(&mut tx, server.id).await?;
         let entry = removed_entry(&account, server);
         by.trail().write(&mut tx, entry).await?;
@@ -53,9 +55,11 @@ impl CloudServers {
 
     async fn leave_link(&self, server: &CloudServer, by: &Record) -> Result<(), Error> {
         let desk = self.desk(by.who.clone())?;
-        desk.cancel_invites(&server.name)
-            .await
-            .map_err(Error::Link)?;
+        if !server.is_imported() || server.state == Stage::Joining {
+            desk.cancel_invites(&server.name)
+                .await
+                .map_err(Error::Link)?;
+        }
         // The name was free on the link when the server was ordered, so it is this server.
         let mut addresses = desk.addresses(&server.name).await.map_err(Error::Link)?;
         if let Some(device) = server.device_id {
@@ -66,9 +70,19 @@ impl CloudServers {
                 .map_or(addresses, |address| vec![address]);
         }
         for address in addresses {
+            if server.is_imported() && !self.is_its_device(server, address).await? {
+                continue;
+            }
             desk.revoke(address).await.map_err(Error::Link)?;
         }
         Ok(())
+    }
+
+    /// Whether the link address is that of the device of the server. An imported server that never
+    /// joined did not hold its name, so another computer or a phone can have it.
+    async fn is_its_device(&self, server: &CloudServer, address: IpAddr) -> Result<bool, Error> {
+        let device = devices::at_host(&self.db, &address.to_string()).await?;
+        Ok(device.is_some() && device == server.device_id)
     }
 }
 
@@ -90,11 +104,13 @@ async fn found(
     match account.server(id).await? {
         None => Ok(None),
         // Proxmox gives the number of a deleted machine to the next one.
-        Some(found) if found.name != server.name => Err(ProviderError::Refused(format!(
-            "The server with its ID is named {} there now, so Anima does not delete it. Delete it \
+        Some(found) if found.name != server.name_at_provider() => {
+            Err(ProviderError::Refused(format!(
+                "The server with its ID is named {} there now, so Anima does not delete it. Delete it \
              at the provider if it is yours to delete.",
-            found.name
-        ))),
+                found.name
+            )))
+        }
         Some(found) => Ok(Some(found.id)),
     }
 }

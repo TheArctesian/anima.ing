@@ -102,6 +102,8 @@ pub struct Pusher {
     inventory_deferred: bool,
     /// The agent usage waiting for the hub, a part of it in each batch.
     usage: UsageBacklog,
+    /// Whether the hub named `grok` in its `threadPrograms` (K8 Section 8.2).
+    keeps_grok: std::sync::Arc<std::sync::atomic::AtomicBool>,
     #[cfg(unix)]
     thread_summaries: thread_summaries::Pending,
     #[cfg(unix)]
@@ -155,6 +157,7 @@ impl Pusher {
             containers: None,
             inventory_deferred: false,
             usage: UsageBacklog::default(),
+            keeps_grok: std::sync::Arc::default(),
             #[cfg(unix)]
             thread_summaries: thread_summaries::Pending::default(),
             #[cfg(unix)]
@@ -243,6 +246,8 @@ impl Pusher {
         {
             return RHYTHM;
         }
+        #[cfg(unix)]
+        self.ask_for_grok(now);
         loop {
             self.backlog.drop_stale(now);
             let waiting = self.backlog.batch().points().len();

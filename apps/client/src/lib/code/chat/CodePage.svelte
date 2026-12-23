@@ -249,7 +249,8 @@
 
   function own(kind: string): boolean {
     return pageActions(kind, { newThread, toggleInbox, step, mark: (action) => {
-      if (selected && store.chosen !== null) inbox?.toggleMark(store.chosen, action);
+      const open = view.remoteOpen ?? (selected ? store.chosen : null);
+      if (open !== null) inbox?.toggleMark(open, action);
     }, details: toggleDetails });
   }
 

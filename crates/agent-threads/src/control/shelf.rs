@@ -34,13 +34,11 @@ pub struct Marks {
 }
 
 impl Marks {
-    /// Settled at `now`, which ends a snooze and forgets a wake; or taken back to the active threads at `now`. To
-    /// take back a thread that is not settled changes nothing.
+    /// Settled at `now`, which ends a snooze and forgets a wake; or taken back to the active
+    /// threads at `now`, also when the thread settled by itself and so has no mark.
     #[must_use]
     pub const fn settled(self, on: bool, now: DateTime<Utc>) -> Self {
-        if !on && self.settled_at.is_none() {
-            self
-        } else if on {
+        if on {
             Self {
                 settled_at: Some(now),
                 snoozed_at: None,
@@ -82,6 +80,20 @@ impl Marks {
             woke_at: Some(now),
             ..self
         }
+    }
+
+    /// The newest change of the person; `None` before the first.
+    #[must_use]
+    pub fn changed_at(&self) -> Option<DateTime<Utc>> {
+        [
+            self.settled_at,
+            self.unsettled_at,
+            self.snoozed_at,
+            self.woke_at,
+        ]
+        .into_iter()
+        .flatten()
+        .max()
     }
 
     /// Without the marks that can no longer change the shelf at `now` or later: a take-back, a

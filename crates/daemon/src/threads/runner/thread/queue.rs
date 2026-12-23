@@ -133,6 +133,21 @@ impl Thread {
         // person stopped before a new prompt does not stop it again.
         self.row.queue_paused |= last != LastTurn::Done && self.pending == 0;
         self.row.last_turn = Some(last);
+        self.row.turn_ended = Some(chrono::Utc::now());
+    }
+
+    /// A prompt goes to the program. One of the person starts the queue again after its turn; one
+    /// of an agent does not (TH109). The prompt is after each mark, also a mark that came from a
+    /// clock ahead of this one, or the thread would stay on its shelf (TH61). A client reads
+    /// milliseconds, so it is one later.
+    pub(super) fn prompted(&mut self, person: bool) {
+        let after = self
+            .marked
+            .map(|at| at + chrono::TimeDelta::milliseconds(1));
+        self.row.prompted = after.max(Some(chrono::Utc::now()));
+        if person {
+            self.row.queue_paused = false;
+        }
     }
 
     /// The person stopped the turn: nothing more goes by itself.

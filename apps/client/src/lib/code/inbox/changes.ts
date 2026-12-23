@@ -8,7 +8,7 @@ import type { ListingChange } from '$lib/agent-threads/listing/listing';
 import type { Anchor } from '$lib/overlay/helptip/placement';
 import type { MenuEntry } from '../kit/menu';
 import { snoozeItems } from './actions';
-import type { InboxChange, InboxEngine } from './engine';
+import type { InboxChange, MarkDoor } from './engine';
 import type { InboxRow } from './inbox';
 
 const VERBS: Readonly<Record<string, string>> = { pin: 'pin', archive: 'archive', rename: 'rename', remove: 'remove', settle: 'settle', snooze: 'snooze', wake: 'wake' };
@@ -31,8 +31,8 @@ export async function changeListings(live: LiveThreads, items: readonly InboxRow
  * Settles, snoozes or wakes each of `items`. Each row moves at once (`LiveThreads.changeListing`); the calls go out
  * together, so a row of many does not wait for the answer of the one before.
  */
-export async function changeMarks(engine: InboxEngine, items: readonly InboxRow[], change: InboxChange): Promise<string | null> {
-  const results = await Promise.all(items.map((item) => engine.change(item.row.id, change)));
+export async function changeMarks(door: MarkDoor, items: readonly InboxRow[], change: InboxChange): Promise<string | null> {
+  const results = await Promise.all(items.map((item) => door.change(item.row.id, change)));
   const first = results.find((result) => !result.ok);
   return first === undefined || first.ok ? null : refused(change.change, first.words);
 }

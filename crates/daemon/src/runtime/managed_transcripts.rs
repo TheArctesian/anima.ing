@@ -216,5 +216,7 @@ fn summary(row: &ThreadSnapshot, revision: i64) -> Option<ThreadSummary> {
         activity_at: row.started.max(Utc::now()),
         revision,
         repository: None,
+        prompted_at: None,
+        marks: None,
     })
 }

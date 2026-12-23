@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pageTitle } from '$lib/page/title';
   import type { Snippet } from 'svelte';
   import { useExtensions } from '$lib/extensions/store.svelte';
   import { page } from '$app/state';
@@ -31,6 +32,8 @@
     return () => { active = false; };
   });
 </script>
+
+<svelte:head><title>{pageTitle(`Hosting · ${current.title}`)}</title></svelte:head>
 
 <div class="hosting">
   <HostingSections {current} {online} {projectsOn} />

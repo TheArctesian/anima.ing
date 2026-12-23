@@ -10203,6 +10203,32 @@ hub, match all their providers and agents can create and delete servers".
   2026-12-23: "yes all providers should be covered for those who brind their own cloud not for us tho".
 - R-115 continues to apply: ServerOS gives ideas and facts, and no code is copied from it (AGPL-3.0).
 - The K1 members, the permission and the K2 range 1200 to 1219 come in under this ruling (CON-001, CON-004).
+
+## R-930 — A person can import the servers that their cloud account has already
+
+Operator, 2026-12-23, in chat. The list of what to add to CVM-030 had as its second entry: connect an account, see what is
+there already, and add Anima to the servers that you choose. The operator said: "build the import of existing servers next".
+
+- This approves CVM-033 of [cloud-machines.md](proposals/cloud-machines.md) and names task CVM-T3 (PLN-007).
+- It widens R-928: Anima can also hold, and at the request of a person delete, a server that it did not make.
+- The session chose the details: an agent reads the list but does not import, delete or forget an imported server; a
+  person runs the install line on the server; and an imported server does not count against the limits of the
+  account. The operator can change each one.
+- The K1 members and migration 1202 come in under this ruling (CON-001, CON-004).
+
+## R-929 — An own cloud account has limits, and the hub can delete its servers by itself
+
+Operator, 2026-12-23, in chat. The session compared other applications that make servers at more than one cloud and gave a list of what to add
+to CVM-030. The first entry was a spending limit for each account, a most number of servers, and a delete after a time or
+when idle, with the prices of Amazon Web Services. It asked: "Should I add the spending limit and delete date to the plan and build
+them next?" The operator answered: "Build them".
+
+- This approves CVM-031 and CVM-032 of [cloud-machines.md](proposals/cloud-machines.md) and names task CVM-T2 (PLN-007).
+- It changes two sentences of R-928. Anima now sets a limit on the number of servers (10 for a new account), and the
+  hub removes a server by itself when a person or an agent chose that for the server.
+- The session chose the details: the limits also apply to a person, only a person changes a limit or a later end, a
+  deleted server counts until the end of its hour, and the rule for idle. The operator can change each one.
+- The K1 members and migration 1201 come in under this ruling (CON-001, CON-004).
 ## R-927 — The iPhone app may use the protocol of Apple's Screen Sharing
 
 Operator, 2026-12-22, first-hand in the session that compared Anima with
@@ -10214,3 +10240,16 @@ RA-083 stays as R-662 decided. The code comes from OpenScreens `v1.6.5` (MIT).
 On the same day, he was asked OD-M42 of the [mobile plan](plans/mobile-plan.md): does he approve the message format of
 the passed picture? His answer: "yes to both", for the format and for the push of the work. This approves "The passed
 picture of a Mac" of Section 4 of [the tunnel contract](../contracts/tunnel.md) (K4) under CON-001.
+
+## R-931 — A thread of Code is the same on each device
+
+Operator, 2026-12-23, first-hand in the session that found why the threads of Grok on a different computer do not
+show. He asked that a session of Code on another machine shows on this computer and on the phone ("so I can edit it
+on the go"), that the settled threads agree on each device and can be settled on the phone, and that the earlier turns
+load with the scroll ("it should be just scrolling") and not with a button.
+
+- The threads of Grok sync as those of Claude Code and Codex do. This changes only K8 Section 4.1; the hub still
+  starts no thread of Grok.
+- A settle or a snooze made on any client holds on each of them. The device of the thread keeps it.
+- The members of K1, K2 (migration 1093) and K8 for this were chosen in that session to do what he asked. He did
+  not see their form; they wait for his confirmation at the merge (CON-001).

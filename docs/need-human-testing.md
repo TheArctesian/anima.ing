@@ -33,6 +33,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-519 | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
+| HT-518 | The limits of an own cloud account, the automatic delete and the prices of Amazon Web Services (CVM-T2) | An account at Hetzner Cloud and one at Amazon Web Services (some cents each), a hub with this change and a link | Open |
 | HT-517 | A server in your own account at each cloud provider joins and is deleted (CVM-T1) | An account at each provider that you want to check (some cents each), a hub with this change and a link | Open |
 | HT-500 | After a real sleep the device link probes the hub at once and stays connected (LNK-017, TRL-T2) | A laptop with `anima-link device` joined to a test hub, a lid or a sleep command | Open |
 | HT-483 | A remote display session wakes the display and keeps it on until the session ends, on macOS and on Linux (TRL-003) | A Mac with Screen Sharing on, a Linux computer with VNC or RDP and with Hyprland, both on the link of a test hub | Open |
@@ -10307,28 +10309,29 @@ its list and a project for `F`, and `shareTranscripts` on:
 
 ## HT-328 — Install Anima OS onto a disk with old LVM, RAID and partitions
 
-Status: Open. Plan: OS3-R17 of [spare-computer-os.md](proposals/spare-computer-os.md).
+Status: Open. Plan: OS3-R17, OS3-R27 and OS3-R28 of [spare-computer-os.md](proposals/spare-computer-os.md).
 
-Built on the branch `os/installer-disks`. The installer now shows why a disk is excluded. A disk whose only extra
-layers are LVM volume groups or md arrays that live on that disk alone can be selected after a confirmation. The
-installer stops those layers, clears the signatures of the old partitions, holds the disk, and then clears and
-partitions it. The tests used stand-in `lsblk` and `pvs` output and a block-device-free check of the identity rules.
-Nobody has run this on a real disk with a real LVM group, a real md array or old partitions, or seen the stop
-commands (`vgchange`, `mdadm`) work on the live system. The live ISO must also hold `lvm2` and `mdadm` (handoff note
-of OS3-R17).
+The installer can release an old LVM group or an assembled Linux RAID array when the operator
+selects every member. Tests in a disposable Linux VM covered three virtual disks with LVM and
+RAID 1 in separate runs. The automated matrix uses disposable virtual disks. Physical disks still need this check.
+
+On disposable hardware, check that a legacy boot or unsupported Secure Boot state explains why setup cannot continue. Check the controller advice with VMD enabled and a drive hidden. A failing SMART report should exclude the drive. Verify the serial numbers in Review after a rescan. On a failed install, cancel the restart prompt, read the diagnostics, then restart from USB. Confirm that setup asks for new approval before erasing a partially installed drive. Leave any Storage Spaces or Intel RST members untouched.
 
 Steps, on a real computer that you can erase:
 
 1. Prepare one internal SATA or NVMe disk of 32 GiB or more. Install any Linux on it with LVM (a group with two
    volumes). On a second computer or a second disk, make an md RAID 1 array on two partitions of one disk only, if you
    can. Boot the computer from the Anima OS ISO.
-2. Open the Storage step. Expected: the disk with LVM appears in "Install Anima OS on" with the words "Old volumes".
-   A USB disk, the ISO medium and a disk with a mounted volume show "Excluded" with the reason. No disk shows
+2. Open the Storage step. Expected: the disk with LVM appears in "Install Anima OS on" with the words "Reset required".
+   A USB disk and a drive with a system mount show "Excluded" with the reason. The ISO shows "Installer media". No disk shows
    "Excluded" with no reason.
 3. Choose the LVM disk. Expected: a window asks "Erase old volumes?" and names the disk. Choose Cancel. Expected: the
    disk is not selected. Choose it again and confirm.
-4. If you have a volume group that spans two disks, look at both disks. Expected: both show "Excluded" and say that
-   a layer also uses another disk.
+4. Repeat with one LVM group across three internal drives. Select the SSD. Check that the warning lists
+   all three drives. Cancel and check that the selection did not change. Accept and check that the two
+   other drives are required data drives. Switch to an unrelated disk and check that the linked drives
+   are no longer selected. Select the SSD again and verify each erase action on Review. Repeat with
+   an assembled RAID 1 array. If any member has a protected mount, the installer must exclude the entire set.
 5. Finish the installation. Expected: it does not stop with "Device or resource busy", and the installed system
    starts. After the restart, `lsblk` shows only the Anima partitions on the disk, and `pvs` shows no old group.
 6. Run `journalctl -t anima-install` in the live system before you restart, if an installation fails.
@@ -10337,6 +10340,14 @@ Steps, on a real computer that you can erase:
    request does not finish in 10 seconds, the buttons turn on again.
 8. Open Settings and apply a display orientation. Expected: the window keeps responding; the countdown starts at 15
    and the previous orientation returns when it ends.
+9. On the rebuilt ISO, use **Rescan drives** after returning from Review. Check that the old choice
+   and authorization are gone. In **Reset storage**, verify the model and serial of every drive, cancel
+   once, then accept a selection. Confirm that the installer USB is untouched and additional drives are
+   opt-in. Confirm that a previous Anima boot label on a spare disk blocks Next until resolved.
+10. Repeat with disposable disks containing an orphan LVM signature, a degraded native RAID array,
+    a locked encrypted volume and a local media mount. Confirm that the erase warning precedes
+    installation and that the new installation boots. Never use a production pool for this test.
+
 ## HT-337 — Anima OS updates keep their free space and roll back with work running
 
 Status: Open. Plan: OS3-R15 of spare-computer-os.md.
@@ -13115,6 +13126,11 @@ computer itself for its live sessions and builds (`anima-local-hub busy`, `anima
 signed in to a different hub. When the window is idle (`apps/client/src/lib/updates/restart/`), the app restarts by
 itself and opens the same screen again.
 
+On a joined Mac, repeat the restart with Hosting → Catalogue open and a valid saved sign-in (U32 to U39).
+Check that the same page opens after Link starts, without a sign-in prompt. Check the device list, the VPN
+locations and the Android selector on a hub from the previous release. Do not start a VPN or an installation.
+Repeat with a signed-out test account and check that the old page does not replace sign-in.
+
 What the tests did not cover: a real feed and a real signature, the install of the kept file at the exit on macOS and
 on Linux, the start of the new version after the restart, the kept file after a forced quit, the counts of a real hub
 on this computer, the hidden and minimised state that the window system gives, the wait of 15 minutes, and the screen
@@ -14689,6 +14705,47 @@ nightly test hubs on a pool with the qualified updater.
 3. After the next Sunday promotion, compare the stable hub tag with the commit of each running stable
    hub. Expect the same commit after the pool reports completion. The nightly hubs keep their version.
 
+## HT-519 — Import a server of your own cloud account (CVM-T3)
+
+Status: Open. Task CVM-T3 of [cloud-machines.md](proposals/cloud-machines.md), CVM-033. Do HT-517 first.
+
+The tests run the install line in a shell whose `useradd`, `loginctl` and `runuser` are copies that only write down their call. No test
+ran it on a real server. Use a new test server, not one that you need.
+
+1. At the provider, make a small Ubuntu server by hand with a name such as `Test Box 1`. In Anima open Devices, "Add device",
+   "Server in your own cloud", then "Import server". Expected: the server is in the list with its type and place.
+2. Select "Import". Expected: the name `test-box-1`. Select "Import server". Expected: a command and a hidden install code.
+3. Sign in to the server as root, run the command and paste the code when it asks. Expected: no error, and in less than 5
+   minutes the row says "In Devices". The device has metrics and a terminal.
+4. Run `history` there. Expected: the command is there and the code is not. Restart the server. Expected: it comes back Up.
+5. Select "Remove from list". Expected: the server stays at the provider and in Devices. Open "Import server" again.
+   Expected: the server is there, "In Devices as test-box-1". Import it. Expected: no command, and it is in the list at once.
+6. Ask a coding agent with the permission `cloud-servers` to list the servers that Anima does not know, then to delete
+   `test-box-1`. Expected: it can list them, and the hub refuses the delete.
+7. Select "Delete", type the name and delete it. Expected: the server is gone at the provider and in Devices.
+8. Do steps 1 to 3 again as a user that is not root but has `sudo`. Expected: the same.
+
+## HT-518 — Limits and automatic delete in your own cloud accounts (CVM-T2)
+
+Status: Open. Task CVM-T2 of [cloud-machines.md](proposals/cloud-machines.md), CVM-031 and CVM-032. Do HT-517 first.
+
+The tests use copies of the API of the providers and a clock that the test moves. No test used a real account, waited a real hour or
+read the real price list of Amazon Web Services. The names of the filters of that list are from memory, not from its documents.
+
+1. Open Devices, "Add device", "Server in your own cloud", and "Limits" on your Hetzner account. Set the month to less than the price
+   of the smallest server. Try to make that server. Expected: a refusal that names the price and the limit, and no new
+   server at Hetzner.
+2. Set the month higher and make the server with "Delete it automatically: After 1 hour". Expected: the row shows the time. After
+   that time, in less than 2 minutes, the server is gone at Hetzner and in Devices, and Events has an entry.
+3. Make one more server with "When idle for 1 hour". Leave a terminal session open for the hour. Expected: the server stays.
+   Close the session and do nothing for a little more than an hour. Expected: the server is gone. Look at its
+   processor chart before: a quiet server must stay below 5 percent.
+4. Connect the account at Amazon Web Services with a key that has `pricing:GetProducts`. Expected: "New server" shows an hourly price
+   for each size, and it agrees with the on-demand price of Linux on the page of AWS for that region.
+5. Remove that permission from the key and open "New server" again. Expected: the sizes are there with no price.
+6. Ask a coding agent with the permission `cloud-servers` for a server that passes the limit, then ask it to raise the limit. Expected: it
+   can do neither, and it says so.
+
 ## HT-517 — A server in your own cloud accounts (CVM-T1)
 
 Status: Open. Task CVM-T1 of [cloud-machines.md](proposals/cloud-machines.md), CVM-030.
@@ -14702,7 +14759,7 @@ Hetzner Cloud. Do steps 2 to 7 again for each other provider that you use. Each 
 2. Select "Connect account" and the provider. Follow the help below each field. First give a wrong token. Expected: the
    provider refuses it and no account is in the list. Then give the correct one. Expected: the account is in the list.
 3. Select "New server". Compare the sizes, locations and prices with the page of the provider. Expected: they agree. Amazon
-   Web Services shows no price. Proxmox VE asks for cores, memory and disk.
+   Web Services shows a price when its key has the permission `pricing:GetProducts`. Proxmox VE asks for cores, memory and disk.
 4. Select the smallest size and "Make server". Expected: the row says "The provider is making it", then "Installing Anima and
    joining this hub", then "In Devices", in less than 10 minutes. The device has metrics.
 5. On the server, as root, run `ls /root`. Expected: no `anima-install-code`.
@@ -14754,3 +14811,20 @@ Do these steps on a real iPhone, signed in to a hub that is not hosted, with Pro
 4. Tap Settings, then Logs. Expect the Logs page, with the mark on Settings.
 5. Change the appearance from light to dark. Expect a bar that stays dark and easy to read.
 6. Repeat steps 1 to 5 on an Android phone. Expect the same.
+## HT-520 — A thread of Code is the same on each device
+
+Status: Open. Task TH61 of [agent-threads.md](proposals/agent-threads.md), R-931.
+
+The tests push the threads of a device that they make themselves. No test used two real computers and a phone. Update
+the hub first, then the daemon of the other computer.
+
+1. On the other computer, start a thread of Grok in Code. Expect the thread on this computer and on the phone in
+   about one minute, with its program and its state.
+2. Settle that thread on the phone. Expect it on the shelf Settled on this computer and, in about one minute, on the
+   other computer.
+3. Take it back on the other computer. Expect it with the active threads on the phone.
+4. Snooze a thread on the phone for one hour. Expect it on the shelf Snoozed on each device, and active after the hour.
+5. Turn the other computer off, settle one of its threads on the phone, and turn it on. Expect the thread settled there.
+6. Open a thread with more than 100 entries on the phone and scroll up. Expect the earlier turns to load with no button
+   and with no jump of the text.
+7. Restart the daemon of the other computer. Expect no settled thread to come back.

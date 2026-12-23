@@ -311,7 +311,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (488)
+## 4. Checks that only the operator can do (491)
 
 | Check | What |
 | --- | --- |
@@ -764,9 +764,12 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-507 | The sign-in line of an entry and the first sign-in that it names (H312, H314, H316, H324, H325) |
 | HT-505 | The `anima` command shows a device of an older hub (U29, OS5-A7) |
 | HT-514 | Automatic hosted hub releases (U15-nightly) |
+| HT-519 | Import a server of your own cloud account (CVM-T3) |
+| HT-518 | Limits and automatic delete in your own cloud accounts (CVM-T2) |
 | HT-517 | A server in your own cloud accounts (CVM-T1) |
 | HT-516 | A Mac on the native screen of the iPhone app (M4-6) |
 | HT-NEW-phonebar | The phone bar, Extensions and Logs on a real phone (M2-17) |
+| HT-520 | A thread of Code is the same on each device |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

@@ -116,6 +116,8 @@ fn th61_a_quiet_thread_settles_by_itself_after_a_week() {
         auto: true,
     };
     assert_eq!(plain.shelf(&quiet(0), at(WEEK)), auto);
+    let back = listing(&[(ListingChange::Settle { on: false }, WEEK)]);
+    assert_eq!(back.shelf(&quiet(0), at(WEEK)), Shelf::Active, "taken back");
     let pinned = listing(&[(ListingChange::Pin { on: true }, 0)]);
     assert_eq!(pinned.shelf(&quiet(0), at(WEEK)), Shelf::Active, "pinned");
     let waits = Activity {
@@ -149,10 +151,6 @@ fn th61_a_mark_that_no_longer_counts_leaves_the_record() {
     assert!(
         listing(&[(ListingChange::Wake, 0)]).is_plain(),
         "nothing to wake"
-    );
-    assert!(
-        listing(&[(ListingChange::Settle { on: false }, 0)]).is_plain(),
-        "nothing to take back"
     );
     let old = listing(&[
         (ListingChange::Settle { on: true }, 0),
@@ -190,4 +188,22 @@ fn th61_the_record_reads_back_what_it_wrote() {
     ))
     .expect("a record from before TH61");
     assert_eq!(old.marks, Marks::default());
+}
+
+#[test]
+fn th61_a_mark_of_another_device_wins_only_when_it_is_newer() {
+    let adopt = |held: Marks, marks| {
+        Listing {
+            marks: held,
+            ..Listing::default()
+        }
+        .changed(&ListingChange::Adopt { marks }, at(480))
+        .expect("a mark is taken or left")
+        .marks
+    };
+    let settled = Marks::default().settled(true, at(5));
+    // It stays also when it is old: the hub waits until it sees the mark that it asked for.
+    let back = settled.settled(false, at(9));
+    assert_eq!(adopt(settled, back), back);
+    assert_eq!(adopt(back, settled), back);
 }
