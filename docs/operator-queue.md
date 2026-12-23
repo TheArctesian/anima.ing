@@ -765,7 +765,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-505 | The `anima` command shows a device of an older hub (U29, OS5-A7) |
 | HT-514 | Automatic hosted hub releases (U15-nightly) |
 | HT-NEW-cloudspending | Limits and automatic delete in your own cloud accounts (CVM-T2) |
-| HT-NEW-owncloud | A server in your own cloud accounts (CVM-T1) |
+| HT-517 | A server in your own cloud accounts (CVM-T1) |
 | HT-516 | A Mac on the native screen of the iPhone app (M4-6) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |

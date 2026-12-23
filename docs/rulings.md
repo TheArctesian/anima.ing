@@ -10184,7 +10184,7 @@ This approves [the shared contract](../contracts/mobile-push.md) under CON-001 f
 R-524, R-525 and R-527 continue to apply. Live providers and infrastructure stay off.
 This decision does not authorize a deployment, new privileges or a merge of the application branch.
 
-## R-NEW-owncloud — Servers in the person's own cloud accounts: the hub keeps the credentials, six providers, agents too
+## R-928 — Servers in the person's own cloud accounts: the hub keeps the credentials, six providers, agents too
 
 Operator, 2026-12-22, in chat: "I want to finish off the bring your own server thing look at their implementation for
 inspiration or to directly copy it". "Their" is ServerOS Panel, whose version 2026.12.21 added cloud servers in connected accounts.
@@ -10212,7 +10212,7 @@ when idle, with the prices of Amazon Web Services. It asked: "Should I add the s
 them next?" The operator answered: "Build them".
 
 - This approves CVM-031 and CVM-032 of [cloud-machines.md](proposals/cloud-machines.md) and names task CVM-T2 (PLN-007).
-- It changes two sentences of R-NEW-owncloud. Anima now sets a limit on the number of servers (10 for a new account), and the
+- It changes two sentences of R-928. Anima now sets a limit on the number of servers (10 for a new account), and the
   hub removes a server by itself when a person or an agent chose that for the server.
 - The session chose the details: the limits also apply to a person, only a person changes a limit or a later end, a
   deleted server counts until the end of its hour, and the rule for idle. The operator can change each one.

@@ -34,7 +34,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
 | HT-NEW-cloudspending | The limits of an own cloud account, the automatic delete and the prices of Amazon Web Services (CVM-T2) | An account at Hetzner Cloud and one at Amazon Web Services (some cents each), a hub with this change and a link | Open |
-| HT-NEW-owncloud | A server in your own account at each cloud provider joins and is deleted (CVM-T1) | An account at each provider that you want to check (some cents each), a hub with this change and a link | Open |
+| HT-517 | A server in your own account at each cloud provider joins and is deleted (CVM-T1) | An account at each provider that you want to check (some cents each), a hub with this change and a link | Open |
 | HT-500 | After a real sleep the device link probes the hub at once and stays connected (LNK-017, TRL-T2) | A laptop with `anima-link device` joined to a test hub, a lid or a sleep command | Open |
 | HT-483 | A remote display session wakes the display and keeps it on until the session ends, on macOS and on Linux (TRL-003) | A Mac with Screen Sharing on, a Linux computer with VNC or RDP and with Hyprland, both on the link of a test hub | Open |
 | HT-502 | A device on the link wakes a sleeping computer of its local network (TRL-004, link side) | Two computers on one wired network, one with Wake-on-LAN on in its firmware, the other on the link of a test hub | Open |
@@ -14692,7 +14692,7 @@ nightly test hubs on a pool with the qualified updater.
 
 ## HT-NEW-cloudspending — Limits and automatic delete in your own cloud accounts (CVM-T2)
 
-Status: Open. Task CVM-T2 of [cloud-machines.md](proposals/cloud-machines.md), CVM-031 and CVM-032. Do HT-NEW-owncloud first.
+Status: Open. Task CVM-T2 of [cloud-machines.md](proposals/cloud-machines.md), CVM-031 and CVM-032. Do HT-517 first.
 
 The tests use copies of the API of the providers and a clock that the test moves. No test used a real account, waited a real hour or
 read the real price list of Amazon Web Services. The names of the filters of that list are from memory, not from its documents.
@@ -14711,7 +14711,7 @@ read the real price list of Amazon Web Services. The names of the filters of tha
 6. Ask a coding agent with the permission `cloud-servers` for a server that passes the limit, then ask it to raise the limit. Expected: it
    can do neither, and it says so.
 
-## HT-NEW-owncloud — A server in your own cloud accounts (CVM-T1)
+## HT-517 — A server in your own cloud accounts (CVM-T1)
 
 Status: Open. Task CVM-T1 of [cloud-machines.md](proposals/cloud-machines.md), CVM-030.
 
