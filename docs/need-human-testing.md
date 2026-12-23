@@ -14771,6 +14771,10 @@ Hetzner Cloud. Do steps 2 to 7 again for each other provider that you use. Each 
    delete the server. Expected: it asks first, and the server is gone.
 9. Remove the token at the provider and open "New server". Expected: a refusal, and the account shows the fault.
    Select "New credentials". Expected: the account works again.
+10. Make one more server. When the row says "Installing Anima and joining this hub", restart the hub at once. When the server
+   joins all the same, delete it and try again. Expected: after 30 minutes the row says that the server did not join. Select
+   "Install command", sign in to the server as root, run the command and give it the code. Expected: "In Devices" in less
+   than 5 minutes, and the price of the account did not change.
 
 ## HT-516 — A Mac on the native screen of the iPhone app (M4-6)
 

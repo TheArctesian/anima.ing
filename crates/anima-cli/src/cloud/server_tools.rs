@@ -200,13 +200,14 @@ fn list_definition() -> Definition {
         "Lists the servers that Anima.ing made or the operator imported in the operator's cloud \
          accounts. Use it to follow \
          a new one: CREATING, JOINING, then JOINED with its device, or FAILED with the fault. A \
-         FAILED server can still cost money.",
+         FAILED server can still cost money. For one with takesInstall, only the operator gets a \
+         new install code, with `anima cloud server import`: never ask for the code.",
     )
     .returns(&[(
         "servers",
         "array",
-        "id, name, providerName, providerId, imported, type, location, state, fault, device, \
-         account, monthly price, deleteAt, idleMinutes, endFault.",
+        "id, name, providerName, providerId, imported, type, location, state, fault, \
+         takesInstall, device, account, monthly price, deleteAt, idleMinutes, endFault.",
     )])
 }
 

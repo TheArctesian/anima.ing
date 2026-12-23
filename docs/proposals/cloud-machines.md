@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 9 (2026-12-23) adds CVM-033 (R-930, task CVM-T3): a person imports a server that the account has already. Version 8 (2026-12-23) adds CVM-031 and CVM-032 (R-929, task CVM-T2): the limits of an own cloud account, and servers that the hub deletes by itself. Version 7 (2026-12-23) adds CVM-030 (R-928, task CVM-T1): the hub keeps the account of the person, at six providers, and agents make and delete servers. It replaces CVM-025 to CVM-028. Version 6 records OD-CVM3 (R-676, 2026-12-03): CVM-029 is approved for its metered mode, which is built with the one cap of the account; its fixed mode waits until a machine that Anima.ing rents is approved. Version 5 adds CVM-029 (two billing modes for each rented machine, decided by R-676, 2026-12-03, not built) and OD-CVM2 (how a fixed machine acts, decided the same day). Version 4 records R-614 (OD-CVM1, 2026-12-02): CVM-025 to CVM-028 are approved as changed and not built. Version 3 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). CVM-001 to CVM-024 are not approved. 2026-11-18: CVM-008 is marked for re-planning, because R-196 withdrew the overload warning AIS-017. 2026-11-20: the section "Supply" was added; it adds no requirement.
+evidence: Version 10 (2026-12-23) adds a new install command for a server that Anima ordered and that did not join (CVM-030, task CVM-T4). Version 9 (2026-12-23) adds CVM-033 (R-930, task CVM-T3): a person imports a server that the account has already. Version 8 (2026-12-23) adds CVM-031 and CVM-032 (R-929, task CVM-T2): the limits of an own cloud account, and servers that the hub deletes by itself. Version 7 (2026-12-23) adds CVM-030 (R-928, task CVM-T1): the hub keeps the account of the person, at six providers, and agents make and delete servers. It replaces CVM-025 to CVM-028. Version 6 records OD-CVM3 (R-676, 2026-12-03): CVM-029 is approved for its metered mode, which is built with the one cap of the account; its fixed mode waits until a machine that Anima.ing rents is approved. Version 5 adds CVM-029 (two billing modes for each rented machine, decided by R-676, 2026-12-03, not built) and OD-CVM2 (how a fixed machine acts, decided the same day). Version 4 records R-614 (OD-CVM1, 2026-12-02): CVM-025 to CVM-028 are approved as changed and not built. Version 3 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). CVM-001 to CVM-024 are not approved. 2026-11-18: CVM-008 is marked for re-planning, because R-196 withdrew the overload warning AIS-017. 2026-11-20: the section "Supply" was added; it adds no requirement.
 ---
 
 # Proposal: cloud computers and GPU add-ons
@@ -12,7 +12,7 @@ From: the planning session of 2026-11-16. The operator asked to offer cloud VMs 
 a person without several devices can add a computer for a monthly fee, including a machine
 with a good GPU (even an H100), as a wrapper around existing GPU rental, with a one-click
 offer when a job can no longer run where it is.
-Version: 9. Date: 2026-12-23. Version 9 adds CVM-033 (R-930, task CVM-T3). Version 8 adds CVM-031 and CVM-032 (R-929, task CVM-T2). Version 7 adds CVM-030, which replaces CVM-025 to CVM-028 (R-928, task CVM-T1).
+Version: 10. Date: 2026-12-23. Version 10 adds a new install command for a server that Anima ordered (CVM-030, task CVM-T4). Version 9 adds CVM-033 (R-930, task CVM-T3). Version 8 adds CVM-031 and CVM-032 (R-929, task CVM-T2). Version 7 adds CVM-030, which replaces CVM-025 to CVM-028 (R-928, task CVM-T1).
 Version 6 records OD-CVM3: CVM-029 is approved for its metered mode only. Version 5 adds CVM-029: each machine that Anima.ing rents to the person
 is metered under the one cap of the account, or a fixed add-on outside it (R-676), and
 OD-CVM2. Version 4 records R-614 (OD-CVM1): the route of the
@@ -387,7 +387,9 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
      boot installs the newest signed release (ROL-010). The server joins the link and becomes a device.
   3. The hub writes the order before it sends it. When the provider gives no answer, the hub looks for the server by
      its name. It never sends a second order. A server that does not join in 30 minutes is marked as failed, with the
-     reason, and can be deleted.
+     reason, and can be deleted. Only a person can then get a new install command for it, as for an import (CVM-033), and has
+     30 minutes to run it on the server. The hub gives none while Anima installs the server, because a new code ends the
+     one that the server uses. The price, the automatic delete and the time of the order stay.
   4. A delete needs the exact name. The hub first compares the name at the provider, then deletes the server and its
      disk there, then revokes the link device and removes the device. When the provider refuses, nothing is removed.
   5. An API key needs the permission `CLOUD_SERVERS` to read the accounts and to make and delete servers. The MCP tools
@@ -463,6 +465,7 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
 | CVM-T1 | Servers in the person's own cloud accounts (CVM-030) | In progress. Built on the branch `cloud/own-hetzner`; the check on real accounts is HT-517 |
 | CVM-T2 | A monthly limit and a most number of servers for each own cloud account, a time or an idle rule that deletes a server, and the prices of Amazon Web Services (operator, 2026-12-23, in chat: "Build them") | In progress. Built on the branch `cloud/own-limits`, on top of CVM-T1; the check on real accounts is HT-518 |
 | CVM-T3 | The import of servers that an own cloud account has already (CVM-033; operator, 2026-12-23, in chat: "build the import of existing servers next") | In progress. Built on the branch `cloud/own-import`, on top of CVM-T2; the check on a real account is HT-519 |
+| CVM-T4 | A new install command for a server that Anima ordered and that did not join (CVM-030; operator, 2026-12-23, in chat) | In progress. Built on the branch `cloud/own-install-code`, on top of CVM-T3; the check on a real account is step 10 of HT-517 |
 
 Evidence. Omnara lets a person connect the account of a sandbox provider and make a pool of
 machines from it (`docs/machines/pools.mdx@2ef7f95:12-15`). It gives each failure of the check of

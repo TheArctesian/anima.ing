@@ -8678,6 +8678,11 @@ type CloudServer {
   state: CloudServerState!
   """Why it is `FAILED`."""
   fault: String
+  """
+  Whether `importCloudServer` gives a new install code for it: it is not a device, and Anima does
+  not install it now.
+  """
+  takesInstall: Boolean!
   """The device that it became."""
   device: Device
   createdAt: DateTime!
@@ -8721,8 +8726,8 @@ enum CloudFoundServerState {
 input ImportCloudServerInput {
   account: ID!
   """
-  The `id` of a `CloudFoundServer`, or the ID at the provider of an imported server that waits for
-  its install, which gets a new code.
+  The `id` of a `CloudFoundServer`, or the `providerId` of a `CloudServer` with `takesInstall`,
+  which gets a new code.
   """
   server: String!
   """
