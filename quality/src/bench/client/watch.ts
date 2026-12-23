@@ -4,12 +4,12 @@ import type { BrowserContext, Page } from "./engine.ts";
 /**
  * Installed in each document before its own scripts. `arm(selector)` starts to watch for the selector; the first match
  * is stamped at the next `requestAnimationFrame` (the frame in which the element first exists). `clicked` is the time
- * stamp of the last click event, taken in the capture phase, and `typed` that of the last input event. `shown` is taken in
+ * stamp of the last click event, taken in the capture phase, and `typed` that of the last input event and `keyed` that of the last key. `shown` is taken in
  * the first task after that frame, so the style, layout and paint of the content are inside it. All stamps are `performance.now()`, whose zero is the start
  * of the navigation of the document.
  */
 const BOOTSTRAP = `(() => {
-  const bench = { painted: null, shown: null, clicked: null, typed: null, found: false, observer: null };
+  const bench = { painted: null, shown: null, clicked: null, typed: null, keyed: null, found: false, observer: null };
   bench.arm = (selector) => bench.armWhen(() => document.querySelector(selector) !== null);
   bench.armWhen = (matches) => {
     bench.painted = null;
@@ -32,6 +32,7 @@ const BOOTSTRAP = `(() => {
   };
   document.addEventListener('click', (event) => { bench.clicked = event.timeStamp; }, true);
   document.addEventListener('input', (event) => { bench.typed = event.timeStamp; }, true);
+  document.addEventListener('keydown', (event) => { bench.keyed = event.timeStamp; }, true);
   window.__bench = bench;
 })();`;
 
@@ -66,6 +67,19 @@ const FRAME_RECORDER = `(() => {
   window.__frames = frames;
 })();`;
 
+/** From the key to the first task after the next frame: the text of a field is no change of the document that a watch could see. */
+export const KEY_WATCH = `(() => {
+  const keys = [];
+  document.addEventListener('keydown', (event) => {
+    requestAnimationFrame(() => {
+      const after = new MessageChannel();
+      after.port1.onmessage = () => { keys.push(performance.now() - event.timeStamp); after.port1.close(); };
+      after.port2.postMessage(null);
+    });
+  }, true);
+  window.__keys = keys;
+})();`;
+
 /** Install the watchers in every document of the context; `selector` is armed before the first script when given. */
 export async function install(context: BrowserContext, firstSelector?: string): Promise<void> {
   const arm = firstSelector === undefined ? "" : `window.__bench.arm(${JSON.stringify(firstSelector)});`;
@@ -79,6 +93,8 @@ export interface Painted {
   shown: number;
   /** Time stamp of the last input event, or `null`. */
   typed: number | null;
+  /** Time stamp of the last key, or `null`. */
+  keyed: number | null;
   /** Time stamp of the last click, or `null` when the document had none. */
   clicked: number | null;
 }
@@ -133,7 +149,7 @@ export async function until(page: Page, expression: string, timeoutMs = 60_000):
 
 export async function painted(page: Page, timeoutMs = 60_000): Promise<Painted> {
   await until(page, "window.__bench && window.__bench.shown !== null", timeoutMs);
-  return page.evaluate<Painted>("({ painted: window.__bench.painted, shown: window.__bench.shown, typed: window.__bench.typed, clicked: window.__bench.clicked })");
+  return page.evaluate<Painted>("({ painted: window.__bench.painted, shown: window.__bench.shown, typed: window.__bench.typed, keyed: window.__bench.keyed, clicked: window.__bench.clicked })");
 }
 
 export interface FrameLog {

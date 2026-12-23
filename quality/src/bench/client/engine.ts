@@ -34,7 +34,7 @@ export interface Page {
   goto(url: string, options?: { waitUntil?: "commit" | "load" | "domcontentloaded" | "networkidle" }): Promise<unknown>;
   evaluate<T = unknown>(script: string): Promise<T>;
   waitForLoadState(state: "networkidle" | "load"): Promise<void>;
-  click(selector: string, options?: { timeout: number }): Promise<void>;
+  click(selector: string, options?: { timeout: number; position?: { x: number; y: number } }): Promise<void>;
   on(event: "response", listener: (response: Response) => void): void;
   on(event: "websocket", listener: (socket: WebSocketLike) => void): void;
   fill(selector: string, value: string): Promise<void>;

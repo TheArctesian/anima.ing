@@ -1,0 +1,99 @@
+// The page Code of the desktop application without its shell: the build of the measured tree on the in-browser synthetic hub, with the stand-in shell of the gallery.
+import { join } from "node:path";
+import type { Command } from "../../command.ts";
+import { launch, pinToBrowserCpus, type Browser, type BrowserContext, type Page } from "../engine.ts";
+import { linkSelector, START_SCREEN } from "../screens.ts";
+import { clientOptions, type ClientOptions } from "../stack.ts";
+import { watchTraffic, type Traffic } from "../traffic.ts";
+import { STALL_MS, install, until } from "../watch.ts";
+import { lastWords, type Talk, type World } from "./world.ts";
+
+interface SyntheticHub {
+  signIn(): Promise<void>;
+}
+
+/** The modules of the browser tests of the measured tree: the harness has no copy of them. */
+interface Stage {
+  origin: string;
+  installHub(context: BrowserContext): Promise<SyntheticHub>;
+  installShell(context: BrowserContext, world: World): Promise<void>;
+}
+
+async function stageOf(tree: string): Promise<Stage> {
+  const folder = join(tree, "apps", "client", "browser");
+  const { HUB_ORIGIN } = (await import(join(folder, "synthetic", "access.ts"))) as { HUB_ORIGIN: string };
+  const { installSyntheticHub } = (await import(join(folder, "synthetic", "synthetic-hub.ts"))) as { installSyntheticHub: Stage["installHub"] };
+  const { installDesktopShell } = (await import(join(folder, "gallery", "threads", "desktop-shell.ts"))) as { installDesktopShell: Stage["installShell"] };
+  return { origin: HUB_ORIGIN, installHub: (context) => installSyntheticHub(context), installShell: installDesktopShell };
+}
+
+/** The name of the synthetic hub is a real one: what its routes would miss meets a proxy that refuses each connection. */
+const NO_WAY_OUT = { server: "http://127.0.0.1:9" };
+
+export interface Desk {
+  options: ClientOptions;
+  browser: Browser;
+  stage: Stage;
+}
+
+export interface Seat {
+  context: BrowserContext;
+  page: Page;
+  traffic: Traffic;
+}
+
+/** A new context on a screen with a link to Code, once the shell sent the updates of its threads. `script` runs before the scripts of the page. */
+export async function sit({ browser, stage }: Desk, world: World, { script, counted = false }: { script?: string; counted?: boolean } = {}): Promise<Seat> {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, proxy: NO_WAY_OUT });
+  try {
+    if (script !== undefined) await context.addInitScript(script);
+    await install(context);
+    // The event module of Tauri asks for it when a watch ends.
+    await context.addInitScript("window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => undefined };");
+    await stage.installShell(context, world);
+    await (await stage.installHub(context)).signIn();
+    const page = await context.newPage();
+    const traffic = watchTraffic(page, counted);
+    await page.goto(`${stage.origin}${START_SCREEN}`);
+    await until(page, `document.querySelector('${linkSelector("/code")}')`, STALL_MS);
+    await page.waitForLoadState("networkidle");
+    return { context, page, traffic };
+  } catch (error) {
+    await context.close();
+    throw error;
+  }
+}
+
+export const rowOf = (talk: Talk): string => `[data-thread="${talk.id}"] button.main`;
+
+/** The actions of a row cover its middle while the pointer is over it: a click goes to the start of the title. */
+export const ON_TITLE = { position: { x: 24, y: 12 }, timeout: STALL_MS };
+
+/** The source of a condition: the last turn of a thread, with the end of its answer, is in the conversation. */
+export const shows = (talk: Talk): string =>
+  `() => [...document.querySelectorAll('[aria-label="Conversation"] [data-turn-key]')].at(-1)?.textContent.includes(${JSON.stringify(lastWords(talk))}) === true`;
+
+/** The page Code with a thread open. */
+export async function openTalk(page: Page, talk: Talk): Promise<void> {
+  await page.click(linkSelector("/code"));
+  await until(page, `document.querySelector('${rowOf(talk)}')`, STALL_MS);
+  await page.click(rowOf(talk), ON_TITLE);
+  await until(page, `(${shows(talk)})()`, STALL_MS);
+  await page.waitForLoadState("networkidle");
+}
+
+/** One browser for a metric: a run that is not measured, then `--runs`. */
+export const onDesk = (measure: (desk: Desk) => Promise<void>, warm: (desk: Desk) => Promise<unknown>): Command => async (root, args) => {
+  const options = clientOptions(root, args, 0);
+  pinToBrowserCpus();
+  const stage = await stageOf(options.tree);
+  const browser = await launch(options.tree, options.browser);
+  try {
+    const desk = { options, browser, stage };
+    await warm(desk);
+    for (let run = 0; run < options.runs; run++) await measure(desk);
+    return 0;
+  } finally {
+    await browser.close();
+  }
+};

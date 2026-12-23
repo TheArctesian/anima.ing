@@ -1,6 +1,9 @@
 // The sub-commands of the harness for the client, in Chromium or WebKit headless (`--browser`).
 import type { Command } from "../command.ts";
 import { s8Screen } from "./delay.ts";
+import { s50ComposerType, s51Mentions } from "./code/composer.ts";
+import { s49ReplyStream } from "./code/stream.ts";
+import { s47CodeOpen, s48ThreadOpen } from "./code/threads.ts";
 import { s5Frames } from "./frames.ts";
 import { s27ChecksTab } from "./detail/checks.ts";
 import { s29ContainersTab } from "./detail/containers.ts";
@@ -70,4 +73,9 @@ export const commands: Record<string, Command> = {
   "s44-model-library": s44ModelLibrary,
   "s45-model-search": s45ModelSearch,
   "s46-model-copies": s46ModelCopies,
+  "s47-code-open": s47CodeOpen,
+  "s48-thread-open": s48ThreadOpen,
+  "s49-reply-stream": s49ReplyStream,
+  "s50-composer-type": s50ComposerType,
+  "s51-mentions": s51Mentions,
 };

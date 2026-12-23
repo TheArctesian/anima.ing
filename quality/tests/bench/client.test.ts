@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { chunksOf } from "../../src/bench/client/code/stream.ts";
+import { LONG, MENTION_STEPS, TYPICAL, worldOf } from "../../src/bench/client/code/world.ts";
 import { delaysOf } from "../../src/bench/client/delay.ts";
 import { complete } from "../../src/bench/client/devices/atlas/drawn.ts";
 import { pagesOf } from "../../src/bench/client/devices/more.ts";
@@ -109,5 +111,22 @@ describe("subscriptionAfter", () => {
     expect(subscriptionAfter("7", JSON.stringify({ id: "8", type: "subscribe", payload: { query: "subscription Status { status }" } }))).toBe("7");
     expect(subscriptionAfter("7", JSON.stringify({ id: "8", type: "complete" }))).toBe("7");
     expect(subscriptionAfter("7", JSON.stringify({ id: "7", type: "complete" }))).toBeNull();
+  });
+});
+
+describe("the threads of the page Code", () => {
+  const world = worldOf([LONG, TYPICAL]);
+  test("the long thread has the 2,000 entries that the page keeps", () => {
+    const entries = world.updates.filter((update) => update["thread"] === LONG.id && (update["event"] as { kind: string } | undefined)?.kind !== "tool_output");
+    expect(entries.length).toBe(2000);
+  });
+  test("each letter of a name leaves the number of files that the metric waits for", () => {
+    const left = MENTION_STEPS.map((_, at) => MENTION_STEPS.slice(1, at + 1).map((step) => step.key).join("")).map((query) => world.files.filter((file) => file.path.includes(query)).length);
+    expect(left).toEqual(MENTION_STEPS.map((step) => step.rows));
+  });
+  test("a reply comes in at most the given chunks and ends with its last words", () => {
+    const chunks = chunksOf(400);
+    expect(chunks.length).toBeLessThanOrEqual(400);
+    expect(chunks.join("")).toEndWith("End of the reply.");
   });
 });

@@ -5,26 +5,13 @@ import { summarise } from "../../samples.ts";
 import { standIn, type Answers } from "../detail/answers.ts";
 import { launch, pinToBrowserCpus, type Browser, type Page } from "../engine.ts";
 import { clientOptions, print, startStack, stopStack, visit, write, type ClientOptions, type Stack } from "../stack.ts";
-import { STALL_MS, armWhen, painted, sampled, until } from "../watch.ts";
+import { KEY_WATCH, STALL_MS, armWhen, painted, sampled, until } from "../watch.ts";
 import { ROW, hostingAnswers } from "./fleet.ts";
 
 const COMPOSE = composeFile(63);
 /** One line in 50 is no variable, so the list of problems below the field has 20 rows. */
 const ENVIRONMENT = Array.from({ length: 1000 }, (_, at) => (at % 50 === 49 ? `not a variable ${at}` : `VARIABLE_${at}=value of ${at}`)).join("\n");
 const KEYS = 12;
-
-/** From the key to the first task after the next frame: the text of a field is no change of the document that a watch could see. */
-const KEY_WATCH = `(() => {
-  const keys = [];
-  document.addEventListener('keydown', (event) => {
-    requestAnimationFrame(() => {
-      const after = new MessageChannel();
-      after.port1.onmessage = () => { keys.push(performance.now() - event.timeStamp); after.port1.close(); };
-      after.port2.postMessage(null);
-    });
-  }, true);
-  window.__keys = keys;
-})();`;
 
 const FIELD = { compose: ".editor .code textarea", environment: '.editor textarea[placeholder="NAME=value"]' };
 const LINES = "document.querySelectorAll('.editor .gutter > span').length";
