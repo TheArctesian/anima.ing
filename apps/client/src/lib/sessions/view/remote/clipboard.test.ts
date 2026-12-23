@@ -46,9 +46,9 @@ const CTRL_V: [number, number][] = [
 describe('RA-005, RA-033: device to system (copy)', () => {
   it('RA-005: with copy on, text the device copies reaches the system clipboard', async () => {
     const { socket } = await connected({ copy: true, paste: false });
-    socket.clipboard('from the desk');
+    socket.clipboard('héllo from the desk');
     await settle();
-    expect(systemClipboard.written).toEqual(['from the desk']);
+    expect(systemClipboard.written).toEqual(['héllo from the desk']);
   });
 
   it('RA-033: with copy off, nothing the device copies reaches the system clipboard', async () => {
