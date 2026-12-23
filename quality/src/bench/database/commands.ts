@@ -1,9 +1,11 @@
-// The sub-commands of the harness for the carried PostgreSQL (`anima-database`).
+// The sub-commands of the harness for the database: the carried PostgreSQL (`anima-database`), and the daily and migration work of the hub in it.
 import type { Command } from "../command.ts";
 import { carriedFleet } from "./carried-fleet.ts";
+import { cleanup } from "./cleanup.ts";
 import { backup, restore, verify } from "./copies.ts";
 import { cleanStart, firstStart, startAfterKill, status, stop } from "./lifecycle.ts";
 import { migrateFresh } from "./migrate-fresh.ts";
+import { migrateServing } from "./migrate-serving.ts";
 
 export const commands: Record<string, Command> = {
   "carried-fleet": carriedFleet,
@@ -16,4 +18,6 @@ export const commands: Record<string, Command> = {
   "d7-restore": restore,
   "d8-verify": verify,
   "d9-migrate-fresh": migrateFresh,
+  "d10-cleanup": cleanup,
+  "d11-migrate-serving": migrateServing,
 };

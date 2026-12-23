@@ -21,7 +21,7 @@ function dayPartitions(hub: HubSession): number {
   return Number(psql(hub.server, hub.database, `SELECT count(*) FROM pg_inherits WHERE inhparent IN ('checks.heartbeats'::regclass, 'metrics.samples'::regclass);`).trim());
 }
 /** Milliseconds from the spawn of the hub to the end of the last statement of the retention. */
-async function retentionEnd(hub: HubSession): Promise<number> {
+export async function retentionEnd(hub: HubSession): Promise<number> {
   while (performance.now() - hub.spawnedAt < LIMIT_MS) {
     if (readStatements(hub.server, hub.database).some((row) => row.query.startsWith(LAST))) return performance.now() - hub.spawnedAt;
     await Bun.sleep(LOOK_MS);
