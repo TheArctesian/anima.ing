@@ -10309,13 +10309,9 @@ its list and a project for `F`, and `shareTranscripts` on:
 
 Status: Open. Plan: OS3-R17 of [spare-computer-os.md](proposals/spare-computer-os.md).
 
-Built on the branch `os/installer-disks`. The installer now shows why a disk is excluded. A disk whose only extra
-layers are LVM volume groups or md arrays that live on that disk alone can be selected after a confirmation. The
-installer stops those layers, clears the signatures of the old partitions, holds the disk, and then clears and
-partitions it. The tests used stand-in `lsblk` and `pvs` output and a block-device-free check of the identity rules.
-Nobody has run this on a real disk with a real LVM group, a real md array or old partitions, or seen the stop
-commands (`vgchange`, `mdadm`) work on the live system. The live ISO must also hold `lvm2` and `mdadm` (handoff note
-of OS3-R17).
+The installer can release an old LVM group or an assembled Linux RAID array when the operator
+selects every member. Tests in a disposable Linux VM covered three virtual disks with LVM and
+RAID 1 in separate runs. The full ISO and physical disks still need this check.
 
 Steps, on a real computer that you can erase:
 
@@ -10327,8 +10323,11 @@ Steps, on a real computer that you can erase:
    "Excluded" with no reason.
 3. Choose the LVM disk. Expected: a window asks "Erase old volumes?" and names the disk. Choose Cancel. Expected: the
    disk is not selected. Choose it again and confirm.
-4. If you have a volume group that spans two disks, look at both disks. Expected: both show "Excluded" and say that
-   a layer also uses another disk.
+4. Repeat with one LVM group across three internal drives. Select the SSD. Check that the warning lists
+   all three drives. Cancel and check that the selection did not change. Accept and check that the two
+   other drives are required data drives. Switch to an unrelated disk and check that the linked drives
+   are no longer selected. Select the SSD again and verify each erase action on Review. Repeat with
+   an assembled RAID 1 array. If any member is mounted, the installer must exclude the entire set.
 5. Finish the installation. Expected: it does not stop with "Device or resource busy", and the installed system
    starts. After the restart, `lsblk` shows only the Anima partitions on the disk, and `pvs` shows no old group.
 6. Run `journalctl -t anima-install` in the live system before you restart, if an installation fails.

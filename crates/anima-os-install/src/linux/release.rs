@@ -1,30 +1,16 @@
 //! Old LVM volume groups and md arrays on a candidate disk: which disks can be
 //! released, and how. The live system activates them on boot, so they show as
 //! children of the disk even though nothing uses them.
-use super::{Result, command, disks::Disk};
+use super::{Error, Result, command, disks::Disk};
 use std::collections::HashSet;
 
 /// What the live system found about the stacked layers (LVM, md) on one disk.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Stacks {
-    /// A layer on this disk also lives on another disk.
-    shared: bool,
-    /// LVM layers exist, but the volume groups could not be read.
+    blocked: bool,
     unreadable: bool,
-    /// Volume groups that have a physical volume on this disk.
     groups: Vec<String>,
-}
-
-impl Stacks {
-    /// Take the groups that have a physical volume on this disk.
-    fn join_groups(&mut self, groups: &Groups, own_paths: &HashSet<&str>) {
-        for (name, members) in groups {
-            if members.iter().any(|m| own_paths.contains(m.as_str())) {
-                self.groups.push(name.clone());
-                self.shared |= members.iter().any(|m| !own_paths.contains(m.as_str()));
-            }
-        }
-    }
+    layers: HashSet<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -86,10 +72,14 @@ pub fn verdict(disk: &Disk) -> Verdict {
         "A volume on this disk is mounted. Unmount it first."
     } else if foreign_layer(disk) {
         "A volume on this disk is encrypted or in use by another layer."
-    } else if disk.stacks.shared {
-        "An LVM volume or RAID array on this disk also uses another disk."
+    } else if disk.stacks.blocked {
+        "Another drive in this storage pool is missing or cannot be erased."
     } else if disk.stacks.unreadable {
         "The LVM volumes on this disk cannot be read, so they cannot be stopped safely."
+    } else if !disk.linked.is_empty() {
+        return Verdict::NeedsRelease("All linked drives must be erased together.");
+    } else if !disk.stacks.groups.is_empty() {
+        return Verdict::NeedsRelease(RELEASE_NOTICE);
     } else {
         let mut nodes = Vec::new();
         stack_nodes(disk, &mut nodes);
@@ -102,47 +92,93 @@ pub fn verdict(disk: &Disk) -> Verdict {
     Verdict::Excluded(refusal)
 }
 
-/// Fill in the layers that only a look at all disks and at LVM can show.
-pub fn annotate(disks: &mut [Disk]) {
-    let mut nodes: Vec<Vec<&Disk>> = Vec::new();
-    for disk in &*disks {
-        let mut own = Vec::new();
-        stack_nodes(disk, &mut own);
-        nodes.push(own);
-    }
-    let shared: Vec<bool> = nodes
-        .iter()
-        .enumerate()
-        .map(|(index, own)| {
-            own.iter().any(|node| {
-                nodes
-                    .iter()
-                    .enumerate()
-                    .any(|(other, list)| other != index && list.iter().any(|n| n.path == node.path))
-            })
-        })
-        .collect();
-    let has_volumes = nodes.iter().any(|own| own.iter().any(|n| n.kind == "lvm"));
-    let groups = has_volumes.then(volume_groups);
-    let mut stacks = Vec::new();
-    for (index, disk) in disks.iter().enumerate() {
-        let mut own_paths = HashSet::new();
-        paths(disk, &mut own_paths);
-        let mut found = Stacks {
-            shared: shared[index],
-            ..Stacks::default()
-        };
-        if nodes[index].iter().any(|n| n.kind == "lvm") {
-            match groups.as_ref().and_then(Option::as_ref) {
-                None => found.unreadable = true,
-                Some(groups) => found.join_groups(groups, &own_paths),
-            }
+fn has_pv(node: &Disk) -> bool {
+    node.kind == "lvm"
+        || node.fstype.as_deref() == Some("LVM2_member")
+        || node.children().iter().any(has_pv)
+}
+
+fn unassembled(node: &Disk) -> bool {
+    (node.fstype.as_deref() == Some("linux_raid_member")
+        && !node.children().iter().any(|d| is_array(&d.kind)))
+        || node.children().iter().any(unassembled)
+}
+
+fn inspect(disk: &Disk, groups: &Groups, known: &HashSet<&str>) -> Stacks {
+    let mut nodes = Vec::new();
+    stack_nodes(disk, &mut nodes);
+    let mut own = HashSet::new();
+    paths(disk, &mut own);
+    let mut found = Stacks {
+        blocked: unassembled(disk),
+        layers: nodes.iter().map(|n| n.path.clone()).collect(),
+        ..Stacks::default()
+    };
+    for (id, members) in groups {
+        if members.iter().any(|m| own.contains(m.as_str())) {
+            found.groups.push(id.clone());
+            found.blocked |= members.iter().any(|m| !known.contains(m.as_str()));
         }
-        stacks.push(found);
     }
+    found.unreadable = has_pv(disk) && found.groups.is_empty();
+    found
+}
+
+fn connected(left: &Stacks, right: &Stacks) -> bool {
+    !left.layers.is_disjoint(&right.layers)
+        || left.groups.iter().any(|id| right.groups.contains(id))
+}
+
+// A disk can connect several otherwise independent groups. Every disk in
+// that component must pass its own eligibility checks before any is offered.
+fn link(disks: &mut [Disk]) {
+    let mut remaining: Vec<_> = (0..disks.len()).collect();
+    while let Some(first) = remaining.pop() {
+        let mut members = vec![first];
+        let mut at = 0;
+        while at < members.len() {
+            let here = &disks[members[at]].stacks;
+            remaining.retain(|&i| {
+                let joins = connected(here, &disks[i].stacks);
+                if joins {
+                    members.push(i);
+                }
+                !joins
+            });
+            at += 1;
+        }
+        if members.len() < 2 {
+            continue;
+        }
+        let blocked = members.len() > anima_os_storage::MAX_VOLUMES + 1
+            || members.iter().any(|&i| !disks[i].allowed());
+        let mut names: Vec<_> = members.iter().map(|&i| disks[i].path.clone()).collect();
+        names.sort();
+        for i in members {
+            disks[i].stacks.blocked |= blocked;
+            disks[i].linked.clone_from(&names);
+        }
+    }
+}
+
+pub fn annotate(disks: &mut [Disk]) {
+    let groups = if disks.iter().any(has_pv) {
+        volume_groups().unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    let mut known = HashSet::new();
+    for disk in disks.iter() {
+        paths(disk, &mut known);
+    }
+    let stacks: Vec<_> = disks
+        .iter()
+        .map(|disk| inspect(disk, &groups, &known))
+        .collect();
     for (disk, found) in disks.iter_mut().zip(stacks) {
         disk.stacks = found;
     }
+    link(disks);
 }
 
 type Groups = Vec<(String, Vec<String>)>;
@@ -155,7 +191,7 @@ fn volume_groups() -> Option<Groups> {
             "--separator",
             "|",
             "--options",
-            "vg_name,pv_name",
+            "vg_uuid,pv_name",
         ],
     )
     .ok()?;
@@ -169,6 +205,9 @@ fn parse_groups(text: &str) -> Option<Groups> {
         if name.is_empty() {
             continue; // A physical volume that belongs to no group.
         }
+        if !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') || member.is_empty() {
+            return None;
+        }
         match groups.iter_mut().find(|(known, _)| known == name) {
             Some((_, members)) => members.push(member.to_owned()),
             None => groups.push((name.to_owned(), vec![member.to_owned()])),
@@ -177,15 +216,49 @@ fn parse_groups(text: &str) -> Option<Groups> {
     Some(groups)
 }
 
-/// Stop the LVM groups and md arrays that live only on `disk`.
-/// `verdict` has already refused a disk whose layers reach another disk.
-pub fn stop(disk: &Disk) -> Result<()> {
-    for name in &disk.stacks.groups {
-        command::run("vgchange", &["--activate", "n", name])?;
+pub fn authorize<'a>(current: &[&Disk], reviewed: impl Iterator<Item = &'a Disk>) -> Result<()> {
+    let mut reviewed = reviewed;
+    for live in current {
+        let chosen = reviewed
+            .next()
+            .ok_or(Error::Refused("Missing reviewed drive."))?;
+        if live.path != chosen.path
+            || live.linked != chosen.linked
+            || live
+                .linked
+                .iter()
+                .any(|path| !current.iter().any(|d| &d.path == path))
+        {
+            return Err(Error::Refused(
+                "Linked drives changed or were not all selected. Review storage again.",
+            ));
+        }
     }
+    if reviewed.next().is_some() {
+        return Err(Error::Refused("A reviewed drive disappeared."));
+    }
+    Ok(())
+}
+
+pub fn stop(disks: &[&Disk]) -> Result<()> {
+    let mut groups = HashSet::new();
     let mut nodes = Vec::new();
-    stack_nodes(disk, &mut nodes);
-    for node in nodes.iter().filter(|node| is_array(&node.kind)) {
+    for disk in disks {
+        stack_nodes(disk, &mut nodes);
+        groups.extend(&disk.stacks.groups);
+    }
+    nodes.retain(|node| is_array(&node.kind));
+    for node in &nodes {
+        command::run("mdadm", &["--detail", "--test", &node.path])?;
+    }
+    // UUIDs avoid deactivating an unrelated group with the same name.
+    for id in groups {
+        command::run(
+            "vgchange",
+            &["--activate", "n", "--select", &format!("vg_uuid={id}")],
+        )?;
+    }
+    for node in nodes {
         command::run("mdadm", &["--stop", &node.path])?;
     }
     Ok(())
@@ -193,7 +266,23 @@ pub fn stop(disk: &Disk) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_groups;
+    use super::{Disk, authorize, parse_groups};
+    use serde_json::json;
+
+    #[test]
+    fn release_requires_every_member_and_the_same_links_as_review() {
+        let disks = ["/dev/a", "/dev/b"].map(|path| {
+            serde_json::from_value::<Disk>(json!({"type":"disk", "path":path,
+                "linked":["/dev/a","/dev/b"]}))
+            .expect("two linked disks")
+        });
+        let live = [&disks[0], &disks[1]];
+        assert!(authorize(&live, disks.iter()).is_ok());
+        assert!(authorize(&live[..1], disks[..1].iter()).is_err());
+        let mut stale = disks.clone();
+        stale[1].linked.clear();
+        assert!(authorize(&live, stale.iter()).is_err());
+    }
 
     #[test]
     fn groups_collect_their_physical_volumes() {
