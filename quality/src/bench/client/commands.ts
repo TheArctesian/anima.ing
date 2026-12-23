@@ -13,6 +13,11 @@ import { s26ChartRange } from "./devices/range.ts";
 import { s21DevicesFace } from "./devices/face.ts";
 import { s18DevicesFilter } from "./devices/filter.ts";
 import { s20LoadMore } from "./devices/more.ts";
+import { s39HostingCatalogue } from "./hosting/catalogue.ts";
+import { s38ContainerLog } from "./hosting/log.ts";
+import { s37HostingMachine } from "./hosting/machine.ts";
+import { s41HostingRoutes } from "./hosting/routes.ts";
+import { s40HostingStorage } from "./hosting/storage.ts";
 import { s35HostingOpen, s36HostingFilter } from "./hosting/fleet.ts";
 import { s34LogsExport } from "./logs/export.ts";
 import { s32LogsFilter } from "./logs/filter.ts";
@@ -50,4 +55,9 @@ export const commands: Record<string, Command> = {
   "s34-logs-export": s34LogsExport,
   "s35-hosting-open": s35HostingOpen,
   "s36-hosting-filter": s36HostingFilter,
+  "s37-hosting-machine": s37HostingMachine,
+  "s38-container-log": s38ContainerLog,
+  "s39-hosting-catalogue": s39HostingCatalogue,
+  "s40-hosting-storage": s40HostingStorage,
+  "s41-hosting-routes": s41HostingRoutes,
 };

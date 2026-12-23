@@ -3,6 +3,7 @@ import type { Command } from "../../command.ts";
 import { psql } from "../../postgres.ts";
 import { summarise } from "../../samples.ts";
 import { launch, pinToBrowserCpus, type Browser, type Page } from "../engine.ts";
+import { frameCounts, lateMs, recorded, scroll, type Window } from "../frames.ts";
 import { DETAIL_CONTENT } from "../screens.ts";
 import { clientOptions, print, startStack, stopStack, visit, write, type ClientOptions, type Stack } from "../stack.ts";
 import { countsOf, type Traffic } from "../traffic.ts";
@@ -29,6 +30,8 @@ export interface Walk {
   /** The operations that the harness answers in place of the hub. */
   answers?: Answers;
   notes?: string[];
+  /** After the last step of a timed visit: the wheel turns over this element for some seconds. */
+  scrolled?: string;
 }
 
 interface Walked {
@@ -37,6 +40,7 @@ interface Walked {
   /** The part of it until the last answer that came before the result. */
   answered: Record<string, number>;
   counts: Record<string, Record<string, number>>;
+  scroll?: Window;
 }
 
 /** A device with a graphics card, which has the most series of the fleet. */
@@ -51,6 +55,7 @@ export const tab = (name: string): string => `#device-tab-${name}`;
 export const clicks = (selector: string) => (page: Page): Promise<void> => page.click(selector);
 
 const QUIET_MS = 500;
+const SCROLL_MS = 3000;
 
 /** Waits until no answer came for half a second: `networkidle` of Playwright is over once for each document. */
 async function quiet(traffic: Traffic): Promise<void> {
@@ -88,10 +93,24 @@ async function walkOnce(browser: Browser, stack: Stack, walk: Walk, timed: boole
       await quiet(traffic);
       walked.counts[step.name] = countsOf(traffic.exchanges, traffic.socket);
     }
+    const { scrolled } = walk;
+    if (timed && scrolled !== undefined) walked.scroll = await recorded(page, SCROLL_MS, (stop) => scroll(page, stop, scrolled));
     return walked;
   } finally {
     await context.close();
   }
+}
+
+/** The frames of the scroll of all visits together. */
+function printScroll(options: ClientOptions, walk: Walk, windows: Window[]): void {
+  const log = { deltas: windows.flatMap((one) => one.log.deltas), longTasks: windows.flatMap((one) => one.log.longTasks), longTaskSupport: windows.every((one) => one.log.longTaskSupport) };
+  const { p95, max } = summarise(log.deltas);
+  const counts = { ...frameCounts(log), p95_ms: p95, worst_ms: max, late_ms: lateMs(log.deltas), scrolled_px: Math.min(...windows.map((one) => one.driven["scrolled_px"] ?? 0)) };
+  write(options, {
+    metric: `${walk.metric}-scroll`, unit: "ms", samples: log.deltas, counts, notes: [`${windows.length} windows of ${SCROLL_MS / 1000} s, one after each timed visit`, ...(walk.notes ?? [])],
+    clock: { start: "first animation frame after the recorder starts", stop: `${SCROLL_MS / 1000} s later`, where: `${options.browser} headless; a sample is the gap between two animation frames` },
+  });
+  print("scroll", log.deltas, counts);
 }
 
 async function measureRun(options: ClientOptions, browser: Browser, stack: Stack, walk: Walk): Promise<void> {
@@ -108,6 +127,8 @@ async function measureRun(options: ClientOptions, browser: Browser, stack: Stack
     print(name, samples, counts);
     return summarise(samples).median;
   });
+  const windows = all.flatMap((one) => one.scroll ?? []);
+  if (windows.length > 0) printScroll(options, walk, windows);
   console.log(`METRIC slowest_step ${Math.max(...medians).toFixed(3)} ms`);
 }
 

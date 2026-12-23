@@ -1,39 +1,54 @@
-// S35, S36: the page Hosting with 20 machines of 50 containers: its opening, and each change of its list.
+// S35, S36: the page Hosting with 20 machines of 50 containers: its opening, and each change of its list; the other pages of Hosting use the same machines.
 import type { Answers } from "../detail/answers.ts";
 import { containersOf, type Shape } from "../detail/containers.ts";
 import { clicks, walkCommand, type Walk } from "../detail/steps.ts";
 import type { Page } from "../engine.ts";
 import { START_SCREEN, linkSelector } from "../screens.ts";
 
-const MACHINES = 20;
+export const MACHINES = 20;
 const SHAPE: Shape = { projects: 5, services: 7, alone: 15 };
-const APPLICATIONS = MACHINES * (SHAPE.projects + SHAPE.alone);
+export const APPLICATIONS = MACHINES * (SHAPE.projects + SHAPE.alone);
 const CONTAINERS = MACHINES * (SHAPE.projects * SHAPE.services + SHAPE.alone);
 
 interface Machines {
   devices: { pageInfo: object; edges: { node: { id: string; ssh: object } }[] };
 }
 
-const prefixOf = (machine: number): string => `m${String(machine).padStart(2, "0")}-`;
+/** The prefix of each name on a machine. */
+export const prefixOf = (machine: number): string => `m${String(machine).padStart(2, "0")}-`;
 
-/** The first machines of the hub's own list, all with SSH, and the containers of each. */
-function hostingAnswers(): Answers {
+/** SSH as the hub gives it for a machine that is ready for Docker; a read without `$diagnose` has only the first field. */
+const readySsh = (ssh: object): object => ({ ...ssh, enabled: true, ...("credentialStored" in ssh ? { credentialStored: true, hostKey: { __typename: "HostKey" } } : {}) });
+
+/**
+ * The first machines of the hub's own list, all with SSH, and the containers of each. With `everyDevice` the list keeps all its
+ * pages and the devices after those machines have no SSH.
+ */
+export function hostingAnswers(everyDevice = false): Answers {
   const known = new Map<unknown, Record<string, unknown>[]>();
   return {
-    HostingMachines: async (_, real) => {
+    HostingMachines: async ({ after }, real) => {
       const { devices } = (await real()) as unknown as Machines;
-      const edges = devices.edges.slice(0, MACHINES).map(({ node }) => ({ node: { ...node, ssh: { ...node.ssh, enabled: true } } }));
-      edges.forEach(({ node }, at) => known.set(node.id, containersOf(SHAPE, prefixOf(at))));
-      return { devices: { ...devices, pageInfo: { ...devices.pageInfo, hasNextPage: false }, edges } };
+      const hosts = typeof after === "string" ? 0 : MACHINES;
+      const edges = devices.edges.map(({ node }, at) => ({ node: { ...node, ssh: at < hosts ? readySsh(node.ssh) : { ...node.ssh, enabled: false } } }));
+      edges.slice(0, hosts).forEach(({ node }, at) => known.set(node.id, containersOf(SHAPE, prefixOf(at))));
+      if (everyDevice) return { devices: { ...devices, edges } };
+      return { devices: { ...devices, pageInfo: { ...devices.pageInfo, hasNextPage: false }, edges: edges.slice(0, hosts) } };
     },
     Containers: ({ deviceId }) => ({ containers: known.get(deviceId) ?? [] }),
   };
 }
 
-const NOTE = `${MACHINES} machines with ${CONTAINERS} containers, answered by the harness at once: the hub's SSH connections and docker ps of real machines are not inside`;
-const ROW = 'tr.summary[id^="hosting-row-"]';
+export const NOTE = `${MACHINES} machines with ${CONTAINERS} containers, answered by the harness at once: the hub's SSH connections and docker ps of real machines are not inside`;
+export const ROW = 'tr.summary[id^="hosting-row-"]';
 const rows = (count: number, also = "true"): string =>
   `() => { const rows = [...document.querySelectorAll('${ROW}')]; return rows.length === ${count} && ${also}; }`;
+
+/** The inspector of a list of Hosting at the width of the harness, which is also the width of a new window of the application. */
+export const INSPECTOR = "[data-hosting-sheet]";
+
+/** The link of a page of Hosting in the bar beside its pages. */
+export const sectionLink = (path: string): string => `nav[aria-label="Hosting sections"] ${linkSelector(path)}`;
 
 const openWalk = (): Walk => ({
   metric: "s35-hosting-open",
