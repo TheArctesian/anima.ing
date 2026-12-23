@@ -10253,3 +10253,13 @@ load with the scroll ("it should be just scrolling") and not with a button.
 - A settle or a snooze made on any client holds on each of them. The device of the thread keeps it.
 - The members of K1, K2 (migration 1093) and K8 for this were chosen in that session to do what he asked. He did
   not see their form; they wait for his confirmation at the merge (CON-001).
+
+## R-NEW-settledasks — A settled thread that asks comes back to Needs you
+
+Operator, 2026-12-23, first-hand in the session that built R-931. The operator was asked: should a settled thread come back to
+"Needs you" on the desktop and the phone when its agent asks for approval? The answer: "yes".
+
+- A request (an approval or a question) that is newer than the settle takes the thread off the shelf Settled while the
+  request waits. This is the rule that a snooze already has. The desktop then also shows its notice.
+- The session chose the details: a request from before the settle does not bring the thread back, because the person
+  saw it. After the answer the thread is on the shelf Settled again, until the next request or a prompt of the person.

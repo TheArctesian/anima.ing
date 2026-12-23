@@ -86,6 +86,16 @@ describe('the shelves of the phone are those of the desktop', () => {
     expect(ids(phone.snoozed)).toEqual(['snoozed']);
   });
 
+  it('brings a settled thread that asks back to Needs you, on the phone and on the desktop', () => {
+    const threads = [row('asks-now', 'needs_you', { settledAt: at(-2.5) }), row('asked-before', 'needs_you', { settledAt: at(-1) })];
+    const phone = phoneParts(threads, NOW);
+    const desktop = remoteParts({ summaries: threads, nodes: [], here: 'mac', localIds: new Set() }, { now: NOW, seen: new Map() });
+    expect(phone.needing.map(({ id }) => id)).toEqual(['asks-now']);
+    expect(phone.settled.map(({ id }) => id)).toEqual(['asked-before']);
+    expect(desktop.active.map((item) => item.row.id)).toEqual(['asks-now']);
+    expect(desktop.settled.map((item) => item.row.id)).toEqual(['asked-before']);
+  });
+
   it('a pinned thread stands apart until it settles', () => {
     const pins = new Set(['a', 'b']);
     const parts = phoneParts([row('a', 'idle', {}), row('b', 'idle', { settledAt: at(-1) })], NOW, pins);

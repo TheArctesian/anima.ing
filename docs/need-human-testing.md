@@ -14811,3 +14811,6 @@ the hub first, then the daemon of the other computer.
 6. Open a thread with more than 100 entries on the phone and scroll up. Expect the earlier turns to load with no button
    and with no jump of the text.
 7. Restart the daemon of the other computer. Expect no settled thread to come back.
+8. While an agent works on the other computer, settle its thread on the phone, and let the agent ask for an approval
+   (R-NEW-settledasks). Expect the thread under Needs you on the phone and first in the list on this computer in about
+   one minute. Give the approval. Expect the thread on the shelf Settled again.

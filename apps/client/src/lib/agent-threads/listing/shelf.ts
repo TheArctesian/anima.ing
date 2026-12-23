@@ -66,11 +66,15 @@ export function marksFrom(fields: Readonly<Record<string, unknown>>): Marks {
   };
 }
 
+/** The person prompted the thread after `mark`, or a request from after it waits for them. */
+function callsSince(activity: Activity, mark: Date): boolean {
+  return activity.prompted > mark || (activity.asked !== null && activity.asked > mark);
+}
+
 function snoozedUntil(marks: Marks, activity: Activity, now: Date): Date | null {
   const { snoozedUntil: until, snoozedAt: from } = marks;
   if (until === null || from === null || until <= now) return null;
-  const woken = activity.prompted > from || (activity.asked !== null && activity.asked > from);
-  return woken ? null : until;
+  return callsSince(activity, from) ? null : until;
 }
 
 function quietSince(marks: Marks, activity: Activity, now: Date): Date {
@@ -81,7 +85,7 @@ function quietSince(marks: Marks, activity: Activity, now: Date): Date {
 
 export function shelfOf(listing: { readonly pinned: boolean; readonly archived: boolean; readonly marks: Marks }, activity: Activity, now: Date): Shelf {
   const { marks } = listing;
-  if (marks.settledAt !== null && activity.prompted <= marks.settledAt) return { shelf: 'settled', since: marks.settledAt, auto: false };
+  if (marks.settledAt !== null && !callsSince(activity, marks.settledAt)) return { shelf: 'settled', since: marks.settledAt, auto: false };
   const until = snoozedUntil(marks, activity, now);
   if (until !== null) return { shelf: 'snoozed', until };
   const holds = listing.pinned || listing.archived || activity.working || activity.asked !== null;
