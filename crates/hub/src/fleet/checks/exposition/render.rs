@@ -2,6 +2,7 @@
 
 use super::{
     labels::label_value,
+    link,
     model::{CheckSample, DeviceLabels, DeviceSample, Snapshot, WINDOWS},
 };
 use crate::status::Status;
@@ -25,16 +26,33 @@ const fn up_value(status: Status) -> u8 {
     }
 }
 
+/// The type of a family: each series of K7 is a gauge, apart from the byte totals of the link.
+#[derive(Clone, Copy)]
+pub(super) enum Kind {
+    Gauge,
+    Counter,
+}
+
 fn family(
     out: &mut String,
     name: &str,
     help: &str,
     samples: impl Iterator<Item = (String, String)>,
 ) {
-    for line in [
-        ["# HELP ", name, " ", help],
-        ["# TYPE ", name, " gauge", ""],
-    ] {
+    typed_family(out, (name, Kind::Gauge), help, samples);
+}
+
+pub(super) fn typed_family(
+    out: &mut String,
+    (name, kind): (&str, Kind),
+    help: &str,
+    samples: impl Iterator<Item = (String, String)>,
+) {
+    let kind = match kind {
+        Kind::Gauge => " gauge",
+        Kind::Counter => " counter",
+    };
+    for line in [["# HELP ", name, " ", help], ["# TYPE ", name, kind, ""]] {
         out.extend(line);
         out.push('\n');
     }
@@ -43,7 +61,7 @@ fn family(
     }
 }
 
-fn device_labels(device: &DeviceLabels) -> String {
+pub(super) fn device_labels(device: &DeviceLabels) -> String {
     format!(
         "device_id=\"{}\",device_name=\"{}\",site=\"{}\"",
         label_value(&device.id.to_string()),
@@ -114,6 +132,7 @@ pub(super) fn render(snapshot: &Snapshot) -> String {
         "Device status: 0 Down, 1 Up, 2 Degraded, 3 Maintenance, 4 Unknown.",
         snapshot.devices.iter().map(device_status_sample),
     );
+    link::render(&mut out, &snapshot.links);
     out
 }
 

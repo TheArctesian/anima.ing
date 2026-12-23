@@ -52,6 +52,7 @@ pub use artifacts::{ArtifactAccess, ArtifactGuard, artifact_access};
 pub(crate) use checkout::{CheckoutSource, SourceSubmission};
 pub(super) use claiming::checkout;
 pub use claiming::claim;
+pub use claiming::graphics::GraphicsClaims;
 pub(crate) use claiming::{Dispatch, claim_in};
 pub use device_work::MachineWork;
 #[cfg(unix)]

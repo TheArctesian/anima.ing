@@ -2,6 +2,7 @@
 //! The reads against an SSH server are in the crate (`work/containers/tests`).
 
 mod compose_file;
+mod skips;
 
 use std::sync::Arc;
 

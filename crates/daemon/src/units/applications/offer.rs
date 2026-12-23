@@ -3,7 +3,7 @@
 //! [`super::off_steps`] after the question in the terminal, or after the password in the window
 //! of the system ([`super::dialog`]).
 
-use std::io::{self, IsTerminal as _, Write as _};
+use std::io::{self, IsTerminal as _};
 use std::os::unix::fs::{FileTypeExt as _, MetadataExt as _};
 use std::path::{Path, PathBuf};
 
@@ -15,7 +15,7 @@ use super::{
 use crate::units::launcher::offer::{Offer, OfferError, confirmed_run};
 use crate::units::launcher::{Elevation, elevation};
 use crate::units::plan::SYSTEM_UNIT_FILE;
-use crate::units::step::Step;
+use crate::units::step::{Step, source_file};
 
 /// Why "Manage applications" did not change.
 #[derive(Debug, thiserror::Error)]
@@ -78,8 +78,8 @@ pub fn on(program: &Path, uid: u32, asker: Asker) -> Result<Offer, Error> {
     if account == Accepted::Person(uid) && can_write(ENGINE_SOCKET) {
         return Err(Error::DockerRight);
     }
-    let unit = private_file(UNIT_TEXT)?;
-    let client = private_file(CLIENT_CONFIGURATION)?;
+    let unit = source_file(UNIT_TEXT).map_err(Error::Temporary)?;
+    let client = source_file(CLIENT_CONFIGURATION).map_err(Error::Temporary)?;
     let sources = Sources {
         folder,
         unit: unit.path(),
@@ -226,12 +226,4 @@ fn is_system_engine(path: &Path) -> bool {
 /// This process can write the socket: the same right that the startup check refuses.
 fn can_write(path: &str) -> bool {
     rustix::fs::access(path, rustix::fs::Access::WRITE_OK).is_ok()
-}
-
-fn private_file(text: &str) -> Result<tempfile::NamedTempFile, Error> {
-    let mut file = tempfile::NamedTempFile::new().map_err(Error::Temporary)?;
-    file.write_all(text.as_bytes())
-        .and_then(|()| file.flush())
-        .map_err(Error::Temporary)?;
-    Ok(file)
 }

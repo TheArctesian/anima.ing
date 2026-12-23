@@ -19,7 +19,7 @@ use super::{
 };
 use crate::hub::peer::{Expected, Program};
 use crate::units::native_jobs::offer::{self as admin, Done, confirmed_run};
-use crate::units::step::Step;
+use crate::units::step::{Step, source_file};
 
 /// How long the window of the system and the commands as root may take.
 const ADMIN_DEADLINE: Duration = Duration::from_secs(300);
@@ -106,7 +106,7 @@ pub fn on(program: &Path, uid: u32, home: &Path, asker: Asker) -> Result<Done, E
         .ok_or(Error::User)?;
     let plist = plist_text(&user.name, &folders).ok_or(Error::User)?;
     prepare(&folders, uid)?;
-    let plist = private_file(&plist)?;
+    let plist = source_file(&plist).map_err(Error::Temporary)?;
     let requirement = match Expected::of_this_daemon()
         .map_err(|_| Error::Signature)?
         .program
@@ -210,14 +210,6 @@ fn private_folder(folder: &Path, uid: u32) -> io::Result<()> {
         return Err(io::ErrorKind::PermissionDenied.into());
     }
     fs::set_permissions(folder, std::os::unix::fs::PermissionsExt::from_mode(0o700))
-}
-
-fn private_file(text: &str) -> Result<tempfile::NamedTempFile, Error> {
-    let mut file = tempfile::NamedTempFile::new().map_err(Error::Temporary)?;
-    file.write_all(text.as_bytes())
-        .and_then(|()| file.flush())
-        .map_err(Error::Temporary)?;
-    Ok(file)
 }
 
 /// Runs `steps` in one root shell after the password in the window of the system.

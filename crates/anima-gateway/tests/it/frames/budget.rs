@@ -108,7 +108,10 @@ fn a_text_session_costs_the_client_at_most_twice_the_device_bytes() {
     let mut screen = Screen::new(720, 480).expect("a valid size");
     let mut client = Drawn::default();
     let mut device = Compress::new(Compression::default(), true);
-    let formats = Formats { jpeg: true };
+    let formats = Formats {
+        jpeg: true,
+        ..Formats::default()
+    };
 
     // Both sides pay once for the first window; it is not counted.
     screen.write(WINDOW, &window(&lines)).expect("inside");
@@ -140,7 +143,10 @@ fn a_line_from_a_device_that_scrolls_with_copyrect_costs_the_client_a_small_fixe
     let mut screen = Screen::new(720, 480).expect("a valid size");
     let mut client = Drawn::default();
     let mut device = Compress::new(Compression::default(), true);
-    let formats = Formats { jpeg: true };
+    let formats = Formats {
+        jpeg: true,
+        ..Formats::default()
+    };
     screen.write(WINDOW, &window(&lines)).expect("inside");
     send(&mut screen, &mut client, formats, 0);
     device_bytes(&mut device, &window(&lines), WINDOW.height);

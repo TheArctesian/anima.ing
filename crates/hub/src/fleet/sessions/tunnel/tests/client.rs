@@ -282,7 +282,9 @@ fn gw_011_only_allowed_opcodes_with_their_arguments_reach_guacd() {
                 assert_eq!(i.opcode, "");
                 continue;
             }
-            ClientStep::Drop | ClientStep::End { forward: None, .. } => continue,
+            ClientStep::Drop | ClientStep::Report(_) | ClientStep::End { forward: None, .. } => {
+                continue;
+            }
         };
         let needed = arity(&sent.opcode).expect("an allowed opcode");
         assert!(sent.args.len() >= needed, "{sent:?}");

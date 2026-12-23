@@ -22,6 +22,7 @@
   import './list.css';
 
   interface Props {
+    counts?: ReadonlyMap<string, number> | undefined;
     devices: readonly CardDevice[];
     beats: ReadonlyMap<string, readonly Beat[]>;
     charges?: Pick<LiveCharges, 'of'>;
@@ -32,7 +33,7 @@
     onConnect: (device: CardDevice, protocol: SessionProtocol, button: HTMLElement) => void;
   }
 
-  const { devices, beats, query = UNGROUPED, onConnect, charges, memory }: Props = $props();
+  const { devices, counts, beats, query = UNGROUPED, onConnect, charges, memory }: Props = $props();
   const items: readonly ListEntry<CardDevice>[] = $derived(listItems(devices, query));
   const track = reorderMotion(() => items.map((item) => item.key).join('\n'));
   const ICONS: Record<SessionProtocol, IconName> = { SSH: 'carbon:terminal', RDP: 'carbon:remote-connection', VNC: 'carbon:screen' };
@@ -48,6 +49,7 @@
         <h2 class="group">{item.title}<span class="count">{item.count}</span></h2>
       {:else}
         {@const device = item.device}
+        {@const count = counts?.get(device.id)}
         {@const protocol = hasWaysIn(device) ? connectProtocols(device)[0] : undefined}
         {@const shown = shownStatus(device, statusNow())}
         {@const reason = shown === 'UP' ? null : reasonOf(device, beats.get(device.id), statusNow())}
@@ -64,6 +66,7 @@
                 {/if}
                 {#if device.uptime !== null}<span class="uptime"><span class="period">24 h uptime</span> {uptimeText(device.uptime)}</span>{/if}
               </span>
+              {#if count}<span class="why">Needs you · {count}</span>{/if}
               {#if reason !== null}<span class="why">{reason.text}</span>{/if}
               {#if (device.metricsSource !== 'NONE' && device.metricsSource != null) || device.batteries?.length}
                 <Meters appCpu={device.os === 'ANDROID' && device.metricsSource === 'DAEMON'} phone readings={device.readings ?? null} source={device.metricsSource} battery={batteryBar(device.batteries, charges?.of(device.id))} container={isHubDevice(device)} memoryBytes={memory?.of(device.id) ?? null} />

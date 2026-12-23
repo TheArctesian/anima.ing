@@ -49,6 +49,8 @@ pub enum Refusal {
     NotFound,
     Denied,
     Exists,
+    /// The device runs Windows, and Windows changes or refuses the name (TRL-028).
+    NameNotAllowed,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -156,6 +158,10 @@ mod tests {
         assert_eq!(
             decode(r#"{"type":"refused","reason":"UPLOAD_OFF"}"#),
             Some(HubMessage::Refused(Refusal::UploadOff))
+        );
+        assert_eq!(
+            decode(r#"{"type":"refused","reason":"NAME_NOT_ALLOWED"}"#),
+            Some(HubMessage::Refused(Refusal::NameNotAllowed))
         );
         for text in [
             r#"{"type":"download","size":-1}"#,

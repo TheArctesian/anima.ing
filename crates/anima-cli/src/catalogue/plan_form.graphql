@@ -1,0 +1,5 @@
+query CataloguePlanForm($id: String!, $deviceId: ID!) {
+  catalogueEntry(id: $id) {
+    installForm(deviceId: $deviceId) { file backend code reason }
+  }
+}

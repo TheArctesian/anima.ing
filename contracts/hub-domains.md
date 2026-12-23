@@ -118,6 +118,21 @@ pub async fn issue_builder_token(conn: &mut PgConnection, operator: OperatorId, 
 pub async fn revoke_builder_token(conn: &mut PgConnection, id: TokenId) -> Result<bool, Error>;
 ```
 
+(Accepted by R-925 (H330 a), CON-001; HOST-075.) The browser session of
+a person, for the sign-in in front of a route (the section "routes: the sign-in in front of a route"):
+
+```rust
+/// The browser token of a person in the Anima app in a browser: `None` when `is_person_in_browser` is false.
+impl Identity { pub fn browser_session(&self) -> Option<TokenId>; }
+/// The `expires_at` of one browser session that is current at `now`. `None` when it ended, also by its idle end
+/// (`last_used_at` plus `idle_seconds`), or its row is gone. It never writes `last_used_at`: a route session is not a
+/// use of its browser session (HMD-062).
+pub async fn browser_session_expiry(conn: &mut PgConnection, token: TokenId, now: DateTime<Utc>) -> Result<Option<DateTime<Utc>>, Error>;
+/// The current browser token of the one `__Host-anima` cookie of a request with no `Authorization` header, with no
+/// check of `Origin`. Only `GET /routes/sign-in/go` uses it, together with a ticket bound to that token (K7).
+pub async fn browser_cookie_session(db: &Db, headers: &HeaderMap, now: DateTime<Utc>) -> Result<Option<TokenId>, Error>;
+```
+
 ## events (WP-05)
 
 ```rust
@@ -237,6 +252,7 @@ are private to `events`.
 | `catalogue` (work, new; R-299, R-300; HOST-047; task H38) | — (no domain; the crate `catalogue` and the leaf `ids` only) |
 | `catalogue` (R-786, adds; AOS-051) | — (no domain); the crate `anima-os-hardware` (`Profile` only) |
 | `routes` (work, new; R-302, R-299; HOST-046; task H21) | `devices` (`get`, `Device`, `Error` only), `events` (the trail types), `credentials` (`Vault`, `Secret`, `Sealed`, `Error` only); the leaves `targets` (`resolve_checked`, `connect`, `on_link`, `AddressPolicy`) and `config`; the crate `anima-route-proxy` (`wire` only) |
+| `routes` (adds; accepted by R-925 (H330 a); HOST-075) | `access` (`Identity::browser_session`, `browser_session_expiry`, `browser_cookie_session`, `PublicOrigin` only): the tickets, the grants and the route sessions of `door.rs` and of `GET /routes/sign-in/go`. `access` does not import `routes`; the foreign keys of K2 1066 end the route sessions of a deleted browser token |
 | `metrics` (R-135, adds) | `agent_usage` (`record` only, in the push transaction) |
 | `metrics` (TH21, adds) | `agent_threads` (`record_announced` only, in the push transaction) |
 | `files` (engine, new; R-148; K-E4 Sections 9, 10) | `events` (the trail types, `audit`, `NewAudit`), `extensions` (`Key`, `Sensitivity` only: the data class of the extension of a form, VIS-002), `access` (`identify`, `client_addr`, `Identity`, `Scope` only, and only in `files/routes.rs`: the bearer of `/files/v1`); the leaves `sealing_keys` and `records` |
@@ -288,11 +304,13 @@ GraphQL composition edges (R-011). The domain's `graphql.rs` and modules under `
 | `containers` (R-149; R-150 adds) | `access` | the `Authenticated` guard on `containers`, `containerLog`, `containerDetail`, `containerStorage`, `containerNetworks`, `containerImageUpdates`, `composeFileCheck` and `composeFromDockerRun`; `containerLog` and `containerDetail` join `API_KEY_REFUSED_ROOTS` (a log, a command or a label can hold a secret) |
 | `containers` (AnimaOS Hosting, adds) | `events`, `jobs` | operator context for queueing, readback of container actions and Compose applies, and matching Docker inventory to completed applies |
 | `containers` (H10, HOST-018, R-843) | `metrics` | `metrics::current_container_usage` only. Read the selected device after the existing authorized Docker inventory succeeds, only when `Container.use` is selected and inventory contains rows. Match exact full container IDs. |
+| `containers` (R-658; HOST-056; task H319) | `catalogue` | `catalogue::entry` only, for the version and the revision of the recipe of an entry: `skipUpdate` checks a skip of `ENTRY_VERSION` against the version that the catalogue pins now, and `updateSkips` removes a skip whose recipe changed. The `Authenticated` guard (`access`) and the `Trail` (`events`) of `skipUpdate` and `unskipUpdate` use the edges above; neither joins `API_KEY_REFUSED_ROOTS`: the skip changes only a record of the hub (tier none, UI-033) |
 | `projects` (AnimaOS source builds, adds) | `jobs` | queue and read a source build for the selected project repository and commit |
 | `catalogue` (task H38) | `access` | the `Authenticated` guard on `catalogueEntries`, `catalogueEntry`, `hardwareProfiles` (R-786) and `installCatalogueEntry`; none joins `API_KEY_REFUSED_ROOTS`: a key and an agent may ask for the install of an entry of the tested catalogue (R-234) |
 
 | `hosting` (H109) | `containers`, `routes` | compose the existing authenticated container observation and pending route registration for the [reviewed private route handoff](hosting-route-requests.md) |
 | `routes` (R-302; task H21) | `access` | the `Authenticated` guard on `applicationRoutes`, `applicationRoute`, `addApplicationRoute`, `checkApplicationRoute`, `removeApplicationRoute`; `operator_only` and `operator_status` on the three mutations, which join `API_KEY_REFUSED_ROOTS` (making an application public is for a person with a second factor, SF-232) |
+| `routes` (adds; accepted by R-925 (H330 a)) | `access` | the `Authenticated` guard on `routeSessions`, `startRouteSignIn` and `endRouteSession`; `Identity::browser_session` on `startRouteSignIn` (FORBIDDEN when it is `None`); `person_only` on `routeSessions` and `endRouteSession`; both mutations join `API_KEY_REFUSED_ROOTS` |
 | `bots` (TH189; R-768) | `access`, `events`, `agent_threads` | the `Authenticated` guard on the 3 queries and 8 mutations of bots; `person_only` and the declared actor kind (`Operator`, `ActorKind::Agent`) on `setBotAskers`, which joins `API_KEY_REFUSED_ROOTS` (THR-268); the `Trail` of each mutation; `agent_threads::graphql::LaunchProgram` for `Bot.program` and `BotInput.program` |
 
 `sessions` already depends on `access`. GraphQL adapters use `access` for admission. `Operator` and `ClientAddr` belong to `events` (R-019).
@@ -955,6 +973,23 @@ They reach no device and no network, run nothing and keep nothing, and the two r
 
 The list of the containers also asks Docker for two more labels of Compose, the folder and the files of the project of a container (R-211, task H15); `Container` has them as `compose_working_dir` and `compose_files`.
 
+Addition of R-658 for HOST-056 (task H319): the skip of one update, the first table of the domain (K2 1160, schema `containers`, `store.rs`), with the new `graphql` edge to `catalogue` above. `image_updates` gains the state `Skipped` (K1 `SKIPPED`): a newer digest that the operator skipped for the tag; it removes each skip whose tag the registry gives a different digest for.
+
+```rust
+/// What a skip names (K1 `UpdateSkipKind`) and what one skip is of.
+pub enum SkipKind { ImageDigest, EntryVersion }
+pub struct Target { pub device: DeviceId, pub kind: SkipKind, pub subject: String }
+/// One skipped update (K1 `UpdateSkip`); `revision` is the revision of the recipe of an entry at the skip.
+pub struct Skip { pub device: DeviceId, pub kind: SkipKind, pub subject: String, pub skipped: String, pub revision: Option<String>, pub skipped_at: DateTime<Utc> }
+/// An image as the hub reads it at its registry, `registry/repository:tag`; `None` for one it cannot read.
+pub fn image_subject(image: &str) -> Option<String>;
+/// The skips of a device; it removes each skip of an entry whose recipe changed or that left the catalogue.
+pub async fn of_device(db: &Db, device: DeviceId, revision_of: impl Fn(&str) -> Option<String>) -> Result<Vec<Skip>, Error>;
+/// Write a skip in place of an earlier one of its target, or remove the skip of a target, in the caller's transaction.
+pub async fn put(conn: &mut PgConnection, skip: &Skip) -> Result<(), Error>;
+pub async fn remove(conn: &mut PgConnection, target: &Target) -> Result<Option<Skip>, Error>;
+```
+
 Each read is one fixed command line of `docker` words that only read (`container inspect`, `top`, `system df`, `network ls`, `ps`), joined with `&&`. The only operator value in one is the container identifier.
 
 `ssh` gains for this domain (same ruling): `HexDigits` (1 to 64 hex digits kept as values), `FixedCommand::hex(self, &HexDigits)` and `FixedCommand::number(self, u32)`. Both render from values, so operator text still cannot enter a command.
@@ -1007,6 +1042,93 @@ pub async fn served(db: &PgPool, vault: &Vault, now: DateTime<Utc>) -> Result<Ve
 pub async fn target_of(db: &PgPool, application: ApplicationId, now: DateTime<Utc>) -> Result<(DeviceId, SocketAddr), Error>;
 pub async fn count(db: &PgPool, name: &str, traffic: Traffic, now: DateTime<Utc>) -> Result<(), Error>;
 ```
+
+### routes: the sign-in in front of a route (accepted by R-925 (H330 a))
+
+Accepted by R-925 (operator, 2026-12-22, CON-001), after the read of a separate reviewer. HOST-075; the design is
+[hosting-route-sign-in.md](../docs/proposals/hosting-route-sign-in.md), version 2; R-924 decides
+OD-HOST-134 to OD-HOST-138. K1 is [h330-k1.graphql](proposed/h330-k1.graphql), K2 is migrations 1065 and 1066 of
+`routes`, the cookies and `GET /routes/sign-in/go` are in K7, and the proxy is
+[h330-route-proxy.md](proposed/h330-route-proxy.md). Task H330 b builds this part; it needs H112 (a route that
+serves). Task H112 owns `open_name` (K2 1065).
+
+- **Who.** `startRouteSignIn` gives a ticket only to `Identity::browser_session()`: a browser token whose request
+  declares no AI agent. A login token, a command-line token, an API key, a builder token and an MCP tool get no ticket
+  and no grant, and no bearer token of Anima passes the gate. The route must have the kind `web`, `sign_in` true and
+  wait for nothing (`waits` is `None`). Each ticket writes an audit entry with the route and the client address.
+- **The ticket.** 32 random bytes, sent as 43 base64url characters; one use, 30 seconds; bound to the browser token
+  and the route ID. The hub keeps the SHA-256 of the 32 bytes in `routes.sign_in_ticket`.
+- **The grant.** `GET /routes/sign-in/go` first spends the ticket with one `DELETE … RETURNING`
+  (`spend_ticket`), which gives the browser token and the route of the ticket. Only then does it read the browser
+  token of the cookie (`access::browser_cookie_session`); it refuses a cookie of a different or ended browser session.
+  Then `grant` makes the grant: 32 random bytes, one use, 60 seconds, bound to the route ID, the route name and the
+  browser token, kept as SHA-256 in `routes.sign_in_grant`. `grant` gives `None` when the route does not serve now
+  or has `sign_in` false. The grant goes only in the body of a post, never in an address.
+- **`Redeem`.** In one transaction the hub spends the grant with one conditional statement: `UPDATE … SET spent_at =
+  $now WHERE hash = $1 AND route_name = $2 AND spent_at IS NULL AND expires_at > $now RETURNING …`. When it returns no
+  row, the answer is `refused`; two redeems of one grant at the same time thus give one route session. It also
+  refuses when `browser_session_expiry` is `None` or the route does not serve now (`waits` is not `None`) or has
+  `sign_in` false. Else it writes the route session: the hash of the session value of the proxy, a new
+  `RouteSessionId` (in the leaf `ids`), `last_used_at` now, `ends_at` the first of 12 hours after now and the
+  `browser_session_expiry` (OD-HOST-137 A), and `idle_seconds` from the browser token (HMD-062). A browser
+  token has at most 16 route sessions of one route: the same transaction deletes the oldest above 16.
+- **`Check`.** The hub finds the route session by its hash and refuses it when its `route_name` is not the name of
+  the request, `ends_at` is past, `last_used_at` plus `idle_seconds` is past, `browser_session_expiry` is `None` (this
+  includes the idle end of the browser session on a hosted hub), or the route waits for something (`waits` is not
+  `None`, for example a consent of the machine that ran out). A route session survives such a wait and passes again
+  when the wait ends. On `ok` the hub writes `last_used_at` of the route session. No write goes to the browser token:
+  a route session never keeps the browser session of the hub alive (HMD-062, approved by R-266, stays as it is).
+- **Ends.** `End` deletes the route session of that name and hash; `endRouteSession` deletes one of the operator.
+  The removal of a route and a change of its name, its target, its access or its `sign_in` to false (H114) delete each
+  ticket, unspent grant and route session of the route in the same transaction. The cascade of K2 deletes them with
+  their browser token. Each such delete raises `routes.session_ends.generation` (K2), which the gated table gives as
+  `sessions`.
+- **A name with no worker (OD-HOST-138 A).** Each transaction that leaves a `web` route with `sign_in` false under a
+  name writes the name to `routes.open_name`: `add` (also for the approval of a route request, which calls `add`), and
+  in task H114 a change of `sign_in` to false and a change of the name of such a route. Each transaction that leaves a
+  route with `sign_in` true under a name refuses a name in `open_name` with a new `NameRefusal` (VALIDATION, field
+  `name`): `add`, and in task H114 a change of `sign_in` to true and a change of the name of a gated route.
+- **R-802 behind the gate.** R-924, item 4, changes item 4 of R-802. When the mark of R-802 exists
+  (tasks H36 and H209), the hub refuses a public route to a marked entry with no passed test of R-802, item 3, unless
+  the route is `web` with `sign_in` true. That exception holds only while no path passes the gate (OD-HOST-135 A: this
+  text gives none), the name has no worker (the rule above), and the proxy applies Sections 3, 6 and 11 of
+  [h330-route-proxy.md](proposed/h330-route-proxy.md). A route with no gate keeps R-802. To set `sign_in` to false on a
+  public route (task H114) is a widening: it needs the test of R-802 again and the same review as to make the route
+  public.
+
+```rust
+// routes (accepted by R-925 (H330 a))
+pub struct Ticket(/* 32 random bytes; no Debug, no Display */);
+pub struct Grant(/* 32 random bytes; no Debug, no Display */);
+/// The SHA-256 of the 32 bytes of a value of the route cookie; 64 lower-case hexadecimal digits on the wire.
+pub struct SessionHash(/* [u8; 32] */);
+/// `until` is the `ends_at` of the route session. The proxy uses it for the `Max-Age` of the route cookie and for
+/// its cache; the idle ends stay conditions of `Check` and never shorten it.
+pub enum Verdict { Ok { until: DateTime<Utc> }, Refused }
+pub async fn start_sign_in(conn: &mut PgConnection, browser: TokenId, route: RouteId, now: DateTime<Utc>) -> Result<Ticket, Error>;
+/// `None` for a spent, expired or unknown ticket. The caller compares the token with the cookie after this call.
+pub async fn spend_ticket(conn: &mut PgConnection, ticket: &str, now: DateTime<Utc>) -> Result<Option<(TokenId, RouteId)>, Error>;
+/// `None` when the route does not serve now or has `sign_in` false.
+pub async fn grant(conn: &mut PgConnection, browser: TokenId, route: RouteId, now: DateTime<Utc>) -> Result<Option<(Grant, RouteName)>, Error>;
+pub async fn redeem(conn: &mut PgConnection, request: &wire::Redeem, now: DateTime<Utc>) -> Result<Verdict, Error>;
+pub async fn check_session(conn: &mut PgConnection, name: &str, session: &SessionHash, now: DateTime<Utc>) -> Result<Verdict, Error>;
+pub async fn end_session(conn: &mut PgConnection, name: &str, session: &SessionHash) -> Result<(), Error>;
+pub async fn sessions(db: &PgPool, operator: OperatorId, now: DateTime<Utc>) -> Result<Vec<RouteSession>, Error>;
+pub async fn end_route_session(conn: &mut PgConnection, operator: OperatorId, id: RouteSessionId) -> Result<bool, Error>;
+```
+
+The wire of `anima-route-proxy` (`crates/route-proxy/src/wire.rs`) keeps its rules: the socket of `door.rs`, mode
+`0660`, one peer user, one JSON line for each request on its own connection, each member `deny_unknown_fields`. The
+request `Table` and its answer do not change: the answer leaves out each name with `sign_in` true. Thus a proxy of an
+older image never serves a gated name, and still gets each change of the other names (R-815, item 2). The wire gets
+these requests, and no other:
+
+| Request | Text on the wire | Answer |
+| --- | --- | --- |
+| `GatedTable` | `"gated_table"` | `{"hub_origin":"<ANIMA_PUBLIC_ORIGIN>","sessions":<generation>,"names":[…]}`. Each entry of `names` has the members of `Named` and `"route":"<route id>"`, for each `web` name with `sign_in` true that serves. `hub_origin` is the one source of the address of the sign-in (h330-route-proxy.md Section 5). A hub of an older image refuses the request: it closes the connection with no answer |
+| `Redeem` | `{"redeem":{"name":"<name>","grant":"<43 base64url>","session":"<64 hex>"}}` | `session` is the `SessionHash` of the value that the proxy made. `{"ok":{"until":"<RFC 3339>"}}`, where `until` is the `ends_at` of the route session, or `"refused"` |
+| `Check` | `{"check":{"name":"<name>","session":"<64 hex>"}}` | The same answers |
+| `End` | `{"end":{"name":"<name>","session":"<64 hex>"}}` | The word `ok`, as for `Count`, also when no such session exists |
 
 ### H89 settlement and enrollment boundary (R-861)
 

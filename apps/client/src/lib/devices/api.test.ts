@@ -95,7 +95,7 @@ describe('devicesApi', () => {
 });
 
 describe('devicesApi on a hub older than this client (R-790)', () => {
-  const NOT_GIVEN = { expectedOfflineUntil: null, daemonBuild: null, update: null };
+  const NOT_GIVEN = { expectedOfflineUntil: null, macAddressSource: null, daemonBuild: null, update: null };
 
   it('R-790 sends no second request for an error that is not an unknown member', async () => {
     const fake = fakeHub({ Devices: DENIED, DevicesOnOlderHub: PAGE });

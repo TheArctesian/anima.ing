@@ -2,12 +2,14 @@
 mod changes;
 mod configuration;
 mod device_key;
+mod gpu_form;
 mod graphql;
 mod history;
 mod history_scope;
 mod hub_switch;
 mod progress;
 mod removal_replay;
+mod shown_once;
 mod watch;
 
 use anima_hub::{

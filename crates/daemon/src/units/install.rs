@@ -6,6 +6,7 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
+use daemon_core::unix_accounts::private_group;
 
 use super::folders::{self, FolderError};
 use super::plan::{self, Plan, PlanError, Target};
@@ -15,7 +16,7 @@ use super::sandbox;
 use super::session::{self, NoSessionBus};
 use super::step::Step;
 use super::token_file::{self, SystemTokenError};
-use super::trust::{self, Installer};
+use super::trust::Installer;
 use crate::config::home::Home;
 use crate::keychain_wait;
 use crate::readers::Platform;
@@ -100,7 +101,7 @@ pub fn install(
     let by = Installer {
         target,
         uid: host.uid,
-        private_group: trust::private_group(host.uid, &passwd, group.as_deref()),
+        private_group: private_group(host.uid, &passwd, group.as_deref()),
     };
     let program = host.program.canonicalize().map_err(InstallError::Binary)?;
     if let Some(root) = sandbox::hidden_root(&hidden_roots(plan.unit)?, &program) {

@@ -71,6 +71,12 @@ AOS-030 is not in this change: it waits for U6. The daemon of OS5-A7 sends `rele
 held or a refused release only) and `unattended.enabled`: `anima-os-update status` gives no other member yet, so the
 others stay absent until it does.
 
+The `networkInterfaces` member of Section 4 (RA-075, TRL-004) was added by R-911 (operator, 2026-12-18; CON-001;
+task TRL-T3 of [connectivity-lessons-plan.md](../docs/plans/connectivity-lessons-plan.md)). Its member names, its kinds and
+its limits are details that the task chose; they go to the operator as a question before the merge into `dev` (OD-TRL1).
+It is an optional member: a hub older than R-911 ignores it, and a daemon older than R-911 sends none, so the change
+needs no new version of this contract.
+
 This contract and the work route contract K10 ([work-route.md](work-route.md); accepted by R-209, 2026-11-19) are the whole interface between `anima-daemon` and the hub. The daemon makes the requests of K8 and of K10 and no other.
 
 ## 1. Transport
@@ -307,6 +313,33 @@ Request:
   name as its label. Example: `"batteries": [ { "name": "BAT0", "state": "discharging", "secondsLeft": 9000,
   "healthPercent": 91 } ]`. The app of a phone or a tablet that pushes for its device (MOB-044) sends the same
   member and kind.
+- `networkInterfaces`: optional (RA-075, TRL-004, R-911). The network interfaces of the computer, for
+  Wake-on-LAN. Example: `"networkInterfaces": [ { "kind": "wired", "mac": "3c:22:fb:aa:bb:cc", "ipv4":
+  ["192.168.1.20/24"], "defaultRoute": true }, { "kind": "wireless", "ipv4": ["10.0.0.7/16"] } ]`.
+  - *Source.* Fixed files and fixed commands only (MET-002). Linux: the files `type` and `address` of each folder
+    of `/sys/class/net`, and whether its `wireless`, `phy80211`, `bridge` and `device` exist; `/proc/net/route`;
+    and `ip -4 -o addr show`. macOS: `/sbin/ifconfig`, `/sbin/route -n get default` and
+    `/usr/sbin/networksetup -listallhardwareports`. Each command has a limit of 2 seconds. Windows sends none yet.
+  - *When.* The daemon reads them at start and each minute. It sends the whole list in its first batch after
+    start and again when the list that it reads changes, and with each next batch until one is accepted, except
+    after `MALFORMED`: then it waits for the next change. Absent means "unchanged". A read that fails sends
+    nothing; `[]` means that the computer has no interface to report now.
+  - `kind`: `wired` (an Ethernet card on a bus: Linux type 1 with a `device` and no `bridge`; macOS a hardware
+    port other than Wi-Fi that is not a bridge), `wireless` (Linux `wireless` or `phy80211`; macOS the port
+    `Wi-Fi` or `AirPort`) or `virtual` (each other interface: a bridge, a tunnel, a VPN, a container network). The
+    hub reads a kind that it does not know as `virtual`. Loopback is never in the list.
+  - `mac`: optional. Six pairs of lower-case hexadecimal digits joined by `:`. It is absent for an interface with
+    no Ethernet address, and for an address that is zero, a group address or locally administered (a randomized
+    address, RA-075): the daemon never sends such an address.
+  - `ipv4`: optional, at most 8. Each IPv4 address of the interface with the length of its prefix, written
+    `a.b.c.d/p` with `p` from 0 to 32 and no other spelling. Absent means none.
+  - `defaultRoute`: optional, `true` only for the interface of the default route with the lowest metric (macOS:
+    the interface that `route -n get default` names). Absent means false.
+  - At most 32 interfaces: only those with a `mac` or an `ipv4`, the `wired` and `wireless` ones first. The member
+    holds no interface name and no other text from the device. A batch whose member breaks one of these rules is
+    `MALFORMED`.
+  - A MAC address and an IP address stay out of each log line, error text and event of both sides (LOG-007).
+  - The daemon in the container of a hosted hub (`--hosted-hub`) sends no `networkInterfaces`.
 - The daemon in the container of a hosted hub (`anima-daemon run --hosted-hub DIR`; HMD-071, HMD-072,
   HMD-074) sends only figures of that container. `cpu_percent` is the processor time of the control group of
   the container against the processors that it may use: the hard limit of `cpu.max`, else the count of
@@ -697,6 +730,12 @@ The hub:
   absent `inventory` leaves it as it is (CAP-029). Deleting the device deletes its inventory;
 - with `hardware` present, replaces the device's hardware values with it in the same transaction; an absent
   `hardware` leaves them as they are (CAP-032, R-165). Deleting the device deletes them;
+- with `networkInterfaces` present, replaces the device's interfaces with it in the same transaction, `[]` included;
+  an absent member leaves them as they are (RA-075, TRL-004). When the device has no MAC address of RA-031, the
+  hub fills it from the `mac` of the `wired` interface with `defaultRoute`, and marks it as reported; it never
+  changes a MAC address that the operator typed, nor one that it filled before. When no interface qualifies, the
+  field stays empty. A fill writes one event (source `metrics`, severity info) that names the device and holds no
+  address. Deleting the device deletes its interfaces;
 - with `agentUsage` present, in the same transaction (R-135; AIS-020, AIS-023): keeps its `state` as the
   device's usage state when it knows the state; and for each session day of a known source, upserts the
   session keyed by device, `source` and `id` (one session, never a copy: a later collector of the same

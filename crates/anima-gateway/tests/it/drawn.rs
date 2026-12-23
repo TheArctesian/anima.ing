@@ -19,6 +19,8 @@ pub(crate) struct Drawn {
     pub(crate) images: Vec<String>,
     /// The timestamps of the `sync` instructions.
     pub(crate) synced: Vec<String>,
+    /// The round trip and the processing lag of each `lag` report, in ms (RA-067).
+    pub(crate) lags: Vec<[usize; 2]>,
     rect: Option<[usize; 4]>,
     stream: Option<(String, [usize; 2], Vec<u8>)>,
 }
@@ -101,6 +103,7 @@ impl Drawn {
                 self.paint([x, y, width, height], &pixels);
             }
             "sync" => self.synced.push(args[0].clone()),
+            "lag" => self.lags.push(numbers(args)),
             other => panic!("the client does not draw `{other}`"),
         }
     }

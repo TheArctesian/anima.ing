@@ -67,7 +67,7 @@
       <span class="quiet"><Icon name="carbon:cloud-upload" size="sm" /></span>Changes save at once. Text saves when you leave the field or press Return.
     </p>
     <div class="groups">
-    <DeviceSection {draft} />
+    <DeviceSection {draft} macSource={device.macAddressSource} />
     <MonitoringSection {draft} {device} {daemon} {now} {onOpenChecks} />
     <ConnectionsSection {draft} {device} {saved} {calls} {section} {onTest} />
     <HostingSection host={device.host} os={device.os} shell={daemon.shell} />

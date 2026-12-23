@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ThreadContext from './inbox/ThreadContext.svelte';
   import type { Snippet } from 'svelte';
   import type { PendingRequest } from './transcript.svelte';
   import PendingChange from './requests/PendingChange.svelte';
@@ -10,11 +11,9 @@
   import EmptyState from '$lib/states/EmptyState.svelte';
   import type { MobileCodeApi, RemoteCodeApi } from './api';
   import { followThread, watchSummary } from './live.svelte';
-  import ThreadState from './ThreadState.svelte';
   import ThreadControls from './remote/ThreadControls.svelte';
   import type { RecoveryScope } from './remote/recovery';
   import { createConversation, threadTitle } from './transcript.svelte';
-  import { threadPlace } from '../inbox/nodes/place';
 
   let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine);
 
@@ -147,13 +146,9 @@
   {:else}
     <header class="conversation-heading">
       <h1 id="mobile-thread-title">{threadTitle(summary)}</h1>
-      <details class="context"><summary>
-        <span>{displayProgram}</span>
-        <ThreadState state={conversation.pending.length > 0 ? 'needs_you' : displayedState} />
-        <CodeIcon name="chevron-down" />
-      </summary>
-        <span>{threadPlace(summary, machines)}{summary.repository ? ` · ${summary.repository}` : ''}</span>
-      </details>
+      <ThreadContext {summary} {machines} {displayProgram}
+        state={conversation.pending.length > 0 ? 'needs_you' : displayedState}
+        available={!embedded && !staleSummary && connection === 'connected'} />
     </header>
 
     {#if staleSummary}
@@ -266,7 +261,7 @@
     color: var(--on-accent);
     font-size: var(--text-xs);
   }
-  nav:has(.jump) + .conversation-heading { padding-inline-end: calc(var(--target-min-touch) * 2 + var(--space-5)); }
+  nav:has(.jump) + .conversation-heading { --heading-end: calc(var(--target-min-touch) * 2 + var(--space-5)); }
 
   h1 {
     margin: 0 0 var(--space-2);
@@ -275,7 +270,7 @@
     overflow-wrap: anywhere;
   }
 
-  .context, .notice, .pending p {
+  .notice, .pending p {
     color: var(--text-secondary);
     font-size: var(--text-sm);
     overflow-wrap: anywhere;
@@ -311,15 +306,14 @@
   .latest { block-size: var(--border-thin); scroll-margin-block-end: var(--space-3); }
   .conversation-heading {
     text-align: center;
-    padding-inline: calc(var(--target-min-touch) + var(--space-2));
+    --heading-side: calc(var(--target-min-touch) + var(--space-2));
     padding-block-end: var(--space-3);
     border-block-end: var(--border-thin) solid var(--border-subtle);
   }
+  .conversation-heading h1 {
+    padding-inline: var(--heading-side) var(--heading-end, var(--heading-side));
+  }
   .conversation-heading h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; font-weight: var(--weight-medium); }
-  .conversation-heading:has(details[open]) h1 { white-space: normal; }
-  .context summary { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: var(--space-2); min-block-size: var(--target-min-touch); margin-block-start: calc(-1 * var(--space-5)); padding-block-start: var(--space-5); box-sizing: border-box; cursor: pointer; }
-  .context summary::-webkit-details-marker { display: none; }
-  .context[open] summary :global(svg) { transform: rotate(180deg); }
-  .context > span { display: block; padding-block-start: var(--space-2); }
-  .embedded .conversation-heading { padding-inline: 0; }
+  .conversation-heading:has(:global(details[open])) h1 { white-space: normal; }
+  .embedded .conversation-heading { --heading-side: 0px; }
 </style>

@@ -1,6 +1,6 @@
 pub mod battery;
 
-use super::documents::{DeviceGet, device_get, device_list};
+use super::documents::{device_get, device_list};
 use super::list::{Query, fetch};
 use crate::failure::{Failure, Hint};
 use crate::hub::Hub;
@@ -25,7 +25,7 @@ impl GetArgs {
         let hub = invocation.hub()?;
         let id = resolve(&hub, &self.device).await?;
         let answer = hub
-            .run::<DeviceGet>(device_get::Variables { id: id.clone() })
+            .read_device(device_get::Variables { id: id.clone() })
             .await?;
         let device = answer.device.ok_or_else(|| Failure::NotFound {
             message: format!("No device has the ID {id}."),
@@ -174,7 +174,8 @@ fn os_update_rows(table: &mut Table, device: &device_get::DeviceGetDevice) {
     }
 }
 
-/// The SSH, RDP and VNC rows, and the SSH host key when the hub has one.
+/// The SSH, RDP and VNC rows, the SSH host key when the hub has one, and the MAC address with
+/// where it came from: typed or reported (RA-075).
 fn access_rows(table: &mut Table, device: &device_get::DeviceGetDevice) {
     table.pair(
         "SSH",
@@ -200,11 +201,21 @@ fn access_rows(table: &mut Table, device: &device_get::DeviceGetDevice) {
             device.vnc.credential_stored,
         ),
     );
+    table.pair("Quality", enum_name(&device.quality_preset).to_lowercase());
     if let Some(key) = &device.ssh.host_key {
         table.pair(
             "Host key",
             format!("{} {}", key.algorithm, key.fingerprint_sha256),
         );
+    }
+    if let Some(mac) = &device.mac_address {
+        let source = device
+            .mac_address_source
+            .as_ref()
+            .map_or_else(String::new, |source| {
+                format!(" ({})", enum_name(source).to_lowercase())
+            });
+        table.pair("Wake-on-LAN", format!("{mac}{source}"));
     }
 }
 

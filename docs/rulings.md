@@ -9893,6 +9893,25 @@ Thus:
    Each item that it finds is built or gets a row.
 5. TailRemote is in [CREDITS.md](../CREDITS.md): ideas only, no code, because its licence is AGPL-3.0.
 
+## R-917 — The details of the connection lessons, and the reason of the session limit
+
+Operator, 2026-12-19, first-hand in a coding session. The session put OD-TRL1 of
+[connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) to the operator: the details of the contracts and
+of the behaviour that the tasks TRL-T2 to TRL-T6 chose themselves under R-911. It also gave a fault that the review of
+TRL-T8 found: the automatic reconnect of RA-054 tried each CONFLICT of `startSession` again, and a CONFLICT also says
+that no certificate or host key is accepted, so the question of trust came about 34 seconds late. Option A was: approve
+the details, and let the hub give the session limit a reason of its own. The operator answered "a".
+
+Thus:
+
+1. The details are approved as built: the bytes and the last handshake of each link device in K1 and on `/metrics`,
+   and the name of the relay region (LNK-019, TRL-002); the source of the MAC address, the wake route and the reason
+   that no wake packet was sent, with at most 3 senders, a wait of 45 seconds and 8 relays (RA-075, TRL-004); the
+   four quality presets and the quality numbers of a session (RA-067, RA-069); the 10 tries and the back-off of the
+   reconnect (RA-054); and the lab workflow on each push that changes the gateway and once each week (RA-076).
+2. `startSession` at the session limit of RA-036 gives `extensions.reason` `SESSION_LIMIT` (K4 Section 1). The
+   automatic reconnect tries a refused start again only for this reason; each other CONFLICT stops the tries (RA-054).
+   This changes K4 and the text of RA-054 (CON-001).
 ## R-912 — Catalogue applications that no machine can run: your hardware, then a connected cloud, then Anima Cloud
 
 Operator, 2026-12-18, first-hand in a coding session about applications that use language models in the catalogue.
@@ -9959,6 +9978,27 @@ Thus:
    It goes on when the setting is on again, and the operator can stop it or roll it back.
 4. The session builds items 1 and 3 (tasks U7 and U8) and merges them into `dev` when their gates pass.
 
+## R-919 — Held keys now, the relay queue of the VPN, and no small questions
+
+Operator, 2026-12-19, first-hand in a coding session. The session asked OD-TRL3 of
+[connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) as a table: build RA-061 now (A), later (B), or in
+the client only (C). The operator wrote: "A, i don't want to be making this granular of decisions just build it all
+out".
+
+Thus:
+
+1. OD-TRL3 is decided: A. Task TRL-T9 builds RA-061 now. The relay of the hub records each key and each button that
+   is down and releases them before it closes its connection to the gateway, for any reason. This changes K4
+   Sections 4 and 5 (CON-001). The client also sends the state of the modifiers again after a reconnect and after
+   the tab goes to the back, because the keyboard of Guacamole 1.5.5 keeps its record of the modifiers after a
+   reset.
+2. OD-TRL2 is decided as it proposes: task TRL-T10 adds the one variable
+   `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024` to `deploy/headscale/compose.yaml`, with a test that permits only
+   it. The change of the VPS still needs a yes of the operator in chat (VPS-005).
+3. For the rest of this plan, the session chooses each small detail of a contract or of the behaviour itself, as the
+   plan or its review recommends, and records it. It lists each such choice in its report, so that the operator can
+   refuse one. It still asks before a deploy, a change of a server, the VPS or Headscale, a push to `main`, and new
+   scope.
 ## R-915 — The first wave of applications that use language models in the catalogue
 
 Operator, 2026-12-18 and 2026-12-19, first-hand in a coding session about the catalogue. On 2026-12-18 the operator
@@ -9982,3 +10022,176 @@ The items below are the reading of the session that records it. Thus:
    OD-HOST-124 asks whether the catalogue lists any of the four as a plain application.
 4. This ruling approves no order and no spending. It does not change a contract (CON-001).
 
+## R-920 — The setup that finds a graphics processor, the larger entries, and the applications that Anima overlaps
+
+Operator, 2026-12-19 and 2026-12-20, first-hand in a coding session about the catalogue. The session had built tasks
+H279, H280 and H282 to H284, and asked whether to build task H281, recommended (A) for OD-HOST-124 and OD-HOST-125, asked
+the operator to confirm the paid hosting of the LiteLLM entry, and said which larger applications it had left out. The
+operator wrote: "yes build H281 / Build ther rest out i approve get it on dev". On 2026-12-20, when the session reported
+that it had recorded (A) for OD-HOST-124, the operator wrote: "wait we can set all of these up, for people to self
+host", and "I would actualy like that a lot, nvm that we also offer it".
+
+The items below are the reading of the session that records it. Thus:
+
+1. Task H281 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) is approved by R-916; a different
+   session built it, and its build is the one in `dev`.
+2. OD-HOST-124: (B), against the recommendation. Ollama, Open WebUI, OpenClaw and Hermes Agent become entries of the
+   catalogue that a person runs (task H287), each where its project publishes an image and the rules of the catalogue
+   permit it. The features of Anima that overlap them do not change.
+3. OD-HOST-125: (A), as recommended. The Hosting setup sets "Graphics processors" on when it finds a graphics
+   processor that a container can use, and says so (task H285). This ruling permits that change of K10 Section 6.4.2
+   (CON-001).
+4. The paid hosting of the LiteLLM entry is allowed, with its note on the enterprise folder.
+5. "The rest": the larger applications that the session had left out become entries where an image of the upstream
+   project exists and the rules of the catalogue permit it (task H286).
+6. The session merges this work into `dev` when its gates pass. This ruling approves no order and no spending.
+
+## R-921 — A generated value that a person types is shown one time after the install (OD-HOST-127)
+
+Operator, 2026-12-20, first-hand in a coding session about the catalogue. The session had found that nine entries sign
+in with a generated value and six give a generated API key, which only a root shell on the machine reads, and asked:
+"Do you want A, showing the values once after the install, or B, asking for them during the install?" The operator
+wrote: "a".
+
+The items below are the reading of the session that records it. Thus:
+
+1. OD-HOST-127: (A), as recommended. An entry names the generated variables that a person types, and Hosting shows
+   their values one time after the install, to the person with a login who installed it; never to an API key or an
+   MCP tool (task H288 of [hosted-applications-plan.md](plans/hosted-applications-plan.md)).
+2. A value that the entry does not name, such as the password of a database, is never shown (OD-HOST-42 does not
+   change).
+3. This ruling decides the behaviour; a change of a contract that task H288 needs still asks the operator (CON-001).
+4. Later on 2026-12-20 the operator wrote: "H288 is good to go as well do it with a sub agent". This permits the
+   changes of K1 (`contracts/schema.graphql`) that task H288 needs (CON-001): the type `CatalogueShownValue`, the field
+   `CatalogueInstall.shownOnce`, the sentence of `Mutation.installCatalogueEntry` about them, and the line of the head
+   of the file that names this ruling. No other contract changes.
+## R-918 — The ideas of the review of Runtipi, built as ideas only
+
+Operator, 2026-12-20, first-hand in a coding session about the catalogue. The session had read the store and the
+platform of Runtipi (runtipi/runtipi@939168f, runtipi/runtipi-appstore@4124f25, both GPL-3.0) with five agents, had
+found that Anima should not copy its catalogue, and listed the ideas worth taking. It asked: "Do you want me to add the
+Runtipi ideas to the plan as proposed tasks, starting with the address-variable fix for the eight entries that
+hard-code `localhost`?" The operator wrote: "yes go ahead and build it out as well".
+
+The items below are the reading of the session that records it. Thus:
+
+1. HOST-063 to HOST-075 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) are approved, and tasks
+   H312 to H331 are named (PLN-007). HOST-074 and HOST-075 are approved for a design first: their build waits for the
+   design and its review (tasks H326 and H329).
+2. Anima takes ideas only from Runtipi: no file, no description and no logo. GPL-3.0 parts could never be in a build
+   under a commercial licence of [CLA.md](../CLA.md), and its recipes pin no image by a digest. Each entry is still
+   written from its upstream project.
+3. OD-HOST-68: (A) for the processor types of an image (HOST-064); the "B, for now" of R-678 stays for the rest.
+4. OD-HOST-49: the design of its (B) is task H329. OD-HOST-1 is not decided; task H331 is a design that asks it.
+5. This ruling permits the changes of contracts that tasks H312 to H325 need (CON-001), each named in its commit. A
+   change of K10 is read by a reviewer separate from its writer before it is accepted, as for task H61.
+6. Nothing merges an update of an image by itself, and an installed application changes only by an update that a
+   person starts (HOST-021, ETH-004).
+
+
+## R-925 — The contract text of the sign-in in front of a route is accepted (H330 a, K1, K2, K3, K7 and the proxy)
+
+Operator, 2026-12-22, first-hand in a coding session about the catalogue. The session had the text of step H330 a of
+[hosting-route-sign-in.md](proposals/hosting-route-sign-in.md) written, read by a separate reviewer three times
+([h330a-contract-review.md](research/hosting/h330a-contract-review.md), final verdict: ready for the ruling) and
+changed after each read. It listed what the text does and asked: "Do you accept the sign-in contract text (H330 a) as
+written?", with the same question for H327 a and H334. The operator wrote: "yes, accept all three as written".
+
+The items below are the reading of the session that records it. Thus:
+
+1. The text of step H330 a is accepted as written on the branch `hosted/runtipi-signin-contract` (CON-001): K1
+   [h330-k1.graphql](../contracts/proposed/h330-k1.graphql), the proxy
+   [h330-route-proxy.md](../contracts/proposed/h330-route-proxy.md), and the parts of K2
+   ([database.md](../contracts/database.md), rows 1065 and 1066), K3 ([hub-domains.md](../contracts/hub-domains.md))
+   and K7 ([conventions.md](../contracts/conventions.md)) with the mark "accepted by R-925 (H330 a)". K1 goes into
+   `schema.graphql` with its code in task H330 b, and the proxy text gets a contract file of its own in task H330 c.
+2. The differences from the design that [h330a-contract-text.md](research/hosting/h330a-contract-text.md) lists are
+   accepted with the text. Among them: a browser that sends no Fetch Metadata (Chrome before 76, Firefox before 90,
+   Safari before 16.4) cannot open a gated route; the hub gives the grant with no extra click, with the residual that
+   the record states; and a client that shares an IPv4 address can stop new sign-ins there for a minute.
+3. This ruling approves no order of the build and no spending.
+## R-926 — The contract text of the storage places is accepted (H327 a, K10, the catalogue overrides and K1)
+
+Operator, 2026-12-22, first-hand in a coding session about the catalogue. The session had the text of step H327 a of
+[hosting-storage-places.md](proposals/hosting-storage-places.md) written, read by a separate reviewer three times
+([h327a-contract-review.md](research/hosting/h327a-contract-review.md), final verdict: ready for the ruling) and
+changed after each read. It listed what the text does and asked: "Do you accept the storage places contract text
+(H327 a) as written?", with the same question for H330 a and H334. The operator wrote: "yes, accept all three as
+written".
+
+The items below are the reading of the session that records it. Thus:
+
+1. The storage places amendment of K10 ([work-route.md](../contracts/work-route.md)), version 2 of
+   [catalogue-overrides.md](../contracts/catalogue-overrides.md) and the K1 text
+   [h327-k1.graphql](../contracts/proposed/h327-k1.graphql) are accepted as written on the branch
+   `hosted/runtipi-storage-contract` (CON-001). Each part has the mark "accepted by R-926 (H327 a)". The K1 text goes
+   into `schema.graphql` with its code, in tasks H327 d and H327 e.
+2. The differences from the design that
+   [h327a-contract-text.md](research/hosting/h327a-contract-text.md) lists are accepted with the text. Among them:
+   differences 26 and 30 narrow (B) of OD-HOST-132: a media place on NFS needs `no_root_squash`, one on SMB needs the
+   POSIX extensions, and no FUSE pool is a media place; differences 31 and 32 add `--not-storage-place <name>
+   --data-gone` for a place whose disk is gone.
+3. Nothing of the text is enabled before the tests of the Docker facts of task H327 c pass on a real engine.
+4. Where this text and other K10 text of the same sections (tasks H321 to H323 and H334) merge, the merge keeps both.
+   A merge that changes the meaning of either needs a read by a reviewer separate from its writer.
+5. This ruling approves no order of the build and no spending.
+## R-924 — The open decisions of the designs of the storage places, the sign-in in front of a route and the copies at another site, and OD-HOST-128
+
+Operator, 2026-12-20, first-hand in a coding session about the catalogue. A separate reviewer had read the three
+designs of tasks H326, H329 and H331 ([hosting-storage-places.md](proposals/hosting-storage-places.md),
+[hosting-route-sign-in.md](proposals/hosting-route-sign-in.md) and
+[hosting-scheduled-copies.md](proposals/hosting-scheduled-copies.md)), and the writer had revised them. The session
+showed a table of OD-HOST-128, OD-HOST-1 and OD-HOST-129 to OD-HOST-145 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md), each with its recommendation, and wrote that "all
+recommended" covers them all. The operator wrote: "A, and i accept the deisgn decisions". The "A" answers OD-HOST-146,
+which a different record holds.
+
+The items below are the reading of the session that records it. Thus:
+
+1. Each of OD-HOST-1 and OD-HOST-129 to OD-HOST-145 takes the recommendation that its row states, with the changes
+   that the review made. Where a row recommends one option now and a different option later (OD-HOST-131, OD-HOST-135,
+   OD-HOST-139, OD-HOST-143), only the option for now is decided; the later option needs its own decision.
+2. OD-HOST-128: (A). The generator of task H39 takes facts only from the data of LinuxServer.io, as R-918 does for
+   Runtipi. Task H332 builds it.
+3. OD-HOST-1: (C), with (A) first. Anima copies the volumes of an application on a schedule (tasks H334 to H344);
+   replication that an application supplies comes later, for databases of level 2. It does not decide HOST-004 to
+   HOST-007 (OD-HOST-2).
+4. OD-HOST-136: (A). A public route with the sign-in of Anima, to an entry that trusts local addresses, does not need
+   the test of R-802 while no path passes the gate (OD-HOST-135 A), and only with the rules for sibling sites and
+   service workers of Sections 10.2 and 10.5 of the design. A route with no gate keeps R-802.
+5. OD-HOST-140: (A). A new actor of K10 Section 6.4.12, "A schedule that a person set", may ask only for a copy and
+   for the monthly test of the way back. It is "the hub by itself" of R-249, item 4, for these two items only. No
+   later work type uses it without its own ruling.
+6. OD-HOST-142: (A). The applications program seals the pieces of a scheduled copy, and the hub pins the first key of
+   each device. This changes STO-002 when the text of task H334 is accepted.
+7. These decisions accept no contract text. The texts of steps H327 a and H330 a and of task H334 are each read by a
+   reviewer separate from their writer, and the operator rules on each (CON-001). The build of each design starts
+   after that ruling.
+
+
+## R-922 — The revision covers all GPU forms of the recipe
+
+The operator asked for GPU installs and said "if you need to update the schema, update the schema".
+For H305 this permits a change to the revision rule in [Catalogue overrides](../contracts/catalogue-overrides.md)
+(K1 and K10, CON-001). The revision binds the name and text of each GPU file that H281 can select.
+This applies both to the hub listing and to the check of an earlier review. With no GPU files, keep
+the existing revision. This changes no permission to apply an override.
+## R-923 — The phone and relay contract for mobile push
+
+Operator, 2026-12-21, OD-M41 of the [mobile plan](plans/mobile-plan.md). The operator chose
+“Publish the contract and ruling to dev” for sealed enrollment, revocation, generic alerts and withdrawals.
+This approves [the shared contract](../contracts/mobile-push.md) under CON-001 for M7-2 and M7-3.
+R-524, R-525 and R-527 continue to apply. Live providers and infrastructure stay off.
+This decision does not authorize a deployment, new privileges or a merge of the application branch.
+
+## R-927 — The iPhone app may use the protocol of Apple's Screen Sharing
+
+Operator, 2026-12-22, first-hand in the session that compared Anima with
+[OpenScreens](https://github.com/burakgon/OpenScreens). He asked to copy its implementation where it is better, because
+VNC from an iPhone to a Mac is slow, and was told that Apple's protocol is not documented and that R-662 had refused it.
+His answer: "yes, I approve using Apple's protocol". This changes R-662 and OD-80 for RA-084 only, as RA-084 now says.
+RA-083 stays as R-662 decided. The code comes from OpenScreens `v1.6.5` (MIT).
+
+On the same day, he was asked OD-M42 of the [mobile plan](plans/mobile-plan.md): does he approve the message format of
+the passed picture? His answer: "yes to both", for the format and for the push of the work. This approves "The passed
+picture of a Mac" of Section 4 of [the tunnel contract](../contracts/tunnel.md) (K4) under CON-001.

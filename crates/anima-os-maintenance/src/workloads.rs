@@ -10,7 +10,7 @@ use tokio::{io::AsyncReadExt as _, process::Command};
 
 /// The label by which an owner chooses the strategy of a container.
 pub const LABEL: &str = "ing.anima.restart";
-const DOCKER: &str = "/run/current-system/sw/bin/docker";
+pub(crate) const DOCKER: &str = "/run/current-system/sw/bin/docker";
 const OUTPUT_LIMIT: usize = 65_536;
 const NAME_LIMIT: usize = 48;
 const COUNT_LIMIT: usize = 512;

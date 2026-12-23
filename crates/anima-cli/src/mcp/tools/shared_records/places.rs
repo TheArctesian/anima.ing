@@ -179,7 +179,7 @@ fn get() -> Definition {
         "Gets one place by id. A place that was merged gives the place it was merged \
          into. Null when there is no such place.",
     )
-    .returns(&[("place", "object", "The place, or null.")])
+    .returns_nullable("place", "object", "The place, or null.")
 }
 
 fn add() -> Definition {
@@ -251,7 +251,7 @@ fn site() -> Definition {
          remove the link. This says where the operator placed the site, not where its \
          devices are. Returns the place, or null when the link was removed.",
     )
-    .returns(&[("place", "object", "The place, or null.")])
+    .returns_nullable("place", "object", "The place, or null.")
 }
 
 impl PlaceTool {

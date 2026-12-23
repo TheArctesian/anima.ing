@@ -5,12 +5,11 @@ mod control;
 mod offer;
 #[cfg(unix)]
 mod receipts;
-pub use offer::{
-    Action, Answer, Choice, Decision, Offer, Question, Request, Rule, Selection, Target, Value,
-};
+pub use offer::{Action, Offer, Target};
 
 #[cfg(unix)]
 use agent_threads::drive::Mode;
+use agent_threads::offer::Answer;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -168,4 +167,3 @@ pub(super) struct SavedOffer {
     revision: u64,
     hash: [u8; 32],
 }
-pub(crate) mod provider;

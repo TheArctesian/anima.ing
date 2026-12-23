@@ -213,6 +213,7 @@ fn started_row(n: u128) -> Session {
         client: ticket.client.0,
         started_at: issued_at(),
         end: None,
+        summary: None,
     }
 }
 

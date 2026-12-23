@@ -26,6 +26,15 @@ pub struct DeviceGet;
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
+    query_path = "src/devices/get/legacy.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct LegacyDeviceGet;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
     query_path = "src/devices/current.graphql",
     response_derives = "Debug, Serialize",
     variables_derives = "Debug"

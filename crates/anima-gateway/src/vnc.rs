@@ -9,13 +9,14 @@ mod messages;
 pub mod requests;
 mod sign_in;
 mod vencrypt;
+pub mod viewer;
 mod zrle;
 pub(crate) use vencrypt::{plain_sign_in, secure};
 
 use crate::screen::Screen;
 pub use layout::Monitor;
 use messages::{Body, Start};
-pub use sign_in::{Account, Offered, SignIn, SignInError, offered};
+pub use sign_in::{Account, Offered, SignIn, SignInError, init, offered};
 
 /// One update may send this many times the screen's pixels, so one message cannot keep the gateway busy.
 const MOST_SCREENS_IN_AN_UPDATE: usize = 2;
@@ -37,6 +38,8 @@ pub enum Malformed {
     OutsideScreen,
     #[error("a pointer shape larger than the screen")]
     LargePointer,
+    #[error("a fence with more than 64 bytes")]
+    LongFence,
     #[error("more bytes for a rectangle than its pixels need")]
     TooManyBytes,
     #[error("a ZRLE tile that does not decode")]
@@ -59,22 +62,33 @@ pub enum Event {
     },
     Clipboard(String),
     Bell,
+    /// The device can send each change without a request, and now sends only after one.
+    UpdatesStopped,
+    /// The answer to a fence of the device, to send now: each message before the fence is read.
+    FenceAnswer(Vec<u8>),
 }
 
 struct Update {
     rects_left: usize,
     pixels_left: usize,
-    resized: bool,
+    /// The size of the first new screen of this update.
+    resized: Option<(usize, usize)>,
 }
 
 impl Update {
     fn account_for(&mut self, rect: &messages::Rect<'_>) -> Result<(), Malformed> {
         let pixels = rect.area.width * rect.area.height;
         if matches!(rect.body, Body::Layout(_) | Body::NewSize) {
-            // The rest of the limit holds the new screen at least once, and at most its own limit.
-            if std::mem::replace(&mut self.resized, true) {
-                return Err(Malformed::BadSize);
+            // TigerVNC 1.12 and 1.15 send the same new size twice after a change inside the
+            // desktop (RA-076, the lab of the gateway): a repeat changes nothing. A second,
+            // different size could raise the limit again, so it ends the session.
+            let size = (rect.area.width, rect.area.height);
+            match self.resized.replace(size) {
+                Some(first) if first == size => return Ok(()),
+                Some(_) => return Err(Malformed::BadSize),
+                None => {}
             }
+            // The rest of the limit holds the new screen at least once, and at most its own limit.
             self.pixels_left = self
                 .pixels_left
                 .min(pixels * MOST_SCREENS_IN_AN_UPDATE)
@@ -140,10 +154,14 @@ impl Device {
                     self.update = Some(Update {
                         rects_left: rects,
                         pixels_left,
-                        resized: false,
+                        resized: None,
                     });
                 }
                 Start::Bell => events.push(Event::Bell),
+                Start::EndOfContinuousUpdates => events.push(Event::UpdatesStopped),
+                Start::Fence { flags, payload } => {
+                    events.extend(requests::fence_answer(flags, payload).map(Event::FenceAnswer));
+                }
                 // Latin-1: each byte is the character with that number.
                 Start::CutText(latin1) => {
                     events.push(Event::Clipboard(

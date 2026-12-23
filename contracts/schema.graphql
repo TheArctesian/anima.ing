@@ -19,9 +19,15 @@
 # types from Section 12 of K12 into this file.
 # R-786 (operator, 2026-12-09; CON-001) adds hardwareProfiles and HardwareProfile (OD-AOS17 A of
 # docs/proposals/spare-computer-os.md, AOS-051). There is no mutation.
+# R-911 (operator, 2026-12-18; CON-001; task TRL-T3) adds MacAddressSource and Device.macAddressSource (RA-075),
+# WakeRoute and WakeResult.route, and SessionTicket.wake and SessionTicket.wakeNotSent (TRL-004).
 # R-905 (operator, 2026-12-17; OD-AOS19; CON-001) adds DeviceOsUpdate and its types, Device.osUpdate,
 # Device.expectedOfflineUntil, Device.osUpdateHistory, osUpdateFleet and the actions AUTOMATIC_ON and AUTOMATIC_OFF
 # (Section 18.2 of docs/proposals/spare-computer-os.md; AOS-026, AOS-034, AOS-046; task OS5-A7).
+# R-921 (operator, 2026-12-20; OD-HOST-127 A; CON-001; task H288) adds CatalogueShownValue and
+# CatalogueInstall.shownOnce, and the sentence of installCatalogueEntry about them.
+# R-918 (operator, 2026-12-20; item 5; CON-001; task H324) adds CatalogueSignIn, CatalogueSignInKind and
+# CatalogueEntry.signIn (HOST-072).
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -611,11 +617,32 @@ enum RdpResizeMethod {
   RECONNECT
 }
 
+"Where the MAC address of a device came from (RA-075, R-911)."
+enum MacAddressSource {
+  "The operator typed it (RA-031)."
+  TYPED
+  "The hub took it from the network interfaces that the daemon of the device reported (K8 Section 4, networkInterfaces)."
+  REPORTED
+}
+
 enum MetricsSource {
   NONE
   SSH
   "Set only by enrolment (MET-011, R-092 D-7)."
   DAEMON
+}
+
+# fleet/devices (R-911; RA-069)
+"How a remote display session of the device trades picture for bytes (RA-069). Anima's gateway takes a change during a session; guacd takes it at the next session."
+enum QualityPreset {
+  "JPEG at quality 40 and at most 15 frames each second on Anima's gateway; for RDP no visual effect, 16-bit colour on guacd, and the HiDPI switch off (DPI 96)."
+  LOW
+  "JPEG at quality 80 and at most 30 frames each second on Anima's gateway; for RDP the gateway's own defaults. The default."
+  BALANCED
+  "JPEG at quality 92 and at most 30 frames each second on Anima's gateway; for RDP font smoothing, theming and desktop composition."
+  SHARP
+  "No JPEG and at most 30 frames each second on Anima's gateway, `force-lossless` on guacd; for RDP every visual effect."
+  LOSSLESS
 }
 
 # fleet/rollout (R-900 item 3; ROL-022 to ROL-052; K8 Section 8; task U6-hub)
@@ -1048,6 +1075,8 @@ type Device {
   screenSharingSetup: ScreenSharingSetup
   "Lower-case aa:bb:cc:dd:ee:ff (RA-031)."
   macAddress: String
+  "Where macAddress came from; null when the device has none (RA-075, R-911)."
+  macAddressSource: MacAddressSource
   metricsSource: MetricsSource!
   "True when the source is DAEMON and no batch came in the last 30 seconds (MET-018)."
   metricsStale: Boolean!
@@ -1075,6 +1104,8 @@ type Device {
   accessWarnings: [AccessWarning!]!
   "Most live sessions at once (RA-036); null: no limit. File tunnels do not count."
   sessionLimit: Int
+  "The quality preset of its remote display sessions (RA-069)."
+  qualityPreset: QualityPreset!
   # web_interfaces
   webInterfaces: [WebInterface!]!
   # web_interfaces (WEB-002)
@@ -1186,6 +1217,7 @@ input CreateDeviceInput {
   "When true (the default), the hub adds one ICMP check (spec 6.2)."
   addDefaultCheck: Boolean = true
   sessionLimit: Int
+  qualityPreset: QualityPreset = BALANCED
 }
 
 input UpdateDeviceInput {
@@ -1205,6 +1237,7 @@ input UpdateDeviceInput {
   transfer: TransferPolicyInput
   "1..100; 0 clears the limit."
   sessionLimit: Int
+  qualityPreset: QualityPreset
 }
 
 input SshCredentialInput @oneOf {
@@ -2345,10 +2378,11 @@ type ContainerNetwork {
   containers: [String!]!
 }
 
-"Whether a newer image exists for a container (HOST-021; R-150). UP_TO_DATE: the registry gives the digest that the device has for the tag. NEWER_IMAGE: it gives a different digest, so a pull would get a newer image. NOT_KNOWN: the hub cannot say; reason says why."
+"Whether a newer image exists for a container (HOST-021; R-150). UP_TO_DATE: the registry gives the digest that the device has for the tag. NEWER_IMAGE: it gives a different digest, so a pull would get a newer image. SKIPPED: it gives a newer digest that the operator skipped for the tag on this device (HOST-056, task H319); no list of updates holds it, and a different digest at the registry ends the skip. NOT_KNOWN: the hub cannot say; reason says why."
 enum ContainerImageUpdateState {
   UP_TO_DATE
   NEWER_IMAGE
+  SKIPPED
   NOT_KNOWN
 }
 
@@ -2384,6 +2418,40 @@ type ContainerImageUpdate {
   localDigest: String
   "The digest that the registry gives for the tag now."
   registryDigest: String
+}
+
+"What a skipped update names (HOST-056). IMAGE_DIGEST: the newer digest that the registry gives for the tag of an image (HOST-021). ENTRY_VERSION: the newer pinned version of a catalogue entry."
+enum UpdateSkipKind {
+  IMAGE_DIGEST
+  ENTRY_VERSION
+}
+
+"""
+One update that the operator skipped on a device (HOST-056, task H319). It is a record of the hub: nothing changes on the
+device. A skip of IMAGE_DIGEST holds while the registry gives the skipped digest for the tag; when containerImageUpdates
+reads a different digest, the skip ends, the hub removes it, and the update is listed again. A skip of ENTRY_VERSION holds
+while the catalogue pins the same version and recipe of the entry; a different one, or an entry that left the catalogue,
+ends it.
+"""
+type UpdateSkip {
+  deviceId: ID!
+  kind: UpdateSkipKind!
+  "For IMAGE_DIGEST, the image as the hub names it at its registry, for example docker.io/library/nginx:latest. For ENTRY_VERSION, the identifier of the catalogue entry."
+  subject: String!
+  "For IMAGE_DIGEST, the skipped digest (sha256: and 64 hexadecimal digits). For ENTRY_VERSION, the skipped version."
+  skipped: String!
+  skippedAt: DateTime!
+}
+
+"""
+The subject of one skip (HOST-056). For IMAGE_DIGEST, subject is an image as a container names it, of a registry that
+the hub reads (HOST-021); the hub keeps it in its own form, so that nginx and docker.io/library/nginx:latest are one
+subject. For ENTRY_VERSION, subject is the identifier of a catalogue entry.
+"""
+input UpdateSkipTarget {
+  deviceId: ID!
+  kind: UpdateSkipKind!
+  subject: String!
 }
 
 """
@@ -2630,6 +2698,66 @@ type CatalogueInstall {
   needsOpenToNetwork: Boolean!
   "The managed apply of the entry's Compose file as a new application of the device; follow it with applicationApply. Null with a refusal."
   apply: ApplicationApplyRequest
+  "The generated values that the entry names for a person to type (anima.shown_once of entry.json), in the order of the environment file, each with its label, one time (OD-HOST-127, task H288). Only for a person signed in with a login, a browser or a command-line token whose request declares no AI agent; empty for an API key, a builder token and an agent, with a refusal, and for an entry that names none. No other field, query, event, audit entry or job record gives a value. Showing a value adds no copy: it stays only in the sealed environment file of the apply, which the hub keeps until the job is deleted, and on the machine. An answer with a value is no-store."
+  shownOnce: [CatalogueShownValue!]!
+}
+
+"How a person first signs in to an application (HOST-072, task H324)."
+enum CatalogueSignInKind {
+  "With a generated value that Hosting shows one time after the install; CatalogueSignIn.variable names it in CatalogueInstall.shownOnce."
+  SHOWN_ONCE
+  "With a first password that the documentation of the upstream project gives, which the person then changes."
+  FIXED_PASSWORD
+  "With a value that the application writes in the log of a container; CatalogueSignIn.service names the service."
+  CONTAINER_LOG
+  "The first visit makes the first account or sets the password."
+  FIRST_VISIT
+  "The application has no sign-in."
+  NONE
+}
+
+"How a person first signs in to an application, as the entry says it (HOST-072, task H324). It holds no value."
+type CatalogueSignIn {
+  kind: CatalogueSignInKind!
+  "For SHOWN_ONCE, the name of the variable whose value Hosting shows one time; null for each other kind."
+  variable: String
+  "For CONTAINER_LOG, the service of the Compose file whose log holds the value; null for each other kind."
+  service: String
+  "What the person does, in the plain text of the entry (1 to 120 characters)."
+  note: String!
+}
+
+"A generated value that a person types, such as a sign-in password or the API key that another application needs, shown one time after the install (OD-HOST-127, task H288). Never logged (LOG-007)."
+type CatalogueShownValue {
+  "The name of the variable in the environment file of the application."
+  variable: String!
+  "What the value is for, in the plain text of the entry (1 to 60 characters), for example Password of the user admin."
+  label: String!
+  "The value as the install made it."
+  value: String!
+}
+
+"Which Compose file of an entry an install on one device takes, and why (task H281, R-916)."
+type CatalogueInstallForm {
+  "The name of the file in the recipe folder: compose.yaml, compose.cuda.yaml or compose.rocm.yaml."
+  file: String!
+  "The backend of the GPU form, as Backend.name gives it: cuda or rocm; null for compose.yaml."
+  backend: String
+  "Why the hub takes this file, a fixed code."
+  code: CatalogueInstallFormReason!
+  "The fixed text of the code, for a person."
+  reason: String!
+}
+
+"Why an install takes its Compose file (task H281). The claim is the newest claim of the device whose applications is on; a claim with applications off changes nothing. CUDA and ROCM: the GPU form of that backend. NO_GPU_FORM: the recipe has none. SETTING_OFF: the claim says that the setting Graphics processors is off. SETTING_NOT_SAID: the claim has no member graphicsProcessors, as from an older daemon or applications program. NO_RECENT_CLAIM: no such claim in the last 30 seconds, or none since the hub started. NO_USABLE_GPU: the hardware of the device names no usable backend of a form of the recipe."
+enum CatalogueInstallFormReason {
+  CUDA
+  ROCM
+  NO_GPU_FORM
+  SETTING_OFF
+  SETTING_NOT_SAID
+  NO_RECENT_CLAIM
+  NO_USABLE_GPU
 }
 
 "One GPU hardware profile of Anima OS (AOS-050, AOS-051): the firmware and the drivers of one GPU vendor, from its NixOS module in os/profiles/. A profile is for Anima OS only. Enabling a profile is a change of the system of the computer (AOS-010), not a change in the hub."
@@ -2924,10 +3052,14 @@ type CatalogueEntry {
   overrideSlots: [CatalogueOverrideSlot!]!
   "What the application needs of a machine; null when nobody read it, and then the fit checks no memory, disk or graphics processor (HOST-058)."
   needs: CatalogueNeeds
+  "How a person first signs in to the application (HOST-072, task H324); null for a generated entry whose sign-in nobody read. Never a value."
+  signIn: CatalogueSignIn
   "Whether the licence of the upstream project allows paid hosting; null when nobody read it, which counts as not allowed (HOST-059)."
   paidHosting: CataloguePaidHosting
   "The kinds of graphics processor that the recipe has a GPU form for, as Backend.name gives them: cuda, rocm (task H280). Empty for a recipe with only its Compose file. Each form needs the setting Graphics processors at the machine (K10 Section 6.4.2, version 0.11)."
   gpuForms: [String!]!
+  "Which Compose file an install of this entry on the device takes, and why (task H281, R-916): the GPU form of the backend that the hardware of the device names usable, cuda before rocm, when the newest claim of the device, of the last 30 seconds, says that the setting Graphics processors is on (K10 Section 4, version 0.12); compose.yaml in each other case. Only a claim whose applications is on counts. installCatalogueEntry takes the file by the same rule at the time of the install. A device that the hub does not know gets compose.yaml."
+  installForm(deviceId: ID!): CatalogueInstallForm!
 }
 
 # Catalogue overrides (H75, catalogue-overrides.md).
@@ -4405,12 +4537,18 @@ type LinkDevice {
   "The device's link address: the client address the hub records for it."
   address: IpAddr!
   path: LinkPath!
-  "The relay's name when path is RELAYED."
+  "The name of the relay's region when path is RELAYED, from the relay map of the hub; its code when the map gives no name (TRL-002)."
   relay: String
   "When the device's key stops being permitted; null when the link gives no time."
   expiresAt: DateTime
   "The streams open now."
   streams: Int!
+  "The bytes from the hub to the device since the hub link started, kept across reconnects (LNK-019). Null for an older link."
+  sentBytes: Float
+  "The bytes from the device to the hub since the hub link started, kept across reconnects (LNK-019). Null for an older link."
+  receivedBytes: Float
+  "The last handshake of the tunnel with the device (LNK-019). Null when there was none."
+  lastHandshake: DateTime
 }
 
 """An invite for a new device of the link: shown once, works once, expires (LNK-003, LOG-007)."""
@@ -4486,6 +4624,56 @@ type Session {
   endReason: SessionEndReason
   # RA-034: which computer holds it
   clientAddr: IpAddr!
+  """
+  The quality numbers of a remote display session (RA-067, CMD-043, R-911). Live: the newest
+  numbers and the path now. Ended: the mean of each number over the session, with no path.
+  Null before the first number, for SSH, and for a session with no number.
+  """
+  quality: SessionQuality
+}
+
+"""
+The numbers of RA-067 that the hub hears, each with its source. A number that its source does
+not give is null (Unknown in the client). Each number holds no session content (RA-008).
+"""
+type SessionQuality {
+  "From the client: the round trip of the tunnel's ping between the client and the hub."
+  hubRoundTripMs: Float
+  "From Anima's gateway: the round trip of its frames to the client and back. Null with guacd."
+  gatewayRoundTripMs: Float
+  "From Anima's gateway: how long the client takes to draw a frame, over the round trip. Null with guacd."
+  processingLagMs: Float
+  "From the link: the round trip between the hub and the device (LNK-019). Null when the link gives none."
+  deviceRoundTripMs: Float
+  "From the client: the frames that it drew in one second."
+  framesPerSecond: Float
+  "From the client: the frames that it did not show in one second, because a newer frame came first."
+  droppedFramesPerSecond: Float
+  "From the client: the bytes that the tunnel gave it in one second."
+  bytesPerSecond: Float
+  "How the hub reaches the device now, from the link (LNK-006) or the VPN (VPN-005). Null when not known, and for an ended session."
+  path: SessionPath
+  "Which network gives path. Null with path."
+  network: SessionNetwork
+  "The relay's name when path is RELAYED and the link or the VPN gives one."
+  relay: String
+  "How many reports of the client the numbers come from."
+  reports: Int!
+}
+
+"How the hub reaches the device of a remote display session (RA-067, TRL-005)."
+enum SessionPath {
+  DIRECT
+  "Through a relay of the link or of the VPN, or a peer relay of the VPN."
+  RELAYED
+}
+
+"Which network carries a remote display session from the hub to its device (TRL-005)."
+enum SessionNetwork {
+  "The device link (HMD-048)."
+  LINK
+  "The VPN (VPN-005)."
+  VPN
 }
 
 type SessionEdge {
@@ -4506,11 +4694,26 @@ type SessionTicket {
   expiresAt: DateTime!
   "A Wake-on-LAN packet was sent; the opening waits longer (K4 §1)."
   wakeSent: Boolean!
+  "The packet that startSession sent first, and how; null when it sent none (TRL-004, R-911)."
+  wake: WakeResult
+  "Why startSession sent no packet for a Down device, as a fixed sentence (LOG-007); null when it sent one or the device was not Down (TRL-004, R-911)."
+  wakeNotSent: String
+}
+
+"How a Wake-on-LAN packet left (TRL-004, RA-031, R-911)."
+enum WakeRoute {
+  "A device of the link on the same network as the device sent it (TRL-004)."
+  LINK_DEVICE
+  "The wake relay of the device's site sent it over SSH (RA-031, RA-075)."
+  SITE_RELAY
 }
 
 type WakeResult {
   sentAt: DateTime!
+  "The name of the device that sent the packet: the device of the link or the wake relay of the site."
   relayName: String!
+  "How the packet left (TRL-004, R-911)."
+  route: WakeRoute!
 }
 
 type SessionChange {
@@ -6698,6 +6901,8 @@ type Query {
   hostingDomainZones: [HostingDomainConnection!]!
   "One visible connection request, or null for an unknown or foreign ID."
   hostingDomainStatus(id: ID!): HostingDomainConnection
+  "Personal Mac test policy. Person login only."
+  macTestBuilders: MacTestBuilders!
   "List work in descending creation order. First is from 1 to 100. With projectId, only the work of that project (R-809)."
   jobs(first: Int = 50, after: String, state: WorkJobState, projectId: ID): WorkJobPage!
   "Read one work item and the bounded tail of its log."
@@ -6906,6 +7111,8 @@ type Query {
   containerNetworks(deviceId: ID!): [ContainerNetwork!]!
   "Whether a newer image exists for each container of a device (HOST-021): the hub compares the digest that the device has for the tag of the image with the digest that the public registry of the image gives now. The hub sends no credential to a registry and reads no private image. It updates nothing (ETH-004). A registry that is not read is no error: the container has the state NOT_KNOWN. The read can take up to 40 seconds. Each read asks the registries again: the hub keeps no answer. The errors of containers apply. Open to a read key."
   containerImageUpdates(deviceId: ID!): [ContainerImageUpdate!]!
+  "The updates that the operator skipped on a device (HOST-056, task H319), by kind and subject. The read removes each skip of ENTRY_VERSION that ended; a skip of IMAGE_DIGEST ends at the read of containerImageUpdates. NOT_FOUND for an unknown device. Open to a read key."
+  updateSkips(deviceId: ID!): [UpdateSkip!]!
   "The check of the syntax of a Compose file before an install (HOST-022): is the text YAML, and does it have the form of a Compose file. It is a check of the syntax only: it does not say that a machine accepts the file. The hub reaches no device, runs nothing and keeps nothing; it writes the text to no log, no event and no error (LOG-007), and a problem holds no text of the file. A text of more than 256 KiB has the one problem TOO_LARGE. Complexity 100: one request holds at most four. Open to a read key."
   composeFileCheck(file: String!): ComposeFileCheck!
   "The Compose file of one `docker run` command (HOST-022). The hub reads the words of the command with its own reader: it expands nothing, runs nothing, reaches no device and keeps nothing; it writes the command to no log, no event and no error (LOG-007). A command that the reader cannot read has a refusal, not an error. An option with no key in a Compose file is in notConverted. Complexity 100: one request holds at most four. Open to a read key."
@@ -7085,6 +7292,8 @@ type Mutation {
   selectHostingDomainZone(id: ID!, zone: String!): HostingDomainConnection!
   "Stop queued work immediately or tell its live holder to stop on the next report. Requires a person login, never an API key."
   stopJob(id: ID!): Boolean!
+  "Set personal test consent or include one device. Does not grant signing rights. Person login only."
+  setMacTestBuilders(enabled: Boolean!, deviceId: ID): Boolean!
   "Set the hub work switch for one device. The local switch and cooldown keep their values. Requires a person login, never an API key."
   setDeviceWork(deviceId: ID!, on: Boolean!): Boolean!
   "Person login only. Replace the project's complete list of at most 100 devices that may receive work that needs its secrets. Requires a person login, never an API key."
@@ -7331,6 +7540,10 @@ type Mutation {
   setProjectBuildPin(project: ID!, device: ID): ProjectBuildPlacement!
   "Queue a start, stop or restart by full Docker ID on one named device."
   queueContainerAction(input: ContainerActionInput!): ContainerActionRequest!
+  "Skip one update on a device (HOST-056, task H319): skipped is the newer digest that containerImageUpdates gave as registryDigest (IMAGE_DIGEST), or the version that the catalogue pins now (ENTRY_VERSION). It replaces an earlier skip of the same target. It changes only a record of the hub, so its tier is none (UI-033), and it writes an audit entry. VALIDATION for a subject or a value that is not one, an image of a registry that the hub does not read, or a version that the catalogue does not pin now; NOT_FOUND for an unknown device. A write credential."
+  skipUpdate(target: UpdateSkipTarget!, skipped: String!): UpdateSkip!
+  "Remove the skip of one update (HOST-056, task H319), so that the update is listed again. True when a skip was removed, false when there was none. Tier none (UI-033); an audit entry when it removes one. A write credential."
+  unskipUpdate(target: UpdateSkipTarget!): Boolean!
   "Queue operator-authored Compose and optional environment inputs. Login or browser token only (K10 Section 6.4.12)."
   queueApplicationApply(input: ApplicationApplyInput!): ApplicationApplyRequest!
   "Read the Compose file at one commit of a project repository and queue it as a managed apply; a branch is read as the commit at its head. Login or browser token only (D-23, R-100; task H23)."
@@ -7517,7 +7730,7 @@ type Mutation {
   revokeModelAddressCredential(device: ID!): Boolean!
 
   # The catalogue (HOST-047, R-234; task H38)
-  "Asks for the install of an entry of the catalogue on a device (task H60). An entry with the mark ENGINE_SOCKET is never installed (R-247); a shell needs a person signed in to the Anima app in a web browser (SHELL_NEEDS_PERSON, OD-HOST-54); a generated entry from anything but that app needs a passed test on a machine with its image (GENERATED_NOT_TESTED), and each generated entry needs digest, the digest of its image (GENERATED_NEEDS_DIGEST, OD-HOST-50); a database server, or an entry that needs a database, waits for task H6 (INSTALL_NOT_BUILT). A refusal reaches no machine and keeps nothing. Otherwise the hub queues the entry's Compose file and its example environment file, with a new random value for each generated variable, as a new managed application of the device, exactly as queueApplicationApply with pull and keepPrevious, and returns it in apply. VALIDATION for a deviceId that is not an ID of a device. A refusal is open to a write API key and an AI agent (R-234); the queue needs an operator session: FORBIDDEN for an API key or an agent, CONFLICT as queueApplicationApply when the device cannot take the apply."
+  "Asks for the install of an entry of the catalogue on a device (task H60). An entry with the mark ENGINE_SOCKET is never installed (R-247); a shell needs a person signed in to the Anima app in a web browser (SHELL_NEEDS_PERSON, OD-HOST-54); a generated entry from anything but that app needs a passed test on a machine with its image (GENERATED_NOT_TESTED), and each generated entry needs digest, the digest of its image (GENERATED_NEEDS_DIGEST, OD-HOST-50); a database server, or an entry that needs a database, waits for task H6 (INSTALL_NOT_BUILT). A refusal reaches no machine and keeps nothing. Otherwise the hub queues the entry's Compose file and its example environment file, with a new random value for each generated variable, as a new managed application of the device, exactly as queueApplicationApply with pull and keepPrevious, and returns it in apply. VALIDATION for a deviceId that is not an ID of a device. A refusal is open to a write API key and an AI agent (R-234); the queue needs an operator session: FORBIDDEN for an API key or an agent, CONFLICT as queueApplicationApply when the device cannot take the apply. A person signed in gets the generated values that the entry names one time in shownOnce (OD-HOST-127, task H288)."
   installCatalogueEntry(entryId: String!, deviceId: ID!, digest: String): CatalogueInstall!
 
   "Prepare an exact proposal for operator review."
@@ -8279,3 +8492,8 @@ input LibraryFilmInput { id: String!, title: String!, released: Int, format: Str
 input LibraryRegionInput { batchId: String!, copyId: String!, ordinal: Int!, bounds: [Int!]!, previous: [Int!]! }
 type LibraryRegion { captured: String!, batchId: String!, copyId: String!, placeId: String, bounds: [Int!]!, ordinal: Int! }
 type LibraryHit { copyId: String!, locator: String!, excerpt: String!, score: Int! }
+
+type MacTestBuilders {
+  enabled: Boolean!
+  excluded: [ID!]!
+}

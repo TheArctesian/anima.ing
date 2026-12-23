@@ -6,6 +6,7 @@ mod loaders;
 pub(crate) mod managed_files;
 pub mod primed;
 mod roots;
+mod session_paths;
 #[cfg(test)]
 mod staging;
 mod threshold_fixture;
@@ -162,6 +163,7 @@ fn schema_builder(dependencies: Dependencies) -> Builder {
         sign_in_copies,
         file_turns: _,
     } = dependencies;
+    let paths = session_paths::of(&config, &vpn_feed);
     let builder = harden(
         Schema::build(
             Query::default(),
@@ -194,6 +196,7 @@ fn schema_builder(dependencies: Dependencies) -> Builder {
         .data(build_updates)
         .data(bucket)
         .data(vpn_feed)
+        .data(paths)
         .data(vpn_broker)
         .data(sources)
         .data(projects::KeyChanges::default());

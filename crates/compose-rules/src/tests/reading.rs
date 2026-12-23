@@ -74,3 +74,15 @@ fn log_007_a_refusal_holds_a_code_and_a_position_and_no_text_of_the_file() {
     }
     assert_eq!(Rule::KeyNotPermitted.code(), "key_not_permitted");
 }
+
+#[test]
+fn the_json_of_a_document_reads_back_as_the_same_document() {
+    let file = "services:\n  web:\n    image: \"app:${TAG:-1}\"\n    environment:\n      EMPTY:\n      PORT: \"8080\"\n  a:\n    command: [\"run\", \"it's\"]\n";
+    let document = crate::read_document(file).expect("a document");
+    let json = serde_json::to_string(&document).expect("JSON");
+    assert_eq!(
+        json,
+        r#"{"services":{"web":{"image":"app:${TAG:-1}","environment":{"EMPTY":null,"PORT":"8080"}},"a":{"command":["run","it's"]}}}"#
+    );
+    assert_eq!(crate::read_document(&json), Ok(document));
+}

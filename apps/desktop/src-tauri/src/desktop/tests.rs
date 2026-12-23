@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-const NOT_ON_WINDOWS: [(&str, &str); 15] = [
+const NOT_ON_WINDOWS: [(&str, &str); 16] = [
     (
         "daemon::enrollment::daemon_enrollment",
         "stores the preference in the private Unix daemon configuration directory (TH232)",
@@ -62,6 +62,10 @@ const NOT_ON_WINDOWS: [(&str, &str); 15] = [
     (
         "agent_runner::agent_thread_notify",
         "tells the person that a thread of the runner needs them; module agent_runner is Unix only (THR-011)",
+    ),
+    (
+        "this_machine::this_machine_addresses",
+        "lists the interfaces of this computer with getifaddrs of nix, which is Unix only (TRL-033)",
     ),
 ];
 

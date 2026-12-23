@@ -165,3 +165,55 @@ fn sf_revcatentry_a_generated_entry_never_names_a_reviewed_command() {
     };
     assert_eq!(codes(&generated), refused(Privilege::GeneratedException));
 }
+
+#[test]
+fn h325_a_setting_of_the_database_server_is_not_a_shell() {
+    for lines in [
+        "    command: [\"postgres\", \"-c\", \"max_connections=200\"]",
+        "    command: postgres -c max_connections=200 -c shared_buffers=256MB",
+        "    command: [\"/usr/local/bin/postgres\", \"-c\", \"work_mem=0.5\", \"-c\", \"jit=off\"]",
+    ] {
+        assert_eq!(check(&with_lines(lines)), [], "{lines}");
+    }
+}
+
+#[test]
+fn h325_a_shell_and_each_other_dash_c_still_need_a_reviewed_command() {
+    for lines in [
+        "    command: [\"sh\", \"-c\", \"postgres -c max_connections=200\"]",
+        "    command: [\"bash\", \"-c\", \"postgres\"]",
+        "    command: [\"ash\", \"/start\"]",
+        "    command: [\"dash\", \"-c\", \"run\"]",
+        "    command: [\"zsh\", \"-c\", \"run\"]",
+        "    command: [\"python3\", \"-c\", \"import os\"]",
+        // A setting that runs a program, loads a library or reads a file is not in the list, even
+        // with a value that the list would permit.
+        "    command: [\"postgres\", \"-c\", \"archive_command=true\"]",
+        "    command: [\"postgres\", \"-c\", \"shared_preload_libraries=vchord\"]",
+        "    command: [\"postgres\", \"-c\", \"config_file=pg.conf\"]",
+        // A value with a character of a shell, a quote, no value, or no setting after `-c`.
+        "    command: [\"postgres\", \"-c\", \"max_connections=200;run\"]",
+        "    command: [\"postgres\", \"-c\", \"max_connections='200'\"]",
+        "    command: [\"postgres\", \"-c\", \"max_connections=\"]",
+        "    command: [\"postgres\", \"-c\", \"max_connections=200\", \"-c\"]",
+        // No server program first, or the option in the health check.
+        "    command: [\"-c\", \"max_connections=200\"]",
+        "    command: [\"notes\", \"postgres\", \"-c\", \"max_connections=200\"]",
+        "    healthcheck:\n      test: [\"CMD\", \"postgres\", \"-c\", \"max_connections=1\"]",
+    ] {
+        let recipe = with_lines(lines);
+        assert_eq!(codes(&recipe), refused(Privilege::ShellCommand), "{lines}");
+        assert_eq!(check(&reviewed(recipe)), [], "{lines}");
+    }
+    let entrypoint = with_lines(
+        "    entrypoint: [\"/bin/sh\", \"-c\"]\n    command: [\"postgres\", \"-c\", \"max_connections=200\"]",
+    );
+    assert_eq!(
+        codes(&entrypoint),
+        [
+            Code::PrivilegeNotPermitted(Privilege::Entrypoint),
+            Code::PrivilegeNotPermitted(Privilege::ShellCommand)
+        ],
+        "an entrypoint of the file turns the allowance off"
+    );
+}

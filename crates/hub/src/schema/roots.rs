@@ -57,6 +57,7 @@ struct CatalogueToDomainsQuery(
     compute::model_key::graphql::Query,
     compute::model_address::operator::Query,
     containers::graphql::Query,
+    containers::graphql::SkipsQuery,
     credentials::graphql::Query,
     domains::graphql::Query,
     domains::graphql::ingress::Query,
@@ -149,6 +150,7 @@ struct BuildsToComputeMutation(
 #[derive(MergedObject, Default)]
 struct ContainersToLinksMutation(
     containers::graphql::Mutation,
+    containers::graphql::SkipsMutation,
     credentials::graphql::Mutation,
     domains::graphql::Mutation,
     domains::graphql::ingress::Mutation,

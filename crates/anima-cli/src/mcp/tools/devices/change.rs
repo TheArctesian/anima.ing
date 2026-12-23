@@ -30,6 +30,16 @@ pub enum OsInput {
     Other,
 }
 
+/// How a device's remote display sessions trade picture for bytes (K1 `QualityPreset`, RA-069).
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum QualityPresetInput {
+    Low,
+    Balanced,
+    Sharp,
+    Lossless,
+}
+
 #[derive(Debug, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CreateInput {
@@ -81,6 +91,8 @@ pub struct UpdateInput {
     maintenance: Option<bool>,
     /// An empty string clears it.
     mac_address: Option<String>,
+    /// The picture of its remote display sessions: LOW for a slow or relayed network.
+    quality_preset: Option<QualityPresetInput>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -115,16 +127,22 @@ pub fn definition(tool: DeviceTool) -> Definition {
             "anima_device_wake",
             Access::Write,
             Effect::Acts,
-            "Sends a Wake-on-LAN packet to a device from its site's wake relay. Returns when \
-             and from which relay. The device may need a minute; then call anima_device_get.",
+            "Sends a Wake-on-LAN packet to a device: through a device of the link on the same \
+             network, else from its site's wake relay. Returns when, from which device and which \
+             way. The device may need a minute; then call anima_device_get.",
         )
-        .returns(&[("wake", "object", "sentAt and relayName.")]),
+        .returns(&[(
+            "wake",
+            "object",
+            "sentAt, relayName (the device that sent it) and route (LINK_DEVICE or SITE_RELAY).",
+        )]),
         DeviceTool::Update => Definition::new::<UpdateInput>(
             "anima_device_update",
             Access::Login,
             Effect::Sets,
-            "Changes a device's name, host, kind, os, tags, maintenance or MAC address; only \
-             the fields given change. Returns the device.",
+            "Changes a device's name, host, kind, os, tags, maintenance, MAC address or the \
+             quality preset of its remote display sessions; only the fields given change. \
+             Returns the device.",
         )
         .returns(&device),
         _ => Definition::new::<DeleteInput>(

@@ -21,6 +21,8 @@ pub struct Started {
     pub ticket: Ticket,
     /// A Wake-on-LAN packet went first, so the opening may take up to 120 seconds (K4 Section 1).
     pub wake_sent: bool,
+    /// For the operator: through which device the packet went, or why none did (TRL-004).
+    pub wake_note: Option<String>,
 }
 
 impl Started {
@@ -60,11 +62,33 @@ pub async fn start_ssh(
         .start_session;
     let ticket =
         Ticket::new(answer.token, &answer.tunnel_path, Tunnel::Terminal).map_err(HubError::from)?;
+    let note = wake_note(answer.wake.as_ref(), answer.wake_not_sent);
     Ok(Started {
         session: answer.session_id,
         ticket,
         wake_sent: answer.wake_sent,
+        wake_note: note,
     })
+}
+
+/// The note of the wake that `startSession` sent, or of the reason that it sent none.
+fn wake_note(
+    wake: Option<&session_start::SessionStartStartSessionWake>,
+    not_sent: Option<String>,
+) -> Option<String> {
+    let Some(wake) = wake else {
+        return not_sent.map(|why| format!("The device is asleep. {why}"));
+    };
+    let way = match &wake.route {
+        session_start::WakeRoute::LINK_DEVICE => "a device of the link on its network",
+        session_start::WakeRoute::SITE_RELAY | session_start::WakeRoute::Other(_) => {
+            "the wake relay of its site"
+        }
+    };
+    Some(format!(
+        "The device was asleep; {}, {way}, sent a wake packet. Opening can take up to two minutes.",
+        wake.relay_name
+    ))
 }
 
 /// A files ticket for the live SSH session `session`, whose terminal tunnel is open.

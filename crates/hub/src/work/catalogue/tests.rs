@@ -1,6 +1,9 @@
 //! The list of the catalogue in the hub and the refusal of the install (task H38), and the list
 //! of the hardware profiles (AOS-051).
 
+mod deprecated;
+mod form;
+
 use catalogue::{
     Recipe,
     entry::{Kind, MachineTest, Mark, Protocol},

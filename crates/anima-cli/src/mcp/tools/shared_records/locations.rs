@@ -105,7 +105,7 @@ impl LocationTool {
                  is not uncertain. Do not take the place of a device as the place of the \
                  operator, or the reverse. `context` is null when the event is no transfer.",
             )
-            .returns(&[("context", "object", "The context, or null.")]),
+            .returns_nullable("context", "object", "The context, or null."),
         }
     }
 
