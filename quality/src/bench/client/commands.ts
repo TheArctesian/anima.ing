@@ -14,8 +14,13 @@ import { s21DevicesFace } from "./devices/face.ts";
 import { s18DevicesFilter } from "./devices/filter.ts";
 import { s20LoadMore } from "./devices/more.ts";
 import { s39HostingCatalogue } from "./hosting/catalogue.ts";
+import { s43ComposeEdit } from "./hosting/compose.ts";
+import { s42HostingDevelopment } from "./hosting/development.ts";
 import { s38ContainerLog } from "./hosting/log.ts";
 import { s37HostingMachine } from "./hosting/machine.ts";
+import { s46ModelCopies } from "./hosting/library/copies.ts";
+import { s44ModelLibrary } from "./hosting/library/fits.ts";
+import { s45ModelSearch } from "./hosting/library/search.ts";
 import { s41HostingRoutes } from "./hosting/routes.ts";
 import { s40HostingStorage } from "./hosting/storage.ts";
 import { s35HostingOpen, s36HostingFilter } from "./hosting/fleet.ts";
@@ -60,4 +65,9 @@ export const commands: Record<string, Command> = {
   "s39-hosting-catalogue": s39HostingCatalogue,
   "s40-hosting-storage": s40HostingStorage,
   "s41-hosting-routes": s41HostingRoutes,
+  "s42-hosting-development": s42HostingDevelopment,
+  "s43-compose-edit": s43ComposeEdit,
+  "s44-model-library": s44ModelLibrary,
+  "s45-model-search": s45ModelSearch,
+  "s46-model-copies": s46ModelCopies,
 };

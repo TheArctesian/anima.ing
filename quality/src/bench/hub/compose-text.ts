@@ -16,8 +16,10 @@ const service = (i: number): string => `  service-${i}:
       retries: 3`;
 const numbers = (count: number): number[] => Array.from({ length: count }, (_, i) => i);
 
-/** 20 services in 322 lines, with no problem in it. */
-export const COMPOSE_FILE = ["services:", ...numbers(20).map(service), "volumes:", ...numbers(20).map((i) => `  data-${i}:`)].join("\n") + "\n";
+/** A file of 16 lines for each service and two more, with no problem in it. */
+export const composeFile = (services: number): string => ["services:", ...numbers(services).map(service), "volumes:", ...numbers(services).map((i) => `  data-${i}:`)].join("\n") + "\n";
+/** 20 services in 322 lines. */
+export const COMPOSE_FILE = composeFile(20);
 /** One service in the long forms, the only ones that the rules for an install take (`compose-rules/src/keys.rs`). */
 const installed = (i: number): string => `  service-${i}:
     image: registry.example.test/project/service-${i}:1.${i}.0

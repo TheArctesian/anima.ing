@@ -18,7 +18,8 @@ const answers = (): Answers => ({
   CataloguePlanInventory: () => ({ containers: containersOf({ projects: 5, services: 7, alone: 15 }).map(({ name, ports }) => ({ name, ports })) }),
 });
 
-const ENTRY = ".catalogue .entries button.entry";
+/** A page of Hosting that the hub answers alone: the start of the walks that need no container. */
+export const ENTRY = ".catalogue .entries button.entry";
 const FIND = '.catalogue .toolbar input[type="search"]';
 /** The catalogue has more entries than this, and the search leaves fewer. */
 const MANY = 20;
