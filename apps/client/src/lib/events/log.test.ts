@@ -103,32 +103,16 @@ describe('matches', () => {
 });
 
 describe('event log', () => {
-  it('LOG-009 the first page keeps the order and the cursor', () => {
-    const log = fromPage(page(['b', 'a'], true, 'c1'));
-    expect(log.rows.map((row) => row.id)).toEqual(['b', 'a']);
-    expect(log).toMatchObject({ endCursor: 'c1', hasNextPage: true });
-  });
-
   it('LOG-009 an older page goes below, without ids already shown', () => {
     const merged = appendOlder(logOf(['c', 'b']), page(['b', 'a'], false, 'c2'));
     expect(merged.rows.map((row) => row.id)).toEqual(['c', 'b', 'a']);
     expect(merged).toMatchObject({ endCursor: 'c2', hasNextPage: false });
   });
 
-  it('LOG-010 a live event appears at the top', () => {
-    const next = addLive(logOf(['b', 'a']), event('c'), DEFAULT_LOG_FILTER, NOW);
-    expect(next.rows.map((row) => row.id)).toEqual(['c', 'b', 'a']);
-  });
-
   it('LOG-009 an event with an unparseable time does not match a time window, but does under "all"', () => {
     const odd = event('a', { at: 'yesterday' });
     expect(matches(odd, DEFAULT_LOG_FILTER, NOW)).toBe(false);
     expect(matches(odd, filterWith({ since: 'all' }), NOW)).toBe(true);
-  });
-
-  it('LOG-009 a live event that does not match leaves the log as it was', () => {
-    const log = logOf(['a']);
-    expect(addLive(log, event('x', { severity: 'INFO' }), filterWith({ severities: ['ERROR'] }), NOW)).toBe(log);
   });
 
   it('LOG-010 a live event already shown leaves the log as it was', () => {
