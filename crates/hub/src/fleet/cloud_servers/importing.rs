@@ -20,7 +20,7 @@ use crate::{
     fleet::{
         devices,
         events::{AuditAction, AuditTarget, Severity, Source, TrailEntry},
-        link::graphql::{Desk, Record},
+        link::graphql::{Admission, Desk, Record},
     },
     ids::{CloudServerId, DeviceId},
 };
@@ -103,10 +103,10 @@ impl CloudServers {
                 install: None,
             });
         };
-        match admitted(&desk, &server.name, line).await {
-            Ok(install) => Ok(Imported {
+        match self.admitted(&desk, &server).await {
+            Ok(admission) => Ok(Imported {
                 server,
-                install: Some(install),
+                install: Some(install(&admission, line)),
             }),
             Err(error) => Err(self.not_ordered(&server, error).await),
         }
@@ -164,11 +164,11 @@ impl CloudServers {
             }
         }
         let line = self.line().await?;
-        let install = admitted(&desk, &known.name, line).await?;
+        let admission = self.admitted(&desk, &known).await?;
         let server = store::wait_again(&self.db, known.id, by.now).await?;
         Ok(Imported {
             server,
-            install: Some(install),
+            install: Some(install(&admission, line)),
         })
     }
 
@@ -260,13 +260,12 @@ impl CloudServers {
     }
 }
 
-async fn admitted(desk: &Desk, name: &str, line: String) -> Result<Install, Error> {
-    let admission = desk.admit(name).await.map_err(Error::Link)?;
-    Ok(Install {
+fn install(admission: &Admission, line: String) -> Install {
+    Install {
         line,
         code: admission.install_code(),
         expires: admission.expires,
-    })
+    }
 }
 
 /// With no price: the limits are on what Anima orders (CVM-031).
@@ -296,6 +295,7 @@ fn imported(
         end_fault: None,
         end_tried_at: None,
         imported_as: Some(server.name),
+        install_claims: Vec::new(),
     }
 }
 

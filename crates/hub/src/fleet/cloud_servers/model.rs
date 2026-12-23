@@ -74,6 +74,8 @@ pub struct CloudServer {
     pub end_tried_at: Option<DateTime<Utc>>,
     /// The name at the provider of a server that a person imported (CVM-033).
     pub imported_as: Option<String>,
+    /// The SHA-256 of the claim in each of its install codes: the device that used one is this server.
+    pub install_claims: Vec<Vec<u8>>,
 }
 
 impl CloudServer {

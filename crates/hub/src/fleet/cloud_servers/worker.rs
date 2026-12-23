@@ -17,7 +17,7 @@ use crate::{
         events::{ClientAddr, Operator},
         link::graphql::Desk,
     },
-    ids::CloudAccountId,
+    ids::{CloudAccountId, DeviceId},
 };
 
 const EVERY: Duration = Duration::from_secs(5);
@@ -100,7 +100,7 @@ impl CloudServers {
         server: &CloudServer,
         desk: &Desk,
     ) -> Result<bool, Error> {
-        if self.joined(server, desk).await? {
+        if self.joined(server).await? {
             return Ok(true);
         }
         if server.state != Stage::Creating {
@@ -130,7 +130,7 @@ impl CloudServers {
             Followed::Running => {}
             Followed::WantsInstall => {
                 let programs = releases::newest(&*self.caller, &self.releases).await?;
-                let admission = desk.admit(&server.name).await.map_err(Error::Link)?;
+                let admission = self.admitted(desk, server).await?;
                 let script = first_boot::script(&programs, &admission.install_code())?;
                 self.noted(account, opened.install(id, &script).await)
                     .await?;
@@ -140,14 +140,16 @@ impl CloudServers {
         Ok(false)
     }
 
-    /// The claim of the server adds its device to the hub, with its link address as the host.
-    async fn joined(&self, server: &CloudServer, desk: &Desk) -> Result<bool, Error> {
-        for address in desk.addresses(&server.name).await.map_err(Error::Link)? {
-            if let Some(device) = devices::at_host(&self.db, &address.to_string()).await? {
-                store::set_joined(&self.db, server.id, device).await?;
-                return Ok(true);
-            }
-        }
-        Ok(false)
+    async fn joined(&self, server: &CloudServer) -> Result<bool, Error> {
+        let Some(device) = self.own_device(server).await? else {
+            return Ok(false);
+        };
+        store::set_joined(&self.db, server.id, device).await?;
+        Ok(true)
+    }
+
+    /// The device that used an install code of the server. A different computer can have its name.
+    pub(super) async fn own_device(&self, server: &CloudServer) -> Result<Option<DeviceId>, Error> {
+        Ok(devices::of_install_claims(&self.db, &server.install_claims).await?)
     }
 }

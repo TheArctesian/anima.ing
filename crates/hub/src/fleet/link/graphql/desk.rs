@@ -45,6 +45,11 @@ pub(crate) struct Admission {
 }
 
 impl Admission {
+    /// What the hub keeps of the claim, to know the computer that used it.
+    pub fn claim_sha256(&self) -> [u8; 32] {
+        *ClaimHash::of(&self.claim).bytes()
+    }
+
     /// The one text that `deploy/bin/anima-install` reads.
     pub fn install_code(&self) -> Zeroizing<String> {
         let mut code = Zeroizing::new(format!("anima-install.1.{}", self.claim.as_str()));

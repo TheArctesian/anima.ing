@@ -426,7 +426,8 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
      hub the power to delete a server that Anima did not make, and its install code is a secret (MCP-004).
   2. When exactly one device has the public address of the server, the server becomes that device and nothing is installed.
      Otherwise the hub gives one line to run on the server and a one-use install code beside it. The line does not hold
-     the code, and the script asks for it. A person can get a new code while the server did not join. When the server
+     the code, and the script asks for it. Only the computer that used an install code of the server becomes
+     its device: a different computer with the same name does not. This applies to a server of CVM-030 too. A person can get a new code while the server did not join. When the server
      became a device by another way, it becomes that device and there is no code. When a different computer took the name
      on the link, the hub refuses and says to import the server again with a different name. A delete of the server
      takes only the device of that server off the link. A device that a server in the list is already does not count

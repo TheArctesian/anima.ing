@@ -60,7 +60,6 @@ impl CloudServers {
                 .await
                 .map_err(Error::Link)?;
         }
-        // The name was free on the link when the server was ordered, so it is this server.
         let mut addresses = desk.addresses(&server.name).await.map_err(Error::Link)?;
         if let Some(device) = server.device_id {
             let mut conn = self.db.acquire().await?;
@@ -70,7 +69,7 @@ impl CloudServers {
                 .map_or(addresses, |address| vec![address]);
         }
         for address in addresses {
-            if server.is_imported() && !self.is_its_device(server, address).await? {
+            if !self.is_its_address(server, address).await? {
                 continue;
             }
             desk.revoke(address).await.map_err(Error::Link)?;
@@ -78,11 +77,16 @@ impl CloudServers {
         Ok(())
     }
 
-    /// Whether the link address is that of the device of the server. An imported server that never
-    /// joined did not hold its name, so another computer or a phone can have it.
-    async fn is_its_device(&self, server: &CloudServer, address: IpAddr) -> Result<bool, Error> {
-        let device = devices::at_host(&self.db, &address.to_string()).await?;
-        Ok(device.is_some() && device == server.device_id)
+    /// Whether the computer at the link address is the server. Its name does not say so: another
+    /// computer or a phone can have it.
+    async fn is_its_address(&self, server: &CloudServer, address: IpAddr) -> Result<bool, Error> {
+        match devices::at_host(&self.db, &address.to_string()).await? {
+            // The name was free when Anima ordered the server, which can be on the link and not yet
+            // in Devices.
+            None => Ok(!server.is_imported()),
+            Some(device) if server.device_id.is_some() => Ok(server.device_id == Some(device)),
+            Some(device) => Ok(self.own_device(server).await? == Some(device)),
+        }
     }
 }
 
