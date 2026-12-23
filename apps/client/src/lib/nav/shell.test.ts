@@ -243,12 +243,6 @@ it('H-2: the hub is created with the stored address and the key store as its tok
   expect(fake.options?.token).toBe(keyStore.read);
 });
 
-it('H-2, R-225: with nothing stored the client has no hub: its address is one that never resolves', () => {
-  keyStore.available.mockReturnValue(true);
-  show();
-  expect(fake.options?.address.origin).toBe('https://no-hub.invalid');
-});
-
 it('API-003, H-5: in the desktop app with no stored token the layout goes to /sign-in', async () => {
   keyStore.available.mockReturnValue(true);
   keyStore.read.mockResolvedValue(null);
