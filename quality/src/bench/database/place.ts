@@ -107,7 +107,7 @@ export async function terminate(serving: Serving, recovered: boolean): Promise<n
   return ms;
 }
 
-function serverPid(place: Place): number | undefined {
+export function serverPid(place: Place): number | undefined {
   const file = join(place.root, "cluster", "postmaster.pid");
   return existsSync(file) ? Number(readFileSync(file, "utf8").split("\n")[0]) : undefined;
 }
@@ -150,11 +150,11 @@ export function signedIn(place: Place, role: "owner" | "hub"): Server & { databa
   return { tools: postgresTools(), dir: place.root, socketDir: place.socketDir, port: 5432, user: url.username, password: url.password, database: DATABASE };
 }
 
-/** An owner's URL file for the socket folder of this run; the one that `serve` wrote keeps the folder of the run that made the root. */
-export function ownerUrlFile(place: Place): string {
-  const url = new URL(readFileSync(join(place.root, "urls", "owner.url"), "utf8").trim());
+/** A role's URL file for the socket folder of this run; the one that `serve` wrote keeps the folder of the run that made the root. */
+export function urlFileOf(place: Place, role: "owner" | "hub"): string {
+  const url = new URL(readFileSync(join(place.root, "urls", `${role}.url`), "utf8").trim());
   url.searchParams.set("host", place.socketDir);
-  const file = join(place.socketDir, "owner.url");
+  const file = join(place.socketDir, `${role}.url`);
   writeFileSync(file, url.href, { mode: 0o600 });
   return file;
 }

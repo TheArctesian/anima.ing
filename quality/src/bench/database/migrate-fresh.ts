@@ -5,7 +5,7 @@ import { BenchError } from "../hub/runs.ts";
 import { hubEnvironment } from "../hub/session.ts";
 import { psql } from "../postgres.ts";
 import { releaseBinary } from "../processes.ts";
-import { carriedContext, copyOfFleet, emptyDatabase, onPlace, ownerUrlFile, serve, signedIn, terminate } from "./place.ts";
+import { carriedContext, copyOfFleet, emptyDatabase, onPlace, serve, signedIn, terminate, urlFileOf } from "./place.ts";
 import { report } from "./report.ts";
 
 export const migrateFresh: Command = (root, args) => {
@@ -13,7 +13,7 @@ export const migrateFresh: Command = (root, args) => {
   return onPlace(copyOfFleet(context), async (place) => {
     const serving = await serve(place);
     const owner = signedIn(place, "owner");
-    const env = hubEnvironment(place.socketDir, ownerUrlFile(place), { tree: context.tree, fleet: "" }, 18999);
+    const env = hubEnvironment(place.socketDir, urlFileOf(place, "owner"), { tree: context.tree, fleet: "" }, 18999);
     const samples: number[] = [];
     let migrations = 0;
     for (let i = 0; i < numberOf(args, "--requests", 3); i++) {

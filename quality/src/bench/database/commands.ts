@@ -7,6 +7,8 @@ import { backup, restore, verify } from "./copies.ts";
 import { cleanStart, firstStart, startAfterKill, status, stop } from "./lifecycle.ts";
 import { migrateFresh } from "./migrate-fresh.ts";
 import { migrateServing } from "./migrate-serving.ts";
+import { newPositions } from "./new-positions.ts";
+import { serverMemory } from "./server-memory.ts";
 import { partitionCheck, partitionDay } from "./upkeep/partitions.ts";
 
 export const commands: Record<string, Command> = {
@@ -25,4 +27,6 @@ export const commands: Record<string, Command> = {
   "d12-partition-day": partitionDay,
   "d13-partition-check": partitionCheck,
   "d14-audit-chain": auditChain,
+  "d15-new-positions": newPositions,
+  "d16-server-memory": serverMemory,
 };
