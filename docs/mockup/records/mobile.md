@@ -92,3 +92,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4bfebce6b` (CVM-T1, 2026-12-23), by source and in a browser at phone width with made-up accounts. The Add device screen has a fourth choice, "Server in your own cloud", and the mockup has it now. The dialog behind it is not drawn.
 
 - Compared: `2afc0238e` (2026-12-23, CVM-T1 and M4-6), by source. The merge of `dev`: the Add device screen keeps "Server in your own cloud", and the native picture of a Mac keeps the whole pane under frame 8. The two changes touch different screens.
+- Compared: `5e73f1578` (2026-12-23, M2-17), in WebKit at 390 and 320 px, in light and dark, with made-up devices. The bar matches frame 6: five items, 64 px, dark in both appearances, with the mark over the whole width of the current item. Logs opens from Settings, so the bar marks Settings. The mockup does not draw the list Open of the Extensions page.

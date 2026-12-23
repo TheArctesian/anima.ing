@@ -32,3 +32,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `4bfebce6b` (CVM-T1, 2026-12-23), by source and in a browser at desktop and phone width with made-up accounts. "Add device" has the choice "Server in your own cloud", which opens a dialog. The mockup does not draw the dialog of "Add device". The Devices list is unchanged.
 - Compared: `cb9f22257` (2026-12-23, D18-ATLAS-CENTRE). WebKit pictures of the real page at five window sizes, in light and dark, with the world, a place, Grid, open Logs and the map off. The two atlas pictures of the mockup are of that page. One panel holds the title, the counts, the filters and the inventory; the map tools, the zoom buttons and Logs float over the globe.
+- Compared: `5e73f1578` (2026-12-23, M2-17), by source. Only the phone bar changed (MOB-010). The Devices layout that this mockup draws is unchanged.

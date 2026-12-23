@@ -43,3 +43,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0eb8737f4` (2026-12-17, CH24). The desktop Local models section uses the existing settings route. The route list is unchanged.
 - Compared: `f43a387b8ea80cca5525eea63752938c929061d6` (2026-12-18, U7), by source and component tests. Settings gets the section Machine updates in the existing settings route. The route list is unchanged.
 - Compared: `62aa99844` (2026-12-21, B8account), by source and component tests. The change is confined to Account. Hosting routes and the Domains tab are unchanged.
+- Compared: `5e73f1578` (2026-12-23, M2-17), by source. Only the phone Settings changed: Logs is its first entry and the Extensions section is gone. The Routes layout that this mockup draws is unchanged.

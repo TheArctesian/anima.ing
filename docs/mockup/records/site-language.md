@@ -57,3 +57,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `62aa99844` (2026-12-21, B8account), by source and component tests. The Account sample includes the on-demand Manage control.
 
 - Compared: `4bfebce6b` (CVM-T1, 2026-12-23), by source. The change adds one choice to the dialog of "Add device" on the Devices page. This mockup does not draw that dialog.
+- Compared: `5e73f1578` (2026-12-23, M2-17), by source. Only the phone Settings changed: Logs is its first entry and the Extensions section is gone. The layouts that this mockup draws are unchanged.
