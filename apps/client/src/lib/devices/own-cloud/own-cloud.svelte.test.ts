@@ -43,8 +43,8 @@ function fakeApi(accounts: readonly Account[], servers: (readonly Server[])[]) {
   return api;
 }
 
-async function settle(ms = 0): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, ms));
+async function settle(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
   flushSync();
   await new Promise((resolve) => setTimeout(resolve, 0));
   flushSync();
@@ -81,6 +81,7 @@ function fill(target: HTMLElement, label: string, value: string): void {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   if (app !== undefined) void unmount(app);
   app = undefined;
   document.body.replaceChildren();
@@ -131,12 +132,19 @@ describe('servers in the person’s own cloud (CVM-030)', () => {
 
 describe('the servers in the list (CVM-030)', () => {
   it('follows a new server until it is a device, and then refreshes Devices one time', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const api = fakeApi([HETZNER], [[{ ...WEB, state: 'CREATING', device: null }], [{ ...WEB, state: 'JOINING', device: null }], [WEB]]);
     const target = await open(api);
     expect(target.textContent).toContain('The provider is making it');
-    await settle(80);
+    vi.advanceTimersByTime(10);
+    await settle();
+    expect(target.textContent).toContain('Installing Anima');
+    vi.advanceTimersByTime(10);
+    await settle();
     expect(target.textContent).toContain('In Devices');
     expect(changed).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(50);
+    await settle();
     expect(api.servers, 'it stops to ask').toHaveBeenCalledTimes(3);
   });
 
