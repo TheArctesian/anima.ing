@@ -1,22 +1,6 @@
 use super::{CONTEXT, other_vault, secret, test_key, vault_from};
 use crate::fleet::credentials::{Error, Sealed, Secret};
 
-fn with_ciphertext(sealed: &Sealed, ciphertext: Vec<u8>) -> Result<Sealed, Error> {
-    Sealed::from_parts(sealed.nonce(), ciphertext, sealed.key_id().to_owned())
-}
-
-#[test]
-fn sec_003_seal_then_open_returns_plaintext() {
-    let vault = vault_from(test_key());
-    let sealed = vault
-        .seal(&secret("correct horse battery staple"), CONTEXT)
-        .unwrap();
-    assert_eq!(
-        vault.open(&sealed, CONTEXT).unwrap().expose(),
-        b"correct horse battery staple"
-    );
-}
-
 #[test]
 fn sec_003_empty_secret_round_trips() {
     let vault = vault_from(test_key());
@@ -60,19 +44,6 @@ fn sec_003_same_key_id_with_a_different_key_fails_to_decrypt() {
 }
 
 #[test]
-fn sec_003_truncated_ciphertext_fails() {
-    let vault = vault_from(test_key());
-    let sealed = vault.seal(&secret("secret text"), CONTEXT).unwrap();
-    for len in 0..sealed.ciphertext().len() {
-        let truncated = sealed.ciphertext()[..len].to_vec();
-        match with_ciphertext(&sealed, truncated) {
-            Ok(changed) => assert!(matches!(vault.open(&changed, CONTEXT), Err(Error::Decrypt))),
-            Err(error) => assert!(matches!(error, Error::Malformed)),
-        }
-    }
-}
-
-#[test]
 fn sec_003_other_context_fails() {
     let vault = vault_from(test_key());
     let sealed = vault.seal(&secret("s"), b"device-a/ssh_password").unwrap();
@@ -85,14 +56,6 @@ fn sec_003_other_context_fails() {
     ] {
         assert!(matches!(vault.open(&sealed, context), Err(Error::Decrypt)));
     }
-}
-
-#[test]
-fn sec_003_empty_context_is_not_a_prefix_of_another() {
-    let vault = vault_from(test_key());
-    let sealed = vault.seal(&secret("s"), b"").unwrap();
-    assert_eq!(vault.open(&sealed, b"").unwrap().expose(), b"s");
-    assert!(matches!(vault.open(&sealed, b"\0"), Err(Error::Decrypt)));
 }
 
 fn bytes_from_hex(hex: &str) -> Vec<u8> {

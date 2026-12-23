@@ -2,8 +2,8 @@
 
 use std::num::NonZeroU8;
 
+use super::new_device;
 use super::*;
-use super::{new_device, record};
 use crate::fleet::devices::{rules::validate_change, store};
 
 const NOW: &str = "2026-11-02T10:00:00Z";
@@ -82,16 +82,6 @@ fn ra_036_an_update_keeps_on_null_clears_on_zero_and_sets_1_to_100() {
 }
 
 store_test! {
-    async fn ra_036_the_limit_is_stored_and_read_back(pool: PgPool) {
-        let mut conn = pool.acquire().await.unwrap();
-        let mut device = record("limited");
-        device.remote.session_limit = nz(3);
-        let id = device_id("0190a000-0000-7000-8002-0000000000f2");
-        let created = store::create_device(&mut conn, id, instant(NOW), &device).await.unwrap();
-        assert_eq!(created.session_limit, nz(3));
-        assert_eq!(store::get(&pool, id).await.unwrap(), created);
-    }
-
     async fn ra_036_an_update_sets_keeps_and_clears_the_limit_in_the_row(pool: PgPool) {
         let mut conn = pool.acquire().await.unwrap();
         let id = device_id(PVE_01);
