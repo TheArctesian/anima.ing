@@ -311,7 +311,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (491)
+## 4. Checks that only the operator can do (492)
 
 | Check | What |
 | --- | --- |
@@ -768,6 +768,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-518 | Limits and automatic delete in your own cloud accounts (CVM-T2) |
 | HT-517 | A server in your own cloud accounts (CVM-T1) |
 | HT-516 | A Mac on the native screen of the iPhone app (M4-6) |
+| HT-NEW-chatcodex | ChatGPT in Chat through the person's own Codex sign-in (CH26) |
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) |
 | HT-520 | A thread of Code is the same on each device |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
