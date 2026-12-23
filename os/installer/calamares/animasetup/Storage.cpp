@@ -8,6 +8,8 @@
 #include <QScrollArea>
 #include <QHBoxLayout>
 #include <QMessageBox>
+#include <QPushButton>
+#include <QSignalBlocker>
 #include <algorithm>
 
 static QString diskText(const QJsonObject& disk) {
@@ -20,13 +22,38 @@ static QString diskText(const QJsonObject& disk) {
         .arg(model.isEmpty() ? QString{} : " · " + disk["path"].toString());
 }
 static bool needsRelease(const QJsonObject& disk) { return disk["release"].toBool(); }
-// The operator confirms before a disk with old LVM or RAID volumes is selected; they are stopped and erased.
-static bool confirmRelease(QWidget* parent, const QJsonObject& disk) {
+static QJsonArray linked(const QJsonObject& disk) { return disk["linked"].toArray(); }
+
+// Selection only changes the plan. The final Review authorizes each disk.
+static bool confirmRelease(QWidget* parent, const QJsonObject& disk, const QJsonArray& disks) {
     if (!needsRelease(disk)) return true;
-    return QMessageBox::warning(parent, "Erase old volumes?",
-        diskText(disk) + "\n\n" + disk["reason"].toString() +
-        "\nThey are not used by another disk. Continue only if you do not need their data.",
-        QMessageBox::Cancel | QMessageBox::Yes, QMessageBox::Cancel) == QMessageBox::Yes;
+    const auto group = linked(disk);
+    QMessageBox dialog(QMessageBox::Warning, "Erase old volumes?", {}, QMessageBox::Cancel, parent);
+    dialog.setTextFormat(Qt::PlainText);
+    if (group.isEmpty()) {
+        dialog.setText(diskText(disk) + "\n\n" + disk["reason"].toString());
+    } else {
+        QStringList names;
+        for (const auto& value : disks) {
+            const auto member = value.toObject();
+            if (group.contains(member["path"])) names << diskText(member);
+        }
+        dialog.setWindowTitle("Linked drives detected");
+        dialog.setText(QString("These %1 drives share LVM or RAID storage. Installation will erase all data on all %1 drives.").arg(names.size()));
+        dialog.setInformativeText(names.join("\n") + "\n\nEach additional drive will become a separate data volume.");
+    }
+    auto* select = dialog.addButton(group.isEmpty() ? "Select drive" : "Select all linked drives", QMessageBox::AcceptRole);
+    dialog.setDefaultButton(QMessageBox::Cancel);
+    dialog.exec();
+    return dialog.clickedButton() == select;
+}
+
+static void checkGroup(const QList<QCheckBox*>& rows, const QJsonArray& group, bool checked) {
+    for (auto* row : rows) {
+        if (!group.contains(row->property("disk").toString())) continue;
+        QSignalBlocker blocker(row);
+        row->setChecked(checked);
+    }
 }
 // An optical drive is a "rom" device: the inventory gives it the generic reason of a partition.
 static QString excludedText(const QJsonObject& disk) {
@@ -59,7 +86,7 @@ void Setup::storage() {
     systemDisk->addItem("Choose an installation disk…", "");
     for (const auto& value : disks) {
         auto disk = value.toObject();
-        if (disk["eligible"].toBool()) systemDisk->addItem(diskText(disk) + (needsRelease(disk) ? " · Old volumes" : ""), disk["path"].toString());
+        if (disk["eligible"].toBool()) systemDisk->addItem(diskText(disk) + (!linked(disk).isEmpty() ? " · Linked drives" : needsRelease(disk) ? " · Old volumes" : ""), disk["path"].toString());
     }
     systemDisk->setMaximumWidth(720); layout->addWidget(systemDisk);
     layout->addWidget(description("This disk will be erased. Its remaining space is available for workloads.",page));
@@ -68,13 +95,22 @@ void Setup::storage() {
     if (systemDisk->count() > 2) dataDrives();
     layout->addWidget(excludedDrives(disks, page));
     if (systemDisk->count() <= 2) layout->addStretch();
-    connect(systemDisk, qOverload<int>(&QComboBox::currentIndexChanged), this, [this] {
+    connect(systemDisk, qOverload<int>(&QComboBox::currentIndexChanged), this, [this, previous = 0](int index) mutable {
+        QJsonArray oldGroup, newGroup;
         for (const auto& value : disks) {
             const auto disk = value.toObject();
-            if (disk["path"].toString() == systemDisk->currentData().toString() && !confirmRelease(page, disk)) {
-                QSignalBlocker blocker(systemDisk); systemDisk->setCurrentIndex(0);
+            if (disk["path"].toString() == systemDisk->itemData(previous).toString()) oldGroup = linked(disk);
+            if (disk["path"].toString() != systemDisk->currentData().toString()) continue;
+            if (!confirmRelease(page, disk, disks)) {
+                QSignalBlocker blocker(systemDisk);
+                systemDisk->setCurrentIndex(previous);
+                return;
             }
+            newGroup = linked(disk);
         }
+        checkGroup(dataDisks, oldGroup, false);
+        checkGroup(dataDisks, newGroup, true);
+        previous = index;
         selectionChanged();
     });
     if (systemDisk->count() == 2) {
@@ -102,7 +138,12 @@ void Setup::dataDrives() {
         check->setProperty("label", diskText(disk));
         dataDisks.append(check);
         connect(check, &QCheckBox::toggled, this, [this, check, disk] {
-            if (check->isChecked() && !confirmRelease(page, disk)) { QSignalBlocker blocker(check); check->setChecked(false); }
+            if (check->isChecked() && !confirmRelease(page, disk, disks)) {
+                QSignalBlocker blocker(check);
+                check->setChecked(false);
+                return;
+            }
+            checkGroup(dataDisks, linked(disk), check->isChecked());
             selectionChanged();
         });
     }
@@ -113,14 +154,19 @@ void Setup::selectionChanged() {
     QVariantList selected;
     const auto system = systemDisk->currentData().toString();
     if (!system.isEmpty()) selected.append(system);
+    QJsonArray required;
+    for (const auto& value : disks) {
+        const auto disk = value.toObject();
+        if (disk["path"].toString() == system) required = linked(disk);
+    }
     for (auto* check : dataDisks) {
         const auto path = check->property("disk").toString();
         const bool isSystem = path == system;
         if (isSystem) { QSignalBlocker blocker(check); check->setChecked(false); }
-        check->setEnabled(!isSystem);
+        check->setEnabled(!isSystem && !required.contains(path));
         check->parentWidget()->setVisible(!isSystem);
         auto* action=check->parentWidget()->findChild<QLabel*>("diskAction");
-        action->setText(check->isChecked() ? "Erase & add" : "Leave untouched");
+        action->setText(required.contains(path) ? "Linked · Erase & add" : check->isChecked() ? "Erase & add" : "Leave untouched");
         action->setStyleSheet(check->isChecked() ? "color:#CA888F" : "color:#A4A8B0");
         if (check->isChecked()) selected.append(path);
     }

@@ -124,7 +124,7 @@ Run [the graphical installer test](tests/vm/gui_test.py) on the rebuilt ISO to e
 
 1. Write the ISO to an explicitly selected USB with a suitable flasher. Boot the spare machine in UEFI mode with Secure Boot disabled.
 2. Fullscreen Calamares opens directly. Use its Network step to scan for Wi-Fi and connect. Installation also works offline.
-3. Choose the keyboard layout and local `admin` password. Explicitly select an internal installation disk of at least 32 GiB. Optional additional data disks become separate Btrfs volumes; USB/removable drives are excluded.
+3. Choose the keyboard layout and local `admin` password. Explicitly select an internal installation disk of at least 32 GiB. Optional additional data disks become separate Btrfs volumes; USB/removable drives are excluded. If a volume group or Linux RAID array spans multiple drives, **Select all linked drives** adds the whole set to Review. Installation erases every member and uses each additional drive as a separate data volume. Cancel to keep the previous selection. A missing or busy member can prevent installation on the entire set.
 4. Review each disk's identity and erase action. Check the erase authorization, then select **Erase selected disks & install**. Changing selections clears authorization. Unselected disks remain untouched; this preview does not support dual boot or repair that preserves the selected disk's data.
 5. After completion, shut down, remove the USB and start the machine. The installed server opens the Anima graphical console. Unlock it with the owner password chosen during installation. Network, storage, display, diagnostics, lock and power controls are available there. Root login remains locked; Ctrl+Alt+F2 provides authenticated text recovery.
 
