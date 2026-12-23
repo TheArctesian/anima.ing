@@ -20,6 +20,7 @@ export const ROLE_NAMES: readonly string[] = [
   ...['up', 'down', 'degraded', 'warning', 'maintenance', 'unknown'].map((name) => `status-${name}`),
   ...['up', 'down', 'degraded', 'warning', 'maintenance', 'unknown'].map((name) => `status-${name}-text`),
   ...['up', 'down', 'degraded', 'warning', 'maintenance', 'unknown'].map((name) => `status-${name}-tint`),
+  'phone-bar', 'phone-bar-text', 'phone-bar-current', 'phone-bar-mark', 'phone-bar-count', 'on-phone-bar-count',
   'danger', 'on-danger', 'scrim', 'focus-ring', 'shadow',
   'chart-grid', 'chart-axis', 'chart-threshold',
   ...[1, 2, 3, 4, 5, 6].map((n) => `chart-series-${String(n)}`),

@@ -14736,3 +14736,21 @@ Screen Sharing on, a stored VNC account and copying on.
 8. Connect to a Linux VNC server. Expect a session that works, with the picture of before.
 9. Log in as a different person at the Mac's own screen, then connect. Expect a session or a clear message, not a
    black pane.
+
+## HT-NEW-phonebar — The phone bar, Extensions and Logs on a real phone (M2-17)
+
+Status: Open. Related: M2-17 of [mobile-plan.md](plans/mobile-plan.md), MOB-010, MOB-019.
+
+The client tests prove the order of the items, the pages of the list Open and the mark for each page. A browser test proves
+that the words fit at the width of 320 px. No test ran on a real iPhone or a real Android phone.
+
+Do these steps on a real iPhone, signed in to a hub that is not hosted, with Projects on.
+
+1. Open the application. Expect a dark bar at the bottom with Devices, Hosting, Code, Extensions and Settings, in that
+   order, each word on one line, the mark over Devices, and the colour of the bar down to the edge of the screen.
+2. Tap each item. Expect its page, and the mark over it.
+3. Tap Extensions. Expect the list Open with Projects and Hub VPN above the switches of the extensions. Open each one.
+   Expect Projects with the mark on Extensions, and the VPN section of Settings.
+4. Tap Settings, then Logs. Expect the Logs page, with the mark on Settings.
+5. Change the appearance from light to dark. Expect a bar that stays dark and easy to read.
+6. Repeat steps 1 to 5 on an Android phone. Expect the same.
