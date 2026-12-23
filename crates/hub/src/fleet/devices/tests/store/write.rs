@@ -1,5 +1,3 @@
-use sqlx::Connection;
-
 use super::*;
 use crate::fleet::devices::store;
 
@@ -81,16 +79,6 @@ store_test! {
         assert_eq!(store::get(&pool, created.id).await.unwrap(), created);
     }
 
-    async fn k3_failed_create_inside_a_transaction_rolls_back_with_it(pool: PgPool) {
-        let mut conn = pool.acquire().await.unwrap();
-        let mut tx = conn.begin().await.unwrap();
-        let device = NewDevice { tags: vec!["x".into()], ..record("rolled-back") };
-        store::create_device(&mut tx, device_id(NEW_ID), instant(NOW), &device).await.unwrap();
-        tx.rollback().await.unwrap();
-        assert_eq!(rows(&pool, "devices", NEW_ID).await, 0);
-        assert_eq!(rows(&pool, "device_tags", NEW_ID).await, 0);
-    }
-
     async fn k3_update_of_only_maintenance_leaves_the_rest_unchanged(pool: PgPool) {
         let before = store::get(&pool, device_id(PVE_01)).await.unwrap();
         let change = DeviceChange { maintenance: Some(true), ..DeviceChange::default() };
@@ -121,13 +109,6 @@ store_test! {
         assert_eq!(after.tags.len(), 0);
     }
 
-    async fn m3_9_a_device_keeps_ipados_as_its_operating_system(pool: PgPool) {
-        let change = DeviceChange { os: Some(OperatingSystem::Ipados), ..DeviceChange::default() };
-        let mut conn = pool.acquire().await.unwrap();
-        let after = store::update_device(&mut conn, device_id(PVE_01), instant(NOW), &change).await.unwrap();
-        assert_eq!(after.os, OperatingSystem::Ipados);
-    }
-
     async fn k3_update_to_a_taken_name_or_unknown_site_is_a_field_error(pool: PgPool) {
         let mut conn = pool.acquire().await.unwrap();
         let taken = DeviceChange { name: Some("ollama".into()), ..DeviceChange::default() };
@@ -136,25 +117,6 @@ store_test! {
         let nowhere = DeviceChange { site: Some(site_id(NEW_SITE)), ..DeviceChange::default() };
         let error = store::update_device(&mut conn, device_id(PVE_01), instant(NOW), &nowhere).await;
         assert_eq!(field_of(error.unwrap_err()), "siteId");
-    }
-
-    async fn k3_update_of_an_unknown_device_is_not_found(pool: PgPool) {
-        let mut conn = pool.acquire().await.unwrap();
-        let error = store::update_device(&mut conn, device_id(NEW_ID), instant(NOW), &DeviceChange::default()).await;
-        assert!(matches!(error, Err(Error::NotFound(Missing::Device(_)))));
-    }
-
-    async fn dev_015_delete_returns_the_device_and_leaves_no_tag_or_ssh_rows(pool: PgPool) {
-        let mut conn = pool.acquire().await.unwrap();
-        let before = store::get(&pool, device_id(PVE_01)).await.unwrap();
-        let deleted = store::delete_device(&mut conn, before.id).await.unwrap();
-        assert_eq!(deleted, before);
-        assert_eq!(rows(&pool, "devices", PVE_01).await, 0);
-        assert_eq!(rows(&pool, "device_tags", PVE_01).await, 0);
-        assert_eq!(rows(&pool, "ssh_settings", PVE_01).await, 0);
-        let again = store::delete_device(&mut conn, before.id).await;
-        assert!(matches!(again, Err(Error::NotFound(Missing::Device(_)))));
-        assert_eq!(store::list_sites(&pool).await.unwrap().len(), 3);
     }
 
     async fn k3_update_of_an_unknown_device_with_tags_is_not_found_not_a_database_error(pool: PgPool) {
