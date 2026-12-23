@@ -16,7 +16,7 @@ const ONE = Buffer.alloc(MESSAGE_BYTES, "a message ");
 const TWO = Buffer.alloc(MESSAGE_BYTES, ASKS_FOR_TWO);
 
 /** Writes `bytes` and gives the ms until `whole` says that the answer is complete. */
-function exchange(socket: Socket, bytes: string | Buffer, whole: (answer: Buffer) => boolean): Promise<number> {
+export function exchange(socket: Socket, bytes: string | Buffer, whole: (answer: Buffer) => boolean): Promise<number> {
   return new Promise((resolve, reject) => {
     let answer = Buffer.alloc(0);
     const onClose = (): void => reject(new BenchError(`the connection closed after ${answer.length} bytes of an answer`));
@@ -35,7 +35,8 @@ function exchange(socket: Socket, bytes: string | Buffer, whole: (answer: Buffer
   });
 }
 
-async function upgraded(socket: Socket, open: "connect" | "secureConnect", name: string): Promise<Socket> {
+/** Asks for a WebSocket on `socket` when it is `open`, and gives it back when the application has taken the upgrade. */
+export async function upgraded(socket: Socket, open: "connect" | "secureConnect", name: string): Promise<Socket> {
   await new Promise<void>((resolve, reject) => {
     socket.once(open, () => resolve());
     socket.once("error", reject);

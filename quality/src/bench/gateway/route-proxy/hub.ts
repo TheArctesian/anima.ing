@@ -22,6 +22,10 @@ export interface StandInHub {
   applicationPort: number;
   /** Settles when the proxy has been given its first table. */
   tableGiven: Promise<void>;
+  /** Settles when the proxy has been given its table once more; it asks each minute. */
+  nextTable: () => Promise<void>;
+  /** Gives these names from the next read of the table. */
+  serve: (names: Certified[]) => void;
   /** The connections to the application that the proxy asked for. */
   connects: () => number;
   stop: () => void;
@@ -50,6 +54,11 @@ function requestOf(socket: Socket, take: (request: unknown) => void): void {
   socket.on("data", onData);
 }
 
+const tableOf = (names: Certified[], streams: UdpStream[]): string => `${JSON.stringify({
+  names: names.map(({ name, chain, key }) => ({ name, application: APPLICATION_ID, chain_pem: chain, key_pem: key })),
+  streams: streams.map(({ name, port }) => ({ name, application: APPLICATION_ID, transport: "udp", listen_port: port, reach: "public" })),
+})}\n`;
+
 /** Serves `names` and `streams`, all of them with `application` behind them. */
 export async function startHub(names: Certified[], application: Application, streams: UdpStream[] = []): Promise<StandInHub> {
   const sockets = new Set<Socket>();
@@ -65,16 +74,18 @@ export async function startHub(names: Certified[], application: Application, str
   await listening(serving, 0);
   const applicationPort = (serving.address() as AddressInfo).port;
 
-  const table = `${JSON.stringify({
-    names: names.map(({ name, chain, key }) => ({ name, application: APPLICATION_ID, chain_pem: chain, key_pem: key })),
-    streams: streams.map(({ name, port }) => ({ name, application: APPLICATION_ID, transport: "udp", listen_port: port, reach: "public" })),
-  })}\n`;
+  let table = tableOf(names, streams);
   let connects = 0;
-  const { promise: tableGiven, resolve: given } = Promise.withResolvers<undefined>();
+  let reading = Promise.withResolvers<undefined>();
+  const tableGiven = reading.promise;
+  const given = (): void => {
+    reading.resolve(undefined);
+    reading = Promise.withResolvers<undefined>();
+  };
   const hub = createServer((socket) => {
     keep(socket);
     requestOf(socket, (request) => {
-      if (request === "table") socket.end(table, () => given(undefined));
+      if (request === "table") socket.end(table, given);
       else if (typeof request === "object" && request !== null && "count" in request) socket.end();
       else if (typeof request === "object" && request !== null && "connect" in request) {
         connects += 1;
@@ -95,6 +106,10 @@ export async function startHub(names: Certified[], application: Application, str
     socket,
     applicationPort,
     tableGiven,
+    nextTable: () => reading.promise,
+    serve: (changed) => {
+      table = tableOf(changed, streams);
+    },
     connects: () => connects,
     stop: () => {
       hub.close();

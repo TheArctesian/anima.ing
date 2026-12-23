@@ -3,7 +3,7 @@
 // (W10), a slow link (W11), a new size of the client's window (W12), the clipboard (W13), a desktop that nobody uses (W14) and the memory of a
 // session (W15). W16 is the memory of the gateway with no session. W17 counts the bytes of a line of text. The route proxy: its start (W18),
 // one small page (W19), a page with many files (W20), a large download (W21), a WebSocket (W22), a UDP stream (W23) and the redirect to
-// https:// (W24).
+// https:// (W24), a new name (W25), one more read of its table (W26) and its memory (W27).
 import type { Command } from "../command.ts";
 import { vncTypeWhileBusy } from "./live/input/busy-input.ts";
 import { vncScroll, vncWindowChange } from "./live/changes.ts";
@@ -26,6 +26,9 @@ import { proxyDownload } from "./route-proxy/traffic/download.ts";
 import { proxyLiveConnection } from "./route-proxy/traffic/live-connection.ts";
 import { proxyPage } from "./route-proxy/traffic/page.ts";
 import { proxyRedirect } from "./route-proxy/traffic/redirect.ts";
+import { proxyMemory } from "./route-proxy/upkeep/memory.ts";
+import { proxyNewName } from "./route-proxy/upkeep/new-name.ts";
+import { proxyRefresh } from "./route-proxy/upkeep/refresh.ts";
 import { gatewayStart } from "./start.ts";
 import { vncOpen } from "./vnc-open.ts";
 
@@ -54,4 +57,7 @@ export const commands: Record<string, Command> = {
   "w22-proxy-live-connection": proxyLiveConnection,
   "w23-proxy-datagrams": proxyDatagrams,
   "w24-proxy-redirect": proxyRedirect,
+  "w25-proxy-new-name": proxyNewName,
+  "w26-proxy-refresh": proxyRefresh,
+  "w27-proxy-memory": proxyMemory,
 };
