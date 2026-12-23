@@ -24,6 +24,13 @@ export interface Server {
   socketDir: string;
   port: number;
   user: string;
+  /** Only for a server that asks for one; it goes to psql in the environment. */
+  password?: string;
+}
+
+/** The environment of psql for this server. */
+export function clientEnvironment(server: Server): Record<string, string | undefined> {
+  return server.password === undefined ? process.env : { ...process.env, PGPASSWORD: server.password };
 }
 
 function run(argv: string[], quiet = true): void {
@@ -66,13 +73,18 @@ export function stopServer(server: Server): void {
   run([join(server.tools, "pg_ctl"), "-D", join(server.dir, "data"), "-m", "fast", "-w", "stop"]);
 }
 
-/** The folder name of a copy-on-write copy of a cluster (`cp -c` on APFS, `--reflink` on Linux): made in seconds, whatever its size. */
+/** A copy-on-write copy of a folder (`cp -c` on APFS, `--reflink` on Linux): made in seconds, whatever its size. */
+export function cloneFolder(source: string, copy: string): void {
+  run(["cp", ...(process.platform === "darwin" ? ["-c", "-R", "-p"] : ["--reflink=always", "-a"]), source, copy]);
+}
+
+/** The folder name of a copy-on-write copy of a cluster. */
 export function cloneCluster(name: string): string {
   const source = join(CLUSTER_DIR, name);
   if (isRunning(postgresTools(), source)) throw new Error(`bench: stop the cluster ${source} before it is cloned`);
   const copy = `${name}-copy-${process.pid}`;
   mkdirSync(join(CLUSTER_DIR, copy), { recursive: true });
-  run(["cp", ...(process.platform === "darwin" ? ["-c", "-R", "-p"] : ["--reflink=always", "-a"]), join(source, "data"), join(CLUSTER_DIR, copy, "data")]);
+  cloneFolder(join(source, "data"), join(CLUSTER_DIR, copy, "data"));
   return copy;
 }
 
@@ -91,8 +103,8 @@ export function databaseUrl(server: Server, database: string): string {
 export function psql(server: Server, database: string, sql: string, variables: Record<string, string | number> = {}): string {
   const vars = Object.entries(variables).flatMap(([key, value]) => ["-v", `${key}=${value}`]);
   const done = Bun.spawnSync(
-    [join(server.tools, "psql"), "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", ...vars, "-h", server.socketDir, "-p", String(server.port), "-d", database],
-    { stdin: Buffer.from(sql), stdout: "pipe", stderr: "pipe" },
+    [join(server.tools, "psql"), "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", ...vars, "-h", server.socketDir, "-p", String(server.port), "-U", server.user, "-d", database],
+    { stdin: Buffer.from(sql), stdout: "pipe", stderr: "pipe", env: clientEnvironment(server) },
   );
   if (done.exitCode !== 0) throw new Error(`bench: psql failed: ${done.stderr.toString()}`);
   return done.stdout.toString();
