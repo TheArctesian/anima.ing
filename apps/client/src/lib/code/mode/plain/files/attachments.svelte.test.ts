@@ -41,6 +41,21 @@ it('checks the selected model and sends each file once without persisting the co
   chat.close();
 });
 
+it('says which files it did not take while it reads others', async () => {
+  vi.stubGlobal('Worker', class { postMessage(): void { /* It never answers. */ } terminate(): void { /* Nothing runs. */ } });
+  try {
+    const files = new Attachments();
+    const reading = files.attach([new File(['a'], 'large.pdf')]);
+    await files.attach([new File(['b'], 'photo.png')]);
+    expect(files.problem).toContain('Not attached: photo.png');
+    files.clear();
+    await reading;
+    expect(files.problem).toBe('');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it('rejects large batches before starting any reader', async () => {
   const files = new Attachments();
   await files.attach(Array<File>(21).fill(new File(['abc'], 'x.txt')));

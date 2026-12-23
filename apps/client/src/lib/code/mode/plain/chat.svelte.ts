@@ -1,27 +1,22 @@
 import { ReplyClock, type ReplyStats } from '../hardware/stats';
-import { STEPS, REFUSALS } from './progress';
+import { messageAfterFailure, REFUSALS, STEPS } from './progress';
 import { budget, historyCosts } from './context/budget';
 import { SummaryReview } from './context/summary.svelte';
-import { localRows } from '../local.svelte';
+import { chatCatalogue } from '../local.svelte';
 import type { Catalogue } from '../../composer/picker/catalogue';
-import { CAN } from '../../composer/draft';
 import { SvelteMap } from 'svelte/reactivity';
 import { Attachments } from './files/attachments.svelte';
 import type { ModelFacts } from '../facts';
 import { LIMITS } from '../../composer/attachments/attach';
-import { cancel, models, send, type Discover } from './native';
+import { cloudModel } from './cloud';
+import { cancel, lists, send, type Discover, type LocalList, type SignIns } from './native';
 
 import { fitsHistory, MAX_ANSWER, MAX_TURNS, readChat, writeChat, type StorageIssue, type Turn } from './record';
 
 const NO_REPLY = 'The model returned no reply. Your message is still in the draft.';
-const SEND_FAILED = 'The model could not finish the reply. Your message is still in the draft.';
 const CANCEL_FAILED = 'Chat discarded the reply, but the model did not confirm that it stopped.';
 export const HISTORY_FULL = 'This chat has reached its local history limit. Clear it to start another conversation.';
 const PAINT_DELAY = 32;
-
-function messageAfterFailure(refusal: string | undefined): string {
-  return refusal === undefined ? SEND_FAILED : `${refusal} Your message is still in the draft.`;
-}
 
 export class PlainConversation {
   readonly stats = new SvelteMap<string, ReplyStats>();
@@ -41,7 +36,7 @@ export class PlainConversation {
   get customized(): boolean {
     return this.system !== '' || this.temperature !== null;
   }
-  catalogue = $state.raw<Catalogue>({ providers: [{ id: 'local', name: 'Local', icon: 'laptop', can: CAN }], modes: [], models: [] });
+  catalogue = $state.raw<Catalogue>(chatCatalogue());
   models = $state.raw<readonly string[]>([]);
   facts = $state.raw<ReadonlyMap<string, ModelFacts>>(new SvelteMap<string, ModelFacts>());
   model = $state('');
@@ -49,7 +44,12 @@ export class PlainConversation {
   #catalogProblem = $state('');
   #missing = $state<string>();
 
+  /** The chosen model when it answers outside the machines of the person. */
+  cloud = $derived(cloudModel(this.model));
+
   get listProblem(): string {
+    if (this.cloud) return '';
+    if (this.#missing && cloudModel(this.#missing)) return 'Claude is not available. Check that Claude Code is signed in on this computer, then refresh models.';
     if (this.#catalogProblem) return this.#catalogProblem;
     return this.#missing && !this.model ? 'The selected local model is no longer available.' : '';
   }
@@ -159,21 +159,35 @@ export class PlainConversation {
     this.listing = true;
     this.#catalogProblem = '';
 
-    const result = await models(this.origin, this.discover);
-    const { ids, problem, facts } = result;
+    const { local, signIns } = await lists(this.origin, this.discover, () => this.#requested ?? selected, (late) => { this.#late(local, late); });
     if (this.#closed) return;
-    this.models = ids;
-    this.catalogue = { ...this.catalogue, models: localRows(result, (id) => { this.selectModel(id); }) };
-    this.facts = facts ?? new SvelteMap<string, ModelFacts>();
-    this.#catalogProblem = problem;
+    this.#offer(local, signIns);
+    this.#catalogProblem = local.problem;
     this.#reconcile(this.#requested ?? selected);
     this.#requested = undefined;
     this.listing = false;
   }
 
+  #offered: { local: LocalList; signIns: SignIns | undefined } | undefined;
+
+  /** Without an answer on the sign-ins, the cloud models of the last one stay. */
+  #offer(local: LocalList, signIns = this.#offered?.signIns): void {
+    this.#offered = { local, signIns };
+    this.models = [...local.ids, ...signIns?.ids ?? []];
+    this.catalogue = chatCatalogue(local, signIns, (id) => { this.selectModel(id); });
+    this.facts = new SvelteMap<string, ModelFacts>([...local.facts ?? [], ...signIns?.facts ?? []]);
+  }
+
+  #late(local: LocalList, signIns: SignIns): void {
+    // A newer list has its own check.
+    if (this.#closed || this.#offered?.local !== local) return;
+    this.#offer(local, signIns);
+    if (this.cloud && !this.pending) this.#reconcile(this.model);
+  }
+
   #reconcile(wanted: string | undefined): void {
     if (wanted === undefined) {
-      if (!this.models.includes(this.model)) this.model = this.models[0] ?? '';
+      if (!this.models.includes(this.model)) this.model = this.models.find((id) => !cloudModel(id)) ?? '';
       return;
     }
     this.model = this.models.includes(wanted) ? wanted : '';
@@ -189,7 +203,7 @@ export class PlainConversation {
       requestId: turn.id,
       model: turn.model,
       messages,
-      ...(this.temperature === null ? {} : { temperature: this.temperature }),
+      ...(this.temperature === null || this.cloud ? {} : { temperature: this.temperature }),
       ...this.files.imageInput,
     };
   }
@@ -197,7 +211,9 @@ export class PlainConversation {
   async ask(): Promise<void> {
     if (!this.canSend || this.#closed) return;
     const previous = this.turns.at(-1)?.model;
-    if ((previous !== undefined && previous !== this.model)
+    const provider = this.cloud?.provider;
+    if ((provider !== undefined && !this.turns.some(({ model }) => cloudModel(model)?.provider === provider))
+      || (previous !== undefined && previous !== this.model)
       || (this.system.trim() && this.#systemModel !== this.model)) {
       this.sharing = this.model;
       return;
@@ -221,14 +237,15 @@ export class PlainConversation {
     }
     const plan = this.plan;
     this.pending = turn;
-    this.progress = 'Requesting a local model…';
+    const asking = this.cloud ? `Asking ${this.cloud.name}…` : 'Requesting a local model…';
+    this.progress = asking;
     let refusal: string | undefined;
     this.draft = '';
     this.messageProblem = '';
     try {
       if (!plan.count) this.summary.reset();
       else if (!await this.summary.prepare(this, plan, this.origin) || this.pending?.id !== turn.id) return;
-      this.progress = 'Requesting a local model…';
+      this.progress = asking;
 
       const clock = new ReplyClock();
       await send(this.#request(turn), (text) => {

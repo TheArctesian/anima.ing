@@ -17,6 +17,7 @@ const ROWS: readonly ExtensionRow[] = [
   { key: 'people', name: 'People', built: false, fixed: false },
   { key: 'money', name: 'Money', built: false, fixed: false },
   { key: 'history', name: 'History', built: false, fixed: false },
+  { key: 'library', name: 'Library', built: true, fixed: false },
 ];
 
 export function extensionRows(on: readonly string[] = []): readonly Record<string, unknown>[] {

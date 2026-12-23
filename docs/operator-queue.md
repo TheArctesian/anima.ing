@@ -311,7 +311,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (487)
+## 4. Checks that only the operator can do (488)
 
 | Check | What |
 | --- | --- |
@@ -766,6 +766,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-514 | Automatic hosted hub releases (U15-nightly) |
 | HT-517 | A server in your own cloud accounts (CVM-T1) |
 | HT-516 | A Mac on the native screen of the iPhone app (M4-6) |
+| HT-NEW-chatsignin | Claude in Chat through the person's own sign-in (CH25) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

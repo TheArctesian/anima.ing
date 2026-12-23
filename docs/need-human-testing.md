@@ -392,6 +392,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-436Launch | Launch time of the real desktop window (bench S1) | A Linux computer with the release desktop app, Xvfb and ffmpeg | Open |
 | HT-430 | Automatic offload and the local Magnitude worker (C3-MAG) | Linux x64, one CUDA GPU, one supported GGUF model and the pinned worker archive | Open |
 | HT-370 | The model address on one computer: the list, a streamed answer, the refusals and the record of use (L1-11) | A Mac or a Linux computer with the daemon and `anima` of `dev` at or after `74f26eb70`, a test hub of the same build, a validated copy of a small model, a second user account, `psql` on the database of the hub | Open |
+| HT-NEW-chatsignin | Claude in Chat through the person's own sign-in (CH25) | macOS or Linux desktop application of this work, Claude Code signed in to a Claude plan | Open |
 
 ### HT-231: Linux MCP startup and connection health
 
@@ -14736,3 +14737,21 @@ Screen Sharing on, a stored VNC account and copying on.
 8. Connect to a Linux VNC server. Expect a session that works, with the picture of before.
 9. Log in as a different person at the Mac's own screen, then connect. Expect a session or a clear message, not a
    black pane.
+
+## HT-NEW-chatsignin — Claude in Chat through the person's own sign-in (CH25)
+
+Status: Open. Task CH25 of [compute-plan.md](plans/compute-plan.md), CHAT-039.
+
+The browser tests use a stand-in for the desktop. Use the packaged application opened from the Finder or the desktop
+menu, not from a terminal, so that it must find Claude Code by itself. The steps use a little of your Claude plan.
+
+1. Open Code, then Chat, then the model menu. Expected: a "Local" group and a "Cloud" group with the Claude models. A
+   local model stays chosen when there is one.
+2. Choose Claude Sonnet and send a message. Expected: a notice that names Anthropic. Select Cancel. Expected: no reply,
+   and the draft stays.
+3. Send again and agree. Expected: the reply comes in pieces, and "Cloud · Anthropic" stands at the title and at the reply.
+4. Ask about your first message. Expected: a right answer, with no second notice.
+5. Attach a picture and ask what it shows. Expected: a right answer.
+6. Ask for a long text and select Stop. Expected: it stops, and no `claude` program of this chat is left running.
+7. Ask it to list the files of your home folder. Expected: it says that it cannot.
+8. Run `claude auth logout`, then Refresh models. Expected: no Claude models in the menu. Sign in again.

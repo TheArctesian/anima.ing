@@ -37,6 +37,7 @@ const APP_COMMANDS: &[&str] = &[
     "agent_runner_watch",
     "agent_thread_notify",
     "model_chat_models",
+    "model_chat_accounts",
     "model_chat_send",
     "model_chat_cancel",
     "model_chat_endpoints",
