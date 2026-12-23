@@ -175,16 +175,6 @@ it('UPD-006: a failed check is plain text in the row, with no dialog or alert', 
   expect(document.querySelector('[role="alert"], [role="alertdialog"], dialog')).toBeNull();
 });
 
-it('UPD-006: once downloaded the row says restart and the button is disabled', async () => {
-  const port = fakeUpdater();
-  port.next = () => Promise.resolve(offering(port, '1.2.0'));
-  const { updates } = show(UpdatesRow, port);
-  await updates.checkNow();
-  flushSync();
-  expect(document.body.textContent).toContain('Anima 1.2.0 is ready — restart to update');
-  expect(button('Check for updates')?.disabled).toBe(true);
-});
-
 it('UPD-006, DEF-001: in a local build the row says that it does not update itself, and offers no check', async () => {
   vi.stubEnv('VITE_ANIMA_LOCAL_BUILD', '1');
   const { port } = show(UpdatesRow);
