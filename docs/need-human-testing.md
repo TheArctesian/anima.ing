@@ -12762,6 +12762,11 @@ This check covers the installed WebView, the enrolled device label and trackpad 
 13. Edit a pin and category on one client, check the other client, then clear both.
     Test worldwide detail through a signed-in browser. Reopen recent streets offline,
     switch the option off and verify the tile cache clears.
+14. Enroll a fresh Anima OS test node with no saved pin. Verify a network estimate
+    appears after the hub grant and a subsequent push. Confirm the daemon still denies
+    public addresses. Disable approximate location and check that the marker disappears
+    and no more helper instances start. Re-enable it and verify recovery. Repeat with
+    an upgraded node that already has a manual pin and check that the pin stays put.
 
 ## HT-442 — The thread rows of the hub follow the runner with no 5 s clock (FAS-008, TH20)
 
