@@ -14,9 +14,9 @@ export interface GatewayProgram {
 
 export const gatewayBinary = (tree: string): string => releaseBinary(tree, "anima-gateway");
 
-export async function startGateway(binary: string): Promise<GatewayProgram> {
+export async function startGateway(binary: string, options: string[] = []): Promise<GatewayProgram> {
   const started = performance.now();
-  const gateway = Bun.spawn([binary, "listen", "127.0.0.1:0"], { stdin: "ignore", stdout: "ignore", stderr: "pipe" });
+  const gateway = Bun.spawn([binary, "listen", "127.0.0.1:0", ...options], { stdin: "ignore", stdout: "ignore", stderr: "pipe" });
   const kill = (): void => gateway.kill("SIGKILL");
   process.on("exit", kill);
   const stop = async (): Promise<void> => {

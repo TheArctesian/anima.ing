@@ -17,6 +17,8 @@ export interface Served {
   answeredAt: number;
   /** The gateway asked for the whole screen, and the update began to leave. */
   askedAt: number;
+  /** Sends bytes to the gateway; `sent` is called when the last one has left the process. */
+  write: (bytes: Buffer, sent?: () => void) => void;
   /** The gateway's answer to Apple's challenge, checked after the clock has stopped. */
   appleAnswer?: Buffer;
 }
@@ -58,6 +60,9 @@ class Pieces {
   }
 }
 
+/** A message of the gateway after the sign-in: its type (RFC 6143 Section 7.5) and the fixed part that follows. */
+export type OnMessage = (type: number, body: Buffer, served: Served) => void;
+
 /** The bytes after the type of each message of the gateway, but for the variable parts. */
 const BODY: Record<number, number> = { 0: 19, 2: 3, 3: 9, 4: 7, 5: 5, 6: 7, 150: 9, 248: 8 };
 
@@ -88,7 +93,7 @@ function accountIn(answer: Buffer, keys: DiffieHellman, keyBytes: number): strin
   return `${text(0)}:${text(64)}`;
 }
 
-export async function startDevice(signIn: SignIn, size: Size, screen: Buffer): Promise<Device> {
+export async function startDevice(signIn: SignIn, size: Size, screen: Buffer, onMessage?: OnMessage): Promise<Device> {
   const sessions: Served[] = [];
   const apple = signIn.method === "apple" ? { ...exchangeOf(signIn.keyBytes), keyBytes: signIn.keyBytes } : null;
   const sockets = new Set<Socket>();
@@ -111,7 +116,7 @@ export async function startDevice(signIn: SignIn, size: Size, screen: Buffer): P
   };
 
   const serve = async (socket: Socket): Promise<void> => {
-    const served: Served = { connectedAt: performance.now(), answeredAt: 0, askedAt: 0 };
+    const served: Served = { connectedAt: performance.now(), answeredAt: 0, askedAt: 0, write: (bytes, sent) => socket.write(bytes, sent) };
     sessions.push(served);
     const pieces = new Pieces(socket);
     await signedIn(socket, pieces, served);
@@ -127,6 +132,7 @@ export async function startDevice(signIn: SignIn, size: Size, screen: Buffer): P
         served.askedAt = performance.now();
         socket.write(screen);
       }
+      onMessage?.(type, body, served);
     }
   };
 

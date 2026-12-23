@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { inflateSync, constants } from "node:zlib";
-import { wholeScreen } from "../../../src/bench/gateway/desktop.ts";
+import { rectangle, wholeScreen } from "../../../src/bench/gateway/desktop.ts";
 import { encoded, InstructionReader } from "../../../src/bench/gateway/guacamole.ts";
-import { drawn } from "../../../src/bench/gateway/picture.ts";
+import { drawn, drawsAt } from "../../../src/bench/gateway/picture.ts";
 
 describe("Guacamole instructions", () => {
   test("a stream cut at any byte gives the same instructions, and a separator inside a value is part of it", () => {
@@ -25,6 +25,10 @@ describe("the part of the screen that frames draw", () => {
     expect(drawn([filled(64, 0)], size).covered).toBe(0);
     expect(drawn([filled(64, 0), filled(32, 9)], size).covered).toBe(0.5);
   });
+
+  test("a place on the right edge of a rectangle is outside it", () => {
+    expect([31, 32].map((x) => drawsAt(filled(32, 9), { x, y: 0 }))).toEqual([true, false]);
+  });
 });
 
 test("a whole screen is one ZRLE rectangle of the size asked for, and its zlib data inflates", () => {
@@ -33,4 +37,13 @@ test("a whole screen is one ZRLE rectangle of the size asked for, and its zlib d
   const packed = update.subarray(20);
   expect(packed.length).toBe(update.readUInt32BE(16));
   expect(inflateSync(packed, { finishFlush: constants.Z_SYNC_FLUSH }).length).toBeGreaterThan(0);
+});
+
+test("a rectangle made on its own continues the zlib stream, and five to sixteen colours are packed in four bits", () => {
+  const area = { x: 8, y: 0, width: 5, height: 1 };
+  const first = rectangle(() => 0x010203, area, true).subarray(16);
+  const later = rectangle((x) => x, area).subarray(16);
+  const tiles = inflateSync(Buffer.concat([first, later]), { finishFlush: constants.Z_SYNC_FLUSH });
+  const palette = [8, 9, 10, 11, 12].flatMap((blue) => [blue, 0, 0]);
+  expect([...tiles]).toEqual([1, 3, 2, 1, 5, ...palette, 0x01, 0x23, 0x40]);
 });

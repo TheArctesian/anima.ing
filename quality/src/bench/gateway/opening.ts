@@ -28,7 +28,7 @@ function pictureSize(frames: string[][][]): Size {
 
 /** Opens a desktop of `device`, its port and the account on it; fails unless the frames draw the whole screen. */
 export async function openDesktop(gatewayPort: number, protocol: string, device: { port: number } & Record<string, string | number>, view: Size): Promise<Opening> {
-  const opened = await openSession(gatewayPort, protocol, { hostname: "127.0.0.1", ...device }, view);
+  const opened = await openSession({ port: gatewayPort, protocol, values: { hostname: "127.0.0.1", ...device }, view });
   const last = opened.frames.findLast(({ instructions }) => instructions.some(([opcode]) => opcode === "img" || opcode === "rect"));
   if (last === undefined) throw new BenchError("the session drew nothing");
   const frames = opened.frames.map(({ instructions }) => instructions);
