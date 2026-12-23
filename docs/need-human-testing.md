@@ -10307,7 +10307,7 @@ its list and a project for `F`, and `shareTranscripts` on:
 
 ## HT-328 — Install Anima OS onto a disk with old LVM, RAID and partitions
 
-Status: Open. Plan: OS3-R17 of [spare-computer-os.md](proposals/spare-computer-os.md).
+Status: Open. Plan: OS3-R17 and OS3-R27 of [spare-computer-os.md](proposals/spare-computer-os.md).
 
 The installer can release an old LVM group or an assembled Linux RAID array when the operator
 selects every member. Tests in a disposable Linux VM covered three virtual disks with LVM and
@@ -10318,8 +10318,8 @@ Steps, on a real computer that you can erase:
 1. Prepare one internal SATA or NVMe disk of 32 GiB or more. Install any Linux on it with LVM (a group with two
    volumes). On a second computer or a second disk, make an md RAID 1 array on two partitions of one disk only, if you
    can. Boot the computer from the Anima OS ISO.
-2. Open the Storage step. Expected: the disk with LVM appears in "Install Anima OS on" with the words "Old volumes".
-   A USB disk, the ISO medium and a disk with a mounted volume show "Excluded" with the reason. No disk shows
+2. Open the Storage step. Expected: the disk with LVM appears in "Install Anima OS on" with the words "Reset required".
+   A USB disk and a drive with a system mount show "Excluded" with the reason. The ISO shows "Installer media". No disk shows
    "Excluded" with no reason.
 3. Choose the LVM disk. Expected: a window asks "Erase old volumes?" and names the disk. Choose Cancel. Expected: the
    disk is not selected. Choose it again and confirm.
@@ -10327,7 +10327,7 @@ Steps, on a real computer that you can erase:
    all three drives. Cancel and check that the selection did not change. Accept and check that the two
    other drives are required data drives. Switch to an unrelated disk and check that the linked drives
    are no longer selected. Select the SSD again and verify each erase action on Review. Repeat with
-   an assembled RAID 1 array. If any member is mounted, the installer must exclude the entire set.
+   an assembled RAID 1 array. If any member has a protected mount, the installer must exclude the entire set.
 5. Finish the installation. Expected: it does not stop with "Device or resource busy", and the installed system
    starts. After the restart, `lsblk` shows only the Anima partitions on the disk, and `pvs` shows no old group.
 6. Run `journalctl -t anima-install` in the live system before you restart, if an installation fails.
@@ -10336,6 +10336,14 @@ Steps, on a real computer that you can erase:
    request does not finish in 10 seconds, the buttons turn on again.
 8. Open Settings and apply a display orientation. Expected: the window keeps responding; the countdown starts at 15
    and the previous orientation returns when it ends.
+9. On the rebuilt ISO, use **Rescan drives** after returning from Review. Check that the old choice
+   and authorization are gone. In **Reset storage**, verify the model and serial of every drive, cancel
+   once, then accept a selection. Confirm that the installer USB is untouched and additional drives are
+   opt-in. Confirm that a previous Anima boot label on a spare disk blocks Next until resolved.
+10. Repeat with disposable disks containing an orphan LVM signature, a degraded native RAID array,
+    a locked encrypted volume and a local media mount. Confirm that the erase warning precedes
+    installation and that the new installation boots. Never use a production pool for this test.
+
 ## HT-337 — Anima OS updates keep their free space and roll back with work running
 
 Status: Open. Plan: OS3-R15 of spare-computer-os.md.

@@ -1,5 +1,6 @@
 #include "Setup.h"
 #include "Review.h"
+#include "Storage.h"
 #include "GlobalStorage.h"
 #include "JobQueue.h"
 #include <QFile>
@@ -15,14 +16,15 @@
 #include <QTimer>
 #include <algorithm>
 
-static QString diskText(const QJsonObject& disk) {
+QString diskText(const QJsonObject& disk) {
     const auto model = disk["model"].toString().trimmed();
     const auto serial = disk["serial"].toString().trimmed();
+    const auto hints = storageHints(disk);
     return QString("%1 · %2 GiB%3%4")
         .arg(model.isEmpty() ? disk["path"].toString() : model)
         .arg(disk["size"].toVariant().toLongLong() / (1024*1024*1024))
         .arg(serial.isEmpty() ? QString{} : " · Serial: " + serial)
-        .arg(model.isEmpty() ? QString{} : " · " + disk["path"].toString());
+        .arg(model.isEmpty() ? QString{} : " · " + disk["path"].toString()) + (hints.isEmpty() ? QString{} : " · " + hints);
 }
 static bool needsRelease(const QJsonObject& disk) { return disk["release"].toBool(); }
 static QJsonArray linked(const QJsonObject& disk) { return disk["linked"].toArray(); }
@@ -42,7 +44,7 @@ static bool confirmRelease(QWidget* parent, const QJsonObject& disk, const QJson
             if (group.contains(member["path"])) names << diskText(member);
         }
         dialog.setWindowTitle("Linked drives detected");
-        dialog.setText(QString("These %1 drives share LVM or RAID storage. Installation will erase all data on all %1 drives.").arg(names.size()));
+        dialog.setText(QString("These %1 drives share storage. Installation will erase all data on all %1 drives.").arg(names.size()));
         dialog.setInformativeText(names.join("\n") + "\n\nEach additional drive will become a separate data volume.");
     }
     auto* select = dialog.addButton(group.isEmpty() ? "Select drive" : "Select all linked drives", QMessageBox::AcceptRole);
@@ -90,7 +92,12 @@ void Setup::storage() {
     rescan = new QPushButton("Rescan drives", page);
     rescan->setObjectName("animaRescan");
     header->addWidget(scanStatus, 1);
+    reset = new QPushButton("Reset storage…", page);
+    reset->setObjectName("animaResetStorage");
+    reset->setEnabled(false);
+    header->addWidget(reset);
     header->addWidget(rescan);
+    connect(reset, &QPushButton::clicked, this, &Setup::resetStorage);
     layout->addLayout(header);
     selectionWarning = description({}, page);
     selectionWarning->hide();
@@ -113,6 +120,7 @@ void Setup::storage() {
 
 void Setup::refreshDrives() {
     rescan->setEnabled(false);
+    reset->setEnabled(false);
     selectionWarning->clear();
     selectionWarning->hide();
     scanStatus->setText("Scanning drives…");
@@ -152,6 +160,8 @@ void Setup::refreshDrives() {
 
 void Setup::populateDrives(bool initial) {
     const auto eligible = std::count_if(disks.begin(), disks.end(), [](const auto& value) { return value.toObject()["eligible"].toBool(); });
+    previousSystem = 0;
+    reset->setEnabled(eligible > 0);
     if (!eligible) scanStatus->setText("No installation disk is available. Check the excluded drives or rescan.");
     else scanStatus->setText(eligible == 1 ? "Choose the disk to install Anima OS on." : "Choose an installation disk and any additional data drives.");
     driveLayout->addSpacing(12);
@@ -160,7 +170,7 @@ void Setup::populateDrives(bool initial) {
     systemDisk->addItem("Choose an installation disk…", "");
     for (const auto& value : disks) {
         auto disk = value.toObject();
-        if (disk["eligible"].toBool()) systemDisk->addItem(diskText(disk) + (!linked(disk).isEmpty() ? " · Linked drives" : needsRelease(disk) ? " · Old volumes" : ""), disk["path"].toString());
+        if (disk["eligible"].toBool()) systemDisk->addItem(diskText(disk) + (!linked(disk).isEmpty() ? " · Linked drives" : needsRelease(disk) ? " · Reset required" : ""), disk["path"].toString());
     }
     systemDisk->setMaximumWidth(720); driveLayout->addWidget(systemDisk);
     driveLayout->addWidget(description("This disk will be erased. Its remaining space is available for workloads.",page));
@@ -169,22 +179,22 @@ void Setup::populateDrives(bool initial) {
     if (systemDisk->count() > 2) dataDrives();
     driveLayout->addWidget(excludedDrives(disks, page));
     if (systemDisk->count() <= 2) driveLayout->addStretch();
-    connect(systemDisk, qOverload<int>(&QComboBox::currentIndexChanged), this, [this, previous = 0](int index) mutable {
+    connect(systemDisk, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int index) {
         QJsonArray oldGroup, newGroup;
         for (const auto& value : disks) {
             const auto disk = value.toObject();
-            if (disk["path"].toString() == systemDisk->itemData(previous).toString()) oldGroup = linked(disk);
+            if (disk["path"].toString() == systemDisk->itemData(previousSystem).toString()) oldGroup = linked(disk);
             if (disk["path"].toString() != systemDisk->currentData().toString()) continue;
             if (!confirmRelease(page, disk, disks)) {
                 QSignalBlocker blocker(systemDisk);
-                systemDisk->setCurrentIndex(previous);
+                systemDisk->setCurrentIndex(previousSystem);
                 return;
             }
             newGroup = linked(disk);
         }
         checkGroup(dataDisks, oldGroup, false);
         checkGroup(dataDisks, newGroup, true);
-        previous = index;
+        previousSystem = index;
         selectionChanged();
     });
     if (initial && systemDisk->count() == 2) {
@@ -226,7 +236,7 @@ void Setup::dataDrives() {
 }
 // Check the final selection so a linked group and a change of system disk
 // count exactly the data volumes that the installer will create.
-static QString selectionProblem(const QJsonArray& disks, const QVariantList& selected, const QString& system) {
+QString selectionProblem(const QJsonArray& disks, const QVariantList& selected, const QString& system) {
     if (disks.isEmpty()) return {};
     const auto dataCount = selected.size() - (system.isEmpty() ? 0 : 1);
     const int limit = disks.at(0).toObject()["max_data_drives"].toInt(-1);

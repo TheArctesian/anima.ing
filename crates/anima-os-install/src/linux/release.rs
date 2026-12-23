@@ -5,12 +5,14 @@ mod crypto;
 mod layout;
 mod lvm;
 mod mounts;
+mod pools;
 mod raid;
 use super::{Error, Result, command, disks::Disk};
 use std::collections::HashSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Reset {
+    Zfs,
     Orphan,
     Raid,
     Encrypted,
@@ -97,6 +99,10 @@ pub fn verdict(disk: &Disk) -> Verdict {
         "The LVM volumes on this disk cannot be read, so they cannot be stopped safely."
     } else if !disk.linked.is_empty() {
         return Verdict::NeedsRelease("All linked drives must be erased together.");
+    } else if disk.stacks.reset.contains(&Reset::Zfs) {
+        return Verdict::NeedsRelease(
+            "Installation will erase this ZFS member. Other members of its pool may lose data.",
+        );
     } else if disk.stacks.unmount {
         return Verdict::NeedsRelease(
             "Installation will unmount the selected volumes and erase all data.",
@@ -133,6 +139,7 @@ fn inspect(disk: &Disk, groups: &lvm::Inventory, known: &HashSet<&str>) -> Stack
         ..Stacks::default()
     };
     groups.inspect(disk, known, &mut found);
+    pools::inspect(disk, &mut found);
     raid::inspect(disk, &mut found);
     crypto::inspect(disk, &mut found);
     mounts::inspect(disk, &mut found);

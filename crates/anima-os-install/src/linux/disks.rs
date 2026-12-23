@@ -33,6 +33,8 @@ pub struct Disk {
     pub anima_labels: Option<bool>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub linked: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub detected: Vec<String>,
     pub label: Option<String>,
     pub partn: Option<u32>,
     #[serde(default)]

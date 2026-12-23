@@ -4,6 +4,7 @@ mod hold;
 mod install;
 mod persist;
 mod release;
+mod signatures;
 mod systems;
 mod volumes;
 mod wipe;
@@ -135,6 +136,7 @@ pub fn main() -> ExitCode {
                         release::Verdict::NeedsRelease(why) => (true, true, Some(why)),
                         release::Verdict::Excluded(why) => (false, false, Some(why)),
                     };
+                    disk.detected = signatures::describe(&disk);
                     disk.eligible = Some(eligible);
                     disk.release = Some(release);
                     disk.reason = reason.map(str::to_owned);

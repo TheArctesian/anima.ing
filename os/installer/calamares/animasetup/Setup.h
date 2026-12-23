@@ -32,6 +32,8 @@ private:
     QVBoxLayout* driveLayout = nullptr;
     QLabel* scanStatus = nullptr;
     QLabel* selectionWarning = nullptr;
+    int previousSystem = 0;
+    QPushButton* reset = nullptr;
     QPushButton* rescan = nullptr;
     QComboBox* systemDisk = nullptr;
     QList<QCheckBox*> dataDisks;
@@ -41,6 +43,7 @@ private:
     bool failed = false;
     void storage();
     void refreshDrives();
+    void resetStorage();
     void populateDrives(bool initial);
     void dataDrives();
     void selectionChanged();
