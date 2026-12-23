@@ -1,16 +1,13 @@
 // G12: the check scheduler, which looks for due checks each second: what a minute of it costs the hub and the database with 10,000 checks.
 // Every probe is refused before it connects, so the cost is that of the rounds and their beats. With `--address A`, an address of this
 // machine, the HTTP checks go to a listener there, and to no other address.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Command } from "../../command.ts";
 import { numberOf, valueOf } from "../../arguments.ts";
-import { psql, type Server } from "../../postgres.ts";
-import { processorMs } from "../../processes.ts";
+import { psql } from "../../postgres.ts";
 import { record } from "../../run-record.ts";
 import { BenchError, benchContext, eachRun, settle, waitForHealth } from "../runs.ts";
 import type { HubSession } from "../session.ts";
-import { readStatements, resetStatements } from "../statements.ts";
+import { atRest, slowest } from "../upkeep/at-rest.ts";
 import { allBut } from "./one-address.ts";
 import { upkeepDone } from "./upkeep.ts";
 
@@ -25,31 +22,16 @@ interface Minute {
   statementMs: number;
   slowest: string;
 }
-/** The server and its processes that live now; one that ended takes its time with it. */
-function databaseProcesses(server: Server): number[] {
-  const main = Number(readFileSync(join(server.dir, "data", "postmaster.pid"), "utf8").split("\n")[0]);
-  const children = Bun.spawnSync(["pgrep", "-P", String(main)]).stdout.toString().trim().split("\n");
-  return [main, ...children.filter((line) => line !== "").map(Number)];
-}
 const countOf = (hub: HubSession, sql: string): number => Number(psql(hub.server, hub.database, sql).trim());
 
 async function watch(hub: HubSession, seconds: number): Promise<Minute> {
-  resetStatements(hub.server, hub.database);
   const from = new Date().toISOString();
-  const started = performance.now();
-  const before = { hub: processorMs([hub.process.pid]), database: processorMs(databaseProcesses(hub.server)) };
-  await Bun.sleep(seconds * 1000);
-  const hubMs = processorMs([hub.process.pid]) - before.hub;
-  const databaseMs = processorMs(databaseProcesses(hub.server)) - before.database;
-  const measured = (performance.now() - started) / 1000;
-  const rows = readStatements(hub.server, hub.database).sort((a, b) => b.ms - a.ms);
+  const { rows, ...used } = await atRest(hub, seconds);
   return {
-    hubMs, databaseMs, seconds: measured,
+    ...used,
     beats: countOf(hub, `SELECT count(*) FROM checks.heartbeats WHERE at >= '${from}';`),
     late: countOf(hub, "SELECT count(*) FROM checks.checks WHERE NOT paused AND type NOT IN ('push', 'group') AND next_due_at < now() - interval '5 seconds';"),
-    statements: rows.reduce((total, row) => total + row.calls, 0),
-    statementMs: rows.reduce((total, row) => total + row.ms, 0),
-    slowest: rows.slice(0, 10).map((row) => `${row.ms.toFixed(0)} ms in ${row.calls}x ${row.query}`).join(" || "),
+    slowest: slowest(rows, 10),
   };
 }
 function print(name: string, minute: Minute): void {

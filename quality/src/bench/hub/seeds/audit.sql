@@ -1,9 +1,10 @@
--- The audit log of a heavy user: 200,000 entries over the last 360 days (the hub keeps a year) in the day partitions that the hub
+-- The audit log of a heavy user: 200,000 entries, or `rows`, over the last 360 days (the hub keeps a year) in the day partitions that the hub
 -- makes, and their whole hash chain. Four of ten entries belong to a job, as created, started, a key fetched and ended.
+\if :{?rows} \else \set rows 200000 \endif
 SELECT events.ensure_day_partition('audit_log', day) FROM generate_series(now() - interval '360 days', now(), interval '1 day') day;
 
 CREATE TEMP TABLE planned AS
-SELECT i, md5('bench-audit-' || i)::uuid AS id, now() - (200001 - i) * interval '155.5 seconds' AS at, o.id AS operator_id, o.username AS operator_name,
+SELECT i, md5('bench-audit-' || i)::uuid AS id, now() - (:rows + 1 - i) * (interval '31100000 seconds' / :rows) AS at, o.id AS operator_id, o.username AS operator_name,
        CASE WHEN i % 10 < 4 THEN (ARRAY['create', 'start', 'fetch', 'end'])[1 + i % 10] ELSE 'update' END AS action,
        CASE WHEN i % 10 < 4 THEN 'job' ELSE 'check' END AS target_type,
        md5('bench-target-' || CASE WHEN i % 10 < 4 THEN i / 10 ELSE i % 9000 END)::uuid::text AS target_id,
@@ -13,7 +14,7 @@ SELECT i, md5('bench-audit-' || i)::uuid AS id, now() - (200001 - i) * interval 
                    WHEN 2 THEN '{"attempt":1,"purpose":"clone"}' WHEN 3 THEN '{"attempt":1,"state":"done"}'
                    ELSE format('{"intervalSeconds":%s,"name":"probe-%s"}', 30 + i % 90, i % 9) END AS change,
        CASE WHEN i % 10 IN (1, 2) THEN 'hub' ELSE 'user' END AS actor_kind, CASE WHEN i % 10 IN (1, 2) THEN NULL ELSE 'browser' END AS token_kind
-FROM generate_series(1, 200000) i CROSS JOIN (SELECT id, username FROM access.operators LIMIT 1) o;
+FROM generate_series(1, :rows) i CROSS JOIN (SELECT id, username FROM access.operators LIMIT 1) o;
 
 INSERT INTO events.audit_log (id, at, operator_id, operator_name, action, target_type, target_id, client_addr, change, actor_kind, token_kind)
 SELECT id, at, operator_id, operator_name, action, target_type, target_id, '192.0.2.10', change::jsonb, actor_kind, token_kind FROM planned;

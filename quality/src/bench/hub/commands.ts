@@ -14,6 +14,9 @@ import { migrateCurrent } from "./start/migrate.ts";
 import { hubStart } from "./start/first-read.ts";
 import { sessionContent } from "./threads/session-content.ts";
 import { threadLive } from "./threads/live.ts";
+import { auditWalk } from "./upkeep/audit-walk.ts";
+import { idle } from "./upkeep/idle.ts";
+import { retention } from "./upkeep/retention.ts";
 import { webClient } from "./web-client/load.ts";
 import { attachments } from "./writes/attachment.ts";
 import { write } from "./writes/device-name.ts";
@@ -35,6 +38,9 @@ export const commands: Record<string, Command> = {
   "g10-push-check": pushChecks,
   "g11-metrics-scrape": scrapes,
   "g12-check-scheduler": schedulerRounds,
+  "g13-hub-idle": idle,
+  "g14-retention": retention,
+  "g15-audit-walk": auditWalk,
   "s8-ingest-to-socket": ingestToSocket,
   "s13-thread-live": threadLive,
   "s14-session-content": sessionContent,

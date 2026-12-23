@@ -1,5 +1,6 @@
 //! Dispatcher tests (D-16, NOT-001, NOT-002, NOT-004, CR-14 item 5, LOG-007, P3-003); every key and secret is synthetic.
 
+mod bench;
 mod decisions;
 mod kinds;
 mod leases;

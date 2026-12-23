@@ -17,11 +17,12 @@ export interface FleetShape {
   rawDays: number;
 }
 
-/** The three fleets of the charter and a small one to develop with; `--raw-days` shortens the raw history only. */
+/** The three fleets of the charter, a small one to develop with and an empty one, a new hub with its operator only; `--raw-days` shortens the raw history only. */
 export function fleetShape(kind: string, rawDays: number): FleetShape {
   if (kind === "double") return { name: "fleet_double", devices: 2000, checksPerDevice: 10, skew: 1, rawDays };
   if (kind === "small") return { name: "fleet_small", devices: 100, checksPerDevice: 10, skew: 1, rawDays: 1 };
   if (kind === "skew") return { name: "fleet_skew", devices: 1000, checksPerDevice: 10, skew: 100, rawDays };
+  if (kind === "empty") return { name: "fleet_empty", devices: 0, checksPerDevice: 0, skew: 1, rawDays: 0 };
   return { name: "fleet_1000", devices: 1000, checksPerDevice: 10, skew: 1, rawDays };
 }
 
@@ -108,7 +109,7 @@ export function fleet(root: string, args: string[]): number {
     hubCommand({ tree, folder, urlFile: "hub.url" }, ["operator", "set", OPERATOR.username], `${OPERATOR.password}\n`);
     const migratedMs = performance.now() - started;
     rmSync(folder, { recursive: true, force: true });
-    fillWith(server, shape, "fleet.sql", [`devices=${shape.devices}`, `checks_per_device=${shape.checksPerDevice}`,
+    if (shape.devices > 0) fillWith(server, shape, "fleet.sql", [`devices=${shape.devices}`, `checks_per_device=${shape.checksPerDevice}`,
       `skew_device_factor=${shape.skew}`, `raw_days=${shape.rawDays}`, `dense_days=${shape.denseDays}`, `sample_dense_days=${shape.sampleDenseDays}`]);
     const report = {
       fleet: shape, commit: commitOf(tree, "HEAD"), made: new Date().toISOString(),
