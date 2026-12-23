@@ -1,16 +1,19 @@
 // D10: one step of the daily clean-up of the hub, run as the hub runs it but rolled back, on a copy-on-write clone of a fleet. The clone
 // leaves the page cache of the operating system cold, as a day of other work does.
-import { valueOf } from "../arguments.ts";
-import type { Command } from "../command.ts";
-import { benchContext, BenchError } from "../hub/runs.ts";
-import { openFleet } from "../hub/session.ts";
-import { psql, removeClone, type Server } from "../postgres.ts";
-import { record } from "../run-record.ts";
+import { valueOf } from "../../arguments.ts";
+import type { Command } from "../../command.ts";
+import { benchContext, BenchError } from "../../hub/runs.ts";
+import { openFleet } from "../../hub/session.ts";
+import { psql, removeClone, type Server } from "../../postgres.ts";
+import { record } from "../../run-record.ts";
 import { planOf, type Plan } from "./plan.ts";
 
 interface Statement {
   name: string;
+  /** `$1` stands for the bound that the hub gives. */
   sql: string;
+  /** The read that finds the bound; it is not in the time. */
+  bound?: string;
   /** False when a fleet with every parent in place gives it nothing to delete. */
   deletes: boolean;
 }
@@ -20,7 +23,8 @@ function oldestDay(table: string, key: string, parents: string): Statement {
   const name = table.split(".")[1] ?? table;
   return {
     name, deletes: true,
-    sql: `DELETE FROM ${table} WHERE bucket < (SELECT min(bucket) + interval '1 day' FROM ${table} WHERE ${key} = (SELECT id FROM ${parents} ORDER BY id LIMIT 1))`,
+    sql: `DELETE FROM ${table} WHERE bucket < $1`,
+    bound: `SELECT min(bucket) + interval '1 day' FROM ${table} WHERE ${key} = (SELECT id FROM ${parents} ORDER BY id LIMIT 1)`,
   };
 }
 
@@ -34,16 +38,23 @@ const STEPS: Record<string, Statement[]> = {
     name: "samples", deletes: false,
     sql: "DELETE FROM metrics.samples m WHERE NOT EXISTS (SELECT 1 FROM metrics.series s WHERE s.id = m.series_id)",
   }],
+  "idle-series": [{
+    name: "series", deletes: false,
+    sql: `DELETE FROM metrics.series s
+      WHERE NOT EXISTS (SELECT 1 FROM metrics.minute a WHERE a.series_id = s.id)
+        AND NOT EXISTS (SELECT 1 FROM metrics.hour a WHERE a.series_id = s.id)
+        AND NOT EXISTS (SELECT 1 FROM metrics.day a WHERE a.series_id = s.id)
+        AND NOT EXISTS (SELECT 1 FROM metrics.samples m WHERE m.series_id = s.id AND m.at >= $1)`,
+    bound: "SELECT now() - interval '7 days'",
+  }],
   "trim-metric-aggregates": ["metrics.minute", "metrics.hour", "metrics.day"].map((table) => oldestDay(table, "series_id", "metrics.series")),
   "trim-uptime-aggregates": ["checks.uptime_minute", "checks.uptime_hour", "checks.uptime_day"].map((table) => oldestDay(table, "check_id", "checks.checks")),
 };
 
 /** Runs `statement` as the role of the hub and takes its changes back. The clock of each plan node is off, so only the whole is timed. */
 function explain(server: Server, database: string, statement: Statement): Plan {
-  // The bound goes in as a value, as the hub binds it, so its look-up is not in the time.
-  const bound = /\(SELECT min\(.*\)$/.exec(statement.sql)?.[0];
-  const value = bound === undefined ? "" : psql(server, database, `SELECT ${bound};`).trim();
-  const sql = bound === undefined ? statement.sql : statement.sql.replace(bound, `'${value}'::timestamptz`);
+  const sql = statement.bound === undefined ? statement.sql
+    : statement.sql.replace("$1", `'${psql(server, database, `${statement.bound};`).trim()}'::timestamptz`);
   const plan = planOf(psql({ ...server, user: "anima_hub" }, database, `BEGIN; EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) ${sql}; ROLLBACK;`));
   if (statement.deletes !== plan.deleted > 0) throw new BenchError(`${statement.name}: ${plan.deleted} rows were deleted`);
   if (plan.read === 0) throw new BenchError(`${statement.name}: no row was read`);

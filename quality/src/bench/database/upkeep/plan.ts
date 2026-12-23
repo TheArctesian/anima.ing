@@ -1,4 +1,4 @@
-// What `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` of one DELETE says (pure).
+// What `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` of one statement says (pure).
 
 interface PlanNode {
   "Node Type": string;
@@ -13,6 +13,8 @@ interface PlanNode {
 
 export interface Plan {
   ms: number;
+  /** Rows that the statement gave back. */
+  returned: number;
   /** Rows that the scans gave to the delete. */
   deleted: number;
   /** Rows that all scans looked at, those of the parent table included. */
@@ -42,6 +44,7 @@ export function planOf(text: string): Plan {
   }
   return {
     ms: explained["Execution Time"],
+    returned: (root["Actual Rows"] ?? 0) * loops(root),
     deleted: (root.Plans ?? []).reduce((total, node) => total + (node["Actual Rows"] ?? 0) * loops(node), 0),
     read: scans.reduce((total, node) => total + ((node["Actual Rows"] ?? 0) + (node["Rows Removed by Filter"] ?? 0)) * loops(node), 0),
     pages: (root["Shared Hit Blocks"] ?? 0) + (root["Shared Read Blocks"] ?? 0),

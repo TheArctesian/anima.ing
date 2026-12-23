@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { planOf } from "../../../src/bench/database/plan.ts";
+import { planOf } from "../../../../src/bench/database/upkeep/plan.ts";
 
 describe("planOf", () => {
   const scan = (table: string, rows: number, removed = 0) =>
@@ -9,7 +9,7 @@ describe("planOf", () => {
 
   test("tells the rows that go from the rows that a scan looked at", () => {
     expect(planOf(explained([scan("minute", 20, 80)]))).toEqual({
-      ms: 12.5, deleted: 20, read: 100, pages: 7, pagesFromDisk: 4, scans: { "Seq Scan of minute": 1 },
+      ms: 12.5, returned: 0, deleted: 20, read: 100, pages: 7, pagesFromDisk: 4, scans: { "Seq Scan of minute": 1 },
     });
   });
   test("counts the scans of all day partitions as one kind", () => {
