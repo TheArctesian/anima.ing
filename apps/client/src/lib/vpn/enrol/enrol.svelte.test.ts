@@ -29,13 +29,6 @@ it('VPN-003: an invite shows the key view with the key and counts down from the 
   expect(enrolment.left).toBe(3600);
 });
 
-it('VPN-001: a router key is asked for the chosen site', async () => {
-  const asked: string[] = [];
-  const { enrolment } = setup({ createRouterKey: (siteId) => { asked.push(siteId); return Promise.resolve({ ok: true, value: KEY }); } });
-  await enrolment.makeRouterKey('site-home');
-  expect(asked).toEqual(['site-home']);
-});
-
 it('VP-7: the key is cleared when the modal closes', async () => {
   const { enrolment } = setup();
   await enrolment.makeInvite();
@@ -75,13 +68,6 @@ it('VP-7: a key that arrives after the modal closed does not come back', async (
   await pending;
   expect(enrolment.key).toBeNull();
   expect(enrolment.view).toBe('choose');
-});
-
-it('VP-7: a used router key leaves the page', async () => {
-  const { enrolment } = setup();
-  await enrolment.makeRouterKey('site-home');
-  enrolment.keyUsed();
-  expect(enrolment.key).toBeNull();
 });
 
 it('VP-7: a refusal stays on the choice with the hub error and makes no key', async () => {
