@@ -105,3 +105,38 @@ async fn cvm_033_a_server_in_two_accounts_is_the_same_device(pool: PgPool) {
     let listed = found(&yard, &yard.token, &second).await;
     assert_eq!(listed[0]["device"]["name"], "old-web", "{listed:?}");
 }
+
+/// Another computer joins as `web-1` with the code that "Add device" gives.
+async fn other_joins(yard: &Yard) {
+    let query = "mutation { createComputerInstall(name: \"web-1\") { claim } }";
+    let made = yard.hub.post(Some(&yard.token), query, json!({})).await;
+    yard.joins(&text(&made["data"]["createComputerInstall"]["claim"]))
+        .await;
+    assert_eq!(yard.servers().await[0]["device"], Value::Null);
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn cvm_033_another_computer_does_not_complete_a_waiting_import(pool: PgPool) {
+    let (yard, account) = with_server(&pool).await;
+    import(&yard, &yard.token, &account).await;
+    other_joins(&yard).await;
+    let waits = yard.servers().await[0].clone();
+    assert_eq!(waits["state"], "JOINING", "{waits}");
+    let gone = yard.delete(&yard.token, &text(&waits["id"]), "web-1").await;
+    assert!(gone["errors"].is_null(), "{gone}");
+    assert!(!revoked(&yard));
+    assert_eq!(devices_named(&pool, "web-1").await, 1);
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn cvm_030_another_computer_does_not_complete_an_order(pool: PgPool) {
+    let yard = Yard::new(&pool).await;
+    let id = yard.ordered().await;
+    yard.cloud.runs();
+    yard.round().await;
+    other_joins(&yard).await;
+    let gone = yard.delete(&yard.token, &id, "web-1").await;
+    assert!(gone["errors"].is_null(), "{gone}");
+    assert!(!revoked(&yard));
+    assert_eq!(devices_named(&pool, "web-1").await, 1);
+}

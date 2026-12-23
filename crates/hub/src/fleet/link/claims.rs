@@ -19,6 +19,10 @@ impl ClaimHash {
     pub(crate) fn of(claim: &str) -> Self {
         Self(Sha256::digest(claim.as_bytes()).into())
     }
+
+    pub(crate) const fn bytes(&self) -> &[u8; 32] {
+        &self.0
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

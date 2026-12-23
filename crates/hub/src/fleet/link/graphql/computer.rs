@@ -113,6 +113,7 @@ impl ComputerMutation {
         let computer = LinkComputer {
             address,
             name: &sender.name,
+            claim: hash.bytes(),
             os,
         };
         let enrolment = enrolment_of(ctx, &computer, now).await;

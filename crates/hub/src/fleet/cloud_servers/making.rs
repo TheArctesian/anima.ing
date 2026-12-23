@@ -15,7 +15,7 @@ use super::{
 };
 use crate::fleet::{
     events::{AuditAction, AuditTarget, Severity, Source, TrailEntry},
-    link::graphql::{Desk, Record},
+    link::graphql::{Admission, Desk, Record},
 };
 
 pub(super) const NAME_RULE: &str =
@@ -47,7 +47,7 @@ impl CloudServers {
         let monthly = self.month(account, &order).await?;
         let server = planned(account, &order, (monthly, ending), &by);
         let mut server = self.written_down(account, server, &by).await?;
-        let boot = match self.boot(account, &desk, (&order.name, &programs)).await {
+        let boot = match self.boot(account, &desk, (&server, &programs)).await {
             Ok(user_data) => FirstBoot { user_data },
             Err(error) => return Err(self.not_ordered(&server, error).await),
         };
@@ -99,14 +99,25 @@ impl CloudServers {
         &self,
         account: &Account,
         desk: &Desk,
-        (name, programs): (&str, &releases::Programs),
+        (server, programs): (&CloudServer, &releases::Programs),
     ) -> Result<Zeroizing<String>, Error> {
         // An install that starts later gets its code then (`worker`).
         if account.provider.installs_after_start() {
             return Ok(Zeroizing::default());
         }
-        let admission = desk.admit(name).await.map_err(Error::Link)?;
+        let admission = self.admitted(desk, server).await?;
         Ok(first_boot::user_data(programs, &admission.install_code())?)
+    }
+
+    /// A new install code for the server. The hub knows the server by it when it joins.
+    pub(super) async fn admitted(
+        &self,
+        desk: &Desk,
+        server: &CloudServer,
+    ) -> Result<Admission, Error> {
+        let admission = desk.admit(&server.name).await.map_err(Error::Link)?;
+        store::set_claim(&self.db, server.id, &admission.claim_sha256()).await?;
+        Ok(admission)
     }
 
     async fn written_down(
@@ -176,6 +187,7 @@ fn planned(
         end_fault: None,
         end_tried_at: None,
         imported_as: None,
+        claim_sha256: None,
     }
 }
 

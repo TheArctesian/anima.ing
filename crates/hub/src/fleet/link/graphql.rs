@@ -12,7 +12,7 @@ mod relay;
 use change::Change;
 pub(crate) use change::Record;
 pub use computer::{ComputerInstall, ComputerMutation};
-pub(crate) use desk::Desk;
+pub(crate) use desk::{Admission, Desk};
 pub use hosted::{HostedDeviceInvite, HostedMutation};
 pub use relay::RelayQuery;
 
