@@ -71,7 +71,7 @@ async fn th209_a_session_that_the_list_does_not_hold_is_refused_before_the_progr
     .await;
     no_child(&hub, &folder, "refused").await;
     assert!(!folder.join("args").exists(), "the program started");
-    refusal_line(&home, "hub start refused: session unknown here").await;
+    refusal_line(&home, &["hub start refused: session unknown here"]).await;
     serving.abort();
 }
 
@@ -87,6 +87,6 @@ async fn th209_an_unattended_start_with_takes_work_off_is_refused() {
     no_child(&hub, &folder, "refused").await;
     assert!(hub.0.lock().unwrap().lost_refusal.is_some());
     assert!(!folder.join("args").exists(), "the program started");
-    refusal_line(&home, "hub start refused: this machine takes no work").await;
+    refusal_line(&home, &["hub start refused: this machine takes no work"]).await;
     serving.abort();
 }
