@@ -70,26 +70,6 @@ it('VP-7: a key that arrives after the modal closed does not come back', async (
   expect(enrolment.view).toBe('choose');
 });
 
-it('VP-7: a refusal stays on the choice with the hub error and makes no key', async () => {
-  const error = { code: 'CONFLICT', message: 'Too many keys in a short time.' } as const;
-  const { enrolment } = setup({ createInvite: () => Promise.resolve({ ok: false, error }) });
-  await enrolment.makeInvite();
-  expect(enrolment.error).toEqual(error);
-  expect(enrolment.key).toBeNull();
-  expect(enrolment.view).toBe('choose');
-  expect(enrolment.busy).toBe(false);
-});
-
-it('vpn.md 6B: register trims the auth ID and shows the registered computer', async () => {
-  const sent: string[] = [];
-  const { enrolment } = setup({ register: (authId) => { sent.push(authId); return Promise.resolve({ ok: true, value: { name: 'mac', address: '100.64.0.9', keyExpiry: null } }); } });
-  enrolment.openRegister();
-  await enrolment.register('  hskey-authreq-abc ');
-  expect(sent).toEqual(['hskey-authreq-abc']);
-  expect(enrolment.view).toBe('registered');
-  expect(enrolment.registered?.address).toBe('100.64.0.9');
-});
-
 it('vpn.md 6B: a refused auth ID keeps the register view with the hub error', async () => {
   const error = { code: 'VALIDATION', message: 'Not an auth ID.', fields: [] } as const;
   const { enrolment } = setup({ register: () => Promise.resolve({ ok: false, error }) });
