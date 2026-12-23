@@ -10216,7 +10216,7 @@ there already, and add Anima to the servers that you choose. The operator said: 
   account. The operator can change each one.
 - The K1 members and migration 1202 come in under this ruling (CON-001, CON-004).
 
-## R-NEW-cloudspending — An own cloud account has limits, and the hub can delete its servers by itself
+## R-929 — An own cloud account has limits, and the hub can delete its servers by itself
 
 Operator, 2026-12-23, in chat. The session compared other applications that make servers at more than one cloud and gave a list of what to add
 to CVM-030. The first entry was a spending limit for each account, a most number of servers, and a delete after a time or

@@ -34,7 +34,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
 | HT-NEW-cloudimport | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
-| HT-NEW-cloudspending | The limits of an own cloud account, the automatic delete and the prices of Amazon Web Services (CVM-T2) | An account at Hetzner Cloud and one at Amazon Web Services (some cents each), a hub with this change and a link | Open |
+| HT-518 | The limits of an own cloud account, the automatic delete and the prices of Amazon Web Services (CVM-T2) | An account at Hetzner Cloud and one at Amazon Web Services (some cents each), a hub with this change and a link | Open |
 | HT-517 | A server in your own account at each cloud provider joins and is deleted (CVM-T1) | An account at each provider that you want to check (some cents each), a hub with this change and a link | Open |
 | HT-500 | After a real sleep the device link probes the hub at once and stays connected (LNK-017, TRL-T2) | A laptop with `anima-link device` joined to a test hub, a lid or a sleep command | Open |
 | HT-483 | A remote display session wakes the display and keeps it on until the session ends, on macOS and on Linux (TRL-003) | A Mac with Screen Sharing on, a Linux computer with VNC or RDP and with Hyprland, both on the link of a test hub | Open |
@@ -14711,7 +14711,7 @@ ran it on a real server. Use a new test server, not one that you need.
 7. Select "Delete", type the name and delete it. Expected: the server is gone at the provider and in Devices.
 8. Do steps 1 to 3 again as a user that is not root but has `sudo`. Expected: the same.
 
-## HT-NEW-cloudspending — Limits and automatic delete in your own cloud accounts (CVM-T2)
+## HT-518 — Limits and automatic delete in your own cloud accounts (CVM-T2)
 
 Status: Open. Task CVM-T2 of [cloud-machines.md](proposals/cloud-machines.md), CVM-031 and CVM-032. Do HT-517 first.
 
