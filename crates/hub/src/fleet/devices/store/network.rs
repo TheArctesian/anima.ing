@@ -77,6 +77,24 @@ struct InterfaceRow {
     default_route: bool,
 }
 
+/// The device of each address that exactly one device has, as its host or on an interface.
+pub(in crate::fleet::devices) async fn at_addresses(
+    db: impl PgExecutor<'_>,
+    addresses: &[String],
+) -> Result<HashMap<String, DeviceId>, Error> {
+    let rows: Vec<(String, DeviceId)> = sqlx::query_as(
+        "SELECT a.address, min(d.id::text)::uuid FROM unnest($1::text[]) AS a (address) \
+         JOIN devices.devices d ON d.host = a.address OR EXISTS ( \
+           SELECT 1 FROM devices.network_interfaces n, unnest(n.ipv4) AS one (ip) \
+           WHERE n.device_id = d.id AND host(one.ip) = a.address) \
+         GROUP BY a.address HAVING count(DISTINCT d.id) = 1",
+    )
+    .bind(addresses)
+    .fetch_all(db)
+    .await?;
+    Ok(rows.into_iter().collect())
+}
+
 /// The stored interfaces of each of `ids` that has a report, in the order of the report.
 pub(in crate::fleet::devices) async fn interfaces_of(
     db: impl PgExecutor<'_>,

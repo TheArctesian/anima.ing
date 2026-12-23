@@ -135,7 +135,7 @@ impl CloudAccount {
     }
 }
 
-/// K1 `CloudServer`: a server that Anima made.
+/// K1 `CloudServer`: a server that Anima made or a person imported.
 pub struct CloudServer {
     pub(super) account: model::Account,
     pub(super) server: model::CloudServer,
@@ -151,9 +151,25 @@ impl CloudServer {
         CloudAccount(self.account.clone())
     }
 
-    /// The name at the provider, on the link and of the device.
+    /// The name on the link and of a new device; at the provider too when Anima made it.
     async fn name(&self) -> &str {
         &self.server.name
+    }
+
+    /// The name at the provider.
+    async fn provider_name(&self) -> &str {
+        self.server.name_at_provider()
+    }
+
+    /// The ID at the provider; null while the provider did not answer the order.
+    async fn provider_id(&self) -> Option<&str> {
+        self.server.provider_id.as_deref()
+    }
+
+    /// Whether a person imported it. Only a signed-in person deletes such a server, and it does not
+    /// count against the limits of the account.
+    async fn imported(&self) -> bool {
+        self.server.is_imported()
     }
 
     async fn location(&self) -> &str {

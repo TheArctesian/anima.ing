@@ -1,6 +1,7 @@
 //! The only SQL of the schema `cloud_servers` (K2 1200).
 
 mod ends;
+mod imports;
 mod limits;
 
 use chrono::{DateTime, Utc};
@@ -13,6 +14,7 @@ use super::{
 };
 use crate::ids::{CloudAccountId, CloudServerId, DeviceId, SourceSecretId};
 pub(super) use ends::{set_end, set_end_fault, with_end};
+pub(super) use imports::{servers_in, wait_again};
 pub(super) use limits::{keep_billed, set_currency, set_limits, standing};
 
 #[derive(sqlx::FromRow)]
@@ -164,10 +166,13 @@ pub(super) async fn server(
 }
 
 pub(super) async fn ordered_since(db: &PgPool, since: DateTime<Utc>) -> Result<i64, sqlx::Error> {
-    sqlx::query_scalar("select count(*) from cloud_servers.servers where created_at > $1")
-        .bind(since)
-        .fetch_one(db)
-        .await
+    sqlx::query_scalar(
+        "select count(*) from cloud_servers.servers \
+         where created_at > $1 and imported_as is null",
+    )
+    .bind(since)
+    .fetch_one(db)
+    .await
 }
 
 pub(super) async fn add_server(
@@ -177,8 +182,8 @@ pub(super) async fn add_server(
     sqlx::query(
         "insert into cloud_servers.servers \
          (id, account_id, name, location, server_type, image, state, created_at, monthly, \
-          delete_at, idle_minutes, end_set_at) \
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+          delete_at, idle_minutes, end_set_at, provider_id, device_id, imported_as) \
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)",
     )
     .bind(server.id)
     .bind(server.account_id)
@@ -192,6 +197,9 @@ pub(super) async fn add_server(
     .bind(server.delete_at)
     .bind(server.idle_minutes)
     .bind(server.end_set_at)
+    .bind(&server.provider_id)
+    .bind(server.device_id)
+    .bind(&server.imported_as)
     .execute(conn)
     .await
     .map(drop)

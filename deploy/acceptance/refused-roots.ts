@@ -6,6 +6,7 @@
  */
 export const REFUSED_ROOTS: readonly string[] = [
   "connectCloudAccount", "disconnectCloudAccount", "setCloudAccountLimits", "setCloudServerEnd",
+  "importCloudServer", "forgetCloudServer",
   "libraryLookup", "libraryConnections", "libraryIncoming", "libraryFilms", "libraryRegions", "librarySearch",
   "manageLibraryConnection", "correctLibraryRegion", "saveLibraryFilm", "libraryImportLinks", "libraryBooks", "libraryNotes",
   "saveLibraryBook", "scanLibrary", "addLibraryNote",
@@ -174,12 +175,13 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
   "cloudAccounts",
   "cloudAccountOptions",
   "cloudServers",
+  "cloudFoundServers",
   "createCloudServer",
   "deleteCloudServer",
 ];
 
 export const QUERY_ROOTS: readonly string[] = [
-  "cloudAccounts", "cloudAccountOptions", "cloudServers",
+  "cloudAccounts", "cloudAccountOptions", "cloudServers", "cloudFoundServers",
   "libraryLookup", "libraryConnections", "libraryIncoming", "libraryFilms", "libraryRegions", "librarySearch",
   "libraryImportLinks", "libraryBooks", "libraryNotes",
   "deviceMap",

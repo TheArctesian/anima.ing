@@ -10204,6 +10204,18 @@ hub, match all their providers and agents can create and delete servers".
 - R-115 continues to apply: ServerOS gives ideas and facts, and no code is copied from it (AGPL-3.0).
 - The K1 members, the permission and the K2 range 1200 to 1219 come in under this ruling (CON-001, CON-004).
 
+## R-NEW-cloudimport — A person can import the servers that their cloud account has already
+
+Operator, 2026-12-23, in chat. The list of what to add to CVM-030 had as its second entry: connect an account, see what is
+there already, and add Anima to the servers that you choose. The operator said: "build the import of existing servers next".
+
+- This approves CVM-033 of [cloud-machines.md](proposals/cloud-machines.md) and names task CVM-T3 (PLN-007).
+- It widens R-928: Anima can also hold, and at the request of a person delete, a server that it did not make.
+- The session chose the details: an agent reads the list but does not import, delete or forget an imported server; a
+  person runs the install line on the server; and an imported server does not count against the limits of the
+  account. The operator can change each one.
+- The K1 members and migration 1202 come in under this ruling (CON-001, CON-004).
+
 ## R-NEW-cloudspending — An own cloud account has limits, and the hub can delete its servers by itself
 
 Operator, 2026-12-23, in chat. The session compared other applications that make servers at more than one cloud and gave a list of what to add

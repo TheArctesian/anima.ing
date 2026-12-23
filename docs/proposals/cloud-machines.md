@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 8 (2026-12-23) adds CVM-031 and CVM-032 (R-NEW-cloudspending, task CVM-T2): the limits of an own cloud account, and servers that the hub deletes by itself. Version 7 (2026-12-23) adds CVM-030 (R-928, task CVM-T1): the hub keeps the account of the person, at six providers, and agents make and delete servers. It replaces CVM-025 to CVM-028. Version 6 records OD-CVM3 (R-676, 2026-12-03): CVM-029 is approved for its metered mode, which is built with the one cap of the account; its fixed mode waits until a machine that Anima.ing rents is approved. Version 5 adds CVM-029 (two billing modes for each rented machine, decided by R-676, 2026-12-03, not built) and OD-CVM2 (how a fixed machine acts, decided the same day). Version 4 records R-614 (OD-CVM1, 2026-12-02): CVM-025 to CVM-028 are approved as changed and not built. Version 3 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). CVM-001 to CVM-024 are not approved. 2026-11-18: CVM-008 is marked for re-planning, because R-196 withdrew the overload warning AIS-017. 2026-11-20: the section "Supply" was added; it adds no requirement.
+evidence: Version 9 (2026-12-23) adds CVM-033 (R-NEW-cloudimport, task CVM-T3): a person imports a server that the account has already. Version 8 (2026-12-23) adds CVM-031 and CVM-032 (R-NEW-cloudspending, task CVM-T2): the limits of an own cloud account, and servers that the hub deletes by itself. Version 7 (2026-12-23) adds CVM-030 (R-928, task CVM-T1): the hub keeps the account of the person, at six providers, and agents make and delete servers. It replaces CVM-025 to CVM-028. Version 6 records OD-CVM3 (R-676, 2026-12-03): CVM-029 is approved for its metered mode, which is built with the one cap of the account; its fixed mode waits until a machine that Anima.ing rents is approved. Version 5 adds CVM-029 (two billing modes for each rented machine, decided by R-676, 2026-12-03, not built) and OD-CVM2 (how a fixed machine acts, decided the same day). Version 4 records R-614 (OD-CVM1, 2026-12-02): CVM-025 to CVM-028 are approved as changed and not built. Version 3 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). CVM-001 to CVM-024 are not approved. 2026-11-18: CVM-008 is marked for re-planning, because R-196 withdrew the overload warning AIS-017. 2026-11-20: the section "Supply" was added; it adds no requirement.
 ---
 
 # Proposal: cloud computers and GPU add-ons
@@ -12,7 +12,7 @@ From: the planning session of 2026-11-16. The operator asked to offer cloud VMs 
 a person without several devices can add a computer for a monthly fee, including a machine
 with a good GPU (even an H100), as a wrapper around existing GPU rental, with a one-click
 offer when a job can no longer run where it is.
-Version: 8. Date: 2026-12-23. Version 8 adds CVM-031 and CVM-032 (R-NEW-cloudspending, task CVM-T2). Version 7 adds CVM-030, which replaces CVM-025 to CVM-028 (R-928, task CVM-T1).
+Version: 9. Date: 2026-12-23. Version 9 adds CVM-033 (R-NEW-cloudimport, task CVM-T3). Version 8 adds CVM-031 and CVM-032 (R-NEW-cloudspending, task CVM-T2). Version 7 adds CVM-030, which replaces CVM-025 to CVM-028 (R-928, task CVM-T1).
 Version 6 records OD-CVM3: CVM-029 is approved for its metered mode only. Version 5 adds CVM-029: each machine that Anima.ing rents to the person
 is metered under the one cap of the account, or a fixed add-on outside it (R-676), and
 OD-CVM2. Version 4 records R-614 (OD-CVM1): the route of the
@@ -21,12 +21,12 @@ and `hcloud` on the person's computer only. Version 3 adds the section "The pers
 account" (CVM-025 to CVM-027) and the section "Open decisions" (OD-CVM1), from the agent multiplexer
 sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). Version 2 adds the section
 "Supply (checked 2026-11-20)".
-Status: the header of this document holds the state (PLN-020). History: Draft. CVM-030 is approved (R-928, 2026-12-22) and built (task CVM-T1), with a check that waits (HT-517); CVM-031 and CVM-032 are approved (R-NEW-cloudspending, 2026-12-23) and built (task CVM-T2), with a check that waits (HT-NEW-cloudspending); it replaces CVM-025 to CVM-028 (R-614), which are not in the application; CVM-029 is decided (R-676, 2026-12-03); its metered mode is approved and is built with the one cap of the account, and its fixed mode is not approved (OD-CVM3); CVM-001 to CVM-024 are not approved.
+Status: the header of this document holds the state (PLN-020). History: Draft. CVM-030 is approved (R-928, 2026-12-22) and built (task CVM-T1), with a check that waits (HT-517); CVM-031 and CVM-032 are approved (R-NEW-cloudspending, 2026-12-23) and built (task CVM-T2), with a check that waits (HT-NEW-cloudspending); CVM-033 is approved (R-NEW-cloudimport, 2026-12-23) and built (task CVM-T3), with a check that waits (HT-NEW-cloudimport); CVM-030 replaces CVM-025 to CVM-028 (R-614), which are not in the application; CVM-029 is decided (R-676, 2026-12-03); its metered mode is approved and is built with the one cap of the account, and its fixed mode is not approved (OD-CVM3); CVM-001 to CVM-024 are not approved.
 Map: [work-plan.md](../work-plan.md), category Use, and the rented-resource rules (ETH-006,
 ETH-007). It also serves jobs and the "Needs attention" list. A rented computer can take a
 machine profile ([machine-profiles.md](machine-profiles.md)) and can keep a bot running when
 the operator's own computer is off.
-Identifiers: CVM-001 to CVM-032, OD-CVM1 to OD-CVM3.
+Identifiers: CVM-001 to CVM-033, OD-CVM1 to OD-CVM3.
 
 ## Problem
 
@@ -419,6 +419,23 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
   4. The delete is the one of CVM-030: at the provider, on the link and in Devices. When the provider refuses,
      nothing is removed. The hub shows the reason, writes one event and tries again each 10 minutes.
   5. After the disconnect of an account the hub has no credentials, so no server of it is deleted by itself.
+- **CVM-033.** Approved (R-NEW-cloudimport). A person imports a server that the account has already.
+  1. The hub lists the servers of the account that are not in Anima. An API key with `CLOUD_SERVERS` and the MCP tool
+     can read this list. Only a person imports a server or takes it out of the list again (D-23): an import gives the
+     hub the power to delete a server that Anima did not make, and its install code is a secret (MCP-004).
+  2. When exactly one device has the public address of the server, the server becomes that device and nothing is installed.
+     Otherwise the hub gives one line to run on the server and a one-use install code beside it. The line does not hold
+     the code, and the script asks for it. A person can get a new code while the server did not join.
+     The hub knows the address of a device from its host and from the interfaces that it reports. Amazon Web Services
+     keeps the public address outside the server, and Proxmox VE gives none, so a device there can stay unknown to the import.
+  3. The line works for root and for a user with `sudo`, on x86 Linux with systemd. It checks the script of the newest
+     signed release against the SHA-256 of the hub's own copy, makes the user `anima` and installs for that user. When
+     the release has a different script, the hub gives no line and says why.
+  4. The import changes nothing at the provider. The name there stays; the name in Anima is a host name of its own.
+  5. An imported server does not count against the limits of CVM-031, because Anima did not order it.
+  6. Only a person deletes an imported server or sets its automatic delete. The delete is the one of CVM-030, and the hub
+     compares the name that the server had at the provider at the import. To take it out of the list keeps the server
+     and the device.
 
 ### The build (CVM-T1, 2026-12-23)
 
@@ -432,12 +449,13 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
 - **Amazon Web Services.** The list of types and the image releases are fixed in the code. The prices come
   from the price list of AWS (CVM-T2) and need the permission `pricing:GetProducts`; without it the hub shows no price. The disk of 30 GB is
   not in the price. The account needs a default network with public IPv4 addresses.
-- **Not built.** Resize, power, snapshots, load balancers, setup profiles, and servers that Anima did not make.
+- **Not built.** Resize, power, snapshots, load balancers, setup profiles, and the import of an ARM server.
 
 | Task | What | State |
 | --- | --- | --- |
 | CVM-T1 | Servers in the person's own cloud accounts (CVM-030) | In progress. Built on the branch `cloud/own-hetzner`; the check on real accounts is HT-517 |
 | CVM-T2 | A monthly limit and a most number of servers for each own cloud account, a time or an idle rule that deletes a server, and the prices of Amazon Web Services (operator, 2026-12-23, in chat: "Build them") | In progress. Built on the branch `cloud/own-limits`, on top of CVM-T1; the check on real accounts is HT-NEW-cloudspending |
+| CVM-T3 | The import of servers that an own cloud account has already (CVM-033; operator, 2026-12-23, in chat: "build the import of existing servers next") | In progress. Built on the branch `cloud/own-import`, on top of CVM-T2; the check on a real account is HT-NEW-cloudimport |
 
 Evidence. Omnara lets a person connect the account of a sandbox provider and make a pool of
 machines from it (`docs/machines/pools.mdx@2ef7f95:12-15`). It gives each failure of the check of

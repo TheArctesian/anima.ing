@@ -90,3 +90,31 @@ pub struct CloudAccountLimit;
     variables_derives = "Debug"
 )]
 pub struct CloudServerEnd;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/account/found.graphql",
+    response_derives = "Debug, Serialize, Clone",
+    variables_derives = "Debug"
+)]
+pub struct CloudFoundServers;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/server/forget.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct CloudServerForget;
+
+/// Its answer holds an install code, so it derives no `Debug` (LOG-007).
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/server/import.graphql",
+    response_derives = "Serialize",
+    variables_derives = "Debug"
+)]
+pub struct CloudServerImport;

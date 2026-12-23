@@ -28,7 +28,7 @@ const CONNECT: &str = "mutation($i: ConnectCloudAccountInput!) { \
 const CREATE: &str = "mutation($i: CreateCloudServerInput!) { \
     createCloudServer(input: $i) { id name state } }";
 const DELETE: &str = "mutation($id: ID!, $c: String!) { deleteCloudServer(id: $id, confirm: $c) }";
-const SERVERS: &str = "{ cloudServers { id name state fault type location monthly deleteAt idleMinutes endFault device { id name } account { state fault } } }";
+const SERVERS: &str = "{ cloudServers { id name state fault type location monthly deleteAt idleMinutes endFault imported providerName device { id name } account { state fault } } }";
 
 const CLAIM: &str = "mutation($c: String!) { \
     claimComputerEnrolment(claim: $c, os: LINUX) { code } }";

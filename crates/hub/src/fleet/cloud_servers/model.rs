@@ -1,4 +1,4 @@
-//! A connected account and a server that Anima made in it.
+//! A connected account and a server that Anima made or a person imported in it.
 #![expect(
     clippy::unused_async_trait_impl,
     reason = "the async-graphql Enum derive generates async trait impls"
@@ -72,6 +72,19 @@ pub struct CloudServer {
     /// Why the last try to delete it by itself did not succeed.
     pub end_fault: Option<String>,
     pub end_tried_at: Option<DateTime<Utc>>,
+    /// The name at the provider of a server that a person imported (CVM-033).
+    pub imported_as: Option<String>,
+}
+
+impl CloudServer {
+    /// Whether a person imported it, so that Anima did not make it.
+    pub const fn is_imported(&self) -> bool {
+        self.imported_as.is_some()
+    }
+
+    pub(super) fn name_at_provider(&self) -> &str {
+        self.imported_as.as_deref().unwrap_or(&self.name)
+    }
 }
 
 /// How long after an order with no answer the provider can still list the server for the first

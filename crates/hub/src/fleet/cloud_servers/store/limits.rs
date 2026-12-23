@@ -40,7 +40,7 @@ pub(in crate::fleet::cloud_servers) async fn set_limits(
     .map(drop)
 }
 
-/// What counts against the limits of the account at `now`.
+/// What counts against the limits of the account at `now`: never a server that was imported.
 pub(in crate::fleet::cloud_servers) async fn standing(
     db: impl PgExecutor<'_>,
     id: CloudAccountId,
@@ -50,7 +50,7 @@ pub(in crate::fleet::cloud_servers) async fn standing(
         "select count(*) as servers, count(*) filter (where monthly is null) as unpriced, \
          coalesce(sum(monthly), 0) + (select coalesce(sum(monthly), 0) from cloud_servers.billed \
            where account_id = $1 and until > $2) as monthly \
-         from cloud_servers.servers where account_id = $1",
+         from cloud_servers.servers where account_id = $1 and imported_as is null",
     )
     .bind(id)
     .bind(now)

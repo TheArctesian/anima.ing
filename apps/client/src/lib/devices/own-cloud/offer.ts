@@ -1,4 +1,4 @@
-import type { Account, Options, Server } from './api';
+import type { Account, FoundServer, Options, Server } from './api';
 
 /** A type that one place can make now, with its price there. */
 export interface Size {
@@ -47,9 +47,21 @@ export function nameProblem(name: string): string | null {
 export function stateOf(server: Server): string {
   switch (server.state) {
     case 'CREATING': return 'The provider is making it';
-    case 'JOINING': return 'Installing Anima and joining this hub';
+    case 'JOINING': return server.imported ? 'Waiting for the install command on the server' : 'Installing Anima and joining this hub';
     case 'JOINED': return server.device == null ? 'Its device was removed from Devices' : 'In Devices';
     case 'FAILED': return server.fault ?? 'It did not become a device.';
+  }
+}
+
+/** Whether a person can get a new install command for it. */
+export const needsInstall = (server: Server): boolean => server.imported && server.device == null;
+
+export function powerOf(server: FoundServer): string {
+  switch (server.state) {
+    case 'RUNNING': return 'running';
+    case 'STARTING': return 'starting';
+    case 'OFF': return 'off';
+    case 'OTHER': return 'not running';
   }
 }
 

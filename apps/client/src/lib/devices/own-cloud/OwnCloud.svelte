@@ -4,6 +4,7 @@
   import AccountRow from './AccountRow.svelte';
   import type { Account, CloudApi, Server } from './api';
   import ConnectAccount from './ConnectAccount.svelte';
+  import ImportServer from './import/ImportServer.svelte';
   import { isPending } from './offer';
   import ServerOrder from './ServerOrder.svelte';
   import ServerRow from './ServerRow.svelte';
@@ -19,7 +20,7 @@
   let accounts = $state.raw<readonly Account[] | null>(null);
   let servers = $state.raw<readonly Server[]>([]);
   let problem = $state<HubError | null>(null);
-  let view = $state<'list' | 'connect' | 'order'>('list');
+  let view = $state<'list' | 'connect' | 'order' | 'import'>('list');
   /** The account that gets new credentials; null for a new account. */
   let renewed = $state.raw<Account | null>(null);
   const pending = $derived(servers.some(isPending));
@@ -66,6 +67,8 @@
   <ConnectAccount {api} replaces={renewed} ondone={finished} oncancel={() => { show('list'); }} />
 {:else if view === 'order' && accounts !== null}
   <ServerOrder {api} {accounts} ondone={finished} oncancel={() => { show('list'); }} />
+{:else if view === 'import' && accounts !== null}
+  <ImportServer {api} {accounts} ondone={finished} oncancel={() => { show('list'); }} />
 {:else}
   <div class="cloud">
     {#if problem !== null}
@@ -75,13 +78,13 @@
       <p role="status">Reading your cloud accounts…</p>
     {/if}
     {#if accounts?.length === 0}
-      <p>Connect your own account at Hetzner, DigitalOcean, Vultr, AWS, OVHcloud or Proxmox. Anima then makes servers in it that join this hub. Your provider bills you.</p>
+      <p>Connect your own account at Hetzner, DigitalOcean, Vultr, AWS, OVHcloud or Proxmox. Anima then makes servers in it that join this hub, and can add the servers that it has already. Your provider bills you.</p>
     {/if}
     {#if servers.length > 0}
       <h3>Servers</h3>
       <ul>
         {#each servers as server (server.id)}
-          <ServerRow {server} {api} ondeleted={() => { onchanged(); void load(); }} onended={() => void loadServers()} />
+          <ServerRow {server} {api} ondeleted={() => { onchanged(); void load(); }} onchanged={() => void loadServers()} />
         {/each}
       </ul>
     {/if}
@@ -95,7 +98,8 @@
     {/if}
     {#if accounts !== null}
       <div class="actions">
-        {#if accounts.length > 0}<FormButton tone="primary" onclick={() => { show('order'); }}>New server</FormButton>{/if}
+        {#if accounts.length > 0}<FormButton tone="primary" onclick={() => { show('order'); }}>New server</FormButton>
+          <FormButton onclick={() => { show('import'); }}>Import server</FormButton>{/if}
         <FormButton tone={accounts.length > 0 ? 'secondary' : 'primary'} onclick={() => { show('connect'); }}>Connect account</FormButton>
       </div>
     {/if}

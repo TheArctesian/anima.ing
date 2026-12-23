@@ -3,23 +3,25 @@
   import Field from '$lib/forms/field/Field.svelte';
   import Input from '$lib/forms/input/Input.svelte';
   import type { HubError } from '$lib/hub/hub';
-  import type { CloudApi, Server } from './api';
+  import type { CloudApi, Install, Server } from './api';
   import { endOf, KEEP, type Ending } from './ending';
   import EndingField from './EndingField.svelte';
-  import { stateOf } from './offer';
+  import InstallCommand from './import/InstallCommand.svelte';
+  import { needsInstall, stateOf } from './offer';
 
   interface Props {
     server: Server;
-    api: Pick<CloudApi, 'delete' | 'end'>;
+    api: Pick<CloudApi, 'delete' | 'end' | 'import' | 'forget'>;
     ondeleted: () => void;
-    /** When it goes by itself changed. */
-    onended: () => void;
+    /** The list of servers changed, and Devices did not. */
+    onchanged: () => void;
   }
 
-  const { server, api, ondeleted, onended }: Props = $props();
+  const { server, api, ondeleted, onchanged }: Props = $props();
   let asking = $state<'no' | 'delete' | 'end'>('no');
   let ending = $state.raw<Ending>(KEEP);
   let typed = $state('');
+  let install = $state.raw<Install | null>(null);
   let busy = $state(false);
   let problem = $state<HubError | null>(null);
 
@@ -41,6 +43,26 @@
     else problem = answer.error;
   }
 
+  async function renew(): Promise<void> {
+    if (busy || server.providerId == null) return;
+    busy = true;
+    problem = null;
+    const answer = await api.import({ account: server.account.id, server: server.providerId, name: null });
+    busy = false;
+    if (answer.ok) install = answer.value;
+    else problem = answer.error;
+  }
+
+  async function forget(): Promise<void> {
+    if (busy) return;
+    busy = true;
+    problem = null;
+    const answer = await api.forget(server.id);
+    busy = false;
+    if (answer.ok) onchanged();
+    else problem = answer.error;
+  }
+
   async function end(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (busy) return;
@@ -50,7 +72,7 @@
     busy = false;
     if (answer.ok) {
       cancel();
-      onended();
+      onchanged();
     } else problem = answer.error;
   }
 </script>
@@ -64,14 +86,19 @@
       {#if endOf(server) !== null}<p>{endOf(server)}</p>{/if}
       {#if server.endFault != null}<p class="fault">Anima could not delete it and tries again: {server.endFault}</p>{/if}
     </div>
-    {#if asking === 'no'}
+    {#if asking === 'no' && install === null}
+      {#if problem !== null}<p role="alert" class="fault">{problem.message}</p>{/if}
       <div class="actions">
-        <FormButton size="sm" aria-label="Automatic delete of {server.name}" onclick={() => { ending = KEEP; asking = 'end'; }}>Automatic delete</FormButton>
-        <FormButton size="sm" aria-label="Delete server {server.name}" onclick={() => { asking = 'delete'; }}>Delete</FormButton>
+        {#if needsInstall(server)}<FormButton size="sm" aria-label="Install command for {server.name}" aria-disabled={busy} onclick={renew}>Install command</FormButton>{/if}
+        <FormButton size="sm" aria-label="Automatic delete of {server.name}" onclick={() => { problem = null; ending = KEEP; asking = 'end'; }}>Automatic delete</FormButton>
+        <FormButton size="sm" aria-label="Delete server {server.name}" onclick={() => { problem = null; asking = 'delete'; }}>Delete</FormButton>
+        {#if server.imported}<FormButton size="sm" tone="ghost" aria-label="Remove {server.name} from this list" aria-disabled={busy} onclick={forget}>Remove from list</FormButton>{/if}
       </div>
     {/if}
   </div>
-  {#if asking === 'delete'}
+  {#if install !== null}
+    <InstallCommand {install} server={server.name} ondone={() => { install = null; onchanged(); }} />
+  {:else if asking === 'delete'}
     <form onsubmit={remove} novalidate>
       <p>{server.account.provider.name} deletes the server and its disk. It cannot be undone. Snapshots and backups there stay.</p>
       <Field label="Type {server.name} to delete it" error={problem === null ? undefined : problem.message}>
@@ -104,6 +131,7 @@
 
   .actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
   }
 

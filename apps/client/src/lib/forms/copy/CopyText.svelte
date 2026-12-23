@@ -53,7 +53,7 @@
   }
 
   .text {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-inline-size: 0;
     padding: var(--space-2) var(--space-3);
     border: var(--border-thin) solid var(--border-strong);

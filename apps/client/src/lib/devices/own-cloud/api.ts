@@ -3,11 +3,14 @@ import type {
   CloudAccountLimitsInput,
   CloudAccountOptionsQuery,
   CloudAccountsQuery,
+  CloudFoundServersQuery,
   CloudProvidersQuery,
   CloudServerEndInput,
   CloudServersQuery,
   ConnectCloudAccountInput,
   CreateCloudServerInput,
+  ImportCloudServerInput,
+  ImportCloudServerMutation,
 } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
 
@@ -41,7 +44,26 @@ const CloudAccountOptions = graphql(`
 
 const CloudServers = graphql(`
   query CloudServers {
-    cloudServers { id name location type state fault deleteAt idleMinutes endFault device { id } account { id label provider { name } } }
+    cloudServers { id name providerId imported location type state fault deleteAt idleMinutes endFault device { id } account { id label provider { name } } }
+  }
+`);
+
+const CloudFoundServers = graphql(`
+  query CloudFoundServers($account: ID!) {
+    cloudFoundServers(account: $account) { id name suggestedName location type state device { id name } }
+  }
+`);
+
+/** Its answer holds an install code: never logged (LOG-007). */
+const ImportCloudServer = graphql(`
+  mutation ImportCloudServer($input: ImportCloudServerInput!) {
+    importCloudServer(input: $input) { install { line code expiresAt } }
+  }
+`);
+
+const ForgetCloudServer = graphql(`
+  mutation ForgetCloudServer($id: ID!) {
+    forgetCloudServer(id: $id)
   }
 `);
 
@@ -85,6 +107,8 @@ export type Provider = CloudProvidersQuery['cloudProviders'][number];
 export type Account = CloudAccountsQuery['cloudAccounts'][number];
 export type Options = CloudAccountOptionsQuery['cloudAccountOptions'];
 export type Server = CloudServersQuery['cloudServers'][number];
+export type FoundServer = CloudFoundServersQuery['cloudFoundServers'][number];
+export type Install = NonNullable<ImportCloudServerMutation['importCloudServer']['install']>;
 
 function mapValue<T, U>(result: HubResult<T>, pick: (value: T) => U): HubResult<U> {
   return result.ok ? { ok: true, value: pick(result.value) } : result;
@@ -97,6 +121,10 @@ export function cloudApi(hub: Pick<Hub, 'request'>) {
     accounts: async (): Promise<HubResult<readonly Account[]>> => mapValue(await hub.request(CloudAccounts, {}), (value) => value.cloudAccounts),
     options: async (account: string): Promise<HubResult<Options>> => mapValue(await hub.request(CloudAccountOptions, { account }), (value) => value.cloudAccountOptions),
     servers: async (): Promise<HubResult<readonly Server[]>> => mapValue(await hub.request(CloudServers, {}), (value) => value.cloudServers),
+    found: async (account: string): Promise<HubResult<readonly FoundServer[]>> => mapValue(await hub.request(CloudFoundServers, { account }), (value) => value.cloudFoundServers),
+    /** Null for a server that is a device already. */
+    import: async (input: ImportCloudServerInput): Promise<HubResult<Install | null>> => mapValue(await hub.request(ImportCloudServer, { input }), (value) => value.importCloudServer.install ?? null),
+    forget: async (id: string): Promise<HubResult<string>> => mapValue(await hub.request(ForgetCloudServer, { id }), (value) => value.forgetCloudServer),
     connect: async (input: ConnectCloudAccountInput): Promise<HubResult<string>> => mapValue(await hub.request(ConnectCloudAccount, { input }), (value) => value.connectCloudAccount.id),
     disconnect: async (id: string): Promise<HubResult<string>> => mapValue(await hub.request(DisconnectCloudAccount, { id }), (value) => value.disconnectCloudAccount),
     limit: async (id: string, input: CloudAccountLimitsInput): Promise<HubResult<string>> => mapValue(await hub.request(SetCloudAccountLimits, { id, input }), (value) => value.setCloudAccountLimits.id),

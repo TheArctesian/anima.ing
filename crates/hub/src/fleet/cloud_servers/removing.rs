@@ -1,4 +1,4 @@
-//! The end of a server that Anima made: first at the provider, then on the link, then here. A
+//! The end of a server: first at the provider, then on the link, then here. A
 //! step that fails leaves the rest as it is, and each step can run again.
 
 use std::time::Duration;
@@ -92,11 +92,13 @@ async fn found(
     match account.server(id).await? {
         None => Ok(None),
         // Proxmox gives the number of a deleted machine to the next one.
-        Some(found) if found.name != server.name => Err(ProviderError::Refused(format!(
-            "The server with its ID is named {} there now, so Anima does not delete it. Delete it \
+        Some(found) if found.name != server.name_at_provider() => {
+            Err(ProviderError::Refused(format!(
+                "The server with its ID is named {} there now, so Anima does not delete it. Delete it \
              at the provider if it is yours to delete.",
-            found.name
-        ))),
+                found.name
+            )))
+        }
         Some(found) => Ok(Some(found.id)),
     }
 }

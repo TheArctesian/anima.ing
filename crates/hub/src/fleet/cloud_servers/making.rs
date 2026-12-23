@@ -18,11 +18,14 @@ use crate::fleet::{
     link::graphql::{Desk, Record},
 };
 
-const NAME_RULE: &str = "Use 1 to 63 small letters, digits and hyphens, with no hyphen at an end.";
-const ON_LINK: &str = "A computer of this hub has this name already. Use a different name.";
+pub(super) const NAME_RULE: &str =
+    "Use 1 to 63 small letters, digits and hyphens, with no hyphen at an end.";
+pub(super) const ON_LINK: &str =
+    "A computer of this hub has this name already. Use a different name.";
 const AT_PROVIDER: &str =
     "The cloud account has a server with this name already. Use a different name.";
-const MADE_HERE: &str = "Anima made a server with this name already. Use a different name.";
+pub(super) const MADE_HERE: &str =
+    "Anima has a cloud server with this name already. Use a different name.";
 const TOO_MANY: &str = "The hub makes at most 10 servers in a minute. Try again in a minute.";
 const MOST_A_MINUTE: i64 = 10;
 
@@ -126,8 +129,8 @@ impl CloudServers {
         Ok(server)
     }
 
-    /// The provider has no such server, so the hub forgets it and gives `error` back.
-    async fn not_ordered(&self, server: &CloudServer, error: Error) -> Error {
+    /// The hub forgets a server that was not ordered or not imported, and gives `error` back.
+    pub(super) async fn not_ordered(&self, server: &CloudServer, error: Error) -> Error {
         let forgotten = async {
             let mut conn = self.db.acquire().await?;
             store::delete_server(&mut conn, server.id).await
@@ -172,6 +175,7 @@ fn planned(
         end_set_at: ending.set_at(by.now),
         end_fault: None,
         end_tried_at: None,
+        imported_as: None,
     }
 }
 

@@ -224,7 +224,10 @@ type Documents = {
     "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret required help link choices { value label } }\n    }\n  }\n": typeof types.CloudProvidersDocument,
     "\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost provider { key name sizedByHand } }\n  }\n": typeof types.CloudAccountsDocument,
     "\n  query CloudAccountOptions($account: ID!) {\n    cloudAccountOptions(account: $account) {\n      currency\n      locations { id name }\n      types { id name cores memoryMb diskGb prices { location hourly monthly } }\n      images { id name location }\n      sshKeys { id name }\n    }\n  }\n": typeof types.CloudAccountOptionsDocument,
-    "\n  query CloudServers {\n    cloudServers { id name location type state fault deleteAt idleMinutes endFault device { id } account { id label provider { name } } }\n  }\n": typeof types.CloudServersDocument,
+    "\n  query CloudServers {\n    cloudServers { id name providerId imported location type state fault deleteAt idleMinutes endFault device { id } account { id label provider { name } } }\n  }\n": typeof types.CloudServersDocument,
+    "\n  query CloudFoundServers($account: ID!) {\n    cloudFoundServers(account: $account) { id name suggestedName location type state device { id name } }\n  }\n": typeof types.CloudFoundServersDocument,
+    "\n  mutation ImportCloudServer($input: ImportCloudServerInput!) {\n    importCloudServer(input: $input) { install { line code expiresAt } }\n  }\n": typeof types.ImportCloudServerDocument,
+    "\n  mutation ForgetCloudServer($id: ID!) {\n    forgetCloudServer(id: $id)\n  }\n": typeof types.ForgetCloudServerDocument,
     "\n  mutation ConnectCloudAccount($input: ConnectCloudAccountInput!) {\n    connectCloudAccount(input: $input) { id }\n  }\n": typeof types.ConnectCloudAccountDocument,
     "\n  mutation DisconnectCloudAccount($id: ID!) {\n    disconnectCloudAccount(id: $id)\n  }\n": typeof types.DisconnectCloudAccountDocument,
     "\n  mutation SetCloudAccountLimits($id: ID!, $input: CloudAccountLimitsInput!) {\n    setCloudAccountLimits(id: $id, input: $input) { id }\n  }\n": typeof types.SetCloudAccountLimitsDocument,
@@ -714,7 +717,10 @@ const documents: Documents = {
     "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret required help link choices { value label } }\n    }\n  }\n": types.CloudProvidersDocument,
     "\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost provider { key name sizedByHand } }\n  }\n": types.CloudAccountsDocument,
     "\n  query CloudAccountOptions($account: ID!) {\n    cloudAccountOptions(account: $account) {\n      currency\n      locations { id name }\n      types { id name cores memoryMb diskGb prices { location hourly monthly } }\n      images { id name location }\n      sshKeys { id name }\n    }\n  }\n": types.CloudAccountOptionsDocument,
-    "\n  query CloudServers {\n    cloudServers { id name location type state fault deleteAt idleMinutes endFault device { id } account { id label provider { name } } }\n  }\n": types.CloudServersDocument,
+    "\n  query CloudServers {\n    cloudServers { id name providerId imported location type state fault deleteAt idleMinutes endFault device { id } account { id label provider { name } } }\n  }\n": types.CloudServersDocument,
+    "\n  query CloudFoundServers($account: ID!) {\n    cloudFoundServers(account: $account) { id name suggestedName location type state device { id name } }\n  }\n": types.CloudFoundServersDocument,
+    "\n  mutation ImportCloudServer($input: ImportCloudServerInput!) {\n    importCloudServer(input: $input) { install { line code expiresAt } }\n  }\n": types.ImportCloudServerDocument,
+    "\n  mutation ForgetCloudServer($id: ID!) {\n    forgetCloudServer(id: $id)\n  }\n": types.ForgetCloudServerDocument,
     "\n  mutation ConnectCloudAccount($input: ConnectCloudAccountInput!) {\n    connectCloudAccount(input: $input) { id }\n  }\n": types.ConnectCloudAccountDocument,
     "\n  mutation DisconnectCloudAccount($id: ID!) {\n    disconnectCloudAccount(id: $id)\n  }\n": types.DisconnectCloudAccountDocument,
     "\n  mutation SetCloudAccountLimits($id: ID!, $input: CloudAccountLimitsInput!) {\n    setCloudAccountLimits(id: $id, input: $input) { id }\n  }\n": types.SetCloudAccountLimitsDocument,
@@ -1851,7 +1857,19 @@ export function graphql(source: "\n  query CloudAccountOptions($account: ID!) {\
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query CloudServers {\n    cloudServers { id name location type state fault deleteAt idleMinutes endFault device { id } account { id label provider { name } } }\n  }\n"): (typeof documents)["\n  query CloudServers {\n    cloudServers { id name location type state fault deleteAt idleMinutes endFault device { id } account { id label provider { name } } }\n  }\n"];
+export function graphql(source: "\n  query CloudServers {\n    cloudServers { id name providerId imported location type state fault deleteAt idleMinutes endFault device { id } account { id label provider { name } } }\n  }\n"): (typeof documents)["\n  query CloudServers {\n    cloudServers { id name providerId imported location type state fault deleteAt idleMinutes endFault device { id } account { id label provider { name } } }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CloudFoundServers($account: ID!) {\n    cloudFoundServers(account: $account) { id name suggestedName location type state device { id name } }\n  }\n"): (typeof documents)["\n  query CloudFoundServers($account: ID!) {\n    cloudFoundServers(account: $account) { id name suggestedName location type state device { id name } }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ImportCloudServer($input: ImportCloudServerInput!) {\n    importCloudServer(input: $input) { install { line code expiresAt } }\n  }\n"): (typeof documents)["\n  mutation ImportCloudServer($input: ImportCloudServerInput!) {\n    importCloudServer(input: $input) { install { line code expiresAt } }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ForgetCloudServer($id: ID!) {\n    forgetCloudServer(id: $id)\n  }\n"): (typeof documents)["\n  mutation ForgetCloudServer($id: ID!) {\n    forgetCloudServer(id: $id)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
