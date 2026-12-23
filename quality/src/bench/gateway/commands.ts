@@ -1,7 +1,8 @@
 // The sub-commands of the harness for the gateway: its start (W1), the opening of a VNC (W2), of an RDP (W3) and of a passed-on desktop (W8),
 // and a live desktop: typing (W4), input during a video (W5), a scroll (W6), a change of the whole screen (W7), a video (W9), changes in RDP
 // (W10), a slow link (W11), a new size of the client's window (W12), the clipboard (W13), a desktop that nobody uses (W14) and the memory of a
-// session (W15). W16 is the memory of the gateway with no session.
+// session (W15). W16 is the memory of the gateway with no session. W17 counts the bytes of a line of text. The route proxy: its start (W18)
+// and one small page (W19).
 import type { Command } from "../command.ts";
 import { vncTypeWhileBusy } from "./live/input/busy-input.ts";
 import { vncScroll, vncWindowChange } from "./live/changes.ts";
@@ -11,11 +12,14 @@ import { sessionMemory } from "./upkeep/session-memory.ts";
 import { rdpChange } from "./live/rdp-change.ts";
 import { resize } from "./live/resize.ts";
 import { slowLink } from "./live/slow-link.ts";
+import { textLineBytes } from "./live/text-line.ts";
 import { vncType } from "./live/input/typing.ts";
 import { vncVideo } from "./live/video.ts";
 import { listenerMemory } from "./upkeep/listener-memory.ts";
 import { passedOnOpen } from "./passed-on.ts";
 import { rdpOpen } from "./rdp-open.ts";
+import { proxyRequest } from "./route-proxy/request.ts";
+import { proxyStart } from "./route-proxy/start.ts";
 import { gatewayStart } from "./start.ts";
 import { vncOpen } from "./vnc-open.ts";
 
@@ -36,4 +40,7 @@ export const commands: Record<string, Command> = {
   "w14-idle-session": idleSession,
   "w15-session-memory": sessionMemory,
   "w16-listener-memory": listenerMemory,
+  "w17-text-line": textLineBytes,
+  "w18-proxy-start": proxyStart,
+  "w19-proxy-request": proxyRequest,
 };

@@ -1,5 +1,6 @@
 // W6: scroll a window of text of 1600 by 900 by three lines, which the device sends again as ZRLE. W7: the whole screen changes to another
-// workspace of more than 256 colours; with `--mac` the screen is that of a Mac with three displays, 4104 by 3404 in a view of 1440 by 900.
+// workspace of more than 256 colours; with `--mac` the screen is that of a Mac with three displays, 4104 by 3404 in a view of 1440 by 900,
+// and `--stripes` gives it two colours only, as the byte budget in `crates/anima-gateway/tests/it/view.rs` has it.
 // Both from the last byte of the device to the `sync` of the frame, and one frame for each change.
 import type { Command } from "../../command.ts";
 import { numberOf, valueOf } from "../../arguments.ts";
@@ -9,7 +10,7 @@ import { summarise } from "../../samples.ts";
 import { rectangle, type Size } from "../desktop.ts";
 import type { Frame } from "../hub-side.ts";
 import { drawn } from "../picture.ts";
-import { page, workspace } from "./colours.ts";
+import { page, stripes, workspace } from "./colours.ts";
 import { SCREEN, withDesktop, type DesktopSession, type Place } from "./desktop-session.ts";
 import { reportSteps, unevenGap } from "./steps.ts";
 
@@ -17,14 +18,15 @@ const WINDOW = { x: 160, y: 90, width: 1600, height: 900 };
 const LINES_IN_A_STEP = 3;
 const FURTHEST_STEP = 12;
 
-interface Changed {
+export interface Changed {
   fromLastByte: number;
   fromFirstByte: number;
   bytes: number;
   frame: Frame;
 }
 
-async function showOne({ hub, change, onFrame, within }: DesktopSession, rectangles: Buffer, gap: number): Promise<Changed> {
+/** Shows `rectangles` as one update, which must give one frame. */
+export async function showOne({ hub, change, onFrame, within }: DesktopSession, rectangles: Buffer[], gap: number): Promise<Changed> {
   const frames: Frame[] = [];
   const drawnFrame = new Promise<Frame>((resolve) => {
     onFrame((frame) => {
@@ -33,7 +35,7 @@ async function showOne({ hub, change, onFrame, within }: DesktopSession, rectang
     });
   });
   const [from, before] = [performance.now(), hub.bytes()];
-  const sent = change(rectangles);
+  const sent = change(...rectangles);
   const frame = await within(drawnFrame);
   const lastByteAt = await within(sent);
   // Longer than the gateway's least time between two frames: the rest of a change in two frames would come now.
@@ -54,7 +56,7 @@ interface Shown {
 async function showAll({ tree, prepared, place }: Shown, steps: number, at: (step: number) => number): Promise<Changed[]> {
   const changes: Changed[] = [];
   await withDesktop(tree, async (session) => {
-    for (let step = 0; step <= steps; step++) changes.push(await showOne(session, prepared[at(step)] ?? Buffer.alloc(0), unevenGap(step, 40, 90)));
+    for (let step = 0; step <= steps; step++) changes.push(await showOne(session, prepared.slice(at(step), at(step) + 1), unevenGap(step, 40, 90)));
   }, place);
   return changes.slice(1);
 }
@@ -89,7 +91,8 @@ export const vncWindowChange: Command = async (root, args) => {
   const mac = args.includes("--mac");
   const [size, picture] = mac ? [MAC.size ?? SCREEN, MAC_PICTURE] : [SCREEN, SCREEN];
   const line = mac ? "mac_window_change" : "vnc_window_change";
-  const prepared = [0, 1].map((which) => rectangle(workspace(which), { x: 0, y: 0, ...size }));
+  const look = args.includes("--stripes") ? stripes : workspace;
+  const prepared = [0, 1].map((which) => rectangle(look(which), { x: 0, y: 0, ...size }));
   const shown = { tree: valueOf(args, "--tree") ?? root, metric: `w7-${line.replaceAll("_", "-")}`, line, prepared, place: mac ? MAC : {} };
   const changes = await showAll(shown, numberOf(args, "--steps", 50), (step) => step % 2);
   const covered = drawn([changes.at(-1)?.frame.instructions ?? []], picture).covered;

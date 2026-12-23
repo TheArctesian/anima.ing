@@ -4,6 +4,7 @@ import { constants, deflateRawSync, deflateSync } from "node:zlib";
 
 const TILE = 64;
 const ZRLE = 16;
+const COPY_RECT = 1;
 const WALL = 0x2b4a6f;
 const PAPER = 0xf7f7f4;
 const INK = 0x202428;
@@ -86,6 +87,16 @@ export function rectangle(colours: Colours, area: Place & Size, first = false): 
   head.writeInt32BE(ZRLE, 8);
   head.writeUInt32BE(packed.length, 12);
   return Buffer.concat([head, packed]);
+}
+
+/** A `CopyRect` (RFC 6143 Section 7.7.2): the device's pixels at `from` are now in `area` too. */
+export function copied(area: Place & Size, from: Place): Buffer {
+  const bytes = Buffer.alloc(16);
+  [area.x, area.y, area.width, area.height].forEach((value, at) => bytes.writeUInt16BE(value, at * 2));
+  bytes.writeInt32BE(COPY_RECT, 8);
+  bytes.writeUInt16BE(from.x, 12);
+  bytes.writeUInt16BE(from.y, 14);
+  return bytes;
 }
 
 /** A `FramebufferUpdate` with these rectangles. */

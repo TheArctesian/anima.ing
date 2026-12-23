@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { inflateSync, constants } from "node:zlib";
-import { rectangle, wholeScreen } from "../../../src/bench/gateway/desktop.ts";
+import { copied, rectangle, wholeScreen } from "../../../src/bench/gateway/desktop.ts";
 import { encoded, InstructionReader } from "../../../src/bench/gateway/guacamole.ts";
 import { Shaper } from "../../../src/bench/gateway/live/link.ts";
+import { printed, terminal, TERMINAL } from "../../../src/bench/gateway/live/terminal.ts";
 import { drawn, drawsAt } from "../../../src/bench/gateway/picture.ts";
 
 describe("Guacamole instructions", () => {
@@ -52,4 +53,17 @@ test("a rectangle made on its own continues the zlib stream, and five to sixteen
 test("a piece on a slow link waits for the piece in front of it, and an idle link saves up no rate", () => {
   const shaper = new Shaper({ oneWayMs: 20, bitsPerSecond: 8_000_000 });
   expect([shaper.release(0, 1000), shaper.release(0, 1000), shaper.release(100, 1000)]).toEqual([21, 22, 121]);
+});
+
+test("a CopyRect names the new area, its encoding and the old corner", () => {
+  const bytes = copied({ x: 1, y: 2, width: 3, height: 4 }, { x: 5, y: 6 });
+  expect([0, 2, 4, 6, 8, 10, 12, 14].map((at) => bytes.readUInt16BE(at))).toEqual([1, 2, 3, 4, 0, 1, 5, 6]);
+});
+
+test("a terminal that has printed one more line shows the same pixels one line higher", () => {
+  const text = printed(26);
+  const [before, after] = [terminal(text.slice(0, 25)), terminal(text.slice(1))];
+  const places = Array.from({ length: 4000 }, (_, at) => ({ x: TERMINAL.x + at * 7 % TERMINAL.width, y: TERMINAL.y + 16 + at * 11 % (TERMINAL.height - 16) }));
+  expect(places.every(({ x, y }) => before(x, y) === after(x, y - 16))).toBe(true);
+  expect(new Set(places.map(({ x, y }) => before(x, y))).size).toBe(2);
 });

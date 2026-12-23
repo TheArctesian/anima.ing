@@ -65,6 +65,9 @@ export function workspace(which: number): Colours {
   };
 }
 
+/** Upright stripes of 40 pixels in two colours, which change places with `which`. */
+export const stripes = (which: number): Colours => (x) => (Math.floor(x / 40) + which) % 2 === 0 ? 0xc80000 : 0x0000c8;
+
 /** One frame of a video that fills the screen: smooth colours that move, with the grain of a camera. */
 export function videoFrame(frame: number): Colours {
   const moved = frame * 40;
