@@ -8315,11 +8315,11 @@ the state and the other cells below the name. The tests do not measure a layout;
 
 1. Open Hosting > Applications in the web client of this build on a phone, or in the desktop application with its
    window made narrower than 768 px, signed in to a hub with a machine that has SSH on and Docker with a Compose project.
-   Expected: each machine is a header with its name, the number of items and its status (for example Up); each row has
-   its name, below it what it is, its state with a dot and "Read only"; Details and Log are at the end of a container
-   row. No text is cut and the page does not scroll to the side.
-2. Open the project with its arrow and press Log on one of its containers.
-   Expected: the log shows below the list and fits the width.
+   Expected: the choice at the top names the section and opens each other one. Each row has its name, its machine below
+   it, its state with a dot, and its route. No text is cut and the page does not scroll to the side.
+2. Press Resource use, then a row. In its details, press Log on one of its containers. Then choose Containers and press
+   Log and Actions on a row.
+   Expected: the readings show in the rows, the details open over the list, and the log fits the width.
 3. Open Hosting > Storage.
    Expected: each volume has its name, below it what uses it (or the mark Not used) and its size at the end of the line.
 
@@ -12727,8 +12727,8 @@ Result: Open.
 State: Open. The browser checks cover the default, inventory views and saved locations.
 This check covers the installed WebView, the enrolled device label and trackpad gestures.
 
-1. Open Devices in an installed build with D18-ATLAS. The map appears behind the heading,
-   inventory and Logs. The enrolled Mac has the label This Mac on its device row and card.
+1. Open Devices in an installed build with D18-ATLAS. The globe fills the page and faces the
+   placed devices. The heading, filters and inventory are one panel beside it. The enrolled Mac has the label This Mac on its device row and card.
 2. Set a position for two test devices in the same city and a third device outside the city.
    Select their cluster. The camera approaches the city and displays the sites separately.
    Choose a site and check that the inventory does not shift as building detail comes in.
@@ -14812,6 +14812,23 @@ menu, not from a terminal, so that it must find Claude Code by itself. The steps
 6. Ask for a long text and select Stop. Expected: it stops, and no `claude` program of this chat is left running.
 7. Ask it to list the files of your home folder. Expected: it says that it cannot.
 8. Run `claude auth logout`, then Refresh models. Expected: no Claude models in the menu. Sign in again.
+## HT-522 — The phone bar, Extensions and Logs on a real phone (M2-17)
+
+Status: Open. Related: M2-17 of [mobile-plan.md](plans/mobile-plan.md), MOB-010, MOB-019.
+
+The client tests prove the order of the items, the pages of the list Open and the mark for each page. A browser test proves
+that the words fit at the width of 320 px. No test ran on a real iPhone or a real Android phone.
+
+Do these steps on a real iPhone, signed in to a hub that is not hosted, with Projects on.
+
+1. Open the application. Expect a dark bar at the bottom with Devices, Hosting, Code, Extensions and Settings, in that
+   order, each word on one line, the mark over Devices, and the colour of the bar down to the edge of the screen.
+2. Tap each item. Expect its page, and the mark over it.
+3. Tap Extensions. Expect the list Open with Projects and Hub VPN above the switches of the extensions. Open each one.
+   Expect Projects with the mark on Extensions, and the VPN section of Settings.
+4. Tap Settings, then Logs. Expect the Logs page, with the mark on Settings.
+5. Change the appearance from light to dark. Expect a bar that stays dark and easy to read.
+6. Repeat steps 1 to 5 on an Android phone. Expect the same.
 ## HT-520 — A thread of Code is the same on each device
 
 Status: Open. Task TH61 of [agent-threads.md](proposals/agent-threads.md), R-931.

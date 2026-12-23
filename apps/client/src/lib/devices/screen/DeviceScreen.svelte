@@ -134,6 +134,7 @@
 </script>
 
 <div class="devices-workspace" class:map={mapShown}>
+<div class="inventory">
 <!-- The phone layout has its own head and rows (mockup 4): one add button, the counts, the search, and no menus. -->
 {#if phoneLayout()}
   <PhoneHead tally={tally ?? NO_COUNTS} {query} {onQueryChange} {onAddDevice} />
@@ -142,10 +143,11 @@
   <PageHeader title="Devices">
     <!-- The counts sit in the title row, so the list starts one row higher. -->
     {#snippet actions()}
-      <Tally {tally} waiting={listing.error === null} {query} {onQueryChange} />
+      {#if !mapShown}<Tally {tally} waiting={listing.error === null} {query} {onQueryChange} />{/if}
       <FormButton tone="primary" icon="carbon:add" onclick={onAddDevice}>Add device</FormButton>
     {/snippet}
   </PageHeader>
+  {#if mapShown}<Tally {tally} waiting={listing.error === null} {query} {onQueryChange} />{/if}
   <Toolbar {query} tags={tags.names} tagsNote={tags.note} sites={sites.options} sitesNote={sites.note} {onQueryChange} mapOpen={map}
     onMapToggle={() => { map = !map; scope = null; }} />
 </div>
@@ -175,9 +177,6 @@
 
 <!-- One layer for each face: the skeleton, the list, the grid or the phone rows. A new face cross-fades over the old one
      in the same place (5.7.3, Loading); data that changes in a face stays in its layer and moves by its rows. -->
-{#if mapShown}
-  <DeviceAtlas devices={shownDevices} {currentId} hubOrigin={hub.address.origin} scoped={scope !== null} onScope={(ids) => { scope = ids; }} />
-{/if}
 <div class="results" class:table={query.view === 'table'} aria-busy={listing.skeleton}>
   {#key face}
     <div class="layer" transition:crossFade>
@@ -238,14 +237,20 @@
     </div>
   {/key}
 </div>
+</div>
 
+{#if mapShown}
+  <DeviceAtlas devices={shownDevices} {currentId} hubOrigin={hub.address.origin} scoped={scope !== null} onScope={(ids) => { scope = ids; }} />
+{/if}
 </div>
 
 <!-- In the phone layout the logs are a page of the bar, not a panel over the list (MOB-013). -->
 {#if !phoneLayout()}
-  <div class="clearance" aria-hidden="true"></div>
+  {#if !mapShown}<div class="clearance" aria-hidden="true"></div>{/if}
   <!-- The panel starts as its one line, with the newest event on it, so the list has the page (R-224). -->
-  <LogsPanel devices={list?.devices ?? []} start={COLLAPSED} />
+  <div class:logs-beside={mapShown}>
+    <LogsPanel devices={list?.devices ?? []} start={COLLAPSED} />
+  </div>
 {/if}
 
 <style>

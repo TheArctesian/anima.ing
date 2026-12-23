@@ -184,7 +184,7 @@
       column-gap: var(--space-2);
       justify-items: start;
     }
-    .fleet .secondary :global(button) { max-inline-size: 100%; white-space: normal; block-size: auto; }
+    .fleet .secondary :global(button:not(.icon-only)) { max-inline-size: 100%; white-space: normal; block-size: auto; }
   }
   .fleet .choice { max-inline-size: 11rem; }
   .fleet .secondary .read { margin-inline-end: auto; }
@@ -230,5 +230,36 @@
     block-size: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+
+  /* HSE-012: on a phone the parts fill whole rows: the pills, the search, the choices with Refresh, then the rest. */
+  @media (max-width: 767.98px) {
+    .toolbar, .toolbar.fleet { display: flex; gap: var(--space-2); }
+    .toolbar > :global(.segmented), .toolbar .search { flex: 1 0 100%; max-inline-size: none; }
+    .toolbar :global(.segmented button) { flex: 1 1 auto; justify-content: center; min-block-size: calc(var(--target-min-touch) - var(--space-2)); }
+    .toolbar .search :global(.with-icon) { inline-size: 100%; }
+    .toolbar .choice { flex: 1 1 9rem; min-inline-size: 0; max-inline-size: none; }
+    .toolbar.fleet .choice { flex-basis: 6rem; }
+    .toolbar.fleet .choice:first-of-type { flex-basis: 7.5rem; }
+    .toolbar .choice > :global(.select) { flex: 1; min-inline-size: 0; }
+    .toolbar .choice > span:first-child {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .grow { display: none; }
+    .toolbar .secondary { display: contents; }
+    .toolbar .secondary .read { flex: 1 0 100%; }
+    .read { margin-inline-end: auto; }
+    .toolbar .secondary > :global(:is(a, button):not(.icon-only)) {
+      flex: 1 1 calc(50% - var(--space-2));
+      min-inline-size: 0;
+      block-size: auto;
+      min-block-size: var(--target-min-touch);
+      text-align: center;
+      white-space: normal;
+    }
   }
 </style>

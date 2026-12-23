@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import { phoneLayout } from '$lib/nav/phone/layout.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import SectionPicker from './SectionPicker.svelte';
   import { HOSTING_SECTIONS, type HostingSection } from './sections';
 
   const { current, online, projectsOn = false }: {
@@ -21,9 +22,8 @@
   const folded = 'anima.hosting.models-folded';
   let narrowRail = $state(preferred(rail));
   let desktopModels = $state(!preferred(folded));
-  let phoneModels = $state(true);
   const phone = $derived(phoneLayout());
-  const compact = $derived(!phone && narrowRail);
+  const compact = $derived(narrowRail);
 
   $effect(() => {
     try {
@@ -35,37 +35,31 @@
   });
   const label = $derived(compact ? 'Expand Hosting sidebar' : 'Collapse Hosting sidebar');
   const selected = $props.id();
-  let menuPath = $state<string | null>(null);
-  const menuOpen = $derived(menuPath === current.path);
-  const expanded = $derived(phone ? (!menuOpen || phoneModels) : desktopModels);
+  const expanded = $derived(desktopModels);
   const models = '/hosting/models';
   const count = $derived(online === null ? 'Online count unavailable' :
     `${String(online)} SSH machine${online === 1 ? '' : 's'} online`);
 
   // A deep link or Back must reveal the selected child even after Models was closed.
   $effect(() => {
-    if (current.below === true) {
-      if (phone) phoneModels = true;
-      else desktopModels = true;
-    }
+    if (current.below === true) desktopModels = true;
   });
 </script>
 
+{#if phone}
+<SectionPicker {current} {sections} />
+{:else}
 <nav aria-label="Hosting sections" class:compact>
-  <button class="destinations" type="button" aria-label="Hosting menu" aria-expanded={menuOpen}
-    aria-controls="{selected}-links" onclick={() => { menuPath = menuOpen ? null : current.path; }}>
-    Hosting <Icon name="carbon:chevron-down" size="sm" />
-  </button>
   <div class="heading">
     <span>Hosting</span>
     <button type="button" aria-label={label} title={label} aria-expanded={!compact} onclick={() => { narrowRail = !narrowRail; }}>
       <Icon name={compact ? 'carbon:chevron-right' : 'carbon:chevron-left'} size="sm" />
     </button>
   </div>
-  <div class="links" id="{selected}-links">
+  <div class="links">
     {#each sections as section (section.path)}
       {@const group = section.path === models}
-      {#if section.path === '/hosting/projects' && !compact && !phone}
+      {#if section.path === '/hosting/projects' && !compact}
         <div class="group-heading">Development</div>
       {/if}
       {#if !section.below || expanded || compact}
@@ -78,7 +72,7 @@
           {#if group && !compact}
             <span id={selected} hidden>Current section: {current.title}</span>
             <button type="button" aria-label="Model sections"
-              aria-describedby={!expanded && current.below ? selected : undefined} aria-expanded={expanded} onclick={() => { if (phone) phoneModels = !phoneModels; else desktopModels = !desktopModels; }}>
+              aria-describedby={!expanded && current.below ? selected : undefined} aria-expanded={expanded} onclick={() => { desktopModels = !desktopModels; }}>
               <Icon name={expanded ? 'carbon:chevron-down' : 'carbon:chevron-right'} size="sm" />
             </button>
           {/if}
@@ -91,6 +85,7 @@
     <span>{count}</span>
   </div>
 </nav>
+{/if}
 
 <style>
   .group-heading {
@@ -221,47 +216,5 @@
     inline-size: 1px;
     block-size: 1px;
     overflow: hidden;
-  }
-
-  .destinations { display: none; }
-
-  @media (max-width: 767.98px) {
-    nav {
-      position: static;
-      inline-size: 100%;
-      block-size: auto;
-      margin: 0;
-      padding: var(--space-2);
-      gap: var(--space-2);
-      border: var(--border-thin) solid var(--border-subtle);
-      border-radius: var(--radius-md);
-    }
-
-    .destinations {
-      display: flex;
-      justify-content: space-between;
-      gap: var(--space-2);
-      inline-size: 100%;
-      block-size: var(--target-min-touch);
-      padding-inline: var(--space-2);
-      font: inherit;
-      font-weight: var(--weight-medium);
-    }
-    .destinations[aria-expanded="true"] :global(.icon) { transform: rotate(180deg); }
-    .heading { display: none; }
-    nav:has(.destinations[aria-expanded='false']) {
-      flex-direction: row;
-      align-items: center;
-      padding-block: var(--space-1);
-    }
-    .destinations[aria-expanded='false'] { inline-size: auto; }
-    .destinations[aria-expanded='false'] ~ .online,
-    .destinations[aria-expanded='false'] ~ .links .row:not(:has(a[aria-current], a.parent)),
-    .destinations[aria-expanded='false'] ~ .links button { display: none; }
-    .links { display: flex; flex: 1; flex-wrap: wrap; gap: var(--space-1); }
-    .links .row a { padding-inline: var(--space-2); gap: var(--space-2); font-size: var(--text-sm); }
-    .links .row { margin: 0; padding: 0; border: 0; }
-    .links a, .links .child a { min-block-size: var(--target-min-touch); }
-    .links button { inline-size: var(--target-min-touch); block-size: var(--target-min-touch); }
   }
 </style>

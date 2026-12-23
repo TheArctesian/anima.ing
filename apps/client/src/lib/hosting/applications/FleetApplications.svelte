@@ -112,7 +112,7 @@
         routes.routes.filter((route) => route.applicationId === row.managedApplicationId && route.deviceId === group.id)}
       {@const sample = store.usageVisible ? usageOf(row.containers) : undefined}
       <tbody>
-        <tr class="summary" class:open id={`hosting-row-${row.key}`} data-selection-id={row.selectionId}>
+        <tr class="summary" class:open class:containers class:measured={sample !== undefined} id={`hosting-row-${row.key}`} data-selection-id={row.selectionId}>
           <th scope="row">
             <button type="button" aria-label="{row.name} on {machine}" aria-expanded={open} onclick={() => select(row.key)}>
               <BrandMark mark={row.mark} size="sm" /><span>{row.name}</span>
@@ -122,8 +122,8 @@
           </th>
           <td title="{group.state} · {group.summary}">{machine}</td>
           <td><span class="state {row.tone}">{row.state}</span></td>
-          <td class="reading"><Reading {sample} /></td>
-          <td class="reading"><Reading {sample} memory /></td>
+          <td class="reading" data-label="CPU"><Reading {sample} /></td>
+          <td class="reading" data-label="Memory"><Reading {sample} memory /></td>
           <td class="links">
             {#if containers && open}
               <button type="button" aria-expanded="true" aria-label="Close details for {row.name} on {machine}"
@@ -132,7 +132,7 @@
               {@render controls(group, single)}
             {:else}
               <div class="disclosure">
-                <span>
+                <span class="routes" class:none={matches.length === 0}>
                   {#each matches as route (route.id)}
                     <a href="{resolve('/hosting/routes')}?route={encodeURIComponent(route.id)}">{route.name}</a>
                   {:else}
@@ -231,5 +231,50 @@
     thead th:nth-child(3) { inline-size: auto; }
     .summary > *, thead th { padding: var(--space-2) var(--space-1); }
     .state, button { gap: var(--space-1); }
+  }
+
+  /* HSE-012: on a phone each row is a block: the name, its machine, its readings and its route beside its state. */
+  @media (max-width: 767.98px) {
+    table, table :global(tbody) { display: block; }
+    thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+    .summary {
+      --mark: var(--space-8);
+      --under-name: calc(var(--mark) + var(--space-2));
+
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+      align-items: center;
+      column-gap: var(--space-2);
+      padding-block: var(--space-2);
+      border-block-end: var(--border-thin) solid var(--border-subtle);
+    }
+    .summary > * { padding: 0; border: 0; }
+    .summary > th { grid-area: 1 / 1 / 2 / 3; }
+    .summary > th button {
+      --control-sm: var(--mark);
+
+      gap: var(--space-2);
+      min-block-size: var(--mark);
+      font-size: var(--text-md);
+    }
+    /* A tap anywhere on the row opens it, except on its own links and controls. */
+    .summary > th button::after { content: ''; position: absolute; inset: 0; }
+    .summary > .links :global(:is(a, button)) { position: relative; }
+    .summary > th .secondary { display: block; padding-inline-start: var(--under-name); }
+    .summary > td:nth-child(2) { grid-area: 2 / 1 / 3 / 3; padding-inline-start: var(--under-name); color: var(--text-secondary); }
+    .summary > td:nth-child(3) { grid-area: 1 / 3 / 3 / 4; }
+    .summary > .links { display: contents; }
+    .summary .disclosure { display: contents; }
+    .summary .toggle { grid-area: 1 / 4 / 3 / 5; }
+    .summary .routes { grid-area: 4 / 1 / 5 / 5; justify-self: start; padding-inline-start: var(--under-name); }
+    .summary .routes a { display: flex; align-items: center; min-block-size: var(--target-min-touch); }
+    .summary .routes.none, .summary > .reading { display: none; }
+    .summary.measured > .reading { display: block; grid-area: 3 / 1 / 4 / 3; padding: var(--space-1) 0 var(--space-1) var(--under-name); }
+    .summary.measured > .reading + .reading { grid-area: 3 / 3 / 4 / 5; padding-inline-start: 0; }
+    .summary > .reading::before { content: attr(data-label) ' '; color: var(--text-secondary); }
+    .summary.containers > .links { display: flex; grid-area: 1 / 4 / 3 / 5; }
+    .summary.containers > .links :global(button) { min-inline-size: var(--target-min-touch); }
+    .empty { display: block; }
   }
 </style>

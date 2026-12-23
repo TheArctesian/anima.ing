@@ -12,6 +12,7 @@
   import ApplicationName from './ApplicationName.svelte';
   import ApplicationPlacement from './ApplicationPlacement.svelte';
   import ApplicationEvidence from './source/ApplicationEvidence.svelte';
+  import { phoneLayout } from '$lib/nav/phone/layout.svelte';
   import { placeGroups, update, type ApplicationRow, type PlaceGroup } from './list';
   import InstallRows from './installs/InstallRows.svelte';
   import AdoptedProject from './adopted/AdoptedProject.svelte';
@@ -136,7 +137,7 @@
     <FleetApplications {phones} {store} {routes} {groups} {groupHeader} {inventoryRow} {update} bind:inventoryTable>
       {#snippet toolbar()}<InventoryToolbar {store} {routes} {inventory} {canReadUsage} {readInventory} />{/snippet}
       {#snippet controls(group, single)}
-        <HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} container={single} onaction={(opener) => { chooseAction(group, single, opener); }} />
+        <HostingRowActions {store} {showConnections} brief={phoneLayout()} machineId={group.id} machineName={group.name} container={single} onaction={(opener) => { chooseAction(group, single, opener); }} />
       {/snippet}
     </FleetApplications>
   {:else}
@@ -324,6 +325,7 @@
     }
 
     .group th { display: block; }
+    .group .problem { display: block; margin-inline-start: 0; }
     tr:not(.group) > [colspan] { grid-column: 1 / -1; }
   }
 
@@ -333,5 +335,9 @@
       padding-block-end: var(--space-2);
       text-align: start;
     }
+  }
+
+  @media (max-width: 767.98px) {
+    .group th { padding-inline: 0; }
   }
 </style>

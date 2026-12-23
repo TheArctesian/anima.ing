@@ -31,6 +31,36 @@ test('D18-ATLAS: desktop opens with the map and keeps both inventory views and L
   await expect(page.getByRole('region', { name: 'Logs' })).toBeVisible();
 });
 
+test('D18-ATLAS: the globe fills the page beside one panel, and nothing over it covers another part', async ({ page, hub }) => {
+  hub.position(DEVICE_IDS.macMini, 40.71, -74);
+  hub.position(DEVICE_IDS.nas, 52.52, 13.4);
+  for (const [width, height] of [[1440, 900], [1024, 768]] as const) {
+    await page.setViewportSize({ width, height });
+    await openDevices(page);
+    await expect(page.getByText(/^2 of \d+ mapped$/)).toBeVisible();
+    const boxes = await page.evaluate(() => Object.fromEntries(Object.entries({
+      panel: '.devices-workspace .inventory', map: '.atlas-surface', tools: '.atlas-toolbar', zoom: '.atlas-zoom', foot: '.atlas-foot', logs: 'section.panel header',
+    }).map(([name, selector]) => {
+      const { left, top, right, bottom } = document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+      return [name, { left, top, right, bottom }];
+    })));
+    const { map, ...parts } = boxes;
+    expect(map?.right).toBe(width);
+    expect(map?.bottom).toBe(height);
+    const list = Object.entries(parts);
+    for (const [name, a] of list) {
+      expect(a.right, name).toBeGreaterThan(a.left);
+      for (const [other, b] of list) {
+        if (name >= other) continue;
+        const apart = a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+        expect(apart, `${name} and ${other} at ${width}`).toBe(true);
+      }
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+    await expect(page.getByRole('group', { name: 'Zoom' }).getByRole('button', { name: 'World' })).toBeVisible();
+  }
+});
+
 test('D18-ATLAS: a shared device position survives reload and can be removed', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 950 });
   await openDevices(page);
