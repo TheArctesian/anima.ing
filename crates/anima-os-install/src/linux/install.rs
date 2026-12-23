@@ -1,3 +1,4 @@
+use super::preflight::interrupted::{PENDING, Pending};
 use super::{Error, Plan, Result, command, disks, persist, progress, volumes, wipe};
 use std::{fs, path::Path};
 
@@ -64,7 +65,7 @@ fn execute(plan: &Plan) -> Result<()> {
     let mut mounts = Mounts { mounted: false };
     let early = volumes::replace_old_systems(&plan.data)?;
     progress("Partitioning selected system disk", 0.15);
-    let parts = partition(&plan.selected)?;
+    let (parts, pending) = partition(&plan.selected)?;
     mount_system(&parts, &mut mounts)?;
     progress("Writing private owner settings", 0.4);
     owner(plan)?;
@@ -94,6 +95,7 @@ fn execute(plan: &Plan) -> Result<()> {
     persist::reduced_motion(&root.join("persist/anima-reduced-motion"))?;
     command::run("sync", &[])?;
     mounts.clean()?;
+    pending.finish(&plan.selected)?;
     println!(
         "{}",
         serde_json::json!({"state":"succeeded", "progress":1.0, "event":"ANIMA_INSTALL_COMPLETE"})
@@ -163,14 +165,14 @@ fn owner(plan: &Plan) -> Result<()> {
     persist::private_write(&root.join("persist/console.map"), plan.keymap.as_bytes())
 }
 
-fn partition(selected: &disks::Disk) -> Result<Vec<String>> {
+fn partition(selected: &disks::Disk) -> Result<(Vec<String>, Pending)> {
     let disk = selected.path.as_str();
     let hold = wipe::erase(selected, true, &[1025])?;
     command::run(
         "parted",
         &[
-            "--script", disk, "mklabel", "gpt", "mkpart", "ESP", "fat32", "1MiB", "1025MiB", "set",
-            "1", "esp", "on", "mkpart", "Anima", "btrfs", "1025MiB", "100%",
+            "--script", disk, "mklabel", "gpt", "mkpart", PENDING, "fat32", "1MiB", "1025MiB",
+            "set", "1", "esp", "on", "mkpart", "Anima", "btrfs", "1025MiB", "100%",
         ],
     )?;
     command::run("udevadm", &["settle"])?;
@@ -186,6 +188,5 @@ fn partition(selected: &disks::Disk) -> Result<Vec<String>> {
     command::run("mkfs.btrfs", &["-f", "-L", "ANIMA_OS", &parts[1]])?;
     hold.verify()?;
     command::run("udevadm", &["settle"])?;
-    disks::validate(selected, &disks::scan()?, true)?;
-    Ok(parts)
+    Ok((parts, Pending::read(selected)?))
 }

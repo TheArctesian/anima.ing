@@ -10,6 +10,8 @@ pub(super) fn unchanged(live: &Disk, reviewed: &Disk) -> bool {
         && live.uuid == reviewed.uuid
         && live.fstype == reviewed.fstype
         && live.label == reviewed.label
+        && live.partlabel == reviewed.partlabel
+        && live.parttype == reviewed.parttype
         && live.mountpoints == reviewed.mountpoints
         && live.children.len() == reviewed.children.len()
         && live

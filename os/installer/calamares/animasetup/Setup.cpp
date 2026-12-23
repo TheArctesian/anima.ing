@@ -82,7 +82,7 @@ void Setup::onActivate() {
     if (mode == "Review") { refreshReview(); markErase(page, true); }
     if (mode == "Ready" && failed) {
         for (auto* label : page->findChildren<QLabel*>())
-            label->setText(label->objectName() == "animaHeading" ? "Installation failed" : "Open recovery, or press Ctrl+Alt+F2 for diagnostics. The selected disks may be partly written, so do not use this computer as installed.");
+            label->setText(label->objectName() == "animaHeading" ? "Installation failed" : "Keep the USB connected. Restart and choose the USB in the UEFI boot menu. Review all drives before retrying. For diagnostics, press Ctrl+Alt+F2 and run journalctl -b -t anima-install.");
     }
     emit nextStatusChanged(isNextEnabled());
 }

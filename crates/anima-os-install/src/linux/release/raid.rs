@@ -25,6 +25,27 @@ fn sysfs(node: &Disk) -> Result<PathBuf> {
     Ok(PathBuf::from("/sys/dev/block").join(number))
 }
 
+// A running md container may expose its format only through the kernel.
+// Never infer the vendor from the user-controlled array name or label.
+fn metadata(node: &Disk) -> Result<String> {
+    Ok(fs::read_to_string(
+        sysfs(node)?.join("md/metadata_version"),
+    )?)
+}
+
+fn intel_signature(signature: &str) -> bool {
+    matches!(
+        signature,
+        "isw_raid_member" | "imsm_raid_member" | "imsm" | "isw" | "external:imsm"
+    )
+}
+
+pub(super) fn intel(disk: &Disk) -> bool {
+    disk.fstype.as_deref().is_some_and(intel_signature)
+        || (is_array(&disk.kind) && metadata(disk).is_ok_and(|s| intel_signature(s.trim())))
+        || disk.children().iter().any(intel)
+}
+
 fn matches_signature(output: &str, uuid: &str) -> bool {
     let mut types = output.lines().filter_map(|s| s.strip_prefix("TYPE="));
     let mut ids = output.lines().filter_map(|s| s.strip_prefix("UUID="));
@@ -56,7 +77,13 @@ fn dormant(node: &Disk, uuid: &str) -> Result<()> {
 
 pub(super) fn inspect(node: &Disk, found: &mut Stacks) {
     let signature = node.fstype.as_deref().unwrap_or_default();
-    if signature.ends_with("_raid_member") && signature != "linux_raid_member" {
+    if is_array(&node.kind) && (node.number.is_some() || node.kind == "md") {
+        // Unknown, external and unreadable live arrays must not be stopped.
+        found.blocked |= !metadata(node).is_ok_and(|version| native(version.trim()));
+    }
+    if intel_signature(signature)
+        || (signature.ends_with("_raid_member") && signature != "linux_raid_member")
+    {
         // Firmware and external containers may manage other devices outside md.
         found.blocked = true;
     }
@@ -134,6 +161,43 @@ mod tests {
             inspect(&disk, &mut stacks);
             assert!(stacks.blocked);
         }
+    }
+
+    #[test]
+    fn intel_members_are_recognized_at_any_depth_without_trusting_labels() {
+        for signature in [
+            "isw_raid_member",
+            "imsm_raid_member",
+            "external:imsm",
+            "ddf_raid_member",
+            "ext4",
+        ] {
+            let disk: Disk = serde_json::from_value(json!({
+                "type":"disk","path":"/dev/sda","label":"imsm",
+                "children":[{"type":"part","path":"/dev/sda1","fstype":signature}]
+            }))
+            .expect("disk with a member");
+            assert_eq!(
+                super::intel(&disk),
+                !matches!(signature, "ddf_raid_member" | "ext4")
+            );
+            let mut found = Stacks::default();
+            inspect(&disk, &mut found);
+            assert_eq!(found.blocked, signature != "ext4");
+        }
+    }
+
+    #[test]
+    fn missing_kernel_metadata_excludes_a_live_container_before_review() {
+        let disk: Disk = serde_json::from_value(json!({
+            "type":"disk","path":"/dev/sda","children":[
+                {"type":"md","path":"/dev/nonexistent-container","maj:min":"9:99"}
+            ]
+        }))
+        .expect("missing container");
+        let mut found = Stacks::default();
+        inspect(&disk, &mut found);
+        assert!(found.blocked);
     }
 
     #[test]

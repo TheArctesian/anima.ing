@@ -15,7 +15,11 @@ STEPS = {
     'Installing verified local system closure': 'Copying Anima OS to the disk. This is the longest step.',
     'Retaining local connection settings': 'Saving the network settings',
 }
-status = 'Installing Anima OS'
+status = 'Checking installation settings'
+
+
+class InstallationError(ValueError):
+    """A user-facing message from validation or the native installer."""
 
 
 def pretty_name():
@@ -29,21 +33,24 @@ def pretty_status_message():
 def run():
     gs = libcalamares.globalstorage
     try:
+        # An interrupted or failed job can never reuse the review authorization.
+        authorized = gs.value('animaAuthorizedDisks')
+        gs.remove('animaAuthorizedDisks')
         if gs.value('username') != 'admin':
-            raise ValueError('The local owner account must be admin.')
+            raise InstallationError('The local owner account must be admin.')
         paths = gs.value('animaSelectedDisks') or []
-        if not paths or paths != gs.value('animaAuthorizedDisks') or len(paths) != len(set(paths)):
-            raise ValueError('Disk selections changed or were not authorized. Review again.')
+        if not paths or paths != authorized or len(paths) != len(set(paths)):
+            raise InstallationError('Disk selections changed or were not authorized. Review again.')
         devices = json.loads(Path('/run/anima-installer-disks.json').read_text())
         selected = []
         for path in paths:
             matches = [d for d in devices if d['path'] == path]
             if len(matches) != 1:
-                raise ValueError('Selected disk was not present when setup started.')
+                raise InstallationError('Selected disk was not present when setup started.')
             selected.append(matches[0])
         password = libcalamares.utils.obscure(gs.value('password'))
         if len(password) < 12:
-            raise ValueError('The owner password must contain at least 12 characters.')
+            raise InstallationError('The owner password must contain at least 12 characters.')
         hashed = subprocess.run(['mkpasswd', '--method=yescrypt', '--stdin'],
                                 input=password+'\n', text=True, capture_output=True, check=True).stdout.strip()
         del password
@@ -65,10 +72,18 @@ def run():
     except subprocess.CalledProcessError as error:
         # Report the operation and status, never its arguments or captured output.
         operation = Path(error.cmd[0]).name
-        return ('Installation stopped', f'{operation} failed (exit {error.returncode}). Check the local system journal.')
-    except (ValueError, OSError) as error:
-        return ('Installation stopped', str(error))
+        return stopped(f'{operation} failed (exit {error.returncode}).')
+    except InstallationError as error:
+        return stopped(str(error))
+    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+        return stopped('The installer could not read local settings or storage information.')
     return None
+
+
+def stopped(reason):
+    # The phase comes from STEPS. Do not forward stderr, request data or tracebacks.
+    return ('Installation stopped', f'{status.rstrip(".")}. {reason} Keep the USB connected. '
+            'The selected drives may be incomplete. Restart from the USB and review the drives again.')
 
 
 def journal_pipe():
@@ -103,7 +118,7 @@ def run_native(request, diagnostics):
             if not line:
                 break
             if len(line) > 65536:
-                raise ValueError('The installer returned an invalid progress event.')
+                raise InstallationError('The installer returned an invalid progress event.')
             event = json.loads(line)
             if event.get('state') == 'failed':
                 failure = event.get('error', failure)
@@ -115,4 +130,4 @@ def run_native(request, diagnostics):
             succeeded = event.get('state') == 'succeeded' or succeeded
         if process.wait() != 0 or not succeeded:
             libcalamares.utils.debug(f'ANIMA_INSTALL_FAILED {failure}')
-            raise ValueError(failure)
+            raise InstallationError(failure)

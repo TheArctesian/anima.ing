@@ -6,6 +6,9 @@ type Hints = BTreeSet<&'static str>;
 
 pub fn describe(disk: &Disk) -> Vec<String> {
     let mut hints = Hints::new();
+    if super::preflight::interrupted::detected(disk) {
+        hints.insert("Possible interrupted installation");
+    }
     if disk.labeled() {
         hints.insert("Anima OS labels");
     }

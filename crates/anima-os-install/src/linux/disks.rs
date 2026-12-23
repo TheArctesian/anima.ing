@@ -27,6 +27,7 @@ pub struct Disk {
     pub fstype: Option<String>,
     pub uuid: Option<String>,
     pub partlabel: Option<String>,
+    pub parttype: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_data_drives: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -104,14 +105,7 @@ pub fn inventory() -> Result<Vec<Disk>> {
     let mut disks = scan()?;
     for disk in &mut disks {
         disk.anima_labels = disk.labeled().then_some(true);
-        if disk.kind == "disk"
-            && !disk.rm
-            && !disk.ro
-            && !disk.installer_medium()
-            && disk.tran.as_deref() != Some("usb")
-        {
-            disk.health = super::preflight::health::check(disk);
-        }
+        disk.health = super::preflight::health::check(disk);
     }
     release::annotate(&mut disks);
     Ok(disks)
@@ -132,7 +126,7 @@ pub fn scan() -> Result<Vec<Disk>> {
             "--bytes",
             "--paths",
             "--output",
-            "PATH,TYPE,SIZE,MODEL,SERIAL,WWN,RO,MOUNTPOINTS,LABEL,MAJ:MIN,TRAN,RM,PARTN,FSTYPE,UUID,PARTLABEL",
+            "PATH,TYPE,SIZE,MODEL,SERIAL,WWN,RO,MOUNTPOINTS,LABEL,MAJ:MIN,TRAN,RM,PARTN,FSTYPE,UUID,PARTLABEL,PARTTYPE",
         ],
     )?;
     let inventory: Inventory = serde_json::from_slice(&bytes)?;

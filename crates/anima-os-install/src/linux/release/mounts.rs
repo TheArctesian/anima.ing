@@ -1,14 +1,14 @@
 //! Release only plain local filesystems mounted beneath the live desktop's
-//! media directories. Never follow a mount tree, force a detach or stop swap.
-use super::{Disk, Error, Result, Stacks, command};
+//! media directories. Swap has a separate device and memory check before release.
+use super::{Disk, Error, Result, Stacks, command, swap};
 use std::{fs, os::unix::fs::MetadataExt as _, path::Path};
 
 const TABLE: &str = "/proc/self/mountinfo";
 
 pub(super) fn inspect(disk: &Disk, found: &mut Stacks) {
     if disk.mounted() {
-        found.unmount =
-            fs::read_to_string(TABLE).is_ok_and(|table| checked(disk, &table, &mut Vec::new()));
+        found.unmount = swap::eligible(disk)
+            && fs::read_to_string(TABLE).is_ok_and(|table| checked(disk, &table, &mut Vec::new()));
     }
 }
 
@@ -19,6 +19,7 @@ pub(super) fn unmount(disks: &[&Disk]) -> Result<()> {
             return Err(changed());
         }
     }
+    swap::stop(disks)?;
     for (number, path) in targets {
         if !visible(number, path) || !matches_mount(&fs::read_to_string(TABLE)?, number, path) {
             return Err(changed());
@@ -57,6 +58,9 @@ fn checked<'a>(node: &'a Disk, table: &str, targets: &mut Vec<(&'a str, &'a str)
         .flatten()
         .filter(|p| !p.is_empty())
     {
+        if path == "[SWAP]" && node.fstype.as_deref() == Some("swap") {
+            continue;
+        }
         let Some(number) = node.number.as_deref() else {
             return false;
         };

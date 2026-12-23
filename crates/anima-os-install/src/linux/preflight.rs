@@ -2,3 +2,4 @@
 pub mod controllers;
 pub mod firmware;
 pub mod health;
+pub mod interrupted;

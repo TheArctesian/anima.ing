@@ -7,11 +7,14 @@ mod lvm;
 mod mounts;
 mod pools;
 mod raid;
+mod spaces;
+mod swap;
 use super::{Error, Result, command, disks::Disk};
 use std::collections::HashSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Reset {
+    Interrupted,
     Zfs,
     Orphan,
     Raid,
@@ -89,6 +92,10 @@ pub fn verdict(disk: &Disk) -> Verdict {
         "Smaller than 32 GiB."
     } else if disk.installer_medium() {
         "This is the installation medium."
+    } else if spaces::detected(disk) {
+        "Windows Storage Spaces member. Manage this pool in Windows before reusing the drive."
+    } else if raid::intel(disk) {
+        "Intel RST member. Back up the array and remove the drive using Intel storage management before rescanning."
     } else if let Some(problem) = disk.health.failure {
         problem
     } else if disk.mounted() && !disk.stacks.unmount {
@@ -108,10 +115,16 @@ pub fn verdict(disk: &Disk) -> Verdict {
 fn release_notice(disk: &Disk) -> Verdict {
     if !disk.linked.is_empty() {
         Verdict::NeedsRelease("All linked drives must be erased together.")
+    } else if disk.stacks.reset.contains(&Reset::Interrupted) {
+        Verdict::NeedsRelease(
+            "Possible interrupted installation. Starting over erases all data on this drive.",
+        )
     } else if disk.stacks.reset.contains(&Reset::Zfs) {
         Verdict::NeedsRelease(
             "Installation will erase this ZFS member. Other members of its pool may lose data.",
         )
+    } else if swap::active(disk) {
+        Verdict::NeedsRelease("Installation will stop swap on this disk and erase all its data.")
     } else if disk.stacks.unmount {
         Verdict::NeedsRelease("Installation will unmount the selected volumes and erase all data.")
     } else if disk.stacks.reset.contains(&Reset::Encrypted) {
@@ -144,6 +157,9 @@ fn inspect(disk: &Disk, groups: &lvm::Inventory, known: &HashSet<&str>) -> Stack
         layers: nodes.iter().map(|n| n.path.clone()).collect(),
         ..Stacks::default()
     };
+    if super::preflight::interrupted::detected(disk) {
+        found.reset.insert(Reset::Interrupted);
+    }
     groups.inspect(disk, known, &mut found);
     pools::inspect(disk, &mut found);
     raid::inspect(disk, &mut found);

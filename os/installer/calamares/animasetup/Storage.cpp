@@ -176,7 +176,7 @@ void Setup::populateDrives(bool initial) {
     previousSystem = 0;
     reset->setEnabled(eligible > 0);
     if (!eligible) scanStatus->setText("No installation disk is available. Check the excluded drives or rescan.");
-    else scanStatus->setText(eligible == 1 ? "Choose the disk to install Anima OS on." : "Choose an installation disk and any additional data drives.");
+    else scanStatus->setText(eligible == 1 ? "Choose the disk to install Anima OS on." : "Select the system drive and any optional data drives.");
     driveLayout->addSpacing(12);
     driveLayout->addWidget(description("Install Anima OS on",page));
     systemDisk = new QComboBox(page); systemDisk->setObjectName("animaSystemDisk");
