@@ -4,7 +4,6 @@ use std::num::NonZeroU8;
 
 use super::new_device;
 use super::*;
-use crate::fleet::devices::rules::validate_change;
 
 fn limit(value: Option<i32>) -> NewDeviceInput {
     NewDeviceInput {
@@ -13,16 +12,6 @@ fn limit(value: Option<i32>) -> NewDeviceInput {
             ..RemoteForm::default()
         },
         ..new_device("win-01", "10.10.0.9")
-    }
-}
-
-fn change(value: Option<i32>) -> DeviceChangeInput {
-    DeviceChangeInput {
-        remote: RemoteForm {
-            session_limit: value,
-            ..RemoteForm::default()
-        },
-        ..DeviceChangeInput::default()
     }
 }
 
@@ -42,32 +31,6 @@ fn ra_036_a_new_device_refuses_a_limit_outside_1_to_100_on_session_limit() {
     }
     for good in [1, 100] {
         assert!(validate_new_device(&limit(Some(good))).is_ok(), "{good}");
-    }
-}
-
-#[test]
-fn ra_036_an_update_keeps_on_null_clears_on_zero_and_sets_1_to_100() {
-    assert_eq!(
-        validate_change(&change(None)).unwrap().remote.session_limit,
-        None
-    );
-    assert_eq!(
-        validate_change(&change(Some(0)))
-            .unwrap()
-            .remote
-            .session_limit,
-        Some(None)
-    );
-    assert_eq!(
-        validate_change(&change(Some(100)))
-            .unwrap()
-            .remote
-            .session_limit,
-        Some(nz(100))
-    );
-    for bad in [101, -1, i32::MIN] {
-        let errors = validate_change(&change(Some(bad))).unwrap_err();
-        assert_eq!(fields(&errors), ["sessionLimit"], "{bad}");
     }
 }
 

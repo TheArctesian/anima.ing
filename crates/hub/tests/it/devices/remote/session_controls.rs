@@ -93,6 +93,7 @@ fixture_test! {
     }
 
     async fn ra_036_update_sets_keeps_and_clears_the_limit(pool: PgPool) {
+        assert_eq!(update(&pool, json!({ "sessionLimit": 100 })).await["sessionLimit"], 100);
         assert_eq!(update(&pool, json!({ "sessionLimit": 5 })).await["sessionLimit"], 5);
         assert_eq!(update(&pool, json!({ "name": "pve-renamed" })).await["sessionLimit"], 5);
         assert_eq!(update(&pool, json!({ "sessionLimit": null })).await["sessionLimit"], 5);
