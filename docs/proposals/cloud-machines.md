@@ -380,6 +380,7 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
 | Task | What | State |
 | --- | --- | --- |
 | CVM-T1 | Machines in the person's own cloud account, made and deleted through Anima (R-614; the operator widened it on 2026-12-22 to the providers of ServerOS Panel, with the credentials sealed on the hub and with agents) | In progress |
+| CVM-T2 | A monthly limit and a most number of servers for each own cloud account, a time or an idle rule that deletes a server, and the prices of Amazon Web Services (operator, 2026-12-23, in chat: "Build them") | In progress. The branch `cloud/own-limits`, on top of CVM-T1 |
 
 Evidence. Omnara lets a person connect the account of a sandbox provider and make a pool of
 machines from it (`docs/machines/pools.mdx@2ef7f95:12-15`). It gives each failure of the check of
