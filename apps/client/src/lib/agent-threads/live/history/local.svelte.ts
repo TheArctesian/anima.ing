@@ -71,6 +71,7 @@ export class LocalHistory {
   #take(thread: LiveThread, before: number, page: EarlierPage, beforeAppend: (() => void) | undefined): void {
     const { range } = page;
     if (range === null) {
+      beforeAppend?.();
       this.exhausted = true;
       return;
     }

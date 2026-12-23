@@ -1,6 +1,7 @@
 //! GraphQL schema root: merges each domain's `Query`, `Mutation` and `Subscription` (CQ-033, K3);
 //! `roots` groups the `Query` and the `Mutation`.
 
+mod cloud_server_ends;
 mod cloud_server_removal;
 mod device_removal;
 mod loaders;
@@ -19,6 +20,7 @@ use async_graphql::{MergedSubscription, Schema, SchemaBuilder};
 use axum::Router;
 use sqlx::PgPool;
 
+pub use cloud_server_ends::CloudServerEnds;
 pub use cloud_server_removal::CloudServerRemoval;
 pub use device_removal::DeviceRemoval;
 pub use roots::{Mutation, Query};

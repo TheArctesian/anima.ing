@@ -63,7 +63,7 @@ impl Pusher {
             self.revised.sign_ins.acknowledge(receipt.revision);
         }
         #[cfg(unix)]
-        self.accept_thread_summaries(batch, &accepted).await;
+        self.accept_thread_summaries(batch, &accepted, now).await;
         #[cfg(target_os = "linux")]
         self.follow_screen_sharing(&accepted, now).await;
         self.follow_keys(accepted, now).await;

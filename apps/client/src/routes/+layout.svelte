@@ -125,7 +125,7 @@
 
   function startShell(address: HubAddress) {
     const hub = startHub(address);
-    guardStart(page.url, hub);
+    const ready = guardStart(page.url, hub);
     // Which extensions are on decides the bar's entries and Settings (EXT-002).
     const extensions = new ExtensionsStore(extensionsApi(hub), hub.address.origin);
     provideExtensions(extensions);
@@ -152,7 +152,7 @@
     const sessions = createSessions(sessionsPort);
     provideSessions(sessions);
     // The idle restart reads the live sessions of this window and of the hub (UPD-003).
-    provideDesktopUpdates(sessions);
+    provideDesktopUpdates(sessions, ready);
     // A route change (link, back, goto) shows the pages; the session tabs stay open (D-11).
     $effect(() => {
       void page.url.pathname;

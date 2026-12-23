@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { pairedDevices } from './pairing';
   import { watchAndroidStatus } from './watch';
   import { runningApps, canStart } from './running';
   import FormButton from '$lib/forms/FormButton.svelte';
@@ -46,9 +47,9 @@
     status = undefined;
     devices = [];
     try {
-      const result = await api.devices();
-      if (result.ok) devices = result.value;
-      if (!devices.length) message = result.ok ? 'No paired devices.' : 'Could not read the paired devices.';
+      const result = await pairedDevices(api.devices);
+      devices = result.devices;
+      message = result.message;
     } finally {
       busy = false;
     }
@@ -81,9 +82,8 @@
       </select>
     </label>
     <FormButton disabled={busy || !key} onclick={() => run('status')}>Refresh status</FormButton>
-  {:else}
-    <FormButton disabled={busy} onclick={load}>Refresh devices</FormButton>
   {/if}
+  <FormButton disabled={busy} onclick={load}>Refresh devices</FormButton>
   <div role="status">
     {#if busy}Waiting for the hub…{:else if message}{message}
     {:else if status}

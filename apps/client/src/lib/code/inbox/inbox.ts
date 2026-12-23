@@ -17,6 +17,8 @@ export interface InboxRow {
   readonly lineage?: InboxLineage;
   /** The node of the thread, once the page reads the other nodes (TH183); none while it reads only this computer. */
   readonly node?: NodeTag;
+  /** Whether the hub keeps settle and snooze for a thread of another node; none on a thread of this computer. */
+  readonly marked?: boolean;
   readonly state: ThreadState;
   /** The status the row shows; `null` shows the age of the thread. */
   readonly status: ChatStatus | null;

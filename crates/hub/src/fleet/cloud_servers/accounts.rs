@@ -10,6 +10,7 @@ use zeroize::Zeroizing;
 
 use super::{
     CloudServers, Error,
+    limits::Limits,
     model::{Account, AccountState},
     providers::{Credentials, Offer, Provider, ProviderError, ServerAccount, open},
     store,
@@ -66,7 +67,7 @@ fn label_of(asked: &str, proposed: &str) -> Result<String, Error> {
 }
 
 /// The words of an entry name the provider and the label, never a credential.
-fn entry(action: AuditAction, account: &Account, verb: &str) -> TrailEntry {
+pub(super) fn entry(action: AuditAction, account: &Account, verb: &str) -> TrailEntry {
     TrailEntry {
         source: Source::Access,
         severity: Severity::Info,
@@ -114,6 +115,11 @@ impl CloudServers {
             secret,
             fault: None,
             connected_at: known.as_ref().map_or(by.now, |known| known.connected_at),
+            currency: String::new(),
+            limits: Limits {
+                monthly: None,
+                servers: None,
+            },
         };
         store::keep_account(&mut tx, &account, &fingerprint)
             .await
@@ -124,7 +130,8 @@ impl CloudServers {
         };
         by.trail().write(&mut tx, entry).await?;
         tx.commit().await?;
-        Ok(account)
+        // With the limits and the currency that the account has, or the first ones of a new one.
+        self.account(id).await
     }
 
     /// Forgets the credentials and the servers of the account. The servers stay at the provider.
@@ -160,7 +167,12 @@ impl CloudServers {
     /// What the account can make now.
     pub(super) async fn offer(&self, account: &Account) -> Result<Offer, Error> {
         let offer = self.opened(account).await?.offer().await;
-        self.noted(account, offer).await
+        let offer = self.noted(account, offer).await?;
+        // A provider whose prices could not be read names no currency.
+        if !offer.currency.is_empty() && offer.currency != account.currency {
+            store::set_currency(&self.db, account.id, &offer.currency).await?;
+        }
+        Ok(offer)
     }
 
     /// Keeps on the account whether the provider still takes its credentials.

@@ -142,6 +142,20 @@ async fn cvm_030_the_offer_joins_the_regions_by_name() {
 }
 
 #[tokio::test]
+async fn cvm_031_an_account_that_cannot_be_read_now_gets_no_prices_of_another_country() {
+    let fake = get(fake(), "cloud/project/p1/flavor", (200, FLAVORS));
+    let fake = get(fake, "cloud/project/p1/image?osType=linux", (200, "[]"));
+    let fake = get(fake, "cloud/project/p1/sshkey", (200, "[]"));
+    let fake = get(fake, "me", (503, "{}"));
+    let french = r#"{"locale":{"currencyCode":"EUR"},"addons":[]}"#;
+    let catalogue = "order/catalog/public/cloud?ovhSubsidiary=FR";
+    let fake = get(fake, catalogue, (200, french));
+    let offer = account(&fake, "p1").offer().await.expect("an offer");
+    assert_eq!(offer.currency, "");
+    assert_eq!(offer.types.len(), 2);
+}
+
+#[tokio::test]
 async fn cvm_030_an_order_has_the_identifiers_of_its_own_region() {
     let images = format!(
         "[{},{}]",

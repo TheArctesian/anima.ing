@@ -69,6 +69,16 @@ pub trait Page: DeserializeOwned + Send {
     fn split(self) -> (Vec<Self::Row>, Option<String>);
 }
 
+/// Where a signed POST goes.
+pub struct Endpoint<'a> {
+    pub host: String,
+    pub region: &'a str,
+    pub service: &'a str,
+    pub content_type: &'static str,
+    /// The action, for an API that takes it in a header.
+    pub target: Option<&'a str>,
+}
+
 pub struct Ec2<'a> {
     pub credentials: Credentials,
     pub caller: &'a dyn Caller,
@@ -81,19 +91,24 @@ impl Ec2<'_> {
 
     /// For a read only: it is asked again after a fault.
     pub async fn read<T: DeserializeOwned>(&self, form: &Form) -> Result<T, ProviderError> {
-        let mut answer = self.send(form).await;
+        decoded(&self.ask(&self.endpoint(), form.0.as_bytes()).await?)
+    }
+
+    /// A read at `to`, asked again after a fault.
+    pub async fn ask(&self, to: &Endpoint<'_>, body: &[u8]) -> Result<Answer, ProviderError> {
+        let mut answer = self.post(to, body).await;
         for _ in 1..READS {
             if !matches!(answer, Err(ProviderError::Unavailable)) {
                 break;
             }
-            answer = self.send(form).await;
+            answer = self.post(to, body).await;
         }
-        decoded(&answer?)
+        answer
     }
 
     /// Sent once.
     pub async fn change(&self, form: &Form) -> Result<Answer, ProviderError> {
-        self.send(form).await
+        self.post(&self.endpoint(), form.0.as_bytes()).await
     }
 
     pub async fn all<P: Page>(&self, form: &Form) -> Result<Vec<P::Row>, ProviderError> {
@@ -110,30 +125,43 @@ impl Ec2<'_> {
         Ok(rows)
     }
 
-    async fn send(&self, form: &Form) -> Result<Answer, ProviderError> {
+    fn endpoint(&self) -> Endpoint<'_> {
         let region = self.region();
-        let host = format!("ec2.{region}.amazonaws.com");
-        let scope = Scope {
+        Endpoint {
+            host: format!("ec2.{region}.amazonaws.com"),
             region,
             service: "ec2",
+            content_type: FORM,
+            target: None,
+        }
+    }
+
+    /// Sent once, signed for `to`.
+    async fn post(&self, to: &Endpoint<'_>, body: &[u8]) -> Result<Answer, ProviderError> {
+        let scope = Scope {
+            region: to.region,
+            service: to.service,
             at: self.caller.now(),
         };
         let key = Key {
             id: self.credentials.get("access_key_id").unwrap_or_default(),
             secret: (self.credentials.get("secret_access_key")).unwrap_or_default(),
         };
-        let body = form.0.as_bytes();
         let stamp = scope.stamp();
-        let signed = [
-            ("content-type", FORM),
-            ("host", host.as_str()),
+        let mut signed = vec![
+            ("content-type", to.content_type),
+            ("host", to.host.as_str()),
             ("x-amz-date", stamp.as_str()),
         ];
+        signed.extend(to.target.map(|target| ("x-amz-target", target)));
         let authorization = authorization(&key, &scope, &signed, body);
-        let call = Call::new(Method::Post, format!("https://{host}/"))
+        let mut call = Call::new(Method::Post, format!("https://{}/", to.host))
             .header("authorization", authorization)
-            .header("x-amz-date", stamp)
-            .body(FORM, body.to_vec());
+            .header("x-amz-date", stamp.clone())
+            .body(to.content_type, body.to_vec());
+        if let Some(target) = to.target {
+            call = call.header("x-amz-target", target);
+        }
         let answer = (self.caller.send(call).await).map_err(|_| ProviderError::Unavailable)?;
         if (200..300).contains(&answer.status) {
             Ok(answer)

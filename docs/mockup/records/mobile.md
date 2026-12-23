@@ -92,3 +92,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4bfebce6b` (CVM-T1, 2026-12-23), by source and in a browser at phone width with made-up accounts. The Add device screen has a fourth choice, "Server in your own cloud", and the mockup has it now. The dialog behind it is not drawn.
 
 - Compared: `2afc0238e` (2026-12-23, CVM-T1 and M4-6), by source. The merge of `dev`: the Add device screen keeps "Server in your own cloud", and the native picture of a Mac keeps the whole pane under frame 8. The two changes touch different screens.
+
+- Compared: `93230d444` (2026-12-23, TH61), by source and component tests. A swipe on a row of the Code tab shows Settle, Snooze and Pin; the dock has the shelves Settled and Snoozed; the header of a thread has Settle and Snooze; earlier turns load on scroll. The mockup says so in the captions of History and Conversation, and the line about hidden entries is gone. The dock and the snooze sheet are not drawn. Not rendered on a phone: HT-520 covers it.

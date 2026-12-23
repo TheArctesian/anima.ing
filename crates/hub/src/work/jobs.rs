@@ -321,6 +321,14 @@ pub async fn newest_done(conn: &mut PgConnection, work_type: WorkType) -> Result
     store::newest_done(conn, work_type).await
 }
 
+/// Whether `device` holds a job that did not end.
+///
+/// # Errors
+/// `Database` when the jobs cannot be read.
+pub async fn at_work(db: &PgPool, device: DeviceId) -> Result<bool, Error> {
+    store::at_work(db, device).await
+}
+
 /// A queued job stops at once; a held job's holder gets it in its next report (K10 Section 7).
 ///
 /// # Errors

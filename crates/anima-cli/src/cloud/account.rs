@@ -3,6 +3,8 @@
 
 mod connect;
 mod disconnect;
+pub mod found;
+mod limit;
 mod list;
 pub mod offer;
 
@@ -21,6 +23,10 @@ pub enum AccountCommand {
     Connect(connect::ConnectArgs),
     /// Show what an account can make now: places, types, prices, images and SSH keys.
     Options(offer::OptionsArgs),
+    /// List the servers that an account has and Anima does not know.
+    Servers(found::ServersArgs),
+    /// Set or remove the most that an account may cost in a month and its most servers.
+    Limit(limit::LimitArgs),
     /// Forget an account and its credentials. Its servers stay at the provider.
     Disconnect(disconnect::DisconnectArgs),
 }
@@ -33,6 +39,8 @@ impl AccountCommand {
             Self::List => list::run(invocation).await,
             Self::Connect(args) => args.run(invocation).await,
             Self::Options(args) => args.run(invocation).await,
+            Self::Limit(args) => args.run(invocation).await,
+            Self::Servers(args) => args.run(invocation).await,
             Self::Disconnect(args) => args.run(invocation).await,
         }
     }

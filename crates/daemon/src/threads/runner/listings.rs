@@ -3,7 +3,8 @@
 //! of the runner only; no session file of a program changes.
 
 use agent_threads::control::{
-    Listing, ListingChange, Outcome, ProjectChange, Refusal, RunState, project_changed,
+    Change, Listing, ListingChange, Marks, Outcome, ProjectChange, Refusal, RunState, ThreadRow,
+    project_changed,
 };
 use agent_threads::drive::Program;
 use uuid::Uuid;
@@ -13,6 +14,10 @@ use super::record::RecordSave;
 
 /// The most listings the record keeps: a list of threads, not a store of text.
 const MAX_LISTINGS: usize = 10_000;
+
+fn session_of(row: &ThreadRow) -> Option<Uuid> {
+    row.session.as_deref().and_then(|id| id.parse().ok())
+}
 
 impl Runner {
     pub(super) fn projects(&self) -> Outcome {
@@ -94,18 +99,57 @@ impl Runner {
         true
     }
 
-    /// Changes the listing of `thread`, and answers with each listing.
+    /// Changes the listing of `thread`, and answers with each listing. New marks are said to each
+    /// watcher as the row of the thread, because the daemon publishes when a watch speaks.
     pub(super) fn change_listing(&mut self, thread: Uuid, change: &ListingChange) -> Outcome {
         if *change == ListingChange::Remove {
             return self.remove_listing(thread);
         }
+        let before = self.marks_of(thread);
         match self.listing_changed(thread, change) {
             Ok(()) => {
                 self.save();
+                if self.marks_of(thread) != before {
+                    self.publish_row_of(thread);
+                }
                 self.listings()
             }
             Err(why) => Outcome::Refused { why },
         }
+    }
+
+    fn marks_of(&self, listed: Uuid) -> Marks {
+        self.listings
+            .get(&listed)
+            .map_or_default(|listing| listing.marks)
+    }
+
+    /// Says the row of the thread that `listed` names, by its own ID or by the ID of its session.
+    fn publish_row_of(&mut self, listed: Uuid) {
+        let Some(row) = self
+            .threads
+            .values()
+            .map(|each| &each.row)
+            .find(|row| row.id == listed || session_of(row) == Some(listed))
+        else {
+            return;
+        };
+        let (id, state, row) = (row.id, row.state, Box::new(row.clone()));
+        self.note_marks(id);
+        self.publish(id, Change::State { state, row });
+    }
+
+    /// Tells the thread `id` the time of its newest mark, which can be under its own ID or under
+    /// that of its session.
+    pub(super) fn note_marks(&mut self, id: Uuid) {
+        let Some(thread) = self.threads.get_mut(&id) else {
+            return;
+        };
+        thread.marked = [Some(id), session_of(&thread.row)]
+            .into_iter()
+            .flatten()
+            .filter_map(|name| self.listings.get(&name)?.marks.changed_at())
+            .max();
     }
 
     fn listing_changed(&mut self, thread: Uuid, change: &ListingChange) -> Result<(), Refusal> {

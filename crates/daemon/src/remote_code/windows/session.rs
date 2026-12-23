@@ -140,6 +140,8 @@ pub(super) async fn serve(
         revision: 1,
         state: "starting".into(),
         repository: None,
+        prompted_at: None,
+        marks: None,
     };
     tokio::time::timeout(Duration::from_secs(30), provider.ready())
         .await

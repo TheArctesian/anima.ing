@@ -61,10 +61,10 @@ describe('TH46: how the person lists a thread', () => {
 describe('foreseen', () => {
   const now = new Date('2026-11-22T21:00:00Z');
 
-  it('settles as the runner does: a settle ends a snooze, a take-back of a thread not settled changes nothing', () => {
+  it('settles as the runner does: a settle ends a snooze, a take-back counts also for a thread that settled by itself', () => {
     const snoozed: Listing = { thread: 't', pinned: false, archived: false, title: null, removed: false, startedByAnima: true, marks: { ...NO_MARKS, snoozedAt: now, snoozedUntil: now } };
     expect(foreseen(snoozed, 't', { change: 'settle', on: true }, now)?.marks).toEqual({ ...NO_MARKS, settledAt: now });
-    expect(foreseen(undefined, 't', { change: 'settle', on: false }, now)?.marks).toEqual(NO_MARKS);
+    expect(foreseen(undefined, 't', { change: 'settle', on: false }, now)?.marks).toEqual({ ...NO_MARKS, unsettledAt: now });
     expect(foreseen(undefined, 't', { change: 'remove' }, now)).toBeNull();
   });
 });

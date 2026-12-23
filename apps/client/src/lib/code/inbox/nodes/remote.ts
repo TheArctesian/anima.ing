@@ -1,35 +1,36 @@
 /**
  * The threads of the other nodes in the Code inbox (TH183, ruling "Mixed in + grouping"). Pure: the summaries of the hub,
- * the nodes and this computer go in; rows with the same parts as the local ones come out. A remote thread is read only
- * here until a handoff exists, so what settles, snoozes or renames a thread is off for it, with a reason.
+ * the nodes and this computer go in; rows with the same parts as the local ones come out, by the same rule of the
+ * shelves. A remote thread settles and snoozes through the hub; what only its own computer can do is off, with a reason.
  */
 import type { MenuEntry } from '../../kit/menu';
-import type { ThreadState } from '$lib/agent-threads/state';
-import { needsYou } from '$lib/agent-threads/state';
-import { folderName, type Program, type Tail } from '$lib/agent-threads/thread';
+import type { Marks } from '$lib/agent-threads/listing/shelf';
+import type { ListedRow } from '$lib/agent-threads/listing/listing';
+import { folderName, isProgram, type Tail } from '$lib/agent-threads/thread';
 import type { ThreadSummary } from '../../mobile/api';
-import { sortParts, statusOf, type InboxParts, type InboxRow } from '../inbox';
+import { keepsMarks, marksOf } from '$lib/agent-threads/hub/marks.svelte';
+import { manyMenu, markChoices, type Able } from '../actions';
+import { arranged, sortParts, type Arranging, type InboxParts, type InboxRow } from '../inbox';
 import { ON_HUB } from './place';
 import type { ListedNode, NodeTag } from './tag';
 
 /** The tag of a thread on the hub, which has no node (R-778). */
 const HUB_TAG = 'hub';
 
-/** Why the marks of the runner are off on a thread of another node. */
-export const READ_ONLY_WHY = 'A thread of another node is read only here until a handoff exists.';
+/** Why pin, rename, archive and remove are off on a thread of another node. */
+export const READ_ONLY_WHY = 'Pin, rename, archive or remove this thread on the computer that runs it.';
 
-const PROGRAMS: ReadonlySet<string> = new Set<Program>(['claude_code', 'codex', 'grok']);
+/** Why a thread of another node cannot settle: the hub is older than the marks. */
+const OLDER_HUB_WHY = 'Update the hub to settle and snooze threads of other computers.';
 
-type RemotePart = 'active' | 'working' | 'settled';
-
-/** What the summary of the hub says of a thread, in the words of the inbox; it does not say if the person has seen it. */
-const STATES: Readonly<Record<string, { readonly state: ThreadState; readonly tail: Tail; readonly part: RemotePart }>> = {
-  needs_you: { state: 'asks', tail: 'asks', part: 'active' },
-  starting: { state: 'starting', tail: 'starting', part: 'working' },
-  working: { state: 'working', tail: 'running', part: 'working' },
-  idle: { state: 'idle', tail: 'turn_ended', part: 'settled' },
-  stopped: { state: 'stopped', tail: 'stopped', part: 'settled' },
-  unknown: { state: 'idle', tail: 'nothing', part: 'settled' },
+/** What the summary of the hub says of the work of a thread, as the tail of a session says it on this computer. */
+const TAILS: Readonly<Record<string, Tail>> = {
+  needs_you: 'asks',
+  starting: 'starting',
+  working: 'running',
+  idle: 'turn_ended',
+  stopped: 'stopped',
+  unknown: 'nothing',
 };
 
 /** The node a thread of the hub belongs to; a node the hub does not list yet keeps its ID and a plain name. */
@@ -39,50 +40,58 @@ export function tagOf(deviceId: string | null, nodes: readonly ListedNode[]): No
   return known === undefined ? { id: deviceId, name: 'Another computer', here: false } : { id: known.id, name: known.name, here: known.here };
 }
 
-/** A row of one summary, and the part it belongs in; `null` for a program or a state that this build does not know. */
-export function remoteRow(summary: ThreadSummary, node: NodeTag): { readonly item: InboxRow; readonly part: RemotePart } | null {
-  const reading = STATES[summary.state];
-  if (reading === undefined || !PROGRAMS.has(summary.program)) return null;
+/** The row of one summary; `null` for a program or a state that this build does not know. */
+function remoteRow(summary: ThreadSummary): ListedRow | null {
+  const tail = TAILS[summary.state];
+  if (tail === undefined || !isProgram(summary.program)) return null;
   const last = new Date(summary.activityAt);
-  const row = {
-    id: summary.id,
-    program: summary.program as Program,
-    title: summary.title,
-    folder: null,
-    branch: null,
-    model: null,
-    started: last,
-    last,
-    tail: reading.tail,
-    pinned: false,
-    archived: false,
+  return {
+    id: summary.id, program: summary.program, title: summary.title, folder: null, branch: null, model: null,
+    started: last, last, tail, pinned: false, archived: false,
   };
-  const project = summary.repository === null || summary.repository === undefined ? '' : folderName(summary.repository);
-  const item: InboxRow = { row, state: reading.state, status: statusOf(reading.state), project, recedes: !needsYou(reading.state), since: last, wakes: null, node };
-  return { item, part: reading.part };
+}
+
+export interface RemoteThreads {
+  readonly summaries: readonly ThreadSummary[];
+  readonly nodes: readonly ListedNode[];
+  /** The hub's ID of this computer; `null` while it is not known. */
+  readonly here: string | null;
+  /** The threads the runner of this computer lists. */
+  readonly localIds: ReadonlySet<string>;
 }
 
 /**
  * The rows of the other nodes, in parts. This computer's own summaries are left out (its runner lists them), and so is
  * any ID the runner lists; with no way to tell which node is this computer, none is shown, as they could repeat.
  */
-export function remoteParts(summaries: readonly ThreadSummary[], nodes: readonly ListedNode[], here: string | null, localIds: ReadonlySet<string>): InboxParts {
-  const parts: Record<keyof InboxParts, InboxRow[]> = { pinned: [], active: [], working: [], snoozed: [], settled: [] };
-  if (here === null) return parts;
-  for (const summary of summaries) {
-    if (summary.deviceId === here || localIds.has(summary.id)) continue;
-    const read = remoteRow(summary, tagOf(summary.deviceId, nodes));
-    if (read !== null) parts[read.part].push(read.item);
+export function remoteParts({ summaries, nodes, here, localIds }: RemoteThreads, at: Pick<Arranging, 'now' | 'seen'>): InboxParts {
+  const theirs = new Map(here === null ? [] : summaries
+    .filter((summary) => summary.deviceId !== here && !localIds.has(summary.id))
+    .map((summary) => [summary.id, summary] as const));
+  const marks = new Map<string, Marks>();
+  const prompted = new Map<string, Date>();
+  for (const [id, summary] of theirs) {
+    marks.set(id, marksOf(summary));
+    if (summary.promptedAt !== undefined) prompted.set(id, new Date(summary.promptedAt));
   }
-  return parts;
+  const rows = [...theirs.values()].map(remoteRow).filter((row) => row !== null);
+  const placed = (row: InboxRow): InboxRow => {
+    const summary = theirs.get(row.row.id);
+    if (summary === undefined) return row;
+    return { ...row, project: summary.repository == null ? '' : folderName(summary.repository), node: tagOf(summary.deviceId ?? null, nodes), marked: keepsMarks(summary) };
+  };
+  return eachPart(arranged(rows, { ...at, marks, prompted }), (part) => part.map(placed));
+}
+
+function eachPart(parts: InboxParts, change: (rows: readonly InboxRow[]) => readonly InboxRow[]): InboxParts {
+  return { pinned: change(parts.pinned), active: change(parts.active), working: change(parts.working), snoozed: change(parts.snoozed), settled: change(parts.settled) };
 }
 
 /** The project filter holds folders of this computer; a remote thread matches the name of one of them. */
 export function remoteInProjects(parts: InboxParts, chosen: ReadonlySet<string | null>): InboxParts {
   if (chosen.size === 0) return parts;
   const names = new Set([...chosen].map(folderName));
-  const keep = (rows: readonly InboxRow[]): InboxRow[] => rows.filter((item) => names.has(item.project));
-  return { ...parts, active: keep(parts.active), working: keep(parts.working), settled: keep(parts.settled) };
+  return eachPart(parts, (rows) => rows.filter((item) => names.has(item.project)));
 }
 
 /** The parts of this computer's threads and of the other nodes in one list; this computer's rows take its tag. */
@@ -97,27 +106,37 @@ export function mixedIn(local: InboxParts, remote: InboxParts, here: NodeTag | n
   });
 }
 
-/** Whether the thread runs on another node: it opens read only and the runner's marks are off for it. */
+/** Whether the thread runs on another node: it opens as the hub holds it, and its settle and snooze go through the hub. */
 export function isRemote(item: InboxRow): boolean {
   return item.node !== undefined && !item.node.here;
 }
 
-/** Whether a choice changes rows of which one runs on another node; copying an ID is all that stays. */
-export function readOnly(items: readonly InboxRow[], kind: string): boolean {
-  return kind !== 'copy' && items.some(isRemote);
+const MARKING: ReadonlySet<string> = new Set(['mark', 'snooze-menu', 'snooze-custom']);
+
+/** Why a choice cannot change `items`, of which one runs on another node; `null` when it can. */
+export function readOnlyWhy(items: readonly InboxRow[], kind: string): string | null {
+  const remote = items.filter(isRemote);
+  if (remote.length === 0 || kind === 'copy') return null;
+  if (!MARKING.has(kind)) return READ_ONLY_WHY;
+  return remote.every((item) => item.marked === true) ? null : OLDER_HUB_WHY;
 }
 
-/** Whether the menu of `item` is for a thread of another node, or for several rows of which one is. */
-export function touchesRemote(item: InboxRow, chosen: ReadonlySet<string>, order: readonly InboxRow[]): boolean {
-  if (isRemote(item)) return true;
-  return chosen.size > 1 && chosen.has(item.row.id) && order.some((each) => chosen.has(each.row.id) && isRemote(each));
-}
-
-/** The menu of a row of another node: its ID to copy, and why the rest is off. */
-export function remoteMenu(): readonly MenuEntry[] {
+/** The menu of a row of another node: settle and snooze when the hub keeps them, its ID to copy, and why the rest is off. */
+export function remoteMenu(item: InboxRow, shelf: Pick<Able, 'settled' | 'snoozed'>, snooze: readonly MenuEntry[]): readonly MenuEntry[] {
+  const marks: readonly MenuEntry[] = item.marked === true ? [...markChoices(item, { ...shelf, marks: true }, snooze), { kind: 'line' }] : [];
   return [
+    ...marks,
     { kind: 'choice', id: 'copy-id', label: 'Copy thread ID', icon: 'copy' },
     { kind: 'line' },
     { kind: 'group', label: READ_ONLY_WHY, reason: true },
   ];
+}
+
+/** The menu of a multi-selection; with a thread of another node in it, only settle and snooze act on all of them. */
+export function selectionMenu(items: readonly InboxRow[], able: Pick<Able, 'listing' | 'marks' | 'why'>, snooze: readonly MenuEntry[]): readonly MenuEntry[] {
+  if (!items.some(isRemote)) return manyMenu(items, able, snooze);
+  const refused = readOnlyWhy(items, 'mark');
+  const here = able.marks || items.every(isRemote);
+  const entries = manyMenu(items, { listing: false, marks: here && refused === null, why: here ? (refused ?? '') : able.why }, snooze);
+  return [...entries, { kind: 'group', label: READ_ONLY_WHY, reason: true }];
 }

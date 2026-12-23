@@ -91,3 +91,17 @@ it('H288: the named values stay until Hide or the next install, and the address 
   await none.start(entry('owntracks-recorder'), 'm-nas');
   expect(none.shownOf('owntracks-recorder')).toBeNull();
 });
+
+it('H288: an unsupported install explains the version problem without repeating the write', async () => {
+  let requests = 0;
+  const installs = new Installs({
+    ...fakeCalls(),
+    install: () => {
+      requests++;
+      return Promise.resolve({ ok: false, error: { code: 'unserved', message: 'Unsupported' } });
+    },
+  });
+  await installs.start(entry('owntracks-recorder'), 'm-nas');
+  expect(requests).toBe(1);
+  expect(installs.of('owntracks-recorder')).toMatchObject({ incompatible: true, running: false });
+});

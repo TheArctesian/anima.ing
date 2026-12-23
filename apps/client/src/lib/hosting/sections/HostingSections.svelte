@@ -40,7 +40,7 @@
   const expanded = $derived(phone ? (!menuOpen || phoneModels) : desktopModels);
   const models = '/hosting/models';
   const count = $derived(online === null ? 'Online count unavailable' :
-    `${String(online)} machine${online === 1 ? '' : 's'} online`);
+    `${String(online)} SSH machine${online === 1 ? '' : 's'} online`);
 
   // A deep link or Back must reveal the selected child even after Models was closed.
   $effect(() => {
@@ -88,7 +88,7 @@
   </div>
   <div class="online" title={online === null ? count : count + ' · SSH-enabled machines only'}>
     <span class="dot" class:up={online !== null && online > 0} aria-hidden="true"></span>
-    <span>{count}{#if online !== null}<small>SSH enabled</small>{/if}</span>
+    <span>{count}</span>
   </div>
 </nav>
 
@@ -209,7 +209,6 @@
 
   .up { background: var(--status-up); }
   .compact { inline-size: calc(var(--control-lg) + var(--space-4)); }
-  .online small { display: block; color: var(--text-secondary); font-size: var(--text-xs); }
   .compact :is(.heading, a, .online) { padding-inline: 0; justify-content: center; }
 
   .compact :is(.heading, a) span { display: none; }
