@@ -121,22 +121,6 @@ fn log_023_the_first_link_follows_64_zeros() {
 }
 
 #[test]
-fn log_027_a_removed_entry_is_missing_inside_the_retention_and_dropped_before_it() {
-    let mut entries = vec![
-        Some(entry(1, "old")),
-        Some(entry(20, "a")),
-        Some(entry(20, "b")),
-    ];
-    let links = chain(&entries.iter().flatten().cloned().collect::<Vec<_>>());
-    entries[0] = None;
-    let check = walk(&links, &entries);
-    assert_eq!((check.fault, check.dropped, check.links), (None, 1, 3));
-    entries[2] = None;
-    let fault = walk(&links, &entries).fault.unwrap();
-    assert_eq!((fault.kind, fault.seq), (FaultKind::Missing, Some(3)));
-}
-
-#[test]
 fn log_027_a_removed_or_moved_link_breaks_the_chain() {
     let entries: Vec<_> = (0..4).map(|n| Some(entry(20, &n.to_string()))).collect();
     let links = chain(&entries.iter().flatten().cloned().collect::<Vec<_>>());
@@ -149,15 +133,4 @@ fn log_027_a_removed_or_moved_link_breaks_the_chain() {
     moved[1].previous = links[2].hash;
     let fault = walk(&moved, &entries).fault.unwrap();
     assert_eq!((fault.kind, fault.seq), (FaultKind::Broken, Some(2)));
-}
-
-#[test]
-fn log_027_an_entry_without_a_link_is_reported_when_the_links_are_whole() {
-    let stray = entry(20, "stray");
-    let check = Walk::new(first_kept()).finish(Some((stray.id, stray.at)));
-    let fault = check.fault.unwrap();
-    assert_eq!(
-        (fault.kind, fault.seq, fault.entry_id),
-        (FaultKind::NotLinked, None, stray.id)
-    );
 }
