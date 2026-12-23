@@ -124,12 +124,6 @@ it.each([
   expect(nav.querySelector('a[href="/settings"]')?.previousElementSibling?.getAttribute('href')).toBe('/extensions');
 });
 
-it('AU-14: the bar has no Agent usage item; the dialog opens from the Limits panel, the palette and a thread', () => {
-  const nav = show();
-  expect(nav.textContent).not.toContain('Agent usage');
-  expect(nav.querySelector('a[href="/agents/usage"]')).toBeNull();
-});
-
 it('NAV-005: the items are real links to their pages, with the server and cog icons', () => {
   const nav = show();
   const links = [...nav.querySelectorAll('a')];

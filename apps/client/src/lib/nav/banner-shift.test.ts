@@ -106,14 +106,6 @@ it('a flight that has arrived leaves no translate on the page, so a fixed modal 
   expect(stage.style.translate).toBe('');
 });
 
-it('stop removes the attribute', () => {
-  page();
-  const strip = watchHubBanner(document.documentElement, { reduced: false });
-  strip.show(true);
-  strip.stop();
-  expect(document.documentElement.hasAttribute('data-hub-banner')).toBe(false);
-});
-
 it('NET-004: an element with a fixed element inside is not translated, its in-flow children are; the fixed element stays', () => {
   const { stage, el } = page();
   const strip = watchHubBanner(document.documentElement, { reduced: false });

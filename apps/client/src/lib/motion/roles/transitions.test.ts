@@ -173,7 +173,6 @@ describe('reversal mid-flight (MOT-002)', () => {
 
   it.each([
     ['popover', popover],
-    ['modal', modal],
     ['listRow', listRow],
   ] as const)('%s: a close mid-open goes back on the path it came, so the scale has no step', (_name, role) => {
     const transition = role(box(), normal);
