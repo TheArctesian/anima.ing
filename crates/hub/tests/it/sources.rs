@@ -1,5 +1,6 @@
 //! The sources engine against a loopback GitHub (K-E1; SRC-003 to SRC-012, PRJ-018, EXT-002).
 
+mod bench;
 mod changes;
 mod connect;
 mod controls;
