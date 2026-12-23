@@ -49,7 +49,8 @@ export class PlainConversation {
 
   get listProblem(): string {
     if (this.cloud) return '';
-    if (this.#missing && cloudModel(this.#missing)) return 'Claude is not available. Check that Claude Code is signed in on this computer, then refresh models.';
+    const missing = cloudModel(this.#missing ?? '');
+    if (missing) return `${missing.name} is not available. Check that ${missing.program} is signed in on this computer, then refresh models.`;
     if (this.#catalogProblem) return this.#catalogProblem;
     return this.#missing && !this.model ? 'The selected local model is no longer available.' : '';
   }

@@ -179,7 +179,7 @@
 <Modal open={chat.sharing !== ''} title={destination ? `Send to ${destination.provider}?` : 'Share chat context?'} preset="sm" onClose={() => (chat.sharing = '')}>
   {#if destination}
     <p class="destination">{destination.name} runs in the cloud. Your message and any attachments{shared ? ', with ' + shared + ',' : ''} leave your machines and go to {destination.provider}.
-      Replies count toward the limits of your {destination.plan} plan.</p>
+      Replies count toward the limits of your {destination.plan} plan. {destination.adds ?? ''}</p>
   {:else}
   <p class="destination">Send your message and any attachments to <bdi>{chat.sharing}</bdi>?
     This model will also receive

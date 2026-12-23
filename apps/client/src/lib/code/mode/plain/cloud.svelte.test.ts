@@ -34,7 +34,30 @@ async function loaded(): Promise<PlainConversation> {
 
 it('names a cloud model and its provider from the id alone', () => {
   expect(cloudModel('@claude/opus')).toMatchObject({ name: 'Claude Opus', provider: 'Anthropic' });
+  expect(cloudModel('@chatgpt/gpt-6.1-terra')).toMatchObject({ name: 'GPT-6.1 Terra', provider: 'OpenAI' });
+  expect(modelName('@chatgpt/other-model')).toBe('other-model');
   expect(modelName('@ollama/lab/qwen')).toBe('@ollama/lab/qwen');
+});
+
+it('asks again when the messages go to a second provider', async () => {
+  calls.listChatAccounts.mockResolvedValueOnce({ data: [{ id: '@claude/opus' }, { id: '@chatgpt/gpt-6-sol' }] });
+  const chat = await loaded();
+  chat.selectModel('@claude/opus');
+  await chat.ask();
+  await chat.confirmShare();
+  chat.draft = 'And you?';
+  chat.selectModel('@chatgpt/gpt-6-sol');
+  await chat.ask();
+  expect(calls.sendChat).toHaveBeenCalledTimes(1);
+  expect(chat.sharing).toBe('@chatgpt/gpt-6-sol');
+  await chat.confirmShare();
+  expect(calls.sendChat).toHaveBeenCalledTimes(2);
+});
+
+it('names the program to sign in to when the chosen model is gone', async () => {
+  const chat = new PlainConversation(origin, null);
+  await chat.loadModels('@chatgpt/gpt-6-sol');
+  expect(chat.listProblem).toContain('Codex is signed in');
 });
 
 it('lists the cloud in a group of its own and keeps a local model as the default', async () => {
