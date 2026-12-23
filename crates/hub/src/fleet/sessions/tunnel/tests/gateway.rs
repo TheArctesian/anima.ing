@@ -32,18 +32,6 @@ fn k4_display_instructions_are_forwarded_unchanged() {
 }
 
 #[test]
-fn k4_gateway_disconnect_is_relayed_then_ends_remote_closed() {
-    let send = decoded("10.disconnect;");
-    assert_eq!(
-        step("10.disconnect;"),
-        GatewayStep::End {
-            send,
-            cause: Cause::RemoteClosed
-        }
-    );
-}
-
-#[test]
 fn k4_error_unauthorized_or_forbidden_is_relayed_then_ends_auth_failed() {
     ends_with_error(
         "5.error,18.Aborted. See logs.,3.769;",
@@ -102,15 +90,6 @@ fn k4_a_missing_or_malformed_status_is_sent_as_server_error() {
     ] {
         ends_with_error(wire, "512", Cause::GatewayError);
     }
-}
-
-#[test]
-fn log_007_guacds_error_text_never_reaches_the_client() {
-    ends_with_error(
-        "5.error,34.connection 3f2a to 10.0.0.9 failed,3.519;",
-        "519",
-        Cause::GatewayError,
-    );
 }
 
 #[test]

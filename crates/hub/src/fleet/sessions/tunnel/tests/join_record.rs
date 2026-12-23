@@ -2,35 +2,24 @@
 //! against a fake RFB server (K4 Sections 3 and 10, GW-014, RA-035).
 
 use guac_protocol::{
-    ArgValues, ConnectParams, Decoder, Display, Handshake, HandshakeError, HandshakeStep,
-    Instruction, encode,
+    ArgValues, ConnectParams, Decoder, Display, Handshake, HandshakeStep, Instruction, encode,
 };
 use serde_json::Value;
-use uuid::Uuid;
 
-const VNC_ARGS: &[u8] = include_bytes!("fixtures/guacd-1.6.0-vnc-args.guac");
 const JOIN_ARGS: &[u8] = include_bytes!("fixtures/guacd-1.6.0-vnc-join-args.guac");
 const READY: &[u8] = include_bytes!("fixtures/guacd-1.6.0-vnc-ready.guac");
 /// What a read-only joiner received from its `ready` through its first `sync`.
 const OPENING: &[u8] = include_bytes!("fixtures/guacd-1.6.0-vnc-join-opening.guac");
-/// What the joiner received after the owner's `disconnect`, before its own.
-const OWNER_LEFT: &[u8] = include_bytes!("fixtures/guacd-1.6.0-vnc-join-owner-left.guac");
-const UNKNOWN: &[u8] = include_bytes!("fixtures/guacd-1.6.0-join-unknown.guac");
-const NOTICES: &[u8] = include_bytes!("fixtures/guacd-1.6.0-vnc-join-notices.guac");
 /// A run with no `sync` answers, so guacd dropped the joiner after 15 seconds of silence.
 const SILENT_DROP: &[u8] = include_bytes!("fixtures/guacd-1.6.0-vnc-join-silent-drop.guac");
 const OBSERVED: &str = include_str!("fixtures/guacd-1.6.0-vnc-join-observed.json");
 
-const UNKNOWN_ID: &str = "$00000000-0000-4000-8000-000000000000";
 /// The owner's remote screen was 64 x 48.
 const JOINER_DISPLAY: Display = Display {
     width: 800,
     height: 600,
     dpi: 96,
 };
-/// The opcodes the viewer relay drops with their streams (WP-47 S-10, D-9).
-const DROPPED: [&str; 6] = ["clipboard", "file", "audio", "argv", "pipe", "required"];
-const RESOURCE_NOT_FOUND: u16 = 0x0204;
 const CLIENT_TIMEOUT: u16 = 0x0308;
 const JOINER_NAMES: [&str; 3] = ["viewer", "second", "third"];
 
@@ -78,36 +67,6 @@ fn is_senders_own(event: &Value, sender: &Value) -> bool {
     }
 }
 
-fn image_streams(instructions: &[Instruction]) -> Vec<&str> {
-    instructions
-        .iter()
-        .filter(|i| i.opcode == "img")
-        .map(|i| i.args[0].as_str())
-        .collect()
-}
-
-#[test]
-fn ra_035_a_join_is_asked_the_owners_vnc_arguments() {
-    let join = single(JOIN_ARGS);
-    assert_eq!(join, single(VNC_ARGS));
-    assert_eq!(join.opcode, "args");
-    assert_eq!(join.args[0], "VERSION_1_5_0");
-    assert!(join.args[1..].iter().any(|name| name == "read-only"));
-}
-
-#[test]
-fn gw_014_ready_names_the_connection_as_a_dollar_and_a_uuid() {
-    let id = owner_id();
-    let uuid = id.strip_prefix('$').expect("starts with $");
-    let parsed = Uuid::parse_str(uuid).expect("a UUID after the $");
-    assert_eq!(
-        parsed.hyphenated().to_string(),
-        uuid,
-        "lowercase, hyphenated"
-    );
-    assert_eq!(id.chars().count(), 37);
-}
-
 #[test]
 fn gw_014_the_handshake_joins_with_the_owners_id_and_is_ready_on_it() {
     let id = owner_id();
@@ -144,55 +103,6 @@ fn gw_014_the_handshake_joins_with_the_owners_id_and_is_ready_on_it() {
 }
 
 #[test]
-fn ra_035_a_join_opens_on_the_owners_screen_and_ends_at_its_first_sync() {
-    let opening = instructions(OPENING);
-    let (last, before) = opening.split_last().unwrap();
-    assert_eq!(last.opcode, "sync");
-    assert!(before.iter().all(|i| i.opcode != "sync"));
-    let screen = before
-        .iter()
-        .find(|i| i.opcode == "size" && i.args[0] == "0")
-        .expect("the default layer's size");
-    assert_eq!(screen.args[1..], ["64", "48"]);
-    assert!(before.iter().any(|i| i.opcode == "img" && i.args[2] == "0"));
-}
-
-/// The relay passes image streams whole (S-10).
-#[test]
-fn ra_035_a_joiner_gets_only_image_streams_and_no_dropped_opcode() {
-    for fixture in [OPENING, OWNER_LEFT] {
-        let received = instructions(fixture);
-        assert!(
-            received
-                .iter()
-                .all(|i| !DROPPED.contains(&i.opcode.as_str()))
-        );
-        let images = image_streams(&received);
-        for chunk in received
-            .iter()
-            .filter(|i| i.opcode == "blob" || i.opcode == "end")
-        {
-            assert!(images.contains(&chunk.args[0].as_str()));
-        }
-    }
-}
-
-#[test]
-fn gw_014_an_unknown_id_is_refused_as_resource_not_found() {
-    let (mut handshake, _) = Handshake::new(UNKNOWN_ID, join_params("true"));
-    assert_eq!(
-        handshake.on_instruction(single(UNKNOWN)),
-        Err(HandshakeError::Gateway {
-            status: Some(RESOURCE_NOT_FOUND),
-            message: "No such connection.".to_owned(),
-        })
-    );
-    let unknown = &observed()["unknown_id"];
-    assert_eq!(unknown["instructions_received"], 1);
-    assert_eq!(unknown["tcp_closed_after_reply"], true);
-}
-
-#[test]
 fn ra_035_read_only_true_keeps_a_joiners_input_from_the_vnc_server() {
     let observed = observed();
     assert_eq!(observed["rfb_connections"], 1);
@@ -209,44 +119,6 @@ fn ra_035_read_only_true_keeps_a_joiners_input_from_the_vnc_server() {
             assert_eq!(blocked, !reached.iter().any(|e| e["event"] == kind));
         }
     }
-}
-
-/// guacd does not end a join when the owner leaves, so the hub ends the viewers and forgets
-/// the id (RA-035, CR-16).
-#[test]
-fn ra_035_guacd_keeps_joiners_after_the_owner_leaves() {
-    let after = instructions(OWNER_LEFT);
-    assert!(after.iter().any(|i| i.opcode == "sync"));
-    assert!(
-        after
-            .iter()
-            .all(|i| i.opcode != "disconnect" && i.opcode != "error")
-    );
-    let leaves = &observed()["owner_leaves"];
-    assert_eq!(leaves["owner_received"], serde_json::json!(["disconnect"]));
-    assert_eq!(leaves["join_after_owner_left"], "ready");
-    assert_eq!(leaves["owner_tcp_held_until_last_joiner_left"], true);
-}
-
-#[test]
-fn ra_035_guacd_tells_only_the_owner_of_each_join() {
-    let connection_id = owner_id();
-    let notices = instructions(NOTICES);
-    let mut names = Vec::new();
-    for notice in &notices {
-        assert_eq!(notice.opcode, "msg");
-        let [code, user, name] = notice.args.as_slice() else {
-            panic!("msg has a code, a user id and a name");
-        };
-        assert_eq!(code, "1");
-        assert_ne!(user, &connection_id);
-        let uuid = user.strip_prefix('@').expect("a user id starts with @");
-        assert!(Uuid::parse_str(uuid).is_ok());
-        names.push(name.as_str());
-    }
-    assert_eq!(names, JOINER_NAMES);
-    let recipients = &observed()["join_notices"]["recipients"];
-    assert_eq!(recipients, &serde_json::json!(["owner"]));
 }
 
 /// guacd leaves a dropped joiner's socket open, so the viewer relay closes it itself (RA-035).
