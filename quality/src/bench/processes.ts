@@ -4,7 +4,7 @@ import { join } from "node:path";
 /** The fast cores of the Linux machine (5.1 GHz); every timed process is pinned to them there. */
 export const FAST_CPUS = "0-3,12-15";
 
-export type Binary = "anima" | "anima-hub" | "anima-daemon" | "anima-database";
+export type Binary = "anima" | "anima-hub" | "anima-daemon" | "anima-database" | "anima-gateway";
 
 export function releaseBinary(tree: string, name: Binary): string {
   return join(tree, "target", "release", name);
