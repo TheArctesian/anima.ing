@@ -13,7 +13,8 @@ import { ACCOUNT } from "./vnc-device.ts";
 
 const SIZE = { width: 1920, height: 1080 };
 
-async function startRdpDevice(program: string): Promise<{ port: number; stop: () => Promise<void> }> {
+export async function startRdpDevice(root: string, args: string[]): Promise<{ port: number; stop: () => Promise<void> }> {
+  const program = valueOf(args, "--device") ?? join(root, "target", "release", "examples", "desktop");
   if (!existsSync(program)) throw new BenchError(`no RDP device at ${program}: build the example desktop of rdp-test-device`);
   const device = Bun.spawn([program], { stdin: "ignore", stdout: "pipe", stderr: "inherit" });
   const kill = (): void => device.kill("SIGKILL");
@@ -31,15 +32,17 @@ async function startRdpDevice(program: string): Promise<{ port: number; stop: ()
   };
 }
 
+/** The values of a session with this device. */
+export const accountOn = (port: number): { port: number } & Record<string, string | number> => ({ port, ...ACCOUNT, security: "nla", "ignore-cert": "true" });
+
 export const rdpOpen: Command = async (root, args) => {
   const tree = valueOf(args, "--tree") ?? root;
-  const device = await startRdpDevice(valueOf(args, "--device") ?? join(root, "target", "release", "examples", "desktop"));
+  const device = await startRdpDevice(root, args);
   const gateway = await startGateway(gatewayBinary(tree));
-  const desktop = { port: device.port, ...ACCOUNT, security: "nla", "ignore-cert": "true" };
   const openings: Opening[] = [];
   try {
-    await openDesktop(gateway.port, "rdp", desktop, SIZE);
-    for (let at = 0; at < numberOf(args, "--opens", 5); at++) openings.push(await openDesktop(gateway.port, "rdp", desktop, SIZE));
+    await openDesktop(gateway.port, "rdp", accountOn(device.port), SIZE);
+    for (let at = 0; at < numberOf(args, "--opens", 5); at++) openings.push(await openDesktop(gateway.port, "rdp", accountOn(device.port), SIZE));
   } finally {
     await gateway.stop();
     await device.stop();

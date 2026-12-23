@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { inflateSync, constants } from "node:zlib";
 import { rectangle, wholeScreen } from "../../../src/bench/gateway/desktop.ts";
 import { encoded, InstructionReader } from "../../../src/bench/gateway/guacamole.ts";
+import { Shaper } from "../../../src/bench/gateway/live/link.ts";
 import { drawn, drawsAt } from "../../../src/bench/gateway/picture.ts";
 
 describe("Guacamole instructions", () => {
@@ -46,4 +47,9 @@ test("a rectangle made on its own continues the zlib stream, and five to sixteen
   const tiles = inflateSync(Buffer.concat([first, later]), { finishFlush: constants.Z_SYNC_FLUSH });
   const palette = [8, 9, 10, 11, 12].flatMap((blue) => [blue, 0, 0]);
   expect([...tiles]).toEqual([1, 3, 2, 1, 5, ...palette, 0x01, 0x23, 0x40]);
+});
+
+test("a piece on a slow link waits for the piece in front of it, and an idle link saves up no rate", () => {
+  const shaper = new Shaper({ oneWayMs: 20, bitsPerSecond: 8_000_000 });
+  expect([shaper.release(0, 1000), shaper.release(0, 1000), shaper.release(100, 1000)]).toEqual([21, 22, 121]);
 });

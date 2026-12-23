@@ -6,7 +6,7 @@ import { record } from "../run-record.ts";
 import { summarise } from "../samples.ts";
 import type { Size } from "./desktop.ts";
 import { openSession } from "./hub-side.ts";
-import { drawn, type Drawn } from "./picture.ts";
+import { drawn, pictureSize, type Drawn } from "./picture.ts";
 
 export interface Opening {
   startedAt: number;
@@ -17,13 +17,6 @@ export interface Opening {
   frames: number;
   bytes: number;
   picture: Drawn;
-}
-
-/** The size of the picture that the gateway sends: its last `size` for the screen. */
-function pictureSize(frames: string[][][]): Size {
-  const size = frames.flat().findLast(([opcode, layer]) => opcode === "size" && layer === "0");
-  if (size === undefined) throw new BenchError("the gateway sent no size");
-  return { width: Number(size[2]), height: Number(size[3]) };
 }
 
 /** Opens a desktop of `device`, its port and the account on it; fails unless the frames draw the whole screen. */

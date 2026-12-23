@@ -1,15 +1,16 @@
 // W6: scroll a window of text of 1600 by 900 by three lines, which the device sends again as ZRLE. W7: the whole screen changes to another
-// workspace of more than 256 colours. Both from the last byte of the device to the `sync` of the frame, and one frame for each change.
+// workspace of more than 256 colours; with `--mac` the screen is that of a Mac with three displays, 4104 by 3404 in a view of 1440 by 900.
+// Both from the last byte of the device to the `sync` of the frame, and one frame for each change.
 import type { Command } from "../../command.ts";
 import { numberOf, valueOf } from "../../arguments.ts";
 import { BenchError } from "../../hub/runs.ts";
 import { sleep } from "../../processes.ts";
 import { summarise } from "../../samples.ts";
-import { rectangle } from "../desktop.ts";
+import { rectangle, type Size } from "../desktop.ts";
 import type { Frame } from "../hub-side.ts";
 import { drawn } from "../picture.ts";
 import { page, workspace } from "./colours.ts";
-import { SCREEN, withDesktop, type DesktopSession } from "./desktop-session.ts";
+import { SCREEN, withDesktop, type DesktopSession, type Place } from "./desktop-session.ts";
 import { reportSteps, unevenGap } from "./steps.ts";
 
 const WINDOW = { x: 160, y: 90, width: 1600, height: 900 };
@@ -41,25 +42,26 @@ async function showOne({ hub, change, onFrame, within }: DesktopSession, rectang
   return { fromLastByte: frame.at - lastByteAt, fromFirstByte: frame.at - from, bytes: hub.bytes() - before, frame };
 }
 
-/** Shows `prepared[at(step)]` for each step, after one step that is not counted. */
-async function showAll(tree: string, prepared: Buffer[], steps: number, at: (step: number) => number): Promise<Changed[]> {
-  const changes: Changed[] = [];
-  await withDesktop(tree, async (session) => {
-    for (let step = 0; step <= steps; step++) changes.push(await showOne(session, prepared[at(step)] ?? Buffer.alloc(0), unevenGap(step, 40, 90)));
-  });
-  return changes.slice(1);
-}
-
 interface Shown {
   tree: string;
   metric: string;
   line: string;
   prepared: Buffer[];
+  place?: Place;
 }
 
-function report({ tree, metric, line, prepared }: Shown, changes: Changed[]): void {
+/** Shows `prepared[at(step)]` for each step, after one step that is not counted. */
+async function showAll({ tree, prepared, place }: Shown, steps: number, at: (step: number) => number): Promise<Changed[]> {
+  const changes: Changed[] = [];
+  await withDesktop(tree, async (session) => {
+    for (let step = 0; step <= steps; step++) changes.push(await showOne(session, prepared[at(step)] ?? Buffer.alloc(0), unevenGap(step, 40, 90)));
+  }, place);
+  return changes.slice(1);
+}
+
+function report({ tree, metric, line, prepared }: Shown, changes: Changed[], size: Size = SCREEN): void {
   const bytes = summarise(changes.map((change) => change.bytes)).median;
-  const picture = drawn([changes.at(-1)?.frame.instructions ?? []], SCREEN);
+  const picture = drawn([changes.at(-1)?.frame.instructions ?? []], size);
   reportSteps({
     tree,
     metric,
@@ -75,16 +77,23 @@ export const vncScroll: Command = async (root, args) => {
   // Down to the furthest step, then up again.
   const at = (step: number): number => FURTHEST_STEP - Math.abs(FURTHEST_STEP - step % (FURTHEST_STEP * 2));
   const shown = { tree: valueOf(args, "--tree") ?? root, metric: "w6-vnc-scroll", line: "vnc_scroll", prepared };
-  report(shown, await showAll(shown.tree, prepared, numberOf(args, "--steps", 100), at));
+  report(shown, await showAll(shown, numberOf(args, "--steps", 100), at));
   return 0;
 };
 
+const MAC: Place = { size: { width: 4104, height: 3404 }, view: { width: 1440, height: 900 } };
+/** The largest picture of the Mac's screen that fits the view. */
+const MAC_PICTURE = { width: 1085, height: 900 };
+
 export const vncWindowChange: Command = async (root, args) => {
-  const prepared = [0, 1].map((which) => rectangle(workspace(which), { x: 0, y: 0, ...SCREEN }));
-  const shown = { tree: valueOf(args, "--tree") ?? root, metric: "w7-vnc-window-change", line: "vnc_window_change", prepared };
-  const changes = await showAll(shown.tree, prepared, numberOf(args, "--steps", 50), (step) => step % 2);
-  const covered = drawn([changes.at(-1)?.frame.instructions ?? []], SCREEN).covered;
+  const mac = args.includes("--mac");
+  const [size, picture] = mac ? [MAC.size ?? SCREEN, MAC_PICTURE] : [SCREEN, SCREEN];
+  const line = mac ? "mac_window_change" : "vnc_window_change";
+  const prepared = [0, 1].map((which) => rectangle(workspace(which), { x: 0, y: 0, ...size }));
+  const shown = { tree: valueOf(args, "--tree") ?? root, metric: `w7-${line.replaceAll("_", "-")}`, line, prepared, place: mac ? MAC : {} };
+  const changes = await showAll(shown, numberOf(args, "--steps", 50), (step) => step % 2);
+  const covered = drawn([changes.at(-1)?.frame.instructions ?? []], picture).covered;
   if (covered < 1) throw new BenchError(`only ${(covered * 100).toFixed(1)} % of the screen was drawn`);
-  report(shown, changes);
+  report(shown, changes, picture);
   return 0;
 };

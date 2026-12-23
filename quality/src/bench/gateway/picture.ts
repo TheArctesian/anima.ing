@@ -28,6 +28,13 @@ export function areasOf(frame: string[][]): DrawnArea[] {
 export const drawsAt = (frame: string[][], { x, y }: Place): boolean =>
   areasOf(frame).some((area) => x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height);
 
+/** The size of the picture that the gateway sends: its last `size` for the screen. */
+export function pictureSize(frames: string[][][]): Size {
+  const size = frames.flat().findLast(([opcode, layer]) => opcode === "size" && layer === "0");
+  if (size === undefined) throw new Error("bench: the gateway sent no size");
+  return { width: Number(size[2]), height: Number(size[3]) };
+}
+
 export interface Drawn {
   images: number;
   rectangles: number;

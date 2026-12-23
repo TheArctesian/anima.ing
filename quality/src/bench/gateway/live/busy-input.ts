@@ -5,14 +5,11 @@ import { connect, createServer, type AddressInfo } from "node:net";
 import type { Command } from "../../command.ts";
 import { numberOf, valueOf } from "../../arguments.ts";
 import { sleep } from "../../processes.ts";
-import { rectangle } from "../desktop.ts";
 import { encoded } from "../guacamole.ts";
 import { areasOf } from "../picture.ts";
-import { videoFrame } from "./colours.ts";
 import { SCREEN, withDesktop, type DesktopSession } from "./desktop-session.ts";
 import { reportSteps, unevenGap } from "./steps.ts";
-
-const VIDEO_FRAMES = 4;
+import { play, videoOf } from "./video.ts";
 
 interface Echo {
   time: () => Promise<number>;
@@ -51,22 +48,19 @@ async function sendOne({ hub, onInput, within }: DesktopSession, step: number): 
 }
 
 /** Plays the video and counts the frames, and the images in them, that reach the hub. */
-function startVideo({ change, onAsked, onFrame }: DesktopSession, video: Buffer[]): { frames: number; whole: number } {
+function startVideo(session: DesktopSession, video: Buffer[]): { frames: number; whole: number } {
   const seen = { frames: 0, whole: 0 };
-  let next = 0;
-  const show = (): void => void change(video[next++ % video.length] ?? Buffer.alloc(0));
-  onFrame(({ instructions }) => {
+  session.onFrame(({ instructions }) => {
     seen.frames++;
     if (areasOf(instructions).some(({ width, height }) => width === SCREEN.width && height === SCREEN.height)) seen.whole++;
   });
-  onAsked(show);
-  show();
+  play(session, video);
   return seen;
 }
 
 export const vncTypeWhileBusy: Command = async (root, args) => {
   const tree = valueOf(args, "--tree") ?? root;
-  const video = Array.from({ length: VIDEO_FRAMES }, (_, frame) => rectangle(videoFrame(frame), { x: 0, y: 0, ...SCREEN }));
+  const video = videoOf({ x: 0, y: 0, ...SCREEN });
   const [times, floor]: [number[], number[]] = [[], []];
   let seen = { frames: 0, whole: 0 };
   let seconds = 0;

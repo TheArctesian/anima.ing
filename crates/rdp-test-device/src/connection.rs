@@ -15,7 +15,7 @@ use tokio_rustls::TlsAcceptor;
 use tokio_rustls::server::TlsStream;
 
 use super::input::heard;
-use super::screen::{ClipboardChannel, capabilities, clipboard_reply, deactivate_all, fill};
+use super::screen::{ClipboardChannel, capabilities, clipboard_reply, deactivate_all};
 use super::{Offered, Seen, Served, Tell};
 
 type Framed = TokioFramed<TlsStream<TcpStream>>;
@@ -118,7 +118,7 @@ async fn active(
             tell = told.recv() => tell,
         };
         match tell {
-            Some(Tell::Paint { area, colour }) => framed.write_all(&fill(area, colour)).await?,
+            Some(Tell::Show(updates)) => framed.write_all(&updates).await?,
             Some(Tell::Resize {
                 width,
                 height,

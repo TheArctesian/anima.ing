@@ -1,5 +1,6 @@
 //! A loopback RDP device for tests; `IronRDP`'s acceptor futures are not `Send`, so it runs on its own thread and runtime.
 
+mod compressed;
 mod connection;
 mod input;
 mod screen;
@@ -15,6 +16,8 @@ use rustls::ServerConfig;
 use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
 use sha2::{Digest as _, Sha256};
 use tokio::sync::{mpsc, oneshot, watch};
+
+pub use compressed::compressed;
 
 /// How long a test waits for the device, or for the client's side of a session.
 pub const WAIT: Duration = Duration::from_secs(10);
@@ -58,10 +61,8 @@ pub enum Seen {
 }
 
 enum Tell {
-    Paint {
-        area: Area,
-        colour: [u8; 3],
-    },
+    /// Updates of the screen, as they go to the client.
+    Show(Vec<u8>),
     Resize {
         width: u16,
         height: u16,
@@ -152,7 +153,12 @@ impl Device {
     /// Fills `area` of its screen with `colour` (red, green, blue) and sends it to the
     /// client of the active session as uncompressed bitmaps.
     pub async fn paint(&mut self, area: Area, colour: [u8; 3]) {
-        self.tell(Tell::Paint { area, colour }).await;
+        self.show(screen::fill(area, colour)).await;
+    }
+
+    /// Sends updates made by [`compressed`] to the client of the active session.
+    pub async fn show(&mut self, updates: Vec<u8>) {
+        self.tell(Tell::Show(updates)).await;
     }
 
     /// Changes the size of its screen: Deactivate All, then a new capability exchange.

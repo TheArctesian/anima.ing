@@ -15,10 +15,13 @@ const OUTPUT = { x: 320, y: 720, width: 960, height: 18 };
 const OUTPUT_LINES = 10;
 const OUTPUT_EVERY_MS = 20;
 
-async function typeOne({ hub, change, onFrame, onInput, within }: DesktopSession, key: number): Promise<number> {
+/** Types one letter and gives the ms to the `sync` of the first frame that draws it. */
+export async function typeOne({ hub, change, onFrame, onInput, within }: DesktopSession, key: number): Promise<number> {
   const cell = { x: PROMPT.x + key % 100 * 8, y: PROMPT.y, width: 8, height: 16 };
   const letter = rectangle(typedLetter(cell.x, cell.y, key + Math.floor(key / 100)), cell);
-  onInput(() => {
+  onInput((_, presses) => {
+    // The release of the key before comes late over a slow link.
+    if (!presses) return;
     onInput(() => undefined);
     void change(letter);
   });

@@ -20,7 +20,7 @@ use ironrdp_svc::{SvcMessage, SvcProcessor, SvcServerProcessor, impl_as_any};
 
 const PIXEL: usize = 4;
 /// Leaves room for the headers within the fast-path PDU's limit of 0x7fff bytes.
-const MOST_BYTES: usize = 0x7000;
+pub(super) const MOST_BYTES: usize = 0x7000;
 
 pub(super) fn capabilities(size: DesktopSize) -> Vec<CapabilitySet> {
     let general = General {
@@ -87,7 +87,7 @@ pub(super) fn fill(area: Area, [red, green, blue]: [u8; 3]) -> Vec<u8> {
     pdus
 }
 
-fn fast_path(update: &[u8]) -> Vec<u8> {
+pub(super) fn fast_path(update: &[u8]) -> Vec<u8> {
     let update = FastPathUpdatePdu {
         fragmentation: Fragmentation::Single,
         update_code: UpdateCode::Bitmap,
@@ -158,6 +158,6 @@ pub(super) fn clipboard_reply(session: &AcceptorResult) -> Vec<u8> {
     encode_vec(&X224(indication)).expect("an X.224 PDU")
 }
 
-fn wire(value: usize) -> u16 {
+pub(super) fn wire(value: usize) -> u16 {
     u16::try_from(value).expect("a screen coordinate")
 }

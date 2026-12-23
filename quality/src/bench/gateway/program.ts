@@ -7,6 +7,8 @@ const LONGEST_START_MS = 20_000;
 
 export interface GatewayProgram {
   port: number;
+  /** The processes of its open sessions, one for each. */
+  workers: () => number[];
   /** From just before the process starts to its line `listening on`. */
   startMs: number;
   stop: () => Promise<void>;
@@ -17,6 +19,8 @@ export const gatewayBinary = (tree: string): string => releaseBinary(tree, "anim
 export async function startGateway(binary: string, options: string[] = []): Promise<GatewayProgram> {
   const started = performance.now();
   const gateway = Bun.spawn([binary, "listen", "127.0.0.1:0", ...options], { stdin: "ignore", stdout: "ignore", stderr: "pipe" });
+  const workers = (): number[] =>
+    Bun.spawnSync(["pgrep", "-P", String(gateway.pid)]).stdout.toString().split("\n").filter((pid) => pid !== "").map(Number);
   const kill = (): void => gateway.kill("SIGKILL");
   process.on("exit", kill);
   const stop = async (): Promise<void> => {
@@ -37,7 +41,7 @@ export async function startGateway(binary: string, options: string[] = []): Prom
     const startMs = performance.now() - started;
     clearTimeout(tooLong);
     void drain(reader);
-    return { port: Number(port), startMs, stop };
+    return { port: Number(port), workers, startMs, stop };
   }
   clearTimeout(tooLong);
   await stop();

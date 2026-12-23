@@ -1,28 +1,34 @@
 // One live VNC session in the release gateway: the harness is the hub's side and the device, on loopback. As RFC 6143 Section 7.5.3 asks,
 // the device sends what has changed only after a request, all of it in one update.
 import { BenchError } from "../../hub/runs.ts";
-import { update, wholeScreen } from "../desktop.ts";
-import { joinSession, type Frame, type HubSide } from "../hub-side.ts";
+import { update, wholeScreen, type Size } from "../desktop.ts";
 import { gatewayBinary, startGateway } from "../program.ts";
 import { ACCOUNT, startDevice, type OnMessage, type Served } from "../vnc-device.ts";
+import { withSession, type JoinedSession } from "./joined.ts";
+import { startLink, type Profile } from "./link.ts";
 
 export const SCREEN = { width: 1920, height: 1080 };
-const LONGEST_WAIT_MS = 10_000;
-/** The first picture is complete, and the gateway has asked for the next update, when no frame came for this long. */
-const QUIET_MS = 300;
 
-export interface DesktopSession {
-  hub: HubSide;
+type OnInput = (at: number, presses: boolean) => void;
+
+export interface DesktopSession extends JoinedSession {
   /** Changes the desktop. The promise gives the time when the last byte of the update left the device. */
   change: (...rectangles: Buffer[]) => Promise<number>;
-  /** Called with each frame of the gateway, instead of the call before. */
-  onFrame: (listener: (frame: Frame) => void) => void;
-  /** Called with each `key` (4) and pointer (5) message that reaches the device. */
-  onInput: (listener: (at: number) => void) => void;
+  /** Called with each `key` (4) and pointer (5) message that reaches the device, and whether it presses a key. */
+  onInput: (listener: OnInput) => void;
   /** Called when the gateway asks for the next change and the device has none. */
   onAsked: (listener: () => void) => void;
-  /** Waits for `answer`, and fails when the session ends first or gives none in 10 s. */
-  within: <T>(answer: Promise<T>) => Promise<T>;
+  /** The gateway's process of this session. */
+  workers: () => number[];
+}
+
+export interface Place {
+  /** The device's screen. */
+  size?: Size;
+  /** The client's view; the device's screen when it is not given. */
+  view?: Size;
+  /** A slow link on the hub's side of the gateway, or on the device's. */
+  links?: { hub?: Profile; device?: Profile };
 }
 
 /** The changes that wait for a request of the gateway. */
@@ -58,48 +64,33 @@ class Changes {
 }
 
 /** Opens a desktop in the gateway of `tree`, waits for its first picture and gives the session to `use`. */
-export async function withDesktop(tree: string, use: (session: DesktopSession) => Promise<void>): Promise<void> {
-  let onFrame: (frame: Frame) => void = () => undefined;
-  let onInput: (at: number) => void = () => undefined;
+export async function withDesktop(tree: string, use: (session: DesktopSession) => Promise<void>, { size = SCREEN, view = size, links = {} }: Place = {}): Promise<void> {
+  let onInput: OnInput = () => undefined;
   const onMessage: OnMessage = (type, body) => {
     if (type === 3 && body[0] === 1) changes.request();
-    if (type === 4 || type === 5) onInput(performance.now());
+    if (type === 4 || type === 5) onInput(performance.now(), type === 4 && body[0] === 1);
   };
-  const device = await startDevice({ method: "password" }, SCREEN, wholeScreen(SCREEN), onMessage);
+  const device = await startDevice({ method: "password" }, size, wholeScreen(size), onMessage);
   const changes = new Changes(() => {
     const served = device.sessions.at(-1);
     if (served === undefined) throw new BenchError("the gateway did not reach the device");
     return served;
   });
   const gateway = await startGateway(gatewayBinary(tree));
-  let hub: HubSide | undefined;
+  const toDevice = await startLink(device.port, links.device);
+  const toGateway = await startLink(gateway.port, links.hub);
   try {
-    const ended = Promise.withResolvers<never>();
-    ended.promise.catch(() => undefined);
-    const values = { hostname: "127.0.0.1", port: device.port, password: ACCOUNT.password };
-    hub = joinSession({ port: gateway.port, protocol: "vnc", values, view: SCREEN }, { onFrame: (frame) => onFrame(frame), onEnd: ended.reject });
-    const within = async <T>(answer: Promise<T>): Promise<T> => {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new BenchError(`no answer in ${LONGEST_WAIT_MS} ms`)), LONGEST_WAIT_MS)));
-      return Promise.race([answer, ended.promise, late]).finally(() => clearTimeout(timer));
-    };
-    await within(new Promise<void>((still) => {
-      let quiet: ReturnType<typeof setTimeout> | undefined;
-      onFrame = () => {
-        clearTimeout(quiet);
-        quiet = setTimeout(still, QUIET_MS);
-      };
-    }));
-    await use({
-      hub,
+    const values = { hostname: "127.0.0.1", port: toDevice.port, password: ACCOUNT.password };
+    await withSession({ port: toGateway.port, protocol: "vnc", values, view }, (session) => use({
+      ...session,
       change: (...rectangles) => changes.add(rectangles),
-      onFrame: (listener) => (onFrame = listener),
       onInput: (listener) => (onInput = listener),
       onAsked: (listener) => (changes.onAsked = listener),
-      within,
-    });
+      workers: gateway.workers,
+    }));
   } finally {
-    hub?.close();
+    toGateway.stop();
+    toDevice.stop();
     device.stop();
     await gateway.stop();
   }
