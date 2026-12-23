@@ -10308,11 +10308,13 @@ its list and a project for `F`, and `shareTranscripts` on:
 
 ## HT-328 — Install Anima OS onto a disk with old LVM, RAID and partitions
 
-Status: Open. Plan: OS3-R17 and OS3-R27 of [spare-computer-os.md](proposals/spare-computer-os.md).
+Status: Open. Plan: OS3-R17, OS3-R27 and OS3-R28 of [spare-computer-os.md](proposals/spare-computer-os.md).
 
 The installer can release an old LVM group or an assembled Linux RAID array when the operator
 selects every member. Tests in a disposable Linux VM covered three virtual disks with LVM and
-RAID 1 in separate runs. The full ISO and physical disks still need this check.
+RAID 1 in separate runs. The automated matrix uses disposable virtual disks. Physical disks still need this check.
+
+On disposable hardware, check that a legacy boot or unsupported Secure Boot state explains why setup cannot continue. Check the controller advice with VMD enabled and a drive hidden. A failing SMART report should exclude the drive. Verify the serial numbers in Review after a rescan. On a failed install, cancel the restart prompt, read the diagnostics, then restart from USB. Confirm that setup asks for new approval before erasing a partially installed drive. Leave any Storage Spaces or Intel RST members untouched.
 
 Steps, on a real computer that you can erase:
 

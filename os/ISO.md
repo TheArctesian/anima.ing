@@ -27,6 +27,24 @@ pins for the official Linux compiler archives when changing the repository toolc
 source projection includes the toolchain manifest so ISO and standalone controller
 builds use the same version.
 
+## Run the installation matrix
+
+Dispatch `os-checks.yml` on the candidate revision with `install_matrix=true`.
+The workflow builds one unsigned ISO with test tools. The graphical installer and
+each storage case use a separate disposable VM. Every storage case checks the
+candidate receipt, boots the installed generation and compares the full SHA-256
+of a separate unselected disk before and after the run. Inspect the per-job
+`results.json` artifacts. A missing result is inconclusive.
+
+The matrix covers blank disks, a reinstall, power loss during installation,
+active swap, mounted media, LUKS, orphan LVM, degraded RAID and representative
+Windows, Ubuntu, Fedora, AlmaLinux, Proxmox and TrueNAS storage layouts.
+The three-drive AlmaLinux case must reject a partial selection before installing
+across the confirmed drives. Intel RST and Storage Spaces fixtures must stay
+excluded while installation proceeds on another drive. The OS names describe
+disk layouts. ZFS and Windows pool metadata are synthetic. See HT-328 for
+physical controller, firmware and drive checks.
+
 ## Freeze the cutover and console test candidate
 
 On an x86-64 Linux build host with the pinned Rust and Go toolchains and Nix,
