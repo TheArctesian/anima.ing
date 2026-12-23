@@ -10,6 +10,7 @@ export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
 export class CatalogueStore {
   status = $state<ReadStatus>('idle');
   problem = $state('');
+  incompatible = $state(false);
   entries = $state.raw<readonly CatalogueEntry[]>([]);
   selected = $state<string | null>(null);
   search = $state('');
@@ -82,6 +83,7 @@ export class CatalogueStore {
       this.hardware = hardware.ok ? hardware.value : new SvelteMap();
       this.hardwareProblem = hardware.ok ? '' : hardware.error.message;
     }
+    this.incompatible = !result.ok && result.error.code === 'unserved';
     if (!result.ok) {
       this.problem = result.error.message;
       this.status = 'failed';
