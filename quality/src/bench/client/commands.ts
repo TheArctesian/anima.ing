@@ -2,6 +2,9 @@
 import type { Command } from "../command.ts";
 import { s8Screen } from "./delay.ts";
 import { s50ComposerType, s51Mentions } from "./code/composer.ts";
+import { s59AttachPdf } from "./code/attach.ts";
+import { s61CodeBots } from "./code/hub/bots.ts";
+import { s60CodeNodes } from "./code/hub/nodes.ts";
 import { s56InboxScroll } from "./code/inbox.ts";
 import { s54Diff, s55Files } from "./code/panel.ts";
 import { s52Palette, s53ThreadFind } from "./code/search.ts";
@@ -36,6 +39,8 @@ import { s33LogsScroll } from "./logs/scroll.ts";
 import { s1LaunchAgain } from "./launch/again.ts";
 import { s1Launch } from "./launch/first.ts";
 import { s2DevicesOpen, s22DevicesPhone, s31LogsOpen, s3DetailOpen, s4HeavyOpen, s4Survey } from "./open.ts";
+import { s58CodeTerminal } from "./sessions/local.ts";
+import { s57SshOpen } from "./sessions/ssh.ts";
 import { s19RecentCopy } from "./launch/recent-copy.ts";
 
 export const commands: Record<string, Command> = {
@@ -86,4 +91,9 @@ export const commands: Record<string, Command> = {
   "s54-diff": s54Diff,
   "s55-files": s55Files,
   "s56-inbox-scroll": s56InboxScroll,
+  "s57-ssh-open": s57SshOpen,
+  "s58-code-terminal": s58CodeTerminal,
+  "s59-attach-pdf": s59AttachPdf,
+  "s60-code-nodes": s60CodeNodes,
+  "s61-code-bots": s61CodeBots,
 };

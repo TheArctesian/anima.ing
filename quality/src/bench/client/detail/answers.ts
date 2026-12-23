@@ -10,7 +10,7 @@ export type Answers = Record<string, (variables: Fields, real: () => Promise<Fie
 async function answer(route: Route, answers: Answers): Promise<void> {
   const sent = route.request().postData();
   const own = answers[operationOf(sent) ?? ""];
-  if (own === undefined || sent === null) return route.continue();
+  if (own === undefined || sent === null) return route.fallback();
   const { variables = {} } = JSON.parse(sent) as { variables?: Fields };
   const real = async (): Promise<Fields> => (JSON.parse(await (await route.fetch()).text()) as { data: Fields }).data;
   return route.fulfill({ contentType: "application/json", body: JSON.stringify({ data: await own(variables, real) }) });

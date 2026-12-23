@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { inflateSync } from "node:zlib";
+import { pdfOf } from "../../src/bench/client/code/pdf.ts";
 import { chunksOf } from "../../src/bench/client/code/stream.ts";
 import { LONG, MENTION_STEPS, TYPICAL, worldOf } from "../../src/bench/client/code/world.ts";
 import { FOLDER, PREVIEW, changesOf } from "../../src/bench/client/code/workspace.ts";
@@ -143,5 +145,16 @@ describe("the worktree of a thread", () => {
     expect(PREVIEW.length).toBeLessThanOrEqual(65_536);
     expect(PREVIEW.split("\n")).toHaveLength(2000);
     expect(FOLDER).toHaveLength(200);
+  });
+});
+
+describe("the PDF of the chat", () => {
+  test("200 pages stay in the limits of the page: 200 pages and 120,000 characters", () => {
+    const text = pdfOf(200).toString("latin1");
+    const streams = [...text.matchAll(/\/Length (\d+) \/Filter \/FlateDecode >>\nstream\n/g)].map((found) => Buffer.from(text.slice(found.index + found[0].length, found.index + found[0].length + Number(found[1])), "latin1"));
+    expect(streams).toHaveLength(200);
+    const characters = streams.flatMap((stream) => [...inflateSync(stream).toString().matchAll(/\((.*)\) Tj/g)]).reduce((sum, line) => sum + (line[1]?.length ?? 0) + 1, 0);
+    expect(characters).toBeGreaterThan(100_000);
+    expect(characters).toBeLessThan(120_000);
   });
 });

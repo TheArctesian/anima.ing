@@ -50,6 +50,8 @@ export interface Route {
   fetch(): Promise<{ text(): Promise<string> }>;
   fulfill(answer: { response?: unknown; contentType?: string; body: string }): Promise<void>;
   continue(): Promise<void>;
+  /** To the route that was set before this one, or to the server when there is none. */
+  fallback(): Promise<void>;
 }
 export interface SocketRoute {
   close(): Promise<void>;
@@ -60,7 +62,7 @@ export interface SocketRoute {
   connectToServer(): { send(message: string | Buffer): void };
 }
 export interface BrowserContext {
-  route(url: string, handler: (route: Route) => Promise<void>): Promise<void>;
+  route(url: string | RegExp, handler: (route: Route) => Promise<void>): Promise<void>;
   routeWebSocket(url: RegExp, handler: (socket: SocketRoute) => void): Promise<void>;
   addCookies(cookies: Record<string, unknown>[]): Promise<void>;
   addInitScript(script: string): Promise<void>;

@@ -1,6 +1,7 @@
 // The page Code of the desktop application without its shell: the build of the measured tree on the in-browser synthetic hub, with the stand-in shell of the gallery.
 import { join } from "node:path";
 import type { Command } from "../../command.ts";
+import { standIn, type Answers } from "../detail/answers.ts";
 import { launch, pinToBrowserCpus, type Browser, type BrowserContext, type Page } from "../engine.ts";
 import { linkSelector, START_SCREEN } from "../screens.ts";
 import { clientOptions, type ClientOptions } from "../stack.ts";
@@ -12,10 +13,17 @@ interface SyntheticHub {
   signIn(): Promise<void>;
 }
 
+type Device = Record<string, unknown>;
+
+/** What a metric changes in the fixtures of the synthetic hub (`Options` in `apps/client/browser/synthetic/synthetic-hub.ts`). */
+interface HubOptions {
+  fixtures?: (loaded: { devices: Device[] }) => { devices: Device[] };
+}
+
 /** The modules of the browser tests of the measured tree: the harness has no copy of them. */
 interface Stage {
   origin: string;
-  installHub(context: BrowserContext): Promise<SyntheticHub>;
+  installHub(context: BrowserContext, options: HubOptions): Promise<SyntheticHub>;
   installShell(context: BrowserContext, world: World): Promise<void>;
 }
 
@@ -24,7 +32,7 @@ async function stageOf(tree: string): Promise<Stage> {
   const { HUB_ORIGIN } = (await import(join(folder, "synthetic", "access.ts"))) as { HUB_ORIGIN: string };
   const { installSyntheticHub } = (await import(join(folder, "synthetic", "synthetic-hub.ts"))) as { installSyntheticHub: Stage["installHub"] };
   const { installDesktopShell } = (await import(join(folder, "gallery", "threads", "desktop-shell.ts"))) as { installDesktopShell: Stage["installShell"] };
-  return { origin: HUB_ORIGIN, installHub: (context) => installSyntheticHub(context), installShell: installDesktopShell };
+  return { origin: HUB_ORIGIN, installHub: installSyntheticHub, installShell: installDesktopShell };
 }
 
 /** The name of the synthetic hub is a real one: what its routes would miss meets a proxy that refuses each connection. */
@@ -42,8 +50,32 @@ export interface Seat {
   traffic: Traffic;
 }
 
-/** A new context on a screen with a link to Code, once the shell sent the updates of its threads. `script` runs before the scripts of the page. */
-export async function sit({ browser, stage }: Desk, world: World, { script, counted = false }: { script?: string; counted?: boolean } = {}): Promise<Seat> {
+const DEVICE_ID = "0190d000-0000-7000-8000-";
+/** The ID of a generated device, from 0. */
+export const deviceId = (at: number): string => `${DEVICE_ID}${at.toString(16).padStart(12, "0")}`;
+export const deviceName = (at: number): string => `node-${String(at).padStart(4, "0")}`;
+
+/** Devices like the first of the fixtures that offers SSH, after those of the fixtures. */
+const withDevices = (count: number): HubOptions => ({
+  fixtures: (loaded) => {
+    const like = loaded.devices.find((device) => device["name"] === "gpu-box");
+    if (like === undefined) throw new Error("bench: the fixtures of the synthetic hub have no gpu-box");
+    return { ...loaded, devices: [...loaded.devices, ...Array.from({ length: count }, (_, at) => ({ ...like, id: deviceId(at), name: deviceName(at) }))] };
+  },
+});
+
+interface Around {
+  /** Runs before the scripts of the page. */
+  script?: string;
+  counted?: boolean;
+  /** Generated devices of the hub. */
+  devices?: number;
+  /** Answers of the harness in place of the synthetic hub. */
+  answers?: Answers;
+}
+
+/** A new context on a screen with a link to Code, once the shell sent the updates of its threads. */
+export async function sit({ browser, stage }: Desk, world: World, { script, counted = false, devices, answers }: Around = {}): Promise<Seat> {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, proxy: NO_WAY_OUT });
   try {
     if (script !== undefined) await context.addInitScript(script);
@@ -51,7 +83,10 @@ export async function sit({ browser, stage }: Desk, world: World, { script, coun
     // The event module of Tauri asks for it when a watch ends.
     await context.addInitScript("window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => undefined };");
     await stage.installShell(context, world);
-    await (await stage.installHub(context)).signIn();
+    await (await stage.installHub(context, devices === undefined ? {} : withDevices(devices))).signIn();
+    // A worker of WebKit reads a file that the page gives it through the routes too, and the synthetic hub would answer with its page.
+    await context.route(/^blob:/, (route) => route.continue());
+    if (answers !== undefined) await standIn(context, answers);
     const page = await context.newPage();
     const traffic = watchTraffic(page, counted);
     await page.goto(`${stage.origin}${START_SCREEN}`);
