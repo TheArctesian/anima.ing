@@ -63,4 +63,8 @@
     .workload > * { grid-column: 1; border: 0; padding-block: 0; }
     .workload .action { grid-column: 2; grid-row: 1 / span 3; }
   }
+
+  @media (max-width: 767.98px) {
+    .group th { padding-inline: 0; }
+  }
 </style>

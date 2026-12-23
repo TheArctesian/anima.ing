@@ -8312,11 +8312,11 @@ the state and the other cells below the name. The tests do not measure a layout;
 
 1. Open Hosting > Applications in the web client of this build on a phone, or in the desktop application with its
    window made narrower than 768 px, signed in to a hub with a machine that has SSH on and Docker with a Compose project.
-   Expected: each machine is a header with its name, the number of items and its status (for example Up); each row has
-   its name, below it what it is, its state with a dot and "Read only"; Details and Log are at the end of a container
-   row. No text is cut and the page does not scroll to the side.
-2. Open the project with its arrow and press Log on one of its containers.
-   Expected: the log shows below the list and fits the width.
+   Expected: the choice at the top names the section and opens each other one. Each row has its name, its machine below
+   it, its state with a dot, and its route. No text is cut and the page does not scroll to the side.
+2. Press Resource use, then a row. In its details, press Log on one of its containers. Then choose Containers and press
+   Log and Actions on a row.
+   Expected: the readings show in the rows, the details open over the list, and the log fits the width.
 3. Open Hosting > Storage.
    Expected: each volume has its name, below it what uses it (or the mark Not used) and its size at the end of the line.
 

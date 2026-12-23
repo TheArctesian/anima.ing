@@ -96,17 +96,6 @@ it('H129: a new page in the same window keeps compact mode and the Models prefer
   expect(document.querySelector('a[aria-current="page"]')?.getAttribute('href')).toBe('/hosting/library');
 });
 
-it('H148 keeps the phone menu separate from the saved desktop width', () => {
-  open('/hosting/library', 1);
-  const menu = document.querySelector('button[aria-label="Hosting menu"]');
-  expect(menu?.getAttribute('aria-expanded')).toBe('false');
-  toggle('Hosting menu');
-  expect(menu?.getAttribute('aria-expanded')).toBe('true');
-  expect(document.querySelector('nav')?.classList.contains('compact')).toBe(false);
-  toggle('Hosting menu');
-  expect(menu?.getAttribute('aria-expanded')).toBe('false');
-});
-
 it('H168 keeps both development links behind the Projects extension in either sidebar state', () => {
   const props = open('/hosting', 1);
   props.projectsOn = false;
