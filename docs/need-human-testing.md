@@ -33,7 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
-| HT-NEW-cloudimport | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
+| HT-519 | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
 | HT-518 | The limits of an own cloud account, the automatic delete and the prices of Amazon Web Services (CVM-T2) | An account at Hetzner Cloud and one at Amazon Web Services (some cents each), a hub with this change and a link | Open |
 | HT-517 | A server in your own account at each cloud provider joins and is deleted (CVM-T1) | An account at each provider that you want to check (some cents each), a hub with this change and a link | Open |
 | HT-500 | After a real sleep the device link probes the hub at once and stays connected (LNK-017, TRL-T2) | A laptop with `anima-link device` joined to a test hub, a lid or a sleep command | Open |
@@ -10309,28 +10309,29 @@ its list and a project for `F`, and `shareTranscripts` on:
 
 ## HT-328 — Install Anima OS onto a disk with old LVM, RAID and partitions
 
-Status: Open. Plan: OS3-R17 of [spare-computer-os.md](proposals/spare-computer-os.md).
+Status: Open. Plan: OS3-R17, OS3-R27 and OS3-R28 of [spare-computer-os.md](proposals/spare-computer-os.md).
 
-Built on the branch `os/installer-disks`. The installer now shows why a disk is excluded. A disk whose only extra
-layers are LVM volume groups or md arrays that live on that disk alone can be selected after a confirmation. The
-installer stops those layers, clears the signatures of the old partitions, holds the disk, and then clears and
-partitions it. The tests used stand-in `lsblk` and `pvs` output and a block-device-free check of the identity rules.
-Nobody has run this on a real disk with a real LVM group, a real md array or old partitions, or seen the stop
-commands (`vgchange`, `mdadm`) work on the live system. The live ISO must also hold `lvm2` and `mdadm` (handoff note
-of OS3-R17).
+The installer can release an old LVM group or an assembled Linux RAID array when the operator
+selects every member. Tests in a disposable Linux VM covered three virtual disks with LVM and
+RAID 1 in separate runs. The automated matrix uses disposable virtual disks. Physical disks still need this check.
+
+On disposable hardware, check that a legacy boot or unsupported Secure Boot state explains why setup cannot continue. Check the controller advice with VMD enabled and a drive hidden. A failing SMART report should exclude the drive. Verify the serial numbers in Review after a rescan. On a failed install, cancel the restart prompt, read the diagnostics, then restart from USB. Confirm that setup asks for new approval before erasing a partially installed drive. Leave any Storage Spaces or Intel RST members untouched.
 
 Steps, on a real computer that you can erase:
 
 1. Prepare one internal SATA or NVMe disk of 32 GiB or more. Install any Linux on it with LVM (a group with two
    volumes). On a second computer or a second disk, make an md RAID 1 array on two partitions of one disk only, if you
    can. Boot the computer from the Anima OS ISO.
-2. Open the Storage step. Expected: the disk with LVM appears in "Install Anima OS on" with the words "Old volumes".
-   A USB disk, the ISO medium and a disk with a mounted volume show "Excluded" with the reason. No disk shows
+2. Open the Storage step. Expected: the disk with LVM appears in "Install Anima OS on" with the words "Reset required".
+   A USB disk and a drive with a system mount show "Excluded" with the reason. The ISO shows "Installer media". No disk shows
    "Excluded" with no reason.
 3. Choose the LVM disk. Expected: a window asks "Erase old volumes?" and names the disk. Choose Cancel. Expected: the
    disk is not selected. Choose it again and confirm.
-4. If you have a volume group that spans two disks, look at both disks. Expected: both show "Excluded" and say that
-   a layer also uses another disk.
+4. Repeat with one LVM group across three internal drives. Select the SSD. Check that the warning lists
+   all three drives. Cancel and check that the selection did not change. Accept and check that the two
+   other drives are required data drives. Switch to an unrelated disk and check that the linked drives
+   are no longer selected. Select the SSD again and verify each erase action on Review. Repeat with
+   an assembled RAID 1 array. If any member has a protected mount, the installer must exclude the entire set.
 5. Finish the installation. Expected: it does not stop with "Device or resource busy", and the installed system
    starts. After the restart, `lsblk` shows only the Anima partitions on the disk, and `pvs` shows no old group.
 6. Run `journalctl -t anima-install` in the live system before you restart, if an installation fails.
@@ -10339,6 +10340,14 @@ Steps, on a real computer that you can erase:
    request does not finish in 10 seconds, the buttons turn on again.
 8. Open Settings and apply a display orientation. Expected: the window keeps responding; the countdown starts at 15
    and the previous orientation returns when it ends.
+9. On the rebuilt ISO, use **Rescan drives** after returning from Review. Check that the old choice
+   and authorization are gone. In **Reset storage**, verify the model and serial of every drive, cancel
+   once, then accept a selection. Confirm that the installer USB is untouched and additional drives are
+   opt-in. Confirm that a previous Anima boot label on a spare disk blocks Next until resolved.
+10. Repeat with disposable disks containing an orphan LVM signature, a degraded native RAID array,
+    a locked encrypted volume and a local media mount. Confirm that the erase warning precedes
+    installation and that the new installation boots. Never use a production pool for this test.
+
 ## HT-337 — Anima OS updates keep their free space and roll back with work running
 
 Status: Open. Plan: OS3-R15 of spare-computer-os.md.
@@ -14696,7 +14705,7 @@ nightly test hubs on a pool with the qualified updater.
 3. After the next Sunday promotion, compare the stable hub tag with the commit of each running stable
    hub. Expect the same commit after the pool reports completion. The nightly hubs keep their version.
 
-## HT-NEW-cloudimport — Import a server of your own cloud account (CVM-T3)
+## HT-519 — Import a server of your own cloud account (CVM-T3)
 
 Status: Open. Task CVM-T3 of [cloud-machines.md](proposals/cloud-machines.md), CVM-033. Do HT-517 first.
 

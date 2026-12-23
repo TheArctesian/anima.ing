@@ -10204,7 +10204,7 @@ hub, match all their providers and agents can create and delete servers".
 - R-115 continues to apply: ServerOS gives ideas and facts, and no code is copied from it (AGPL-3.0).
 - The K1 members, the permission and the K2 range 1200 to 1219 come in under this ruling (CON-001, CON-004).
 
-## R-NEW-cloudimport — A person can import the servers that their cloud account has already
+## R-930 — A person can import the servers that their cloud account has already
 
 Operator, 2026-12-23, in chat. The list of what to add to CVM-030 had as its second entry: connect an account, see what is
 there already, and add Anima to the servers that you choose. The operator said: "build the import of existing servers next".

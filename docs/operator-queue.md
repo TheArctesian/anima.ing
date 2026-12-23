@@ -764,7 +764,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-507 | The sign-in line of an entry and the first sign-in that it names (H312, H314, H316, H324, H325) |
 | HT-505 | The `anima` command shows a device of an older hub (U29, OS5-A7) |
 | HT-514 | Automatic hosted hub releases (U15-nightly) |
-| HT-NEW-cloudimport | Import a server of your own cloud account (CVM-T3) |
+| HT-519 | Import a server of your own cloud account (CVM-T3) |
 | HT-518 | Limits and automatic delete in your own cloud accounts (CVM-T2) |
 | HT-517 | A server in your own cloud accounts (CVM-T1) |
 | HT-516 | A Mac on the native screen of the iPhone app (M4-6) |
