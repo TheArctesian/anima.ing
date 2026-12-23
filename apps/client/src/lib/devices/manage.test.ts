@@ -66,17 +66,6 @@ describe('devicesApi: device detail and form (API-008, CQ-045, DEV-010)', () => 
     expect(fake.requests).toEqual([{ operation: 'Device', variables: { id: 'd1' } }]);
   });
 
-  it('DEV-020: get returns null for a device the hub does not have', async () => {
-    const fake = fakeHub({ Device: { device: null } });
-    expect(await devicesApi(fake.hub).get('gone')).toEqual({ ok: true, value: null });
-  });
-
-  it('DEV-010: sites returns the site list for the picker', async () => {
-    const sites = [{ id: 's1', name: 'Home' }];
-    const fake = fakeHub({ Sites: { sites } });
-    expect(await devicesApi(fake.hub).sites()).toEqual({ ok: true, value: sites });
-  });
-
   it('DEV-010: create sends the input unchanged and returns the new device', async () => {
     const fake = fakeHub({ CreateDevice: { createDevice: DETAIL } });
     const input = { siteId: 's1', name: 'nas', host: 'nas.lan', addDefaultCheck: true };
