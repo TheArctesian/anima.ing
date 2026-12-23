@@ -5,9 +5,16 @@ import { connect, createServer, type AddressInfo, type Server, type Socket } fro
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BenchError } from "../../hub/runs.ts";
+import type { Application } from "./applications.ts";
 import type { Certified } from "./certificates.ts";
 
-const APPLICATION = "00000000-0000-7000-8000-000000000001";
+const APPLICATION_ID = "00000000-0000-7000-8000-000000000001";
+
+/** A UDP stream of the table: the proxy listens on `port`, and its datagrams go to the application as frames. */
+export interface UdpStream {
+  name: string;
+  port: number;
+}
 
 export interface StandInHub {
   socket: string;
@@ -43,26 +50,25 @@ function requestOf(socket: Socket, take: (request: unknown) => void): void {
   socket.on("data", onData);
 }
 
-/** Serves `names`; `answer` is what the application writes to each request, after which it closes. */
-export async function startHub(names: Certified[], answer: Buffer): Promise<StandInHub> {
+/** Serves `names` and `streams`, all of them with `application` behind them. */
+export async function startHub(names: Certified[], application: Application, streams: UdpStream[] = []): Promise<StandInHub> {
   const sockets = new Set<Socket>();
   const keep = (socket: Socket): void => {
     sockets.add(socket);
     socket.on("error", () => socket.destroy());
     socket.on("close", () => sockets.delete(socket));
   };
-  const application = createServer({ noDelay: true }, (socket) => {
+  const serving = createServer({ noDelay: true }, (socket) => {
     keep(socket);
-    let head = "";
-    socket.on("data", (bytes: Buffer) => {
-      head += bytes.toString("latin1");
-      if (head.includes("\r\n\r\n")) socket.end(answer);
-    });
+    application(socket);
   });
-  await listening(application, 0);
-  const applicationPort = (application.address() as AddressInfo).port;
+  await listening(serving, 0);
+  const applicationPort = (serving.address() as AddressInfo).port;
 
-  const table = `${JSON.stringify({ names: names.map(({ name, chain, key }) => ({ name, application: APPLICATION, chain_pem: chain, key_pem: key })) })}\n`;
+  const table = `${JSON.stringify({
+    names: names.map(({ name, chain, key }) => ({ name, application: APPLICATION_ID, chain_pem: chain, key_pem: key })),
+    streams: streams.map(({ name, port }) => ({ name, application: APPLICATION_ID, transport: "udp", listen_port: port, reach: "public" })),
+  })}\n`;
   let connects = 0;
   const { promise: tableGiven, resolve: given } = Promise.withResolvers<undefined>();
   const hub = createServer((socket) => {
@@ -92,7 +98,7 @@ export async function startHub(names: Certified[], answer: Buffer): Promise<Stan
     connects: () => connects,
     stop: () => {
       hub.close();
-      application.close();
+      serving.close();
       for (const open of sockets) open.destroy();
       rmSync(folder, { recursive: true, force: true });
     },

@@ -6,28 +6,19 @@ import { commitOf } from "../../count/tree.ts";
 import { BenchError } from "../../hub/runs.ts";
 import { record } from "../../run-record.ts";
 import { summarise } from "../../samples.ts";
-import { certify } from "./certificates.ts";
-import { startHub } from "./hub.ts";
-import { PAGE, publicNames } from "./names.ts";
-import { startRouteProxy } from "./program.ts";
-import { trusting, visit, visitDirectly } from "./visit.ts";
+import { answering } from "./applications.ts";
+import { PAGE } from "./names.ts";
+import { behindProxy, onePublicName, printMetrics } from "./serving.ts";
+import { visit, visitDirectly } from "./visit.ts";
 
 const NOT_COUNTED = 30;
-/** The time in which the proxy makes its TLS configuration from the table. */
-const REST_MS = 100;
 
 export const proxyRequest: Command = async (root, args) => {
   const tree = valueOf(args, "--tree") ?? root;
   const requests = numberOf(args, "--requests", 300);
-  const names = certify(publicNames(1));
-  const [visited] = names.map(trusting);
-  if (visited === undefined) throw new BenchError("no public name");
-  const hub = await startHub(names, PAGE);
-  const proxy = await startRouteProxy(tree, hub, { ANIMA_ROUTE_PROXY_NEW_PER_SECOND: "100000" });
+  const visited = onePublicName();
   const [whole, handshakes, direct]: [number[], number[], number[]] = [[], [], []];
-  try {
-    await hub.tableGiven;
-    await Bun.sleep(REST_MS);
+  await behindProxy(tree, { names: [visited], application: answering(PAGE), settings: { ANIMA_ROUTE_PROXY_NEW_PER_SECOND: "100000" } }, async (hub, proxy) => {
     for (let at = 0; at < NOT_COUNTED + requests; at++) {
       const { ms, handshakeMs } = await visit(proxy.port, visited, PAGE);
       const directMs = await visitDirectly(hub.applicationPort, visited.name, PAGE);
@@ -37,10 +28,7 @@ export const proxyRequest: Command = async (root, args) => {
       direct.push(directMs);
     }
     if (hub.connects() !== NOT_COUNTED + requests) throw new BenchError(`${hub.connects()} connections to the application for ${NOT_COUNTED + requests} requests`);
-  } finally {
-    await proxy.stop();
-    hub.stop();
-  }
+  });
   const added = whole.map((ms, at) => ms - (direct[at] ?? 0));
   const path = record({
     metric: "w19-proxy-request",
@@ -52,9 +40,6 @@ export const proxyRequest: Command = async (root, args) => {
     notes: ["left out: a real network and the hub's own way to a device", "a resumed handshake is not measured"],
   });
   console.log(`w19-proxy-request: ${requests} requests -> ${path}`);
-  for (const [name, all] of Object.entries({ proxy_request: whole, proxy_request_added: added, proxy_request_handshake: handshakes, proxy_request_direct: direct })) {
-    const { median, p95 } = summarise(all);
-    console.log(`METRIC ${name} ${median.toFixed(3)} ms\nMETRIC ${name}_p95 ${p95.toFixed(3)} ms`);
-  }
+  printMetrics({ proxy_request: whole, proxy_request_added: added, proxy_request_handshake: handshakes, proxy_request_direct: direct });
   return 0;
 };

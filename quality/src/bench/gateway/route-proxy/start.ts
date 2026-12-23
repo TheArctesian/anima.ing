@@ -6,6 +6,7 @@ import { commitOf } from "../../count/tree.ts";
 import { BenchError } from "../../hub/runs.ts";
 import { record } from "../../run-record.ts";
 import { summarise } from "../../samples.ts";
+import { answering } from "./applications.ts";
 import { certify, type Certified } from "./certificates.ts";
 import { startHub } from "./hub.ts";
 import { PAGE, publicNames } from "./names.ts";
@@ -24,7 +25,7 @@ async function startOnce(tree: string, names: Certified[]): Promise<Start> {
   const last = names.at(-1);
   if (last === undefined) throw new BenchError("--names is 1 or more");
   const visited = trusting(last);
-  const hub = await startHub(names, PAGE);
+  const hub = await startHub(names, answering(PAGE));
   const proxy = await startRouteProxy(tree, hub, { ANIMA_ROUTE_PROXY_NEW_PER_SECOND: "100000" });
   try {
     await hub.tableGiven;

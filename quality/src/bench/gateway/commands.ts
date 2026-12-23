@@ -1,8 +1,9 @@
 // The sub-commands of the harness for the gateway: its start (W1), the opening of a VNC (W2), of an RDP (W3) and of a passed-on desktop (W8),
 // and a live desktop: typing (W4), input during a video (W5), a scroll (W6), a change of the whole screen (W7), a video (W9), changes in RDP
 // (W10), a slow link (W11), a new size of the client's window (W12), the clipboard (W13), a desktop that nobody uses (W14) and the memory of a
-// session (W15). W16 is the memory of the gateway with no session. W17 counts the bytes of a line of text. The route proxy: its start (W18)
-// and one small page (W19).
+// session (W15). W16 is the memory of the gateway with no session. W17 counts the bytes of a line of text. The route proxy: its start (W18),
+// one small page (W19), a page with many files (W20), a large download (W21), a WebSocket (W22), a UDP stream (W23) and the redirect to
+// https:// (W24).
 import type { Command } from "../command.ts";
 import { vncTypeWhileBusy } from "./live/input/busy-input.ts";
 import { vncScroll, vncWindowChange } from "./live/changes.ts";
@@ -20,6 +21,11 @@ import { passedOnOpen } from "./passed-on.ts";
 import { rdpOpen } from "./rdp-open.ts";
 import { proxyRequest } from "./route-proxy/request.ts";
 import { proxyStart } from "./route-proxy/start.ts";
+import { proxyDatagrams } from "./route-proxy/traffic/datagrams.ts";
+import { proxyDownload } from "./route-proxy/traffic/download.ts";
+import { proxyLiveConnection } from "./route-proxy/traffic/live-connection.ts";
+import { proxyPage } from "./route-proxy/traffic/page.ts";
+import { proxyRedirect } from "./route-proxy/traffic/redirect.ts";
 import { gatewayStart } from "./start.ts";
 import { vncOpen } from "./vnc-open.ts";
 
@@ -43,4 +49,9 @@ export const commands: Record<string, Command> = {
   "w17-text-line": textLineBytes,
   "w18-proxy-start": proxyStart,
   "w19-proxy-request": proxyRequest,
+  "w20-proxy-page": proxyPage,
+  "w21-proxy-download": proxyDownload,
+  "w22-proxy-live-connection": proxyLiveConnection,
+  "w23-proxy-datagrams": proxyDatagrams,
+  "w24-proxy-redirect": proxyRedirect,
 };

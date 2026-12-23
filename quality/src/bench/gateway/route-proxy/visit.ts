@@ -19,6 +19,13 @@ export interface Visited extends Certified {
 
 export const trusting = (certified: Certified): Visited => ({ ...certified, context: createSecureContext({ ca: certified.chain }) });
 
+/** The connection closed before the whole answer; `received` is what came. */
+export class ClosedEarly extends BenchError {
+  constructor(readonly received: string, of: number) {
+    super(`the connection closed after ${received.length} of ${of} bytes: ${received.slice(0, 60)}`);
+  }
+}
+
 /** The answer of a small page: a head and `bytes` of body. */
 export function pageOf(bytes: number): Buffer {
   const head = `HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: ${bytes}\r\nconnection: close\r\n\r\n`;
@@ -44,7 +51,7 @@ function get(socket: Socket, open: "connect" | "secureConnect", name: string, an
     });
     socket.on("error", reject);
     socket.on("close", () => {
-      reject(new BenchError(`the connection closed after ${received} of ${answer.length} bytes: ${Buffer.concat(parts).toString("latin1", 0, 60)}`));
+      reject(new ClosedEarly(Buffer.concat(parts).toString("latin1"), answer.length));
     });
   });
 }
