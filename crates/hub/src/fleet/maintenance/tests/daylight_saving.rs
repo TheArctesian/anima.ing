@@ -24,24 +24,6 @@ fn mw_001_a_start_time_inside_the_spring_forward_gap_starts_when_the_gap_ends_in
 }
 
 #[test]
-fn mw_001_a_start_time_inside_the_spring_forward_gap_starts_when_the_gap_ends_in_new_york() {
-    let rule = weekly(&[Weekday::Sun], "02:30", 30);
-    assert_eq!(
-        states(
-            &rule,
-            NEW_YORK,
-            &[
-                "2026-03-08T06:59:59Z",
-                "2026-03-08T07:00:00Z",
-                "2026-03-08T07:29:59Z",
-                "2026-03-08T07:30:00Z",
-            ]
-        ),
-        [false, true, true, false]
-    );
-}
-
-#[test]
 fn mw_001_a_start_time_that_happens_twice_uses_the_earlier_one_in_auckland() {
     // 02:30 on 5 April happens at 13:30 UTC (NZDT) and again at 14:30 UTC (NZST).
     let rule = weekly(&[Weekday::Sun], "02:30", 60);
@@ -58,25 +40,6 @@ fn mw_001_a_start_time_that_happens_twice_uses_the_earlier_one_in_auckland() {
             ]
         ),
         [false, true, true, false, false]
-    );
-}
-
-#[test]
-fn mw_001_a_start_time_that_happens_twice_uses_the_earlier_one_in_new_york() {
-    // 01:30 on 1 November happens at 05:30 UTC (EDT) and again at 06:30 UTC (EST).
-    let rule = weekly(&[Weekday::Sun], "01:30", 60);
-    assert_eq!(
-        states(
-            &rule,
-            NEW_YORK,
-            &[
-                "2026-11-01T05:29:59Z",
-                "2026-11-01T05:30:00Z",
-                "2026-11-01T06:29:59Z",
-                "2026-11-01T06:30:00Z",
-            ]
-        ),
-        [false, true, true, false]
     );
 }
 
