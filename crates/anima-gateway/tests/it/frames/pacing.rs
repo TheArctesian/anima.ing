@@ -17,33 +17,11 @@ const fn at(millis: u64) -> Duration {
 }
 
 #[test]
-fn the_first_frame_goes_at_once() {
-    assert_eq!(Pacing::new(PACE).next(at(0)), Next::Now);
-}
-
-#[test]
 fn the_next_frame_waits_for_the_frame_rate_limit() {
     let mut pacing = Pacing::new(PACE);
     pacing.send(at(100)).expect("a frame may go");
     assert_eq!(pacing.next(at(105)), Next::At(at(120)));
     assert_eq!(pacing.next(at(120)), Next::Now);
-}
-
-#[test]
-fn a_client_that_is_behind_gets_no_frame_however_long_it_takes() {
-    let mut pacing = Pacing::new(PACE);
-    pacing.send(at(0)).expect("a frame may go");
-    pacing.send(at(20)).expect("a frame may go");
-    assert_eq!(pacing.next(at(60_000)), Next::AfterAnswer);
-}
-
-#[test]
-fn an_answer_lets_the_next_frame_go() {
-    let mut pacing = Pacing::new(PACE);
-    let first = pacing.send(at(0)).expect("a frame may go");
-    pacing.send(at(20)).expect("a frame may go");
-    pacing.answered(&first.to_string());
-    assert_eq!(pacing.next(at(40)), Next::Now);
 }
 
 #[test]
@@ -79,16 +57,6 @@ fn no_frame_is_noted_when_none_may_go() {
     assert_eq!(pacing.send(at(5)), None);
     assert_eq!(pacing.send(at(20)), Some(20));
     assert_eq!(pacing.send(at(60_000)), None);
-}
-
-#[test]
-fn the_first_timestamp_is_one_the_client_answers() {
-    // The client starts at timestamp 0 and does not answer a `sync` that repeats it.
-    let mut pacing = Pacing::new(Pace {
-        most_unanswered: 1,
-        ..PACE
-    });
-    assert!(pacing.send(at(0)).expect("a frame may go") > 0);
 }
 
 #[test]

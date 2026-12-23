@@ -165,10 +165,3 @@ fn a_domain_that_is_too_long_is_refused() {
     assert_eq!(refused, Refused::BadValue { argument: "domain" });
     assert_eq!(rdp(&[("ignore-cert", "true")]).domain, None);
 }
-
-#[test]
-fn a_vnc_session_takes_no_rdp_value() {
-    let (opening, _) = hub_opens("vnc", hub_values(&[("security", "tls")])).expect("opens");
-
-    assert!(matches!(opening.desktop, Desktop::Vnc));
-}

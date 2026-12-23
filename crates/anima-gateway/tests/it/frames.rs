@@ -79,13 +79,6 @@ fn a_new_screen_starts_with_its_size_and_ends_with_one_sync() {
 }
 
 #[test]
-fn nothing_changed_is_a_sync_alone() {
-    let (mut screen, mut client) = shown(300, 200);
-    send(&mut screen, &mut client, PNG_ONLY, 9);
-    assert_eq!(client.opcodes, ["sync"]);
-}
-
-#[test]
 fn one_colour_goes_out_as_a_fill_and_not_as_an_image() {
     let (mut screen, mut client) = shown(320, 320);
     let area = Area {

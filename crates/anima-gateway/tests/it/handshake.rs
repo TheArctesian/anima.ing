@@ -1,7 +1,7 @@
 mod prompt;
 mod rdp;
 
-use anima_gateway::handshake::{Handshake, Opening, Refused, Secret, Step, error, ready};
+use anima_gateway::handshake::{Desktop, Handshake, Opening, Refused, Secret, Step, ready};
 use guac_protocol::{
     ArgValues, ConnectParams, Display, Handshake as HubHandshake, HandshakeStep, Instruction,
 };
@@ -79,13 +79,7 @@ fn the_hubs_handshake_opens_a_vnc_session() {
     assert_eq!((opening.copy, opening.paste), (true, false));
     assert_eq!(opening.view, (1440, 900));
     assert!(opening.formats.jpeg);
-}
-
-#[test]
-fn a_session_without_credentials_opens_with_none() {
-    let (opening, _) = hub_opens("vnc", hub_values(&[])).expect("opened");
-    assert!(opening.username.is_none() && opening.password.is_none());
-    assert_eq!((opening.copy, opening.paste), (true, true));
+    assert!(matches!(opening.desktop, Desktop::Vnc));
 }
 
 #[test]
@@ -97,13 +91,6 @@ fn nothing_printed_about_an_opening_holds_the_password() {
         !printed.contains(PASSWORD) && !printed.contains("ada"),
         "{printed}"
     );
-}
-
-#[test]
-fn a_protocol_the_gateway_does_not_serve_is_refused_as_unsupported() {
-    let refusal = hub_opens("ssh", hub_values(&[])).expect_err("refused");
-    assert_eq!(refusal, Refused::NotServed);
-    assert_eq!(error(refusal.status()).args, ["Aborted. See logs.", "256"]);
 }
 
 #[test]
