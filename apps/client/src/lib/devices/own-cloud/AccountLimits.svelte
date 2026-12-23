@@ -51,7 +51,6 @@
 <style>
   form {
     display: grid;
-    flex-basis: 100%;
     gap: var(--space-2);
   }
 

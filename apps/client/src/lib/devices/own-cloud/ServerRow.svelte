@@ -96,17 +96,10 @@
 
 <style>
   li,
+  .line,
   form {
     display: grid;
     gap: var(--space-2);
-  }
-
-  .line {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-3);
-    align-items: start;
-    justify-content: space-between;
   }
 
   .actions {

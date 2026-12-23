@@ -56,11 +56,8 @@
 
 <style>
   li {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-3);
-    align-items: start;
-    justify-content: space-between;
+    display: grid;
+    gap: var(--space-2);
   }
 
   .actions {
