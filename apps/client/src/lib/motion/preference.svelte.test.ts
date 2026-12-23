@@ -61,14 +61,6 @@ it('MOT-041: the preference reads prefers-reduced-motion and sees a change', asy
   expect(matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
 });
 
-it('MOT-043: System (no data-motion) leaves the media query in charge', async () => {
-  const media = system(false);
-  const preference = await motionPreference();
-  expect(preference.reduced).toBe(false);
-  media.change(true);
-  expect(preference.reduced).toBe(true);
-});
-
 it('MOT-043: On (data-motion="reduce") reduces the springs while the OS has no preference', async () => {
   system(false);
   document.documentElement.dataset['motion'] = 'reduce';

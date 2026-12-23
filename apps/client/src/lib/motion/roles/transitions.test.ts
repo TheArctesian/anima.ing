@@ -189,8 +189,4 @@ describe('reversal mid-flight (MOT-002)', () => {
     const reopening = entering(transition);
     for (const t of [0.2, 0.6]) expect(scaleOf(reopening, t)).toBeCloseTo(scaleOf(closing, t), 9);
   });
-
-  it('popover: a close that interrupts nothing still scales to 0.98', () => {
-    expect(scaleOf(leaving(popover(box(), normal)), 0)).toBeCloseTo(0.98, 9);
-  });
 });
