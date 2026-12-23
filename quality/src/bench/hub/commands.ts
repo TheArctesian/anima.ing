@@ -1,6 +1,10 @@
 // The sub-commands of the harness for the hub: one for each metric, named by its id in the scorecard.
 import type { Command } from "../command.ts";
+import { pushChecks } from "./checks/push-check.ts";
+import { schedulerRounds } from "./checks/scheduler.ts";
+import { scrapes } from "./checks/scrape.ts";
 import { axumRow } from "./control.ts";
+import { sourceArtifacts } from "./daemon-routes/artifact.ts";
 import { workClaims } from "./daemon-routes/claim.ts";
 import { ingest } from "./ingest.ts";
 import { hubMemory } from "./memory.ts";
@@ -27,6 +31,10 @@ export const commands: Record<string, Command> = {
   "g6-attachment": attachments,
   "g7-location-fix": locationFixes,
   "g8-work-claim": workClaims,
+  "g9-source-artifact": sourceArtifacts,
+  "g10-push-check": pushChecks,
+  "g11-metrics-scrape": scrapes,
+  "g12-check-scheduler": schedulerRounds,
   "s8-ingest-to-socket": ingestToSocket,
   "s13-thread-live": threadLive,
   "s14-session-content": sessionContent,

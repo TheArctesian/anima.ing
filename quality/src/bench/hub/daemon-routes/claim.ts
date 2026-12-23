@@ -17,7 +17,7 @@ const WAITING = 1000;
 /** A short window of its own for the statements, so that few of the background work fall in it. */
 const COUNTED = 20;
 
-interface Daemon {
+export interface Daemon {
   hub: HubSession;
   key: DeviceKey;
   enrolled: Enrolled;
@@ -35,7 +35,8 @@ function fillQueue(hub: HubSession): void {
     FROM generate_series(1, ${WAITING}) i;
     ANALYZE jobs.jobs;`);
 }
-async function claim({ hub, key, enrolled }: Daemon): Promise<number> {
+/** One signed claim with no work for this machine; the hub then knows it as one that takes work. */
+export async function claim({ hub, key, enrolled }: Daemon): Promise<number> {
   const body = claimBody(enrolled.deviceId);
   const headers = {
     "content-type": "application/json", authorization: `Bearer ${enrolled.token}`,

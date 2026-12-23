@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { allBut } from "../../src/bench/hub/checks/one-address.ts";
 import { documentOf } from "../../src/bench/hub/documents/frozen.ts";
 import { fits, MACHINE, pushBody, startCursor } from "../../src/bench/hub/ingest.ts";
 import { daySamples, LAST_SAMPLE } from "../../src/bench/hub/location-day.ts";
@@ -107,5 +108,20 @@ describe("the first visit of a browser", () => {
 describe("processor time", () => {
   test("reads the forms of ps on macOS and Linux", () => {
     expect(["0:00.21", "42:29.45", "01:02:03", "1-00:00:01"].map(cpuTimeMs)).toEqual([210, 2_549_450, 3_723_000, 86_401_000]);
+  });
+});
+describe("the deny list of all but one address", () => {
+  const value = (address: string): number => address.split(".").reduce((total, byte) => total * 256 + Number(byte), 0);
+  const denied = (list: string, address: string): boolean => list.split(",").filter((network) => !network.includes(":")).some((network) => {
+    const [start = "", bits = "0"] = network.split("/");
+    const size = 2 ** (32 - Number(bits));
+    return Math.floor(value(start) / size) === Math.floor(value(address) / size);
+  });
+  test("holds each address but the one, and all of IPv6", () => {
+    const list = allBut("192.168.64.1");
+    expect(denied(list, "192.168.64.1")).toBe(false);
+    for (const other of ["192.168.64.0", "192.168.64.2", "192.168.65.1", "127.0.0.1", "8.8.8.8", "0.0.0.0", "255.255.255.255"]) expect(denied(list, other), other).toBe(true);
+    expect(list.endsWith(",::/0")).toBe(true);
+    expect(() => allBut("localhost")).toThrow();
   });
 });
