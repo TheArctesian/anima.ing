@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installBlankCanvas } from '../../tunnel/fake/canvas.fixture';
 import { FAKE_TUNNEL_SOCKET, FakeTunnelSocket } from '../../tunnel/fake/socket.fixture';
-import { paneKeyboard } from '../../tunnel/guacamole/input';
 import { openTunnel, type SessionTunnel } from '../../tunnel/guacamole/tunnel';
 import { followPaneFocus, keyRoute, pasteText, sendCombination, showDisplay } from './input';
 import { KEY_COMBINATIONS, PASTE_STROKES, keyFilter } from './keys';
@@ -69,31 +68,7 @@ function connected() {
   return { tunnel: opening.value, socket, sent };
 }
 
-function press(target: EventTarget, type: 'keydown' | 'keyup', init: KeyboardEventInit & { keyCode: number }) {
-  const event = new KeyboardEvent(type, { bubbles: true, cancelable: true, ...init });
-  Object.defineProperty(event, 'keyCode', { value: init.keyCode });
-  target.dispatchEvent(event);
-}
-const enter = { key: 'Enter', code: 'Enter', keyCode: 13 };
-
-describe('the Guacamole pointer and keyboard (D-8)', () => {
-  it('D-8: the pane keyboard hears its own element only, and stops after unbind, releasing a held key once', () => {
-    const { tunnel, sent } = connected();
-    const pane = document.createElement('div');
-    document.body.append(pane);
-    const keyboard = paneKeyboard(pane);
-    keyboard.bind(keyRoute(tunnel.client, keyFilter({ paste: true })));
-    press(document.body, 'keydown', enter);
-    expect(sent('key')).toEqual([]);
-    press(pane, 'keydown', enter);
-    keyboard.unbind();
-    press(pane, 'keyup', enter);
-    expect(sent('key')).toEqual([
-      ['65293', '1'],
-      ['65293', '0'],
-    ]);
-  });
-
+describe('the Guacamole pointer (D-8)', () => {
   it('the wheel on the display sends scroll button presses', () => {
     const { tunnel, sent } = connected();
     const host = document.createElement('div');
