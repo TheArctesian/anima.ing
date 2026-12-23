@@ -1,4 +1,4 @@
-//! A connected account and a server that Anima made in it.
+//! A connected account and a server that Anima made or a person imported in it.
 #![expect(
     clippy::unused_async_trait_impl,
     reason = "the async-graphql Enum derive generates async trait impls"
@@ -72,6 +72,19 @@ pub struct CloudServer {
     /// Why the last try to delete it by itself did not succeed.
     pub end_fault: Option<String>,
     pub end_tried_at: Option<DateTime<Utc>>,
+    /// The name at the provider of a server that a person imported (CVM-033).
+    pub imported_as: Option<String>,
+}
+
+impl CloudServer {
+    /// Whether a person imported it, so that Anima did not make it.
+    pub const fn is_imported(&self) -> bool {
+        self.imported_as.is_some()
+    }
+
+    pub(super) fn name_at_provider(&self) -> &str {
+        self.imported_as.as_deref().unwrap_or(&self.name)
+    }
 }
 
 /// How long after an order with no answer the provider can still list the server for the first
@@ -87,12 +100,53 @@ pub(super) const fn longest_unseen(provider: Provider) -> TimeDelta {
 /// The install downloads some 100 MB on a small server, and a clone copies a whole disk.
 pub(super) const LONGEST_MAKING: TimeDelta = TimeDelta::minutes(30);
 
+const LONGEST_NAME: usize = 63;
+
 /// Small letters, digits and hyphens: a name that is a host name at each provider.
 pub(super) fn is_name(name: &str) -> bool {
     let plain = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit();
     let bytes = name.as_bytes();
-    (1..=63).contains(&bytes.len())
+    (1..=LONGEST_NAME).contains(&bytes.len())
         && bytes.iter().all(|&byte| plain(byte) || byte == b'-')
         && bytes.first().copied().is_some_and(plain)
         && bytes.last().copied().is_some_and(plain)
+}
+
+/// A host name that is close to the name at the provider.
+pub(super) fn suggested(name: &str) -> String {
+    let plain: String = (name.to_ascii_lowercase().chars())
+        .map(|one| {
+            if one.is_ascii_alphanumeric() {
+                one
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    let parts: Vec<&str> = plain.split('-').filter(|part| !part.is_empty()).collect();
+    let mut name = parts.join("-");
+    name.truncate(LONGEST_NAME);
+    let name = name.trim_end_matches('-');
+    if name.is_empty() { "server" } else { name }.to_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cvm_033_a_suggested_name_is_a_host_name() {
+        let long = format!("{}-{}", "a".repeat(62), "b");
+        for (name, wanted) in [
+            ("web-1", "web-1"),
+            ("Web Server #1 (prod)", "web-server-1-prod"),
+            ("db.example.com", "db-example-com"),
+            ("Büro", "b-ro"),
+            ("--", "server"),
+            (long.as_str(), &"a".repeat(62)),
+        ] {
+            assert_eq!(suggested(name), wanted);
+            assert!(is_name(&suggested(name)), "{name}");
+        }
+    }
 }

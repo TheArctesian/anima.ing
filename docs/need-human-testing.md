@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-519 | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
 | HT-518 | The limits of an own cloud account, the automatic delete and the prices of Amazon Web Services (CVM-T2) | An account at Hetzner Cloud and one at Amazon Web Services (some cents each), a hub with this change and a link | Open |
 | HT-517 | A server in your own account at each cloud provider joins and is deleted (CVM-T1) | An account at each provider that you want to check (some cents each), a hub with this change and a link | Open |
 | HT-500 | After a real sleep the device link probes the hub at once and stays connected (LNK-017, TRL-T2) | A laptop with `anima-link device` joined to a test hub, a lid or a sleep command | Open |
@@ -14693,6 +14694,26 @@ nightly test hubs on a pool with the qualified updater.
    only checks publishing credentials leaves all the hubs on their previous versions.
 3. After the next Sunday promotion, compare the stable hub tag with the commit of each running stable
    hub. Expect the same commit after the pool reports completion. The nightly hubs keep their version.
+
+## HT-519 — Import a server of your own cloud account (CVM-T3)
+
+Status: Open. Task CVM-T3 of [cloud-machines.md](proposals/cloud-machines.md), CVM-033. Do HT-517 first.
+
+The tests run the install line in a shell whose `useradd`, `loginctl` and `runuser` are copies that only write down their call. No test
+ran it on a real server. Use a new test server, not one that you need.
+
+1. At the provider, make a small Ubuntu server by hand with a name such as `Test Box 1`. In Anima open Devices, "Add device",
+   "Server in your own cloud", then "Import server". Expected: the server is in the list with its type and place.
+2. Select "Import". Expected: the name `test-box-1`. Select "Import server". Expected: a command and a hidden install code.
+3. Sign in to the server as root, run the command and paste the code when it asks. Expected: no error, and in less than 5
+   minutes the row says "In Devices". The device has metrics and a terminal.
+4. Run `history` there. Expected: the command is there and the code is not. Restart the server. Expected: it comes back Up.
+5. Select "Remove from list". Expected: the server stays at the provider and in Devices. Open "Import server" again.
+   Expected: the server is there, "In Devices as test-box-1". Import it. Expected: no command, and it is in the list at once.
+6. Ask a coding agent with the permission `cloud-servers` to list the servers that Anima does not know, then to delete
+   `test-box-1`. Expected: it can list them, and the hub refuses the delete.
+7. Select "Delete", type the name and delete it. Expected: the server is gone at the provider and in Devices.
+8. Do steps 1 to 3 again as a user that is not root but has `sudo`. Expected: the same.
 
 ## HT-518 — Limits and automatic delete in your own cloud accounts (CVM-T2)
 

@@ -6,7 +6,8 @@ use crate::link::control::code;
 
 const LIMITS: &str = "mutation($id: ID!, $i: CloudAccountLimitsInput!) { \
     setCloudAccountLimits(id: $id, input: $i) { monthlyLimit mostServers currency } }";
-const ACCOUNT: &str = "{ cloudAccounts { currency monthlyLimit mostServers monthlyCost } }";
+const ACCOUNT: &str =
+    "{ cloudAccounts { currency monthlyLimit mostServers monthlyCost unpricedServers } }";
 
 /// Each server of the fake cloud costs 6.00 a month.
 async fn limited(yard: &Yard, account: &str, limits: Value) -> Value {
@@ -103,4 +104,27 @@ async fn cvm_031_with_a_monthly_limit_a_server_with_no_price_is_not_ordered(pool
     let made = yard.create(&yard.token, &id, "web-1").await;
     assert!(made["errors"].is_null(), "{made}");
     assert!(yard.servers().await[0]["monthly"].is_null());
+    let account = account(&yard).await;
+    assert_eq!(account["monthlyCost"], 0.0, "{account}");
+    assert_eq!(account["unpricedServers"], 1, "{account}");
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn cvm_031_the_currency_does_not_change_under_a_monthly_limit(pool: PgPool) {
+    let yard = Yard::new(&pool).await;
+    let id = yard.account().await;
+    limited(&yard, &id, json!({ "monthly": 100.0 })).await;
+    sqlx::query("update cloud_servers.accounts set currency = 'PLN'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let refused = yard.create(&yard.token, &id, "web-1").await;
+    assert_eq!(code(&refused), "CONFLICT", "{refused}");
+    assert_eq!(account(&yard).await["currency"], "PLN");
+    limited(&yard, &id, json!({})).await;
+    let made = yard.create(&yard.token, &id, "web-1").await;
+    assert!(made["errors"].is_null(), "{made}");
+    let account = account(&yard).await;
+    assert_eq!(account["currency"], "EUR", "{account}");
+    assert_eq!(account["monthlyCost"], 6.0, "{account}");
 }

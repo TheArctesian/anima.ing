@@ -1,5 +1,6 @@
 //! Servers that Anima makes in a person's own cloud accounts (CVM-030): the hub keeps the
-//! credentials sealed, orders a server, follows it until it is a device, and deletes it.
+//! credentials sealed, orders a server, follows it until it is a device, and deletes it. A person
+//! can also import a server that the account has already (CVM-033).
 //! What each provider does is in the crate `cloud-servers`.
 
 mod accounts;
@@ -7,6 +8,8 @@ mod ending;
 mod error;
 mod first_boot;
 pub mod graphql;
+mod importing;
+mod install_line;
 mod limits;
 mod making;
 mod model;

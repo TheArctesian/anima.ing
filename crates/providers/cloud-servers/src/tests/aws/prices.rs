@@ -1,7 +1,10 @@
 use serde_json::json;
 
 use super::{account, fake, images};
-use crate::{Method, tests::fake::Asked};
+use crate::{
+    Method,
+    tests::fake::{Asked, Fake},
+};
 
 pub const API: &str = "https://api.pricing.us-east-1.amazonaws.com/";
 
@@ -31,15 +34,30 @@ pub fn asked_for_t3_small(asked: &[Asked]) {
     assert_eq!(filters[1]["Value"], "eu-central-1");
 }
 
-#[tokio::test]
-async fn cvm_031_an_account_with_no_permission_for_prices_still_has_its_offer() {
+/// An account with one type and no key.
+fn small() -> Fake {
     let kind = "<DescribeInstanceTypesResponse><instanceTypeSet><item><instanceType>t3.small</instanceType>
         <vCpuInfo><defaultVCpus>2</defaultVCpus></vCpuInfo><memoryInfo><sizeInMiB>2048</sizeInMiB></memoryInfo>
         </item></instanceTypeSet></DescribeInstanceTypesResponse>";
     let keys = "<DescribeKeyPairsResponse><keySet/></DescribeKeyPairsResponse>";
+    fake(&[(200, kind), (200, &images("")), (200, keys)])
+}
+
+#[tokio::test]
+async fn cvm_031_the_prices_are_asked_again_after_a_fault() {
+    let fake = small().on(Method::Post, API, (503, "")).on(
+        Method::Post,
+        API,
+        (200, &products("t3.small", "0.0240000000")),
+    );
+    let offer = account(&fake).offer().await.expect("an offer");
+    assert_eq!(offer.types[0].prices[0].hourly, Some(0.024));
+}
+
+#[tokio::test]
+async fn cvm_031_an_account_with_no_permission_for_prices_still_has_its_offer() {
     let denied = r#"{"__type":"AccessDeniedException","Message":"not authorized"}"#;
-    let fake =
-        fake(&[(200, kind), (200, &images("")), (200, keys)]).on(Method::Post, API, (400, denied));
+    let fake = small().on(Method::Post, API, (400, denied));
     let offer = account(&fake).offer().await.expect("an offer");
     assert_eq!(offer.types[0].prices[0].hourly, None);
 }

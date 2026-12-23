@@ -8,7 +8,7 @@ use super::{
 };
 use crate::{hub::start, link::control::code};
 
-async fn key(yard: &Yard, permissions: &[&str]) -> String {
+pub async fn key(yard: &Yard, permissions: &[&str]) -> String {
     let query = "mutation($input: ApiKeyInput!) { createApiKey(input: $input) { secret } }";
     let input = json!({
         "name": format!("agent-{}", permissions.len()), "scope": "WRITE", "madeFor": "USER",
@@ -63,6 +63,12 @@ async fn d_23_an_agent_key_changes_no_account_and_no_end(pool: PgPool) {
     assert_eq!(code(&refused), "FORBIDDEN", "{refused}");
     let made = yard.create(&agent, &account, "web-1").await;
     let id = text(&made["data"]["createCloudServer"]["id"]);
+    let query = "mutation($id: ID!) { forgetCloudServer(id: $id) }";
+    let refused = yard
+        .hub
+        .post(Some(&agent), query, json!({ "id": id }))
+        .await;
+    assert_eq!(code(&refused), "FORBIDDEN", "{refused}");
     let query = "mutation($id: ID!) { setCloudServerEnd(id: $id, input: {}) { id } }";
     let refused = yard
         .hub

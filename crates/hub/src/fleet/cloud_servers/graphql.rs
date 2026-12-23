@@ -2,6 +2,7 @@
 //! only a signed-in person does it; the servers are open to a key with `CLOUD_SERVERS` as well.
 //! No answer holds a credential (LOG-007, MCP-004).
 
+mod imports;
 mod types;
 
 use async_graphql::{Context, ID, InputObject, Object, Result};
@@ -23,6 +24,7 @@ use crate::{
     },
     ids::CloudAccountId,
 };
+pub use imports::{ImportMutation, ImportQuery};
 pub use types::{CloudAccount, CloudAccountOptions, CloudProvider, CloudServer};
 
 /// One value of the form of a provider.
@@ -142,7 +144,8 @@ impl Query {
             .map_err(Error::into_graphql)
     }
 
-    /// The servers that Anima made in the connected accounts, the newest first.
+    /// The servers that Anima made or a person imported in the connected accounts, the newest
+    /// first.
     #[graphql(guard = "Authenticated")]
     async fn cloud_servers(&self, ctx: &Context<'_>) -> Result<Vec<CloudServer>> {
         let db = pool(ctx)?;

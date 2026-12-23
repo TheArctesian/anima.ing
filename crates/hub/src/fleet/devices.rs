@@ -224,6 +224,18 @@ pub async fn at_host(db: &PgPool, host: &str) -> Result<Option<DeviceId>, Error>
     Ok(device.map(|device| device.id))
 }
 
+/// The device at each of `addresses` that exactly one device has, as its host or on an interface
+/// that its daemon reported (CVM-033).
+///
+/// # Errors
+/// `Database` when the read fails.
+pub async fn at_addresses(
+    db: &PgPool,
+    addresses: &[String],
+) -> Result<std::collections::HashMap<String, DeviceId>, Error> {
+    store::at_addresses(db, addresses).await
+}
+
 /// Locks the device row (`FOR UPDATE`) until the caller's transaction ends, so no other
 /// transaction changes or deletes the device meanwhile. A transaction that writes rows deleted
 /// with the device takes this first, the order a device delete takes the rows in, so the two

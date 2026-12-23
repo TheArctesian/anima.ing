@@ -6,7 +6,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::account::{self, offer::Offer};
+use super::account::{self, found, offer::Offer};
 use super::documents::{
     CloudAccounts, CloudServerDelete, CloudServers, cloud_accounts, cloud_server_delete,
     cloud_servers,
@@ -23,6 +23,7 @@ pub enum CloudServerTool {
     Accounts,
     Options,
     List,
+    Found,
     Create,
     Delete,
 }
@@ -30,6 +31,13 @@ pub enum CloudServerTool {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct NoInput {}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct FoundInput {
+    /// The account's id or exact label.
+    account: String,
+}
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -87,10 +95,11 @@ const READS: Access = Access::PermittedRead(KeyPermission::CloudServers);
 const CHANGES: Access = Access::Permitted(KeyPermission::CloudServers);
 
 impl CloudServerTool {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Accounts,
         Self::Options,
         Self::List,
+        Self::Found,
         Self::Create,
         Self::Delete,
     ];
@@ -101,6 +110,7 @@ impl CloudServerTool {
             Self::Accounts => accounts_definition(),
             Self::Options => options_definition(),
             Self::List => list_definition(),
+            Self::Found => found_definition(),
             Self::Create => create_definition(),
             Self::Delete => delete_definition(),
         }
@@ -127,6 +137,11 @@ impl CloudServerTool {
                 let answer = hub.run::<CloudServers>(cloud_servers::Variables).await?;
                 Ok(json!({ "servers": answer.cloud_servers }))
             }
+            Self::Found => {
+                let input: FoundInput = parse(arguments)?;
+                let account = account::find(hub, Some(&input.account)).await?;
+                Ok(json!({ "servers": found::read(hub, account.id).await? }))
+            }
             Self::Create => create(hub, arguments).await,
             Self::Delete => delete(hub, arguments).await,
         }
@@ -146,7 +161,8 @@ fn accounts_definition() -> Definition {
         "accounts",
         "array",
         "id, label, state (CONNECTED or FAILING), fault, provider with sizedByHand, currency, \
-         monthlyLimit, monthlyCost and mostServers. Only the operator changes a limit.",
+         monthlyLimit, monthlyCost, unpricedServers (not in monthlyCost) and mostServers. Only the \
+         operator changes a limit.",
     )])
 }
 
@@ -181,15 +197,33 @@ fn list_definition() -> Definition {
         "anima_cloud_servers",
         READS,
         Effect::Reads,
-        "Lists the servers that Anima.ing made in the operator's cloud accounts. Use it to follow \
+        "Lists the servers that Anima.ing made or the operator imported in the operator's cloud \
+         accounts. Use it to follow \
          a new one: CREATING, JOINING, then JOINED with its device, or FAILED with the fault. A \
          FAILED server can still cost money.",
     )
     .returns(&[(
         "servers",
         "array",
-        "id, name, type, location, state, fault, device, account, monthly price, deleteAt, \
-         idleMinutes, endFault.",
+        "id, name, providerName, providerId, imported, type, location, state, fault, device, \
+         account, monthly price, deleteAt, idleMinutes, endFault.",
+    )])
+}
+
+fn found_definition() -> Definition {
+    Definition::new::<FoundInput>(
+        "anima_cloud_found_servers",
+        READS,
+        Effect::Reads,
+        "Lists the servers that a cloud account has at its provider and that are not in \
+         Anima.ing. Only the operator imports one, in Anima.ing or with \
+         `anima cloud server import`: its install code is a secret; never ask for it.",
+    )
+    .returns(&[(
+        "servers",
+        "array",
+        "id at the provider, name, suggestedName, type, location, state (STARTING, RUNNING, OFF \
+         or OTHER), address, and the device that has this address already.",
     )])
 }
 
@@ -219,7 +253,8 @@ fn delete_definition() -> Definition {
         CHANGES,
         Effect::Removes,
         "Deletes a server that Anima.ing made, with its disk, at the provider, and removes its \
-         device. It cannot be undone. Ask the operator first; confirm must be its exact name.",
+         device. It cannot be undone. The hub refuses an imported server: only the operator deletes \
+         that. Ask the operator first; confirm must be its exact name.",
     )
     .returns(&[("deleted", "string", "The deleted server's id.")])
 }

@@ -56,7 +56,7 @@ pub(super) use detected_os::set_detected_os;
 pub(super) use distribution::set_distribution;
 pub(super) use holds::{lock_device, lock_metrics_source, threshold_source_generation};
 pub(super) use hub_device::{device_at_host, lock_hub_device, names_in_use, site_for};
-pub(super) use network::{fill_reported_mac, interfaces_of, replace_interfaces};
+pub(super) use network::{at_addresses, fill_reported_mac, interfaces_of, replace_interfaces};
 pub(super) use remote::{
     devices_by_ids, lock_site, set_daemon_source, set_wake_relay, share_device, wake_relay,
 };

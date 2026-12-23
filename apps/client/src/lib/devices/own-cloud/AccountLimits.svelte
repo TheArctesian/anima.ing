@@ -18,10 +18,23 @@
   let servers = $state<number | null | undefined>(untrack(() => account.mostServers));
   let busy = $state(false);
   let problem = $state<HubError | null>(null);
+  let wrong = $state.raw<readonly string[]>([]);
 
-  async function save(event: SubmitEvent): Promise<void> {
+  /** The browser gives no value for a text that is not a number, and no value is no limit. */
+  function notNumbers(form: HTMLFormElement): string[] {
+    return ['monthly', 'servers'].filter((name) => {
+      const field = form.elements.namedItem(name);
+      return field instanceof HTMLInputElement && field.validity.badInput;
+    });
+  }
+
+  const errorOf = (name: string): string | undefined => (wrong.includes(name) ? 'Give a number, or leave it empty for no limit.' : undefined);
+
+  async function save(event: SubmitEvent & { currentTarget: HTMLFormElement }): Promise<void> {
     event.preventDefault();
     if (busy) return;
+    wrong = notNumbers(event.currentTarget);
+    if (wrong.length > 0) return;
     busy = true;
     problem = null;
     const answer = await api.limit(account.id, { monthly: monthly ?? null, servers: servers ?? null });
@@ -33,11 +46,11 @@
 
 <form onsubmit={save} novalidate>
   <div class="amounts">
-    <Field label={account.currency === '' ? 'Most a month' : `Most a month (${account.currency})`}>
-      {#snippet children(link)}<Input {...link} type="number" min={0} step="any" placeholder="No limit" bind:value={monthly} />{/snippet}
+    <Field label={account.currency === '' ? 'Most a month' : `Most a month (${account.currency})`} error={errorOf('monthly')}>
+      {#snippet children(link)}<Input {...link} name="monthly" type="number" min={0} step="any" placeholder="No limit" bind:value={monthly} />{/snippet}
     </Field>
-    <Field label="Most servers">
-      {#snippet children(link)}<Input {...link} type="number" min={1} step={1} placeholder="No limit" bind:value={servers} />{/snippet}
+    <Field label="Most servers" error={errorOf('servers')}>
+      {#snippet children(link)}<Input {...link} name="servers" type="number" min={1} step={1} placeholder="No limit" bind:value={servers} />{/snippet}
     </Field>
   </div>
   <p>Anima makes no server that passes a limit, also when an agent asks. The month is the price of the servers that Anima made, before tax. Traffic, addresses and extra disks are not in it, and servers that are there stay.</p>
