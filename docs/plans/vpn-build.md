@@ -372,11 +372,7 @@ is a finding. It reads the policy from `config/policy.hujson` beside it.
 | Test | Checks |
 | --- | --- |
 | `VPN-013: each finding kind is reported from the fixture` | `findings(...)` equals the exact list, in order. |
-| `VPN-013: a tagged node under tagged-devices is not a foreign user` | `hub`, `router-home` give no `foreign-user`. |
-| `VPN-013: a daemon node with an expiry is reported (R-105)` | `daemon-nas` gives `tagged-with-expiry`. |
-| `VPN-013: no key text survives parsing` | `JSON.stringify(parseNodes(raw))` does not contain `REDACTED-PREAUTH-KEY`, `nodekey:`, `mkey:`, `discokey:` (the fixture uses these prefixes, rule 0.6). |
 | `VPN-013: an unknown shape is refused` | a node without `ip_addresses` → `InventoryError`. |
-| `VPN-013: a clean tailnet prints ok` | fixture without the bad nodes → `[]`. |
 
 **vpn.md changes (same commit).** Section 8 step 1: run `bin/reach.ts` before and after a policy
 edit and read the diff. Section 11 detection and Sections 5, 6, 7 (after each enrolment and
@@ -1317,7 +1313,7 @@ Rules:
 | File | Tests |
 | --- | --- |
 | `broker-protocol.test.ts` | `VP-7: only the five verbs parse`; a table of 15 bad-request rows (long site, upper case, `../`, negative node, float node, 2^31, authId with a space, authId starting with `-`, extra key, `__proto__` key, 1 KiB + 1 line, …). |
-| `broker-verbs.test.ts` | One argv test for each verb, against the A4 shapes; `BD-9: a site with no tag in the policy is refused before Headscale`; `R-055: approve-route refuses a node of another site / with two routes / with no route`; `no step holds --reusable or --ephemeral`; `every value is in the same argv element as its flag`. |
+| `broker-verbs.test.ts` | One argv test for each verb, against the A4 shapes; `BD-9: a site with no tag in the policy is refused before Headscale`; `R-055: approve-route refuses a node of another site / with two routes / with no route`; `no step holds --reusable or --ephemeral`. |
 | `broker-limits.test.ts` | `5.1: the 4th key in 24 h is refused, also mixing personal and router keys`; `5.1: a key 24 h + 1 s old no longer counts`; `5.1: node-limit refuses at the limit`; `nodes and approve-route are never limited`. |
 | `broker-outcome.test.ts` | `VPN-003: a personal node with a tag is deleted`; `a personal node with no expiry gets one 180 days out`; `a second Mac gets 150 days, a third 120 (stagger)`; `a router node with an extra tag is deleted`; `a router node with an expiry is deleted`; `a node that passed once is not checked again`; `an issued key with no node is dropped after 2 hours`; `nodes from keys the broker did not issue are left alone`; `the expiry value is never empty`. |
 

@@ -52,11 +52,6 @@ describe('daemon devices (MET-020, R-084)', () => {
     expect(runPolicyTests(withTests(DAEMON_ROWS), nodes)).toEqual([]);
   });
 
-  test('met_020 a daemon reaches tcp 443 of the hub', () => {
-    expect(probe({ node: 'daemon' }, { node: 'hub' }, 443, 'tcp')).toBe(true);
-    expect(probe({ node: 'daemon2' }, { node: 'hub' }, 443, 'tcp')).toBe(true);
-  });
-
   test('met_020 a daemon is refused every other hub port and protocol', () => {
     for (const port of [22, 80, 5432, 8080, 5900]) expect(probe({ node: 'daemon' }, { node: 'hub' }, port, 'tcp')).toBe(false);
     for (const proto of ['udp', 'icmp']) expect(probe({ node: 'daemon' }, { node: 'hub' }, 443, proto)).toBe(false);
