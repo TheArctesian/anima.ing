@@ -43,12 +43,17 @@ async function deviceResized(session: JoinedSession, size: Size): Promise<number
 
 export const resize: Command = async (root, args) => {
   const tree = valueOf(args, "--tree") ?? root;
-  const steps = numberOf(args, "--steps", 24);
+  const steps = numberOf(args, "--steps", 40);
   const [vnc, scaled, device]: number[][] = [[], [], []];
   await withDesktop(tree, async (session) => {
-    for (let step = 0; step < steps; step++) {
-      vnc?.push(await showIn(session, VIEWS[step % VIEWS.length] ?? SCREEN));
-      await sleep(unevenGap(step, 5, 60));
+    // The views take different times, so one sample is the mean of a round of them all.
+    for (let round = 0; round < steps / VIEWS.length; round++) {
+      let total = 0;
+      for (const [at, view] of VIEWS.entries()) {
+        total += await showIn(session, view);
+        await sleep(unevenGap(round * VIEWS.length + at, 5, 60));
+      }
+      vnc?.push(total / VIEWS.length);
     }
   });
   await withRdpDesktop(root, args, async (session) => {
