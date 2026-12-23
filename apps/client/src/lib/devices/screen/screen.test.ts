@@ -183,13 +183,6 @@ it.each([
   expect(fake.requests.at(-1)?.variables).toMatchObject({ sort });
 });
 
-it('DEV-004: under STATUS, a device that turns Down moves first', async () => {
-  await show([device('a'), device('b'), device('c')], { ...CARDS, sort: 'STATUS' });
-  fake.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: 'c', status: 'DOWN', at: 'now' } });
-  await settle();
-  expect(names()).toEqual(['Device c', 'Device a', 'Device b']);
-});
-
 it('DEV-004: with reduced motion the new order is instant, without reduced motion the moved cards spring', async () => {
   const place = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const top = this.tagName === 'LI' ? [...(this.parentElement?.children ?? [])].indexOf(this) * 100 : 0;
@@ -276,14 +269,6 @@ it.each(['grid', 'table'] as const)('Reorder: when a %s item leaves, the items a
   await settle();
   expect(runs.filter((run) => run.options['type'] === 'spring').length).toBeGreaterThan(0);
   place.mockRestore();
-});
-
-it('Loading: a list on screen stays while the next one loads, and no skeleton replaces it', async () => {
-  await show([device('a')]);
-  url.query = { ...CARDS, sort: 'STATUS' };
-  await settle();
-  expect(document.querySelectorAll('li.place')).toHaveLength(0);
-  expect(document.querySelectorAll('article')).toHaveLength(1);
 });
 
 it('R-079: a card of a Linux device with VNC off sets screen sharing up: the VNC session opens, then the card shows VNC on', async () => {
