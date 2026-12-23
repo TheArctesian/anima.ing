@@ -1,10 +1,10 @@
 // One database of `anima-database`, the program that the desktop application carries: its folders, its start, its end and its logins.
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { valueOf } from "../arguments.ts";
 import { commitOf } from "../count/tree.ts";
-import { cloneFolder, CLUSTER_DIR, postgresTools, type Server } from "../postgres.ts";
+import { cloneFolder, CLUSTER_DIR, postgresTools, psql, type Server } from "../postgres.ts";
 import { releaseBinary } from "../processes.ts";
 import { BenchError } from "../hub/runs.ts";
 
@@ -63,8 +63,8 @@ export function requireFleet(): void {
   if (!existsSync(join(FLEET_ROOT, "cluster", "PG_VERSION"))) throw new BenchError("the carried fleet is not made: bench.ts carried-fleet");
 }
 
-export function commandLine(place: Place, command: string): string[] {
-  return [place.program, command, "--tree", dirname(postgresTools()), "--root", place.root, "--socket-folder", place.socketDir];
+export function commandLine(place: Place, command: string, ...operands: string[]): string[] {
+  return [place.program, command, ...operands, "--tree", dirname(postgresTools()), "--root", place.root, "--socket-folder", place.socketDir];
 }
 
 async function firstLine(stream: ReadableStream<Uint8Array>): Promise<string> {
@@ -148,6 +148,28 @@ export function clusterMadeAt(place: Place): number {
 export function signedIn(place: Place, role: "owner" | "hub"): Server & { database: string } {
   const url = new URL(readFileSync(join(place.root, "urls", `${role}.url`), "utf8").trim());
   return { tools: postgresTools(), dir: place.root, socketDir: place.socketDir, port: 5432, user: url.username, password: url.password, database: DATABASE };
+}
+
+/** An owner's URL file for the socket folder of this run; the one that `serve` wrote keeps the folder of the run that made the root. */
+export function ownerUrlFile(place: Place): string {
+  const url = new URL(readFileSync(join(place.root, "urls", "owner.url"), "utf8").trim());
+  url.searchParams.set("host", place.socketDir);
+  const file = join(place.socketDir, "owner.url");
+  writeFileSync(file, url.href, { mode: 0o600 });
+  return file;
+}
+
+/** The database as the superuser of the cluster sees it; the socket lets in the user of the computer that made it. */
+function asSuperuser(place: Place): Server {
+  return { tools: postgresTools(), dir: place.root, socketDir: place.socketDir, port: 5432, user: "anima_super" };
+}
+
+/** An empty hub database in place of the one that is there, with the owner and the grants of crates/anima-database/src/roles.rs. */
+export function emptyDatabase(place: Place): void {
+  psql(asSuperuser(place), "postgres", `DROP DATABASE IF EXISTS ${DATABASE} WITH (FORCE);
+    CREATE DATABASE ${DATABASE} OWNER anima_owner;
+    REVOKE CONNECT, TEMPORARY ON DATABASE ${DATABASE} FROM PUBLIC;
+    GRANT CONNECT ON DATABASE ${DATABASE} TO anima_runtime;`);
 }
 
 /** End what still runs on the place, and delete its socket folder and, for a root of one run, the root. */

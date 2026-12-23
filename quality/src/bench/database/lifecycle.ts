@@ -1,29 +1,13 @@
 // D1 to D5: the life of the carried database, as a computer sees it: first start, start, start after a kill, stop, and `status`.
 import { numberOf } from "../arguments.ts";
 import type { Command } from "../command.ts";
-import { record } from "../run-record.ts";
-import { summarise } from "../samples.ts";
 import { BenchError } from "../hub/runs.ts";
-import { carriedContext, clusterMadeAt, commandLine, copyOfFleet, emptyPlace, FLEET_ROOT, killAll, loggedAt, onPlace, placeAt, requireFleet, serve, terminate, type CarriedContext } from "./place.ts";
+import { carriedContext, clusterMadeAt, commandLine, copyOfFleet, emptyPlace, FLEET_ROOT, killAll, loggedAt, onPlace, placeAt, requireFleet, serve, terminate } from "./place.ts";
+import { report } from "./report.ts";
 import { writeSamples } from "./samples.ts";
 
 const READY = { start: "performance.now() just before the spawn of `anima-database serve`", stop: "its line `ready`", where: "the harness (bun)" };
 const ROWS = 200_000;
-
-interface Outcome {
-  metric: string;
-  name: string;
-  clock: { start: string; stop: string; where: string };
-  counts?: Record<string, number>;
-  notes: string[];
-}
-
-function report(context: CarriedContext, samples: number[], outcome: Outcome): void {
-  const { name, ...rest } = outcome;
-  record({ ...rest, commit: context.commit, unit: "ms", samples });
-  console.log(`METRIC ${name} ${summarise(samples).median.toFixed(3)} ms`);
-  for (const [count, value] of Object.entries(outcome.counts ?? {})) console.log(`METRIC ${name}.${count} ${value.toFixed(3)} ${count.endsWith("_ms") ? "ms" : "count"}`);
-}
 
 /** D1: a root that is not there, up to `ready`: initdb, the server, the roles and the URL files. */
 export const firstStart: Command = (root, args) => {
