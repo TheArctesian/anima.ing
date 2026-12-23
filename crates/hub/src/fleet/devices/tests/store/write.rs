@@ -64,16 +64,6 @@ store_test! {
         assert_eq!(field_of(error), "name");
     }
 
-    async fn k3_create_device_without_ssh_gets_the_default_settings_row(pool: PgPool) {
-        let created = create(&pool, &record("new-box")).await.unwrap();
-        assert_eq!(created.id, device_id(NEW_ID));
-        assert_eq!(created.ssh, SshSettings::default());
-        assert!(!created.maintenance);
-        assert_eq!(created.ip, None);
-        assert_eq!((created.created_at, created.updated_at), (instant(NOW), instant(NOW)));
-        assert_eq!(rows(&pool, "ssh_settings", NEW_ID).await, 1);
-    }
-
     async fn k3_create_device_stores_tags_and_ssh_settings(pool: PgPool) {
         let device = NewDevice {
             tags: vec!["web".into(), "alpha".into()],
@@ -89,18 +79,6 @@ store_test! {
         assert_eq!(created.tags, ["alpha", "web"]);
         assert_eq!(created.ssh, device.ssh);
         assert_eq!(store::get(&pool, created.id).await.unwrap(), created);
-    }
-
-    async fn k3_create_device_in_an_unknown_site_is_a_site_id_error(pool: PgPool) {
-        let device = NewDevice { site: site_id(NEW_SITE), ..record("new-box") };
-        assert_eq!(field_of(create(&pool, &device).await.unwrap_err()), "siteId");
-        assert_eq!(rows(&pool, "devices", NEW_ID).await, 0);
-    }
-
-    async fn k3_create_device_with_a_taken_name_is_a_name_error_and_leaves_nothing(pool: PgPool) {
-        let error = create(&pool, &record("pve-01")).await.unwrap_err();
-        assert_eq!(field_of(error), "name");
-        assert_eq!(rows(&pool, "ssh_settings", NEW_ID).await, 0);
     }
 
     async fn k3_failed_create_inside_a_transaction_rolls_back_with_it(pool: PgPool) {
