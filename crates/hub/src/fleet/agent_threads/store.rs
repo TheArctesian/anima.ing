@@ -6,6 +6,7 @@ use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
 use super::model::{Entry, Filter, Summary};
+use crate::ids::DeviceId;
 
 /// The columns of a [`Summary`], with the newest `asked` entry of a question that no later entry closed while
 /// the thread needs the person (TH185). A `closed` entry names the request; an `open_requests`
