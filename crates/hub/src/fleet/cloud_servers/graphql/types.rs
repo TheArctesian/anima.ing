@@ -8,6 +8,7 @@ use crate::{
     fleet::{
         cloud_servers::{
             CloudServers,
+            limits::Standing,
             model::{self, AccountState, Stage},
             providers::{Field, Image, Offer, Price, Provider, ServerType},
             store,
@@ -83,6 +84,14 @@ impl CloudProviderField {
 /// K1 `CloudAccount`: never its credentials.
 pub struct CloudAccount(pub(super) model::Account);
 
+impl CloudAccount {
+    async fn standing(&self, ctx: &Context<'_>) -> Result<Standing> {
+        let now = schema_dependency::<CloudServers>(ctx)?.clock.now();
+        let standing = store::standing(pool(ctx)?, self.0.id, now).await;
+        standing.map_err(internal)
+    }
+}
+
 #[Object]
 impl CloudAccount {
     async fn id(&self) -> ID {
@@ -129,13 +138,16 @@ impl CloudAccount {
     /// orders. A deleted server counts until the end of its started hour. Disks, addresses and
     /// traffic that the provider bills apart are not in it.
     async fn monthly_cost(&self, ctx: &Context<'_>) -> Result<f64> {
-        let now = schema_dependency::<CloudServers>(ctx)?.clock.now();
-        let standing = store::standing(pool(ctx)?, self.0.id, now).await;
-        Ok(standing.map_err(internal)?.monthly)
+        Ok(self.standing(ctx).await?.monthly)
+    }
+
+    /// The servers that Anima made whose price is not known. `monthlyCost` leaves them out.
+    async fn unpriced_servers(&self, ctx: &Context<'_>) -> Result<i64> {
+        Ok(self.standing(ctx).await?.unpriced)
     }
 }
 
-/// K1 `CloudServer`: a server that Anima made.
+/// K1 `CloudServer`: a server that Anima made or a person imported.
 pub struct CloudServer {
     pub(super) account: model::Account,
     pub(super) server: model::CloudServer,
@@ -151,9 +163,25 @@ impl CloudServer {
         CloudAccount(self.account.clone())
     }
 
-    /// The name at the provider, on the link and of the device.
+    /// The name on the link and of a new device; at the provider too when Anima made it.
     async fn name(&self) -> &str {
         &self.server.name
+    }
+
+    /// The name at the provider.
+    async fn provider_name(&self) -> &str {
+        self.server.name_at_provider()
+    }
+
+    /// The ID at the provider; null while the provider did not answer the order.
+    async fn provider_id(&self) -> Option<&str> {
+        self.server.provider_id.as_deref()
+    }
+
+    /// Whether a person imported it. Only a signed-in person deletes such a server, and it does not
+    /// count against the limits of the account.
+    async fn imported(&self) -> bool {
+        self.server.is_imported()
     }
 
     async fn location(&self) -> &str {

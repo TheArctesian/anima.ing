@@ -1,13 +1,32 @@
 //! Old LVM volume groups and md arrays on a candidate disk: which disks can be
 //! released, and how. The live system activates them on boot, so they show as
 //! children of the disk even though nothing uses them.
+mod crypto;
+mod layout;
+mod lvm;
+mod mounts;
+mod pools;
+mod raid;
+mod spaces;
+mod swap;
 use super::{Error, Result, command, disks::Disk};
 use std::collections::HashSet;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Reset {
+    Interrupted,
+    Zfs,
+    Orphan,
+    Raid,
+    Encrypted,
+}
 
 /// What the live system found about the stacked layers (LVM, md) on one disk.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Stacks {
     blocked: bool,
+    reset: HashSet<Reset>,
+    unmount: bool,
     unreadable: bool,
     groups: Vec<String>,
     layers: HashSet<String>,
@@ -50,9 +69,14 @@ fn paths<'a>(node: &'a Disk, found: &mut HashSet<&'a str>) {
     }
 }
 
-fn foreign_layer(node: &Disk) -> bool {
-    (!matches!(node.kind.as_str(), "disk" | "part") && !is_stack(&node.kind))
-        || node.children().iter().any(foreign_layer)
+fn foreign_layer(node: &Disk, encrypted: bool) -> bool {
+    !(matches!(node.kind.as_str(), "disk" | "part")
+        || is_stack(&node.kind)
+        || encrypted && node.kind == "crypt")
+        || node
+            .children()
+            .iter()
+            .any(|child| foreign_layer(child, encrypted))
 }
 
 pub fn verdict(disk: &Disk) -> Verdict {
@@ -68,59 +92,79 @@ pub fn verdict(disk: &Disk) -> Verdict {
         "Smaller than 32 GiB."
     } else if disk.installer_medium() {
         "This is the installation medium."
-    } else if disk.mounted() {
-        "A volume on this disk is mounted. Unmount it first."
-    } else if foreign_layer(disk) {
+    } else if spaces::detected(disk) {
+        "Windows Storage Spaces member. Manage this pool in Windows before reusing the drive."
+    } else if raid::intel(disk) {
+        "Intel RST member. Back up the array and remove the drive using Intel storage management before rescanning."
+    } else if let Some(problem) = disk.health.failure {
+        problem
+    } else if disk.mounted() && !disk.stacks.unmount {
+        "A volume is mounted outside a safe media folder or is in use. Close it and rescan."
+    } else if foreign_layer(disk, disk.stacks.reset.contains(&Reset::Encrypted)) {
         "A volume on this disk is encrypted or in use by another layer."
     } else if disk.stacks.blocked {
-        "Another drive in this storage pool is missing or cannot be erased."
+        "Storage membership could not be verified. Reconnect missing drives and rescan."
     } else if disk.stacks.unreadable {
         "The LVM volumes on this disk cannot be read, so they cannot be stopped safely."
-    } else if !disk.linked.is_empty() {
-        return Verdict::NeedsRelease("All linked drives must be erased together.");
-    } else if !disk.stacks.groups.is_empty() {
-        return Verdict::NeedsRelease(RELEASE_NOTICE);
     } else {
-        let mut nodes = Vec::new();
-        stack_nodes(disk, &mut nodes);
-        return if nodes.is_empty() {
-            Verdict::Ready
-        } else {
-            Verdict::NeedsRelease(RELEASE_NOTICE)
-        };
+        return release_notice(disk);
     };
     Verdict::Excluded(refusal)
 }
 
-fn has_pv(node: &Disk) -> bool {
-    node.kind == "lvm"
-        || node.fstype.as_deref() == Some("LVM2_member")
-        || node.children().iter().any(has_pv)
+fn release_notice(disk: &Disk) -> Verdict {
+    if !disk.linked.is_empty() {
+        Verdict::NeedsRelease("All linked drives must be erased together.")
+    } else if disk.stacks.reset.contains(&Reset::Interrupted) {
+        Verdict::NeedsRelease(
+            "Possible interrupted installation. Starting over erases all data on this drive.",
+        )
+    } else if disk.stacks.reset.contains(&Reset::Zfs) {
+        Verdict::NeedsRelease(
+            "Installation will erase this ZFS member. Other members of its pool may lose data.",
+        )
+    } else if swap::active(disk) {
+        Verdict::NeedsRelease("Installation will stop swap on this disk and erase all its data.")
+    } else if disk.stacks.unmount {
+        Verdict::NeedsRelease("Installation will unmount the selected volumes and erase all data.")
+    } else if disk.stacks.reset.contains(&Reset::Encrypted) {
+        Verdict::NeedsRelease(
+            "Installation will erase the encrypted volume and all data without unlocking it.",
+        )
+    } else if disk.stacks.reset.contains(&Reset::Raid) {
+        Verdict::NeedsRelease(
+            "Installation will erase RAID metadata and all data. Missing members cannot be recovered here.",
+        )
+    } else if disk.stacks.reset.contains(&Reset::Orphan) {
+        Verdict::NeedsRelease("Installation will erase old LVM metadata and all data.")
+    } else if !disk.stacks.groups.is_empty() {
+        Verdict::NeedsRelease(RELEASE_NOTICE)
+    } else {
+        let mut nodes = Vec::new();
+        stack_nodes(disk, &mut nodes);
+        if nodes.is_empty() {
+            Verdict::Ready
+        } else {
+            Verdict::NeedsRelease(RELEASE_NOTICE)
+        }
+    }
 }
 
-fn unassembled(node: &Disk) -> bool {
-    (node.fstype.as_deref() == Some("linux_raid_member")
-        && !node.children().iter().any(|d| is_array(&d.kind)))
-        || node.children().iter().any(unassembled)
-}
-
-fn inspect(disk: &Disk, groups: &Groups, known: &HashSet<&str>) -> Stacks {
+fn inspect(disk: &Disk, groups: &lvm::Inventory, known: &HashSet<&str>) -> Stacks {
     let mut nodes = Vec::new();
     stack_nodes(disk, &mut nodes);
-    let mut own = HashSet::new();
-    paths(disk, &mut own);
     let mut found = Stacks {
-        blocked: unassembled(disk),
         layers: nodes.iter().map(|n| n.path.clone()).collect(),
         ..Stacks::default()
     };
-    for (id, members) in groups {
-        if members.iter().any(|m| own.contains(m.as_str())) {
-            found.groups.push(id.clone());
-            found.blocked |= members.iter().any(|m| !known.contains(m.as_str()));
-        }
+    if super::preflight::interrupted::detected(disk) {
+        found.reset.insert(Reset::Interrupted);
     }
-    found.unreadable = has_pv(disk) && found.groups.is_empty();
+    groups.inspect(disk, known, &mut found);
+    pools::inspect(disk, &mut found);
+    raid::inspect(disk, &mut found);
+    crypto::inspect(disk, &mut found);
+    mounts::inspect(disk, &mut found);
     found
 }
 
@@ -162,11 +206,7 @@ fn link(disks: &mut [Disk]) {
 }
 
 pub fn annotate(disks: &mut [Disk]) {
-    let groups = if disks.iter().any(has_pv) {
-        volume_groups().unwrap_or_default()
-    } else {
-        Vec::new()
-    };
+    let groups = lvm::inventory(disks);
     let mut known = HashSet::new();
     for disk in disks.iter() {
         paths(disk, &mut known);
@@ -181,48 +221,13 @@ pub fn annotate(disks: &mut [Disk]) {
     link(disks);
 }
 
-type Groups = Vec<(String, Vec<String>)>;
-
-fn volume_groups() -> Option<Groups> {
-    let bytes = command::capture(
-        "pvs",
-        &[
-            "--noheadings",
-            "--separator",
-            "|",
-            "--options",
-            "vg_uuid,pv_name",
-        ],
-    )
-    .ok()?;
-    parse_groups(std::str::from_utf8(&bytes).ok()?)
-}
-
-fn parse_groups(text: &str) -> Option<Groups> {
-    let mut groups: Groups = Vec::new();
-    for line in text.lines().filter(|line| !line.trim().is_empty()) {
-        let (name, member) = line.trim().split_once('|')?;
-        if name.is_empty() {
-            continue; // A physical volume that belongs to no group.
-        }
-        if !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') || member.is_empty() {
-            return None;
-        }
-        match groups.iter_mut().find(|(known, _)| known == name) {
-            Some((_, members)) => members.push(member.to_owned()),
-            None => groups.push((name.to_owned(), vec![member.to_owned()])),
-        }
-    }
-    Some(groups)
-}
-
 pub fn authorize<'a>(current: &[&Disk], reviewed: impl Iterator<Item = &'a Disk>) -> Result<()> {
     let mut reviewed = reviewed;
     for live in current {
         let chosen = reviewed
             .next()
             .ok_or(Error::Refused("Missing reviewed drive."))?;
-        if live.path != chosen.path
+        if !layout::unchanged(live, chosen)
             || live.linked != chosen.linked
             || live
                 .linked
@@ -248,9 +253,8 @@ pub fn stop(disks: &[&Disk]) -> Result<()> {
         groups.extend(&disk.stacks.groups);
     }
     nodes.retain(|node| is_array(&node.kind));
-    for node in &nodes {
-        command::run("mdadm", &["--detail", "--test", &node.path])?;
-    }
+    mounts::unmount(disks)?;
+    crypto::close(disks)?;
     // UUIDs avoid deactivating an unrelated group with the same name.
     for id in groups {
         command::run(
@@ -259,6 +263,7 @@ pub fn stop(disks: &[&Disk]) -> Result<()> {
         )?;
     }
     for node in nodes {
+        raid::check(node, disks)?;
         command::run("mdadm", &["--stop", &node.path])?;
     }
     Ok(())
@@ -266,7 +271,7 @@ pub fn stop(disks: &[&Disk]) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Disk, authorize, parse_groups};
+    use super::{Disk, authorize};
     use serde_json::json;
 
     #[test]
@@ -282,24 +287,5 @@ mod tests {
         let mut stale = disks.clone();
         stale[1].linked.clear();
         assert!(authorize(&live, stale.iter()).is_err());
-    }
-
-    #[test]
-    fn groups_collect_their_physical_volumes() {
-        let groups =
-            parse_groups("  vg0|/dev/sda2\n  vg0|/dev/sdb1\n  |/dev/sdc1\n  vg1|/dev/md0\n")
-                .expect("valid listing");
-        assert_eq!(
-            groups,
-            vec![
-                ("vg0".into(), vec!["/dev/sda2".into(), "/dev/sdb1".into()]),
-                ("vg1".into(), vec!["/dev/md0".into()]),
-            ]
-        );
-    }
-
-    #[test]
-    fn malformed_listing_is_unreadable() {
-        assert!(parse_groups("no separator here").is_none());
     }
 }

@@ -30,16 +30,19 @@ pub async fn run(invocation: &Invocation) -> Result<(), Failure> {
     })
 }
 
-/// What a month costs now, and its limit.
+/// What a month costs now, its limit, and how many servers are not in it.
 fn month(account: &Account) -> String {
     let Account {
         monthly_cost,
         monthly_limit,
         currency,
+        unpriced_servers,
         ..
     } = account;
     let limit = monthly_limit.map(|limit| format!(" of {limit:.2}"));
-    format!("{monthly_cost:.2}{} {currency}", limit.unwrap_or_default())
-        .trim_end()
-        .to_owned()
+    let cost = format!("{monthly_cost:.2}{} {currency}", limit.unwrap_or_default());
+    match unpriced_servers {
+        0 => cost.trim_end().to_owned(),
+        unpriced => format!("{}, {unpriced} with no price", cost.trim_end()),
+    }
 }

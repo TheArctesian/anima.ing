@@ -7277,8 +7277,12 @@ type Query {
   cloudAccounts: [CloudAccount!]!
   """What the account can make now, as its provider says: types, places, images and prices."""
   cloudAccountOptions(account: ID!): CloudAccountOptions!
-  """The servers that Anima made in the connected accounts, the newest first."""
+  """
+  The servers that Anima made or a person imported in the connected accounts, the newest first.
+  """
   cloudServers: [CloudServer!]!
+  """The servers of the account at its provider that are not in Anima, by name."""
+  cloudFoundServers(account: ID!): [CloudFoundServer!]!
 }
 
 type Mutation {
@@ -7822,14 +7826,24 @@ type Mutation {
   """
   setCloudServerEnd(id: ID!, input: CloudServerEndInput!): CloudServer!
   """
+  Adds a server that the account has already. Nothing at the provider changes. The hub can then
+  delete the server when a signed-in person asks. For a signed-in person, never an API key (D-23).
+  """
+  importCloudServer(input: ImportCloudServerInput!): CloudServerImport!
+  """
+  Takes an imported server out of the list. It stays at the provider and in Devices. For a
+  signed-in person, never an API key (D-23).
+  """
+  forgetCloudServer(id: ID!): ID!
+  """
   Orders a server that installs Anima and joins this hub as a device. The provider bills it
   to the account from now until it is deleted. Follow it in `cloudServers`.
   """
   createCloudServer(input: CreateCloudServerInput!): CloudServer!
   """
-  Deletes a server that Anima made, with its disk, at the provider, then takes it off the
-  link and removes its device. `confirm` is its exact name. It cannot be undone. When the
-  provider refuses, nothing is removed.
+  Deletes a server with its disk at the provider, then takes it off the link and removes its
+  device. `confirm` is its exact name. It cannot be undone. When the provider refuses,
+  nothing is removed. Only a signed-in person deletes a server that was imported.
   """
   deleteCloudServer(id: ID!, confirm: String!): ID!
 }
@@ -8620,6 +8634,8 @@ type CloudAccount {
   traffic that the provider bills apart are not in it.
   """
   monthlyCost: Float!
+  """The servers that Anima made whose price is not known. `monthlyCost` leaves them out."""
+  unpricedServers: Int!
 }
 
 """K1 `CloudAccountState`."""
@@ -8673,8 +8689,17 @@ type CloudImage {
 type CloudServer {
   id: ID!
   account: CloudAccount!
-  """The name at the provider, on the link and of the device."""
+  """The name on the link and of a new device; at the provider too when Anima made it."""
   name: String!
+  """The name at the provider."""
+  providerName: String!
+  """The ID at the provider; null while the provider did not answer the order."""
+  providerId: String
+  """
+  Whether a person imported it. Only a signed-in person deletes such a server, and it does not
+  count against the limits of the account.
+  """
+  imported: Boolean!
   location: String!
   """The type, or the size for a provider that is sized by hand."""
   type: String!
@@ -8692,6 +8717,66 @@ type CloudServer {
   idleMinutes: Int
   """Why the hub could not delete it at its end. It tries again each 10 minutes."""
   endFault: String
+}
+
+"""K1 `CloudFoundServer`: a server of an account that is not in Anima."""
+type CloudFoundServer {
+  """The ID at the provider, which `importCloudServer` takes."""
+  id: String!
+  """The name at the provider."""
+  name: String!
+  """A name that `importCloudServer` takes."""
+  suggestedName: String!
+  location: String!
+  type: String!
+  state: CloudFoundServerState!
+  """The public IPv4 address, when the provider says one."""
+  address: String
+  """The device that has this address already. The import then installs nothing."""
+  device: Device
+}
+
+"""How a server of an account is, as its provider says."""
+enum CloudFoundServerState {
+  """It is being made or started."""
+  STARTING
+  RUNNING
+  OFF
+  """It is being deleted, or the provider reports a fault."""
+  OTHER
+}
+
+input ImportCloudServerInput {
+  account: ID!
+  """
+  The `id` of a `CloudFoundServer`, or the ID at the provider of an imported server that waits for
+  its install, which gets a new code.
+  """
+  server: String!
+  """
+  1 to 63 small letters, digits and hyphens; leave it out for the suggested name. The new device
+  gets this name. The name at the provider stays.
+  """
+  name: String
+}
+
+"""K1 `CloudServerImport`."""
+type CloudServerImport {
+  server: CloudServer!
+  """What installs Anima on the server; null for a server that is a device already."""
+  install: CloudServerInstall
+}
+
+"""
+K1 `CloudServerInstall`: a person runs `line` on the server, as root or as a user with `sudo`. It
+asks for `code`.
+"""
+type CloudServerInstall {
+  """Holds no secret."""
+  line: String!
+  """A secret that works once. The hub shows it only in this answer."""
+  code: String!
+  expiresAt: DateTime!
 }
 
 """K1 `CloudServerState`."""

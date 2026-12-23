@@ -91,19 +91,24 @@ impl Ec2<'_> {
 
     /// For a read only: it is asked again after a fault.
     pub async fn read<T: DeserializeOwned>(&self, form: &Form) -> Result<T, ProviderError> {
-        let mut answer = self.send(form).await;
+        decoded(&self.ask(&self.endpoint(), form.0.as_bytes()).await?)
+    }
+
+    /// A read at `to`, asked again after a fault.
+    pub async fn ask(&self, to: &Endpoint<'_>, body: &[u8]) -> Result<Answer, ProviderError> {
+        let mut answer = self.post(to, body).await;
         for _ in 1..READS {
             if !matches!(answer, Err(ProviderError::Unavailable)) {
                 break;
             }
-            answer = self.send(form).await;
+            answer = self.post(to, body).await;
         }
-        decoded(&answer?)
+        answer
     }
 
     /// Sent once.
     pub async fn change(&self, form: &Form) -> Result<Answer, ProviderError> {
-        self.send(form).await
+        self.post(&self.endpoint(), form.0.as_bytes()).await
     }
 
     pub async fn all<P: Page>(&self, form: &Form) -> Result<Vec<P::Row>, ProviderError> {
@@ -120,20 +125,19 @@ impl Ec2<'_> {
         Ok(rows)
     }
 
-    async fn send(&self, form: &Form) -> Result<Answer, ProviderError> {
+    fn endpoint(&self) -> Endpoint<'_> {
         let region = self.region();
-        let endpoint = Endpoint {
+        Endpoint {
             host: format!("ec2.{region}.amazonaws.com"),
             region,
             service: "ec2",
             content_type: FORM,
             target: None,
-        };
-        self.post(&endpoint, form.0.as_bytes()).await
+        }
     }
 
     /// Sent once, signed for `to`.
-    pub async fn post(&self, to: &Endpoint<'_>, body: &[u8]) -> Result<Answer, ProviderError> {
+    async fn post(&self, to: &Endpoint<'_>, body: &[u8]) -> Result<Answer, ProviderError> {
         let scope = Scope {
             region: to.region,
             service: to.service,

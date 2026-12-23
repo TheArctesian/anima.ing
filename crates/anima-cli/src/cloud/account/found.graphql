@@ -1,0 +1,12 @@
+query CloudFoundServers($account: ID!) {
+  cloudFoundServers(account: $account) {
+    id
+    name
+    suggestedName
+    type
+    location
+    state
+    address
+    device { id name }
+  }
+}

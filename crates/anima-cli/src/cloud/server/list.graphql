@@ -2,6 +2,9 @@ query CloudServers {
   cloudServers {
     id
     name
+    providerName
+    providerId
+    imported
     type
     location
     state

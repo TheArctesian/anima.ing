@@ -8,14 +8,16 @@ use release_record::{
 
 use super::{
     Error,
+    first_boot::INSTALL_SCRIPT,
     providers::{Call, Caller, Method},
 };
 use crate::fleet::rollout::release::public_key;
 
 const NO_ANSWER: &str =
-    "The Anima.ing release host did not answer, so no server was made. Try again later.";
-const NOT_SIGNED: &str =
-    "The Anima.ing release is not signed as it must be, so no server was made.";
+    "The Anima.ing release host did not answer, so nothing was made. Try again later.";
+const NOT_SIGNED: &str = "The Anima.ing release is not signed as it must be, so nothing was made.";
+const DIFFERENT_SCRIPT: &str = "This hub and the newest Anima.ing release have different install \
+                                scripts. Update the hub, or try again after the next release.";
 
 /// What the install script pins (HM-T33).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,6 +43,26 @@ pub(super) async fn newest(caller: &dyn Caller, origin: &str) -> Result<Programs
     let record = fetched(caller, format!("{host}/{version}/{RECORD_FILE}")).await?;
     let signature = fetched(caller, format!("{host}/{version}/{SIGNATURE_FILE}")).await?;
     programs(&record, &signature, version).ok_or(Error::Unavailable(NOT_SIGNED))
+}
+
+/// Whether the release at `origin` has the install script that this hub knows. The record does not
+/// sign the script, so an address of it is of use only with the SHA-256 of the hub's own copy.
+pub(super) async fn check_script(
+    caller: &dyn Caller,
+    (origin, programs): (&str, &Programs),
+) -> Result<(), Error> {
+    let origin = origin.trim_end_matches('/');
+    let version = &programs.version;
+    let script = fetched(
+        caller,
+        format!("{origin}/install/{version}/anima-install.sh"),
+    )
+    .await?;
+    if script == INSTALL_SCRIPT.as_bytes() {
+        Ok(())
+    } else {
+        Err(Error::Unavailable(DIFFERENT_SCRIPT))
+    }
 }
 
 fn programs(record: &[u8], signature: &[u8], version: Version) -> Option<Programs> {

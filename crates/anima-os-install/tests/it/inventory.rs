@@ -1,3 +1,4 @@
+mod compatibility;
 use serde_json::{Value, json};
 use std::{fs, os::unix::fs::PermissionsExt as _, process::Command};
 

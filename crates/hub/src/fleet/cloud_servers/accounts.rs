@@ -168,7 +168,8 @@ impl CloudServers {
     pub(super) async fn offer(&self, account: &Account) -> Result<Offer, Error> {
         let offer = self.opened(account).await?.offer().await;
         let offer = self.noted(account, offer).await?;
-        if offer.currency != account.currency {
+        // A provider whose prices could not be read names no currency.
+        if !offer.currency.is_empty() && offer.currency != account.currency {
             store::set_currency(&self.db, account.id, &offer.currency).await?;
         }
         Ok(offer)

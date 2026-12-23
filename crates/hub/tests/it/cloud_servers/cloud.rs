@@ -10,6 +10,8 @@ use crate::hub::start;
 pub const TOKEN: &str = "fake-token-of-a-test-account";
 const API: &str = "https://api.hetzner.cloud/v1/";
 const HOST: &str = "https://releases.anima.ing/linux-x86_64/";
+const SCRIPT: &str = "https://releases.anima.ing/install/0.8.42/anima-install.sh";
+const INSTALL: &[u8] = include_bytes!("../../../src/fleet/cloud_servers/anima-install.sh");
 
 /// For a hub whose test asks nothing of a provider.
 pub struct NoCloud;
@@ -31,6 +33,8 @@ pub struct State {
     pub orders: Vec<Value>,
     pub fault: Option<Fault>,
     pub hides_prices: bool,
+    /// The release has a newer install script than the hub.
+    pub newer_script: bool,
 }
 
 /// What goes wrong at the provider.
@@ -115,6 +119,11 @@ impl Caller for FakeCloud {
     async fn send(&self, call: Call) -> Result<Answer, Unreachable> {
         if let Some(path) = call.url.strip_prefix(API) {
             return self.api(&call, path);
+        }
+        if call.url == SCRIPT {
+            let newer = self.state().newer_script;
+            let body = if newer { &b"echo newer"[..] } else { INSTALL }.to_vec();
+            return Ok(Answer { status: 200, body });
         }
         let body = match call.url.strip_prefix(HOST) {
             Some("latest.json") => br#"{"version":"0.8.42"}"#.to_vec(),

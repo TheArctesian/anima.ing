@@ -3,12 +3,13 @@ use serde_json::json;
 use super::{SERVER, answers, follows, server};
 use crate::mcp::session::{API_KEY, Desk, hub_holding};
 
-const TOOLS: [&str; 5] = [
+const TOOLS: [&str; 6] = [
     "anima_cloud_accounts",
     "anima_cloud_account_options",
     "anima_cloud_servers",
     "anima_cloud_server_create",
     "anima_cloud_server_delete",
+    "anima_cloud_found_servers",
 ];
 const SET: [&str; 2] = ["--toolsets", "cloud"];
 
@@ -71,14 +72,14 @@ async fn cvm_030_no_tool_is_listed_without_the_permission_or_the_set() {
 }
 
 #[tokio::test]
-async fn mcp_004_no_cloud_tool_takes_a_credential() {
+async fn mcp_004_no_cloud_tool_takes_a_credential_or_gives_an_install_code() {
     let hub = hub_holding(json!(["CLOUD_SERVERS"])).await;
     let desk = Desk::new();
     desk.save_permissions(&hub.origin, &json!({ "read": "allow", "change": "allow" }));
     let (mut session, _) = desk.start(&hub, API_KEY, &SET).await;
     let names = session.tool_names().await;
     assert!(
-        !names.iter().any(|name| name.contains("connect")),
+        !(names.iter()).any(|name| name.contains("connect") || name.contains("import")),
         "{names:?}"
     );
     session.finish().await;
