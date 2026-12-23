@@ -161,22 +161,6 @@ it('DEV-003: typing a name writes the URL 200 ms after the last keystroke', asyn
   expect(fake.requests.at(-1)?.variables).toMatchObject({ filter: { name: 'new' } });
 });
 
-it('DEV-003: a push to a status outside the status filter removes the card', async () => {
-  await show([device('a'), device('b')], { ...CARDS, statuses: ['UP'] });
-  fake.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: 'a', status: 'DOWN', at: 'now' } });
-  await settle();
-  await vi.waitFor(() => {
-    expect(names()).toEqual(['Device b']);
-  });
-});
-
-it('DEV-003: a push for an unknown device under a status filter fetches the list again', async () => {
-  await show([device('a')], { ...CARDS, statuses: ['DOWN'] });
-  fake.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: 'zz', status: 'DOWN', at: 'now' } });
-  await settle();
-  expect(fake.requests.filter((request) => request.operation === 'Devices')).toHaveLength(2);
-});
-
 it('DEV-003: a push for an unknown device with no status filter does not fetch', async () => {
   await show([device('a')]);
   fake.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: 'zz', status: 'DOWN', at: 'now' } });

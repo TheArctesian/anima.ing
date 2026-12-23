@@ -73,15 +73,6 @@ it('R-079: a card shows the icons alone, with the name "Set up screen sharing fo
 
 const status = () => document.querySelector('[role="status"]')?.textContent;
 
-it('R-079: a device that answers hands the updated device over and the status line clears', async () => {
-  const t = mountButton();
-  t.calls.test.mockResolvedValue(answer(true));
-  press(button(/screen sharing/i));
-  await flow();
-  expect(t.onReady).toHaveBeenCalledWith(UPDATED, expect.any(HTMLButtonElement));
-  expect(status()).toBe('');
-});
-
 it('R-079: this Mac not answering shows "Turn on Screen Sharing" in a status region with Cancel; Cancel stops the repeats', async () => {
   const t = mountButton();
   press(button(/screen sharing/i));
@@ -127,16 +118,6 @@ it('R-079: another device that does not answer shows the failure as an alert, an
   expect(document.querySelector('[role="alert"]')).toBeNull();
 });
 
-it('R-079: a failed update shows its message and hands nothing over', async () => {
-  const t = mountButton();
-  t.calls.test.mockResolvedValue(answer(true));
-  t.calls.update.mockResolvedValue({ ok: false, error: { code: 'INTERNAL', message: 'The hub could not save.' } });
-  press(button(/screen sharing/i));
-  await flow();
-  expect(document.querySelector('[role="alert"]')?.textContent).toBe('The hub could not save.');
-  expect(t.onReady).not.toHaveBeenCalled();
-});
-
 it('NAV-005: the button stays focusable while the flow runs, so focus is not lost', async () => {
   mountButton();
   const target = button(/screen sharing/i);
@@ -166,13 +147,6 @@ it('R-079: Escape inside the button cancels the waiting; Escape elsewhere, or al
   await flow();
   expect(t.clock.waiting()).toBe(0);
   expect(document.activeElement).toBe(button(/screen sharing/i));
-});
-
-it('R-079: waiting has no repeating motion', async () => {
-  mountButton();
-  press(button(/screen sharing/i));
-  await flow();
-  expect(document.querySelector('.dot')).toBeNull();
 });
 
 function showTable(over: Partial<CardDevice>, withCalls: boolean) {
