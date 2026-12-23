@@ -1,5 +1,6 @@
 // The sub-command `sizes` (G4): the size of each release binary and of the client bundle of a measuring tree.
-// `--program <name>` takes one release binary instead: as built, stripped, and each of them compressed.
+// `--program <name>` takes one release binary instead: as built, stripped, and each of them compressed. `--folder <path>` takes a folder,
+// such as the PostgreSQL tree that apps/desktop/src-tauri/database-tree/build.sh makes: its files, those of each part, and an archive of it.
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -48,10 +49,32 @@ function programSizes(tree: string, name: string): number {
   return 0;
 }
 
+function folderSizes(tree: string, folder: string): number {
+  const files = filesUnder(folder);
+  if (files.length === 0) throw new Error(`bench: ${folder} holds no file`);
+  const sum = (paths: string[]): number => paths.reduce((total, path) => total + statSync(path).size, 0);
+  const tar = Bun.spawnSync(["tar", "-cf", "-", "-C", folder, "."]);
+  if (!tar.success) throw new Error(`tar ${folder}: ${tar.stderr.toString()}`);
+  const counts: Record<string, number> = { installed: sum(files), "tar.zstd": Bun.zstdCompressSync(tar.stdout, { level: ZSTD_LEVEL }).length };
+  for (const part of readdirSync(folder, { withFileTypes: true })) {
+    if (part.isDirectory()) counts[`installed.${part.name}`] = sum(filesUnder(join(folder, part.name)));
+  }
+  for (const [form, bytes] of Object.entries(counts)) console.log(`METRIC FolderSize.${form} ${(bytes / 1e6).toFixed(3)} MB`);
+  console.log(`METRIC FolderSize.files ${files.length} count`);
+  const written = record({
+    metric: "G4-sizes-folder", commit: commitOf(tree, "HEAD"), unit: "bytes", samples: [sum(files)], counts: { ...counts, files: files.length },
+    clock: { start: "none (a count)", stop: "none (a count)", where: folder },
+  });
+  console.log(`bench: wrote ${written}`);
+  return 0;
+}
+
 export function sizes(root: string, args: string[]): number {
   const tree = valueOf(args, "--tree") ?? root;
   const program = valueOf(args, "--program");
   if (program) return programSizes(tree, program);
+  const folder = valueOf(args, "--folder");
+  if (folder) return folderSizes(tree, folder);
   const commit = commitOf(tree, "HEAD");
   const counts: Record<string, number> = {};
   for (const name of BINARIES) {
