@@ -160,7 +160,7 @@ export function urlFileOf(place: Place, role: "owner" | "hub"): string {
 }
 
 /** The database as the superuser of the cluster sees it; the socket lets in the user of the computer that made it. */
-function asSuperuser(place: Place): Server {
+export function asSuperuser(place: Place): Server {
   return { tools: postgresTools(), dir: place.root, socketDir: place.socketDir, port: 5432, user: "anima_super" };
 }
 

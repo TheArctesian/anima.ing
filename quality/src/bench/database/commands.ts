@@ -4,6 +4,8 @@ import { auditChain } from "./upkeep/audit-chain.ts";
 import { carriedFleet } from "./carried-fleet.ts";
 import { cleanup } from "./upkeep/cleanup.ts";
 import { backup, restore, verify } from "./copies.ts";
+import { batchLog } from "./disk/batch-log.ts";
+import { fleetSize, newClusterSize } from "./disk/sizes.ts";
 import { cleanStart, firstStart, startAfterKill, status, stop } from "./lifecycle.ts";
 import { migrateFresh } from "./migrate-fresh.ts";
 import { migrateServing } from "./migrate-serving.ts";
@@ -29,4 +31,7 @@ export const commands: Record<string, Command> = {
   "d14-audit-chain": auditChain,
   "d15-new-positions": newPositions,
   "d16-server-memory": serverMemory,
+  "d17-size-new-cluster": newClusterSize,
+  "d18-size-fleet": fleetSize,
+  "d19-batch-log": batchLog,
 };
