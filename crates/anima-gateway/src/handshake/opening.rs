@@ -34,7 +34,10 @@ impl fmt::Debug for Secret {
 
 #[derive(Debug)]
 pub enum Desktop {
-    Vnc,
+    Vnc {
+        /// The viewer on the operator's device decodes the picture of a Mac itself (RA-084).
+        pass_through: bool,
+    },
     Rdp(Rdp),
 }
 
@@ -53,6 +56,8 @@ pub struct Opening {
     /// The device's quality preset (RA-069); the client may change it during the session.
     pub preset: Preset,
     pub desktop: Desktop,
+    /// The session shows the device and sends it no input. Only VNC has it.
+    pub view_only: bool,
     /// A VNC-specific accepted leaf; when present, plaintext methods are forbidden.
     pub vnc_certificate: Option<[u8; 32]>,
 }
@@ -82,19 +87,17 @@ impl Opening {
         else {
             return Err(bad("connect"));
         };
-        let vnc_certificate = if rdp {
-            None
+        let (desktop, vnc_certificate, view_only) = if rdp {
+            (Desktop::Rdp(Rdp::from_values(more)?), None, false)
         } else {
-            match more {
-                [] => None,
-                [pin] if pin.is_empty() => None,
-                [pin] => Some(super::rdp::fingerprint(pin).ok_or(bad("cert-fingerprints"))?),
-                _ => return Err(bad("connect")),
-            }
-        };
-        let desktop = match (rdp, more) {
-            (true, more) => Desktop::Rdp(Rdp::from_values(more)?),
-            (false, _) => Desktop::Vnc,
+            let [pin, read_only, pass_through] = more else {
+                return Err(bad("connect"));
+            };
+            let pin = (!pin.is_empty())
+                .then(|| super::rdp::fingerprint(pin).ok_or(bad("cert-fingerprints")))
+                .transpose()?;
+            let pass_through = pass_through == "true";
+            (Desktop::Vnc { pass_through }, pin, read_only == "true")
         };
         let address: IpAddr = hostname.parse().map_err(|_| bad("hostname"))?;
         if !may_be_a_device(address) {
@@ -115,6 +118,7 @@ impl Opening {
             formats,
             preset: Preset::named(preset).ok_or(bad("quality-preset"))?,
             desktop,
+            view_only,
             vnc_certificate,
         })
     }

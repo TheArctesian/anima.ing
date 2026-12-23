@@ -11,7 +11,7 @@ use tokio::task::JoinHandle;
 use tokio::time::{Instant, sleep_until};
 use tokio_rustls::client::TlsStream;
 
-use super::super::hub::{Hub, write_unless_stalled};
+use super::super::hub::{Heard, Hub, write_unless_stalled};
 use super::super::input::{Clipboard, Input, copy_to_client};
 use super::super::opening::{Allowed, refuse};
 use super::super::picture::Picture;
@@ -83,7 +83,7 @@ where
         return ended;
     }
     // The client learns the size of the screen at once, before the device draws.
-    if let Err(ended) = running.picture.send_frame(running.hub).await {
+    if let Err(ended) = running.picture.start_frame(running.hub).await {
         return ended;
     }
     loop {
@@ -104,14 +104,15 @@ where
     S: AsyncRead + AsyncWrite + Send + 'static,
 {
     async fn turn(&mut self, reads: &mut mpsc::Receiver<(Action, Vec<u8>)>) -> Result<(), Ended> {
-        let frame_due = self.picture.due();
+        let frame_due = self.picture.due().filter(|_| !self.hub.sends_frame());
         let ask_due = self.view_requests.ask_at().map(|at| self.started + at);
         let or_now = |due: Option<Instant>| due.unwrap_or_else(Instant::now);
         tokio::select! {
-            instruction = self.hub.next() => {
-                let instruction = instruction.ok_or(Ended::ByHub)?;
-                self.on_client(&instruction).await?;
-            }
+            heard = self.hub.turn() => match heard {
+                Heard::Instruction(instruction) => self.on_client(&instruction).await?,
+                Heard::FrameSent => {}
+                Heard::Gone => return Err(Ended::ByHub),
+            },
             message = reads.recv() => match message {
                 Some((action, message)) => {
                     let events = self.device.receive(action, &message, &mut self.picture.screen);
@@ -122,7 +123,7 @@ where
             () = sleep_until(or_now(frame_due)), if frame_due.is_some() => {}
             () = sleep_until(or_now(ask_due)), if ask_due.is_some() => self.ask_for_view().await?,
         }
-        self.picture.send_frame(self.hub).await
+        self.picture.start_frame(self.hub).await
     }
 
     /// The device closed: the client is told, as guacd tells it.

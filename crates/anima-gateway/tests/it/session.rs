@@ -4,6 +4,7 @@ mod continuous;
 mod device;
 mod flow;
 mod hub_side;
+mod passing;
 mod program;
 mod rdp;
 mod rdp_faults;

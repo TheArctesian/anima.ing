@@ -2,7 +2,7 @@ mod prompt;
 mod rdp;
 
 use anima_gateway::frames::Preset;
-use anima_gateway::handshake::{Handshake, Opening, Refused, Secret, Step, error, ready};
+use anima_gateway::handshake::{Desktop, Handshake, Opening, Refused, Secret, Step, error, ready};
 use guac_protocol::{
     ArgValues, ConnectParams, Display, Handshake as HubHandshake, HandshakeStep, Instruction,
 };
@@ -97,6 +97,20 @@ fn ra_069_the_preset_comes_from_the_hub_and_a_hub_before_it_gives_balanced() {
 }
 
 #[test]
+fn ra_084_only_the_hub_asks_for_the_stream_itself() {
+    let passes = |extra: &[(&str, &str)]| {
+        let (opening, _) = hub_opens("vnc", hub_values(extra)).expect("opened");
+        let Desktop::Vnc { pass_through } = opening.desktop else {
+            panic!("a VNC session");
+        };
+        (pass_through, opening.view_only)
+    };
+    assert_eq!(passes(&[]), (false, false));
+    assert_eq!(passes(&[("pass-through", "true")]), (true, false));
+    assert_eq!(passes(&[("read-only", "true")]), (false, true));
+}
+
+#[test]
 fn a_session_without_credentials_opens_with_none() {
     let (opening, _) = hub_opens("vnc", hub_values(&[])).expect("opened");
     assert!(opening.username.is_none() && opening.password.is_none());
@@ -168,7 +182,19 @@ fn a_client_that_draws_png_only_gets_no_jpeg() {
         .expect("image");
     let connect = Instruction::new(
         "connect",
-        ["VERSION_1_5_0", "192.0.2.7", "5900", "", "", "", "", ""],
+        [
+            "VERSION_1_5_0",
+            "192.0.2.7",
+            "5900",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+        ],
     );
     let Ok(Step::Opened(opening)) = gateway.on_instruction(connect) else {
         panic!("opened")
@@ -205,7 +231,19 @@ fn instructions_out_of_order_are_refused() {
     let connect = || {
         Instruction::new(
             "connect",
-            ["VERSION_1_5_0", "192.0.2.7", "5900", "", "", "", "", ""],
+            [
+                "VERSION_1_5_0",
+                "192.0.2.7",
+                "5900",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+            ],
         )
     };
     let select = || Instruction::new("select", ["vnc"]);

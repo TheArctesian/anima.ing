@@ -24,6 +24,7 @@ export const browserCapabilities: Capabilities = {
   accountSession: false,
   runnerReport: false,
   haptics: false,
+  remoteDisplay: false,
   storeUpdates: false,
   overlayTitleBar: false,
   framelessWindow: false,

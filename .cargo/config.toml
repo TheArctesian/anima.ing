@@ -10,3 +10,6 @@ rustc-wrapper = "quality/bin/rustc-cache.sh"
 [env]
 # The default of 10 GiB was full with eight worktrees; a full cache drops entries.
 SCCACHE_CACHE_SIZE = "40G"
+# The lowest iOS of the app (tauri.ios.conf.json). Xcode sets it in a build of the app; without it, a cargo build of a
+# plugin compiles its Swift package for iOS 13.
+IPHONEOS_DEPLOYMENT_TARGET = "17.0"

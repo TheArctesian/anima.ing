@@ -59,6 +59,7 @@ pub(super) fn pending(n: u128) -> PendingTicket {
         expires_at: issued_at() + LIFETIME,
         wake_sent: false,
         view_only: false,
+        pass_through: false,
     }
 }
 

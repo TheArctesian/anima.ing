@@ -35,6 +35,7 @@ const WAIT: Duration = Duration::from_secs(5);
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Received {
     Text(String),
+    Binary(Vec<u8>),
     Closed(Option<u16>),
 }
 
@@ -44,20 +45,33 @@ pub(super) struct Socket<S = MaybeTlsStream<TcpStream>> {
     pub(super) seen: Vec<String>,
 }
 
-fn tunnel_request(url: &str, subprotocol: bool) -> Request {
+const GUACAMOLE: &str = "guacamole";
+/// The app that decodes the picture itself (RA-084).
+const PASSED: &str = "anima-vnc";
+
+fn tunnel_request(url: &str, subprotocol: Option<&str>) -> Request {
     let mut request = url.into_client_request().unwrap();
-    if subprotocol {
+    if let Some(name) = subprotocol {
         request
             .headers_mut()
-            .insert("Sec-WebSocket-Protocol", "guacamole".parse().unwrap());
+            .insert("Sec-WebSocket-Protocol", name.parse().unwrap());
     }
     request
 }
 
 pub(super) async fn open_with(url: &str, subprotocol: bool) -> Result<Socket, StatusCode> {
+    opened_as(url, subprotocol.then_some(GUACAMOLE)).await
+}
+
+/// The device's own VNC stream, in binary messages.
+pub(super) async fn open_passed(url: &str) -> Result<Socket, StatusCode> {
+    opened_as(url, Some(PASSED)).await
+}
+
+async fn opened_as(url: &str, subprotocol: Option<&str>) -> Result<Socket, StatusCode> {
     let request = tunnel_request(url, subprotocol);
     match timeout(WAIT, connect_async(request)).await.unwrap() {
-        Ok((stream, response)) => Ok(Socket::accepted(stream, &response)),
+        Ok((stream, response)) => Ok(Socket::accepted(stream, &response, subprotocol)),
         Err(Error::Http(response)) => {
             assert!(
                 response.body().as_ref().is_none_or(Vec::is_empty),
@@ -81,12 +95,12 @@ pub(super) async fn open_bounded(bench: &Bench) -> Socket<DuplexStream> {
             .await
             .unwrap();
     });
-    let request = tunnel_request(&bench.url, true);
+    let request = tunnel_request(&bench.url, Some(GUACAMOLE));
     let (stream, response) = timeout(WAIT, client_async(request, client))
         .await
         .expect("the bounded client receives its handshake")
         .expect("the bounded tunnel opens");
-    Socket::accepted(stream, &response)
+    Socket::accepted(stream, &response, Some(GUACAMOLE))
 }
 
 pub(super) async fn open(url: &str) -> Socket {
@@ -94,10 +108,14 @@ pub(super) async fn open(url: &str) -> Socket {
 }
 
 impl<S: AsyncRead + AsyncWrite + Unpin> Socket<S> {
-    fn accepted(stream: WebSocketStream<S>, response: &Response) -> Self {
+    fn accepted(
+        stream: WebSocketStream<S>,
+        response: &Response,
+        subprotocol: Option<&str>,
+    ) -> Self {
         assert_eq!(
             response.headers()["Sec-WebSocket-Protocol"],
-            "guacamole",
+            subprotocol.expect("the hub refuses a request without one"),
             "the hub echoes the subprotocol"
         );
         Self {
@@ -120,7 +138,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Socket<S> {
                     return Received::Closed(frame.map(|frame| u16::from(frame.code)));
                 }
                 Some(Ok(Message::Ping(_) | Message::Pong(_) | Message::Frame(_))) => {}
-                Some(Ok(Message::Binary(_))) => panic!("the hub sends text only"),
+                Some(Ok(Message::Binary(bytes))) => return Received::Binary(bytes.to_vec()),
                 Some(Err(_)) | None => return Received::Closed(None),
             }
         }
@@ -129,8 +147,20 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Socket<S> {
     pub(super) async fn text(&mut self) -> String {
         match self.next().await {
             Received::Text(text) => text,
-            Received::Closed(code) => panic!("closed with {code:?} while a text was due"),
+            other => panic!("{other:?} while a text was due"),
         }
+    }
+
+    /// The next `count` bytes of the device's stream.
+    pub(super) async fn picture(&mut self, count: usize) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        while bytes.len() < count {
+            match self.next().await {
+                Received::Binary(more) => bytes.extend(more),
+                other => panic!("{other:?} while a picture was due"),
+            }
+        }
+        bytes
     }
 
     pub(super) async fn close_code(&mut self) -> Option<u16> {

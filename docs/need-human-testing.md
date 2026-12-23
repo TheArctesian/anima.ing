@@ -14373,6 +14373,39 @@ application that holds this change. Use a test device. Never change a production
 5. Stop the checks of a test device so that its status changes. Expected: the status changes, and no notice says
    that the hub is older than this application.
 6. Write the results, with the versions of the hub and of the application, in the record of OS5-A7.
+## HT-515 — Ignore one update, and take that back (H319)
+
+Status: Open. Task H319 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-056; R-658.
+
+What is built: the hub record `containers.update_skips` (K2 1160), `Query.updateSkips`, `Mutation.skipUpdate` and
+`Mutation.unskipUpdate`, the state `SKIPPED` of `containerImageUpdates`, `anima containers skip`, `unskip` and
+`skipped`, the MCP tools `anima_container_update_skip`, `anima_container_update_unskip` and
+`anima_container_update_skips`, and Ignore and Undo beside an update in Hosting. What the gates did not cover: a real
+hub, a real device with Docker, the real public registries, and the screen in a browser. The tests used a test SSH
+server, a local HTTPS server in place of each registry, a scripted hub for the command and the tools, and a fake of
+the hub calls for the client. Use a test device. Nothing in the steps changes the device.
+
+1. Find a container on the device whose tag has a newer image (step 1 of HT-039). Run `anima containers updates
+   <device>`. Expected: "newer image" on its row.
+2. Run `anima containers skip <device> <image>`, with the image as step 1 shows it. Expected: the skipped digest is
+   the `registryDigest` of `anima containers updates <device> --json`. Run `anima containers updates <device>` again.
+   Expected: the row says "skipped". `anima containers skipped <device>` lists the skip, with the image as the hub
+   names it (for example `docker.io/library/nginx:latest`).
+3. In the app, Hosting, press Look for newer images. Expected: the row says "Update ignored" with Undo, and the
+   application is not counted as having a newer image. Press Undo. Expected: "Newer image" with Ignore. Press Ignore.
+   Expected: "Update ignored" again.
+4. Run `anima containers unskip <device> <image>`. Expected: "The update is listed again.", and the updates say "newer
+   image".
+5. In an MCP client with change tools allowed, call `anima_container_update_skip` with the device and the image, then
+   `anima_container_updates`. Expected: `SKIPPED`, and `newer` does not count it; no confirmation was asked.
+   `anima_container_update_unskip` takes it back.
+6. Skip an image of a tag that you own at a registry (for example a test image at ghcr.io), then push a new image to
+   that tag. Run `anima containers updates <device>`. Expected: "newer image" again, and `anima containers skipped
+   <device>` no longer lists the skip.
+7. Read the audit log for the time of the steps. Expected: one entry on the device for each skip and each undo. Read
+   the log of the hub. Expected: no token (LOG-007).
+8. On the device, run `docker image ls` and `docker ps -a`. Expected: no image and no container changed because of
+   the steps.
 
 ## HT-505 — The `anima` command shows a device of an older hub (U29, OS5-A7)
 
@@ -14682,3 +14715,24 @@ Hetzner Cloud. Do steps 2 to 7 again for each other provider that you use. Each 
 9. Remove the token at the provider and open "New server". Expected: a refusal, and the account shows the fault.
    Select "New credentials". Expected: the account works again.
 
+## HT-516 — A Mac on the native screen of the iPhone app (M4-6)
+
+Status: Open. Task M4-6 of [mobile-plan.md](plans/mobile-plan.md), RA-084.
+
+The tests use a server that they make themselves. No test connected to the Screen Sharing of a real Mac, ran on a real
+iPhone or measured the delay. Use a hub, a gateway and an iPhone app that are all built from this work, and a Mac with
+Screen Sharing on, a stored VNC account and copying on.
+
+1. Open the Mac over VNC on the iPhone, on Wi-Fi. Expect the desktop in a few seconds, with sharp text.
+2. Move one finger, tap, tap with two fingers, scroll with two fingers and pinch. Expect the pointer to move with the
+   finger, a click, a secondary click, a smooth scroll and a zoom of the picture.
+3. Play a video on the Mac for one minute, and move the pointer. Expect the pointer to stay under the finger. Do the
+   same with the version of the app before this work, and write which one is smoother.
+4. Type a word and send Command-C and Paste from the Keys menu. Expect the word and the text on the Mac. Expect the
+   menu to stand over the picture and to take the taps.
+5. Turn the phone, open a different page and come back. Expect the picture to fill the pane and to go with the page.
+6. Lock the phone for one minute, then unlock it. Expect the session to connect again.
+7. Turn copying off for the Mac and connect. Expect a session that works, with the picture of before.
+8. Connect to a Linux VNC server. Expect a session that works, with the picture of before.
+9. Log in as a different person at the Mac's own screen, then connect. Expect a session or a clear message, not a
+   black pane.

@@ -5,6 +5,7 @@
 //! headers and leaves, so the opening carries on until the upgrade never comes.
 
 mod link;
+mod outbox;
 mod writes;
 
 use axum::extract::ws::WebSocket;

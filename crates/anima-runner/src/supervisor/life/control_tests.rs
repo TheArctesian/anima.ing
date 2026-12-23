@@ -2,7 +2,9 @@
 //! Section 6.5 C and D): the offer, and the checks of a prompt, an answer and a stop before a
 //! line goes to the program. The payload parser takes any JSON from the network without a panic.
 
-use agent_threads::drive::{DriveEvent, ProgramRequestId, Request, RequestKind, TurnOutcome};
+use agent_threads::drive::{
+    DriveEvent, ProgramRequestId, Question, Request, RequestKind, TurnOutcome,
+};
 use anima_runner_channel::message::Program;
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -170,6 +172,37 @@ fn th210_only_an_answer_of_a_person_to_the_live_request_reaches_the_program() {
         control.changed().expect("idle")["actions"],
         json!(["stop", "prompt"])
     );
+}
+
+#[test]
+fn th210_an_answer_to_only_some_questions_does_not_reach_the_program() {
+    let mut control = Control::new(Program::ClaudeCode, PROCESS);
+    let question = |key: &str| Question {
+        key: key.to_owned(),
+        header: None,
+        text: key.to_owned(),
+        choices: vec!["Yes".to_owned(), "No".to_owned()],
+        many: false,
+    };
+    control.heard(&DriveEvent::Request(Request {
+        kind: RequestKind::Question,
+        questions: vec![question("first"), question("second")],
+        ..command_request()
+    }));
+    let revision = control.changed().expect("an offer")["revision"].clone();
+    let answer = |keys: &[&str]| {
+        let answers: Vec<Value> = keys
+            .iter()
+            .map(|key| json!({"key": key, "values": [{"kind": "choice", "id": "c0"}]}))
+            .collect();
+        json!({"kind": "answer", "process": PROCESS.to_string(), "revision": revision,
+            "request": "r1", "answer": {"kind": "question", "answers": answers}})
+    };
+    assert_eq!(
+        refused(&control.command(answer(&["first"]))),
+        Some("invalid_answer")
+    );
+    assert_eq!(control.command(answer(&["first", "second"])).result, Ok(()));
 }
 
 #[test]

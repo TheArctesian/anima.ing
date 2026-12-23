@@ -38,7 +38,7 @@
   import { createSessions, provideSessions, type SessionPort } from '$lib/sessions/sessions.svelte';
   import SessionPanes from '$lib/sessions/strip/SessionPanes.svelte';
   import SessionTabs from '$lib/sessions/strip/SessionTabs.svelte';
-  import { sessionStart } from '$lib/sessions/view/start';
+  import { deviceStarts } from '$lib/sessions/view/remote/native/device-starts';
   import { applyPalette, storedPalette } from '$lib/palette/palette';
   import { applyMotion, storedMotion } from '$lib/theme/motion-choice';
   import { applyTheme, storedTheme } from '$lib/theme/theme';
@@ -146,7 +146,7 @@
     // Each session view starts its own sessions, since only it knows its display (D-7); the store ends them (D-11).
     const api = sessionsApi(hub);
     const sessionsPort: SessionPort = {
-      start: (deviceId) => sessionStart(api, deviceId, hub.address.origin),
+      start: deviceStarts(api, hub.address.origin),
       end: (sessionId) => api.endSession(sessionId),
     };
     const sessions = createSessions(sessionsPort);

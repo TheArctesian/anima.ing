@@ -1,6 +1,5 @@
 import { keepSideButtons, paneKeyboard, type PaneKeyboard } from '../../tunnel/guacamole/input';
-import type { SessionTunnel } from '../../tunnel/guacamole/tunnel';
-import { atLeast, isMeasured, RDP_SMALLEST, remoteSize, sizeSender, type SettleTimer, type Size, type SizeSender } from '../display';
+import { atLeast, isMeasured, remoteSize, sizeSender, type SettleTimer, type Size, type SizeSender } from '../display';
 import { followPaneFocus } from '../guacamole/input';
 
 export interface PaneHooks {
@@ -11,14 +10,22 @@ export interface PaneHooks {
   readonly timer: SettleTimer;
 }
 
+/** The timer of the browser. */
+export const PANE_TIMER: SettleTimer = {
+  set: (callback, ms) => setTimeout(callback, ms),
+  clear: (handle) => {
+    clearTimeout(handle as ReturnType<typeof setTimeout>);
+  },
+};
+
 export interface RemotePane {
   /** Listens to the pane only (D-8). */
   readonly keyboard: PaneKeyboard;
   /**
-   * Sends the settled size of an RDP session in device pixels, at least `RDP_SMALLEST` (RA-004, D-5); the size now is
+   * Gives `send` the settled size of the pane in device pixels, at least `smallest` (RA-004, D-5); the size now is
    * heard at once in case it changed while the hub answered.
    */
-  sendSizes(client: SessionTunnel['client'], initial: Size): () => void;
+  sendSizes(send: (size: Size) => void, initial: Size, smallest?: Size): () => void;
   remeasure(): void;
   stop(): void;
 }
@@ -46,8 +53,11 @@ export function remotePane(element: HTMLElement, hooks: PaneHooks): RemotePane {
   const freeSideButtons = keepSideButtons(element);
   let last: Size | undefined;
   let sender: SizeSender | undefined;
+  let least: Size | undefined;
   const resized = (css: Size) => {
-    if (isMeasured(css)) sender?.resized(atLeast(remoteSize(css, window.devicePixelRatio), RDP_SMALLEST));
+    if (!isMeasured(css)) return;
+    const size = remoteSize(css, window.devicePixelRatio);
+    sender?.resized(least === undefined ? size : atLeast(size, least));
   };
   const stopFollowing = followPaneFocus(element, (inside) => {
     // Release held keys now: the view's binding effect runs later, and a held key would repeat until then.
@@ -64,9 +74,10 @@ export function remotePane(element: HTMLElement, hooks: PaneHooks): RemotePane {
   observer.observe(element);
   return {
     keyboard,
-    sendSizes: (client, initial) => {
-      const mine = sizeSender(initial, (size) => client.sendSize(size.width, size.height), hooks.timer);
+    sendSizes: (send, initial, smallest) => {
+      const mine = sizeSender(initial, send, hooks.timer);
       sender = mine;
+      least = smallest;
       if (last !== undefined) resized(last);
       return () => {
         mine.cancel();

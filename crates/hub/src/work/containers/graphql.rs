@@ -13,6 +13,7 @@ mod objects;
 mod prune;
 mod removal;
 mod sentences;
+mod skips;
 mod usage;
 
 use std::sync::Arc;
@@ -25,6 +26,7 @@ pub use self::actions::Mutation;
 pub(crate) use self::apply::{ApplicationApplyRequest, queue_new};
 use self::compose_file::{FromDockerRun, TEXT_COMPLEXITY, off_the_runtime};
 pub(super) use self::sentences::to_graphql;
+pub use self::skips::{Mutation as SkipsMutation, Query as SkipsQuery};
 use super::{
     Container, ContainerDetail, ContainerId, ContainerLog, ImageUpdate, LineCount, Network, Reach,
     Storage, Tail,

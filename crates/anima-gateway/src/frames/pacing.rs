@@ -14,8 +14,10 @@ const REPORT_INTERVAL: Duration = Duration::from_secs(1);
 pub struct Pace {
     /// The shortest time from one frame to the next: the frame rate limit.
     pub least_interval: Duration,
-    /// How many frames may be on their way to the client and not yet answered.
+    /// How many frames may be on their way to the client and not yet answered, at the start.
     pub most_unanswered: usize,
+    /// How many may be on their way when the answers show that the path is long and not full.
+    pub most_on_long_path: usize,
 }
 
 impl Default for Pace {
@@ -24,6 +26,7 @@ impl Default for Pace {
         Self {
             least_interval: Duration::from_millis(33),
             most_unanswered: 2,
+            most_on_long_path: 8,
         }
     }
 }
@@ -49,6 +52,10 @@ pub struct Lag {
 #[derive(Debug)]
 pub struct Pacing {
     pace: Pace,
+    /// How many frames may be unanswered now, between the two limits of `pace`.
+    window: usize,
+    /// The shortest time from a frame to its answer so far, in ms: the path with nothing in its way.
+    shortest: Option<u64>,
     /// The timestamps of the unanswered frames, oldest first.
     unanswered: VecDeque<u64>,
     /// When the latest frame was sent, and its timestamp.
@@ -60,15 +67,13 @@ pub struct Pacing {
 }
 
 impl Pacing {
-    /// A limit of no unanswered frames would send nothing; it counts as one.
     #[must_use]
     pub fn new(pace: Pace) -> Self {
-        let pace = Pace {
-            most_unanswered: pace.most_unanswered.max(1),
-            ..pace
-        };
+        let pace = usable(pace);
         Self {
             pace,
+            window: pace.most_unanswered,
+            shortest: None,
             unanswered: VecDeque::new(),
             latest: None,
             answers: Answers::default(),
@@ -79,15 +84,15 @@ impl Pacing {
 
     /// A new limit for the next frames (RA-069); the frames on their way stay counted.
     pub fn set_pace(&mut self, pace: Pace) {
-        self.pace = Pace {
-            most_unanswered: pace.most_unanswered.max(1),
-            ..pace
-        };
+        self.pace = usable(pace);
+        self.window = self
+            .window
+            .clamp(self.pace.most_unanswered, self.pace.most_on_long_path);
     }
 
     #[must_use]
     pub fn next(&self, now: Duration) -> Next {
-        if self.unanswered.len() >= self.pace.most_unanswered {
+        if self.unanswered.len() >= self.window {
             return Next::AfterAnswer;
         }
         let earliest = self
@@ -121,11 +126,32 @@ impl Pacing {
         if drawn > self.newest_sent() {
             return;
         }
+        if self.unanswered.contains(&drawn) {
+            self.widen_or_narrow(millis(now).saturating_sub(drawn));
+        }
         while self.unanswered.front().is_some_and(|sent| *sent <= drawn) {
             self.unanswered.pop_front();
         }
         if self.answers.answer(drawn, millis(now)) {
             self.answered_since_report = true;
+        }
+    }
+
+    /// Follows the path as TCP Vegas does (Brakmo and Peterson, 1995): an answer that takes no longer than
+    /// the shortest one shows a long path with room for one more frame; one that takes longer shows frames
+    /// that wait behind each other, and a frame that waits is only old.
+    fn widen_or_narrow(&mut self, took: u64) {
+        let shortest = self.shortest.map_or(took, |shortest| shortest.min(took));
+        self.shortest = Some(shortest);
+        let on_the_way = self.unanswered.len();
+        // The frames that wait are on_the_way * (took - shortest) / took.
+        let waiting = u64::try_from(on_the_way)
+            .unwrap_or(u64::MAX)
+            .saturating_mul(took - shortest);
+        if waiting > took.saturating_add(took / 2) {
+            self.window = (self.window - 1).max(self.pace.most_unanswered);
+        } else if on_the_way >= self.window && waiting.saturating_mul(2) < took {
+            self.window = (self.window + 1).min(self.pace.most_on_long_path);
         }
     }
 
@@ -151,6 +177,16 @@ impl Pacing {
 
     fn newest_sent(&self) -> u64 {
         self.latest.map_or(0, |(_, timestamp)| timestamp)
+    }
+}
+
+/// A limit of no unanswered frames would send nothing; it counts as one.
+fn usable(pace: Pace) -> Pace {
+    let most_unanswered = pace.most_unanswered.max(1);
+    Pace {
+        most_unanswered,
+        most_on_long_path: pace.most_on_long_path.max(most_unanswered),
+        ..pace
     }
 }
 

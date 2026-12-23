@@ -6,7 +6,7 @@ import type { SessionEndReason, SessionEnding } from '../../ending';
 import { FAKE_TUNNEL_SOCKET, FakeTunnelSocket } from '../../tunnel/fake/socket.fixture';
 import type { SessionTunnel } from '../../tunnel/guacamole/tunnel';
 import { CERTIFICATE } from '../../fake/hub.fixture';
-import { sessionStart } from '../start';
+import { sessionStart, type RemoteStart } from '../start';
 import { FakeResizeObserver, TOKEN_MARKER, settle } from '../view.fixture.svelte';
 import RemoteView from './RemoteView.svelte';
 import type { WindowClaims } from '../windows/claims';
@@ -98,7 +98,7 @@ export function showRemote(
   protocol: RemoteProtocol = 'RDP',
   device: { readonly id: string; readonly name: string; readonly os?: OperatingSystem } = REMOTE_DEVICE,
   ownScreen?: (deviceId: string) => Promise<boolean>,
-  more: { readonly viewOnly?: boolean; readonly claims?: WindowClaims } = {},
+  more: { readonly viewOnly?: boolean; readonly claims?: WindowClaims; readonly start?: RemoteStart } = {},
 ) {
   const { api, calls, answers } = remoteApi();
   const heard = { ended: [] as SessionEnding[], clients: [] as Client[], gone: 0 };

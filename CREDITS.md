@@ -25,6 +25,8 @@ lock files of each package. This page is a thank-you on top of them, not a repla
 
 Each of these has its licence notice beside the files that use it.
 
+- [OpenScreens](https://github.com/burakgon/OpenScreens) by Burak Goncu, whose canvas and touch input show a Mac on the iPhone: [notice](apps/desktop/remote-display/ios/Display/LICENSE)
+- [rootshellVNC](https://github.com/kitknox/rootshell) by Rootshell LLC and Kit Knox, the engine under it: [notice](apps/desktop/remote-display/ios/Engine/LICENSE)
 - [Lucide](https://github.com/lucide-icons/lucide) icons: [notice](apps/client/src/lib/code/icons/LICENSE-Lucide.txt)
 - `@pierre/diffs`: [notice](apps/client/src/lib/code/panel/diff/LICENSE-PierreDiffs.txt)
 - `@pierre/trees`, which includes code from [headless-tree](https://github.com/lukasbach/headless-tree): [notice](apps/client/src/lib/code/panel/tree/LICENSE-PierreTrees.txt)

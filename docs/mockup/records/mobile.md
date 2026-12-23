@@ -87,4 +87,6 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `23d017439` (2026-12-21, B8account and M4-5), by source. The phone keeps its thread heading and View and Control menu. Account shows Mac test builders under command-line sign-in.
 
+- Compared: `c6a8bc605` (2026-12-22, M4-6), by source. In the iPhone app, the native picture of a Mac (`native/NativePicture.svelte`) takes the whole pane in place of the drawn display and its trackpad, and the bar shows no Fit and no Displays with it. The mockup says so under frame 8. Each other session keeps the drawn frame. Not rendered on a phone: HT-516 covers the look.
+
 - Compared: `4bfebce6b` (CVM-T1, 2026-12-23), by source and in a browser at phone width with made-up accounts. The Add device screen has a fourth choice, "Server in your own cloud", and the mockup has it now. The dialog behind it is not drawn.

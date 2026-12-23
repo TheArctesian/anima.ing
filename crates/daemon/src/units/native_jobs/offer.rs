@@ -2,7 +2,7 @@
 //! temporary files, and the run of the fixed commands of [`super::on_steps`] and
 //! [`super::off_steps`] after the question in the terminal.
 
-use std::io::{self, BufRead as _, IsTerminal as _, Write as _};
+use std::io::{self, BufRead as _, IsTerminal as _};
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::Duration;
@@ -13,7 +13,7 @@ use super::{
     PLIST, PLIST_TEXT, PROGRAM_NAME, QUESTION_OFF, QUESTION_ON, Sources, account_steps, free_id,
     id_of, off_steps, on_steps, settings_text,
 };
-use crate::units::step::{Step, run_step};
+use crate::units::step::{Step, run_step, source_file};
 
 /// How long one admin command may take: `sudo` waits for a password.
 const ADMIN_DEADLINE: Duration = Duration::from_secs(300);
@@ -66,14 +66,6 @@ fn listed(path: &str, key: &str) -> Result<String, Error> {
     String::from_utf8(output.stdout).map_err(|_| Error::Directory)
 }
 
-fn private_file(text: &str) -> Result<tempfile::NamedTempFile, Error> {
-    let mut file = tempfile::NamedTempFile::new().map_err(Error::Temporary)?;
-    file.write_all(text.as_bytes())
-        .and_then(|()| file.flush())
-        .map_err(Error::Temporary)?;
-    Ok(file)
-}
-
 /// Sets native jobs on for the daemon of the user `uid` with its folder `daemon_home`, with the
 /// program beside `program`.
 ///
@@ -99,8 +91,8 @@ pub fn on(program: &Path, uid: u32, daemon_home: &Path) -> Result<Done, Error> {
         steps.extend(account_steps(id));
         id
     };
-    let settings = private_file(&settings_text(uid, daemon_home))?;
-    let plist = private_file(PLIST_TEXT)?;
+    let settings = source_file(&settings_text(uid, daemon_home)).map_err(Error::Temporary)?;
+    let plist = source_file(PLIST_TEXT).map_err(Error::Temporary)?;
     let sources = Sources {
         folder,
         settings: settings.path(),

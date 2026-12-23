@@ -311,7 +311,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (485)
+## 4. Checks that only the operator can do (487)
 
 | Check | What |
 | --- | --- |
@@ -752,6 +752,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-478 | A refused page of account discovery names the capacity, not the plan (H218) |
 | HT-479 | A graphics processor in an application from the hub (H279, H281, H282, H284, H285) |
 | HT-480 | A nightly client lists, shows, adds and changes the devices of an older hub (OS5-A7) |
+| HT-515 | Ignore one update, and take that back (H319) |
 | HT-505 | The `anima` command shows a device of an older hub (U29, OS5-A7) |
 | HT-510 | Dead keys, mouse buttons and the clipboard of a remote session (TRL-029 to TRL-031, TRL-039) |
 | HT-508 | A sharp VNC picture, the own screen by its LAN address, Tailscale.localized and file names (TRL-027, TRL-032, TRL-033, TRL-041) |
@@ -764,6 +765,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-505 | The `anima` command shows a device of an older hub (U29, OS5-A7) |
 | HT-514 | Automatic hosted hub releases (U15-nightly) |
 | HT-NEW-owncloud | A server in your own cloud accounts (CVM-T1) |
+| HT-516 | A Mac on the native screen of the iPhone app (M4-6) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

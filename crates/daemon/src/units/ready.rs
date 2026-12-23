@@ -3,9 +3,9 @@
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
+use daemon_core::unix_accounts::accounts;
 
 use super::plan::{ACCOUNT, SYSTEM_HOME};
-use super::trust;
 use crate::config::private_file;
 use crate::token_store::Credential;
 
@@ -106,7 +106,7 @@ pub(super) fn system_token(
 }
 
 fn account_uid(passwd: &str, name: &str) -> Option<u32> {
-    trust::accounts(passwd)
+    accounts(passwd)
         .find(|account| account.name == name)
         .map(|account| account.uid)
 }

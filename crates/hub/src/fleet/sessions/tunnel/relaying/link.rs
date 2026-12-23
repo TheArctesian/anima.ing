@@ -1,10 +1,13 @@
 //! The open tunnel (K4 Sections 4 and 5). Each `select!` branch is cancel safe, writes happen in
-//! the branch body under `writes`' limits, and no lock is held. Memory is bounded: one read
-//! buffer, one partial instruction per decoder, and one 64 KiB client message at a time.
+//! the branch body under `writes`' limits, and no lock is held. Messages to the client go out in a
+//! branch of their own, so a slow client's keys do not wait for its picture. Memory is bounded: one
+//! read buffer, one partial instruction per decoder, one 64 KiB client message at a time, and the
+//! messages of one read, because the gateway is read only when they have gone.
 
 use std::io;
 
 use axum::extract::ws::{Message, WebSocket};
+use futures_util::{StreamExt as _, stream::SplitStream};
 use guac_protocol::{Decoder, Instruction, encode};
 use tokio::{
     io::AsyncReadExt as _,
@@ -23,7 +26,8 @@ use super::{
         relay::{ClientStep, GatewayStep, Relay},
         route::Timing,
     },
-    writes::{leave_gateway, send_text, write_gateway},
+    outbox::Outbox,
+    writes::{leave_gateway, write_gateway},
 };
 use crate::fleet::sessions::{EndCause, Tunnel, end::unreadable, quiet::Quiet, upgrade::close};
 
@@ -44,8 +48,10 @@ pub(super) async fn relay(
         tunnel.through_link(address);
     }
     let now = Instant::now();
+    let (to_client, client) = client.split();
     let mut link = Link {
         client,
+        outbox: Outbox::new(to_client, timing.client_idle),
         gateway: connected.stream,
         tunnel,
         from_client: Decoder::new(),
@@ -66,13 +72,16 @@ pub(super) async fn relay(
 enum Turn {
     Signalled(EndCause),
     Client(Option<Result<Message, axum::Error>>),
+    /// Each message that waited for the client has gone.
+    Told(Result<(), End>),
     Gateway(io::Result<usize>),
     GatewaySilent,
     ClientIdle,
 }
 
 struct Link<'a> {
-    client: WebSocket,
+    client: SplitStream<WebSocket>,
+    outbox: Outbox,
     gateway: TcpStream,
     tunnel: &'a mut Tunnel,
     from_client: Decoder,
@@ -93,9 +102,7 @@ impl Link<'_> {
     /// Section 4, GW-014).
     async fn run(&mut self, after_ready: Vec<Instruction>) -> End {
         let opened = tunnel_opened(&Uuid::now_v7().to_string());
-        if let Err(end) = self.tell_client(&opened).await {
-            return end;
-        }
+        self.outbox.put(&opened);
         if let Some(end) = self.relay_gateway(after_ready).await {
             return end;
         }
@@ -108,12 +115,15 @@ impl Link<'_> {
     }
 
     async fn next_turn(&mut self) -> Turn {
+        let telling = self.outbox.is_sending();
+        let hears = self.outbox.has_room();
         tokio::select! {
             signal = self.tunnel.ended() => Turn::Signalled(signal),
-            message = self.client.recv() => Turn::Client(message),
-            read = self.gateway.read(&mut self.buffer) => Turn::Gateway(read),
-            () = sleep_until(self.gateway_quiet.due()) => Turn::GatewaySilent,
-            () = sleep_until(self.client_quiet.due()) => Turn::ClientIdle,
+            message = self.client.next(), if hears => Turn::Client(message),
+            told = self.outbox.send(), if telling => Turn::Told(told),
+            read = self.gateway.read(&mut self.buffer), if !telling => Turn::Gateway(read),
+            () = sleep_until(self.gateway_quiet.due()), if !telling => Turn::GatewaySilent,
+            () = sleep_until(self.client_quiet.due()), if !telling => Turn::ClientIdle,
         }
     }
 
@@ -127,6 +137,12 @@ impl Link<'_> {
                 self.client_quiet.restart(Instant::now());
                 ended
             }
+            Turn::Told(told) => {
+                let now = Instant::now();
+                self.client_quiet.restart(now);
+                self.gateway_quiet.restart(now);
+                told.err()
+            }
             Turn::Gateway(read) => {
                 let ended = self.on_gateway(read).await;
                 self.gateway_quiet.restart(Instant::now());
@@ -135,7 +151,8 @@ impl Link<'_> {
             Turn::GatewaySilent => {
                 self.gateway_quiet.restart(Instant::now());
                 let nop = Instruction::new("nop", Vec::<String>::new());
-                self.tell_client(&nop).await.err()
+                self.outbox.put(&nop);
+                None
             }
             Turn::ClientIdle => Some(Cause::Timeout.into()),
         }
@@ -145,8 +162,8 @@ impl Link<'_> {
     async fn on_client(&mut self, message: Option<Result<Message, axum::Error>>) -> Option<End> {
         let text = match message {
             Some(Ok(Message::Text(text))) => text,
+            Some(Ok(Message::Binary(bytes))) => return self.on_viewer(&bytes).await,
             Some(Ok(Message::Ping(_) | Message::Pong(_))) => return None,
-            Some(Ok(Message::Binary(_))) => return Some(Cause::InvalidInstruction.into()),
             Some(Ok(Message::Close(_))) | None => return Some(Cause::OperatorClosed.into()),
             Some(Err(error)) => return Some(unreadable(error).into()),
         };
@@ -156,7 +173,10 @@ impl Link<'_> {
         for instruction in instructions {
             let ended = match self.relay.on_client(instruction) {
                 ClientStep::Forward(instruction) => self.forward(&instruction).await.err(),
-                ClientStep::Reply(instruction) => self.tell_client(&instruction).await.err(),
+                ClientStep::Reply(instruction) => {
+                    self.outbox.put(&instruction);
+                    None
+                }
                 ClientStep::Report(report) => {
                     self.tunnel.hear_client(report);
                     None
@@ -172,6 +192,18 @@ impl Link<'_> {
             };
             if ended.is_some() {
                 return ended;
+            }
+        }
+        None
+    }
+
+    async fn on_viewer(&mut self, bytes: &[u8]) -> Option<End> {
+        let Some(pieces) = self.relay.on_viewer(bytes) else {
+            return Some(Cause::InvalidInstruction.into());
+        };
+        for piece in pieces {
+            if let Err(end) = self.forward(&piece).await {
+                return Some(end);
             }
         }
         None
@@ -196,10 +228,9 @@ impl Link<'_> {
                     if let Some(lag) = gateway_lag(&instruction) {
                         self.tunnel.hear_gateway(lag);
                     }
-                    if let Err(end) = self.tell_client(&instruction).await {
-                        return Some(end);
-                    }
+                    self.outbox.put(&instruction);
                 }
+                GatewayStep::Picture(bytes) => self.outbox.put_picture(bytes),
                 GatewayStep::Drop => {}
                 GatewayStep::Refuse(ack) => {
                     if let Err(end) = self.forward(&ack).await {
@@ -208,17 +239,20 @@ impl Link<'_> {
                 }
                 GatewayStep::End { send, cause } => {
                     // The cause stands even if the client is gone by now: it came first.
-                    let _ = self.tell_client(&send).await;
-                    return Some(cause.into());
+                    self.outbox.put(&send);
+                    return Some(self.tell_the_rest().await.unwrap_or_else(|| cause.into()));
                 }
             }
         }
         None
     }
 
-    async fn tell_client(&mut self, instruction: &Instruction) -> Result<(), End> {
-        let wait = self.timing.client_idle;
-        send_text(&mut self.client, instruction, self.tunnel, wait).await
+    /// Sends what waits for the client before the session ends; an end signal that comes first is the end.
+    async fn tell_the_rest(&mut self) -> Option<End> {
+        tokio::select! {
+            signal = self.tunnel.ended() => Some(End::from(signal)),
+            _ = self.outbox.send() => None,
+        }
     }
 
     /// The encoded copy may hold what the operator typed, so it is zeroed once written.
@@ -241,6 +275,7 @@ impl Link<'_> {
     async fn close(self, cause: Cause) {
         let Self {
             client,
+            outbox,
             gateway,
             told_gateway,
             mut relay,
@@ -254,6 +289,11 @@ impl Link<'_> {
                 leave_gateway(gateway, releases.as_bytes()).await;
             }
         };
-        tokio::join!(gateway, close(client, None, cause));
+        let client = async move {
+            if let Some(client) = outbox.whole(client) {
+                close(client, None, cause).await;
+            }
+        };
+        tokio::join!(gateway, client);
     }
 }

@@ -14,7 +14,7 @@ fn opens(values: &[(&str, &str)]) -> Result<Opening, Refused> {
 fn rdp(values: &[(&str, &str)]) -> Rdp {
     match opens(values).expect("opens").desktop {
         Desktop::Rdp(rdp) => rdp,
-        Desktop::Vnc => panic!("an RDP session"),
+        Desktop::Vnc { .. } => panic!("an RDP session"),
     }
 }
 
@@ -170,5 +170,5 @@ fn a_domain_that_is_too_long_is_refused() {
 fn a_vnc_session_takes_no_rdp_value() {
     let (opening, _) = hub_opens("vnc", hub_values(&[("security", "tls")])).expect("opens");
 
-    assert!(matches!(opening.desktop, Desktop::Vnc));
+    assert!(matches!(opening.desktop, Desktop::Vnc { .. }));
 }
