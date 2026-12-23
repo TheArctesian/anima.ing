@@ -18,6 +18,8 @@ export interface Frame {
 export interface Listener {
   onReady?: (at: number) => void;
   onFrame: (frame: Frame) => void;
+  /** Each instruction after the handshake but `sync`, as it comes. */
+  onInstruction?: (instruction: string[], at: number) => void;
   /** The session ended before the harness closed it. */
   onEnd: (error: Error) => void;
 }
@@ -67,7 +69,10 @@ export function joinSession({ port, protocol, values, view }: Asked, listener: L
       const instructions = frame;
       frame = [];
       listener.onFrame({ at, instructions });
-    } else frame.push(instruction);
+    } else {
+      frame.push(instruction);
+      listener.onInstruction?.(instruction, at);
+    }
   };
   const onClose = (): void => listener.onEnd(new BenchError("the gateway closed the session"));
 

@@ -13,6 +13,8 @@ export interface JoinedSession {
   hub: HubSide;
   /** Called with each frame of the gateway, instead of the call before. */
   onFrame: (listener: (frame: Frame) => void) => void;
+  /** Called with each instruction between the frames as it comes, instead of the call before. */
+  onInstruction: (listener: (instruction: string[], at: number) => void) => void;
   /** Waits for `answer`, and fails when the session ends first or gives none in 10 s. */
   within: <T>(answer: Promise<T>) => Promise<T>;
 }
@@ -20,9 +22,14 @@ export interface JoinedSession {
 /** Joins a session, waits for its first whole picture and gives it to `use`. */
 export async function withSession(asked: Asked, use: (session: JoinedSession) => Promise<void>): Promise<void> {
   let onFrame: (frame: Frame) => void = () => undefined;
+  let onInstruction: (instruction: string[], at: number) => void = () => undefined;
   const ended = Promise.withResolvers<never>();
   ended.promise.catch(() => undefined);
-  const hub = joinSession(asked, { onFrame: (frame) => onFrame(frame), onEnd: ended.reject });
+  const hub = joinSession(asked, {
+    onFrame: (frame) => onFrame(frame),
+    onInstruction: (instruction, at) => onInstruction(instruction, at),
+    onEnd: ended.reject,
+  });
   const within = async <T>(answer: Promise<T>): Promise<T> => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new BenchError(`no answer in ${LONGEST_WAIT_MS} ms`)), LONGEST_WAIT_MS)));
@@ -38,7 +45,7 @@ export async function withSession(asked: Asked, use: (session: JoinedSession) =>
         if (drawn(frames, pictureSize(frames)).covered === 1) quiet = setTimeout(still, QUIET_MS);
       };
     }));
-    await use({ hub, onFrame: (listener) => (onFrame = listener), within });
+    await use({ hub, onFrame: (listener) => (onFrame = listener), onInstruction: (listener) => (onInstruction = listener), within });
   } finally {
     hub.close();
   }

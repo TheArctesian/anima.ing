@@ -1,14 +1,19 @@
 // The sub-commands of the harness for the gateway: its start (W1), the opening of a VNC (W2), of an RDP (W3) and of a passed-on desktop (W8),
 // and a live desktop: typing (W4), input during a video (W5), a scroll (W6), a change of the whole screen (W7), a video (W9), changes in RDP
-// (W10), a slow link (W11) and a new size of the client's window (W12).
+// (W10), a slow link (W11), a new size of the client's window (W12), the clipboard (W13), a desktop that nobody uses (W14) and the memory of a
+// session (W15). W16 is the memory of the gateway with no session.
 import type { Command } from "../command.ts";
-import { vncTypeWhileBusy } from "./live/busy-input.ts";
+import { vncTypeWhileBusy } from "./live/input/busy-input.ts";
 import { vncScroll, vncWindowChange } from "./live/changes.ts";
+import { clipboard } from "./live/input/clipboard.ts";
+import { idleSession } from "./upkeep/idle.ts";
+import { sessionMemory } from "./upkeep/session-memory.ts";
 import { rdpChange } from "./live/rdp-change.ts";
 import { resize } from "./live/resize.ts";
 import { slowLink } from "./live/slow-link.ts";
-import { vncType } from "./live/typing.ts";
+import { vncType } from "./live/input/typing.ts";
 import { vncVideo } from "./live/video.ts";
+import { listenerMemory } from "./upkeep/listener-memory.ts";
 import { passedOnOpen } from "./passed-on.ts";
 import { rdpOpen } from "./rdp-open.ts";
 import { gatewayStart } from "./start.ts";
@@ -27,4 +32,8 @@ export const commands: Record<string, Command> = {
   "w10-rdp-change": rdpChange,
   "w11-slow-link": slowLink,
   "w12-resize": resize,
+  "w13-clipboard": clipboard,
+  "w14-idle-session": idleSession,
+  "w15-session-memory": sessionMemory,
+  "w16-listener-memory": listenerMemory,
 };

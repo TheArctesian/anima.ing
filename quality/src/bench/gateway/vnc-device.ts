@@ -60,8 +60,8 @@ class Pieces {
   }
 }
 
-/** A message of the gateway after the sign-in: its type (RFC 6143 Section 7.5) and the fixed part that follows. */
-export type OnMessage = (type: number, body: Buffer, served: Served) => void;
+/** A message of the gateway after the sign-in: its type (RFC 6143 Section 7.5), the fixed part that follows, and the text of a `ClientCutText`. */
+export type OnMessage = (type: number, body: Buffer, served: Served, text: Buffer) => void;
 
 /** The bytes after the type of each message of the gateway, but for the variable parts. */
 const BODY: Record<number, number> = { 0: 19, 2: 3, 3: 9, 4: 7, 5: 5, 6: 7, 150: 9, 248: 8 };
@@ -126,13 +126,13 @@ export async function startDevice(signIn: SignIn, size: Size, screen: Buffer, on
       if (length === undefined) throw new BenchError(`the gateway sent the device a message of type ${type}`);
       const body = await pieces.take(length);
       if (type === 2) await pieces.take(body.readUInt16BE(1) * 4);
-      if (type === 6) await pieces.take(body.readUInt32BE(3));
+      const text = type === 6 ? await pieces.take(body.readUInt32BE(3)) : Buffer.alloc(0);
       if (type === 248) await pieces.take(body[7] ?? 0);
       if (type === 3 && body[0] === 0) {
         served.askedAt = performance.now();
         socket.write(screen);
       }
-      onMessage?.(type, body, served);
+      onMessage?.(type, body, served, text);
     }
   };
 

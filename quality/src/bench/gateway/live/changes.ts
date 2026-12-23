@@ -81,7 +81,7 @@ export const vncScroll: Command = async (root, args) => {
   return 0;
 };
 
-const MAC: Place = { size: { width: 4104, height: 3404 }, view: { width: 1440, height: 900 } };
+export const MAC: Place = { size: { width: 4104, height: 3404 }, view: { width: 1440, height: 900 } };
 /** The largest picture of the Mac's screen that fits the view. */
 const MAC_PICTURE = { width: 1085, height: 900 };
 

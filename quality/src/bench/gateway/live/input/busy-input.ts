@@ -2,14 +2,14 @@
 // a new whole screen of video ready at each request, so the gateway is never idle. `harness_floor` is a byte through a loopback
 // connection of the harness at the same moments: the share of the times that is the harness itself.
 import { connect, createServer, type AddressInfo } from "node:net";
-import type { Command } from "../../command.ts";
-import { numberOf, valueOf } from "../../arguments.ts";
-import { sleep } from "../../processes.ts";
-import { encoded } from "../guacamole.ts";
-import { areasOf } from "../picture.ts";
-import { SCREEN, withDesktop, type DesktopSession } from "./desktop-session.ts";
-import { reportSteps, unevenGap } from "./steps.ts";
-import { play, videoOf } from "./video.ts";
+import type { Command } from "../../../command.ts";
+import { numberOf, valueOf } from "../../../arguments.ts";
+import { sleep } from "../../../processes.ts";
+import { encoded } from "../../guacamole.ts";
+import { areasOf } from "../../picture.ts";
+import { SCREEN, withDesktop, type DesktopSession } from "../desktop-session.ts";
+import { reportSteps, unevenGap } from "../steps.ts";
+import { play, videoOf } from "../video.ts";
 
 interface Echo {
   time: () => Promise<number>;

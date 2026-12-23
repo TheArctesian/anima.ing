@@ -8,7 +8,7 @@ import { areasOf } from "../picture.ts";
 import { withDesktop, type DesktopSession, type Place } from "./desktop-session.ts";
 import { CAPPED, ROUND_TRIP_240_MS, roundTripOf, type Profile } from "./link.ts";
 import { reportSteps, unevenGap } from "./steps.ts";
-import { typeOne } from "./typing.ts";
+import { typeOne } from "./input/typing.ts";
 import { play, videoOf } from "./video.ts";
 
 const VIDEO = { x: 640, y: 640, width: 640, height: 360 };

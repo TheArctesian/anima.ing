@@ -7,6 +7,7 @@ const LONGEST_START_MS = 20_000;
 
 export interface GatewayProgram {
   port: number;
+  pid: number;
   /** The processes of its open sessions, one for each. */
   workers: () => number[];
   /** From just before the process starts to its line `listening on`. */
@@ -41,7 +42,7 @@ export async function startGateway(binary: string, options: string[] = []): Prom
     const startMs = performance.now() - started;
     clearTimeout(tooLong);
     void drain(reader);
-    return { port: Number(port), workers, startMs, stop };
+    return { port: Number(port), pid: gateway.pid, workers, startMs, stop };
   }
   clearTimeout(tooLong);
   await stop();

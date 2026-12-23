@@ -1,14 +1,14 @@
 // W4: see a typed letter, from the hub's `key` to the `sync` of the frame that draws it. The device answers each key with one letter of
 // 8 by 16. Half of the keys come alone; the others come while a program writes a line of text every 20 ms lower on the same screen.
-import type { Command } from "../../command.ts";
-import { numberOf, valueOf } from "../../arguments.ts";
-import { sleep } from "../../processes.ts";
-import { rectangle } from "../desktop.ts";
-import { encoded } from "../guacamole.ts";
-import { drawsAt } from "../picture.ts";
-import { page, typedLetter } from "./colours.ts";
-import { withDesktop, type DesktopSession } from "./desktop-session.ts";
-import { reportSteps, unevenGap } from "./steps.ts";
+import type { Command } from "../../../command.ts";
+import { numberOf, valueOf } from "../../../arguments.ts";
+import { sleep } from "../../../processes.ts";
+import { rectangle } from "../../desktop.ts";
+import { encoded } from "../../guacamole.ts";
+import { drawsAt } from "../../picture.ts";
+import { page, typedLetter } from "../colours.ts";
+import { withDesktop, type DesktopSession } from "../desktop-session.ts";
+import { reportSteps, unevenGap } from "../steps.ts";
 
 const PROMPT = { x: 320, y: 480 };
 const OUTPUT = { x: 320, y: 720, width: 960, height: 18 };

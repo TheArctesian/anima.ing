@@ -16,6 +16,10 @@ export interface DesktopSession extends JoinedSession {
   change: (...rectangles: Buffer[]) => Promise<number>;
   /** Called with each `key` (4) and pointer (5) message that reaches the device, and whether it presses a key. */
   onInput: (listener: OnInput) => void;
+  /** Copies `text` (Latin-1) on the device: a `ServerCutText`. */
+  copy: (text: Buffer) => void;
+  /** Called with each text that the gateway has put on the device's clipboard. */
+  onPasted: (listener: (text: Buffer, at: number) => void) => void;
   /** Called when the gateway asks for the next change and the device has none. */
   onAsked: (listener: () => void) => void;
   /** The gateway's process of this session. */
@@ -63,19 +67,29 @@ class Changes {
   }
 }
 
+/** A `ServerCutText` (RFC 6143 Section 7.6.4). */
+function cutText(text: Buffer): Buffer {
+  const head = Buffer.from([3, 0, 0, 0, 0, 0, 0, 0]);
+  head.writeUInt32BE(text.length, 4);
+  return Buffer.concat([head, text]);
+}
+
 /** Opens a desktop in the gateway of `tree`, waits for its first picture and gives the session to `use`. */
 export async function withDesktop(tree: string, use: (session: DesktopSession) => Promise<void>, { size = SCREEN, view = size, links = {} }: Place = {}): Promise<void> {
   let onInput: OnInput = () => undefined;
-  const onMessage: OnMessage = (type, body) => {
+  let onPasted: (text: Buffer, at: number) => void = () => undefined;
+  const onMessage: OnMessage = (type, body, _, text) => {
     if (type === 3 && body[0] === 1) changes.request();
     if (type === 4 || type === 5) onInput(performance.now(), type === 4 && body[0] === 1);
+    if (type === 6) onPasted(text, performance.now());
   };
   const device = await startDevice({ method: "password" }, size, wholeScreen(size), onMessage);
-  const changes = new Changes(() => {
-    const served = device.sessions.at(-1);
-    if (served === undefined) throw new BenchError("the gateway did not reach the device");
-    return served;
-  });
+  const served = (): Served => {
+    const session = device.sessions.at(-1);
+    if (session === undefined) throw new BenchError("the gateway did not reach the device");
+    return session;
+  };
+  const changes = new Changes(served);
   const gateway = await startGateway(gatewayBinary(tree));
   const toDevice = await startLink(device.port, links.device);
   const toGateway = await startLink(gateway.port, links.hub);
@@ -85,6 +99,8 @@ export async function withDesktop(tree: string, use: (session: DesktopSession) =
       ...session,
       change: (...rectangles) => changes.add(rectangles),
       onInput: (listener) => (onInput = listener),
+      copy: (text) => served().write(cutText(text)),
+      onPasted: (listener) => (onPasted = listener),
       onAsked: (listener) => (changes.onAsked = listener),
       workers: gateway.workers,
     }));

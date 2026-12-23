@@ -23,7 +23,7 @@ export function parseMemory(status: string): ProcessMemory {
   return { vmRssKiB: field("VmRSS"), vmHwmKiB: field("VmHWM") };
 }
 /** On macOS `ps` gives the resident set, also in KiB. */
-function memoryOf(pid: number): ProcessMemory {
+export function memoryOf(pid: number): ProcessMemory {
   if (process.platform === "linux") return parseMemory(readFileSync(`/proc/${pid}/status`, "utf8"));
   const vmRssKiB = Number(Bun.spawnSync(["ps", "-o", "rss=", "-p", String(pid)]).stdout.toString().trim());
   if (!(vmRssKiB > 0)) throw new BenchError(`ps gave no memory for process ${pid}`);
