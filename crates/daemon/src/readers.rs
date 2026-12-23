@@ -12,7 +12,7 @@ mod linux;
 mod macos;
 pub mod mobile;
 mod network;
-#[cfg(any(target_os = "linux", test))]
+#[cfg(any(target_os = "linux", all(unix, test)))]
 pub(crate) mod os_update;
 mod remote_access;
 #[cfg(windows)]
