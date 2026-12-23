@@ -140,3 +140,18 @@ async fn cvm_030_another_computer_does_not_complete_an_order(pool: PgPool) {
     assert!(!revoked(&yard));
     assert_eq!(devices_named(&pool, "web-1").await, 1);
 }
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn cvm_033_a_server_that_used_the_first_code_joins_after_a_second_code(pool: PgPool) {
+    let (yard, account) = with_server(&pool).await;
+    let first = claim(&import(&yard, &yard.token, &account).await);
+    yard.enrols(&first).await;
+    // The check of the name for the second code was before the server was on the link.
+    yard.leaves_link();
+    let second = claim(&import(&yard, &yard.token, &account).await);
+    assert_ne!(first, second);
+    yard.round().await;
+    let joined = yard.servers().await[0].clone();
+    assert_eq!(joined["state"], "JOINED", "{joined}");
+    assert_eq!(joined["device"]["name"], "web-1", "{joined}");
+}

@@ -1,8 +1,9 @@
--- The install code of a server in an own cloud account (K2 1200; CVM-030, CVM-033).
+-- The install codes of a server in an own cloud account (K2 1200; CVM-030, CVM-033).
 --
--- `servers.claim_sha256` is the SHA-256 of the claim in the newest install code of the server, and
--- null while it has none. The device that used that claim is the server; its name alone does not
--- say so. The migration only adds.
+-- `servers.install_claims` has the SHA-256 of the claim in each install code that the hub made for
+-- the server. The device that used one of them is the server; its name alone does not say so. All
+-- are kept, because the server can use a code while a person asks for the next. The migration only
+-- adds.
 
 alter table cloud_servers.servers
-    add column claim_sha256 bytea null check (octet_length(claim_sha256) = 32);
+    add column install_claims bytea[] not null default '{}';

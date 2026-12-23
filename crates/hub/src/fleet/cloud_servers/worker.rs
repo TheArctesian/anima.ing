@@ -148,11 +148,8 @@ impl CloudServers {
         Ok(true)
     }
 
-    /// The device that used the install code of the server. A different computer can have its name.
+    /// The device that used an install code of the server. A different computer can have its name.
     pub(super) async fn own_device(&self, server: &CloudServer) -> Result<Option<DeviceId>, Error> {
-        match &server.claim_sha256 {
-            Some(claim) => Ok(devices::of_install_claim(&self.db, claim).await?),
-            None => Ok(None),
-        }
+        Ok(devices::of_install_claims(&self.db, &server.install_claims).await?)
     }
 }

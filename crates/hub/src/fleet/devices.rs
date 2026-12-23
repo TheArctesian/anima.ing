@@ -224,12 +224,13 @@ pub async fn at_host(db: &PgPool, host: &str) -> Result<Option<DeviceId>, Error>
     Ok(device.map(|device| device.id))
 }
 
-/// The device that enrolled with the install claim whose SHA-256 is `claim` (CVM-033).
+/// The device whose newest install claim is one of `claims`, each a SHA-256 (CVM-033). Of two, the
+/// one that was added last.
 ///
 /// # Errors
 /// `Database` when the read fails.
-pub async fn of_install_claim(db: &PgPool, claim: &[u8]) -> Result<Option<DeviceId>, Error> {
-    store::device_of_claim(db, claim).await
+pub async fn of_install_claims(db: &PgPool, claims: &[Vec<u8>]) -> Result<Option<DeviceId>, Error> {
+    store::device_of_claims(db, claims).await
 }
 
 /// The device at each of `addresses` that exactly one device has, as its host or on an interface

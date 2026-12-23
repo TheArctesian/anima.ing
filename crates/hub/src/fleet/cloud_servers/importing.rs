@@ -295,7 +295,7 @@ fn imported(
         end_fault: None,
         end_tried_at: None,
         imported_as: Some(server.name),
-        claim_sha256: None,
+        install_claims: Vec::new(),
     }
 }
 

@@ -247,18 +247,22 @@ pub(super) async fn set_stage(
         .map(drop)
 }
 
-/// `claim` is the SHA-256 of the claim in the new install code of the server.
-pub(super) async fn set_claim(
+/// `claim` is the SHA-256 of the claim in a new install code. The earlier ones stay: the server can
+/// be using one.
+pub(super) async fn add_claim(
     db: &PgPool,
     id: CloudServerId,
     claim: &[u8],
 ) -> Result<(), sqlx::Error> {
-    sqlx::query("update cloud_servers.servers set claim_sha256 = $2 where id = $1")
-        .bind(id)
-        .bind(claim)
-        .execute(db)
-        .await
-        .map(drop)
+    sqlx::query(
+        "update cloud_servers.servers set install_claims = array_append(install_claims, $2) \
+         where id = $1",
+    )
+    .bind(id)
+    .bind(claim)
+    .execute(db)
+    .await
+    .map(drop)
 }
 
 pub(super) async fn set_joined(

@@ -116,13 +116,22 @@ impl Yard {
         self.on_link.store(true, Ordering::SeqCst);
     }
 
-    /// The new server installs Anima and enrols with `claim`.
+    /// The link does not list the server.
+    pub fn leaves_link(&self) {
+        self.on_link.store(false, Ordering::SeqCst);
+    }
+
+    /// The new server installs Anima and enrols with `claim`, and the hub looks at its servers.
     pub async fn joins(&self, claim: &str) {
+        self.enrols(claim).await;
+        self.round().await;
+    }
+
+    pub async fn enrols(&self, claim: &str) {
         self.joins_link();
         let computer = self.hub.from("[fd41:4e49:4d41::7]");
         let enrolled = computer.post(None, CLAIM, json!({ "c": claim })).await;
         assert!(enrolled["errors"].is_null(), "{enrolled}");
-        self.round().await;
     }
 
     /// A server that is a device, with `end`.

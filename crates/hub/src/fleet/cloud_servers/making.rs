@@ -116,7 +116,7 @@ impl CloudServers {
         server: &CloudServer,
     ) -> Result<Admission, Error> {
         let admission = desk.admit(&server.name).await.map_err(Error::Link)?;
-        store::set_claim(&self.db, server.id, &admission.claim_sha256()).await?;
+        store::add_claim(&self.db, server.id, &admission.claim_sha256()).await?;
         Ok(admission)
     }
 
@@ -187,7 +187,7 @@ fn planned(
         end_fault: None,
         end_tried_at: None,
         imported_as: None,
-        claim_sha256: None,
+        install_claims: Vec::new(),
     }
 }
 

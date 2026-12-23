@@ -21,14 +21,17 @@ pub(in crate::fleet::devices) async fn keep_install_claim(
     Ok(())
 }
 
-pub(in crate::fleet::devices) async fn device_of_claim(
+pub(in crate::fleet::devices) async fn device_of_claims(
     db: &PgPool,
-    claim: &[u8],
+    claims: &[Vec<u8>],
 ) -> Result<Option<DeviceId>, Error> {
-    let device =
-        sqlx::query_scalar("SELECT device_id FROM devices.install_claims WHERE claim_sha256 = $1")
-            .bind(claim)
-            .fetch_optional(db)
-            .await?;
+    // The ID of a device has the time at which it was added.
+    let device = sqlx::query_scalar(
+        "SELECT device_id FROM devices.install_claims WHERE claim_sha256 = ANY($1) \
+         ORDER BY device_id DESC LIMIT 1",
+    )
+    .bind(claims)
+    .fetch_optional(db)
+    .await?;
     Ok(device)
 }
