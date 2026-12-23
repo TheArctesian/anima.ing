@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { delaysOf } from "../../src/bench/client/delay.ts";
+import { complete } from "../../src/bench/client/devices/atlas/drawn.ts";
 import { pagesOf } from "../../src/bench/client/devices/more.ts";
 import { frameCounts, lateMs } from "../../src/bench/client/frames.ts";
 import { shortened } from "../../src/bench/client/launch/recent-copy.ts";
@@ -58,6 +59,13 @@ describe("pagesOf", () => {
     expect(pagesOf(950)).toEqual([400, 600, 800, 950]);
     expect(pagesOf(400)).toEqual([400]);
     expect(pagesOf(200)).toEqual([]);
+  });
+});
+
+describe("complete", () => {
+  test("is the first frame with as many draw calls as the settled map", () => {
+    expect(complete([{ at: 10, calls: 6 }, { at: 20, calls: 26 }, { at: 30, calls: 26 }])).toEqual({ at: 20, calls: 26 });
+    expect(complete([])).toBeUndefined();
   });
 });
 

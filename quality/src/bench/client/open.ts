@@ -2,7 +2,7 @@
 import type { Command } from "../command.ts";
 import { summarise } from "../samples.ts";
 import { launch, pinToBrowserCpus, type Browser } from "./engine.ts";
-import { DETAIL_CONTENT, DEVICE_ROW, PHONE_ATTENTION, PHONE_ROW, SCREENS, START_SCREEN, linkSelector } from "./screens.ts";
+import { DETAIL_CHARTS, DETAIL_CONTENT, DEVICE_ROW, PHONE_ATTENTION, PHONE_ROW, SCREENS, START_SCREEN, linkSelector } from "./screens.ts";
 import { clientOptions, freshVisit, print, startStack, stopStack, visit, write, type ClientOptions, type Stack } from "./stack.ts";
 import { countsOf } from "./traffic.ts";
 import { STALL_MS, arm, painted, sampled, until } from "./watch.ts";
@@ -86,10 +86,10 @@ export const s22DevicesPhone: Command = (root, args) =>
   ]);
 
 export const s3DetailOpen: Command = (root, args) =>
-  withOpenings(root, args, 18452, () => [{
-    metric: "s3-detail-open", startPath: "/devices", startReady: DEVICE_ROW, click: DEVICE_ROW, content: DETAIL_CONTENT,
+  withOpenings(root, args, 18452, () => [["s3-detail-open", DETAIL_CONTENT] as const, ["s3-detail-charts", DETAIL_CHARTS] as const].map(([metric, content]) => ({
+    metric, startPath: "/devices", startReady: DEVICE_ROW, click: DEVICE_ROW, content,
     clickText: "click on the first device row link of the Devices table",
-  }]);
+  })));
 
 export const s4HeavyOpen: Command = (root, args) =>
   withOpenings(root, args, 18453, () => ["hosting"].map((name) => {

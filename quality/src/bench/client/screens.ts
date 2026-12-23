@@ -28,6 +28,8 @@ export const SCREENS: Record<string, Screen> = {
 
 /** The detail of a device shows real data when its first tab panel has finished loading (`TabPanel.svelte:28`). */
 export const DETAIL_CONTENT = '[role="tabpanel"][aria-busy="false"]';
+/** The lines of the first chart of the Overview (`ResourceHistory.svelte`), which has a request of its own. */
+export const DETAIL_CHARTS = ".history svg.lines polyline";
 
 export function linkSelector(href: string): string {
   return `a[href="${href}"]`;

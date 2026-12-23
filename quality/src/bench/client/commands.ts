@@ -2,6 +2,10 @@
 import type { Command } from "../command.ts";
 import { s8Screen } from "./delay.ts";
 import { s5Frames } from "./frames.ts";
+import { s23DeviceMap } from "./devices/atlas/show.ts";
+import { s24MapGestures } from "./devices/atlas/gestures.ts";
+import { s25AddDevice } from "./devices/add.ts";
+import { s26ChartRange } from "./devices/range.ts";
 import { s21DevicesFace } from "./devices/face.ts";
 import { s18DevicesFilter } from "./devices/filter.ts";
 import { s20LoadMore } from "./devices/more.ts";
@@ -24,4 +28,8 @@ export const commands: Record<string, Command> = {
   "s20-load-more": s20LoadMore,
   "s21-devices-face": s21DevicesFace,
   "s22-devices-phone": s22DevicesPhone,
+  "s23-device-map": s23DeviceMap,
+  "s24-map-gestures": s24MapGestures,
+  "s25-add-device": s25AddDevice,
+  "s26-chart-range": s26ChartRange,
 };
