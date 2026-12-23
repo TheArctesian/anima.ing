@@ -31,7 +31,7 @@ fn listing(changes: &[(ListingChange, i64)]) -> Listing {
 const WEEK: i64 = 7 * 24;
 
 #[test]
-fn th61_a_settled_thread_stays_settled_until_the_person_prompts_it() {
+fn th61_a_settled_thread_stays_settled_until_a_prompt_or_a_newer_request() {
     let settled = listing(&[(ListingChange::Settle { on: true }, 2)]);
     let shelf = Shelf::Settled {
         since: at(2),
@@ -43,6 +43,13 @@ fn th61_a_settled_thread_stays_settled_until_the_person_prompts_it() {
         Shelf::Active,
         "a new prompt"
     );
+    let asked = |hour| Activity {
+        asked: Some(at(hour)),
+        ..quiet(1)
+    };
+    assert_eq!(settled.shelf(&asked(3), at(4)), Shelf::Active, "a request");
+    assert_eq!(settled.shelf(&asked(1), at(4)), shelf, "one from before");
+    assert_eq!(settled.shelf(&quiet(1), at(4)), shelf, "answered");
     let back = listing(&[
         (ListingChange::Settle { on: true }, 2),
         (ListingChange::Settle { on: false }, 3),
