@@ -29,10 +29,10 @@ fn excerpt(bytes: &[u8]) -> String {
 /// The exit status, or `None` after the command passed its time limit and its group was killed.
 fn wait(child: &mut Child, program: &str) -> Result<Option<ExitStatus>> {
     let deadline = Instant::now()
-        + Duration::from_secs(if program == "nixos-install" {
-            3600
-        } else {
-            120
+        + Duration::from_secs(match program {
+            "nixos-install" => 3600,
+            "smartctl" => 2,
+            _ => 120,
         });
     loop {
         if let Some(status) = child.try_wait()? {
@@ -75,14 +75,42 @@ fn report(program: &str, outcome: &str, diagnostics: Option<std::thread::JoinHan
 }
 
 pub fn run(program: &'static str, arguments: &[&str]) -> Result<()> {
-    execute(program, arguments, false).map(drop)
+    checked(program, arguments, false).map(drop)
 }
 
 pub fn capture(program: &'static str, arguments: &[&str]) -> Result<Vec<u8>> {
-    execute(program, arguments, true)?.ok_or(Error::Command(program))
+    checked(program, arguments, true)
 }
 
-fn execute(program: &'static str, arguments: &[&str], capture: bool) -> Result<Option<Vec<u8>>> {
+fn checked(program: &'static str, arguments: &[&str], capture: bool) -> Result<Vec<u8>> {
+    let (status, bytes) = execute(program, arguments, capture)?;
+    if !status.success() {
+        return Err(Error::Command(program));
+    }
+    Ok(bytes)
+}
+
+/// smartctl returns a bit mask, including when a drive reports a fault.
+/// Preserve the report without relaxing the exit checks on other tools.
+pub fn smart_health(path: &str) -> Result<(u8, Vec<u8>)> {
+    let args: &[&str] = if path.starts_with("/dev/nvme") {
+        &["-j", "-H", path]
+    } else {
+        &["-j", "-H", "-n", "standby", path]
+    };
+    let (status, bytes) = execute("smartctl", args, true)?;
+    let mask = status
+        .code()
+        .and_then(|n| u8::try_from(n).ok())
+        .ok_or(Error::Command("smartctl"))?;
+    Ok((mask, bytes))
+}
+
+fn execute(
+    program: &'static str,
+    arguments: &[&str],
+    capture: bool,
+) -> Result<(ExitStatus, Vec<u8>)> {
     let path = std::env::var_os("PATH").ok_or(Error::Command(program))?;
     let mut child = Command::new(program)
         .args(arguments)
@@ -118,7 +146,6 @@ fn execute(program: &'static str, arguments: &[&str], capture: bool) -> Result<O
     };
     if !status.success() {
         report(program, &status.to_string(), diagnostics);
-        return Err(Error::Command(program));
     }
     let bytes = match reader {
         Some(reader) => reader.join().map_err(|_| Error::Command(program))??,
@@ -127,7 +154,7 @@ fn execute(program: &'static str, arguments: &[&str], capture: bool) -> Result<O
     if bytes.len() > 4 * 1024 * 1024 {
         return Err(Error::Command(program));
     }
-    Ok(Some(bytes))
+    Ok((status, bytes))
 }
 
 #[cfg(test)]
