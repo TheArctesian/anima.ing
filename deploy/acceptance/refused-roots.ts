@@ -124,6 +124,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   "agentThreadCommand",
   "startAgentThread", "uploadAgentThreadPart", "installAgentThreadTool",
   "answerAgentThreadRequest",
+  "markAgentThread",
   "stopJob",
   "setDeviceWork",
   "setProjectWorkDevices",

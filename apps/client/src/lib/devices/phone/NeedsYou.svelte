@@ -1,6 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { ago, programName } from '$lib/agent-threads/thread';
+  import { ago, isProgram, programName } from '$lib/agent-threads/thread';
   import { press } from '$lib/motion/roles/press';
   import FailedJobs from './jobs/FailedJobs.svelte';
   import type { inbox } from './attention';
@@ -15,7 +15,7 @@
     <summary>Needs you · {items.total}</summary>
     {#each items.threads as thread (thread.id)}
       <a href={resolve(`/code?thread=${encodeURIComponent(thread.id)}`)} {@attach press()}>
-        <span>{thread.name} · {thread.program === 'codex' || thread.program === 'claude_code' ? programName(thread.program) : thread.program}</span>
+        <span>{thread.name} · {isProgram(thread.program) ? programName(thread.program) : thread.program}</span>
         <small>{ago(new Date(thread.activityAt), time)}</small>
         <span class="reason">{thread.title || 'Open request'}</span>
       </a>

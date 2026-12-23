@@ -14793,3 +14793,21 @@ Screen Sharing on, a stored VNC account and copying on.
 8. Connect to a Linux VNC server. Expect a session that works, with the picture of before.
 9. Log in as a different person at the Mac's own screen, then connect. Expect a session or a clear message, not a
    black pane.
+
+## HT-520 — A thread of Code is the same on each device
+
+Status: Open. Task TH61 of [agent-threads.md](proposals/agent-threads.md), R-931.
+
+The tests push the threads of a device that they make themselves. No test used two real computers and a phone. Update
+the hub first, then the daemon of the other computer.
+
+1. On the other computer, start a thread of Grok in Code. Expect the thread on this computer and on the phone in
+   about one minute, with its program and its state.
+2. Settle that thread on the phone. Expect it on the shelf Settled on this computer and, in about one minute, on the
+   other computer.
+3. Take it back on the other computer. Expect it with the active threads on the phone.
+4. Snooze a thread on the phone for one hour. Expect it on the shelf Snoozed on each device, and active after the hour.
+5. Turn the other computer off, settle one of its threads on the phone, and turn it on. Expect the thread settled there.
+6. Open a thread with more than 100 entries on the phone and scroll up. Expect the earlier turns to load with no button
+   and with no jump of the text.
+7. Restart the daemon of the other computer. Expect no settled thread to come back.

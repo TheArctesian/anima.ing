@@ -16,3 +16,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `2563bca9c` (2026-12-17, THR-011). A choice of a row menu of the inbox acts again. The layout did not change. WebKit at 800, 1280 and 1600 px, dark and light, showed the menu of a working thread and the question of Remove (`apps/client/browser/gallery/threads/threads.gallery.ts`).
 - Compared: `d860fd4b7` (2026-12-17, THR-011). The facts of a row menu moved into the inbox view. The layout did not change. WebKit at 800, 1280 and 1600 px, dark and light, showed the row menus of the inbox and the question of Remove (`apps/client/browser/gallery/threads/threads.gallery.ts`, `code-shell/row-actions.gallery.ts`).
 - Compared: `9e804fe04` (2026-12-18, CH24, THR-011). The merged inbox now preserves the menu target through dismissal. Checked that row actions and local model controls remain separate in the existing layouts.
+
+- Compared: `93230d444` (2026-12-23, TH61), by source. The rows of threads of other computers have Settle, Snooze and Wake, as the rows of this computer do. The groups, the order and the bots did not change.

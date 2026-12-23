@@ -314,7 +314,7 @@ async fn record_agents(
     push: &Push<'_>,
     now: DateTime<Utc>,
 ) -> Result<Receipts, Error> {
-    let threads = agent_threads::record_announced(tx, push.device, push.agent_threads).await?;
+    let threads = agent_threads::record_announced(tx, push.device, push.agent_threads, now).await?;
     let sessions =
         agent_threads::sessions::record_listed(tx, push.device, push.session_references).await?;
     let (sign_ins, after) = match (push.sign_ins, push.copies) {

@@ -7,6 +7,7 @@ import type { Hub } from '$lib/hub/hub';
 import type { ControlOffer, ThreadSummary } from './api';
 import MobileCode from './MobileCode.svelte';
 import { dockShelves, phoneParts, sessionGroups } from './order';
+import { remoteParts } from '../inbox/nodes/remote';
 import { threadPlace } from '../inbox/nodes/place';
 import { choiceAnswer, stillOffered } from './remote/choice';
 import { threadTitle } from './transcript.svelte';
@@ -58,6 +59,38 @@ describe('the order of the Code tab (TH185)', () => {
     const parts = phoneParts([summary('asks', 'needs_you', '2026-10-01T00:00:00Z')], NOW);
     expect(parts.needing).toHaveLength(1);
     expect(parts.settled).toHaveLength(0);
+  });
+});
+
+describe('the shelves of the phone are those of the desktop', () => {
+  const NONE = { settledAt: null, unsettledAt: null, snoozedAt: null, snoozedUntil: null, wokeAt: null };
+  const at = (hours: number): string => new Date(NOW.getTime() + hours * 3_600_000).toISOString();
+  const row = (id: string, state: string, marks: Partial<typeof NONE> | Record<string, string>, prompted = -3): ThreadSummary =>
+    ({ ...summary(id, state, at(-2)), promptedAt: at(prompted), marks: { ...NONE, ...marks } });
+
+  it('puts each thread on the shelf that the desktop inbox puts it on', () => {
+    const threads = [
+      row('settled', 'idle', { settledAt: at(-1) }), row('prompted-again', 'idle', { settledAt: at(-1) }, -0.5),
+      row('snoozed', 'idle', { snoozedAt: at(-1), snoozedUntil: at(5) }), row('woken', 'idle', { snoozedAt: at(-3), snoozedUntil: at(-1) }),
+      row('works', 'working', {}), row('asks', 'needs_you', {}), row('done', 'idle', {}), summary('older-hub', 'idle', at(-1)),
+    ];
+    const phone = phoneParts(threads, NOW);
+    const desktop = remoteParts({ summaries: threads, nodes: [], here: 'mac', localIds: new Set() }, { now: NOW, seen: new Map() });
+    const ids = (rows: readonly { readonly id: string }[]): string[] => rows.map(({ id }) => id).sort();
+    const listed = (rows: typeof desktop.active): string[] => ids(rows.map((item) => item.row));
+    expect(ids([...phone.needing, ...phone.active])).toEqual(listed(desktop.active));
+    expect(ids(phone.working)).toEqual(listed(desktop.working));
+    expect(ids(phone.settled)).toEqual(listed(desktop.settled));
+    expect(ids(phone.snoozed)).toEqual(listed(desktop.snoozed));
+    expect(ids(phone.settled)).toEqual(['settled']);
+    expect(ids(phone.snoozed)).toEqual(['snoozed']);
+  });
+
+  it('a pinned thread stands apart until it settles', () => {
+    const pins = new Set(['a', 'b']);
+    const parts = phoneParts([row('a', 'idle', {}), row('b', 'idle', { settledAt: at(-1) })], NOW, pins);
+    expect(parts.pinned.map(({ id }) => id)).toEqual(['a']);
+    expect(parts.settled.map(({ id }) => id)).toEqual(['b']);
   });
 });
 
@@ -155,6 +188,40 @@ describe('R-778: where a thread runs', () => {
   });
 });
 
+describe('settling a thread from its row', () => {
+  const NONE = { settledAt: null, unsettledAt: null, snoozedAt: null, snoozedUntil: null, wokeAt: null };
+  const listing = (more: Partial<ThreadSummary>) => ({ agentThreads: {
+    nodes: [{ ...summary('thread-a', 'idle', new Date().toISOString()), program: 'grok', ...more }],
+    pageInfo: { hasNextPage: false, endCursor: null },
+  } });
+
+  it('puts the thread back and says why when the hub refuses', async () => {
+    const requests = open({
+      MobileRemoteOperator: { me: { id: 'operator-a' } },
+      MobileThreadInbox: listing({ promptedAt: new Date(Date.now() - 60_000).toISOString(), marks: NONE }),
+      MobileMarkThread: { code: 'CONFLICT', message: 'The thread changed.' },
+    });
+    await vi.waitFor(() => { button('Settle thread-a'); });
+    expect(document.body.textContent).toContain('Grok');
+    button('Settle thread-a').click();
+    flushSync();
+    expect(() => button('Settle thread-a')).toThrow();
+    await vi.waitFor(() => { expect(document.querySelector('[role="alert"]')?.textContent).toContain('The thread changed.'); });
+    button('Settle thread-a');
+    expect(requests.find(({ operation }) => operation === 'MobileMarkThread')?.variables).toEqual({ thread: 'thread-a', change: { kind: 'SETTLE' } });
+  });
+
+  it('lists the threads of an older hub, with no way to settle them', async () => {
+    open({
+      MobileRemoteOperator: { me: { id: 'operator-a' } },
+      MobileThreadInbox: { code: 'unserved', message: 'Unknown field' }, MobileLegacyThreadInbox: listing({}),
+    });
+    await vi.waitFor(() => { button('Pin thread-a'); });
+    expect(() => button('Settle thread-a')).toThrow();
+    expect(() => button('Snooze thread-a')).toThrow();
+  });
+});
+
 it('searches older pages without losing the query or duplicating matching rows', async () => {
   const page = { nodes: [summary('recent', 'working', NOW.toISOString())], pageInfo: { hasNextPage: true, endCursor: 'older' } };
   const requests = open({ MobileThreadInbox: { agentThreads: page }, MobileRemoteOperator: { me: null } });
@@ -180,6 +247,7 @@ it('distinguishes unnamed conversations without replacing an existing title', ()
   expect(threadTitle(thread)).toBe('Named');
   const unnamed = { ...thread, title: '  ' };
   expect(threadTitle(unnamed)).toContain('Claude Code');
+  expect(threadTitle({ ...unnamed, program: 'grok' })).toContain('Grok');
   expect(threadTitle({ ...unnamed, activityAt: '2026-12-07T13:01:00Z' })).not.toBe(threadTitle(unnamed));
   expect(threadTitle({ ...unnamed, repository: 'storefront' })).toContain('storefront');
 });

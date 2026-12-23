@@ -205,6 +205,7 @@ async fn hub(
             device,
             origin: origin.clone(),
             tokens,
+            keeps_grok: Arc::default(),
         },
         events,
     )

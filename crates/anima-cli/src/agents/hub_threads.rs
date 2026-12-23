@@ -1,3 +1,5 @@
+pub mod marks;
+
 use graphql_client::GraphQLQuery;
 
 use crate::{
@@ -39,12 +41,23 @@ struct HubThread;
 )]
 struct WatchHubThread;
 
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/agents/hub_threads.graphql",
+    response_derives = "Serialize"
+)]
+struct HubThreadHistory;
+
 /// One summary of a thread on the hub, as `anima agents threads --device` lists it.
 pub(crate) type HubThreadRow = hub_threads::HubThreadsAgentThreadsNodes;
 
 #[derive(Debug, clap::Args)]
 pub struct ReadArgs {
     id: String,
+    /// Show the entries just before this sequence instead of the newest ones.
+    #[arg(long, value_name = "SEQUENCE")]
+    before: Option<String>,
 }
 
 #[derive(Debug, clap::Args)]
@@ -107,6 +120,25 @@ pub(crate) fn question_line(text: &str, choices: &[String]) -> String {
 impl ReadArgs {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
+        if let Some(before) = self.before {
+            let variables = hub_thread_history::Variables {
+                id: self.id,
+                before,
+            };
+            let earlier = hub.run::<HubThreadHistory>(variables).await?;
+            return invocation
+                .output
+                .data(&earlier.agent_thread_history, |entries| {
+                    let mut table = Table::new(vec!["SEQUENCE", "ENTRY"]);
+                    for entry in entries {
+                        table.row(vec![
+                            Cell::new(&entry.sequence),
+                            Cell::new(&entry.content.to_string()),
+                        ]);
+                    }
+                    table
+                });
+        }
         let snapshot = hub
             .run::<HubThread>(hub_thread::Variables { id: self.id })
             .await?;

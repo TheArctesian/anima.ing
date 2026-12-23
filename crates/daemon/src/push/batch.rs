@@ -1,5 +1,7 @@
 //! The complete announcements and buffered points for one push.
 
+use std::sync::atomic::Ordering;
+
 use chrono::{DateTime, TimeDelta, Utc};
 
 use super::{Pusher, inventory};
@@ -14,6 +16,8 @@ impl Pusher {
             device: self.device,
             origin: self.credential.hub.clone(),
             tokens: self.store.clone(),
+            #[cfg(unix)]
+            keeps_grok: self.keeps_grok.clone(),
         }
     }
 
@@ -80,6 +84,8 @@ impl Pusher {
         self.clear_announcements(keep_inventory);
         self.os_update = None;
         self.usage.done();
+        // An older hub in place of the one that named Grok; its next answer says it again.
+        self.keeps_grok.store(false, Ordering::Relaxed);
         #[cfg(unix)]
         self.revised.drop_refused();
     }
@@ -113,7 +119,9 @@ impl Pusher {
         let announced = Announcements {
             agent_usage: self.usage.outgoing(),
             #[cfg(unix)]
-            agent_threads: self.thread_summaries.outgoing(self.marks.as_ref()),
+            agent_threads: self
+                .thread_summaries
+                .outgoing(self.marks.as_ref(), self.keeps_grok.load(Ordering::Relaxed)),
             ..self.announced.clone()
         };
         let mut batch = signed(

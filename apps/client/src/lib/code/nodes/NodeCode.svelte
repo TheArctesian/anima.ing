@@ -15,7 +15,8 @@
   import { isMove, readIntent, workspaceRequestKey, type CompletedMove } from './workspace/records';
   import { onMount, untrack } from 'svelte';
   import { useHub } from '$lib/hub/context';
-  import { devicesApi } from '$lib/devices/client';
+  import MachineOptions from './workspace/host/MachineOptions.svelte';
+  import { firstMachine, readMachines, type Machine } from './workspace/host/machines';
   import TopBand from '../shell/TopBand.svelte';
   import IconButton from '../kit/IconButton.svelte';
   import Tooltip from '../kit/Tooltip.svelte';
@@ -38,7 +39,7 @@
   })();
   const session = new NodeSession(api, storage, `anima-code-node:${hub.address.origin}`);
   let preview = $state<{ id: string; device: string; workspace: string; generation: number; endpoint: string; handoff: Handoff } | null>(null);
-  let machines = $state<{ id: string; name: string }[]>([]);
+  let machines = $state.raw<readonly Machine[]>([]);
   let device = $state('');
   let choices = $state<Workspace[]>([]);
   let chosen = $state('');
@@ -192,17 +193,17 @@
       const pending = readIntent(storage, workspaceRequestKey(hub.address.origin, id), id);
       return pending !== null && isMove(pending.action);
     });
-    device = projectNode?.device ?? recovering?.id ?? machines.find(({ id }) => id === startOn)?.id ?? machines[0]?.id ?? '';
+    device = projectNode?.device ?? recovering?.id ?? machines.find(({ id }) => id === startOn)?.id ?? firstMachine(machines)?.id ?? '';
   }
   async function reconnect() {
     if (document.hidden || stop.signal.aborted || loading) return;
     if (!device) {
       loading = true;
-      const result = await devicesApi(hub).deviceHosts();
+      const result = await readMachines(hub);
       loading = false;
       if (stop.signal.aborted) return;
       if (!result.ok) { problem = result.error.message; return; }
-      machines = result.value.map(({id,name}) => ({id,name}));
+      machines = result.value;
       selectDevice();
       if (!device) { problem = 'No enrolled computers found. Check Devices and refresh.'; return; }
     }
@@ -240,7 +241,7 @@
   <div class="node-layout" class:phone>
     {#if showSettings}
     <aside class="node-picker" aria-label="Execution location">
-      <label>Node<select disabled={fixed} bind:value={device} onchange={() => { chosen=''; requestedWorkspace=''; choices=[]; loaded=false; void refresh(); }}><option value="" disabled>Choose a node</option>{#each machines as machine (machine.id)}<option value={machine.id}>{machine.name}</option>{/each}</select></label>
+      <label>Node<select disabled={fixed} bind:value={device} onchange={() => { chosen=''; requestedWorkspace=''; choices=[]; loaded=false; void refresh(); }}><option value="" disabled>Choose a node</option><MachineOptions {machines} /></select></label>
       <label>Workspace<select bind:value={chosen} onchange={() => (requestedWorkspace = '')} disabled={fixed || choices.length === 0}><option value="" disabled>Choose a workspace</option>{#each choices as row (row.workspace)}<option value={row.workspace}>Workspace {row.workspace.slice(0,8)}</option>{/each}</select></label>
       {#if device}{#key device}
         <MobileInventory {hub} {device} />

@@ -17,6 +17,25 @@ export interface Marks {
 
 export const NO_MARKS: Marks = { settledAt: null, unsettledAt: null, snoozedAt: null, snoozedUntil: null, wokeAt: null };
 
+/** A change of the marks of one thread. */
+export type MarkChange =
+  | { readonly change: 'settle'; readonly on: boolean }
+  | { readonly change: 'snooze'; readonly until: Date }
+  | { readonly change: 'wake' };
+
+/** The marks as the runner will keep them after `change` (`control/shelf.rs`), so a row moves at once; the same object when nothing changes. */
+export function remarked(marks: Marks, change: MarkChange, now: Date): Marks {
+  switch (change.change) {
+    case 'settle':
+      if (change.on) return { ...marks, settledAt: now, snoozedAt: null, snoozedUntil: null, wokeAt: null };
+      return { ...marks, settledAt: null, unsettledAt: now };
+    case 'snooze':
+      return { ...marks, settledAt: null, wokeAt: null, snoozedAt: now, snoozedUntil: change.until };
+    case 'wake':
+      return marks.snoozedUntil === null ? marks : { ...marks, snoozedAt: null, snoozedUntil: null, wokeAt: now };
+  }
+}
+
 export interface Activity {
   /** The newest prompt of the person, or the start of the thread. */
   readonly prompted: Date;

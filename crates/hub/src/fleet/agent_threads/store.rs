@@ -1,4 +1,7 @@
-use daemon_core::wire::{ThreadEntry, ThreadSummaries, ThreadSummary, ThreadSummaryReceipt};
+pub(super) mod marks;
+pub(super) mod publication;
+
+use daemon_core::wire::ThreadEntry;
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
@@ -11,7 +14,8 @@ use crate::ids::DeviceId;
 macro_rules! summary_select {
     () => {
         "SELECT s.id, s.device_id, s.program, s.state, s.title, s.started_at, s.activity_at,
-                s.repository, asked.content AS asked
+                s.repository, COALESCE(s.prompted_at, s.started_at) AS prompted_at, s.marks,
+                asked.content AS asked
          FROM agent_threads.summaries s
          LEFT JOIN LATERAL (
             SELECT e.content FROM agent_threads.entries e
@@ -29,105 +33,6 @@ macro_rules! summary_select {
             ORDER BY e.sequence DESC LIMIT 1
          ) asked ON true"
     };
-}
-
-pub(super) async fn record_count(
-    tx: &mut PgConnection,
-    device: DeviceId,
-    batch: &ThreadSummaries,
-) -> Result<i64, sqlx::Error> {
-    sqlx::query_scalar(
-        "WITH written AS (
-            INSERT INTO agent_threads.counts AS old (device_id, count, revision)
-            VALUES ($1, $2, $3)
-            ON CONFLICT (device_id) DO UPDATE SET count = EXCLUDED.count, revision = EXCLUDED.revision
-            WHERE old.revision < EXCLUDED.revision
-            RETURNING revision
-        )
-        SELECT revision FROM written
-        UNION ALL
-        SELECT revision FROM agent_threads.counts
-        WHERE device_id = $1 AND NOT EXISTS (SELECT 1 FROM written)",
-    )
-    .bind(device)
-    .bind(i64::from(batch.count))
-    .bind(batch.count_revision)
-    .fetch_one(tx)
-    .await
-}
-
-pub(super) async fn record_summary(
-    tx: &mut PgConnection,
-    device: DeviceId,
-    row: &ThreadSummary,
-) -> Result<ThreadSummaryReceipt, sqlx::Error> {
-    let (id, revision) = sqlx::query_as::<_, (Uuid, i64)>(
-        "WITH written AS (
-            INSERT INTO agent_threads.summaries AS old (
-                id, device_id, runner_id, program, state, title, started_at, activity_at,
-                repository, revision, first_published_at
-            )
-            VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, clock_timestamp())
-            ON CONFLICT (device_id, runner_id) DO UPDATE SET
-                program = EXCLUDED.program, state = EXCLUDED.state, title = EXCLUDED.title,
-                started_at = EXCLUDED.started_at, activity_at = EXCLUDED.activity_at,
-                repository = EXCLUDED.repository, revision = EXCLUDED.revision
-            WHERE old.revision < EXCLUDED.revision
-            RETURNING id, revision
-        )
-        SELECT id, revision FROM written
-        UNION ALL
-        SELECT id, revision FROM agent_threads.summaries
-        WHERE device_id = $1 AND runner_id = $2 AND NOT EXISTS (SELECT 1 FROM written)",
-    )
-    .bind(device)
-    .bind(row.runner_id)
-    .bind(&row.program)
-    .bind(&row.state)
-    .bind(&row.title)
-    .bind(row.started_at)
-    .bind(row.activity_at)
-    .bind(row.repository.as_deref())
-    .bind(row.revision)
-    .fetch_one(&mut *tx)
-    .await?;
-    super::remote::published(tx, device.into(), row.runner_id).await?;
-    Ok(ThreadSummaryReceipt {
-        runner_id: row.runner_id,
-        id,
-        revision,
-    })
-}
-
-/// Writes the summary of the thread of a run on the hub: its ID is the ID of the run (its runner
-/// ID), and it has no device (R-778). An older revision changes nothing.
-pub(super) async fn record_hub_summary(
-    tx: &mut PgConnection,
-    row: &ThreadSummary,
-) -> Result<(), sqlx::Error> {
-    sqlx::query(
-        "INSERT INTO agent_threads.summaries AS old (
-            id, device_id, placement, runner_id, program, state, title, started_at, activity_at,
-            repository, revision, first_published_at
-        )
-        VALUES ($1, NULL, 'hub', $1, $2, $3, $4, $5, $6, $7, $8, clock_timestamp())
-        ON CONFLICT (runner_id) WHERE placement = 'hub' DO UPDATE SET
-            program = EXCLUDED.program, state = EXCLUDED.state, title = EXCLUDED.title,
-            started_at = EXCLUDED.started_at, activity_at = EXCLUDED.activity_at,
-            repository = EXCLUDED.repository, revision = EXCLUDED.revision
-        WHERE old.revision < EXCLUDED.revision",
-    )
-    .bind(row.runner_id)
-    .bind(&row.program)
-    .bind(&row.state)
-    .bind(&row.title)
-    .bind(row.started_at)
-    .bind(row.activity_at)
-    .bind(row.repository.as_deref())
-    .bind(row.revision)
-    .execute(tx)
-    .await?;
-    Ok(())
 }
 
 pub(super) async fn list(
@@ -156,7 +61,7 @@ pub(super) async fn list(
     .await
 }
 
-async fn summary(
+pub(super) async fn summary(
     tx: &mut Transaction<'_, Postgres>,
     id: Uuid,
 ) -> Result<Option<Summary>, sqlx::Error> {
@@ -181,6 +86,24 @@ pub(super) async fn entries<'e>(
     .await
 }
 
+/// The 64 entries just before the sequence `before`, oldest first.
+pub(super) async fn entries_before<'e>(
+    db: impl sqlx::Executor<'e, Database = Postgres>,
+    id: Uuid,
+    before: i64,
+) -> Result<Vec<Entry>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT sequence, content FROM (
+            SELECT sequence, content FROM agent_threads.entries
+            WHERE thread_id = $1 AND sequence < $2 ORDER BY sequence DESC LIMIT 64
+         ) AS earlier ORDER BY sequence",
+    )
+    .bind(id)
+    .bind(before)
+    .fetch_all(db)
+    .await
+}
+
 pub(super) async fn snapshot(
     pool: &PgPool,
     id: Uuid,
@@ -192,15 +115,7 @@ pub(super) async fn snapshot(
     let Some(summary) = summary(&mut tx, id).await? else {
         return Ok(None);
     };
-    let entries = sqlx::query_as(
-        "SELECT sequence, content FROM (
-            SELECT sequence, content FROM agent_threads.entries
-            WHERE thread_id = $1 ORDER BY sequence DESC LIMIT 64
-         ) AS recent ORDER BY sequence",
-    )
-    .bind(id)
-    .fetch_all(&mut *tx)
-    .await?;
+    let entries = entries_before(&mut *tx, id, i64::MAX).await?;
     tx.commit().await?;
     Ok(Some((summary, entries)))
 }

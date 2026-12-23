@@ -1,6 +1,7 @@
 <script lang="ts">
   import Markdown from '$lib/agent-threads/view/Markdown.svelte';
   import CodeIcon from '../../icons/CodeIcon.svelte';
+  import { isProgram } from '$lib/agent-threads/thread';
   import { PROGRAM_ICONS } from '../../icons/program';
   import type { Message } from '../transcript.svelte';
 
@@ -9,9 +10,9 @@
 
 <ol aria-label="Recent messages">
   {#each messages as message (message.sequence)}
-    <li class:prompt={message.role === 'you'}>
+    <li class:prompt={message.role === 'you'} data-reply-key={message.sequence}>
       <h2>
-        {#if message.role === 'agent' && (program === 'codex' || program === 'claude_code')}
+        {#if message.role === 'agent' && isProgram(program)}
           <CodeIcon name={PROGRAM_ICONS[program]} />
         {/if}
         {message.role === 'you' ? 'You' : message.role === 'notice' ? 'Transcript notice' : displayProgram}
