@@ -37,7 +37,7 @@ const BOOTSTRAP = `(() => {
 
 /** The frame recorder: the gaps between animation frames and the long tasks (Chromium only: WebKit has no 'longtask'). */
 const FRAME_RECORDER = `(() => {
-  const frames = { deltas: [], longTasks: [], running: false, longTaskSupport: true, observer: null };
+  const frames = { deltas: [], longTasks: [], running: false, turn: 0, longTaskSupport: true, observer: null };
   frames.start = () => {
     frames.running = true;
     frames.deltas = [];
@@ -47,9 +47,11 @@ const FRAME_RECORDER = `(() => {
       frames.observer = new PerformanceObserver((list) => { for (const entry of list.getEntries()) frames.longTasks.push(entry.duration); });
       frames.observer.observe({ entryTypes: ['longtask'] });
     }
+    // A frame of the recording before may still be due: it must not go on beside this one and count each frame twice.
+    const turn = ++frames.turn;
     let last = performance.now();
     const tick = (now) => {
-      if (!frames.running) return;
+      if (!frames.running || frames.turn !== turn) return;
       frames.deltas.push(now - last);
       last = now;
       requestAnimationFrame(tick);
