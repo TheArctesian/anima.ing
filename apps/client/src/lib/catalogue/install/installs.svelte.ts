@@ -8,6 +8,7 @@ export interface InstallProgress {
   readonly line: string;
   readonly running: boolean;
   readonly apply?: ApplyStatus;
+  readonly incompatible?: boolean;
   readonly canRetryRead?: boolean;
 }
 
@@ -58,7 +59,10 @@ export class Installs {
     this.#set(entry.id, 'Asking the hub to install.', true);
     const digest = entry.tier === 'GENERATED' ? (entry.digests[0] ?? null) : null;
     const asked = await this.calls.install(entry.id, deviceId, digest);
-    if (!asked.ok) this.#set(entry.id, asked.error.message, false);
+    if (!asked.ok && asked.error.code === 'unserved') {
+      // Never repeat a write without the one-time values required by H288.
+      this.#progress.set(entry.id, { line: 'This hub does not support the install request.', running: false, incompatible: true });
+    } else if (!asked.ok) this.#set(entry.id, asked.error.message, false);
     else if (asked.value.apply == null) this.#set(entry.id, asked.value.reason ?? 'The hub did not install the entry.', false);
     else {
       if (asked.value.shownOnce.length > 0) {

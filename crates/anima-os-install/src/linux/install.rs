@@ -44,7 +44,7 @@ pub fn run(plan: &Plan) -> Result<()> {
             "The installation mount is busy or the trusted offline system closure is missing.",
         ));
     }
-    disks::validate_all(&plan.selected, &plan.data)?;
+    wipe::prepare(&plan.selected, &plan.data)?;
     progress("Validated selected disks", 0.05);
     let previous = rustix::process::umask(rustix::fs::Mode::from_raw_mode(0o022));
     let result = execute(plan);

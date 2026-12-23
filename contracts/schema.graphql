@@ -7812,6 +7812,16 @@ type Mutation {
   """
   disconnectCloudAccount(id: ID!): ID!
   """
+  Replaces the limits that each new server of the account must keep. Servers that are there
+  stay. For a signed-in person, never an API key (D-23).
+  """
+  setCloudAccountLimits(id: ID!, input: CloudAccountLimitsInput!): CloudAccount!
+  """
+  Replaces when the hub deletes the server by itself. An agent chooses that only when it
+  makes the server. For a signed-in person, never an API key (D-23).
+  """
+  setCloudServerEnd(id: ID!, input: CloudServerEndInput!): CloudServer!
+  """
   Orders a server that installs Anima and joins this hub as a device. The provider bills it
   to the account from now until it is deleted. Follow it in `cloudServers`.
   """
@@ -8598,6 +8608,18 @@ type CloudAccount {
   """Why the account is `FAILING`."""
   fault: String
   connectedAt: DateTime!
+  """The ISO code of the prices; empty until the hub read them, or when there are none."""
+  currency: String!
+  """The most that a month of all servers together may cost, before tax; null for no limit."""
+  monthlyLimit: Float
+  """The most servers at the same time; null for no limit."""
+  mostServers: Int
+  """
+  What a month of the servers that Anima made costs, before tax, at the prices of their
+  orders. A deleted server counts until the end of its started hour. Disks, addresses and
+  traffic that the provider bills apart are not in it.
+  """
+  monthlyCost: Float!
 }
 
 """K1 `CloudAccountState`."""
@@ -8662,6 +8684,14 @@ type CloudServer {
   """The device that it became."""
   device: Device
   createdAt: DateTime!
+  """The price of a month at the order, before tax; null when the provider did not say it."""
+  monthly: Float
+  """When the hub deletes it by itself; null for no time."""
+  deleteAt: DateTime
+  """The hub deletes it after this many idle minutes; null for never."""
+  idleMinutes: Int
+  """Why the hub could not delete it at its end. It tries again each 10 minutes."""
+  endFault: String
 }
 
 """K1 `CloudServerState`."""
@@ -8705,6 +8735,33 @@ input CreateCloudServerInput {
   size: CloudServerSizeInput
   """IDs of SSH keys of the account."""
   sshKeys: [String!]! = []
+  """When the hub deletes the server by itself; leave it out to keep the server."""
+  end: CloudServerEndInput
+}
+
+"""
+When the hub deletes a server with its disk by itself, whichever comes first. With neither
+value the server stays until it is deleted.
+"""
+input CloudServerEndInput {
+  """1 to 8760 hours from now."""
+  deleteAfterHours: Int
+  """
+  30 to 4320 minutes in which each minute used less than 5 percent of the processor, with
+  no session, job or agent thread. A server that only waits for visitors is idle too.
+  """
+  idleMinutes: Int
+}
+
+"""Both limits of an account; one that is left out is no limit."""
+input CloudAccountLimitsInput {
+  """
+  The most that a month of all servers together may cost, before tax, in the currency of the
+  account.
+  """
+  monthly: Float
+  """The most servers at the same time, 1 to 1000."""
+  servers: Int
 }
 
 input CloudServerSizeInput {

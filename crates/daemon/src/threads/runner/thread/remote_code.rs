@@ -1,6 +1,6 @@
 use agent_threads::{
     drive::Answer as ProviderAnswer,
-    offer::{Answer, Request},
+    offer::{self, Answer},
 };
 use uuid::Uuid;
 
@@ -66,12 +66,13 @@ impl Thread {
                 turn: turn.clone(),
             });
         }
-        offer.requests = self
-            .open
-            .iter()
-            .filter(|(_, open)| !open.answering)
-            .filter_map(|(id, open)| Request::of_program(id.to_string(), &open.request))
-            .collect();
+        // The IDs are UUIDs of version 7, so the oldest request comes first.
+        offer.requests = offer::requests(
+            self.open
+                .iter()
+                .filter(|(_, open)| !open.answering)
+                .map(|(id, open)| (id.to_string(), &open.request)),
+        );
         if !offer.requests.is_empty() {
             offer.actions.push(Action::Answer);
         }

@@ -72,3 +72,21 @@ pub struct CloudServerCreate;
     variables_derives = "Debug"
 )]
 pub struct CloudServerDelete;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/account/limit.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct CloudAccountLimit;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/server/end.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct CloudServerEnd;

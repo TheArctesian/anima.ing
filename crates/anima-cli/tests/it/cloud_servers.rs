@@ -14,13 +14,15 @@ const SERVER: &str = "0190a000-0000-7000-8012-000000000001";
 
 fn account() -> Value {
     json!({ "id": ACCOUNT, "label": "Work", "state": "CONNECTED", "fault": null,
-            "connectedAt": "2026-12-23T09:00:00Z",
+            "connectedAt": "2026-12-23T09:00:00Z", "currency": "EUR", "monthlyLimit": 20.0,
+            "mostServers": 10, "monthlyCost": 4.0,
             "provider": { "key": "hetzner", "name": "Hetzner Cloud", "sizedByHand": false } })
 }
 
 fn server(state: &str, fault: Option<&str>) -> Value {
     json!({ "id": SERVER, "name": "web-1", "type": "cx23", "location": "fsn1", "state": state,
-            "fault": fault, "createdAt": "2026-12-23T09:00:00Z",
+            "fault": fault, "createdAt": "2026-12-23T09:00:00Z", "monthly": 4.0,
+            "deleteAt": "2026-12-24T09:00:00Z", "idleMinutes": null, "endFault": null,
             "device": (state == "JOINED").then(|| json!({ "id": "device-1", "name": "web-1" })),
             "account": account() })
 }

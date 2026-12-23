@@ -12,11 +12,9 @@ impl Session {
         if !self.busy && self.open.is_empty() {
             actions.push(Action::Prompt);
         }
-        let requests: Vec<_> = self
-            .open
-            .iter()
-            .filter_map(|(id, r)| agent_threads::offer::Request::of_program(id.to_string(), r))
-            .collect();
+        // The IDs are UUIDs of version 7, so the oldest request comes first.
+        let requests =
+            agent_threads::offer::requests(self.open.iter().map(|(id, r)| (id.to_string(), r)));
         if !requests.is_empty() {
             actions.push(Action::Answer);
         }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONTAINERS, MACHINES } from './hosting.fixture';
-import { needingYou, placeGroups, type Narrowing, type Place } from './list';
+import { inventoryCounts, placeGroups, type Narrowing, type Place } from './list';
 
 const places: readonly Place[] = MACHINES.map((machine) => ({ ...machine, status: 'ready', problem: '', containers: CONTAINERS[machine.id] ?? [], updates: [] }));
 const every: Narrowing = { search: '', machine: '', show: 'all', view: 'applications' };
@@ -40,7 +40,7 @@ describe('placeGroups (HSE-002)', () => {
 
   it('shows only the rows that need the operator under Needs you, and counts them', () => {
     expect(names({ ...every, show: 'needs-you' })).toEqual([['nas', ['samba']]]);
-    expect(needingYou(places, 'applications')).toBe(1);
+    expect(inventoryCounts(placeGroups(places, every), [])).toEqual({ all: 3, needs: 1, unmanaged: 3 });
   });
 
   it('keeps a machine that did not answer, with the words of the hub', () => {
@@ -89,5 +89,26 @@ describe('the mark of a row (HSE-020)', () => {
       ['immich', { icon: 'simple-icons:immich' }],
       ['watchtower', { icon: 'simple-icons:watchtower' }],
     ]);
+  });
+});
+
+describe('inventoryCounts (HSE-002)', () => {
+  it('counts five unread machines and a missing Android status once each, never as unmanaged applications', () => {
+    const [first] = places;
+    if (!first) throw new Error('Missing test machine');
+    const failed = Array.from({ length: 5 }, (_, index) => ({
+      ...first, id: String(index), status: 'failed' as const, containers: [], problem: 'No Docker',
+    }));
+    const groups = placeGroups(failed, every);
+    expect(inventoryCounts(groups, [{ rows: 0, attention: true }])).toEqual({ all: 6, needs: 6, unmanaged: 0 });
+    expect(placeGroups(failed, { ...every, show: 'needs-you' })).toEqual(groups);
+    expect(placeGroups(failed, { ...every, show: 'not-managed' })).toEqual([]);
+    expect(placeGroups(failed, { ...every, search: 'samba' })).toEqual(groups);
+  });
+
+  it('counts the visible rows of a paused phone and the selected machine only', () => {
+    const groups = placeGroups(places, { ...every, machine: 'm-nas' });
+    expect(inventoryCounts(groups, [])).toEqual({ all: 1, needs: 1, unmanaged: 1 });
+    expect(inventoryCounts([], [{ rows: 2, attention: true }])).toEqual({ all: 2, needs: 2, unmanaged: 0 });
   });
 });

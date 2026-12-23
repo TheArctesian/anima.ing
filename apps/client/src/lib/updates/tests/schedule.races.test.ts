@@ -76,10 +76,10 @@ vi.mock('$app/navigation', () => ({ goto: shell.goto }));
 
 let app: ReturnType<typeof mount> | undefined;
 
-function run(answers: Capabilities, dev: boolean): void {
+function run(answers: Capabilities, dev: boolean, ready = Promise.resolve(true)): void {
   shell.answers = answers;
   vi.stubEnv('DEV', dev);
-  app = mount(DesktopProbe, { target: document.body });
+  app = mount(DesktopProbe, { target: document.body, props: { ready } });
   flushSync();
 }
 
@@ -154,6 +154,28 @@ describe('provideDesktopUpdates and the open screen', () => {
       expect(shell.goto).toHaveBeenCalledExactlyOnceWith('/devices/abc', { replaceState: true });
     });
     expect(localStorage.getItem('anima.update.screen')).toBeNull();
+  });
+
+  it.each([true, false])('UPD-003: wait for the startup guard before restoring Hosting (ready %s)', async (allowed) => {
+    const guard = Promise.withResolvers<boolean>();
+    localStorage.setItem('anima.update.screen', JSON.stringify({ path: '/hosting/catalogue', at: Date.now() }));
+    run(DESKTOP_MAC, false, guard.promise);
+    await settle();
+    expect(shell.goto).not.toHaveBeenCalled();
+    guard.resolve(allowed);
+    await settle();
+    expect(shell.goto).toHaveBeenCalledTimes(allowed ? 1 : 0);
+    expect(localStorage.getItem('anima.update.screen')).toBeNull();
+  });
+
+  it('UPD-003: a deliberate navigation while Link starts takes priority', async () => {
+    const guard = Promise.withResolvers<boolean>();
+    localStorage.setItem('anima.update.screen', JSON.stringify({ path: '/hosting/catalogue', at: Date.now() }));
+    run(DESKTOP_MAC, false, guard.promise);
+    window.history.replaceState(null, '', '/projects');
+    guard.resolve(true);
+    await settle();
+    expect(shell.goto).not.toHaveBeenCalled();
   });
 
   it('UPD-003: a restart keeps the open screen for the next start, and forgets it when the restart fails', async () => {

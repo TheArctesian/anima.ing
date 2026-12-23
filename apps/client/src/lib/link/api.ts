@@ -1,6 +1,6 @@
 import { graphql } from '$lib/hub/generated';
 import type { LinkDevicesQuery, LinkRelayQuery } from '$lib/hub/generated/graphql';
-import type { Hub, HubResult } from '$lib/hub/hub';
+import { needsNewerHub, type Hub, type HubResult } from '$lib/hub/hub';
 
 // Own documents (WP-50 F-3): a hub that is not in the link mode fails these only, with UNAVAILABLE.
 const LINK_DEVICES = graphql(`
@@ -18,6 +18,38 @@ const LINK_DEVICES = graphql(`
       sentBytes
       receivedBytes
       lastHandshake
+    }
+  }
+`);
+
+// Preserve the presence heartbeat for VPN exits on hubs from before LNK-019.
+const LINK_PRESENCE = graphql(`
+  query LinkDevicesWithPresence {
+    linkDevices {
+      key
+      fingerprint
+      name
+      address
+      path
+      relay
+      expiresAt
+      lastPresent
+      streams
+    }
+  }
+`);
+
+const LINK_BASIC = graphql(`
+  query LinkDevicesBasic {
+    linkDevices {
+      key
+      fingerprint
+      name
+      address
+      path
+      relay
+      expiresAt
+      streams
     }
   }
 `);
@@ -95,9 +127,17 @@ function mapValue<T, U>(result: HubResult<T>, pick: (value: T) => U): HubResult<
   return result.ok ? { ok: true, value: pick(result.value) } : result;
 }
 
+async function devices(hub: Pick<Hub, 'request'>): Promise<HubResult<readonly LinkDevice[]>> {
+  const current = await hub.request(LINK_DEVICES, {});
+  if (current.ok || !needsNewerHub(current.error)) return mapValue(current, (value) => value.linkDevices);
+  const presence = await hub.request(LINK_PRESENCE, {});
+  if (presence.ok || !needsNewerHub(presence.error)) return mapValue(presence, (value) => value.linkDevices);
+  return mapValue(await hub.request(LINK_BASIC, {}), (value) => value.linkDevices);
+}
+
 export function linkApi(hub: Pick<Hub, 'request'>): LinkApi {
   return {
-    devices: async () => mapValue(await hub.request(LINK_DEVICES, {}), (value) => value.linkDevices),
+    devices: () => devices(hub),
     relay: async () => mapValue(await hub.request(LINK_RELAY, {}), (value) => value.linkRelay),
     invite: async (name) => mapValue(await hub.request(CREATE_LINK_INVITE, { name }), (value) => value.createLinkInvite),
     revoke: async (key) => mapValue(await hub.request(REVOKE_LINK_DEVICE, { key }), (value) => value.revokeLinkDevice),

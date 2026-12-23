@@ -1,9 +1,17 @@
-use std::sync::{
-    Arc, Mutex,
-    atomic::{AtomicBool, Ordering},
+use std::{
+    io::Read as _,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
-use anima_hub::{clock::Clock, fleet::cloud_servers::CloudServers, schema::Dependencies};
+use anima_hub::{
+    clock::Clock,
+    fleet::cloud_servers::CloudServers,
+    schema::{CloudServerEnds, Dependencies},
+};
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -20,7 +28,24 @@ const CONNECT: &str = "mutation($i: ConnectCloudAccountInput!) { \
 const CREATE: &str = "mutation($i: CreateCloudServerInput!) { \
     createCloudServer(input: $i) { id name state } }";
 const DELETE: &str = "mutation($id: ID!, $c: String!) { deleteCloudServer(id: $id, confirm: $c) }";
-const SERVERS: &str = "{ cloudServers { id name state fault type location device { id name } account { state fault } } }";
+const SERVERS: &str = "{ cloudServers { id name state fault type location monthly deleteAt idleMinutes endFault device { id name } account { state fault } } }";
+
+const CLAIM: &str = "mutation($c: String!) { \
+    claimComputerEnrolment(claim: $c, os: LINUX) { code } }";
+
+/// The install code that the server finds at its first boot.
+pub fn install_code(order: &Value) -> String {
+    let form = order["user_data"].as_str().unwrap();
+    let file = form.split("- path: ").nth(2).unwrap();
+    assert!(file.starts_with("/root/anima-install-code"), "{file}");
+    let content = file.split("content: ").nth(1).unwrap().lines().next();
+    let packed = STANDARD.decode(content.unwrap()).unwrap();
+    let mut code = String::new();
+    flate2::read::GzDecoder::new(&packed[..])
+        .read_to_string(&mut code)
+        .unwrap();
+    code.trim().to_owned()
+}
 
 /// A clock that a test moves.
 struct Hand(Mutex<DateTime<Utc>>);
@@ -39,6 +64,7 @@ pub struct Yard {
     pub link: FakeLink,
     on_link: Arc<AtomicBool>,
     rounds: CloudServers,
+    ends: CloudServerEnds,
     hand: Arc<Hand>,
 }
 
@@ -54,6 +80,7 @@ impl Yard {
             ..linked(pool, &link, hand.clone())
         };
         let rounds = parts.cloud_servers();
+        let ends = CloudServerEnds::new(&parts);
         let (hub, token) = signed_in_hub(pool, parts, &secret).await;
         Self {
             hub,
@@ -62,12 +89,22 @@ impl Yard {
             link,
             on_link,
             rounds,
+            ends,
             hand,
         }
     }
 
     pub async fn round(&self) {
         self.rounds.follow_all().await.unwrap();
+    }
+
+    /// The hub deletes the servers whose end came.
+    pub async fn ends(&self) {
+        self.ends.round().await.unwrap();
+    }
+
+    pub fn now(&self) -> DateTime<Utc> {
+        self.hand.now()
     }
 
     pub fn later(&self, minutes: i64) {
@@ -77,6 +114,30 @@ impl Yard {
     /// The new server runs the install: it joins the link with the name `web-1`.
     pub fn joins_link(&self) {
         self.on_link.store(true, Ordering::SeqCst);
+    }
+
+    /// The new server installs Anima and enrols with `claim`.
+    pub async fn joins(&self, claim: &str) {
+        self.joins_link();
+        let computer = self.hub.from("[fd41:4e49:4d41::7]");
+        let enrolled = computer.post(None, CLAIM, json!({ "c": claim })).await;
+        assert!(enrolled["errors"].is_null(), "{enrolled}");
+        self.round().await;
+    }
+
+    /// A server that is a device, with `end`.
+    pub async fn joined(&self, end: Value) -> Value {
+        let account = self.account().await;
+        let made = self.order(&self.token, &account, end).await;
+        assert!(made["errors"].is_null(), "{made}");
+        self.cloud.runs();
+        self.round().await;
+        let order = self.cloud.state().orders[0].clone();
+        let code = install_code(&order);
+        self.joins(code.split('.').nth(2).unwrap()).await;
+        let server = self.servers().await[0].clone();
+        assert_eq!(server["state"], "JOINED", "{server}");
+        server
     }
 
     pub async fn connect(&self, token: &str, value: &str) -> Value {
@@ -95,9 +156,18 @@ impl Yard {
     }
 
     pub async fn create(&self, token: &str, account: &str, name: &str) -> Value {
+        self.send(token, account, (name, Value::Null)).await
+    }
+
+    /// Orders `web-1` with an end.
+    pub async fn order(&self, token: &str, account: &str, end: Value) -> Value {
+        self.send(token, account, ("web-1", end)).await
+    }
+
+    async fn send(&self, token: &str, account: &str, (name, end): (&str, Value)) -> Value {
         let input = json!({
             "account": account, "name": name, "location": "fsn1", "type": "cx23",
-            "image": "ubuntu-24.04",
+            "image": "ubuntu-24.04", "end": end,
         });
         self.hub
             .post(Some(token), CREATE, json!({ "i": input }))

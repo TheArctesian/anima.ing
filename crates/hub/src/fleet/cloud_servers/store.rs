@@ -1,13 +1,19 @@
 //! The only SQL of the schema `cloud_servers` (K2 1200).
 
+mod ends;
+mod limits;
+
 use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgExecutor, PgPool};
 
 use super::{
+    limits::Limits,
     model::{Account, AccountState, CloudServer, Stage},
     providers::Provider,
 };
 use crate::ids::{CloudAccountId, CloudServerId, DeviceId, SourceSecretId};
+pub(super) use ends::{set_end, set_end_fault, with_end};
+pub(super) use limits::{keep_billed, set_currency, set_limits, standing};
 
 #[derive(sqlx::FromRow)]
 struct AccountRow {
@@ -18,6 +24,9 @@ struct AccountRow {
     secret_id: SourceSecretId,
     fault: Option<String>,
     connected_at: DateTime<Utc>,
+    currency: String,
+    monthly_limit: Option<f64>,
+    most_servers: Option<i32>,
 }
 
 impl AccountRow {
@@ -32,17 +41,20 @@ impl AccountRow {
             secret: self.secret_id,
             fault: self.fault,
             connected_at: self.connected_at,
+            currency: self.currency,
+            limits: Limits {
+                monthly: self.monthly_limit,
+                servers: self.most_servers,
+            },
         })
     }
 }
 
 pub(super) async fn accounts(db: &PgPool) -> Result<Vec<Account>, sqlx::Error> {
-    let rows: Vec<AccountRow> = sqlx::query_as(
-        "select id, provider, label, state, secret_id, fault, connected_at \
-         from cloud_servers.accounts order by lower(label), id",
-    )
-    .fetch_all(db)
-    .await?;
+    let rows: Vec<AccountRow> =
+        sqlx::query_as("select * from cloud_servers.accounts order by lower(label), id")
+            .fetch_all(db)
+            .await?;
     rows.into_iter().map(AccountRow::account).collect()
 }
 
@@ -50,13 +62,24 @@ pub(super) async fn account(
     db: impl PgExecutor<'_>,
     id: CloudAccountId,
 ) -> Result<Option<Account>, sqlx::Error> {
-    let row: Option<AccountRow> = sqlx::query_as(
-        "select id, provider, label, state, secret_id, fault, connected_at \
-         from cloud_servers.accounts where id = $1",
-    )
-    .bind(id)
-    .fetch_optional(db)
-    .await?;
+    let row: Option<AccountRow> =
+        sqlx::query_as("select * from cloud_servers.accounts where id = $1")
+            .bind(id)
+            .fetch_optional(db)
+            .await?;
+    row.map(AccountRow::account).transpose()
+}
+
+/// The account, which nothing else changes or orders in until the transaction ends.
+pub(super) async fn locked_account(
+    conn: &mut PgConnection,
+    id: CloudAccountId,
+) -> Result<Option<Account>, sqlx::Error> {
+    let row: Option<AccountRow> =
+        sqlx::query_as("select * from cloud_servers.accounts where id = $1 for update")
+            .bind(id)
+            .fetch_optional(conn)
+            .await?;
     row.map(AccountRow::account).transpose()
 }
 
@@ -153,8 +176,9 @@ pub(super) async fn add_server(
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
         "insert into cloud_servers.servers \
-         (id, account_id, name, location, server_type, image, state, created_at) \
-         values ($1, $2, $3, $4, $5, $6, $7, $8)",
+         (id, account_id, name, location, server_type, image, state, created_at, monthly, \
+          delete_at, idle_minutes, end_set_at) \
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
     )
     .bind(server.id)
     .bind(server.account_id)
@@ -164,6 +188,10 @@ pub(super) async fn add_server(
     .bind(&server.image)
     .bind(server.state)
     .bind(server.created_at)
+    .bind(server.monthly)
+    .bind(server.delete_at)
+    .bind(server.idle_minutes)
+    .bind(server.end_set_at)
     .execute(conn)
     .await
     .map(drop)

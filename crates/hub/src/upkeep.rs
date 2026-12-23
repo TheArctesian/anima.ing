@@ -24,7 +24,7 @@ use anima_hub::{
         targets::AddressPolicy,
         vpn,
     },
-    schema::Dependencies,
+    schema::{CloudServerEnds, Dependencies},
     work::jobs,
 };
 use chrono::{DateTime, Utc};
@@ -156,6 +156,7 @@ fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
     ];
     loops.extend(source_accounts::spawn(dependencies));
     loops.push(cloud_servers::spawn(dependencies.cloud_servers()));
+    loops.push(CloudServerEnds::new(dependencies).spawn());
     loops.push(bot_schedule::spawn(dependencies));
     loops.extend(routes::spawn(dependencies));
     loops.extend(rollouts::spawn(dependencies));

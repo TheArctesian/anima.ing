@@ -4,11 +4,13 @@ use async_graphql::{Context, ID, Object, Result, SimpleObject, dataloader::DataL
 use chrono::{DateTime, Utc};
 
 use crate::{
-    api_errors::{internal, schema_dependency},
+    api_errors::{internal, pool, schema_dependency},
     fleet::{
         cloud_servers::{
+            CloudServers,
             model::{self, AccountState, Stage},
             providers::{Field, Image, Offer, Price, Provider, ServerType},
+            store,
         },
         devices::{Device, DevicesById},
     },
@@ -107,6 +109,30 @@ impl CloudAccount {
     async fn connected_at(&self) -> DateTime<Utc> {
         self.0.connected_at
     }
+
+    /// The ISO code of the prices; empty until the hub read them, or when there are none.
+    async fn currency(&self) -> &str {
+        &self.0.currency
+    }
+
+    /// The most that a month of all servers together may cost, before tax; null for no limit.
+    async fn monthly_limit(&self) -> Option<f64> {
+        self.0.limits.monthly
+    }
+
+    /// The most servers at the same time; null for no limit.
+    async fn most_servers(&self) -> Option<i32> {
+        self.0.limits.servers
+    }
+
+    /// What a month of the servers that Anima made costs, before tax, at the prices of their
+    /// orders. A deleted server counts until the end of its started hour. Disks, addresses and
+    /// traffic that the provider bills apart are not in it.
+    async fn monthly_cost(&self, ctx: &Context<'_>) -> Result<f64> {
+        let now = schema_dependency::<CloudServers>(ctx)?.clock.now();
+        let standing = store::standing(pool(ctx)?, self.0.id, now).await;
+        Ok(standing.map_err(internal)?.monthly)
+    }
 }
 
 /// K1 `CloudServer`: a server that Anima made.
@@ -162,6 +188,26 @@ impl CloudServer {
 
     async fn created_at(&self) -> DateTime<Utc> {
         self.server.created_at
+    }
+
+    /// The price of a month at the order, before tax; null when the provider did not say it.
+    async fn monthly(&self) -> Option<f64> {
+        self.server.monthly
+    }
+
+    /// When the hub deletes it by itself; null for no time.
+    async fn delete_at(&self) -> Option<DateTime<Utc>> {
+        self.server.delete_at
+    }
+
+    /// The hub deletes it after this many idle minutes; null for never.
+    async fn idle_minutes(&self) -> Option<i32> {
+        self.server.idle_minutes
+    }
+
+    /// Why the hub could not delete it at its end. It tries again each 10 minutes.
+    async fn end_fault(&self) -> Option<&str> {
+        self.server.end_fault.as_deref()
     }
 }
 

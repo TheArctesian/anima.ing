@@ -24,6 +24,9 @@ pub struct Disk {
     pub tran: Option<String>,
     #[serde(rename = "maj:min")]
     pub number: Option<String>,
+    pub fstype: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub linked: Vec<String>,
     pub label: Option<String>,
     pub partn: Option<u32>,
     #[serde(default)]
@@ -88,6 +91,14 @@ impl Disk {
 }
 
 pub fn inventory() -> Result<Vec<Disk>> {
+    let mut disks = scan()?;
+    release::annotate(&mut disks);
+    Ok(disks)
+}
+
+// After stopping the reviewed set, inactive signatures remain until each disk is
+// wiped. Never authorize another stop from those partially erased signatures.
+pub fn scan() -> Result<Vec<Disk>> {
     #[derive(Deserialize)]
     struct Inventory {
         blockdevices: Vec<Disk>,
@@ -100,7 +111,7 @@ pub fn inventory() -> Result<Vec<Disk>> {
             "--bytes",
             "--paths",
             "--output",
-            "PATH,TYPE,SIZE,MODEL,SERIAL,WWN,RO,MOUNTPOINTS,LABEL,MAJ:MIN,TRAN,RM,PARTN",
+            "PATH,TYPE,SIZE,MODEL,SERIAL,WWN,RO,MOUNTPOINTS,LABEL,MAJ:MIN,TRAN,RM,PARTN,FSTYPE",
         ],
     )?;
     let inventory: Inventory = serde_json::from_slice(&bytes)?;
@@ -110,18 +121,17 @@ pub fn inventory() -> Result<Vec<Disk>> {
             "Disk inventory is not a bounded dependency tree; refusing installation.",
         ));
     }
-    let mut disks = inventory.blockdevices;
-    release::annotate(&mut disks);
-    Ok(disks)
+    Ok(inventory.blockdevices)
 }
 
-pub fn validate(selected: &Disk, devices: &[Disk], labels: bool) -> Result<()> {
-    let candidates: Vec<_> = devices
-        .iter()
-        .filter(|d| d.identity() == selected.identity())
-        .collect();
+pub fn validate<'a>(selected: &Disk, devices: &'a [Disk], labels: bool) -> Result<&'a Disk> {
+    let candidates: Vec<_> = devices.iter().filter(|d| d.path == selected.path).collect();
     // The world-wide name tells apart disks that report no serial.
-    if candidates.len() != 1 || !candidates[0].allowed() || candidates[0].wwn != selected.wwn {
+    if candidates.len() != 1
+        || candidates[0].identity() != selected.identity()
+        || !candidates[0].allowed()
+        || candidates[0].wwn != selected.wwn
+    {
         return Err(Error::Refused(
             "Selected disk changed or became busy; review disk selection again.",
         ));
@@ -135,7 +145,8 @@ pub fn validate(selected: &Disk, devices: &[Disk], labels: bool) -> Result<()> {
             "Another disk has Anima labels; disconnect it before installation.",
         ));
     }
-    validate_node(selected)
+    validate_node(selected)?;
+    Ok(candidates[0])
 }
 
 fn validate_node(selected: &Disk) -> Result<()> {
@@ -159,8 +170,12 @@ fn validate_node(selected: &Disk) -> Result<()> {
     Ok(())
 }
 
-pub fn validate_all(system: &Disk, data: &[Disk]) -> Result<()> {
-    let devices = inventory()?;
+pub fn validate_all<'a>(
+    system: &Disk,
+    data: &[Disk],
+    devices: &'a [Disk],
+) -> Result<Vec<&'a Disk>> {
+    let mut current = Vec::new();
     let mut seen = HashSet::new();
     for (index, disk) in std::iter::once(system).chain(data).enumerate() {
         if !seen.insert(&disk.path) {
@@ -168,21 +183,15 @@ pub fn validate_all(system: &Disk, data: &[Disk]) -> Result<()> {
                 "A disk cannot have multiple installation roles.",
             ));
         }
-        validate(disk, &devices, index == 0)?;
+        current.push(validate(disk, devices, index == 0)?);
     }
-    Ok(())
+    Ok(current)
 }
 
 pub fn partitions(selected: &Disk, count: usize) -> Result<Vec<String>> {
     for _ in 0..20 {
-        let devices = inventory()?;
-        validate(selected, &devices, false)?;
-        let device = devices
-            .iter()
-            .find(|disk| disk.identity() == selected.identity())
-            .ok_or(Error::Refused(
-                "The selected disk disappeared after partitioning.",
-            ))?;
+        let devices = scan()?;
+        let device = validate(selected, &devices, false)?;
         let mut parts: Vec<_> = device
             .children
             .iter()

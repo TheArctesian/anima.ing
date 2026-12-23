@@ -74,7 +74,7 @@ export interface ListenerProblem {
   readonly advice: string;
 }
 
-function portOf(origin: string): number | null {
+export function portOf(origin: string): number | null {
   if (!URL.canParse(origin)) return null;
   const { port } = new URL(origin);
   return port === '' ? null : Number(port);
