@@ -12715,8 +12715,8 @@ Result: Open.
 State: Open. The browser checks cover the default, inventory views and saved locations.
 This check covers the installed WebView, the enrolled device label and trackpad gestures.
 
-1. Open Devices in an installed build with D18-ATLAS. The map appears behind the heading,
-   inventory and Logs. The enrolled Mac has the label This Mac on its device row and card.
+1. Open Devices in an installed build with D18-ATLAS. The globe fills the page and faces the
+   placed devices. The heading, filters and inventory are one panel beside it. The enrolled Mac has the label This Mac on its device row and card.
 2. Set a position for two test devices in the same city and a third device outside the city.
    Select their cluster. The camera approaches the city and displays the sites separately.
    Choose a site and check that the inventory does not shift as building detail comes in.
