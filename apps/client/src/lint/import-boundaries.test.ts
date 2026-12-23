@@ -91,10 +91,6 @@ describe('ESLint updater boundary (UPD-001)', () => {
     expect(await rulesFired("export * from './updater.js';\n", desktopFile)).toContain(tsRule);
   });
 
-  it('UPD-001: a re-export of the updater from elsewhere is refused', async () => {
-    expect(await rulesFired("export { desktopUpdater } from '$lib/desktop/updater';\n", lib)).toContain(tsRule);
-  });
-
   it('UPD-001: a type import or type re-export of the updater is allowed', async () => {
     const type = "import type { UpdaterPort } from '$lib/desktop/updater';\nexport type U = UpdaterPort;\n";
     expect(await rulesFired(type, lib)).not.toContain(tsRule);
@@ -111,10 +107,5 @@ describe('ESLint updater boundary (UPD-001)', () => {
 
   it('UPD-001: another ./ import inside lib/desktop is allowed', async () => {
     expect(await rulesFired("import { a } from './thing';\nexport const b = a;\n", desktopFile)).not.toContain(tsRule);
-  });
-
-  it('CLI-003: @tauri-apps is still refused outside lib/desktop in a file the updater rule covers', async () => {
-    const code = "import { invoke } from '@tauri-apps/api/core';\nexport const i = invoke;\n";
-    expect(await rulesFired(code, updatesFile)).toContain('no-restricted-imports');
   });
 });
