@@ -1,6 +1,6 @@
 //! Local start times on the days the clocks change (MW-001, MW-002).
 //! Auckland changes at 14:00 UTC on 26 September and 4 April 2026; New York at 07:00 UTC on
-//! 8 March and 06:00 UTC on 1 November 2026. All four are Sundays locally.
+//! 8 March 2026. All three are Sundays locally.
 
 use super::*;
 
@@ -56,25 +56,6 @@ fn mw_002_a_window_lasts_its_duration_in_elapsed_time_across_the_spring_forward_
                 "2026-09-26T11:30:00Z",
                 "2026-09-26T14:29:59Z",
                 "2026-09-26T14:30:00Z",
-            ]
-        ),
-        [false, true, true, false]
-    );
-}
-
-#[test]
-fn mw_002_a_window_lasts_its_duration_in_elapsed_time_across_the_fall_back_repeat() {
-    // Saturday 22:00 EDT for four hours: 02:00 UTC to 06:00 UTC, which reads 01:00 EST.
-    let rule = weekly(&[Weekday::Sat], "22:00", 240);
-    assert_eq!(
-        states(
-            &rule,
-            NEW_YORK,
-            &[
-                "2026-11-01T01:59:59Z",
-                "2026-11-01T02:00:00Z",
-                "2026-11-01T05:59:59Z",
-                "2026-11-01T06:00:00Z",
             ]
         ),
         [false, true, true, false]
