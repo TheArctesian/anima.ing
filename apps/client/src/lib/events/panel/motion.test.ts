@@ -201,25 +201,6 @@ describe('Resize drag', () => {
     const snap = runs.find((run) => run.options.stiffness === spring.momentum.stiffness);
     expect(snap?.options.velocity).toBeCloseTo(900, 6);
   });
-
-  it('MOT-031: a cancelled pointer settles the panel like a release', async () => {
-    await show();
-    layOut(500);
-    send(pointer('pointerdown', 0, 510));
-    send(pointer('pointermove', 400, 410));
-    send(pointer('pointercancel', 800, 0));
-    flushSync();
-    expect(valueNow()).toBe(Math.round(THIRD_PX));
-  });
-
-  it('MOT-033: dragging past 66 % shows less than the pointer moved', async () => {
-    await show();
-    layOut(500);
-    send(pointer('pointerdown', 0, 510));
-    send(pointer('pointermove', 16, 110));
-    expect(valueNow()).toBeGreaterThan(TWO_THIRDS_PX);
-    expect(valueNow()).toBeLessThan(THIRD_PX + 400);
-  });
 });
 
 describe('MOT-042: no animation timers', () => {

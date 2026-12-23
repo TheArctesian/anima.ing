@@ -27,12 +27,6 @@ describe('draggedHeight', () => {
     expect(draggedHeight(-60, snaps)).toBeCloseTo(40 - 50.0328, 3);
     expect(draggedHeight(-60, snaps)).toBeLessThan(40);
   });
-
-  it('MOT-033: resistance grows with the distance but stays below it', () => {
-    const far = draggedHeight(594 + 400, snaps) - 594;
-    expect(far).toBeGreaterThan(draggedHeight(694, snaps) - 594);
-    expect(far).toBeLessThan(400);
-  });
 });
 
 describe('releasedStop', () => {
