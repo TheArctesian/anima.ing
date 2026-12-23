@@ -6,8 +6,8 @@ import { clientOptions, print, startStack, stopStack, visit, write, type Stack }
 import { countsOf } from "../traffic.ts";
 import { STALL_MS, armWhen, painted, until } from "../watch.ts";
 
-/** The longest wait for the other view. The page answers nothing while it builds the view: about two minutes for 200 devices at b87f58a91. */
-const SWITCH_MS = 600_000;
+/** The longest wait for the other view. The page answers nothing while it builds the view: 2 to 10 minutes for 200 devices at b87f58a91. */
+const SWITCH_MS = 1_200_000;
 /** Longer than the cross-fade of the faces, so that the face that left is out of the document. */
 const FADED_MS = 1000;
 const CARD = "ul.grid article.card a[data-device-id]";
