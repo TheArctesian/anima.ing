@@ -1,11 +1,15 @@
 // The sub-command `sizes` (G4): the size of each release binary and of the client bundle of a measuring tree.
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+// `--program <name>` takes one release binary instead: as built, stripped, and each of them compressed.
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { commitOf } from "./count/tree.ts";
 import { record } from "./run-record.ts";
 import { valueOf } from "./arguments.ts";
 
 const BINARIES = ["anima-hub", "anima", "anima-daemon"];
+// The level that .github/workflows/hub-image.yml gives to zstd.
+const ZSTD_LEVEL = 10;
 
 function filesUnder(dir: string): string[] {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
@@ -13,8 +17,41 @@ function filesUnder(dir: string): string[] {
     .map((entry) => join(entry.parentPath, entry.name));
 }
 
+function strippedCopy(path: string): Buffer {
+  const folder = mkdtempSync(join(tmpdir(), "anima-sizes-"));
+  try {
+    const copy = join(folder, "program");
+    const strip = Bun.spawnSync(["strip", "-o", copy, path]);
+    if (!strip.success) throw new Error(`strip ${path}: ${strip.stderr.toString()}`);
+    return readFileSync(copy);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+function programSizes(tree: string, name: string): number {
+  const path = join(tree, "target", "release", name);
+  const built = readFileSync(path);
+  const stripped = strippedCopy(path);
+  const counts = {
+    raw: built.length,
+    stripped: stripped.length,
+    "raw.zstd": Bun.zstdCompressSync(built, { level: ZSTD_LEVEL }).length,
+    "stripped.zstd": Bun.zstdCompressSync(stripped, { level: ZSTD_LEVEL }).length,
+  };
+  for (const [form, bytes] of Object.entries(counts)) console.log(`METRIC ProgramSize.${form} ${(bytes / 1e6).toFixed(3)} MB`);
+  const written = record({
+    metric: `G4-sizes-${name}`, commit: commitOf(tree, "HEAD"), unit: "bytes", samples: [counts.raw], counts,
+    clock: { start: "none (a count)", stop: "none (a count)", where: path },
+  });
+  console.log(`bench: wrote ${written}`);
+  return 0;
+}
+
 export function sizes(root: string, args: string[]): number {
   const tree = valueOf(args, "--tree") ?? root;
+  const program = valueOf(args, "--program");
+  if (program) return programSizes(tree, program);
   const commit = commitOf(tree, "HEAD");
   const counts: Record<string, number> = {};
   for (const name of BINARIES) {
