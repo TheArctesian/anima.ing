@@ -71,10 +71,13 @@ export function startAt(url: URL): ClientStart {
   return clientStart({ desktop: capabilities().keyStore, storage: localStorage, origin: url.origin });
 }
 
-export function guardStart(url: URL, hub: Hub): void {
+export function guardStart(url: URL, hub: Hub): Promise<boolean> {
   const { me } = accessApi(hub);
   const desktop = capabilities().keyStore;
   const check = { route: routeOf(url), address: hub.address, token: tokenFor(hub.address, desktop), desktop, me };
   const firstRun = { addressSaved: hasStoredHubAddress(localStorage), goToWelcome };
-  startGuard({ ...check, goToSignIn, firstRun }).catch(failed);
+  return startGuard({ ...check, goToSignIn, firstRun }).catch(() => {
+    failed();
+    return false;
+  });
 }

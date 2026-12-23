@@ -283,3 +283,28 @@ it('requests sign-in for an expired Hub session without showing raw errors', asy
     vi.restoreAllMocks();
   }
 });
+
+it('U35: failed discovery and unsupported presence are distinct from an empty list and retry can recover', async () => {
+  installAnimations();
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Linux');
+  shell.invoke.mockImplementation(async (command: string) => command === 'link_status'
+    ? { joined: true, state: 'up', publicKey: 'desktop' } : { action: 'stop', value: '' });
+  request.mockResolvedValue({ ok: false, error: { code: 'unreachable', message: 'private' } });
+  const app = mount(InternetExit, { target: document.body });
+  try {
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Could not read the node list'));
+    expect(document.body.textContent).not.toMatch(/No nodes available|private/);
+    const peer = { key: 'peer', name: 'Paris', fingerprint: 'peer-id', path: 'DIRECT' };
+    request.mockResolvedValue({ ok: true, value: { linkDevices: [peer] } });
+    click('Retry nodes');
+    await vi.waitFor(() => expect(document.body.textContent).toContain('cannot report which nodes are online'));
+    expect(document.body.textContent).not.toMatch(/No nodes available|Paris/);
+    request.mockResolvedValue({ ok: true, value: { linkDevices: [{ ...peer, lastPresent: new Date().toISOString() }] } });
+    click('Retry nodes');
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Paris'));
+    expect(document.body.textContent).not.toMatch(/Retry nodes|cannot report|Could not read/);
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+  }
+});

@@ -1,67 +1,82 @@
 import { graphql } from '$lib/hub/generated';
 import type { CatalogueEntriesQuery, CatalogueHardwareQuery, CatalogueInstallEntryMutation } from '$lib/hub/generated/graphql';
-import type { Hub, HubResult } from '$lib/hub/hub';
+import { needsNewerHub, type Hub, type HubResult } from '$lib/hub/hub';
 import type { ApplyStatus } from '$lib/hosting/compose/api';
 import { overrideApi } from './overrides/api';
 import { readPlan, type Plan } from './plan/api';
 import type { MachineHardware } from './runs';
 
+void graphql(`
+  fragment CatalogueRecipe on CatalogueEntry {
+    id
+    name
+    description
+    kind
+    version
+    author
+    tags
+    documentationUrl
+    marks
+    networkPorts {
+      port
+      protocols
+    }
+    class
+    tier
+    origin {
+      publisher
+      read
+    }
+    reviewedBy
+    reviewedOn
+    streams {
+      port
+      protocols
+    }
+    optionalParts {
+      kind
+      path
+      on
+      needsMachineSetting
+    }
+    lastMachineTest
+    pinned
+    install {
+      refusal
+      reason
+      needsOpenToNetwork
+    }
+    environmentVariables
+    composeFile
+    digests
+    needs {
+      memoryMib
+      diskGib
+      gpu
+      gpuMemoryMib
+    }
+    paidHosting {
+      license
+      allowed
+      note
+      read
+    }
+  }
+`);
+
+// H324 adds optional guidance. Older hubs still supply the entire recipe and install restrictions.
+const RECIPES = graphql(`
+  query CatalogueRecipes {
+    catalogueEntries {
+      ...CatalogueRecipe
+    }
+  }
+`);
+
 const CATALOGUE_ENTRIES = graphql(`
   query CatalogueEntries {
     catalogueEntries {
-      id
-      name
-      description
-      kind
-      version
-      author
-      tags
-      documentationUrl
-      marks
-      networkPorts {
-        port
-        protocols
-      }
-      class
-      tier
-      origin {
-        publisher
-        read
-      }
-      reviewedBy
-      reviewedOn
-      streams {
-        port
-        protocols
-      }
-      optionalParts {
-        kind
-        path
-        on
-        needsMachineSetting
-      }
-      lastMachineTest
-      pinned
-      install {
-        refusal
-        reason
-        needsOpenToNetwork
-      }
-      environmentVariables
-      composeFile
-      digests
-      needs {
-        memoryMib
-        diskGib
-        gpu
-        gpuMemoryMib
-      }
-      paidHosting {
-        license
-        allowed
-        note
-        read
-      }
+      ...CatalogueRecipe
       signIn {
         kind
         variable
@@ -154,7 +169,11 @@ export function catalogueApi(hub: Pick<Hub, 'request'>): CatalogueCalls {
     plan: (entryId, deviceId) => readPlan(hub, entryId, deviceId),
     entries: async () => {
       const result = await hub.request(CATALOGUE_ENTRIES, {});
-      return result.ok ? { ok: true, value: result.value.catalogueEntries } : result;
+      if (result.ok) return { ok: true, value: result.value.catalogueEntries };
+      if (!needsNewerHub(result.error)) return result;
+      const recipes = await hub.request(RECIPES, {});
+      if (!recipes.ok) return recipes;
+      return { ok: true, value: recipes.value.catalogueEntries.map((recipe) => ({ ...recipe, signIn: null })) };
     },
     install: async (entryId, deviceId, digest) => {
       const result = await hub.request(INSTALL, { entryId, deviceId, digest });

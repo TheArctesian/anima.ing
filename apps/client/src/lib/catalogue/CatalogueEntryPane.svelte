@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Versions from '$lib/updates/compatibility/Versions.svelte';
   import { resolve } from '$app/paths';
   import BrandMark from '$lib/brands/BrandMark.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
@@ -100,6 +101,7 @@
       {/if}
       <div class="decision">
         <p class="reason" id="install-reason" role="status"><Icon name="carbon:information" size="sm" />{line}</p>
+        {#if progress?.incompatible}<Versions />{/if}
         {#if progress?.apply !== undefined}
           <dl class="facts" aria-label="Install operation">
             <dt>Operation ID</dt><dd class="mono">{progress.apply.id}</dd>

@@ -13115,6 +13115,11 @@ computer itself for its live sessions and builds (`anima-local-hub busy`, `anima
 signed in to a different hub. When the window is idle (`apps/client/src/lib/updates/restart/`), the app restarts by
 itself and opens the same screen again.
 
+On a joined Mac, repeat the restart with Hosting → Catalogue open and a valid saved sign-in (U32 to U39).
+Check that the same page opens after Link starts, without a sign-in prompt. Check the device list, the VPN
+locations and the Android selector on a hub from the previous release. Do not start a VPN or an installation.
+Repeat with a signed-out test account and check that the old page does not replace sign-in.
+
 What the tests did not cover: a real feed and a real signature, the install of the kept file at the exit on macOS and
 on Linux, the start of the new version after the restart, the kept file after a forced quit, the counts of a real hub
 on this computer, the hidden and minimised state that the window system gives, the wait of 15 minutes, and the screen
