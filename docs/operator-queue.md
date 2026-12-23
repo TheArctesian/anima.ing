@@ -311,7 +311,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (487)
+## 4. Checks that only the operator can do (488)
 
 | Check | What |
 | --- | --- |
@@ -764,6 +764,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-507 | The sign-in line of an entry and the first sign-in that it names (H312, H314, H316, H324, H325) |
 | HT-505 | The `anima` command shows a device of an older hub (U29, OS5-A7) |
 | HT-514 | Automatic hosted hub releases (U15-nightly) |
+| HT-NEW-cloudspending | Limits and automatic delete in your own cloud accounts (CVM-T2) |
 | HT-NEW-owncloud | A server in your own cloud accounts (CVM-T1) |
 | HT-516 | A Mac on the native screen of the iPhone app (M4-6) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |

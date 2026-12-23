@@ -1,4 +1,4 @@
-import type { Options, Server } from './api';
+import type { Account, Options, Server } from './api';
 
 /** A type that one place can make now, with its price there. */
 export interface Size {
@@ -54,3 +54,11 @@ export function stateOf(server: Server): string {
 }
 
 export const isPending = (server: Server): boolean => server.state === 'CREATING' || server.state === 'JOINING';
+
+/** What the servers of the account cost and may cost. */
+export function spendingOf(account: Account): string {
+  const cost = account.monthlyCost.toFixed(2);
+  const month = account.monthlyLimit == null ? `${cost} a month, no monthly limit` : `${cost} of ${account.monthlyLimit.toFixed(2)} a month`;
+  const servers = account.mostServers == null ? 'any number of servers' : `at most ${String(account.mostServers)} ${account.mostServers === 1 ? 'server' : 'servers'}`;
+  return `${account.currency === '' ? '' : `${account.currency} `}${month}, ${servers}`;
+}

@@ -46,9 +46,11 @@
 /// `CLOUD_SERVERS` (CVM-030, `Permission::gating`).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 161] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 163] = [
     "connectCloudAccount",
     "disconnectCloudAccount",
+    "setCloudAccountLimits",
+    "setCloudServerEnd",
     "libraryLookup",
     "libraryConnections",
     "libraryIncoming",

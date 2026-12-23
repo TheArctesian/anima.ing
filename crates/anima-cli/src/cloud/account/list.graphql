@@ -5,6 +5,10 @@ query CloudAccounts {
     state
     fault
     connectedAt
+    currency
+    monthlyLimit
+    mostServers
+    monthlyCost
     provider { key name sizedByHand }
   }
 }

@@ -5,9 +5,11 @@ import type { Account, CloudApi, Options, Provider, Server } from './api';
 import { imagesIn, nameProblem, priceOf, sizesIn } from './offer';
 import OwnCloud from './OwnCloud.svelte';
 
-const HETZNER: Account = { id: 'a1', label: 'Work', state: 'CONNECTED', fault: null, provider: { key: 'hetzner', name: 'Hetzner Cloud', sizedByHand: false } };
-const HOME: Account = { id: 'a2', label: 'Home', state: 'CONNECTED', fault: null, provider: { key: 'proxmox', name: 'Proxmox VE', sizedByHand: true } };
-const WEB: Server = { id: 's1', name: 'web-1', location: 'fsn1', type: 'cx23', state: 'JOINED', fault: null, device: { id: 'd1' }, account: { id: 'a1', label: 'Work', provider: { name: 'Hetzner Cloud' } } };
+const LIMITS = { currency: 'EUR', monthlyLimit: 20, mostServers: 10, monthlyCost: 4 };
+const KEPT = { deleteAfterHours: null, idleMinutes: null };
+const HETZNER: Account = { id: 'a1', label: 'Work', state: 'CONNECTED', fault: null, ...LIMITS, provider: { key: 'hetzner', name: 'Hetzner Cloud', sizedByHand: false } };
+const HOME: Account = { id: 'a2', label: 'Home', state: 'CONNECTED', fault: null, ...LIMITS, provider: { key: 'proxmox', name: 'Proxmox VE', sizedByHand: true } };
+const WEB: Server = { id: 's1', name: 'web-1', location: 'fsn1', type: 'cx23', state: 'JOINED', fault: null, deleteAt: null, idleMinutes: null, endFault: null, device: { id: 'd1' }, account: { id: 'a1', label: 'Work', provider: { name: 'Hetzner Cloud' } } };
 const PROVIDERS: Provider[] = [{
   key: 'hetzner', name: 'Hetzner Cloud',
   fields: [{ key: 'token', label: 'API token', secret: true, required: true, help: 'A Read & Write token.', link: 'https://console.hetzner.com/', choices: [] }],
@@ -36,6 +38,8 @@ function fakeApi(accounts: readonly Account[], servers: (readonly Server[])[]) {
     servers: vi.fn<CloudApi['servers']>(() => ok(servers.at(-1) ?? [])),
     connect: vi.fn<CloudApi['connect']>(() => ok('a1')),
     disconnect: vi.fn<CloudApi['disconnect']>(() => ok('a1')),
+    limit: vi.fn<CloudApi['limit']>(() => ok('a1')),
+    end: vi.fn<CloudApi['end']>(() => ok('s1')),
     create: vi.fn<CloudApi['create']>(() => ok('s1')),
     delete: vi.fn<CloudApi['delete']>(() => ok('s1')),
   };
@@ -115,7 +119,7 @@ describe('servers in the person’s own cloud (CVM-030)', () => {
     fill(target, 'System', 'debian');
     await press(target, 'Make server');
     expect(api.create).toHaveBeenCalledOnce();
-    expect(api.create).toHaveBeenCalledWith({ account: 'a1', name: 'web-1', location: 'ash', image: 'debian', type: 'cx23', sshKeys: [] });
+    expect(api.create).toHaveBeenCalledWith({ account: 'a1', name: 'web-1', location: 'ash', image: 'debian', type: 'cx23', sshKeys: [], end: KEPT });
   });
 
   it('sends a size by hand for a provider that has no types', async () => {
@@ -125,9 +129,45 @@ describe('servers in the person’s own cloud (CVM-030)', () => {
     fill(target, 'Name', 'lab');
     fill(target, 'CPU cores', '4');
     await press(target, 'Make server');
-    expect(api.create).toHaveBeenCalledWith({ account: 'a2', name: 'lab', location: 'fsn1', image: 'ubuntu', size: { cores: 4, memoryMb: 2048, diskGb: 20 }, sshKeys: [] });
+    expect(api.create).toHaveBeenCalledWith({ account: 'a2', name: 'lab', location: 'fsn1', image: 'ubuntu', size: { cores: 4, memoryMb: 2048, diskGb: 20 }, sshKeys: [], end: KEPT });
+  });
+});
+
+describe('limits and automatic delete (CVM-031, CVM-032)', () => {
+  it('shows what the account costs, and an empty field is no limit', async () => {
+    const api = fakeApi([HETZNER], [[]]);
+    const target = await open(api);
+    expect(target.textContent).toContain('EUR 4.00 of 20.00 a month, at most 10 servers');
+    await press(target, 'Limits');
+    fill(target, 'Most a month (EUR)', '');
+    fill(target, 'Most servers', '3');
+    await press(target, 'Save limits');
+    expect(api.limit).toHaveBeenCalledWith('a1', { monthly: null, servers: 3 });
   });
 
+  it('orders a server with an end, and says that nobody is asked again', async () => {
+    const api = fakeApi([HETZNER], [[]]);
+    const target = await open(api);
+    await press(target, 'New server');
+    expect(target.textContent).not.toContain('without asking again');
+    fill(target, 'Delete it automatically', 'after-24');
+    expect(target.textContent).toContain('without asking again');
+    fill(target, 'Name', 'web-1');
+    await press(target, 'Make server');
+    expect(api.create.mock.calls[0]?.[0].end).toEqual({ deleteAfterHours: 24, idleMinutes: null });
+  });
+
+  it('changes the end of a server and shows why it is still there', async () => {
+    const api = fakeApi([HETZNER], [[{ ...WEB, idleMinutes: 90, endFault: 'Hetzner says: protected' }]]);
+    const target = await open(api);
+    expect(target.textContent).toContain('when idle for 90 minutes');
+    expect(target.textContent).toContain('tries again: Hetzner says: protected');
+    await press(target, 'Automatic delete');
+    fill(target, 'Delete it automatically', 'idle-8');
+    expect(target.textContent).toContain('waits for visitors');
+    await press(target, 'Save');
+    expect(api.end).toHaveBeenCalledWith('s1', { deleteAfterHours: null, idleMinutes: 480 });
+  });
 });
 
 describe('the servers in the list (CVM-030)', () => {

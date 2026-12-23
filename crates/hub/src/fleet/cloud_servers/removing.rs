@@ -6,7 +6,7 @@ use std::time::Duration;
 use serde_json::json;
 
 use super::{
-    CloudServers, Error,
+    CloudServers, Error, limits,
     model::{Account, CloudServer, longest_unseen},
     providers::{ProviderError, ServerAccount},
     store,
@@ -45,6 +45,8 @@ impl CloudServers {
         self.noted(&account, gone).await?;
         self.leave_link(server, &by).await?;
         let mut tx = self.db.begin().await?;
+        let until = limits::billed_until(server, by.now);
+        store::keep_billed(&mut tx, server, (by.now, until)).await?;
         store::delete_server(&mut tx, server.id).await?;
         let entry = removed_entry(&account, server);
         by.trail().write(&mut tx, entry).await?;

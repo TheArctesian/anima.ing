@@ -173,6 +173,15 @@ pub async fn live_total(db: &PgPool) -> Result<i64, Error> {
     store::live_total(db).await
 }
 
+/// Whether a session to `device` is open.
+///
+/// # Errors
+/// A failed query.
+pub async fn is_open(db: &PgPool, device: DeviceId) -> Result<bool, Error> {
+    let mut conn = db.acquire().await?;
+    Ok(!store::live_ids(&mut conn, device).await?.is_empty())
+}
+
 /// Ends what a previous process left open before it returns the `Live` that issues tickets (R-040, D-13).
 ///
 /// # Errors

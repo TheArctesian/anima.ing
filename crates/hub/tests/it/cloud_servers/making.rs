@@ -1,31 +1,11 @@
-use std::io::Read as _;
-
-use base64::{Engine as _, engine::general_purpose::STANDARD};
-use serde_json::{Value, json};
+use serde_json::Value;
 use sqlx::PgPool;
 
 use super::{
     cloud::{Fault, server},
-    yard::{Yard, text},
+    yard::{Yard, install_code, text},
 };
 use crate::link::control::{INVITE, code, written};
-
-const CLAIM: &str = "mutation($c: String!) { \
-    claimComputerEnrolment(claim: $c, os: LINUX) { code } }";
-
-/// The install code that the server finds at its first boot.
-fn install_code(order: &Value) -> String {
-    let form = order["user_data"].as_str().unwrap();
-    let file = form.split("- path: ").nth(2).unwrap();
-    assert!(file.starts_with("/root/anima-install-code"), "{file}");
-    let content = file.split("content: ").nth(1).unwrap().lines().next();
-    let packed = STANDARD.decode(content.unwrap()).unwrap();
-    let mut code = String::new();
-    flate2::read::GzDecoder::new(&packed[..])
-        .read_to_string(&mut code)
-        .unwrap();
-    code.trim().to_owned()
-}
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cvm_030_a_new_server_becomes_a_device_and_goes_with_it(pool: PgPool) {
@@ -43,11 +23,7 @@ async fn cvm_030_a_new_server_becomes_a_device_and_goes_with_it(pool: PgPool) {
     let (claim, invite) = rest.split_once('.').unwrap();
     assert_eq!(invite, INVITE);
     assert!(!written(&pool).await.contains(claim));
-    yard.joins_link();
-    let computer = yard.hub.from("[fd41:4e49:4d41::7]");
-    let enrolled = computer.post(None, CLAIM, json!({ "c": claim })).await;
-    assert!(enrolled["errors"].is_null(), "{enrolled}");
-    yard.round().await;
+    yard.joins(claim).await;
     let joined = yard.servers().await[0].clone();
     assert_eq!(joined["state"], "JOINED", "{joined}");
     assert_eq!(joined["device"]["name"], "web-1", "{joined}");
