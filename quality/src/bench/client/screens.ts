@@ -17,6 +17,10 @@ export const DEVICE_ROW = "tbody tr th.c-name a[data-device-id]";
 export const PHONE_ROW = ".phone-devices a[data-device-id]";
 export const PHONE_ATTENTION = ".results details.history";
 
+/** An event of the page Logs, and the same with the counts of the hub above it (`Timeline.svelte` names its bars "Loaded events by time" until then). */
+export const LOG_ROW = '.work ol[aria-label="Log events"] li.row';
+export const LOG_TIMELINE = `.bars[aria-label="Events by time"] ~ ${LOG_ROW}`;
+
 /** Where a tap on a navigation link starts: a screen that sends little (`/settings`). */
 export const START_SCREEN = "/settings";
 

@@ -2,6 +2,10 @@
 import type { Command } from "../command.ts";
 import { s8Screen } from "./delay.ts";
 import { s5Frames } from "./frames.ts";
+import { s27ChecksTab } from "./detail/checks.ts";
+import { s29ContainersTab } from "./detail/containers.ts";
+import { s30SettingsTab } from "./detail/settings.ts";
+import { s28StorageTab } from "./detail/storage.ts";
 import { s23DeviceMap } from "./devices/atlas/show.ts";
 import { s24MapGestures } from "./devices/atlas/gestures.ts";
 import { s25AddDevice } from "./devices/add.ts";
@@ -11,7 +15,7 @@ import { s18DevicesFilter } from "./devices/filter.ts";
 import { s20LoadMore } from "./devices/more.ts";
 import { s1LaunchAgain } from "./launch/again.ts";
 import { s1Launch } from "./launch/first.ts";
-import { s2DevicesOpen, s22DevicesPhone, s3DetailOpen, s4HeavyOpen, s4Survey } from "./open.ts";
+import { s2DevicesOpen, s22DevicesPhone, s31LogsOpen, s3DetailOpen, s4HeavyOpen, s4Survey } from "./open.ts";
 import { s19RecentCopy } from "./launch/recent-copy.ts";
 
 export const commands: Record<string, Command> = {
@@ -32,4 +36,9 @@ export const commands: Record<string, Command> = {
   "s24-map-gestures": s24MapGestures,
   "s25-add-device": s25AddDevice,
   "s26-chart-range": s26ChartRange,
+  "s27-checks-tab": s27ChecksTab,
+  "s28-storage-tab": s28StorageTab,
+  "s29-containers-tab": s29ContainersTab,
+  "s30-settings-tab": s30SettingsTab,
+  "s31-logs-open": s31LogsOpen,
 };

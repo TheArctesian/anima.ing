@@ -1,7 +1,7 @@
 // S26: from the click on a time range of a device to its charts of that range.
 import type { Command } from "../../command.ts";
-import { psql } from "../../postgres.ts";
 import { summarise } from "../../samples.ts";
+import { heaviest } from "../detail/steps.ts";
 import { launch, pinToBrowserCpus, type Browser } from "../engine.ts";
 import { DETAIL_CHARTS } from "../screens.ts";
 import { clientOptions, print, startStack, stopStack, visit, write, type Stack } from "../stack.ts";
@@ -21,11 +21,6 @@ const chartsOf = (phrase: string): string =>
 interface Changed {
   ranges: Record<string, number>;
   counts: Record<string, number>;
-}
-
-/** A device with a graphics card, which has the most series of the fleet. */
-function heaviest(stack: Stack): string {
-  return psql(stack.hub.server, stack.hub.database, "SELECT device_id FROM metrics.series GROUP BY device_id ORDER BY count(*) DESC, device_id LIMIT 1;").trim();
 }
 
 async function change(browser: Browser, stack: Stack, device: string, timed: boolean): Promise<Changed> {

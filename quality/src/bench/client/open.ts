@@ -2,7 +2,7 @@
 import type { Command } from "../command.ts";
 import { summarise } from "../samples.ts";
 import { launch, pinToBrowserCpus, type Browser } from "./engine.ts";
-import { DETAIL_CHARTS, DETAIL_CONTENT, DEVICE_ROW, PHONE_ATTENTION, PHONE_ROW, SCREENS, START_SCREEN, linkSelector } from "./screens.ts";
+import { DETAIL_CHARTS, DETAIL_CONTENT, DEVICE_ROW, LOG_ROW, LOG_TIMELINE, PHONE_ATTENTION, PHONE_ROW, SCREENS, START_SCREEN, linkSelector } from "./screens.ts";
 import { clientOptions, freshVisit, print, startStack, stopStack, visit, write, type ClientOptions, type Stack } from "./stack.ts";
 import { countsOf } from "./traffic.ts";
 import { STALL_MS, arm, painted, sampled, until } from "./watch.ts";
@@ -83,6 +83,16 @@ export const s22DevicesPhone: Command = (root, args) =>
   withOpenings(root, args, 18459, () => [
     { ...fromScreen("s22-devices-phone", START_SCREEN, linkSelector("/devices"), PHONE_ROW), phone: true },
     { ...fromScreen("s22-devices-phone-attention", START_SCREEN, linkSelector("/devices"), PHONE_ATTENTION), phone: true },
+  ]);
+
+/**
+ * Needs `--seed events`: the fleet has no event. The link is the title of the logs panel of Devices, the only one outside the phone
+ * layout. The second opening also waits for the counts of the hub over the events.
+ */
+export const s31LogsOpen: Command = (root, args) =>
+  withOpenings(root, args, 18471, () => [
+    { ...fromScreen("s31-logs-open", "/devices", linkSelector("/logs"), LOG_ROW), startReady: DEVICE_ROW },
+    { ...fromScreen("s31-logs-timeline", "/devices", linkSelector("/logs"), LOG_TIMELINE), startReady: DEVICE_ROW },
   ]);
 
 export const s3DetailOpen: Command = (root, args) =>

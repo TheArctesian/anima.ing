@@ -47,7 +47,7 @@ export interface Route {
   request(): Request;
   abort(reason: string): Promise<void>;
   fetch(): Promise<{ text(): Promise<string> }>;
-  fulfill(answer: { response: unknown; body: string }): Promise<void>;
+  fulfill(answer: { response?: unknown; contentType?: string; body: string }): Promise<void>;
   continue(): Promise<void>;
 }
 export interface SocketRoute {
