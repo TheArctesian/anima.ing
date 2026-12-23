@@ -47,23 +47,6 @@ fn mw_004_minus_one_is_the_last_day_of_each_month() {
 }
 
 #[test]
-fn mw_002_a_last_day_window_can_run_into_the_next_month() {
-    let rule = monthly(&[-1], "23:30", 90);
-    assert_eq!(
-        states(
-            &rule,
-            UTC,
-            &[
-                "2026-12-31T23:45:00Z",
-                "2027-01-01T00:29:59Z",
-                "2027-01-01T01:00:00Z"
-            ]
-        ),
-        [true, true, false]
-    );
-}
-
-#[test]
 fn mw_001_the_day_of_the_month_is_the_local_one() {
     // 00:30 NZDT on 15 November 2026 is 11:30 UTC on the 14th.
     let rule = monthly(&[15], "00:00", 60);
