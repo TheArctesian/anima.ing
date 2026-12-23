@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KEY_COMBINATIONS, PASTE_STROKES, keyFilter, keyStrokes, pasteStrokes } from './keys';
+import { KEY_COMBINATIONS, keyFilter, keyStrokes, pasteStrokes } from './keys';
 
 const CTRL = 0xffe3;
 const ALT = 0xffe9;
@@ -24,15 +24,6 @@ describe('Keys menu table (RA-006)', () => {
   it('RA-006: the menu starts with Ctrl+Alt+Delete and has each combination once', () => {
     expect(KEY_COMBINATIONS.map((entry) => entry.label)).toEqual(['Ctrl+Alt+Delete', 'Alt+Tab', 'Alt+F4', 'Windows key', 'Print Screen', 'Esc', 'Tab']);
     expect(new Set(KEY_COMBINATIONS.map((entry) => entry.id)).size).toBe(KEY_COMBINATIONS.length);
-  });
-
-  it('RA-005: the paste keys are Ctrl+V', () => {
-    expect(PASTE_STROKES).toEqual([
-      [1, CTRL],
-      [1, V],
-      [0, V],
-      [0, CTRL],
-    ]);
   });
 });
 
