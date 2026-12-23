@@ -1,3 +1,4 @@
+use super::end;
 use crate::cloud::documents::{CloudServers, cloud_servers};
 use crate::failure::Failure;
 use crate::invocation::Invocation;
@@ -10,7 +11,7 @@ pub async fn run(invocation: &Invocation) -> Result<(), Failure> {
         .cloud_servers;
     invocation.output.data(&servers, |servers| {
         let mut table = Table::new(vec![
-            "ID", "NAME", "ACCOUNT", "TYPE", "LOCATION", "STATE", "FAULT",
+            "ID", "NAME", "ACCOUNT", "TYPE", "LOCATION", "STATE", "STAYS", "FAULT",
         ]);
         for one in servers {
             table.row(vec![
@@ -20,7 +21,12 @@ pub async fn run(invocation: &Invocation) -> Result<(), Failure> {
                 one.type_.as_str().into(),
                 one.location.as_str().into(),
                 enum_name(&one.state).into(),
-                one.fault.as_deref().unwrap_or_default().into(),
+                (end::words(one.delete_at.as_ref(), one.idle_minutes))
+                    .unwrap_or_default()
+                    .into(),
+                (one.fault.as_deref().or(one.end_fault.as_deref()))
+                    .unwrap_or_default()
+                    .into(),
             ]);
         }
         table

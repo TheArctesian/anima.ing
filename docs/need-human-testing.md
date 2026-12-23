@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-518 | The limits of an own cloud account, the automatic delete and the prices of Amazon Web Services (CVM-T2) | An account at Hetzner Cloud and one at Amazon Web Services (some cents each), a hub with this change and a link | Open |
 | HT-517 | A server in your own account at each cloud provider joins and is deleted (CVM-T1) | An account at each provider that you want to check (some cents each), a hub with this change and a link | Open |
 | HT-500 | After a real sleep the device link probes the hub at once and stays connected (LNK-017, TRL-T2) | A laptop with `anima-link device` joined to a test hub, a lid or a sleep command | Open |
 | HT-483 | A remote display session wakes the display and keeps it on until the session ends, on macOS and on Linux (TRL-003) | A Mac with Screen Sharing on, a Linux computer with VNC or RDP and with Hyprland, both on the link of a test hub | Open |
@@ -13122,6 +13123,11 @@ computer itself for its live sessions and builds (`anima-local-hub busy`, `anima
 signed in to a different hub. When the window is idle (`apps/client/src/lib/updates/restart/`), the app restarts by
 itself and opens the same screen again.
 
+On a joined Mac, repeat the restart with Hosting → Catalogue open and a valid saved sign-in (U32 to U39).
+Check that the same page opens after Link starts, without a sign-in prompt. Check the device list, the VPN
+locations and the Android selector on a hub from the previous release. Do not start a VPN or an installation.
+Repeat with a signed-out test account and check that the old page does not replace sign-in.
+
 What the tests did not cover: a real feed and a real signature, the install of the kept file at the exit on macOS and
 on Linux, the start of the new version after the restart, the kept file after a forced quit, the counts of a real hub
 on this computer, the hidden and minimised state that the window system gives, the wait of 15 minutes, and the screen
@@ -14696,6 +14702,27 @@ nightly test hubs on a pool with the qualified updater.
 3. After the next Sunday promotion, compare the stable hub tag with the commit of each running stable
    hub. Expect the same commit after the pool reports completion. The nightly hubs keep their version.
 
+## HT-518 — Limits and automatic delete in your own cloud accounts (CVM-T2)
+
+Status: Open. Task CVM-T2 of [cloud-machines.md](proposals/cloud-machines.md), CVM-031 and CVM-032. Do HT-517 first.
+
+The tests use copies of the API of the providers and a clock that the test moves. No test used a real account, waited a real hour or
+read the real price list of Amazon Web Services. The names of the filters of that list are from memory, not from its documents.
+
+1. Open Devices, "Add device", "Server in your own cloud", and "Limits" on your Hetzner account. Set the month to less than the price
+   of the smallest server. Try to make that server. Expected: a refusal that names the price and the limit, and no new
+   server at Hetzner.
+2. Set the month higher and make the server with "Delete it automatically: After 1 hour". Expected: the row shows the time. After
+   that time, in less than 2 minutes, the server is gone at Hetzner and in Devices, and Events has an entry.
+3. Make one more server with "When idle for 1 hour". Leave a terminal session open for the hour. Expected: the server stays.
+   Close the session and do nothing for a little more than an hour. Expected: the server is gone. Look at its
+   processor chart before: a quiet server must stay below 5 percent.
+4. Connect the account at Amazon Web Services with a key that has `pricing:GetProducts`. Expected: "New server" shows an hourly price
+   for each size, and it agrees with the on-demand price of Linux on the page of AWS for that region.
+5. Remove that permission from the key and open "New server" again. Expected: the sizes are there with no price.
+6. Ask a coding agent with the permission `cloud-servers` for a server that passes the limit, then ask it to raise the limit. Expected: it
+   can do neither, and it says so.
+
 ## HT-517 — A server in your own cloud accounts (CVM-T1)
 
 Status: Open. Task CVM-T1 of [cloud-machines.md](proposals/cloud-machines.md), CVM-030.
@@ -14709,7 +14736,7 @@ Hetzner Cloud. Do steps 2 to 7 again for each other provider that you use. Each 
 2. Select "Connect account" and the provider. Follow the help below each field. First give a wrong token. Expected: the
    provider refuses it and no account is in the list. Then give the correct one. Expected: the account is in the list.
 3. Select "New server". Compare the sizes, locations and prices with the page of the provider. Expected: they agree. Amazon
-   Web Services shows no price. Proxmox VE asks for cores, memory and disk.
+   Web Services shows a price when its key has the permission `pricing:GetProducts`. Proxmox VE asks for cores, memory and disk.
 4. Select the smallest size and "Make server". Expected: the row says "The provider is making it", then "Installing Anima and
    joining this hub", then "In Devices", in less than 10 minutes. The device has metrics.
 5. On the server, as root, run `ls /root`. Expected: no `anima-install-code`.

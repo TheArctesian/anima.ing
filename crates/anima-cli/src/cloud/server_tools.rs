@@ -11,7 +11,7 @@ use super::documents::{
     CloudAccounts, CloudServerDelete, CloudServers, cloud_accounts, cloud_server_delete,
     cloud_servers,
 };
-use super::server::{self, Order};
+use super::server::{self, End, Order};
 use crate::hub::Hub;
 use crate::mcp::arguments::{confirmed, json, object, parse};
 use crate::mcp::catalogue::{Access, KeyPermission};
@@ -59,6 +59,11 @@ struct CreateInput {
     /// Ids of SSH keys of the account.
     #[serde(default)]
     ssh_keys: Vec<String>,
+    /// The hub deletes the server with its disk after this many hours, 1 to 8760.
+    delete_after_hours: Option<i64>,
+    /// The hub deletes it after this many idle minutes, 30 to 4320: under 5 percent of the
+    /// processor and no session, job or agent. A server that waits for visitors is idle too.
+    idle_minutes: Option<i64>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -140,7 +145,8 @@ fn accounts_definition() -> Definition {
     .returns(&[(
         "accounts",
         "array",
-        "id, label, state (CONNECTED or FAILING), fault, provider with sizedByHand.",
+        "id, label, state (CONNECTED or FAILING), fault, provider with sizedByHand, currency, \
+         monthlyLimit, monthlyCost and mostServers. Only the operator changes a limit.",
     )])
 }
 
@@ -182,7 +188,8 @@ fn list_definition() -> Definition {
     .returns(&[(
         "servers",
         "array",
-        "id, name, type, location, state, fault, device, account.",
+        "id, name, type, location, state, fault, device, account, monthly price, deleteAt, \
+         idleMinutes, endFault.",
     )])
 }
 
@@ -194,13 +201,15 @@ fn create_definition() -> Definition {
         "Rents a server in the operator's own cloud account. It installs Anima.ing and becomes a \
          device in some minutes. It costs the operator money until it is deleted: before you call \
          this, tell the operator the type, the location and the price from \
-         anima_cloud_account_options, and get a yes. Call it once; follow it with \
+         anima_cloud_account_options, and get a yes. For work that ends, give deleteAfterHours \
+         or idleMinutes: only the operator can change them later. The hub refuses a server that \
+         passes a limit of the account; do not work around it. Call it once; follow it with \
          anima_cloud_servers. After an error, look there before you try again.",
     )
     .returns(&[(
         "server",
         "object",
-        "id, name, type, location, state, account.",
+        "id, name, type, location, state, account, monthly price, deleteAt, idleMinutes.",
     )])
 }
 
@@ -227,6 +236,10 @@ async fn create(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolE
         memory_mb: input.size.as_ref().map(|size| size.memory_mb),
         disk_gb: input.size.as_ref().map(|size| size.disk_gb),
         ssh_keys: input.ssh_keys,
+        end: End {
+            delete_after_hours: input.delete_after_hours,
+            idle_minutes: input.idle_minutes,
+        },
     };
     let server = order.send(hub, account.id).await?;
     Ok(Value::Object(object([("server", json(&server))])))

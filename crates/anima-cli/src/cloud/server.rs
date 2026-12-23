@@ -2,9 +2,11 @@
 
 mod create;
 mod delete;
+mod end;
 mod list;
 
 pub use create::Order;
+pub use end::End;
 
 use crate::failure::{Failure, Hint};
 use crate::hub::Hub;
@@ -19,6 +21,8 @@ pub enum ServerCommand {
     List,
     /// Rent a server on your own bill and add it to your devices.
     Create(create::CreateArgs),
+    /// Choose when the hub deletes a server by itself, or keep it.
+    End(end::EndArgs),
     /// Delete a server and its disk at the provider, and remove its device.
     Delete(delete::DeleteArgs),
 }
@@ -30,6 +34,7 @@ impl ServerCommand {
         match self {
             Self::List => list::run(invocation).await,
             Self::Create(args) => args.run(invocation).await,
+            Self::End(args) => args.run(invocation).await,
             Self::Delete(args) => args.run(invocation).await,
         }
     }

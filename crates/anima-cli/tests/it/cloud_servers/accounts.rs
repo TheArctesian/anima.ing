@@ -91,3 +91,38 @@ async fn cvm_030_disconnect_needs_a_yes() {
     run.succeeds();
     assert_eq!(hub.sent("CloudDisconnect")["id"], ACCOUNT);
 }
+
+#[tokio::test]
+async fn cvm_031_limit_changes_the_given_limit_and_keeps_the_other() {
+    let hub = FakeHub::start().await;
+    answers(&hub);
+    hub.answer(
+        "CloudAccountLimit",
+        data(json!({ "setCloudAccountLimits": account() })),
+    );
+    let run = (hub.operator(TOKEN)).run("cloud account limit Work").await;
+    assert_eq!(run.code, 2, "{}", run.stderr);
+    let run = (hub.operator(TOKEN))
+        .run("cloud account limit Work --servers 3")
+        .await;
+    run.succeeds();
+    assert!(run.stdout.contains("4.00 of 20.00 EUR"), "{}", run.stdout);
+    let sent = hub.sent("CloudAccountLimit");
+    assert_eq!(sent["input"], json!({ "monthly": 20.0, "servers": 3 }));
+}
+
+#[tokio::test]
+async fn cvm_031_limit_removes_one_limit() {
+    let hub = FakeHub::start().await;
+    answers(&hub);
+    hub.answer(
+        "CloudAccountLimit",
+        data(json!({ "setCloudAccountLimits": account() })),
+    );
+    let run = (hub.operator(TOKEN))
+        .run("cloud account limit Work --no-monthly")
+        .await;
+    run.succeeds();
+    let sent = hub.sent("CloudAccountLimit");
+    assert_eq!(sent["input"], json!({ "monthly": null, "servers": 10 }));
+}

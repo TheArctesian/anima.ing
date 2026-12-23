@@ -2,7 +2,7 @@
 
 use async_graphql::{Context, ID, Object, Result};
 
-use super::device_removal;
+use super::device_removal::Removing;
 use crate::{
     api_errors::{FieldError, internal, invalid, schema_dependency},
     fleet::{
@@ -38,7 +38,7 @@ impl CloudServerRemoval {
             .map_err(internal)?
             .map_err(Error::into_graphql)?;
         if let Some(device) = device {
-            device_removal::remove(ctx, device).await?;
+            Removing::from_context(ctx)?.remove(device).await?;
         }
         Ok(id)
     }

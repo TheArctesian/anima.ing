@@ -1,0 +1,3 @@
+mutation CloudAccountLimit($id: ID!, $input: CloudAccountLimitsInput!) {
+  setCloudAccountLimits(id: $id, input: $input) { id label currency monthlyLimit mostServers monthlyCost }
+}

@@ -3,6 +3,7 @@
 
 mod answer;
 mod images;
+mod prices;
 mod query;
 mod regions;
 pub mod sign;
@@ -25,7 +26,7 @@ pub const FIELDS: &[Field] = &[
         ..Field::secret(
             "access_key_id",
             "Access key ID",
-            "In the IAM console, make a user with a policy that allows ec2:DescribeInstances, ec2:DescribeInstanceTypes, ec2:DescribeImages, ec2:DescribeKeyPairs, ec2:RunInstances, ec2:CreateTags and ec2:TerminateInstances. Then make an access key for the user.",
+            "In the IAM console, make a user with a policy that allows ec2:DescribeInstances, ec2:DescribeInstanceTypes, ec2:DescribeImages, ec2:DescribeKeyPairs, ec2:RunInstances, ec2:CreateTags and ec2:TerminateInstances, and pricing:GetProducts to see prices. Then make an access key for the user.",
         )
         .at("https://console.aws.amazon.com/iam/home#/users")
     },
@@ -99,6 +100,11 @@ impl<'a> Aws<'a> {
                 .cmp(&key(other))
                 .then_with(|| one.id.cmp(&other.id))
         });
+        let names: Vec<&str> = types.iter().map(|one| one.id.as_str()).collect();
+        let hourly = prices::hourly(&self.ec2, &names).await;
+        for one in &mut types {
+            one.prices[0].hourly = hourly.get(&one.id).copied();
+        }
         Ok(types)
     }
 }
@@ -226,7 +232,7 @@ fn order_form(order: &Order, boot: &FirstBoot, root: &str) -> Form {
     }
 }
 
-/// With no price: the price list of AWS is a different service with its own permission.
+/// With no price yet: the price list is a different API.
 fn server_type(raw: RawType, region: &str) -> Option<ServerType> {
     let cores = raw.v_cpu_info.count;
     (cores <= MOST_CORES).then(|| ServerType {

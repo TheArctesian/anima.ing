@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Versions from '$lib/updates/compatibility/Versions.svelte';
   import { tick } from 'svelte';
   import Workspace from '$lib/hosting/workspace/Workspace.svelte';
   import Icon from '$lib/icons/Icon.svelte';
@@ -54,7 +55,13 @@
 
 <section class="catalogue" aria-label="Catalogue">
   {#if store.status === 'failed'}
-    <ErrorState message={store.problem} onRetry={() => void store.load()} />
+    {#if store.incompatible}
+      <ErrorState message="This hub does not support the catalogue request." onRetry={() => void store.load()}>
+        {#snippet cause()}<Versions />{/snippet}
+      </ErrorState>
+    {:else}
+      <ErrorState message={store.problem} onRetry={() => void store.load()} />
+    {/if}
   {:else if store.status !== 'ready'}
     <LoadingState label="Loading the catalogue" />
   {:else if store.entries.length === 0}

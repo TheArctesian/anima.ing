@@ -10203,6 +10203,20 @@ hub, match all their providers and agents can create and delete servers".
   2026-12-23: "yes all providers should be covered for those who brind their own cloud not for us tho".
 - R-115 continues to apply: ServerOS gives ideas and facts, and no code is copied from it (AGPL-3.0).
 - The K1 members, the permission and the K2 range 1200 to 1219 come in under this ruling (CON-001, CON-004).
+
+## R-929 — An own cloud account has limits, and the hub can delete its servers by itself
+
+Operator, 2026-12-23, in chat. The session compared other applications that make servers at more than one cloud and gave a list of what to add
+to CVM-030. The first entry was a spending limit for each account, a most number of servers, and a delete after a time or
+when idle, with the prices of Amazon Web Services. It asked: "Should I add the spending limit and delete date to the plan and build
+them next?" The operator answered: "Build them".
+
+- This approves CVM-031 and CVM-032 of [cloud-machines.md](proposals/cloud-machines.md) and names task CVM-T2 (PLN-007).
+- It changes two sentences of R-928. Anima now sets a limit on the number of servers (10 for a new account), and the
+  hub removes a server by itself when a person or an agent chose that for the server.
+- The session chose the details: the limits also apply to a person, only a person changes a limit or a later end, a
+  deleted server counts until the end of its hour, and the rule for idle. The operator can change each one.
+- The K1 members and migration 1201 come in under this ruling (CON-001, CON-004).
 ## R-927 — The iPhone app may use the protocol of Apple's Screen Sharing
 
 Operator, 2026-12-22, first-hand in the session that compared Anima with

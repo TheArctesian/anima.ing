@@ -27,11 +27,15 @@ async fn cvm_030_an_agent_makes_follows_and_deletes_a_server() {
     let places = session.call(TOOLS[1], json!({ "account": "Work" })).await;
     assert_eq!(places["structuredContent"]["types"], json!([]), "{places}");
     let order = json!({ "account": "Work", "name": "web-1", "location": "fsn1",
-                        "image": "ubuntu-24.04", "type": "cx23" });
+                        "image": "ubuntu-24.04", "type": "cx23", "idleMinutes": 90 });
     let made = session.call(TOOLS[3], order).await;
     assert_eq!(
         made["structuredContent"]["server"]["state"], "CREATING",
         "{made}"
+    );
+    assert_eq!(
+        hub.sent("CloudServerCreate")["input"]["end"]["idleMinutes"],
+        90
     );
     let followed = session.call(TOOLS[2], json!({})).await;
     assert_eq!(

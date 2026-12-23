@@ -81,7 +81,7 @@
       <h3>Servers</h3>
       <ul>
         {#each servers as server (server.id)}
-          <ServerRow {server} {api} ondeleted={() => { onchanged(); void load(); }} />
+          <ServerRow {server} {api} ondeleted={() => { onchanged(); void load(); }} onended={() => void loadServers()} />
         {/each}
       </ul>
     {/if}
@@ -89,7 +89,7 @@
       <h3>Accounts</h3>
       <ul>
         {#each accounts as account (account.id)}
-          <AccountRow {account} {api} onrenew={() => { show('connect', account); }} ondisconnected={() => void load()} />
+          <AccountRow {account} {api} onrenew={() => { show('connect', account); }} onchanged={() => void load()} />
         {/each}
       </ul>
     {/if}

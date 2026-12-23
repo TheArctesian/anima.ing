@@ -10,6 +10,8 @@ use zeroize::Zeroizing;
 use super::{
     CloudServers, Error,
     accounts::{Connecting, NO_ACCOUNT},
+    ending::Ending,
+    limits::Limits,
     providers::{Credentials, Order, Provider, Size},
     store,
 };
@@ -60,6 +62,38 @@ pub struct CreateCloudServerInput {
     /// IDs of SSH keys of the account.
     #[graphql(default)]
     ssh_keys: Vec<String>,
+    /// When the hub deletes the server by itself; leave it out to keep the server.
+    end: Option<CloudServerEndInput>,
+}
+
+/// When the hub deletes a server with its disk by itself, whichever comes first. With neither
+/// value the server stays until it is deleted.
+#[derive(Clone, Copy, Default, InputObject)]
+pub struct CloudServerEndInput {
+    /// 1 to 8760 hours from now.
+    delete_after_hours: Option<i32>,
+    /// 30 to 4320 minutes in which each minute used less than 5 percent of the processor, with
+    /// no session, job or agent thread. A server that only waits for visitors is idle too.
+    idle_minutes: Option<i32>,
+}
+
+impl From<CloudServerEndInput> for Ending {
+    fn from(input: CloudServerEndInput) -> Self {
+        Self {
+            after_hours: input.delete_after_hours,
+            idle_minutes: input.idle_minutes,
+        }
+    }
+}
+
+/// Both limits of an account; one that is left out is no limit.
+#[derive(InputObject)]
+pub struct CloudAccountLimitsInput {
+    /// The most that a month of all servers together may cost, before tax, in the currency of the
+    /// account.
+    monthly: Option<f64>,
+    /// The most servers at the same time, 1 to 1000.
+    servers: Option<i32>,
 }
 
 #[derive(InputObject)]
@@ -162,6 +196,47 @@ impl Mutation {
         gone.await.map(|()| id).map_err(Error::into_graphql)
     }
 
+    /// Replaces the limits that each new server of the account must keep. Servers that are there
+    /// stay. For a signed-in person, never an API key (D-23).
+    #[graphql(guard = "Authenticated")]
+    async fn set_cloud_account_limits(
+        &self,
+        ctx: &Context<'_>,
+        id: ID,
+        input: CloudAccountLimitsInput,
+    ) -> Result<CloudAccount> {
+        operator_only(ctx, "setCloudAccountLimits")?;
+        let cloud = schema_dependency::<CloudServers>(ctx)?;
+        let by = Record::from_context(ctx)?;
+        let limits = Limits {
+            monthly: input.monthly,
+            servers: input.servers,
+        };
+        let changed = async { cloud.limit(account_id(&id)?, limits, by).await };
+        changed.await.map(CloudAccount).map_err(Error::into_graphql)
+    }
+
+    /// Replaces when the hub deletes the server by itself. An agent chooses that only when it
+    /// makes the server. For a signed-in person, never an API key (D-23).
+    #[graphql(guard = "Authenticated")]
+    async fn set_cloud_server_end(
+        &self,
+        ctx: &Context<'_>,
+        id: ID,
+        input: CloudServerEndInput,
+    ) -> Result<CloudServer> {
+        operator_only(ctx, "setCloudServerEnd")?;
+        let cloud = schema_dependency::<CloudServers>(ctx)?;
+        let by = Record::from_context(ctx)?;
+        let changed = async {
+            let id = id.parse().map_err(|_| Error::no_server())?;
+            let server = cloud.end(id, input.into(), by).await?;
+            let account = cloud.account(server.account_id).await?;
+            Ok::<_, Error>(CloudServer { account, server })
+        };
+        changed.await.map_err(Error::into_graphql)
+    }
+
     /// Orders a server that installs Anima and joins this hub as a device. The provider bills it
     /// to the account from now until it is deleted. Follow it in `cloudServers`.
     #[graphql(guard = "Authenticated")]
@@ -175,8 +250,9 @@ impl Mutation {
         // A client that goes away must not leave an order that the hub did not write down.
         let made = tokio::spawn(async move {
             let account = cloud.account(account_id(&input.account)?).await?;
+            let ending = input.end.unwrap_or_default().into();
             let order = ordered(input, account.provider)?;
-            let server = cloud.make(&account, order, by).await?;
+            let server = cloud.make(&account, (order, ending), by).await?;
             Ok::<_, Error>(CloudServer { account, server })
         });
         made.await.map_err(internal)?.map_err(Error::into_graphql)
