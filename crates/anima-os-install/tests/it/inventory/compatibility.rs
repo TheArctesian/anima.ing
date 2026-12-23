@@ -88,19 +88,25 @@ fn pool_identity_links_members_even_when_an_unrelated_disk_has_the_same_label() 
             )
         });
         let values = verdicts(&inventory(&disks));
+        // The disk tree is synthetic, but the kernel is real. Hosts with
+        // ZFS support cannot prove that the fixture pool is not imported.
+        let available = kind != "zfs_member"
+            || ["/sys/module/zfs", "/proc/spl/kstat/zfs", "/dev/zfs"]
+                .iter()
+                .all(|path| matches!(std::path::Path::new(path).try_exists(), Ok(false)));
         for device in &values[..2] {
             detects(device, label);
             assert_eq!(device["linked"], json!(["/dev/sda", "/dev/sdb"]));
-            assert_eq!(device["eligible"], true);
-            assert_eq!(device["release"], true);
+            assert_eq!(device["eligible"], available);
+            assert_eq!(device["release"], available);
         }
         assert!(values[2].get("linked").is_none());
         if kind == "zfs_member" {
-            assert_eq!(values[2]["release"], true);
+            assert_eq!(values[2]["release"], available);
         }
         disks[1]["tran"] = json!("usb");
         let protected = verdicts(&inventory(&disks));
         assert_eq!(protected[0]["eligible"], false);
-        assert_eq!(protected[2]["eligible"], true);
+        assert_eq!(protected[2]["eligible"], available);
     }
 }
