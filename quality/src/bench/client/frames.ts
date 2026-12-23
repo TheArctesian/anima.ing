@@ -95,11 +95,11 @@ async function driveRhythm(pusher: Pusher, stop: () => boolean): Promise<Record<
 }
 
 /** Turns the wheel over a list until the window ends, and says how far the list moved: 0 would be a wheel that turned nothing. */
-export async function scroll(page: Page, stop: () => boolean, list = ".device-list"): Promise<Record<string, number>> {
+export async function scroll(page: Page, stop: () => boolean, list = ".device-list", pointer = { x: 640, y: 600 }): Promise<Record<string, number>> {
   const top = (): Promise<number> => page.evaluate<number>(`Math.round(document.querySelector(${JSON.stringify(list)}).getBoundingClientRect().top)`);
   const start = await top();
   let moved = 0;
-  await page.mouse.move(640, 600);
+  await page.mouse.move(pointer.x, pointer.y);
   for (let turn = 0; !stop(); turn++) {
     await page.mouse.wheel(0, Math.floor(turn / WHEEL_TURNS) % 2 === 0 ? WHEEL_PX : -WHEEL_PX);
     await Bun.sleep(WHEEL_EVERY_MS);

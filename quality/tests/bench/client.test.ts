@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { chunksOf } from "../../src/bench/client/code/stream.ts";
 import { LONG, MENTION_STEPS, TYPICAL, worldOf } from "../../src/bench/client/code/world.ts";
+import { FOLDER, PREVIEW, changesOf } from "../../src/bench/client/code/workspace.ts";
 import { delaysOf } from "../../src/bench/client/delay.ts";
 import { complete } from "../../src/bench/client/devices/atlas/drawn.ts";
 import { pagesOf } from "../../src/bench/client/devices/more.ts";
@@ -128,5 +129,19 @@ describe("the threads of the page Code", () => {
     const chunks = chunksOf(400);
     expect(chunks.length).toBeLessThanOrEqual(400);
     expect(chunks.join("")).toEndWith("End of the reply.");
+  });
+});
+
+describe("the worktree of a thread", () => {
+  test("the changes stay in the limits of the runner, so that no patch is left out", () => {
+    const { files } = changesOf();
+    expect(files).toHaveLength(50);
+    expect(Math.max(...files.map((file) => file.patch.split("\n").length - 1))).toBeLessThanOrEqual(1500);
+    expect(files.reduce((sum, file) => sum + file.patch.length, 0)).toBeLessThanOrEqual(256 * 1024);
+  });
+  test("the file and the folder are as long as the page takes them", () => {
+    expect(PREVIEW.length).toBeLessThanOrEqual(65_536);
+    expect(PREVIEW.split("\n")).toHaveLength(2000);
+    expect(FOLDER).toHaveLength(200);
   });
 });

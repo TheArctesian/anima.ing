@@ -2,6 +2,9 @@
 import type { Command } from "../command.ts";
 import { s8Screen } from "./delay.ts";
 import { s50ComposerType, s51Mentions } from "./code/composer.ts";
+import { s56InboxScroll } from "./code/inbox.ts";
+import { s54Diff, s55Files } from "./code/panel.ts";
+import { s52Palette, s53ThreadFind } from "./code/search.ts";
 import { s49ReplyStream } from "./code/stream.ts";
 import { s47CodeOpen, s48ThreadOpen } from "./code/threads.ts";
 import { s5Frames } from "./frames.ts";
@@ -78,4 +81,9 @@ export const commands: Record<string, Command> = {
   "s49-reply-stream": s49ReplyStream,
   "s50-composer-type": s50ComposerType,
   "s51-mentions": s51Mentions,
+  "s52-palette": s52Palette,
+  "s53-thread-find": s53ThreadFind,
+  "s54-diff": s54Diff,
+  "s55-files": s55Files,
+  "s56-inbox-scroll": s56InboxScroll,
 };

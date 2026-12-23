@@ -5,7 +5,7 @@ import { launch, pinToBrowserCpus, type Browser, type BrowserContext, type Page 
 import { linkSelector, START_SCREEN } from "../screens.ts";
 import { clientOptions, type ClientOptions } from "../stack.ts";
 import { watchTraffic, type Traffic } from "../traffic.ts";
-import { STALL_MS, install, until } from "../watch.ts";
+import { STALL_MS, armWhen, install, painted, until } from "../watch.ts";
 import { lastWords, type Talk, type World } from "./world.ts";
 
 interface SyntheticHub {
@@ -72,6 +72,40 @@ export const ON_TITLE = { position: { x: 24, y: 12 }, timeout: STALL_MS };
 /** The source of a condition: the last turn of a thread, with the end of its answer, is in the conversation. */
 export const shows = (talk: Talk): string =>
   `() => [...document.querySelectorAll('[aria-label="Conversation"] [data-turn-key]')].at(-1)?.textContent.includes(${JSON.stringify(lastWords(talk))}) === true`;
+
+/** From the click to the first task after the frame that shows the content. */
+export async function clicked(page: Page, target: string, condition: string, options: { timeout: number; position?: { x: number; y: number } } = ON_TITLE): Promise<number> {
+  await armWhen(page, condition);
+  await page.click(target, options);
+  const { shown, clicked: at } = await painted(page, STALL_MS);
+  if (at === null || shown < at) throw new Error(`bench: ${target} showed its content before the click`);
+  return shown - at;
+}
+
+/** Each key after the one before is on the screen, from its keydown event (`KEY_WATCH`); the pause moves each to a different part of a frame. */
+export async function eachKey(page: Page, keys: readonly string[]): Promise<number[]> {
+  await page.evaluate("window.__keys.length = 0");
+  for (const [at, key] of keys.entries()) {
+    await page.keyboard.press(key);
+    await until(page, `window.__keys.length === ${at + 1}`, STALL_MS);
+    await Bun.sleep(40 + (at % 7) * 3);
+  }
+  return page.evaluate<number[]>("[...window.__keys]");
+}
+
+/** The key of the commands of the page on this system. */
+export const MOD = process.platform === "darwin" ? "Meta" : "Control";
+
+/** From a key of the page to the first task after the frame that shows what it opens. */
+export async function openedByKey(page: Page, key: string, condition: string): Promise<number> {
+  await armWhen(page, condition);
+  await page.keyboard.press(key);
+  const { shown, keyed } = await painted(page, STALL_MS);
+  if (keyed === null || shown < keyed) throw new Error(`bench: ${key} showed its content before the key`);
+  return shown - keyed;
+}
+
+export const whereOf = (desk: Desk): string => `${desk.options.browser} headless in the page, in-browser synthetic hub and stand-in shell`;
 
 /** The page Code with a thread open. */
 export async function openTalk(page: Page, talk: Talk): Promise<void> {

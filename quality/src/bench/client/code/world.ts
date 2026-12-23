@@ -34,6 +34,9 @@ export interface Talk {
 export const LONG: Talk = { id: idOf(1001), title: "Move the gateway to one session table", turns: 125 };
 export const TYPICAL: Talk = { id: idOf(1002), title: "Explain the merge train", turns: 6 };
 
+/** Ten threads whose programs work at the same time. */
+export const WORKERS: Talk[] = Array.from({ length: 10 }, (_, at) => ({ id: idOf(2001 + at), title: `Run the checks of part ${at + 1}`, turns: 1 }));
+
 /** The last words of the last answer of a thread: the page shows them once the thread is on the screen. */
 export const lastWords = (talk: Talk): string => `End of turn ${talk.turns} of ${talk.title}.`;
 
@@ -87,6 +90,9 @@ const fileRow = (at: number): Row => ({
   branch: at % 4 === 0 ? `fix/device-page-${at}` : "main", model: at % 3 === 0 ? "gpt-5.1-codex" : "claude-opus-5-5", tail: "turn_ended",
   started: `@-${(at + 1) * MINUTES_APART + 60}`, last: `@-${(at + 1) * MINUTES_APART}`,
 });
+
+/** The chats of the page whose title holds the words. */
+export const chatsNamed = (words: string): number => Array.from({ length: FILE_ROWS }, (_, at) => String(fileRow(at)["title"])).filter((title) => title.includes(words)).length;
 
 /** The list of 500 threads, and the threads of the runner with what they said. */
 export function worldOf(talks: Talk[]): World {
