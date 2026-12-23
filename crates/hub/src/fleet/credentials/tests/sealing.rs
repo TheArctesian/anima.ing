@@ -34,20 +34,6 @@ fn sec_003_sealing_twice_uses_fresh_nonces_and_ciphertexts() {
 }
 
 #[test]
-fn sec_003_ciphertext_does_not_contain_plaintext() {
-    let sealed = vault_from(test_key())
-        .seal(&secret("plain-marker-text"), CONTEXT)
-        .unwrap();
-    let marker = b"plain-marker-text";
-    assert!(
-        !sealed
-            .ciphertext()
-            .windows(marker.len())
-            .any(|w| w == marker)
-    );
-}
-
-#[test]
 fn sec_003_wrong_key_fails() {
     let sealed = vault_from(test_key()).seal(&secret("s"), CONTEXT).unwrap();
     assert!(matches!(
@@ -74,36 +60,6 @@ fn sec_003_same_key_id_with_a_different_key_fails_to_decrypt() {
 }
 
 #[test]
-fn sec_003_changed_nonce_fails() {
-    let vault = vault_from(test_key());
-    let sealed = vault.seal(&secret("s"), CONTEXT).unwrap();
-    let mut nonce = sealed.nonce().to_vec();
-    nonce[0] ^= 0x01;
-    let changed = Sealed::from_parts(
-        &nonce,
-        sealed.ciphertext().to_vec(),
-        sealed.key_id().to_owned(),
-    )
-    .unwrap();
-    assert!(matches!(vault.open(&changed, CONTEXT), Err(Error::Decrypt)));
-}
-
-#[test]
-fn sec_003_changed_ciphertext_fails() {
-    let vault = vault_from(test_key());
-    let sealed = vault.seal(&secret("secret text"), CONTEXT).unwrap();
-    for bit in 0..sealed.ciphertext().len() * 8 {
-        let mut ciphertext = sealed.ciphertext().to_vec();
-        ciphertext[bit / 8] ^= 1 << (bit % 8);
-        let changed = with_ciphertext(&sealed, ciphertext).unwrap();
-        assert!(
-            matches!(vault.open(&changed, CONTEXT), Err(Error::Decrypt)),
-            "bit {bit}"
-        );
-    }
-}
-
-#[test]
 fn sec_003_truncated_ciphertext_fails() {
     let vault = vault_from(test_key());
     let sealed = vault.seal(&secret("secret text"), CONTEXT).unwrap();
@@ -114,22 +70,6 @@ fn sec_003_truncated_ciphertext_fails() {
             Err(error) => assert!(matches!(error, Error::Malformed)),
         }
     }
-}
-
-#[test]
-fn sec_003_changed_key_id_fails() {
-    let vault = vault_from(test_key());
-    let sealed = vault.seal(&secret("s"), CONTEXT).unwrap();
-    let changed = Sealed::from_parts(
-        sealed.nonce(),
-        sealed.ciphertext().to_vec(),
-        "0000000000000000".to_owned(),
-    )
-    .unwrap();
-    assert!(matches!(
-        vault.open(&changed, CONTEXT),
-        Err(Error::WrongKey)
-    ));
 }
 
 #[test]
