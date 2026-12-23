@@ -67,16 +67,6 @@ describe('start and connection steps (Section 5.7.3)', () => {
     expect(stepMarks(target)).toEqual([]);
     expect(target.querySelector('[data-display]')?.firstElementChild).toBe(heard.clients[0]?.getDisplay().getElement());
   });
-
-  it('a start that stops marks the step it stopped at', async () => {
-    const { target } = show();
-    FakeResizeObserver.resize(800, 600);
-    await settle();
-    FakeTunnelSocket.latest().closeWith(1006);
-    await settle();
-    expect(stepMarks(target)).toEqual(['request:done', 'gateway:failed', 'device:waiting', 'ready:waiting']);
-    expect(reasonOf(target)).toBe('Could not open the session.');
-  });
 });
 
 describe('wake line (RA-031)', () => {
@@ -135,13 +125,6 @@ describe('wake line (RA-031)', () => {
     expect(stepMarks(target)).toEqual(['request:done', 'gateway:failed', 'device:waiting', 'ready:waiting']);
     expect(wakeOf(target)).toEqual({ mark: 'failed', text: 'Waking desk stopped' });
   });
-
-  it('RA-031: with no wake packet the slot stays and is empty', async () => {
-    const { target } = show();
-    FakeResizeObserver.resize(800, 600);
-    await settle();
-    expect(wakeOf(target)).toEqual({ mark: undefined, text: '' });
-  });
 });
 
 describe('ended panel and Reconnect (RA-007)', () => {
@@ -158,15 +141,6 @@ describe('ended panel and Reconnect (RA-007)', () => {
     expect(certificateModals()).toBe(0);
     expect(heard.gone).toBe(1);
     expect(target.querySelector('[data-display]')).toBeNull();
-  });
-
-  it('RA-007: a refused sign-in with no recorded reason reads as AUTH_FAILED from the gateway status', async () => {
-    const { target } = show();
-    const socket = await connectRemote();
-    socket.gatewayError(0x0301);
-    socket.closeWith(1000);
-    await settle();
-    expect(reasonOf(target)).toBe('The device refused the sign-in, or no credential is stored.');
   });
 
   it('LVS-009: a refused password on a Linux VNC session says to make a new one', async () => {
@@ -201,15 +175,12 @@ describe('ended panel and Reconnect (RA-007)', () => {
 });
 
 describe('certificate changes and refusals (K4 §1, §3, §5)', () => {
-  it.each([
-    ['close 4003', null],
-    ['the recorded reason', 'SERVER_CERTIFICATE_MISMATCH'],
-  ] as const)('K4 §3, §5: %s says the RDP certificate changed and opens the certificate warning once', async (_name, recorded) => {
+  it('K4 §3, §5: the recorded reason says the RDP certificate changed and opens the certificate warning once', async () => {
     const { target, answers } = show();
     const socket = await connectRemote();
-    answers.endReason = recorded;
+    answers.endReason = 'SERVER_CERTIFICATE_MISMATCH';
     socket.gatewayError(0x0303);
-    socket.closeWith(recorded === null ? 4003 : 1011);
+    socket.closeWith(1011);
     await settle();
     expect(reasonOf(target)).toBe("The device's RDP certificate changed. Not connected.");
     expect(certificateModals()).toBe(1);

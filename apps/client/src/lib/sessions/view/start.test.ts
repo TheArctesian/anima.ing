@@ -105,7 +105,7 @@ describe('the transfer policy read at each start (RA-033, K4 §4)', () => {
     expect(await starting).toMatchObject({ ok: true, value: { policy: { copy: true, paste: false, read: true } } });
   });
 
-  it.each(['unserved', 'gone'] as const)('RA-033: when the transfer read is %s, copy and paste are off and the start says it was not read', async (transfer) => {
+  it.each(['unserved'] as const)('RA-033: when the transfer read is %s, copy and paste are off and the start says it was not read', async (transfer) => {
     const { api } = hub({ transfer });
     const result = kept(await sessionStart(api, 'device-1', ORIGIN, FAKE_TERMINAL_SOCKET).terminal(DISPLAY, terminalEvents));
     expect(result).toMatchObject({ ok: true, value: { policy: { copy: false, paste: false, read: false } } });

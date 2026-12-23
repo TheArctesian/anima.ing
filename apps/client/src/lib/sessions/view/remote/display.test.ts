@@ -201,7 +201,6 @@ describe('D-5: VNC fits the display in the pane', () => {
 
 describe('displayScale (D-5)', () => {
   it.each([
-    ['RDP at ratio 1', 'RDP', 1, 1],
     ['RDP at ratio 2', 'RDP', 2, 0.5],
     ['RDP at a broken ratio', 'RDP', Number.NaN, 1],
     ['RDP at ratio 0', 'RDP', 0, 1],

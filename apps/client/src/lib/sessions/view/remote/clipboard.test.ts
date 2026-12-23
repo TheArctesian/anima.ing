@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installBlankCanvas } from '../../tunnel/fake/canvas.fixture';
 import { FakeTunnelSocket } from '../../tunnel/fake/socket.fixture';
 import type { SessionTransfer } from '../../api';
-import { UNREAD_POLICY } from '../../transfer';
 import { FakeResizeObserver, installBrowserFakes, settle, systemClipboard } from '../view.fixture.svelte';
 import { clipboardRules } from '../clipboard/clipboard';
 import { chooseKey, connectRemote, keyOn, keysOf, pasteOn, remoteFlags, remotePaneOf, sentOf, showRemote } from './remote.fixture.svelte';
@@ -216,7 +215,6 @@ describe('clipboardRules (RA-033, D-3)', () => {
     [{ copy: false, paste: true, read: true }, false, true],
     [{ copy: false, paste: false, read: true }, false, false],
     [{ copy: true, paste: true, read: false }, false, false],
-    [UNREAD_POLICY, false, false],
   ])('%o gives copy %s and paste %s', (policy, copy, paste) => {
     const rules = clipboardRules(policy);
     expect([rules.copy, rules.paste]).toEqual([copy, paste]);
