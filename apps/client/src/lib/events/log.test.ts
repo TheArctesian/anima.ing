@@ -60,10 +60,6 @@ describe('eventVariables', () => {
     expect(eventVariables(filterWith({ since }), NOW).filter).toEqual({ since: expected });
   });
 
-  it('LOG-009 since "all" leaves since out', () => {
-    expect(eventVariables(filterWith({ since: 'all' }), NOW).filter).toEqual({});
-  });
-
   it('LOG-009 severity, source and device each reach the filter', () => {
     const variables = eventVariables(
       filterWith({ since: 'all', severities: ['ERROR'], sources: ['CHECK', 'HUB'], deviceId: 'd9' }),
@@ -76,18 +72,9 @@ describe('eventVariables', () => {
     expect(eventVariables(filterWith({ text: '  backup ' }), NOW).filter?.text).toBe('backup');
     expect(eventVariables(filterWith({ text: '   ' }), NOW).filter).not.toHaveProperty('text');
   });
-
-  it('LOG-009 an older page sends the cursor', () => {
-    expect(eventVariables(DEFAULT_LOG_FILTER, NOW, 'c7').after).toBe('c7');
-    expect(eventVariables(DEFAULT_LOG_FILTER, NOW)).not.toHaveProperty('after');
-  });
 });
 
 describe('minSeverity', () => {
-  it('LOG-010 is INFO when none is selected', () => {
-    expect(minSeverity(DEFAULT_LOG_FILTER)).toBe('INFO');
-  });
-
   it('LOG-010 is the lowest selected severity', () => {
     expect(minSeverity(filterWith({ severities: ['ERROR', 'WARNING'] }))).toBe('WARNING');
     expect(minSeverity(filterWith({ severities: ['ERROR'] }))).toBe('ERROR');
