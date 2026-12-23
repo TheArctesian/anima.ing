@@ -78,8 +78,8 @@ def setup_partition(machine, case):
         'luks': 'printf fixture | cryptsetup luksFormat --batch-mode --type luks1 '
                 '--iter-time 50 --key-file - /dev/vda1',
         'orphan': 'pvcreate /dev/vda1',
-        'media-mount': 'mkfs.ext4 -q /dev/vda1; mkdir -p /run/media/fixture; '
-                       'mount /dev/vda1 /run/media/fixture',
+        'media-mount': 'mkfs.vfat /dev/vda1; udevadm settle; mkdir -p /run/media/fixture; '
+                       'mount -t vfat /dev/vda1 /run/media/fixture',
     }
     machine.command(commands[case], timeout=120)
 
@@ -100,7 +100,7 @@ def seed(machine, case):
             'truenas': ['ZFS pool', 'Possible TrueNAS'], 'ubuntu': ['LVM', 'Possible Ubuntu'],
             'proxmox': ['LVM', 'Possible Proxmox'], 'almalinux': ['LVM', 'Possible AlmaLinux'],
             'raid': ['Linux RAID'], 'orphan': ['LVM'], 'luks': ['LUKS encryption'],
-            'swap': ['Mounted or in use'], 'media-mount': ['Mounted or in use', 'ext4'],
+            'swap': ['Mounted or in use'], 'media-mount': ['Mounted or in use'],
         }
         for hint in hints[case]:
             check += f' and (.detected | index("{hint}") != null)'

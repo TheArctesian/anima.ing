@@ -44,6 +44,7 @@ impl Reply {
 pub struct Seen {
     pub route: &'static str,
     pub bearer: Option<String>,
+    pub estimate: bool,
     pub cookie: bool,
     pub body: serde_json::Value,
 }
@@ -164,6 +165,7 @@ async fn answer(
             .and_then(|value| value.to_str().ok())
             .and_then(|value| value.strip_prefix("Bearer "))
             .map(str::to_owned),
+        estimate: headers.get("x-anima-estimate").is_some_and(|v| v == "1"),
         cookie: headers.contains_key(header::COOKIE),
         body: serde_json::from_slice(&body).unwrap_or(serde_json::Value::Null),
     });
