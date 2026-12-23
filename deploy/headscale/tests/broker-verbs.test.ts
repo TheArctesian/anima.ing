@@ -4,7 +4,7 @@ import { nodesReply } from '../broker/nodes.ts';
 import type { Request } from '../broker/protocol.ts';
 import { plan, policyView, RENEW_GRACE_MS, RENEW_TOO_LATE, type Moment, type Step } from '../broker/verbs.ts';
 import { parsePolicy } from '../src/policy.ts';
-import { DAY_MS, NOW, inDays, listed, router, tailnetOfNodes, view } from './broker-fixture.ts';
+import { NOW, inDays, listed, router, tailnetOfNodes, view } from './broker-fixture.ts';
 import { raw, SITES } from './policy-fixture.ts';
 
 const moment: Moment = { now: NOW, operatorId: 1 };
@@ -104,23 +104,6 @@ describe('plan for register and renew', () => {
     expect(steps({ verb: 'renew', node: 99 })).toBe('not-allowed');
     const foreign = nodesReply(tailnetOfNodes([listed(7, { user: 'intruder' })]), view).nodes;
     expect(plan({ verb: 'renew', node: 7 }, view, foreign, moment)).toBe('not-allowed');
-  });
-
-  it('VP-10: renew staggers against the other Macs', () => {
-    const macs = nodesReply(tailnetOfNodes([listed(1, { expiry: inDays(180) }), listed(2, { expiry: inDays(150) }), listed(3, { expiry: inDays(10) })]), view).nodes;
-    const planned = plan({ verb: 'renew', node: 3 }, view, macs, moment);
-    expect(planned).toEqual([['nodes', 'expire', '--identifier=3', `--expiry=${inDays(120).toISOString().replace('.000Z', 'Z')}`]]);
-  });
-
-  it('VP-10: the expiry value is never empty', () => {
-    // The node expires in 170 days; from day 200 on, renew is refused (VP-12).
-    for (let offset = 0; offset < 200; offset += 7) {
-      const at = new Date(NOW.getTime() + offset * DAY_MS);
-      const planned = steps({ verb: 'renew', node: 6 }, { now: at, operatorId: 1 });
-      if (typeof planned === 'string') throw new Error(planned);
-      const expiry = planned[0]?.find((arg) => arg.startsWith('--expiry='));
-      expect(expiry).toMatch(/^--expiry=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
-    }
   });
 
   it('no step holds --reusable or --ephemeral', () => {

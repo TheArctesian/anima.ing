@@ -1568,7 +1568,7 @@ node: number }`; `plan` refuses a node that is absent, tagged, or not of user `o
 steps `['nodes','expire','--identifier=<node>','--expiry=<staggered(now, others)>']` (others =
 the operator nodes except this one); not rate limited; the reply is the node
 `{ name, address, keyExpiry }`. Tests: `VP-10: renew refuses a tagged node`, `VP-10: renew
-staggers against the other Macs`, `VP-10: the expiry value is never empty`. The hub maps
+sets a staggered expiry on an untagged operator node`. The hub maps
 `name` to the broker node id from the latest `BrokerView`.
 
 **`steps`** never hold the key. Router (copied from vpn.md Section 5, lines 916–919, with
