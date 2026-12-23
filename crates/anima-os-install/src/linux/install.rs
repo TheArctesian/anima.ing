@@ -59,12 +59,13 @@ fn execute(plan: &Plan) -> Result<()> {
     }
     persist::directory(root, 0o755)?;
     let mut mounts = Mounts { mounted: false };
+    let early = volumes::replace_old_systems(&plan.data)?;
     progress("Partitioning selected system disk", 0.15);
     let parts = partition(&plan.selected)?;
     mount_system(&parts, &mut mounts)?;
     progress("Writing private owner settings", 0.4);
     owner(plan)?;
-    volumes::prepare(&plan.data, &root.join("persist"))?;
+    volumes::prepare(&plan.data, &root.join("persist"), early)?;
     progress("Installing verified local system closure", 0.45);
     let system = plan
         .system
@@ -177,8 +178,11 @@ fn partition(selected: &disks::Disk) -> Result<Vec<String>> {
         command::run("wipefs", &["--all", part])?;
     }
     hold.verify()?;
+    disks::validate(selected, &disks::scan()?, true)?;
     command::run("mkfs.vfat", &["-n", "ANIMA_EFI", &parts[0]])?;
     command::run("mkfs.btrfs", &["-f", "-L", "ANIMA_OS", &parts[1]])?;
     hold.verify()?;
+    command::run("udevadm", &["settle"])?;
+    disks::validate(selected, &disks::scan()?, true)?;
     Ok(parts)
 }

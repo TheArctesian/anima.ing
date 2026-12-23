@@ -25,6 +25,12 @@ pub struct Disk {
     #[serde(rename = "maj:min")]
     pub number: Option<String>,
     pub fstype: Option<String>,
+    pub uuid: Option<String>,
+    pub partlabel: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_data_drives: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub anima_labels: Option<bool>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub linked: Vec<String>,
     pub label: Option<String>,
@@ -84,7 +90,7 @@ impl Disk {
         self.label.as_deref() == Some("ANIMA_INSTALL")
             || self.children.iter().any(Self::installer_medium)
     }
-    fn labeled(&self) -> bool {
+    pub fn labeled(&self) -> bool {
         matches!(self.label.as_deref(), Some("ANIMA_OS" | "ANIMA_EFI"))
             || self.children.iter().any(Self::labeled)
     }
@@ -92,6 +98,9 @@ impl Disk {
 
 pub fn inventory() -> Result<Vec<Disk>> {
     let mut disks = scan()?;
+    for disk in &mut disks {
+        disk.anima_labels = disk.labeled().then_some(true);
+    }
     release::annotate(&mut disks);
     Ok(disks)
 }
@@ -111,7 +120,7 @@ pub fn scan() -> Result<Vec<Disk>> {
             "--bytes",
             "--paths",
             "--output",
-            "PATH,TYPE,SIZE,MODEL,SERIAL,WWN,RO,MOUNTPOINTS,LABEL,MAJ:MIN,TRAN,RM,PARTN,FSTYPE",
+            "PATH,TYPE,SIZE,MODEL,SERIAL,WWN,RO,MOUNTPOINTS,LABEL,MAJ:MIN,TRAN,RM,PARTN,FSTYPE,UUID,PARTLABEL",
         ],
     )?;
     let inventory: Inventory = serde_json::from_slice(&bytes)?;
@@ -136,14 +145,8 @@ pub fn validate<'a>(selected: &Disk, devices: &'a [Disk], labels: bool) -> Resul
             "Selected disk changed or became busy; review disk selection again.",
         ));
     }
-    if labels
-        && devices
-            .iter()
-            .any(|d| d.path != selected.path && d.labeled())
-    {
-        return Err(Error::Refused(
-            "Another disk has Anima labels; disconnect it before installation.",
-        ));
+    if labels {
+        check_labels(devices, &[selected])?;
     }
     validate_node(selected)?;
     Ok(candidates[0])
@@ -170,6 +173,20 @@ fn validate_node(selected: &Disk) -> Result<()> {
     Ok(())
 }
 
+// Before any release, only confirmed disks may carry an old installation.
+// By the time we partition the system, all other labels must be gone.
+fn check_labels(devices: &[Disk], selected: &[&Disk]) -> Result<()> {
+    if devices
+        .iter()
+        .any(|disk| disk.labeled() && !selected.iter().any(|d| d.path == disk.path))
+    {
+        return Err(Error::Refused(
+            "Another drive has Anima OS labels. Select it for erasure or disconnect it and rescan.",
+        ));
+    }
+    Ok(())
+}
+
 pub fn validate_all<'a>(
     system: &Disk,
     data: &[Disk],
@@ -177,14 +194,21 @@ pub fn validate_all<'a>(
 ) -> Result<Vec<&'a Disk>> {
     let mut current = Vec::new();
     let mut seen = HashSet::new();
-    for (index, disk) in std::iter::once(system).chain(data).enumerate() {
+    for disk in std::iter::once(system).chain(data) {
         if !seen.insert(&disk.path) {
             return Err(Error::Refused(
                 "A disk cannot have multiple installation roles.",
             ));
         }
-        current.push(validate(disk, devices, index == 0)?);
+        let live = validate(disk, devices, false)?;
+        if live.labeled() && !disk.labeled() {
+            return Err(Error::Refused(
+                "A previous Anima installation appeared after review. Rescan the drives.",
+            ));
+        }
+        current.push(live);
     }
+    check_labels(devices, &current)?;
     Ok(current)
 }
 
@@ -214,4 +238,26 @@ pub fn partitions(selected: &Disk, count: usize) -> Result<Vec<String>> {
     Err(Error::Refused(
         "The newly selected partitions did not appear; installation stopped.",
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Disk, check_labels};
+    use serde_json::json;
+
+    #[test]
+    fn old_install_on_a_data_disk_requires_consent_and_removal_before_system_format() {
+        for label in ["ANIMA_EFI", "ANIMA_OS"] {
+            let disks = serde_json::from_value::<Vec<Disk>>(json!([
+                {"path":"/dev/a","type":"disk"},
+                {"path":"/dev/b","type":"disk","children":[
+                    {"path":"/dev/b1","type":"part","label":label}
+                ]}
+            ]))
+            .expect("fixture disks");
+            assert!(check_labels(&disks, &[&disks[0], &disks[1]]).is_ok());
+            assert!(check_labels(&disks, &[&disks[0]]).is_err());
+            assert!(check_labels(&disks, &[&disks[1]]).is_ok());
+        }
+    }
 }

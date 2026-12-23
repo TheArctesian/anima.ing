@@ -138,6 +138,7 @@ pub fn main() -> ExitCode {
                     disk.eligible = Some(eligible);
                     disk.release = Some(release);
                     disk.reason = reason.map(str::to_owned);
+                    disk.max_data_drives = Some(anima_os_storage::MAX_VOLUMES);
                     disk
                 })
                 .collect();

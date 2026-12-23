@@ -31,7 +31,9 @@ Setup::Setup(QObject* parent) : Calamares::ViewStep(parent) {
 QString Setup::prettyName() const { return mode; }
 bool Setup::isNextEnabled() const {
     if (mode == "Ready") return false;
-    if (mode == "Storage") return systemDisk && systemDisk->currentIndex() > 0;
+    if (mode == "Storage") {
+        return systemDisk && systemDisk->currentIndex() > 0 && selectionWarning && selectionWarning->text().isEmpty();
+    }
     if (mode == "Review") {
         const auto selected = Calamares::JobQueue::instance()->globalStorage()->value("animaSelectedDisks").toList();
         return confirmation && confirmation->isEnabled() && confirmation->isChecked() && selected == reviewSelection;
