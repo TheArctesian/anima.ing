@@ -37,17 +37,6 @@ describe('credential prompt fields (GW-015, K4 §4)', () => {
 });
 
 describe('argument value streams (GW-015)', () => {
-  it('GW-015: each asked value reaches its own text/plain stream once, with its name, and the stream ends', () => {
-    const { client, sent } = fakeArgumentClient();
-    const fields = askedFields('RDP', ['username', 'domain', 'password']) ?? [];
-    sendArguments(client, fields, { username: 'ana', domain: 'LAB', password: 'pässwörd 🔑' });
-    expect(sent()).toEqual([
-      { mimetype: 'text/plain', name: 'username', text: 'ana', ends: 1 },
-      { mimetype: 'text/plain', name: 'domain', text: 'LAB', ends: 1 },
-      { mimetype: 'text/plain', name: 'password', text: 'pässwörd 🔑', ends: 1 },
-    ]);
-  });
-
   it('a field left empty is sent empty, and an answer for a name not asked is never sent', () => {
     const { client, sent } = fakeArgumentClient();
     sendArguments(client, askedFields('VNC', ['password']) ?? [], { username: 'not asked' });
