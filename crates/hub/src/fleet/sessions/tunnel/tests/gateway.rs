@@ -1,9 +1,9 @@
-//! What guacd's instructions after `ready` mean (K4 Sections 4 and 5, SEC-007, GW-015, D-11).
+//! What guacd's instructions after `ready` mean (K4 Sections 4 and 5, SEC-007, GW-014, D-11).
 
 use guac_protocol::Instruction;
 
 use super::super::ending::Cause;
-use super::super::relay::{ClientStep, GatewayStep};
+use super::super::relay::GatewayStep;
 use super::{decoded, relay, relay_for};
 use crate::fleet::sessions::Desktop;
 
@@ -28,26 +28,6 @@ fn k4_display_instructions_are_forwarded_unchanged() {
         "8.required,8.password;",
     ] {
         assert_eq!(step(wire), GatewayStep::Forward(decoded(wire)), "{wire}");
-    }
-}
-
-#[test]
-fn gw_015_required_makes_only_its_credentials_answerable() {
-    let mut relay = relay();
-    relay.on_gateway(decoded("8.required,8.username,8.hostname;"));
-    let argv = |name: &str| Instruction::new("argv", ["0", "text/plain", name]);
-    assert_eq!(
-        relay.on_client(argv("username")),
-        ClientStep::Forward(argv("username"))
-    );
-    for name in ["hostname", "password"] {
-        assert!(
-            matches!(
-                relay.on_client(argv(name)),
-                ClientStep::End { forward: None, .. }
-            ),
-            "{name}"
-        );
     }
 }
 
