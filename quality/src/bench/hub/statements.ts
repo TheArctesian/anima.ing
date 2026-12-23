@@ -6,6 +6,8 @@ import { psql, type Server } from "../postgres.ts";
 export interface StatementRow {
   calls: number;
   rows: number;
+  /** The time that the server took for all the calls. */
+  ms: number;
   query: string;
 }
 export interface PerRequest {
@@ -13,6 +15,8 @@ export interface PerRequest {
   statements: number;
   /** Rows that those statements returned or changed, for one request. */
   rows: number;
+  /** The time that the server took for those statements, for one request. */
+  ms: number;
   /** Different statement texts in the request. */
   shapes: number;
   /** The most called statements, as `calls: text`. */
@@ -27,19 +31,19 @@ export function perRequest(rows: StatementRow[], requests: number): PerRequest {
   const own = rows.filter((row) => row.calls > 0 && row.calls % requests === 0 && !/pg_stat_statements/i.test(row.query));
   const sum = (pick: (row: StatementRow) => number): number => own.reduce((total, row) => total + pick(row), 0) / requests;
   const top = [...own].sort((a, b) => b.calls - a.calls).slice(0, 8).map((row) => `${row.calls / requests}x ${row.query}`);
-  return { statements: sum((row) => row.calls), rows: sum((row) => row.rows), shapes: own.length, top };
+  return { statements: sum((row) => row.calls), rows: sum((row) => row.rows), ms: sum((row) => row.ms), shapes: own.length, top };
 }
 /** One line of `readStatements` (pure). */
 export function parseRow(line: string): StatementRow {
-  const [calls = "0", rows = "0", ...query] = line.split(SEPARATOR);
-  return { calls: Number(calls), rows: Number(rows), query: query.join(SEPARATOR) };
+  const [calls = "0", rows = "0", ms = "0", ...query] = line.split(SEPARATOR);
+  return { calls: Number(calls), rows: Number(rows), ms: Number(ms), query: query.join(SEPARATOR) };
 }
 export function resetStatements(server: Server, database: string): void {
   psql(server, database, `SELECT pg_stat_statements_reset((SELECT oid FROM pg_roles WHERE rolname = 'anima_hub'),
     (SELECT oid FROM pg_database WHERE datname = '${database}'), 0::bigint);`);
 }
 export function readStatements(server: Server, database: string): StatementRow[] {
-  const text = psql(server, database, `SELECT concat_ws(chr(31), calls, rows, left(regexp_replace(query, '\\s+', ' ', 'g'), 110))
+  const text = psql(server, database, `SELECT concat_ws(chr(31), calls, rows, total_exec_time, left(regexp_replace(query, '\\s+', ' ', 'g'), 110))
     FROM pg_stat_statements WHERE ${SCOPE(database)};`);
   return text.split("\n").filter((line) => line !== "").map(parseRow);
 }

@@ -1,6 +1,7 @@
 // The sub-commands of the harness for the hub: one for each metric, named by its id in the scorecard.
 import type { Command } from "../command.ts";
 import { axumRow } from "./control.ts";
+import { workClaims } from "./daemon-routes/claim.ts";
 import { ingest } from "./ingest.ts";
 import { hubMemory } from "./memory.ts";
 import { operations } from "./measure.ts";
@@ -9,6 +10,7 @@ import { migrateCurrent } from "./start/migrate.ts";
 import { hubStart } from "./start/first-read.ts";
 import { sessionContent } from "./threads/session-content.ts";
 import { threadLive } from "./threads/live.ts";
+import { webClient } from "./web-client/load.ts";
 import { attachments } from "./writes/attachment.ts";
 import { write } from "./writes/device-name.ts";
 import { locationFixes } from "./writes/location-fix.ts";
@@ -24,8 +26,10 @@ export const commands: Record<string, Command> = {
   "g3-hub-memory": hubMemory,
   "g6-attachment": attachments,
   "g7-location-fix": locationFixes,
+  "g8-work-claim": workClaims,
   "s8-ingest-to-socket": ingestToSocket,
   "s13-thread-live": threadLive,
   "s14-session-content": sessionContent,
+  "s17-web-client": webClient,
   "c-axum-row": axumRow,
 };

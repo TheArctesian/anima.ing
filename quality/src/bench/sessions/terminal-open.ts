@@ -65,6 +65,19 @@ export async function endSession(hub: HubSession, id: string): Promise<void> {
   await graphql(hub, "mutation($id: ID!) { endSession(id: $id) { id } }", { id });
 }
 
+/** A session with its terminal open, as the files tunnel needs it (`openFiles`); `close` ends the terminal. */
+export async function holdSession(hub: HubSession, deviceId: string): Promise<{ sessionId: string; close: () => void }> {
+  const { sessionId, url } = await startSession(hub, deviceId);
+  const socket = new WebSocket(url, ["anima-terminal"]);
+  await new Promise<void>((resolve, reject) => {
+    socket.onopen = () => socket.send(JSON.stringify({ type: "resize", cols: 120, rows: 30 }));
+    socket.onmessage = () => resolve();
+    socket.onerror = () => reject(new OpeningFailed("the terminal of the held session failed"));
+  });
+  const ping = setInterval(() => socket.send('{"type":"ping"}'), 5000);
+  return { sessionId, close: () => { clearInterval(ping); socket.close(); } };
+}
+
 export async function openSession(hub: HubSession, deviceId: string): Promise<Opening> {
   const started = performance.now();
   const { sessionId, url } = await startSession(hub, deviceId);

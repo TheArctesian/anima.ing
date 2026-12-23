@@ -1,31 +1,34 @@
 import { describe, expect, test } from "bun:test";
 import { documentOf } from "../../src/bench/hub/documents/frozen.ts";
-import { fits, pushBody, startCursor } from "../../src/bench/hub/ingest.ts";
+import { fits, MACHINE, pushBody, startCursor } from "../../src/bench/hub/ingest.ts";
 import { daySamples, LAST_SAMPLE } from "../../src/bench/hub/location-day.ts";
 import { parseMemory } from "../../src/bench/hub/memory.ts";
 import { OPERATIONS, VARIANTS } from "../../src/bench/hub/operations.ts";
+import { firstPaintFonts, linkedFiles, routeFiles } from "../../src/bench/hub/web-client/first-visit.ts";
+import { cpuTimeMs } from "../../src/bench/processes.ts";
 import { classify, readingsOf } from "../../src/bench/hub/socket.ts";
 import { parseRow, perRequest } from "../../src/bench/hub/statements.ts";
 
 describe("perRequest", () => {
   const rows = [
-    { calls: 100, rows: 100, query: "SELECT token" },
-    { calls: 50, rows: 5000, query: "SELECT devices" },
-    { calls: 7, rows: 7, query: "SELECT background tick" },
-    { calls: 50, rows: 50, query: "SELECT * FROM pg_stat_statements" },
+    { calls: 100, rows: 100, ms: 10, query: "SELECT token" },
+    { calls: 50, rows: 5000, ms: 25, query: "SELECT devices" },
+    { calls: 7, rows: 7, ms: 900, query: "SELECT background tick" },
+    { calls: 50, rows: 50, ms: 1, query: "SELECT * FROM pg_stat_statements" },
   ];
   test("keeps the statements whose calls are a multiple of the requests", () => {
     const per = perRequest(rows, 50);
     expect(per.statements).toBe(3);
     expect(per.rows).toBe(102);
+    expect(per.ms).toBe(0.7);
     expect(per.shapes).toBe(2);
     expect(per.top[0]).toBe("2x SELECT token");
   });
   test("an empty window has no statements", () => {
-    expect(perRequest([], 50)).toEqual({ statements: 0, rows: 0, shapes: 0, top: [] });
+    expect(perRequest([], 50)).toEqual({ statements: 0, rows: 0, ms: 0, shapes: 0, top: [] });
   });
   test("reads a line of psql with the unit separator", () => {
-    expect(parseRow("3\u001f12\u001fSELECT a | b")).toEqual({ calls: 3, rows: 12, query: "SELECT a | b" });
+    expect(parseRow("3\u001f12\u001f0.25\u001fSELECT a | b")).toEqual({ calls: 3, rows: 12, ms: 0.25, query: "SELECT a | b" });
   });
 });
 describe("the frozen documents", () => {
@@ -46,6 +49,11 @@ describe("push body", () => {
     const body = JSON.parse(pushBody("dev", cursor, 3)) as { points: { at: string }[] };
     expect(body.points.map((point) => point.at)).toEqual(["2023-11-14T21:15:00Z", "2023-11-14T21:15:10Z", "2023-11-14T21:15:20Z"]);
     expect(JSON.parse(pushBody("dev", cursor, 1)).points[0].at).toBe("2023-11-14T21:15:30Z");
+  });
+  test("a machine sends 30 different series, each with a value in each point", () => {
+    const body = JSON.parse(pushBody("dev", startCursor(1_700_000_005_000), 1, MACHINE)) as { series: unknown[]; points: { mean: number[] }[] };
+    expect(new Set(body.series.map((series) => JSON.stringify(series))).size).toBe(30);
+    expect(body.points[0]?.mean.length).toBe(30);
   });
 });
 describe("push window", () => {
@@ -83,5 +91,21 @@ describe("memory and socket parsing", () => {
     expect(classify('{"type":"connection_ack"}', ofA)).toBe("ack");
     expect(classify('{"type":"ping"}', ofA)).toBe("other");
     expect(classify('{"type":"error","payload":[]}', ofA)).toEqual({ fault: '{"type":"error","payload":[]}' });
+  });
+});
+describe("the first visit of a browser", () => {
+  test("the page links its files, and the entry names those of the routes", () => {
+    expect(linkedFiles('<link rel="icon" href="/favicon.png" /><link href="/_app/immutable/entry/app.a.js" rel="modulepreload">')).toEqual(["/favicon.png", "/_app/immutable/entry/app.a.js"]);
+    const app = 'm=(m.f||(m.f=["../nodes/6.a.js","../chunks/x.js","../assets/y.css"])));()=>T(()=>import(`../nodes/6.a.js`),__vite__mapDeps([0]),u),'
+      + '()=>T(()=>import(`../nodes/17.b.js`),__vite__mapDeps([1,2]),u)],N={"/":[6],"/devices":[17],"/devices/[id]":[18]}';
+    expect(routeFiles(app)).toEqual(["/_app/immutable/nodes/6.a.js", "/_app/immutable/nodes/6.a.js", "/_app/immutable/nodes/17.b.js", "/_app/immutable/chunks/x.js", "/_app/immutable/assets/y.css"]);
+  });
+  test("only the faces of the first paint count as fonts", () => {
+    expect(firstPaintFonts("url(./IBMPlexSans-Regular.a-1.woff2)url(./OpenDyslexicNerdFontPropo-Bold.b.otf)")).toEqual(["/_app/immutable/assets/IBMPlexSans-Regular.a-1.woff2"]);
+  });
+});
+describe("processor time", () => {
+  test("reads the forms of ps on macOS and Linux", () => {
+    expect(["0:00.21", "42:29.45", "01:02:03", "1-00:00:01"].map(cpuTimeMs)).toEqual([210, 2_549_450, 3_723_000, 86_401_000]);
   });
 });

@@ -3,6 +3,7 @@
 //! device to which the hub tells its version. The answers around a "Try again" are in `again`.
 
 mod again;
+mod bench;
 
 use std::{path::Path, sync::Arc};
 
@@ -57,9 +58,14 @@ fn wanted() -> Value {
     json!({ "version": "0.3.0", "target": "linux-x86_64" })
 }
 
-/// A folder of kept releases that holds 0.3.0 of linux-x86_64, signed with a key of the test (no
-/// real key is read), and the public half of that key.
+/// [`shelf_of`] with the program file of these tests.
 fn signed_shelf() -> (tempfile::TempDir, PublicKey) {
+    shelf_of(DAEMON)
+}
+
+/// A folder of kept releases that holds 0.3.0 of linux-x86_64 with the program file `daemon`,
+/// signed with a key of the test (no real key is read), and the public half of that key.
+fn shelf_of(daemon: &[u8]) -> (tempfile::TempDir, PublicKey) {
     let pair = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
     let text = STANDARD.encode(pair.sk.to_box(None).unwrap().into_string());
     let key = SecretKey::from_key_file(text.as_bytes(), None).unwrap();
@@ -70,7 +76,7 @@ fn signed_shelf() -> (tempfile::TempDir, PublicKey) {
         target: release_record::Target::LinuxX8664,
         replaces_from: "0.0.0".parse().unwrap(),
         database: Database::Compatible,
-        files: vec![File::of(Program::Daemon, DAEMON)],
+        files: vec![File::of(Program::Daemon, daemon)],
     };
     let (record, signature) = release_record::sign(&record, &key, 1_800_000_000).unwrap();
     let root = tempfile::tempdir().unwrap();
@@ -78,7 +84,7 @@ fn signed_shelf() -> (tempfile::TempDir, PublicKey) {
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(folder.join(RECORD_FILE), record).unwrap();
     std::fs::write(folder.join(SIGNATURE_FILE), signature).unwrap();
-    std::fs::write(folder.join(Program::Daemon.name()), DAEMON).unwrap();
+    std::fs::write(folder.join(Program::Daemon.name()), daemon).unwrap();
     (root, key.public_key())
 }
 
