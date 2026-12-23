@@ -43,6 +43,15 @@ pub(in crate::fleet) async fn record_announced(
     }))
 }
 
+/// Whether an agent thread on `device` works, or waits for a person. A state that the hub does
+/// not know counts as work.
+///
+/// # Errors
+/// Returns a store error if the threads cannot be read.
+pub async fn at_work(db: &sqlx::PgPool, device: DeviceId) -> Result<bool, sqlx::Error> {
+    store::at_work(db, device).await
+}
+
 /// Whether "Threads may start here" (TH33) was on at the last claim of `device`, with `folder`
 /// of `project` for `program` (the K10 word, `claude_code` or `codex`) in its list: the switch
 /// of a node that a bot of Code needs (THR-264, OD-THR133). `None` when the device never offered a

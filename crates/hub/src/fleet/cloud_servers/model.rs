@@ -7,7 +7,7 @@
 use async_graphql::Enum;
 use chrono::{DateTime, TimeDelta, Utc};
 
-use super::providers::Provider;
+use super::{limits::Limits, providers::Provider};
 use crate::ids::{CloudAccountId, CloudServerId, DeviceId, SourceSecretId};
 
 /// K1 `CloudAccountState`.
@@ -44,6 +44,9 @@ pub(super) struct Account {
     pub secret: SourceSecretId,
     pub fault: Option<String>,
     pub connected_at: DateTime<Utc>,
+    /// The ISO code of the prices; empty until the hub read them, or when there are none.
+    pub currency: String,
+    pub limits: Limits,
 }
 
 #[derive(Clone, Debug, sqlx::FromRow)]
@@ -61,6 +64,14 @@ pub struct CloudServer {
     pub fault: Option<String>,
     pub device_id: Option<DeviceId>,
     pub created_at: DateTime<Utc>,
+    /// The price of a month at the order, before tax, when the provider said it.
+    pub monthly: Option<f64>,
+    pub delete_at: Option<DateTime<Utc>>,
+    pub idle_minutes: Option<i32>,
+    pub end_set_at: Option<DateTime<Utc>>,
+    /// Why the last try to delete it by itself did not succeed.
+    pub end_fault: Option<String>,
+    pub end_tried_at: Option<DateTime<Utc>>,
 }
 
 /// How long after an order with no answer the provider can still list the server for the first

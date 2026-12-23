@@ -1,8 +1,10 @@
 import { graphql } from '$lib/hub/generated';
 import type {
+  CloudAccountLimitsInput,
   CloudAccountOptionsQuery,
   CloudAccountsQuery,
   CloudProvidersQuery,
+  CloudServerEndInput,
   CloudServersQuery,
   ConnectCloudAccountInput,
   CreateCloudServerInput,
@@ -21,7 +23,7 @@ const CloudProviders = graphql(`
 
 const CloudAccounts = graphql(`
   query CloudAccounts {
-    cloudAccounts { id label state fault provider { key name sizedByHand } }
+    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost provider { key name sizedByHand } }
   }
 `);
 
@@ -39,7 +41,7 @@ const CloudAccountOptions = graphql(`
 
 const CloudServers = graphql(`
   query CloudServers {
-    cloudServers { id name location type state fault device { id } account { id label provider { name } } }
+    cloudServers { id name location type state fault deleteAt idleMinutes endFault device { id } account { id label provider { name } } }
   }
 `);
 
@@ -52,6 +54,18 @@ const ConnectCloudAccount = graphql(`
 const DisconnectCloudAccount = graphql(`
   mutation DisconnectCloudAccount($id: ID!) {
     disconnectCloudAccount(id: $id)
+  }
+`);
+
+const SetCloudAccountLimits = graphql(`
+  mutation SetCloudAccountLimits($id: ID!, $input: CloudAccountLimitsInput!) {
+    setCloudAccountLimits(id: $id, input: $input) { id }
+  }
+`);
+
+const SetCloudServerEnd = graphql(`
+  mutation SetCloudServerEnd($id: ID!, $input: CloudServerEndInput!) {
+    setCloudServerEnd(id: $id, input: $input) { id }
   }
 `);
 
@@ -85,6 +99,8 @@ export function cloudApi(hub: Pick<Hub, 'request'>) {
     servers: async (): Promise<HubResult<readonly Server[]>> => mapValue(await hub.request(CloudServers, {}), (value) => value.cloudServers),
     connect: async (input: ConnectCloudAccountInput): Promise<HubResult<string>> => mapValue(await hub.request(ConnectCloudAccount, { input }), (value) => value.connectCloudAccount.id),
     disconnect: async (id: string): Promise<HubResult<string>> => mapValue(await hub.request(DisconnectCloudAccount, { id }), (value) => value.disconnectCloudAccount),
+    limit: async (id: string, input: CloudAccountLimitsInput): Promise<HubResult<string>> => mapValue(await hub.request(SetCloudAccountLimits, { id, input }), (value) => value.setCloudAccountLimits.id),
+    end: async (id: string, input: CloudServerEndInput): Promise<HubResult<string>> => mapValue(await hub.request(SetCloudServerEnd, { id, input }), (value) => value.setCloudServerEnd.id),
     create: async (input: CreateCloudServerInput): Promise<HubResult<string>> => mapValue(await hub.request(CreateCloudServer, { input }), (value) => value.createCloudServer.id),
     delete: async (id: string, confirm: string): Promise<HubResult<string>> => mapValue(await hub.request(DeleteCloudServer, { id, confirm }), (value) => value.deleteCloudServer),
   };

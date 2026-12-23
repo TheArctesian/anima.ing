@@ -69,6 +69,16 @@ pub trait Page: DeserializeOwned + Send {
     fn split(self) -> (Vec<Self::Row>, Option<String>);
 }
 
+/// Where a signed POST goes.
+pub struct Endpoint<'a> {
+    pub host: String,
+    pub region: &'a str,
+    pub service: &'a str,
+    pub content_type: &'static str,
+    /// The action, for an API that takes it in a header.
+    pub target: Option<&'a str>,
+}
+
 pub struct Ec2<'a> {
     pub credentials: Credentials,
     pub caller: &'a dyn Caller,
@@ -112,28 +122,42 @@ impl Ec2<'_> {
 
     async fn send(&self, form: &Form) -> Result<Answer, ProviderError> {
         let region = self.region();
-        let host = format!("ec2.{region}.amazonaws.com");
-        let scope = Scope {
+        let endpoint = Endpoint {
+            host: format!("ec2.{region}.amazonaws.com"),
             region,
             service: "ec2",
+            content_type: FORM,
+            target: None,
+        };
+        self.post(&endpoint, form.0.as_bytes()).await
+    }
+
+    /// Sent once, signed for `to`.
+    pub async fn post(&self, to: &Endpoint<'_>, body: &[u8]) -> Result<Answer, ProviderError> {
+        let scope = Scope {
+            region: to.region,
+            service: to.service,
             at: self.caller.now(),
         };
         let key = Key {
             id: self.credentials.get("access_key_id").unwrap_or_default(),
             secret: (self.credentials.get("secret_access_key")).unwrap_or_default(),
         };
-        let body = form.0.as_bytes();
         let stamp = scope.stamp();
-        let signed = [
-            ("content-type", FORM),
-            ("host", host.as_str()),
+        let mut signed = vec![
+            ("content-type", to.content_type),
+            ("host", to.host.as_str()),
             ("x-amz-date", stamp.as_str()),
         ];
+        signed.extend(to.target.map(|target| ("x-amz-target", target)));
         let authorization = authorization(&key, &scope, &signed, body);
-        let call = Call::new(Method::Post, format!("https://{host}/"))
+        let mut call = Call::new(Method::Post, format!("https://{}/", to.host))
             .header("authorization", authorization)
-            .header("x-amz-date", stamp)
-            .body(FORM, body.to_vec());
+            .header("x-amz-date", stamp.clone())
+            .body(to.content_type, body.to_vec());
+        if let Some(target) = to.target {
+            call = call.header("x-amz-target", target);
+        }
         let answer = (self.caller.send(call).await).map_err(|_| ProviderError::Unavailable)?;
         if (200..300).contains(&answer.status) {
             Ok(answer)

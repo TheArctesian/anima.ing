@@ -30,6 +30,7 @@ pub struct State {
     pub servers: Vec<Value>,
     pub orders: Vec<Value>,
     pub fault: Option<Fault>,
+    pub hides_prices: bool,
 }
 
 /// What goes wrong at the provider.
@@ -97,10 +98,10 @@ impl FakeCloud {
             }
             (_, kind, _) => {
                 let kind = kind.split('?').next().unwrap();
-                let rows = if kind == "servers" {
-                    json!(state.servers)
-                } else {
-                    json!([])
+                let rows = match kind {
+                    "servers" => json!(state.servers),
+                    "server_types" if !state.hides_prices => json!([server_type()]),
+                    _ => json!([]),
                 };
                 let pages = json!({ "pagination": { "next_page": null } });
                 answer(200, &json!({ kind: rows, "meta": pages }))
@@ -139,6 +140,16 @@ pub fn server(id: usize, name: &str) -> Value {
         "id": id, "name": name, "status": "initializing",
         "server_type": { "name": "cx23" }, "location": { "name": "fsn1" },
         "public_net": { "ipv4": { "ip": "192.0.2.7" } },
+    })
+}
+
+/// 6.00 a month.
+fn server_type() -> Value {
+    json!({
+        "name": "cx23", "description": "CX23", "cores": 2, "memory": 4.0, "disk": 40,
+        "architecture": "x86", "locations": [{ "name": "fsn1", "deprecation": null }],
+        "prices": [{ "location": "fsn1", "price_hourly": { "net": "0.0100" },
+            "price_monthly": { "net": "6.0000" } }],
     })
 }
 

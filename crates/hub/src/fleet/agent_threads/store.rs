@@ -282,3 +282,13 @@ pub(super) async fn active_threads(
     .fetch_all(db)
     .await
 }
+
+pub(super) async fn at_work(db: &PgPool, device: DeviceId) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT FROM agent_threads.summaries
+         WHERE device_id = $1 AND state NOT IN ('idle', 'stopped'))",
+    )
+    .bind(device)
+    .fetch_one(db)
+    .await
+}

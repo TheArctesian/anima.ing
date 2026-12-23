@@ -1,7 +1,7 @@
 use serde_json::json;
 
 use super::{ACCOUNT, SERVER, TOKEN, answers, follows, server};
-use crate::kit::fake_hub::FakeHub;
+use crate::kit::fake_hub::{FakeHub, data};
 
 const CREATE: &str = "cloud server create web-1 --location fsn1 --image ubuntu-24.04";
 
@@ -14,7 +14,7 @@ async fn cvm_030_create_says_the_price_and_waits_until_the_server_is_a_device() 
     let hub = FakeHub::start().await;
     answers(&hub);
     follows(&hub, &server("JOINED", None));
-    let line = format!("{CREATE} --type cx23 --ssh-key 7 --yes");
+    let line = format!("{CREATE} --type cx23 --ssh-key 7 --delete-after-hours 24 --yes");
     let run = hub.operator(TOKEN).run(&line).await;
     run.succeeds();
     assert!(run.stderr.contains("4.00 EUR a month"), "{}", run.stderr);
@@ -23,6 +23,7 @@ async fn cvm_030_create_says_the_price_and_waits_until_the_server_is_a_device() 
     assert_eq!(input["account"], ACCOUNT);
     assert_eq!(input["type"], "cx23");
     assert_eq!(input["sshKeys"], json!(["7"]));
+    assert_eq!(input["end"]["deleteAfterHours"], 24);
 }
 
 #[tokio::test]
@@ -81,4 +82,39 @@ async fn cvm_030_yes_does_not_confirm_a_delete_and_the_exact_name_does() {
         hub.sent("CloudServerDelete"),
         json!({ "id": SERVER, "confirm": "web-1" })
     );
+}
+
+fn ends(hub: &FakeHub, idle_minutes: Option<i64>) {
+    follows(hub, &server("JOINED", None));
+    let changed = json!({ "id": SERVER, "name": "web-1", "deleteAt": null,
+                          "idleMinutes": idle_minutes });
+    hub.answer(
+        "CloudServerEnd",
+        data(json!({ "setCloudServerEnd": changed })),
+    );
+}
+
+#[tokio::test]
+async fn cvm_032_end_replaces_the_end_and_needs_one() {
+    let hub = FakeHub::start().await;
+    ends(&hub, Some(60));
+    let run = hub.operator(TOKEN).run("cloud server end web-1").await;
+    assert_eq!(run.code, 2, "{}", run.stderr);
+    let line = "cloud server end web-1 --idle-minutes 60";
+    let run = hub.operator(TOKEN).run(line).await;
+    run.succeeds();
+    assert!(run.stdout.contains("60 minutes idle"), "{}", run.stdout);
+    assert_eq!(hub.sent("CloudServerEnd")["input"]["idleMinutes"], 60);
+}
+
+#[tokio::test]
+async fn cvm_032_keep_removes_the_end() {
+    let hub = FakeHub::start().await;
+    ends(&hub, None);
+    let run = (hub.operator(TOKEN))
+        .run("cloud server end web-1 --keep")
+        .await;
+    run.succeeds();
+    let sent = hub.sent("CloudServerEnd");
+    assert!(sent["input"]["idleMinutes"].is_null(), "{sent}");
 }

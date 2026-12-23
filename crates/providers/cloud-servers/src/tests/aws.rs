@@ -7,6 +7,8 @@ use crate::{
     open,
 };
 
+mod prices;
+
 const API: &str = "https://ec2.eu-central-1.amazonaws.com/";
 const SECRET: &str = "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY";
 const ID: &str = "i-1234567890abcdef0";
@@ -122,17 +124,25 @@ async fn cvm_030_the_offer_has_types_of_each_page_and_only_images_of_their_publi
     );
     let keys = "<DescribeKeyPairsResponse><keySet><item><keyPairId>key-1</keyPairId><keyName>my laptop</keyName></item></keySet></DescribeKeyPairsResponse>";
     let fake = fake(&[(200, &first), (200, &second), (200, &found), (200, keys)]);
+    let fake = fake.on(
+        Method::Post,
+        prices::API,
+        (200, &prices::products("t3.small", "0.0240000000")),
+    );
     let offer = account(&fake).offer().await.expect("an offer");
     assert_eq!(offer.locations[0].id, "eu-central-1");
     assert_eq!(offer.types.len(), 1);
     assert_eq!(offer.types[0].id, "t3.small");
     assert_eq!(offer.types[0].disk_gb, 30);
     assert_eq!(offer.types[0].prices[0].location, "eu-central-1");
+    assert_eq!(offer.types[0].prices[0].hourly, Some(0.024));
     assert_eq!(offer.images.len(), 1);
     assert_eq!(offer.images[0].id, "ami-new");
     assert_eq!(offer.images[0].name, "Ubuntu 24.04 LTS");
     assert_eq!(offer.ssh_keys[0].id, "my laptop");
-    assert!(fake.asked()[1].body.ends_with("&NextToken=a%2Bb%3D"));
+    let asked = fake.asked();
+    assert!(asked[1].body.ends_with("&NextToken=a%2Bb%3D"));
+    prices::asked_for_t3_small(&asked);
 }
 
 #[tokio::test]

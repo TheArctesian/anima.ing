@@ -3,9 +3,11 @@
 //! What each provider does is in the crate `cloud-servers`.
 
 mod accounts;
+mod ending;
 mod error;
 mod first_boot;
 pub mod graphql;
+mod limits;
 mod making;
 mod model;
 mod outbound;
@@ -19,7 +21,9 @@ use std::{path::PathBuf, sync::Arc};
 use sqlx::PgPool;
 
 pub use cloud_servers as providers;
+pub(crate) use ending::{Activity, Due, due};
 pub use error::Error;
+pub(crate) use model::CloudServer;
 pub use outbound::Outbound;
 pub use worker::spawn;
 

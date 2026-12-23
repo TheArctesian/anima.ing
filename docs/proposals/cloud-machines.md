@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 7 (2026-12-23) adds CVM-030 (R-928, task CVM-T1): the hub keeps the account of the person, at six providers, and agents make and delete servers. It replaces CVM-025 to CVM-028. Version 6 records OD-CVM3 (R-676, 2026-12-03): CVM-029 is approved for its metered mode, which is built with the one cap of the account; its fixed mode waits until a machine that Anima.ing rents is approved. Version 5 adds CVM-029 (two billing modes for each rented machine, decided by R-676, 2026-12-03, not built) and OD-CVM2 (how a fixed machine acts, decided the same day). Version 4 records R-614 (OD-CVM1, 2026-12-02): CVM-025 to CVM-028 are approved as changed and not built. Version 3 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). CVM-001 to CVM-024 are not approved. 2026-11-18: CVM-008 is marked for re-planning, because R-196 withdrew the overload warning AIS-017. 2026-11-20: the section "Supply" was added; it adds no requirement.
+evidence: Version 8 (2026-12-23) adds CVM-031 and CVM-032 (R-929, task CVM-T2): the limits of an own cloud account, and servers that the hub deletes by itself. Version 7 (2026-12-23) adds CVM-030 (R-928, task CVM-T1): the hub keeps the account of the person, at six providers, and agents make and delete servers. It replaces CVM-025 to CVM-028. Version 6 records OD-CVM3 (R-676, 2026-12-03): CVM-029 is approved for its metered mode, which is built with the one cap of the account; its fixed mode waits until a machine that Anima.ing rents is approved. Version 5 adds CVM-029 (two billing modes for each rented machine, decided by R-676, 2026-12-03, not built) and OD-CVM2 (how a fixed machine acts, decided the same day). Version 4 records R-614 (OD-CVM1, 2026-12-02): CVM-025 to CVM-028 are approved as changed and not built. Version 3 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). CVM-001 to CVM-024 are not approved. 2026-11-18: CVM-008 is marked for re-planning, because R-196 withdrew the overload warning AIS-017. 2026-11-20: the section "Supply" was added; it adds no requirement.
 ---
 
 # Proposal: cloud computers and GPU add-ons
@@ -12,7 +12,7 @@ From: the planning session of 2026-11-16. The operator asked to offer cloud VMs 
 a person without several devices can add a computer for a monthly fee, including a machine
 with a good GPU (even an H100), as a wrapper around existing GPU rental, with a one-click
 offer when a job can no longer run where it is.
-Version: 7. Date: 2026-12-23. Version 7 adds CVM-030, which replaces CVM-025 to CVM-028 (R-928, task CVM-T1).
+Version: 8. Date: 2026-12-23. Version 8 adds CVM-031 and CVM-032 (R-929, task CVM-T2). Version 7 adds CVM-030, which replaces CVM-025 to CVM-028 (R-928, task CVM-T1).
 Version 6 records OD-CVM3: CVM-029 is approved for its metered mode only. Version 5 adds CVM-029: each machine that Anima.ing rents to the person
 is metered under the one cap of the account, or a fixed add-on outside it (R-676), and
 OD-CVM2. Version 4 records R-614 (OD-CVM1): the route of the
@@ -21,12 +21,12 @@ and `hcloud` on the person's computer only. Version 3 adds the section "The pers
 account" (CVM-025 to CVM-027) and the section "Open decisions" (OD-CVM1), from the agent multiplexer
 sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). Version 2 adds the section
 "Supply (checked 2026-11-20)".
-Status: the header of this document holds the state (PLN-020). History: Draft. CVM-030 is approved (R-928, 2026-12-22) and built (task CVM-T1), with a check that waits (HT-517); it replaces CVM-025 to CVM-028 (R-614), which are not in the application; CVM-029 is decided (R-676, 2026-12-03); its metered mode is approved and is built with the one cap of the account, and its fixed mode is not approved (OD-CVM3); CVM-001 to CVM-024 are not approved.
+Status: the header of this document holds the state (PLN-020). History: Draft. CVM-030 is approved (R-928, 2026-12-22) and built (task CVM-T1), with a check that waits (HT-517); CVM-031 and CVM-032 are approved (R-929, 2026-12-23) and built (task CVM-T2), with a check that waits (HT-518); it replaces CVM-025 to CVM-028 (R-614), which are not in the application; CVM-029 is decided (R-676, 2026-12-03); its metered mode is approved and is built with the one cap of the account, and its fixed mode is not approved (OD-CVM3); CVM-001 to CVM-024 are not approved.
 Map: [work-plan.md](../work-plan.md), category Use, and the rented-resource rules (ETH-006,
 ETH-007). It also serves jobs and the "Needs attention" list. A rented computer can take a
 machine profile ([machine-profiles.md](machine-profiles.md)) and can keep a bot running when
 the operator's own computer is off.
-Identifiers: CVM-001 to CVM-030, OD-CVM1 to OD-CVM3.
+Identifiers: CVM-001 to CVM-032, OD-CVM1 to OD-CVM3.
 
 ## Problem
 
@@ -395,6 +395,30 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
      person and to get a yes first. This is an instruction to the agent, not a wall: a key with the permission can spend money.
   6. The client and the command show the price before an order, when the provider gives it.
   7. To disconnect an account forgets the credentials and the list. The servers stay at the provider and in Devices.
+- **CVM-031.** Approved (R-929). An own cloud account has two limits: the price of a month of its servers,
+  and their number.
+  1. A new account has a limit of 10 servers and no monthly limit. Only a person changes a limit: no API key and no
+     MCP tool can (D-23), because a higher limit lets an agent spend more.
+  2. The limits apply to each order, also to the order of a person. The hub refuses the order before it asks the provider
+     to make the server. Two orders at the same time cannot pass a limit together.
+  3. The month is the sum of the prices at the order, before tax, of the servers that Anima made and that exist. An hourly
+     price counts as 730 hours. A server on own hardware (Proxmox VE) counts as 0. A deleted server counts until the end
+     of its started hour, because providers bill a started hour.
+  4. With a monthly limit, the hub refuses a server whose price the provider does not say. A provider with no
+     prices takes no monthly limit.
+  5. Not in the sum: tax, traffic, addresses and disks that the provider bills apart, and servers that Anima did not make. The
+     limit is on what Anima orders. It is not a limit on the bill of the provider.
+- **CVM-032.** Approved (R-929). The hub can delete a server by itself.
+  1. The order can give a time (1 to 8760 hours), an idle rule (30 to 4320 minutes), or the two. The first that comes
+     applies. With neither, the server stays until a person or an agent deletes it. An agent can choose this at the order. Only a
+     person can change it later (D-23).
+  2. A server is idle when each minute of the period used less than 5 percent of the processor, and it has no open session,
+     no job and no agent thread that works or waits for a person. When more than one minute in ten has no reading, the
+     server is not idle: a server that the hub does not see is never deleted by the idle rule. The period starts again when the rule changes.
+  3. A server that only waits for visitors is idle too. The client, the command and the MCP tool say this.
+  4. The delete is the one of CVM-030: at the provider, on the link and in Devices. When the provider refuses,
+     nothing is removed. The hub shows the reason, writes one event and tries again each 10 minutes.
+  5. After the disconnect of an account the hub has no credentials, so no server of it is deleted by itself.
 
 ### The build (CVM-T1, 2026-12-23)
 
@@ -402,17 +426,18 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
   `crates/hub/src/fleet/cloud_servers`. The commands are `anima cloud account` and `anima cloud server`. The client has
   "Add device", "Server in your own cloud", on each platform.
 - **The size.** Only x86 types are offered, because the daemon is released for `linux-x86_64`.
-- **Limit.** The hub sends at most 10 orders a minute. There is no limit on the number of servers.
+- **Limit.** The hub sends at most 10 orders a minute. CVM-031 adds the limits of an account.
 - **What stays on the machine.** Cloud-init and the metadata address of the provider keep the user data with the
   install code. The code works once, so it is of no use after the join.
-- **Amazon Web Services.** The list of types and the image releases are fixed in the code. The hub shows no price for
-  them. The account needs a default network with public IPv4 addresses.
+- **Amazon Web Services.** The list of types and the image releases are fixed in the code. The prices come
+  from the price list of AWS (CVM-T2) and need the permission `pricing:GetProducts`; without it the hub shows no price. The disk of 30 GB is
+  not in the price. The account needs a default network with public IPv4 addresses.
 - **Not built.** Resize, power, snapshots, load balancers, setup profiles, and servers that Anima did not make.
 
 | Task | What | State |
 | --- | --- | --- |
 | CVM-T1 | Servers in the person's own cloud accounts (CVM-030) | In progress. Built on the branch `cloud/own-hetzner`; the check on real accounts is HT-517 |
-| CVM-T2 | A monthly limit and a most number of servers for each own cloud account, a time or an idle rule that deletes a server, and the prices of Amazon Web Services (operator, 2026-12-23, in chat: "Build them") | In progress. The branch `cloud/own-limits`, on top of CVM-T1 |
+| CVM-T2 | A monthly limit and a most number of servers for each own cloud account, a time or an idle rule that deletes a server, and the prices of Amazon Web Services (operator, 2026-12-23, in chat: "Build them") | In progress. Built on the branch `cloud/own-limits`, on top of CVM-T1; the check on real accounts is HT-518 |
 
 Evidence. Omnara lets a person connect the account of a sandbox provider and make a pool of
 machines from it (`docs/machines/pools.mdx@2ef7f95:12-15`). It gives each failure of the check of

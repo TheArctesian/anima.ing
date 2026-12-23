@@ -7,6 +7,10 @@ query CloudServers {
     state
     fault
     createdAt
+    monthly
+    deleteAt
+    idleMinutes
+    endFault
     device { id name }
     account { id label state provider { key name } }
   }

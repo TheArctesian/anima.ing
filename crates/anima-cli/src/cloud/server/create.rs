@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use tokio::time::{Instant, sleep};
 
-use super::Server;
+use super::{Server, end::End};
 use crate::cloud::account::{self, offer::Offer};
 use crate::cloud::documents::{
     CloudServerCreate, CloudServers, cloud_server_create, cloud_servers,
@@ -12,7 +12,8 @@ use crate::hub::{Hub, HubError};
 use crate::invocation::Invocation;
 use crate::output::Table;
 use cloud_server_create::{
-    CloudServerCreateCreateCloudServer as Ordered, CloudServerSizeInput, CreateCloudServerInput,
+    CloudServerCreateCreateCloudServer as Ordered, CloudServerEndInput, CloudServerSizeInput,
+    CreateCloudServerInput,
 };
 use cloud_servers::CloudServerState;
 
@@ -46,6 +47,8 @@ pub struct Order {
     /// The ID of an SSH key of the account; give it again for each more.
     #[arg(long = "ssh-key", value_name = "ID")]
     pub ssh_keys: Vec<String>,
+    #[command(flatten)]
+    pub end: End,
 }
 
 #[derive(Debug, clap::Args)]
@@ -74,6 +77,10 @@ impl Order {
             }),
             _ => None,
         };
+        let end = CloudServerEndInput {
+            delete_after_hours: self.end.delete_after_hours,
+            idle_minutes: self.end.idle_minutes,
+        };
         let input = CreateCloudServerInput {
             account,
             name: self.name,
@@ -82,6 +89,7 @@ impl Order {
             type_: self.kind,
             size,
             ssh_keys: self.ssh_keys,
+            end: Some(end),
         };
         let variables = cloud_server_create::Variables { input };
         let answer = hub.run::<CloudServerCreate>(variables).await?;
@@ -117,7 +125,7 @@ impl CreateArgs {
         let account = account::find(&hub, self.account.as_deref()).await?;
         let offer = Offer::read(&hub, &account.id, Some(&self.order.location)).await?;
         invocation.before_question(&format!(
-            "{} at {} in {}: {}. {} bills your account until you delete it.",
+            "{} at {} in {}: {}. {} bills your account until it is deleted.",
             self.order.name,
             account.label,
             self.order.location,
