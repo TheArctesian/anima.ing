@@ -9,6 +9,8 @@
   interface Props {
     kind: 'card' | 'slim';
     shelf: 'list' | 'snoozed' | 'settled';
+    /** Whether settle, snooze and wake show: a thread of another node has none while its hub keeps none. */
+    marks?: boolean;
     /** T3's canSnooze: no Snooze while the thread asks the person (08 inbox 16). */
     snoozes: boolean;
     /** The row shows Woke: a button that dismisses it, in sight also on hover (08 inbox 9). */
@@ -23,7 +25,7 @@
     width: number;
   }
 
-  let { kind, shelf, snoozes, woke, marksOff, onAct, onMenu, onDismiss, width = $bindable() }: Props = $props();
+  let { kind, shelf, marks = true, snoozes, woke, marksOff, onAct, onMenu, onDismiss, width = $bindable() }: Props = $props();
 
   interface Act {
     readonly action: RowAction;
@@ -38,6 +40,7 @@
 
   /** The on-row actions as in T3 Code: a card has Snooze and Settle, a one-liner its one way back; Unpin is the pin. */
   const acts = $derived.by((): Act[] => {
+    if (!marks) return [];
     if (shelf === 'snoozed') return [{ action: 'wake', label: 'Wake thread now', icon: 'clock', small: true, mark: true }];
     if (shelf === 'settled') return [{ action: 'unsettle', label: 'Un-settle thread', icon: 'undo-2', small: false, mark: true }];
     const list: Act[] = kind === 'card' && snoozes ? [{ action: 'snooze', label: 'Snooze thread', icon: 'clock', small: true, mark: true }] : [];

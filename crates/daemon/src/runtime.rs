@@ -40,6 +40,7 @@ use tokio::time::{Instant, sleep_until};
 use uuid::Uuid;
 
 use crate::config::home::{Home, HomeError};
+pub(crate) use crate::hub::HubTarget;
 use crate::hub::{HubClient, HubError, TIMEOUT};
 use crate::keys::{keeper::Keeper, store::KeyStore};
 use crate::push::{Event, Pusher, pacing::RHYTHM};
@@ -50,27 +51,6 @@ use crate::screen_sharing::{Host, ScreenSharing};
 use crate::token_store::{Credential, TokenStore, TokenStoreError};
 use agent_usage::{count, counting};
 use link_wait::LinkWatch;
-
-/// One enrolled hub destination, shared by independent publishing and command tasks.
-#[derive(Clone)]
-pub(crate) struct HubTarget {
-    pub(crate) hub: Arc<HubClient>,
-    pub(crate) device: Uuid,
-    pub(crate) origin: crate::config::origin::Origin,
-    pub(crate) tokens: TokenStore,
-}
-
-impl HubTarget {
-    /// The token of this hub, while it is not expired; `None` when it cannot be read.
-    pub(crate) async fn credential(&self) -> Option<Credential> {
-        let tokens = self.tokens.clone();
-        let credential = tokio::task::spawn_blocking(move || tokens.load())
-            .await
-            .ok()?
-            .ok()??;
-        (credential.hub == self.origin && credential.expires_at > Utc::now()).then_some(credential)
-    }
-}
 
 /// Far more than a slow push can build up.
 const CHANNEL_ROOM: usize = 64;

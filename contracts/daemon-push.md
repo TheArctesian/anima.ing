@@ -779,11 +779,17 @@ across restarts, increasing the revision of a count or row when it changes. Ever
 is an integer from 1 to 2⁵³ − 1. A batch can send a subset of summaries.
 
 A summary has `runnerId` (a non-nil UUID, unique within the list), `program` (`claude_code` or
-`codex`), `state` (`starting`, `working`, `needs_you`, `idle`, `stopped` or `unknown`), `title`
+`codex`; also `grok`, only to a hub that named it in `threadPrograms`, Section 8.2), `state` (`starting`, `working`, `needs_you`, `idle`, `stopped` or `unknown`), `title`
 (at most 80 characters, no control characters), `startedAt` and `activityAt` (Section 1 times,
 with activity at or after start), and `revision`. The optional `repository` is the normalized
 repository name of `agentUsage.sessionDays.repository`. A summary carries no local path or
-full transcript. The daemon applies the exclusions of AIS-008 before it collects and sends the
+full transcript. Two optional members carry what each client shows (TH61): `promptedAt`, the time of the
+newest prompt (always after the newest mark that the runner held at the prompt), absent when the runner does not know it, and `marks`, the times at which the person last settled, took back,
+snoozed or woke the thread: `settledAt`, `unsettledAt`, `snoozedAt`, `snoozedUntil` and `wokeAt`, each optional.
+The device keeps the marks. A daemon that reads them sends `marks` in each row, `{}` when there is none. A row
+without `marks` leaves the marks of the hub as they are. `activityAt` is the time of the newest work; a mark
+or a restart of the daemon does not move it. The hub keeps the later of the time that it holds and the one of the
+row, and takes a time after its own clock as the time of its own clock. The daemon applies the exclusions of AIS-008 before it collects and sends the
 count or rows. A malformed member refuses the batch.
 
 The hub writes the count and rows in the push transaction. It takes the device from the
@@ -962,6 +968,16 @@ different version, and the batch had an `update` member, it answers 200 with `Ac
 - 200 and 204 acknowledge the metrics batch. A push with no optional answer member gets 204.
   For thread summaries, only the explicit `agentThreads` receipt acknowledges their revisions
   (Section 4.1).
+- `threadPrograms`: beside each `agentThreads` receipt, the values of `program` that this hub takes in a
+  summary (Section 4.1). Absent means `claude_code` and `codex`. A daemon sends a summary or an entry of
+  another program only after the hub named that program, because an older hub refuses the whole batch. While
+  only such summaries wait, the daemon sends `count` again each 10 minutes, so that a hub that was updated can
+  name the program.
+- `threadMarks` (TH61): 1 to 64 rows of `runnerId` and `marks`, the marks that the person made on another client
+  and that the device does not hold yet. The daemon puts them in its runner when they are newer than the marks
+  there, and its next summary carries the result. The hub repeats a row in each answer until a summary has marks
+  that are as new, for at most 30 days; after that the marks of the device count again. The newest change wins. An older daemon ignores the member; the clients
+  still show the mark, because the hub keeps it.
 - `accountProfiles` (R-784): `true` in each answer that carries `accountSalt`, from a hub
   that takes more than one entry of one `source` in `agentUsage.accounts` (Section 4). A daemon keeps the
   last value with the salt; absent means false.

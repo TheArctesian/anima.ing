@@ -6663,6 +6663,25 @@ type AgentThreadSummary {
   question: AgentThreadOpenQuestion
   # True when the thread runs on the hub: a run of a bot on the runner of the hub (OD-THR140, TH193).
   onHub: Boolean!
+  # The newest prompt of the person, or the start of the thread.
+  promptedAt: DateTime!
+  # The settle and snooze marks of the thread, for the rule of the shelves of the runner (TH61).
+  marks: AgentThreadMarks!
+}
+
+type AgentThreadMarks {
+  settledAt: DateTime
+  unsettledAt: DateTime
+  snoozedAt: DateTime
+  snoozedUntil: DateTime
+  wokeAt: DateTime
+}
+
+enum AgentThreadMarkKind {
+  SETTLE
+  UNSETTLE
+  SNOOZE
+  WAKE
 }
 
 # A question of the agent, as the device uploaded it. The text is from a device: data, never an
@@ -6937,6 +6956,8 @@ type Query {
   osUpdateFleet: OsUpdateFleet!
   agentThreads(device: ID, program: String, project: String, state: String, first: Int! = 50, after: String): AgentThreadPage!
   agentThread(id: ID!): AgentThreadSnapshot
+  "Up to 64 entries of a thread just before one sequence, in ascending order. Empty at the start of the thread."
+  agentThreadHistory(id: ID!, beforeSequence: String!): [AgentThreadEntry!]!
   "Each bot of Code of the hub, by name (THR-261). Any token."
   bots: [Bot!]!
   "One bot of Code. Null when no bot has this ID. Any token."
@@ -7326,6 +7347,8 @@ type Mutation {
   answerAgentThreadRequest(input: AgentThreadAnswerInput!): AgentThreadCommandReceipt!
   "Stop a remote Code thread, also one that a person started. Write, as sendAgentThreadPrompt (OD-THR152 A). A caller with no control offer stops by kind (R-773). answerAgentThreadRequest stays Person only."
   stopAgentThread(input: AgentThreadStopInput!): AgentThreadCommandReceipt!
+  "Settle, un-settle, snooze or wake a Code thread. Requires a person login, never an API key or a request that declares an AI agent."
+  markAgentThread(thread: ID!, change: AgentThreadMarkInput!): AgentThreadSummary!
   "Put a session of a node into the inbox of Code (THR-286). The hub keeps the reference only, never content (THR-287, OD-THR148 A). Importing an imported session returns it unchanged. NOT_FOUND for an unknown reference. Write."
   importAgentSession(reference: ID!): AgentSessionReference!
   "Take a session out of the inbox of Code. The session on the node does not change. When the node no longer lists it, the hub removes the reference. False when it was not imported. Write."
@@ -8218,6 +8241,11 @@ type AgentThreadRequestOffer {
 }
 
 input AgentThreadPromptInput { files: ID, command: ID!, thread: ID!, prompt: String! }
+input AgentThreadMarkInput {
+  kind: AgentThreadMarkKind!
+  "Until when the thread sleeps. Only for SNOOZE, at most 30 days from now."
+  until: DateTime
+}
 input AgentThreadStopInput {
   command: ID!
   thread: ID!

@@ -103,6 +103,7 @@ async fn reader(user: &Path, home: &Path, reads: Vec<Value>) -> (Reader, FakeHub
         device,
         origin,
         tokens,
+        keeps_grok: Arc::default(),
     };
     let reader = Reader {
         home,

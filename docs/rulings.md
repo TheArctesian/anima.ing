@@ -10214,3 +10214,16 @@ RA-083 stays as R-662 decided. The code comes from OpenScreens `v1.6.5` (MIT).
 On the same day, he was asked OD-M42 of the [mobile plan](plans/mobile-plan.md): does he approve the message format of
 the passed picture? His answer: "yes to both", for the format and for the push of the work. This approves "The passed
 picture of a Mac" of Section 4 of [the tunnel contract](../contracts/tunnel.md) (K4) under CON-001.
+
+## R-NEW-codesync — A thread of Code is the same on each device
+
+Operator, 2026-12-23, first-hand in the session that found why the threads of Grok on a different computer do not
+show. He asked that a session of Code on another machine shows on this computer and on the phone ("so I can edit it
+on the go"), that the settled threads agree on each device and can be settled on the phone, and that the earlier turns
+load with the scroll ("it should be just scrolling") and not with a button.
+
+- The threads of Grok sync as those of Claude Code and Codex do. This changes only K8 Section 4.1; the hub still
+  starts no thread of Grok.
+- A settle or a snooze made on any client holds on each of them. The device of the thread keeps it.
+- The members of K1, K2 (migration 1093) and K8 for this were chosen in that session to do what he asked. He did
+  not see their form; they wait for his confirmation at the merge (CON-001).
