@@ -14,7 +14,7 @@ use super::{
 };
 use crate::ids::{CloudAccountId, CloudServerId, DeviceId, SourceSecretId};
 pub(super) use ends::{set_end, set_end_fault, with_end};
-pub(super) use imports::{servers_in, wait_again};
+pub(super) use imports::{servers_in, servers_with_device, wait_again};
 pub(super) use limits::{keep_billed, set_currency, set_limits, standing};
 
 #[derive(sqlx::FromRow)]

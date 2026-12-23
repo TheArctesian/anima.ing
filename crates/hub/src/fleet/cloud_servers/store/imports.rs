@@ -4,8 +4,8 @@ use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
 use crate::{
-    fleet::cloud_servers::model::CloudServer,
-    ids::{CloudAccountId, CloudServerId},
+    fleet::cloud_servers::{model::CloudServer, providers::Provider},
+    ids::{CloudAccountId, CloudServerId, DeviceId},
 };
 
 pub(in crate::fleet::cloud_servers) async fn servers_in(
@@ -16,6 +16,21 @@ pub(in crate::fleet::cloud_servers) async fn servers_in(
         .bind(account)
         .fetch_all(db)
         .await
+}
+
+/// Each device that is a server in the list, with the ID of the server when it is at `provider`.
+pub(in crate::fleet::cloud_servers) async fn servers_with_device(
+    db: &PgPool,
+    provider: Provider,
+) -> Result<Vec<(Option<String>, DeviceId)>, sqlx::Error> {
+    sqlx::query_as(
+        "select case when a.provider = $1 then s.provider_id end, s.device_id \
+         from cloud_servers.servers s join cloud_servers.accounts a on a.id = s.account_id \
+         where s.device_id is not null",
+    )
+    .bind(provider.key())
+    .fetch_all(db)
+    .await
 }
 
 /// The server waits for its install from `now`.

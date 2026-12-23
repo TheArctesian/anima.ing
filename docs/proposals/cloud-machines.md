@@ -428,8 +428,10 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
      Otherwise the hub gives one line to run on the server and a one-use install code beside it. The line does not hold
      the code, and the script asks for it. A person can get a new code while the server did not join. When the server
      became a device by another way, it becomes that device and there is no code. When a different computer took the name
-     on the link, the hub refuses, and a delete of the server leaves that computer alone. A device that a server in the
-     list is already does not count for another server, because providers give a freed address to a new server.
+     on the link, the hub refuses and says to import the server again with a different name. A delete of the server
+     takes only the device of that server off the link. A device that a server in the list is already does not count
+     for another server, because providers give a freed address to a new server; the same server in a second account
+     keeps its device.
      The hub knows the address of a device from its host and from the interfaces that it reports. Amazon Web Services
      keeps the public address outside the server, and Proxmox VE gives none, so a device there can stay unknown to the import.
   3. The line works for root and for a user with `sudo`, on x86 Linux with systemd. It checks the script of the newest
