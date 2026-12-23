@@ -4,6 +4,7 @@ import { complete } from "../../src/bench/client/devices/atlas/drawn.ts";
 import { pagesOf } from "../../src/bench/client/devices/more.ts";
 import { frameCounts, lateMs } from "../../src/bench/client/frames.ts";
 import { shortened } from "../../src/bench/client/launch/recent-copy.ts";
+import { subscriptionAfter } from "../../src/bench/client/logs/live.ts";
 import { countsOf, operationOf } from "../../src/bench/client/traffic.ts";
 import { Stalled, sampled } from "../../src/bench/client/watch.ts";
 
@@ -98,5 +99,15 @@ describe("sampled", () => {
     expect(await sampled(3, visit)).toEqual({ all: [1, 3, 4], stalls: 1 });
     expect(sampled(1, () => Promise.reject(new Error("other")))).rejects.toThrow("other");
     expect(sampled(1, () => Promise.reject(new Stalled("always")))).rejects.toThrow("always");
+  });
+});
+
+describe("subscriptionAfter", () => {
+  const listen = JSON.stringify({ id: "7", type: "subscribe", payload: { query: "subscription EventAdded { eventAdded { id } }" } });
+  test("holds the id of the subscription to new events until the page ends that one", () => {
+    expect(subscriptionAfter(null, listen)).toBe("7");
+    expect(subscriptionAfter("7", JSON.stringify({ id: "8", type: "subscribe", payload: { query: "subscription Status { status }" } }))).toBe("7");
+    expect(subscriptionAfter("7", JSON.stringify({ id: "8", type: "complete" }))).toBe("7");
+    expect(subscriptionAfter("7", JSON.stringify({ id: "7", type: "complete" }))).toBeNull();
   });
 });

@@ -13,7 +13,7 @@ function checksWalk(stack: Stack): Walk {
   const checks = Number(psql(stack.hub.server, stack.hub.database, `SELECT count(*) FROM checks.checks WHERE device_id = '${device}';`));
   return {
     metric: "s27-checks-tab",
-    device,
+    path: `/devices/${device}`,
     steps: [
       { name: "checks_tab", act: clicks(tab("checks")), from: "clicked", shown: `() => document.querySelectorAll('${ROWS}').length === ${checks}` },
       {

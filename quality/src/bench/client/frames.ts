@@ -40,19 +40,25 @@ export function lateMs(deltas: number[]): number {
   return Math.round(deltas.reduce((sum, ms) => sum + Math.max(0, ms - FRAME_BUDGET_MS), 0) * 10) / 10;
 }
 
+/** The slow frames of a window, and those of its control. */
+export function besideControl(busy: FrameLog, idle: FrameLog): Record<string, number> {
+  const [loaded, quiet] = [summarise(busy.deltas), summarise(idle.deltas)];
+  return { p95_ms: loaded.p95, worst_ms: loaded.max, late_ms: lateMs(busy.deltas), control_p95_ms: quiet.p95, control_worst_ms: quiet.max, control_late_ms: lateMs(idle.deltas) };
+}
+
 const untilStopped = async (stop: () => boolean): Promise<Record<string, number>> => {
   while (!stop()) await Bun.sleep(50);
   return {};
 };
 
-interface Window {
+export interface Window {
   log: FrameLog;
   driven: Record<string, number>;
   /** Start of the recorder to the end of the read-back: longer than the window when the page was slow to answer. */
   wallMs: number;
 }
 
-async function window(page: Page, windowMs: number, drive: (stop: () => boolean) => Promise<Record<string, number>>): Promise<Window> {
+export async function recorded(page: Page, windowMs: number, drive: (stop: () => boolean) => Promise<Record<string, number>>): Promise<Window> {
   await startFrames(page);
   const started = performance.now();
   const stop = (): boolean => performance.now() - started >= windowMs;
@@ -88,9 +94,9 @@ async function driveRhythm(pusher: Pusher, stop: () => boolean): Promise<Record<
   return { pushes_taken: taken, pushes_refused: answers.length - taken, devices_changing: pusher.devices.length };
 }
 
-/** Turns the wheel over the list until the window ends, and says how far the list moved: 0 would be a wheel that turned nothing. */
-async function scroll(page: Page, stop: () => boolean): Promise<Record<string, number>> {
-  const top = (): Promise<number> => page.evaluate<number>("Math.round(document.querySelector('.device-list').getBoundingClientRect().top)");
+/** Turns the wheel over a list until the window ends, and says how far the list moved: 0 would be a wheel that turned nothing. */
+export async function scroll(page: Page, stop: () => boolean, list = ".device-list"): Promise<Record<string, number>> {
+  const top = (): Promise<number> => page.evaluate<number>(`Math.round(document.querySelector(${JSON.stringify(list)}).getBoundingClientRect().top)`);
   const start = await top();
   let moved = 0;
   await page.mouse.move(640, 600);
@@ -99,7 +105,8 @@ async function scroll(page: Page, stop: () => boolean): Promise<Record<string, n
     await Bun.sleep(WHEEL_EVERY_MS);
     if (turn % WHEEL_TURNS === WHEEL_TURNS - 1) moved = Math.max(moved, Math.abs((await top()) - start));
   }
-  return { scrolled_px: moved };
+  // A page that draws a frame a second takes fewer turns than one direction has.
+  return { scrolled_px: Math.max(moved, Math.abs((await top()) - start)) };
 }
 
 /** The CPU of each row, to count the rows that the pushes changed. */
@@ -128,17 +135,15 @@ async function oneRun({ options, browser, stack, pusher, windowMs, rhythm, scrol
       const [driven, seen] = await Promise.all([pushes ?? {}, scrolls ? scroll(page, stop) : untilStopped(stop)]);
       return { ...driven, ...seen };
     };
-    const idle = await window(page, windowMs, (stop) => drive(stop));
+    const idle = await recorded(page, windowMs, (stop) => drive(stop));
     write(options, { metric: "s5-frames-control-idle", unit: "ms", clock, samples: idle.log.deltas, counts: { ...frameCounts(idle.log), window_wall_ms: idle.wallMs }, notes: ["same screen, no push"] });
     const before = await page.evaluate<string[]>(SHOWN);
-    const busy = await window(page, windowMs, (stop) => drive(stop, rhythm ? driveRhythm(pusher, stop) : drivePushes(pusher, stop)));
+    const busy = await recorded(page, windowMs, (stop) => drive(stop, rhythm ? driveRhythm(pusher, stop) : drivePushes(pusher, stop)));
     const after = await page.evaluate<string[]>(SHOWN);
     const changed = after.filter((value, at) => value !== before[at]).length;
     const counts = { ...frameCounts(busy.log), ...busy.driven, rows_changed: changed, window_wall_ms: busy.wallMs };
     write(options, { metric: "s5-frames", unit: "ms", clock, samples: busy.log.deltas, counts, notes: ["the hub's own check scheduler changes devices too (every probe is refused and writes a heartbeat)"] });
-    const [quiet, loaded] = [summarise(idle.log.deltas), summarise(busy.log.deltas)];
-    const total = { ...counts, p95_ms: loaded.p95, worst_ms: loaded.max, late_ms: lateMs(busy.log.deltas), control_p95_ms: quiet.p95, control_worst_ms: quiet.max, control_late_ms: lateMs(idle.log.deltas) };
-    print("s5_frames", busy.log.deltas, total);
+    print("s5_frames", busy.log.deltas, { ...counts, ...besideControl(busy.log, idle.log) });
   } finally {
     await context.close();
   }

@@ -1,4 +1,4 @@
-// The steps that a person takes on the page of one device, each from the input to its result on the screen.
+// The steps that a person takes on one page, each from the input to its result on the screen.
 import type { Command } from "../../command.ts";
 import { psql } from "../../postgres.ts";
 import { summarise } from "../../samples.ts";
@@ -22,7 +22,9 @@ export interface Step {
 
 export interface Walk {
   metric: string;
-  device: string;
+  /** The page where the steps begin, and the selector that shows it is ready (the detail of a device unless given). */
+  path: string;
+  ready?: string;
   steps: Step[];
   /** The operations that the harness answers in place of the hub. */
   answers?: Answers;
@@ -41,6 +43,9 @@ interface Walked {
 export function heaviest(stack: Stack): string {
   return psql(stack.hub.server, stack.hub.database, "SELECT device_id FROM metrics.series GROUP BY device_id ORDER BY count(*) DESC, device_id LIMIT 1;").trim();
 }
+
+/** The page of that device. */
+export const heaviestPath = (stack: Stack): string => `/devices/${heaviest(stack)}`;
 
 export const tab = (name: string): string => `#device-tab-${name}`;
 export const clicks = (selector: string) => (page: Page): Promise<void> => page.click(selector);
@@ -65,8 +70,8 @@ async function walkOnce(browser: Browser, stack: Stack, walk: Walk, timed: boole
   const walked: Walked = { ms: {}, answered: {}, counts: {} };
   try {
     if (walk.answers !== undefined) await standIn(context, walk.answers);
-    await page.goto(`${stack.signed.origin}/devices/${walk.device}`);
-    await until(page, `document.querySelector('${DETAIL_CONTENT}')`, STALL_MS);
+    await page.goto(`${stack.signed.origin}${walk.path}`);
+    await until(page, `document.querySelector(${JSON.stringify(walk.ready ?? DETAIL_CONTENT)})`, STALL_MS);
     for (const step of walk.steps) {
       await step.before?.(page);
       await quiet(traffic);

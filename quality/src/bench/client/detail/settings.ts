@@ -1,7 +1,7 @@
 // S30: from the click on the tab Settings to its form, and from a key in the field Name to the next frame.
 import type { Page } from "../engine.ts";
 import type { Stack } from "../stack.ts";
-import { clicks, heaviest, tab, walkCommand, type Walk } from "./steps.ts";
+import { clicks, heaviestPath, tab, walkCommand, type Walk } from "./steps.ts";
 
 const NAME = "#device-panel-settings #device-name";
 
@@ -15,7 +15,7 @@ async function type(page: Page): Promise<void> {
 
 const settingsWalk = (stack: Stack): Walk => ({
   metric: "s30-settings-tab",
-  device: heaviest(stack),
+  path: heaviestPath(stack),
   steps: [
     { name: "settings_tab", act: clicks(tab("settings")), from: "clicked", shown: `() => document.querySelector('${NAME}') !== null && document.querySelector('#device-delete-heading') !== null` },
     { name: "settings_key", before: clicks(NAME), act: type, from: "typed", shown: "() => false" },

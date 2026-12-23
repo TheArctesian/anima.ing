@@ -13,6 +13,10 @@ import { s26ChartRange } from "./devices/range.ts";
 import { s21DevicesFace } from "./devices/face.ts";
 import { s18DevicesFilter } from "./devices/filter.ts";
 import { s20LoadMore } from "./devices/more.ts";
+import { s35HostingOpen, s36HostingFilter } from "./hosting/fleet.ts";
+import { s34LogsExport } from "./logs/export.ts";
+import { s32LogsFilter } from "./logs/filter.ts";
+import { s33LogsScroll } from "./logs/scroll.ts";
 import { s1LaunchAgain } from "./launch/again.ts";
 import { s1Launch } from "./launch/first.ts";
 import { s2DevicesOpen, s22DevicesPhone, s31LogsOpen, s3DetailOpen, s4HeavyOpen, s4Survey } from "./open.ts";
@@ -41,4 +45,9 @@ export const commands: Record<string, Command> = {
   "s29-containers-tab": s29ContainersTab,
   "s30-settings-tab": s30SettingsTab,
   "s31-logs-open": s31LogsOpen,
+  "s32-logs-filter": s32LogsFilter,
+  "s33-logs-scroll": s33LogsScroll,
+  "s34-logs-export": s34LogsExport,
+  "s35-hosting-open": s35HostingOpen,
+  "s36-hosting-filter": s36HostingFilter,
 };

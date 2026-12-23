@@ -38,6 +38,7 @@ export interface Page {
   on(event: "response", listener: (response: Response) => void): void;
   on(event: "websocket", listener: (socket: WebSocketLike) => void): void;
   fill(selector: string, value: string): Promise<void>;
+  selectOption(selector: string, value: string): Promise<unknown>;
   keyboard: { press(key: string): Promise<void> };
   mouse: { move(x: number, y: number): Promise<void>; down(): Promise<void>; up(): Promise<void>; wheel(deltaX: number, deltaY: number): Promise<void> };
   close(): Promise<void>;
@@ -52,7 +53,11 @@ export interface Route {
 }
 export interface SocketRoute {
   close(): Promise<void>;
-  connectToServer(): unknown;
+  /** To the page; the server's own messages still pass. */
+  send(message: string): void;
+  /** The page's messages then reach the server only through the handler. */
+  onMessage(handler: (message: string | Buffer) => void): void;
+  connectToServer(): { send(message: string | Buffer): void };
 }
 export interface BrowserContext {
   route(url: string, handler: (route: Route) => Promise<void>): Promise<void>;

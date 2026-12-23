@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import type { Stack } from "../stack.ts";
 import type { Answers } from "./answers.ts";
-import { clicks, heaviest, tab, walkCommand, type Walk } from "./steps.ts";
+import { clicks, heaviestPath, tab, walkCommand, type Walk } from "./steps.ts";
 
 const DRIVES = 12;
 const DRIVE_BYTES = 16e12;
@@ -49,7 +49,7 @@ const lists = (first: string): string =>
 
 const storageWalk = (stack: Stack): Walk => ({
   metric: "s28-storage-tab",
-  device: heaviest(stack),
+  path: heaviestPath(stack),
   answers: storageAnswers(),
   steps: [
     {
