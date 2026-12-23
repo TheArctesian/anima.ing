@@ -89,6 +89,8 @@ pub fn verdict(disk: &Disk) -> Verdict {
         "Smaller than 32 GiB."
     } else if disk.installer_medium() {
         "This is the installation medium."
+    } else if let Some(problem) = disk.health.failure {
+        problem
     } else if disk.mounted() && !disk.stacks.unmount {
         "A volume is mounted outside a safe media folder or is in use. Close it and rescan."
     } else if foreign_layer(disk, disk.stacks.reset.contains(&Reset::Encrypted)) {
@@ -97,38 +99,42 @@ pub fn verdict(disk: &Disk) -> Verdict {
         "Storage membership could not be verified. Reconnect missing drives and rescan."
     } else if disk.stacks.unreadable {
         "The LVM volumes on this disk cannot be read, so they cannot be stopped safely."
-    } else if !disk.linked.is_empty() {
-        return Verdict::NeedsRelease("All linked drives must be erased together.");
+    } else {
+        return release_notice(disk);
+    };
+    Verdict::Excluded(refusal)
+}
+
+fn release_notice(disk: &Disk) -> Verdict {
+    if !disk.linked.is_empty() {
+        Verdict::NeedsRelease("All linked drives must be erased together.")
     } else if disk.stacks.reset.contains(&Reset::Zfs) {
-        return Verdict::NeedsRelease(
+        Verdict::NeedsRelease(
             "Installation will erase this ZFS member. Other members of its pool may lose data.",
-        );
+        )
     } else if disk.stacks.unmount {
-        return Verdict::NeedsRelease(
-            "Installation will unmount the selected volumes and erase all data.",
-        );
+        Verdict::NeedsRelease("Installation will unmount the selected volumes and erase all data.")
     } else if disk.stacks.reset.contains(&Reset::Encrypted) {
-        return Verdict::NeedsRelease(
+        Verdict::NeedsRelease(
             "Installation will erase the encrypted volume and all data without unlocking it.",
-        );
+        )
     } else if disk.stacks.reset.contains(&Reset::Raid) {
-        return Verdict::NeedsRelease(
+        Verdict::NeedsRelease(
             "Installation will erase RAID metadata and all data. Missing members cannot be recovered here.",
-        );
+        )
     } else if disk.stacks.reset.contains(&Reset::Orphan) {
-        return Verdict::NeedsRelease("Installation will erase old LVM metadata and all data.");
+        Verdict::NeedsRelease("Installation will erase old LVM metadata and all data.")
     } else if !disk.stacks.groups.is_empty() {
-        return Verdict::NeedsRelease(RELEASE_NOTICE);
+        Verdict::NeedsRelease(RELEASE_NOTICE)
     } else {
         let mut nodes = Vec::new();
         stack_nodes(disk, &mut nodes);
-        return if nodes.is_empty() {
+        if nodes.is_empty() {
             Verdict::Ready
         } else {
             Verdict::NeedsRelease(RELEASE_NOTICE)
-        };
-    };
-    Verdict::Excluded(refusal)
+        }
+    }
 }
 
 fn inspect(disk: &Disk, groups: &lvm::Inventory, known: &HashSet<&str>) -> Stacks {

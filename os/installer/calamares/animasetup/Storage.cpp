@@ -87,6 +87,19 @@ static bool saveInventory(const QByteArray& bytes) {
 }
 
 void Setup::storage() {
+    QFile profiles("/run/anima-installer-profiles.json");
+    if (!profiles.open(QIODevice::ReadOnly)) {
+        layout->addWidget(description("Hardware checks failed. Restart the installer.", page));
+        return;
+    }
+    const auto machine = QJsonDocument::fromJson(profiles.readAll()).object();
+    const auto problem = machine["firmware_problem"].toString();
+    if (!problem.isEmpty() || !machine.contains("firmware_problem")) {
+        layout->addWidget(description(problem.isEmpty() ? "Firmware checks failed. Restart the installer." : problem, page));
+        return;
+    }
+    const auto advice = machine["storage_advice"].toString();
+    if (!advice.isEmpty()) layout->addWidget(description(advice, page));
     auto* header = new QHBoxLayout;
     scanStatus = description({}, page);
     rescan = new QPushButton("Rescan drives", page);

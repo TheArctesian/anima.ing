@@ -28,7 +28,10 @@ impl Drop for Mounts {
 }
 
 pub fn run(plan: &Plan) -> Result<()> {
-    if !rustix::process::geteuid().is_root() || !Path::new("/sys/firmware/efi").is_dir() {
+    if let Some(problem) = super::preflight::firmware::problem() {
+        return Err(Error::Refused(problem));
+    }
+    if !rustix::process::geteuid().is_root() {
         return Err(Error::Refused(
             "Installation requires root in the live UEFI environment.",
         ));

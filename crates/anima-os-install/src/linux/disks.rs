@@ -49,6 +49,8 @@ pub struct Disk {
     pub release: Option<bool>,
     #[serde(skip)]
     pub stacks: release::Stacks,
+    #[serde(skip)]
+    pub health: super::preflight::health::Health,
 }
 
 #[derive(Debug, Deserialize, PartialEq, Eq)]
@@ -102,6 +104,14 @@ pub fn inventory() -> Result<Vec<Disk>> {
     let mut disks = scan()?;
     for disk in &mut disks {
         disk.anima_labels = disk.labeled().then_some(true);
+        if disk.kind == "disk"
+            && !disk.rm
+            && !disk.ro
+            && !disk.installer_medium()
+            && disk.tran.as_deref() != Some("usb")
+        {
+            disk.health = super::preflight::health::check(disk);
+        }
     }
     release::annotate(&mut disks);
     Ok(disks)
@@ -154,7 +164,7 @@ pub fn validate<'a>(selected: &Disk, devices: &'a [Disk], labels: bool) -> Resul
     Ok(candidates[0])
 }
 
-fn validate_node(selected: &Disk) -> Result<()> {
+pub(super) fn validate_node(selected: &Disk) -> Result<()> {
     let path = Path::new(&selected.path);
     let metadata = fs::symlink_metadata(path)?;
     if !path.is_absolute() || !metadata.file_type().is_block_device() {
