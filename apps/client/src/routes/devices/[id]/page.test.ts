@@ -264,6 +264,7 @@ describe('checks tab (CHK-005, Section 6.4)', () => {
     expect(sent?.variables).toMatchObject({ input: { deviceId: ID, name: 'web' } });
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(document.querySelector('.rows')?.textContent).toContain('web');
+    expect(document.querySelector('.rows')?.textContent).toContain('ping');
   });
 
   it('6.4: deleting a check asks first and removes the row', async () => {
