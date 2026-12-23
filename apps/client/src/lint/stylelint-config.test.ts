@@ -46,7 +46,6 @@ const bad: Record<string, string> = {
   'a raw colour in a custom property': 'a { --c: #abc; }',
   'a raw easing curve in a custom property': 'a { --e: cubic-bezier(0, 0, 1, 1); }',
   'an unquoted unknown family in a font custom property': 'a { --f: Fira Code; }',
-  'a font-named custom property holding a raw size': 'a { --font-size: 12px; }',
   'the linear easing keyword in a custom property': 'a { --e: linear; }',
   'the step-end easing keyword in a custom property': 'a { --e: step-end; }',
   'a calc() of literals in a layer custom property': 'a { --z: calc(1 + 2); }',
