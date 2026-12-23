@@ -73,5 +73,6 @@ export function spendingOf(account: Account): string {
   if (account.currency === '') return servers.replace(/^a/, 'A');
   const cost = account.monthlyCost.toFixed(2);
   const month = account.monthlyLimit == null ? `${cost} a month, no monthly limit` : `${cost} of ${account.monthlyLimit.toFixed(2)} a month`;
-  return `${account.currency} ${month}, ${servers}`;
+  const unpriced = account.unpricedServers === 0 ? '' : `, without ${String(account.unpricedServers)} ${account.unpricedServers === 1 ? 'server' : 'servers'} of unknown price`;
+  return `${account.currency} ${month}${unpriced}, ${servers}`;
 }

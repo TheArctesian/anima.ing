@@ -2,7 +2,7 @@
 //! with the device that it is already, or with a line that installs Anima on it. Nothing at the
 //! provider changes.
 
-use std::net::IpAddr;
+use std::{collections::HashMap, net::IpAddr};
 
 use chrono::{DateTime, Utc};
 use serde_json::json;
@@ -12,7 +12,7 @@ use zeroize::Zeroizing;
 use super::{
     CloudServers, Error, install_line,
     making::{MADE_HERE, NAME_RULE, ON_LINK},
-    model::{Account, CloudServer, Stage, is_name},
+    model::{Account, CloudServer, Stage, is_name, suggested},
     providers::Server,
     releases, store,
 };
@@ -28,7 +28,6 @@ use crate::{
 const NOT_THERE: &str = "The cloud account has no server with that ID.";
 const IS_HERE: &str = "This server is in Anima already.";
 const NOT_IMPORTED: &str = "Anima made this server. Delete it, or disconnect its account.";
-const LONGEST_NAME: usize = 63;
 
 /// A server of the account that is not in Anima.
 pub(super) struct Found {
@@ -50,24 +49,6 @@ pub(super) struct Install {
     pub expires: DateTime<Utc>,
 }
 
-/// A host name that is close to the name at the provider.
-pub(super) fn suggested(name: &str) -> String {
-    let plain: String = (name.to_ascii_lowercase().chars())
-        .map(|one| {
-            if one.is_ascii_alphanumeric() {
-                one
-            } else {
-                '-'
-            }
-        })
-        .collect();
-    let parts: Vec<&str> = plain.split('-').filter(|part| !part.is_empty()).collect();
-    let mut name = parts.join("-");
-    name.truncate(LONGEST_NAME);
-    let name = name.trim_end_matches('-');
-    if name.is_empty() { "server" } else { name }.to_owned()
-}
-
 fn is_same(known: &CloudServer, server: &Server) -> bool {
     match &known.provider_id {
         Some(id) => *id == server.id,
@@ -86,7 +67,7 @@ impl CloudServers {
         let addresses: Vec<String> = (servers.iter())
             .filter_map(|server| server.address.clone())
             .collect();
-        let devices = devices::at_addresses(&self.db, &addresses).await?;
+        let devices = self.devices_at(&addresses).await?;
         let found = servers.into_iter().map(|server| Found {
             device: (server.address.as_ref())
                 .and_then(|address| devices.get(address))
@@ -107,7 +88,7 @@ impl CloudServers {
         let server = (self.noted(account, server).await?).ok_or(Error::NotFound(NOT_THERE))?;
         let known = store::servers_in(&self.db, account.id).await?;
         if let Some(known) = known.into_iter().find(|known| is_same(known, &server)) {
-            return self.install_again(known, by).await;
+            return self.install_again(known, &server, by).await;
         }
         let device = self.device_of(&server).await?;
         let name = name.unwrap_or_else(|| suggested(&server.name));
@@ -141,7 +122,7 @@ impl CloudServers {
             return Err(Error::Conflict(NOT_IMPORTED));
         }
         let account = self.account(server.account_id).await?;
-        if server.state != Stage::Joined {
+        if server.state == Stage::Joining {
             let desk = self.desk(by.who.clone())?;
             desk.cancel_invites(&server.name)
                 .await
@@ -158,11 +139,33 @@ impl CloudServers {
         Ok(tx.commit().await?)
     }
 
-    async fn install_again(&self, known: CloudServer, by: Record) -> Result<Imported, Error> {
+    async fn install_again(
+        &self,
+        known: CloudServer,
+        server: &Server,
+        by: Record,
+    ) -> Result<Imported, Error> {
         if !known.is_imported() || known.device_id.is_some() {
             return Err(Error::Conflict(IS_HERE));
         }
         let desk = self.desk(by.who.clone())?;
+        if let Some(device) = self.device_of(server).await? {
+            // An open code would install Anima on the device a second time.
+            desk.cancel_invites(&known.name)
+                .await
+                .map_err(Error::Link)?;
+            store::set_joined(&self.db, known.id, device).await?;
+            return Ok(Imported {
+                server: self.server(known.id).await?,
+                install: None,
+            });
+        }
+        // A different computer can have joined with the name since the first code.
+        for address in desk.addresses(&known.name).await.map_err(Error::Link)? {
+            if (devices::at_host(&self.db, &address.to_string()).await?).is_some() {
+                return Err(Error::Conflict(ON_LINK));
+            }
+        }
         let line = self.line().await?;
         let install = admitted(&desk, &known.name, line).await?;
         let server = store::wait_again(&self.db, known.id, by.now).await?;
@@ -173,9 +176,17 @@ impl CloudServers {
     }
 
     async fn device_of(&self, server: &Server) -> Result<Option<DeviceId>, Error> {
-        let address = server.address.as_slice();
-        let devices = devices::at_addresses(&self.db, address).await?;
+        let devices = self.devices_at(server.address.as_slice()).await?;
         Ok(devices.into_values().next())
+    }
+
+    /// The device at each address, without the devices of the servers in the list: a provider gives
+    /// the address of a deleted server to a new one, and the old device still has it here.
+    async fn devices_at(&self, addresses: &[String]) -> Result<HashMap<String, DeviceId>, Error> {
+        let mut devices = devices::at_addresses(&self.db, addresses).await?;
+        let known = store::servers(&self.db).await?;
+        devices.retain(|_, device| !known.iter().any(|known| known.device_id == Some(*device)));
+        Ok(devices)
     }
 
     /// The link takes a computer off by its name, so a different computer must not have it.
@@ -292,26 +303,5 @@ fn entry(
             "account": account.label, "provider": account.provider.key(), "name": server.name,
             "importedAs": server.imported_as, "device": server.device_id,
         }),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn cvm_033_a_suggested_name_is_a_host_name() {
-        let long = format!("{}-{}", "a".repeat(62), "b");
-        for (name, wanted) in [
-            ("web-1", "web-1"),
-            ("Web Server #1 (prod)", "web-server-1-prod"),
-            ("db.example.com", "db-example-com"),
-            ("Büro", "b-ro"),
-            ("--", "server"),
-            (long.as_str(), &"a".repeat(62)),
-        ] {
-            assert_eq!(suggested(name), wanted);
-            assert!(is_name(&suggested(name)), "{name}");
-        }
     }
 }

@@ -103,7 +103,7 @@ async fn read(
     let mut next = None;
     for _ in 0..MOST_PAGES {
         let body = question(ec2.region(), names, next.as_deref()).to_string();
-        let answer = ec2.post(&endpoint, body.as_bytes()).await?;
+        let answer = ec2.ask(&endpoint, body.as_bytes()).await?;
         let page: Products =
             serde_json::from_slice(&answer.body).map_err(|_| ProviderError::Unexpected)?;
         prices.extend(page.price_list.iter().filter_map(|text| price(text)));

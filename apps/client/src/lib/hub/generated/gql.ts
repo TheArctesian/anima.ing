@@ -222,7 +222,7 @@ type Documents = {
     "\n  mutation UpdateDevice($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n      ...NewerDeviceFields\n    }\n  }\n": typeof types.UpdateDeviceDocument,
     "\n  mutation UpdateDeviceOnOlderHub($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n": typeof types.UpdateDeviceOnOlderHubDocument,
     "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret required help link choices { value label } }\n    }\n  }\n": typeof types.CloudProvidersDocument,
-    "\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost provider { key name sizedByHand } }\n  }\n": typeof types.CloudAccountsDocument,
+    "\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost unpricedServers provider { key name sizedByHand } }\n  }\n": typeof types.CloudAccountsDocument,
     "\n  query CloudAccountOptions($account: ID!) {\n    cloudAccountOptions(account: $account) {\n      currency\n      locations { id name }\n      types { id name cores memoryMb diskGb prices { location hourly monthly } }\n      images { id name location }\n      sshKeys { id name }\n    }\n  }\n": typeof types.CloudAccountOptionsDocument,
     "\n  query CloudServers {\n    cloudServers { id name providerId imported location type state fault deleteAt idleMinutes endFault device { id } account { id label provider { name } } }\n  }\n": typeof types.CloudServersDocument,
     "\n  query CloudFoundServers($account: ID!) {\n    cloudFoundServers(account: $account) { id name suggestedName location type state device { id name } }\n  }\n": typeof types.CloudFoundServersDocument,
@@ -715,7 +715,7 @@ const documents: Documents = {
     "\n  mutation UpdateDevice($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n      ...NewerDeviceFields\n    }\n  }\n": types.UpdateDeviceDocument,
     "\n  mutation UpdateDeviceOnOlderHub($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n": types.UpdateDeviceOnOlderHubDocument,
     "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret required help link choices { value label } }\n    }\n  }\n": types.CloudProvidersDocument,
-    "\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost provider { key name sizedByHand } }\n  }\n": types.CloudAccountsDocument,
+    "\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost unpricedServers provider { key name sizedByHand } }\n  }\n": types.CloudAccountsDocument,
     "\n  query CloudAccountOptions($account: ID!) {\n    cloudAccountOptions(account: $account) {\n      currency\n      locations { id name }\n      types { id name cores memoryMb diskGb prices { location hourly monthly } }\n      images { id name location }\n      sshKeys { id name }\n    }\n  }\n": types.CloudAccountOptionsDocument,
     "\n  query CloudServers {\n    cloudServers { id name providerId imported location type state fault deleteAt idleMinutes endFault device { id } account { id label provider { name } } }\n  }\n": types.CloudServersDocument,
     "\n  query CloudFoundServers($account: ID!) {\n    cloudFoundServers(account: $account) { id name suggestedName location type state device { id name } }\n  }\n": types.CloudFoundServersDocument,
@@ -1849,7 +1849,7 @@ export function graphql(source: "\n  query CloudProviders {\n    cloudProviders 
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost provider { key name sizedByHand } }\n  }\n"): (typeof documents)["\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost provider { key name sizedByHand } }\n  }\n"];
+export function graphql(source: "\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost unpricedServers provider { key name sizedByHand } }\n  }\n"): (typeof documents)["\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost unpricedServers provider { key name sizedByHand } }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

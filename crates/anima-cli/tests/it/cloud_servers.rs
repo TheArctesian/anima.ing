@@ -16,7 +16,7 @@ const SERVER: &str = "0190a000-0000-7000-8012-000000000001";
 fn account() -> Value {
     json!({ "id": ACCOUNT, "label": "Work", "state": "CONNECTED", "fault": null,
             "connectedAt": "2026-12-23T09:00:00Z", "currency": "EUR", "monthlyLimit": 20.0,
-            "mostServers": 10, "monthlyCost": 4.0,
+            "mostServers": 10, "monthlyCost": 4.0, "unpricedServers": 0,
             "provider": { "key": "hetzner", "name": "Hetzner Cloud", "sizedByHand": false } })
 }
 

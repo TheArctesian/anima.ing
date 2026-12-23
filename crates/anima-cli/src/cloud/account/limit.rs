@@ -51,6 +51,10 @@ impl LimitArgs {
                 },
             );
             table.pair("A month", monthly.as_str());
+            if limited.unpriced_servers > 0 {
+                let unpriced = limited.unpriced_servers.to_string();
+                table.pair("Servers with no price", unpriced.as_str());
+            }
             let servers = (limited.most_servers)
                 .map_or_else(|| "no limit".to_owned(), |most| format!("at most {most}"));
             table.pair("Servers", servers.as_str());

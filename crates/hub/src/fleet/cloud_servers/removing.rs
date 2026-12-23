@@ -1,13 +1,13 @@
 //! The end of a server: first at the provider, then on the link, then here. A
 //! step that fails leaves the rest as it is, and each step can run again.
 
-use std::time::Duration;
+use std::{net::IpAddr, time::Duration};
 
 use serde_json::json;
 
 use super::{
     CloudServers, Error, limits,
-    model::{Account, CloudServer, longest_unseen},
+    model::{Account, CloudServer, Stage, longest_unseen},
     providers::{ProviderError, ServerAccount},
     store,
 };
@@ -55,9 +55,11 @@ impl CloudServers {
 
     async fn leave_link(&self, server: &CloudServer, by: &Record) -> Result<(), Error> {
         let desk = self.desk(by.who.clone())?;
-        desk.cancel_invites(&server.name)
-            .await
-            .map_err(Error::Link)?;
+        if !server.is_imported() || server.state == Stage::Joining {
+            desk.cancel_invites(&server.name)
+                .await
+                .map_err(Error::Link)?;
+        }
         // The name was free on the link when the server was ordered, so it is this server.
         let mut addresses = desk.addresses(&server.name).await.map_err(Error::Link)?;
         if let Some(device) = server.device_id {
@@ -68,9 +70,22 @@ impl CloudServers {
                 .map_or(addresses, |address| vec![address]);
         }
         for address in addresses {
+            if self.is_other(server, address).await? {
+                continue;
+            }
             desk.revoke(address).await.map_err(Error::Link)?;
         }
         Ok(())
+    }
+
+    /// Whether the link address is that of a different device. An imported server that never joined
+    /// did not hold its name, so another computer can have it.
+    async fn is_other(&self, server: &CloudServer, address: IpAddr) -> Result<bool, Error> {
+        if !server.is_imported() {
+            return Ok(false);
+        }
+        let device = devices::at_host(&self.db, &address.to_string()).await?;
+        Ok(device.is_some() && device != server.device_id)
     }
 }
 

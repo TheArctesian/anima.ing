@@ -49,8 +49,10 @@
     problem = null;
     const answer = await api.import({ account: server.account.id, server: server.providerId, name: null });
     busy = false;
-    if (answer.ok) install = answer.value;
-    else problem = answer.error;
+    if (!answer.ok) problem = answer.error;
+    // The server is a device by now.
+    else if (answer.value === null) onchanged();
+    else install = answer.value;
   }
 
   async function forget(): Promise<void> {

@@ -26,7 +26,7 @@ const CloudProviders = graphql(`
 
 const CloudAccounts = graphql(`
   query CloudAccounts {
-    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost provider { key name sizedByHand } }
+    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost unpricedServers provider { key name sizedByHand } }
   }
 `);
 

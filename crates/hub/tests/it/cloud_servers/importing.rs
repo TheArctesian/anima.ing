@@ -1,3 +1,5 @@
+mod other_computers;
+
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
@@ -22,7 +24,11 @@ async fn found(yard: &Yard, token: &str, account: &str) -> Vec<Value> {
 }
 
 async fn import(yard: &Yard, token: &str, account: &str) -> Value {
-    let input = json!({ "account": account, "server": "7" });
+    import_id(yard, token, (account, "7")).await
+}
+
+async fn import_id(yard: &Yard, token: &str, (account, id): (&str, &str)) -> Value {
+    let input = json!({ "account": account, "server": id });
     yard.hub
         .post(Some(token), IMPORT, json!({ "i": input }))
         .await
@@ -45,29 +51,37 @@ fn claim(imported: &Value) -> String {
     claim.to_owned()
 }
 
-/// A device with the address of each server of the fake cloud.
-async fn device_there(pool: &PgPool, by_interface: bool) {
-    let host = if by_interface {
-        "10.0.0.5"
-    } else {
-        "192.0.2.7"
-    };
+/// A device at `host`, whose daemon reported the address `reported`. Each server of the fake cloud
+/// has the address 192.0.2.7.
+async fn device(pool: &PgPool, name: &str, host: &str, reported: Option<&str>) {
     sqlx::query(
         "with site as (insert into devices.sites (id, name, subnet) \
            values (gen_random_uuid(), 'Rack', '10.0.0.0/24') returning id), \
          made as (insert into devices.devices \
            (id, site_id, name, host, kind, os, created_at, updated_at) \
-           select gen_random_uuid(), id, 'old-web', $1, 'Server', 'linux', now(), now() from site \
-           returning id) \
+           select gen_random_uuid(), id, $1, $2, 'Server', 'linux', now(), now() from site \
+           returning id), \
+         ssh as (insert into devices.ssh_settings (device_id, enabled, username, auth) \
+           select id, false, '', 'private_key' from made) \
          insert into devices.network_interfaces \
            (device_id, position, kind, ipv4, default_route, reported_at) \
-         select id, 0, 'wired', array['192.0.2.7/24']::inet[], true, now() from made where $2",
+         select id, 0, 'wired', array[$3]::inet[], true, now() from made \
+         where $3 is not null",
     )
+    .bind(name)
     .bind(host)
-    .bind(by_interface)
+    .bind(reported)
     .execute(pool)
     .await
     .unwrap();
+}
+
+async fn devices_named(pool: &PgPool, name: &str) -> i64 {
+    sqlx::query_scalar("select count(*) from devices.devices where name = $1")
+        .bind(name)
+        .fetch_one(pool)
+        .await
+        .unwrap()
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
@@ -86,7 +100,7 @@ async fn cvm_033_a_found_server_joins_with_the_line_and_the_code(pool: PgPool) {
     assert!(line.contains("/install/0.8.42/"), "{line}");
     assert!(!line.contains(&claim), "{line}");
     assert!(!written(&pool).await.contains(&claim));
-    assert!(found(&yard, &yard.token, &account).await.is_empty());
+    assert_eq!(found(&yard, &yard.token, &account).await.len(), 0);
     yard.round().await;
     assert_eq!(yard.servers().await[0]["state"], "JOINING");
 
@@ -121,13 +135,13 @@ async fn cvm_033_only_a_person_deletes_an_imported_server(pool: PgPool) {
 async fn cvm_033_the_device_with_the_address_needs_no_install_and_stays_when_forgotten(
     pool: PgPool,
 ) {
-    device_there(&pool, false).await;
+    device(&pool, "old-web", "192.0.2.7", None).await;
     forgets_a_known_device(&pool).await;
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cvm_033_a_device_that_reported_the_address_needs_no_install(pool: PgPool) {
-    device_there(&pool, true).await;
+    device(&pool, "old-web", "10.0.0.5", Some("192.0.2.7/24")).await;
     forgets_a_known_device(&pool).await;
 }
 
@@ -142,14 +156,9 @@ async fn forgets_a_known_device(pool: &PgPool) {
     let variables = json!({ "id": imported["server"]["id"] });
     let forgotten = yard.hub.post(Some(&yard.token), FORGET, variables).await;
     assert!(forgotten["errors"].is_null(), "{forgotten}");
-    assert!(yard.servers().await.is_empty());
+    assert_eq!(yard.servers().await.len(), 0);
     assert_eq!(yard.cloud.state().servers.len(), 1);
-    let kept: i64 = sqlx::query_scalar("select count(*) from devices.devices where name = $1")
-        .bind("old-web")
-        .fetch_one(pool)
-        .await
-        .unwrap();
-    assert_eq!(kept, 1);
+    assert_eq!(devices_named(pool, "old-web").await, 1);
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
@@ -181,7 +190,7 @@ async fn cvm_033_a_refused_import_leaves_nothing(pool: PgPool) {
     yard.joins_link();
     let refused = import(&yard, &yard.token, &account).await;
     assert_eq!(code(&refused), "CONFLICT", "{refused}");
-    assert!(yard.servers().await.is_empty());
+    assert_eq!(yard.servers().await.len(), 0);
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]

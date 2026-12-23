@@ -9,6 +9,7 @@ query CloudAccounts {
     monthlyLimit
     mostServers
     monthlyCost
+    unpricedServers
     provider { key name sizedByHand }
   }
 }

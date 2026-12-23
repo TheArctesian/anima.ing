@@ -139,7 +139,8 @@ impl CloudServers {
     }
 
     /// The price of a month of `order`. An account with no monthly limit orders with no known
-    /// price too.
+    /// price too. A price in a different currency than the one of the account is not known: it
+    /// cannot be added to the others.
     pub(super) async fn month(
         &self,
         account: &Account,
@@ -149,7 +150,10 @@ impl CloudServers {
             return Ok(Some(0.0));
         }
         match self.offer(account).await {
-            Ok(offer) => Ok(month_of(&offer, order)),
+            Ok(offer) => {
+                let currency = self.account(account.id).await?.currency;
+                Ok(month_of(&offer, order).filter(|_| offer.currency == currency))
+            }
             Err(error) if account.limits.monthly.is_some() => Err(error),
             Err(_) => Ok(None),
         }

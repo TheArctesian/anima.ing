@@ -5,7 +5,7 @@ import type { Account, CloudApi, FoundServer, Install, Options, Provider, Server
 import { imagesIn, nameProblem, priceOf, sizesIn } from './offer';
 import OwnCloud from './OwnCloud.svelte';
 
-const LIMITS = { currency: 'EUR', monthlyLimit: 20, mostServers: 10, monthlyCost: 4 };
+const LIMITS = { currency: 'EUR', monthlyLimit: 20, mostServers: 10, monthlyCost: 4, unpricedServers: 0 };
 const KEPT = { deleteAfterHours: null, idleMinutes: null };
 const HETZNER: Account = { id: 'a1', label: 'Work', state: 'CONNECTED', fault: null, ...LIMITS, provider: { key: 'hetzner', name: 'Hetzner Cloud', sizedByHand: false } };
 const HOME: Account = { id: 'a2', label: 'Home', state: 'CONNECTED', fault: null, ...LIMITS, provider: { key: 'proxmox', name: 'Proxmox VE', sizedByHand: true } };
@@ -150,6 +150,27 @@ describe('limits and automatic delete (CVM-031, CVM-032)', () => {
     expect(api.limit).toHaveBeenCalledWith('a1', { monthly: null, servers: 3 });
   });
 
+  it('does not save a text that is not a number as no limit', async () => {
+    const api = fakeApi([HETZNER], [[]]);
+    const target = await open(api);
+    await press(target, 'Limits');
+    const field = control(target, 'Most a month (EUR)');
+    // A browser gives `20..5` as an empty value with bad input; jsdom does not.
+    fill(target, 'Most a month (EUR)', '');
+    Object.defineProperty(field, 'validity', { configurable: true, value: { badInput: true } });
+    await press(target, 'Save limits');
+    expect(api.limit).not.toHaveBeenCalled();
+    expect(target.textContent).toContain('Give a number');
+    Object.defineProperty(field, 'validity', { value: { badInput: false } });
+    await press(target, 'Save limits');
+    expect(api.limit).toHaveBeenCalledWith('a1', { monthly: null, servers: 10 });
+  });
+
+  it('says how many servers the cost leaves out', async () => {
+    const target = await open(fakeApi([{ ...HETZNER, monthlyLimit: null, monthlyCost: 0, unpricedServers: 2 }], [[]]));
+    expect(target.textContent).toContain('EUR 0.00 a month, no monthly limit, without 2 servers of unknown price');
+  });
+
   it('orders a server with an end, and says that nobody is asked again', async () => {
     const api = fakeApi([HETZNER], [[]]);
     const target = await open(api);
@@ -224,6 +245,17 @@ describe('the import of a server that is there already (CVM-033)', () => {
 });
 
 describe('the servers in the list (CVM-030)', () => {
+  it('shows a server that became a device by another way, with no install command', async () => {
+    const waits: Server = { ...WEB, imported: true, state: 'FAILED', fault: 'Get a new install command', device: null };
+    const api = fakeApi([HETZNER], [[waits], [{ ...WEB, imported: true }]]);
+    api.import.mockResolvedValue({ ok: true, value: null });
+    const target = await open(api);
+    await press(target, 'Install command');
+    expect(target.textContent).toContain('In Devices');
+    expect(target.textContent).not.toContain('Install code');
+    expect(changed).toHaveBeenCalledOnce();
+  });
+
   it('follows a new server until it is a device, and then refreshes Devices one time', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const api = fakeApi([HETZNER], [[{ ...WEB, state: 'CREATING', device: null }], [{ ...WEB, state: 'JOINING', device: null }], [WEB]]);

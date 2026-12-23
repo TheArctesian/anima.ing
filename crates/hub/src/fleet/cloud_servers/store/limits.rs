@@ -11,17 +11,22 @@ use crate::{
     ids::CloudAccountId,
 };
 
+/// Only while no amount of the account is in the currency that it has.
 pub(in crate::fleet::cloud_servers) async fn set_currency(
     db: &PgPool,
     id: CloudAccountId,
     currency: &str,
 ) -> Result<(), sqlx::Error> {
-    sqlx::query("update cloud_servers.accounts set currency = $2 where id = $1")
-        .bind(id)
-        .bind(currency)
-        .execute(db)
-        .await
-        .map(drop)
+    sqlx::query(
+        "update cloud_servers.accounts set currency = $2 where id = $1 and (currency = '' or ( \
+           monthly_limit is null and not exists (select from cloud_servers.servers \
+             where account_id = $1 and monthly is not null)))",
+    )
+    .bind(id)
+    .bind(currency)
+    .execute(db)
+    .await
+    .map(drop)
 }
 
 pub(in crate::fleet::cloud_servers) async fn set_limits(

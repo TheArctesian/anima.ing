@@ -16,7 +16,8 @@ use crate::{
         access::{Authenticated, operator_only},
         cloud_servers::{
             CloudServers, Error,
-            importing::{Found, Imported, Install, suggested},
+            importing::{Found, Imported, Install},
+            model::suggested,
             providers::ServerState,
         },
         devices::{Device, DevicesById},

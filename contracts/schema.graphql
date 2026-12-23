@@ -8606,6 +8606,8 @@ type CloudAccount {
   traffic that the provider bills apart are not in it.
   """
   monthlyCost: Float!
+  """The servers that Anima made whose price is not known. `monthlyCost` leaves them out."""
+  unpricedServers: Int!
 }
 
 """K1 `CloudAccountState`."""

@@ -161,7 +161,8 @@ fn accounts_definition() -> Definition {
         "accounts",
         "array",
         "id, label, state (CONNECTED or FAILING), fault, provider with sizedByHand, currency, \
-         monthlyLimit, monthlyCost and mostServers. Only the operator changes a limit.",
+         monthlyLimit, monthlyCost, unpricedServers (not in monthlyCost) and mostServers. Only the \
+         operator changes a limit.",
     )])
 }
 

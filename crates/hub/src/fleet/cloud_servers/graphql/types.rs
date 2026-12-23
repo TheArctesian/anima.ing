@@ -8,6 +8,7 @@ use crate::{
     fleet::{
         cloud_servers::{
             CloudServers,
+            limits::Standing,
             model::{self, AccountState, Stage},
             providers::{Field, Image, Offer, Price, Provider, ServerType},
             store,
@@ -83,6 +84,14 @@ impl CloudProviderField {
 /// K1 `CloudAccount`: never its credentials.
 pub struct CloudAccount(pub(super) model::Account);
 
+impl CloudAccount {
+    async fn standing(&self, ctx: &Context<'_>) -> Result<Standing> {
+        let now = schema_dependency::<CloudServers>(ctx)?.clock.now();
+        let standing = store::standing(pool(ctx)?, self.0.id, now).await;
+        standing.map_err(internal)
+    }
+}
+
 #[Object]
 impl CloudAccount {
     async fn id(&self) -> ID {
@@ -129,9 +138,12 @@ impl CloudAccount {
     /// orders. A deleted server counts until the end of its started hour. Disks, addresses and
     /// traffic that the provider bills apart are not in it.
     async fn monthly_cost(&self, ctx: &Context<'_>) -> Result<f64> {
-        let now = schema_dependency::<CloudServers>(ctx)?.clock.now();
-        let standing = store::standing(pool(ctx)?, self.0.id, now).await;
-        Ok(standing.map_err(internal)?.monthly)
+        Ok(self.standing(ctx).await?.monthly)
+    }
+
+    /// The servers that Anima made whose price is not known. `monthlyCost` leaves them out.
+    async fn unpriced_servers(&self, ctx: &Context<'_>) -> Result<i64> {
+        Ok(self.standing(ctx).await?.unpriced)
     }
 }
 

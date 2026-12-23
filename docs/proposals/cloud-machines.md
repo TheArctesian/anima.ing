@@ -405,7 +405,8 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
      price counts as 730 hours. A server on own hardware (Proxmox VE) counts as 0. A deleted server counts until the end
      of its started hour, because providers bill a started hour.
   4. With a monthly limit, the hub refuses a server whose price the provider does not say. A provider with no
-     prices takes no monthly limit.
+     prices takes no monthly limit. Beside the sum, the hub shows how many servers have no known price. The currency of
+     an account stays while a limit or a price of a server is in it, and a price in a different currency counts as not known.
   5. Not in the sum: tax, traffic, addresses and disks that the provider bills apart, and servers that Anima did not make. The
      limit is on what Anima orders. It is not a limit on the bill of the provider.
 - **CVM-032.** Approved (R-NEW-cloudspending). The hub can delete a server by itself.
@@ -425,7 +426,10 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
      hub the power to delete a server that Anima did not make, and its install code is a secret (MCP-004).
   2. When exactly one device has the public address of the server, the server becomes that device and nothing is installed.
      Otherwise the hub gives one line to run on the server and a one-use install code beside it. The line does not hold
-     the code, and the script asks for it. A person can get a new code while the server did not join.
+     the code, and the script asks for it. A person can get a new code while the server did not join. When the server
+     became a device by another way, it becomes that device and there is no code. When a different computer took the name
+     on the link, the hub refuses, and a delete of the server leaves that computer alone. A device that a server in the
+     list is already does not count for another server, because providers give a freed address to a new server.
      The hub knows the address of a device from its host and from the interfaces that it reports. Amazon Web Services
      keeps the public address outside the server, and Proxmox VE gives none, so a device there can stay unknown to the import.
   3. The line works for root and for a user with `sudo`, on x86 Linux with systemd. It checks the script of the newest
