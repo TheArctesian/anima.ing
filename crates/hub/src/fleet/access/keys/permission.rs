@@ -33,6 +33,8 @@ pub enum Permission {
     ApplicationConfiguration,
     /// Read and prepare threshold alerts for the key's one exact disposable device (H125).
     DeviceThresholdRequest,
+    /// List, create and delete servers in the connected cloud accounts (CVM-030). It costs money.
+    CloudServers,
 }
 
 /// The root fields that an API key may select only when it holds the permission. Any other key
@@ -100,6 +102,11 @@ const GATED_ROOTS: &[(&str, Permission)] = &[
         "prepareDeviceThresholdChange",
         Permission::DeviceThresholdRequest,
     ),
+    ("cloudAccounts", Permission::CloudServers),
+    ("cloudAccountOptions", Permission::CloudServers),
+    ("cloudServers", Permission::CloudServers),
+    ("createCloudServer", Permission::CloudServers),
+    ("deleteCloudServer", Permission::CloudServers),
 ];
 
 impl Permission {
@@ -116,6 +123,7 @@ impl Permission {
             Self::CatalogueOverrideRequest => "CATALOGUE_OVERRIDE_REQUEST",
             Self::ApplicationConfiguration => "APPLICATION_CONFIGURATION",
             Self::DeviceThresholdRequest => "DEVICE_THRESHOLD_REQUEST",
+            Self::CloudServers => "CLOUD_SERVERS",
         }
     }
 
@@ -132,6 +140,7 @@ impl Permission {
             "CATALOGUE_OVERRIDE_REQUEST" => Some(Self::CatalogueOverrideRequest),
             "APPLICATION_CONFIGURATION" => Some(Self::ApplicationConfiguration),
             "DEVICE_THRESHOLD_REQUEST" => Some(Self::DeviceThresholdRequest),
+            "CLOUD_SERVERS" => Some(Self::CloudServers),
             _ => None,
         }
     }

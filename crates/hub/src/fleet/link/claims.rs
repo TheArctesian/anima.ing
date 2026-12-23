@@ -3,7 +3,7 @@
 
 use std::{
     collections::HashMap,
-    sync::{Mutex, PoisonError},
+    sync::{Arc, Mutex, PoisonError},
 };
 
 use chrono::{DateTime, Utc};
@@ -56,8 +56,9 @@ impl Claims {
 }
 
 /// A book of its own, so a claim of one kind never works as the other (HM-T33, R-240 c).
-#[derive(Default)]
-pub struct ComputerClaims(pub(crate) Claims);
+/// Each clone is the same book: the requests and the hub's own work share it.
+#[derive(Clone, Default)]
+pub struct ComputerClaims(pub(crate) Arc<Claims>);
 
 /// Account-approved CLI claims cannot be redeemed as app or daemon credentials.
 #[derive(Default)]

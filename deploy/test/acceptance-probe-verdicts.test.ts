@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { K7_COUNTERS, K7_FAMILIES, WINDOWS, familiesVerdict } from "../acceptance/exposition.ts";
 import { hubOrigin, proxyConfigured } from "../acceptance/hub-requests.ts";
 import type { Family } from "../acceptance/prometheus-text.ts";
+import { PERMISSION_GATED_ROOTS, QUERY_ROOTS, REFUSED_ROOTS } from "../acceptance/refused-roots.ts";
 import * as refusals from "../acceptance/refusals.ts";
 import { fixedHeadersVerdict, immutableAssetPath, policyVerdict } from "../acceptance/static-headers.ts";
 
@@ -21,15 +22,15 @@ describe("the probe's copies of the hub's lists", () => {
     const guard = source("crates/hub/src/fleet/access/guard/refused.rs");
     const list = quoted(/const API_KEY_REFUSED_ROOTS: \[&str; \d+\] = \[([^\]]*)\]/.exec(guard)?.[1] ?? "");
     expect(list.length).toBeGreaterThan(20);
-    expect(list).toEqual([...refusals.REFUSED_ROOTS]);
+    expect(list).toEqual([...REFUSED_ROOTS]);
   });
 
   test("R-335: the permission-gated roots are those that Permission::gating names", () => {
     const permission = source("crates/hub/src/fleet/access/keys/permission.rs");
     const list = quoted(/const GATED_ROOTS: [^=]+ = &?\[([^;]*)\];/.exec(permission)?.[1] ?? "");
     expect(list).toContain("setDevicePolicy");
-    expect(list).toEqual([...refusals.PERMISSION_GATED_ROOTS]);
-    for (const root of list) expect(refusals.REFUSED_ROOTS).not.toContain(root);
+    expect(list).toEqual([...PERMISSION_GATED_ROOTS]);
+    for (const root of list) expect(REFUSED_ROOTS).not.toContain(root);
   });
 
   test("D-23 R-335: each refused or permission-gated root is a field of its document's root type", () => {
@@ -38,8 +39,8 @@ describe("the probe's copies of the hub's lists", () => {
       const block = new RegExp(`^type ${type} \\{([\\s\\S]*?)^\\}`, "m").exec(schema)?.[1] ?? "";
       return [...block.matchAll(/^ {2}(\w+)[(:]/gm)].map((match) => String(match[1]));
     };
-    for (const root of [...refusals.REFUSED_ROOTS, ...refusals.PERMISSION_GATED_ROOTS]) {
-      const query = refusals.QUERY_ROOTS.includes(root);
+    for (const root of [...REFUSED_ROOTS, ...PERMISSION_GATED_ROOTS]) {
+      const query = QUERY_ROOTS.includes(root);
       expect({ root, found: fields(query ? "Query" : "Mutation").includes(root) }).toEqual({ root, found: true });
       expect(refusals.refusedRootDocument(root)).toStartWith(query ? "query {" : "mutation {");
     }

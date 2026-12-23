@@ -1,0 +1,10 @@
+query CloudAccounts {
+  cloudAccounts {
+    id
+    label
+    state
+    fault
+    connectedAt
+    provider { key name sizedByHand }
+  }
+}

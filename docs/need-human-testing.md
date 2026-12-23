@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-517 | A server in your own account at each cloud provider joins and is deleted (CVM-T1) | An account at each provider that you want to check (some cents each), a hub with this change and a link | Open |
 | HT-500 | After a real sleep the device link probes the hub at once and stays connected (LNK-017, TRL-T2) | A laptop with `anima-link device` joined to a test hub, a lid or a sleep command | Open |
 | HT-483 | A remote display session wakes the display and keeps it on until the session ends, on macOS and on Linux (TRL-003) | A Mac with Screen Sharing on, a Linux computer with VNC or RDP and with Hyprland, both on the link of a test hub | Open |
 | HT-502 | A device on the link wakes a sleeping computer of its local network (TRL-004, link side) | Two computers on one wired network, one with Wake-on-LAN on in its firmware, the other on the link of a test hub | Open |
@@ -14687,6 +14688,32 @@ nightly test hubs on a pool with the qualified updater.
    only checks publishing credentials leaves all the hubs on their previous versions.
 3. After the next Sunday promotion, compare the stable hub tag with the commit of each running stable
    hub. Expect the same commit after the pool reports completion. The nightly hubs keep their version.
+
+## HT-517 — A server in your own cloud accounts (CVM-T1)
+
+Status: Open. Task CVM-T1 of [cloud-machines.md](proposals/cloud-machines.md), CVM-030.
+
+The tests use copies of the API of each provider that the session wrote from the public documents. No test used a real
+account. They do not cover the rights of real tokens, the first boot of a real server or the join of the link. Start with
+Hetzner Cloud. Do steps 2 to 7 again for each other provider that you use. Each run costs some cents.
+
+1. Use a hub with this change and a link. Open Devices, "Add device", "Server in your own cloud". Expected: a text that asks you
+   to connect an account.
+2. Select "Connect account" and the provider. Follow the help below each field. First give a wrong token. Expected: the
+   provider refuses it and no account is in the list. Then give the correct one. Expected: the account is in the list.
+3. Select "New server". Compare the sizes, locations and prices with the page of the provider. Expected: they agree. Amazon
+   Web Services shows no price. Proxmox VE asks for cores, memory and disk.
+4. Select the smallest size and "Make server". Expected: the row says "The provider is making it", then "Installing Anima and
+   joining this hub", then "In Devices", in less than 10 minutes. The device has metrics.
+5. On the server, as root, run `ls /root`. Expected: no `anima-install-code`.
+6. Select "Delete", type the name and delete it. Expected: the server and its disk are gone at the provider, and the
+   device is gone in Devices.
+7. Make one more server, then disconnect the account. Expected: the server stays at the provider. Delete it there.
+8. Run `anima key create` with the scope write and `--permission cloud-servers`, and start `anima mcp --toolsets cloud --allow-write`
+   in a coding agent with that key. Ask it for a server. Expected: it tells you the price and asks first. Then ask it to
+   delete the server. Expected: it asks first, and the server is gone.
+9. Remove the token at the provider and open "New server". Expected: a refusal, and the account shows the fault.
+   Select "New credentials". Expected: the account works again.
 
 ## HT-516 — A Mac on the native screen of the iPhone app (M4-6)
 

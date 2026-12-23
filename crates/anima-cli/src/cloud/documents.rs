@@ -1,0 +1,74 @@
+//! The variables of `CloudConnect` hold the credentials of a person's cloud account, so they
+//! derive no `Debug` (CMD-014, LOG-007).
+
+use graphql_client::GraphQLQuery;
+
+use crate::hub::scalars::DateTime;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/account/providers.graphql",
+    response_derives = "Debug, Serialize, Clone"
+)]
+pub struct CloudProviders;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/account/list.graphql",
+    response_derives = "Debug, Serialize, Clone"
+)]
+pub struct CloudAccounts;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/account/options.graphql",
+    response_derives = "Debug, Serialize, Clone, PartialEq",
+    variables_derives = "Debug"
+)]
+pub struct CloudAccountOptions;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/account/connect.graphql",
+    response_derives = "Debug, Serialize"
+)]
+pub struct CloudConnect;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/account/disconnect.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct CloudDisconnect;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/server/list.graphql",
+    response_derives = "Debug, Serialize, Clone, PartialEq"
+)]
+pub struct CloudServers;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/server/create.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug, Deserialize"
+)]
+pub struct CloudServerCreate;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/cloud/server/delete.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct CloudServerDelete;

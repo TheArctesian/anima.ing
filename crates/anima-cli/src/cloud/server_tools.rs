@@ -1,0 +1,248 @@
+//! The tools for servers in the person's own cloud accounts (CVM-030). No tool takes or returns a
+//! credential, so none connects an account (MCP-004).
+
+use rmcp::model::JsonObject;
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use super::account::{self, offer::Offer};
+use super::documents::{
+    CloudAccounts, CloudServerDelete, CloudServers, cloud_accounts, cloud_server_delete,
+    cloud_servers,
+};
+use super::server::{self, Order};
+use crate::hub::Hub;
+use crate::mcp::arguments::{confirmed, json, object, parse};
+use crate::mcp::catalogue::{Access, KeyPermission};
+use crate::mcp::definition::{Definition, Effect};
+use crate::mcp::outcome::ToolError;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CloudServerTool {
+    Accounts,
+    Options,
+    List,
+    Create,
+    Delete,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct NoInput {}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct OptionsInput {
+    /// The account's id or exact label.
+    account: String,
+    /// The id of a location: adds its types with prices, and its images.
+    location: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CreateInput {
+    /// The account's id or exact label.
+    account: String,
+    /// 1 to 63 small letters, digits and hyphens. The device gets this name too.
+    name: String,
+    /// The id of a location of `anima_cloud_account_options`.
+    location: String,
+    /// The id of an image of that location.
+    image: String,
+    /// The id of a type of that location. Leave it out only for a provider with sizedByHand.
+    #[serde(rename = "type")]
+    kind: Option<String>,
+    /// Only for a provider with sizedByHand (Proxmox).
+    size: Option<SizeInput>,
+    /// Ids of SSH keys of the account.
+    #[serde(default)]
+    ssh_keys: Vec<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct SizeInput {
+    cores: i64,
+    memory_mb: i64,
+    disk_gb: i64,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct DeleteInput {
+    /// The server's id or exact name.
+    server: String,
+    /// The server's exact name, as the operator confirmed it.
+    confirm: String,
+}
+
+const READS: Access = Access::PermittedRead(KeyPermission::CloudServers);
+const CHANGES: Access = Access::Permitted(KeyPermission::CloudServers);
+
+impl CloudServerTool {
+    pub const ALL: [Self; 5] = [
+        Self::Accounts,
+        Self::Options,
+        Self::List,
+        Self::Create,
+        Self::Delete,
+    ];
+
+    #[must_use]
+    pub fn definition(self) -> Definition {
+        match self {
+            Self::Accounts => accounts_definition(),
+            Self::Options => options_definition(),
+            Self::List => list_definition(),
+            Self::Create => create_definition(),
+            Self::Delete => delete_definition(),
+        }
+    }
+
+    /// # Errors
+    /// [`ToolError`] for wrong arguments, or a refusal of the hub or the provider.
+    pub async fn call(self, hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
+        match self {
+            Self::Accounts => {
+                parse::<NoInput>(arguments)?;
+                let answer = hub.run::<CloudAccounts>(cloud_accounts::Variables).await?;
+                Ok(json!({ "accounts": answer.cloud_accounts }))
+            }
+            Self::Options => {
+                let input: OptionsInput = parse(arguments)?;
+                let account = account::find(hub, Some(&input.account)).await?;
+                Ok(json(
+                    &Offer::read(hub, &account.id, input.location.as_deref()).await?,
+                ))
+            }
+            Self::List => {
+                parse::<NoInput>(arguments)?;
+                let answer = hub.run::<CloudServers>(cloud_servers::Variables).await?;
+                Ok(json!({ "servers": answer.cloud_servers }))
+            }
+            Self::Create => create(hub, arguments).await,
+            Self::Delete => delete(hub, arguments).await,
+        }
+    }
+}
+
+fn accounts_definition() -> Definition {
+    Definition::new::<NoInput>(
+        "anima_cloud_accounts",
+        READS,
+        Effect::Reads,
+        "Lists the operator's own cloud accounts (Hetzner, DigitalOcean, Vultr, AWS, OVHcloud, \
+         Proxmox) that this hub can make servers in. Only the operator connects one, in Anima.ing \
+         or with `anima cloud account connect`; never ask for a credential.",
+    )
+    .returns(&[(
+        "accounts",
+        "array",
+        "id, label, state (CONNECTED or FAILING), fault, provider with sizedByHand.",
+    )])
+}
+
+fn options_definition() -> Definition {
+    Definition::new::<OptionsInput>(
+        "anima_cloud_account_options",
+        READS,
+        Effect::Reads,
+        "Shows what a cloud account can make now. Call it first without a location for the \
+         locations and SSH keys, then with one for its types, prices and images.",
+    )
+    .returns(&[
+        (
+            "currency",
+            "string",
+            "ISO code of the prices; empty when the provider has none.",
+        ),
+        ("locations", "array", "id and name."),
+        (
+            "types",
+            "array",
+            "id, cores, memoryMb, diskGb, and the hourly and monthly price before tax that the \
+             provider says.",
+        ),
+        ("images", "array", "id and name."),
+        ("sshKeys", "array", "id and name."),
+    ])
+}
+
+fn list_definition() -> Definition {
+    Definition::new::<NoInput>(
+        "anima_cloud_servers",
+        READS,
+        Effect::Reads,
+        "Lists the servers that Anima.ing made in the operator's cloud accounts. Use it to follow \
+         a new one: CREATING, JOINING, then JOINED with its device, or FAILED with the fault. A \
+         FAILED server can still cost money.",
+    )
+    .returns(&[(
+        "servers",
+        "array",
+        "id, name, type, location, state, fault, device, account.",
+    )])
+}
+
+fn create_definition() -> Definition {
+    Definition::new::<CreateInput>(
+        "anima_cloud_server_create",
+        CHANGES,
+        Effect::Adds,
+        "Rents a server in the operator's own cloud account. It installs Anima.ing and becomes a \
+         device in some minutes. It costs the operator money until it is deleted: before you call \
+         this, tell the operator the type, the location and the price from \
+         anima_cloud_account_options, and get a yes. Call it once; follow it with \
+         anima_cloud_servers. After an error, look there before you try again.",
+    )
+    .returns(&[(
+        "server",
+        "object",
+        "id, name, type, location, state, account.",
+    )])
+}
+
+fn delete_definition() -> Definition {
+    Definition::new::<DeleteInput>(
+        "anima_cloud_server_delete",
+        CHANGES,
+        Effect::Removes,
+        "Deletes a server that Anima.ing made, with its disk, at the provider, and removes its \
+         device. It cannot be undone. Ask the operator first; confirm must be its exact name.",
+    )
+    .returns(&[("deleted", "string", "The deleted server's id.")])
+}
+
+async fn create(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
+    let input: CreateInput = parse(arguments)?;
+    let account = account::find(hub, Some(&input.account)).await?;
+    let order = Order {
+        name: input.name,
+        location: input.location,
+        image: input.image,
+        kind: input.kind,
+        cores: input.size.as_ref().map(|size| size.cores),
+        memory_mb: input.size.as_ref().map(|size| size.memory_mb),
+        disk_gb: input.size.as_ref().map(|size| size.disk_gb),
+        ssh_keys: input.ssh_keys,
+    };
+    let server = order.send(hub, account.id).await?;
+    Ok(Value::Object(object([("server", json(&server))])))
+}
+
+async fn delete(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
+    let input: DeleteInput = parse(arguments)?;
+    let server = server::find(hub, &input.server).await?;
+    confirmed(&input.confirm, &server.name, "server")?;
+    let variables = cloud_server_delete::Variables {
+        id: server.id,
+        confirm: input.confirm,
+    };
+    let deleted = hub.run::<CloudServerDelete>(variables).await?;
+    Ok(Value::Object(object([(
+        "deleted",
+        json!(deleted.delete_cloud_server),
+    )])))
+}

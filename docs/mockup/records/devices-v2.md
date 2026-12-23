@@ -29,3 +29,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `06b220cbf` (M2-18, 2026-12-21). The phone list adds collapsed failure history below active requests. Compared by source and tested a retried job. Desktop views are unchanged.
 
 - Compared: `add354031` (M4-5, 2026-12-21). The phone header groups View and Control by protocol below the title. All 12 WebKit conversation and inspection cases passed at 320, 390 and 720 CSS pixels in both themes. The desktop list is unchanged.
+
+- Compared: `4bfebce6b` (CVM-T1, 2026-12-23), by source and in a browser at desktop and phone width with made-up accounts. "Add device" has the choice "Server in your own cloud", which opens a dialog. The mockup does not draw the dialog of "Add device". The Devices list is unchanged.

@@ -28,6 +28,8 @@
 # CatalogueInstall.shownOnce, and the sentence of installCatalogueEntry about them.
 # R-918 (operator, 2026-12-20; item 5; CON-001; task H324) adds CatalogueSignIn, CatalogueSignInKind and
 # CatalogueEntry.signIn (HOST-072).
+# CVM-030 of docs/proposals/cloud-machines.md (operator, 2026-12-22; CON-001; task CVM-T1) adds the cloud accounts,
+# the cloud servers and KeyPermission.CLOUD_SERVERS.
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -120,6 +122,8 @@ enum KeyPermission {
   APPLICATION_CONFIGURATION
   "Read the thresholds of exactly one opted-in disposable device (H125)."
   DEVICE_THRESHOLD_REQUEST
+  """List, create and delete servers in the connected cloud accounts (CVM-030). It costs money."""
+  CLOUD_SERVERS
 }
 
 input ApplicationHistoryScopeInput {
@@ -7246,6 +7250,14 @@ type Query {
   modelKey: ModelKey
   "Available models and aliases from validated copies on nodes that permit model work."
   modelAddressModels: [ModelAddressModel!]!
+  """The providers that an account can be connected at, with the form of each."""
+  cloudProviders: [CloudProvider!]!
+  """The connected accounts, by label."""
+  cloudAccounts: [CloudAccount!]!
+  """What the account can make now, as its provider says: types, places, images and prices."""
+  cloudAccountOptions(account: ID!): CloudAccountOptions!
+  """The servers that Anima made in the connected accounts, the newest first."""
+  cloudServers: [CloudServer!]!
 }
 
 type Mutation {
@@ -7766,6 +7778,27 @@ type Mutation {
   setModelPublisherApproval(mode: ModelPublisherApproval!): ModelPublisherApproval!
   "Turns the community search of modelHubSearch on or off and returns the setting (R-746). FORBIDDEN for an agent. Login or browser token only (D-23)."
   setModelHubCommunitySearch(on: Boolean!): Boolean!
+  """
+  Checks the credentials at the provider and keeps them sealed in this hub. For a
+  signed-in person, never an API key (D-23).
+  """
+  connectCloudAccount(input: ConnectCloudAccountInput!): CloudAccount!
+  """
+  Forgets the account, its credentials and the list of its servers. The servers stay at the
+  provider and in Devices. For a signed-in person, never an API key (D-23).
+  """
+  disconnectCloudAccount(id: ID!): ID!
+  """
+  Orders a server that installs Anima and joins this hub as a device. The provider bills it
+  to the account from now until it is deleted. Follow it in `cloudServers`.
+  """
+  createCloudServer(input: CreateCloudServerInput!): CloudServer!
+  """
+  Deletes a server that Anima made, with its disk, at the provider, then takes it off the
+  link and removes its device. `confirm` is its exact name. It cannot be undone. When the
+  provider refuses, nothing is removed.
+  """
+  deleteCloudServer(id: ID!, confirm: String!): ID!
 }
 
 type Subscription {
@@ -8496,4 +8529,158 @@ type LibraryHit { copyId: String!, locator: String!, excerpt: String!, score: In
 type MacTestBuilders {
   enabled: Boolean!
   excluded: [ID!]!
+}
+
+# Servers in a person's own cloud accounts (CVM-030)
+
+type CloudProvider {
+  """What `connectCloudAccount` takes."""
+  key: String!
+  name: String!
+  fields: [CloudProviderField!]!
+  """Whether a new server gets cores, memory and disk by hand, and no type."""
+  sizedByHand: Boolean!
+}
+
+"""One value that a person types to connect an account."""
+type CloudProviderField {
+  key: String!
+  label: String!
+  """The hub never shows it again."""
+  secret: Boolean!
+  required: Boolean!
+  """Where to get it."""
+  help: String!
+  """The page of the provider where it is made."""
+  link: String
+  """The only values, when there are some."""
+  choices: [CloudFieldChoice!]!
+}
+
+type CloudFieldChoice {
+  value: String!
+  label: String!
+}
+
+type CloudAccount {
+  id: ID!
+  provider: CloudProvider!
+  label: String!
+  state: CloudAccountState!
+  """Why the account is `FAILING`."""
+  fault: String
+  connectedAt: DateTime!
+}
+
+"""K1 `CloudAccountState`."""
+enum CloudAccountState {
+  CONNECTED
+  """The provider refused the credentials the last time that the hub used them."""
+  FAILING
+}
+
+type CloudAccountOptions {
+  """The ISO code of the prices; empty when the provider has none."""
+  currency: String!
+  locations: [CloudChoice!]!
+  """Empty for a provider that is sized by hand."""
+  types: [CloudServerType!]!
+  images: [CloudImage!]!
+  sshKeys: [CloudChoice!]!
+}
+
+"""An ID that `createCloudServer` takes, and its name."""
+type CloudChoice {
+  id: String!
+  name: String!
+}
+
+type CloudServerType {
+  id: String!
+  name: String!
+  cores: Int!
+  memoryMb: Int!
+  """0 when the disk is not a part of the type."""
+  diskGb: Int!
+  """One entry for each location that can make the type now."""
+  prices: [CloudPrice!]!
+}
+
+"""Before tax. Null when the provider does not say the price."""
+type CloudPrice {
+  location: String!
+  hourly: Float
+  monthly: Float
+}
+
+type CloudImage {
+  id: String!
+  name: String!
+  """The one location that has it; null for each location."""
+  location: String
+}
+
+type CloudServer {
+  id: ID!
+  account: CloudAccount!
+  """The name at the provider, on the link and of the device."""
+  name: String!
+  location: String!
+  """The type, or the size for a provider that is sized by hand."""
+  type: String!
+  state: CloudServerState!
+  """Why it is `FAILED`."""
+  fault: String
+  """The device that it became."""
+  device: Device
+  createdAt: DateTime!
+}
+
+"""K1 `CloudServerState`."""
+enum CloudServerState {
+  """The provider makes and starts it."""
+  CREATING
+  """It installs Anima and joins this hub."""
+  JOINING
+  """It is a device of this hub."""
+  JOINED
+  """It did not become a device. It can still exist at the provider, which then bills it."""
+  FAILED
+}
+
+"""One value of the form of a provider."""
+input CloudCredentialInput {
+  """The `key` of a `CloudProviderField`."""
+  key: String!
+  value: String!
+}
+
+input ConnectCloudAccountInput {
+  """The `key` of a `CloudProvider`."""
+  provider: String!
+  """Empty for the name that the provider gives the account."""
+  label: String! = ""
+  credentials: [CloudCredentialInput!]!
+  """An account that gets these credentials in place of its own."""
+  replaces: ID
+}
+
+input CreateCloudServerInput {
+  account: ID!
+  """1 to 63 small letters, digits and hyphens. The device gets this name too."""
+  name: String!
+  location: String!
+  image: String!
+  """The ID of a type; leave it out for a provider that is sized by hand."""
+  type: String
+  """The size, only for a provider that is sized by hand."""
+  size: CloudServerSizeInput
+  """IDs of SSH keys of the account."""
+  sshKeys: [String!]! = []
+}
+
+input CloudServerSizeInput {
+  cores: Int!
+  memoryMb: Int!
+  diskGb: Int!
 }

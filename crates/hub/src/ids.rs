@@ -114,6 +114,10 @@ entity_id! {
     BotTriggerId,
     /// A rollout of a daemon release to the machines of a hub (ROL-022, task U6-hub).
     RolloutId,
+    /// A person's own account at a cloud provider (CVM-030).
+    CloudAccountId,
+    /// A server that Anima made in such an account (CVM-030).
+    CloudServerId,
 }
 
 #[cfg(test)]

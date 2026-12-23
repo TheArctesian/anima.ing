@@ -36,3 +36,5 @@
 - Compared: `f142974df` (2026-12-20, the merge of `dev` into the branch of connectivity-lessons-plan.md), by source. The comparisons that `dev` added after `1b66c0503` and those of TRL-T3, TRL-T4 and TRL-T5 above hold together: the two sides change different files of the screen. The layout files that changed after `073ba0fc8` are of TRL: `SettingsPanel.svelte` and `DeviceSection.svelte` (the source of the MAC address, TRL-T3). The merge itself changes no layout file.
 
 - Compared: `957c9859c` (2026-12-21, B8projects), by source and component tests. The Work tab offers local Mac test builders above the workflow runs. The account action keeps excluded machines excluded.
+
+- Compared: `4bfebce6b` (CVM-T1, 2026-12-23), by source. The change adds one choice to the dialog of "Add device" on the Devices page. This mockup does not draw that dialog.

@@ -16,7 +16,7 @@ use anima_hub::{
     config::Config,
     engine::{locations, reminders},
     fleet::{
-        access, agent_threads, bots, builds, checks,
+        access, agent_threads, bots, builds, checks, cloud_servers,
         credentials::{Vault, operational},
         events::{self, Bus},
         metrics, notifications,
@@ -155,6 +155,7 @@ fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
         metrics::spawn_stale_watch(pool.clone(), bus.clone(), clock.clone()),
     ];
     loops.extend(source_accounts::spawn(dependencies));
+    loops.push(cloud_servers::spawn(dependencies.cloud_servers()));
     loops.push(bot_schedule::spawn(dependencies));
     loops.extend(routes::spawn(dependencies));
     loops.extend(rollouts::spawn(dependencies));
