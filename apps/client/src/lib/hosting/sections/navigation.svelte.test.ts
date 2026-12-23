@@ -66,7 +66,7 @@ it('H129: a missing machine list is distinct from a measured zero', () => {
   for (const count of [0, 1, 2]) {
     props.online = count;
     flushSync();
-    expect(document.body.textContent).toContain(count === 1 ? '1 machine online' : `${String(count)} machines online`);
+    expect(document.body.textContent).toContain(count === 1 ? '1 SSH machine online' : `${String(count)} SSH machines online`);
   }
 });
 

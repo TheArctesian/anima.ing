@@ -33,6 +33,10 @@ const keepingScreen: UpdaterPort = {
   },
 };
 
+export function readInstalledVersion(): Promise<string> {
+  return lazyUpdater.currentVersion();
+}
+
 export async function readInstalledChannel(): Promise<'stable' | 'nightly' | null> {
   return (await load()).installedChannel();
 }
@@ -74,24 +78,29 @@ function idleRestartFor(updates: Updates, sessions: Pick<Sessions, 'tabs'>) {
 }
 
 /** The start after a restart for an update opens the screen that was open (UPD-003). */
-function reopenScreen(): void {
+async function reopenScreen(ready: Promise<boolean>): Promise<void> {
+  const initial = window.location.href;
   const screen = screenToReopen(localStorage, Date.now());
+  // Consume the marker once, but never override sign-in or a navigation made while Link started.
+  if (screen === null || !(await ready) || window.location.href !== initial) return;
   // eslint-disable-next-line svelte/no-navigation-without-resolve -- a path of this client that screen.ts checked; no route ID names a stored path
-  if (screen !== null) void goto(screen, { replaceState: true });
+  await goto(screen, { replaceState: true });
 }
 
 /**
  * Only a release build checks: dev shells and trial bundles have no updater plugin (UPD-001, DEF-001). It restarts by
  * itself into a downloaded update when idle (UPD-003).
  */
-export function provideDesktopUpdates(sessions: Pick<Sessions, 'tabs'>): void {
+export function provideDesktopUpdates(sessions: Pick<Sessions, 'tabs'>, ready: Promise<boolean>): void {
   const updates = new Updates(keepingScreen, { warn: warnToProcessLog });
   provideUpdates(updates);
   const updating = capabilities().updates && !import.meta.env.DEV && !isLocalBuild();
   $effect(() => (updating ? updates.start() : undefined));
   if (!updating) return;
   const idle = idleRestartFor(updates, sessions);
-  $effect(() => untrack(reopenScreen));
+  $effect(() => {
+    void reopenScreen(ready).catch(() => { console.warn('Could not reopen the previous screen.'); });
+  });
   $effect(() => untrack(idle.start));
   // The first look comes as soon as the update is ready, not a minute later.
   $effect(() => {
