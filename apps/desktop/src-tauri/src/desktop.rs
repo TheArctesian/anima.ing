@@ -99,6 +99,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         agent_runner::agent_runner_watch,
         agent_runner::agent_thread_notify,
         model_chat::model_chat_models,
+        model_chat::model_chat_accounts,
         model_chat::model_chat_send,
         model_chat::model_chat_cancel,
         model_chat::endpoints::model_chat_endpoints,

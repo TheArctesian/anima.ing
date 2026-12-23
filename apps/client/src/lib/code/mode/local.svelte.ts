@@ -3,9 +3,12 @@ import { checkChatTools } from '$lib/desktop/model-chat';
 import { CAN } from '../composer/draft';
 import type { Catalogue, ModelsNotice, Model, Provider } from '../composer/picker/catalogue';
 import { RuntimeChanges } from './runtime.svelte';
-import { models } from './plain/native';
+import { cloudModel } from './plain/cloud';
+import { models, type LocalList, type SignIns } from './plain/native';
 
 const LOCAL = Symbol('desktop local models');
+const HERE: Provider = { id: 'local', name: 'Local', icon: 'laptop', can: CAN };
+const CLOUD: Provider = { id: 'cloud', name: 'Cloud', icon: 'claude', can: CAN };
 
 export function provideLocal(origin: string, chat: (model: string) => void): void {
   setContext(LOCAL, new LocalPicker(origin, chat));
@@ -15,7 +18,7 @@ export function localPicker(): LocalPicker | undefined {
   return getContext<LocalPicker | undefined>(LOCAL);
 }
 
-export function localRows(result: Awaited<ReturnType<typeof models>>, chat: (model: string) => void, codeOrigin?: string): Model[] {
+export function localRows(result: LocalList, chat: (model: string) => void, codeOrigin?: string): Model[] {
   return result.ids.map((id) => ({
     id, label: id, provider: 'local', can: CAN, favourite: false, efforts: [], speeds: [], toggles: [],
     subLabel: result.info?.get(id) ?? 'Anima',
@@ -25,6 +28,26 @@ export function localRows(result: Awaited<ReturnType<typeof models>>, chat: (mod
       check: codeOrigin ? (codex) => checkChatTools(codeOrigin, id, codex) : undefined,
     },
   }));
+}
+
+/** The rows of the cloud models that Chat reaches through a sign-in of the person. */
+function cloudRows(ids: readonly string[]): Model[] {
+  return ids.flatMap((id) => {
+    const model = cloudModel(id);
+    return model === undefined ? [] : [{
+      id, label: model.name, provider: 'cloud', can: CAN, favourite: false, efforts: [], speeds: [], toggles: [], subLabel: model.provider,
+    }];
+  });
+}
+
+/** What Chat offers: the local models, and in a group of their own the cloud models when there are any. */
+export function chatCatalogue(local?: LocalList, signIns?: SignIns, chat: (model: string) => void = () => undefined): Catalogue {
+  const cloud = cloudRows(signIns?.ids ?? []);
+  return {
+    providers: cloud.length ? [HERE, CLOUD] : [HERE],
+    modes: [],
+    models: [...local ? localRows(local, chat) : [], ...cloud],
+  };
 }
 
 class LocalPicker {
@@ -77,7 +100,7 @@ class LocalPicker {
   }
 
   extend(base: Catalogue): Catalogue {
-    const provider: Provider = { id: 'local', name: 'Local', icon: 'laptop', can: CAN, ...(this.#notice && { notice: this.#notice }) };
+    const provider: Provider = { ...HERE, ...(this.#notice && { notice: this.#notice }) };
     return { ...base, providers: [...base.providers, provider], models: [...base.models, ...this.#rows] };
   }
 }

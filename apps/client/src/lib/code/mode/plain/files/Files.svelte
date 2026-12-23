@@ -1,48 +1,108 @@
 <script lang="ts">
-  import FormButton from '$lib/forms/FormButton.svelte';
+  import CodeIcon from '../../../icons/CodeIcon.svelte';
   import { sizeWords } from '../../../composer/attachments/attach';
   import type { Attachments } from './attachments.svelte';
 
   const { files, disabled, problem }: { files: Attachments; disabled: boolean; problem: string } = $props();
-  let picker: HTMLInputElement;
-
-  function choose(): void {
-    void files.attach(Array.from(picker.files ?? []));
-    picker.value = '';
-  }
 </script>
 
 {#if files.items.length || files.reading || problem}
   <div class="files">
-    {#each files.items as item (item)}
-      <div>
-        <bdi>{item.name}</bdi> · {sizeWords(item.size)}
-        <FormButton size="sm" tone="ghost" {disabled} aria-label={'Remove ' + item.name} onclick={() => { files.items = files.items.filter((file) => file !== item); }}>Remove</FormButton>
-      </div>
-    {/each}
+    {#if files.items.length}
+      <ul>
+        {#each files.items as item (item)}
+          <li>
+            <CodeIcon name={item.image ? 'image' : 'file-text'} />
+            <bdi title={item.name}>{item.name}</bdi>
+            <span>{sizeWords(item.size)}</span>
+            <button type="button" {disabled} aria-label={'Remove ' + item.name} onclick={() => { files.items = files.items.filter((file) => file !== item); }}><CodeIcon name="x" /></button>
+          </li>
+        {/each}
+      </ul>
+      <p>Files go to the model with this message only. Chat keeps the prompt and reply.</p>
+    {/if}
     {#if files.reading}<p role="status">Reading files locally…</p>{/if}
     {#if problem}
-      <p role="alert">{problem}</p>
-      {#if files.problem}<FormButton size="sm" onclick={() => { files.problem = ''; }}>Dismiss file error</FormButton>{/if}
+      <div class="problem">
+        <p role="alert">{problem}</p>
+        {#if files.problem}<button type="button" aria-label="Dismiss file error" onclick={() => { files.problem = ''; }}><CodeIcon name="x" /></button>{/if}
+      </div>
     {/if}
-    {#if files.items.length}<p>Files go to the model with this message only. Chat keeps the prompt and reply.</p>{/if}
   </div>
 {/if}
-<div class="attach">
-  <input type="file" hidden multiple bind:this={picker} onchange={choose} disabled={disabled || files.reading} />
-  <FormButton size="sm" disabled={disabled || files.reading} onclick={() => picker.click()}>Attach files</FormButton>
-</div>
 
 <style>
-  .attach { margin-inline-end: auto; }
   .files {
-    flex-basis: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
     max-block-size: 10rem;
+    padding: var(--space-3) var(--code-composer-pad-inline) 0;
     overflow: auto;
-    overflow-wrap: anywhere;
     color: var(--text-secondary);
-    font-size: var(--text-sm);
+    font-size: var(--code-text-meta);
+    overflow-wrap: anywhere;
   }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    max-inline-size: 100%;
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--surface-base);
+  }
+
+  bdi {
+    max-inline-size: 16rem;
+    overflow: hidden;
+    color: var(--text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  li span { flex: none; }
+
+  button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--space-6);
+    block-size: var(--space-6);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  button:hover:not(:disabled) {
+    background: var(--surface-hover);
+    color: var(--text);
+  }
+
+  button:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
+
+  .problem {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
   p { margin: 0; }
   [role='alert'] { color: var(--status-down-text); }
 </style>

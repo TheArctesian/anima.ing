@@ -10240,6 +10240,24 @@ RA-083 stays as R-662 decided. The code comes from OpenScreens `v1.6.5` (MIT).
 On the same day, he was asked OD-M42 of the [mobile plan](plans/mobile-plan.md): does he approve the message format of
 the passed picture? His answer: "yes to both", for the format and for the push of the work. This approves "The passed
 picture of a Mac" of Section 4 of [the tunnel contract](../contracts/tunnel.md) (K4) under CON-001.
+## R-932 — Chat may use the person's own Claude sign-in on their computer
+
+Operator, 2026-12-23, first-hand in the session that redrew the Chat screen. They asked "can other models also come in,
+like using my accounts?". The session gave two ways: A, the sign-ins that Claude Code and Codex already have on the
+computer; B, provider keys on the hub through the model gateway (CH14). It said that A needs a decision, because CHAT-039
+allowed cloud models only from the gateway. Their answer: "Use my sign-ins".
+
+It decides:
+
+1. CHAT-039 has a second source of cloud models: a sign-in of the person on the computer that runs the desktop
+   application. The label, the notice before the first message and local as the default stay as CHAT-039 says.
+2. The desktop runs the unchanged program of the provider. It never reads, copies or sends the sign-in, and the
+   messages go from the computer to the provider, not through the hub.
+3. The program answers with no tool. When it starts with one, or without the sign-in of the person, Chat stops it.
+
+The gateway stays as planned (B, CH14). The session built Claude only (CH25). It left Codex out for two reasons that it
+found on the same day: Codex 0.177.1 offered tools with each optional feature off, and the pages of OpenAI that it read
+do not say that a different application may run Codex on the plan of a person. Codex needs a new decision.
 
 ## R-931 — A thread of Code is the same on each device
 

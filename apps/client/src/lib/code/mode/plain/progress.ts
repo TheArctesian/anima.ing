@@ -16,5 +16,13 @@ export const REFUSALS = new Map([
   ['queue_full', 'The local queue is full. Try again in a few seconds.'],
   ['no_validated_copy', 'This machine has no usable copy. Check Hosting → Models.'],
   ['hub_unreachable', 'Check the connection to the Hub and try again.'],
+  ['account_signed_out', 'Claude Code is missing or signed out on this computer. Run claude in a terminal and sign in, then refresh models.'],
+  ['account_limit', 'Your Claude plan has reached its limit. Wait for it to reset, or choose a different model.'],
+  ['account_not_plain', 'Claude Code did not start with its tools off and your plan in use, so Chat stopped it.'],
+  ['account_failed', 'Claude could not answer. Try again, or choose a different model.'],
   ['endpoint_unsupported', 'This runtime cannot answer chat requests.'],
 ]);
+
+export function messageAfterFailure(refusal: string | undefined): string {
+  return `${refusal ?? 'The model could not finish the reply.'} Your message is still in the draft.`;
+}

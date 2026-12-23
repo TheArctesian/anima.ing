@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-const NOT_ON_WINDOWS: [(&str, &str); 16] = [
+const NOT_ON_WINDOWS: [(&str, &str); 17] = [
     (
         "daemon::enrollment::daemon_enrollment",
         "stores the preference in the private Unix daemon configuration directory (TH232)",
@@ -42,6 +42,10 @@ const NOT_ON_WINDOWS: [(&str, &str); 16] = [
     (
         "model_chat::model_chat_models",
         "the model address uses same-user model runtimes on macOS and Linux",
+    ),
+    (
+        "model_chat::model_chat_accounts",
+        "Chat, which uses these models, runs on macOS and Linux",
     ),
     (
         "model_chat::model_chat_send",

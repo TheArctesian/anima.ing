@@ -79,6 +79,11 @@ function centerCanBePressed(locator: Locator): Promise<boolean> {
   });
 }
 
+async function clearChat(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Chat options' }).click();
+  await page.getByRole('menuitem', { name: 'Clear chat…' }).click();
+}
+
 async function openChat(page: Page): Promise<void> {
   await page.goto(`${HUB_ORIGIN}/code`);
   await page.getByRole('button', { name: 'Chat mode', exact: true }).click();
@@ -114,16 +119,16 @@ test('restores completed turns and an unsent draft, sends their exact history an
   await expect(page.getByText(fixture.followup.reply)).toBeVisible();
   await expect(message).toHaveText('');
 
-  await composer.getByRole('button', { name: 'Clear chat' }).click();
+  await clearChat(page);
   const clearing = page.getByRole('dialog', { name: 'Clear this chat?' });
   await clearing.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByText(fixture.followup.reply)).toBeVisible();
-  await composer.getByRole('button', { name: 'Clear chat' }).click();
+  await clearChat(page);
   await clearing.getByRole('button', { name: 'Clear chat' }).click();
   await expect(message).toBeFocused();
   await page.reload();
   await expect(page.getByText(fixture.followup.reply)).toHaveCount(0);
-  await expect(page.getByText('Start a chat')).toBeVisible();
+  await expect(page.getByText('What can I help with?')).toBeVisible();
 
 });
 
@@ -159,7 +164,7 @@ test('restores more than 24 exchanges, continues the conversation and keeps a di
     await route.fulfill({ json: { data: { me: { id: '0190a000-0000-7000-8000-000000000099', username: 'other', totpEnabled: true } } } });
   });
   await page.reload();
-  await expect(page.getByText('Start a chat')).toBeVisible();
+  await expect(page.getByText('What can I help with?')).toBeVisible();
   await expect(replies).toHaveCount(0);
   await expect(message).toHaveText('');
   await expect(notice).toHaveCount(0);
@@ -261,7 +266,7 @@ test('keeps drafts separate and finds a saved conversation by reply text', async
   await expect(message).toHaveText('Another draft');
   const search = sidebar.getByRole('searchbox');
   await search.fill('searchable detail');
-  const saved = sidebar.getByRole('navigation').getByRole('button');
+  const saved = sidebar.getByRole('navigation').getByRole('button', { name: /^Open chat/ });
   await expect(saved).toHaveCount(1);
   await saved.click();
   await expect(reply).toContainText(fixture.reply);
@@ -269,4 +274,38 @@ test('keeps drafts separate and finds a saved conversation by reply text', async
   await search.clear();
   await sidebar.getByRole('button', { name: 'Open chat Another draft' }).click();
   await expect(message).toHaveText('Another draft');
+});
+
+test('keeps its layout after the Library page and offers every action of a saved chat', async ({ context, page }) => {
+  const fixture = { model: 'local-model', prompt: 'First question', reply: 'A reply.' };
+  await installDesktopShell(context, { ...EVERY_STATE, plainChat: fixture });
+  await (await installSyntheticHub(context, { fixtures: (loaded) => ({ ...loaded, extensionsOn: ['library'] }) })).signIn();
+  await page.goto(`${HUB_ORIGIN}/library`);
+  await expect(page.locator('.library')).toBeVisible();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Code(?:\s|$)/ }).click();
+  await page.getByRole('button', { name: 'Chat mode', exact: true }).click();
+  const sidebar = page.getByRole('complementary', { name: 'Conversations' });
+  const search = sidebar.getByRole('searchbox');
+  await expect(search).toBeVisible();
+  expect((await search.boundingBox())?.height).toBeLessThan(48);
+  await expect(page.locator('input[type="file"]:visible')).toHaveCount(0);
+
+  const composer = page.getByRole('form', { name: 'Chat composer' });
+  await composer.getByRole('textbox', { name: 'Message' }).fill(fixture.prompt);
+  await composer.getByRole('textbox', { name: 'Message' }).press('Enter');
+  await expect(page.getByText(fixture.reply)).toBeVisible();
+  await sidebar.getByRole('button', { name: 'Options for First question' }).click();
+  for (const name of ['Rename or move…', 'Pin', 'Archive', 'Delete…']) await expect(page.getByRole('menuitem', { name, exact: true })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Rename or move…' }).click();
+  const renaming = page.getByRole('dialog', { name: 'Rename or move chat' });
+  await renaming.getByLabel('Title').fill('Kept');
+  await renaming.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Kept' })).toBeVisible();
+
+  await page.setViewportSize({ width: 660, height: 700 });
+  await expect(sidebar).toHaveCount(0);
+  await page.getByRole('button', { name: 'Toggle the chat list' }).click();
+  await sidebar.getByRole('button', { name: 'New chat', exact: true }).click();
+  await expect(sidebar).toHaveCount(0);
+  await expect(page.getByText('What can I help with?')).toBeVisible();
 });

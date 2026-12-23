@@ -14,6 +14,7 @@ use tokio::sync::oneshot;
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
+mod claude;
 pub mod endpoints;
 pub mod manage;
 mod memory;
@@ -154,6 +155,15 @@ pub async fn model_chat_models<R: Runtime>(
     Ok(memory::inventory(rows).await)
 }
 
+/// The models that the person can use through a sign-in of their own on this computer.
+#[tauri::command]
+pub async fn model_chat_accounts<R: Runtime>(
+    webview: Webview<R>,
+) -> Result<serde_json::Value, String> {
+    main_view(&webview)?;
+    Ok(serde_json::json!({"data": claude::models().await}))
+}
+
 #[tauri::command]
 pub async fn model_chat_send<R: Runtime>(
     webview: Webview<R>,
@@ -163,6 +173,23 @@ pub async fn model_chat_send<R: Runtime>(
     main_view(&webview)?;
     let origin = selected_origin(&input.origin)?;
     let (_request, stopped) = start(input.request_id)?;
+    if claude::reserved(&input.model) {
+        let model = claude::target(&input.model).ok_or("Chat does not offer this model.")?;
+        let images = input
+            .options
+            .into_images()
+            .map_err(|error| error.to_string())?;
+        let answer = claude::send(model, input.messages, &images, |text| {
+            on_event.send(ChatChunk::Text(text)).is_ok()
+        });
+        return tokio::select! {
+            result = answer => result.map_err(|code| {
+                let _sent = on_event.send(ChatChunk::Progress(code));
+                "Claude could not answer.".into()
+            }),
+            _ = stopped => Ok(()),
+        };
+    }
     let answer = chat::send_with_progress(
         (origin, input.model, input.messages),
         input.options,
