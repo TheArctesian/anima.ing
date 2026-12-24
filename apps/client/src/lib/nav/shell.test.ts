@@ -150,9 +150,9 @@ it('UI-015: each item keeps its words as its name; the tooltip is set only when 
 
 it('NET-004: when unreachable the banner has an icon besides its text, so the state is not colour alone', () => {
   const nav = show('/devices', { connection: 'unreachable', lastContactAt: null });
-  expect(nav.querySelector('.banner')).toBeNull();
+  expect(nav.querySelector('.toast')).toBeNull();
   expect(document.documentElement.hasAttribute('data-hub-banner')).toBe(false);
-  expect(document.querySelector('.toasts .banner .icon')).not.toBeNull();
+  expect(document.querySelector('.toasts [data-tone="warning"] .icon')).not.toBeNull();
 });
 
 it('NAV-005: every link is focusable by Tab (tabindex 0 for WebKit)', () => {
@@ -164,7 +164,7 @@ it('NET-004: when unreachable the banner shows the problem, the hub, the advice 
   keyStore.available.mockReturnValue(true);
   const lastContactAt = new Date(NOW.getTime() - 5 * 60_000);
   show('/devices', { connection: 'unreachable', lastContactAt });
-  const text = document.querySelector('.toasts .notice')?.textContent ?? '';
+  const text = document.querySelector('.toasts [role="status"]:last-child')?.textContent ?? '';
   for (const part of ['Not on the network', 'https://no-hub.invalid', 'Check the VPN client', 'Data from 5 minutes ago']) {
     expect(text).toContain(part);
   }
@@ -173,15 +173,15 @@ it('NET-004: when unreachable the banner shows the problem, the hub, the advice 
 it('NET-004: the data age moves on with the clock', () => {
   const lastContactAt = new Date(NOW.getTime() - 59 * 60_000);
   show('/devices', { connection: 'unreachable', lastContactAt });
-  expect(document.querySelector('.toasts .notice')?.textContent).toContain('59 minutes ago');
+  expect(document.querySelector('.toasts [role="status"]:last-child')?.textContent).toContain('59 minutes ago');
   vi.advanceTimersByTime(120_000);
   flushSync();
-  expect(document.querySelector('.toasts .notice')?.textContent).toContain('1 hour ago');
+  expect(document.querySelector('.toasts [role="status"]:last-child')?.textContent).toContain('1 hour ago');
 });
 
 it('NET-004: no banner text while connected, but the status container is always there to announce one', () => {
   show();
-  const notice = document.querySelector('.toasts .notice');
+  const notice = document.querySelector('.toasts [role="status"]:last-child');
   expect(notice).not.toBeNull();
   expect(notice?.textContent.trim()).toBe('');
 });

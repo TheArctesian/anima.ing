@@ -1,7 +1,6 @@
 <script lang="ts">
   import { hubIsHosted } from '$lib/hosted/mark';
   import { useHub } from '$lib/hub/context';
-  import Icon from '$lib/icons/Icon.svelte';
   import { unreachableBanner } from '../nav';
   import Toast from './Toast.svelte';
 
@@ -15,32 +14,9 @@
   });
 </script>
 
-<!-- Keep the live region mounted between outages (NET-004). -->
-<div class="notice" role="status">
-  {#if banner && !dismissed}
-    <Toast dismiss={() => (dismissed = true)}>
-      <div class="banner">
-        <Icon name="carbon:warning-alt" />
-        <strong>{banner.title}</strong>
-        <span>{banner.origin}</span>
-        <span>{banner.advice}</span>
-        <span>{banner.age}</span>
-      </div>
-    </Toast>
+<Toast tone="warning" title={dismissed ? null : banner?.title ?? null} dismiss={() => (dismissed = true)}>
+  {#if banner}
+    <span>{banner.advice}</span>
+    <span>{banner.origin} · {banner.age}</span>
   {/if}
-</div>
-
-<style>
-  .banner {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: var(--space-1) var(--space-2);
-    overflow-wrap: anywhere;
-    font-size: var(--text-sm);
-  }
-
-  span {
-    grid-column: 2;
-  }
-</style>
+</Toast>
