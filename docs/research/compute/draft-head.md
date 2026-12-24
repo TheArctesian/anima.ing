@@ -24,16 +24,18 @@ the size of the files and a quarter more, so the reservation has no new term.
 
 ## Speed
 
-The gain is not confirmed. Compare again on an idle machine before a claim of a speed.
+The draft was faster in two of three comparisons. The size of the gain is not established: other work used the machine in
+all of them. Compare again on an idle machine before a claim of a number.
 
 | Run | With the draft | With no draft |
 | --- | --- | --- |
 | One server for each mode, no router, median of 3 | 46.5 tokens/s | 30.8 tokens/s |
 | Router, one mode after the other, median of 4 | 14.6 tokens/s | 17.1 tokens/s |
+| Router, loads in the order on, off, off, on, median of 18 | 38.9 tokens/s (18.2 to 55.0) | 30.1 tokens/s (17.0 to 37.1) |
 
-Other work used the machine in both runs. In the router run the load average was above 40 on 18 cores, and swap was in
-use. A control in the same conditions sent equal requests in pairs, with the draft on in both. The two speeds of a pair
-differed by as much as 20%, so the router run cannot show a gain or a loss.
+In the second comparison the load average was above 40 on 18 cores, and swap was in use. A control in the same conditions sent equal requests in pairs, with the draft on in both. The two speeds of a pair
+differed by as much as 20%, so that comparison cannot show a gain or a loss. In the third
+comparison the load average was 22 to 42.
 
 The count of accepted tokens does not depend on the load of the machine. For three prompts of 128 tokens, the model
 accepted 86 of 120, 77 of 150 and 89 of 114 drafted tokens.
