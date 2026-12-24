@@ -1,6 +1,7 @@
 //! The test device as a program, for the bench of the gateway (`quality/src/bench/gateway`): it writes its address, and
 //! paints its whole screen in blocks of many colours for each client that signs in. Then it answers keys: `a` draws one
 //! letter, `b` shows another desktop on the whole screen, and `c` changes the size of the screen.
+//! With `--clipboard` it takes each text of the client and writes `pasted` and its bytes; `d` offers that text back, after a line `offered`.
 
 use anima_gateway::rdp::KeyEvent;
 use anima_gateway::screen::Area;
@@ -9,29 +10,36 @@ use rdp_test_device::{Device, Offered, Seen, Setup, compressed};
 const SIZE: (u16, u16) = (1920, 1080);
 const SMALLER: (u16, u16) = (1280, 720);
 const BLOCKS: (usize, usize) = (16, 9);
-/// The keys `a`, `b` and `c` on a US keyboard, as scan codes.
+/// The keys `a`, `b`, `c` and `d` on a US keyboard, as scan codes.
 const LETTER: u8 = 0x1e;
 const DESKTOP: u8 = 0x30;
 const RESIZE: u8 = 0x2e;
+const COPY: u8 = 0x20;
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
     // Made before the first key, so that the device's own work is not in the times.
     let desktops = [0, 1].map(|which| desktop(SIZE, which));
     let smaller = desktop(SMALLER, 0);
-    let mut device = Device::start(Setup {
+    let setup = Setup {
         size: SIZE,
         offered: Offered::Nla {
             username: "bench",
             password: "bench-pw",
         },
-    });
+    };
+    let mut device = if std::env::args().any(|arg| arg == "--clipboard") {
+        Device::start_with_clipboard(setup)
+    } else {
+        Device::start(setup)
+    };
     println!("{}", device.address);
     let (mut letters, mut shown, mut full_size) = (0, 0, true);
     loop {
         match device.next().await {
             // The lock keys are the first thing a client sends once its session is active.
             Seen::Locks(_) => paint_blocks(&mut device).await,
+            Seen::Copied(text) => println!("pasted {}", text.len()),
             Seen::Key(KeyEvent::Scancode {
                 code,
                 pressed: true,
@@ -54,6 +62,10 @@ async fn main() {
                     };
                     device.resize(width, height).await;
                     device.show(picture.clone()).await;
+                }
+                COPY => {
+                    println!("offered");
+                    device.offer_text().await;
                 }
                 _ => {}
             },

@@ -13,17 +13,40 @@ import { ACCOUNT } from "./vnc-device.ts";
 
 const SIZE = { width: 1920, height: 1080 };
 
-export async function startRdpDevice(root: string, args: string[]): Promise<{ port: number; stop: () => Promise<void> }> {
+export interface RdpDevice {
+  port: number;
+  /** Called with each line that the device writes after its address, instead of the call before. */
+  onLine: (listener: (line: string, at: number) => void) => void;
+  stop: () => Promise<void>;
+}
+
+/** `options` are those of the program itself. */
+export async function startRdpDevice(root: string, args: string[], options: string[] = []): Promise<RdpDevice> {
   const program = valueOf(args, "--device") ?? join(root, "target", "release", "examples", "desktop");
   if (!existsSync(program)) throw new BenchError(`no RDP device at ${program}: build the example desktop of rdp-test-device`);
-  const device = Bun.spawn([program], { stdin: "ignore", stdout: "pipe", stderr: "inherit" });
+  const device = Bun.spawn([program, ...options], { stdin: "ignore", stdout: "pipe", stderr: "inherit" });
   const kill = (): void => device.kill("SIGKILL");
   process.on("exit", kill);
-  const { value } = await device.stdout.getReader().read();
+  const reader = device.stdout.getReader();
+  const { value } = await reader.read();
   const port = Number(new TextDecoder().decode(value).trim().split(":").at(-1));
   if (!(port > 0)) throw new BenchError("the RDP device did not say where it listens");
+  let onLine: (line: string, at: number) => void = () => undefined;
+  const listen = async (): Promise<void> => {
+    let said = "";
+    for (;;) {
+      const { done, value: bytes } = await reader.read();
+      if (done) return;
+      const at = performance.now();
+      const lines = (said + new TextDecoder().decode(bytes)).split("\n");
+      said = lines.pop() ?? "";
+      for (const line of lines) onLine(line, at);
+    }
+  };
+  void listen();
   return {
     port,
+    onLine: (listener) => (onLine = listener),
     stop: async () => {
       process.off("exit", kill);
       device.kill();

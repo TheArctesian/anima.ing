@@ -5,10 +5,13 @@ import { createServer, type AddressInfo, type Socket } from "node:net";
 import { BenchError } from "../hub/runs.ts";
 import type { Size } from "./desktop.ts";
 
-export type SignIn = { method: "password" } | { method: "apple"; keyBytes: number };
+export type SignIn = { method: "password"; refuses?: boolean } | { method: "apple"; keyBytes: number };
 
 /** The account of the harness, for this device only. */
 export const ACCOUNT = { username: "bench", password: "bench-pw" };
+
+const REASON = "Authentication failed";
+const REFUSAL = Buffer.concat([Buffer.from([0, 0, 0, 1, 0, 0, 0, REASON.length]), Buffer.from(REASON)]);
 
 /** What the device did in one session, with its times. */
 export interface Served {
@@ -107,7 +110,8 @@ export async function startDevice(signIn: SignIn, size: Size, screen: Buffer, on
     const answer = await pieces.take(apple === null ? 16 : 128 + apple.keyBytes);
     served.answeredAt = performance.now();
     if (apple !== null) served.appleAnswer = answer;
-    socket.write(Buffer.alloc(4));
+    // A refusal is the last thing that this device sends (RFC 6143 Section 7.1.3).
+    socket.write(signIn.method === "password" && signIn.refuses === true ? REFUSAL : Buffer.alloc(4));
     await pieces.take(1);
     const init = Buffer.alloc(24);
     init.writeUInt16BE(size.width, 0);

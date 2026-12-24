@@ -20,6 +20,8 @@ export interface Listener {
   onFrame: (frame: Frame) => void;
   /** Each instruction after the handshake but `sync`, as it comes. */
   onInstruction?: (instruction: string[], at: number) => void;
+  /** The gateway's `error`, with its status; without this it is an end like the others. */
+  onError?: (status: number, at: number) => void;
   /** The session ended before the harness closed it. */
   onEnd: (error: Error) => void;
 }
@@ -63,6 +65,7 @@ export function joinSession({ port, protocol, values, view }: Asked, listener: L
     const [opcode = "", ...args] = instruction;
     if (opcode === "args") socket.write(connectWith(args));
     else if (opcode === "ready") listener.onReady?.(at);
+    else if (opcode === "error" && listener.onError !== undefined) listener.onError(Number(args[1]), at);
     else if (opcode === "error" || opcode === "disconnect") listener.onEnd(new BenchError(`the gateway ended the session: ${args.join(" ")}`));
     else if (opcode === "sync") {
       socket.write(encoded("sync", args[0] ?? ""));

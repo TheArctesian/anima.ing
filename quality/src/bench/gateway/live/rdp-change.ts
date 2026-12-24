@@ -7,18 +7,25 @@ import { sleep } from "../../processes.ts";
 import { encoded } from "../guacamole.ts";
 import { drawn } from "../picture.ts";
 import { gatewayBinary, startGateway } from "../program.ts";
-import { accountOn, startRdpDevice } from "../rdp-open.ts";
+import { accountOn, startRdpDevice, type RdpDevice } from "../rdp-open.ts";
 import { SCREEN } from "./desktop-session.ts";
 import { framesAfter, withSession, type JoinedSession } from "./joined.ts";
 import { reportSteps, unevenGap } from "./steps.ts";
 
-/** Opens a session with the RDP device and gives it to `use`. */
-export async function withRdpDesktop(root: string, args: string[], use: (session: JoinedSession) => Promise<void>): Promise<void> {
-  const device = await startRdpDevice(root, args);
+export interface RdpSession extends JoinedSession {
+  /** Called with each line that the device writes. */
+  onLine: RdpDevice["onLine"];
+  /** The gateway's process of this session. */
+  workers: () => number[];
+}
+
+/** Opens a session with the RDP device, started with `options`, and gives it to `use`. */
+export async function withRdpDesktop(root: string, args: string[], use: (session: RdpSession) => Promise<void>, options: string[] = []): Promise<void> {
+  const device = await startRdpDevice(root, args, options);
   const gateway = await startGateway(gatewayBinary(valueOf(args, "--tree") ?? root));
   try {
     const values = { hostname: "127.0.0.1", ...accountOn(device.port) };
-    await withSession({ port: gateway.port, protocol: "rdp", values, view: SCREEN }, use);
+    await withSession({ port: gateway.port, protocol: "rdp", values, view: SCREEN }, (session) => use({ ...session, onLine: device.onLine, workers: gateway.workers }));
   } finally {
     await gateway.stop();
     await device.stop();

@@ -15,7 +15,7 @@ const SHORT = 80;
 const BLOB_BYTES = 6048;
 
 /** Lines of 80 characters, each place with its own letter. */
-const textOf = (bytes: number): Buffer => Buffer.from(Array.from({ length: bytes }, (_, at) => at % 80 === 79 ? 10 : 97 + grain(at, bytes) % 26));
+export const textOf = (bytes: number): Buffer => Buffer.from(Array.from({ length: bytes }, (_, at) => at % 80 === 79 ? 10 : 97 + grain(at, bytes) % 26));
 
 export function pasteOf(text: Buffer): string {
   const blobs = Array.from({ length: Math.ceil(text.length / BLOB_BYTES) }, (_, at) =>
@@ -23,7 +23,7 @@ export function pasteOf(text: Buffer): string {
   return [encoded("clipboard", 1, "text/plain"), ...blobs, encoded("end", 1)].join("");
 }
 
-function check(got: Buffer, sent: Buffer): void {
+export function check(got: Buffer, sent: Buffer): void {
   if (!got.equals(sent)) throw new BenchError(`${got.length} bytes of text came for ${sent.length}, or others`);
 }
 
