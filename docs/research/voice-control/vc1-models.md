@@ -1,7 +1,8 @@
 # VC1: the models of voice control
 
-Version 0.3, 2026-12-24. Task VC1 of [voice-control-plan.md](../../plans/voice-control-plan.md). This record adds no
-requirement (PLN-010). It is not complete: a Mac and a Linux laptop are measured, and a phone is not.
+Version 0.4, 2026-12-25. Task VC1 of [voice-control-plan.md](../../plans/voice-control-plan.md). This record adds no
+requirement (PLN-010). It is not complete: a Mac, a Linux laptop and a phone are measured, and the
+application of Anima with the models is not.
 
 ## 1. Memory and time on a Mac
 
@@ -58,9 +59,26 @@ and requests. llama.cpp used the graphics part of the processor through Vulkan.
 - The choice takes 2.8 times as long as on the Mac. The laptop does only the choice in this plan, because the speaking device hears the speech (VOC-004).
 - A run with no model layers on the graphics part still took 2.7 GB of graphics memory. It is thus not a measurement of the processor alone.
 
-## 5. Not measured
+## 5. The speech model on a phone
 
-- The models without Python on a phone.
+One iPhone 17 Pro Max (12 GB, iOS 27.3). A throwaway application, not the application of Anima, ran Parakeet TDT 0.6B v3 in Core ML format
+with FluidAudio 0.18.8. It played the same 15 recordings from files, in two runs. Only the speech model runs on a phone (VOC-042).
+
+| Run | Load | Memory of the application at rest and at the peak | Time for each recording, median and maximum |
+| --- | --- | --- | --- |
+| First run after the installation | 15.1 s | 491 MB and 538 MB | 39 ms and 66 ms |
+| Second run | 0.26 s | 497 MB and 544 MB | 38 ms and 65 ms |
+
+- The phone is as fast as the Mac of Section 3 (37 ms).
+- The first load is slow. The probable cause is that iOS prepares the model for the chip one time. The application must thus load the model during the setup, not at the first request. An update of iOS or of the application can cause a slow load again; that is not tested.
+- The memory is what iOS counts for the application. It possibly does not include memory that the system uses for the model.
+- The words were the same as on the Mac. The one difference was "Go back?" with a question mark. The fixed rules must thus ignore the punctuation at the end.
+- The model files are 461 MB.
+- The recordings came from the microphone of the Mac. The microphone of the phone is not tested.
+
+## 6. Not measured
+
+- The microphone of a phone, an older phone, a phone with less memory, and the use of the battery.
 - A Linux machine with no graphics part that Vulkan can use, or on battery power.
-- The native programs in a signed application.
+- The native programs in the signed application of Anima.
 - The memory of the two models at the same time, and the time on a Mac with less memory.

@@ -209,7 +209,7 @@ R-NEW-voiceapproved names VC1 and the test of VC8. No other task can start (PLN-
 
 | Task | Content | Needs | State |
 | --- | --- | --- | --- |
-| VC1 | Choose the runtime of the models in a signed application, and measure memory, start time and time for each request, on a Mac, a phone and a Linux machine. The test used Python, which the application does not include | A ruling | In progress. A Mac and a Linux laptop are measured with native programs ([vc1-models.md](../research/voice-control/vc1-models.md)). The phone and a signed application are not |
+| VC1 | Choose the runtime of the models in a signed application, and measure memory, start time and time for each request, on a Mac, a phone and a Linux machine. The test used Python, which the application does not include | A ruling | In progress. A Mac, a Linux laptop and a phone are measured without Python ([vc1-models.md](../research/voice-control/vc1-models.md)). The signed application of Anima is not |
 | VC2 | The reader and the actions on a Mac, with tests for the three faults of Section 4 (VOC-012 to VOC-020) | A ruling | Not started |
 | VC3 | The rules and the choice by the model (VOC-006 to VOC-011) | VC1, VC9 | Not started |
 | VC4 | The key on a Mac, the button on a phone, the indicator, the setup and the permissions, with a mockup first (VOC-001 to VOC-005, VOC-021 to VOC-023, VOC-035 to VOC-037, VOC-041, PLN-019) | VC1, VC9 | Not started |
@@ -235,7 +235,7 @@ R-NEW-voiceapproved names VC1 and the test of VC8. No other task can start (PLN-
 - That the accessibility reader works on other applications than those of the test.
 - That the read limit of VOC-014 is sufficient for long lists. VC2 measures it.
 - That the models run at the same speed on a Mac with less memory, or on an older Apple chip.
-- That Parakeet runs on a phone with sufficient speed. That AT-SPI gives sufficient data on Linux desktops other than Hyprland, and in more applications than the test had.
+- That Parakeet is fast enough on an older phone. One new phone is measured ([vc1-models.md](../research/voice-control/vc1-models.md) Section 5). That AT-SPI gives sufficient data on Linux desktops other than Hyprland, and in more applications than the test had.
 - A direct path between two real machines on different networks, and how often it falls back to a relay. HT-211 tests a Mac and a Linux machine; it is open. No test has a phone as the speaking device.
 - That two devices on one local network can connect when there is no internet. The link uses a relay to find the other device.
 - The time of a complete request to another machine, and that the machine can take it when the application window is closed.
