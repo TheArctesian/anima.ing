@@ -29,6 +29,8 @@ export interface ClientOptions {
   seeds: string[];
   /** `--settle-ms`: how long the start-up jobs of the hub get before the first page. */
   settleMs: number;
+  /** The port that the pages use, when it is not that of the hub: the metric forwards it. */
+  publicPort?: number;
 }
 
 /** The hub asks a public server for the tiles of the map: a proxy that refuses each connection keeps the run on this machine. */
@@ -94,7 +96,8 @@ async function waitForHealth(hub: HubSession): Promise<void> {
 
 /** The hub of the tree on a copy of the fleet; it serves `apps/client/build` and takes its own origin as the public origin. */
 export async function startStack(options: ClientOptions): Promise<Stack> {
-  const origin = `${options.tls ? "https" : "http"}://127.0.0.1:${options.port}`;
+  const originAt = (port: number): string => `${options.tls ? "https" : "http"}://127.0.0.1:${port}`;
+  const origin = originAt(options.publicPort ?? options.port);
   const tls = options.tls ? selfSigned() : undefined;
   if (tls !== undefined) process.env["NODE_TLS_REJECT_UNAUTHORIZED"] = "0";
   const started = startHub({
@@ -111,7 +114,7 @@ export async function startStack(options: ClientOptions): Promise<Stack> {
       ...(tls === undefined ? {} : { ANIMA_TLS_CERT_FILE: tls.cert, ANIMA_TLS_KEY_FILE: tls.key }),
     },
   });
-  const hub = { ...started, origin };
+  const hub = { ...started, origin: originAt(options.port) };
   const killOnExit = (): void => {
     hub.process.kill("SIGKILL");
     if (hub.clone) removeClone(hub.server);

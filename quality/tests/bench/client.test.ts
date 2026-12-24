@@ -9,6 +9,7 @@ import { FOLDER, PREVIEW, changesOf } from "../../src/bench/client/code/workspac
 import { delaysOf } from "../../src/bench/client/delay.ts";
 import { complete } from "../../src/bench/client/devices/atlas/drawn.ts";
 import { pagesOf } from "../../src/bench/client/devices/more.ts";
+import { returnOf } from "../../src/bench/client/devices/reconnect.ts";
 import { frameCounts, lateMs } from "../../src/bench/client/frames.ts";
 import { below, servedPages } from "../../src/bench/client/idle/minute.ts";
 import { shortened } from "../../src/bench/client/launch/recent-copy.ts";
@@ -253,5 +254,12 @@ describe("the barcode of a photo", () => {
     const left = ["0111011", "0001001", "0100111", "0111101", "0100111", "0101111"];
     const right = ["1011100", "1110010", "1010000", "1100110", "1001110", "1000100"];
     expect(barsOf("9780306406157")).toBe(`101${left.join("")}01010${right.join("")}101`);
+  });
+});
+
+describe("returnOf", () => {
+  test("splits the return at the try that the hub answered, not at one it refused before", () => {
+    const seen = { tries: [100, 1100, 3100], ackAt: 3140, shownAt: 3300 };
+    expect(returnOf(2000, seen)).toEqual({ shown: 1300, timerWait: 1100, connect: 40, afterAck: 160, tries: 3 });
   });
 });

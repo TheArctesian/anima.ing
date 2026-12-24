@@ -79,7 +79,7 @@ async function onePush(page: Page, pusher: Pusher, at: number): Promise<(Delays 
 }
 
 /** Devices of the first page that a daemon reports for and whose row shows a CPU value: a row that is down shows none. */
-async function meteredDevices(browser: Browser, stack: Stack, count: number): Promise<string[]> {
+export async function meteredDevices(browser: Browser, stack: Stack, count: number): Promise<string[]> {
   const { context, page } = await visit(browser, stack.signed, { firstSelector: DEVICE_ROW, timed: true });
   try {
     await page.goto(`${stack.signed.origin}/devices`);

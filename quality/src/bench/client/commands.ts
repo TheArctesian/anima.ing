@@ -22,6 +22,7 @@ import { s24MapGestures } from "./devices/atlas/gestures.ts";
 import { s25AddDevice } from "./devices/add.ts";
 import { s26ChartRange } from "./devices/range.ts";
 import { s21DevicesFace } from "./devices/face.ts";
+import { s108LiveReconnect } from "./devices/reconnect.ts";
 import { s18DevicesFilter } from "./devices/filter.ts";
 import { s20LoadMore } from "./devices/more.ts";
 import { s39HostingCatalogue } from "./hosting/catalogue.ts";
@@ -153,4 +154,5 @@ export const commands: Record<string, Command> = {
   "s88-route-scripts": s88RouteScripts,
   "s89-memory-devices": s89MemoryDevices,
   "s90-memory-code": s90MemoryCode,
+  "s108-live-reconnect": s108LiveReconnect,
 };
