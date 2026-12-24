@@ -10342,3 +10342,13 @@ answer: "Allow one helper".
 - One helper program can have the entitlement `com.apple.security.device.audio-input`, and no other entitlement.
 - Each other program keeps the rule of no entitlement, except the one of MRDP-008 (R-596). The release check enforces both.
 - This changes no release check now. The task that builds the helper changes it (VC4, not approved).
+
+## R-NEW-voicemodels — The models of voice control run on the devices of the person
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control.md](proposals/voice-control.md) (OD-VOC4).
+The operator was asked where the two models run: (A) on the devices, inside Anima, recommended, or (B) through the model
+service of the compute plan. The answer: "A".
+
+- The speech model runs on the device that hears the person. The model that decides runs on the machine that acts.
+- The model service of the compute plan does not change (CMP-007).
+- This approves no requirement and no task.
