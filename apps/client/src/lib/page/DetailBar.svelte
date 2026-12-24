@@ -5,6 +5,7 @@
   import Icon from '$lib/icons/Icon.svelte';
   import type { IconName } from '$lib/icons/icons';
   import { pageTitle } from './title';
+  import { usePage } from './workspace/context';
 
   interface Props {
     back: { readonly to: Pathname; readonly label: string };
@@ -18,6 +19,7 @@
   }
 
   const { back, icon, title, meta, actions, reason, tabs }: Props = $props();
+  const page = usePage();
   let sentinel = $state<HTMLElement>();
   let stuck = $state(false);
 
@@ -34,7 +36,8 @@
   });
 </script>
 
-<svelte:head><title>{title === null ? 'Anima.ing' : pageTitle(title)}</title></svelte:head>
+<!-- A retained page that is hidden leaves the window title to the page in view, and sets it again when it returns. -->
+<svelte:head>{#if page.active}<title>{title === null ? 'Anima.ing' : pageTitle(title)}</title>{/if}</svelte:head>
 
 <div class="sentinel" aria-hidden="true" bind:this={sentinel}></div>
 <header class:stuck>

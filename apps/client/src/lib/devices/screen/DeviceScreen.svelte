@@ -41,13 +41,14 @@
   import Skeleton from './Skeleton.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import PageHeader from '$lib/page/PageHeader.svelte';
-  import { resolve as entrance } from '$lib/motion/roles/resolve';
   import Tally from '../list/Tally.svelte';
   import { grouped, tallyOf, type Tally as Counts } from '../list/look';
 
   interface Props {
     /** The query in the URL. */
     query: ListQuery;
+    listVersion?: number;
+    active?: boolean;
     onQueryChange: (query: ListQuery) => void;
     onAddDevice: () => void;
     onConnect: (device: CardDevice, protocol: SessionProtocol, button: HTMLElement) => void;
@@ -61,7 +62,7 @@
     clock?: LoadingClock;
   }
 
-  const { query, onQueryChange, onAddDevice, onConnect, onOpenWeb, wake, screenSharing, clock = browserClock }: Props = $props();
+  const { query, active = true, listVersion = 0, onQueryChange, onAddDevice, onConnect, onOpenWeb, wake, screenSharing, clock = browserClock }: Props = $props();
   const hub = useHub();
   // A hosted hub in a browser: the application adds a computer, so the empty list says so (HMD-066).
   const offersApplication = !capabilities().keyStore && hubIsHosted(hub.address.origin);
@@ -110,7 +111,7 @@
   );
 
   /** Which face the results show; a change of face cross-fades, a change inside one does not. */
-  const face = $derived(listing.skeleton ? 'skeleton' : list === null ? 'none' : phoneLayout() ? 'phone' : query.view);
+  const face = $derived(phoneLayout() ? 'phone' : query.view);
 
   /** The counts are of every device: while a count filters the list, they keep the last unfiltered ones (D18). */
   const NO_COUNTS: Counts = { total: 0, parts: [] };
@@ -121,15 +122,18 @@
   });
 
   $effect(() => {
-    void listing.load(query);
+    const next = query;
+    const version = listVersion;
+    untrack(() => void listing.load(next, version));
   });
   $effect(() => {
     listing.start();
+    return () => listing.stop();
+  });
+  $effect(() => {
+    void listVersion;
     void tags.load();
     void sites.load();
-    return () => {
-      listing.stop();
-    };
   });
 </script>
 
@@ -139,7 +143,7 @@
 {#if phoneLayout()}
   <PhoneHead tally={tally ?? NO_COUNTS} {query} {onQueryChange} {onAddDevice} />
 {:else}
-<div class="head" {@attach entrance()}>
+<div class="head">
   <PageHeader title="Devices">
     <!-- The counts sit in the title row, so the list starts one row higher. -->
     {#snippet actions()}
@@ -175,7 +179,7 @@
   </div>
 {/if}
 
-<!-- One layer for each face: the skeleton, the list, the grid or the phone rows. A new face cross-fades over the old one
+<!-- One layer per view, including its loading state. A new face cross-fades over the old one
      in the same place (5.7.3, Loading); data that changes in a face stays in its layer and moves by its rows. -->
 <div class="results" class:table={query.view === 'table'} aria-busy={listing.skeleton}>
   {#key face}
@@ -240,7 +244,7 @@
 </div>
 
 {#if mapShown}
-  <DeviceAtlas devices={shownDevices} {currentId} hubOrigin={hub.address.origin} scoped={scope !== null} onScope={(ids) => { scope = ids; }} />
+  <DeviceAtlas {active} devices={shownDevices} {currentId} hubOrigin={hub.address.origin} scoped={scope !== null} onScope={(ids) => { scope = ids; }} />
 {/if}
 </div>
 

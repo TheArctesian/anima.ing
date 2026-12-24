@@ -57,6 +57,7 @@
   asks={thread.asks}
   approvalThread={thread.row}
   working={works(thread.row.state) || (sent !== null && thread.entries.length === 0)}
+  waiting={thread.row.state === 'needs_you'}
   dropped={thread.dropped}
   notShown={canLoad ? 0 : notShown}
   {onDecide}
@@ -92,14 +93,18 @@
 
 <style>
   .history {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
     max-inline-size: var(--code-lane);
     margin-inline: auto;
-    padding-block-end: var(--space-4);
+    padding-block-end: var(--space-2);
     color: var(--code-quiet-text);
     font-size: var(--code-text-meta);
+    text-align: center;
   }
 
   p {
-    margin: var(--space-1) 0 0;
+    margin: 0;
   }
 </style>

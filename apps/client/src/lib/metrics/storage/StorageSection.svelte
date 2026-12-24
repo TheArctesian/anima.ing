@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { MetricsSource } from '$lib/hub/generated/graphql';
   import type { HubError } from '$lib/hub/hub';
   import Icon from '$lib/icons/Icon.svelte';
@@ -35,7 +36,7 @@
     {:else if summary === null}
       <p class="quiet">No drives yet</p>
     {:else}
-      <p class="summary">{summary}{#if onStorage}<button tabindex="0" type="button" onclick={onStorage}>Explore storage →</button>{/if}</p>
+      <p class="summary"><Odometer value={summary} />{#if onStorage}<button tabindex="0" type="button" onclick={onStorage}>Explore storage →</button>{/if}</p>
       <!-- On a wide card the rows are a table: this line names its columns. The rows keep their own words for a
            screen reader, so the line is not read (R-224). -->
       <div class="columns" aria-hidden="true"><span>Drive</span><span>Kind</span><span>Size</span><span>Mounted at, used</span><span>Read, write, busy</span></div>
@@ -45,7 +46,7 @@
             <div class="title">
               <span class="name">{row.title}</span>
               {#if row.kind !== null}<span class="kind">{row.kind}</span>{/if}
-              {#if row.size !== null}<span class="size">{row.size}</span>{/if}
+              {#if row.size !== null}<span class="size"><Odometer value={row.size} /></span>{/if}
             </div>
             {#if !row.mounted}
               <p class="quiet">Not mounted</p>
@@ -63,7 +64,7 @@
                 >
                   <span class="path">{#if row.showPaths}{mount.path}{/if}</span>
                   <span class="value"
-                    >{mount.text}{#if mount.degraded}<span class="warn" aria-hidden="true"> ▲</span>{/if}</span
+                    ><Odometer value={mount.text} />{#if mount.degraded}<span class="warn" aria-hidden="true"> ▲</span>{/if}</span
                   >
                   {#if mount.percent !== null}
                     <span class="track" aria-hidden="true"><span class="fill" style:--fill={mount.percent / 100}></span></span>
@@ -71,7 +72,7 @@
                 </div>
               {/each}
             {/if}
-            {#if row.activity !== null}<p class="activity">{row.activity}</p>{/if}
+            {#if row.activity !== null}<p class="activity"><Odometer value={row.activity} /></p>{/if}
           </li>
         {/each}
       </ul>

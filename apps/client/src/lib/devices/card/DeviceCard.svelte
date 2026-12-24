@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { resolve } from '$app/paths';
   import HeartbeatBar from '$lib/checks/HeartbeatBar.svelte';
   import { uptimeText, type Beat } from '$lib/checks/heartbeats';
@@ -91,7 +92,7 @@
   </div>
   <p class="uptime">
     {#if beats !== undefined}<HeartbeatBar {beats} />{/if}
-    <span><span class="label">Uptime, 24 h</span> {uptimeText(device.uptime)}</span>
+    <span><span class="label">Uptime, 24 h</span> <Odometer value={uptimeText(device.uptime)} /></span>
   </p>
   <footer><DeviceActions {device} {onConnect} {onOpenWeb} {wake} {screenSharing} compact /></footer>
 </article>

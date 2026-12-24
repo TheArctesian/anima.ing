@@ -3,6 +3,9 @@
   import Modal from '$lib/forms/modal/Modal.svelte';
   import CodeIcon from '../../icons/CodeIcon.svelte';
   import { previewStep, type Attachment } from './attach';
+  import { usePage } from '$lib/page/workspace/context';
+
+  const panelPage = usePage();
 
   interface Props {
     /** The images the dialog can go through, in the order of the media row. */
@@ -36,7 +39,7 @@
   }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window onkeydown={panelPage.active ? onkeydown : undefined} />
 
 <Modal open={image !== undefined} title={image?.name ?? ''} {onClose} preset="lg" dismissible solid>
   {#if image !== undefined}

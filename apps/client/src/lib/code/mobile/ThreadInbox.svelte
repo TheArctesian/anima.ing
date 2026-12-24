@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import NewProjectButton from './launch/NewProjectButton.svelte';
   import './inbox/dock.css';
   import { onDestroy, untrack } from 'svelte';
@@ -128,7 +129,7 @@
     {/if}
   {:else if threads.length > 0}
     {#if parts.needing.length > 0}
-      <h2 class="section">Needs you<span class="count">{parts.needing.length}</span></h2>
+      <h2 class="section">Needs you<span class="count"><Odometer value={parts.needing.length} /></span></h2>
       <ul class="thread-rows" aria-label="Needs you">{#each parts.needing as thread (thread.id)}{@render row(thread)}{/each}</ul>
     {/if}
     <!-- One order on each size: Needs you, Bots, then the threads and the dock (R-761, THR-282). -->
@@ -162,7 +163,7 @@
     <div class="thread-dock">
       {#each dockShelves(parts) as key (key)}
         <button type="button" class="shelf" aria-expanded={shelves.has(key)} onclick={() => { toggle(key); }}>
-          {SHELF_TITLES[key]}<span class="count">{parts[key].length}</span>
+          {SHELF_TITLES[key]}<span class="count"><Odometer value={parts[key].length} /></span>
           <CodeIcon name={shelves.has(key) ? 'chevron-down' : 'chevron-right'} size="md" />
         </button>
         {#if shelves.has(key)}

@@ -8,7 +8,7 @@ const location = $state({ pathname: '/hosting' });
 vi.mock('$app/state', () => ({ page: { get url() { return location; }, route: { id: '/hosting' } } }));
 vi.mock('$lib/extensions/store.svelte', () => ({ useExtensions: () => ({ status: 'loading' }) }));
 vi.mock('$lib/hub/context', () => ({ useHub: () => ({}) }));
-vi.mock('$lib/hosting/api', () => ({ hostingApi: () => ({}) }));
+vi.mock('$lib/hosting/api', () => ({ hostingApi: () => ({ machines: () => Promise.resolve({ ok: true, value: [] }) }) }));
 
 it('NAV-010: a retained Hosting layout updates the document title on each section change', async () => {
   document.title = 'Devices – Anima.ing';

@@ -57,6 +57,8 @@ pub struct OnNode {
     /// The last `n_decode_total` of the copy: a change is a request.
     pub decodes: u64,
     pub fit: Option<daemon_core::model_work::router::Fit>,
+    /// The load drafts with the head in the model file.
+    pub draft_head: bool,
 }
 
 pub struct Loads {
