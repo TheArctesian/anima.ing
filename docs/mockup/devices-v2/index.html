@@ -206,7 +206,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .head .actions { margin-left: auto; display: flex; gap: var(--space-2); align-items: center; }
 .v2 .body { padding: 0 var(--space-8) var(--space-8); display: flex; flex-direction: column; gap: var(--space-4); flex: 1; min-height: 0; }
 .v2 .toolbar { display: flex; align-items: center; gap: var(--space-2); }
-.v2 .card { background: var(--surface-raised); border-radius: var(--radius-lg); }
+.v2 .card { background: var(--surface-raised); border-radius: 12px; }
 
 /* ---------- Controls ---------- */
 .v2 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: var(--control-md); padding: 0 var(--space-3); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text); white-space: nowrap; cursor: pointer; }
@@ -306,7 +306,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .switch { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); font-size: var(--t-sm); }
 .v2 .switch::before { content: ""; width: var(--space-8); height: var(--space-4); border-radius: var(--radius-pill); background: var(--accent); }
 .v2 .switch.off::before { background: var(--border-strong); }
-.v2 .empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-8); }
+.v2 .empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-2); padding: var(--space-6) var(--space-4); }
 .v2 .note { font-size: var(--t-sm); color: var(--text-secondary); }
 
 /* ---------- Forms and settings ---------- */
@@ -683,6 +683,15 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </main>
 </div>
 <figcaption>Frame 7. Notifications share one panel at the foot of the page beside the navigation bar. A sage checkmark confirms setup. Amber marks a connection problem. Updates stay neutral. The network warning stays lowest. Each close button dismisses one notice. Show more reveals any notices that do not fit.</figcaption>
+</figure>
+<figure>
+  <div class="v2" data-theme="dark" style="justify-content:center"><div class="empty">
+    <svg class="ic" style="background:var(--accent-tint);color:var(--accent);width:40px;height:40px;padding:10px;border-radius:50%" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="11"/><path d="M10 14v3M6 17h8"/></svg>
+    <strong>Let’s connect your first device</strong>
+    <p class="sec">Add a computer or server to see its status here.</p>
+    <button class="btn" type="button">Add device</button>
+  </div></div>
+  <figcaption>Devices before a computer has been added, with no filters applied.</figcaption>
 </figure>
 </body>
 </html>

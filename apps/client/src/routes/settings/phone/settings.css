@@ -1,7 +1,7 @@
 /*
  * The Settings page in the phone layout, with the sizes of mockup 7 (docs/mockup/mobile/index.html): a title of 36 px,
- * each section under a small capital caption with a hairline, rows of at least 48 px with the name of 16 px at the start
- * and the value of 15 px at the end, and a segmented choice of 44 px that fills the width. The section index opens from a disclosure.
+ * each group under a heading with an icon, rows of at least 48 px with the name of 16 px at the start
+ * and the value of 15 px at the end, and a segmented choice of 44 px that fills the width. The section links scroll horizontally.
  * The selectors start at `:root` so they win over the scoped rules of the shared rows.
  */
 @media (max-width: 767.98px) {
@@ -22,32 +22,21 @@
   }
 
   :root [data-settings-page] section > .label {
-    padding-block-end: var(--space-2);
-    border-block-end: var(--border-thin) solid var(--border-subtle);
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
+    padding-block-end: var(--space-3);
+    color: var(--text);
+    font-size: var(--text-lg);
     font-weight: var(--weight-medium);
     letter-spacing: var(--tracking-small);
-  }
-
-  :root [data-settings-page] section > .label .mark {
-    display: none;
   }
 
   :root [data-settings-page] section:not([aria-labelledby="settings-runner"]) > p {
     display: none;
   }
 
-  :root [data-settings-page] section > .rows {
-    border-block-end: 0;
-  }
-
   :root [data-settings-page] .rows .row {
     justify-content: center;
     min-block-size: var(--space-12);
-    padding: var(--space-1) 0;
-    border-block-start: 0;
-    border-block-end: var(--border-thin) solid var(--border-subtle);
+    padding: var(--space-3) 0;
   }
 
   :root [data-settings-page] .rows .row > .line {
@@ -70,14 +59,13 @@
   }
 
   :root [data-settings-page] .rows .line:has(.segmented) .name {
-    padding-block-start: var(--space-2);
-    color: var(--text-secondary);
+    color: var(--text);
     font-size: var(--text-md);
   }
 
   :root [data-settings-page] .rows .control .segmented {
     display: grid;
-    grid-auto-columns: 1fr;
+    grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
     gap: 0;
     inline-size: 100%;
@@ -88,8 +76,11 @@
 
   :root [data-settings-page] .rows .control .segmented button {
     justify-content: center;
-    block-size: var(--target-min-touch);
-    padding: 0 var(--space-2);
+    min-block-size: var(--target-min-touch);
+    block-size: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 0 var(--space-1);
     font-size: var(--text-phone-row);
     font-weight: var(--weight-regular);
   }

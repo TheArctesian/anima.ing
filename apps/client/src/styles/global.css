@@ -3,6 +3,12 @@
 @import "./fonts.css";
 @import "./materials.css";
 
+/* Rounded surfaces and their inset controls share the proportions of the notice stack. */
+:root {
+  --radius-panel: calc(var(--radius-lg) * 3);
+  --radius-control: calc(var(--radius-md) * 2);
+}
+
 /* The UI typeface for everything, including modals portalled to `body` outside the shell (UI-020). */
 body {
   font-family: var(--font-ui);

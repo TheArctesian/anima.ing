@@ -222,7 +222,7 @@
     inline-size: min(100%, calc(var(--space-16) * var(--modal-width)));
     max-block-size: 100%;
     padding: var(--space-5);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-panel);
     box-shadow: var(--elevation-3);
     color: var(--text);
     /* Keeps the glass layer's negative stacking inside the surface. */

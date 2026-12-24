@@ -133,7 +133,7 @@ it('SET-003: a failed load shows a fixed message, not the hub text, and Retry lo
   expect(target.textContent).not.toContain('secret hub text');
   expect(hub.subscriptions).toHaveLength(0);
   answers.Vpn = { vpn: picture() };
-  [...target.querySelectorAll('button')].find((each) => text(each) === 'Retry')?.click();
+  [...target.querySelectorAll('button')].find((each) => text(each) === 'Try again')?.click();
   await settled();
   expect(hub.requests.filter((each) => each.operation === 'Vpn')).toHaveLength(2);
   expect(site(target, 'Home')).not.toBeNull();
