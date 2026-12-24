@@ -3,6 +3,11 @@
 mod agent_usage;
 mod android;
 mod batch;
+#[path = "wire/batch/directory.rs"]
+pub mod directory;
+#[path = "wire/batch/storage.rs"]
+mod storage;
+pub use storage::{FolderMeasurement, FolderPolicy, StorageReport, folder_id};
 #[path = "wire/location/report.rs"]
 mod location;
 pub use location::{LocationFix, LocationReport, LocationSource};
@@ -10,8 +15,13 @@ mod batteries;
 mod bodies;
 mod build_recipes;
 mod check;
+#[path = "wire/batch/daemon_build.rs"]
+mod daemon_build;
 mod inventory;
 mod keys;
+#[path = "wire/batch/network.rs"]
+mod network;
+mod os_update;
 mod refusal;
 mod screen_sharing;
 mod secrets;
@@ -42,10 +52,17 @@ pub use bodies::{
     DEVICE_NAME_CHARS, EnrolRequest, Enrolled, RenewRequest, Renewed, is_device_name,
 };
 pub use check::Accepted;
+pub use daemon_build::{DaemonBuild, Updater};
 pub use inventory::{BatchInventory, BatchTool};
 pub use keys::{
     BatchKeys, FetchedKey, KeyFetch, KeyValue, KeyVersion, KeysCurrent, MAX_KEYS, MAX_VALUE_BYTES,
     PushAccepted, is_key_name, versions_fit,
+};
+pub use network::{BatchInterface, BatchInterfaceKind};
+pub(crate) use os_update::is_time;
+pub use os_update::{
+    BatchOsUpdate, BootState, MOST_RESTART_NOTICE, OsChannel, OsUpdateResult, OsUpdateTry,
+    RestartHold, RestartNotice, RestartReason, Unattended, UnattendedWindow,
 };
 pub use refusal::{Refusal, RefusalCode};
 pub use screen_sharing::{
@@ -62,13 +79,14 @@ pub use thread_summaries::entries::{
     MAX_THREAD_ENTRIES, MAX_THREAD_ENTRY, MAX_THREAD_UPLOAD, ThreadEntry, ThreadUpload,
     ThreadUploadReceipt,
 };
+pub use thread_summaries::marks::{AskedMarks, MOST_ASKED_MARKS, ThreadMarks};
 pub use thread_summaries::sessions::{
     MAX_SESSION_CONTENT, MOST_SESSION_ENTRIES, MOST_SESSION_READS, MOST_SESSION_REFERENCES,
     SessionContent, SessionContentState, SessionRead, SessionReads, SessionReadsPoll,
     SessionReference, SessionReferences, SessionReferencesReceipt, after_sequence,
 };
 pub use thread_summaries::{
-    ThreadSummaries, ThreadSummariesReceipt, ThreadSummary, ThreadSummaryReceipt,
+    THREAD_PROGRAMS, ThreadSummaries, ThreadSummariesReceipt, ThreadSummary, ThreadSummaryReceipt,
 };
 pub use update::{
     BatchUpdate, MAX_RECORD_BYTES, MAX_SIGNATURE_BYTES, MAX_TRIES, ReleaseRecord, TryCause,

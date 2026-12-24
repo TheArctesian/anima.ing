@@ -2,7 +2,7 @@
 
 use serde_json::json;
 
-use super::{DEVICE, saved, sent, signed_in};
+use super::{DEVICE, TOKEN, saved};
 use crate::kit::fake_hub::{FakeHub, data};
 
 #[tokio::test]
@@ -12,31 +12,44 @@ async fn cmd_020_device_update_sends_only_the_fields_that_have_a_flag() {
         "DeviceUpdate",
         data(json!({ "updateDevice": saved("nas") })),
     );
-    let run = signed_in()
-        .run(&[
-            "device",
-            "update",
-            DEVICE,
-            "--maintenance",
-            "true",
-            "--clear-tags",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!(
+            "device update {DEVICE} --maintenance true --clear-tags"
+        ))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    let variables = sent(&hub, "DeviceUpdate");
+    run.succeeds();
+    let variables = hub.sent("DeviceUpdate");
     assert_eq!(variables["id"], DEVICE);
     assert_eq!(
         variables["input"],
         json!({ "maintenance": true, "tags": [] })
     );
 
-    let run = signed_in()
-        .run(&["device", "update", DEVICE, "--hub", &hub.origin])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device update {DEVICE}"))
         .await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert!(run.stderr.contains("Nothing to change"), "{}", run.stderr);
+    run.exits(2);
+    run.says("Nothing to change");
+}
+
+#[tokio::test]
+async fn ra_069_device_update_sets_the_quality_preset() {
+    let hub = FakeHub::start().await;
+    hub.answer(
+        "DeviceUpdate",
+        data(json!({ "updateDevice": saved("nas") })),
+    );
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device update {DEVICE} --quality-preset low"))
+        .await;
+    run.succeeds();
+    assert_eq!(
+        hub.sent("DeviceUpdate")["input"],
+        json!({ "qualityPreset": "LOW" })
+    );
 }
 
 #[tokio::test]
@@ -50,22 +63,15 @@ async fn cmd_020_device_update_lays_a_group_flag_over_the_current_group() {
         "DeviceUpdate",
         data(json!({ "updateDevice": saved("nas") })),
     );
-    let run = signed_in()
-        .run(&[
-            "device",
-            "update",
-            DEVICE,
-            "--ssh-port",
-            "2222",
-            "--transfer-upload",
-            "false",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!(
+            "device update {DEVICE} --ssh-port 2222 --transfer-upload false"
+        ))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(
-        sent(&hub, "DeviceUpdate")["input"],
+        hub.sent("DeviceUpdate")["input"],
         json!({
             "ssh": { "enabled": true, "port": 2222, "username": "root", "auth": "PRIVATE_KEY" },
             "transfer": { "upload": false, "download": false, "copy": true, "paste": true },
@@ -104,22 +110,15 @@ async fn first_ssh_login_enables_password_access_with_one_flag() {
             current(&json!({"enabled": false, "port": 22, "username": "", "auth": "PRIVATE_KEY"})),
         )
         .answer("DeviceUpdate", data(json!({"updateDevice": saved("nas")})));
-        let mut args = vec![
-            "device",
-            "update",
-            DEVICE,
-            "--ssh-username",
-            "operator",
-            "--hub",
-            &hub.origin,
-        ];
-        if explicit_off {
-            args.extend(["--ssh-enabled", "false"]);
-        }
-        let run = signed_in().run(&args).await;
-        assert_eq!(run.code, 0, "{run:?}");
+        let off = if explicit_off {
+            "--ssh-enabled false"
+        } else {
+            ""
+        };
+        let line = format!("device update {DEVICE} --ssh-username operator {off}");
+        hub.operator(TOKEN).run(&line).await.succeeds();
         assert_eq!(
-            sent(&hub, "DeviceUpdate")["input"]["ssh"],
+            hub.sent("DeviceUpdate")["input"]["ssh"],
             json!({
                 "enabled": !explicit_off, "port": 22, "username": "operator", "auth": "PASSWORD"
             })

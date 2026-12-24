@@ -1,3 +1,4 @@
+import type { ModelFacts } from '../../mode/facts';
 import type { CodeIconName } from '../../icons/icons';
 import { CAN, type Can } from '../draft';
 import { MAX_BARS, type EffortBars } from './glyph';
@@ -46,6 +47,7 @@ export interface Model {
   readonly label: string;
   /** The quiet words after the name: who serves the model. */
   readonly subLabel?: string;
+  readonly local?: { facts?: ModelFacts; chat: () => void; check?: ((codex: boolean) => Promise<boolean>) | undefined };
   /** It carries the "New" badge. */
   readonly isNew?: boolean;
   /** An older model: it stays under "Show more" unless it is a favourite. */
@@ -91,6 +93,8 @@ export interface Catalogue {
 
 /** What is picked now. */
 export interface Choice {
+  readonly localRunner?: 'codex' | 'claude_code';
+  readonly runningLocal?: boolean;
   readonly provider: string;
   readonly model: string;
   readonly effort: string | null;
@@ -103,6 +107,9 @@ export interface Choice {
 
 /** The tab of the rail that lists the favourites of all providers; each other tab is a provider's id. */
 export const FAVOURITES = 'favourites';
+
+/** The one list of Chat: the models of all providers, in their order. */
+export const EVERY = 'every';
 
 /** One row of the list: a model, or the row that shows or hides a provider's older models. */
 export type Row =
@@ -175,9 +182,9 @@ function isOlder(model: Model): boolean {
 function tabModels(catalogue: Catalogue, tab: string): Model[] {
   const order = new Map(catalogue.models.map((model, index) => [model, index]));
   const place = new Map(catalogue.providers.map((provider, index) => [provider.id, index]));
-  const first = (model: Model): number => (tab === FAVOURITES ? (place.get(model.provider) ?? 0) : Number(!model.favourite));
+  const first = (model: Model): number => (tab === FAVOURITES || tab === EVERY ? (place.get(model.provider) ?? 0) : Number(!model.favourite));
   return catalogue.models
-    .filter((model) => (tab === FAVOURITES ? model.favourite : model.provider === tab))
+    .filter((model) => (tab === EVERY || (tab === FAVOURITES ? model.favourite : model.provider === tab)))
     .sort((a, b) => first(a) - first(b) || (order.get(a) ?? 0) - (order.get(b) ?? 0));
 }
 
@@ -196,7 +203,7 @@ export function rowsOf(catalogue: Catalogue, view: ListView): Row[] {
     return rankSearch(catalogue.models, view.query, read).flatMap(row);
   }
   const models = tabModels(catalogue, view.tab);
-  if (view.tab === FAVOURITES || !models.some(isOlder)) return models.flatMap(row);
+  if (view.tab === FAVOURITES || view.tab === EVERY || !models.some(isOlder)) return models.flatMap(row);
   const expanded = view.expanded.includes(view.tab);
   const shown = expanded ? [...models.filter((model) => !isOlder(model)), ...models.filter(isOlder)] : models.filter((model) => !isOlder(model));
   return [...shown.flatMap(row), { kind: 'more', key: `more:${view.tab}`, provider: view.tab, expanded }];

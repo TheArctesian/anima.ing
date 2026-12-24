@@ -7,6 +7,7 @@ import { sourceBuildApi } from './api';
 import BuildsPanel from './BuildsPanel.svelte';
 
 const repo = '0190a000-0000-7000-8002-000000000002';
+const me = { id: '0190a000-0000-7000-8002-000000000099' };
 const job = '0190a000-0000-7000-8002-000000000003';
 const privateRepo = '0190a000-0000-7000-8002-000000000004';
 const builder = { id: 'sample-node', name: 'Workshop', target: 'LINUX_AARCH64', privateCheckout: true };
@@ -25,8 +26,7 @@ afterEach(async () => {
 });
 
 function button(label: string): HTMLButtonElement {
-  const entry = [...document.querySelectorAll('button')].find((element) =>
-    element.textContent?.trim() === label || element.getAttribute('aria-label') === label);
+  const entry = [...document.querySelectorAll('button')].find((el) => el.textContent?.trim() === label || el.getAttribute('aria-label') === label);
   if (!entry) throw new Error(`Missing button ${label}`);
   return entry;
 }
@@ -51,6 +51,7 @@ function choose(label: string, value: string): void {
 
 it('recovers the same public build request after a lost reply and shows its accepted job', async () => {
   const answers: Record<string, unknown> = {
+    Me: { me },
     ProjectBuildPlacement: { projectBuildPlacement: { pinned: null, candidates: [] } },
   };
   const fake = fakeHub(answers);
@@ -78,26 +79,29 @@ it('recovers the same public build request after a lost reply and shows its acce
   app = open();
   await tick();
   expect(mutations()).toHaveLength(1);
-  answers['QueueProjectSourceBuild'] = { queueSourceBuild: { id: job, state: 'queued', attempt: 0 } };
+  answers['ProjectSourceBuildRecovery'] = { me, sourceBuildRecovery: { id: job, state: 'queued', attempt: 0 } };
+  await vi.waitFor(() => expect(button('Recover build request')).toBeDefined());
   button('Recover build request').click();
   await vi.waitFor(() => expect(document.body.textContent).toContain(job));
-  expect(mutations()).toHaveLength(2);
-  expect(mutations()[1]?.variables).toEqual(original);
+  expect(mutations()).toHaveLength(1);
+  expect(fake.requests.find(({ operation }) => operation === 'ProjectSourceBuildRecovery')?.variables).toEqual(original);
 
-  answers['ProjectSourceBuildStatus'] = { sourceBuild: { id: job, state: 'done', attempt: 1 } };
+  answers['ProjectSourceBuildStatus'] = { me, sourceBuild: { id: job, state: 'done', attempt: 1 } };
   button('Refresh builds').click();
-  await vi.waitFor(() => expect(document.body.textContent).toContain('Image ready'));
-  expect(fake.requests.map(({ operation }) => operation).filter((operation) => !['ProjectBuildPlacement', 'ProjectBuildList'].includes(operation))).toEqual([
-    'QueueProjectSourceBuild', 'QueueProjectSourceBuild', 'ProjectSourceBuildStatus',
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Build completed'));
+  expect(document.body.textContent).not.toContain('inspect-image');
+  expect(fake.requests.map(({ operation }) => operation).filter((operation) => !['Me', 'ProjectBuildPlacement', 'ProjectBuildList'].includes(operation))).toEqual([
+    'QueueProjectSourceBuild', 'ProjectSourceBuildRecovery', 'ProjectSourceBuildStatus',
   ]);
 });
 
 it('queues a private repository only after saving a capable node pin and uses its architecture', async () => {
   const fake = fakeHub({
+    Me: { me },
     ProjectBuildPlacement: { projectBuildPlacement: { pinned: null, candidates: [builder] } },
     SetProjectBuildPin: { setProjectBuildPin: { pinned: builder, candidates: [builder] } },
     QueueProjectSourceBuild: { queueSourceBuild: { id: job, state: 'queued', attempt: 0 } },
-    ProjectSourceBuildStatus: { sourceBuild: { id: job, state: 'failed', attempt: 1, reason: 'limit_memory' } },
+    ProjectSourceBuildStatus: { me, sourceBuild: { id: job, state: 'failed', attempt: 1, reason: 'limit_memory' } },
   });
   app = mount(BuildsPanel, { target: document.body, props: { api: sourceBuildApi(fake.hub), project } });
   button('New build').click();
@@ -168,7 +172,7 @@ it('queues a desktop build of a public repository with its version and lists the
   expect(document.body.textContent).toContain('macOS universal');
   expect(document.querySelector('[aria-label="Recent requests on this device"]')).toBeNull();
 
-  answers['ProjectBuildLog'] = { job: { job: { id: job }, log: 'step checkout: done' } };
+  answers['ProjectBuildLog'] = { job: { job: { id: job, projectId: project.id, type: 'build', attempt: 0 }, log: 'step checkout: done' } };
   const row = [...document.querySelectorAll('button[aria-expanded]')].find((element) => element.textContent?.includes('Desktop build'));
   if (!(row instanceof HTMLButtonElement)) throw new Error('Missing build row');
   row.click();
@@ -227,6 +231,7 @@ it('distinguishes unknown placement, saved pins and unsaved choices without chan
   enterCommit();
   await tick();
   expect(button('Queue build').disabled).toBe(true);
+  expect(document.body.textContent).toContain('Refresh build nodes to check target support');
   answers.ProjectBuildPlacement = { projectBuildPlacement: { pinned: builder, candidates: [builder] } };
   button('Refresh build nodes').click();
   await vi.waitFor(() => expect(button('Queue build').disabled).toBe(false));
@@ -258,4 +263,62 @@ it('keeps an unconfirmed selection distinct from a saved pin after a lost reply'
   await vi.waitFor(() => expect(document.body.textContent).toContain('Selection unconfirmed'));
   expect(document.body.textContent).not.toContain('Last known settings shown');
   expect(fake.requests.filter(({ operation }) => operation === 'SetProjectBuildPin')).toHaveLength(1);
+});
+
+it('updates target guidance without changing the pin, target or queue', async () => {
+  const nodes = { pinned: null, candidates: [builder] };
+  const fake = fakeHub({ ProjectBuildPlacement: { projectBuildPlacement: nodes } });
+  app = mount(BuildsPanel, { target: document.body, props: { api: sourceBuildApi(fake.hub), project } });
+  button('New build').click();
+  await tick();
+  choose('Recipe', 'SOURCE_IMAGE');
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Check whether your app supports Linux ARM64'));
+  choose('Target', 'LINUX_AARCH64');
+  await tick();
+  expect(document.body.textContent).toContain('1 node reported support');
+  choose('Repository', privateRepo);
+  await tick();
+  expect(document.body.textContent).not.toContain('1 node reported support');
+  expect(document.body.textContent).toContain('node you pin for private checkout');
+  choose('Build node', builder.id);
+  await tick();
+  expect(document.body.textContent).toContain('Save the build node selection to check its target');
+  expect(fake.requests.some(({ operation }) => ['SetProjectBuildPin', 'QueueProjectSourceBuild'].includes(operation))).toBe(false);
+});
+it('separates the requested commit and the job log, discarding stale or mismatched attempts', async () => {
+  const build = { ...desktopJob, projectId: project.id, state: 'DONE', attempt: 1, endedAt: '2026-12-06T10:05:00Z',
+    build: { recipe: 'source_image_v1', target: 'linux-aarch64', commit } };
+  const answers: Record<string, unknown> = { ProjectBuildList: { jobs: { nodes: [build] } } };
+  const fake = fakeHub(answers);
+  const api = sourceBuildApi(fake.hub);
+  const late = Promise.withResolvers<Awaited<ReturnType<typeof api.log>>>();
+  vi.spyOn(api, 'log').mockReturnValueOnce(late.promise);
+  app = mount(BuildsPanel, { target: document.body, props: { api, project } });
+  const row = await vi.waitFor(() => {
+    const found = document.querySelector<HTMLButtonElement>('button.row');
+    if (!found) throw new Error('Expected build history');
+    return found;
+  });
+  row.click();
+  await tick();
+  expect(document.body.textContent).toContain('Attempt 1');
+  expect(document.body.textContent).toContain(commit);
+  expect(document.body.textContent).toContain('source verification');
+  expect(document.querySelector('time[datetime="2026-12-06T10:05:00Z"]')).not.toBeNull();
+  answers.ProjectBuildList = { jobs: { nodes: [{ ...build, attempt: 2 }] } };
+  button('Refresh builds').click();
+  await vi.waitFor(() => expect(row.getAttribute('aria-expanded')).toBe('false'));
+  const old = { id: job, attempt: 1, projectId: project.id, type: 'build' };
+  answers.ProjectBuildLog = { job: { job: old, log: 'old' } };
+  row.click();
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Could not confirm'));
+  expect(document.body.textContent).not.toContain('inspect-image');
+  answers.ProjectBuildLog = { job: { job: { ...old, attempt: 2 }, log: 'current' } };
+  button('Refresh job log').click();
+  await vi.waitFor(() => expect(document.querySelector('pre')?.textContent).toBe('current'));
+  late.resolve({ ok: true, value: { job: { job: old, log: 'stale' } } });
+  await tick();
+  expect(document.querySelector('pre')?.textContent).toBe('current');
+  expect(document.body.textContent).toContain('May include earlier attempts');
+  expect(document.body.textContent).toContain(`anima project build inspect-image ${job} 2`);
 });

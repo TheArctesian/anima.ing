@@ -60,6 +60,14 @@ impl Runner {
             );
             return;
         }
+        if managed_owner && matches!(action, Action::Models) {
+            let known = self.said.models.rows();
+            tokio::spawn(async move {
+                let local = anima_cli::model_address::agent::direct::builtin_inventory().await;
+                back.answer(agent_threads::managed::models::inventory(&known, &local));
+            });
+            return;
+        }
         if let Some(answer) = self.dispatch(action, back.clone(), agent).await {
             self.answer_call(&back, named, answer);
         }
@@ -91,7 +99,7 @@ impl Runner {
                 queued @ (Action::Queue { .. }
                 | Action::Requeue { .. }
                 | Action::Unqueue { .. }) => self.queue_call(queued).await,
-                set @ Action::Set { .. } => self.set(set).await,
+                set @ Action::Set { .. } => return self.set_call(set, back).await,
                 listed @ Action::Commands { .. } => self.commands_call(listed).await,
                 Action::Compact { thread } => self.compact(thread).await,
                 attach @ (Action::Attach { .. }

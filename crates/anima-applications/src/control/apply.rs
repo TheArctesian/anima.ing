@@ -180,7 +180,7 @@ impl Inputs {
             inventory: &self.inventory,
             records: &self.records,
             pair: PairFile::Missing,
-            machine: self.machine,
+            machine: &self.machine,
             busy: false,
         }
     }

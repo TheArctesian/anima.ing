@@ -23,12 +23,20 @@ pub enum RunState {
 }
 
 /// The provider route fixed at thread start (TH118). No address or credential is accepted.
-/// Local-model variants belong to the compute integration; they are not implemented here.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ProviderAddress {
     /// Experimental pass-through only, never shortening (R-400).
     Relay,
+    /// Registered hub identity only. The holder chooses the listener and credential.
+    Local { origin: String, model: String },
+}
+
+impl ThreadRow {
+    #[must_use]
+    pub fn uses_local_model(&self) -> bool {
+        matches!(self.provider_address, Some(ProviderAddress::Local { .. }))
+    }
 }
 
 /// The native parent and exact provider turn copied by a person-started side chat.
@@ -83,6 +91,12 @@ pub struct ThreadRow {
     pub session: Option<String>,
     pub title: String,
     pub started: chrono::DateTime<chrono::Utc>,
+    /// The newest prompt; absent before the first and in older records.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompted: Option<chrono::DateTime<chrono::Utc>>,
+    /// The end of the newest turn; absent before the first and in older records.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn_ended: Option<chrono::DateTime<chrono::Utc>>,
     /// Why the thread stopped, in words for the person.
     pub ended: Option<String>,
     /// The requests that wait for the person.

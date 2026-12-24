@@ -1,5 +1,6 @@
 //! The YAML reader; it refuses each form that a second reader could read differently.
 
+use serde::{Serialize, Serializer, ser::SerializeMap as _};
 use yaml_rust2::{
     Event,
     parser::{MarkedEventReceiver, Parser},
@@ -47,6 +48,25 @@ impl Node {
             Self::Map(entries) => Some(entries),
             Self::Null => Some(&[]),
             _ => None,
+        }
+    }
+}
+
+/// JSON is also YAML, so [`crate::read_document`] reads the JSON of a node back as the same node:
+/// the keys stay in their order and the variables stay unfilled.
+impl Serialize for Node {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Null => serializer.serialize_none(),
+            Self::Text(value) => serializer.serialize_str(value),
+            Self::List(values) => serializer.collect_seq(values),
+            Self::Map(values) => {
+                let mut map = serializer.serialize_map(Some(values.len()))?;
+                for (key, value) in values {
+                    map.serialize_entry(key, value)?;
+                }
+                map.end()
+            }
         }
     }
 }

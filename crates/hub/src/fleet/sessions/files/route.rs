@@ -159,7 +159,7 @@ async fn open(
         return StatusCode::FORBIDDEN.into_response();
     };
     let mut session = SessionEnd::new(signal);
-    let Some(upgrade) = admission::offering(upgrade, SUBPROTOCOL) else {
+    let Some(upgrade) = admission::offering(upgrade, &[SUBPROTOCOL]) else {
         return StatusCode::BAD_REQUEST.into_response();
     };
     let opened = tokio::select! {

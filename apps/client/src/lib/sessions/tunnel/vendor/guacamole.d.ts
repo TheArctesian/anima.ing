@@ -15,6 +15,14 @@
 // or `error` instruction, the client stays WAITING or CONNECTED until `disconnect()` is called.
 
 declare namespace Guacamole {
+  /** Reads and writes instructions; element lengths count code points. */
+  class Parser {
+    oninstruction: ((opcode: string, parameters: string[]) => void) | null;
+    /** Throws on a malformed instruction. */
+    receive(packet: string): void;
+    static toInstruction(elements: ArrayLike<string | number>): string;
+  }
+
   /** A Guacamole protocol status: a numeric code (0x0000 success, 0x0200.. errors) and an optional text. */
   class Status {
     readonly code: number;
@@ -35,6 +43,8 @@ declare namespace Guacamole {
 
   namespace Tunnel {
     const State: { readonly CONNECTING: 0; readonly OPEN: 1; readonly CLOSED: 2; readonly UNSTABLE: 3 };
+    /** The empty opcode of the tunnel's own instructions (the UUID, `ping`); `oninstruction` never gets one. */
+    const INTERNAL_DATA_OPCODE: '';
   }
 
   /**
@@ -123,6 +133,8 @@ declare namespace Guacamole {
     onname: ((name: string) => void) | null;
     /** The gateway's `required` instruction: the names of the connection parameters it needs to go on. */
     onrequired: ((parameters: string[]) => void) | null;
+    /** The gateway's `sync`, after its frame is queued on the display (before that frame is drawn). */
+    onsync: ((timestamp: number) => void) | null;
   }
 
   /**
@@ -137,13 +149,31 @@ declare namespace Guacamole {
     listenTo(element: Element | Document): void;
     press(keysym: number): boolean | undefined;
     release(keysym: number): void;
-    /** Releases every pressed key, firing `onkeyup` for each. */
+    /** Releases every pressed key, firing `onkeyup` for each. It keeps `modifiers`. */
     reset(): void;
+    /** The modifiers that the keyboard sent as down; each key event first presses or releases the ones that differ. */
+    modifiers: Keyboard.ModifierState;
+  }
+
+  namespace Keyboard {
+    class ModifierState {
+      alt: boolean;
+      shift: boolean;
+      ctrl: boolean;
+      meta: boolean;
+      hyper: boolean;
+    }
   }
 
   /** Mouse input on `element`; the wheel becomes presses of the `up` and `down` buttons. */
   class Mouse {
     constructor(element: Element);
+    /** The buttons that the mouse holds down now, and its position. */
+    readonly currentState: Mouse.State;
+    /** Releases `button` if it is down, and fires `mouseup`. */
+    release(button: Mouse.Button): void;
+    /** Releases each button that is down, and fires `mouseup` for each. */
+    reset(): void;
     on(type: Mouse.EventType, listener: (event: Mouse.Event) => void): void;
     onEach(types: readonly Mouse.EventType[], listener: (event: Mouse.Event) => void): void;
     off(type: Mouse.EventType, listener: (event: Mouse.Event) => void): boolean;
@@ -152,10 +182,13 @@ declare namespace Guacamole {
 
   namespace Mouse {
     type EventType = 'mousedown' | 'mouseup' | 'mousemove' | 'mouseout';
+    type Button = 'left' | 'middle' | 'right' | 'up' | 'down';
 
     /** Touch on `element` as a mouse: a tap is a click, a drag moves; it fires the same events as `Mouse`. */
     class Touchscreen {
       constructor(element: Element);
+      /** Releases each button that is down, and fires `mouseup` for each. */
+      reset(): void;
       onEach(types: readonly EventType[], listener: (event: Event) => void): void;
       offEach(types: readonly EventType[], listener: (event: Event) => void): boolean;
     }

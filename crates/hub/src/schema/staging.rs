@@ -150,6 +150,18 @@ async fn observe(
     else {
         return Ok(None);
     };
+    // A2ad binds the linked inspection to the exact registering browser.
+    // The earlier standalone A2t fixture has no browser registration.
+    if let Some(expected) = row.browser {
+        let actual = match identity.kind() {
+            TokenKind::CommandLine => parent,
+            TokenKind::Browser => Some(identity.hosting_requester()),
+            _ => None,
+        };
+        if actual != Some(expected) {
+            return Ok(None);
+        }
+    }
     if !jobs::staging_installation(&mut tx, row.application, row.device, row.installation)
         .await
         .map_err(internal)?

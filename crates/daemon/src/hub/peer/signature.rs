@@ -51,6 +51,9 @@ impl TeamId {
 /// Accepted only when `codesign --verify` of the running daemon agrees, so a replaced file is an error, not an unsigned daemon.
 #[cfg(target_os = "macos")]
 pub(super) fn own_program() -> Result<Program, PeerError> {
+    if runs_with_no_developer_id() {
+        return Ok(Program::OfTheUser);
+    }
     let me = std::process::id().to_string();
     let (shown, text) = codesign_now(&["-d".into(), "--verbose=2".into(), me.clone()])?;
     let program = shown_program(shown, &text).ok_or(PeerError::OwnSignature)?;
@@ -61,6 +64,21 @@ pub(super) fn own_program() -> Result<Program, PeerError> {
     } else {
         Err(PeerError::OwnSignature)
     }
+}
+
+/// The answer of the kernel for this process, with no `codesign` program: that one reads the whole
+/// file of the daemon, and on a busy Mac it can take longer than [`SIGNATURE_LIMIT`] at each try.
+/// The framework compares the running code with its file, so a replaced file is `false`, as is
+/// each error, and then `codesign` decides.
+#[cfg(target_os = "macos")]
+fn runs_with_no_developer_id() -> bool {
+    use security_framework::os::macos::code_signing::{Flags, SecCode, SecRequirement};
+    own_requirement(&Program::OfTheUser)
+        .parse::<SecRequirement>()
+        .and_then(|requirement| {
+            SecCode::for_self(Flags::NONE)?.check_validity(Flags::NONE, &requirement)
+        })
+        .is_ok()
 }
 
 #[cfg(target_os = "macos")]
@@ -234,79 +252,4 @@ fn link_requirement(identifier: &str, team: &TeamId) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn team() -> TeamId {
-        TeamId::parse("ABCDE12345").expect("a team")
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn signature_output_captures_more_than_a_pipe_can_hold() {
-        let mut command = Command::new("/usr/bin/awk");
-        command.args([r#"BEGIN { for (i = 0; i < 65536; i++) print "line" > "/dev/stderr" }"#]);
-        let (status, output) = signature_output(&mut command).expect("capture completes");
-        assert!(status.success());
-        assert_eq!(output, "line\n".repeat(65536));
-    }
-
-    #[test]
-    fn only_the_form_of_a_team_id_goes_into_a_requirement() {
-        assert!(TeamId::parse("ABCDE12345").is_some());
-        for bad in ["abcde12345", "ABCDE1234", "ABCDE123456", "ABCDE\"1234", ""] {
-            assert_eq!(TeamId::parse(bad), None, "{bad}");
-        }
-    }
-
-    #[test]
-    fn what_the_daemon_shows_of_itself_names_the_program_to_expect_or_nothing() {
-        let signed = "Executable=/x\nIdentifier=anima-daemon\nTeamIdentifier=ABCDE12345\n";
-        assert_eq!(shown_program(true, signed), Some(Program::SignedBy(team())));
-        let ad_hoc = "Identifier=anima_daemon-55\nSignature=adhoc\nTeamIdentifier=not set\n";
-        assert_eq!(shown_program(true, ad_hoc), Some(Program::OfTheUser));
-        assert_eq!(
-            shown_program(false, "1234: code object is not signed at all\n"),
-            Some(Program::OfTheUser)
-        );
-        assert_eq!(shown_program(false, "codesign: no such process\n"), None);
-        assert_eq!(shown_program(true, "Identifier=x\n"), None);
-        assert_eq!(shown_program(true, "TeamIdentifier=bad\"team\n"), None);
-    }
-
-    #[test]
-    fn a_daemon_that_shows_no_signature_must_run_with_no_apple_anchor() {
-        assert_eq!(
-            own_requirement(&Program::OfTheUser),
-            "! anchor apple generic"
-        );
-        assert_eq!(
-            own_requirement(&Program::SignedBy(team())),
-            team().requirement()
-        );
-    }
-
-    #[test]
-    fn only_the_identifier_of_the_link_program_is_accepted_and_goes_into_the_requirement() {
-        let shown =
-            |id: &str| format!("Executable=/x\nIdentifier={id}\nTeamIdentifier=ABCDE12345\n");
-        assert_eq!(link_identifier(&shown("anima-link")), Some("anima-link"));
-        assert_eq!(
-            link_identifier(&shown("anima-link-5555494489debf33")),
-            Some("anima-link-5555494489debf33")
-        );
-        for other in [
-            "anima-daemon",
-            "anima-linker",
-            "anima-link-",
-            "anima-link-xyz",
-            "anima-link\" or anchor apple",
-        ] {
-            assert_eq!(link_identifier(&shown(other)), None, "{other}");
-        }
-        assert_eq!(link_identifier("TeamIdentifier=ABCDE12345\n"), None);
-        assert!(
-            link_requirement("anima-link", &team()).starts_with("identifier \"anima-link\" and ")
-        );
-    }
-}
+mod tests;

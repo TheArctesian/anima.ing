@@ -1,13 +1,16 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { installDesktopShell } from '../threads/desktop-shell';
+import { ON_TITLE } from '../code-shell/draft';
 import { EVERY_STATE, IDS } from '../threads/scenario';
 
 const TITLE = /Why does the gates run stop at limits/;
 const FIRST_VISIBLE = 'First retained prompt';
 const EARLIER = 'Previously retained prompt';
-const CALL_BUTTON = 'Load earlier turns';
+const NOT_SHOWN = /earlier entries are not shown/;
+/** Enough turns that the end is more than one screen from the start, so nothing loads before the reader scrolls. */
+const RETAINED_TURNS = 40;
 
 function turn(seq: number, text: string) {
   const base = { thread: IDS.talked };
@@ -22,12 +25,17 @@ function historyFixture() {
   const newerPage = turn(98, EARLIER);
   const olderPage = [...turn(91, 'An entry before the live observation window'), ...turn(95, 'The oldest discarded turn')];
   const discarded = [...turn(95, 'The oldest discarded turn'), ...newerPage];
-  const retained = Array.from({ length: 12 }, (_, index) => turn(101 + index * 3, index === 0 ? FIRST_VISIBLE : `Retained turn ${String(index)}`)).flat();
+  const retained = Array.from({ length: RETAINED_TURNS }, (_, index) => turn(101 + index * 3, index === 0 ? FIRST_VISIBLE : `Retained turn ${String(index)}`)).flat();
   const fill = Array.from({ length: 2000 - retained.length }, (_, index) => ({
-    thread: IDS.talked, seq: 200 + index, change: 'said', event: { kind: 'notice', text: 'Synthetic retained runner update' },
+    thread: IDS.talked, seq: 300 + index, change: 'said', event: { kind: 'notice', text: 'Synthetic retained runner update' },
   }));
   const other = EVERY_STATE.updates.filter((update) => update['thread'] !== IDS.talked);
   return { scenario: { ...EVERY_STATE, updates: [...other, ...discarded, ...retained, ...fill] }, newerPage, olderPage };
+}
+
+/** Goes to `top` in the conversation, as a reader who scrolls up. */
+async function scrollTo(conversation: Locator, top: number): Promise<void> {
+  await conversation.evaluate((node, at) => { node.scrollTop = at; }, top);
 }
 
 test.setTimeout(25_000);
@@ -42,11 +50,7 @@ test('earlier runner pages preserve the visible turn and leave with their select
   });
   await (await installSyntheticHub(context)).signIn();
   await page.goto(`${HUB_ORIGIN}/code`);
-  await page.getByRole('button', { name: TITLE }).first().click();
-  const conversation = page.getByRole('region', { name: 'Conversation' });
-  const retainedPrompt = conversation.getByText(FIRST_VISIBLE, { exact: true });
-  await expect(retainedPrompt).toBeAttached();
-  await expect(conversation.getByText('6 earlier entries are not shown.')).toBeAttached();
+  await expect(page.getByRole('button', { name: TITLE }).first()).toBeVisible();
 
   await page.evaluate(({ newerPage, olderPage, thread }) => {
     const shell = Reflect.get(window, '__TAURI_INTERNALS__') as {
@@ -67,26 +71,28 @@ test('earlier runner pages preserve the visible turn and leave with their select
     };
   }, { newerPage, olderPage, thread: IDS.talked });
 
-  const load = conversation.getByRole('button', { name: CALL_BUTTON, exact: true });
-  expect(await conversation.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
-  await load.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: test.info().outputPath('earlier-turns.png') });
-  const anchor = await retainedPrompt.elementHandle();
+  await page.getByRole('button', { name: TITLE }).first().click(ON_TITLE);
+  const conversation = page.getByRole('region', { name: 'Conversation' });
+  const retainedPrompt = conversation.getByText(FIRST_VISIBLE, { exact: true });
+  await expect(retainedPrompt).toBeAttached();
+  await page.waitForTimeout(400);
+  await expect(conversation.getByText(EARLIER)).toHaveCount(0);
+  await expect(conversation.getByRole('button', { name: /earlier/i })).toHaveCount(0);
+  await expect(conversation.getByText(NOT_SHOWN)).toHaveCount(0);
+
+  const anchor = await conversation.getByText('Retained turn 3', { exact: true }).elementHandle();
   if (anchor === null) throw new Error('Missing retained prompt');
+  await scrollTo(conversation, 250);
   const oldTop = await anchor.evaluate((node) => node.getBoundingClientRect().top);
-  await load.click();
   await expect(conversation.getByText(EARLIER)).toBeAttached();
-  await expect(conversation.getByText('3 earlier entries are not shown.')).toBeAttached();
+  await expect(conversation.getByText('The oldest discarded turn')).toBeAttached();
+  await expect(conversation.getByText('An entry before the live observation window')).toBeAttached();
   await expect.poll(async () => Math.abs(await anchor.evaluate((node) => node.getBoundingClientRect().top) - oldTop)).toBeLessThan(2);
   expect(await anchor.evaluate((node) => node.isConnected)).toBe(true);
 
-  await load.click();
-  await expect(conversation.getByText('The oldest discarded turn')).toBeAttached();
-  await expect(conversation.getByText('An entry before the live observation window')).toBeAttached();
-  await expect(conversation.getByText(/earlier entries are not shown/)).toHaveCount(0);
-
-  await load.click();
-  await expect(conversation.getByRole('button', { name: 'Loading earlier turns…' })).toBeDisabled();
+  await scrollTo(conversation, 0);
+  await expect(conversation.getByRole('status', { name: 'Loading earlier turns' })).toBeInViewport();
+  await page.screenshot({ path: test.info().outputPath('earlier-turns.png') });
   await page.getByRole('button', { name: /Group the accounts on Agent usage/ }).first().click();
   await page.evaluate(() => { window.dispatchEvent(new Event('resolve-earlier')); });
   await expect(conversation.getByText(/I will read the page first/)).toBeAttached();
@@ -108,9 +114,7 @@ for (const provider of [
     });
     await (await installSyntheticHub(context)).signIn();
     await page.goto(`${HUB_ORIGIN}/code`);
-    await page.getByRole('button', { name: TITLE }).first().click();
-    const conversation = page.getByRole('region', { name: 'Conversation' });
-    await expect(conversation.getByText(FIRST_VISIBLE, { exact: true })).toBeAttached();
+    await expect(page.getByRole('button', { name: TITLE }).first()).toBeVisible();
 
     await page.evaluate(({ session, key, format }) => {
       const shell = Reflect.get(window, '__TAURI_INTERNALS__') as {
@@ -135,8 +139,10 @@ for (const provider of [
       };
     }, { session, ...provider });
 
-    await conversation.getByRole('button', { name: CALL_BUTTON }).click();
-    await expect(conversation.getByText('No more earlier turns are available from the local runner.')).toBeVisible();
+    await page.getByRole('button', { name: TITLE }).first().click(ON_TITLE);
+    const conversation = page.getByRole('region', { name: 'Conversation' });
+    await expect(conversation.getByText(FIRST_VISIBLE, { exact: true })).toBeAttached();
+    await scrollTo(conversation, 0);
     await conversation.getByText(`View local ${provider.name} session file`, { exact: true }).click();
     const separate = conversation.locator('details').filter({ hasText: 'This view is separate from the live conversation.' });
     await expect(separate.getByText('Only in the local file')).toBeInViewport();

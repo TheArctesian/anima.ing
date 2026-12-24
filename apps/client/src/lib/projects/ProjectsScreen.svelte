@@ -1,5 +1,6 @@
 <script lang="ts">
   import Odometer from '$lib/motion/odometer/Odometer.svelte';
+  import { tick } from 'svelte';
   import { resolve } from '$app/paths';
   import EmptyState from '$lib/states/EmptyState.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
@@ -8,6 +9,7 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import PageHeader from '$lib/page/PageHeader.svelte';
+  import Inspector from './activity/Inspector.svelte';
   import ProjectTile from './ProjectTile.svelte';
   import { reorderMotion } from '$lib/motion/roles/reorder.svelte';
   import { listRow } from '$lib/motion/roles/transitions';
@@ -23,6 +25,7 @@
   import { sectionsByGroup, storedClosed, storedShowBy, storeView, type ShowBy } from './groups/view';
 
   interface Props {
+    activity?: import('./activity/api').ReadActivity;
     store: ProjectsStore;
     /**
      * True for a hub that the application reaches at a port of this computer (a hosted hub through the link, or a hub
@@ -33,10 +36,15 @@
     projectGroups?: ProjectGroups | SharedProjectGroups;
   }
 
-  const { store, keyFileOnly = false, projectGroups = new ProjectGroups(localStorage) }: Props = $props();
+  let search = $state('');
+  let focused = $state('');
+  let layout = $state<'grid' | 'list'>('grid');
+  const { activity, store, keyFileOnly = false, projectGroups = new ProjectGroups(localStorage) }: Props = $props();
   const shared = $derived(projectGroups instanceof SharedProjectGroups ? projectGroups : null);
   let showing = $state<'main' | 'leftOut'>('main');
-  const projects = $derived(showing === 'main' ? store.main : store.leftOut);
+  const available = $derived(showing === 'main' ? store.main : store.leftOut);
+  const projects = $derived(available.filter(project =>
+    [project.name,...project.repositories.map(repo => repo.fullName)].some(name => name.toLowerCase().includes(search.trim().toLowerCase()))));
   /** The one group the operator chose to see, or all of them (R-224). */
   let only = $state<'all' | TileGroup>('all');
   /** By the state of each project or by the operator's groups, kept on this computer (PRO-061). */
@@ -54,6 +62,7 @@
     if (grouped) return byGroup.filter((each) => each.projects.length > 0 && (only === 'all' || only === each.group)).map((each) => ({ key: each.group, id: null, ...each }));
     return [{ key: 'all', id: null, title: null, projects }];
   });
+  const inspected = $derived(groups.flatMap(group => group.projects).find(item => item.id === focused) ?? groups[0]?.projects[0]);
   const open = (key: string) => !byOwnGroup || !closed.has(key);
   /** A tile that is left out, restored or filtered fades where it stands; the others slide to their places (5.7.3, Reorder). */
   const track = reorderMotion(() =>
@@ -66,6 +75,22 @@
   let selecting = $state(false);
   const selected = new SvelteSet<string>();
   const shownIds = $derived(groups.flatMap((group) => group.projects.map((project) => project.id)));
+
+  export function captureView() {
+    return {layout,showing,only,focused,browse:store.browse,y:window.scrollY};
+  }
+
+  export async function restoreView(saved: ReturnType<typeof captureView>) {
+    layout = saved.layout;
+    showing = saved.showing;
+    only = saved.only;
+    focused = saved.focused;
+    await store.setBrowse(saved.browse);
+    await tick();
+    const target = document.getElementById('project-' + focused);
+    target?.focus({preventScroll:true});
+    window.scrollTo({top:saved.y,behavior:'instant'});
+  }
 
   function toggleSelecting(): void {
     selecting = !selecting;
@@ -96,15 +121,19 @@
 <section class="projects">
   <PageHeader title="Projects">
     {#snippet actions()}
+      <input type="search" aria-label="Find a project" placeholder="Find a project" bind:value={search} />
       <Segmented label="Which projects" size="sm" options={VIEWS} bind:value={showing} />
     {/snippet}
   </PageHeader>
   <!-- With no project and no filter there is nothing to sort or to filter, so the controls are not drawn. -->
-  {#if projects.length > 0 || store.filtered || !store.byName}
+  {#if available.length > 0 || store.filtered || !store.byName}
     <div class="tools">
       {#if showing === 'main' && store.byName && shared?.unserved !== true}<Segmented label="Show by" size="sm" options={SHOW_BY} bind:value={showBy} />{/if}
       {#if grouped && projects.length > 0}<Segmented label="Which group" size="sm" options={choices} bind:value={only} />{/if}
       <ProjectBrowse {store} />
+      {#if !byOwnGroup || selecting}
+        <Segmented label="Project layout" size="sm" options={[{label:'Grid',value:'grid'}, {label:'List',value:'list'}]} bind:value={layout} />
+      {/if}
       {#if projects.length > 0 && shared?.unserved !== true}
         <span class="select"><FormButton size="sm" tone={selecting ? 'secondary' : 'ghost'} aria-pressed={selecting} onclick={toggleSelecting}>Select</FormButton></span>
       {/if}
@@ -127,13 +156,15 @@
     <LoadingState label="Loading projects" />
   {:else if store.status === 'failed'}
     <ErrorState message={`Projects did not load. ${store.loadProblem}`} onRetry={() => void store.load()} />
+  {:else if projects.length === 0 && search.trim()}
+    <p>No matching projects on this page.</p>
   {:else if projects.length === 0 && store.filtered}
     <EmptyState title="No matching projects" line="Change the language or size filter." />
   {:else if projects.length === 0 && showing === 'main'}
     <EmptyState title="No projects yet" line={keyFileOnly ? 'Connect GitHub with the key file of a GitHub App.' : 'Connect GitHub.'}>
       {#snippet action()}
         <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the path comes from resolve(); only the section anchor is added -->
-        <a href={`${resolve('/settings')}#settings-integrations`}>Settings > Integrations</a>
+        <a tabindex="0" href={`${resolve('/settings')}#settings-integrations`}>Settings > Integrations</a>
       {/snippet}
     </EmptyState>
   {:else if projects.length === 0}
@@ -143,6 +174,8 @@
   {:else if byOwnGroup && !selecting}
     <Desk sections={ownSections} groups={projectGroups} previews={store.previews} />
   {:else}
+    <div class="browser">
+    <div class="results">
     {#each groups as group (group.key)}
       <section class="group" aria-label={group.title ?? (showing === 'leftOut' ? 'Left out' : 'All projects')}>
         {#if byOwnGroup}
@@ -151,10 +184,12 @@
           <h2>{group.title}<span class="count"><Odometer value={group.projects.length} /></span></h2>
         {/if}
         {#if open(group.key)}
-          <ul class="tiles" id={`group-${group.key || 'none'}`}>
+          <ul class="tiles" class:compact={layout === 'list'} id={`group-${group.key || 'none'}`}>
             {#each group.projects as project, index (project.id)}
-              <li class="entry" transition:listRow={{ index }} {@attach track(project.id)}>
+              <li class="entry" onpointerenter={() => focused = project.id} onfocusin={() => focused = project.id} transition:listRow={{ index }} {@attach track(project.id)}>
                 <ProjectTile
+                  onVisit={() => focused = project.id}
+                  activity={layout === 'grid' ? activity : undefined}
                   {project}
                   onLeaveOut={(id) => void store.leaveOut(id)}
                   onRestore={(id) => void store.restore(id)}
@@ -170,6 +205,11 @@
         {/if}
       </section>
     {/each}
+    </div>
+    {#if inspected && activity && !selecting && showing === 'main'}
+      <div class="inspector"><Inspector project={inspected} read={activity} /></div>
+    {/if}
+    </div>
     {#if store.hasMore(showing)}
       <FormButton onclick={() => void store.more(showing)}>Show more</FormButton>
     {/if}
@@ -177,7 +217,15 @@
 </section>
 
 <style>
+  input { font: inherit; color: var(--text); background: var(--surface-raised); border: var(--border-thin) solid var(--border-subtle); padding: var(--space-2); border-radius: var(--radius-sm); min-inline-size: 0; max-inline-size: 100%; }
+  .results { display: grid; align-content: start; gap: var(--space-5); min-inline-size: 0; }
+  .inspector { display: none; }
+  @container (min-inline-size: 66rem) {
+    .browser:has(.inspector) { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: var(--space-5); }
+    .inspector { display: block; }
+  }
   .projects {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
@@ -224,9 +272,13 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .tiles.compact { grid-template-columns: minmax(0, 1fr); }
+  .entry:nth-child(4n+2) { --bar: var(--chart-series-2); }
+  .entry:nth-child(4n+3) { --bar: var(--chart-series-3); }
+  .entry:nth-child(4n+4) { --bar: var(--chart-series-4); }
   .tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-16) * 4.75), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-16) * 6)), 1fr));
     gap: var(--space-3);
     margin: 0;
     padding: 0;

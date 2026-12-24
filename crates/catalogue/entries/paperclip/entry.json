@@ -1,0 +1,54 @@
+{
+  "id": "paperclip",
+  "name": "Paperclip",
+  "description": "A web app that runs a company of AI agents: you set goals, an org chart and budgets, and agents work on the tasks and report back. The agents are coding agents in the container (Claude Code, Codex, OpenCode, Gemini) or a model connection that you add, with your own provider key.",
+  "version": "2026.1214.0",
+  "author": "Paperclip AI",
+  "tags": ["agents", "automation", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://docs.paperclip.ing/reference/deploy/docker/",
+  "icon_url": null,
+  "anima": {
+    "revision": 1,
+    "images": [
+      {
+        "service": "db",
+        "image": "postgres@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325",
+        "tag": "17.12-alpine",
+        "resolved": "2026-12-19",
+        "platforms": ["linux/386", "linux/amd64", "linux/arm/v6", "linux/arm/v7", "linux/arm64/v8", "linux/ppc64le", "linux/riscv64", "linux/s390x"]
+      },
+      {
+        "service": "server",
+        "image": "ghcr.io/paperclipai/paperclip@sha256:c02c4afdcd7557abb4c710fad5c0a8dd0c2d03fe5780e6444ba08775b93c13fc",
+        "tag": "2026.1214.0",
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
+      }
+    ],
+    "marks": [],
+    "exceptions": [
+      { "exception": "init-capabilities", "services": ["db"] }
+    ],
+    "volumes": [
+      { "volume": "pgdata", "copy": "postgresql" },
+      { "volume": "paperclip-data", "copy": "files" }
+    ],
+    "generated": ["DB_PASSWORD", "BETTER_AUTH_SECRET", "PAPERCLIP_TOOL_ACTION_SIGNING_SECRET"],
+    "paid_hosting": {"license": "MIT", "allowed": true, "read": "2026-12-19"},
+    "addresses": { "PAPERCLIP_PUBLIC_URL": "origin" },
+    "sign_in": { "kind": "first-visit", "note": "The first account that signs up and claims the instance is the administrator." },
+    "test": {
+      "service": "server",
+      "port": 3100,
+      "reach": "http",
+      "path": "/api/health",
+      "statuses": [200],
+      "body": "\"status\":\"ok\"",
+      "limit_seconds": 600
+    },
+    "pinned": "2026-12-19",
+    "last_test": { "result": "not-tested" }
+  }
+}

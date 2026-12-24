@@ -1,7 +1,13 @@
+//! `deleteDevice`: the end of a device in each domain that keeps something about it.
+
+use std::sync::Arc;
+
 use async_graphql::{Context, ID, Object, Result};
+use sqlx::PgPool;
 
 use crate::{
-    api_errors::{begin, commit, internal, invalid, pool, schema_dependency},
+    api_errors::{commit, internal, invalid, pool, schema_dependency},
+    clock::Clock,
     fleet::{
         access::Authenticated,
         bots::{
@@ -9,9 +15,10 @@ use crate::{
             sign_ins::{self as bot_sign_ins, Removal},
         },
         devices::graphql::{device_id, stage_removal},
-        events::{ClientAddr, Operator, Trail},
+        events::{Bus, ClientAddr, Operator, Trail},
         sessions::{Actor, DeviceSessions, Live},
     },
+    ids::DeviceId,
 };
 
 #[derive(Default)]
@@ -22,17 +29,42 @@ impl DeviceRemoval {
     #[graphql(guard = "Authenticated")]
     async fn delete_device(&self, ctx: &Context<'_>, id: ID) -> Result<ID> {
         let id = device_id(&id).map_err(|error| invalid(&[error]))?;
-        let trail = Trail::from_context(ctx)?;
-        let by = Actor {
-            operator: schema_dependency::<Operator>(ctx)?.clone(),
-            client: *schema_dependency::<ClientAddr>(ctx)?,
-            at: trail.now,
-        };
-        let db = pool(ctx)?.clone();
-        let live = schema_dependency::<Live>(ctx)?.clone();
-        // A schema with no runner (a test of devices alone) has no run to stop.
-        let runner = ctx.data_opt::<Link>().cloned();
-        let mut tx = begin(ctx).await?;
+        Removing::from_context(ctx)?.remove(id).await?;
+        Ok(ID(id.to_string()))
+    }
+}
+
+/// Who removes a device, and what the removal has to reach.
+#[derive(Clone)]
+pub(super) struct Removing {
+    pub db: PgPool,
+    pub bus: Bus,
+    pub live: Live,
+    /// A schema with no runner (a test of devices alone) has no run to stop.
+    pub runner: Option<Link>,
+    pub by: Actor,
+}
+
+impl Removing {
+    pub(super) fn from_context(ctx: &Context<'_>) -> Result<Self> {
+        Ok(Self {
+            db: pool(ctx)?.clone(),
+            bus: schema_dependency::<Bus>(ctx)?.clone(),
+            live: schema_dependency::<Live>(ctx)?.clone(),
+            runner: ctx.data_opt::<Link>().cloned(),
+            by: Actor {
+                operator: schema_dependency::<Operator>(ctx)?.clone(),
+                client: *schema_dependency::<ClientAddr>(ctx)?,
+                at: schema_dependency::<Arc<dyn Clock>>(ctx)?.now(),
+            },
+        })
+    }
+
+    /// Removes the device with its credentials and grants, and ends its sessions.
+    pub(super) async fn remove(self, id: DeviceId) -> Result<()> {
+        let who = (self.by.operator.clone(), self.by.client);
+        let trail = Trail::new(&self.bus, who, self.by.at);
+        let mut tx = self.db.begin().await.map_err(internal)?;
         let sessions = DeviceSessions::prepare(&mut tx, id)
             .await
             .map_err(internal)?;
@@ -48,7 +80,14 @@ impl DeviceRemoval {
                 .await
                 .map_err(internal)?;
         }
-        stage_removal(ctx, &mut tx, id, trail).await?;
+        stage_removal(&mut tx, id, trail).await?;
+        let Self {
+            db,
+            live,
+            runner,
+            by,
+            ..
+        } = self;
         // Disconnect even if the client drops the request while the commit is in progress.
         tokio::spawn(async move {
             commit(tx).await?;
@@ -58,7 +97,7 @@ impl DeviceRemoval {
                 }
             }
             sessions.close(&db, &live, &by).await;
-            Ok(ID(id.to_string()))
+            Ok(())
         })
         .await
         .map_err(internal)?

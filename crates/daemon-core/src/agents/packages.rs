@@ -46,3 +46,7 @@ pub const CODEX_LINUX_X64: Package = Package {
     ],
     environment: &[("CODEX_MANAGED_BY_NPM", "1")],
 };
+
+/// Native private installs. Registry P-256 signatures and SHA-512 integrity
+/// checked 2026-12-17 before pinning the archive and extracted file digests.
+pub const NATIVE: &str = include_str!("packages/native.json");

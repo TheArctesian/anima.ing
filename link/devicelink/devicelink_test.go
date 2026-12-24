@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -16,6 +18,7 @@ import (
 	"github.com/TheArctesian/anima/link/devices"
 	"github.com/TheArctesian/anima/link/hublink"
 	"github.com/TheArctesian/anima/link/identity"
+	"github.com/TheArctesian/anima/link/localuser"
 	"github.com/TheArctesian/anima/link/statedir"
 	"github.com/TheArctesian/anima/link/tunnel"
 	"github.com/TheArctesian/anima/link/tunnel/testbed"
@@ -129,6 +132,34 @@ func TestTheLocalPortReachesTheHub(t *testing.T) {
 	}
 }
 
+func TestTRL037TheLocalPortClosesAConnectionOfAnotherUserBeforeItReachesTheHub(t *testing.T) {
+	s := newSite(t)
+	s.startHub(t)
+	start := func(check func(net.Conn) error) *devicelink.Link {
+		link, err := devicelink.Start(devicelink.Config{Identity: s.device, Listen: "127.0.0.1:0", Keepalive: time.Second, SameUser: check})
+		if err != nil {
+			t.Fatalf("devicelink.Start: %v", err)
+		}
+		t.Cleanup(func() { link.Close() })
+		return link
+	}
+	own := start(localuser.Check)
+	getUntil(t, own, 30*time.Second)
+	if refused := own.OtherUserRefusals(); refused != 0 {
+		t.Errorf("a connection of this user: %d refusals, want 0", refused)
+	}
+	own.Close()
+
+	other := start(func(net.Conn) error { return localuser.ErrNotThisUser })
+	begun := time.Now()
+	if got, err := get(other, 10*time.Second); err == nil {
+		t.Fatalf("a connection of another user got %q from the hub", got)
+	}
+	if took := time.Since(begun); took > 2*time.Second || other.OtherUserRefusals() != 1 {
+		t.Errorf("the refusal took %v and the link counts %d refusals, want at once and 1", took, other.OtherUserRefusals())
+	}
+}
+
 func TestLNK009ARunningDeviceLinkReachesTheHubAgainAfterAHubRestart(t *testing.T) {
 	s := newSite(t)
 	hub := s.startHub(t)
@@ -228,5 +259,34 @@ func TestCloseReturnsAlsoWhenTheHubNeverAnswers(t *testing.T) {
 	case <-closed:
 	case <-time.After(5 * time.Second):
 		t.Fatal("Close still waits 5 s after the call, with a hub that does not answer")
+	}
+}
+
+func TestLNK017AfterASleepTheDeviceLinkProbesTheHubAtOnce(t *testing.T) {
+	s := newSite(t)
+	s.startHub(t).Close() // the device has the address; the hub is off
+	var slept atomic.Int64
+	clock := func() time.Time { return time.Now().Add(time.Duration(slept.Load())) }
+	device, err := devicelink.Start(devicelink.Config{
+		Identity: s.device, Listen: "127.0.0.1:0", Keepalive: time.Hour, AnswerLimit: 2 * time.Second, Now: clock,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { device.Close() })
+	time.Sleep(7 * time.Second) // the first keepalive finds no hub: a ping and a registration, 2 s and 4 s
+	s.startHub(t)
+	time.Sleep(3 * time.Second)
+	if kind := device.Path().Kind; kind != tunnel.PathNone {
+		t.Fatalf("before the sleep the path is %q: a keepalive came before its hour", kind)
+	}
+
+	slept.Store(int64(time.Hour))
+	deadline := time.Now().Add(30 * time.Second)
+	for device.Path().Kind == tunnel.PathNone {
+		if time.Now().After(deadline) {
+			t.Fatal("30 s after the wall clock jumped an hour, the device link has not probed the hub")
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
 }

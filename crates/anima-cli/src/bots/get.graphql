@@ -5,6 +5,7 @@ query BotGet($id: ID!) {
     name
     handle
     program
+    localModel
     projectId
     repositoryId
     place { anyDevice deviceId folder }

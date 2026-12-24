@@ -18,6 +18,7 @@ function device(name: string, status: CardDevice['status'] = 'UP', uptime: numbe
     tags: [],
     maintenance: false,
     status,
+    expectedOfflineUntil: null,
     uptime,
     macAddress: null,
     metricsSource: 'NONE',

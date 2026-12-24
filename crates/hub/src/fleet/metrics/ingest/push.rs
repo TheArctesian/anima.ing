@@ -5,6 +5,7 @@
 //! unread; the token is matched by hash and never reaches an event, a log or an answer (LOG-007).
 
 mod batch;
+mod folders;
 mod samples;
 pub(super) mod session_reads;
 pub(super) mod sign_ins;
@@ -25,7 +26,9 @@ use chrono::{DateTime, Utc};
 use daemon_core::{
     device_key::KeyId,
     readings::Drive,
-    wire::{Accepted, Batch, KeyVersion, PushAccepted, RefusalCode},
+    wire::{
+        Accepted, Batch, KeyVersion, PushAccepted, RefusalCode, THREAD_PROGRAMS, UpdateInstruction,
+    },
 };
 
 use super::{
@@ -40,10 +43,11 @@ use super::{
 };
 use crate::{
     fleet::metrics::{self, Battery, Gpu, MetricSample, MetricsAdded, Readings},
-    fleet::{agent_usage, devices::Distribution},
+    fleet::{agent_threads, agent_usage, devices::Distribution, rollout},
     ids::DeviceId,
 };
 use batch::{Push, Receipts, Written};
+use daemon_core::wire::directory::{Exchange, Message};
 use samples::Rows;
 use sign_ins::Copies;
 
@@ -92,6 +96,13 @@ fn converted<T, U: From<T>>(list: Option<Vec<T>>) -> Option<Vec<U>> {
     list.map(|list| list.into_iter().map(U::from).collect())
 }
 
+fn confirmed_threads(
+    threads: Option<&daemon_core::wire::ThreadSummaries>,
+    signed: Signed,
+) -> Option<&daemon_core::wire::ThreadSummaries> {
+    threads.filter(|_| signed == Signed::Confirmed)
+}
+
 async fn push(
     state: &DaemonState,
     (headers, body, copies): (&HeaderMap, Body, Option<&dyn sign_ins::SignInCopies>),
@@ -106,23 +117,19 @@ async fn push(
         name,
         turn: _turn,
     } = admit(state, &token, address, now).await?;
-    let refused = |code| Stop::Refused(code, Some(device));
-    let (accepted, verified_key) = signed_batch(state, (headers, body), device, now).await?;
-    let signed = verified_key
-        .as_ref()
-        .map_or(Signed::NoKey, |_| Signed::Confirmed);
+    let (accepted, verified_key) = match signed_batch(state, (headers, body), device, now).await? {
+        Ok(batch) => batch,
+        Err(message) => return Ok(Some(folders::reply(state, device, message))),
+    };
+    let signed = Signed::by(verified_key.as_ref());
     // A device with no `confirmed` key keeps its metrics, but no thread summary (K10 Section
     // 15.8).
-    let agent_threads = accepted
-        .agent_threads
-        .as_ref()
-        .filter(|_| signed == Signed::Confirmed);
+    let agent_threads = confirmed_threads(accepted.agent_threads.as_ref(), signed);
     let wants_salt = wants_accounts(&accepted);
     let rows = samples::rows(&accepted.points);
     let gpus: Option<Vec<Gpu>> = converted(accepted.gpus);
     let drives: Option<Vec<Drive>> = converted(accepted.drives);
     let batteries: Option<Vec<Battery>> = converted(accepted.batteries);
-    let held = accepted.keys;
     let distribution = accepted.distribution.as_deref().and_then(Distribution::new);
     let pushed = Push {
         device,
@@ -131,12 +138,16 @@ async fn push(
         gpus: gpus.as_deref(),
         drives: drives.as_deref(),
         batteries: batteries.as_deref(),
+        network_interfaces: accepted.network_interfaces.as_deref(),
         inventory: accepted.inventory.as_ref(),
         distribution: distribution.as_ref(),
         hardware: accepted.hardware.as_ref(),
         location: accepted.location.as_ref(),
         containers: accepted.containers.as_ref(),
         daemon_version: accepted.daemon_version.as_deref(),
+        daemon_build: accepted.daemon_build.as_ref(),
+        update: accepted.update.as_ref(),
+        os_update: accepted.os_update.as_ref(),
         agent_usage: accepted.agent_usage.as_ref(),
         agent_threads,
         session_references: accepted.session_references.as_ref(),
@@ -148,13 +159,14 @@ async fn push(
     let _request = state.turns.request().await.ok_or(Stop::Busy)?;
     match batch::write(&state.db, &state.bus, (pushed, &rows), now).await {
         Ok(Written::Kept(kept, receipts)) => {
+            state.feed.observe(device, accepted.storage, now);
             if kept > 0 {
                 publish(state, device, &rows).await;
             }
-            let details = (held, wants_salt, receipts);
+            let details = (accepted.keys, wants_salt, receipts);
             answer(state, (device, signed), details, (now, headers)).await
         }
-        Ok(Written::Refused(code)) => Err(refused(code)),
+        Ok(Written::Refused(code)) => Err(Stop::Refused(code, Some(device))),
         Err(error) => Err(Stop::Failed(error)),
     }
 }
@@ -165,7 +177,7 @@ async fn signed_batch(
     (headers, body): (&HeaderMap, Body),
     device: DeviceId,
     now: DateTime<Utc>,
-) -> Result<(Accepted, Option<KeyId>), Stop> {
+) -> Result<Result<(Accepted, Option<KeyId>), Message>, Stop> {
     let refused = |code| Stop::Refused(code, Some(device));
     let body = read_body(state, headers, body, BODY_LIMIT)
         .await
@@ -173,9 +185,18 @@ async fn signed_batch(
     let subject = daemon_core::device_key::Subject::Body(&body);
     let signed =
         device_key::verified(state, (headers, subject), (device, ("POST", PATH)), now).await?;
-    let batch =
-        serde_json::from_slice::<Batch>(&body).map_err(|_| refused(RefusalCode::Malformed))?;
-    Ok((batch.check(device.into(), now).map_err(refused)?, signed))
+    if let Ok(batch) = serde_json::from_slice::<Batch>(&body) {
+        return Ok(Ok((
+            batch.check(device.into(), now).map_err(refused)?,
+            signed,
+        )));
+    }
+    let exchange =
+        serde_json::from_slice::<Exchange>(&body).map_err(|_| refused(RefusalCode::Malformed))?;
+    if exchange.device != uuid::Uuid::from(device) {
+        return Err(refused(RefusalCode::WrongDevice));
+    }
+    Ok(Err(exchange.storage_directory))
 }
 
 /// The optional members of the answer to a stored batch.
@@ -217,24 +238,28 @@ async fn answer(
         ),
         Signed::Confirmed => None,
     };
-    let request_estimate = if headers.get("x-anima-estimate").is_some_and(|v| v == "1") {
-        Some(
-            crate::fleet::devices::map::request_estimate(&state.db, device, now)
-                .await
-                .unwrap_or(false),
-        )
-    } else {
-        None
-    };
+    let (browse_folders, storage_folders) = folders::settings(state, device, headers).await;
+    let update = update(state, device, now).await?;
+    let thread_marks = agent_threads::marks::asked(&state.db, device, now)
+        .await
+        .map_err(failed)?;
     let accepted = PushAccepted {
-        request_estimate,
+        browse_folders,
+        storage_folders,
+        request_estimate: request_estimate(state, device, (now, headers)).await,
         keys,
-        update: None,
+        update,
         // This hub takes one account for each profile (K8 Section 8.2, R-784).
         account_profiles: wants_salt.then_some(true),
         // This hub keeps the profile of each account (K8 Section 8.2, OD-E37).
         profile_handles: wants_salt.then_some(true),
         account_salt,
+        // Beside the receipt only: a daemon that sends no threads needs no list (K8 Section 8.2).
+        thread_programs: receipts
+            .threads
+            .is_some()
+            .then(|| THREAD_PROGRAMS.map(str::to_owned).to_vec()),
+        thread_marks,
         agent_threads: receipts.threads,
         session_references: receipts.sessions,
         sign_ins: receipts.sign_ins,
@@ -243,6 +268,38 @@ async fn answer(
         hub,
     };
     Ok((accepted != PushAccepted::default()).then_some(accepted))
+}
+
+/// Whether the hub asks for an estimate of the place, of a daemon that said that it can give one.
+async fn request_estimate(
+    state: &DaemonState,
+    device: DeviceId,
+    (now, headers): (DateTime<Utc>, &HeaderMap),
+) -> Option<bool> {
+    if headers.get("x-anima-estimate").is_none_or(|v| v != "1") {
+        return None;
+    }
+    let asked = crate::fleet::devices::map::request_estimate(&state.db, device, now).await;
+    Some(asked.unwrap_or(false))
+}
+
+/// The version that the rollouts of the hub ask of the device (K8 Section 8.2); none when the hub
+/// keeps no releases (ROL-008).
+async fn update(
+    state: &DaemonState,
+    device: DeviceId,
+    now: DateTime<Utc>,
+) -> Result<Option<UpdateInstruction>, Stop> {
+    if state.releases.is_none() {
+        return Ok(None);
+    }
+    let told = rollout::push::instruct(&state.db, device, now)
+        .await
+        .map_err(|error| Stop::Failed(error.into()))?;
+    Ok(told.map(|told| UpdateInstruction {
+        version: told.version.to_string(),
+        again: told.again,
+    }))
 }
 
 /// The account salt of the hub in standard base64, for the daemon to make the keys of its

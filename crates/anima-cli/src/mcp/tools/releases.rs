@@ -1,3 +1,5 @@
+pub mod updates;
+
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -20,6 +22,10 @@ pub enum ReleaseTool {
     BuildLog,
     Create,
     BuildCancel,
+    /// `anima_update_status`: the daemon updates of the fleet (U6-hub).
+    UpdateStatus,
+    /// `anima_update_plan`: the steps that a start of a rollout would keep (OD-W72).
+    UpdatePlan,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -74,12 +80,14 @@ pub struct CancelInput {
 }
 
 impl ReleaseTool {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 7] = [
         Self::List,
         Self::Publishing,
         Self::BuildLog,
         Self::Create,
         Self::BuildCancel,
+        Self::UpdateStatus,
+        Self::UpdatePlan,
     ];
 
     #[must_use]
@@ -128,21 +136,10 @@ impl ReleaseTool {
                     "Give as `after` for more lines; absent at the end.",
                 ),
             ]),
-            Self::Create => Definition::new::<CreateInput>(
-                "anima_release_create",
-                Access::Login,
-                Effect::Adds,
-                "Starts a release: build jobs for each target at a commit. Returns the release \
-                 with its jobs.",
-            )
-            .returns(&[("release", "object", "The release and its jobs.")]),
-            Self::BuildCancel => Definition::new::<CancelInput>(
-                "anima_build_cancel",
-                Access::Login,
-                Effect::Removes,
-                "Cancels a build job that has not finished. Returns the job.",
-            )
-            .returns(&[("job", "object", "The job and its state.")]),
+            Self::Create => create_definition(),
+            Self::BuildCancel => cancel_definition(),
+            Self::UpdateStatus => updates::UpdateTool::Status.definition(),
+            Self::UpdatePlan => updates::UpdateTool::Plan.definition(),
         }
     }
 
@@ -157,8 +154,31 @@ impl ReleaseTool {
             Self::BuildLog => log(hub, arguments).await,
             Self::Create => create(hub, arguments).await,
             Self::BuildCancel => cancel(hub, arguments).await,
+            Self::UpdateStatus => updates::UpdateTool::Status.call(hub, arguments).await,
+            Self::UpdatePlan => updates::UpdateTool::Plan.call(hub, arguments).await,
         }
     }
+}
+
+fn create_definition() -> Definition {
+    Definition::new::<CreateInput>(
+        "anima_release_create",
+        Access::Login,
+        Effect::Adds,
+        "Starts a release: build jobs for each target at a commit. Returns the release \
+         with its jobs.",
+    )
+    .returns(&[("release", "object", "The release and its jobs.")])
+}
+
+fn cancel_definition() -> Definition {
+    Definition::new::<CancelInput>(
+        "anima_build_cancel",
+        Access::Login,
+        Effect::Removes,
+        "Cancels a build job that has not finished. Returns the job.",
+    )
+    .returns(&[("job", "object", "The job and its state.")])
 }
 
 async fn list(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {

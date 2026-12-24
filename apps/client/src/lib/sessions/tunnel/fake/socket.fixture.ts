@@ -58,7 +58,7 @@ export class FakeTunnelSocket extends FakeSocket {
 
   /** The hub relays one message (one or more complete instructions). */
   receive(message: string): void {
-    this.onmessage?.({ data: message });
+    this.deliver(message);
   }
 
   instruction(opcode: string, ...args: readonly (string | number)[]): void {

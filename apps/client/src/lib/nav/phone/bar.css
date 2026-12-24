@@ -1,10 +1,10 @@
 /*
  * The phone layout (MOB-010): the navigation bar is at the bottom of the screen, over the home indicator's safe area.
- * It holds four destinations, each an icon over its word. The brand, the collapse toggle, what is running and the hub
+ * It holds five destinations, each an icon over its word. The brand, the collapse toggle, what is running and the hub
  * status are not in it; the unreachable strip stays at the top of the window.
  *
- * The sizes are those of the approved mockup, frame 6 (docs/mockup/mobile/index.html): a bar of 56 px, 22 px icons,
- * 12 px words, a 28 px by 3 px mark over the current destination, and a 16 px count. The tokens have no such values.
+ * The sizes are those of the mockup, frame 6 (docs/mockup/mobile/index.html): a bar of 64 px, 22 px icons, 13 px words,
+ * and a mark of 3 px over the whole width of the current destination. The bar is dark in both appearances.
  *
  * The rules name the bar by its id, so they stand above the rules that each component has for the icons-only bar.
  * The width is the compact breakpoint, as in `layout.svelte.ts`.
@@ -19,10 +19,9 @@
     flex-direction: row;
     align-items: stretch;
     gap: 0;
-    padding: 0 calc(6px + var(--safe-inline-end)) var(--safe-block-end) calc(6px + var(--safe-inline-start));
+    padding: 0 var(--safe-inline-end) var(--safe-block-end) var(--safe-inline-start);
     border-right: 0;
-    border-block-start: var(--border-thin) solid var(--border-subtle);
-    background: var(--surface-base);
+    background: var(--phone-bar);
   }
 
   #main-nav .notice .banner {
@@ -47,89 +46,63 @@
     inset-inline: 0;
   }
 
-  #main-nav > .item,
-  #main-nav > .live {
+  #main-nav > .item {
     display: flex;
     flex: 1 1 0;
     min-inline-size: 0;
   }
 
-  #main-nav .item,
-  #main-nav .live .control {
+  #main-nav .item {
     position: relative;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: var(--space-1);
     inline-size: 100%;
     block-size: auto;
     padding: 0;
     border-radius: 0;
     background: none;
-    color: var(--text-tertiary);
-    font-size: var(--text-xs);
+    color: var(--phone-bar-text);
+    font-size: var(--text-sm);
     line-height: var(--leading-tight);
     white-space: nowrap;
   }
 
-  #main-nav .item .icon,
-  #main-nav .live .control .icon {
+  #main-nav .item .icon {
     inline-size: 22px;
     block-size: 22px;
     color: inherit;
   }
 
-  #main-nav .item[aria-current="page"],
-  #main-nav .live .control[aria-expanded="true"] {
-    color: var(--text);
-  }
-
-  #main-nav .item[aria-current="page"] .icon,
-  #main-nav .live .control[aria-expanded="true"] .icon {
-    color: var(--accent);
+  #main-nav .item[aria-current="page"] {
+    color: var(--phone-bar-current);
+    font-weight: var(--weight-medium);
   }
 
   /* The mark over the current destination: a shape as well as a colour (UI-003). */
-  #main-nav .item[aria-current="page"]::before,
-  #main-nav .live .control[aria-expanded="true"]::before {
+  #main-nav .item[aria-current="page"]::before {
     content: "";
     position: absolute;
-    inset: calc(var(--border-thin) * -1) auto auto;
-    inline-size: 28px;
+    inset: 0 0 auto;
+    inline-size: auto;
     block-size: 3px;
-    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-    background: var(--accent);
+    border-radius: 0;
+    background: var(--phone-bar-mark);
   }
 
-  #main-nav .item .words,
-  #main-nav .live .control .words {
+  /* The bar ends at the edge of the screen, so the ring of the focus is inside the item. */
+  #main-nav .item:focus-visible {
+    outline-color: var(--phone-bar-mark);
+    outline-offset: calc(var(--border-focus) * -1);
+  }
+
+  #main-nav .item .words {
     position: static;
     inline-size: auto;
     block-size: auto;
     overflow: visible;
     clip-path: none;
-  }
-
-  /* The number of live sessions, beside the icon. No sessions, no count. */
-  #main-nav .live .control .count {
-    position: absolute;
-    inset: 6px auto auto calc(50% + 6px);
-    box-sizing: border-box;
-    min-inline-size: var(--space-4);
-    block-size: var(--space-4);
-    margin: 0;
-    padding: 0 var(--space-1);
-    border-radius: var(--space-2);
-    background: var(--accent);
-    color: var(--on-accent);
-    font-size: 11px;
-    font-weight: var(--weight-medium);
-    line-height: var(--space-4);
-    text-align: center;
-  }
-
-  #main-nav .live .control .count.none {
-    display: none;
   }
 
   /* Keep the status area the same colour as the page as content scrolls underneath it. */

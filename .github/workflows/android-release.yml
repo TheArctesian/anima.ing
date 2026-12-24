@@ -198,3 +198,40 @@ jobs:
             gh release edit "$TAG" --draft=false --latest=false
           fi
           test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$SHA"
+
+  # The version feed of the Android application and its stable APK on the release host (UPD-017, RLS-006, R-896).
+  # The feed holds a version and no file; it is written last, so a feed never names a file that is not there yet.
+  feed:
+    needs: [build, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release-publish
+    permissions: {}
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-signed
+      - name: Write the stable APK and the version feed
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          ENDPOINT: ${{ vars.RELEASES_ENDPOINT }}
+        run: |
+          set -eu
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$ENDPOINT" ]; then
+            echo "::error::The bucket token or RELEASES_ENDPOINT is not set in the environment release-publish."
+            exit 1
+          fi
+          put() {
+            aws s3api put-object --endpoint-url "$ENDPOINT" --bucket anima-releases --key "$1" --body "$2" --content-type "$3" --cache-control "$4" > /dev/null
+          }
+          put "android/$VERSION/Anima.apk" Anima.apk application/vnd.android.package-archive "public, max-age=31536000, immutable"
+          put android/Anima.apk Anima.apk application/vnd.android.package-archive no-cache
+          jq -n --arg version "$VERSION" '{version: $version}' > latest.json
+          put android/latest.json latest.json application/json no-cache
+          echo "android/latest.json gives $VERSION"

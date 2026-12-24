@@ -16,6 +16,10 @@ describe('the address of Agent usage', () => {
     expect(read(search)).toEqual(query);
   });
 
+  it('AU-20: an address can choose Grok as the program', () => {
+    expect(read('source=GROK')).toEqual({ ...DEFAULT_QUERY, source: 'GROK' });
+  });
+
   it('a value that the page does not know falls back to the default, since the address is typed by hand', () => {
     expect(read('days=45&count=prompts&source=COPILOT&device=&repository=')).toEqual(DEFAULT_QUERY);
   });

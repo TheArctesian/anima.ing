@@ -3,8 +3,11 @@
 mod agents;
 mod billing;
 mod git;
+mod jobs;
 mod link;
 mod metrics;
+mod os_updates;
+mod updates;
 
 use serde_json::{Value, json};
 

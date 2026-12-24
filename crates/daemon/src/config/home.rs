@@ -13,7 +13,7 @@ use crate::config::{Config, ConfigError};
 /// Names the folder; the systemd system unit sets it to its state directory (MET-019).
 pub const HOME_VARIABLE: &str = "ANIMA_DAEMON_HOME";
 
-const CONFIG_FILE: &str = "daemon.json";
+pub(crate) const CONFIG_FILE: &str = "daemon.json";
 const TOKEN_FILE: &str = "token";
 const FOLDER: &str = "anima-daemon";
 const LINK_SOCKET: &str = "link.sock";

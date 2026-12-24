@@ -1,7 +1,9 @@
 //! Checks of devices, their status and uptime (spec 6.4, HUB-003, INT-001).
 //!
 //! Other domains use only the contract functions: [`statuses`], [`shown`], [`uptimes`], [`for_device`],
-//! [`add_default_check`], [`device_status`], [`resolved_ips`], [`http_urls`] and [`evaluate`].
+//! [`add_default_check`], [`device_status`], [`resolved_ips`], [`http_urls`] and [`evaluate`]; the
+//! rollout domain keeps and reports the update check of a daemon with [`keep_update_check`] and
+//! [`report_update_check`] (R-908 item 1).
 //!
 //! HTTP and SNMP secrets are sealed, bound to their check, and never returned by a read; only
 //! [`load_http_secrets`] and [`load_snmp_secrets`] open them, for the probe (SEC-003, LOG-007).
@@ -44,11 +46,14 @@ use config::{CheckConfig, IpVersion};
 use sealing::{prepare_change, sealed};
 
 pub use evaluation::{CheckSettings, CheckState, evaluate};
-pub use exposition::exposition_router;
+pub use exposition::{CountedPath, LinkCount, LinkCounts, exposition_router};
 pub(in crate::fleet::checks) use model::Attempt;
 pub use model::{
     Beat, Check, CheckChange, CheckDefaults, Definition, Due, FieldError, Heartbeat, HttpSetup,
     Missing, NewCheck, PushToken, Recorded, Sealer, SnmpSetup,
+};
+pub use push::update::{
+    NAME as UPDATE_CHECK_NAME, keep as keep_update_check, report as report_update_check,
 };
 pub use push::{OwnCheck, OwnReport, own, push_router};
 pub use scheduler::{Probing, spawn_scheduler, thresholds};

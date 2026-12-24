@@ -1,0 +1,8 @@
+query HostingReadinessTools {
+  capabilities {
+    device { id }
+    foundAt
+    os
+    tools { name usable version reason }
+  }
+}

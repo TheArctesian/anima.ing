@@ -1,5 +1,5 @@
 //! Opens the sign-in page in the browser of the phone (M3-4, HMD-032), under the desktop command name `system_browser_open`.
-//! Only `https` addresses; the URL is never logged (LOG-007).
+//! Only `https` addresses, and the `TestFlight` link of UPD-017; the URL is never logged (LOG-007).
 
 use serde::{Serialize, Serializer, ser::SerializeStruct};
 
@@ -38,8 +38,19 @@ impl Serialize for PhoneBrowserError {
     }
 }
 
-/// Only `https`: the operating system chooses the app, and another scheme could open another app.
+/// Only `https`: the operating system chooses the app, and another scheme could open another app. The one exception is the
+/// link that opens the `TestFlight` application, `itms-beta://testflight.apple.com/join/<code>`, with a code of 1 to 32
+/// ASCII letters and digits and nothing after it (UPD-017, R-899).
 pub(crate) fn checked(url: &str) -> Result<&str, PhoneBrowserError> {
+    if let Some(code) = url.strip_prefix("itms-beta://testflight.apple.com/join/") {
+        let valid =
+            (1..=32).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_alphanumeric());
+        return if valid {
+            Ok(url)
+        } else {
+            Err(PhoneBrowserError::Address)
+        };
+    }
     let rest = url
         .strip_prefix("https://")
         .ok_or(PhoneBrowserError::Address)?;
@@ -94,6 +105,38 @@ mod tests {
             "https://auth.example.com\\@other.example",
             " https://auth.example.com/",
             "",
+        ] {
+            assert_eq!(checked(url), Err(PhoneBrowserError::Address), "{url:?}");
+        }
+    }
+
+    #[test]
+    fn upd_017_the_testflight_link_with_a_code_opens() {
+        for url in [
+            "itms-beta://testflight.apple.com/join/SwDsVg4Z",
+            "itms-beta://testflight.apple.com/join/a",
+            "itms-beta://testflight.apple.com/join/abcdefghijklmnopqrstuvwxyz012345",
+        ] {
+            assert_eq!(checked(url), Ok(url), "{url:?}");
+        }
+    }
+
+    #[test]
+    fn upd_017_every_other_testflight_form_is_refused() {
+        for url in [
+            "itms-beta://evil.example.com/join/SwDsVg4Z",
+            "itms-beta://testflight.apple.com.evil.example/join/SwDsVg4Z",
+            "itms-beta://testflight.apple.com/join/SwDsVg4Z/extra",
+            "itms-beta://testflight.apple.com/join/SwDsVg4Z?x=1",
+            "itms-beta://testflight.apple.com/join/SwDsVg4Z#x",
+            "itms-beta://testflight.apple.com/join/",
+            "itms-beta://testflight.apple.com/join/Sw-Ds",
+            "itms-beta://testflight.apple.com/join/Sw Ds",
+            "itms-beta://testflight.apple.com/join/abcdefghijklmnopqrstuvwxyz0123456",
+            "itms-beta://testflight.apple.com/other/SwDsVg4Z",
+            "itms-beta://testflight.apple.com/join/SwDsVg4Z\n",
+            "itms-apps://testflight.apple.com/join/SwDsVg4Z",
+            "http://testflight.apple.com/join/SwDsVg4Z",
         ] {
             assert_eq!(checked(url), Err(PhoneBrowserError::Address), "{url:?}");
         }

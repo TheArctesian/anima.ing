@@ -3,8 +3,15 @@
 
 use std::{env, fmt::Write as _, fs, path::Path};
 
-/// The three files of a recipe folder (Section 13.1 of the proposal).
-const FILES: [&str; 3] = ["entry.json", "compose.yaml", "environment.example"];
+/// The three files of a recipe folder (Section 13.1 of the proposal), then its GPU forms in the
+/// order of `gpu::Backend::ALL` (task H280).
+const FILES: [&str; 5] = [
+    "entry.json",
+    "compose.yaml",
+    "environment.example",
+    "compose.cuda.yaml",
+    "compose.rocm.yaml",
+];
 
 fn main() {
     let root = Path::new(&env::var("CARGO_MANIFEST_DIR").expect("cargo sets it")).join("entries");

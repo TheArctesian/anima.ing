@@ -1,6 +1,6 @@
 //! MCP tool calls (MCP-007, MCP-009, MCP-010, R-122).
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::session::{Desk, LOGIN_TOKEN, assert_protocol_only, hub};
 use crate::fleet::devices::{detail, fixture_devices, page};
@@ -86,6 +86,65 @@ async fn r_122_device_get_in_detail_gives_the_daemon_version() {
             .is_none(),
         "short by default: {short}"
     );
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn r_790_device_get_on_an_older_hub_gives_the_device_without_the_newer_members() {
+    let hub = hub().await;
+    let devices = fixture_devices();
+    let id = devices[0]["id"].as_str().expect("an id").to_owned();
+    let unknown = json!({ "message": "Unknown field \"osUpdate\" on type \"Device\".",
+        "locations": [{ "line": 29, "column": 5 }] });
+    let web = data(json!({ "device": { "id": id, "name": devices[0]["name"],
+        "webInterfaces": [], "webInterfaceSuggestions": [] } }));
+    hub.answer("DeviceGet", json!({ "data": null, "errors": [unknown] }))
+        .answer("LegacyDeviceGet", {
+            let mut older = detail(&devices[0]);
+            for member in ["osUpdate", "macAddressSource", "qualityPreset"] {
+                older["data"]["device"]
+                    .as_object_mut()
+                    .expect("a device")
+                    .remove(member);
+            }
+            older
+        })
+        .answer("WebList", web);
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, LOGIN_TOKEN, &[]).await;
+    let answer = session
+        .call("anima_device_get", json!({ "device": id }))
+        .await;
+    assert_eq!(answer["isError"], false, "{answer}");
+    assert_eq!(answer["structuredContent"]["device"]["id"], json!(id));
+    assert_eq!(
+        answer["structuredContent"]["device"].get("osUpdate"),
+        Some(&Value::Null),
+        "{answer}"
+    );
+}
+
+#[tokio::test]
+async fn r_897_device_get_gives_how_the_daemon_program_is_replaced() {
+    let hub = hub().await;
+    let devices = fixture_devices();
+    let id = devices[0]["id"].as_str().expect("an id").to_owned();
+    let mut device = detail(&devices[0]);
+    device["data"]["device"]["metricsSource"] = json!("DAEMON");
+    device["data"]["device"]["daemonBuild"] = json!({ "versionKnown": false, "commit": null,
+        "architecture": "x86_64", "updater": "ANIMA_OS" });
+    let web = data(json!({ "device": { "id": id, "name": devices[0]["name"],
+        "webInterfaces": [], "webInterfaceSuggestions": [] } }));
+    hub.answer("DeviceGet", device).answer("WebList", web);
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, LOGIN_TOKEN, &[]).await;
+    let short = session
+        .call("anima_device_get", json!({ "device": id }))
+        .await;
+    assert_eq!(short["isError"], false, "{short}");
+    let build = &short["structuredContent"]["device"]["daemonBuild"];
+    assert_eq!(build["updater"], "ANIMA_OS", "in the short answer: {short}");
+    assert_eq!(build["versionKnown"], false);
     session.finish().await;
 }
 

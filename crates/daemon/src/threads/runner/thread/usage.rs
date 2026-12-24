@@ -80,3 +80,74 @@ fn accepts_claude_snapshot(
                 .cost_usd
                 .is_some_and(|cost| previous.cost_usd.is_none_or(|old| cost > old)))
 }
+
+// Leave room for a prompt, tools and generated output. The native agents
+// keep their launch configuration, so guard the change before routing data.
+fn near_limit(used: Option<u64>, window: u32) -> bool {
+    used.is_some_and(|n| n.saturating_mul(5) >= 4 * u64::from(window))
+}
+
+impl Thread {
+    fn compact_advice(&self) -> &'static str {
+        match self.row.program {
+            Program::ClaudeCode => "Send /compact in Claude Code or choose a larger model.",
+            _ => "Run Compact in Codex or choose a larger model.",
+        }
+    }
+
+    pub(in crate::threads::runner) fn prepare_window(
+        &mut self,
+        tokens: Option<u32>,
+    ) -> Result<(), agent_threads::control::Refusal> {
+        let used = self.row.usage.as_ref().and_then(|u| u.context);
+        if let Some(window) = tokens
+            && near_limit(used, window)
+        {
+            return Err(agent_threads::control::Refusal::CannotChange {
+                said: format!(
+                    "This conversation already uses at least 80% of the selected model’s {window}-token window. {}",
+                    self.compact_advice()
+                ),
+            });
+        }
+        self.asked.selecting = Some(super::settings::LocalWindow { tokens });
+        Ok(())
+    }
+
+    pub(in crate::threads::runner) fn finish_window(&mut self, accepted: bool) {
+        if let Some(selected) = self.asked.selecting.take()
+            && accepted
+        {
+            self.asked.selected = Some(selected);
+            if let Some(usage) = self.row.usage.as_mut() {
+                usage.window = selected.tokens.map(u64::from);
+            }
+        }
+    }
+
+    pub(super) fn local_usage(
+        &self,
+        event: &mut agent_threads::drive::DriveEvent,
+    ) -> Option<super::Step> {
+        use agent_threads::drive::DriveEvent;
+        let DriveEvent::Usage { usage } = event else {
+            return None;
+        };
+        if !self.row.uses_local_model() {
+            return None;
+        }
+        let selected = self.asked.selected?;
+        usage.window = selected.tokens.map(u64::from);
+        let window = selected.tokens?;
+        let prior = self.row.usage.as_ref().and_then(|u| u.context);
+        if !near_limit(usage.context, window) || near_limit(prior, window) {
+            return None;
+        }
+        let advice = self.compact_advice();
+        Some(super::said(DriveEvent::Notice {
+            text: format!(
+                "This conversation has reached 80% of the local model’s {window}-token window. {advice}"
+            ),
+        }))
+    }
+}

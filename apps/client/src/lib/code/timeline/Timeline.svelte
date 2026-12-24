@@ -75,7 +75,10 @@
     const place = rememberEarlierPlace(list);
     pauseFollowing();
     void tick().then(() => {
-      if (scroller === list) restoreEarlierPlace(list, place);
+      if (scroller !== list) return;
+      restoreEarlierPlace(list, place);
+      // A short conversation is still at its end, with no scroll to say so.
+      scrolled(list);
     });
   }
 

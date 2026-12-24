@@ -1,3 +1,4 @@
+import { accessApi } from '$lib/access/api';
 import { graphql } from '$lib/hub/generated';
 import type {
   ProjectBuildListQuery, ProjectBuildPlacementQuery, ProjectRecipeBuildInput, SourceBuildInput,
@@ -10,8 +11,16 @@ const QUEUE = graphql(`
   }
 `);
 
+const RECOVER = graphql(`
+  query ProjectSourceBuildRecovery($input: SourceBuildInput!) {
+    me { id }
+    sourceBuildRecovery(input: $input) { id state attempt }
+  }
+`);
+
 const STATUS = graphql(`
   query ProjectSourceBuildStatus($id: ID!) {
+    me { id }
     sourceBuild(id: $id) { id state attempt reason }
   }
 `);
@@ -41,16 +50,17 @@ const DESKTOP = graphql(`
 `);
 
 const LIST = graphql(`
-  query ProjectBuildList($project: ID!, $first: Int!) {
-    jobs(projectId: $project, first: $first) {
-      nodes { id type state attempt deviceId placement reason createdAt build { recipe commit target version } }
+  query ProjectBuildList($project: ID!, $first: Int!, $after: String) {
+    jobs(projectId: $project, first: $first, after: $after) {
+      pageInfo { hasNextPage endCursor }
+      nodes { id projectId repository type state attempt deviceId placement reason createdAt claimedAt endedAt build { recipe commit target version } }
     }
   }
 `);
 
 const LOG = graphql(`
   query ProjectBuildLog($id: ID!) {
-    job(id: $id) { job { id } log }
+    job(id: $id) { job { id projectId type attempt } log }
   }
 `);
 
@@ -63,12 +73,14 @@ export type ProjectBuild = ProjectBuildListQuery['jobs']['nodes'][number];
 export function sourceBuildApi(hub: Hub) {
   return {
     origin: hub.address.origin,
+    me: accessApi(hub).me,
+    recover: (input: BuildInput) => hub.request(RECOVER, { input }),
     queue: (input: BuildInput) => hub.request(QUEUE, { input }),
     status: (id: string) => hub.request(STATUS, { id }),
     placement: (project: string) => hub.request(PLACEMENT, { project }),
     pin: (project: string, device: string | null) => hub.request(PIN, { project, device }),
     desktop: (input: DesktopInput) => hub.request(DESKTOP, { input }),
-    list: (project: string) => hub.request(LIST, { project, first: 20 }),
+    list: (project: string, after?: string) => hub.request(LIST, { project, first: 20, after }),
     log: (id: string) => hub.request(LOG, { id }),
   };
 }

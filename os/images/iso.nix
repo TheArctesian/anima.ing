@@ -24,7 +24,10 @@ in {
   services.openssh.enable = lib.mkForce false;
   services.getty.autologinUser = lib.mkForce "root";
   boot.kernelParams = [ "console=tty0" "console=ttyS0,115200" ];
-  environment.systemPackages = with pkgs; [ installer installerProgram mkpasswd ckbcomp nano gui.launcher gui.desktop gui.calamares networkmanagerapplet xdotool ];
+  environment.systemPackages = with pkgs; [
+    jq util-linux lvm2 mdadm parted e2fsprogs ntfs3g btrfs-progs cryptsetup dosfstools
+    installer installerProgram mkpasswd ckbcomp nano gui.launcher gui.desktop gui.calamares networkmanagerapplet xdotool
+  ];
   environment.etc."anima-install-systems.json".source = systems;
   image.baseName = lib.mkForce "anima-os-x86_64";
   image.fileName = lib.mkForce "anima-os-x86_64.iso";

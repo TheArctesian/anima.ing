@@ -32,6 +32,7 @@ const fn refusal(field: &'static str, message: &'static str) -> Refusal {
 pub struct Draft {
     pub name: String,
     pub program: Program,
+    pub local_model: Option<String>,
     pub project: String,
     pub repository: String,
     /// The device and the folder; `None` for the hub, or for any device.
@@ -104,6 +105,7 @@ pub fn check(draft: Draft) -> Result<Definition, Vec<Refusal>> {
     );
     let place = place(draft.place.as_ref(), draft.any_device);
     note(place.as_ref().err().copied());
+    note(local_refusal(&draft));
     note(instructions_refusal(&draft.instructions).map(|m| refusal("instructions", m)));
     let schedule = draft.schedule.as_ref().map(schedule).transpose();
     note(schedule.as_ref().err().copied());
@@ -125,6 +127,7 @@ pub fn check(draft: Draft) -> Result<Definition, Vec<Refusal>> {
             Ok(Definition {
                 name: draft.name,
                 program,
+                local_model: draft.local_model,
                 project,
                 repository,
                 place,
@@ -136,6 +139,16 @@ pub fn check(draft: Draft) -> Result<Definition, Vec<Refusal>> {
         }
         _ => Err(refused),
     }
+}
+
+fn local_refusal(draft: &Draft) -> Option<Refusal> {
+    let id = draft.local_model.as_deref()?;
+    let pinned = draft.place.is_some() && !draft.any_device;
+    let valid = crate::fleet::agent_threads::remote::valid_local_model(id);
+    (!(pinned && valid)).then_some(refusal(
+        "localModel",
+        "Choose a specific node and use @ollama/model, @lmstudio/model or @local/port/model.",
+    ))
 }
 
 fn place(place: Option<&(String, String)>, any_device: bool) -> Result<Place, Refusal> {

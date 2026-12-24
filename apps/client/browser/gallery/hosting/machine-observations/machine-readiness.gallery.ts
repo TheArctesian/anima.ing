@@ -22,8 +22,8 @@ const modes: readonly Mode[] = [
 const machines = scenario.machines.map(({ device }) => ({ ...device, readings: device.name === 'atlas'
   ? { at: scenario.receivedAt, cpuPercent: 34, memoryPercent: 61, diskPercent: 48, vramPercent: null, vramGpu: null } : null }));
 const targets = scenario.machines.filter((machine) => machine.composeAdvertisement).map(({ device }) => ({ id: device.id, name: device.name }));
-const capabilities = scenario.machines.filter((machine) => machine.tools !== null).map(({ device, tools }) => ({
-  device: { id: device.id }, foundAt: scenario.receivedAt, tools,
+const capabilities = scenario.machines.filter((machine) => machine.tools !== null).map(({ device, inventoryOs, tools }) => ({
+  device: { id: device.id }, foundAt: scenario.receivedAt, os: inventoryOs, tools,
 }));
 
 function data(value: object): object { return { data: value }; }
@@ -48,9 +48,19 @@ const responses: Readonly<Record<string, object>> = {
   ContainerStorage: data({ containerStorage: { images: [], volumes: [], usage: [] } }),
   HostingApplies: data({ applicationApplies: [] }),
   HostingModelCopies: data({ modelCopies: [] }),
-  DeviceMetrics: data({ device: null }),
   ApplicationRoutes: data({ applicationRoutes: [], devices: { edges: [] } }),
 };
+
+function history(id?: string): object {
+  if (id === undefined || id !== machines[0]?.id) return data({ device: null });
+  const points = Array.from({ length: 60 }, (_, index) => {
+    const value = 34 + Math.floor(Math.sin(index / 5) * 10);
+    return { at: new Date(Date.now() - (59 - index) * 60_000).toISOString(), value, min: value, max: value };
+  });
+  return data({ device: { id, metricsSource: 'DAEMON',
+    storage: { drives: [] }, readings: null, gpus: [], batteries: [],
+    metrics: [{ kind: 'CPU_PERCENT', label: '', gpuIndex: null, points }] } });
+}
 
 async function attach(page: Page, fleet = machines): Promise<string[]> {
   const hub = await installSyntheticHub(page.context(), {});
@@ -66,14 +76,17 @@ async function attach(page: Page, fleet = machines): Promise<string[]> {
       return;
     }
     switch (name) {
+      case 'DeviceMetrics':
+        await route.fulfill({ json: history(request.variables?.id) });
+        return;
       case 'HostingDaemonVersion':
         await route.fulfill({ json: data({ device: fleet.find((device) => device.id === request.variables?.id) ?? null }) });
         return;
       case 'HostingMachines': {
         // The sidebar asks only for ordinary inventory. Setup fields require the separate diagnostic selection.
-        const edges = fleet.map(({ id, name, status, metricsSource, metricsStale, readings, work, ssh }) => {
+        const edges = fleet.map(({ id, name, status, os, metricsSource, metricsStale, readings, work, ssh }) => {
           const setup = request.variables?.diagnose === true ? { work, ssh } : { ssh: { enabled: ssh.enabled } };
-          return { node: { id, name, status, metricsSource, metricsStale, readings, ...setup } };
+          return { node: { id, name, status, os, host: `${name}.example.invalid`, metricsSource, metricsStale, readings, ...setup } };
         });
         await route.fulfill({ json: data({ devices: { edges, pageInfo: { hasNextPage: false, endCursor: null } } }) });
         return;
@@ -127,10 +140,11 @@ for (const mode of modes) {
     const reads = await attach(page);
     await page.goto(`${HUB_ORIGIN}/hosting/machines`);
     const fleet = page.locator('dl[aria-label="Hosting readiness"]');
-    await expect(fleet.locator('dd')).toHaveText(['6 of 6', '2', '2']);
+    await expect(fleet.locator('dd')).toHaveText(['7 of 7', '2', '3']);
     const machine = scenario.machines.find(({ device }) => device.name === 'elm');
     if (machine === undefined) throw new Error('The synthetic scene needs elm.');
-    expect(reads.toSorted()).toEqual(machines.filter((device) => device.ssh.enabled && device.ssh.credentialStored).map((device) => device.id).toSorted());
+    // H226: gum has a credential and no accepted host key, so its Docker is not read either.
+    expect(reads.toSorted()).toEqual(machines.filter(({ ssh }) => ssh.enabled && ssh.credentialStored && ssh.hostKey !== null).map((device) => device.id).toSorted());
     mkdirSync(FOLDER, { recursive: true });
     await page.evaluate(() => document.fonts.ready);
     const atlas = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'atlas', exact: true }) });
@@ -214,5 +228,45 @@ for (const mode of modes) {
     await expect(page.getByRole('link', { name: 'Device page' })).toHaveAttribute('href', `/devices/${selected.id}`);
     expect(await page.locator('header.head').evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     await page.screenshot({ animations: 'disabled', path: `${folder}${mode.folder}-detail.png` });
+  });
+}
+
+for (const mode of modes) {
+  test(`H162 machine inspector at ${mode.width} px, ${mode.theme}`, async ({ page }) => {
+    test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
+    await page.setViewportSize({ width: mode.width, height: HEIGHT });
+    await page.emulateMedia({ colorScheme: mode.theme });
+    await page.context().addInitScript((settings) => {
+      for (const [key, value] of Object.entries(settings)) localStorage.setItem(key, value);
+    }, storedSettings(mode));
+    await installDesktopShell(page.context(), EVERY_STATE);
+    await attach(page);
+    await page.goto(`${HUB_ORIGIN}/hosting/machines`);
+    const inspect = page.getByRole('button', { name: 'Inspect atlas', exact: true });
+    await inspect.press('Enter');
+    await expect(page.getByText('CPU history', { exact: true })).toBeVisible();
+    await expect(page.getByText(/Last sample/u)).toBeVisible();
+    const full = page.getByRole('button', { name: 'Full details' });
+    await expect(full).toBeVisible();
+    const folder = fileURLToPath(new URL('../../../../gallery-shots/code-shell/h162/', import.meta.url));
+    mkdirSync(folder, { recursive: true });
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ scale: 'css', animations: 'disabled', path: `${folder}${mode.folder}-inspector.png` });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const inventory = page.getByRole('region', { name: 'Machine inventory' });
+    if (await inventory.isVisible()) {
+      expect(await inventory.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    }
+    const close = page.getByRole('button', { name: /^Close(?: inspector)?$/u });
+    await expect(close).toBeVisible();
+    await close.press('Enter');
+    await expect(inspect).toBeFocused();
+    await inspect.press('Enter');
+    await full.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Hardware', exact: true })).toBeVisible();
+    await expect(page.getByText('atlas.example.invalid', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Resource metrics' })).toBeVisible();
+    await page.screenshot({ scale: 'css', animations: 'disabled', path: `${folder}${mode.folder}-detail.png` });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }

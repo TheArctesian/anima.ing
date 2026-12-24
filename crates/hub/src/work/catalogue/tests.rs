@@ -1,6 +1,9 @@
 //! The list of the catalogue in the hub and the refusal of the install (task H38), and the list
 //! of the hardware profiles (AOS-051).
 
+mod deprecated;
+mod form;
+
 use catalogue::{
     Recipe,
     entry::{Kind, MachineTest, Mark, Protocol},
@@ -230,9 +233,9 @@ fn sf_revlsform_a_generated_entry_from_outside_the_browser_needs_a_test_with_its
     );
 }
 
-fn counter() -> impl FnMut() -> String {
+fn counter() -> impl FnMut(&str) -> String {
     let mut next = 0;
-    move || {
+    move |_| {
         next += 1;
         format!("value{next}")
     }

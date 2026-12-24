@@ -16,6 +16,7 @@
     "quality:baseline": "bun run --cwd quality baseline",
     "quality:names": "bun run --cwd quality names",
     "quality:imports": "bun run --cwd quality imports",
+    "quality:clones": "bun run --cwd quality clones",
     "quality:documents": "bun run --cwd quality documents",
     "quality:register": "bun run --cwd quality register",
     "worktrees:sweep": "bun quality/bin/worktrees/sweep.ts"

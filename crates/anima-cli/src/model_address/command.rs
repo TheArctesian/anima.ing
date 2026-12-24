@@ -21,6 +21,9 @@ pub enum AddressCommand {
     Register {
         #[arg(long)]
         device: Uuid,
+        /// Register only if this enrolled device has never had a credential.
+        #[arg(long)]
+        first_use: bool,
     },
     /// Run the local service in the foreground.
     Run {
@@ -44,7 +47,17 @@ impl AddressCommand {
     /// Returns a fixed error if the hub, key store, or listener is unavailable.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
-            Self::Register { device } => register(invocation, device).await,
+            Self::Register { device, first_use } => {
+                if first_use {
+                    register_first(&invocation.hub()?, device).await?;
+                } else {
+                    register(invocation, device).await?;
+                }
+                invocation
+                    .output
+                    .note("The device credential is in the operating system key store.");
+                Ok(())
+            }
             Self::Run { port, daemon_home } => run(invocation, port, daemon_home).await,
             Self::Revoke { device } => revoke(invocation, device).await,
         }
@@ -62,13 +75,7 @@ async fn register(invocation: &Invocation, device: Uuid) -> Result<(), Failure> 
             unavailable("The hub did not issue a model-address credential for that device.")
         })?;
     let secret = Zeroizing::new(receipt.issue_model_address_credential.value);
-    if !secret.starts_with("anima-ma-") {
-        return Err(unavailable(
-            "The hub returned an unexpected credential type.",
-        ));
-    }
-    let encoded =
-        Zeroizing::new(serde_json::to_string(&(device, secret.as_str())).map_err(|_| key_store())?);
+    let encoded = encode(device, &secret)?;
     if entry(&invocation.origin()?)?
         .set_password(encoded.as_str())
         .is_err()
@@ -76,10 +83,58 @@ async fn register(invocation: &Invocation, device: Uuid) -> Result<(), Failure> 
         let _ = revoke_remote(invocation, device).await;
         return Err(key_store());
     }
-    invocation
-        .output
-        .note("The device credential is in the operating system key store.");
     Ok(())
+}
+
+fn encode(device: Uuid, secret: &str) -> Result<Zeroizing<String>, Failure> {
+    if !secret.starts_with("anima-ma-") {
+        return Err(unavailable(
+            "The hub returned an unexpected credential type.",
+        ));
+    }
+    serde_json::to_string(&(device, secret))
+        .map(Zeroizing::new)
+        .map_err(|_| key_store())
+}
+
+pub(super) async fn registered(origin: Origin) -> Result<bool, Failure> {
+    tokio::task::spawn_blocking(move || Ok(saved(&entry(&origin)?)?.is_some()))
+        .await
+        .map_err(|_| key_store())?
+}
+
+pub(super) async fn register_first(hub: &Hub, device: Uuid) -> Result<(), Failure> {
+    use super::documents::{FirstModelAddressCredential, first_model_address_credential};
+    if registered(hub.origin().clone()).await? {
+        return Err(unavailable(
+            "A model-address credential is already present.",
+        ));
+    }
+    let receipt = hub
+        .run::<FirstModelAddressCredential>(first_model_address_credential::Variables {
+            device: device.to_string(),
+        })
+        .await
+        .map_err(|_| unavailable("The hub did not allow first-time model registration."))?;
+    let issued = receipt.issue_model_address_credential;
+    let secret = Zeroizing::new(issued.value);
+    if issued.device != device.to_string() {
+        return Err(unavailable("The hub returned a different device."));
+    }
+    // Never revoke on a failed first-use write. A manual rotation may have won meanwhile.
+    let encoded = encode(device, &secret)?;
+    let origin = hub.origin().clone();
+    tokio::task::spawn_blocking(move || {
+        let slot = entry(&origin)?;
+        if saved(&slot)?.is_some() {
+            return Err(unavailable(
+                "A model-address credential is already present.",
+            ));
+        }
+        slot.set_password(encoded.as_str()).map_err(|_| key_store())
+    })
+    .await
+    .map_err(|_| key_store())?
 }
 
 async fn run(

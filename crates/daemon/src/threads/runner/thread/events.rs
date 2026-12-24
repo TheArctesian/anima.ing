@@ -17,9 +17,11 @@ impl Thread {
             .any(|event| matches!(event, DriveEvent::TurnEnded { .. }));
         let used = self.row.usage.clone();
         let mut steps: Vec<_> = receipt.into_iter().collect();
-        for event in events {
+        for mut event in events {
+            let notice = self.local_usage(&mut event);
             let checkpoint = matches!(event, DriveEvent::TurnEnded { .. });
             steps.extend(self.event(event, text, new_id));
+            steps.extend(notice);
             if checkpoint {
                 steps.push(Step::Checkpoint);
             }
@@ -107,7 +109,7 @@ impl Thread {
                     self.row.usage = None;
                 }
                 self.row.session = Some(id.clone());
-                if model.is_some() {
+                if model.is_some() && !self.row.uses_local_model() {
                     self.row.model.clone_from(model);
                 }
             }

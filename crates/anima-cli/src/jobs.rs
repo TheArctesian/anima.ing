@@ -1,6 +1,7 @@
 //! K1 work operations (R-270). The project device allowlist is an operator trust decision.
 
 pub(crate) mod documents;
+pub(crate) mod progress;
 
 use serde::{Deserialize, Serialize};
 
@@ -55,9 +56,24 @@ pub enum JobCommand {
         project: Option<String>,
     },
     /// Show a job and the bounded tail of its log.
-    Get { id: String },
+    Get {
+        id: String,
+        /// Status only, without logs. Read up to 20 times, one second apart.
+        /// Stop at a final state. Repeat with the same ID if work is still pending.
+        #[arg(long, value_parser = clap::value_parser!(u16).range(1..=20))]
+        checks: Option<u16>,
+    },
     /// Stop queued work or ask its holder to stop it.
     Stop { id: String },
+    /// Read the current login's Mac test placement settings.
+    MacTestBuilders,
+    /// Enable automatic Mac test placement or include a single device. No release access.
+    SetMacTestBuilders {
+        #[arg(action = clap::ArgAction::Set, required = true)]
+        enabled: bool,
+        #[arg(long)]
+        device_id: Option<String>,
+    },
     /// Set whether the hub gives work to one device.
     DeviceWork {
         device_id: String,
@@ -96,13 +112,14 @@ impl JobCommand {
                 state,
                 project,
             } => list(invocation, &hub, (first, after, state), project).await,
-            Self::Get { id } => {
-                let result = hub.run::<JobDetail>(job_detail::Variables { id }).await?;
-                print(invocation, &result.job)
-            }
+            Self::Get { id, checks } => get(invocation, &hub, id, checks).await,
             Self::Stop { id } => {
                 let result = hub.run::<JobStop>(job_stop::Variables { id }).await?;
                 print(invocation, &result)
+            }
+            Self::MacTestBuilders => policy(invocation, &hub, None).await,
+            Self::SetMacTestBuilders { enabled, device_id } => {
+                policy(invocation, &hub, Some((enabled, device_id))).await
             }
             Self::DeviceWork { device_id, on } => {
                 let vars = job_device_work::Variables { device_id, on };
@@ -143,6 +160,21 @@ impl JobCommand {
     }
 }
 
+async fn get(
+    invocation: &Invocation,
+    hub: &crate::hub::Hub,
+    id: String,
+    checks: Option<u16>,
+) -> Result<(), Failure> {
+    if let Some(limit) = checks {
+        let result = progress::read(hub, id, limit).await?;
+        print(invocation, &result.job)
+    } else {
+        let result = hub.run::<JobDetail>(job_detail::Variables { id }).await?;
+        print(invocation, &result.job)
+    }
+}
+
 /// One page of work, of one project when `project` is set (R-809).
 ///
 /// # Errors
@@ -167,4 +199,24 @@ fn print(invocation: &Invocation, value: &impl Serialize) -> Result<(), Failure>
         reason: "Could not encode the work result.".to_owned(),
     })?;
     invocation.output.raw(&value)
+}
+
+async fn policy(
+    invocation: &Invocation,
+    hub: &crate::hub::Hub,
+    change: Option<(bool, Option<String>)>,
+) -> Result<(), Failure> {
+    if let Some((enabled, device_id)) = change {
+        let vars = documents::set_mac_test_policy::Variables { enabled, device_id };
+        print(
+            invocation,
+            &hub.run::<documents::SetMacTestPolicy>(vars).await?,
+        )
+    } else {
+        let vars = documents::mac_test_policy::Variables {};
+        print(
+            invocation,
+            &hub.run::<documents::MacTestPolicy>(vars).await?,
+        )
+    }
 }

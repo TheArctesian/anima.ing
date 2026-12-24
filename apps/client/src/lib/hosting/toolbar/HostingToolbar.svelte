@@ -30,6 +30,7 @@
     /** The time of the last read, in milliseconds since the epoch; Refresh and the time are left out without `onrefresh`. */
     readAt?: number | null;
     busy?: boolean;
+    fleet?: boolean;
     onrefresh?: () => void;
   }
 
@@ -49,6 +50,7 @@
     action,
     readAt = null,
     busy = false,
+    fleet = false,
     onrefresh,
   }: Props = $props();
 
@@ -81,7 +83,7 @@
 <svelte:window onkeydown={slash} />
 
 <!-- HSE-021: one toolbar in one order for each list of Hosting: pills, search, Machine, Sort, main action, last read. -->
-<div class="toolbar" class:inventory role="toolbar" aria-label="{find}, choices and Refresh">
+<div class="toolbar" class:inventory class:fleet role="toolbar" aria-label="{find}, choices and Refresh">
   {#if pills !== undefined && pill !== undefined}
     <Segmented label={pillsLabel} size="sm" options={pills} bind:value={pill} />
   {/if}
@@ -110,9 +112,10 @@
     <span class="grow"></span>
     {@render action?.()}
   {:else}
-    {#if onrefresh !== undefined}<FormButton icon="carbon:renew" label="Refresh" {busy} onclick={onrefresh} />{/if}
+    {#if !fleet && onrefresh !== undefined}<FormButton icon="carbon:renew" label="Refresh" {busy} onclick={onrefresh} />{/if}
     {@render action?.()}
     <div class="secondary">
+      {#if fleet && onrefresh !== undefined}<FormButton size="sm" icon="carbon:renew" label="Refresh" {busy} onclick={onrefresh} />{/if}
       {#if onrefresh !== undefined}<span class="read">{words}</span>{/if}
       {@render extra?.()}
     </div>
@@ -155,6 +158,41 @@
 
   .secondary .read { margin-inline-end: auto; }
 
+  .fleet {
+    display: flex;
+    gap: var(--space-2);
+    margin-block-end: var(--space-3);
+  }
+  .fleet :global(.segmented:first-child) { margin-inline-end: auto; }
+  .fleet .search { flex: 1 1 10rem; max-inline-size: 16rem; }
+  @container (min-width: 29rem) and (max-width: 43rem) {
+    .fleet :global(.segmented:first-child) { flex-basis: 100%; }
+  }
+  .fleet .secondary {
+    flex: 1 0 100%;
+    column-gap: var(--space-4);
+    row-gap: var(--space-1);
+  }
+
+  .fleet .secondary :global(a) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-min-desktop);
+  }
+
+  @container (max-width: 50rem) {
+    .fleet .secondary {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: var(--space-2);
+      justify-items: start;
+    }
+    .fleet .secondary :global(button:not(.icon-only)) { max-inline-size: 100%; white-space: normal; block-size: auto; }
+  }
+  .fleet .choice { max-inline-size: 11rem; }
+  .fleet .secondary .read { margin-inline-end: auto; }
+
+
   @container (max-width: 40rem) {
     .inventory { display: flex; gap: var(--space-2); }
     .inventory .search { flex-basis: 100%; }
@@ -195,5 +233,36 @@
     block-size: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+
+  /* HSE-012: on a phone the parts fill whole rows: the pills, the search, the choices with Refresh, then the rest. */
+  @media (max-width: 767.98px) {
+    .toolbar, .toolbar.fleet { display: flex; gap: var(--space-2); }
+    .toolbar > :global(.segmented), .toolbar .search { flex: 1 0 100%; max-inline-size: none; }
+    .toolbar :global(.segmented button) { flex: 1 1 auto; justify-content: center; min-block-size: calc(var(--target-min-touch) - var(--space-2)); }
+    .toolbar .search :global(.with-icon) { inline-size: 100%; }
+    .toolbar .choice { flex: 1 1 9rem; min-inline-size: 0; max-inline-size: none; }
+    .toolbar.fleet .choice { flex-basis: 6rem; }
+    .toolbar.fleet .choice:first-of-type { flex-basis: 7.5rem; }
+    .toolbar .choice > :global(.select) { flex: 1; min-inline-size: 0; }
+    .toolbar .choice > span:first-child {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .grow { display: none; }
+    .toolbar .secondary { display: contents; }
+    .toolbar .secondary .read { flex: 1 0 100%; }
+    .read { margin-inline-end: auto; }
+    .toolbar .secondary > :global(:is(a, button):not(.icon-only)) {
+      flex: 1 1 calc(50% - var(--space-2));
+      min-inline-size: 0;
+      block-size: auto;
+      min-block-size: var(--target-min-touch);
+      text-align: center;
+      white-space: normal;
+    }
   }
 </style>

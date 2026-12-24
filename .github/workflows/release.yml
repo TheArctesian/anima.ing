@@ -20,22 +20,27 @@
 #
 # Each secret is in an environment of its own, so a job has only the secrets of its work:
 #   release           the Developer ID certificate and the notary credentials   job `macos`
-#   release-sign      the updater key                                           job `sign`
-#   release-publish   the token of the release bucket   jobs `bucket`, `publish`, `cli-publish`, `daemon-publish`, `ios-record`
+#   release-sign      the updater key                       jobs `sign`, `record-linux`, `record-darwin`
+#   release-publish   the token of the release bucket   jobs `bucket`, `publish`, `cli-publish`,
+#                     `daemon-publish-linux`, `daemon-publish-darwin`, `ios-record`
 #   release-tap       the key of the tap of the formula                         job `tap`
 #   release-crate     the token of crates.io                                    job `crate`
 #   release-ios       the iOS distribution certificate and the profile          job `ios`
 #   release-testflight  the key of App Store Connect                            job `ios-upload`
-# The jobs `commit`, `gates-linux`, `gates-macos`, `gates`, `tool`, `linux`, `cli`, `daemon`
-# and `trial` have no secret.
+# The jobs `commit`, `gates-linux`, `gates-macos`, `gates`, `tool`, `linux`, `cli`,
+# `daemon-linux`, `daemon-darwin` and `trial` have no secret.
 #
-# The daemon alone (task U2; ROL-002 to ROL-005): the job `daemon` takes `anima-daemon` and
-# `anima-link` out of the two applications, the job `sign` writes and signs the release record
-# of each target, and the job `daemon-publish` puts them under `<target>/<version>/` after the
-# desktop application. Nothing reads them yet: the update of the machines is task U6, and the
-# one-line install (HM-T33, R-361) will download the two programs and
-# `install/<version>/anima-install.sh`, which the job `daemon` takes from the commit; the record
-# gives the SHA-256 of the two programs.
+# The daemon alone (task U2; ROL-002 to ROL-005, ROL-051, R-897): one chain of jobs for each
+# target, so that a fault of a different platform or of a desktop application does not stop it.
+#   linux-x86_64       `daemon-linux` builds `anima-daemon` (with the release version) and
+#                      `anima-link`; `record-linux` signs the record after the Linux gates;
+#                      `daemon-publish-linux` puts the programs, the signature, then the record.
+#   darwin-universal   `daemon-darwin` takes the two programs out of the signed application;
+#                      `record-darwin` signs after the Linux and the Mac gates;
+#                      `daemon-publish-darwin` puts them, then the one-line install script
+#                      `install/<version>/anima-install.sh` last (HM-T33, R-361).
+# The update of the machines reads them (task U6). The install script carries the SHA-256 of the
+# programs; the signed record of each target gives them too.
 #
 # The gates (BLD-042, R-190). The 21 gates run on Linux in the workflow `gates`
 # (.github/workflows/gates.yml), which this workflow calls for the release commit. When that
@@ -376,8 +381,9 @@ jobs:
             *) echo "::error::The gates did not pass."; exit 1 ;;
           esac
 
-  # The program that signs and publishes: `anima-hub release` of the release commit. The jobs
-  # that hold a key run this file and compile nothing.
+  # The programs that sign and publish: `anima-hub release` and `deploy/bin/release-put` of the
+  # release commit. The jobs that hold a key run these files, after a check of their digests, and
+  # read no repository and compile nothing.
   tool:
     needs: commit
     if: needs.commit.outputs.release == 'true'
@@ -387,6 +393,7 @@ jobs:
       contents: read
     outputs:
       sha256: ${{ steps.digest.outputs.sha256 }}
+      put_sha256: ${{ steps.digest.outputs.put_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -399,11 +406,17 @@ jobs:
           set -eu
           mkdir tool
           cp target/release/anima-hub tool/anima-hub
-          echo "sha256=$(sha256sum tool/anima-hub | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          cp deploy/bin/release-put tool/release-put
+          {
+            echo "sha256=$(sha256sum tool/anima-hub | cut -d ' ' -f 1)"
+            echo "put_sha256=$(sha256sum tool/release-put | cut -d ' ' -f 1)"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tool
-          path: tool/anima-hub
+          path: |
+            tool/anima-hub
+            tool/release-put
           if-no-files-found: error
           retention-days: 7
 
@@ -413,7 +426,7 @@ jobs:
   macos:
     needs: commit
     if: needs.commit.outputs.release == 'true'
-    runs-on: macos-15
+    runs-on: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_MAC_RELEASE_RUNNER == 'on' && fromJSON('["self-hosted","macOS","ARM64","anima-vm"]') || 'macos-15' }}
     timeout-minutes: 180
     environment: release
     permissions:
@@ -546,7 +559,7 @@ jobs:
   linux:
     needs: commit
     if: needs.commit.outputs.release == 'true'
-    runs-on: ubuntu-22.04
+    runs-on: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_LINUX_RELEASE_RUNNER == 'on' && fromJSON('["self-hosted","Linux","X64","anima-linux-vm"]') || 'ubuntu-22.04' }}
     timeout-minutes: 120
     permissions:
       contents: read
@@ -632,80 +645,101 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # The daemon alone (task U2; ROL-002): `anima-daemon` and `anima-link` of each target are the
-  # programs that the build job put in the application, the macOS ones with their Developer ID
-  # signature. The install script is `deploy/bin/anima-install` of the release commit (R-361).
-  # It builds nothing and holds no secret. A trial runs it.
-  daemon:
-    needs: [commit, macos, linux]
+  # The daemon alone for linux-x86_64 (task U2; ROL-002, ROL-051, R-897): `anima-daemon`, built
+  # with the release version, and `anima-link`, by deploy/bin/daemon-build of the release commit,
+  # on the system of the AppImage. It waits for no build of a desktop application. The install
+  # script is `deploy/bin/anima-install` of the release commit (R-361). No secret. A trial runs it.
+  daemon-linux:
+    needs: commit
     if: needs.commit.outputs.release == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
     permissions:
       contents: read
     outputs:
-      macos_sha256: ${{ steps.files.outputs.macos_sha256 }}
       linux_sha256: ${{ steps.files.outputs.linux_sha256 }}
-      link_macos_sha256: ${{ steps.files.outputs.link_macos_sha256 }}
       link_linux_sha256: ${{ steps.files.outputs.link_linux_sha256 }}
       install_sha256: ${{ steps.files.outputs.install_sha256 }}
     env:
       VERSION: ${{ needs.commit.outputs.version }}
+      GOENV: "off"
+      GOTOOLCHAIN: local
+      GOWORK: "off"
+      GOFLAGS: -mod=readonly
+      GOPROXY: https://proxy.golang.org
+      GOSUMDB: sum.golang.org
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ needs.commit.outputs.sha }}
-          path: source
-          sparse-checkout: deploy/bin/anima-install
-          sparse-checkout-cone-mode: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          name: macos
-          path: macos
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: linux
-          path: linux
-      - id: files
-        name: Take anima-daemon and anima-link out of the two applications, and the install script
-        env:
-          MACOS_SHA256: ${{ needs.macos.outputs.updater_sha256 }}
-          LINUX_SHA256: ${{ needs.linux.outputs.updater_sha256 }}
+          go-version-file: link/go.mod
+          cache: false
+      - name: Install the packages that the key store of the daemon needs to build
         run: |
           set -eu
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libdbus-1-dev pkg-config
+      - id: files
+        name: Build anima-daemon at the release version and anima-link, and take the install script
+        run: |
+          set -eu
+          go -C link mod verify
+          sh deploy/bin/daemon-build "$VERSION" daemon/linux-x86_64
+          mkdir -p daemon/install
+          head -n 1 deploy/bin/anima-install | grep -qx '#!/bin/sh'
+          cp deploy/bin/anima-install daemon/install/anima-install.sh
           {
-            echo "$MACOS_SHA256  macos/Anima.app.tar.gz"
-            echo "$LINUX_SHA256  linux/Anima_${VERSION}_amd64.AppImage"
-          } | sha256sum --check --strict
-          mkdir -p work/mac daemon/darwin-universal daemon/linux-x86_64 daemon/install
-          chmod +x "linux/Anima_${VERSION}_amd64.AppImage"
-          for program in anima-daemon anima-link; do
-            tar -xzf macos/Anima.app.tar.gz -C work/mac "Anima.ing.app/Contents/MacOS/$program"
-            file "work/mac/Anima.ing.app/Contents/MacOS/$program" | grep -q 'Mach-O universal binary with 2 architectures'
-            cp "work/mac/Anima.ing.app/Contents/MacOS/$program" "daemon/darwin-universal/$program"
-            mkdir -p "work/linux/$program"
-            (cd "work/linux/$program" && "../../../linux/Anima_${VERSION}_amd64.AppImage" --appimage-extract "usr/bin/$program" > /dev/null)
-            # A machine runs the program alone: each library that it needs must be found without
-            # a file of the AppImage.
-            if ldd "work/linux/$program/squashfs-root/usr/bin/$program" | grep 'not found'; then
-              echo "::error::$program for Linux needs a library that is not on the machine."
-              exit 1
-            fi
-            cp "work/linux/$program/squashfs-root/usr/bin/$program" "daemon/linux-x86_64/$program"
-          done
-          head -n 1 source/deploy/bin/anima-install | grep -qx '#!/bin/sh'
-          cp source/deploy/bin/anima-install daemon/install/anima-install.sh
-          {
-            echo "macos_sha256=$(sha256sum daemon/darwin-universal/anima-daemon | cut -d ' ' -f 1)"
             echo "linux_sha256=$(sha256sum daemon/linux-x86_64/anima-daemon | cut -d ' ' -f 1)"
-            echo "link_macos_sha256=$(sha256sum daemon/darwin-universal/anima-link | cut -d ' ' -f 1)"
             echo "link_linux_sha256=$(sha256sum daemon/linux-x86_64/anima-link | cut -d ' ' -f 1)"
             echo "install_sha256=$(sha256sum daemon/install/anima-install.sh | cut -d ' ' -f 1)"
           } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: daemon
+          name: daemon-linux
+          path: daemon/
+          if-no-files-found: error
+          retention-days: 7
+
+  # The daemon alone for darwin-universal (task U2; ROL-002): `anima-daemon` and `anima-link` are
+  # the programs that the job `macos` put in the application, with their Developer ID signature.
+  # It builds nothing and holds no secret. A trial runs it.
+  daemon-darwin:
+    needs: [commit, macos]
+    if: needs.commit.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: {}
+    outputs:
+      macos_sha256: ${{ steps.files.outputs.macos_sha256 }}
+      link_macos_sha256: ${{ steps.files.outputs.link_macos_sha256 }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macos
+          path: macos
+      - id: files
+        name: Take anima-daemon and anima-link out of the application
+        env:
+          MACOS_SHA256: ${{ needs.macos.outputs.updater_sha256 }}
+        run: |
+          set -eu
+          echo "$MACOS_SHA256  macos/Anima.app.tar.gz" | sha256sum --check --strict
+          mkdir -p work/mac daemon/darwin-universal
+          for program in anima-daemon anima-link; do
+            tar -xzf macos/Anima.app.tar.gz -C work/mac "Anima.ing.app/Contents/MacOS/$program"
+            file "work/mac/Anima.ing.app/Contents/MacOS/$program" | grep -q 'Mach-O universal binary with 2 architectures'
+            cp "work/mac/Anima.ing.app/Contents/MacOS/$program" "daemon/darwin-universal/$program"
+          done
+          {
+            echo "macos_sha256=$(sha256sum daemon/darwin-universal/anima-daemon | cut -d ' ' -f 1)"
+            echo "link_macos_sha256=$(sha256sum daemon/darwin-universal/anima-link | cut -d ' ' -f 1)"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: daemon-darwin
           path: daemon/
           if-no-files-found: error
           retention-days: 7
@@ -828,8 +862,8 @@ jobs:
   # A new machine that holds only the updater key. It signs a file only when its SHA-256 is
   # the one that its build job gave as a job output (BLD-045, BLD-046).
   sign:
-    needs: [commit, gates, tool, macos, linux, windows, daemon]
-    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.gates.result == 'success' && needs.tool.result == 'success' && needs.macos.result == 'success' && needs.linux.result == 'success' && (needs.windows.result == 'success' || needs.commit.outputs.release_windows != 'true') && needs.daemon.result == 'success' }}
+    needs: [commit, gates, tool, macos, linux, windows]
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.gates.result == 'success' && needs.tool.result == 'success' && needs.macos.result == 'success' && needs.linux.result == 'success' && (needs.windows.result == 'success' || needs.commit.outputs.release_windows != 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: release-sign
@@ -854,20 +888,12 @@ jobs:
         with:
           name: windows
           path: windows
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: daemon
-          path: daemon
       - name: Compare each file with the digest of its job
         env:
           TOOL_SHA256: ${{ needs.tool.outputs.sha256 }}
           MACOS_SHA256: ${{ needs.macos.outputs.updater_sha256 }}
           LINUX_SHA256: ${{ needs.linux.outputs.updater_sha256 }}
           WINDOWS_SHA256: ${{ needs.windows.outputs.updater_sha256 }}
-          DAEMON_MACOS_SHA256: ${{ needs.daemon.outputs.macos_sha256 }}
-          DAEMON_LINUX_SHA256: ${{ needs.daemon.outputs.linux_sha256 }}
-          LINK_MACOS_SHA256: ${{ needs.daemon.outputs.link_macos_sha256 }}
-          LINK_LINUX_SHA256: ${{ needs.daemon.outputs.link_linux_sha256 }}
           WINDOWS: ${{ needs.commit.outputs.release_windows }}
         run: |
           set -eu
@@ -876,10 +902,6 @@ jobs:
             echo "$MACOS_SHA256  macos/Anima.app.tar.gz"
             echo "$LINUX_SHA256  linux/Anima_${VERSION}_amd64.AppImage"
             if [ "$WINDOWS" = true ]; then echo "$WINDOWS_SHA256  windows/Anima_${VERSION}_x64-setup.exe"; fi
-            echo "$DAEMON_MACOS_SHA256  daemon/darwin-universal/anima-daemon"
-            echo "$DAEMON_LINUX_SHA256  daemon/linux-x86_64/anima-daemon"
-            echo "$LINK_MACOS_SHA256  daemon/darwin-universal/anima-link"
-            echo "$LINK_LINUX_SHA256  daemon/linux-x86_64/anima-link"
           } | sha256sum --check --strict
           chmod +x tool/anima-hub
       - name: Sign the updater files (Windows only while its switch is on)
@@ -904,7 +926,57 @@ jobs:
           tool/anima-hub release sign linux-x86_64 "$VERSION" linux
           tool/anima-hub release sign darwin-universal "$VERSION" macos
           if [ "$WINDOWS" = true ]; then tool/anima-hub release sign windows-x86_64 "$VERSION" windows; fi
-      - name: Write and sign the release record of each target
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signatures
+          path: |
+            linux/*.sig
+            macos/*.sig
+            windows/*.sig
+          if-no-files-found: error
+          retention-days: 7
+
+  # The signed release record of linux-x86_64 (task U2; ROL-003, ROL-004, R-173, R-897): a new
+  # machine that holds only the updater key. It compares the programs with the digests of their
+  # build job, then `anima-hub release record` writes the record, signs it and checks it with the
+  # public key before it ends. It waits for the Linux gates or full staging qualification (R-190),
+  # and for no job of a different platform.
+  record-linux:
+    needs: [commit, gates-linux, tool, daemon-linux]
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && (needs.gates-linux.result == 'success' || needs.commit.outputs.gated == 'true') && needs.tool.result == 'success' && needs.daemon-linux.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release-sign
+    permissions: {}
+    outputs:
+      record_sha256: ${{ steps.record.outputs.record_sha256 }}
+      signature_sha256: ${{ steps.record.outputs.signature_sha256 }}
+    env:
+      VERSION: ${{ needs.commit.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tool
+          path: tool
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: daemon-linux
+          path: daemon
+      - name: Compare each program with the digest of its job
+        env:
+          TOOL_SHA256: ${{ needs.tool.outputs.sha256 }}
+          DAEMON_SHA256: ${{ needs.daemon-linux.outputs.linux_sha256 }}
+          LINK_SHA256: ${{ needs.daemon-linux.outputs.link_linux_sha256 }}
+        run: |
+          set -eu
+          {
+            echo "$TOOL_SHA256  tool/anima-hub"
+            echo "$DAEMON_SHA256  daemon/linux-x86_64/anima-daemon"
+            echo "$LINK_SHA256  daemon/linux-x86_64/anima-link"
+          } | sha256sum --check --strict
+          chmod +x tool/anima-hub
+      - id: record
+        name: Write and sign the release record of linux-x86_64
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
@@ -915,28 +987,100 @@ jobs:
         run: |
           set -eu
           umask 077
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY is not set in the environment release-sign."
+            exit 1
+          fi
           keys=$(mktemp -d "$RUNNER_TEMP/keys.XXXXXX")
           trap 'rm -rf "$keys"' EXIT
           printf '%s' "$TAURI_SIGNING_PRIVATE_KEY" | tr -d '[:space:]' > "$keys/key"
           printf '%s' "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" > "$keys/password"
           export ANIMA_UPDATER_KEY_FILE="$keys/key" ANIMA_UPDATER_KEY_PASSWORD_FILE="$keys/password"
           tool/anima-hub release record linux-x86_64 "$VERSION" daemon/linux-x86_64
-          tool/anima-hub release record darwin-universal "$VERSION" daemon/darwin-universal
+          {
+            echo "record_sha256=$(sha256sum daemon/linux-x86_64/release-record.json | cut -d ' ' -f 1)"
+            echo "signature_sha256=$(sha256sum daemon/linux-x86_64/release-record.json.sig | cut -d ' ' -f 1)"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: signatures
+          name: record-linux
           path: |
-            linux/*.sig
-            macos/*.sig
-            windows/*.sig
+            daemon/linux-x86_64/release-record.json
+            daemon/linux-x86_64/release-record.json.sig
           if-no-files-found: error
           retention-days: 7
+
+  # The signed release record of darwin-universal (task U2; ROL-003, ROL-004, R-173, R-897): a new
+  # machine that holds only the updater key. It compares the programs with the digests of their
+  # build job, then `anima-hub release record` writes the record, signs it and checks it with the
+  # public key before it ends. It waits for the Linux and the Mac gates or full staging qualification (R-190),
+  # and for no job of a different platform.
+  record-darwin:
+    needs: [commit, gates-linux, gates-macos, tool, daemon-darwin]
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && (needs.gates-linux.result == 'success' || needs.commit.outputs.gated == 'true') && (needs.gates-macos.result == 'success' || needs.commit.outputs.gated == 'true') && needs.tool.result == 'success' && needs.daemon-darwin.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release-sign
+    permissions: {}
+    outputs:
+      record_sha256: ${{ steps.record.outputs.record_sha256 }}
+      signature_sha256: ${{ steps.record.outputs.signature_sha256 }}
+    env:
+      VERSION: ${{ needs.commit.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tool
+          path: tool
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: daemon-darwin
+          path: daemon
+      - name: Compare each program with the digest of its job
+        env:
+          TOOL_SHA256: ${{ needs.tool.outputs.sha256 }}
+          DAEMON_SHA256: ${{ needs.daemon-darwin.outputs.macos_sha256 }}
+          LINK_SHA256: ${{ needs.daemon-darwin.outputs.link_macos_sha256 }}
+        run: |
+          set -eu
+          {
+            echo "$TOOL_SHA256  tool/anima-hub"
+            echo "$DAEMON_SHA256  daemon/darwin-universal/anima-daemon"
+            echo "$LINK_SHA256  daemon/darwin-universal/anima-link"
+          } | sha256sum --check --strict
+          chmod +x tool/anima-hub
+      - id: record
+        name: Write and sign the release record of darwin-universal
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          ANIMA_UPDATER_PUBLIC_KEY: ${{ needs.commit.outputs.updater_public_key }}
+          SOURCE_DATE_EPOCH: ${{ needs.commit.outputs.time }}
+          ANIMA_RELEASE_COMMIT: ${{ needs.commit.outputs.sha }}
+          ANIMA_RELEASE_REPLACES_FROM: ${{ needs.commit.outputs.replaces_from }}
+        run: |
+          set -eu
+          umask 077
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY is not set in the environment release-sign."
+            exit 1
+          fi
+          keys=$(mktemp -d "$RUNNER_TEMP/keys.XXXXXX")
+          trap 'rm -rf "$keys"' EXIT
+          printf '%s' "$TAURI_SIGNING_PRIVATE_KEY" | tr -d '[:space:]' > "$keys/key"
+          printf '%s' "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" > "$keys/password"
+          export ANIMA_UPDATER_KEY_FILE="$keys/key" ANIMA_UPDATER_KEY_PASSWORD_FILE="$keys/password"
+          tool/anima-hub release record darwin-universal "$VERSION" daemon/darwin-universal
+          {
+            echo "record_sha256=$(sha256sum daemon/darwin-universal/release-record.json | cut -d ' ' -f 1)"
+            echo "signature_sha256=$(sha256sum daemon/darwin-universal/release-record.json.sig | cut -d ' ' -f 1)"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: records
+          name: record-darwin
           path: |
-            daemon/*/release-record.json
-            daemon/*/release-record.json.sig
+            daemon/darwin-universal/release-record.json
+            daemon/darwin-universal/release-record.json.sig
           if-no-files-found: error
           retention-days: 7
 
@@ -1058,12 +1202,6 @@ jobs:
             echo "$feed gives $VERSION"
           done
 
-  # The daemon alone goes to the bucket after the desktop application is public (task U2;
-  # ROL-005): for each target, the program, then its record, then the signature of the record,
-  # below `<target>/<version>/`. No code of this repository: the `aws` program of the machine. A
-  # file that the bucket already holds is kept when it has the same bytes and refused when it
-  # has not.
-
   hub-image:
     if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.publish.result == 'success' }}
     needs: [commit, publish]
@@ -1074,51 +1212,18 @@ jobs:
       release_version: ${{ needs.commit.outputs.version }}
 
 
-  hosted-hub:
-    name: Hosted canary handoff
-    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.hub-image.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
-    needs: [commit, hub-image]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    environment: hosted-hub-dispatch
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ needs.commit.outputs.sha }}
-      - name: Dispatch the hosted canary or print its manual command
-        env:
-          GH_TOKEN: ${{ secrets.CLOUD_RELEASE_TOKEN }}
-          VERSION: ${{ needs.commit.outputs.version }}
-          SHA: ${{ needs.commit.outputs.sha }}
-        run: deploy/bin/dispatch-hosted-hub canary "$VERSION" "$SHA" "$GITHUB_RUN_ID"
+  # The pool observes successful main releases and verifies the hub assets itself.
+  # It owns both canary and fleet. A public job cannot attest to private deployment.
 
-  hosted-hub-rollout:
-    name: Hosted fleet handoff
-    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.hosted-hub.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
-    needs: [commit, hosted-hub]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    environment: hosted-hub-production
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ needs.commit.outputs.sha }}
-      - name: Dispatch the hosted fleet or print its manual command
-        env:
-          GH_TOKEN: ${{ secrets.CLOUD_RELEASE_TOKEN }}
-          VERSION: ${{ needs.commit.outputs.version }}
-          SHA: ${{ needs.commit.outputs.sha }}
-        run: deploy/bin/dispatch-hosted-hub rollout "$VERSION" "$SHA" "$GITHUB_RUN_ID"
-
-  daemon-publish:
-    needs: [commit, daemon, sign, publish]
-    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.daemon.result == 'success' && needs.sign.result == 'success' && needs.publish.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
+  # The daemon alone goes to the bucket when its record is signed (task U2; ROL-005, R-897), not
+  # after the desktop application: a fault of a desktop build or of a different platform does not
+  # stop it. For each target: the two programs, the signature, then the record last, below
+  # `<target>/<version>/`, by `release-put` from the artifact `tool` and the `aws` program of the
+  # machine. A file that the bucket already holds is kept when it has the same bytes and refused
+  # when it has not. Each file is compared with the digest of the job that made it first.
+  daemon-publish-linux:
+    needs: [commit, bucket, tool, daemon-linux, record-linux]
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.bucket.result == 'success' && needs.tool.result == 'success' && needs.daemon-linux.result == 'success' && needs.record-linux.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: release-publish
@@ -1128,62 +1233,132 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: daemon
+          name: tool
+          path: tool
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: daemon-linux
           path: daemon
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: records
-          path: daemon
-      - name: Put the programs, their record and the signature of the record, for each target, then the install script
+          name: record-linux
+          path: daemon/linux-x86_64
+      - name: Put the programs, the signature, then the record of linux-x86_64
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
           AWS_REQUEST_CHECKSUM_CALCULATION: when_required
           AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
-          ENDPOINT: ${{ vars.RELEASES_ENDPOINT }}
-          MACOS_SHA256: ${{ needs.daemon.outputs.macos_sha256 }}
-          LINUX_SHA256: ${{ needs.daemon.outputs.linux_sha256 }}
-          LINK_MACOS_SHA256: ${{ needs.daemon.outputs.link_macos_sha256 }}
-          LINK_LINUX_SHA256: ${{ needs.daemon.outputs.link_linux_sha256 }}
-          INSTALL_SHA256: ${{ needs.daemon.outputs.install_sha256 }}
-          PUBLIC: https://releases.anima.ing
+          RELEASES_ENDPOINT: ${{ vars.RELEASES_ENDPOINT }}
+          RELEASES_BUCKET: anima-releases
+          RELEASES_PUBLIC: https://releases.anima.ing
+          TOOL_SHA256: ${{ needs.tool.outputs.sha256 }}
+          PUT_SHA256: ${{ needs.tool.outputs.put_sha256 }}
+          ANIMA_UPDATER_PUBLIC_KEY: ${{ needs.commit.outputs.updater_public_key }}
+          DAEMON_SHA256: ${{ needs.daemon-linux.outputs.linux_sha256 }}
+          LINK_SHA256: ${{ needs.daemon-linux.outputs.link_linux_sha256 }}
+          RECORD_SHA256: ${{ needs.record-linux.outputs.record_sha256 }}
+          SIGNATURE_SHA256: ${{ needs.record-linux.outputs.signature_sha256 }}
         run: |
           set -eu
-          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$ENDPOINT" ]; then
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$RELEASES_ENDPOINT" ]; then
             echo "::error::The bucket token or RELEASES_ENDPOINT is not set in the environment release-publish."
             exit 1
           fi
-          cd daemon
           {
-            echo "$MACOS_SHA256  darwin-universal/anima-daemon"
-            echo "$LINUX_SHA256  linux-x86_64/anima-daemon"
-            echo "$LINK_MACOS_SHA256  darwin-universal/anima-link"
-            echo "$LINK_LINUX_SHA256  linux-x86_64/anima-link"
-            echo "$INSTALL_SHA256  install/anima-install.sh"
+            echo "$TOOL_SHA256  tool/anima-hub"
+            echo "$PUT_SHA256  tool/release-put"
+            echo "$DAEMON_SHA256  daemon/linux-x86_64/anima-daemon"
+            echo "$LINK_SHA256  daemon/linux-x86_64/anima-link"
+            echo "$RECORD_SHA256  daemon/linux-x86_64/release-record.json"
+            echo "$SIGNATURE_SHA256  daemon/linux-x86_64/release-record.json.sig"
           } | sha256sum --check --strict
-          bucket() { aws s3api "$@" --endpoint-url "$ENDPOINT" --bucket anima-releases; }
-          # put <file> <key> <content type>
-          put() {
-            if bucket head-object --key "$2" > /dev/null 2>&1; then
-              bucket get-object --key "$2" held > /dev/null
-              if cmp -s held "$1"; then echo "$2 is there with the same bytes"; return 0; fi
-              echo "::error::The bucket holds $2 with other bytes."
-              return 1
-            fi
-            bucket put-object --key "$2" --body "$1" --content-type "$3" --cache-control "public, max-age=31536000, immutable" > /dev/null
-            curl -fsS --retry 3 -o read-back "$PUBLIC/$2"
-            cmp read-back "$1"
-          }
-          for target in linux-x86_64 darwin-universal; do
-            put "$target/anima-daemon" "$target/$VERSION/anima-daemon" application/octet-stream
-            put "$target/anima-link" "$target/$VERSION/anima-link" application/octet-stream
-            put "$target/release-record.json" "$target/$VERSION/release-record.json" application/json
-            put "$target/release-record.json.sig" "$target/$VERSION/release-record.json.sig" "text/plain; charset=utf-8"
-          done
-          # Last: the script that downloads the files above (R-361). Its SHA-256 goes into the
-          # line; those of the programs are in the signed record of each target.
-          put install/anima-install.sh "install/$VERSION/anima-install.sh" "text/plain; charset=utf-8"
+          # The check of a machine (ROL-010), with the public key only, on the bytes that go.
+          chmod +x tool/anima-hub
+          tool/anima-hub release check-record linux-x86_64 "$VERSION" daemon/linux-x86_64
+          sh tool/release-put daemon daemon/linux-x86_64 linux-x86_64 "$VERSION"
+          {
+            echo "### anima-daemon $VERSION for linux-x86_64"
+            echo
+            echo "| File | SHA-256 |"
+            echo "| --- | --- |"
+            echo "| \`linux-x86_64/$VERSION/anima-daemon\` | \`$DAEMON_SHA256\` |"
+            echo "| \`linux-x86_64/$VERSION/anima-link\` | \`$LINK_SHA256\` |"
+            echo "| \`linux-x86_64/$VERSION/release-record.json\` | \`$RECORD_SHA256\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # darwin-universal, then the install script, which serves both targets: so it waits for the
+  # daemon of linux-x86_64 to be public.
+  daemon-publish-darwin:
+    needs: [commit, bucket, tool, daemon-darwin, record-darwin, daemon-linux, daemon-publish-linux]
+    if: ${{ !cancelled() && !failure() && needs.commit.result == 'success' && needs.bucket.result == 'success' && needs.tool.result == 'success' && needs.daemon-darwin.result == 'success' && needs.record-darwin.result == 'success' && needs.daemon-linux.result == 'success' && needs.daemon-publish-linux.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release-publish
+    permissions: {}
+    env:
+      VERSION: ${{ needs.commit.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tool
+          path: tool
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: daemon-darwin
+          path: daemon
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: record-darwin
+          path: daemon/darwin-universal
+      # The install script of the release commit, which the job `daemon-linux` took.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: daemon-linux
+          path: linux
+      - name: Put the programs, the signature, then the record of darwin-universal, then the install script
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          RELEASES_ENDPOINT: ${{ vars.RELEASES_ENDPOINT }}
+          RELEASES_BUCKET: anima-releases
+          RELEASES_PUBLIC: https://releases.anima.ing
+          TOOL_SHA256: ${{ needs.tool.outputs.sha256 }}
+          PUT_SHA256: ${{ needs.tool.outputs.put_sha256 }}
+          ANIMA_UPDATER_PUBLIC_KEY: ${{ needs.commit.outputs.updater_public_key }}
+          DAEMON_SHA256: ${{ needs.daemon-darwin.outputs.macos_sha256 }}
+          LINK_SHA256: ${{ needs.daemon-darwin.outputs.link_macos_sha256 }}
+          LINUX_SHA256: ${{ needs.daemon-linux.outputs.linux_sha256 }}
+          LINK_LINUX_SHA256: ${{ needs.daemon-linux.outputs.link_linux_sha256 }}
+          INSTALL_SHA256: ${{ needs.daemon-linux.outputs.install_sha256 }}
+          RECORD_SHA256: ${{ needs.record-darwin.outputs.record_sha256 }}
+          SIGNATURE_SHA256: ${{ needs.record-darwin.outputs.signature_sha256 }}
+        run: |
+          set -eu
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$RELEASES_ENDPOINT" ]; then
+            echo "::error::The bucket token or RELEASES_ENDPOINT is not set in the environment release-publish."
+            exit 1
+          fi
+          {
+            echo "$TOOL_SHA256  tool/anima-hub"
+            echo "$PUT_SHA256  tool/release-put"
+            echo "$DAEMON_SHA256  daemon/darwin-universal/anima-daemon"
+            echo "$LINK_SHA256  daemon/darwin-universal/anima-link"
+            echo "$INSTALL_SHA256  linux/install/anima-install.sh"
+            echo "$RECORD_SHA256  daemon/darwin-universal/release-record.json"
+            echo "$SIGNATURE_SHA256  daemon/darwin-universal/release-record.json.sig"
+          } | sha256sum --check --strict
+          # The check of a machine (ROL-010), with the public key only, on the bytes that go.
+          chmod +x tool/anima-hub
+          tool/anima-hub release check-record darwin-universal "$VERSION" daemon/darwin-universal
+          sh tool/release-put daemon daemon/darwin-universal darwin-universal "$VERSION"
+          # Last: the script of the one-line install, which downloads the programs of both targets
+          # (R-361). Its SHA-256 goes into the line; those of the programs are in each record.
+          sh tool/release-put file linux/install/anima-install.sh "install/$VERSION/anima-install.sh" "text/plain; charset=utf-8"
           {
             echo "### The one-line install of $VERSION"
             echo
@@ -1192,10 +1367,9 @@ jobs:
             echo "| \`install/$VERSION/anima-install.sh\` | \`$INSTALL_SHA256\` |"
             echo "| \`linux-x86_64/$VERSION/anima-link\` | \`$LINK_LINUX_SHA256\` |"
             echo "| \`linux-x86_64/$VERSION/anima-daemon\` | \`$LINUX_SHA256\` |"
-            echo "| \`darwin-universal/$VERSION/anima-link\` | \`$LINK_MACOS_SHA256\` |"
-            echo "| \`darwin-universal/$VERSION/anima-daemon\` | \`$MACOS_SHA256\` |"
+            echo "| \`darwin-universal/$VERSION/anima-link\` | \`$LINK_SHA256\` |"
+            echo "| \`darwin-universal/$VERSION/anima-daemon\` | \`$DAEMON_SHA256\` |"
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "anima-daemon, anima-link $VERSION, their records and the install script are in the bucket"
 
   # `anima` alone (INS-010 to INS-012; R-217 to R-219; task B8h): the standalone files and the
   # formula. It builds nothing: each `anima` is the program that the build job put in the

@@ -2,10 +2,10 @@
 #[cfg(test)]
 mod tests;
 
-use crate::{Error, Result, boot, command, state};
+use crate::{Error, Result, boot, command, quarantine, state};
 use anima_os_maintenance::Admission;
 use serde_json::{Value, json};
-use std::path::Path;
+use std::{path::Path, time::Duration};
 
 /// The hub daemon may wait for the network or retry the hub; it must not have failed.
 const DAEMON: &str = "anima-daemon";
@@ -29,7 +29,17 @@ fn proves_health(unit: &str, state: &str) -> bool {
     }
 }
 
+/// The gate tries the local checks again each 30 s for up to 10 minutes (AOS-026); only a failure
+/// at the end of that window counts as a failed start.
+const INTERVAL: Duration = Duration::from_secs(30);
+const ATTEMPTS: u32 = 21;
+/// A candidate that did not start twice, with its boot counter untouched, is not tried again.
+const INTERRUPTED_LIMIT: u64 = 2;
+const HOSTING: &str = "/persist/anima-applications/settings.json";
+const DOCKER: &str = "/run/current-system/sw/bin/docker";
+
 pub async fn run() -> Result<Value> {
+    record_start();
     let mut pending = state::read()?;
     let current = boot::current()?;
     if pending["phase"] == "current" && pending["system"] == current.as_str() {
@@ -40,15 +50,94 @@ pub async fn run() -> Result<Value> {
     if pending["phase"] != "booting" {
         return Ok(pending);
     }
-    let _admission = Admission::configuration()?;
     if pending["system"] != current {
-        boot::check_rollback(&current)?;
-        boot::profile(&current).await?;
-        pending["phase"] = json!("rolled-back");
-        state::save(&pending)?;
-        boot::select("anima-current.conf").await?;
-        return Ok(pending);
+        let _admission = Admission::configuration()?;
+        return returned(pending, &current).await;
     }
+    retry(ATTEMPTS, INTERVAL, local_checks, tokio::time::sleep).await?;
+    let _admission = Admission::configuration()?;
+    boot::check_current(&current)?;
+    boot::profile(&current).await?;
+    boot::pin("current", &current)?;
+    pending["phase"] = json!("current");
+    pending["collect"] = json!(true);
+    if let Some(fields) = pending.as_object_mut() {
+        fields.remove("interrupted");
+    }
+    state::save(&pending)?;
+    // Bless last: until here a failure leaves the counter running, so the boot can fall back.
+    boot::bless().await?;
+    Ok(pending)
+}
+
+/// The previous system started although an activation was sent. With the candidate's boot
+/// counter untouched the switch never happened (a power loss before it): keep the update staged
+/// once. Otherwise the candidate fell back: it is quarantined from automatic retry.
+async fn returned(mut pending: Value, current: &str) -> Result<Value> {
+    boot::check_rollback(current)?;
+    boot::profile(current).await?;
+    let interrupted = pending["interrupted"].as_u64().unwrap_or(0) + 1;
+    let untried = boot::candidate_untried();
+    pending["phase"] = if untried && interrupted < INTERRUPTED_LIMIT {
+        pending["interrupted"] = json!(interrupted);
+        json!("staged")
+    } else {
+        if let Some(version) = pending["version"].as_str() {
+            quarantine::add(version)?;
+        }
+        if let Some(fields) = pending.as_object_mut() {
+            fields.remove("interrupted");
+        }
+        json!("rolled-back")
+    };
+    state::save(&pending)?;
+    boot::select("anima-current.conf").await?;
+    Ok(pending)
+}
+
+/// The drain record is a report: an error in it never decides the health of the start.
+fn record_start() {
+    let started = anima_os_maintenance::recovery::boot_id().and_then(|boot| {
+        anima_os_maintenance::drain_record::after_start(
+            boot,
+            anima_os_maintenance::update_window::now()?,
+        )
+    });
+    if let Err(error) = started {
+        eprintln!("anima-os-update: the restart drain record was not updated: {error}");
+    }
+}
+
+/// Try `check` up to `attempts` times, `interval` apart; the last error decides.
+pub(super) async fn retry<C, Checked, S, Slept>(
+    attempts: u32,
+    interval: Duration,
+    mut check: C,
+    mut sleep: S,
+) -> Result<()>
+where
+    C: FnMut() -> Checked,
+    Checked: Future<Output = Result<()>>,
+    S: FnMut(Duration) -> Slept,
+    Slept: Future<Output = ()>,
+{
+    let mut last = Error::Refused("The new system was not checked.");
+    for attempt in 1..=attempts {
+        if attempt > 1 {
+            sleep(interval).await;
+        }
+        match check().await {
+            Ok(()) => return Ok(()),
+            Err(error) => {
+                eprintln!("anima-os-update: health check {attempt} of {attempts}: {error}");
+                last = error;
+            }
+        }
+    }
+    Err(last)
+}
+
+async fn local_checks() -> Result<()> {
     let options = command::run("findmnt", &["-n", "-o", "OPTIONS", "/"]).await?;
     if !options.trim().split(',').any(|option| option == "ro") {
         return Err(Error::Refused("The system root is not protected."));
@@ -65,13 +154,14 @@ pub async fn run() -> Result<Value> {
             ));
         }
     }
-    boot::check_current(&current)?;
-    boot::profile(&current).await?;
-    boot::pin("current", &current)?;
-    pending["phase"] = json!("current");
-    pending["collect"] = json!(true);
-    state::save(&pending)?;
-    // Bless last: until here a failure leaves the counter running, so the boot can fall back.
-    boot::bless().await?;
-    Ok(pending)
+    if Path::new(HOSTING).exists() {
+        let host = format!("unix://{}", anima_os_maintenance::hosting::SYSTEM_SOCKET);
+        let arguments = ["--host", host.as_str(), "info", "--format", "{{.ID}}"];
+        command::run_within(DOCKER, &arguments, Duration::from_secs(20))
+            .await
+            .map_err(|_| {
+                Error::Refused("The container engine does not answer on the new system.")
+            })?;
+    }
+    Ok(())
 }

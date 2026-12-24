@@ -251,6 +251,8 @@ fn hub_environment(
         // The data keys and the file pieces, beside the key (K-E5 Section 1, K-E4 Section 9).
         ("ANIMA_DATA_KEY_DIR", folders.data_keys().into()),
         ("ANIMA_FILES_DIR", folders.files().into()),
+        // The daemon releases that the hub keeps for its machines, below the root (ROL-008, ROL-053).
+        ("ANIMA_RELEASE_STORE", folders.daemon_releases().into()),
         ("ANIMA_GUACD", gateway.to_string().into()),
         ("ANIMA_LOG", "info".into()),
         // Link mode (S5): loopback plain HTTP (NET-003) and the link's socket; ANIMA_PERMITTED_NETWORKS stays unset (NET-001).

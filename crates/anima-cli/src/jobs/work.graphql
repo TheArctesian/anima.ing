@@ -9,6 +9,10 @@ query JobDetail($id: ID!) {
   job(id: $id) { job { ...JobView } log }
 }
 
+query JobProgress($id: ID!) {
+  job(id: $id) { job { id state attempt } }
+}
+
 mutation JobStop($id: ID!) { stopJob(id: $id) }
 
 mutation ProjectBuildQueue($input: ProjectRecipeBuildInput!) {
@@ -35,4 +39,9 @@ fragment JobView on WorkJob {
   id type kind projectId repository state attempt deviceId
   createdAt claimedAt changedAt endedAt placement reason
   build { recipe commit target version strategy trigger origin }
+}
+
+query MacTestPolicy { macTestBuilders { enabled excluded } }
+mutation SetMacTestPolicy($enabled: Boolean!, $deviceId: ID) {
+  setMacTestBuilders(enabled: $enabled, deviceId: $deviceId)
 }

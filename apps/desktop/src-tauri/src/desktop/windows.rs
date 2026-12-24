@@ -7,6 +7,13 @@ use crate::{
 use std::sync::Arc;
 use tauri::Manager;
 
+#[path = "kept_update.rs"]
+mod kept_update;
+#[path = "restart_facts.rs"]
+mod restart_facts;
+#[path = "update.rs"]
+mod update;
+
 /// Starts the Windows desktop client with the shared account, device and session UI.
 pub fn run() {
     let context = tauri::generate_context!();
@@ -37,12 +44,13 @@ pub fn run() {
         .manage(link::exit::Exit::default())
         .manage(link::Changing::default())
         .manage(Arc::new(link::DeviceLink::default()))
+        .manage(update::Downloaded::default())
         .setup(|app| {
             fit_screen(app.handle());
             tauri::async_runtime::spawn(keystore::forget_retired_updater_key());
             stay_awake::start(app.handle());
             local_hub::update::at_start(&app.state::<local_hub::Changing>());
-            link::start(&app.state::<Arc<link::DeviceLink>>());
+            link::start(app.handle());
             Ok(())
         })
         .invoke_handler(commands())
@@ -51,11 +59,13 @@ pub fn run() {
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
                 app.state::<builder::Running>().cancel();
-                app.state::<Arc<link::DeviceLink>>().stop();
+                link::shutdown(&app.state::<Arc<link::DeviceLink>>());
                 app.state::<daemon::Installing>().stop();
                 if let Some(stay_awake) = app.try_state::<stay_awake::StayAwake>() {
                     stay_awake.release();
                 }
+                // Last, as in `desktop.rs`: the bytes are installed after the link stops (UPD-003).
+                app.state::<update::Downloaded>().install();
             }
         });
 }
@@ -86,6 +96,9 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         cloud::cloud_hub,
         cloud::cloud_hub_access,
         cloud::cloud_hub_usage,
+        cloud::cloud_hub_vpn,
+        cloud::vpn::cloud_vpn_operation,
+        cloud::apps::cloud_hub_apps,
         cloud::cloud_device,
         stay_awake::stay_awake_read,
         stay_awake::stay_awake_choose,
@@ -93,6 +106,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         stay_awake::stay_awake_lid_set_up,
         stay_awake::stay_awake_lid_remove,
         daemon::daemon_bundled,
+        daemon::tools::daemon_tools,
         daemon::daemon_install,
         daemon::location::daemon_location,
         daemon::daemon_precedence,
@@ -146,6 +160,8 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         web_view::commands::web_view_pop_out,
         web_view::commands::web_view_close,
         web_view::commands::web_certificate_read,
+        update::update_download,
+        restart_facts::update_restart_facts,
     ]
 }
 

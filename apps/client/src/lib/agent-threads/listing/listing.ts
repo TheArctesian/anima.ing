@@ -1,7 +1,7 @@
 /** How the person lists each thread (TH46, TH61). Pure. */
 
 import type { ThreadRow } from '../thread';
-import { marksFrom, NO_MARKS, type Marks } from './shelf';
+import { marksFrom, NO_MARKS, remarked, type Marks } from './shelf';
 
 export interface Listing {
   readonly thread: string;
@@ -99,10 +99,13 @@ export function titleOf(text: string): string | null {
 
 const BLANK = (thread: string): Listing => ({ thread, pinned: false, archived: false, title: null, removed: false, marks: NO_MARKS, startedByAnima: false });
 
+function withMarks(was: Listing, marks: Marks): Listing {
+  return marks === was.marks ? was : { ...was, marks };
+}
+
 /** The listing as the runner will keep it after `change` (`control/shelf.rs`), so the row moves at once; `remove` is not foreseen. */
 export function foreseen(listing: Listing | undefined, thread: string, change: ListingChange, now: Date): Listing | null {
   const was = listing ?? BLANK(thread);
-  const marks = was.marks;
   switch (change.change) {
     case 'pin':
       return { ...was, pinned: change.on };
@@ -113,11 +116,9 @@ export function foreseen(listing: Listing | undefined, thread: string, change: L
     case 'remove':
       return null;
     case 'settle':
-      if (change.on) return { ...was, marks: { ...marks, settledAt: now, snoozedAt: null, snoozedUntil: null, wokeAt: null } };
-      return marks.settledAt === null ? was : { ...was, marks: { ...marks, settledAt: null, unsettledAt: now } };
-    case 'snooze':
-      return { ...was, marks: { ...marks, settledAt: null, wokeAt: null, snoozedAt: now, snoozedUntil: new Date(change.until) } };
     case 'wake':
-      return marks.snoozedUntil === null ? was : { ...was, marks: { ...marks, snoozedAt: null, snoozedUntil: null, wokeAt: now } };
+      return withMarks(was, remarked(was.marks, change, now));
+    case 'snooze':
+      return withMarks(was, remarked(was.marks, { change: 'snooze', until: new Date(change.until) }, now));
   }
 }

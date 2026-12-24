@@ -9,14 +9,21 @@
   import Icon from '$lib/icons/Icon.svelte';
   import type { ApplicationRow, PlaceGroup } from '../list';
   import type { HostingStore } from '../store.svelte';
-  import ResourceUsage from '../usage/ResourceUsage.svelte';
+  import { usageOf } from '../usage/observations';
+  import Workspace from '../workspace/Workspace.svelte';
+  import ContainerPane from '$lib/containers/ContainerPane.svelte';
+  import ApplicationHistory from '../history/ApplicationHistory.svelte';
+  import FleetDetail from './FleetDetail.svelte';
+  import Reading from './Reading.svelte';
 
-  let { store, phones, routes, groups, groupHeader, inventoryRow, update, inventoryTable = $bindable() }: {
+  let { store, phones, routes, groups, groupHeader, inventoryRow, toolbar, controls, update, inventoryTable = $bindable() }: {
     store: HostingStore;
     phones: readonly AndroidHost[];
     routes: RoutesStore;
     groups: readonly PlaceGroup[];
     groupHeader: Snippet<[PlaceGroup]>;
+    toolbar: Snippet;
+    controls: Snippet<[PlaceGroup, ApplicationRow['containers'][number]]>;
     inventoryRow: Snippet<[PlaceGroup, ApplicationRow]>;
     update: (row: ApplicationRow) => string;
     inventoryTable: HTMLTableElement | undefined;
@@ -32,140 +39,154 @@
     place.olderHub && (store.machine === '' || store.machine === place.id)));
   const summaries = $derived(groups.filter((group) => group.empty || group.status !== 'ready'
     || (store.installs.length > 0 && visibleInstalls(store.installs, store.places, group.id).length > 0)));
+  const containers = $derived(store.view === 'containers');
+  const index = $derived(rows.findIndex(({ row }) => row.key === store.open.at(-1)));
+  const selection = $derived(rows[index]);
+  const pane = $derived(store.pane);
+  function select(key?: string): void {
+    store.open = key && key !== selection?.row.key ? [key] : [];
+    store.pane?.store.close();
+  }
+  function move(step: number): void {
+    select(rows[index + step]?.row.key);
+  }
 </script>
 
-<table bind:this={inventoryTable} tabindex="-1" aria-label="Applications across machines">
-  <thead>
-    <tr><th scope="col">Application</th><th scope="col">Machine</th><th scope="col">State</th><th scope="col">{phones.length ? 'Route or controls' : 'Route'}</th></tr>
-  </thead>
-  <AndroidRows {store} {phones} fleet />
-  {#each summaries as group (group.id)}
-    <tbody>{@render groupHeader(group)}</tbody>
-  {/each}
-  {#each rows as { group, row } (row.key)}
-    {@const open = store.open.includes(row.key)}
-    {@const collision = store.places.some((place) => place.id !== group.id && place.name === group.name)}
-    {@const machine = collision ? `${group.name} (${group.id})` : group.name}
-    {@const matches = row.managedApplicationId === null || routes.status !== 'ready' ? [] :
-      routes.routes.filter((route) => route.applicationId === row.managedApplicationId && route.deviceId === group.id)}
-    <tbody>
-      <tr class="summary" class:open id={`hosting-row-${row.key}`} data-selection-id={row.selectionId}>
-        <th scope="row">
-          <button type="button" aria-label="{row.name} on {machine}" aria-expanded={open} onclick={() => { store.toggle(row.key); }}>
-            <BrandMark mark={row.mark} size="sm" />
-            <span>{row.name}</span>
-          </button>
-          {#if store.usageVisible}<ResourceUsage rows={row.containers} />{/if}
-          {#if row.newer !== null}<span class="secondary">{update(row)}</span>{/if}
-        </th>
-        <td><span title="{group.state} · {group.summary}">{machine}</span></td>
-        <td><span class="state {row.tone}">{row.state}</span></td>
-        <td>
-          <div class="disclosure">
-            <span>
-              {#each matches as route (route.id)}
-                <a href="{resolve('/hosting/routes')}?route={encodeURIComponent(route.id)}">{route.name}</a>
-              {:else}
-                <span class="secondary">{routes.status === 'failed' ? 'Unavailable' : routes.status === 'ready' ? '—' : 'Reading…'}</span>
-              {/each}
-            </span>
-            <button type="button" class="toggle" aria-expanded={open} aria-label="Details for {row.name} on {machine}"
-              onclick={() => { store.toggle(row.key); }}>
-              <Icon name={open ? 'carbon:chevron-down' : 'carbon:chevron-right'} size="sm" />
-            </button>
-          </div>
-        </td>
-      </tr>
-      {#if open}
-        <tr class="details"><td colspan="4" class="expanded">
-          <div class="context">
-            <Icon name="carbon:bare-metal-server" />
-            <strong>{machine}</strong>
-            <span>{group.state} · {group.summary}</span>
-            {#if row.grouped}<span class="origin">{row.managedApplicationId === null ? 'Not managed' : 'Managed'} · {row.what}</span>{/if}
-          </div>
-          <table aria-label="Details for {row.name} on {machine}">
-            <thead class:labels={row.grouped}><tr><th scope="col">Application or container</th><th scope="col">State</th><th scope="col">Updates</th><th scope="col">Controls</th></tr></thead>
-            <tbody>{@render inventoryRow(group, row)}</tbody>
-          </table>
-        </td></tr>
-      {/if}
-    </tbody>
-  {:else}
-    {#if store.status === 'ready' && summaries.length === 0 && phones.length === 0}
-      <tbody><tr><td colspan="4" class="empty">
-        {store.places.length === 0 && !store.android?.hosts.length ? 'No machines available.' : groups.length === 0 && unavailable
-          ? 'Inventory unavailable for this selection.' : 'No matching applications.'}
-      </td></tr></tbody>
+{#snippet activity()}
+  {#if selection?.row.managedApplicationId}
+    <ApplicationHistory calls={store.history} applicationId={selection.row.managedApplicationId} />
+  {/if}
+{/snippet}
+
+{#snippet logs()}
+  {#if selection}
+    {@const { row, group } = selection}
+    {#each row.containers as item (item.id)}
+      <button type="button" onclick={() => void store.openLog(group.id, item.id, item.name)}>
+        <Icon name="carbon:document" size="sm" />Read log for {item.name}
+      </button>
+    {/each}
+    {#if pane?.machineId === group.id && row.containers.some((item) => item.id === pane.containerId)}
+      <ContainerPane store={pane.store} name={pane.name} />
     {/if}
-  {/each}
-</table>
+  {/if}
+{/snippet}
+
+{#if store.status === 'loading' && rows.length}
+  <p role="status">Refreshing machines… Showing the previous inventory.</p>
+{/if}
+<Workspace open={!!selection} title={selection?.row.name ?? ''} identity={selection?.row.key}
+  subtitle={selection ? `${selection.group.name} / ${selection.row.what}` : undefined}
+  onclose={() => select()} previous={index > 0 ? () => move(-1) : undefined}
+  next={index >= 0 && index + 1 < rows.length ? () => move(1) : undefined}
+  activity={selection?.row.managedApplicationId ? activity : undefined} {logs}>
+  {#snippet inspector(full: boolean, drawerOpen: boolean)}
+    {#if selection}
+      {#key selection.row.key}
+        <FleetDetail row={selection.row} group={selection.group} {store} {routes} {inventoryRow} {full} {drawerOpen} />
+      {/key}
+    {/if}
+  {/snippet}
+  {@render toolbar()}
+  <table bind:this={inventoryTable} tabindex="-1" aria-label="{containers ? 'Containers' : 'Applications'} across machines">
+    <thead>
+      <tr>
+        <th scope="col">{containers ? 'Container' : 'Application'}</th>
+        <th scope="col">Machine</th>
+        <th scope="col">State</th>
+        <th scope="col" class="reading">CPU</th>
+        <th scope="col" class="reading">Memory</th>
+        <th scope="col" class="links">{containers ? 'Controls' : phones.length ? 'Route or controls' : 'Route'}</th>
+      </tr>
+    </thead>
+    <AndroidRows {store} {phones} fleet />
+    {#each summaries as group (group.id)}
+      <tbody>{@render groupHeader(group)}</tbody>
+    {/each}
+    {#each rows as { group, row } (row.key)}
+      {@const open = row.key === selection?.row.key}
+      {@const single = row.containers[0]}
+      {@const collision = store.places.some((place) => place.id !== group.id && place.name === group.name)}
+      {@const machine = collision ? `${group.name} (${group.id})` : group.name}
+      {@const matches = row.managedApplicationId === null || routes.status !== 'ready' ? [] :
+        routes.routes.filter((route) => route.applicationId === row.managedApplicationId && route.deviceId === group.id)}
+      {@const sample = store.usageVisible ? usageOf(row.containers) : undefined}
+      <tbody>
+        <tr class="summary" class:open class:containers class:measured={sample !== undefined} id={`hosting-row-${row.key}`} data-selection-id={row.selectionId}>
+          <th scope="row">
+            <button type="button" aria-label="{row.name} on {machine}" aria-expanded={open} onclick={() => select(row.key)}>
+              <BrandMark mark={row.mark} size="sm" /><span>{row.name}</span>
+            </button>
+            {#if sample && sample.at === null && !sample.mixed}<span class="secondary">No current reading</span>{/if}
+            {#if row.newer !== null}<span class="secondary">{update(row)}</span>{/if}
+          </th>
+          <td title="{group.state} · {group.summary}">{machine}</td>
+          <td><span class="state {row.tone}">{row.state}</span></td>
+          <td class="reading" data-label="CPU"><Reading {sample} /></td>
+          <td class="reading" data-label="Memory"><Reading {sample} memory /></td>
+          <td class="links">
+            {#if containers && open}
+              <button type="button" aria-expanded="true" aria-label="Close details for {row.name} on {machine}"
+                onclick={() => select()}>Close details</button>
+            {:else if containers && single}
+              {@render controls(group, single)}
+            {:else}
+              <div class="disclosure">
+                <span class="routes" class:none={matches.length === 0}>
+                  {#each matches as route (route.id)}
+                    <a href="{resolve('/hosting/routes')}?route={encodeURIComponent(route.id)}">{route.name}</a>
+                  {:else}
+                    <span class="secondary">{routes.status === 'failed' ? 'Unavailable' : routes.status === 'ready' ? '—' : 'Reading…'}</span>
+                  {/each}
+                </span>
+                <button type="button" class="toggle" aria-expanded={open} aria-label="Details for {row.name} on {machine}"
+                  onclick={() => select(row.key)}>
+                  <Icon name={open ? 'carbon:chevron-down' : 'carbon:chevron-right'} size="sm" />
+                </button>
+              </div>
+            {/if}
+          </td>
+        </tr>
+      </tbody>
+    {:else}
+      {#if store.status === 'ready' && summaries.length === 0 && phones.length === 0}
+        <tbody><tr><td colspan="6" class="empty">
+          {store.places.length === 0 && !store.android?.hosts.length ? 'No machines available.' : groups.length === 0 && unavailable
+            ? 'Inventory unavailable for this selection.' : containers ? 'No matching containers.' : 'No matching applications.'}
+        </td></tr></tbody>
+      {/if}
+    {/each}
+  </table>
+  {#if pane && containers && (!selection || selection.group.id !== pane.machineId || selection.row.containers[0]?.id !== pane.containerId)}
+    <ContainerPane store={pane.store} name={pane.name} />
+  {/if}
+</Workspace>
 
 <style>
   table {
     inline-size: 100%;
     border-collapse: collapse;
     table-layout: fixed;
-    font-size: var(--text-md);
+    font-size: var(--text-sm);
     overflow-wrap: anywhere;
     color: var(--text);
   }
-
   thead th, .summary > *, .empty {
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-3) var(--space-2);
     text-align: start;
     border-block-end: var(--border-thin) solid var(--border-subtle);
     font-weight: var(--weight-regular);
   }
-
-  thead th {
-    color: var(--text-secondary);
-    font-weight: var(--weight-medium);
-    padding-block: var(--space-2);
-  }
-
-  thead th:first-child { inline-size: 26%; }
-  thead th:nth-child(2) { inline-size: 25%; }
+  thead th { color: var(--text-secondary); font-weight: var(--weight-medium); }
+  thead th:first-child { inline-size: 21%; }
+  thead th:nth-child(2) { inline-size: 15%; }
   thead th:nth-child(3) { inline-size: 17%; }
+  thead th.reading { inline-size: 13%; }
   .summary:hover { background: var(--surface-hover); }
   .summary.open { background: var(--accent-tint); }
-  .summary.open th { box-shadow: inset var(--space-1) 0 var(--accent); }
-  .expanded {
-    padding: var(--space-4);
-    background: var(--surface-raised);
-    border-block-end: var(--border-thin) solid var(--border-strong);
-  }
-
-  .context {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
-    margin-block-end: var(--space-2);
-  }
-  .context strong { color: var(--text); font-weight: var(--weight-medium); }
-  .origin { margin-inline-start: auto; }
-  .labels th {
-    block-size: 0;
-    padding-block: 0;
-    font-size: 0;
-    border: 0;
-  }
-  .expanded table { font-size: var(--text-sm); }
-  .expanded thead th:last-child { inline-size: calc(var(--control-lg) * 4 + var(--space-8)); }
-  .expanded thead th:nth-child(2) { inline-size: 17%; }
-  .expanded thead th:first-child { inline-size: auto; }
+  .summary.open th { box-shadow: inset var(--border-focus) 0 var(--accent); }
   .secondary { color: var(--text-secondary); font-size: var(--text-sm); }
-  .empty { padding-block: var(--space-4); }
-
-  button, .disclosure, .state {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
+  button, .disclosure, .state { display: flex; align-items: center; gap: var(--space-2); }
   button {
     color: var(--text);
     background: transparent;
@@ -180,20 +201,13 @@
     overflow-wrap: anywhere;
     cursor: pointer;
   }
-
+  button span { min-inline-size: 0; }
   .disclosure { justify-content: space-between; }
-
-  .toggle {
-    flex: none;
-    inline-size: var(--control-md);
-    justify-content: center;
-  }
-
+  .toggle { flex: none; inline-size: var(--control-md); justify-content: center; }
   a { display: block; color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
   button:hover { color: var(--accent); }
   :is(button, a):focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
-
   .state::before {
     content: '';
     flex: none;
@@ -202,29 +216,65 @@
     border-radius: var(--radius-pill);
     background: var(--status-unknown);
   }
-
   .up::before { background: var(--status-up); }
   .down::before { background: var(--status-down); }
   .warning::before { background: var(--status-warning); }
+  @container (max-width: 44rem) {
+    .reading { display: none; }
+    thead th:first-child { inline-size: 28%; }
+    thead th:nth-child(2), thead th:nth-child(3) { inline-size: 21%; }
+  }
+  @container (max-width: 31rem) {
+    .links { display: none; }
+    thead th:first-child { inline-size: 37%; }
+    thead th:nth-child(2) { inline-size: 28%; }
+    thead th:nth-child(3) { inline-size: auto; }
+    .summary > *, thead th { padding: var(--space-2) var(--space-1); }
+    .state, button { gap: var(--space-1); }
+  }
 
-  @container (max-width: 40rem) {
-    table, tbody, .details, .expanded { display: block; box-sizing: border-box; inline-size: 100%; }
-    thead { display: none; }
+  /* HSE-012: on a phone each row is a block: the name, its machine, its readings and its route beside its state. */
+  @media (max-width: 767.98px) {
+    table, table :global(tbody) { display: block; }
+    thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
     .summary {
+      --mark: var(--space-8);
+      --under-name: calc(var(--mark) + var(--space-2));
+
+      position: relative;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
-      border-block-end: var(--border-thin) solid var(--border-subtle);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
       align-items: center;
+      column-gap: var(--space-2);
+      padding-block: var(--space-2);
+      border-block-end: var(--border-thin) solid var(--border-subtle);
     }
-    .summary > * { display: block; min-inline-size: 0; padding-block: 0; border: 0; }
-    .summary button span { min-inline-size: 0; }
-    .summary button { min-block-size: var(--target-min-touch); }
-    .summary td:last-child .disclosure > span { min-inline-size: 0; }
-    .summary td:nth-child(2) { color: var(--text-secondary); grid-area: 2 / 1; }
-    .summary td:last-child { grid-column: 1 / -1; }
-    .summary td:nth-child(3) { grid-area: 1 / 2; }
-    .expanded { padding: var(--space-3); }
-    .context { gap: var(--space-1) var(--space-2); }
-    .origin { margin-inline-start: 0; inline-size: 100%; }
+    .summary > * { padding: 0; border: 0; }
+    .summary > th { grid-area: 1 / 1 / 2 / 3; }
+    .summary > th button {
+      --control-sm: var(--mark);
+
+      gap: var(--space-2);
+      min-block-size: var(--mark);
+      font-size: var(--text-md);
+    }
+    /* A tap anywhere on the row opens it, except on its own links and controls. */
+    .summary > th button::after { content: ''; position: absolute; inset: 0; }
+    .summary > .links :global(:is(a, button)) { position: relative; }
+    .summary > th .secondary { display: block; padding-inline-start: var(--under-name); }
+    .summary > td:nth-child(2) { grid-area: 2 / 1 / 3 / 3; padding-inline-start: var(--under-name); color: var(--text-secondary); }
+    .summary > td:nth-child(3) { grid-area: 1 / 3 / 3 / 4; }
+    .summary > .links { display: contents; }
+    .summary .disclosure { display: contents; }
+    .summary .toggle { grid-area: 1 / 4 / 3 / 5; }
+    .summary .routes { grid-area: 4 / 1 / 5 / 5; justify-self: start; padding-inline-start: var(--under-name); }
+    .summary .routes a { display: flex; align-items: center; min-block-size: var(--target-min-touch); }
+    .summary .routes.none, .summary > .reading { display: none; }
+    .summary.measured > .reading { display: block; grid-area: 3 / 1 / 4 / 3; padding: var(--space-1) 0 var(--space-1) var(--under-name); }
+    .summary.measured > .reading + .reading { grid-area: 3 / 3 / 4 / 5; padding-inline-start: 0; }
+    .summary > .reading::before { content: attr(data-label) ' '; color: var(--text-secondary); }
+    .summary.containers > .links { display: flex; grid-area: 1 / 4 / 3 / 5; }
+    .summary.containers > .links :global(button) { min-inline-size: var(--target-min-touch); }
+    .empty { display: block; }
   }
 </style>

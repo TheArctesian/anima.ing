@@ -66,6 +66,11 @@ pub enum RunnerError {
 /// What a command to the holder was for, so that its answer goes to the right place.
 #[derive(Debug)]
 enum Waits {
+    Local {
+        thread: Uuid,
+        model: String,
+        back: Caller,
+    },
     Start {
         thread: Uuid,
         back: Caller,
@@ -114,6 +119,7 @@ pub struct Runner {
     /// When the login shell was last asked again after a program was not found.
     asked_again: Option<std::time::Instant>,
     threads: BTreeMap<Uuid, Thread>,
+    routes: record::Routes,
     opening_side_chats: BTreeMap<Uuid, (std::time::Instant, Caller)>,
     terminals: super::local_terminal::Terminals,
     limits: Limits,
@@ -206,14 +212,11 @@ pub async fn run(
         daemon_env,
         asked_again: None,
         threads: BTreeMap::new(),
+        routes: saved.routes,
         opening_side_chats: BTreeMap::new(),
         terminals: super::local_terminal::Terminals::default(),
         limits: saved.limits,
-        listings: saved
-            .listings
-            .into_iter()
-            .map(|listing| (listing.thread, listing))
-            .collect(),
+        listings: record::listings(saved.listings),
         projects: saved.projects,
         watchers: Vec::new(),
         waits: Outstanding::new(),
@@ -349,6 +352,7 @@ impl Runner {
         let kept = matches!(
             action,
             Action::Write { .. }
+                | Action::SelectLocal { .. }
                 | Action::Stop { .. }
                 | Action::EndChildren { .. }
                 | Action::Mark { .. }

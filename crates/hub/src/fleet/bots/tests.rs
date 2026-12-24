@@ -21,6 +21,7 @@ fn draft() -> Draft {
     Draft {
         name: "nightly-fixer".to_owned(),
         program: Program::Codex,
+        local_model: None,
         project: Uuid::now_v7().to_string(),
         repository: Uuid::now_v7().to_string(),
         place: None,

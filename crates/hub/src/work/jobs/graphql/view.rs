@@ -159,14 +159,24 @@ pub(super) async fn page(
     })
 }
 
-pub(super) async fn detail(conn: &mut PgConnection, id: JobId) -> Result<Option<WorkJobDetail>> {
+pub(super) async fn detail(
+    conn: &mut PgConnection,
+    id: JobId,
+    include_log: bool,
+) -> Result<Option<WorkJobDetail>> {
     let Some(row) = store::admin::public_job(conn, id).await.map_err(internal)? else {
         return Ok(None);
     };
-    let log = store::log_of(conn, id).await.map_err(internal)?;
-    let mut log = trail::clean_log(&log);
-    let start = log.ceil_char_boundary(log.len().saturating_sub(64 * 1024));
-    log.drain(..start);
+    // Status observers need no log. Avoid loading or redacting the entire history.
+    let log = if include_log {
+        let log = store::log_of(conn, id).await.map_err(internal)?;
+        let mut log = trail::clean_log(&log);
+        let start = log.ceil_char_boundary(log.len().saturating_sub(64 * 1024));
+        log.drain(..start);
+        log
+    } else {
+        String::new()
+    };
     Ok(Some(WorkJobDetail {
         job: work(conn, row).await?,
         log,

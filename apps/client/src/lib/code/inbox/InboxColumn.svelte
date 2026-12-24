@@ -6,7 +6,7 @@
   import type { MenuEntry, MenuSide } from '../kit/menu';
   import MenuPanel from '../kit/MenuPanel.svelte';
   import ScrollArea from '../kit/ScrollArea.svelte';
-  import { intentOf, manyMenu, pinnedTargets, rowMenu, toggled } from './actions';
+  import { intentOf, pinnedTargets, rowMenu, toggled } from './actions';
   import { changeListings, changeMarks, endProgram, localSnoozes, refocus, renameListing, snoozeSpot } from './changes';
   import CustomSnoozeDialog from './CustomSnoozeDialog.svelte';
   import InboxFoot from './foot/InboxFoot.svelte';
@@ -14,7 +14,7 @@
   import type { InboxChange } from './engine';
   import { emptyWords, type InboxRow } from './inbox';
   import InboxList from './InboxList.svelte';
-  import { readOnly, READ_ONLY_WHY, remoteMenu, touchesRemote } from './nodes/remote';
+  import { isRemote, readOnlyWhy, remoteMenu, selectionMenu } from './nodes/remote';
   import SearchResults from './SearchResults.svelte';
   import { clicked, togglesOn } from './selection';
   import Toolbar from './toolbar/Toolbar.svelte';
@@ -40,6 +40,8 @@
   let hit = $state(0);
   /** The open right-click menu: its rows, where, and what a choice acts on. */
   let menu = $state<{ entries: readonly MenuEntry[]; anchor: Anchor; on: readonly InboxRow[]; side?: MenuSide } | null>(null);
+  /** The menu that closed last: the panel closes before it gives the choice, so the choice acts on the rows of this menu. */
+  let closedMenu: { readonly anchor: Anchor; readonly on: readonly InboxRow[] } | null = null;
   /** The rows a Custom snooze is for, while its dialog is open. */
   let customFor = $state<readonly InboxRow[] | null>(null);
   /** Where "Rename thread" renames while the header opened the menu: in the header, as in T3 Code (08 band 2). */
@@ -68,7 +70,7 @@
   }
 
   async function marks(items: readonly InboxRow[], change: InboxChange): Promise<void> {
-    problem = await changeMarks(view.engine, items, change);
+    problem = await changeMarks(view.marking, items, change);
   }
 
   function startRename(id: string): void {
@@ -82,7 +84,8 @@
     const intent = intentOf(action, items, new Date());
     const [first] = items;
     if (intent === null || first === undefined) return;
-    if (readOnly(items, intent.kind)) { problem = READ_ONLY_WHY; return; }
+    const refused = readOnlyWhy(items, intent.kind);
+    if (refused !== null) { problem = refused; return; }
     const place = view.order.findIndex((item) => item.row.id === first.row.id);
     const back = (): Promise<void> => refocus(first.row.id, place);
     if (intent.kind === 'listing') void listing(pinnedTargets(intent, items), intent.change).then(back);
@@ -108,19 +111,14 @@
     headRename = null;
     returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const chosen = view.selection.ids;
-    if (touchesRemote(item, chosen, view.order)) { menu = { entries: remoteMenu(), anchor, on: [item] }; return; }
     const able = { listing: live !== null, marks: view.engine.ready, why: view.engine.why };
     if (chosen.size > 1 && chosen.has(item.row.id)) {
       const many = view.order.filter((each) => chosen.has(each.row.id));
-      menu = { entries: manyMenu(many, able, localSnoozes()), anchor, on: many };
+      menu = { entries: selectionMenu(many, able, localSnoozes()), anchor, on: many };
       return;
     }
-    const shelf = view.shelfOf(item.row.id);
-    const state = live?.threads.get(item.row.id)?.row.state;
-    const endable = state !== undefined && state !== 'stopped';
-    const filtered = item.row.folder !== null && view.projects.size === 1 && view.projects.has(item.row.folder);
-    const facts = { ...able, settled: shelf === 'settled', snoozed: shelf === 'snoozed', endable, filtered };
-    menu = { entries: rowMenu(item, facts, localSnoozes()), anchor, on: [item] };
+    if (isRemote(item)) { menu = { entries: remoteMenu(item, view.menuFacts(item), localSnoozes()), anchor, on: [item] }; return; }
+    menu = { entries: rowMenu(item, { ...able, ...view.menuFacts(item) }, localSnoozes()), anchor, on: [item] };
   }
 
   /** Opens the menu of the thread `id` at `anchor`: the band's title opens it for the open thread, as in T3 Code. */
@@ -134,7 +132,7 @@
   /** Settles or pins the thread `id` (⇧⌘S, ⇧⌘P): the same action as its menu's, for the open thread. */
   export function toggleMark(id: string, mark: 'settle' | 'pin'): void {
     const item = view.itemOf(id);
-    if (item !== undefined && (mark === 'pin' || view.engine.ready)) act([item], toggled(item, mark, view.shelfOf(id) === 'settled'), null);
+    if (item !== undefined && (mark === 'pin' || view.engine.ready || isRemote(item))) act([item], toggled(item, mark, view.shelfOf(id) === 'settled'), null);
   }
 
   /** Renames the thread `id`; the words of a refusal, or `null`. */
@@ -245,9 +243,10 @@
     side={menu.side}
     anchor={() => anchor}
     onChoose={(choice) => {
-      act(on, choice, anchor);
+      if (closedMenu !== null) act(closedMenu.on, choice, closedMenu.anchor);
     }}
     onClose={(back) => {
+      closedMenu = menu;
       menu = null;
       if (back) returnTo?.focus();
     }}

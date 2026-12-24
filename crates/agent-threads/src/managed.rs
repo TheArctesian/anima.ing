@@ -7,6 +7,7 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+pub mod models;
 pub mod preview;
 pub mod provider_login;
 pub mod servers;
@@ -77,6 +78,7 @@ impl Command {
 
     fn valid_action(&self) -> bool {
         match &self.action {
+            Action::Models => true,
             Action::Start {
                 program,
                 folder,
@@ -143,6 +145,9 @@ impl Command {
     #[must_use]
     pub fn accepts(&self, outcome: &Outcome) -> bool {
         match (outcome, &self.action) {
+            (Outcome::Models { models, programs }, Action::Models) => {
+                programs.is_empty() && models::valid(models)
+            }
             (Outcome::Started { thread, folder }, Action::Start { .. }) => {
                 *thread == self.request && folder == std::path::Path::new("/home/agent/workspace")
             }

@@ -1,6 +1,8 @@
 //! K8 Sections 4 and 6, MET-015, MET-017: a push refusal is logged without the token.
 
+mod build;
 mod container_usage;
+mod os_update;
 mod session_references;
 mod sign_ins;
 mod thread_summaries;

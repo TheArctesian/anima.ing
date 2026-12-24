@@ -7,7 +7,7 @@ use tokio::time::Instant;
 use super::hub::Hub;
 use super::opening::{Allowed, refuse};
 use super::{Ended, status};
-use crate::frames::{self, Formats, Next, Pace, Pacing};
+use crate::frames::{self, Formats, Next, Pace, Pacing, Preset};
 use crate::screen::{Area, BadSize, Screen};
 use crate::view::View;
 
@@ -15,7 +15,11 @@ pub(super) struct Picture {
     pub(super) screen: Screen,
     view: View,
     pacing: Pacing,
+    /// What the client draws, and the formats of the pictures: those narrowed by the preset.
+    client: Formats,
     formats: Formats,
+    /// The gateway's own limits of the frames, before the preset (RA-069).
+    pace: Pace,
     started: Instant,
     after_frame: Option<Instruction>,
 }
@@ -30,8 +34,10 @@ impl Picture {
         Ok(Self {
             view: View::new(&screen, allowed.view),
             screen,
-            pacing: Pacing::new(pace),
-            formats: allowed.formats,
+            pacing: Pacing::new(allowed.preset.pace(pace)),
+            client: allowed.formats,
+            formats: allowed.preset.formats(allowed.formats),
+            pace,
             started: Instant::now(),
             after_frame: None,
         })
@@ -46,7 +52,13 @@ impl Picture {
     }
 
     pub(super) fn drawn(&mut self, timestamp: &str) {
-        self.pacing.answered(timestamp);
+        self.pacing.answered(timestamp, self.started.elapsed());
+    }
+
+    /// The client switched the preset (RA-069): the next frames take its formats and limits.
+    pub(super) fn set_preset(&mut self, preset: Preset) {
+        self.formats = preset.formats(self.client);
+        self.pacing.set_pace(preset.pace(self.pace));
     }
 
     pub(super) fn set_view(&mut self, view: (usize, usize)) {
@@ -69,21 +81,38 @@ impl Picture {
         (on_wire(x), on_wire(y))
     }
 
-    pub(super) async fn send_frame<S>(&mut self, hub: &mut Hub<S>) -> Result<(), Ended>
+    /// Starts the next frame when one may go, with the report of the client's lag when one is due (RA-067).
+    /// While a frame is on its way, the changes wait: the next frame then holds only the newest pixels.
+    pub(super) async fn start_frame<S>(&mut self, hub: &mut Hub<S>) -> Result<(), Ended>
     where
         S: AsyncRead + AsyncWrite + Send + 'static,
     {
-        if !self.view.has_changes(&self.screen) {
+        if hub.sends_frame() {
             return Ok(());
         }
-        let Some(timestamp) = self.pacing.send(self.started.elapsed()) else {
-            return Ok(());
+        let now = self.started.elapsed();
+        let mut sent: Vec<Instruction> = self
+            .pacing
+            .report(now)
+            .map(frames::lag)
+            .into_iter()
+            .collect();
+        let timestamp = if self.view.has_changes(&self.screen) {
+            self.pacing.send(now)
+        } else {
+            None
         };
-        let (shown, changes) = self.view.take_changes(&mut self.screen);
-        let Ok(mut frame) = frames::frame(shown, &changes, self.formats, timestamp) else {
-            return Err(refuse(hub, status::SERVER_ERROR, Ended::Fault).await);
-        };
-        frame.extend(self.after_frame.take());
-        hub.send(&frame).await.map_err(|_| Ended::ByHub)
+        if let Some(timestamp) = timestamp {
+            let (shown, changes) = self.view.take_changes(&mut self.screen);
+            let Ok(frame) = frames::frame(shown, &changes, self.formats, timestamp) else {
+                return Err(refuse(hub, status::SERVER_ERROR, Ended::Fault).await);
+            };
+            sent.extend(frame);
+            sent.extend(self.after_frame.take());
+        }
+        if !sent.is_empty() {
+            hub.start_frame(&sent);
+        }
+        Ok(())
     }
 }

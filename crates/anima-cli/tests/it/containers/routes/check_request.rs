@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 use super::{API_KEY, Desk, hub, run};
 use crate::{
     kit::fake_hub::{FakeHub, data},
-    mcp::session::hub_holding,
+    mcp::session::{after_sign_in, hub_holding},
 };
 
 const CHECK: &str = "anima_route_check";
@@ -40,36 +40,24 @@ async fn h111_cli_and_mcp_prepare_and_follow_the_same_exact_check() {
         "HostingRouteCheckStatus",
         data(json!({ "hostingRouteCheckRequest": complete })),
     );
-    let draft = run(&hub, &["check", ROUTE, "--prepare", "--json"]).await;
-    let receipt = run(&hub, &["check-status", REQUEST, "--json"]).await;
-    assert_eq!(draft.code, 0, "{draft:?}");
-    assert_eq!(receipt.code, 0, "{receipt:?}");
+    let draft = run(&hub, &format!("check {ROUTE} --prepare --json")).await;
+    let receipt = run(&hub, &format!("check-status {REQUEST} --json")).await;
+    draft.succeeds();
+    receipt.succeeds();
 
     let desk = Desk::new();
     desk.save_permissions(&hub.origin, &json!({ "read": "allow", "change": "allow" }));
-    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
-    let prepared = session.call(CHECK, json!({ "id": ROUTE })).await;
-    let completed = session.call(STATUS, json!({ "id": REQUEST })).await;
-    assert_eq!(
-        prepared["structuredContent"]["request"],
-        draft.json(),
-        "{prepared}"
-    );
-    assert_eq!(
-        completed["structuredContent"]["request"],
-        receipt.json(),
-        "{completed}"
-    );
-    session.finish().await;
+    let mut session = desk.open(&hub, API_KEY, &[]).await;
+    let prepared = session.tool(CHECK, json!({ "id": ROUTE })).await;
+    let completed = session.tool(STATUS, json!({ "id": REQUEST })).await;
+    assert_eq!(prepared["request"], draft.json(), "{prepared}");
+    assert_eq!(completed["request"], receipt.json(), "{completed}");
+    session.end(API_KEY).await;
     assert_wire(&hub);
 }
 
 fn assert_wire(hub: &FakeHub) {
-    let calls = hub.seen();
-    let scoped: Vec<_> = calls
-        .iter()
-        .filter(|item| !matches!(item.operation.as_str(), "Me" | "KeyPermissions"))
-        .collect();
+    let scoped = after_sign_in(hub);
     assert_eq!(scoped.len(), 4);
     for call in scoped {
         for protected in [
@@ -97,7 +85,7 @@ async fn h111_an_ordinary_write_key_cannot_discover_or_call_route_check_tools() 
     let hub = hub().await;
     let desk = Desk::new();
     desk.save_permissions(&hub.origin, &json!({ "read": "allow", "change": "allow" }));
-    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let mut session = desk.open(&hub, API_KEY, &[]).await;
     let names = session.tool_names().await;
     for (tool, id) in [(CHECK, ROUTE), (STATUS, REQUEST)] {
         assert!(!names.iter().any(|name| name == tool));
@@ -107,12 +95,8 @@ async fn h111_an_ordinary_write_key_cannot_discover_or_call_route_check_tools() 
             "{denied}"
         );
     }
-    session.finish().await;
-    assert!(
-        hub.seen()
-            .iter()
-            .all(|item| matches!(item.operation.as_str(), "Me" | "KeyPermissions"))
-    );
+    session.end(API_KEY).await;
+    assert!(after_sign_in(&hub).is_empty());
 }
 
 #[tokio::test]
@@ -124,7 +108,7 @@ async fn h111_refuses_a_reply_with_a_different_browser_review_path() {
         "PrepareHostingRouteCheck",
         data(json!({ "prepareHostingRouteCheck": wrong })),
     );
-    let receipt = run(&hub, &["check", ROUTE, "--prepare"]).await;
+    let receipt = run(&hub, &format!("check {ROUTE} --prepare")).await;
     assert_ne!(receipt.code, 0, "{receipt:?}");
     assert_eq!(receipt.stdout, "", "{receipt:?}");
 }
@@ -142,8 +126,8 @@ async fn h111_human_receipt_shows_the_review_target_and_observation_count() {
         "HostingRouteCheckStatus",
         data(json!({ "hostingRouteCheckRequest": complete })),
     );
-    let receipt = run(&hub, &["check-status", REQUEST]).await;
-    assert_eq!(receipt.code, 0, "{receipt:?}");
+    let receipt = run(&hub, &format!("check-status {REQUEST}")).await;
+    receipt.succeeds();
     for word in [
         "Expires",
         "application-111",

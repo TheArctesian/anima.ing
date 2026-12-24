@@ -1,6 +1,7 @@
 //! Thread summaries carried by the daemon's metrics push (K8 Section 4, TH20).
 
 pub(super) mod entries;
+pub(super) mod marks;
 pub(super) mod sessions;
 
 use std::collections::BTreeSet;
@@ -12,6 +13,19 @@ use uuid::Uuid;
 use crate::agent_usage::{Source, is_repository};
 
 const MOST_SUMMARIES: usize = 256;
+
+/// The programs of a thread summary, as `PushAccepted::thread_programs` names them. A daemon sends
+/// a Grok thread only to a hub that named `grok` (K8 Section 8.2): an older hub refuses the whole
+/// batch.
+pub const THREAD_PROGRAMS: [&str; 3] = ["claude_code", "codex", "grok"];
+
+/// The programs of a session reference: Claude Code and Codex only (K8 Section 13).
+pub(super) fn is_thread_program(text: &str) -> bool {
+    matches!(
+        Source::parse(text),
+        Some(Source::ClaudeCode | Source::Codex)
+    )
+}
 const MAX_REVISION: i64 = (1 << 53) - 1;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -34,6 +48,13 @@ pub struct ThreadSummary {
     pub revision: i64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub repository: Option<String>,
+    /// The newest prompt of the person; absent from an older daemon (K8 Section 4.1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompted_at: Option<DateTime<Utc>>,
+    /// When the person settled or snoozed the thread, as the device keeps it; absent from an
+    /// older daemon, empty when there is no mark (K8 Section 4.1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marks: Option<marks::ThreadMarks>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -66,7 +87,7 @@ impl ThreadSummaries {
 impl ThreadSummary {
     pub(super) fn fits(&self) -> bool {
         !self.runner_id.is_nil()
-            && Source::parse(&self.program).is_some()
+            && THREAD_PROGRAMS.contains(&self.program.as_str())
             && matches!(
                 self.state.as_str(),
                 "starting" | "working" | "needs_you" | "idle" | "stopped" | "unknown"

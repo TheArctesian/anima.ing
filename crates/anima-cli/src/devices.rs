@@ -4,6 +4,8 @@ pub mod create;
 pub mod credentials;
 pub mod delete;
 pub mod documents;
+#[path = "devices/metrics/folders.rs"]
+pub mod folders;
 pub mod get;
 pub mod list;
 #[path = "devices/map/commands.rs"]
@@ -34,6 +36,8 @@ pub enum DeviceCommand {
     Map,
     /// Set the shared map group of one or more devices.
     Group(map::Group),
+    /// Choose measured storage folders by ID, restore discovery or pause measurement.
+    StorageFolders(folders::Folders),
     /// Replace the shared pin and category. Omitted settings revert to automatic.
     Placement(map::Placement),
     /// Show one device by ID or exact name.
@@ -79,6 +83,7 @@ impl DeviceCommand {
             Self::Trust(command) => command.run(invocation).await,
             Self::ScreenSharing(command) => command.run(invocation).await,
             Self::Threshold(command) => command.run(invocation).await,
+            Self::StorageFolders(args) => args.run(invocation).await,
             Self::Map => map::read(invocation).await,
             Self::Placement(args) => args.run(invocation).await,
             Self::Group(args) => args.run(invocation).await,
@@ -101,6 +106,7 @@ impl DeviceCommand {
             Self::Watch(args) => args.run(invocation).await,
             Self::Uptime(args) => args.run(invocation).await,
             Self::Map
+            | Self::StorageFolders(_)
             | Self::Group(_)
             | Self::Placement(_)
             | Self::Credential(_)

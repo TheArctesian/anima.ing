@@ -9,8 +9,9 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::{
-    BatchAgentUsage, BatchBattery, BatchInventory, BatchKeys, BatchUpdate, ContainerUsageBatch,
-    KeyVersion, SessionReferences, SignIns, ThreadSummaries,
+    BatchAgentUsage, BatchBattery, BatchInterface, BatchInventory, BatchKeys, BatchOsUpdate,
+    BatchUpdate, ContainerUsageBatch, DaemonBuild, KeyVersion, SessionReferences, SignIns,
+    ThreadSummaries,
 };
 use crate::hardware::Hardware;
 use crate::points::{Point, SeriesKey};
@@ -20,6 +21,8 @@ use crate::readings::{self, Drive};
 /// hub takes it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Batch {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub storage: Option<super::StorageReport>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub location: Option<super::LocationReport>,
     /// The device from `Enrolled`; it must be the token's device (MET-017).
@@ -38,6 +41,14 @@ pub struct Batch {
     /// sends it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub batteries: Option<Vec<BatchBattery>>,
+    /// The network interfaces of the device, sent after start and when they change; absent
+    /// means unchanged (RA-075, TRL-004). A daemon older than R-911 never sends it.
+    #[serde(
+        rename = "networkInterfaces",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub network_interfaces: Option<Vec<BatchInterface>>,
     /// The device's tool inventory, sent after start and when a probe result changes; absent
     /// means unchanged (CAP-027, CAP-029). A daemon older than the inventory never sends it.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -64,6 +75,15 @@ pub struct Batch {
         skip_serializing_if = "Option::is_none"
     )]
     pub daemon_version: Option<String>,
+    /// What the daemon says about its own program: a known version, its commit, its architecture
+    /// and its updater (R-897, ROL-051). A daemon older than R-897 sends none, and a hub older
+    /// than R-897 ignores it.
+    #[serde(
+        rename = "daemonBuild",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub daemon_build: Option<DaemonBuild>,
     /// The use of the AI agent programs: the daemon's state and the session days whose counts
     /// changed; absent means nothing new (R-135, AIS-019). A daemon older than R-135 never
     /// sends it.
@@ -100,14 +120,20 @@ pub struct Batch {
     /// update itself sends none (ROL-044); a hub older than R-139 ignores it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub update: Option<BatchUpdate>,
+    /// What the updater of Anima OS says (K8 Section 4, R-905). Only a daemon whose updater is
+    /// `anima_os` sends it; a hub older than R-905 ignores it.
+    #[serde(rename = "osUpdate", default, skip_serializing_if = "Option::is_none")]
+    pub os_update: Option<BatchOsUpdate>,
 }
 
 /// The lists a batch announces besides its points, each `None` when unchanged (K8 Section 4).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Announcements {
+    pub storage: Option<super::StorageReport>,
     pub gpus: Option<Vec<BatchGpu>>,
     pub drives: Option<Vec<BatchDrive>>,
     pub batteries: Option<Vec<BatchBattery>>,
+    pub network_interfaces: Option<Vec<BatchInterface>>,
     pub inventory: Option<BatchInventory>,
     pub distribution: Option<String>,
     pub hardware: Option<Hardware>,
@@ -239,18 +265,22 @@ impl Batch {
             gpus: announced.gpus,
             drives: announced.drives,
             batteries: announced.batteries,
+            network_interfaces: announced.network_interfaces,
             inventory: announced.inventory,
             distribution: announced.distribution,
             hardware: announced.hardware,
             location: None,
+            storage: announced.storage,
             containers: None,
             daemon_version: None,
+            daemon_build: None,
             agent_usage: announced.agent_usage,
             agent_threads: announced.agent_threads,
             session_references: None,
             sign_ins: None,
             keys: None,
             update: None,
+            os_update: None,
         }
     }
 
@@ -272,11 +302,13 @@ impl Batch {
         }
     }
 
-    /// This batch, signed with the version of the daemon that sends it (R-122).
+    /// This batch, signed with the build of the daemon that sends it, and with its release
+    /// version when the build has one (R-122, R-897).
     #[must_use]
-    pub fn from_daemon(self, version: &str) -> Self {
+    pub fn from_daemon(self, build: DaemonBuild, version: Option<&str>) -> Self {
         Self {
-            daemon_version: Some(version.to_owned()),
+            daemon_version: version.map(str::to_owned),
+            daemon_build: Some(build),
             ..self
         }
     }

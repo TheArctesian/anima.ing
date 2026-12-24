@@ -39,6 +39,7 @@ const WORKSPACE_MAPS = [
   "deploy/test/cli-release.test.ts",
   "deploy/test/compose.test.ts",
   "deploy/test/compose-hub.test.ts",
+  "deploy/test/release-daemon-jobs.test.ts",
 ];
 
 export function workspaceMaps(rust: Touched, deployTested: boolean): Gate[] {
@@ -116,7 +117,8 @@ function packageFlags(names: string[]): string[] {
 }
 
 function rustGates(full: Gate[], touched: Touched): Gate[] {
-  if (touched === "all") return full.filter((gate) => gate.group === "rust");
+  // The version gates build two releases and run for many minutes: the job `versions` of gates.yml runs them.
+  if (touched === "all") return full.filter((gate) => gate.group === "rust" && gate.name !== "versions");
   if (touched.length === 0) return [];
   const named = (name: string) => full.filter((gate) => gate.name === name);
   const flags = packageFlags(touched);

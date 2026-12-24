@@ -56,6 +56,19 @@ pub fn vault_key() -> NamedTempFile {
     file
 }
 
+fn runner() -> anima_hub::fleet::bots::runner::channel::Link {
+    anima_hub::fleet::bots::runner::channel::Link::reported(
+        anima_hub::fleet::bots::runner::channel::Limits {
+            memory_mib: 4096,
+            processors: 2.0,
+            host_memory_mib: 16_384,
+            host_processors: 4,
+            free_disk_mib: 10_000,
+        },
+        2,
+    )
+}
+
 async fn dependencies(
     pool: &PgPool,
     vault: Vault,
@@ -82,6 +95,11 @@ async fn dependencies(
     let policy = AddressPolicy::new(config.probe_deny.clone()).allowing_loopback();
     let (live, _) = sessions::open(pool, now).await.expect("the sessions");
     Dependencies {
+        cloud_caller: Arc::new(anima_hub::fleet::cloud_servers::Outbound::new(
+            policy.clone(),
+            clock.clone(),
+        )),
+        computer_claims: anima_hub::fleet::link::ComputerClaims::default(),
         vpn_broker: None,
         config,
         clock,
@@ -100,16 +118,7 @@ async fn dependencies(
         }),
         files: anima_hub::engine::files::Store::off(),
         reminders: anima_hub::engine::reminders::Live::default(),
-        runner: anima_hub::fleet::bots::runner::channel::Link::reported(
-            anima_hub::fleet::bots::runner::channel::Limits {
-                memory_mib: 4096,
-                processors: 2.0,
-                host_memory_mib: 16_384,
-                host_processors: 4,
-                free_disk_mib: 10_000,
-            },
-            2,
-        ),
+        runner: runner(),
         session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
         bot_nodes: Arc::new(anima_hub::fleet::bots::schedule::node::Fixed(
             anima_hub::fleet::bots::schedule::Node {
@@ -120,6 +129,7 @@ async fn dependencies(
             Vec::new(),
         )),
         sign_in_copies: anima_hub::fleet::bots::sign_ins::requests::CopyRequests::default(),
+        file_turns: anima_hub::fleet::rollout::release::FileTurns::default(),
     }
 }
 

@@ -18,7 +18,7 @@ pub(in crate::fleet::bots) mod triggers;
 use row::Row;
 pub(in crate::fleet::bots) use triggers::triggers;
 
-const COLUMNS: &str = "id, name, program, project_id, repository_id, device_id, folder, \
+const COLUMNS: &str = "id, name, program, local_model, project_id, repository_id, device_id, folder, \
     any_device, instructions, schedule_time, schedule_days, schedule_every_hours, \
     schedule_time_zone, events, workers, paused, skipped_while_paused, active_run, \
     active_device_id, terms_at, terms_revision, terms_program, terms_device_id, terms_folder, \
@@ -120,15 +120,15 @@ pub(super) async fn write_definition(
     let statement = if new {
         "INSERT INTO bots.bots (id, name, program, project_id, repository_id, device_id, folder, \
          instructions, schedule_time, schedule_days, schedule_every_hours, schedule_time_zone, \
-         events, workers, revision, created_at, changed_at, any_device) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 1, $15, $15, $16)"
+         events, workers, revision, created_at, changed_at, any_device, local_model) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 1, $15, $15, $16, $17)"
     } else {
         "UPDATE bots.bots SET name = $2, program = $3, project_id = $4, repository_id = $5, \
          device_id = $6, folder = $7, instructions = $8, schedule_time = $9, schedule_days = $10, \
          schedule_every_hours = $11, schedule_time_zone = $12, events = $13, workers = $14, \
          terms_at = NULL, terms_revision = NULL, terms_program = NULL, terms_device_id = NULL, \
          terms_folder = NULL, terms_any_device = false, revision = revision + 1, \
-         changed_at = $15, any_device = $16 WHERE id = $1"
+         changed_at = $15, any_device = $16, local_model = $17 WHERE id = $1"
     };
     let written = sqlx::query(statement)
         .bind(id)
@@ -147,6 +147,7 @@ pub(super) async fn write_definition(
         .bind(definition.workers)
         .bind(now)
         .bind(any_device)
+        .bind(&definition.local_model)
         .execute(conn)
         .await;
     match written {

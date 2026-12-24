@@ -69,6 +69,19 @@ impl FakeHub {
             .insert((operation.to_owned(), id.to_owned()), body);
     }
 
+    /// The variables of the first request of `operation`; null when none came.
+    pub fn sent(&self, operation: &str) -> Value {
+        self.seen()
+            .into_iter()
+            .find(|seen| seen.operation == operation)
+            .map_or(Value::Null, |seen| seen.variables)
+    }
+
+    /// The operation of each request, in order.
+    pub fn operations(&self) -> Vec<String> {
+        self.seen().into_iter().map(|seen| seen.operation).collect()
+    }
+
     pub fn seen(&self) -> Vec<Seen> {
         self.script.lock().expect("script").seen.clone()
     }

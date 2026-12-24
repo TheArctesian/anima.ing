@@ -67,6 +67,8 @@ export function gateList(baseRef: string): Gate[] {
     { name: "doctest", group: "rust", argv: ["cargo", "test", "--workspace", "--doc"] },
     // `harness = false`, so not listable by nextest (.config/nextest.toml); `--workspace` keeps gate 3's build.
     { name: "pinning", group: "rust", argv: ["cargo", "test", "--workspace", "--test", "pinning"] },
+    // U9 (R-897): the previous release and this tree on one throwaway PostgreSQL (ROL-034, ROL-037, FND-016).
+    { name: "versions", group: "rust", argv: ["bun", "quality/bin/with-postgres.ts", "bun", "deploy/bin/version-gates.ts"] },
     { name: "go-fmt", group: "go", argv: ["bun", "quality/bin/go-format.ts"], requires: [GOFMT] },
     goGate("go-vet", "vet", "./..."),
     goGate("go-staticcheck", "tool", "staticcheck", "./..."),

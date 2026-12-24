@@ -36,6 +36,27 @@ async fn upd_002_the_newer_build_is_taken_and_its_bytes_verify() {
     assert_eq!(bytes, build.bytes());
 }
 
+/// R-896: after a crash the next start checks again and gets the same version; the bytes kept on the
+/// disk are used only when they verify with that new check, and a changed file does not.
+#[tokio::test(flavor = "multi_thread")]
+async fn upd_003_kept_bytes_verify_with_the_next_check_and_changed_ones_do_not() {
+    let channel = Channel::new();
+    let build = channel.build("0.2.0");
+    let served = Served::start(&channel, Some(Listing::here(&build))).await;
+    let first = served.check().await.unwrap().expect("0.2.0 is offered");
+    let kept = first.download(|_, _| {}, || {}).await.unwrap();
+    let again = served
+        .check()
+        .await
+        .unwrap()
+        .expect("0.2.0 is still offered");
+    assert!(again.verify(&kept).is_ok());
+    let mut changed = kept.clone();
+    changed[0] ^= 0xff;
+    assert!(again.verify(&changed).is_err());
+    assert!(again.verify(&kept[..kept.len() - 1]).is_err());
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn upd_002_the_current_version_is_not_offered_again() {
     let channel = Channel::new();

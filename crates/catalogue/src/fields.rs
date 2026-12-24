@@ -8,6 +8,44 @@ use crate::{
 pub(crate) const COMPOSE: &str = "compose.yaml";
 /// It does not start with `.env`, so that no tool takes it for a file of secrets.
 pub(crate) const ENVIRONMENT: &str = "environment.example";
+/// The characters of a plain text beside letters, digits and spaces. None of them is markup.
+const PUNCTUATION: [char; 10] = ['.', ',', ':', ';', '\'', '(', ')', '/', '-', '@'];
+
+/// One line of 1 to `longest` characters: letters, digits, single spaces and plain punctuation,
+/// so that a screen shows it as it is (a label, a note of an entry).
+pub(crate) fn is_plain(text: &str, longest: usize) -> bool {
+    (1..=longest).contains(&text.chars().count())
+        && text.trim() == text
+        && !text.contains("  ")
+        && text
+            .chars()
+            .all(|found| found.is_alphanumeric() || found == ' ' || PUNCTUATION.contains(&found))
+}
+
+/// `os/architecture` or `os/architecture/variant`, each part of small letters and digits, as a
+/// registry names the platform of an image (HOST-064).
+fn is_platform(text: &str) -> bool {
+    let parts: Vec<&str> = text.split('/').collect();
+    (2..=3).contains(&parts.len())
+        && parts.iter().all(|part| {
+            !part.is_empty()
+                && part
+                    .bytes()
+                    .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
+        })
+}
+
+/// Each image gives its platforms, each one time and well formed (task H314).
+fn platforms_described(anima: &Anima) -> bool {
+    anima.images.iter().all(|image| {
+        let mut distinct: Vec<&String> = image.platforms.iter().collect();
+        distinct.sort_unstable();
+        distinct.dedup();
+        !image.platforms.is_empty()
+            && distinct.len() == image.platforms.len()
+            && image.platforms.iter().all(|platform| is_platform(platform))
+    })
+}
 
 fn is_date(text: &str) -> bool {
     let parts: Vec<&str> = text.split('-').collect();
@@ -69,9 +107,15 @@ pub(crate) fn check(entry: &Entry, folder: &str) -> Vec<Code> {
         Some(Reviewed::Reviewed { on, .. }) => Some(on.as_str()),
         Some(Reviewed::NotReviewed) | None => None,
     };
+    let licence = entry
+        .anima
+        .paid_hosting
+        .as_ref()
+        .map(|hosting| hosting.read.as_str());
     let dates = std::iter::once(entry.anima.pinned.as_str())
         .chain(read)
         .chain(reviewed)
+        .chain(licence)
         .chain(
             entry
                 .anima
@@ -142,5 +186,26 @@ fn parts(anima: &Anima) -> Vec<Code> {
     if anima.class == Class::Shell && (anima.generated.is_empty() || on_network) {
         codes.push(Code::ShellNotContained);
     }
+    if !placement_described(anima) {
+        codes.push(Code::PlacementNotDescribed);
+    }
+    if !platforms_described(anima) {
+        codes.push(Code::PlatformsNotDescribed);
+    }
     codes
+}
+
+/// Only a person reads the needs and the licence, so a generated entry gives neither
+/// (HOST-058, HOST-059).
+fn placement_described(anima: &Anima) -> bool {
+    let generated = anima.origin.is_some();
+    let needs = anima
+        .needs
+        .as_ref()
+        .is_none_or(|needs| !generated && needs.is_described());
+    let hosting = anima
+        .paid_hosting
+        .as_ref()
+        .is_none_or(|hosting| !generated && hosting.is_described());
+    needs && hosting
 }

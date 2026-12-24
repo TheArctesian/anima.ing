@@ -40,7 +40,9 @@ const KeyLife = 180 * 24 * time.Hour
 
 // Device is one permitted device.
 type Device struct {
-	Key tunnel.DeviceKey `json:"key"`
+	// ExitOrder is set only by the private VPN control path. A name never conveys this authority.
+	ExitOrder string           `json:"exitOrder,omitempty"`
+	Key       tunnel.DeviceKey `json:"key"`
 	// Name is what the operator calls the device.
 	Name string `json:"name"`
 	// Address names the device to the hub.

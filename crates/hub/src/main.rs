@@ -15,7 +15,11 @@ use startup_storage::artifact_store;
 use startup_storage::{file_store, release_bucket, vault};
 mod shutdown;
 use shutdown::first_stop_signal;
+#[path = "main/busy.rs"]
+mod busy;
 mod operator;
+#[path = "main/update.rs"]
+mod update;
 mod upkeep;
 
 use std::{collections::BTreeMap, process::ExitCode, sync::Arc};
@@ -28,9 +32,9 @@ use anima_hub::{
     fleet::{
         access::{self, listen},
         bots::{runner::channel::Link, sign_ins::requests::CopyRequests},
-        builds,
+        builds, cloud_servers,
         events::{self, Bus, process_log},
-        metrics, sessions,
+        link, metrics, sessions,
         targets::AddressPolicy,
         vpn,
     },
@@ -66,6 +70,10 @@ async fn run() -> Result<(), StartError> {
     if let ["release", rest @ ..] = args.as_slice() {
         return release(&env, rest).await;
     }
+    if let ["update", rest @ ..] = args.as_slice() {
+        println!("{}", update::run(&env, rest).await?);
+        return Ok(());
+    }
     let config = Arc::new(config::from_env(&env)?);
     match args.as_slice() {
         [] => serve(config).await,
@@ -75,6 +83,7 @@ async fn run() -> Result<(), StartError> {
         ["operator", "set", username] => operator::set(&config, username).await,
         ["operator", "create", username] => operator::create(&config, username).await,
         ["operator", "show"] => operator::show(&config).await,
+        ["busy"] => busy::show(&config).await,
         ["health"] => Ok(listen::check_health(config.listen, tls_files(&config)).await?),
         // Each flag is a valid username, so a flag alone is refused rather than enrolled.
         ["operator", "totp", "--disable" | "--new"] => Err(StartError::Usage),
@@ -134,6 +143,7 @@ fn private_sockets(
 /// One deny list for every outbound connection; `tunnels` says which path takes it how.
 /// A hub with a link reaches the computers of the link through its dial socket (HMD-048).
 fn address_policy(config: &Config) -> AddressPolicy {
+    warn_without_probe_deny(config);
     let link_dial = config.link_control.as_deref();
     AddressPolicy::new(config.probe_deny.clone())
         .reaching_link(link_dial.and_then(anima_hub::config::dial_socket))
@@ -169,13 +179,21 @@ fn entrance(
         .with_own_daemon(own_daemon)
 }
 
+/// The way out to the cloud providers of the person (CVM-030).
+fn outbound(
+    policy: &AddressPolicy,
+    clock: &Arc<dyn anima_hub::clock::Clock>,
+) -> Arc<cloud_servers::Outbound> {
+    let caller = cloud_servers::Outbound::new(policy.clone(), clock.clone());
+    Arc::new(caller)
+}
+
 async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     process_log::init(&config.log)?;
     let clock: Arc<dyn anima_hub::clock::Clock> = Arc::new(SystemClock);
     // Bind check and certificate first: a refused address needs no key or database (NET-003).
     let listening = listen::listen(config.listen, tls_files(&config), clock.clone()).await?;
     let sockets = private_sockets(&config)?;
-    warn_without_probe_deny(&config);
     let vault = vault(&config)?;
     let files = file_store(&config, &vault)?;
     let bucket = release_bucket(&config)?;
@@ -192,6 +210,8 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     let hosted = upkeep::hosted(&config, &pool, &bus, &clock).await;
     let copies = CopyRequests::default();
     let dependencies = Dependencies {
+        cloud_caller: outbound(&policy, &clock),
+        computer_claims: link::ComputerClaims::default(),
         sources: source_reach(&files, &policy)?,
         vpn_broker: config.vpn_broker.clone().map(vpn::Broker::new),
         runner: runner_link(config.runner.is_some()),
@@ -211,6 +231,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
         reminders: reminders::Live::default(),
         session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
         sign_in_copies: copies.clone(),
+        file_turns: anima_hub::fleet::rollout::release::FileTurns::default(),
     };
     let background = upkeep::spawn(&dependencies, hosted);
     // Every route is behind the same permitted-networks check (K3, NET-002).

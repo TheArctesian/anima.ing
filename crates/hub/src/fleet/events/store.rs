@@ -14,6 +14,7 @@ use crate::ids::{DeviceId, EventId};
 pub(super) mod chain;
 mod following;
 mod start_check;
+pub(super) mod timeline;
 pub(super) use following::events_after;
 pub(super) use start_check::start_refusal;
 
@@ -202,7 +203,7 @@ pub(super) async fn list_events(
            and ($3::uuid is null or device_id = $3) \
            and ($4::timestamptz is null or at >= $4) \
            and ($5::timestamptz is null or (at, id) < ($5, $6)) \
-           and ($8::text is null \
+           and ($9::timestamptz is null or at < $9) and ($8::text is null \
                 or strpos(lower(message || ' ' || coalesce(device_name, '')), lower($8)) > 0) \
          order by at desc, id desc limit $7",
     )
@@ -214,6 +215,7 @@ pub(super) async fn list_events(
     .bind(after.map(|position| position.id))
     .bind(limit)
     .bind(filter.text.as_deref())
+    .bind(filter.until)
     .fetch_all(db)
     .await?;
     rows.into_iter().map(EventSummary::try_from).collect()

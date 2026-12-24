@@ -9,6 +9,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+quick-xml = { version = "0.42", features = ["serialize"] }
 agent-threads = { path = "../agent-threads" }
 # `events/process_log/echoes.rs` matches async-graphql 7.2's message prefixes (syntax,
 # argument value, coercion, unknown operation); its tests pin them and fail on drift.
@@ -74,6 +75,9 @@ release-record = { path = "../release-record" }
 redaction = { path = "../redaction" }
 # Sources (K-E1): the types the engine and the providers share, the GitHub declaration the
 # wiring registers, and the boxed futures of the `Intake` trait object.
+# Servers in a person's own cloud account (CVM-030), and the gzip of their first boot.
+cloud-servers = { path = "../providers/cloud-servers" }
+flate2 = "1"
 source-exchange = { path = "../providers/exchange" }
 provider-github = { path = "../providers/github" }
 provider-dawarich = { path = "../providers/dawarich" }

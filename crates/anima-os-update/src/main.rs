@@ -11,9 +11,13 @@ mod feed;
 #[cfg(any(target_os = "linux", test))]
 mod link_request;
 #[cfg(target_os = "linux")]
+mod quarantine;
+#[cfg(target_os = "linux")]
 mod remote;
 #[cfg(target_os = "linux")]
 mod state;
+#[cfg(target_os = "linux")]
+mod unattended;
 #[cfg(target_os = "linux")]
 mod update;
 #[cfg(target_os = "linux")]
@@ -83,6 +87,9 @@ async fn run() -> Result<serde_json::Value> {
     if let Some(outcome) = window::dispatch(&args).await {
         return outcome;
     }
+    if let Some(outcome) = unattended::dispatch(&args).await {
+        return outcome;
+    }
     let (action, review) = match args.as_slice() {
         [action] => (action.as_str(), None),
         [action, flag, revision]
@@ -101,7 +108,7 @@ async fn run() -> Result<serde_json::Value> {
         }
         _ => {
             return Err(Error::Refused(
-                "Choose status, check, automatic, download, activate, rollback, schedule-activation, cancel-activation, health or failure.",
+                "Choose status, check, automatic, download, activate, rollback, schedule-activation, cancel-activation, unattended, health or failure.",
             ));
         }
     };
@@ -177,9 +184,18 @@ async fn serve_link() -> Result<serde_json::Value> {
             .ok_or(Error::Refused("Invalid update window."))??;
         return Ok(serde_json::json!({"requested":true}));
     }
+    if let Some(enabled) = request.unattended {
+        // Only the owner's choice is written; no attempt, so no restart, runs from the socket.
+        let choice = if enabled { "on" } else { "off" };
+        unattended::dispatch(&["unattended".to_owned(), choice.to_owned()])
+            .await
+            .ok_or(Error::Refused("Invalid update request."))??;
+        return Ok(serde_json::json!({"requested":true,"enabled":enabled}));
+    }
     let mut value = remote::dispatch(&request.action, request.review.as_deref()).await?;
     if request.action == "status" {
         value["windowControl"] = serde_json::json!(true);
+        value["unattendedControl"] = serde_json::json!(true);
     }
     Ok(value)
 }

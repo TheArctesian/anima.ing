@@ -1,6 +1,9 @@
+import { SvelteMap } from 'svelte/reactivity';
+import type { AdoptedAttempt } from './adopted/attempt.svelte';
 import type { AndroidInventory } from './remote/inventory.svelte';
 import type { ContainerActionCalls } from '$lib/containers/action/api';
-import type { ContainerCalls } from '$lib/containers/api';
+import type { ContainerCalls, ImageUpdate } from '$lib/containers/api';
+import type { UpdateMark } from '$lib/containers/rows';
 import { ContainersStore } from '$lib/containers/store.svelte';
 import type { HostingCalls, Machine } from './api';
 import { ended, type ApplyStatus } from './compose/api';
@@ -8,6 +11,7 @@ import { matchesApply } from './compose/deployment/receipt';
 import type { Install } from './installs/installs';
 import { APPLICATION_SORTS, type Place, type Show, type View } from './list';
 import { refusalCode } from './readiness/observations';
+import { ignored, restored } from './skips/skips';
 import { KeptSort } from './toolbar/sort.svelte';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -25,6 +29,8 @@ export class HostingStore {
   /** HOST-034: the applications, or each container of each machine. */
   view = $state<View>('applications');
   open = $state.raw<readonly string[]>([]);
+  /** In-memory retries survive switching inspectors and full detail. */
+  readonly adoptedAttempts = new SvelteMap<string, AdoptedAttempt>();
   usageVisible = $state(false);
   usageReading = $state(false);
   /** HSE-021: the sort of the rows of each machine, kept on this computer; a read leaves it as it is. */
@@ -196,6 +202,35 @@ export class HostingStore {
     const failed = answers.find(({ result }) => !result.ok)?.result;
     this.updatesProblem = failed !== undefined && !failed.ok ? failed.error.message : '';
     this.updatesStatus = failed === undefined ? 'ready' : 'failed';
+  }
+
+  /** HOST-056: whether the hub of this client takes the skip of an update. */
+  get canIgnore(): boolean {
+    return this.calls.skips !== undefined;
+  }
+
+  /** HOST-056: ignore one newer image until the registry gives another; the problem, or '' when the hub took it. */
+  async ignoreUpdate(machineId: string, mark: UpdateMark): Promise<string> {
+    const digest = mark.digest;
+    if (this.calls.skips === undefined || digest === null) return '';
+    const result = await this.calls.skips.skip(machineId, mark.image, digest);
+    if (!result.ok) return result.error.message;
+    this.#answers(machineId, (updates) => ignored(updates, mark.image, digest));
+    return '';
+  }
+
+  /** HOST-056: list the ignored newer image again. */
+  async restoreUpdate(machineId: string, mark: UpdateMark): Promise<string> {
+    if (this.calls.skips === undefined) return '';
+    const result = await this.calls.skips.unskip(machineId, mark.image);
+    if (!result.ok) return result.error.message;
+    this.#answers(machineId, (updates) => restored(updates, mark.image));
+    return '';
+  }
+
+  #answers(id: string, change: (updates: readonly ImageUpdate[]) => readonly ImageUpdate[]): void {
+    const place = this.places.find((candidate) => candidate.id === id);
+    if (place !== undefined) this.#change(id, { updates: change(place.updates) });
   }
 
   async toggleUsage(readInventory: () => Promise<void>): Promise<void> {

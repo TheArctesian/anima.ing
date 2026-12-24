@@ -1,6 +1,6 @@
 pub mod battery;
 
-use super::documents::{DeviceGet, device_get, device_list};
+use super::documents::{device_get, device_list};
 use super::list::{Query, fetch};
 use crate::failure::{Failure, Hint};
 use crate::hub::Hub;
@@ -25,7 +25,7 @@ impl GetArgs {
         let hub = invocation.hub()?;
         let id = resolve(&hub, &self.device).await?;
         let answer = hub
-            .run::<DeviceGet>(device_get::Variables { id: id.clone() })
+            .read_device(device_get::Variables { id: id.clone() })
             .await?;
         let device = answer.device.ok_or_else(|| Failure::NotFound {
             message: format!("No device has the ID {id}."),
@@ -110,9 +110,19 @@ fn table(device: &device_get::DeviceGetDevice, charges: &[Option<f64>]) -> Table
     table.pair("Maintenance", if device.maintenance { "on" } else { "off" });
     access_rows(&mut table, device);
     table.pair("Metrics", enum_name(&device.metrics_source));
-    if let Some(version) = &device.daemon_version {
-        table.pair("Agent version", version.as_str());
+    if enum_name(&device.metrics_source) == "DAEMON" {
+        let build = device
+            .daemon_build
+            .as_ref()
+            .map(|b| crate::daemons::build::Build {
+                version_known: b.version_known,
+                commit: b.commit.as_deref(),
+                architecture: &b.architecture,
+                updater: enum_name(&b.updater),
+            });
+        crate::daemons::build::rows(&mut table, device.daemon_version.as_deref(), build.as_ref());
     }
+    os_update_rows(&mut table, device);
     if let Some(need) = &device.daemon_need {
         let words = crate::daemons::need::need_words(&enum_name(need));
         table.pair("Daemon needs", Cell::toned(words, Tone::Bad));
@@ -144,7 +154,28 @@ fn table(device: &device_get::DeviceGetDevice, charges: &[Option<f64>]) -> Table
     table
 }
 
-/// The SSH, RDP and VNC rows, and the SSH host key when the hub has one.
+/// The boot state of the device's Anima OS, or Expected offline with its deadline while it
+/// restarts, and its releases (AOS-046, R-905).
+fn os_update_rows(table: &mut Table, device: &device_get::DeviceGetDevice) {
+    let Some(report) = &device.os_update else {
+        return;
+    };
+    let until = device.expected_offline_until.as_ref();
+    table.pair(
+        "Boot",
+        super::os_update::reports::boot(&enum_name(&report.boot), until),
+    );
+    table.pair("OS release", report.release.as_deref().unwrap_or("-"));
+    if let Some(staged) = &report.staged {
+        table.pair("Waiting release", staged.as_str());
+    }
+    if let Some(unattended) = &report.unattended {
+        table.pair("Automatic", if unattended.enabled { "on" } else { "off" });
+    }
+}
+
+/// The SSH, RDP and VNC rows, the SSH host key when the hub has one, and the MAC address with
+/// where it came from: typed or reported (RA-075).
 fn access_rows(table: &mut Table, device: &device_get::DeviceGetDevice) {
     table.pair(
         "SSH",
@@ -170,11 +201,21 @@ fn access_rows(table: &mut Table, device: &device_get::DeviceGetDevice) {
             device.vnc.credential_stored,
         ),
     );
+    table.pair("Quality", enum_name(&device.quality_preset).to_lowercase());
     if let Some(key) = &device.ssh.host_key {
         table.pair(
             "Host key",
             format!("{} {}", key.algorithm, key.fingerprint_sha256),
         );
+    }
+    if let Some(mac) = &device.mac_address {
+        let source = device
+            .mac_address_source
+            .as_ref()
+            .map_or_else(String::new, |source| {
+                format!(" ({})", enum_name(source).to_lowercase())
+            });
+        table.pair("Wake-on-LAN", format!("{mac}{source}"));
     }
 }
 

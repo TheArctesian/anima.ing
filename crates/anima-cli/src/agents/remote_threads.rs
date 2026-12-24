@@ -13,36 +13,41 @@ use crate::{
     invocation::Invocation,
 };
 
+// graphql_client sends the entire document. A field added by a newer
+// hub must not prevent an older one from validating an unrelated request.
 macro_rules! operations {
-    ($($name:ident),+ $(,)?) => {$(
+    ($($name:ident { query_path = $path:tt }),+ $(,)?) => {$(
         #[derive(GraphQLQuery)]
         #[graphql(
             schema_path = "schema.graphql",
-            query_path = "src/agents/remote_threads.graphql",
+            query_path = $path,
             response_derives = "Serialize",
-            variables_derives = "Deserialize",skip_serializing_none
+            variables_derives = "Deserialize", skip_serializing_none
         )]
         struct $name;
     )+};
 }
 
 operations!(
-    RemoteTargets,
-    RemoteConnection,
-    RemoteLaunchResult,
-    RemoteCommandResult,
-    RemoteControl,
-    RemoteStart,
-    RemotePart,
-    RemotePrompt,
-    RemoteAnswer,
-    RemoteStop,
+    RemoteTargets { query_path = "src/agents/remote_threads/targets.graphql" },
+    RemoteModels { query_path = "src/agents/remote_threads/models.graphql" },
+    RemoteConnection { query_path = "src/agents/remote_threads/connection.graphql" },
+    RemoteLaunchResult { query_path = "src/agents/remote_threads/launch_result.graphql" },
+    RemoteCommandResult { query_path = "src/agents/remote_threads/command_result.graphql" },
+    RemoteControl { query_path = "src/agents/remote_threads/control.graphql" },
+    RemoteStart { query_path = "src/agents/remote_threads/start.graphql" },
+    RemotePart { query_path = "src/agents/remote_threads/part.graphql" },
+    RemotePrompt { query_path = "src/agents/remote_threads/prompt.graphql" },
+    RemoteAnswer { query_path = "src/agents/remote_threads/answer.graphql" },
+    RemoteStop { query_path = "src/agents/remote_threads/stop.graphql" },
 );
 
 #[derive(Debug, clap::Subcommand)]
 pub enum RemoteCommand {
     /// Show currently advertised device, project, folder and program pairs.
     Targets,
+    /// List installed model IDs shared for remote Code on this computer (person only).
+    LocalModels { device: String },
     /// Read the last successful Code poll and attachment support for a device ID.
     Connection { device: String },
     /// Look up a launch and its first command ID.
@@ -76,18 +81,9 @@ impl RemoteCommand {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = self.hub(invocation)?;
         match self {
-            Self::Connection { device } => print(
-                invocation,
-                &hub.run::<RemoteConnection>(remote_connection::Variables { device })
-                    .await?
-                    .agent_thread_connection,
-            ),
-            Self::Targets => print(
-                invocation,
-                &hub.run::<RemoteTargets>(remote_targets::Variables)
-                    .await?
-                    .agent_thread_start_targets,
-            ),
+            Self::LocalModels { device } => print(invocation, &models(&hub, device).await?),
+            Self::Connection { device } => print(invocation, &connection(&hub, device).await?),
+            Self::Targets => print(invocation, &targets(&hub).await?),
             Self::LaunchResult { launch } => print(
                 invocation,
                 &hub.run::<RemoteLaunchResult>(remote_launch_result::Variables { launch })
@@ -270,4 +266,39 @@ fn read<T: DeserializeOwned>() -> Result<T, Failure> {
 
 fn print(invocation: &Invocation, value: &impl Serialize) -> Result<(), Failure> {
     invocation.output.raw(&encoded(value)?)
+}
+
+async fn models(hub: &Hub, device: String) -> Result<Vec<String>, Failure> {
+    Ok(hub
+        .run::<RemoteModels>(remote_models::Variables { device })
+        .await?
+        .agent_thread_local_models)
+}
+
+async fn connection(hub: &Hub, device: String) -> Result<impl Serialize, Failure> {
+    Ok(hub
+        .run::<RemoteConnection>(remote_connection::Variables { device })
+        .await?
+        .agent_thread_connection)
+}
+
+async fn targets(hub: &Hub) -> Result<impl Serialize, Failure> {
+    Ok(hub
+        .run::<RemoteTargets>(remote_targets::Variables)
+        .await?
+        .agent_thread_start_targets)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn targets_do_not_require_optional_hub_operations() {
+        let request = RemoteTargets::build_query(remote_targets::Variables);
+        assert!(request.query.contains("agentThreadStartTargets"));
+        assert_eq!(request.query.matches("query ").count(), 1);
+        assert!(!request.query.contains("agentThreadLocalModels"));
+        assert!(!request.query.contains("mutation "));
+    }
 }

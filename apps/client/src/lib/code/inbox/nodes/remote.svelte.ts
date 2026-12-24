@@ -1,10 +1,13 @@
-import type { HubResult } from '$lib/hub/hub';
+import type { HubError, HubResult } from '$lib/hub/hub';
+import type { MarkChange } from '$lib/agent-threads/listing/shelf';
 import type { ThreadSummary } from '../../mobile/api';
+import { ThreadMarks } from '$lib/agent-threads/hub/marks.svelte';
 import type { NodesRead } from './api';
 import type { ListedNode, NodeTag } from './tag';
 
 const POLL_MS = 30_000;
 const MAX_PAGES = 20;
+const CLOSED: HubError = { code: 'unreachable', message: 'The hub is not connected.' };
 
 async function readThreads(read: NodesRead): Promise<HubResult<readonly ThreadSummary[]>> {
   const found: ThreadSummary[] = [];
@@ -22,7 +25,10 @@ async function readThreads(read: NodesRead): Promise<HubResult<readonly ThreadSu
 /** What the Code inbox knows of the other nodes: the hub's threads and devices, read now and every 30 seconds while the page is open (TH183). */
 export class NodesState {
   #read = $state.raw<NodesRead>();
-  summaries = $state.raw<readonly ThreadSummary[]>([]);
+  #listed = $state.raw<readonly ThreadSummary[]>([]);
+  readonly #marks = new ThreadMarks((id, change) => this.#read?.api.mark(id, change) ?? Promise.resolve({ ok: false, error: CLOSED }));
+  /** The threads of the hub, each with the settle or snooze the person just made. */
+  readonly summaries = $derived(this.#listed.map((thread) => this.#marks.shown(thread)));
   devices = $state.raw<readonly ListedNode[]>([]);
   /** The words of the last failed read, kept beside the rows that stay; `null` when the last read worked. */
   problem = $state<string | null>(null);
@@ -46,6 +52,13 @@ export class NodesState {
     return [{ ...tag, os: null, distribution: null, status: null }, ...this.nodes];
   });
 
+  /** Settles, snoozes or wakes the thread `id` through the hub. */
+  async change(id: string, change: MarkChange): Promise<{ readonly ok: true } | { readonly ok: false; readonly words: string }> {
+    const thread = this.#listed.find((each) => each.id === id);
+    const words = thread === undefined ? CLOSED.message : await this.#marks.change(thread, change);
+    return words === null ? { ok: true } : { ok: false, words };
+  }
+
   /** Reads the nodes and keeps reading them; the result stops it. */
   watch(read: NodesRead): () => void {
     this.#read = read;
@@ -54,11 +67,15 @@ export class NodesState {
     const load = async (): Promise<void> => {
       if (busy) return;
       busy = true;
+      const began = this.#marks.begun();
       const [devices, threads] = await Promise.all([read.nodes(), readThreads(read)]);
       busy = false;
       if (!open) return;
       if (devices.ok) this.devices = devices.value;
-      if (threads.ok) this.summaries = threads.value;
+      if (threads.ok) {
+        this.#listed = threads.value;
+        this.#marks.finished(began);
+      }
       this.problem = !devices.ok ? devices.error.message : !threads.ok ? threads.error.message : null;
     };
     void load();

@@ -1,58 +1,150 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
+  import { fade } from '$lib/motion/roles/transitions';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
-  import Editor from '../../composer/editor/Editor.svelte';
-  import Prose from '../../timeline/Prose.svelte';
-  import { HISTORY_FULL, PlainConversation } from './chat.svelte';
+  import { localPicker } from '../local.svelte';
+  import type { MenuEntry } from '../../kit/menu';
+  import Composer from './composer/Composer.svelte';
+  import Notices from './composer/Notices.svelte';
+  import Exchange from './view/Exchange.svelte';
+  import Header from './view/Header.svelte';
+  import { Follow } from './view/follow.svelte';
+  import ToEnd from './view/ToEnd.svelte';
+  import { cardTop, glide, rise } from './view/arrive';
+  import { cloudLabel, cloudModel } from './cloud';
+  import type { Discover } from './native';
+  import type { Turn } from './record';
+  import { PlainConversation } from './chat.svelte';
 
-  const { origin, key }: { origin: string; key: string | null } = $props();
-  const chat = untrack(() => new PlainConversation(origin, key));
-  const id = $props.id();
+  interface Props {
+    origin: string;
+    key: string | null;
+    selection?: { model: string } | undefined;
+    discover?: Discover;
+    title?: string | undefined;
+    /** No list stands before this chat, so its band leaves room for the mode switch. */
+    inset?: boolean;
+    /** What the owner of the saved chats offers for this one, in the menu of the head. */
+    actions?: readonly MenuEntry[];
+    onaction?: (action: string) => void;
+    onsaved?: (draft: string, turns: readonly Turn[]) => void;
+  }
+
+  const { origin, key, selection, discover, title = 'Chat', inset = true, actions = [], onaction, onsaved }: Props = $props();
+  const chat = untrack(() => new PlainConversation(origin, key, discover));
+  const desktop = localPicker();
+  let revision = desktop?.revision;
+  $effect(() => {
+    if (desktop && revision !== desktop.revision && !chat.listing && !chat.pending && !chat.cancelling) {
+      revision = desktop.revision;
+      untrack(() => { void chat.loadModels(); });
+    }
+  });
   let scroller = $state<HTMLElement>();
-  let following = true;
+  let form = $state<HTMLElement>();
+  const follow = new Follow(() => chat.pending !== null);
   let clearing = $state(false);
   let clearFailed = $state(false);
-  let editor: Editor | undefined = $state();
+  let composer: Composer | undefined = $state();
   let draftReady = $state(false);
+  const empty = $derived(chat.turns.length === 0 && chat.pending === null);
+  /** The turn that runs keeps its place, and its elements, when it becomes a saved turn. */
+  const rows = $derived(chat.pending === null ? chat.turns : [...chat.turns.filter(({ id }) => id !== chat.pending?.id), chat.pending]);
+  const busy = $derived(chat.pending !== null || chat.cancelling);
+  const entries = $derived<MenuEntry[]>([
+    { kind: 'choice', id: 'refresh', label: 'Refresh models', icon: 'refresh-cw', disabled: chat.listing || busy },
+    { kind: 'choice', id: 'clear', label: 'Clear chat…', icon: 'rotate-ccw',
+      disabled: busy || (chat.turns.length === 0 && !chat.customized && !chat.files.items.length && chat.draft === '' && chat.storageIssue !== 'unreadable') },
+    ...(actions.length ? [{ kind: 'line' } as const, ...actions] : []),
+  ]);
+  const destination = $derived(cloudModel(chat.sharing));
+  const shared = $derived([chat.turns.length ? 'the previous messages' : '', chat.system.trim() ? 'the system prompt' : ''].filter(Boolean).join(' and '));
+  /** The conversation keeps its label once a cloud model answered in it. */
+  const cloud = $derived(chat.cloud ?? chat.turns.map(({ model }) => cloudModel(model)).find((model) => model !== undefined));
   const savedDraft = $derived(chat.pending?.prompt ?? chat.draft);
 
   onMount(() => {
     chat.restore();
     draftReady = true;
-    void chat.loadModels();
+
     return () => chat.close();
   });
 
-  function stayAtEnd(): void {
-    const lane = scroller;
-    if (lane !== undefined && following) void tick().then(() => {
-      if (lane.isConnected && following) lane.scrollTop = lane.scrollHeight;
-    });
+  $effect(() => {
+    const requested = selection?.model;
+    untrack(() => { void chat.loadModels(requested); });
+  });
+
+  const running = $derived(chat.pending?.id);
+  let stood: number | undefined;
+  let wasEmpty = true;
+
+  $effect.pre(() => {
+    void empty;
+    void running;
+    stood = form && cardTop(form);
+  });
+
+  /** A send or a return to the new chat moves; a saved chat that opens does not. */
+  $effect(() => {
+    const [top, sent, turned] = [stood, running !== undefined, empty !== wasEmpty];
+    stood = undefined;
+    wasEmpty = empty;
+    if (top === undefined || !form || !scroller) return;
+    if (turned && (empty || sent)) glide(form, top);
+    if (!sent) return;
+    // The message is measured at the scroll position that it will have.
+    if (untrack(() => follow.following)) scroller.scrollTop = scroller.scrollHeight;
+    rise(scroller, top);
+  });
+
+  /** The heading of a new chat leaves at once when a saved chat takes its place. */
+  function headingFade(node: Element): ReturnType<typeof fade> {
+    const play = fade(node);
+    return (options) => (!empty && chat.pending === null ? {} : play(options));
   }
 
   $effect(() => {
-    if (chat.pending !== null || chat.turns.length > 0) stayAtEnd();
+    if (chat.pending !== null || chat.turns.length > 0) follow.stay();
   });
 
   $effect(() => {
-    if (draftReady) chat.save(savedDraft, chat.turns);
+    if (!draftReady) return;
+    chat.save(savedDraft, chat.turns);
+    if (!chat.storageIssue && !chat.draftTooLong) untrack(() => onsaved?.(savedDraft, chat.turns));
   });
 
-  function scroll(event: Event & { currentTarget: HTMLElement }): void {
-    const lane = event.currentTarget;
-    following = lane.scrollHeight - lane.scrollTop - lane.clientHeight <= 56;
+  export function canLeave(): boolean {
+    return draftReady && !chat.files.reading && !chat.files.items.length && !chat.pending && !chat.cancelling && !chat.draftTooLong
+      && (!chat.storageIssue || (chat.storageIssue === 'unreadable' && !chat.draft));
+  }
+
+  export function removeSaved(): boolean {
+    return chat.clear();
   }
 
   function ask(): void {
-    if (chat.canSend) following = true;
     void chat.ask();
+    sent();
   }
 
-  function keyboard(event: KeyboardEvent): boolean {
-    if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return false;
-    ask();
-    return true;
+  function share(): void {
+    void chat.confirmShare();
+    sent();
+  }
+
+  /** A question about sharing may come first, or stop the message: only one that is on its way takes the reader to the end. */
+  function sent(): void {
+    if (chat.pending !== null) follow.following = true;
+  }
+
+  function choose(id: string): void {
+    if (id === 'refresh') void chat.loadModels();
+    else if (id === 'clear') {
+      clearFailed = false;
+      clearing = true;
+    } else onaction?.(id);
   }
 
   function clear(): void {
@@ -61,77 +153,47 @@
       return;
     }
     clearing = false;
-    following = true;
-    void tick().then(() => editor?.focus());
+    follow.following = true;
+    void tick().then(() => composer?.focus());
   }
 </script>
 
-{#snippet exchange(model: string, prompt: string, answer: string, streaming = false)}
-  <p class="user"><span class="sr-only">You: </span>{prompt}</p>
-  <article class="answer" aria-label={'Reply from ' + model}>
-    <p class="model-name">{model}</p>
-    {#if answer !== ''}<Prose text={answer} {streaming} />{/if}
-  </article>
-{/snippet}
+{#snippet notices()}<Notices {chat} temporary={key === null} />{/snippet}
 
-<section class="chat" aria-label="Chat">
-  <div class="scroller" bind:this={scroller} onscroll={scroll}>
+<section class="chat" class:empty aria-label="Conversation" data-switch-room={inset ? '' : undefined}>
+  <Header {title} cloud={cloud ? cloudLabel(cloud) : ''} {entries} onChoose={choose} />
+  <div class="scroller" bind:this={scroller} onscroll={follow.scrolled} {@attach follow.attach}>
     <div class="lane">
-      {#each chat.turns as turn (turn.id)}{@render exchange(turn.model, turn.prompt, turn.answer)}{/each}
-      {#if chat.pending !== null}
-        {@render exchange(chat.pending.model, chat.pending.prompt, chat.pending.answer, true)}
-        <p class="quiet" role="status">{chat.progress}</p>
-      {:else if chat.turns.length === 0 && chat.models.length !== 0}
-        <h2>Start a chat</h2>
-      {/if}
+      {#each rows as turn (turn.id)}<Exchange {turn} stats={chat.stats.get(turn.id)} streaming={turn.id === running} waiting={turn.id === running ? chat.progress : ''} />{/each}
     </div>
   </div>
-
-  <form class="composer" aria-label="Chat composer" onsubmit={(event) => { event.preventDefault(); ask(); }}>
-    <div class="catalog">
-      <label for="{id}-model">Model</label>
-      <select id="{id}-model" bind:value={chat.model} disabled={chat.models.length === 0 || chat.pending !== null || chat.cancelling}>
-        {#if chat.models.length === 0}<option value="">No model selected</option>{/if}
-        {#each chat.models as model (model)}<option value={model}>{model}</option>{/each}
-      </select>
-      <FormButton size="sm" disabled={chat.listing || chat.pending !== null || chat.cancelling} onclick={() => { void chat.loadModels(); }}>Refresh models</FormButton>
-      <div class="clear">
-        <FormButton size="sm" tone="ghost" disabled={chat.pending !== null || chat.cancelling || (chat.turns.length === 0 && chat.draft === '' && chat.storageIssue !== 'unreadable')}
-          onclick={() => { clearFailed = false; clearing = true; }}>Clear chat</FormButton>
-      </div>
-    </div>
-    {#if chat.listProblem !== ''}<p class="error" role="alert">{chat.listProblem}</p>
-    {:else if chat.listing}<p class="quiet" role="status">Loading local models…</p>
-    {:else if chat.models.length === 0}<p class="quiet">No chat models are available on this computer.</p>{/if}
-    {#if !chat.listing && chat.models.length === 0}
-      <details class="setup">
-        <summary>Connect a local model</summary>
-        <p>Register this enrolled device with the selected hub using <code>anima model address register --device &lt;device-id&gt;</code>. Load and validate a model on this computer, then refresh models.</p>
-      </details>
-    {/if}
-    {#if chat.storageIssue === 'changed'}<p class="error" role="alert">This chat changed in another window. Reload to get its saved history.</p>
-    {:else if chat.storageIssue === 'unreadable'}<p class="error" role="alert">The saved chat could not be read. Clear chat to start over.</p>
-    {:else if chat.storageIssue === 'unavailable'}<p class="error" role="alert">Chat could not save your latest changes on this computer.</p>
-    {:else if key === null}<p class="quiet">This chat is temporary because the signed-in account could not be verified.</p>{/if}
-    <div class="input">
-      <Editor bind:this={editor} bind:value={chat.draft} label="Message" placeholder="Message the selected model" disabled={chat.pending !== null} onKey={keyboard} />
-    </div>
-    {#if chat.draftTooLong}<p class="error" role="alert">This message is too long to send or save. Shorten it to continue.</p>
-    {:else if chat.messageProblem !== ''}<p class="error" role="alert">{chat.messageProblem}</p>
-    {:else if chat.historyFull}<p class="quiet" role="status">{HISTORY_FULL}</p>{/if}
-    <div class="actions">
-      {#if chat.pending !== null}
-        <FormButton size="sm" onclick={() => { void chat.stop(); }}>Cancel reply</FormButton>
-      {:else}
-        {#if chat.cancelling}<p class="quiet" role="status">Stopping reply…</p>{/if}
-        <FormButton size="sm" type="submit" tone="primary" aria-keyshortcuts="Control+Enter Meta+Enter" aria-disabled={!chat.canSend}>Send</FormButton>
-      {/if}
-    </div>
+  <form class="composer" bind:this={form} aria-label="Chat composer" onsubmit={(event) => { event.preventDefault(); ask(); }}>
+    {#if empty}<h2 transition:headingFade>What can I help with?</h2>{/if}
+    <ToEnd shown={!follow.following && !empty} onclick={follow.glide} />
+    {#if !empty}{@render notices()}{/if}
+    <Composer bind:this={composer} {chat} onask={ask} />
+    {#if empty}{@render notices()}{/if}
   </form>
 </section>
 
+<Modal open={chat.sharing !== ''} title={destination ? `Send to ${destination.provider}?` : 'Share chat context?'} preset="sm" onClose={() => (chat.sharing = '')}>
+  {#if destination}
+    <p class="destination">{destination.name} runs in the cloud. Your message and any attachments{shared ? ', with ' + shared + ',' : ''} leave your machines and go to {destination.provider}.
+      Replies count toward the limits of your {destination.plan} plan. {destination.adds ?? ''}</p>
+  {:else}
+  <p class="destination">Send your message and any attachments to <bdi>{chat.sharing}</bdi>?
+    This model will also receive
+    {chat.turns.length ? (chat.system.trim() ? 'the previous messages and the system prompt' : 'the previous messages') : 'the system prompt'}.
+  </p>
+  {/if}
+  {#snippet footer()}
+    <FormButton data-autofocus onclick={() => (chat.sharing = '')}>Cancel</FormButton>
+    <FormButton tone="primary" onclick={share}>{destination ? `Send to ${destination.provider}` : 'Share and send'}</FormButton>
+  {/snippet}
+</Modal>
+
 <Modal open={clearing} title="Clear this chat?" preset="sm" onClose={() => (clearing = false)}>
-  <p>Remove this conversation and its draft from this computer.</p>
+  <p>Remove this conversation, its settings and its draft from this computer.</p>
   {#if clearFailed}<p class="error" role="alert">Chat could not clear the saved conversation. Reload and try again.</p>{/if}
   {#snippet footer()}
     <FormButton data-autofocus onclick={() => (clearing = false)}>Cancel</FormButton>
@@ -140,8 +202,7 @@
 </Modal>
 
 <style>
-  .setup { color: var(--text-secondary); font-size: var(--code-text-meta); overflow-wrap: anywhere; }
-  .setup p { margin-block-start: var(--space-1); }
+  .destination { overflow-wrap: anywhere; }
 
   .chat {
     display: flex;
@@ -161,115 +222,50 @@
 
   .lane,
   .composer {
+    display: flex;
+    flex-direction: column;
     box-sizing: border-box;
-    inline-size: min(100%, var(--code-lane, 46rem));
+    inline-size: min(100%, var(--code-lane, 46rem) + var(--space-4) * 2);
     margin-inline: auto;
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-4);
   }
 
   .lane {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--space-8);
     min-block-size: 100%;
-  }
-
-  h2 {
-    margin: auto;
-    font-size: var(--text-xl);
-    font-weight: var(--weight-medium);
-  }
-
-  p {
-    margin: 0;
-  }
-
-  .sr-only {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .user {
-    align-self: end;
-    max-inline-size: 88%;
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-lg);
-    background: var(--surface-raised);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-
-  .answer {
-    min-inline-size: 0;
-  }
-
-  .model-name,
-  .quiet {
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
-    overflow-wrap: anywhere;
-  }
-
-  .model-name {
-    margin-block-end: var(--space-2);
+    /* A message that starts below its place must not make the lane longer. */
+    overflow-y: clip;
   }
 
   .composer {
-    display: grid;
+    position: relative;
+    flex: none;
     gap: var(--space-2);
-    border-block-start: var(--border-thin) solid var(--border-subtle);
+    padding-block-start: 0;
   }
 
-  .catalog,
-  .actions {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-2);
+  /* A new chat: the question and the composer stand together near the middle of the window. */
+  .empty .scroller { flex: 2 1 0; }
+  .empty .composer { gap: var(--space-4); }
+
+  /* The room below is not part of the composer, which would then reach out of the window while it moves. */
+  .empty::after {
+    flex: 3 1 0;
+    content: '';
   }
 
-  .actions {
-    justify-content: end;
+  /* Out of the layout and tied to the composer, so it can fade while the composer moves. */
+  h2 {
+    position: absolute;
+    inset-block-end: calc(100% + var(--space-6));
+    inset-inline: var(--space-4);
+    margin: 0;
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-medium);
+    text-align: center;
   }
 
-  label {
-    font-size: var(--text-sm);
-  }
-
-  select {
-    box-sizing: border-box;
-    min-inline-size: 0;
-    max-inline-size: min(100%, 18rem);
-    padding: var(--space-2);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    background: var(--surface-raised);
-    color: var(--text);
-    font: inherit;
-  }
-
-  .clear {
-    margin-inline-start: auto;
-  }
-
-  .input {
-    min-inline-size: 0;
-    padding: var(--space-2);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    background: var(--surface-raised);
-  }
-
-  .input:focus-within {
-    border-color: var(--focus-ring);
-  }
-
-  select:focus-visible {
-    outline: var(--border-focus) solid var(--focus-ring);
-  }
+  p { margin: 0; }
 
   .error {
     color: var(--status-down-text);

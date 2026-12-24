@@ -15,6 +15,7 @@ const DETAIL: DeviceDetail = {
   tags: ['lab'],
   maintenance: false,
   status: 'UP',
+  expectedOfflineUntil: null,
   site: { id: 's1', name: 'Home' },
   ssh: {
     enabled: true,
@@ -25,12 +26,15 @@ const DETAIL: DeviceDetail = {
     hostKey: { algorithm: 'ssh-ed25519', fingerprintSha256: 'SHA256:abc', firstSeenAt: '2026-11-04T10:00:00Z' },
   },
   macAddress: null,
+  macAddressSource: null,
   webInterfaces: [],
   webInterfaceSuggestions: [],
   metricsSource: 'NONE',
   metricsStale: false,
   daemonVersion: null,
+  daemonBuild: null,
   daemonNeed: null,
+  update: null,
   sessionLimit: null,
   accessWarnings: [],
   rdp: {

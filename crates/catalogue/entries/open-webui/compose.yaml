@@ -1,0 +1,43 @@
+# Open WebUI 0.14.3 with Ollama 0.40.25: docker-compose.yaml of the release v0.14.3 of
+# open-webui/open-webui, read on 2026-12-20, changed only where the rules of a catalogue Compose
+# file require it, on port 3060 because 3000 is taken.
+services:
+  ollama:
+    image: ollama/ollama@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - type: volume
+        source: ollama
+        target: /root/.ollama
+  open-webui:
+    image: ghcr.io/open-webui/open-webui@sha256:49abb55aed2a250949a39c37078a997b8ab3df6a4dee1affc3e52f706349d076
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY}
+      OPENAI_API_BASE_URL: ${OPENAI_API_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      - ollama
+    healthcheck:
+      disable: false
+    ports:
+      - target: 8080
+        published: 3060
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: open-webui
+        target: /app/backend/data
+volumes:
+  ollama:
+  open-webui:

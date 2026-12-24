@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Interrupted from './recovery/Interrupted.svelte';
   import { checkpoint } from './recovery/checkpoint';
   import { capabilities } from '$lib/platform/platform';
   import { goto } from '$app/navigation';
@@ -128,6 +129,7 @@
       {/key}
     {:else}
       {#key scope}
+        {#if scope && !scope.hasLaunch()}<Interrupted {scope} review={openProject} />{/if}
         <ThreadInbox newProject={scope && !scope.hasLaunch() ? openProject : undefined} {api} {remote} {scope} {connection} {machines} {onnodes} {startLabel} compose={scope === null ? undefined : openStart} />
       {/key}
     {/if}

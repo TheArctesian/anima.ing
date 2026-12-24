@@ -40,6 +40,7 @@ pub(super) struct Bot {
     name: String,
     handle: String,
     program: LaunchProgram,
+    local_model: Option<String>,
     project_id: ID,
     repository_id: ID,
     place: BotPlace,
@@ -80,6 +81,7 @@ impl Bot {
             name: definition.name,
             handle,
             program: launch_program(definition.program),
+            local_model: definition.local_model,
             project_id: id(&definition.project),
             repository_id: id(&definition.repository),
             place: (&definition.place).into(),
@@ -227,6 +229,7 @@ pub(super) struct BotTriggerPage {
 pub(super) struct BotInput {
     name: String,
     program: LaunchProgram,
+    local_model: Option<String>,
     project_id: ID,
     repository_id: ID,
     place: Option<BotPlaceInput>,
@@ -258,6 +261,7 @@ impl From<BotInput> for Draft {
         Self {
             name: input.name,
             program: program(input.program),
+            local_model: input.local_model,
             project: input.project_id.0,
             repository: input.repository_id.0,
             place: input.place.map(|place| (place.device_id.0, place.folder)),

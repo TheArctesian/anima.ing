@@ -1,4 +1,5 @@
 mod application_work;
+mod builders;
 mod change;
 mod configuration;
 mod follow;
@@ -32,6 +33,11 @@ pub struct Query;
 
 #[Object(name = "JobsQuery")]
 impl Query {
+    #[graphql(guard = "Authenticated")]
+    async fn mac_test_builders(&self, ctx: &Context<'_>) -> Result<builders::MacTestBuilders> {
+        builders::read(ctx).await
+    }
+
     #[graphql(guard = "Authenticated")]
     async fn container_follow_status(
         &self,
@@ -152,7 +158,8 @@ impl Query {
     async fn job(&self, ctx: &Context<'_>, id: ID) -> Result<Option<WorkJobDetail>> {
         let id = id.parse::<JobId>().map_err(|_| bad("id"))?;
         let mut tx = pool(ctx)?.begin().await.map_err(internal)?;
-        let mut detail = view::detail(&mut tx, id).await?;
+        let include_log = ctx.look_ahead().field("log").exists();
+        let mut detail = view::detail(&mut tx, id, include_log).await?;
         tx.commit().await.map_err(internal)?;
         if person_only(ctx).is_err()
             && let Some(found) = detail.as_mut()

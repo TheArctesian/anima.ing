@@ -150,7 +150,7 @@ impl Delivery {
         home: &Home,
         request: &DispatchRequest,
     ) -> Option<super::launch::PublicationProgress> {
-        retry_lock(|| {
+        let progress = retry_lock(|| {
             self.checked_reservation(request)?;
             self.store
                 .request_publication(request, self.credential_stamp(), || {
@@ -158,7 +158,11 @@ impl Delivery {
                 })
         })
         .await
-        .ok()
+        .ok();
+        if progress.is_some() {
+            crate::runtime::thread_sync::publication_requested();
+        }
+        progress
     }
 
     pub(crate) async fn remains_enrolled(&self, home: &Home) -> bool {
@@ -188,7 +192,11 @@ impl Delivery {
     }
 
     pub async fn evidence(&self, request: &DispatchRequest) -> Answer<LaunchReceipt> {
-        let Some(evidence) = self.reservation(request).and_then(|saved| saved.evidence()) else {
+        let Some(evidence) = retry_lock(|| self.checked_reservation(request))
+            .await
+            .ok()
+            .and_then(|saved| saved.evidence())
+        else {
             return Answer::Failed(Cause::Unreadable);
         };
         self.observed(
@@ -266,5 +274,17 @@ fn response<A, B>(answer: Answer<A>, read: impl FnOnce(A) -> B) -> Answer<B> {
         Answer::Accepted(value) => Answer::Accepted(read(value)),
         Answer::Refused(code) => Answer::Refused(code),
         Answer::Failed(cause) => Answer::Failed(cause),
+    }
+}
+
+impl Delivery {
+    pub(crate) async fn provider_profile(
+        &self,
+        launch: uuid::Uuid,
+        check: bool,
+    ) -> Answer<Option<daemon_core::wire::SignInBytes>> {
+        self.commands
+            .provider_profile(&self.credential.token, launch, check)
+            .await
     }
 }

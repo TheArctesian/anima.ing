@@ -65,23 +65,32 @@ async fn stopping_while_the_old_holder_is_unavailable_interrupts_reconnection() 
     let link = link::HolderLink::connect(&dir).await.unwrap();
     let (peer, _) = listener.accept().await.unwrap();
     let mut runner = fixture(&dir, link);
-    // Produce an observable start attempt without leaving a replacement holder.
-    std::fs::write(&runner.program, b"#!/bin/sh\n: > \"$0.started\"\n").unwrap();
-    std::fs::set_permissions(&runner.program, std::fs::Permissions::from_mode(0o700)).unwrap();
-    let attempted = runner.program.with_extension("started");
+    // reach_patiently clears a previous diagnostic on entry, before the
+    // holder signature check. That check can itself be waiting when we stop.
+    let diagnostic = dir.join(agent_threads::startup::FILE);
+    std::fs::write(&diagnostic, b"{}").unwrap();
     drop(peer);
     drop(listener);
     std::fs::remove_file(address).unwrap();
-    let stop = async {
-        while !attempted.exists() {
+    let (stop, stopped) = tokio::sync::oneshot::channel();
+    let serving = runner.listen(None, async { stopped.await.unwrap() });
+    tokio::pin!(serving);
+    let started = async {
+        while diagnostic.try_exists().unwrap() {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
     };
-    tokio::time::timeout(Duration::from_secs(5), runner.listen(None, stop))
+    tokio::select! {
+        result = &mut serving => panic!("runner exited before stop: {result:?}"),
+        result = tokio::time::timeout(Duration::from_secs(30), started) => {
+            result.expect("the runner entered holder reconnection");
+        }
+    }
+    stop.send(()).unwrap();
+    tokio::time::timeout(Duration::from_secs(5), serving)
         .await
         .expect("the stop must interrupt the holder retry")
         .unwrap();
-    assert!(attempted.exists());
 }
 
 fn has_stage(daemon: &Path) -> bool {
@@ -148,6 +157,7 @@ fn fixture(dir: &Path, link: link::HolderLink) -> Runner {
         env,
         daemon_env,
         asked_again: None,
+        routes: crate::threads::runner::record::Routes::default(),
         threads: BTreeMap::new(),
         opening_side_chats: BTreeMap::new(),
         terminals: Terminals::default(),

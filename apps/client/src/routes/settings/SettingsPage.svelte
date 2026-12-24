@@ -1,6 +1,7 @@
 <script lang="ts">
   import { usePage } from '$lib/page/workspace/context';
   const panelPage = usePage();
+  import BuilderSettings from '$lib/settings/builders/BuilderSettings.svelte';
   import ApiKeysSection from '$lib/api-keys/ApiKeysSection.svelte';
   import DefaultsSection from '$lib/checks/defaults/DefaultsSection.svelte';
   import SignOutRow from '$lib/access/SignOutRow.svelte';
@@ -10,11 +11,13 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { useHub } from '$lib/hub/context';
+  import { isOnThisComputer } from '$lib/hub/hub';
   import HubRows from '$lib/hub-address/HubRows.svelte';
   import HubLinkRow from '$lib/link/HubLinkRow.svelte';
   import LinkDevicesSection from '$lib/link/LinkDevicesSection.svelte';
   import AccessSetup from '$lib/link/ports/AccessSetup.svelte';
   import { desktopLocalHubShell, LocalHubWatch } from '$lib/local-hub/local-hub.svelte';
+  import LocalModels from '$lib/local-models/LocalModels.svelte';
   import LocalHubSection from '$lib/local-hub/LocalHubSection.svelte';
   import ShortcutReference from '$lib/code/settings/ShortcutReference.svelte';
   import NoticeRows from '$lib/code/settings/NoticeRows.svelte';
@@ -33,6 +36,7 @@
   import ThemeRow from '$lib/theme/ThemeRow.svelte';
   import TypefaceRows from '$lib/typeface/TypefaceRows.svelte';
   import DesktopRows from '$lib/updates/DesktopRows.svelte';
+  import MachineUpdatesSection from '$lib/updates/machines/MachineUpdatesSection.svelte';
   import VpnSection from '$lib/vpn/VpnSection.svelte';
   import PageHeader from '$lib/page/PageHeader.svelte';
   import { resolve as entrance } from '$lib/motion/roles/resolve';
@@ -51,7 +55,7 @@
   // The desktop rows decide each row themselves; the page only leaves out the section when none can show (UPD-006, LOG-008,
   // BLD-020).
   // The Hub section is desktop only: a browser talks only to the hub that served it (CLI-002, D-5).
-  const { updates, commandLine, processLog, builds, keyStore, mcpPermissions, stayAwake, localHub, runnerReport, agentThreads } = capabilities();
+  const { updates, commandLine, processLog, builds, keyStore, mcpPermissions, stayAwake, localHub, localModels, runnerReport, agentThreads } = capabilities();
   // The hub on this computer: its section, and its origin for the Stay awake notice (FRN-006, AWK-005, FRN-008).
   // A hub that Anima.ing hosts has no VPN, so the page has no VPN section for it (R-222).
   let linkDevicesShown = $state(false);
@@ -62,7 +66,7 @@
   const desktopRows = updates || commandLine || processLog || builds;
   // The phone layout has the rows of mockup 7 for Account and Hub, and Leave hub at the end.
   const phone = $derived(phoneLayout());
-  const index = $derived(indexOf({ keyStore: phone || keyStore, extensions: phone, agentThreads, leave: phone && keyStore, stayAwake, desktopRows, mcpPermissions, runnerReport, vpn: !hosted, billing: hosted, remoteAccess: localHub && keyStore, localHub: hubState?.status?.installed === true, linkDevices: linkDevicesShown }));
+  const index = $derived(indexOf({ keyStore: phone || keyStore, logs: phone, agentThreads, leave: phone && keyStore, stayAwake, localModels, desktopRows, mcpPermissions, runnerReport, vpn: !hosted, billing: hosted, remoteAccess: localHub && keyStore, localHub: hubState?.status?.installed === true, linkDevices: linkDevicesShown }));
   // Routes moved to Hosting (HSE-010): an old link to its place in Settings opens it there.
   $effect(() => {
     if (panelPage.active && ['#routes', '#settings-routes'].includes(panelPage.url.hash)) void goto(resolve('/hosting/routes'), { replaceState: true });
@@ -96,6 +100,7 @@
         <a class="row-link" href={resolve('/device')}>Open<Icon name="carbon:arrow-right" size="sm" /></a>
       </SettingRow>
       {/if}
+      <BuilderSettings />
     </SettingsSection>
   </div>
 
@@ -109,9 +114,7 @@
 
   {#if phone}
     <div class="panel" hidden={active !== SECTIONS.hub.id}>
-      <SettingsSection {...SECTIONS.hub}>
-        <PhoneHub />
-      </SettingsSection>
+      <SettingsSection {...SECTIONS.hub}><PhoneHub /></SettingsSection>
     </div>
   {:else if keyStore}
     <div class="panel" hidden={active !== SECTIONS.hub.id}>
@@ -125,20 +128,21 @@
   <div class="panel" hidden={active !== SECTIONS.linkDevices.id}><LinkDevicesSection section={SECTIONS.linkDevices} onVisibility={(shown) => { linkDevicesShown = shown; }} /></div>
 
   <div class="panel" hidden={active !== SECTIONS.notifications.id}>
-    <SettingsSection {...SECTIONS.notifications}>
-      <NotificationsSection />
-    </SettingsSection>
+    <SettingsSection {...SECTIONS.notifications}><NotificationsSection /></SettingsSection>
   </div>
 
   <div class="panel" hidden={active !== SECTIONS.checkDefaults.id}>
-    <SettingsSection {...SECTIONS.checkDefaults}>
-      <DefaultsSection />
-    </SettingsSection>
+    <SettingsSection {...SECTIONS.checkDefaults}><DefaultsSection /></SettingsSection>
   </div>
 
   <div class="panel" hidden={active !== SECTIONS.retention.id}>
-    <SettingsSection {...SECTIONS.retention}>
-      <RetentionSection />
+    <SettingsSection {...SECTIONS.retention}><RetentionSection /></SettingsSection>
+  </div>
+
+  <!-- A function of the hub: it shows on every platform (U7 of daemon-and-hub-update-plan.md). -->
+  <div class="panel" hidden={active !== SECTIONS.machineUpdates.id}>
+    <SettingsSection {...SECTIONS.machineUpdates}>
+      {#if active === SECTIONS.machineUpdates.id}<MachineUpdatesSection localHub={localHub && isOnThisComputer(hub.address)} />{/if}
     </SettingsSection>
   </div>
 
@@ -173,6 +177,14 @@
     </SettingsSection>
   </div>
 
+  {#if localModels}
+    <div class="panel" hidden={active !== SECTIONS.localModels.id}>
+      <SettingsSection {...SECTIONS.localModels}>
+        {#if active === SECTIONS.localModels.id}<LocalModels origin={hub.address.origin} />{/if}
+      </SettingsSection>
+    </div>
+  {/if}
+
   {#if runnerReport}
     <div class="panel" hidden={active !== SECTIONS.runner.id}>
       <SettingsSection {...SECTIONS.runner}>
@@ -183,26 +195,20 @@
 
   {#if desktopRows}
     <div class="panel" hidden={active !== SECTIONS.updates.id}>
-      <SettingsSection {...SECTIONS.updates}>
-        <DesktopRows />
-      </SettingsSection>
+      <SettingsSection {...SECTIONS.updates}><DesktopRows /></SettingsSection>
     </div>
   {/if}
 
   <!-- Desktop only: the MCP permissions are a file on this computer, which a browser cannot reach (MCP-023). -->
   {#if mcpPermissions}
     <div class="panel" hidden={active !== SECTIONS.mcp.id}>
-      <SettingsSection {...SECTIONS.mcp}>
-        <McpSection />
-      </SettingsSection>
+      <SettingsSection {...SECTIONS.mcp}><McpSection /></SettingsSection>
     </div>
   {/if}
 
   <!-- Code: its settings are a group of this page (OD-THR61, TC6). -->
   <div class="panel" hidden={active !== SECTIONS.codeAppearance.id}>
-    <SettingsSection {...SECTIONS.codeAppearance}>
-      <ReaderRows />
-    </SettingsSection>
+    <SettingsSection {...SECTIONS.codeAppearance}><ReaderRows /></SettingsSection>
   </div>
 
   {#if agentThreads}
@@ -223,40 +229,22 @@
 
   <!-- Connections (R-224). -->
   <div class="panel" hidden={active !== SECTIONS.integrations.id}>
-    <SettingsSection {...SECTIONS.integrations}>
-      <SourcesSection />
-    </SettingsSection>
+    <SettingsSection {...SECTIONS.integrations}><SourcesSection /></SettingsSection>
   </div>
 
   <div class="panel" hidden={active !== SECTIONS.apiKeys.id}>
-    <SettingsSection {...SECTIONS.apiKeys}>
-      <ApiKeysSection />
-    </SettingsSection>
+    <SettingsSection {...SECTIONS.apiKeys}><ApiKeysSection /></SettingsSection>
   </div>
-
-  <!-- The extensions have a page of their own, beside Settings in the bar. The phone bar has no place for it
-       (MOB-010), so on a phone this section is the way to that page (EXT-001). -->
-  {#if phone}
-    <div class="panel" hidden={active !== SECTIONS.extensions.id}>
-      <SettingsSection {...SECTIONS.extensions}>
-        <a class="to-extensions" href={resolve('/extensions')}>Open Extensions</a>
-      </SettingsSection>
-    </div>
-  {/if}
 
   {#if !hosted}
     <div class="panel" hidden={active !== SECTIONS.vpn.id}>
-      <SettingsSection {...SECTIONS.vpn}>
-        <VpnSection />
-      </SettingsSection>
+      <SettingsSection {...SECTIONS.vpn}><VpnSection /></SettingsSection>
     </div>
   {/if}
 
   {#if phone && keyStore}
     <div class="panel" hidden={active !== SECTIONS.leave.id}>
-      <SettingsSection {...SECTIONS.leave}>
-        <PhoneLeave />
-      </SettingsSection>
+      <SettingsSection {...SECTIONS.leave}><PhoneLeave /></SettingsSection>
     </div>
   {/if}
 </div>
@@ -279,13 +267,6 @@
     grid-template-columns: calc(var(--space-16) * 3 + var(--space-4)) minmax(0, calc(var(--space-16) * 11));
     gap: var(--space-12);
     align-items: start;
-  }
-
-  .to-extensions {
-    display: flex;
-    align-items: center;
-    min-block-size: var(--target-min-touch);
-    color: var(--accent);
   }
 
   .panel[hidden] { display: none; }

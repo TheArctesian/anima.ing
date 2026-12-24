@@ -1,3 +1,12 @@
+mod admission;
+mod commit;
+mod ledger;
+mod recovery;
+mod requesters;
+mod restore;
+mod retry;
+mod witness;
+
 use super::{
     Arc, Bus, CONFIRM, Clock, FixedClock, Hub, PUBLIC, PgPool, PublicOrigin, Router, Value,
     agent_key, browser_token, build_schema, code, confirm_zone, confirmation, cookie, dependencies,
@@ -12,7 +21,7 @@ const PREVIEW: &str = "query($connection: ID!, $revision: Int!) {
     }
 }";
 
-fn fixture_app(pool: &PgPool, address: Option<&str>, trusted: bool) -> Router {
+pub(super) fn fixture_app(pool: &PgPool, address: Option<&str>, trusted: bool) -> Router {
     let clock: Arc<dyn Clock> = Arc::new(FixedClock(start()));
     let mut parts = dependencies(pool, clock.clone(), Bus::new(16));
     let config = Arc::make_mut(&mut parts.config);
@@ -43,7 +52,7 @@ async fn selected(app: &Router, headers: &[(&str, &str)], key: &str, zone: &str)
     connection
 }
 
-async fn read(app: &Router, token: &str, connection: &Value, revision: i32) -> Value {
+pub(super) async fn read(app: &Router, token: &str, connection: &Value, revision: i32) -> Value {
     post(
         app,
         &[("authorization", &format!("Bearer {token}"))],

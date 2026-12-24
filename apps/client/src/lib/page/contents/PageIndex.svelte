@@ -9,7 +9,9 @@
     /** The group of the section, for example "This computer": the index writes it once, above the first link of the group. */
     readonly group?: string;
     /** A section that moved to a page of its own: the link opens that page (HSE-010 keeps Routes findable in Settings). */
-    readonly href?: '/hosting/routes';
+    readonly href?: '/hosting/routes' | '/logs';
+    /** A link to another page that Settings also shows without a search. */
+    readonly listed?: boolean;
   }
 </script>
 

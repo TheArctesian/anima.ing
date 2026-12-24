@@ -5,6 +5,7 @@ mutation BotPause($id: ID!) {
     name
     handle
     program
+    localModel
     place { anyDevice deviceId folder }
     state
     reason

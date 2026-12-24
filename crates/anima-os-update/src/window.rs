@@ -67,7 +67,7 @@ pub async fn dispatch(args: &[String]) -> Option<Result<Value>> {
             schedule(review, start, end)
         }
         [action, id] if action == "cancel-activation" => cancel(id),
-        [action] if action == "attempt-window" => attempt().await,
+        [action] if action == "attempt-window" => attempt(true).await,
         _ => return None,
     })
 }
@@ -151,7 +151,52 @@ fn cancel(id: &str) -> Result<Value> {
     Ok(view(&window, window.phase))
 }
 
-async fn attempt() -> Result<Value> {
+/// Open the unattended window from now until `closes_at` for the staged release, unless a
+/// window is pending already, then attempt it. The unattended window never arms the minute
+/// timer: only the unattended timer, which checks for live sessions first, attempts it (OS5-A2).
+pub async fn unattended(closes_at: u64) -> Result<Value> {
+    {
+        let _admission = Admission::configuration()?;
+        let _lock = state::writer()?;
+        let observed_at = now()?;
+        let review = state::activation_revision()?;
+        let pending =
+            Window::read()?.filter(|current| phase_at(current, observed_at, &review).pending());
+        match pending {
+            // A window that a person scheduled for later stays as it is.
+            Some(current) if current.starts_at > observed_at => {
+                return Ok(view(&current, current.phase));
+            }
+            Some(_) => {}
+            None => {
+                let staged = state::read()?;
+                let version = staged["version"]
+                    .as_str()
+                    .filter(|_| staged["phase"] == "staged")
+                    .ok_or(Error::Refused("Download and verify an update first."))?;
+                save(&Window {
+                    id: Uuid::now_v7(),
+                    version: version.to_owned(),
+                    review,
+                    starts_at: observed_at,
+                    ends_at: closes_at.max(observed_at + 60),
+                    phase: Phase::Scheduled,
+                    reason: None,
+                    drain: Some(DrainScope {
+                        boot: boot_id()?,
+                        system: update::system_of(&staged, "system")?.to_owned(),
+                        previous: update::system_of(&staged, "previous")?.to_owned(),
+                    }),
+                })?;
+            }
+        }
+    }
+    attempt(false).await
+}
+
+/// `arm`: keep the minute timer running while the window can act. Only a person's window arms it.
+async fn attempt(arm: bool) -> Result<Value> {
+    let mark = |path: &Path, phase: Option<Phase>| if arm { mark(path, phase) } else { Ok(()) };
     state::prepare()?;
     let Some(window) = Window::read()?.filter(|window| window.phase.pending()) else {
         mark(Path::new(ARMED), None)?;

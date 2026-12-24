@@ -8,6 +8,7 @@
 
   interface Props {
     rows: readonly Row[];
+    children?: import('svelte').Snippet;
     /** The key of the lit row: the one Enter picks. */
     lit: string | null;
     /** The key of the model in use; its row carries the check. */
@@ -17,6 +18,8 @@
     jumps: ReadonlyMap<string, string>;
     /** In the favourites tab each row is a favourite, so its mark shows only when the row is pointed at. */
     quietMarks: boolean;
+    /** A heading with the name of the provider stands before the first model of each. */
+    grouped?: boolean;
     /** What the list says when it has no row. */
     empty: string;
     onSearchKey: (event: KeyboardEvent) => void;
@@ -26,7 +29,7 @@
     onFavourite?: ((model: Model, favourite: boolean) => void) | undefined;
   }
 
-  let { rows, lit, chosen, query = $bindable(), jumps, quietMarks, empty, onSearchKey, onLight, onActivate, onFavourite }: Props = $props();
+  let { children, rows, lit, chosen, query = $bindable(), jumps, quietMarks, grouped = false, empty, onSearchKey, onLight, onActivate, onFavourite }: Props = $props();
   const id = $props.id();
   let input: HTMLInputElement | undefined;
   const litAt = $derived(rows.findIndex((row) => row.key === lit));
@@ -92,6 +95,10 @@
       <div class="rows" id="{id}-list" role="listbox" aria-label="Models">
         {#each rows as row, index (row.key)}
           {#if row.kind === 'model'}
+            {@const before = rows[index - 1]}
+            {#if grouped && (before?.kind !== 'model' || before.provider.id !== row.provider.id)}
+              <div class="group" role="presentation">{row.provider.name}</div>
+            {/if}
             {#if row.model.can.can}
               {@render modelRow(row, index)}
             {:else}
@@ -117,6 +124,7 @@
     </ScrollArea>
   </div>
   {#if rows.length === 0}<p class="empty" role="status">{empty}</p>{/if}
+  {@render children?.()}
 </div>
 
 <style>
@@ -126,6 +134,12 @@
     flex-direction: column;
     min-inline-size: 0;
     min-block-size: 0;
+  }
+
+  .group {
+    padding: var(--space-2) var(--space-2) var(--space-1);
+    color: var(--code-composer-picker-quiet);
+    font-size: var(--code-text-meta);
   }
 
   /* The search line: its rule runs on into the head of the effort column (03 A.3.3). */

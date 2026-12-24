@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "version": "0.8.42",
+  "commit": "e787c57374db5468a9b68c1bf3400dcc1ffcb9d1",
+  "target": "linux-x86_64",
+  "replaces_from": "0.0.0",
+  "database": "compatible",
+  "files": [
+    {
+      "name": "anima-daemon",
+      "program": "anima-daemon",
+      "size": 46013408,
+      "sha256": "ebd2e918d9cf6aa5ca55ab11fc53c10c36aa72779e4c1d99fdf3c84149d36bde"
+    },
+    {
+      "name": "anima-link",
+      "program": "anima-link",
+      "size": 17293575,
+      "sha256": "f478b8bf5ffadfdcc82ed067cdadc7f25e5403e79b38079c34a9355708a09a47"
+    }
+  ]
+}

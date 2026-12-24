@@ -2,7 +2,7 @@
   import { combinedStatus, type CheckState, type StatusFacts } from '$lib/devices/status/precedence';
   import StatusBadge from '$lib/devices/status/StatusBadge.svelte';
 
-  const BASE: StatusFacts = { maintenance: false, checks: [], securityWarnings: [], expiries: [], warnWithinDays: 7, metricsOverThreshold: [] };
+  const BASE: StatusFacts = { maintenance: false, expectedOfflineUntil: null, checks: [], securityWarnings: [], expiries: [], warnWithinDays: 7, metricsOverThreshold: [] };
   const check = (name: string, status: CheckState['status'], paused = false): CheckState => ({ name, status, paused });
 
   /** One device per status; the facts are what DEV-006 reads, and the badge shows what the precedence returns. */

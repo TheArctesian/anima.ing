@@ -1,0 +1,3 @@
+mutation CloudDisconnect($id: ID!) {
+  disconnectCloudAccount(id: $id)
+}

@@ -15,16 +15,26 @@ use crate::{
 
 use super::{Coordinator, HubTarget, credential, hosting::Hosting};
 
-/// Adds what the applications program offers, its public ports and, when it is due, the
-/// adopted list to the claim (K10 Sections 4 and 7).
+/// What the applications program answered for the members `publicPorts` and
+/// `graphicsProcessors` of the claim (K10 Section 4).
+#[derive(Default)]
+struct Answered {
+    public: Option<Vec<PublicPort>>,
+    graphics: Option<Switch>,
+}
+
+/// Adds what the applications program offers, its answers and, when it is due, the adopted
+/// list to the claim (K10 Sections 4 and 7).
 async fn add_hosting(
     hosting: Option<&mut Hosting>,
     claim: &mut Claim,
     supported: &[WorkType],
-    public: Option<Vec<PublicPort>>,
+    answered: Answered,
 ) {
-    claim.public_ports = public;
+    claim.public_ports = answered.public;
     if !supported.is_empty() {
+        // Only beside `applications` `on`: the hub reads the member of any other claim as off.
+        claim.graphics_processors = answered.graphics;
         claim.applications = Switch::On;
         claim.types.extend(supported);
         claim.kinds.push(WorkKind::Host);
@@ -52,16 +62,16 @@ pub(super) async fn poll(
     if let Some(hosting) = hosting.as_mut() {
         hosting.tick(target, &token);
     }
-    let (offer, supported, public) = tokio::join!(
+    let (offer, supported, answered) = tokio::join!(
         source_offer(source.as_deref()),
         host_available(hosting.as_deref()),
-        host_public(hosting.as_deref())
+        host_answered(hosting.as_deref())
     );
     let Some(mut claim) = offer.as_ref().map(|offer| offer.claim.clone()).or_else(|| {
         // While paired, the claim goes at each poll with `publicPorts`, so a withdrawal reaches
         // the hub at the next poll (K10 Section 4, R-827).
-        (!supported.is_empty() || public.is_some())
-            .then(|| empty_claim(target))
+        (!supported.is_empty() || answered.public.is_some())
+            .then(|| empty_claim(target.device))
             .flatten()
     }) else {
         return Ok(());
@@ -75,7 +85,7 @@ pub(super) async fn poll(
         claim.switch = Switch::On;
     }
     claim.holds.extend(host_holds);
-    add_hosting(hosting.as_deref_mut(), &mut claim, &supported, public).await;
+    add_hosting(hosting.as_deref_mut(), &mut claim, &supported, answered).await;
     let hub = source
         .as_deref()
         .map_or_else(|| Ok(target.hub.clone()), |owner| owner.hub(&target.hub))?;
@@ -136,13 +146,21 @@ async fn host_available(hosting: Option<&Hosting>) -> Vec<WorkType> {
     }
 }
 
-/// `Some` only when this daemon has a current pair with the applications program: the claim
-/// then carries the consent at the machine, an empty list included (K10 Section 4).
-async fn host_public(hosting: Option<&Hosting>) -> Option<Vec<PublicPort>> {
-    Some(hosting?.public_ports().await)
+/// The public ports are `Some` only when this daemon has a current pair with the applications
+/// program: the claim then carries the consent at the machine, an empty list included. The
+/// setting "Graphics processors" is what the program answered, or none (K10 Section 4).
+async fn host_answered(hosting: Option<&Hosting>) -> Answered {
+    let Some(hosting) = hosting else {
+        return Answered::default();
+    };
+    let (public, graphics) = tokio::join!(hosting.public_ports(), hosting.graphics_processors());
+    Answered {
+        public: Some(public),
+        graphics,
+    }
 }
 
-fn empty_claim(target: &HubTarget) -> Option<Claim> {
+fn empty_claim(device: uuid::Uuid) -> Option<Claim> {
     let architecture = match std::env::consts::ARCH {
         "x86_64" => WorkArchitecture::X86_64,
         "aarch64" => WorkArchitecture::Aarch64,
@@ -150,7 +168,7 @@ fn empty_claim(target: &HubTarget) -> Option<Claim> {
     };
     Some(Claim {
         build_recipes: None,
-        device: target.device,
+        device,
         switch: Switch::Off,
         applications: Switch::Off,
         types: Vec::new(),
@@ -165,6 +183,7 @@ fn empty_claim(target: &HubTarget) -> Option<Claim> {
         holds: Vec::new(),
         unclean: false,
         public_ports: None,
+        graphics_processors: None,
         adopted: None,
     })
 }
@@ -190,5 +209,49 @@ async fn select(
             }
         }
         Selection::Drop => (),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn claim() -> Claim {
+        empty_claim(uuid::Uuid::now_v7()).expect("a known architecture")
+    }
+
+    #[tokio::test]
+    async fn k10_4_the_claim_carries_graphics_processors_only_as_the_program_answered() {
+        for (graphics, member) in [
+            (Some(Switch::On), Some("on")),
+            (Some(Switch::Off), Some("off")),
+            (None, None),
+        ] {
+            let mut sent = claim();
+            let answered = Answered {
+                public: Some(Vec::new()),
+                graphics,
+            };
+            add_hosting(None, &mut sent, &[WorkType::ApplicationApply], answered).await;
+            let body = serde_json::to_value(&sent).expect("a claim body");
+            assert_eq!(
+                body.get("graphicsProcessors").and_then(Value::as_str),
+                member
+            );
+            assert_eq!(body["applications"], "on");
+        }
+    }
+
+    #[tokio::test]
+    async fn k10_4_a_claim_with_applications_off_carries_no_graphics_processors() {
+        let mut sent = claim();
+        let answered = Answered {
+            public: Some(Vec::new()),
+            graphics: Some(Switch::On),
+        };
+        add_hosting(None, &mut sent, &[], answered).await;
+        let body = serde_json::to_value(&sent).expect("a claim body");
+        assert_ne!(body.get("applications").and_then(Value::as_str), Some("on"));
+        assert!(body.get("graphicsProcessors").is_none(), "{body}");
     }
 }

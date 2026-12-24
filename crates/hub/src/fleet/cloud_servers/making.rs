@@ -1,0 +1,213 @@
+//! One new server: the hub writes it down, makes its place on the link and orders it once.
+
+use chrono::{DateTime, TimeDelta, Utc};
+use serde_json::json;
+use uuid::Uuid;
+use zeroize::Zeroizing;
+
+use super::{
+    CloudServers, Error,
+    ending::Ending,
+    first_boot, limits,
+    model::{Account, CloudServer, Stage, is_name},
+    providers::{FirstBoot, Order, ProviderError},
+    releases, store,
+};
+use crate::fleet::{
+    events::{AuditAction, AuditTarget, Severity, Source, TrailEntry},
+    link::graphql::{Admission, Desk, Record},
+};
+
+pub(super) const NAME_RULE: &str =
+    "Use 1 to 63 small letters, digits and hyphens, with no hyphen at an end.";
+pub(super) const ON_LINK: &str =
+    "A computer of this hub has this name already. Use a different name.";
+const AT_PROVIDER: &str =
+    "The cloud account has a server with this name already. Use a different name.";
+pub(super) const MADE_HERE: &str =
+    "Anima has a cloud server with this name already. Use a different name.";
+const TOO_MANY: &str = "The hub makes at most 10 servers in a minute. Try again in a minute.";
+const MOST_A_MINUTE: i64 = 10;
+
+impl CloudServers {
+    /// Orders the server and gives it as it is written down. An order with no answer is no error:
+    /// the server can exist, so [`super::worker`] looks for it by its name and nothing orders it
+    /// a second time.
+    pub(super) async fn make(
+        &self,
+        account: &Account,
+        (order, ending): (Order, Ending),
+        by: Record,
+    ) -> Result<CloudServer, Error> {
+        let ending = ending.checked()?;
+        self.check_name_and_pace(&order.name, by.now).await?;
+        let desk = self.desk(by.who.clone())?;
+        self.check_free(account, &desk, &order.name).await?;
+        let programs = releases::newest(&*self.caller, &self.releases).await?;
+        let monthly = self.month(account, &order).await?;
+        let server = planned(account, &order, (monthly, ending), &by);
+        let mut server = self.written_down(account, server, &by).await?;
+        let boot = match self.boot(account, &desk, (&server, &programs)).await {
+            Ok(user_data) => FirstBoot { user_data },
+            Err(error) => return Err(self.not_ordered(&server, error).await),
+        };
+        let opened = self.opened(account).await?;
+        let started = opened.create(&order, &boot).await;
+        match self.noted(account, started).await {
+            Ok(started) => {
+                let made = (started.id.as_str(), started.follow.as_str());
+                store::set_made(&self.db, server.id, made).await?;
+                server.provider_id = Some(started.id);
+                Ok(server)
+            }
+            Err(Error::Provider(ProviderError::Unavailable)) => Ok(server),
+            Err(error) => {
+                let _ = desk.cancel_invites(&order.name).await;
+                Err(self.not_ordered(&server, error).await)
+            }
+        }
+    }
+
+    async fn check_name_and_pace(&self, name: &str, now: DateTime<Utc>) -> Result<(), Error> {
+        if !is_name(name) {
+            return Err(Error::Input {
+                field: "name",
+                message: NAME_RULE,
+            });
+        }
+        let recent = store::ordered_since(&self.db, now - TimeDelta::minutes(1)).await?;
+        if recent >= MOST_A_MINUTE {
+            return Err(Error::Unavailable(TOO_MANY));
+        }
+        Ok(())
+    }
+
+    /// A name that is in use would make it unclear which server is the one of Anima.
+    async fn check_free(&self, account: &Account, desk: &Desk, name: &str) -> Result<(), Error> {
+        if !desk.addresses(name).await.map_err(Error::Link)?.is_empty() {
+            return Err(Error::Conflict(ON_LINK));
+        }
+        let servers = self.opened(account).await?.servers().await;
+        let servers = self.noted(account, servers).await?;
+        if servers.iter().any(|server| server.name == name) {
+            return Err(Error::Conflict(AT_PROVIDER));
+        }
+        Ok(())
+    }
+
+    async fn boot(
+        &self,
+        account: &Account,
+        desk: &Desk,
+        (server, programs): (&CloudServer, &releases::Programs),
+    ) -> Result<Zeroizing<String>, Error> {
+        // An install that starts later gets its code then (`worker`).
+        if account.provider.installs_after_start() {
+            return Ok(Zeroizing::default());
+        }
+        let admission = self.admitted(desk, server).await?;
+        Ok(first_boot::user_data(programs, &admission.install_code())?)
+    }
+
+    /// A new install code for the server. The hub knows the server by it when it joins.
+    pub(super) async fn admitted(
+        &self,
+        desk: &Desk,
+        server: &CloudServer,
+    ) -> Result<Admission, Error> {
+        let admission = desk.admit(&server.name).await.map_err(Error::Link)?;
+        store::add_claim(&self.db, server.id, &admission.claim_sha256()).await?;
+        Ok(admission)
+    }
+
+    async fn written_down(
+        &self,
+        account: &Account,
+        server: CloudServer,
+        by: &Record,
+    ) -> Result<CloudServer, Error> {
+        let mut tx = self.db.begin().await?;
+        limits::admit(&mut tx, &server, by.now).await?;
+        store::add_server(&mut tx, &server).await.map_err(|error| {
+            match error.as_database_error() {
+                Some(cause) if cause.is_unique_violation() => Error::Conflict(MADE_HERE),
+                _ => Error::Database(error),
+            }
+        })?;
+        let entry = made_entry(account, &server);
+        by.trail().write(&mut tx, entry).await?;
+        tx.commit().await?;
+        Ok(server)
+    }
+
+    /// The hub forgets a server that was not ordered or not imported, and gives `error` back.
+    pub(super) async fn not_ordered(&self, server: &CloudServer, error: Error) -> Error {
+        let forgotten = async {
+            let mut conn = self.db.acquire().await?;
+            store::delete_server(&mut conn, server.id).await
+        };
+        match forgotten.await {
+            Ok(()) => error,
+            Err(cause) => Error::Database(cause),
+        }
+    }
+}
+
+/// The server as it is written down before the order.
+fn planned(
+    account: &Account,
+    order: &Order,
+    (monthly, ending): (Option<f64>, Ending),
+    by: &Record,
+) -> CloudServer {
+    let server_type = match order.size {
+        Some(size) => format!(
+            "{} cores, {} MB, {} GB",
+            size.cores, size.memory_mb, size.disk_gb
+        ),
+        None => order.server_type.clone(),
+    };
+    CloudServer {
+        id: Uuid::now_v7().into(),
+        account_id: account.id,
+        provider_id: None,
+        name: order.name.clone(),
+        location: order.location.clone(),
+        server_type,
+        image: order.image.clone(),
+        state: Stage::Creating,
+        follow: String::new(),
+        fault: None,
+        device_id: None,
+        created_at: by.now,
+        monthly,
+        delete_at: ending.delete_at(by.now),
+        idle_minutes: ending.idle_minutes,
+        end_set_at: ending.set_at(by.now),
+        end_fault: None,
+        end_tried_at: None,
+        imported_as: None,
+        install_claims: Vec::new(),
+    }
+}
+
+fn made_entry(account: &Account, server: &CloudServer) -> TrailEntry {
+    TrailEntry {
+        source: Source::Access,
+        severity: Severity::Info,
+        device: None,
+        message: format!(
+            "Ordered the server {} in the {} account {}.",
+            server.name,
+            account.provider.name(),
+            account.label
+        ),
+        action: AuditAction::Create,
+        target: AuditTarget::CloudServer(server.id),
+        change: json!({
+            "account": account.label, "provider": account.provider.key(), "name": server.name,
+            "location": server.location, "type": server.server_type, "image": server.image,
+            "monthly": server.monthly, "deleteAt": server.delete_at, "idleMinutes": server.idle_minutes,
+        }),
+    }
+}

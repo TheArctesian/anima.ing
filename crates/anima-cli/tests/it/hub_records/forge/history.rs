@@ -9,14 +9,10 @@ use crate::kit::forge::{
     project, repository_release,
 };
 
-fn signed_in() -> Anima {
-    Anima::new().with("ANIMA_TOKEN", "login-token-for-history-tests")
-}
+const TOKEN: &str = "login-token-for-history-tests";
 
-async fn ask(hub: &FakeHub, args: &[&str]) -> crate::kit::Outcome {
-    let mut all = args.to_vec();
-    all.extend(["--hub", &hub.origin]);
-    signed_in().run(&all).await
+async fn ask(hub: &FakeHub, line: &str) -> crate::kit::Outcome {
+    hub.operator(TOKEN).run(line).await
 }
 
 fn variables(hub: &FakeHub, operation: &str) -> Vec<Value> {
@@ -36,12 +32,8 @@ async fn prj_036_repo_commits_names_the_ref_and_prints_a_table_and_json() {
         "CommitList",
         data(connection("commits", &commits, Some("next-1"))),
     );
-    let table = ask(
-        &hub,
-        &["repo", "commits", FULL_NAME, "--ref", "release/1.x"],
-    )
-    .await;
-    assert_eq!(table.code, 0, "{table:?}");
+    let table = ask(&hub, &format!("repo commits {FULL_NAME} --ref release/1.x")).await;
+    table.succeeds();
     assert!(table.stdout.contains("0123456"), "{table:?}");
     assert!(table.stdout.contains("Fix the thing"), "{table:?}");
     assert!(table.stdout.contains("octo"), "{table:?}");
@@ -52,7 +44,7 @@ async fn prj_036_repo_commits_names_the_ref_and_prints_a_table_and_json() {
     assert_eq!(sent["ref"], "release/1.x");
     assert_eq!(sent["first"], 30);
 
-    let json = ask(&hub, &["repo", "commits", REPOSITORY, "--json", "--fresh"]).await;
+    let json = ask(&hub, &format!("repo commits {REPOSITORY} --json --fresh")).await;
     assert_eq!(json.json()["edges"][0]["node"]["sha"], SHA);
     let sent = &variables(&hub, "CommitList")[1];
     assert_eq!((&sent["ref"], &sent["fresh"]), (&Value::Null, &json!(true)));
@@ -66,8 +58,8 @@ async fn prj_036_repo_commits_checks_asks_for_the_checks_of_each_commit() {
         "CommitListChecked",
         data(connection("commits", &commits, None)),
     );
-    let run = ask(&hub, &["repo", "commits", REPOSITORY, "--checks"]).await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = ask(&hub, &format!("repo commits {REPOSITORY} --checks")).await;
+    run.succeeds();
     assert!(run.stdout.contains("FAILED"), "{run:?}");
     assert_eq!(variables(&hub, "CommitListChecked").len(), 1);
     assert_eq!(variables(&hub, "CommitList").len(), 0);
@@ -85,8 +77,8 @@ async fn cmd_026_repo_commits_all_follows_the_cursor_with_the_largest_page() {
         data(connection("commits", &first, Some("p2"))),
     );
     hub.answer("CommitList", data(connection("commits", &second, None)));
-    let run = ask(&hub, &["repo", "commits", REPOSITORY, "--all", "--json"]).await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = ask(&hub, &format!("repo commits {REPOSITORY} --all --json")).await;
+    run.succeeds();
     assert_eq!(run.json()["edges"].as_array().map(Vec::len), Some(2));
     let sent = variables(&hub, "CommitList");
     assert_eq!(
@@ -103,8 +95,8 @@ async fn prj_037_repo_branches_prints_the_default_and_protected_marks() {
         "BranchList",
         data(connection("branches", &branches, Some("b2"))),
     );
-    let table = ask(&hub, &["repo", "branches", REPOSITORY]).await;
-    assert_eq!(table.code, 0, "{table:?}");
+    let table = ask(&hub, &format!("repo branches {REPOSITORY}")).await;
+    table.succeeds();
     assert!(table.stdout.contains("feature/x"), "{table:?}");
     assert!(table.stdout.contains("yes"), "{table:?}");
     assert!(table.stderr.contains("--after b2"), "{table:?}");
@@ -112,7 +104,7 @@ async fn prj_037_repo_branches_prints_the_default_and_protected_marks() {
 
     let json = ask(
         &hub,
-        &["repo", "branches", REPOSITORY, "--limit", "5", "--json"],
+        &format!("repo branches {REPOSITORY} --limit 5 --json"),
     )
     .await;
     assert_eq!(json.json()["edges"][0]["node"]["name"], "main");
@@ -127,14 +119,14 @@ async fn prj_038_repo_releases_prints_the_kind_and_pages() {
         "RepositoryReleaseList",
         data(connection("repositoryReleases", &releases, Some("r2"))),
     );
-    let table = ask(&hub, &["repo", "releases", REPOSITORY]).await;
-    assert_eq!(table.code, 0, "{table:?}");
+    let table = ask(&hub, &format!("repo releases {REPOSITORY}")).await;
+    table.succeeds();
     assert!(table.stdout.contains("v1.2.0"), "{table:?}");
     assert!(table.stdout.contains("pre-release"), "{table:?}");
     assert!(table.stderr.contains("--after r2"), "{table:?}");
     assert_eq!(variables(&hub, "RepositoryReleaseList")[0]["first"], 20);
 
-    let json = ask(&hub, &["repo", "releases", REPOSITORY, "--json", "--fresh"]).await;
+    let json = ask(&hub, &format!("repo releases {REPOSITORY} --json --fresh")).await;
     assert_eq!(json.json()["edges"][0]["node"]["tag"], "v1.2.0");
     assert_eq!(variables(&hub, "RepositoryReleaseList")[1]["fresh"], true);
 }
@@ -147,12 +139,8 @@ async fn prj_039_code_ls_prints_kind_size_and_name_and_says_when_the_listing_may
         code_entry("main.rs", "FILE", 2048),
     ];
     hub.answer("CodeDirectoryRead", data(code_directory(&entries, true)));
-    let table = ask(
-        &hub,
-        &["forge", "code", "ls", REPOSITORY, "src", "--ref", "main"],
-    )
-    .await;
-    assert_eq!(table.code, 0, "{table:?}");
+    let table = ask(&hub, &format!("forge code ls {REPOSITORY} src --ref main")).await;
+    table.succeeds();
     assert!(table.stdout.contains("directory"), "{table:?}");
     assert!(table.stdout.contains("2048"), "{table:?}");
     assert!(table.stdout.contains("main.rs"), "{table:?}");
@@ -166,7 +154,7 @@ async fn prj_039_code_ls_prints_kind_size_and_name_and_says_when_the_listing_may
     let hub = FakeHub::start().await;
     project(&hub);
     hub.answer("CodeDirectoryRead", data(code_directory(&entries, false)));
-    let json = ask(&hub, &["forge", "code", "ls", FULL_NAME, "--json"]).await;
+    let json = ask(&hub, &format!("forge code ls {FULL_NAME} --json")).await;
     assert_eq!(json.json()["entries"][1]["name"], "main.rs");
     assert_eq!(json.json()["partial"], false);
     assert!(json.stderr.is_empty(), "{json:?}");
@@ -182,8 +170,8 @@ async fn prj_040_code_show_prints_the_text_byte_for_byte_with_and_without_a_fina
             "CodeFileRead",
             data(code_file("README.md", "TEXT", Some(text))),
         );
-        let run = ask(&hub, &["forge", "code", "show", REPOSITORY, "README.md"]).await;
-        assert_eq!(run.code, 0, "{run:?}");
+        let run = ask(&hub, &format!("forge code show {REPOSITORY} README.md")).await;
+        run.succeeds();
         assert_eq!(run.stdout, text);
         assert!(run.stderr.is_empty(), "{run:?}");
     }
@@ -194,15 +182,7 @@ async fn prj_040_code_show_prints_the_text_byte_for_byte_with_and_without_a_fina
     );
     let cat = ask(
         &hub,
-        &[
-            "forge",
-            "code",
-            "cat",
-            REPOSITORY,
-            "README.md",
-            "--ref",
-            "v1",
-        ],
+        &format!("forge code cat {REPOSITORY} README.md --ref v1"),
     )
     .await;
     assert_eq!(cat.stdout, "x");
@@ -219,7 +199,7 @@ async fn prj_040_code_show_sends_a_path_with_spaces_and_unicode_as_given() {
     project(&hub);
     let path = "docs/Mon résumé (final) #1.txt";
     hub.answer("CodeFileRead", data(code_file(path, "TEXT", Some("café"))));
-    let run = ask(&hub, &["forge", "code", "show", FULL_NAME, path]).await;
+    let run = ask(&hub, &format!("forge code show {FULL_NAME} '{path}'")).await;
     assert_eq!(run.stdout, "café", "{run:?}");
     let sent = &variables(&hub, "CodeFileRead")[0];
     assert_eq!(sent["path"], path);
@@ -231,8 +211,8 @@ async fn prj_040_code_show_for_binary_or_too_large_prints_the_reason_and_the_lin
     for (content, words) in [("BINARY", "is not text"), ("TOO_LARGE", "1,048,576")] {
         let hub = FakeHub::start().await;
         hub.answer("CodeFileRead", data(code_file("logo.png", content, None)));
-        let run = ask(&hub, &["forge", "code", "show", REPOSITORY, "logo.png"]).await;
-        assert_eq!(run.code, 1, "{run:?}");
+        let run = ask(&hub, &format!("forge code show {REPOSITORY} logo.png")).await;
+        run.exits(1);
         assert!(run.stdout.is_empty(), "{run:?}");
         assert!(run.stderr.contains(words), "{run:?}");
         assert!(
@@ -249,19 +229,15 @@ async fn prj_040_code_show_json_gives_the_whole_object_even_for_a_binary_file() 
     hub.answer("CodeFileRead", data(code_file("logo.png", "BINARY", None)));
     let run = ask(
         &hub,
-        &["forge", "code", "show", REPOSITORY, "logo.png", "--json"],
+        &format!("forge code show {REPOSITORY} logo.png --json"),
     )
     .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(run.json()["content"], "BINARY");
     assert_eq!(run.json()["size"], 12);
     let hub = FakeHub::start().await;
     hub.answer("CodeFileRead", data(code_file("a.txt", "TEXT", Some("hi"))));
-    let run = ask(
-        &hub,
-        &["forge", "code", "show", REPOSITORY, "a.txt", "--json"],
-    )
-    .await;
+    let run = ask(&hub, &format!("forge code show {REPOSITORY} a.txt --json")).await;
     assert_eq!(run.json()["text"], "hi");
 }
 
@@ -274,8 +250,8 @@ async fn prj_040_code_show_passes_on_the_hub_words_for_a_directory_a_link_a_subm
     ] {
         let hub = FakeHub::start().await;
         hub.answer("CodeFileRead", refusal("VALIDATION", words));
-        let run = ask(&hub, &["forge", "code", "show", REPOSITORY, "src"]).await;
-        assert_eq!(run.code, 2, "{run:?}");
+        let run = ask(&hub, &format!("forge code show {REPOSITORY} src")).await;
+        run.exits(2);
         assert!(run.stdout.is_empty(), "{run:?}");
         assert!(run.stderr.contains(words), "{run:?}");
     }
@@ -301,7 +277,7 @@ async fn prj_040_code_show_with_an_api_key_shows_the_hub_refusal_and_how_to_sign
             &hub.origin,
         ])
         .await;
-    assert_eq!(run.code, 5, "{run:?}");
+    run.exits(5);
     assert!(run.stdout.is_empty(), "{run:?}");
     assert!(
         run.stderr.contains("Login or browser token only."),

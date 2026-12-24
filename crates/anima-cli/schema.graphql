@@ -19,6 +19,17 @@
 # types from Section 12 of K12 into this file.
 # R-786 (operator, 2026-12-09; CON-001) adds hardwareProfiles and HardwareProfile (OD-AOS17 A of
 # docs/proposals/spare-computer-os.md, AOS-051). There is no mutation.
+# R-911 (operator, 2026-12-18; CON-001; task TRL-T3) adds MacAddressSource and Device.macAddressSource (RA-075),
+# WakeRoute and WakeResult.route, and SessionTicket.wake and SessionTicket.wakeNotSent (TRL-004).
+# R-905 (operator, 2026-12-17; OD-AOS19; CON-001) adds DeviceOsUpdate and its types, Device.osUpdate,
+# Device.expectedOfflineUntil, Device.osUpdateHistory, osUpdateFleet and the actions AUTOMATIC_ON and AUTOMATIC_OFF
+# (Section 18.2 of docs/proposals/spare-computer-os.md; AOS-026, AOS-034, AOS-046; task OS5-A7).
+# R-921 (operator, 2026-12-20; OD-HOST-127 A; CON-001; task H288) adds CatalogueShownValue and
+# CatalogueInstall.shownOnce, and the sentence of installCatalogueEntry about them.
+# R-918 (operator, 2026-12-20; item 5; CON-001; task H324) adds CatalogueSignIn, CatalogueSignInKind and
+# CatalogueEntry.signIn (HOST-072).
+# CVM-030 of docs/proposals/cloud-machines.md (operator, 2026-12-22; CON-001; task CVM-T1) adds the cloud accounts,
+# the cloud servers and KeyPermission.CLOUD_SERVERS.
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -111,6 +122,8 @@ enum KeyPermission {
   APPLICATION_CONFIGURATION
   "Read the thresholds of exactly one opted-in disposable device (H125)."
   DEVICE_THRESHOLD_REQUEST
+  """List, create and delete servers in the connected cloud accounts (CVM-030). It costs money."""
+  CLOUD_SERVERS
 }
 
 input ApplicationHistoryScopeInput {
@@ -608,11 +621,295 @@ enum RdpResizeMethod {
   RECONNECT
 }
 
+"Where the MAC address of a device came from (RA-075, R-911)."
+enum MacAddressSource {
+  "The operator typed it (RA-031)."
+  TYPED
+  "The hub took it from the network interfaces that the daemon of the device reported (K8 Section 4, networkInterfaces)."
+  REPORTED
+}
+
 enum MetricsSource {
   NONE
   SSH
   "Set only by enrolment (MET-011, R-092 D-7)."
   DAEMON
+}
+
+# fleet/devices (R-911; RA-069)
+"How a remote display session of the device trades picture for bytes (RA-069). Anima's gateway takes a change during a session; guacd takes it at the next session."
+enum QualityPreset {
+  "JPEG at quality 40 and at most 15 frames each second on Anima's gateway; for RDP no visual effect, 16-bit colour on guacd, and the HiDPI switch off (DPI 96)."
+  LOW
+  "JPEG at quality 80 and at most 30 frames each second on Anima's gateway; for RDP the gateway's own defaults. The default."
+  BALANCED
+  "JPEG at quality 92 and at most 30 frames each second on Anima's gateway; for RDP font smoothing, theming and desktop composition."
+  SHARP
+  "No JPEG and at most 30 frames each second on Anima's gateway, `force-lossless` on guacd; for RDP every visual effect."
+  LOSSLESS
+}
+
+# fleet/rollout (R-900 item 3; ROL-022 to ROL-052; K8 Section 8; task U6-hub)
+"The update state of a machine's daemon, in the order of the tests of K8 Section 8.4: the first state that is true."
+enum DeviceUpdateState {
+  "The daemon token ended (MET-013, ROL-043)."
+  ENROL_AGAIN
+  "The newest batch had daemonBuild.updater ANIMA_OS: the program is replaced with the image (AOS-030)."
+  UPDATED_WITH_ANIMA_OS
+  "The newest batch had no update member: the daemon cannot update itself (ROL-044)."
+  MANUAL_INSTALLATION
+  "Updates are set off at the machine; the hub cannot set them on (ROL-028)."
+  SET_OFF
+  "The operator holds the machine (ROL-028)."
+  HELD
+  "The machine refused the version that the hub tells (ROL-011); see cause."
+  REFUSED
+  "The machine rolled back the version that the hub tells or told last (ROL-031); see cause."
+  ROLLED_BACK
+  "The hub tells a version and the metrics of the device are stale (ROL-039)."
+  NOT_CONNECTED
+  UPDATING
+  "The machine has the version, and its check of ROL-029 is not complete."
+  CHECKING
+  "A rollout includes the machine and its step did not start (ROL-023)."
+  WAITING_FOR_STEP
+  "The hub holds a checked release for the target of the machine that is higher than its version."
+  AVAILABLE
+  UP_TO_DATE
+}
+
+"Why a try did not install, a fixed code of K8 Section 8.1; FAILED is each code that this hub does not know."
+enum UpdateCause {
+  RECORD_SIGNATURE
+  RECORD_MISMATCH
+  FILE_MISMATCH
+  LOWER_VERSION
+  NOT_REPLACEABLE
+  FETCH_FAILED
+  NO_SPACE
+  START_FAILED
+  NO_CHECK
+  ASKED
+  FAILED
+}
+
+"The update of one machine's daemon (K8 Section 8.4)."
+type DeviceUpdate {
+  state: DeviceUpdateState!
+  "Set exactly for REFUSED and ROLLED_BACK."
+  cause: UpdateCause
+  "The version that the hub tells the machine now; null when it tells none (ROL-009)."
+  told: String
+  "The highest checked release that the hub holds for the target of the machine; null when it holds none."
+  available: String
+  "The tries of the version of the newest try since the operator last asked, 1 or 2 (ROL-032); null with no try."
+  tries: Int
+  "True while the operator holds the machine (ROL-028)."
+  held: Boolean!
+}
+
+"The setting \"Update automatically\" (ROL-046). MACHINES_AND_HUB also updates the hub when stage C is built (R-895); today it acts as MACHINES."
+enum UpdateAutomatically {
+  "The hub starts no rollout by itself, and an open automatic rollout starts no new step; its started step ends as it would, and it goes on in its window when the setting is on again (OD-W74). A rollout that a person started is not held."
+  OFF
+  MACHINES
+  MACHINES_AND_HUB
+}
+
+"The window of the automatic rollouts, as a rule with fields (ROL-048, MW-004): a step of an automatic rollout starts only in it."
+type UpdateWindow {
+  days: [Weekday!]!
+  "HH:MM in the time zone."
+  start: String!
+  "1 to 24."
+  hours: Int!
+  "An IANA time zone, such as Europe/Paris."
+  timeZone: String!
+}
+
+input UpdateWindowInput {
+  days: [Weekday!]!
+  start: String!
+  hours: Int!
+  timeZone: String!
+}
+
+type UpdateSetting {
+  automatically: UpdateAutomatically!
+  "Null: an automatic rollout starts a step at any time."
+  window: UpdateWindow
+}
+
+"Why the newest read of the release host kept no release (ROL-006). A code, never text of the host."
+enum ReleaseHostFault {
+  ADDRESS
+  UNREACHABLE
+  STATUS
+  REFUSED
+  DISK
+  LATE
+}
+
+"The newest read of the release host (ROL-006): at start, then each 4 hours."
+type ReleaseHostRead {
+  at: DateTime!
+  "Null when the read kept or already held the release of this hub."
+  fault: ReleaseHostFault
+  "Each release that a machine runs or keeps as its previous version and that the release host did not have at this read (R-908 item 3)."
+  missing: [MissingRelease!]!
+}
+
+"A release that the hub cannot keep because the release host does not have it (R-908 item 3)."
+type MissingRelease {
+  version: String!
+  "linux-x86_64 or darwin-universal (OD-ROL-8)."
+  target: String!
+}
+
+"A daemon release that the hub checked with the public key in its program and keeps (ROL-007, ROL-008)."
+type DaemonRelease {
+  version: String!
+  "linux-x86_64 or darwin-universal (OD-ROL-8)."
+  target: String!
+  "True when the release cannot obey ROL-034: an automatic rollout never takes it (ROL-036)."
+  restoreNeeded: Boolean!
+}
+
+"How many machines report one daemon version (ROL-051)."
+type DaemonVersionCount {
+  "Null for the machines whose version is unknown."
+  version: String
+  machines: Int!
+}
+
+enum RolloutState {
+  RUNNING
+  PAUSED
+  "Stopped by the operator, or for the machine of stoppedFor (ROL-027)."
+  STOPPED
+  "Each updated machine of the rollout goes back to its previous version (ROL-027)."
+  ROLLED_BACK
+  FINISHED
+}
+
+"One step of a rollout (ROL-023, ROL-026)."
+type RolloutStep {
+  devices: [ID!]!
+  startedAt: DateTime
+  "When each machine of the step had passed its check or had left it."
+  goodAt: DateTime
+}
+
+"A rollout of a daemon release to the machines of this hub (ROL-022 to ROL-027)."
+type Rollout {
+  id: ID!
+  version: String!
+  startedAt: DateTime!
+  "True for a rollout that the hub started by itself (ROL-047); its actor kind is Hub (ROL-052)."
+  automatic: Boolean!
+  state: RolloutState!
+  "The first machine (ROL-025)."
+  firstDeviceId: ID
+  "The machine whose rollback or refusal stopped the rollout (ROL-027)."
+  stoppedFor: ID
+  steps: [RolloutStep!]!
+}
+
+"The Updates group: what the hub holds, what the machines run, the rollout in progress and the setting (ROL-006, ROL-046, ROL-051)."
+type Updates {
+  "The release version of this hub; null for a build with no release version (ROL-051)."
+  hubVersion: String
+  "Each checked release that the hub keeps, the highest version first for each target."
+  releases: [DaemonRelease!]!
+  "The daemon versions of the machines, the most used first."
+  versionsInUse: [DaemonVersionCount!]!
+  "The newest rollout that did not finish; null when none is in progress."
+  rollout: Rollout
+  setting: UpdateSetting!
+  "Null before the first read, and when the hub has no folder for releases (ANIMA_RELEASE_STORE)."
+  releaseHost: ReleaseHostRead
+}
+
+"Why startRollout would refuse a plan now (OD-W72)."
+enum RolloutPlanRefusal {
+  "The hub holds no checked release of the version."
+  NO_RELEASE
+  "No machine can take the release now: none is included, or none of them can be first (ROL-025)."
+  NO_MACHINE
+  "The chosen first machine is not one that the rollout includes, or it is the hub's own computer while another machine is included; the hub could choose one (ROL-025, R-908 item 2)."
+  FIRST_MACHINE
+  "A rollout is in progress: one runs at a time (ROL-022)."
+  IN_PROGRESS
+}
+
+"Why a rollout leaves a machine out, in the order of the states of K8 Section 8.4 (ROL-028, ROL-043, ROL-044)."
+enum RolloutLeftOutReason {
+  "The daemon token ended (MET-013, ROL-043)."
+  ENROL_AGAIN
+  "The newest batch had no update member: the daemon cannot update itself (ROL-044)."
+  MANUAL_INSTALLATION
+  "Updates are set off at the machine (ROL-028)."
+  SET_OFF
+  "The operator holds the machine (ROL-028)."
+  HELD
+  "The hub holds no release of the version for the target of the machine, or does not know the version of the machine."
+  NO_RELEASE
+  "The machine has the version or a higher one."
+  UP_TO_DATE
+}
+
+"One machine of a planned step, as startRollout reads it now."
+type RolloutPlanMachine {
+  deviceId: ID!
+  deviceName: String!
+  "False when the hub has no batch of the machine in the last 30 seconds: it updates when it connects (ROL-039, ROL-040)."
+  connected: Boolean!
+  "True for the hub's own computer, a device of kind hub: it goes alone in the last step and is never first (R-908 item 2)."
+  hubComputer: Boolean!
+}
+
+"One planned step (ROL-023)."
+type RolloutPlanStep {
+  machines: [RolloutPlanMachine!]!
+}
+
+"A machine that a rollout of the version leaves out, and why."
+type RolloutLeftOut {
+  deviceId: ID!
+  deviceName: String!
+  reason: RolloutLeftOutReason!
+}
+
+"The steps that startRollout would keep now for a version and a first machine (OD-W72; ROL-023, ROL-025, R-908 item 2)."
+type RolloutPlan {
+  version: String!
+  "In order: the first machine alone, then steps of at most a quarter of the machines, and the hub's own computer alone in the last step. Empty when refusal is set."
+  steps: [RolloutPlanStep!]!
+  "Each machine that the rollout leaves out."
+  leftOut: [RolloutLeftOut!]!
+  "Null when startRollout would keep these steps now."
+  refusal: RolloutPlanRefusal
+}
+
+"What a device's daemon says about its own program in its last batch (R-897, ROL-051, K8 Section 4). Text from the device, held to fixed forms."
+type DaemonBuild {
+  "False when the daemon was built with no release version: its version is unknown, and Device.daemonVersion is null."
+  versionKnown: Boolean!
+  "The source commit of the build, 40 lower-case hexadecimal digits; null when the build did not know it."
+  commit: String
+  "The architecture that the program was built for, such as x86_64 or aarch64: 1 to 32 lower-case letters, digits and _."
+  architecture: String!
+  updater: DaemonUpdater!
+}
+
+"How the program of a machine is replaced (ROL-015, ROL-044, AOS-030)."
+enum DaemonUpdater {
+  "The second unit of ROL-015 is installed: the daemon can update itself."
+  UNIT
+  "No second unit: only a person replaces the program. The client shows Needs a manual installation (ROL-044)."
+  NONE
+  "The program is part of the Anima OS image and is replaced with it. Daemon rollouts leave the machine out, and the client shows Updated with Anima OS (AOS-030)."
+  ANIMA_OS
 }
 
 "What the daemon of a device waits for from a person at that device (R-364)."
@@ -782,13 +1079,26 @@ type Device {
   screenSharingSetup: ScreenSharingSetup
   "Lower-case aa:bb:cc:dd:ee:ff (RA-031)."
   macAddress: String
+  "Where macAddress came from; null when the device has none (RA-075, R-911)."
+  macAddressSource: MacAddressSource
   metricsSource: MetricsSource!
   "True when the source is DAEMON and no batch came in the last 30 seconds (MET-018)."
   metricsStale: Boolean!
-  "The version of the device's daemon from its last batch; null unless the source is DAEMON and the daemon sent one (R-122, ROL-051)."
+  "The version of the device's daemon from its last batch; null unless the source is DAEMON and the daemon sent one (R-122, ROL-051). A daemon built with no release version sends none: daemonBuild.versionKnown is then false (R-897)."
   daemonVersion: String
+  "The build of the device's daemon from its last batch: a known version, the commit, the architecture and the updater. Null unless the source is DAEMON and the daemon sent one; a daemon older than R-897 sends none (ROL-051, K8 Section 4)."
+  daemonBuild: DaemonBuild
   "What the device's daemon waits for from a person at the device; null unless the source is DAEMON and the desktop app of that computer reported a need. The next accepted batch clears it (R-364)."
   daemonNeed: DaemonNeed
+  "The update of the device's daemon (K8 Section 8.4); null unless the source is DAEMON (R-900)."
+  update: DeviceUpdate
+  # fleet/os_updates (R-905; AOS-034, AOS-046)
+  "The newest report of the device's Anima OS updater (K8 Section 4 osUpdate); null unless the source is DAEMON and the newest batch of its daemon had one."
+  osUpdate: DeviceOsUpdate
+  "The deadline of the restart notice of osUpdate while it is after the hub's clock and no batch came for the stale time of MET-018 (30 seconds): the device is Expected offline until then (AOS-046, MW-005, DEV-006, NOT-010). Null otherwise."
+  expectedOfflineUntil: DateTime
+  "The update history of the device's Anima OS, newest first (AOS-034). first is 1 to 100. Empty for a device with none."
+  osUpdateHistory(first: Int! = 20): [OsUpdateHistoryEntry!]!
   "The confirmed and the waiting key of the device's daemon, the confirmed key first; empty unless the source is DAEMON (K10 Section 15.10)."
   deviceKeys: [DeviceKey!]!
   # work/jobs (USE-004, ROU-006; R-756)
@@ -798,6 +1108,8 @@ type Device {
   accessWarnings: [AccessWarning!]!
   "Most live sessions at once (RA-036); null: no limit. File tunnels do not count."
   sessionLimit: Int
+  "The quality preset of its remote display sessions (RA-069)."
+  qualityPreset: QualityPreset!
   # web_interfaces
   webInterfaces: [WebInterface!]!
   # web_interfaces (WEB-002)
@@ -813,7 +1125,11 @@ type Device {
   batteries: [Battery!]!
   # metrics (MET-026, MET-029)
   storage: Storage!
+  "Personal, live directory listing. Omit parentId for the device root."
+  storageDirectory(parentId: String, offset: Int! = 0): StorageDirectory
   checks: [Check!]!
+  "The newest beats over all the device's checks, newest first, with the check of each: the bar of the device (DEV-030). 1 to 500, as Check.heartbeats."
+  recentBeats(first: Int = 50): [RecentBeat!]!
   "Uptime ratio 0..1 from aggregate tables (CHK-011)."
   uptime(window: UptimeWindow!): Float
   createdAt: DateTime!
@@ -905,6 +1221,7 @@ input CreateDeviceInput {
   "When true (the default), the hub adds one ICMP check (spec 6.2)."
   addDefaultCheck: Boolean = true
   sessionLimit: Int
+  qualityPreset: QualityPreset = BALANCED
 }
 
 input UpdateDeviceInput {
@@ -924,6 +1241,7 @@ input UpdateDeviceInput {
   transfer: TransferPolicyInput
   "1..100; 0 clears the limit."
   sessionLimit: Int
+  qualityPreset: QualityPreset
 }
 
 input SshCredentialInput @oneOf {
@@ -977,6 +1295,8 @@ enum CheckType {
   TAILSCALE_PING
   SYSTEMD
   DOMAIN_EXPIRY
+  "The update of a daemon that can update itself. The hub makes, reports and removes it; no probe runs it, and createCheck cannot make one (R-908 item 1)."
+  UPDATE
 }
 
 type Check {
@@ -1004,7 +1324,7 @@ type Check {
   uptime(window: UptimeWindow!): Float
 }
 
-union CheckConfig = IcmpConfig | TcpConfig | TlsConfig | HttpConfig | DnsConfig | PushConfig | GroupConfig | DockerConfig | SnmpConfig | TailscalePingConfig | SystemdConfig | DomainExpiryConfig
+union CheckConfig = IcmpConfig | TcpConfig | TlsConfig | HttpConfig | DnsConfig | PushConfig | GroupConfig | DockerConfig | SnmpConfig | TailscalePingConfig | SystemdConfig | DomainExpiryConfig | UpdateConfig
 
 "Up when running (and healthy, when a health check exists); Degraded when starting; else Down. Through the SSH link (D-3)."
 type DockerConfig {
@@ -1135,6 +1455,12 @@ type DomainExpiryConfig {
   domain: String!
   warnDays: Int!
   timeoutMs: Int!
+}
+
+"Down when the daemon rolled back or a rollout stopped at its machine, Up at its next passed update or when the operator continues (R-908 item 1, ROL-031, ROL-050)."
+type UpdateConfig {
+  "Always true: the hub makes, reports and removes this check by itself."
+  madeByHub: Boolean!
 }
 
 input CheckConfigInput @oneOf {
@@ -1313,7 +1639,36 @@ type Drive {
 }
 
 "A device's storage, drive by drive, never one total (MET-026)."
+type StorageDirectory {
+  path: String!
+  children: [StorageChild!]!
+  more: Boolean!
+}
+
+type StorageChild {
+  id: String!
+  path: String!
+}
+
+type FolderMeasurement {
+  id: String!
+  path: String!
+  mount: String
+  bytes: Float
+}
+
+type StorageReport {
+  sampledAt: DateTime!
+  dockerMount: String
+  folders: [FolderMeasurement!]!
+}
+
 type Storage {
+  "Null selects automatic discovery. Empty pauses folder measurements."
+  folderIds: [String!]
+  savedFolderIds: [String!]
+  folderPaths: [String!]!
+  report: StorageReport
   "Mounted drives by name, then mounts on no known drive by path, then unmounted drives by name."
   drives: [Drive!]!
 }
@@ -2027,10 +2382,11 @@ type ContainerNetwork {
   containers: [String!]!
 }
 
-"Whether a newer image exists for a container (HOST-021; R-150). UP_TO_DATE: the registry gives the digest that the device has for the tag. NEWER_IMAGE: it gives a different digest, so a pull would get a newer image. NOT_KNOWN: the hub cannot say; reason says why."
+"Whether a newer image exists for a container (HOST-021; R-150). UP_TO_DATE: the registry gives the digest that the device has for the tag. NEWER_IMAGE: it gives a different digest, so a pull would get a newer image. SKIPPED: it gives a newer digest that the operator skipped for the tag on this device (HOST-056, task H319); no list of updates holds it, and a different digest at the registry ends the skip. NOT_KNOWN: the hub cannot say; reason says why."
 enum ContainerImageUpdateState {
   UP_TO_DATE
   NEWER_IMAGE
+  SKIPPED
   NOT_KNOWN
 }
 
@@ -2066,6 +2422,40 @@ type ContainerImageUpdate {
   localDigest: String
   "The digest that the registry gives for the tag now."
   registryDigest: String
+}
+
+"What a skipped update names (HOST-056). IMAGE_DIGEST: the newer digest that the registry gives for the tag of an image (HOST-021). ENTRY_VERSION: the newer pinned version of a catalogue entry."
+enum UpdateSkipKind {
+  IMAGE_DIGEST
+  ENTRY_VERSION
+}
+
+"""
+One update that the operator skipped on a device (HOST-056, task H319). It is a record of the hub: nothing changes on the
+device. A skip of IMAGE_DIGEST holds while the registry gives the skipped digest for the tag; when containerImageUpdates
+reads a different digest, the skip ends, the hub removes it, and the update is listed again. A skip of ENTRY_VERSION holds
+while the catalogue pins the same version and recipe of the entry; a different one, or an entry that left the catalogue,
+ends it.
+"""
+type UpdateSkip {
+  deviceId: ID!
+  kind: UpdateSkipKind!
+  "For IMAGE_DIGEST, the image as the hub names it at its registry, for example docker.io/library/nginx:latest. For ENTRY_VERSION, the identifier of the catalogue entry."
+  subject: String!
+  "For IMAGE_DIGEST, the skipped digest (sha256: and 64 hexadecimal digits). For ENTRY_VERSION, the skipped version."
+  skipped: String!
+  skippedAt: DateTime!
+}
+
+"""
+The subject of one skip (HOST-056). For IMAGE_DIGEST, subject is an image as a container names it, of a registry that
+the hub reads (HOST-021); the hub keeps it in its own form, so that nginx and docker.io/library/nginx:latest are one
+subject. For ENTRY_VERSION, subject is the identifier of a catalogue entry.
+"""
+input UpdateSkipTarget {
+  deviceId: ID!
+  kind: UpdateSkipKind!
+  subject: String!
 }
 
 """
@@ -2265,6 +2655,36 @@ type CatalogueOptionalPart {
   needsMachineSetting: Boolean!
 }
 
+"Whether an application uses a graphics processor (HOST-058). NONE: it does not. OPTIONAL: it runs without one, and faster with one. REQUIRED: it does not run without one."
+enum CatalogueGpu {
+  NONE
+  OPTIONAL
+  REQUIRED
+}
+
+"The least that a machine gives an application (HOST-058, task H193). A person read the values; a generated entry has none."
+type CatalogueNeeds {
+  "System memory, in MiB."
+  memoryMib: Int!
+  "Free disk, in GiB; null when the upstream project names none."
+  diskGib: Int
+  gpu: CatalogueGpu!
+  "Video memory, in MiB; null when the entry names none."
+  gpuMemoryMib: Int
+}
+
+"The licence of the upstream project of an entry, as a person read it (HOST-059, task H193)."
+type CataloguePaidHosting {
+  "The SPDX identifier of the licence, or its own name."
+  license: String!
+  "True when the licence lets Anima.ing run the application for a fee, on Anima Cloud."
+  allowed: Boolean!
+  "A condition in words, for example to keep the branding of the project; null when there is none."
+  note: String
+  "The day (YYYY-MM-DD) of the read of the licence file of the upstream project."
+  read: String!
+}
+
 "A port on the network that an entry needs (a NETWORK_PORT mark)."
 type CatalogueNetworkPort {
   port: Int!
@@ -2282,6 +2702,66 @@ type CatalogueInstall {
   needsOpenToNetwork: Boolean!
   "The managed apply of the entry's Compose file as a new application of the device; follow it with applicationApply. Null with a refusal."
   apply: ApplicationApplyRequest
+  "The generated values that the entry names for a person to type (anima.shown_once of entry.json), in the order of the environment file, each with its label, one time (OD-HOST-127, task H288). Only for a person signed in with a login, a browser or a command-line token whose request declares no AI agent; empty for an API key, a builder token and an agent, with a refusal, and for an entry that names none. No other field, query, event, audit entry or job record gives a value. Showing a value adds no copy: it stays only in the sealed environment file of the apply, which the hub keeps until the job is deleted, and on the machine. An answer with a value is no-store."
+  shownOnce: [CatalogueShownValue!]!
+}
+
+"How a person first signs in to an application (HOST-072, task H324)."
+enum CatalogueSignInKind {
+  "With a generated value that Hosting shows one time after the install; CatalogueSignIn.variable names it in CatalogueInstall.shownOnce."
+  SHOWN_ONCE
+  "With a first password that the documentation of the upstream project gives, which the person then changes."
+  FIXED_PASSWORD
+  "With a value that the application writes in the log of a container; CatalogueSignIn.service names the service."
+  CONTAINER_LOG
+  "The first visit makes the first account or sets the password."
+  FIRST_VISIT
+  "The application has no sign-in."
+  NONE
+}
+
+"How a person first signs in to an application, as the entry says it (HOST-072, task H324). It holds no value."
+type CatalogueSignIn {
+  kind: CatalogueSignInKind!
+  "For SHOWN_ONCE, the name of the variable whose value Hosting shows one time; null for each other kind."
+  variable: String
+  "For CONTAINER_LOG, the service of the Compose file whose log holds the value; null for each other kind."
+  service: String
+  "What the person does, in the plain text of the entry (1 to 120 characters)."
+  note: String!
+}
+
+"A generated value that a person types, such as a sign-in password or the API key that another application needs, shown one time after the install (OD-HOST-127, task H288). Never logged (LOG-007)."
+type CatalogueShownValue {
+  "The name of the variable in the environment file of the application."
+  variable: String!
+  "What the value is for, in the plain text of the entry (1 to 60 characters), for example Password of the user admin."
+  label: String!
+  "The value as the install made it."
+  value: String!
+}
+
+"Which Compose file of an entry an install on one device takes, and why (task H281, R-916)."
+type CatalogueInstallForm {
+  "The name of the file in the recipe folder: compose.yaml, compose.cuda.yaml or compose.rocm.yaml."
+  file: String!
+  "The backend of the GPU form, as Backend.name gives it: cuda or rocm; null for compose.yaml."
+  backend: String
+  "Why the hub takes this file, a fixed code."
+  code: CatalogueInstallFormReason!
+  "The fixed text of the code, for a person."
+  reason: String!
+}
+
+"Why an install takes its Compose file (task H281). The claim is the newest claim of the device whose applications is on; a claim with applications off changes nothing. CUDA and ROCM: the GPU form of that backend. NO_GPU_FORM: the recipe has none. SETTING_OFF: the claim says that the setting Graphics processors is off. SETTING_NOT_SAID: the claim has no member graphicsProcessors, as from an older daemon or applications program. NO_RECENT_CLAIM: no such claim in the last 30 seconds, or none since the hub started. NO_USABLE_GPU: the hardware of the device names no usable backend of a form of the recipe."
+enum CatalogueInstallFormReason {
+  CUDA
+  ROCM
+  NO_GPU_FORM
+  SETTING_OFF
+  SETTING_NOT_SAID
+  NO_RECENT_CLAIM
+  NO_USABLE_GPU
 }
 
 "One GPU hardware profile of Anima OS (AOS-050, AOS-051): the firmware and the drivers of one GPU vendor, from its NixOS module in os/profiles/. A profile is for Anima OS only. Enabling a profile is a change of the system of the computer (AOS-010), not a change in the hub."
@@ -2574,6 +3054,16 @@ type CatalogueEntry {
   environmentVariables: [String!]!
   "Recipe-approved settings for separate Catalogue override review."
   overrideSlots: [CatalogueOverrideSlot!]!
+  "What the application needs of a machine; null when nobody read it, and then the fit checks no memory, disk or graphics processor (HOST-058)."
+  needs: CatalogueNeeds
+  "How a person first signs in to the application (HOST-072, task H324); null for a generated entry whose sign-in nobody read. Never a value."
+  signIn: CatalogueSignIn
+  "Whether the licence of the upstream project allows paid hosting; null when nobody read it, which counts as not allowed (HOST-059)."
+  paidHosting: CataloguePaidHosting
+  "The kinds of graphics processor that the recipe has a GPU form for, as Backend.name gives them: cuda, rocm (task H280). Empty for a recipe with only its Compose file. Each form needs the setting Graphics processors at the machine (K10 Section 6.4.2, version 0.11)."
+  gpuForms: [String!]!
+  "Which Compose file an install of this entry on the device takes, and why (task H281, R-916): the GPU form of the backend that the hardware of the device names usable, cuda before rocm, when the newest claim of the device, of the last 30 seconds, says that the setting Graphics processors is on (K10 Section 4, version 0.12); compose.yaml in each other case. Only a claim whose applications is on counts. installCatalogueEntry takes the file by the same rule at the time of the install. A device that the hub does not know gets compose.yaml."
+  installForm(deviceId: ID!): CatalogueInstallForm!
 }
 
 # Catalogue overrides (H75, catalogue-overrides.md).
@@ -3210,10 +3700,11 @@ input ModelKeepInput {
 }
 
 # The use of the AI agent programs (R-135; AIS-018 to AIS-024; K8 Section 4 agentUsage).
-"The AI agent program a session comes from (AIS-018)."
+"The AI agent program a session comes from (AIS-018; Grok: AU-20)."
 enum AgentSource {
   CLAUDE_CODE
   CODEX
+  GROK
 }
 
 "What a device's daemon can read of the sessions of the AI agent programs, as it sent last (AIS-024)."
@@ -3492,6 +3983,15 @@ type Heartbeat {
   message: String
 }
 
+"A heartbeat of one of the checks of a device (DEV-030)."
+type RecentBeat {
+  checkId: ID!
+  at: DateTime!
+  status: Status!
+  responseTimeMs: Int
+  message: String
+}
+
 type HeartbeatEdge {
   cursor: String!
   node: Heartbeat!
@@ -3639,12 +4139,23 @@ type EventEdge {
   node: Event!
 }
 
+type EventBin {
+  start: DateTime!
+  end: DateTime!
+  info: Int!
+  warning: Int!
+  error: Int!
+}
+
 type EventConnection {
+  "Counts over the complete filtered interval, independent of cursor and page size. End is exclusive."
+  timeline: [EventBin!]!
   edges: [EventEdge!]!
   pageInfo: PageInfo!
 }
 
 input EventFilter {
+  until: DateTime
   severity: [Severity!]
   source: [EventSource!]
   deviceId: ID
@@ -4030,12 +4541,18 @@ type LinkDevice {
   "The device's link address: the client address the hub records for it."
   address: IpAddr!
   path: LinkPath!
-  "The relay's name when path is RELAYED."
+  "The name of the relay's region when path is RELAYED, from the relay map of the hub; its code when the map gives no name (TRL-002)."
   relay: String
   "When the device's key stops being permitted; null when the link gives no time."
   expiresAt: DateTime
   "The streams open now."
   streams: Int!
+  "The bytes from the hub to the device since the hub link started, kept across reconnects (LNK-019). Null for an older link."
+  sentBytes: Float
+  "The bytes from the device to the hub since the hub link started, kept across reconnects (LNK-019). Null for an older link."
+  receivedBytes: Float
+  "The last handshake of the tunnel with the device (LNK-019). Null when there was none."
+  lastHandshake: DateTime
 }
 
 """An invite for a new device of the link: shown once, works once, expires (LNK-003, LOG-007)."""
@@ -4111,6 +4628,56 @@ type Session {
   endReason: SessionEndReason
   # RA-034: which computer holds it
   clientAddr: IpAddr!
+  """
+  The quality numbers of a remote display session (RA-067, CMD-043, R-911). Live: the newest
+  numbers and the path now. Ended: the mean of each number over the session, with no path.
+  Null before the first number, for SSH, and for a session with no number.
+  """
+  quality: SessionQuality
+}
+
+"""
+The numbers of RA-067 that the hub hears, each with its source. A number that its source does
+not give is null (Unknown in the client). Each number holds no session content (RA-008).
+"""
+type SessionQuality {
+  "From the client: the round trip of the tunnel's ping between the client and the hub."
+  hubRoundTripMs: Float
+  "From Anima's gateway: the round trip of its frames to the client and back. Null with guacd."
+  gatewayRoundTripMs: Float
+  "From Anima's gateway: how long the client takes to draw a frame, over the round trip. Null with guacd."
+  processingLagMs: Float
+  "From the link: the round trip between the hub and the device (LNK-019). Null when the link gives none."
+  deviceRoundTripMs: Float
+  "From the client: the frames that it drew in one second."
+  framesPerSecond: Float
+  "From the client: the frames that it did not show in one second, because a newer frame came first."
+  droppedFramesPerSecond: Float
+  "From the client: the bytes that the tunnel gave it in one second."
+  bytesPerSecond: Float
+  "How the hub reaches the device now, from the link (LNK-006) or the VPN (VPN-005). Null when not known, and for an ended session."
+  path: SessionPath
+  "Which network gives path. Null with path."
+  network: SessionNetwork
+  "The relay's name when path is RELAYED and the link or the VPN gives one."
+  relay: String
+  "How many reports of the client the numbers come from."
+  reports: Int!
+}
+
+"How the hub reaches the device of a remote display session (RA-067, TRL-005)."
+enum SessionPath {
+  DIRECT
+  "Through a relay of the link or of the VPN, or a peer relay of the VPN."
+  RELAYED
+}
+
+"Which network carries a remote display session from the hub to its device (TRL-005)."
+enum SessionNetwork {
+  "The device link (HMD-048)."
+  LINK
+  "The VPN (VPN-005)."
+  VPN
 }
 
 type SessionEdge {
@@ -4131,11 +4698,26 @@ type SessionTicket {
   expiresAt: DateTime!
   "A Wake-on-LAN packet was sent; the opening waits longer (K4 §1)."
   wakeSent: Boolean!
+  "The packet that startSession sent first, and how; null when it sent none (TRL-004, R-911)."
+  wake: WakeResult
+  "Why startSession sent no packet for a Down device, as a fixed sentence (LOG-007); null when it sent one or the device was not Down (TRL-004, R-911)."
+  wakeNotSent: String
+}
+
+"How a Wake-on-LAN packet left (TRL-004, RA-031, R-911)."
+enum WakeRoute {
+  "A device of the link on the same network as the device sent it (TRL-004)."
+  LINK_DEVICE
+  "The wake relay of the device's site sent it over SSH (RA-031, RA-075)."
+  SITE_RELAY
 }
 
 type WakeResult {
   sentAt: DateTime!
+  "The name of the device that sent the packet: the device of the link or the wake relay of the site."
   relayName: String!
+  "How the packet left (TRL-004, R-911)."
+  route: WakeRoute!
 }
 
 type SessionChange {
@@ -4912,6 +5494,7 @@ type WorkflowDispatch {
 }
 
 type Commit {
+  diff: CommitDiff
   repository: ID!
   "40 lower-case hex digits."
   sha: String!
@@ -4935,7 +5518,34 @@ type CommitEdge {
   node: Commit!
 }
 
+type CommitDay {
+  date: String!
+  count: Int!
+}
+
+type CommitActivity {
+  days: [CommitDay!]!
+  partial: Boolean!
+}
+
+type CommitFile {
+  path: String!
+  status: String!
+  additions: Int!
+  deletions: Int!
+  patch: String
+  truncated: Boolean!
+}
+
+type CommitDiff {
+  files: [CommitFile!]!
+  truncated: Boolean!
+  read: ForgeRead!
+}
+
 type CommitConnection {
+  "Last 28 UTC days through today for this ref, independent of paging."
+  activity: CommitActivity
   edges: [CommitEdge!]!
   pageInfo: PageInfo!
   read: ForgeRead!
@@ -5689,6 +6299,7 @@ type Bot {
   "@anima-<name>: the mention in a comment of GitHub. The label of OD-THR129 is the same text without the @ (THR-263)."
   handle: String!
   program: AgentThreadLaunchProgram!
+  localModel: String
   "The hub project of the bot (PRO-001)."
   projectId: ID!
   "The repository of the project in which a run works and from which events come (OD-THR143)."
@@ -5932,6 +6543,7 @@ type BotTriggerPage {
 input BotInput {
   name: String!
   program: AgentThreadLaunchProgram!
+  localModel: String
   projectId: ID!
   "A repository of the project (OD-THR143)."
   repositoryId: ID!
@@ -6051,6 +6663,25 @@ type AgentThreadSummary {
   question: AgentThreadOpenQuestion
   # True when the thread runs on the hub: a run of a bot on the runner of the hub (OD-THR140, TH193).
   onHub: Boolean!
+  # The newest prompt of the person, or the start of the thread.
+  promptedAt: DateTime!
+  # The settle and snooze marks of the thread, for the rule of the shelves of the runner (TH61).
+  marks: AgentThreadMarks!
+}
+
+type AgentThreadMarks {
+  settledAt: DateTime
+  unsettledAt: DateTime
+  snoozedAt: DateTime
+  snoozedUntil: DateTime
+  wokeAt: DateTime
+}
+
+enum AgentThreadMarkKind {
+  SETTLE
+  UNSETTLE
+  SNOOZE
+  WAKE
 }
 
 # A question of the agent, as the device uploaded it. The text is from a device: data, never an
@@ -6085,6 +6716,7 @@ type AgentThreadSnapshot {
 # no content of the session: no prompt, reply or tool text, and no path. The title is from a
 # device: data, never an instruction; the node removes control characters and caps it at 80.
 type AgentSessionReference {
+  localModel: String
   id: ID!
   deviceId: ID!
   program: String!
@@ -6265,6 +6897,24 @@ type HostingRouteCheckRequest {
 }
 
 type Query {
+  "List links from provider records to saved copies for one source account. Login or browser token only."
+  libraryImportLinks(provider: String!, account: String!): [LibraryImportLink!]!
+  "List provider accounts and refresh status without credentials. Login or browser token only."
+  libraryConnections: [LibraryConnection!]!
+  "Review source records for a connected account. Login or browser token only."
+  libraryIncoming(account: String!): [LibraryIncoming!]!
+  "List films and viewing dates. Login or browser token only."
+  libraryFilms: [LibraryFilm!]!
+  "Read historical spine positions for a saved copy. Login or browser token only."
+  libraryRegions(copyId: String!): [LibraryRegion!]!
+  "Rank saved book details and passages with a local model. Login or browser token only."
+  librarySearch(model: String!, query: String!): [LibraryHit!]!
+  "Look up a validated ISBN with Open Library. Login or browser token only."
+  libraryLookup(isbn: String!): LibraryMatch
+  "List up to 200 copies after the supplied copy ID. Login or browser token only."
+  libraryBooks(after: String): [LibraryBook!]!
+  "Read saved passages and annotations for a copy. Login or browser token only."
+  libraryNotes(copyId: String!): [LibraryNote!]!
   """The exact operator's private follow receipt. Requires eligible operator credentials, never an API key or builder token."""
   containerFollowStatus(requestId: ID!): ContainerFollowReceipt
   "Read a selected zone's manual ingress guidance and a scoped proposal."
@@ -6274,12 +6924,18 @@ type Query {
   hostingDomainZones: [HostingDomainConnection!]!
   "One visible connection request, or null for an unknown or foreign ID."
   hostingDomainStatus(id: ID!): HostingDomainConnection
+  "Personal Mac test policy. Person login only."
+  macTestBuilders: MacTestBuilders!
   "List work in descending creation order. First is from 1 to 100. With projectId, only the work of that project (R-809)."
   jobs(first: Int = 50, after: String, state: WorkJobState, projectId: ID): WorkJobPage!
   "Read one work item and the bounded tail of its log."
   job(id: ID!): WorkJobDetail
   "List remote Code start targets. Requires a person login, never an API key."
   agentThreadStartTargets: [AgentThreadStartTarget!]!
+  "Installed model IDs shared by this computer for a fresh Code offer. Use a signed-in operator token, never an API key."
+  agentThreadLocalModels(device: ID!): [String!]!
+  "Missing pinned packages advertised by the current personal runner. Login or browser token only."
+  agentThreadTools(device: ID!): [AgentThreadTool!]!
   "Last authenticated native Code poll. Login or browser token only."
   agentThreadConnection(device: ID!): AgentThreadConnection
   "Read a remote Code launch receipt. Requires a person login, never an API key."
@@ -6296,8 +6952,12 @@ type Query {
   managedWorkspaceRequest(request: ID!): JSON
   managedCodeCommand(request: ID!): JSON
   deviceOsUpdate(deviceId: ID!): JSON!
+  "The devices whose daemon's newest batch had an Anima OS report, by name, with the releases of the fleet (R-905, AOS-034). Any token."
+  osUpdateFleet: OsUpdateFleet!
   agentThreads(device: ID, program: String, project: String, state: String, first: Int! = 50, after: String): AgentThreadPage!
   agentThread(id: ID!): AgentThreadSnapshot
+  "Up to 64 entries of a thread just before one sequence, in ascending order. Empty at the start of the thread."
+  agentThreadHistory(id: ID!, beforeSequence: String!): [AgentThreadEntry!]!
   "Each bot of Code of the hub, by name (THR-261). Any token."
   bots: [Bot!]!
   "One bot of Code. Null when no bot has this ID. Any token."
@@ -6362,6 +7022,11 @@ type Query {
   nextReleaseVersion: String
   "Whether this hub holds the release bucket and the updater key, so it can publish a release. createRelease is refused with CONFLICT when false. (R-118; PRO-037, PRO-038, OD-W20)"
   releasePublishing: Boolean!
+  # fleet/rollout (R-900 item 3; task U6-hub)
+  "The Updates group of the daemons of this hub (ROL-006, ROL-046, ROL-051). Open to a read key."
+  updates: Updates!
+  "The steps that startRollout(version, firstDeviceId) would keep now, the machines that it leaves out, and why it would refuse (OD-W72). It reads the machines and plans with the rule of startRollout, and it writes nothing; a start reads the machines again, so its steps differ when a machine changed meanwhile. VALIDATION for a version that is not MAJOR.MINOR.PATCH, NOT_FOUND for a firstDeviceId that is not an ID. Open to a read key."
+  rolloutPlan(version: String!, firstDeviceId: ID): RolloutPlan!
   builders: [Builder!]!
   "Up to `first` (1 to 1000) stored lines after sequence `after`, oldest first (BLD-048)."
   buildJobLog(id: ID!, after: Int, first: Int = 500): [BuildLogLine!]!
@@ -6471,6 +7136,8 @@ type Query {
   containerNetworks(deviceId: ID!): [ContainerNetwork!]!
   "Whether a newer image exists for each container of a device (HOST-021): the hub compares the digest that the device has for the tag of the image with the digest that the public registry of the image gives now. The hub sends no credential to a registry and reads no private image. It updates nothing (ETH-004). A registry that is not read is no error: the container has the state NOT_KNOWN. The read can take up to 40 seconds. Each read asks the registries again: the hub keeps no answer. The errors of containers apply. Open to a read key."
   containerImageUpdates(deviceId: ID!): [ContainerImageUpdate!]!
+  "The updates that the operator skipped on a device (HOST-056, task H319), by kind and subject. The read removes each skip of ENTRY_VERSION that ended; a skip of IMAGE_DIGEST ends at the read of containerImageUpdates. NOT_FOUND for an unknown device. Open to a read key."
+  updateSkips(deviceId: ID!): [UpdateSkip!]!
   "The check of the syntax of a Compose file before an install (HOST-022): is the text YAML, and does it have the form of a Compose file. It is a check of the syntax only: it does not say that a machine accepts the file. The hub reaches no device, runs nothing and keeps nothing; it writes the text to no log, no event and no error (LOG-007), and a problem holds no text of the file. A text of more than 256 KiB has the one problem TOO_LARGE. Complexity 100: one request holds at most four. Open to a read key."
   composeFileCheck(file: String!): ComposeFileCheck!
   "The Compose file of one `docker run` command (HOST-022). The hub reads the words of the command with its own reader: it expands nothing, runs nothing, reaches no device and keeps nothing; it writes the command to no log, no event and no error (LOG-007). A command that the reader cannot read has a refusal, not an error. An option with no key in a Compose file is in notConverted. Complexity 100: one request holds at most four. Open to a read key."
@@ -6604,9 +7271,48 @@ type Query {
   modelKey: ModelKey
   "Available models and aliases from validated copies on nodes that permit model work."
   modelAddressModels: [ModelAddressModel!]!
+  """The providers that an account can be connected at, with the form of each."""
+  cloudProviders: [CloudProvider!]!
+  """The connected accounts, by label."""
+  cloudAccounts: [CloudAccount!]!
+  """What the account can make now, as its provider says: types, places, images and prices."""
+  cloudAccountOptions(account: ID!): CloudAccountOptions!
+  """
+  The servers that Anima made or a person imported in the connected accounts, the newest first.
+  """
+  cloudServers: [CloudServer!]!
+  """The servers of the account at its provider that are not in Anima, by name."""
+  cloudFoundServers(account: ID!): [CloudFoundServer!]!
 }
 
 type Mutation {
+  # fleet/rollout (R-900 item 3; task U6-hub). An API key may not run these (OD-ROL-9, D-23); each writes the audit log (ROL-022, LOG-005).
+  "Start a rollout of a checked release to the machines of this hub (ROL-022). firstDeviceId: a machine of the rollout in place of the one of ROL-025. CONFLICT while a rollout is in progress, or when the hub holds no such release or no machine can take it. Login or browser token only."
+  startRollout(version: String!, firstDeviceId: ID): Rollout!
+  "Pause a rollout (paused true: no new step starts) or continue it (false; also past the machine that stopped it, ROL-027). Login or browser token only."
+  pauseRollout(id: ID!, paused: Boolean!): Rollout!
+  "Stop a rollout: no new step starts, and the machines that have not updated get nothing more of it. Login or browser token only."
+  stopRollout(id: ID!): Rollout!
+  "Roll back each machine that a rollout updated to its previous version (ROL-027, ROL-031). Login or browser token only."
+  rollBackRollout(id: ID!): Rollout!
+  "Hold a machine out of each rollout, or let it in again (ROL-028). Login or browser token only."
+  holdDeviceUpdate(deviceId: ID!, held: Boolean!): DeviceUpdate!
+  "Let a machine try the version that it rolled back or refused again (ROL-032). Login or browser token only."
+  tryDeviceUpdateAgain(deviceId: ID!): DeviceUpdate!
+  "Set \"Update automatically\" and its window (ROL-046, ROL-048); window null: no window. Login or browser token only."
+  setUpdateSetting(automatically: UpdateAutomatically!, window: UpdateWindowInput): UpdateSetting!
+  "Save a reviewed copy and optionally confirm a scan or source record. Login or browser token only."
+  saveLibraryBook(input: LibraryBookInput!, proposalId: String, tracker: LibraryImportInput): LibraryBook!
+  "Connect, refresh or disconnect a source as the operator. The value can contain a secret. Login or browser token only."
+  manageLibraryConnection(input: LibraryConnectionInput!): LibraryConnectionResult!
+  "Correct a saved spine boundary if the previous bounds still match. Login or browser token only."
+  correctLibraryRegion(input: LibraryRegionInput!): String!
+  "Save a film and optionally record a viewing date. Login or browser token only."
+  saveLibraryFilm(input: LibraryFilmInput!): String!
+  "Read a photo with a local model and return unconfirmed proposals. Login or browser token only."
+  scanLibrary(model: String!, image: String!, kind: String!): [LibraryCandidate!]!
+  "Save an annotation and optionally confirm a margin proposal. Login or browser token only."
+  addLibraryNote(input: LibraryNoteInput!): LibraryNote!
   """Start a bounded operator-only follow. Requires eligible operator credentials, never an API key or builder token."""
   startContainerFollow(deviceId: ID!, containerId: ID!, requestId: ID!, tail: Int!): ContainerFollowReceipt!
   """Read the next bounded raw page through the fixed HTTP POST. Requires eligible operator credentials, never an API key or builder token."""
@@ -6623,6 +7329,8 @@ type Mutation {
   selectHostingDomainZone(id: ID!, zone: String!): HostingDomainConnection!
   "Stop queued work immediately or tell its live holder to stop on the next report. Requires a person login, never an API key."
   stopJob(id: ID!): Boolean!
+  "Set personal test consent or include one device. Does not grant signing rights. Person login only."
+  setMacTestBuilders(enabled: Boolean!, deviceId: ID): Boolean!
   "Set the hub work switch for one device. The local switch and cooldown keep their values. Requires a person login, never an API key."
   setDeviceWork(deviceId: ID!, on: Boolean!): Boolean!
   "Person login only. Replace the project's complete list of at most 100 devices that may receive work that needs its secrets. Requires a person login, never an API key."
@@ -6635,12 +7343,16 @@ type Mutation {
   startAgentThread(input: AgentThreadStartInput!): AgentThreadLaunchReceipt!
   "Stage one encrypted part for a native prompt. Login or browser token only."
   uploadAgentThreadPart(input: AgentThreadPartInput!): Boolean!
+  "Approve one advertised package and repair for this enrollment. True means queued. Login or browser token only."
+  installAgentThreadTool(device: ID!, sha256: String!): Boolean!
   "Send a prompt to a remote Code thread, also one that a person started. Write: a login, browser or command-line token, an API key of scope WRITE or a request that declares an AI agent (OD-THR152 A); a token with no person present spends rate buckets of its own (Section 6.16.1)."
   sendAgentThreadPrompt(input: AgentThreadPromptInput!): AgentThreadCommandReceipt!
   "Answer a request from a remote Code thread. Requires a person login, never an API key."
   answerAgentThreadRequest(input: AgentThreadAnswerInput!): AgentThreadCommandReceipt!
   "Stop a remote Code thread, also one that a person started. Write, as sendAgentThreadPrompt (OD-THR152 A). A caller with no control offer stops by kind (R-773). answerAgentThreadRequest stays Person only."
   stopAgentThread(input: AgentThreadStopInput!): AgentThreadCommandReceipt!
+  "Settle, un-settle, snooze or wake a Code thread. Requires a person login, never an API key or a request that declares an AI agent."
+  markAgentThread(thread: ID!, change: AgentThreadMarkInput!): AgentThreadSummary!
   "Put a session of a node into the inbox of Code (THR-286). The hub keeps the reference only, never content (THR-287, OD-THR148 A). Importing an imported session returns it unchanged. NOT_FOUND for an unknown reference. Write."
   importAgentSession(reference: ID!): AgentSessionReference!
   "Take a session out of the inbox of Code. The session on the node does not change. When the node no longer lists it, the hub removes the reference. False when it was not imported. Write."
@@ -6867,6 +7579,10 @@ type Mutation {
   setProjectBuildPin(project: ID!, device: ID): ProjectBuildPlacement!
   "Queue a start, stop or restart by full Docker ID on one named device."
   queueContainerAction(input: ContainerActionInput!): ContainerActionRequest!
+  "Skip one update on a device (HOST-056, task H319): skipped is the newer digest that containerImageUpdates gave as registryDigest (IMAGE_DIGEST), or the version that the catalogue pins now (ENTRY_VERSION). It replaces an earlier skip of the same target. It changes only a record of the hub, so its tier is none (UI-033), and it writes an audit entry. VALIDATION for a subject or a value that is not one, an image of a registry that the hub does not read, or a version that the catalogue does not pin now; NOT_FOUND for an unknown device. A write credential."
+  skipUpdate(target: UpdateSkipTarget!, skipped: String!): UpdateSkip!
+  "Remove the skip of one update (HOST-056, task H319), so that the update is listed again. True when a skip was removed, false when there was none. Tier none (UI-033); an audit entry when it removes one. A write credential."
+  unskipUpdate(target: UpdateSkipTarget!): Boolean!
   "Queue operator-authored Compose and optional environment inputs. Login or browser token only (K10 Section 6.4.12)."
   queueApplicationApply(input: ApplicationApplyInput!): ApplicationApplyRequest!
   "Read the Compose file at one commit of a project repository and queue it as a managed apply; a branch is read as the commit at its head. Login or browser token only (D-23, R-100; task H23)."
@@ -7021,6 +7737,8 @@ type Mutation {
   setSitePlace(site: ID!, place: ID): Place
   "Signed-in person only, never an API key. Atomically group devices. Null restores automatic, empty keeps separate."
   setDeviceGroup(deviceIds: [ID!]!, name: String): Boolean!
+  "Signed-in person only, never an API key. Select device-discovered folder IDs. Empty pauses and retains the selection. Null restores automatic measurements."
+  setStorageFolders(deviceId: ID!, folderIds: [String!]): Boolean!
   "Signed-in person only, never an API key. Replace the shared position and category. Null restores automatic."
   setDevicePlacement(deviceId: ID!, input: DevicePlacementInput): Boolean!
 
@@ -7045,13 +7763,13 @@ type Mutation {
   rotateModelKey: ModelKey!
   "Ends the active version at once and makes a new value in one transaction; previousEndsAt is null. Login or browser token only (D-23, model-request Section 3.1)."
   revokeModelKey: ModelKey!
-  "Replaces the separate model-address credential for a device. Signed-in operator, never an API key."
-  issueModelAddressCredential(device: ID!): IssuedModelAddressCredential!
+  "Issues a device credential. firstUse requires active daemon enrolment and no previous registration. Only explicit registration can replace access. Use a signed-in operator token, never an API key."
+  issueModelAddressCredential(device: ID!, firstUse: Boolean): IssuedModelAddressCredential!
   "Revokes this device's model-address credential. False when there is no credential. Signed-in operator, never an API key."
   revokeModelAddressCredential(device: ID!): Boolean!
 
   # The catalogue (HOST-047, R-234; task H38)
-  "Asks for the install of an entry of the catalogue on a device (task H60). An entry with the mark ENGINE_SOCKET is never installed (R-247); a shell needs a person signed in to the Anima app in a web browser (SHELL_NEEDS_PERSON, OD-HOST-54); a generated entry from anything but that app needs a passed test on a machine with its image (GENERATED_NOT_TESTED), and each generated entry needs digest, the digest of its image (GENERATED_NEEDS_DIGEST, OD-HOST-50); a database server, or an entry that needs a database, waits for task H6 (INSTALL_NOT_BUILT). A refusal reaches no machine and keeps nothing. Otherwise the hub queues the entry's Compose file and its example environment file, with a new random value for each generated variable, as a new managed application of the device, exactly as queueApplicationApply with pull and keepPrevious, and returns it in apply. VALIDATION for a deviceId that is not an ID of a device. A refusal is open to a write API key and an AI agent (R-234); the queue needs an operator session: FORBIDDEN for an API key or an agent, CONFLICT as queueApplicationApply when the device cannot take the apply."
+  "Asks for the install of an entry of the catalogue on a device (task H60). An entry with the mark ENGINE_SOCKET is never installed (R-247); a shell needs a person signed in to the Anima app in a web browser (SHELL_NEEDS_PERSON, OD-HOST-54); a generated entry from anything but that app needs a passed test on a machine with its image (GENERATED_NOT_TESTED), and each generated entry needs digest, the digest of its image (GENERATED_NEEDS_DIGEST, OD-HOST-50); a database server, or an entry that needs a database, waits for task H6 (INSTALL_NOT_BUILT). A refusal reaches no machine and keeps nothing. Otherwise the hub queues the entry's Compose file and its example environment file, with a new random value for each generated variable, as a new managed application of the device, exactly as queueApplicationApply with pull and keepPrevious, and returns it in apply. VALIDATION for a deviceId that is not an ID of a device. A refusal is open to a write API key and an AI agent (R-234); the queue needs an operator session: FORBIDDEN for an API key or an agent, CONFLICT as queueApplicationApply when the device cannot take the apply. A person signed in gets the generated values that the entry names one time in shownOnce (OD-HOST-127, task H288)."
   installCatalogueEntry(entryId: String!, deviceId: ID!, digest: String): CatalogueInstall!
 
   "Prepare an exact proposal for operator review."
@@ -7087,6 +7805,47 @@ type Mutation {
   setModelPublisherApproval(mode: ModelPublisherApproval!): ModelPublisherApproval!
   "Turns the community search of modelHubSearch on or off and returns the setting (R-746). FORBIDDEN for an agent. Login or browser token only (D-23)."
   setModelHubCommunitySearch(on: Boolean!): Boolean!
+  """
+  Checks the credentials at the provider and keeps them sealed in this hub. For a
+  signed-in person, never an API key (D-23).
+  """
+  connectCloudAccount(input: ConnectCloudAccountInput!): CloudAccount!
+  """
+  Forgets the account, its credentials and the list of its servers. The servers stay at the
+  provider and in Devices. For a signed-in person, never an API key (D-23).
+  """
+  disconnectCloudAccount(id: ID!): ID!
+  """
+  Replaces the limits that each new server of the account must keep. Servers that are there
+  stay. For a signed-in person, never an API key (D-23).
+  """
+  setCloudAccountLimits(id: ID!, input: CloudAccountLimitsInput!): CloudAccount!
+  """
+  Replaces when the hub deletes the server by itself. An agent chooses that only when it
+  makes the server. For a signed-in person, never an API key (D-23).
+  """
+  setCloudServerEnd(id: ID!, input: CloudServerEndInput!): CloudServer!
+  """
+  Adds a server that the account has already. Nothing at the provider changes. The hub can then
+  delete the server when a signed-in person asks. For a signed-in person, never an API key (D-23).
+  """
+  importCloudServer(input: ImportCloudServerInput!): CloudServerImport!
+  """
+  Takes an imported server out of the list. It stays at the provider and in Devices. For a
+  signed-in person, never an API key (D-23).
+  """
+  forgetCloudServer(id: ID!): ID!
+  """
+  Orders a server that installs Anima and joins this hub as a device. The provider bills it
+  to the account from now until it is deleted. Follow it in `cloudServers`.
+  """
+  createCloudServer(input: CreateCloudServerInput!): CloudServer!
+  """
+  Deletes a server with its disk at the provider, then takes it off the link and removes its
+  device. `confirm` is its exact name. It cannot be undone. When the provider refuses,
+  nothing is removed. Only a signed-in person deletes a server that was imported.
+  """
+  deleteCloudServer(id: ID!, confirm: String!): ID!
 }
 
 type Subscription {
@@ -7222,6 +7981,7 @@ input UpdateOperationalKeyInput {
   expiresAt: DateTime
 }
 
+"AUTOMATIC_ON and AUTOMATIC_OFF run anima-os-update unattended on or off on the device, through the private update socket only (R-905, OS5-A2). They need no restart review."
 enum OsUpdateAction {
   CHECK
   DOWNLOAD
@@ -7229,6 +7989,121 @@ enum OsUpdateAction {
   ROLLBACK
   SCHEDULE
   CANCEL_WINDOW
+  AUTOMATIC_ON
+  AUTOMATIC_OFF
+}
+
+# fleet/os_updates (R-905; K8 Section 4 osUpdate; AOS-026, AOS-034, AOS-046; task OS5-A7)
+"The newest report of the Anima OS updater of a device. Fixed codes, releases and times only: never text from the device."
+type DeviceOsUpdate {
+  "The installed release: 14 digits, the UTC time of the release. Null when the image does not record it."
+  release: String
+  "The staged release; null when nothing waits."
+  staged: String
+  "Null when the device does not say."
+  channel: OsUpdateChannel
+  "The last check of the signed feed; null before the first or when the device does not say (AOS-034)."
+  checkedAt: DateTime
+  boot: OsBootState!
+  "False when the gate waited for the hub and no batch was accepted in the window; null when the gate did not wait for the hub (AOS-026)."
+  hubConfirmed: Boolean
+  "The result of the newest update."
+  last: OsUpdateOutcome
+  unattended: OsUnattended
+  "Present while the device restarts (AOS-046). Its deadline is at most 30 minutes after the batch that carried it."
+  restart: OsRestartNotice
+  "When the hub received the batch of this report."
+  receivedAt: DateTime!
+}
+
+enum OsUpdateChannel {
+  STABLE
+  PREVIEW
+  NIGHTLY
+}
+
+"CURRENT: the device started the newest system that passed its gate. FALLBACK: it started the previous system. UNKNOWN: the gate has not decided; never healthy (AOS-046)."
+enum OsBootState {
+  CURRENT
+  FALLBACK
+  UNKNOWN
+}
+
+type OsUpdateOutcome {
+  version: String!
+  result: OsUpdateResult!
+  "When the device reached the result, by its clock."
+  at: DateTime!
+}
+
+"REFUSED: the device refused the release, for example a withdrawn one (AOS-027). HELD: a quarantined release (OS5-A2). FAILED: a result that the hub does not know."
+enum OsUpdateResult {
+  CURRENT
+  ROLLED_BACK
+  REFUSED
+  HELD
+  FAILED
+}
+
+"Unattended activation (OS5-A2)."
+type OsUnattended {
+  "Whether the device restarts into a staged update with no person."
+  enabled: Boolean!
+  "The daily window in device time; null when the device does not say."
+  window: OsUpdateWindow
+  "What holds the restart, as kinds; empty: nothing; null: the device does not say."
+  waitingOn: [OsRestartHold!]
+}
+
+type OsUpdateWindow {
+  "HH:MM in device time."
+  start: String!
+  "1 to 1440."
+  minutes: Int!
+}
+
+enum OsRestartHold {
+  JOB
+  AGENT
+  BUILD
+  UPLOAD
+  CONTAINER
+  SESSION
+  RESERVATION
+  WINDOW
+  OTHER
+}
+
+type OsRestartNotice {
+  reason: OsRestartReason!
+  "The time by which the device expects to be back."
+  deadline: DateTime!
+}
+
+enum OsRestartReason {
+  UPDATE
+  PLANNED
+  SHUTDOWN
+}
+
+"One entry of the update history of a device (AOS-034)."
+type OsUpdateHistoryEntry {
+  "When the device reached the result, by its clock."
+  at: DateTime!
+  version: String!
+  result: OsUpdateResult!
+  "The installed release before it; null when the hub did not know one."
+  previous: String
+  "When the hub recorded the entry."
+  recordedAt: DateTime!
+}
+
+type OsUpdateFleet {
+  devices: [Device!]!
+  "The count of the installed releases of the fleet."
+  releases: Int!
+  "The oldest installed release when the fleet runs more than one; null otherwise (AOS-034)."
+  oldestRelease: String
 }
 
 input OsUpdateRequest {
@@ -7277,8 +8152,16 @@ type RemoteAuthPayload {
   operator: Operator!
 }
 
+type AgentThreadTool {
+  name: String!
+  version: String!
+  source: String!
+  sha256: String!
+}
+
 type AgentThreadConnection { lastPollAt: DateTime!, fresh: Boolean!, files: Boolean! }
 type AgentThreadStartTarget {
+  nativeProfile: Boolean!
   device: ID!
   project: String!
   folder: String!
@@ -7298,6 +8181,7 @@ enum AgentThreadCommandState { waiting delivered recorded refused expired retire
 
 # The start of a session (Section 6.16.1 of docs/proposals/agent-threads.md, R-770).
 input AgentSessionStartInput {
+  localModel: String
   "A UUID that the caller makes once for one start and keeps for each retry (K10 Section 6.5 B)."
   launch: ID!
   "The node. Null means the hub (OD-THR151 A), or any device when anyDevice is true."
@@ -7322,6 +8206,8 @@ input AgentSessionStartInput {
 
 input AgentThreadPartInput { batch: ID!, part: Int!, total: Int!, name: String!, mime: String!, size: Int!, offset: Int!, bytes: String! }
 input AgentThreadStartInput {
+  "Explicit source for a supervised native provider session. Login or browser token only."
+  sharedSource: ID
   files: ID
   launch: ID!
   device: ID!
@@ -7329,6 +8215,7 @@ input AgentThreadStartInput {
   folder: String!
   program: AgentThreadLaunchProgram!
   access: String!
+  localModel: String
   prompt: String!
 }
 
@@ -7378,6 +8265,11 @@ type AgentThreadRequestOffer {
 }
 
 input AgentThreadPromptInput { files: ID, command: ID!, thread: ID!, prompt: String! }
+input AgentThreadMarkInput {
+  kind: AgentThreadMarkKind!
+  "Until when the thread sleeps. Only for SNOOZE, at most 30 days from now."
+  until: DateTime
+}
 input AgentThreadStopInput {
   command: ID!
   thread: ID!
@@ -7600,4 +8492,365 @@ type ManagedApplicationConfig {
   deviceId: ID!
   state: ManagedApplicationConfigState!
   recorded: ManagedApplicationConfigVersion
+}
+
+# XP-13. A revision of zero creates a copy. Supply existing parent IDs to share records.
+type LibraryBook {
+  id: String!
+  revision: Int!
+  workId: String!
+  translationId: String
+  editionId: String!
+  title: String!
+  author: String!
+  written: Int
+  writtenUntil: Int
+  approximate: Boolean!
+  firstPublished: Int
+  origin: String!
+  synopsis: String!
+  translator: String
+  language: String
+  translationYear: Int
+  editionYear: Int
+  isbn: String
+  format: String!
+  placeId: String
+  spot: String!
+  ownership: String!
+  personId: String
+  lentOn: String
+  status: String!
+  finished: String
+  rating: Float
+  page: Int
+  pages: Int
+  notes: String!
+}
+input LibraryBookInput {
+  id: String!
+  revision: Int!
+  workId: String!
+  translationId: String
+  editionId: String!
+  title: String!
+  author: String!
+  written: Int
+  writtenUntil: Int
+  approximate: Boolean!
+  firstPublished: Int
+  origin: String!
+  synopsis: String!
+  translator: String
+  language: String
+  translationYear: Int
+  editionYear: Int
+  isbn: String
+  format: String!
+  placeId: String
+  spot: String!
+  ownership: String!
+  personId: String
+  lentOn: String
+  status: String!
+  finished: String
+  rating: Float
+  page: Int
+  pages: Int
+  notes: String!
+}
+type LibraryReading { name: String!, value: String!, confidence: Float }
+type LibraryCandidate { batchId: String!, proposalId: String!, bounds: [Int!]!, fields: [LibraryReading!]! }
+type LibraryNote { id: String!, copyId: String!, passage: String!, handwriting: String!, locator: String! }
+input LibraryNoteInput { id: String!, copyId: String!, passage: String!, handwriting: String!, locator: String!, proposalId: String }
+type LibraryMatch { isbn: String!, title: String!, author: String!, editionYear: Int, pages: Int, coverJpeg: String }
+input LibraryImportInput { provider: String!, account: String!, externalId: String! }
+type LibraryImportLink { externalId: String!, copyId: String! }
+
+type LibraryConnection { id: String!, provider: String!, label: String!, state: String!, checked: String, nextRun: String! }
+"Connect with a public client ID or private feed URL. Refresh or disconnect by ID. Never log value."
+input LibraryConnectionInput { action: String!, id: String, provider: String, label: String, value: String }
+type LibraryConnectionResult { id: String!, code: String }
+type LibraryIncoming { externalId: String!, title: String!, author: String!, isbn: String, status: String, rating: Float, finished: String, released: Int }
+type LibraryFilm { id: String!, title: String!, released: Int, format: String!, placeId: String, revision: Int!, watched: [String!]! }
+input LibraryFilmInput { id: String!, title: String!, released: Int, format: String!, placeId: String, revision: Int!, watched: String }
+input LibraryRegionInput { batchId: String!, copyId: String!, ordinal: Int!, bounds: [Int!]!, previous: [Int!]! }
+type LibraryRegion { captured: String!, batchId: String!, copyId: String!, placeId: String, bounds: [Int!]!, ordinal: Int! }
+type LibraryHit { copyId: String!, locator: String!, excerpt: String!, score: Int! }
+
+type MacTestBuilders {
+  enabled: Boolean!
+  excluded: [ID!]!
+}
+
+# Servers in a person's own cloud accounts (CVM-030)
+
+type CloudProvider {
+  """What `connectCloudAccount` takes."""
+  key: String!
+  name: String!
+  fields: [CloudProviderField!]!
+  """Whether a new server gets cores, memory and disk by hand, and no type."""
+  sizedByHand: Boolean!
+}
+
+"""One value that a person types to connect an account."""
+type CloudProviderField {
+  key: String!
+  label: String!
+  """The hub never shows it again."""
+  secret: Boolean!
+  required: Boolean!
+  """Where to get it."""
+  help: String!
+  """The page of the provider where it is made."""
+  link: String
+  """The only values, when there are some."""
+  choices: [CloudFieldChoice!]!
+}
+
+type CloudFieldChoice {
+  value: String!
+  label: String!
+}
+
+type CloudAccount {
+  id: ID!
+  provider: CloudProvider!
+  label: String!
+  state: CloudAccountState!
+  """Why the account is `FAILING`."""
+  fault: String
+  connectedAt: DateTime!
+  """The ISO code of the prices; empty until the hub read them, or when there are none."""
+  currency: String!
+  """The most that a month of all servers together may cost, before tax; null for no limit."""
+  monthlyLimit: Float
+  """The most servers at the same time; null for no limit."""
+  mostServers: Int
+  """
+  What a month of the servers that Anima made costs, before tax, at the prices of their
+  orders. A deleted server counts until the end of its started hour. Disks, addresses and
+  traffic that the provider bills apart are not in it.
+  """
+  monthlyCost: Float!
+  """The servers that Anima made whose price is not known. `monthlyCost` leaves them out."""
+  unpricedServers: Int!
+}
+
+"""K1 `CloudAccountState`."""
+enum CloudAccountState {
+  CONNECTED
+  """The provider refused the credentials the last time that the hub used them."""
+  FAILING
+}
+
+type CloudAccountOptions {
+  """The ISO code of the prices; empty when the provider has none."""
+  currency: String!
+  locations: [CloudChoice!]!
+  """Empty for a provider that is sized by hand."""
+  types: [CloudServerType!]!
+  images: [CloudImage!]!
+  sshKeys: [CloudChoice!]!
+}
+
+"""An ID that `createCloudServer` takes, and its name."""
+type CloudChoice {
+  id: String!
+  name: String!
+}
+
+type CloudServerType {
+  id: String!
+  name: String!
+  cores: Int!
+  memoryMb: Int!
+  """0 when the disk is not a part of the type."""
+  diskGb: Int!
+  """One entry for each location that can make the type now."""
+  prices: [CloudPrice!]!
+}
+
+"""Before tax. Null when the provider does not say the price."""
+type CloudPrice {
+  location: String!
+  hourly: Float
+  monthly: Float
+}
+
+type CloudImage {
+  id: String!
+  name: String!
+  """The one location that has it; null for each location."""
+  location: String
+}
+
+type CloudServer {
+  id: ID!
+  account: CloudAccount!
+  """The name on the link and of a new device; at the provider too when Anima made it."""
+  name: String!
+  """The name at the provider."""
+  providerName: String!
+  """The ID at the provider; null while the provider did not answer the order."""
+  providerId: String
+  """
+  Whether a person imported it. Only a signed-in person deletes such a server, and it does not
+  count against the limits of the account.
+  """
+  imported: Boolean!
+  location: String!
+  """The type, or the size for a provider that is sized by hand."""
+  type: String!
+  state: CloudServerState!
+  """Why it is `FAILED`."""
+  fault: String
+  """The device that it became."""
+  device: Device
+  createdAt: DateTime!
+  """The price of a month at the order, before tax; null when the provider did not say it."""
+  monthly: Float
+  """When the hub deletes it by itself; null for no time."""
+  deleteAt: DateTime
+  """The hub deletes it after this many idle minutes; null for never."""
+  idleMinutes: Int
+  """Why the hub could not delete it at its end. It tries again each 10 minutes."""
+  endFault: String
+}
+
+"""K1 `CloudFoundServer`: a server of an account that is not in Anima."""
+type CloudFoundServer {
+  """The ID at the provider, which `importCloudServer` takes."""
+  id: String!
+  """The name at the provider."""
+  name: String!
+  """A name that `importCloudServer` takes."""
+  suggestedName: String!
+  location: String!
+  type: String!
+  state: CloudFoundServerState!
+  """The public IPv4 address, when the provider says one."""
+  address: String
+  """The device that has this address already. The import then installs nothing."""
+  device: Device
+}
+
+"""How a server of an account is, as its provider says."""
+enum CloudFoundServerState {
+  """It is being made or started."""
+  STARTING
+  RUNNING
+  OFF
+  """It is being deleted, or the provider reports a fault."""
+  OTHER
+}
+
+input ImportCloudServerInput {
+  account: ID!
+  """
+  The `id` of a `CloudFoundServer`, or the ID at the provider of an imported server that waits for
+  its install, which gets a new code.
+  """
+  server: String!
+  """
+  1 to 63 small letters, digits and hyphens; leave it out for the suggested name. The new device
+  gets this name. The name at the provider stays.
+  """
+  name: String
+}
+
+"""K1 `CloudServerImport`."""
+type CloudServerImport {
+  server: CloudServer!
+  """What installs Anima on the server; null for a server that is a device already."""
+  install: CloudServerInstall
+}
+
+"""
+K1 `CloudServerInstall`: a person runs `line` on the server, as root or as a user with `sudo`. It
+asks for `code`.
+"""
+type CloudServerInstall {
+  """Holds no secret."""
+  line: String!
+  """A secret that works once. The hub shows it only in this answer."""
+  code: String!
+  expiresAt: DateTime!
+}
+
+"""K1 `CloudServerState`."""
+enum CloudServerState {
+  """The provider makes and starts it."""
+  CREATING
+  """It installs Anima and joins this hub."""
+  JOINING
+  """It is a device of this hub."""
+  JOINED
+  """It did not become a device. It can still exist at the provider, which then bills it."""
+  FAILED
+}
+
+"""One value of the form of a provider."""
+input CloudCredentialInput {
+  """The `key` of a `CloudProviderField`."""
+  key: String!
+  value: String!
+}
+
+input ConnectCloudAccountInput {
+  """The `key` of a `CloudProvider`."""
+  provider: String!
+  """Empty for the name that the provider gives the account."""
+  label: String! = ""
+  credentials: [CloudCredentialInput!]!
+  """An account that gets these credentials in place of its own."""
+  replaces: ID
+}
+
+input CreateCloudServerInput {
+  account: ID!
+  """1 to 63 small letters, digits and hyphens. The device gets this name too."""
+  name: String!
+  location: String!
+  image: String!
+  """The ID of a type; leave it out for a provider that is sized by hand."""
+  type: String
+  """The size, only for a provider that is sized by hand."""
+  size: CloudServerSizeInput
+  """IDs of SSH keys of the account."""
+  sshKeys: [String!]! = []
+  """When the hub deletes the server by itself; leave it out to keep the server."""
+  end: CloudServerEndInput
+}
+
+"""
+When the hub deletes a server with its disk by itself, whichever comes first. With neither
+value the server stays until it is deleted.
+"""
+input CloudServerEndInput {
+  """1 to 8760 hours from now."""
+  deleteAfterHours: Int
+  """
+  30 to 4320 minutes in which each minute used less than 5 percent of the processor, with
+  no session, job or agent thread. A server that only waits for visitors is idle too.
+  """
+  idleMinutes: Int
+}
+
+"""Both limits of an account; one that is left out is no limit."""
+input CloudAccountLimitsInput {
+  """
+  The most that a month of all servers together may cost, before tax, in the currency of the
+  account.
+  """
+  monthly: Float
+  """The most servers at the same time, 1 to 1000."""
+  servers: Int
+}
+
+input CloudServerSizeInput {
+  cores: Int!
+  memoryMb: Int!
+  diskGb: Int!
 }

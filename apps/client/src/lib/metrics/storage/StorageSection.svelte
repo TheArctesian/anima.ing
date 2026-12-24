@@ -7,14 +7,19 @@
   import type { StorageDrive } from '../api';
   import { storageRows, summaryText } from './storage';
 
+  import Capacity from './Capacity.svelte';
+
   interface Props {
+    onStorage?: (() => void) | undefined;
+    deviceId?: string;
+    at?: string | number | Date | null | undefined;
     source: MetricsSource;
     /** `null` while the metrics query is on its way or failed; the Metrics section above shows the error. */
     drives: readonly StorageDrive[] | null;
     error: HubError | null;
   }
 
-  const { source, drives, error }: Props = $props();
+  const { source, drives, error, deviceId, at, onStorage }: Props = $props();
   const rows = $derived(drives === null ? [] : storageRows(drives));
   const summary = $derived(drives === null || drives.length === 0 ? null : summaryText(drives));
 </script>
@@ -23,6 +28,7 @@
 {#if hasMetrics(source)}
   <section class="overview-card storage" id="overview-storage" aria-labelledby="overview-storage-heading">
     <h2 id="overview-storage-heading" class="overview-card-title"><Icon name="carbon:vmdk-disk" />Storage</h2>
+    {#if deviceId}{#key deviceId}<Capacity drives={drives ?? []} {deviceId} {at} />{/key}{/if}
     {#if error !== null}
       <p class="quiet">Not available until metrics load.</p>
     {:else if drives === null}
@@ -30,7 +36,7 @@
     {:else if summary === null}
       <p class="quiet">No drives yet</p>
     {:else}
-      <p class="summary"><Odometer value={summary} /></p>
+      <p class="summary"><Odometer value={summary} />{#if onStorage}<button tabindex="0" type="button" onclick={onStorage}>Explore storage →</button>{/if}</p>
       <!-- On a wide card the rows are a table: this line names its columns. The rows keep their own words for a
            screen reader, so the line is not read (R-224). -->
       <div class="columns" aria-hidden="true"><span>Drive</span><span>Kind</span><span>Size</span><span>Mounted at, used</span><span>Read, write, busy</span></div>
@@ -75,6 +81,7 @@
 {/if}
 
 <style>
+  button { margin-inline-start: var(--space-3); border: none; background: transparent; color: var(--accent); font: inherit; cursor: pointer; }
   .storage {
     container-type: inline-size;
     margin-block-start: var(--space-3);

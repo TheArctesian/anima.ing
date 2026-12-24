@@ -41,6 +41,15 @@ fn bucket_name(text: &str) -> bool {
         && edge(bytes.last())
 }
 
+/// The origin that the published files are read from (K7 `ANIMA_RELEASES_PUBLIC_BASE`), also when
+/// this hub publishes nothing: a hub reads its daemon releases there (ROL-006).
+pub(super) fn public_base(env: &BTreeMap<String, String>) -> Result<String, Error> {
+    origin::canonical(
+        PUBLIC_BASE,
+        value(env, PUBLIC_BASE, "https://releases.anima.ing")?,
+    )
+}
+
 pub(super) fn from_env(env: &BTreeMap<String, String>) -> Result<Option<Releases>, Error> {
     let Some(endpoint) = env.get(ENDPOINT).filter(|text| !text.is_empty()) else {
         return Ok(None);
@@ -55,10 +64,7 @@ pub(super) fn from_env(env: &BTreeMap<String, String>) -> Result<Option<Releases
     Ok(Some(Releases {
         endpoint: origin::canonical(ENDPOINT, endpoint)?,
         bucket: bucket.to_owned(),
-        public_base: origin::canonical(
-            PUBLIC_BASE,
-            value(env, PUBLIC_BASE, "https://releases.anima.ing")?,
-        )?,
+        public_base: public_base(env)?,
         access_key_id_file: value(env, ACCESS_KEY_ID_FILE, "/run/secrets/r2_access_key_id")?.into(),
         secret_access_key_file: value(
             env,

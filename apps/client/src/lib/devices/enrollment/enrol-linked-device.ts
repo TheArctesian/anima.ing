@@ -1,9 +1,10 @@
+import { uniqueLinkDevice } from '$lib/desktop/link/identity';
 import type { DeviceLinkStatus, LinkResult } from '$lib/desktop/link/shell';
 import { LINK_SITE } from '$lib/devices/form/site';
 import type { OperatingSystem } from '$lib/hub/generated/graphql';
 import type { HubResult } from '$lib/hub/hub';
 import { activeLinkKey } from '$lib/link/devices';
-import { enrolAtAddress, type DeviceEnrolment, type ThisComputerParts } from '$lib/hosted/this-computer';
+import { comparable, enrolAtAddress, type DeviceEnrolment, type ThisComputerParts } from '$lib/hosted/this-computer';
 
 export interface LinkedDeviceParts extends Omit<ThisComputerParts, 'device' | 'linkDevices'> {
   readonly link: () => Promise<LinkResult<DeviceLinkStatus>>;
@@ -26,10 +27,16 @@ async function add(origin: string, parts: LinkedDeviceParts, device: DeviceIdent
   if (device.invitedKey !== undefined && device.invitedKey !== publicKey) return 'not-linked';
   const linked = await parts.linkDevices();
   if (!linked.ok) return 'failed';
-  const linkedDevice = linked.value.find((candidate) => candidate.key === publicKey);
-  if (!linkedDevice?.address) return 'not-linked';
+  const linkedDevice = uniqueLinkDevice(linked.value, publicKey);
+  if (!linkedDevice) return 'not-linked';
+  const host = comparable(linkedDevice.address);
   const name = (device.invitedKey !== undefined || parts.enableMetrics !== undefined ? linkedDevice.name : undefined) || device.name;
-  return addAtLinkAddress(parts, device, name, linkedDevice.address);
+  const key = JSON.stringify([origin, publicKey, host]);
+  const pending = adding.get(key);
+  if (pending) return pending;
+  const task = addAtLinkAddress(parts, device, name, linkedDevice.address).finally(() => adding.delete(key));
+  adding.set(key, task);
+  return task;
 }
 
 async function addAtLinkAddress(parts: LinkedDeviceParts, device: DeviceIdentity, name: string, host: string): Promise<DeviceEnrolment> {
@@ -41,9 +48,5 @@ async function addAtLinkAddress(parts: LinkedDeviceParts, device: DeviceIdentity
 const adding = new Map<string, Promise<DeviceEnrolment>>();
 
 export function enrolLinkedDevice(origin: string, parts: LinkedDeviceParts, device: DeviceIdentity): Promise<DeviceEnrolment> {
-  const pending = adding.get(origin);
-  if (pending !== undefined) return pending;
-  const task = add(origin, parts, device).catch((): DeviceEnrolment => 'failed').finally(() => adding.delete(origin));
-  adding.set(origin, task);
-  return task;
+  return add(origin, parts, device).catch((): DeviceEnrolment => 'failed');
 }

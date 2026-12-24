@@ -1,3 +1,4 @@
+import { isProgram, programName } from '$lib/agent-threads/thread';
 import { unnamed } from './order';
 import { SvelteDate, SvelteMap } from 'svelte/reactivity';
 import type { ThreadEntry, ThreadSummary } from './api';
@@ -94,10 +95,30 @@ function reconcileOpenRequests(pending: SvelteMap<string, PendingRequest>, value
   }
 }
 
+interface Told {
+  readonly messages: readonly Message[];
+  /** The reply as it comes, before the program sends it whole. */
+  readonly draft: Message | null;
+}
+
+const UNTOLD: Told = { messages: [], draft: null };
+
+/** The transcript after one more entry; an entry that says nothing changes nothing. */
+function told({ messages, draft }: Told, { sequence, content }: ThreadEntry): Told {
+  const change = record(content);
+  if (change['change'] === 'omitted' || change['change'] === 'prompt') {
+    return { messages: [...messages, ...(draft === null ? [] : [draft]), operatorMessage(sequence, change)], draft: null };
+  }
+  if (change['change'] !== 'said') return { messages, draft };
+  const next = [...messages];
+  const rest = appendReply(record(change['event']), sequence, next, draft);
+  return { messages: next.length === messages.length ? messages : next, draft: rest };
+}
+
 export function createConversation() {
-  const messages = $state<Message[]>([]);
+  const entries: ThreadEntry[] = [];
+  let transcript = $state.raw(UNTOLD);
   const pending = new SvelteMap<string, PendingRequest>();
-  let draft = $state.raw<Message | null>(null);
   let published = $state.raw<{ summary: ThreadSummary; through: number } | null>(null);
   let streamed = $state.raw<{ state: string; sequence: number } | null>(null);
   let requestsClearedThrough = -1;
@@ -115,18 +136,19 @@ export function createConversation() {
     }
   }
 
-  function append({ sequence, content }: ThreadEntry): void {
+  /** Puts earlier entries before the transcript. What the thread asks and does now stays as it is. */
+  function prepend(earlier: readonly ThreadEntry[]): void {
+    // A reply can start in the earlier entries and end in the later ones, so the whole transcript is told again.
+    entries.unshift(...earlier);
+    transcript = entries.reduce(told, UNTOLD);
+  }
+
+  function append(entry: ThreadEntry): void {
+    const { sequence, content } = entry;
     const change = record(content);
+    entries.push(entry);
+    transcript = told(transcript, entry);
     switch (change['change']) {
-      case 'omitted':
-      case 'prompt':
-        if (draft !== null) messages.push(draft);
-        draft = null;
-        messages.push(operatorMessage(sequence, change));
-        break;
-      case 'said':
-        draft = appendReply(record(change['event']), sequence, messages, draft);
-        break;
       case 'state': {
         const state = text(change['state']);
         const position = Number(sequence);
@@ -151,10 +173,11 @@ export function createConversation() {
   return {
     get summary() { return published?.summary ?? null; },
     get state() { return streamed?.state ?? published?.summary.state ?? ''; },
-    get messages(): readonly Message[] { return draft === null ? messages : [...messages, draft]; },
+    get messages(): readonly Message[] { return transcript.draft === null ? transcript.messages : [...transcript.messages, transcript.draft]; },
     get pending(): readonly PendingRequest[] { return [...pending.values()]; },
     acceptSummary,
     append,
+    prepend,
   };
 }
 
@@ -163,7 +186,8 @@ export function stateLabel(state: string): string {
     case 'needs_you': return 'Needs you';
     case 'starting': return 'Starting';
     case 'working': return 'Working';
-    case 'idle': return 'Idle';
+    // The program ended its turn, as on the desktop.
+    case 'idle': return 'Done';
     case 'stopped': return 'Stopped';
     default: return 'Unknown';
   }
@@ -172,7 +196,7 @@ export function stateLabel(state: string): string {
 export function threadTitle({ title, repository, program, activityAt }: ThreadSummary): string {
   const name = title.trim();
   if (!unnamed(name)) return name;
-  const source = repository?.trim() || (program === 'claude_code' ? 'Claude Code' : program === 'codex' ? 'Codex' : 'Conversation');
+  const source = repository?.trim() || (isProgram(program) ? programName(program) : 'Conversation');
   const at = new SvelteDate(activityAt);
   if (!Number.isFinite(at.getTime())) return source;
   return `${source} · ${at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;

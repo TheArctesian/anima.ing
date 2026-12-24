@@ -1,4 +1,5 @@
 import { composeImages } from '$lib/brands/mark';
+import { readStep, type SetupStep } from '$lib/hosting/readiness/steps';
 import type { CatalogueEntry } from './api';
 import { dockerPorts, portName, requirements, type Port } from './plan/requirements';
 
@@ -11,6 +12,8 @@ export interface CatalogueMachine {
   readonly status: 'loading' | 'ready' | 'failed';
   /** Why the containers did not load, in the words of the hub. */
   readonly problem: string;
+  /** The code of that refusal, as Hosting readiness gives it. */
+  readonly problemCode?: string;
   readonly containers: readonly { readonly name: string; readonly image: string; readonly ports: readonly string[] }[];
 }
 
@@ -43,8 +46,23 @@ export function runsOn(entry: Pick<CatalogueEntry, 'composeFile'>, machines: rea
   return machines.filter((machine) => machine.containers.some((container) => sameProgram(wanted, repository(container.image)))).map((machine) => machine.name);
 }
 
-/** The fit words of HSE-023, in the manner of the fit of a model in the Library. */
-export type FitWord = 'Can run' | 'Port in use' | 'Not read' | 'Offline' | 'Reading';
+/** The fit words of HSE-023 and HOST-060, in the manner of the fit of a model in the Library. */
+export type FitWord = 'Can run' | 'Port in use' | 'Too little memory' | 'Too little disk' | 'No GPU' | 'Not read' | 'Offline' | 'Reading';
+
+/** HOST-060: what the daemon of a machine last sent of its hardware. */
+export interface MachineHardware {
+  readonly memoryBytes: number;
+  readonly freeDiskBytes: number | null;
+  readonly videoMemoryBytes: number | null;
+  /** A CUDA or ROCm backend is usable. */
+  readonly gpu: boolean;
+}
+
+/** The needs of an entry (HOST-058); null when nobody read them. */
+export type Needs = CatalogueEntry['needs'];
+
+const MIB = 1024 * 1024;
+const GIB = 1024 * MIB;
 
 export interface Fit {
   readonly id: string;
@@ -52,33 +70,67 @@ export interface Fit {
   readonly word: FitWord;
   /** The reason in words. */
   readonly reason: string;
+  /** H224: the H69 setup step of the machine that can correct the reason; null when no setup step can. */
+  readonly step: SetupStep | null;
 }
 
-const ORDER: Readonly<Record<FitWord, number>> = { 'Can run': 0, 'Port in use': 1, Reading: 2, 'Not read': 3, Offline: 4 };
+const ORDER: Readonly<Record<FitWord, number>> = {
+  'Can run': 0, 'Port in use': 1, 'Too little memory': 2, 'Too little disk': 3, 'No GPU': 4, Reading: 5, 'Not read': 6, Offline: 7,
+};
 
-function fitOn(wanted: readonly Port[] | undefined, machine: CatalogueMachine): Fit {
-  const fit = (word: FitWord, reason: string): Fit => ({ id: machine.id, machine: machine.name, word, reason });
+/** HOST-060: the first need of the entry that the hardware of the machine does not meet; null when it meets each one. */
+function hardwareShort(needs: NonNullable<Needs>, hardware: MachineHardware): { word: FitWord; reason: string } | null {
+  if (hardware.memoryBytes < needs.memoryMib * MIB) {
+    return { word: 'Too little memory', reason: `The entry needs ${String(needs.memoryMib)} MiB of memory. The machine has ${String(Math.floor(hardware.memoryBytes / MIB))} MiB.` };
+  }
+  const disk = needs.diskGib;
+  if (disk !== null && disk !== undefined && hardware.freeDiskBytes !== null && hardware.freeDiskBytes < disk * GIB) {
+    return { word: 'Too little disk', reason: `The entry needs ${String(disk)} GiB of free disk. The machine has ${String(Math.floor(hardware.freeDiskBytes / GIB))} GiB.` };
+  }
+  if (needs.gpu !== 'REQUIRED') return null;
+  if (!hardware.gpu) return { word: 'No GPU', reason: 'The entry needs an NVIDIA or AMD GPU that the machine can use.' };
+  const video = needs.gpuMemoryMib;
+  if (video !== null && video !== undefined && (hardware.videoMemoryBytes ?? 0) < video * MIB) {
+    return { word: 'No GPU', reason: `The entry needs ${String(video)} MiB of video memory. The GPU of the machine has less.` };
+  }
+  return null;
+}
+
+interface Wanted {
+  readonly ports: readonly Port[] | undefined;
+  readonly needs: Needs;
+}
+
+function fitOn(wanted: Wanted, machine: CatalogueMachine, hardware: MachineHardware | undefined): Fit {
+  const fit = (word: FitWord, reason: string, step: SetupStep | null = null): Fit => ({ id: machine.id, machine: machine.name, word, reason, step });
   if (machine.state === 'DOWN') return fit('Offline', 'The machine is offline, so the hub cannot read it.');
-  if (machine.status === 'failed') return fit('Not read', machine.problem);
+  if (machine.status === 'failed') return fit('Not read', machine.problem, readStep(machine.problemCode ?? '', machine.id));
   if (machine.status === 'loading') return fit('Reading', 'The hub is reading the containers of the machine.');
-  if (wanted === undefined) return fit('Not read', 'The recipe requirements could not be read.');
-  const { overlaps, complete } = dockerPorts(machine.containers, wanted);
+  if (wanted.ports === undefined) return fit('Not read', 'The recipe requirements could not be read.');
+  const { overlaps, complete } = dockerPorts(machine.containers, wanted.ports);
   if (overlaps.length > 0) {
     const conflicts = overlaps.map((port) => `Port ${portName(port)} is in use by the container ${port.container}.`);
     return fit('Port in use', conflicts.join(' '));
   }
   if (!complete) return fit('Not read', 'One or more Docker bindings could not be read.');
-  return fit('Can run', wanted.length === 0 ? 'The entry publishes no port, and Docker answered.' : 'Docker answered, and no container of the machine uses a port of the entry.');
+  const short = wanted.needs && hardware ? hardwareShort(wanted.needs, hardware) : null;
+  if (short !== null) return fit(short.word, short.reason);
+  const ports = wanted.ports.length === 0 ? 'The entry publishes no port, and Docker answered.' : 'Docker answered, and no container of the machine uses a port of the entry.';
+  return fit('Can run', wanted.needs && !hardware ? `${ports} The hardware of the machine is not read.` : ports);
 }
 
 /**
- * HSE-023, task H56: for each machine, whether the entry can run there and the reason in words, from what the hub reads
- * today (the status of the device and the containers with their ports); the machines where it can run come first.
- * Memory, disk and the processor type need data that the entries do not give yet.
+ * HSE-023 and HOST-060, tasks H56 and H194: for each machine, whether the entry can run there and the reason in words, from
+ * the status of the device, the containers with their ports and the hardware that its daemon sent; the machines where it can
+ * run come first. A machine that sent no hardware is not refused for it.
  */
-export function fits(entry: Pick<CatalogueEntry, 'composeFile'>, machines: readonly CatalogueMachine[]): readonly Fit[] {
-  const wanted = requirements(entry.composeFile)?.publishedPorts;
-  return machines.map((machine) => fitOn(wanted, machine)).sort((a, b) => ORDER[a.word] - ORDER[b.word] || a.machine.localeCompare(b.machine));
+export function fits(
+  entry: Pick<CatalogueEntry, 'composeFile'> & Partial<Pick<CatalogueEntry, 'needs'>>,
+  machines: readonly CatalogueMachine[],
+  hardware: ReadonlyMap<string, MachineHardware> = new Map(),
+): readonly Fit[] {
+  const wanted: Wanted = { ports: requirements(entry.composeFile)?.publishedPorts, needs: entry.needs ?? null };
+  return machines.map((machine) => fitOn(wanted, machine, hardware.get(machine.id))).sort((a, b) => ORDER[a.word] - ORDER[b.word] || a.machine.localeCompare(b.machine));
 }
 
 /** The machine that Install names: the chosen one, else the first where the entry can run. */

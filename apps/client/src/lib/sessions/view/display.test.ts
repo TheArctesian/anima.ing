@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RESIZE_SETTLE_MS, UNMEASURED_PANE, displayDpi, displayInput, remoteSize, sizeSender, type Size } from './display';
+import { RDP_SMALLEST, RESIZE_SETTLE_MS, UNMEASURED_PANE, atLeast, displayDpi, displayInput, remoteSize, sizeSender, type Size } from './display';
 
 describe('display size (D-7)', () => {
   it.each([
@@ -51,6 +51,24 @@ describe('display size (D-7)', () => {
   it('D-7: an unmeasured (hidden) pane starts at the fallback size', () => {
     const display = displayInput({ width: 0, height: 300 }, 1, 'UTC');
     expect([display.widthPx, display.heightPx]).toEqual([UNMEASURED_PANE.width, UNMEASURED_PANE.height]);
+  });
+});
+
+describe('the smallest RDP size (RA-004)', () => {
+  it.each([
+    [{ width: 1280, height: 800 }, { width: 1280, height: 800 }],
+    [{ width: 640, height: 600 }, { width: 640, height: 600 }],
+    [{ width: 320, height: 200 }, { width: 960, height: 600 }],
+    [{ width: 300, height: 400 }, { width: 640, height: 853 }],
+    [{ width: 1, height: 1 }, { width: 640, height: 640 }],
+    [{ width: 8192, height: 1 }, { width: 8192, height: 600 }],
+  ])('RA-004: the RDP size of %o is %o: at least 640 × 600 with its shape, at most 8192', (size, sized) => {
+    expect(atLeast(size, RDP_SMALLEST)).toEqual(sized);
+  });
+
+  it('RA-004: an RDP start gives the smallest size; the other protocols give the pane as it is', () => {
+    expect(displayInput({ width: 320, height: 200 }, 1, 'UTC', RDP_SMALLEST)).toMatchObject({ widthPx: 960, heightPx: 600 });
+    expect(displayInput({ width: 320, height: 200 }, 1, 'UTC')).toMatchObject({ widthPx: 320, heightPx: 200 });
   });
 });
 

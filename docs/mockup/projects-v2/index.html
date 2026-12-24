@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<link rel="alternate" href="../client-workspaces/index.html#projects" title="December client workspaces">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Projects v2: mockup</title>
@@ -594,7 +595,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
         <div class="cell2">
           <label>Build method <select><option>Auto detect</option></select></label>
           <small>Uses a Dockerfile at the build root if present. Otherwise tries Railpack.</small>
-          <label>Target <select><option>Linux x86-64</option></select></label>
+          <label>Target <select><option>Linux x86-64</option></select></label><small>1 node reported support for this target.</small>
           <label>Build memory (MiB) <input value="2048"></label>
         </div>
       </div>
@@ -607,13 +608,48 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     </form>
     <h3>Build history</h3>
     <ul class="table" aria-label="Builds of this project">
-      <li class="tr" style="grid-template-columns: auto 1fr auto"><span class="st up">Running</span><span class="cell2"><b>Desktop build 0.9.0</b>Linux x86-64</span><span class="cell2"><code>4f1c2a9e0b7d</code>Dec 15, 09:11</span><span style="grid-column: 2 / -1">Studio has the build image and 38 GB free</span></li>
+      <li class="tr" style="grid-template-columns: auto 1fr auto"><span class="st up">Done</span><span class="cell2"><b>Source image</b>Linux x86-64</span><span class="cell2"><code>4f1c2a9e0b7d</code>Dec 15, 09:11</span><span style="grid-column: 2 / -1">Studio has the build image and 38 GB free</span></li>
+      <li style="padding: 16px; border-inline-start: 2px solid currentColor">
+        <div class="toolbar">
+          <div class="cell2"><b>Attempt 1</b><span>Requested commit <code>4f1c2a9e0b7d1234567890123456789012345678</code></span>
+          <span>Build ID <code>0190a000-0000-7000-8002-000000000003</code></span>
+          <span>Last assigned node <code>0190a000-0000-7000-8002-000000000006</code></span></div>
+          <div class="cell2"><b>Timeline</b><span>Queued Dec 15, 09:11</span><span>Assigned Dec 15, 09:12</span><span>Ended Dec 15, 09:18</span></div>
+        </div>
+        <div class="cell2" style="margin-block: 16px">
+          <b>Inspect retained image</b>
+          <span>Use a direct operator login to this Hub on a permitted network. Linked sessions and agent keys cannot inspect images. This read-only check shows the digest and platforms. The source commit remains unverified.</span>
+          <span>Anima CLI</span>
+          <div class="toolbar"><code style="overflow-wrap: anywhere">anima project build inspect-image 0190a000-0000-7000-8002-000000000003 1</code><button type="button" class="btn sm">Copy command</button></div>
+          <span>Publishing to a private registry needs separate confirmation. The target machine needs pull access. Review and approve the Compose deployment separately in Hosting.</span>
+        </div>
+        <div class="toolbar"><b>Job log</b><button type="button" class="btn sm quiet">Refresh job log</button></div>
+        <pre>Build completed</pre>
+      </li>
     </ul>
     <p class="sec">A project with no build: "This project has no build yet." A desktop request whose reply was lost: "Desktop build of 4f1c2a9e0b7d, not confirmed" with Recover build request and Discard request.</p>
   </div>
 </main>
 </div>
-<figcaption>Frame 5, dark, 1280 px. A2w shows the requested source and target together. The source pin appears beside source settings. Desktop builds use a separate target and version. History shows placement on a separate line and opens the log on request.</figcaption>
+<figcaption>Frame 5, dark, 1280 px. Changing the source repository clears the commit. If placement is unknown the form explains that the Hub will use its current settings. Long node names and checkout details wrap in the picker. Selecting automatic placement replaces even an unavailable node label before saving. Conflicting pin evidence requires a refresh. The source pin appears beside source settings. Desktop builds use a separate target and version. History shows placement on a separate line and opens the log on request.</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 1280px">
+<main class="page">
+  <div class="body">
+    <h3>Build history</h3>
+    <p>Queued builds and their logs will appear here.</p>
+    <strong>Saved requests on this device</strong>
+    <p style="padding: var(--space-3); background: color-mix(in srgb, #df8d68 12%, var(--surface-raised)); border-radius: var(--radius-lg)">⚠ &nbsp; Check build history. The job may still run. Forgetting the local request does not cancel it.</p>
+    <div class="toolbar">
+      <div class="cell2" style="margin-inline-end:auto"><b>studio/orchard</b><span><code>abababababab</code> · Linux x86-64</span></div>
+      <button class="btn sm" type="button">Recover build request</button>
+      <button class="btn sm quiet" type="button">Forget local request</button>
+    </div>
+  </div>
+</main>
+</div>
+<figcaption>Frame 6, dark, 1280 px. An unresolved source request stays separate from the project’s history. Only a failed lookup offers local removal. A recovered job outside the history page shows its ID and state in this row.</figcaption>
 </figure>
 </body>
 </html>

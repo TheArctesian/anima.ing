@@ -4,16 +4,18 @@ import type { UpdaterPort } from '$lib/desktop/updater';
 export const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
 
 export const CHECK_FAILED_LINE = 'Update check failed.';
-export const INSTALL_FAILED_LINE = 'Update install failed.';
+export const DOWNLOAD_FAILED_LINE = 'Update download failed.';
 export const NO_FEED_LINE = 'Update feed has no release for this computer.';
 export const SIGNATURE_REFUSED_LINE = 'Update signature refused.';
+export const RESTART_FAILED_LINE = 'Update restart failed.';
 
 /** The only lines the schedule may write: fixed text, since the process log is a file on disk (LOG-007). */
 export type UpdateLine =
   | typeof CHECK_FAILED_LINE
-  | typeof INSTALL_FAILED_LINE
+  | typeof DOWNLOAD_FAILED_LINE
   | typeof NO_FEED_LINE
-  | typeof SIGNATURE_REFUSED_LINE;
+  | typeof SIGNATURE_REFUSED_LINE
+  | typeof RESTART_FAILED_LINE;
 
 /** Why the last attempt failed (UPD-002); `other` covers the network and the disk. */
 export type FailureReason = 'no-feed' | 'signature' | 'other';
@@ -32,10 +34,11 @@ export type UpdateState =
   | { readonly kind: 'idle' }
   | { readonly kind: 'checking' }
   | { readonly kind: 'downloading'; readonly version: string }
-  | { readonly kind: 'installed'; readonly version: string }
+  /** Downloaded and verified; the shell installs it at the exit (UPD-003). */
+  | { readonly kind: 'ready'; readonly version: string }
   | { readonly kind: 'failed'; readonly reason: FailureReason };
 
-/** `nextCheckAt` is null before the schedule starts and once an update is installed. */
+/** `nextCheckAt` is null before the schedule starts and once an update is ready. */
 export interface UpdateSnapshot {
   readonly state: UpdateState;
   readonly nextCheckAt: number | null;
@@ -60,7 +63,7 @@ export interface UpdateSchedule {
 }
 
 /**
- * A failure is logged once and waits for the next scheduled check (UPD-002, UPD-006); once an update is installed no
+ * A failure is logged once and waits for the next scheduled check (UPD-002, UPD-006); once an update is downloaded no
  * check runs until restart (UPD-005).
  */
 export function createUpdateSchedule({ port, log, repeat, now, onChange }: ScheduleDeps): UpdateSchedule {
@@ -91,7 +94,7 @@ export function createUpdateSchedule({ port, log, repeat, now, onChange }: Sched
   }
 
   async function checkNow(): Promise<void> {
-    if (state.kind === 'checking' || state.kind === 'downloading' || state.kind === 'installed') return;
+    if (state.kind === 'checking' || state.kind === 'downloading' || state.kind === 'ready') return;
     set({ kind: 'checking' });
     let found;
     try {
@@ -106,13 +109,13 @@ export function createUpdateSchedule({ port, log, repeat, now, onChange }: Sched
     }
     set({ kind: 'downloading', version: found.version });
     try {
-      await found.install();
+      await found.download();
     } catch (error) {
-      fail(error, INSTALL_FAILED_LINE);
+      fail(error, DOWNLOAD_FAILED_LINE);
       return;
     }
     cancelTimer();
-    set({ kind: 'installed', version: found.version });
+    set({ kind: 'ready', version: found.version });
   }
 
   function start(): void {

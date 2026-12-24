@@ -6,6 +6,7 @@ Repository checks that Clippy and ESLint do not cover. Run with bun from `qualit
 |---|---|---|
 | `bun run limits` | CQ-010, REPO-005 | Code lines per file (300) and measured files per folder (12) |
 | `bun run baseline -- --base <ref>` | CQ-011 | `baseline.json` has no new path, new signal or larger value than at `<ref>` (default `origin/dev`) |
+| `bun run clones -- --base <ref>` | FAS-014 | No lane holds more clone pairs among the files that the branch changed than at its merge base with `<ref>`; `--counts` prints the pairs of the whole tree for each lane, `--update` lowers `clones.json` |
 | `bun run names` | CQ-030 | Banned words in file, folder and type names |
 | `bun run imports` | REPO-004 | No hub domain uses another domain's `store`; no domain cycle |
 | `bun run documents` | PLN-014, PLN-016, PLN-017, PLN-019 to PLN-023 | Document links resolve; each plan is in the register, each work item in its index and each mockup in its index (PLN-019); each plan gives its kind and state in its header and the register agrees (PLN-020; `bun run register` writes it); a number of the rulings log names one ruling (PLN-021); a claim is complete and one claim holds a task (PLN-022; `claim-not-complete`, `task-claimed-twice`); a mockup in state Built names the commit it was compared at in its record, and no layout file of its screens has a later commit; the table of the index is the one the records give (PLN-019; `mockup-not-compared`, `mockup-commit-not-found`, `mockup-without-screens`, `screen-changed-after-mockup`, `mockup-table-stale`, `mockup-table-not-generated`, `mockup-record-without-mockup`); the operator queue agrees with the documents and a task for an agent links to a document whose state permits a build (PLN-023, PLN-007; `queue-out-of-date`, `queue-without-list`, `agent-task-without-link`, `agent-task-in-unapproved-document`); the queue lists each human check whose state is Open: the state line of the entry wins, then its row in the table "Open", and an entry with neither is Open; the states are Open, Passed, Failed, Deferred and Closed (closed by the operator with no run, not Passed); the section that holds an entry does not decide its state; the table "Open" has no row of a Passed, Deferred or Closed entry, and a state line and its row agree (PLN-014; `human-check-row-not-open`, `human-check-state-differs`); the register has its generated list and each plan has evidence (`register-without-list`, `plan-without-evidence`); a known duplicate still has two owners (`known-duplicate-has-one-owner`); one document defines each requirement identifier (`duplicate-identifiers.txt` is the shrink-only list of the known ones) |
@@ -13,32 +14,33 @@ Repository checks that Clippy and ESLint do not cover. Run with bun from `qualit
 ## Local gates
 
 `bun run gates` (from the repository root) is the gate entry point. The gates run on the machine that makes the change; the workflow `gates` runs the same list on GitHub (see "The gates on GitHub").
-It runs twenty-two gates as separate processes, in this order, and stops at the first failure (exit code of that gate, 1 if killed by a signal):
+It runs twenty-three gates as separate processes, in this order, and stops at the first failure (exit code of that gate, 1 if killed by a signal):
 
 1. `cargo fmt --check`
 2. `cargo clippy --all-targets -- -D warnings`
 3. `cargo nextest run --workspace` (through `bin/with-postgres.ts`)
 4. `cargo test --workspace --doc`
 5. `cargo test --workspace --test pinning`
-6. `bun quality/bin/go-format.ts` (`gofmt -l` on each Go file; any output fails)
-7. `go -C link vet ./...`
-8. `go -C link tool staticcheck ./...`
-9. `go -C link tool revive -config revive.toml -set_exit_status ./...`
-10. `go -C link test -race ./...`
-11. `go -C link build -o /dev/null ./...`
-12. `bun install --frozen-lockfile`
-13. `bun run lint`
-14. `bun run check`
-15. `bun run test`
-16. `bun run --cwd apps/client build`
-17. `bun deploy/bin/docker-patches-check.ts` (each bun patch file of `patchedDependencies` is copied into the hub image before the first `bun install` of its stage)
-18. `bun run quality:limits`
-19. `bun run quality:names`
-20. `bun run quality:imports`
-21. `bun run quality:documents`
-22. `bun run quality:baseline -- --base <BASE_REF>`
+6. `bun deploy/bin/version-gates.ts` (through `bin/with-postgres.ts`): the version gates of U9 (ROL-034, ROL-037, ROL-069, ROL-070, FND-016). They build the newest `hub-` tag from its source and this tree, and run both on one database; the fast tier leaves them to the job `versions` of the workflow
+7. `bun quality/bin/go-format.ts` (`gofmt -l` on each Go file; any output fails)
+8. `go -C link vet ./...`
+9. `go -C link tool staticcheck ./...`
+10. `go -C link tool revive -config revive.toml -set_exit_status ./...`
+11. `go -C link test -race ./...`
+12. `go -C link build -o /dev/null ./...`
+13. `bun install --frozen-lockfile`
+14. `bun run lint`
+15. `bun run check`
+16. `bun run test`
+17. `bun run --cwd apps/client build`
+18. `bun deploy/bin/docker-patches-check.ts` (each bun patch file of `patchedDependencies` is copied into the hub image before the first `bun install` of its stage)
+19. `bun run quality:limits`
+20. `bun run quality:names`
+21. `bun run quality:imports`
+22. `bun run quality:documents`
+23. `bun run quality:baseline -- --base <BASE_REF>`
 
-Gates 6 to 11 are for the Go module `link/`. Go must be on `PATH` (`brew install go`). `staticcheck` and
+Gates 7 to 12 are for the Go module `link/`. Go must be on `PATH` (`brew install go`). `staticcheck` and
 `revive` are `tool` lines in `link/go.mod` and run with `go tool`, so they are not installed system-wide.
 `link/revive.toml` holds the function limits (60 lines, 4 parameters, complexity 15, nesting 4). revive counts
 every line of a function, blanks and comments included, so it is a little stricter than "code lines". Complexity
@@ -109,7 +111,7 @@ lines and its last line say so: that run is not a gate, the run on GitHub is (R-
 | What the change names | Not busy | Busy |
 | --- | --- | --- |
 | A crate | `fmt`, `clippy`, `rust-test` for the crate | The same |
-| Each Rust package | The whole Rust group | `fmt` and `clippy`; no `rust-test`, `doctest`, `pinning` |
+| Each Rust package | The whole Rust group, except `versions` | `fmt` and `clippy`; no `rust-test`, `doctest`, `pinning` |
 | A bun package | `lint`, `check`, `test` of the package | `lint`, `check`; the changed test files of the package, or its tests when no test file changed |
 | Each bun package | The whole bun group | `install`, `lint`, `check`; no `test`, no `build` |
 | `.github/` | The tests of `@anima/deploy` | The test files whose name has "workflow" |
@@ -143,10 +145,11 @@ gate of a merge.
 
 `.github/workflows/gates.yml` runs the full list on `ubuntu-24.04` machines of GitHub for each pushed branch
 with the exclusions in its push trigger (R-254, WIN3). For `dev`, a train and a run started by hand, it also runs
-the tests that only a Mac runs (below). No pull request starts it. The job `base` reads the commit of `dev`; then four
+the tests that only a Mac runs (below). No pull request starts it. The job `base` reads the commit of `dev`; then five
 jobs run at the same time, each on the branch as merged with that commit (`gates-merge.sh`): `rust-lint`
-(`fmt`, `clippy`), `rust-test` (`rust-test`, `doctest`, `pinning`), `go`, and `bun` (the bun gates and the
-quality gates). The job `passed` passes when each passed. A run for `dev`, and a run that a workflow calls
+(`fmt`, `clippy`), `rust-test` (`rust-test`, `doctest`, `pinning`), `versions` (the version gates of U9;
+the programs of the previous release come from the cache that the workflow `rust-cache` writes under `main`,
+or are built from the source of its tag), `go`, and `bun` (the bun gates and the quality gates). The job `passed` passes when each passed. A run for `dev`, and a run that a workflow calls
 with `ref`, tests the commit as it is. `deploy/test/gates-workflow.test.ts` checks that the jobs
 together run each gate one time, that the file holds no secret and no token that can write, that each
 action is pinned to a commit, and that no pull request starts it. A different workflow that needs the
@@ -366,7 +369,7 @@ not a gate: the run on GitHub is.
 
 ### Throwaway PostgreSQL (R-009, R-019)
 
-Gate 3 runs through `bin/with-postgres.ts`, and so do the deploy tests in gate 9. It starts a throwaway PostgreSQL 17 on a Unix socket in a temporary folder, sets `DATABASE_URL`, runs the tests and deletes the folder. Set `DATABASE_URL` yourself only for a server that no other worktree uses at the same time (R-019). If PostgreSQL 17 is not installed, the gate fails; database tests never skip.
+Gate 3 runs through `bin/with-postgres.ts`, and so do the version gates (gate 6) and the deploy tests in gate 16. It starts a throwaway PostgreSQL 17 on a Unix socket in a temporary folder, sets `DATABASE_URL`, runs the tests and deletes the folder. Set `DATABASE_URL` yourself only for a server that no other worktree uses at the same time (R-019). If PostgreSQL 17 is not installed, the gate fails; database tests never skip.
 
 Files come from `git ls-files --cached --others --exclude-standard`, minus the globs in `generated.txt` (CQ-012).
 
@@ -379,6 +382,29 @@ Files come from `git ls-files --cached --others --exclude-standard`, minus the g
 Key: repo-relative file path (`file-lines`) or folder path (`folder-files`). Value: the measured number.
 A file or folder over its limit passes only when its entry is at least the measured number.
 Entries only shrink. Never add one by hand.
+
+## clones (FAS-014)
+
+Report command until its false rate is measured below 1 merge in 20: no gate list runs it (`gates`, `gates:fast`, `gates:changed`, the GitHub job); run `bun run quality:clones -- --base <ref>` by hand. A replay over merges of `dev` failed 4 of 8, each on pairs of shape or idiom.
+
+A clone pair is two source files (`.rs`, `.ts`, `.js`, `.svelte`, `.go`; no build output, no migration) that share
+at least 20 fingerprints and at least 0.30 of the fingerprints of the smaller file. The method is the one of
+`dedup.py` of the skill `unix-modularity-standardiser`: comments removed, import lines of scripts removed (a list of imports names what a file uses, not what it does), names to `N`, literals to `L`, grams of 12
+tokens, winnowing with a window of 8. The hash is FNV-1a, so the count is the same in each process. The tokenizer is
+not Pygments, so the counts differ from that script (a Rust doc line is a string and an attribute is a comment, as
+in Pygments; Pygments splits a string into several literal tokens, here it is one).
+A pair belongs to the lane of the path that sorts first (`hub`, `client`, `cli`, `machine`, `workspace`, the lanes of
+the run "faster and smaller"). The folders of a lane are owned by `src/bench/count/counter.ts`; its `harness` folder is
+the `workspace` lane here. A base that does not exist exits 2 and says to run `git fetch origin`.
+
+The gate reads the tree and the tree at `git merge-base HEAD <ref>`. It looks only at the pairs that hold a file that
+the branch changed, because a pair of two unchanged files is the same in both trees. A lane that holds more of these
+pairs than at the base fails, and the message names each new pair: `<file> copies <other file> (...): give the
+behaviour one owner`. A branch that removes or renames a copy passes, and a branch that does not touch a clone passes
+whatever `dev` holds, so the gate fails a branch only for what it adds. It takes about 3 s.
+`clones.json` holds the count of each lane for the whole tree. It only shrinks: the gate fails when the file is larger
+than at `<ref>`, and `bun run clones -- --update` writes it only when no lane went up and one went down (it writes
+the first record when the file is absent). Never write the file by hand.
 
 ## hub-modules.json (REPO-004, hub-domains contract)
 

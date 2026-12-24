@@ -21,7 +21,7 @@
   const failing = $derived(active.find((check) => check.status === 'DOWN') ?? active.find((check) => check.status === 'DEGRADED'));
 </script>
 
-<details class="health">
+<details class="health" {@attach (node) => { node.open = node.parentElement !== null && node.parentElement.clientWidth > 0 && node.parentElement.clientWidth < 420 && window.innerWidth >= 1024; }}>
   <summary>
     <span class="line">
       <span aria-live="polite"><StatusDot {status} /></span>
@@ -36,7 +36,7 @@
   {@render children()}
 </details>
 {#if failing?.name && !unavailable && onReview}
-  <div class="check-warning"><span>{failing.name} needs attention</span><button type="button" onclick={onReview}>Review checks</button></div>
+  <div class="check-warning"><span>{failing.name} needs attention</span><button tabindex="0" type="button" onclick={onReview}>Review checks</button></div>
 {/if}
 
 <style>

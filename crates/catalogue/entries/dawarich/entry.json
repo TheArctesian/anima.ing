@@ -10,30 +10,35 @@
   "documentation_url": "https://dawarich.app/docs/intro",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "app",
         "image": "freikin/dawarich@sha256:c9c6a9c04fa2ad11c438fc0b0ea3b7d95fc7e6d8c7a3cfa98bf1fc5aef2dbfd4",
         "tag": "1.23.0",
-        "resolved": "2026-11-20"
+        "resolved": "2026-11-20",
+        "platforms": ["linux/amd64", "linux/arm/v7", "linux/arm64"]
       },
       {
         "service": "sidekiq",
         "image": "freikin/dawarich@sha256:c9c6a9c04fa2ad11c438fc0b0ea3b7d95fc7e6d8c7a3cfa98bf1fc5aef2dbfd4",
         "tag": "1.23.0",
-        "resolved": "2026-11-20"
+        "resolved": "2026-11-20",
+        "platforms": ["linux/amd64", "linux/arm/v7", "linux/arm64"]
       },
       {
         "service": "db",
         "image": "postgis/postgis@sha256:edb61bdfede3dd78074fb1a9e43523510d7fe461817c95f44301be8dfebd04b9",
         "tag": "17-3.7-alpine",
-        "resolved": "2026-11-20"
+        "resolved": "2026-11-20",
+        "platforms": ["linux/amd64"]
       },
       {
         "service": "redis",
         "image": "redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
         "tag": "7.4.12-alpine",
-        "resolved": "2026-11-20"
+        "resolved": "2026-11-20",
+        "platforms": ["linux/386", "linux/amd64", "linux/arm/v6", "linux/arm/v7", "linux/arm64/v8", "linux/ppc64le", "linux/riscv64", "linux/s390x"]
       }
     ],
     "marks": [],
@@ -49,6 +54,9 @@
       { "volume": "redis", "copy": "cache" }
     ],
     "generated": ["DATABASE_PASSWORD", "SECRET_KEY_BASE"],
+    "needs": {"memory_mib": 2048},
+    "paid_hosting": {"license": "AGPL-3.0", "allowed": true, "note": "A changed program offers its source to its users (section 13 of the licence).", "read": "2026-12-18"},
+    "sign_in": { "kind": "fixed-password", "note": "Sign in as demo@dawarich.app with the first password in its documentation, then change it." },
     "test": {
       "service": "app",
       "port": 3000,

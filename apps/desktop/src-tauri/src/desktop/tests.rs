@@ -2,7 +2,11 @@
 
 use std::collections::BTreeSet;
 
-const NOT_ON_WINDOWS: [(&str, &str); 12] = [
+const NOT_ON_WINDOWS: [(&str, &str); 17] = [
+    (
+        "daemon::enrollment::daemon_enrollment",
+        "stores the preference in the private Unix daemon configuration directory (TH232)",
+    ),
     (
         "daemon::manage_applications::daemon_applications_state",
         "reads Manage applications of this computer; the applications program runs on Linux only (H32)",
@@ -40,8 +44,20 @@ const NOT_ON_WINDOWS: [(&str, &str); 12] = [
         "the model address uses same-user model runtimes on macOS and Linux",
     ),
     (
+        "model_chat::model_chat_accounts",
+        "Chat, which uses these models, runs on macOS and Linux",
+    ),
+    (
         "model_chat::model_chat_send",
         "the model address uses same-user model runtimes on macOS and Linux",
+    ),
+    (
+        "model_chat::endpoints::model_chat_endpoints",
+        "local model ports require same-user peer checks on macOS and Linux",
+    ),
+    (
+        "model_chat::manage::model_chat_manage",
+        "model management requires a verified local Ollama process on macOS or Linux",
     ),
     (
         "model_chat::model_chat_cancel",
@@ -50,6 +66,10 @@ const NOT_ON_WINDOWS: [(&str, &str); 12] = [
     (
         "agent_runner::agent_thread_notify",
         "tells the person that a thread of the runner needs them; module agent_runner is Unix only (THR-011)",
+    ),
+    (
+        "this_machine::this_machine_addresses",
+        "lists the interfaces of this computer with getifaddrs of nix, which is Unix only (TRL-033)",
     ),
 ];
 

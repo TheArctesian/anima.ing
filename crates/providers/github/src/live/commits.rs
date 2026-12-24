@@ -2,6 +2,63 @@
 
 pub mod compare;
 
+/// Read history pinned to a single revision during paging.
+///
+/// # Errors
+/// Refuses an invalid repository or revision.
+pub fn window_request(
+    repository: &str,
+    sha: &str,
+    since: &str,
+    page: u32,
+) -> Result<Request, Problem> {
+    get(
+        repository,
+        "/commits",
+        &[("sha", ref_value(sha, SUBJECT)?), ("since", since)],
+        Some(page),
+    )
+}
+
+/// # Errors
+/// Refuses any revision other than a full hexadecimal commit ID.
+pub fn diff_request(repository: &str, sha: &str) -> Result<Request, Problem> {
+    if sha.len() != 40 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(crate::problem::problem(
+            "ref_unusable",
+            SUBJECT,
+            "Invalid commit",
+        ));
+    }
+    get(
+        repository,
+        &format!("/commits/{sha}"),
+        &[("per_page", "31")],
+        None,
+    )
+}
+
+#[derive(Deserialize)]
+pub struct Diff {
+    pub sha: String,
+    pub files: Vec<FileChange>,
+}
+
+#[derive(Deserialize)]
+pub struct FileChange {
+    pub filename: String,
+    pub status: String,
+    pub additions: i32,
+    pub deletions: i32,
+    pub patch: Option<String>,
+}
+
+/// # Errors
+/// A fixed problem for an unusable response.
+pub fn diff_parse(response: &Response<'_>) -> Result<Diff, Problem> {
+    read(response, SUBJECT)
+}
+
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use source_exchange::{Problem, Request, Response};

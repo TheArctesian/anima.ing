@@ -226,7 +226,7 @@ proptest! {
             let sent = match relay.on_client(instruction) {
                 ClientStep::Forward(sent) => sent,
                 ClientStep::End { .. } => break,
-                ClientStep::Drop | ClientStep::Reply(_) => continue,
+                ClientStep::Drop | ClientStep::Reply(_) | ClientStep::Report(_) => continue,
             };
             prop_assert!(!REFUSED.contains(&sent.opcode.as_str()), "{sent:?}");
             if matches!(sent.opcode.as_str(), "blob" | "end") {

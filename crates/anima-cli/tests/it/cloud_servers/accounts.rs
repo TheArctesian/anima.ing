@@ -1,0 +1,128 @@
+use serde_json::json;
+
+use super::{ACCOUNT, TOKEN, account, answers};
+use crate::kit::fake_hub::{FakeHub, data};
+
+const SECRET: &str = "fake-token-of-a-test-account";
+
+#[tokio::test]
+async fn cvm_030_connect_sends_the_credentials_from_standard_input_and_prints_none() {
+    let hub = FakeHub::start().await;
+    hub.answer(
+        "CloudProviders",
+        data(
+            json!({ "cloudProviders": [{ "key": "hetzner", "name": "Hetzner Cloud",
+            "sizedByHand": false, "fields": [] }] }),
+        ),
+    );
+    hub.answer(
+        "CloudConnect",
+        data(json!({ "connectCloudAccount": account() })),
+    );
+    let input = json!({ "token": SECRET }).to_string();
+    let line = "cloud account connect hetzner --label Work --credentials -";
+    let run = hub.operator(TOKEN).run_with_input(line, &input).await;
+    run.succeeds();
+    assert!(!run.stdout.contains(SECRET) && !run.stderr.contains(SECRET));
+    let sent = hub.sent("CloudConnect");
+    assert_eq!(
+        sent["input"]["credentials"],
+        json!([{ "key": "token", "value": SECRET }])
+    );
+
+    let broken = format!("{{ \"token\": \"{SECRET}\", 7 }}");
+    let run = hub.operator(TOKEN).run_with_input(line, &broken).await;
+    assert_eq!(run.code, 2, "{}", run.stderr);
+    assert!(!run.stderr.contains(SECRET), "{}", run.stderr);
+}
+
+#[tokio::test]
+async fn cvm_030_connect_to_an_unknown_provider_names_the_known_ones() {
+    let hub = FakeHub::start().await;
+    hub.answer(
+        "CloudProviders",
+        data(
+            json!({ "cloudProviders": [{ "key": "hetzner", "name": "Hetzner Cloud",
+            "sizedByHand": false, "fields": [] }] }),
+        ),
+    );
+    let run = hub
+        .operator(TOKEN)
+        .run("cloud account connect nimbus --no-input")
+        .await;
+    assert_eq!(run.code, 2, "{}", run.stderr);
+    assert!(run.stderr.contains("hetzner"), "{}", run.stderr);
+}
+
+#[tokio::test]
+async fn cvm_030_options_lists_places_and_then_the_types_of_one() {
+    let hub = FakeHub::start().await;
+    answers(&hub);
+    let run = hub.operator(TOKEN).run("cloud account options").await;
+    run.succeeds();
+    assert!(run.stdout.contains("Falkenstein") && !run.stdout.contains("cx23"));
+    let run = (hub.operator(TOKEN))
+        .run("cloud account options Work --location fsn1")
+        .await;
+    run.succeeds();
+    assert!(run.stdout.contains("0.0066 EUR an hour"), "{}", run.stdout);
+    let run = (hub.operator(TOKEN))
+        .run("cloud account options --location moon")
+        .await;
+    assert_eq!(run.code, 3, "{}", run.stderr);
+}
+
+#[tokio::test]
+async fn cvm_030_disconnect_needs_a_yes() {
+    let hub = FakeHub::start().await;
+    answers(&hub);
+    hub.answer(
+        "CloudDisconnect",
+        data(json!({ "disconnectCloudAccount": ACCOUNT })),
+    );
+    let run = (hub.operator(TOKEN))
+        .run("cloud account disconnect Work")
+        .await;
+    assert_eq!(run.code, 2, "{}", run.stderr);
+    assert!(!hub.operations().contains(&"CloudDisconnect".to_owned()));
+    let run = (hub.operator(TOKEN))
+        .run("cloud account disconnect Work --yes")
+        .await;
+    run.succeeds();
+    assert_eq!(hub.sent("CloudDisconnect")["id"], ACCOUNT);
+}
+
+#[tokio::test]
+async fn cvm_031_limit_changes_the_given_limit_and_keeps_the_other() {
+    let hub = FakeHub::start().await;
+    answers(&hub);
+    hub.answer(
+        "CloudAccountLimit",
+        data(json!({ "setCloudAccountLimits": account() })),
+    );
+    let run = (hub.operator(TOKEN)).run("cloud account limit Work").await;
+    assert_eq!(run.code, 2, "{}", run.stderr);
+    let run = (hub.operator(TOKEN))
+        .run("cloud account limit Work --servers 3")
+        .await;
+    run.succeeds();
+    assert!(run.stdout.contains("4.00 of 20.00 EUR"), "{}", run.stdout);
+    let sent = hub.sent("CloudAccountLimit");
+    assert_eq!(sent["input"], json!({ "monthly": 20.0, "servers": 3 }));
+}
+
+#[tokio::test]
+async fn cvm_031_limit_removes_one_limit() {
+    let hub = FakeHub::start().await;
+    answers(&hub);
+    hub.answer(
+        "CloudAccountLimit",
+        data(json!({ "setCloudAccountLimits": account() })),
+    );
+    let run = (hub.operator(TOKEN))
+        .run("cloud account limit Work --no-monthly")
+        .await;
+    run.succeeds();
+    let sent = hub.sent("CloudAccountLimit");
+    assert_eq!(sent["input"], json!({ "monthly": null, "servers": 10 }));
+}

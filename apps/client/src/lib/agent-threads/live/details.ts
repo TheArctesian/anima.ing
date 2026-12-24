@@ -78,3 +78,18 @@ export function treeOf(value: Record<string, unknown>, id: string): { readonly p
     ...(held !== null && TREE_LIMITS.includes(value.tree_limit) ? { treeLimit: value.tree_limit as TreeLimit } : {}),
   };
 }
+
+/** The newest prompt that the runner knows; absent from a runner that does not say it. */
+export function promptedOf(value: Readonly<Record<string, unknown>>): { readonly prompted?: Date } {
+  const prompted = typeof value.prompted === 'string' ? new Date(value.prompted) : null;
+  return prompted === null || Number.isNaN(prompted.getTime()) ? {} : { prompted };
+}
+
+export function rowCapabilities(value: Readonly<Record<string, unknown>>, root: boolean): { localModel?: true; previewFiles?: true; sideChatCapable: boolean; localTerminalCapable: boolean } {
+  return {
+    ...(isRecord(value.provider_address) && isRecord(value.provider_address.local) ? { localModel: true as const } : {}),
+    ...(root && value.preview_files === true ? { previewFiles: true as const } : {}),
+    sideChatCapable: value.side_chat_capable === true,
+    localTerminalCapable: root && value.local_terminal_capable === true,
+  };
+}

@@ -1,3 +1,4 @@
+mod listing;
 #[cfg(test)]
 mod tests;
 
@@ -5,6 +6,7 @@ use crate::{Error, Result, command};
 use anima_os_hardware::ProfileSet;
 pub(crate) use anima_os_maintenance::cutover::valid_system;
 use base64::Engine as _;
+pub use listing::Listing;
 use serde::{Deserialize, Serialize};
 use std::{
     io::{Read as _, Write},
@@ -19,6 +21,8 @@ const INSTALLED_PROFILES: &str = "/etc/anima-hardware-profiles";
 pub const USER_AGENT: &str = "AnimaOS-Updater/2";
 /// A signed feed that claims a longer life than this is a publishing mistake.
 const LONGEST_VALIDITY: u64 = 400 * 86_400;
+/// The issue time of the newest signed feed that this device read (AOS-027).
+const SEEN: &str = "/persist/anima-updates/feed-seen.json";
 /// No single read of the feed or the archive may wait longer than this.
 pub const READ_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -49,9 +53,9 @@ impl Feed {
         }
     }
 
-    /// The address of the signed feed.
-    pub fn latest(&self) -> String {
-        format!("{}latest.json", self.folder())
+    /// The address of the format 2 feed (AOS-027); this updater reads only it.
+    pub fn listing(&self) -> String {
+        format!("{}feed-2.json", self.folder())
     }
 
     /// The only address that a release of `version` in this feed may name.
@@ -101,7 +105,8 @@ pub struct Release {
 
 impl Release {
     fn validate(&self, feed: &Feed, now: u64) -> Result<()> {
-        if self.format != 1
+        // Format 2 always signs a lifetime (AOS-027).
+        if !matches!((self.format, self.issued_at), (1, _) | (2, Some(_)))
             || self.arch != "x86_64-linux"
             || self.channel != "preview"
             || self.version.len() != 14
@@ -176,7 +181,8 @@ pub fn installed() -> Result<Feed> {
     Feed::of_installed(text.as_deref())
 }
 
-pub async fn verify(envelope: &[u8], key: &Path, feed: &Feed, now: u64) -> Result<Release> {
+/// The payload of a signed envelope, once `key` proves its signature.
+async fn signed_payload(envelope: &[u8], key: &Path) -> Result<Vec<u8>> {
     let signed: Envelope = serde_json::from_slice(envelope)?;
     let decode = |value: &str| {
         base64::engine::general_purpose::STANDARD
@@ -203,9 +209,21 @@ pub async fn verify(envelope: &[u8], key: &Path, feed: &Feed, now: u64) -> Resul
     )
     .await
     .map_err(|_| Error::Refused("Update signature verification failed."))?;
-    let release: Release = serde_json::from_slice(&payload)?;
+    Ok(payload)
+}
+
+/// The format 1 release that a signed `latest.json` authorizes.
+pub async fn verify(envelope: &[u8], key: &Path, feed: &Feed, now: u64) -> Result<Release> {
+    let release: Release = serde_json::from_slice(&signed_payload(envelope, key).await?)?;
     release.validate(feed, now)?;
     Ok(release)
+}
+
+/// The format 2 feed that a signed `feed-2.json` authorizes.
+pub async fn verify_listing(envelope: &[u8], key: &Path, feed: &Feed, now: u64) -> Result<Listing> {
+    let listing: Listing = serde_json::from_slice(&signed_payload(envelope, key).await?)?;
+    listing.validate(feed, now)?;
+    Ok(listing)
 }
 
 /// No limit on the whole transfer: a slow link must finish; each read has its own limit.
@@ -251,10 +269,11 @@ pub async fn response(
     Ok(response)
 }
 
-pub async fn latest() -> Result<Release> {
+/// The signed format 2 feed of this device, read now (AOS-027).
+pub async fn listing() -> Result<Listing> {
     let feed = installed()?;
     let request = async {
-        let mut response = response(&client()?, &feed.latest(), 0).await?;
+        let mut response = response(&client()?, &feed.listing(), 0).await?;
         let mut bytes = Vec::new();
         while let Some(chunk) = response.chunk().await? {
             if bytes.len() + chunk.len() > 65536 {
@@ -266,11 +285,37 @@ pub async fn latest() -> Result<Release> {
         key.write_all(include_bytes!(
             "../../../os/release/signing/preview-public.pem"
         ))?;
-        verify(&bytes, key.path(), &feed, now()?).await
+        verify_listing(&bytes, key.path(), &feed, now()?).await
     };
-    tokio::time::timeout(Duration::from_secs(30), request)
+    let listing = tokio::time::timeout(Duration::from_secs(30), request)
         .await
-        .map_err(|_| Error::Refused("The update check timed out."))?
+        .map_err(|_| Error::Refused("The update check timed out."))??;
+    seen(listing.issued_at)?;
+    Ok(listing)
+}
+
+/// A signed feed older than one this device already read could hide a withdrawal: refuse it.
+fn seen(issued_at: u64) -> Result<()> {
+    let path = Path::new(SEEN);
+    let last = match crate::state::read_bounded(path, 256) {
+        Ok(bytes) => serde_json::from_slice::<serde_json::Value>(&bytes)?["issuedAt"]
+            .as_u64()
+            .unwrap_or(0),
+        Err(Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => 0,
+        Err(error) => return Err(error),
+    };
+    if issued_at < last {
+        return Err(Error::Refused(
+            "The update server offered an older signed feed than this device already read.",
+        ));
+    }
+    if issued_at > last {
+        crate::state::atomic(
+            path,
+            &serde_json::to_vec(&serde_json::json!({"issuedAt": issued_at}))?,
+        )?;
+    }
+    Ok(())
 }
 
 fn text(path: &Path) -> Result<&str> {

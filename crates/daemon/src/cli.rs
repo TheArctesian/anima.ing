@@ -12,6 +12,7 @@ use crate::units::plan::Target;
 pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>] [--no-remote-code]
        anima-daemon run [--hosted-hub <data folder>]
        anima-daemon install [--system]
+       anima-daemon bootstrap --version <version> [--from <folder>] [--plan]   (Linux, as root)
        anima-daemon uninstall
        anima-daemon stop
        anima-daemon work <on | off>
@@ -22,6 +23,7 @@ pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>] [
        anima-daemon key read <name>
        anima-daemon key forget
        anima-daemon threads
+       anima-daemon threads share-models <on | off>
        anima-daemon threads here <on | off>
        anima-daemon threads folders [<folder>...]
        anima-daemon sign-ins <allow | deny> <claude_code | codex>
@@ -72,12 +74,14 @@ pub enum Command {
     },
     KeyForget,
     Threads,
+    ProviderTools(String),
     /// The switch "Threads may start here" (TH33, off by default).
     ThreadsHere {
         on: bool,
     },
     /// The folders where a thread of the hub may start (THR-129); no entry removes the list.
     ThreadsFolders(Vec<PathBuf>),
+    ShareModels(bool),
     /// The switch for the copy of the sign-in of a program to the hub (OD-THR145).
     SignIns {
         program: crate::sign_ins::Program,
@@ -149,7 +153,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, CliError
             }
             _ => Err(CliError::Usage),
         },
-        Some("threads") => threads(args),
+        Some("threads") => threads::parse(args),
         Some("sign-ins") => sign_ins(args),
         #[cfg(target_os = "linux")]
         Some("screen-sharing") => crate::screen_sharing::switch::Turn::parse(args)
@@ -166,15 +170,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, CliError
     }
 }
 
-/// `threads` alone starts the runner; `here` and `folders` set what the hub may start (TH33).
-fn threads(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {
-    match args.next().as_deref() {
-        None => Ok(Command::Threads),
-        Some("here") => work(args).map(|on| Command::ThreadsHere { on }),
-        Some("folders") => Ok(Command::ThreadsFolders(args.map(PathBuf::from).collect())),
-        Some(_) => Err(CliError::Usage),
-    }
-}
+mod threads;
 
 /// `allow` or `deny`, then one program that the daemon knows (K8 Section 14.1).
 fn sign_ins(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {

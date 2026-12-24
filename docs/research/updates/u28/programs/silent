@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "new 0.9.0: runs and never checks"
+exec sleep infinity

@@ -1,0 +1,3 @@
+mutation SetStorageFolders($deviceId: ID!, $folderIds: [String!]) {
+  setStorageFolders(deviceId: $deviceId, folderIds: $folderIds)
+}

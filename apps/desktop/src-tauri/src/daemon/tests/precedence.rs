@@ -92,3 +92,28 @@ fn r_new_nightlyapart_a_daemon_of_no_link_is_left_to_the_device_of_the_hub() {
     let empty = tempfile::tempdir().expect("a folder");
     assert_eq!(enrolled_hub(empty.path()), None, "no daemon was enrolled");
 }
+
+#[test]
+fn ch22_chat_only_uses_this_users_enrolment_for_the_selected_hub() {
+    use super::super::location::enrolled_device;
+    use std::os::unix::fs::PermissionsExt as _;
+    let origin = "https://hub.example.test";
+    let home = daemon_folder_naming(origin);
+    let mode = |bits| {
+        std::fs::set_permissions(home.path(), std::fs::Permissions::from_mode(bits)).unwrap();
+    };
+    mode(0o700);
+    assert_eq!(
+        enrolled_device(home.path(), origin).unwrap(),
+        uuid::Uuid::from_u128(7)
+    );
+    assert!(enrolled_device(home.path(), "https://other.example.test").is_err());
+    mode(0o755);
+    assert!(enrolled_device(home.path(), origin).is_err());
+    mode(0o700);
+    let file = home.path().join("daemon.json");
+    let other = home.path().join("other.json");
+    std::fs::rename(&file, &other).unwrap();
+    std::os::unix::fs::symlink(other, file).unwrap();
+    assert!(enrolled_device(home.path(), origin).is_err());
+}

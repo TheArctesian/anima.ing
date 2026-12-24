@@ -41,11 +41,36 @@
 /// removal stops each bot on the hub: login, browser or command-line token only (THR-264, TH204).
 /// Confirming, rotating or removing the key of a device is a trust decision: login or browser
 /// token only (K10 Section 15.10, R-750).
+/// Connecting a cloud account takes its credentials, and disconnecting it forgets them: login,
+/// browser or command-line token only. The servers in it are open to a key with the permission
+/// `CLOUD_SERVERS` (CVM-030, `Permission::gating`).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 133] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 166] = [
+    "connectCloudAccount",
+    "disconnectCloudAccount",
+    "setCloudAccountLimits",
+    "setCloudServerEnd",
+    "importCloudServer",
+    "forgetCloudServer",
+    "libraryLookup",
+    "libraryConnections",
+    "libraryIncoming",
+    "libraryFilms",
+    "libraryRegions",
+    "librarySearch",
+    "manageLibraryConnection",
+    "correctLibraryRegion",
+    "saveLibraryFilm",
+    "libraryImportLinks",
+    "libraryBooks",
+    "libraryNotes",
+    "saveLibraryBook",
+    "scanLibrary",
+    "addLibraryNote",
     "deviceMap",
     "setDeviceGroup",
+    "setStorageFolders",
     "setDevicePlacement",
     "createApiKey",
     "revokeApiKey",
@@ -164,6 +189,8 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 133] = [
     // What a daemon waits for: set by the app of its computer (R-364).
     "setDaemonNeed",
     "agentThreadStartTargets",
+    "agentThreadLocalModels",
+    "agentThreadTools",
     "agentThreadConnection",
     "agentThreadLaunch",
     "agentThreadControl",
@@ -172,7 +199,10 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 133] = [
     // request stays a trust decision of the person (MCP-005, THR-031).
     "startAgentThread",
     "uploadAgentThreadPart",
+    "installAgentThreadTool",
     "answerAgentThreadRequest",
+    // Only the person hides a thread from the list, as in the runner (TH61, MCP-005).
+    "markAgentThread",
     "stopJob",
     "setDeviceWork",
     "setProjectWorkDevices",
@@ -186,4 +216,14 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 133] = [
     "agentSignInSources",
     // The content of an agent session can hold a secret: a person reads it (THR-029, MCP-004).
     "agentSessionContent",
+    // A rollout replaces the program of the machines of the hub, a hold and a new try decide
+    // what a machine runs, and the setting starts rollouts by itself: a person only (OD-ROL-9,
+    // ROL-052, R-900).
+    "startRollout",
+    "pauseRollout",
+    "stopRollout",
+    "rollBackRollout",
+    "holdDeviceUpdate",
+    "tryDeviceUpdateAgain",
+    "setUpdateSetting",
 ];

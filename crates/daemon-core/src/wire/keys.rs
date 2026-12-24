@@ -57,6 +57,18 @@ pub struct KeysCurrent {
 pub struct PushAccepted {
     #[serde(
         default,
+        rename = "browseFolders",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub browse_folders: Option<super::directory::Request>,
+    #[serde(
+        default,
+        rename = "storageFolders",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub storage_folders: Option<super::FolderPolicy>,
+    #[serde(
+        default,
         rename = "requestEstimate",
         skip_serializing_if = "Option::is_none"
     )]
@@ -96,6 +108,22 @@ pub struct PushAccepted {
         skip_serializing_if = "Option::is_none"
     )]
     pub agent_threads: Option<super::ThreadSummariesReceipt>,
+    /// The programs whose threads this hub keeps, beside `agentThreads`; absent means Claude Code
+    /// and Codex (K8 Section 8.2).
+    #[serde(
+        rename = "threadPrograms",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub thread_programs: Option<Vec<String>>,
+    /// The marks that the device does not hold yet, in each answer until its summary carries them
+    /// (K8 Section 8.2).
+    #[serde(
+        rename = "threadMarks",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub thread_marks: Option<Vec<super::AskedMarks>>,
     /// The revision of the session references the hub holds (K8 Section 13.1, TH200).
     #[serde(
         rename = "sessionReferences",

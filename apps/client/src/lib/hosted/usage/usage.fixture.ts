@@ -18,6 +18,14 @@ export const POOL_ANSWER = {
       month_price: { running: 700, asleep: 700 },
     },
   ],
+  // The monthly usage (R-906); a sample cap, not one of Anima.ing. `starts_again` is 2026-12-01 00:00 UTC.
+  budget: {
+    version: 1, period: '2026-11', starts_again: 1_796_083_200, costs_set: true, state: 'open', used_percent: 42, warning: null,
+    parts: [{ part: 'compute', always_on: false, percent: 42 }],
+    extra: { on: true, cap: 2000, used: 0, currency: 'usd' },
+  },
 };
 
 export const withHub = (hub: Record<string, unknown>) => ({ ...POOL_ANSWER, hubs: [{ ...POOL_ANSWER.hubs[0], ...hub }] });
+
+export const withBudget = (budget: Record<string, unknown>) => ({ ...POOL_ANSWER, budget: { ...POOL_ANSWER.budget, ...budget } });

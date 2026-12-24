@@ -103,11 +103,20 @@ describe("hub deny list, notify network and mounts", () => {
     expect(Object.keys(environment).filter((name) => name.startsWith("ANIMA_RECORDING_"))).toEqual([]);
   });
 
-  test("SEC-001 the hub root file system stays read-only, and its mounts are exactly certs, the updater and broker folders, the socket folders of the route proxy and of the runner and /tmp", () => {
+  test("SEC-001 the hub root file system stays read-only, and its mounts are exactly certs, the updater and broker folders, the socket folders of the route proxy and of the runner, the daemon releases and /tmp", () => {
     expect(hub.read_only).toBe(true);
-    // R-747 adds the named volume of the socket folder; K12 (TH214) adds the one of the runner.
-    expect(hub.volumes).toEqual(["certs:/certs:ro", UPDATER_FOLDER, ROUTES_SECRETS, BROKER_FOLDER, "routes_socket:/run/anima-routes", "runner_socket:/run/anima-runner"]);
+    // R-747 adds the named volume of the socket folder; K12 (TH214) adds the one of the runner;
+    // R-900 adds the one of the daemon releases.
+    expect(hub.volumes).toEqual([
+      "certs:/certs:ro", UPDATER_FOLDER, ROUTES_SECRETS, BROKER_FOLDER, "routes_socket:/run/anima-routes",
+      "runner_socket:/run/anima-runner", "daemon_releases:/var/lib/anima/releases",
+    ]);
     expect(hub.tmpfs).toEqual(["/tmp"]);
+  });
+
+  test("K7 ROL-008 the hub keeps the daemon releases in the named volume that ANIMA_RELEASE_STORE names", () => {
+    expect(hub.environment?.["ANIMA_RELEASE_STORE"]).toBe("/var/lib/anima/releases");
+    expect(compose.volumes).toHaveProperty("daemon_releases");
   });
 
 });
@@ -284,13 +293,17 @@ describe("hub image build context", () => {
     }
   });
 
+  test("Hub web imports cannot come from excluded output directories", () => {
+    const hidden = new Bun.Glob("apps/client/src/**/{build,dist,target}/**/*");
+    expect([...hidden.scanSync({ cwd: ROOT })]).toEqual([]);
+  });
   test("SEC-001 Dockerfile.dockerignore is an allow-list", () => {
     const lines = readFileSync(join(ROOT, "deploy", "hub", "Dockerfile.dockerignore"), "utf8")
       .split("\n")
       .filter((line) => line !== "" && !line.startsWith("#"));
     expect(lines[0]).toBe("*");
     const allowed = lines.filter((line) => line.startsWith("!"));
-    expect(allowed.filter((line) => !/^!(Cargo\.(toml|lock)|bun\.lock|package\.json|crates\/|apps\/client\/|apps\/desktop\/((src-tauri|keyboard|account-session|runner|haptics|phone-name|workspace-preview)\/|package\.json)|(deploy(\/dns|\/headscale)?|design|quality)\/package\.json)$/.test(line))).toEqual([]);
+    expect(allowed.filter((line) => !/^!(Cargo\.(toml|lock)|bun\.lock|package\.json|crates\/|apps\/client\/|apps\/desktop\/((src-tauri|keyboard|account-session|runner|haptics|remote-display|phone-name|workspace-preview)\/|package\.json)|(deploy(\/dns|\/headscale)?|design|quality)\/package\.json)$/.test(line))).toEqual([]);
     expect(allowed).toContain("!crates/");
   });
 });

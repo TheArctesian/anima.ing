@@ -93,6 +93,45 @@ jobs:
           cargo clippy --workspace --all-targets --locked
           bun quality/bin/gates.ts --alone
 
+  # The programs of the previous release for the job versions of gates.yml (U9, R-897), built
+  # from the source of the newest hub tag. The key names its commit, so a new release makes a new key.
+  versions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: dev
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+          no-cache: true
+      - name: Install the packages that the Tauri shell needs
+        run: /bin/sh .github/workflows/gates-packages.sh shell
+      - name: Name the previous release
+        id: previous
+        run: echo "commit=$(bun deploy/bin/version-gates.ts --previous)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: restored
+        with:
+          path: target/versions
+          key: versions-${{ steps.previous.outputs.commit }}
+      - name: Build the programs of the previous release
+        if: steps.restored.outputs.cache-hit != 'true'
+        run: bun deploy/bin/version-gates.ts --build-previous
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.restored.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        with:
+          path: target/versions
+          key: versions-${{ steps.previous.outputs.commit }}
+
   # The cache of the job windows-gates of windows-trial.yml (operator decision overnight
   # 2026-11-21, (e)). The same environment as that job: rust-cache puts each CARGO_ and RUST
   # variable in the key, so a different CARGO_BUILD_JOBS would make a key that nobody reads.

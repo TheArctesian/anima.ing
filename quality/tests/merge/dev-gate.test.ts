@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { devFault } from "../../src/merge/dev-gate.ts";
@@ -10,7 +10,8 @@ function gate(stderr: string, exitCode: number): string[] {
   return ["bun", "-e", `process.stderr.write(${JSON.stringify(stderr)}); process.exit(${exitCode})`];
 }
 
-const root = mkdtempSync(join(tmpdir(), "anima-dev-gate-"));
+// On macOS the child process reports the physical path behind the /var symlink.
+const root = realpathSync(mkdtempSync(join(tmpdir(), "anima-dev-gate-")));
 const RED = "$ bun run --cwd quality documents\n$ bun bin/documents.ts\ndocs/plan/priorities.md: link-broken ../plans/gone.md\ndocs/plan/register.md: register-stale run bun run quality:register\ndocuments: 2 violation(s)\n";
 
 describe("PE-T2 the conductor checks dev before it builds a train", () => {

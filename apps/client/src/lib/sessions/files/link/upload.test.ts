@@ -3,6 +3,7 @@ import { FRAME_MAX_BYTES } from './codec';
 import { FakeFilesSocket } from './fake/socket.fixture';
 import { connected, settle, source } from './fake/link.fixture';
 import { HOLD_BACK_BYTES, type UploadSource } from './upload';
+import { problemText } from '../problems';
 
 function gated(size: number, reads: (() => void)[]): UploadSource {
   return {
@@ -107,6 +108,16 @@ describe('upload refused and cancelled (WP-27 handoff)', () => {
     expect(await result).toEqual({ ok: false, error: { kind: 'refused', reason: 'UPLOAD_OFF' } });
     expect(socket.binarySizes()).toEqual([]);
     expect(socket.types()).toEqual(['upload', 'cancel']);
+  });
+
+  it('TRL-028: an upload refused for a name that Windows does not allow keeps the link and has a fixed text', async () => {
+    const { link, socket } = connected();
+    const result = link.upload('/C:/Users/op/con.txt', source(10));
+    await settle();
+    socket.text({ type: 'refused', reason: 'NAME_NOT_ALLOWED' });
+    expect(await result).toEqual({ ok: false, error: { kind: 'refused', reason: 'NAME_NOT_ALLOWED' } });
+    expect(link.state().phase).toBe('connected');
+    expect(problemText({ kind: 'refused', reason: 'NAME_NOT_ALLOWED' })).toBe('Windows does not allow this name.');
   });
 
   it('WP-27 handoff: cancel stops the frames and sends cancel; done ends it as cancelled', async () => {

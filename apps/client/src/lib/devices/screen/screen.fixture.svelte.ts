@@ -16,6 +16,7 @@ export function device(id: string, over: Partial<CardDevice> = {}): CardDevice {
     tags: [],
     maintenance: false,
     status: 'UP',
+    expectedOfflineUntil: null,
     uptime: 0.9995,
     macAddress: null,
     metricsSource: 'NONE',

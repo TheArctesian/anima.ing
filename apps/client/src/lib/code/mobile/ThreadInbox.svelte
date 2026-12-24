@@ -1,25 +1,23 @@
 <script lang="ts">
   import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import NewProjectButton from './launch/NewProjectButton.svelte';
-  import './requests/swipe.css';
   import './inbox/dock.css';
   import { onDestroy, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import { resolve } from '$app/paths';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
-  import { ago, programName } from '$lib/agent-threads/thread';
+  import type { MarkChange } from '$lib/agent-threads/listing/shelf';
   import type { Connection } from '$lib/hub/hub';
   import EmptyState from '$lib/states/EmptyState.svelte';
-  import ProgramMark from '$lib/code/icons/ProgramMark.svelte';
   import { SHELF_TITLES, type ShelfKey } from '../inbox/inbox';
   import type { MobileCodeApi, RemoteCodeApi, ThreadSummary } from './api';
-  import { onReturn } from './live.svelte';
+  import { watchSummary } from './live.svelte';
   import { dockShelves, phoneParts, sessionGroups } from './order';
   import { threadPlace } from '../inbox/nodes/place';
   import type { RecoveryScope } from './remote/recovery';
   import MobileBots from './bots/MobileBots.svelte';
   import RowQuestion from './RowQuestion.svelte';
-  import ThreadState from './ThreadState.svelte';
+  import ThreadRow from './inbox/ThreadRow.svelte';
+  import { PhoneInbox } from './threads/inbox.svelte';
   import { threadTitle } from './transcript.svelte';
 
   interface Props {
@@ -40,39 +38,20 @@
   const { api, remote, scope, connection, machines, onnodes, newProject, compose, startLabel, onopen }: Props = $props();
   let query = $state('');
   let searching = $state(false);
-  let threads = $state.raw<ThreadSummary[]>([]);
+  const inbox = untrack(() => new PhoneInbox(api));
+  const threads = $derived(inbox.threads);
   const found = $derived(threads.filter((thread) => `${threadTitle(thread)} ${thread.repository ?? ''} ${threadPlace(thread, machines)}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
-  let more = $state<string | null>(null);
-  let error = $state('');
-  let busy = $state(false);
-  let loaded = $state(false);
-  let updated = $state(new Date());
+  /** Why the last settle, snooze or wake did not work. */
+  let refusal = $state('');
   const pins = $derived(scope?.pins);
-  const pinned = $derived(threads.filter((thread) => pins?.has(thread.id) && thread.state !== 'needs_you'));
-  const parts = $derived(phoneParts(threads.filter((thread) => !pins?.has(thread.id) || thread.state === 'needs_you'), updated));
+  const parts = $derived(phoneParts(threads, inbox.updated, pins));
 
   const shelves = new SvelteSet<ShelfKey>();
 
-  async function load(after: string | null): Promise<void> {
-    if (busy) return;
-    busy = true;
-    error = '';
-    const result = await api.inbox(after);
-    busy = false;
-    if (!result.ok) {
-      error = result.error.message;
-      return;
-    }
-    const { nodes, pageInfo } = result.value;
-    if (after === null) {
-      threads = nodes;
-    } else {
-      const seen = new Set(threads.map((thread) => thread.id));
-      threads = [...threads, ...nodes.filter((thread) => !seen.has(thread.id))];
-    }
-    loaded = true;
-    updated = new Date();
-    more = pageInfo.hasNextPage ? pageInfo.endCursor ?? null : null;
+  async function mark(thread: ThreadSummary, change: MarkChange): Promise<void> {
+    refusal = '';
+    const words = await inbox.change(thread, change);
+    if (words !== null) refusal = `${threadTitle(thread)} did not change. ${words}`;
   }
 
   let closed = false;
@@ -81,10 +60,10 @@
   async function searchOlder(): Promise<void> {
     const term = query.trim();
     const visited = new SvelteSet<string>();
-    while (!closed && term !== '' && term === query.trim() && more !== null && !busy && !visited.has(more)) {
-      visited.add(more);
-      await load(more);
-      if (error !== '') break;
+    while (!closed && term !== '' && term === query.trim() && inbox.more !== null && !inbox.busy && !visited.has(inbox.more)) {
+      visited.add(inbox.more);
+      await inbox.older();
+      if (inbox.error !== '') break;
     }
   }
 
@@ -94,39 +73,21 @@
   }
 
   $effect(() => {
-    untrack(() => { void load(null); });
-    return onReturn(() => { void load(null); });
+    untrack(() => { void inbox.refresh(); });
+    return watchSummary(() => { void inbox.quietly(); });
   });
 </script>
 
 {#snippet row(thread: ThreadSummary, position = 0)}
-  {@const program = thread.program === 'codex' || thread.program === 'claude_code' ? thread.program : null}
-  <li>
-    <div class="thread-swipe">
-    <a href={resolve(`/code?thread=${encodeURIComponent(thread.id)}`)} onclick={onopen}>
-      <span class="mark">{#if program !== null}<ProgramMark {program} />{/if}</span>
-      <span class="labels">
-        <strong>{position ? 'Session ' + position : threadTitle(thread)}</strong>
-        <span class="meta">
-          {threadPlace(thread, machines)}{thread.repository ? ` · ${thread.repository}` : ''}
-          {program === null ? '' : ` · ${programName(program)}`}
-        </span>
-      </span>
-      <span class="activity">
-        {#if thread.state !== 'needs_you' || query.trim()}<ThreadState state={thread.state} />{/if}
-        <time datetime={thread.activityAt}>{ago(new Date(thread.activityAt), updated)}</time>
-      </span>
-    </a>
-    {#if scope}
-      <button type="button" class="pin" aria-label={`${pins?.has(thread.id) ? 'Unpin' : 'Pin'} ${threadTitle(thread)}`} onclick={() => scope?.togglePin(thread.id)}>
-        <CodeIcon name={pins?.has(thread.id) ? 'pin-off' : 'pin'} />
-      </button>
-    {/if}
-    </div>
-    {#if thread.question}
-      <RowQuestion thread={thread.id} question={thread.question} {remote} {scope} {connection} onanswered={() => { void load(null); }} />
-    {/if}
-  </li>
+  <ThreadRow {thread} {position} {machines} {onopen} now={inbox.updated} pinned={pins?.has(thread.id) === true}
+    stated={thread.state !== 'needs_you' || query.trim() !== ''}
+    acts={scope === null ? undefined : { pin: () => { scope.togglePin(thread.id); }, mark: (change) => { void mark(thread, change); } }}>
+    {#snippet question()}
+      {#if thread.question}
+        <RowQuestion thread={thread.id} question={thread.question} {remote} {scope} {connection} onanswered={() => { void inbox.refresh(); }} />
+      {/if}
+    {/snippet}
+  </ThreadRow>
 {/snippet}
 
 <section aria-labelledby="mobile-code-title" class="mobile-code-inbox">
@@ -137,7 +98,7 @@
         <CodeIcon name="search" size="md" />
       </button>
       {#if onnodes}<button type="button" onclick={onnodes} aria-label="Code on a node"><CodeIcon name="laptop" size="md" /></button>{/if}
-      <button type="button" onclick={() => { void load(null); }} disabled={busy} aria-label="Refresh threads">
+      <button type="button" onclick={() => { void inbox.refresh(); }} disabled={inbox.busy} aria-label="Refresh threads">
         <CodeIcon name="refresh-cw" size="md" />
       </button>
       {#if compose}<button class="compose" type="button" onclick={compose} aria-label={startLabel}><CodeIcon name="square-pen" size="lg" /></button>{/if}
@@ -149,49 +110,50 @@
   {#if searching}
     <label class="search"><CodeIcon name="search" size="md" /><input type="search" bind:value={query} placeholder="Find a conversation" aria-label="Search conversations" /></label>
   {/if}
-  {#if error !== ''}
-    <p class="notice" role="status">{error}</p>
+  {#if inbox.error !== ''}
+    <p class="notice" role="status">{inbox.error}</p>
   {/if}
-  {#if !loaded && busy}
+  {#if refusal !== ''}<p class="notice" role="alert">{refusal}</p>{/if}
+  {#if !inbox.loaded && inbox.busy}
     <p class="notice" role="status">Loading threads…</p>
-  {:else if loaded && threads.length === 0}
+  {:else if inbox.loaded && threads.length === 0}
     <MobileBots />
     <EmptyState title="No threads yet" line="Start a thread or share a project from your computer." />
   {:else if query.trim() !== ''}
-    <ul aria-label="Threads found">{#each found as thread (thread.id)}{@render row(thread)}{/each}</ul>
-    {#if found.length === 0}<p class="notice">{more === null ? 'No matching conversations.' : 'No matches yet.'}</p>{/if}
-    {#if more !== null}
-      <button class="more" type="button" disabled={busy} onclick={() => { void searchOlder(); }}>
-        {busy ? 'Searching…' : 'Search all older conversations'}
+    <ul class="thread-rows" aria-label="Threads found">{#each found as thread (thread.id)}{@render row(thread)}{/each}</ul>
+    {#if found.length === 0}<p class="notice">{inbox.more === null ? 'No matching conversations.' : 'No matches yet.'}</p>{/if}
+    {#if inbox.more !== null}
+      <button class="more" type="button" disabled={inbox.busy} onclick={() => { void searchOlder(); }}>
+        {inbox.busy ? 'Searching…' : 'Search all older conversations'}
       </button>
     {/if}
   {:else if threads.length > 0}
     {#if parts.needing.length > 0}
       <h2 class="section">Needs you<span class="count"><Odometer value={parts.needing.length} /></span></h2>
-      <ul aria-label="Needs you">{#each parts.needing as thread (thread.id)}{@render row(thread)}{/each}</ul>
+      <ul class="thread-rows" aria-label="Needs you">{#each parts.needing as thread (thread.id)}{@render row(thread)}{/each}</ul>
     {/if}
     <!-- One order on each size: Needs you, Bots, then the threads and the dock (R-761, THR-282). -->
     <MobileBots />
-    {#if pinned.length > 0}
+    {#if parts.pinned.length > 0}
       <h2 class="section">Pinned</h2>
-      <ul aria-label="Pinned">{#each pinned as thread (thread.id)}{@render row(thread)}{/each}</ul>
+      <ul class="thread-rows" aria-label="Pinned">{#each parts.pinned as thread (thread.id)}{@render row(thread)}{/each}</ul>
     {/if}
     {#if parts.active.length > 0}
-      <ul aria-label="Threads">
+      <ul class="thread-rows" aria-label="Threads">
         {#each sessionGroups(parts.active) as group (group.first.id)}
           {#if group.items.length === 1}
             {@render row(group.first)}
           {:else}
             <li>
               <details>
-                <summary>
+                <summary class="thread-line">
                   <span class="mark"><CodeIcon name="history" size="md" /></span>
                   <span class="labels"><strong>{group.items.length} stopped sessions</strong>
                     <span class="meta">{threadTitle(group.first)} · {threadPlace(group.first, machines)}</span>
                   </span>
                   <span class="disclose"><CodeIcon name="chevron-right" size="md" /></span>
                 </summary>
-                <ul>{#each group.items as thread, i (thread.id)}{@render row(thread, group.items.length - i)}{/each}</ul>
+                <ul class="thread-rows">{#each group.items as thread, i (thread.id)}{@render row(thread, group.items.length - i)}{/each}</ul>
               </details>
             </li>
           {/if}
@@ -205,12 +167,12 @@
           <CodeIcon name={shelves.has(key) ? 'chevron-down' : 'chevron-right'} size="md" />
         </button>
         {#if shelves.has(key)}
-          <ul aria-label={SHELF_TITLES[key]}>{#each parts[key] as thread (thread.id)}{@render row(thread)}{/each}</ul>
+          <ul class="thread-rows" aria-label={SHELF_TITLES[key]}>{#each parts[key] as thread (thread.id)}{@render row(thread)}{/each}</ul>
         {/if}
       {/each}
     </div>
-    {#if more !== null}
-      <button class="more" type="button" disabled={busy} onclick={() => { void load(more); }}>Load more threads</button>
+    {#if inbox.more !== null}
+      <button class="more" type="button" disabled={inbox.busy} onclick={() => { void inbox.older(); }}>Load more threads</button>
     {/if}
   {/if}
 </section>
@@ -251,66 +213,13 @@
   .utilities button.compose { background: var(--text); color: var(--surface-sunken); border-radius: var(--radius-pill); }
   .utilities button[aria-pressed='true'] { color: var(--text); }
 
-  ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  li { border-block-end: var(--border-thin) solid var(--border-subtle); }
-
   summary::-webkit-details-marker { display: none; }
   details[open] .disclose { transform: rotate(90deg); }
   summary { cursor: pointer; list-style: none; }
-  a, summary {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-3);
-    min-block-size: var(--target-min-touch);
-    padding-block: var(--space-3);
-    color: inherit;
-    text-decoration: none;
-  }
-
-  a:hover { background: var(--surface-base); }
-
-  .mark {
-    display: grid;
-    place-items: center;
-    inline-size: var(--control-sm);
-    block-size: var(--control-sm);
-  }
-
-  .labels, .activity {
-    display: grid;
-    gap: var(--space-1);
-    min-inline-size: 0;
-  }
-
-  .activity { justify-items: end; }
-
-  strong {
-    font-size: var(--text-lg);
-    overflow: hidden;
-    font-weight: var(--weight-medium);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .meta, time, .notice {
+  .notice {
     color: var(--text-secondary);
     font-size: var(--text-md);
   }
-
-  .meta {
-    font-size: var(--text-sm);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  time { font-size: var(--text-xs); white-space: nowrap; }
 
   .section {
     display: flex;

@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { pageTitle } from '$lib/page/title';
   import type { Snippet } from 'svelte';
+  import { useExtensions } from '$lib/extensions/store.svelte';
   import { usePage } from '$lib/page/workspace/context';
   const page = usePage();
   import { hostingApi } from '$lib/hosting/api';
@@ -10,6 +12,9 @@
   import { resolve as entrance } from '$lib/motion/roles/resolve';
 
   const { children }: { children: Snippet } = $props();
+  const extensions = useExtensions();
+  const projectsOn = $derived(extensions.status === 'ready' && extensions.isOn('projects')
+    && extensions.settled.some((item) => item.key === 'projects' && item.on));
   const current = $derived(sectionOf(page.url.pathname));
   const head = provideHead();
   const heading = $props.id();
@@ -30,19 +35,23 @@
   });
 </script>
 
+<svelte:head>{#if page.active}<title>{pageTitle(`Hosting · ${current.title}`)}</title>{/if}</svelte:head>
+
 <div class="hosting">
-  {#if page.active}<HostingSections {current} {online} />{/if}
+  {#if page.active}<HostingSections {current} {online} {projectsOn} />{/if}
   <section class="page" aria-labelledby={heading} data-section="hosting-{current.title.toLowerCase()}">
     <header {@attach entrance()}>
       <div>
-        <h1 id={heading}>{current.title}</h1>
-        {#if !current.bare && page.url.pathname.replace(/\/+$/, '') === current.path}
-          <p>{current.description}</p>
-        {/if}
+        <h1 id={heading}><span aria-hidden="true">Hosting</span>{current.title}</h1>
+        {#if !current.bare}<p>{current.description}</p>{/if}
       </div>
       {@render head.actions?.()}
     </header>
-    {@render children()}
+    {#if current.projects && !projectsOn}
+      <p role="status">{extensions.status === 'loading' ? 'Checking Projects…' : 'The Projects extension is unavailable.'}</p>
+    {:else}
+      {@render children()}
+    {/if}
   </section>
 </div>
 
@@ -50,7 +59,7 @@
   .hosting {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--space-8);
+    gap: var(--space-5);
     align-items: start;
     --hosting-inset: calc(var(--page-gutter) + var(--page-room, 0px));
 
@@ -77,15 +86,28 @@
   h1 {
     margin: 0;
     color: var(--text);
-    font-size: var(--text-2xl);
+    font-size: var(--text-xl);
     font-weight: var(--weight-medium);
     line-height: var(--leading-tight);
   }
 
-  p {
-    margin: var(--space-1) 0 0;
-    color: var(--text-secondary);
+  h1 span {
     font-size: var(--text-md);
+    color: var(--text-secondary);
+    font-weight: var(--weight-regular);
+  }
+  h1 span::after {
+    content: '›';
+    margin-inline: var(--space-3);
+    color: var(--text-tertiary);
+  }
+
+  p {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   @media (max-width: 1100.98px) {
@@ -93,6 +115,31 @@
   }
 
   @media (max-width: 767.98px) {
-    .hosting { grid-template-columns: minmax(0, 1fr); margin-inline: 0; }
+    .hosting {
+      /* HSE-012: every control of Hosting is large enough for a finger. */
+      --control-sm: var(--target-min-touch);
+      --control-md: var(--target-min-touch);
+
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-3);
+      margin-inline: 0;
+    }
+
+    /* The frame of a choice is as high as a finger; its options take the whole of it. */
+    .hosting :global(.segmented button) { position: relative; }
+    .hosting :global(.segmented button::after) { content: ''; position: absolute; inset: calc(-1 * var(--space-1)) 0; }
+
+    header { gap: var(--space-2); margin-block-end: var(--space-3); }
+    header > :global(*) { flex: 1 1 auto; }
+    header > :global(:is(a, button)) { justify-content: center; min-block-size: var(--target-min-touch); }
+
+    /* The section choice above already names the page. */
+    header > div:first-child {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
   }
 </style>

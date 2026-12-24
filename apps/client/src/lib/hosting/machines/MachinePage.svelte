@@ -12,6 +12,8 @@
   import HostingList from '../HostingList.svelte';
   import type { ComputePolicyCalls } from '../policy/api';
   import ComputePolicyPanel from '../policy/ComputePolicyPanel.svelte';
+  import Load from './inspection/Load.svelte';
+  import { meterSlots } from './tallies';
   import MachineWorkloads from './MachineWorkloads.svelte';
   import MachineReadiness from '../readiness/MachineReadiness.svelte';
   import VolumeList from '../storage/VolumeList.svelte';
@@ -48,6 +50,7 @@
 {:else}
   {@const machine = store.machine}
   <header class="head">
+    <a href={resolve('/hosting/machines')}>← Machines</a>
     <div class="identity">
       <div class="line">
         <h2>{machine.name}</h2>
@@ -72,8 +75,18 @@
       <HostingList store={store.applications} />
     </section>
   {/if}
-  {#if !machine.androidNode}<MachineWorkloads {store} {sections} />{/if}
-  <MachineReadiness {machine} {store} />
+  <div class="overview">
+    <MachineReadiness {machine} {store} />
+    <div class="machine">
+      <h3>Hardware</h3>
+      <dl>
+        <div><dt>Platform</dt><dd>{machine.platform || 'Unavailable'}</dd></div>
+        <div><dt>Address</dt><dd>{machine.address || 'Unavailable'}</dd></div>
+      </dl>
+      <Load {machine} slots={meterSlots([machine.readings])} />
+      {#if !machine.androidNode}<MachineWorkloads {store} {sections} />{/if}
+    </div>
+  </div>
   <HourTiles {store} />
   {#if thresholds}
     {#key machine.id}<MachineThresholds deviceId={machine.id} calls={thresholds} />{/key}
@@ -92,15 +105,35 @@
         {:else if title === 'Volumes'}
           <VolumeList store={store.volumes} machineDetail />
         {:else}
-          <RoutesSection store={store.routes} {adder} />
+          <RoutesSection store={store.routes} {adder} embedded />
         {/if}
       </section>
     {/each}
-    <CataloguePicker store={store.catalogue} machines={store.applications.places.length > 0 ? store.applications.places : [{ ...machine, status: 'failed', problem: store.dockerSetupProblem ?? 'Docker inventory is unavailable.', containers: [] }]} bind:machine={chosen} open={picking} onClose={() => { picking = false; }} />
+    <CataloguePicker store={store.catalogue} machines={store.pickerMachines} bind:machine={chosen} open={picking} onClose={() => { picking = false; }} />
   {/if}
 {/if}
 
 <style>
+  .overview {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: var(--space-6);
+    padding-block: var(--space-5);
+    border-block: var(--border-thin) solid var(--border-subtle);
+    margin-block-end: var(--space-5);
+  }
+
+  .machine { min-inline-size: 0; overflow-wrap: anywhere; }
+  dl { margin: 0 0 var(--space-4); }
+  dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); margin-block: var(--space-2); }
+  dt { color: var(--text-secondary); }
+  dd { font-weight: var(--weight-medium); margin: 0; }
+
+  @container (width < 49rem) {
+    .overview > :global(*) { grid-column: 1 / -1; }
+  }
+
   .head {
     display: flex;
     flex-wrap: wrap;
@@ -118,6 +151,7 @@
   }
 
   .identity {
+    flex: 1 1 20rem;
     display: grid;
     gap: var(--space-1);
     min-inline-size: 0;

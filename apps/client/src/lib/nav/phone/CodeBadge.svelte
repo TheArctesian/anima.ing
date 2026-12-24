@@ -43,8 +43,8 @@
     min-inline-size: var(--space-4);
     padding-inline: var(--space-1);
     border-radius: var(--radius-pill);
-    background: var(--status-degraded-wash);
-    color: var(--status-degraded-text);
+    background: var(--phone-bar-count);
+    color: var(--on-phone-bar-count);
     font-size: var(--text-xs);
     text-align: center;
     font-variant-numeric: tabular-nums;

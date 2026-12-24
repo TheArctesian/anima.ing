@@ -24,6 +24,12 @@ pub(super) struct ThreadOffer {
     threads: Option<Switch>,
     #[serde(default)]
     thread_targets: Vec<Pair>,
+    #[serde(default)]
+    thread_models: Vec<String>,
+    #[serde(default)]
+    missing_tools: Vec<String>,
+    #[serde(default)]
+    native_profile: i16,
     types: Vec<String>,
     kinds: Vec<String>,
 }
@@ -55,6 +61,7 @@ pub(super) struct ClaimDispatch {
     pub(super) private_output: bool,
     pub(super) policy: Option<jobs::ModelPolicy>,
     pub(super) negotiation: Negotiation,
+    pub(super) graphics: Option<jobs::GraphicsClaims>,
 }
 
 pub(super) struct Negotiation {
@@ -83,6 +90,7 @@ async fn issue(
         private_output,
         policy,
         negotiation,
+        graphics,
     }: ClaimDispatch,
 ) -> Result<Response, Error> {
     let mut base: Claim = parse(body.clone())?;
@@ -94,6 +102,7 @@ async fn issue(
         return Err(Error::Refused("MALFORMED"));
     }
     let (mut tx, at) = holder.locked(state).await?;
+    let publish = graphics.map(|claims| claims.pending(holder.device, &base, state.clock.now()));
     let (configuration_v1, follow) = negotiation.confirm(&mut tx, holder.device).await?;
     let enabled = offer.enabled();
     if !restrict_source_image(&mut base, private_output) {
@@ -135,7 +144,12 @@ async fn issue(
         }
         _ => StatusCode::NO_CONTENT.into_response(),
     };
+    let answer = review(&mut tx, &holder, (&base, &offer), answer).await?;
     tx.commit().await?;
+    // Only a committed claim sets the setting that the catalogue reads (K10 Section 4).
+    if let Some(publish) = publish {
+        publish();
+    }
     Ok(answer)
 }
 
@@ -187,6 +201,33 @@ fn parse<T: serde::de::DeserializeOwned>(body: Value) -> Result<T, Error> {
     serde_json::from_value(body).map_err(|_| Error::Refused("MALFORMED"))
 }
 
+async fn review(
+    conn: &mut sqlx::PgConnection,
+    holder: &Holder,
+    (base, offer): (&Claim, &ThreadOffer),
+    answer: Response,
+) -> Result<Response, Error> {
+    if !offer.runner_only(base) || !offer.enabled() {
+        return Ok(answer);
+    }
+    let owner = holder.owner(conn).await?;
+    let idle = answer.status() == StatusCode::NO_CONTENT && !base.unclean;
+    let tool = remote::tools::exchange(
+        conn,
+        owner,
+        (&offer.missing_tools, offer.native_profile),
+        idle,
+    )
+    .await?;
+    Ok(match tool {
+        Some(id) => refusals::json(
+            StatusCode::OK,
+            &serde_json::json!({"installReviewedTool":id}),
+        ),
+        None => answer,
+    })
+}
+
 async fn offer_thread(
     conn: &mut sqlx::PgConnection,
     holder: &Holder,
@@ -208,7 +249,13 @@ async fn offer_thread(
     } else {
         &[]
     };
-    remote::replace_targets(conn, owner, (offered, offer.enabled()), at).await?;
+    remote::replace_targets(
+        conn,
+        owner,
+        (offered, offer.enabled(), &offer.thread_models),
+        at,
+    )
+    .await?;
     if !offer.enabled()
         || base.unclean
         || base.free.slots == 0

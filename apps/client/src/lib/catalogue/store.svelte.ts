@@ -1,6 +1,8 @@
 import type { CatalogueCalls, CatalogueEntry } from './api';
 import { grouped, tierCounts, type ClassChoice, type Group, type TierChoice } from './entry';
 import { Installs } from './install/installs.svelte';
+import { SvelteMap } from 'svelte/reactivity';
+import type { MachineHardware } from './runs';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -8,6 +10,7 @@ export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
 export class CatalogueStore {
   status = $state<ReadStatus>('idle');
   problem = $state('');
+  incompatible = $state(false);
   entries = $state.raw<readonly CatalogueEntry[]>([]);
   selected = $state<string | null>(null);
   search = $state('');
@@ -15,6 +18,10 @@ export class CatalogueStore {
   tier = $state<TierChoice>('ALL');
   classChoice = $state<ClassChoice>('ALL');
   tag = $state('');
+  /** HOST-060: the hardware of each machine that sent it; a machine with none is not refused for it. */
+  hardware = $state.raw<ReadonlyMap<string, MachineHardware>>(new SvelteMap());
+  /** Why the hardware did not load, in the words of the hub; empty when it did. */
+  hardwareProblem = $state('');
   /** When the list last loaded, in milliseconds since the epoch (HSE-021). */
   readAt = $state<number | null>(null);
   #generation = 0;
@@ -70,8 +77,13 @@ export class CatalogueStore {
   async load(): Promise<void> {
     const generation = ++this.#generation;
     this.status = 'loading';
-    const result = await this.calls.entries();
+    const [result, hardware] = await Promise.all([this.calls.entries(), this.calls.hardware?.()]);
     if (generation !== this.#generation) return;
+    if (hardware !== undefined) {
+      this.hardware = hardware.ok ? hardware.value : new SvelteMap();
+      this.hardwareProblem = hardware.ok ? '' : hardware.error.message;
+    }
+    this.incompatible = !result.ok && result.error.code === 'unserved';
     if (!result.ok) {
       this.problem = result.error.message;
       this.status = 'failed';

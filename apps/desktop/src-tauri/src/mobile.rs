@@ -12,6 +12,8 @@ mod haptics;
 mod metrics;
 pub(crate) mod phone_name;
 mod preview;
+#[cfg(target_os = "ios")]
+mod remote_display;
 pub(crate) mod runner;
 pub(crate) mod tokens;
 
@@ -24,6 +26,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_account_session::init())
         .plugin(tauri_plugin_haptics::init())
+        .plugin(tauri_plugin_remote_display::init())
         .plugin(tauri_plugin_phone_name::init())
         .manage(cloud::Cloud::default())
         .manage(Away::default())
@@ -57,6 +60,14 @@ pub fn run() {
             runner::android_workload,
             #[cfg(target_os = "ios")]
             haptics::haptic_play,
+            #[cfg(target_os = "ios")]
+            remote_display::remote_display_open,
+            #[cfg(target_os = "ios")]
+            remote_display::remote_display_send,
+            #[cfg(target_os = "ios")]
+            remote_display::remote_display_place,
+            #[cfg(target_os = "ios")]
+            remote_display::remote_display_close,
             preview::mobile_preview_open,
             preview::mobile_preview_close,
         ])

@@ -6,23 +6,14 @@ use serde_json::{Value, json};
 
 use super::fixture;
 use crate::kit::{
-    Anima, Outcome,
+    Outcome,
     fake_hub::{FakeHub, data},
 };
 use crate::mcp::session::{LOGIN_TOKEN, hub};
 
 async fn remove(hub: &FakeHub, id: &str, choice: &str) -> Outcome {
-    Anima::new()
-        .with("ANIMA_TOKEN", LOGIN_TOKEN)
-        .run(&[
-            "route",
-            "remove",
-            id,
-            choice,
-            "--json",
-            "--hub",
-            &hub.origin,
-        ])
+    hub.operator(LOGIN_TOKEN)
+        .run(&format!("route remove {id} {choice} --json"))
         .await
 }
 
@@ -37,7 +28,7 @@ async fn h113_direct_removal_confirms_then_verifies_the_same_id() {
         data(json!({ "applicationRoute": target })),
     );
     let unconfirmed = remove(&hub, id, "--no-input").await;
-    assert_eq!(unconfirmed.code, 2, "{unconfirmed:?}");
+    unconfirmed.exits(2);
     assert!(
         hub.seen()
             .iter()
@@ -50,8 +41,7 @@ async fn h113_direct_removal_confirms_then_verifies_the_same_id() {
     )
     .answer("RouteRemove", data(json!({ "removeApplicationRoute": id })));
     let confirmed = remove(&hub, id, "--yes").await;
-    assert_eq!(confirmed.code, 0, "{confirmed:?}");
-    assert_eq!(confirmed.json(), id);
+    assert_eq!(confirmed.succeeds().json(), id);
     let calls = hub.seen();
     let operations: Vec<_> = calls
         .iter()
@@ -88,7 +78,7 @@ async fn h113_acknowledgement_without_absence_does_not_claim_success() {
     let stale = remove(&hub, id, "--yes").await;
     assert_ne!(stale.code, 0, "{stale:?}");
     assert_eq!(stale.stdout, "");
-    assert!(stale.stderr.contains("still returned a route"), "{stale:?}");
+    stale.says("still returned a route");
     assert_ne!(stale.error(), Value::Null);
     assert_eq!(
         hub.seen()
@@ -112,14 +102,9 @@ fn pending() -> Value {
     })
 }
 
-async fn request(hub: &FakeHub, subcommand: &[&str]) -> Outcome {
-    let mut args = vec!["route", "remove"];
-    args.extend_from_slice(subcommand);
-    args.extend(["--json", "--no-input", "--hub", &hub.origin]);
-    Anima::new()
-        .with("ANIMA_TOKEN", LOGIN_TOKEN)
-        .run(&args)
-        .await
+async fn request(hub: &FakeHub, flags: &str) -> Outcome {
+    let line = format!("route remove {flags} --json --no-input");
+    hub.operator(LOGIN_TOKEN).run(&line).await
 }
 
 #[tokio::test]
@@ -129,24 +114,21 @@ async fn h113_prepare_and_watch_only_use_the_exact_scoped_request() {
         "PrepareHostingRouteRemoval",
         data(json!({ "prepareHostingRouteRemoval": pending() })),
     );
-    let blocked = request(&hub, &["--request", ROUTE, "--name", "photos.example.net"]).await;
-    assert_eq!(blocked.code, 2, "{blocked:?}");
+    let blocked = request(
+        &hub,
+        &format!("--request {ROUTE} --name photos.example.net"),
+    )
+    .await;
+    blocked.exits(2);
     assert!(hub.seen().is_empty());
     let prepared = request(
         &hub,
-        &[
-            "--request",
-            ROUTE,
-            "--name",
-            "photos.example.net",
-            "--application",
-            APP,
-            "--device",
-            DEVICE,
-        ],
+        &format!(
+            "--request {ROUTE} --name photos.example.net --application {APP} --device {DEVICE}"
+        ),
     )
     .await;
-    assert_eq!(prepared.code, 0, "{prepared:?}");
+    prepared.succeeds();
     assert_eq!(prepared.json(), pending());
 
     let mut finished = pending();
@@ -161,8 +143,8 @@ async fn h113_prepare_and_watch_only_use_the_exact_scoped_request() {
         "HostingRouteRemovalStatus",
         data(json!({ "hostingRouteRemovalRequest": finished })),
     );
-    let watched = request(&hub, &["--status", REQUEST, "--watch"]).await;
-    assert_eq!(watched.code, 0, "{watched:?}");
+    let watched = request(&hub, &format!("--status {REQUEST} --watch")).await;
+    watched.succeeds();
     assert_eq!(
         watched.json(),
         json!({ "request": finished, "terminal": true, "checks": 2 })
@@ -200,8 +182,8 @@ async fn h113_status_rejects_a_different_or_an_incomplete_receipt() {
         data(json!({ "hostingRouteRemovalRequest": incomplete })),
     );
     for _ in 0..2 {
-        let refused = request(&hub, &["--status", REQUEST]).await;
-        assert_eq!(refused.code, 6, "{refused:?}");
+        let refused = request(&hub, &format!("--status {REQUEST}")).await;
+        refused.exits(6);
         assert_eq!(refused.stdout, "");
     }
 }

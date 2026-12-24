@@ -1,4 +1,7 @@
 <script lang="ts">
+  import StorageSection from '$lib/metrics/storage/StorageSection.svelte';
+  import { isHubDevice } from '$lib/devices/actions/actions';
+  import { hasMetrics } from '$lib/metrics/source/has-metrics';
   import { untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -18,6 +21,7 @@
   import { readiness } from '$lib/code/mobile/setup/readiness';
   import { osUpdatesApi } from '$lib/os-updates/api';
   import { machineWorkApi } from '$lib/devices/work/api';
+  import { WORK_CARD } from '$lib/devices/work/place';
   import { readKept } from '$lib/hosted/kept/api';
   import { metricsApi } from '$lib/metrics/api';
   import { useHub } from '$lib/hub/context';
@@ -167,7 +171,7 @@
 {#snippet checksFailure(message: string)}
   <div class="notice" role="alert">
     <p>{message}</p>
-    <button type="button" onclick={() => void detail.loadChecks()} {@attach press()}>Retry</button>
+    <button tabindex="0" type="button" onclick={() => void detail.loadChecks()} {@attach press()}>Retry</button>
   </div>
 {/snippet}
 
@@ -222,6 +226,7 @@
             checks={detail.checks ?? []}
             checksPending={checksLoading}
             checksNotice={detail.checksError === null ? undefined : overviewChecksNotice}
+            onStorage={() => selectDeviceTab('storage')}
             onReviewChecks={() => selectDeviceTab('checks')}
             {metrics}
             range={place.range}
@@ -235,10 +240,26 @@
             onSection={settings}
             readKept={() => readKept(hub)}
             {work}
+            revealWork={page.url.hash === `#${WORK_CARD}`}
             readCode={['MACOS', 'LINUX', 'WINDOWS'].includes(device.os ?? '') ? () => readiness(hub, id, device.os === 'LINUX') : undefined}
             osUpdates={device.os === 'LINUX' && device.host.toLowerCase().startsWith('fd41:4e49:4d41:') ? osUpdates : undefined}
             checksSummary={phone ? phoneChecks : undefined}
           />
+        {/if}
+      </TabPanel>
+    {:else if place.tab === 'storage'}
+      <TabPanel name="storage" {loading}>
+        {#if device}
+          {#if isHubDevice(device)}
+            <p>Hub data usage is available under Plan and usage in Overview.</p>
+          {:else if !hasMetrics(device.metricsSource)}
+            <p>Storage requires device metrics.</p>
+            <button tabindex="0" type="button" onclick={daemonPanel}>Open Settings</button>
+          {:else}
+            {#if device.metricsStale}<p role="status">Showing the last reported storage reading.</p>{/if}
+            <StorageSection source={device.metricsSource} drives={metrics.view?.drives ?? null} error={metrics.error} deviceId={device.id} at={metrics.readings?.at} />
+            {#if metrics.error}<button tabindex="0" type="button" onclick={() => void metrics.load(place.range, device.metricsSource)}>Retry</button>{/if}
+          {/if}
         {/if}
       </TabPanel>
     {:else if place.tab === 'checks'}
@@ -268,7 +289,7 @@
         {#if sessionPages.error !== null}
           <div class="notice" role="alert">
             <p>{sessionPages.error.message}</p>
-            <button type="button" onclick={() => void sessionPages.load()} {@attach press()}>Retry</button>
+            <button tabindex="0" type="button" onclick={() => void sessionPages.load()} {@attach press()}>Retry</button>
           </div>
         {:else}
           <SessionsPanel pages={sessionPages} {now} />

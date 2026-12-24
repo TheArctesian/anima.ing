@@ -3,7 +3,7 @@
 
 use serde_json::{Value, json};
 
-use crate::kit::Anima;
+use crate::kit::Outcome;
 use crate::kit::fake_hub::{FakeHub, data};
 
 use super::{DEVICE, TOKEN};
@@ -16,26 +16,24 @@ fn queued(action: &str, pull: bool) -> Value {
         "action": action, "pull": pull, "state": "QUEUED", "reason": null, "health": null } }))
 }
 
-async fn anima(hub: &FakeHub, args: &[&str]) -> crate::kit::Outcome {
-    let mut all = vec!["containers", "adopted", DEVICE, "paper"];
-    all.extend(args);
-    all.extend(["--hub", &hub.origin]);
-    Anima::new().with("ANIMA_TOKEN", TOKEN).run(&all).await
+async fn anima(hub: &FakeHub, args: &str) -> Outcome {
+    hub.operator(TOKEN)
+        .run(&format!("containers adopted {DEVICE} paper {args}"))
+        .await
 }
 
 #[tokio::test]
 async fn host_031_an_update_says_what_it_does_and_needs_yes_before_it_is_queued() {
     let hub = FakeHub::start().await;
-    let run = anima(&hub, &["up", "--pull"]).await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert!(run.stderr.contains(UPDATE_SENTENCE), "{}", run.stderr);
+    let run = anima(&hub, "up --pull").await;
+    run.exits(2).says(UPDATE_SENTENCE);
     assert!(hub.seen().is_empty());
 
     hub.answer("QueueAdoptedApply", queued("UP", true));
-    let run = anima(&hub, &["up", "--pull", "--yes"]).await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stderr.contains(UPDATE_SENTENCE), "{}", run.stderr);
-    assert!(run.stderr.contains("no registry login"), "{}", run.stderr);
+    let run = anima(&hub, "up --pull --yes").await;
+    run.succeeds()
+        .says(UPDATE_SENTENCE)
+        .says("no registry login");
     let seen = hub.seen();
     let input = &seen[0].variables["input"];
     assert_eq!(input["action"], "UP");
@@ -47,8 +45,8 @@ async fn host_031_an_update_says_what_it_does_and_needs_yes_before_it_is_queued(
 async fn host_031_a_stop_is_queued_without_a_question() {
     let hub = FakeHub::start().await;
     hub.answer("QueueAdoptedApply", queued("STOP", false));
-    let run = anima(&hub, &["stop"]).await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = anima(&hub, "stop").await;
+    run.succeeds();
     assert!(!run.stderr.contains(UPDATE_SENTENCE), "{}", run.stderr);
     assert_eq!(hub.seen()[0].variables["input"]["action"], "STOP");
 }
@@ -56,9 +54,9 @@ async fn host_031_a_stop_is_queued_without_a_question() {
 #[tokio::test]
 async fn host_031_pull_without_up_is_refused_before_the_hub_is_asked() {
     let hub = FakeHub::start().await;
-    let run = anima(&hub, &["restart", "--pull", "--yes"]).await;
+    let run = anima(&hub, "restart --pull --yes").await;
     assert_ne!(run.code, 0, "{run:?}");
-    assert!(run.stderr.contains("--pull"), "{}", run.stderr);
+    run.says("--pull");
     assert!(hub.seen().is_empty());
 }
 
@@ -72,20 +70,9 @@ fn finishing(id: &str) -> Value {
     }}))
 }
 
-async fn read_status(hub: &FakeHub, json: bool) -> crate::kit::Outcome {
-    let mut arguments = vec![
-        "containers",
-        "adopted-status",
-        RECEIPT,
-        "--hub",
-        &hub.origin,
-    ];
-    if json {
-        arguments.push("--json");
-    }
-    Anima::new()
-        .with("ANIMA_TOKEN", TOKEN)
-        .run(&arguments)
+async fn read_status(hub: &FakeHub, flags: &str) -> Outcome {
+    hub.operator(TOKEN)
+        .run(&format!("containers adopted-status {RECEIPT} {flags}"))
         .await
 }
 
@@ -95,28 +82,23 @@ async fn h90_stop_finishing_is_an_exact_read_and_does_not_claim_health() {
 
     let hub = hub().await;
     hub.answer("AdoptedApplyStatus", finishing(RECEIPT));
-    let terminal = read_status(&hub, false).await;
-    assert_eq!(terminal.code, 0, "{terminal:?}");
-    assert!(
-        terminal
-            .stdout
-            .contains("Confirming that the stack stopped.")
-    );
-    let structured = read_status(&hub, true).await;
-    assert_eq!(structured.code, 0, "{structured:?}");
-    let desk = Desk::new();
-    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let terminal = read_status(&hub, "").await;
+    terminal
+        .succeeds()
+        .prints(&["Confirming that the stack stopped."]);
+    let structured = read_status(&hub, "--json").await;
+    structured.succeeds();
+    let mut session = Desk::new().open(&hub, API_KEY, &[]).await;
     let mcp = session
-        .call("anima_adopted_apply_status", json!({"id": RECEIPT}))
+        .tool("anima_adopted_apply_status", json!({"id": RECEIPT}))
         .await;
-    assert_eq!(mcp["isError"], false, "{mcp}");
-    let answer = &mcp["structuredContent"]["request"];
+    let answer = &mcp["request"];
     assert_eq!(answer, &structured.json());
     assert_eq!(answer["id"], RECEIPT);
     assert_eq!(answer["deviceId"], DEVICE);
     assert_eq!(answer["project"], "paper");
     assert_eq!(answer["health"], Value::Null);
-    session.finish().await;
+    session.end(API_KEY).await;
     assert!(
         hub.seen()
             .iter()
@@ -130,15 +112,13 @@ async fn h90_a_different_adopted_receipt_is_unavailable() {
 
     let hub = hub().await;
     hub.answer("AdoptedApplyStatus", finishing(OTHER));
-    let terminal = read_status(&hub, true).await;
-    assert_eq!(terminal.code, 3, "{terminal:?}");
-    let desk = Desk::new();
-    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
-    let result = session
-        .call("anima_adopted_apply_status", json!({"id": RECEIPT}))
+    let terminal = read_status(&hub, "--json").await;
+    terminal.exits(3);
+    let mut session = Desk::new().open(&hub, API_KEY, &[]).await;
+    session
+        .refused("anima_adopted_apply_status", json!({"id": RECEIPT}))
         .await;
-    assert_eq!(result["isError"], true, "{result}");
-    session.finish().await;
+    session.end(API_KEY).await;
     assert!(
         hub.seen()
             .iter()

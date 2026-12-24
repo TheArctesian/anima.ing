@@ -1,0 +1,68 @@
+#!/bin/sh
+# Puts the daemon files of one release target into a release bucket, its record last (task U2;
+# ROL-005), or one file. A key that the bucket holds with the same bytes stays; other bytes stop
+# the command, and nothing is overwritten or deleted. Each new file is read back from the public
+# address before the next one goes.
+#
+#   release-put daemon <folder> <target> <version>   <folder>/anima-daemon, anima-link, then
+#                                                     release-record.json.sig, then
+#                                                     release-record.json, under <target>/<version>/
+#   release-put file <file> <key> <content type>     one file at <key>
+#
+# Environment: RELEASES_ENDPOINT, RELEASES_BUCKET, RELEASES_PUBLIC (the public address of the
+# bucket), and the credentials that `aws` reads (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, and
+# AWS_SESSION_TOKEN for a session). It prints no credential (LOG-007). The release jobs run it from
+# the artifact `tool`, whose digest they check, so that a job with the bucket token reads no
+# repository.
+set -eu
+
+refuse() {
+    echo "::error::release-put: $1" >&2
+    exit 1
+}
+
+: "${RELEASES_ENDPOINT:?release-put: RELEASES_ENDPOINT is not set}"
+: "${RELEASES_BUCKET:?release-put: RELEASES_BUCKET is not set}"
+: "${RELEASES_PUBLIC:?release-put: RELEASES_PUBLIC is not set}"
+HELD=$(mktemp)
+trap 'rm -f "$HELD" "$HELD.read"' EXIT
+
+bucket() { aws s3api "$@" --endpoint-url "$RELEASES_ENDPOINT" --bucket "$RELEASES_BUCKET"; }
+
+# put <file> <key> <content type>
+put() {
+    if bucket head-object --key "$2" > /dev/null 2>&1; then
+        bucket get-object --key "$2" "$HELD" > /dev/null
+        if cmp -s "$HELD" "$1"; then echo "$2 is there with the same bytes"; return 0; fi
+        refuse "the bucket holds $2 with other bytes"
+    fi
+    bucket put-object --key "$2" --body "$1" --content-type "$3" --cache-control "public, max-age=31536000, immutable" > /dev/null
+    curl -fsS --retry 3 -o "$HELD.read" "$RELEASES_PUBLIC/$2"
+    cmp -s "$HELD.read" "$1" || refuse "$RELEASES_PUBLIC/$2 does not give the bytes that were put"
+    echo "$2 is put"
+}
+
+case "${1:-}" in
+daemon)
+    [ "$#" -eq 4 ] || refuse "usage: release-put daemon <folder> <target> <version>"
+    folder=$2 target=$3 version=$4
+    case "$target" in linux-x86_64 | darwin-universal) ;; *) refuse "$target has no daemon release" ;; esac
+    echo "$version" | grep -Eq '^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$' \
+        || refuse "the version is not like 0.9.23"
+    # Each file is checked before the first put, so a missing file leaves the bucket as it was.
+    for name in anima-daemon anima-link release-record.json.sig release-record.json; do
+        [ -f "$folder/$name" ] || refuse "$folder/$name is not there; nothing is put"
+    done
+    put "$folder/anima-daemon" "$target/$version/anima-daemon" application/octet-stream
+    put "$folder/anima-link" "$target/$version/anima-link" application/octet-stream
+    put "$folder/release-record.json.sig" "$target/$version/release-record.json.sig" "text/plain; charset=utf-8"
+    # Last: a reader that finds the record finds each file that it names, and its signature.
+    put "$folder/release-record.json" "$target/$version/release-record.json" application/json
+    ;;
+file)
+    [ "$#" -eq 4 ] || refuse "usage: release-put file <file> <key> <content type>"
+    [ -f "$2" ] || refuse "$2 is not there; nothing is put"
+    put "$2" "$3" "$4"
+    ;;
+*) refuse "usage: release-put daemon <folder> <target> <version> | release-put file <file> <key> <content type>" ;;
+esac

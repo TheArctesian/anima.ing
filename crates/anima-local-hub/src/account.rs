@@ -139,7 +139,7 @@ fn command(folders: &Folders, action: &Action) -> Spec {
 
 /// A `ready` state of a running `run` means the database runs.
 #[must_use]
-fn hub_is_ready(folders: &Folders) -> bool {
+pub(crate) fn hub_is_ready(folders: &Folders) -> bool {
     run::is_running(folders)
         && matches!(
             state::read(&folders.state_file()),

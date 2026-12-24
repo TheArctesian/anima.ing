@@ -85,6 +85,7 @@ pub(super) fn batch(device: Uuid, now: DateTime<Utc>, path: &Path) -> Option<Bat
     let seconds = now.timestamp();
     let at = DateTime::from_timestamp(seconds - seconds.rem_euclid(10), 0)?;
     Some(Batch {
+        storage: None,
         device,
         series: samples.series,
         points: vec![BatchPoint {
@@ -101,11 +102,14 @@ pub(super) fn batch(device: Uuid, now: DateTime<Utc>, path: &Path) -> Option<Bat
         distribution: None,
         hardware: None,
         daemon_version: None,
+        daemon_build: None,
         agent_usage: None,
         agent_threads: None,
         keys: None,
         update: None,
         session_references: None,
         sign_ins: None,
+        os_update: None,
+        network_interfaces: None,
     })
 }

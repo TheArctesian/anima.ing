@@ -20,7 +20,9 @@ import (
 	"github.com/TheArctesian/anima/link/presence"
 	"github.com/TheArctesian/anima/link/relaykeys"
 	"github.com/TheArctesian/anima/link/statedir"
+	"github.com/TheArctesian/anima/link/traffic"
 	"github.com/TheArctesian/anima/link/tunnel"
+	"github.com/TheArctesian/anima/link/wake"
 	"github.com/TheArctesian/anima/link/workspaceauth"
 	"github.com/TheArctesian/anima/link/workspacepreview"
 )
@@ -57,16 +59,18 @@ type Config struct {
 
 // Link is a running hub link.
 type Link struct {
-	hub     *tunnel.Hub
-	ownKey  tunnel.DeviceKey
-	target  target
-	log     *slog.Logger
-	devices *devices.Store
-	invites *invites.Store
-	now     func() time.Time
-	streams streams
-	present presence.Book
-	asked   dial.Desk
+	exitOrders sync.Mutex
+	hub        *tunnel.Hub
+	ownKey     tunnel.DeviceKey
+	target     target
+	log        *slog.Logger
+	devices    *devices.Store
+	invites    *invites.Store
+	now        func() time.Time
+	streams    streams
+	present    presence.Book
+	asked      dial.Desk
+	traffic    traffic.Totals
 
 	// enrolling limits the enrolments that run at one time; enrolments waits for them when the hub link stops.
 	enrolling  chan struct{}
@@ -164,6 +168,16 @@ func (l *Link) Path(device tunnel.DeviceKey) tunnel.Path {
 	return tunnel.Path{Kind: tunnel.PathNone}
 }
 
+// Peers reads the tunnel once and gives what it knows of each key; it keeps the bytes of each device (LNK-019).
+func (l *Link) Peers() map[tunnel.DeviceKey]tunnel.Peer {
+	peers := l.hub.Peers()
+	l.traffic.Read(peers, l.devices.AddressOf)
+	return peers
+}
+
+// Bytes are the bytes to and from a device since the hub link started, by its link address (LNK-019).
+func (l *Link) Bytes(device netip.Addr) (sent, received int64) { return l.traffic.Of(device) }
+
 // Streams is the number of open streams of one device.
 func (l *Link) Streams(device tunnel.DeviceKey) int { return l.streams.count(device) }
 
@@ -218,7 +232,7 @@ func (l *Link) forward(stream net.Conn) {
 	defer l.streams.remove(device, stream)
 	// The list is asked after the stream is recorded, so a revocation either closes the stream or it is refused here.
 	address, permitted := l.devices.AddressOf(device)
-	if !permitted {
+	if !permitted || l.devices.ExitOnly(device) {
 		stream.Close()
 		return
 	}
@@ -299,7 +313,7 @@ func dialFault(err error) string {
 // InternetExit binds an operator request to the selected enrolled node.
 func (l *Link) InternetExit(ctx context.Context, target, caller tunnel.DeviceKey) (string, error) {
 	addr, ok := l.devices.AddressOf(target)
-	if !ok || !l.devices.Permits(caller) || target == caller {
+	if !ok || !l.devices.Permits(caller) || l.devices.ExitOnly(caller) || target == caller {
 		return "", dial.ErrRefused
 	}
 	ctx, cancel := context.WithTimeout(ctx, dial.AnswerLimit)
@@ -325,4 +339,10 @@ func (l *Link) OpenProvider(ctx context.Context, device netip.Addr, login worksp
 // OpenUpdate asks the enrolled node for its fixed OS update socket.
 func (l *Link) OpenUpdate(ctx context.Context, device netip.Addr) (net.Conn, func(), error) {
 	return l.asked.OpenUpdate(ctx, device, func(line string) error { return l.present.Write(device, line) })
+}
+
+// Wake asks a device to send a Wake-on-LAN packet for mac on its local network (TRL-004). The errors are those of
+// Desk.Wake.
+func (l *Link) Wake(ctx context.Context, device netip.Addr, mac wake.MAC) error {
+	return l.asked.Wake(ctx, device, mac, func(line string) error { return l.present.Write(device, line) })
 }

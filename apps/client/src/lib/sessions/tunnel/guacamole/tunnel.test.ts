@@ -154,7 +154,8 @@ describe('tunnel connect (D-3, K4 §4)', () => {
     vi.advanceTimersByTime(5_000);
     // 1.5.5 schedules its `nop` when an instruction arrives and 5 s have passed since the last one.
     socket.sync();
-    const internal = socket.sent.flatMap(decodeInstructions).filter(([opcode]) => opcode === '');
+    // The other internal instruction is the quality report of each second (RA-067).
+    const internal = socket.sent.flatMap(decodeInstructions).filter(([opcode, name]) => opcode === '' && name !== 'quality');
     expect(internal.length).toBeGreaterThan(0);
     expect(internal.every(([, name, at]) => name === 'ping' && /^\d+$/.test(at ?? ''))).toBe(true);
     expect(socket.sentInstructions()).toContainEqual(['nop']);

@@ -39,6 +39,8 @@ pub(super) enum Route {
     WorkClaim,
     WorkReport,
     WorkSecret,
+    UpdateRecord,
+    UpdateFile,
     #[cfg(unix)]
     ArtifactUpload,
     #[cfg(unix)]
@@ -68,6 +70,8 @@ impl Route {
             #[cfg(unix)]
             Self::WorkspaceHandoff => "a private workspace checkpoint request",
             Self::WorkSecret => "a request for a secret of a job",
+            Self::UpdateRecord => "a daemon request for a release record",
+            Self::UpdateFile => "a daemon request for a release file",
         }
     }
 }

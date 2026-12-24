@@ -7,7 +7,7 @@ use guac_protocol::Instruction;
 use tokio::net::{TcpListener, TcpStream};
 
 use super::device::{ALL, ASKED_FOR_ALL, ASKED_FOR_CHANGES, Device, SIZE, SignIn, Tell};
-use super::hub_side::{HubSide, session, values};
+use super::hub_side::{HubSide, session, session_over, values};
 use crate::drawn::Drawn;
 use crate::vnc::rfb;
 
@@ -51,6 +51,76 @@ async fn frames_wait_for_the_client_and_requests_wait_for_the_device() {
             ASKED_FOR_CHANGES
         ]
     );
+}
+
+#[tokio::test]
+async fn input_reaches_the_device_while_a_frame_waits_for_the_client() {
+    let device = Device::start(SignIn::None).await;
+    let (mut hub, _served) = session_over(1024, Settings::default());
+    hub.open("vnc", values(device.address, &[]))
+        .await
+        .expect("ready");
+    let first = hub.next_of("sync").await;
+    hub.send(&first).await;
+
+    // A picture of noise is far larger than the pipe, and the hub reads none of it.
+    let mut seed = 1u32;
+    let noise: Vec<u8> = (0..SIZE.0 * SIZE.1 * 3)
+        .map(|_| {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            seed.to_be_bytes()[1]
+        })
+        .collect();
+    let update = rfb::update(&[rfb::raw(ALL, &noise)]);
+    device.tell.send(Tell::Bytes(update)).await.expect("told");
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    hub.send(&Instruction::new("mouse", ["5", "6", "0"])).await;
+    assert_eq!(super::heard(&device, 1).await, ["pointer 5 6 0"]);
+
+    // The frame still comes whole.
+    let mut client = Drawn::black(SIZE.0, SIZE.1);
+    loop {
+        let instruction = hub.next().await.expect("the frame");
+        let sync = instruction.opcode == "sync";
+        client.receive(&[instruction]);
+        if sync {
+            break;
+        }
+    }
+    assert_eq!(client.rgb, noise);
+}
+
+#[tokio::test]
+async fn an_answered_frame_brings_a_report_of_the_lag() {
+    let device = Device::start(SignIn::None).await;
+    let (mut hub, _served) = session(Settings::default());
+    hub.open("vnc", values(device.address, &[]))
+        .await
+        .expect("ready");
+    let first = hub.next_of("sync").await;
+    hub.send(&first).await;
+    show(&device, [0, 200, 0]).await;
+    let lag = hub.next_of("lag").await;
+    let numbers: Vec<u64> = lag.args.iter().filter_map(|ms| ms.parse().ok()).collect();
+    assert_eq!(numbers.len(), 2, "the round trip and the processing lag");
+}
+
+#[tokio::test]
+async fn ra_069_a_switch_of_the_preset_during_the_session_keeps_the_frames_coming() {
+    let device = Device::start(SignIn::None).await;
+    let (mut hub, _served) = session(Settings::default());
+    hub.open(
+        "vnc",
+        values(device.address, &[("quality-preset", "sharp")]),
+    )
+    .await
+    .expect("ready");
+    let first = hub.next_of("sync").await;
+    hub.send(&first).await;
+    hub.send(&Instruction::new("preset", ["low"])).await;
+    hub.send(&Instruction::new("preset", ["fast"])).await;
+    show(&device, [0, 200, 0]).await;
+    hub.next_of("sync").await;
 }
 
 #[tokio::test]

@@ -5,11 +5,13 @@ pub mod agents;
 pub mod billing;
 pub mod bots;
 pub mod checks;
+pub mod cloud;
 pub mod devices;
 pub mod domains;
 pub mod events;
 pub mod extensions;
 pub mod hosting;
+use crate::library::tools as library;
 pub mod link;
 pub mod maintenance;
 pub use devices::model;
@@ -53,6 +55,7 @@ pub enum Tool {
     Vpn(vpn::VpnTool),
     Retention(retention::RetentionTool),
     Link(link::LinkTool),
+    Library(library::LibraryTool),
     Extensions(extensions::ExtensionTool),
     Sources(sources::SourceTool),
     Projects(projects::ProjectTool),
@@ -69,6 +72,7 @@ pub enum Tool {
     Bots(bots::BotTool),
     Secrets(secrets::SecretTool),
     Billing(billing::BillingTool),
+    Cloud(cloud::CloudSet),
 }
 
 impl Tool {
@@ -91,6 +95,7 @@ impl Tool {
         tools.extend(vpn::VpnTool::ALL.map(Self::Vpn));
         tools.extend(retention::RetentionTool::ALL.map(Self::Retention));
         tools.extend(link::LinkTool::ALL.map(Self::Link));
+        tools.extend(library::LibraryTool::ALL.map(Self::Library));
         tools.extend(extensions::ExtensionTool::ALL.map(Self::Extensions));
         tools.extend(sources::SourceTool::ALL.map(Self::Sources));
         tools.extend(projects::ProjectTool::ALL.map(Self::Projects));
@@ -107,6 +112,7 @@ impl Tool {
         tools.extend(bots::BotTool::ALL.map(Self::Bots));
         tools.extend(secrets::SecretTool::ALL.map(Self::Secrets));
         tools.extend(billing::BillingTool::ALL.map(Self::Billing));
+        tools.extend(cloud::CloudSet::all().map(Self::Cloud));
         tools
     }
 
@@ -127,7 +133,7 @@ impl Tool {
             Self::Vpn(_) => ToolSet::Vpn,
             Self::Retention(_) => ToolSet::Retention,
             Self::Link(_) => ToolSet::Link,
-            Self::Extensions(_) => ToolSet::Extensions,
+            Self::Library(_) | Self::Extensions(_) => ToolSet::Extensions,
             Self::Sources(_) => ToolSet::Sources,
             Self::Projects(_) | Self::Jobs(_) => ToolSet::Projects,
             Self::Repositories(_) => ToolSet::Repositories,
@@ -141,6 +147,7 @@ impl Tool {
             Self::Agents(_) => ToolSet::Agents,
             Self::Bots(_) => ToolSet::Bots,
             Self::Billing(_) => ToolSet::Billing,
+            Self::Cloud(_) => ToolSet::Cloud,
         }
     }
 
@@ -163,6 +170,7 @@ impl Tool {
             Self::Vpn(tool) => tool.definition(),
             Self::Retention(tool) => tool.definition(),
             Self::Link(tool) => tool.definition(),
+            Self::Library(tool) => tool.definition(),
             Self::Extensions(tool) => tool.definition(),
             Self::Sources(tool) => tool.definition(),
             Self::Projects(tool) => tool.definition(),
@@ -179,6 +187,7 @@ impl Tool {
             Self::Bots(tool) => tool.definition(),
             Self::Secrets(tool) => tool.definition(),
             Self::Billing(tool) => tool.definition(),
+            Self::Cloud(tool) => tool.definition(),
         }
     }
 
@@ -213,6 +222,7 @@ impl Tool {
             Self::Vpn(tool) => tool.call(hub, arguments).await,
             Self::Retention(tool) => tool.call(hub, arguments).await,
             Self::Link(tool) => tool.call(hub, arguments).await,
+            Self::Library(tool) => tool.call(hub, arguments).await,
             Self::Extensions(tool) => tool.call(hub, arguments).await,
             Self::Sources(tool) => tool.call(hub, arguments).await,
             Self::Projects(tool) => tool.call(hub, arguments).await,
@@ -229,6 +239,7 @@ impl Tool {
             Self::Bots(tool) => tool.call(hub, arguments).await,
             Self::Secrets(tool) => tool.call(hub, arguments).await,
             Self::Billing(tool) => tool.call(account, arguments).await,
+            Self::Cloud(tool) => tool.call(hub, account, arguments).await,
         }
     }
 }

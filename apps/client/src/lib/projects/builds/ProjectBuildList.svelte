@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ImageInspection from './recovery/ImageInspection.svelte';
+  import FormButton from '$lib/forms/FormButton.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import Notice from '$lib/states/Notice.svelte';
   import type { ProjectBuildList } from './list.svelte';
@@ -35,6 +37,50 @@
       </button>
       {#if open}
         <div id={`${id}-${build.id}`} class="log">
+          <div class="evidence">
+            <div>
+              <h4>{build.attempt === 0 ? 'No attempts recorded'
+                : build.state === 'QUEUED' ? `Last attempt ${build.attempt}` : `Attempt ${build.attempt}`}</h4>
+              <dl>
+                <dt>Requested commit</dt>
+                <dd>
+                  {#if build.build?.commit}
+                    <code>{build.build.commit.slice(0, 20)}<wbr />{build.build.commit.slice(20)}</code>
+                  {:else}
+                    Unavailable
+                  {/if}
+                </dd>
+                <dt>Build ID</dt><dd><code>{build.id}</code></dd>
+                <dt>Last assigned node</dt><dd><code>{build.deviceId ?? 'Not reported'}</code></dd>
+              </dl>
+            </div>
+            <div>
+              <h4>Timeline</h4>
+              <dl>
+                <dt>Queued</dt><dd><time datetime={build.createdAt}>{new Date(build.createdAt).toLocaleString()}</time></dd>
+                {#if build.claimedAt}
+                  <dt>Assigned</dt><dd><time datetime={build.claimedAt}>{new Date(build.claimedAt).toLocaleString()}</time></dd>
+                {/if}
+                {#if build.endedAt}
+                  <dt>Ended</dt><dd><time datetime={build.endedAt}>{new Date(build.endedAt).toLocaleString()}</time></dd>
+                {/if}
+              </dl>
+              {#if build.state === 'DONE' && build.build?.recipe === 'source_image_v1' && !list.canInspect(build)}
+                <p>Image retention, source verification and deployment each need a separate check.</p>
+              {:else if build.state === 'DONE' && build.build?.recipe === 'desktop_release'}
+                <p>Publishing a release is a separate step.</p>
+              {/if}
+            </div>
+          </div>
+          {#if list.canInspect(build)}
+            <ImageInspection job={build.id} attempt={build.attempt} />
+          {/if}
+          <div class="log-head">
+            <h4>Job log</h4>
+            {#if build.attempt > 1}<span>May include earlier attempts</span>{/if}
+            <FormButton size="sm" tone="ghost" icon="carbon:renew" label="Refresh job log"
+              busy={list.log === null && !list.logError} onclick={() => void list.readLog()} />
+          </div>
           {#if list.logError}
             <Notice tone="warning" title={list.logError} />
           {:else if list.log === null}
@@ -93,8 +139,29 @@
   .state[data-tone='down'] { color: var(--status-down-text); }
   .state[data-tone='warning'] { color: var(--status-warning-text); }
   .state[data-tone='unknown'] { color: var(--text-secondary); }
-  .log { padding-block-end: var(--space-3); }
+  .log {
+    padding: var(--space-4);
+    border-inline-start: var(--border-focus) solid var(--accent);
+    background: var(--surface-raised);
+  }
+  .evidence { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-4); }
+  .log-head { display: flex; align-items: center; gap: var(--space-2); margin-block: var(--space-3) var(--space-1); }
+  .log-head span { color: var(--text-secondary); }
+  .log-head :global(button) { margin-inline-start: auto; }
+  .log-head h4 { flex-shrink: 0; }
+  h4 { margin: 0; font-size: var(--text-md); font-weight: var(--weight-medium); }
+  dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-3); margin: var(--space-2) 0 0; }
+  dt { color: var(--text-secondary); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  @container (width < 46rem) {
+    .evidence { grid-template-columns: minmax(0, 1fr); }
+  }
+  @container (width < 32rem) {
+    dl { display: block; }
+    dt { margin-block-start: var(--space-2); }
+  }
   .log p, .empty { margin: 0; color: var(--text-tertiary); }
+  .evidence p { margin-block-start: var(--space-2); color: var(--text-secondary); }
   .empty { padding-block: var(--space-3); }
   pre {
     max-block-size: 24rem;

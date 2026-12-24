@@ -139,6 +139,7 @@ fn runner_claim(device: uuid::Uuid) -> Option<Claim> {
         holds: Vec::new(),
         unclean: false,
         public_ports: None,
+        graphics_processors: None,
         // A runner claim never has `applications` on, so it carries no list (K10 Section 7).
         adopted: None,
     })
@@ -245,6 +246,9 @@ async fn hold(
     jobs: &JobsProgram,
     job: &WorkJob,
 ) {
+    // A machine that runs a job does not start an update (ROL-028).
+    #[cfg(target_os = "linux")]
+    let _busy = crate::update::report::Busy::hold();
     let Some(session) = begin(dir, (target, token), jobs, job).await else {
         return;
     };

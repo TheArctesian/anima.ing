@@ -1,5 +1,5 @@
 //! One accepted batch written in one transaction (K8 Section 4; MET-006, MET-015, MET-018,
-//! MET-032, CAP-029; R-098 a, b, e; R-122; R-135).
+//! MET-032, CAP-029; R-098 a, b, e; R-122; R-135; R-897; RA-075; R-905).
 //! The device row is taken first, the order a device delete and a revoke use, so none deadlock.
 
 use chrono::{DateTime, TimeDelta, Utc};
@@ -9,7 +9,7 @@ use daemon_core::{
     hardware::Hardware,
     inventory::Inventory,
     readings::Drive,
-    wire::ContainerUsageBatch,
+    wire::{BatchOsUpdate, BatchUpdate, ContainerUsageBatch, DaemonBuild, Updater},
     wire::{
         RefusalCode, SessionReferences, SessionReferencesReceipt, SignIns, SignInsReceipt,
         ThreadSummaries, ThreadSummariesReceipt, TokenHash,
@@ -26,13 +26,14 @@ use crate::{
     clock::Clock,
     fleet::{
         agent_threads, agent_usage,
-        devices::{self, Distribution, MetricsSource},
+        devices::{self, Distribution, MetricsSource, network::NetworkInterface},
         events::{self, ActorKind, Bus, NewEvent, Severity, Source},
         metrics::{
             Battery, Gpu,
             ingest::{Error, need_gone, store},
             store::{self as metrics_store, Discovery},
         },
+        os_updates, rollout,
     },
     ids::DeviceId,
 };
@@ -53,6 +54,9 @@ pub(super) struct Push<'a> {
     pub(super) drives: Option<&'a [Drive]>,
     /// `None`: the batteries are unchanged; `Some(&[])`: the device has no battery now (MET-032).
     pub(super) batteries: Option<&'a [Battery]>,
+    /// `None`: the network interfaces are unchanged; `Some`: they replace the stored ones
+    /// (RA-075, TRL-004).
+    pub(super) network_interfaces: Option<&'a [NetworkInterface]>,
     /// `None`: the tool inventory is unchanged; `Some`: it replaces the stored one (CAP-029).
     pub(super) inventory: Option<&'a Inventory>,
     pub(super) distribution: Option<&'a Distribution>,
@@ -62,6 +66,12 @@ pub(super) struct Push<'a> {
     pub(super) containers: Option<&'a ContainerUsageBatch>,
     /// The version of the daemon that sent the batch; `None` from a daemon older than R-122.
     pub(super) daemon_version: Option<&'a str>,
+    /// The build of the daemon; `None` from a daemon older than R-897 (ROL-051).
+    pub(super) daemon_build: Option<&'a DaemonBuild>,
+    /// The `update` member; `None` from a daemon that cannot update itself (ROL-044).
+    pub(super) update: Option<&'a BatchUpdate>,
+    /// The `osUpdate` member; `None`: the daemon has no report of Anima OS (R-905).
+    pub(super) os_update: Option<&'a BatchOsUpdate>,
     /// `None`: nothing new; `Some`: its state and session days are stored (R-135, AIS-020).
     pub(super) agent_usage: Option<&'a AgentUsage>,
     pub(super) agent_threads: Option<&'a ThreadSummaries>,
@@ -111,13 +121,13 @@ pub(super) async fn write(
     let Some(taken) = store::take_batch(&mut tx, push.device, push.token, now).await? else {
         return Ok(Written::Refused(RefusalCode::TokenRefused));
     };
-    store::record_version(&mut tx, push.device, push.daemon_version, now).await?;
+    let note = record_daemon(&mut tx, bus, &push, now).await?;
     let since = now - NEW_SERIES_SPAN;
     let created = metrics_store::created_series(&mut tx, push.device, since, &rows.series).await?;
     if created > MAX_NEW_SERIES {
         return Ok(Written::Refused(RefusalCode::Malformed));
     }
-    if write_announcements(&mut tx, &push, now).await? {
+    if write_announcements(&mut tx, bus, &push, now).await? {
         events::record(
             &mut tx,
             bus,
@@ -141,7 +151,25 @@ pub(super) async fn write(
     }
     let receipts = record_agents(&mut tx, bus, &push, now).await?;
     tx.commit().await?;
+    follow_update_check((db, bus), note, now).await;
     Ok(Written::Kept(kept, receipts))
+}
+
+/// After the commit: the batch is kept, so a fault of the update check costs only its report
+/// (R-908 item 1).
+async fn follow_update_check(
+    (db, bus): (&PgPool, &Bus),
+    note: rollout::push::CheckNote,
+    now: DateTime<Utc>,
+) {
+    if let Err(error) = rollout::push::follow((db, bus), note, now).await {
+        let fault = error.fault();
+        tracing::warn!(
+            domain = "rollout",
+            fault,
+            "the update check of a machine was not kept"
+        );
+    }
 }
 
 async fn write_points(
@@ -158,6 +186,7 @@ async fn write_points(
 
 async fn write_announcements(
     tx: &mut PgConnection,
+    bus: &Bus,
     push: &Push<'_>,
     now: DateTime<Utc>,
 ) -> Result<bool, Error> {
@@ -176,7 +205,7 @@ async fn write_announcements(
     if let Some(batteries) = push.batteries {
         metrics_store::write_batteries(&mut *tx, push.device, batteries, now).await?;
     }
-    let changed = write_machine(tx, push, now).await?;
+    let changed = write_machine(tx, bus, push, now).await?;
     if let Some(sample) = push.containers {
         metrics_store::container_usage::write(tx, push.device, sample, now).await?;
     }
@@ -188,6 +217,7 @@ async fn write_announcements(
 
 async fn write_machine(
     tx: &mut PgConnection,
+    bus: &Bus,
     push: &Push<'_>,
     now: DateTime<Utc>,
 ) -> Result<bool, Error> {
@@ -216,6 +246,9 @@ async fn write_machine(
     if let Some(hardware) = push.hardware {
         metrics_store::write_hardware(&mut *tx, push.device, hardware, now).await?;
     }
+    if let Some(found) = push.network_interfaces {
+        devices::record_network(&mut *tx, (bus, now), (push.device, push.name), found).await?;
+    }
     Ok(changed)
 }
 
@@ -232,6 +265,34 @@ async fn configure_access(
         changed |= devices::configure_private_access(tx, device, access).await?;
     }
     Ok(changed)
+}
+
+/// What the batch says about the daemon itself: its version, its build, its update and the report
+/// of Anima OS (R-122, R-897, R-905, K8 Sections 4 and 8.1), with the note for the update check of
+/// its machine.
+async fn record_daemon(
+    tx: &mut PgConnection,
+    bus: &Bus,
+    push: &Push<'_>,
+    now: DateTime<Utc>,
+) -> Result<rollout::push::CheckNote, Error> {
+    store::record_version(&mut *tx, push.device, push.daemon_version, now).await?;
+    store::build::record(&mut *tx, push.device, push.daemon_build, now).await?;
+    os_updates::record_report(&mut *tx, push.device, push.os_update, now).await?;
+    let note = rollout::push::record_batch(tx, (bus, now), (push.device, push.name), arrival(push))
+        .await?;
+    Ok(note)
+}
+
+/// What the batch says that the rules of a rollout read (K8 Section 8.1).
+fn arrival<'a>(push: &Push<'a>) -> rollout::Arrival<'a> {
+    rollout::Arrival {
+        installed: push.daemon_version,
+        anima_os: push
+            .daemon_build
+            .is_some_and(|build| build.updater.known() == Updater::AnimaOs),
+        update: push.update,
+    }
 }
 
 /// The one event of a daemon that sends again after it was marked stale (MET-018).
@@ -253,7 +314,7 @@ async fn record_agents(
     push: &Push<'_>,
     now: DateTime<Utc>,
 ) -> Result<Receipts, Error> {
-    let threads = agent_threads::record_announced(tx, push.device, push.agent_threads).await?;
+    let threads = agent_threads::record_announced(tx, push.device, push.agent_threads, now).await?;
     let sessions =
         agent_threads::sessions::record_listed(tx, push.device, push.session_references).await?;
     let (sign_ins, after) = match (push.sign_ins, push.copies) {

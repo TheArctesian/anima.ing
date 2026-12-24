@@ -137,7 +137,14 @@ pub(super) async fn publish(home: Home, events: mpsc::Sender<Event>, user: PathB
         ticks.tick().await;
         let reading = home.clone();
         let Ok((back, rows)) = tokio::task::spawn_blocking(move || {
-            let rows = scanner.scan(sharing_settings(&reading).as_ref());
+            let mut rows = scanner.scan(sharing_settings(&reading).as_ref());
+            if let Ok(routes) = crate::threads::runner::record::Routes::read(reading.dir()) {
+                for row in &mut rows {
+                    row.local_model = routes.model(&row.program, &row.id).map(str::to_owned);
+                }
+            } else {
+                rows.clear();
+            }
             (scanner, rows)
         })
         .await

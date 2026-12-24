@@ -4,7 +4,7 @@
   import CodeReadiness from './CodeReadiness.svelte';
   import OsUpdatePanel from '$lib/os-updates/OsUpdatePanel.svelte';
   import type { OsUpdateCalls } from '$lib/os-updates/api';
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { isHubDevice } from '$lib/devices/actions/actions';
   import type { DeviceStatus } from '$lib/devices/card/card';
   import type { DaemonNeed, MetricsSource } from '$lib/hub/generated/graphql';
@@ -44,6 +44,7 @@
     checks: readonly { readonly status: DeviceStatus; readonly name?: string; readonly paused?: boolean }[];
     checksPending?: boolean;
     checksNotice?: Snippet | undefined;
+    onStorage?: () => void;
     onReviewChecks?: (() => void) | undefined;
     metrics: Pick<DeviceMetrics, 'view' | 'span' | 'shownRange' | 'chartShape' | 'readings' | 'battery' | 'error' | 'liveError'> &
       Partial<Pick<DeviceMetrics, 'memoryBytes'>>;
@@ -64,13 +65,19 @@
     osUpdates?: OsUpdateCalls | undefined;
     /** The switch "takes work"; the card is drawn only for a device whose daemon reports (USE-004, USE-008). */
     work?: MachineWorkCalls | undefined;
+    /** True when the page was opened at the fragment `WORK_CARD`: Device details opens and the Work card takes focus, where the card is drawn. */
+    revealWork?: boolean;
     readKept?: (() => Promise<HubKept>) | undefined;
     checksSummary?: Snippet | undefined;
   }
 
   let updating = $state(false);
-  const { device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, readCode, osUpdates, work, checksSummary, checksPending = false, checksNotice, onReviewChecks }: Props = $props();
+  const { device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, readCode, osUpdates, work, revealWork = false, checksSummary, checksPending = false, checksNotice, onReviewChecks, onStorage }: Props = $props();
   const hub = $derived(isHubDevice(device));
+  const workCard = $derived(work !== undefined && !hub && device.metricsSource === 'DAEMON');
+  // Read once: a later move of the URL (a range, a tab) leaves the disclosure as the person set it. Without the card
+  // it stays closed, because the fragment has no target there.
+  const detailsOpen = untrack(() => revealWork && workCard);
   const storage = $derived(!hub && hasMetrics(device.metricsSource));
   const fullest = $derived(storageRows(metrics.view?.drives ?? []).flatMap((drive) => drive.mounts)
     .reduce<{ path: string; percent: number } | null>((highest, mount) =>
@@ -84,24 +91,26 @@
 <div class="overview-fit">
   <div class="overview-columns">
     <div class="overview-main">
+      <div class="brief">
       <HealthBrief status={device.status} day={device.day} {checks} pending={checksPending} unavailable={checksNotice !== undefined} onReview={onReviewChecks}>
         <OverviewFacts {device} {checks} hostKey={false} checksKnown={!checksPending && checksNotice === undefined} />
         {@render checksSummary?.()}
       </HealthBrief>
       {@render checksNotice?.()}
+      </div>
 
       {#if storage && disk !== null && disk > DEGRADED_ABOVE}
         <div class="storage-warning">
           <p><strong>Storage almost full</strong> <span>{fullest?.path ?? metrics.readings?.diskMount ?? 'Disk'} · <Odometer value={formatPercent(disk)} /> used</span></p>
-          <a href="#overview-storage">View storage</a>
+          <a tabindex="0" href="#overview-storage">View storage</a>
         </div>
       {/if}
 
-      <MetricsSection appCpu={device.os === 'ANDROID' && device.metricsSource === 'DAEMON'} source={device.metricsSource} {metrics} {range} {now} {clock} {onRange} {onRetry} {onSettings} container={hub} storageReading={storage ? fullest : null} needLine={daemonNeedLine(device, thisComputerDevice.id)} />
+      <MetricsSection deviceId={device.id} appCpu={device.os === 'ANDROID' && device.metricsSource === 'DAEMON'} source={device.metricsSource} {metrics} {range} {now} {clock} {onRange} {onRetry} {onSettings} container={hub} storageReading={storage ? fullest : null} needLine={daemonNeedLine(device, thisComputerDevice.id)} />
 
       <!-- The hub's own device lists no drives: its disk is the bytes of its data, in "Plan and usage" (HMD-072). -->
       {#if !hub}
-        <StorageSection source={device.metricsSource} drives={metrics.view?.drives ?? null} error={metrics.error} />
+        <StorageSection {onStorage} source={device.metricsSource} drives={metrics.view?.drives ?? null} error={metrics.error} />
       {/if}
 
       <!-- After Metrics: the picture comes from its own query and may arrive late, so nothing above it moves (MOT-007). -->
@@ -115,7 +124,7 @@
           <ConnectCard {device} {onConnect} {onOpenWeb} onSettings={onSection} />
         {/if}
         <AboutCard {device} />
-        {#if work !== undefined && !hub && device.metricsSource === 'DAEMON'}<WorkCard calls={work} deviceId={device.id} {now} />{/if}
+        {#if work !== undefined && workCard}<WorkCard calls={work} deviceId={device.id} {now} reveal={revealWork} />{/if}
         {#if readCode && !hub}
           {#key device.id}<CodeReadiness read={readCode} windows={device.os === 'WINDOWS'} {updating} offline={device.status === 'DOWN'}
             daemon={device.metricsSource === 'DAEMON'} stale={device.metricsStale}
@@ -134,7 +143,7 @@
     {#if hub}
       <aside aria-label="Hub details">{@render deviceDetails()}</aside>
     {:else}
-      <details class="device-details">
+      <details class="device-details" open={detailsOpen}>
         <summary>Device details</summary>
         {@render deviceDetails()}
       </details>
@@ -143,6 +152,17 @@
 </div>
 
 <style>
+  @container (min-inline-size: 64rem) {
+    .overview-main {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+      column-gap: var(--space-5);
+      align-items: start;
+    }
+    .overview-main > :global(*) { grid-column: 1 / -1; }
+    .overview-main > .brief { grid-column: 2; grid-row: 1; padding-inline-start: var(--space-4); border-inline-start: var(--border-thin) solid var(--border-subtle); }
+    .overview-main > :global(.metrics) { grid-column: 1; grid-row: 1; }
+  }
   .device-details > summary {
     min-block-size: var(--target-min-touch);
     padding-block: var(--space-2);

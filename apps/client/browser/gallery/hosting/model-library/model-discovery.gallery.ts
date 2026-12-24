@@ -50,7 +50,7 @@ async function discovery(page: Page, reads: Filters[]): Promise<void> {
   await page.goto(`${HUB_ORIGIN}/hosting/hugging-face`);
 }
 
-for (const mode of MODES.filter((entry) => !entry.dyslexic && [430, 1280].includes(entry.width))) {
+for (const mode of MODES.filter((entry) => !entry.dyslexic && [430, 1280, 1600].includes(entry.width))) {
   test.describe(`model-discovery-${mode.folder}`, () => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'The Hosting pictures are made only when asked.');
     test.use({ viewport: { width: mode.width, height: HEIGHT }, colorScheme: mode.theme });
@@ -72,7 +72,7 @@ for (const mode of MODES.filter((entry) => !entry.dyslexic && [430, 1280].includ
       await pane.getByText('Featured by Anima').click();
       await expect(pane.getByRole('button', { name: `Find ${ABSENT}` })).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
-      await page.screenshot({ path: `${FOLDER}${mode.folder}/hosting-model-discovery.png` });
+      await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}/hosting-model-discovery.png` });
 
       await pane.getByRole('combobox', { name: 'Search scope' }).selectOption('COMMUNITY');
       await pane.getByRole('combobox', { name: 'Sort' }).selectOption('LIKES');
@@ -90,7 +90,13 @@ for (const mode of MODES.filter((entry) => !entry.dyslexic && [430, 1280].includ
       await expect(page.getByRole('switch', { name: 'Community search policy' })).toHaveAttribute('aria-checked', 'true');
       expect(await detail.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
       if (mode.width === 430) await expect(detail).toBeFocused();
-      await page.screenshot({ path: `${FOLDER}${mode.folder}/hosting-model-discovery-detail.png` });
+      await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}/hosting-model-discovery-detail.png` });
+      if (mode.width >= 1280) {
+        await page.getByRole('button', { name: 'Full details' }).press('Enter');
+      await expect(page.locator('[data-hosting-sheet]')).toHaveCount(0);
+        await expect(detail.getByText('Unapproved publisher', { exact: true })).toBeVisible();
+        await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}/hosting-model-discovery-full.png` });
+      }
       if (mode.width === 430) {
         await detail.getByRole('button', { name: 'Back to results' }).press('Enter');
         await expect(row).toBeFocused();

@@ -2,9 +2,10 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { K7_FAMILIES, WINDOWS, familiesVerdict } from "../acceptance/exposition.ts";
+import { K7_COUNTERS, K7_FAMILIES, WINDOWS, familiesVerdict } from "../acceptance/exposition.ts";
 import { hubOrigin, proxyConfigured } from "../acceptance/hub-requests.ts";
 import type { Family } from "../acceptance/prometheus-text.ts";
+import { PERMISSION_GATED_ROOTS, QUERY_ROOTS, REFUSED_ROOTS } from "../acceptance/refused-roots.ts";
 import * as refusals from "../acceptance/refusals.ts";
 import { fixedHeadersVerdict, immutableAssetPath, policyVerdict } from "../acceptance/static-headers.ts";
 
@@ -21,15 +22,15 @@ describe("the probe's copies of the hub's lists", () => {
     const guard = source("crates/hub/src/fleet/access/guard/refused.rs");
     const list = quoted(/const API_KEY_REFUSED_ROOTS: \[&str; \d+\] = \[([^\]]*)\]/.exec(guard)?.[1] ?? "");
     expect(list.length).toBeGreaterThan(20);
-    expect(list).toEqual([...refusals.REFUSED_ROOTS]);
+    expect(list).toEqual([...REFUSED_ROOTS]);
   });
 
   test("R-335: the permission-gated roots are those that Permission::gating names", () => {
     const permission = source("crates/hub/src/fleet/access/keys/permission.rs");
     const list = quoted(/const GATED_ROOTS: [^=]+ = &?\[([^;]*)\];/.exec(permission)?.[1] ?? "");
     expect(list).toContain("setDevicePolicy");
-    expect(list).toEqual([...refusals.PERMISSION_GATED_ROOTS]);
-    for (const root of list) expect(refusals.REFUSED_ROOTS).not.toContain(root);
+    expect(list).toEqual([...PERMISSION_GATED_ROOTS]);
+    for (const root of list) expect(REFUSED_ROOTS).not.toContain(root);
   });
 
   test("D-23 R-335: each refused or permission-gated root is a field of its document's root type", () => {
@@ -38,8 +39,8 @@ describe("the probe's copies of the hub's lists", () => {
       const block = new RegExp(`^type ${type} \\{([\\s\\S]*?)^\\}`, "m").exec(schema)?.[1] ?? "";
       return [...block.matchAll(/^ {2}(\w+)[(:]/gm)].map((match) => String(match[1]));
     };
-    for (const root of [...refusals.REFUSED_ROOTS, ...refusals.PERMISSION_GATED_ROOTS]) {
-      const query = refusals.QUERY_ROOTS.includes(root);
+    for (const root of [...REFUSED_ROOTS, ...PERMISSION_GATED_ROOTS]) {
+      const query = QUERY_ROOTS.includes(root);
       expect({ root, found: fields(query ? "Query" : "Mutation").includes(root) }).toEqual({ root, found: true });
       expect(refusals.refusedRootDocument(root)).toStartWith(query ? "query {" : "mutation {");
     }
@@ -51,8 +52,10 @@ describe("the probe's copies of the hub's lists", () => {
   });
 
   test("INT-001 CHK-011: the families and windows are those render.rs and model.rs write", () => {
-    const render = source("crates/hub/src/fleet/checks/exposition/render.rs");
+    const render = ["render.rs", "link.rs"].map((file) => source(`crates/hub/src/fleet/checks/exposition/${file}`)).join("\n");
     expect(new Set(render.match(/"anima_[a-z_]+"/g)?.map((name) => name.slice(1, -1)))).toEqual(new Set(Object.keys(K7_FAMILIES)));
+    const counters = [...render.matchAll(/\("(anima_[a-z_]+)", Kind::Counter\)/g)].map((match) => match[1]);
+    expect(new Set(counters)).toEqual(new Set(K7_COUNTERS));
     const model = source("crates/hub/src/fleet/checks/exposition/model.rs");
     expect([...model.matchAll(/\(UptimeWindow::\w+, "(\w+)"\)/g)].map((match) => match[1])).toEqual([...WINDOWS]);
   });
@@ -123,11 +126,15 @@ describe("refusals, families and proxies", () => {
       .toBe("the foreign origin may send credentials");
   });
 
-  test("INT-001: a K7 family that is not a gauge fails", () => {
-    const families = new Map<string, Family>(Object.keys(K7_FAMILIES).map((name) => [name, { name, type: "gauge", help: true, samples: [] }]));
+  test("INT-001 LNK-019: a K7 family of another type fails", () => {
+    const typed = (name: string) => ({ name, type: K7_COUNTERS.has(name) ? "counter" : "gauge", help: true, samples: [] });
+    const families = new Map<string, Family>(Object.keys(K7_FAMILIES).map((name) => [name, typed(name)]));
     expect(familiesVerdict(families)).toBeUndefined();
     families.set("anima_check_up", { name: "anima_check_up", type: "counter", help: true, samples: [] });
     expect(familiesVerdict(families)).toBe("the family anima_check_up is not a gauge");
+    families.set("anima_check_up", typed("anima_check_up"));
+    families.set("anima_link_device_sent_bytes_total", { ...typed("anima_link_device_sent_bytes_total"), type: "gauge" });
+    expect(familiesVerdict(families)).toBe("the family anima_link_device_sent_bytes_total is not a counter");
   });
 
   test("S-S2: a proxy variable in either case counts; an empty one does not", () => {

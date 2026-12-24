@@ -1,28 +1,28 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
   import Select from '$lib/forms/input/Select.svelte';
-  import type { HubResult } from '$lib/hub/hub';
+  import SetupStep from '$lib/hosting/readiness/SetupStep.svelte';
+  import type { RecipeReview } from './review.svelte';
+  import { formSummary } from './api';
   import { portName } from './requirements';
+  import { readStep } from '$lib/hosting/readiness/steps';
+  import { composeGuide } from './setup';
   import type { CatalogueCalls } from '../api';
-  import type { Plan } from './api';
   import type { CatalogueMachine } from '../runs';
 
-  let { entryId, machines, fixed = null, load, choice = $bindable('') }: {
-    entryId: string;
-    choice?: string;
+  const { review, machines, fixed = null, load }: {
+    review: RecipeReview;
     load: CatalogueCalls['plan'];
     machines: readonly CatalogueMachine[];
     fixed?: { readonly id: string; readonly name: string } | null;
   } = $props();
-  let read = $state<{ readonly id: string; readonly result: HubResult<Plan> | null } | null>(null);
-  const target = $derived(fixed?.id ?? (machines.some((machine) => machine.id === choice) ? choice : ''));
-  const current = $derived(read?.id === target ? read : null);
+  const target = $derived(fixed?.id ?? (machines.some((machine) => machine.id === review.choice) ? review.choice : ''));
+  const current = $derived(review.read?.id === target ? review.read : null);
   const result = $derived(current?.result ?? null);
   const composeStatus = $derived(result?.ok === true ? result.value.composeAdvertisement : null);
   const composeLabel = $derived(composeStatus?.state === 'observed'
     ? composeStatus.value ? 'Recently advertised' : 'No recent advertisement in the Hub'
     : composeStatus === null ? '' : explain(composeStatus.code));
-  let request = 0;
   const READ_PROBLEMS: Readonly<Record<string, string>> = {
     SSH_DISABLED: 'SSH is turned off.',
     SSH_CREDENTIAL_MISSING: 'The Hub has no SSH credential for this machine.',
@@ -34,15 +34,6 @@
     UNAVAILABLE: 'The Hub could not read this source.',
     CONFLICT: 'The Hub could not read this machine in its current state.',
   };
-
-  async function refresh(): Promise<void> {
-    if (target === '' || current?.result === null) return;
-    const serial = ++request;
-    const pending = { id: target, result: null };
-    read = pending;
-    const answer = await load(entryId, pending.id);
-    if (serial === request) read = { id: pending.id, result: answer };
-  }
 
   function timestamp(time: string): string {
     return new Date(time).toLocaleString();
@@ -62,7 +53,7 @@
     <div class="controls">
       {#if fixed === null}
         <label>Machine
-          <Select bind:value={choice}>
+          <Select bind:value={review.choice}>
             <option value="">Choose a machine</option>
             {#each machines as machine (machine.id)}<option value={machine.id}>{machine.name}</option>{/each}
           </Select>
@@ -70,7 +61,7 @@
       {:else}
         <span class="machine">{fixed.name}</span>
       {/if}
-      <FormButton size="sm" tone="secondary" aria-disabled={target === ''} busy={current?.result === null} onclick={() => void refresh()}>
+      <FormButton size="sm" tone="secondary" aria-disabled={target === ''} busy={current?.result === null} onclick={() => void review.refresh(target, load)}>
         {current?.result === null ? 'Reading…' : result === null ? 'Read plan' : 'Read again'}
       </FormButton>
     </div>
@@ -80,6 +71,7 @@
     {@const plan = result.value}
     {@const ports = plan.publishedPortOverlap}
     {@const advertised = plan.composeAdvertisement}
+    {@const form = plan.installForm}
     <div class="report">
       <div class="observations">
         <h5>{plan.machineName}</h5>
@@ -101,7 +93,9 @@
               {/if}
               {#if !ports.value.complete}<p>One or more Docker bindings could not be read.</p>{/if}
             {:else}
+              {@const step = readStep(ports.code, plan.machineId)}
               <p>{ports.state === 'refused' ? 'Read refused' : 'Unknown'} · {explain(ports.code)} <code>{ports.code}</code></p>
+              {#if step !== null}<p class="next"><SetupStep {step} /></p>{/if}
             {/if}
             {#if ports.readAt !== null}<p class="time">Hub inventory read at <time datetime={ports.readAt}>{timestamp(ports.readAt)}</time></p>{/if}
           </dd>
@@ -109,7 +103,18 @@
           <dd>
             {composeLabel}
             {#if advertised.state !== 'observed'} <code>{advertised.code}</code>{/if}
+            {#each composeGuide(plan.machineId, plan.guidance, advertised) as line, index (index)}
+              <p class="next">{#if 'step' in line}<SetupStep step={line.step} />{:else}{line.text}{/if}</p>
+            {/each}
             {#if advertised.readAt !== null}<p class="time">Hub targets read at <time datetime={advertised.readAt}>{timestamp(advertised.readAt)}</time></p>{/if}
+          </dd>
+          <dt>Compose file</dt>
+          <dd>
+            {#if form.state === 'observed'}
+              {formSummary(form.value)}
+            {:else}
+              {form.state === 'refused' ? 'Read refused' : 'Unknown'} · {explain(form.code)} <code>{form.code}</code>
+            {/if}
           </dd>
           <dt>Open to the network</dt>
           <dd>{plan.defaultInstall.needsOpenToNetwork ? 'Required · machine setting unchecked' : 'No requirement listed by the recipe'}</dd>
@@ -245,6 +250,10 @@
   .time {
     margin-block-start: var(--space-1);
     font-size: var(--text-xs);
+  }
+
+  .next {
+    margin-block-start: var(--space-1);
   }
   @container (max-width: 24rem) {
     dl {

@@ -13,12 +13,14 @@
   "documentation_url": "https://docs.pi-hole.net/docker/",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "pihole",
         "image": "pihole/pihole@sha256:66c798d79a95c2691f280329c3611dba1746117c61c9f331907ca35a06a52778",
         "tag": "2026.11.0",
-        "resolved": "2026-11-20"
+        "resolved": "2026-11-20",
+        "platforms": ["linux/386", "linux/amd64", "linux/arm/v6", "linux/arm/v7", "linux/arm64", "linux/riscv64"]
       }
     ],
     "marks": [
@@ -43,6 +45,10 @@
     "generated": [
       "WEB_PASSWORD"
     ],
+    "shown_once": { "WEB_PASSWORD": "Password of the web interface" },
+    "needs": {"memory_mib": 512, "disk_gib": 2},
+    "paid_hosting": {"license": "EUPL-1.2", "allowed": true, "read": "2026-12-18"},
+    "sign_in": { "kind": "shown-once", "variable": "WEB_PASSWORD", "note": "Sign in with this password. There is no user name." },
     "test": {
       "service": "pihole",
       "port": 80,

@@ -3,12 +3,23 @@
   const panelPage = usePage();
   import { useHub } from '$lib/hub/context';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import ReleaseNavigator from './ReleaseNavigator.svelte';
+  import ReleaseCard from './card/ReleaseCard.svelte';
   import JobLog from './JobLog.svelte';
   import ReleaseForm from './ReleaseForm.svelte';
   import ReleaseList from './ReleaseList.svelte';
   import { ReleaseBoard, REFRESH_MS } from './board.svelte';
 
+  let wide = $state(false);
+  function measure(node: HTMLElement) {
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(entries => { wide = (entries[0]?.contentRect.width ?? 0) >= 960; });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }
   const view = new ReleaseBoard(useHub());
+
+  const release = $derived(view.ordered.find(row => row.jobs.some(job => job.id === view.selectedId)) ?? view.ordered[0]);
 
   $effect(() => {
     void view.open();
@@ -21,7 +32,9 @@
 </script>
 
 <div class="page">
-  <h1>Builds</h1>
+  <header><h1>Builds</h1>
+    {#if release}<span>{release.version} · {release.jobs.filter(job => job.state === 'PUBLISHED').length} of {release.jobs.length} published</span>{/if}
+  </header>
   {#if view.liveStopped}
     <p class="notice" role="alert">
       Live updates stopped.
@@ -31,13 +44,15 @@
   {#if view.buildersFailed}
     <p class="notice" role="status">Builders did not load. Waiting notices may be out of date.</p>
   {/if}
-  <div class="columns">
+  <div class="columns" class:wide {@attach measure}>
     <section class="list" aria-label="Releases" aria-busy={view.releases === null && !view.loadFailed}>
       {#if view.loadFailed && view.releases === null}
         <p role="alert">Releases did not load.</p>
         <FormButton tabindex={0} onclick={() => view.loadReleases()}>Retry</FormButton>
       {:else if view.releases !== null && view.releases.length === 0}
         <p class="quiet">No releases yet</p>
+      {:else if wide && release}
+        <ReleaseNavigator releases={view.ordered} active={release.id} select={job => void view.select(job)} />
       {:else if view.releases !== null}
         <ReleaseList
           releases={view.ordered}
@@ -51,10 +66,16 @@
       {/if}
     </section>
     <div class="side">
-      <section class="form" aria-label="New release">
-        <h2>New release</h2>
+      <details class="form" open={view.releases?.length === 0}>
+        <summary>New release</summary>
         <ReleaseForm proposed={view.nextVersion} onrelease={(version, commit, targets) => view.release(version, commit, targets)} />
-      </section>
+      </details>
+      {#if wide && release}
+        <ReleaseCard {release} prominent builders={view.builders} now={view.now} selectedId={view.selectedId}
+          cancelError={view.cancelError} onselect={job => void view.select(job)} oncancel={job => void view.cancel(job)} />
+      {:else if view.selected && release}
+        <h2>Release {release.version} · {release.createdBy}</h2>
+      {/if}
       <div class="log">
         {#if view.selected !== null}
           <JobLog job={view.selected} lines={view.logLines} failed={view.logFailed} />
@@ -67,11 +88,14 @@
 </div>
 
 <style>
+  header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+  header span { color: var(--text-secondary); }
+  summary { cursor: pointer; color: var(--accent); }
   .page {
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
-    max-inline-size: var(--content-page);
+    min-inline-size: 0;
     container-type: inline-size;
   }
 
@@ -127,10 +151,17 @@
     text-align: center;
   }
 
+  .wide {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 4fr);
+    align-items: start;
+  }
+  .wide .side { display: flex; flex-direction: column; gap: var(--space-3); min-inline-size: 0; }
+  .wide .list { position: sticky; inset-block-start: var(--space-4); }
   @container (inline-size > 60rem) {
-    .columns {
+    .columns:not(.wide) {
       display: grid;
-      grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       align-items: start;
     }
 
@@ -139,7 +170,8 @@
       inset-block-start: var(--space-4);
       display: flex;
       flex-direction: column;
-      gap: var(--space-6);
+      gap: var(--space-3);
+
       min-inline-size: 0;
     }
 

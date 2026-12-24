@@ -7,7 +7,7 @@ use sqlx::PgPool;
 use super::{BATCH_WINDOW, Builder};
 use crate::{
     clock::Clock,
-    fleet::{checks, devices, notifications, trust},
+    fleet::{checks, devices, notifications, os_updates, rollout, trust},
     work::{jobs, projects},
 };
 
@@ -44,7 +44,12 @@ pub(super) fn with_devices_loaders(
         .data(devices::graphql::batteries_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::stale_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::daemon_version_loader(pool.clone()).delay(BATCH_WINDOW))
+        .data(devices::graphql::daemon_build_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::daemon_need_loader(pool.clone()).delay(BATCH_WINDOW))
+        .data(
+            rollout::graphql::device_update_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW),
+        )
+        .data(os_updates::graphql::reports_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(
             devices::graphql::work_loader(Arc::new(jobs::MachineWork::new(
                 pool.clone(),
@@ -64,6 +69,7 @@ pub(super) fn with_field_loaders(
         .data(checks::graphql::check_status_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::last_heartbeat_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::heartbeats_loader(pool.clone()).delay(BATCH_WINDOW))
+        .data(checks::graphql::recent_beats_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::check_uptime_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::check_notifications_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(notifications::graphql::last_delivery_loader(pool.clone()).delay(BATCH_WINDOW))

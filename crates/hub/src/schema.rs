@@ -1,11 +1,14 @@
 //! GraphQL schema root: merges each domain's `Query`, `Mutation` and `Subscription` (CQ-033, K3);
 //! `roots` groups the `Query` and the `Mutation`.
 
+mod cloud_server_ends;
+mod cloud_server_removal;
 mod device_removal;
 mod loaders;
 pub(crate) mod managed_files;
 pub mod primed;
 mod roots;
+mod session_paths;
 #[cfg(test)]
 mod staging;
 mod threshold_fixture;
@@ -17,6 +20,8 @@ use async_graphql::{MergedSubscription, Schema, SchemaBuilder};
 use axum::Router;
 use sqlx::PgPool;
 
+pub use cloud_server_ends::CloudServerEnds;
+pub use cloud_server_removal::CloudServerRemoval;
 pub use device_removal::DeviceRemoval;
 pub use roots::{Mutation, Query};
 #[cfg(any(test, feature = "test-support"))]
@@ -30,7 +35,7 @@ use crate::{
     config::Config,
     engine::{files, links, locations, places, reminders, sources, timeline},
     fleet::{
-        access, agent_threads, bots, builds, checks,
+        access, agent_threads, bots, builds, checks, cloud_servers,
         credentials::Vault,
         events::{
             self, Bus,
@@ -112,6 +117,35 @@ pub struct Dependencies {
     /// The hub's one book of requests for the copy of a sign-in (K8 Sections 14.3 to 14.5): the
     /// daemon routes get a clone of this same value, and `main.rs` closes it when the hub stops.
     pub sign_in_copies: bots::sign_ins::requests::CopyRequests,
+    /// The turns of the daemon file route (K8 Section 8.3): the daemon routes and the rollouts
+    /// get a clone of this same value, so a rollout sees which machines get a file now.
+    pub file_turns: crate::fleet::rollout::release::FileTurns,
+    /// The way out to the cloud providers of the person (CVM-030); a test answers in its place.
+    pub cloud_caller: Arc<dyn cloud_servers::providers::Caller>,
+    /// The hub's one book of install claims: the requests and the loop that follows new cloud
+    /// servers get a clone of this same value.
+    pub computer_claims: link::ComputerClaims,
+}
+
+/// Where a hub that names no other release host reads the newest release (ROL-006).
+const RELEASE_HOST: &str = "https://releases.anima.ing";
+
+impl Dependencies {
+    /// What the cloud servers work with: the same for the requests and for their loop.
+    #[must_use]
+    pub fn cloud_servers(&self) -> cloud_servers::CloudServers {
+        let releases = self.config.release_host.as_deref();
+        cloud_servers::CloudServers {
+            db: self.pool.clone(),
+            bus: self.bus.clone(),
+            clock: self.clock.clone(),
+            vault: self.vault.clone(),
+            caller: self.cloud_caller.clone(),
+            releases: releases.unwrap_or(RELEASE_HOST).to_owned(),
+            link_control: self.config.link_control.clone(),
+            claims: self.computer_claims.clone(),
+        }
+    }
 }
 
 /// Put each dependency into the schema data, with the devices loaders (WP-06 H-2);
@@ -136,7 +170,24 @@ pub fn build_schema_with_route_check_dns(
     schema_builder(dependencies).data(dns).finish()
 }
 
+/// The roots with the limits and the sign-in check of each request.
+fn guarded_roots() -> Builder {
+    harden(
+        Schema::build(
+            Query::default(),
+            Mutation::default(),
+            Subscription::default(),
+        ),
+        production_build(),
+    )
+    .disable_suggestions()
+    .extension(access::SignInRequired)
+    .extension(projects::RequestReads)
+    .extension(primed::Primed)
+}
+
 fn schema_builder(dependencies: Dependencies) -> Builder {
+    let cloud_servers = dependencies.cloud_servers();
     let Dependencies {
         config,
         clock,
@@ -157,28 +208,21 @@ fn schema_builder(dependencies: Dependencies) -> Builder {
         session_reads,
         bot_nodes,
         sign_in_copies,
+        file_turns: _,
+        cloud_caller: _,
+        computer_claims,
     } = dependencies;
-    let builder = harden(
-        Schema::build(
-            Query::default(),
-            Mutation::default(),
-            Subscription::default(),
-        ),
-        production_build(),
-    )
-    .disable_suggestions()
-    .extension(access::SignInRequired)
-    .extension(projects::RequestReads)
-    .extension(primed::Primed)
-    .data(config)
-    .data(clock.clone())
-    .data(pool.clone())
-    .data(bus)
-    .data(std::sync::Arc::new(vault.clone())
-        as std::sync::Arc<
-            dyn crate::fleet::agent_threads::managed::PartCipher,
-        >)
-    .data(vault);
+    let paths = session_paths::of(&config, &vpn_feed);
+    let builder = guarded_roots()
+        .data(config)
+        .data(clock.clone())
+        .data(pool.clone())
+        .data(bus)
+        .data(std::sync::Arc::new(vault.clone())
+            as std::sync::Arc<
+                dyn crate::fleet::agent_threads::managed::PartCipher,
+            >)
+        .data(vault);
     let builder = with_bots(builder, runner, bot_nodes, sign_in_copies);
     let builder = with_pending_requests(builder).data(session_reads);
     let builder = with_devices_loaders(builder, &pool, &clock);
@@ -190,9 +234,12 @@ fn schema_builder(dependencies: Dependencies) -> Builder {
         .data(build_updates)
         .data(bucket)
         .data(vpn_feed)
+        .data(paths)
         .data(vpn_broker)
         .data(sources)
-        .data(projects::KeyChanges::default());
+        .data(projects::KeyChanges::default())
+        .data(cloud_servers)
+        .data(computer_claims);
     with_shared_records(builder, files, reminders)
 }
 
@@ -227,7 +274,6 @@ fn with_pending_requests(builder: Builder) -> Builder {
         .data(bots::sign_ins::workspace::sender())
         .data(agent_threads::managed::provider_login::Replies::default())
         .data(link::Claims::default())
-        .data(link::ComputerClaims::default())
         .data(link::CommandLineClaims::default())
         .data(access::BrowserTickets::default())
         .data(agent_threads::MutationPace::default())
@@ -240,11 +286,16 @@ fn with_shared_records(
     reminders: reminders::Live,
 ) -> Builder {
     builder
-        .data(timeline::Adapters::new(vec![timeline::event_log()]))
+        .data(timeline::Adapters::new(vec![
+            timeline::event_log(),
+            Arc::new(crate::life::belongings::library::Reading),
+        ]))
         .data(locations::Seal::new(files.sealing_keys().clone()))
         .data(files)
         .data(links::TitleSources::new(vec![places::record_titles()]))
-        .data(places::Holders::default())
+        .data(places::Holders::new(vec![Arc::new(
+            crate::life::belongings::library::Reading,
+        )]))
         .data(reminders)
 }
 

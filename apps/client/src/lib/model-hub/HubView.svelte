@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Workspace from '$lib/hosting/workspace/Workspace.svelte';
+  import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import { tick } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
@@ -21,23 +23,34 @@
     { value: 'TRENDING', label: 'Trending' },
     { value: 'NEWEST', label: 'Newest' },
   ];
+  let returnTo = $state<HTMLButtonElement>();
+  let filter = $state<'all' | 'approved' | 'review'>('all');
+  const approved = $derived(store.results.filter((entry) => entry.approved).length);
+  const visible = $derived(store.results.filter((entry) => filter === 'all' || entry.approved === (filter === 'approved')));
+  const index = $derived(visible.findIndex((entry) => entry.repository === store.selected));
+  let reviewed = $state('');
+  const open = $derived(!!returnTo && reviewed === store.selected && index >= 0);
+  function move(offset: number): void {
+    const row = visible[index + offset];
+    if (row) { reviewed = row.repository; store.selected = row.repository; }
+  }
   let first = $state<number | null>(30);
   let form = $state<HTMLFormElement>();
   let detail = $state<HTMLElement>();
-  let returnTo = $state<HTMLButtonElement>();
   let importing = $state<string | null>(null);
 
   function submit(event: SubmitEvent): void {
     event.preventDefault();
     if (typeof first !== 'number' || !Number.isInteger(first) || first < 1 || first > 50) return;
+    returnTo = undefined;
+    filter = 'all';
     store.first = first;
     void store.search();
   }
 
   async function choose(name: string, control: HTMLButtonElement): Promise<void> {
+    reviewed = name;
     store.selected = name;
-    await tick();
-    if (detail === undefined || form === undefined || detail.getBoundingClientRect().left >= form.getBoundingClientRect().right) return;
     returnTo = control;
     await tick();
     detail?.focus({ preventScroll: true });
@@ -50,6 +63,7 @@
   }
 
   async function findFeatured(name: string, control: HTMLButtonElement): Promise<void> {
+    filter = 'all';
     if (!store.results.some((entry) => entry.repository === name)) {
       store.text = name.slice(name.indexOf('/') + 1);
       await store.search();
@@ -59,9 +73,17 @@
   }
 </script>
 
-<div class="browser">
-<div class="split">
+<Workspace title={store.selected} identity={store.selected} subtitle={store.repository?.organisation}
+  {open} onclose={back}
+  previous={index > 0 ? () => move(-1) : undefined}
+  next={index >= 0 && index + 1 < visible.length ? () => move(1) : undefined}>
   <section class="pane" aria-label="Models on Hugging Face">
+    {#if store.status === 'ready'}
+      <div class="totals">
+        <span><b>{store.results.length}</b> repositories</span>
+        <span><b>{store.results.length - approved}</b> from unapproved publishers</span>
+      </div>
+    {/if}
     <form class="tools" role="search" bind:this={form} onsubmit={submit}>
       <div class="query">
         <Input icon="carbon:search" type="search" maxlength={80} placeholder="Model or repository name" aria-label="Search Hugging Face" bind:value={store.text} />
@@ -96,7 +118,14 @@
     {:else if store.status === 'failed' && store.results.length === 0}
       <ErrorState message={store.problem} onRetry={() => void (store.settingsLoaded ? store.search() : store.load())} />
     {:else}
-      <RepositoryList {store} repositories={store.results} onselect={(name, control) => void choose(name, control)} />
+      {#if store.results.length}
+        <Segmented label="Publisher approval" size="sm"
+          options={[{ value: 'all', label: 'All', count: store.results.length }, { value: 'approved', label: 'Approved', count: approved },
+            { value: 'review', label: 'Unapproved', count: store.results.length - approved }]}
+          bind:value={filter} onchange={() => { returnTo = undefined; }} />
+        {#if !visible.length}<p role="status" class="note">No repositories match this publisher filter.</p>{/if}
+      {/if}
+      <RepositoryList {store} {open} repositories={visible} onselect={(name, control) => void choose(name, control)} />
       {#if store.status === 'ready' && store.results.length === 0}<p class="note">No matching repositories with supported files.</p>{/if}
       <p class="note" role="status">
         {#if store.status === 'loading'}Searching Hugging Face…
@@ -108,47 +137,32 @@
       </p>
     {/if}
   </section>
-  <div class="detail">
+  {#if store.settingsLoaded}<CommunityPolicy {store} />{/if}
+  {#snippet inspector(full: boolean)}
     {#if store.repository !== undefined}
-      <section class="selected" aria-label="Selected repository" tabindex="-1" bind:this={detail}>
+      <section class="selected" class:full aria-label="Selected repository" tabindex="-1" bind:this={detail}>
         {#if returnTo !== undefined}
           <div class="back"><FormButton size="sm" icon="carbon:arrow-left" onclick={back}>Back to results</FormButton></div>
         {/if}
         <RepositoryDetail {store} {library} onadd={(repository) => { importing = repository; }} />
       </section>
     {/if}
-    {#if store.settingsLoaded}<CommunityPolicy {store} />{/if}
-  </div>
-</div>
-</div>
+  {/snippet}
+</Workspace>
 {#if importing !== null}
   <RepositoryImport {store} {library} initialRepository={importing} onClose={() => { importing = null; }} />
 {/if}
 
 <style>
-  .browser { container-type: inline-size; }
-  .split {
-    display: grid;
-    grid-template-columns: minmax(20rem, 42%) minmax(0, 1fr);
-    gap: var(--space-4);
-    align-items: start;
-  }
-
-  .pane {
-    min-inline-size: 0;
-    border-radius: var(--radius-lg);
-    background: var(--surface-raised);
-  }
-
-  .tools,
-  .detail {
-    display: grid;
-    gap: var(--space-3);
-    min-inline-size: 0;
-  }
-
+  .pane { min-inline-size: 0; container-type: inline-size; }
+  .totals { display: flex; gap: var(--space-4); flex-wrap: wrap; margin-block-end: var(--space-3); font-size: var(--text-sm); color: var(--text-secondary); }
+  b { color: var(--text); font-size: var(--text-md); }
   .tools {
-    padding: var(--space-4);
+    display: grid;
+    align-items: end;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding-block-end: var(--space-3);
     border-block-end: var(--border-thin) solid var(--border-subtle);
   }
 
@@ -201,13 +215,17 @@
     font-size: var(--text-sm);
   }
 
+  .selected:not(.full) :global(.pane) { padding-inline: 0; background: transparent; }
+  @container (min-width: 30rem) {
+    .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) 4rem; }
+    .scope { grid-column: auto; }
+  }
+  @container (min-width: 42rem) {
+    .tools { grid-template-columns: minmax(0, 1fr) auto; }
+    .filters { grid-area: 2 / 1 / 3 / -1; }
+  }
   @container (max-width: 43rem) {
-    .split {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .back {
-      display: block;
-    }
+    .back { display: block; }
+    .pane :global(.segmented) { flex-wrap: wrap; block-size: auto; }
   }
 </style>

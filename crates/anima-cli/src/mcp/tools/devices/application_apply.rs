@@ -65,10 +65,9 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
             Access::Read,
             Effect::Reads,
             "Read the saved source and last queued commit. Supply the exact device UUID to read just the applied Git commit and settlement time for the matching saved source. The applied evidence can be unavailable. Changing the source belongs to the signed-in operator.",
-        ).returns(&[
-            ("source", "object", "Without device_id, the stored source metadata or null. commit is the last queued SHA."),
-            ("appliedSource", "object", "With device_id, only the applied commit and settlement time, or null."),
-        ])
+        )
+        .returns_nullable("appliedSource", "object", "With device_id, only the applied commit and settlement time, or null.")
+        .returns_nullable("source", "object", "Without device_id, the stored source metadata or null. commit is the last queued SHA.")
     } else if tool == DeviceTool::ApplicationBack {
         Definition::new::<Application>(
             "anima_application_back",
@@ -100,11 +99,11 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
     } else if tool == DeviceTool::ApplicationApplies {
         applies_definition()
     } else if tool == DeviceTool::ApplicationApplyStatus {
-        Definition::new::<Status>(
+        Definition::new::<apply::Status>(
             "anima_application_apply_status",
             Access::Read,
             Effect::Reads,
-            "Read the state and health of a managed Compose apply by its ID. A failed attempt with reason secret_failed needs a fresh operator submission.",
+            "Read the state and health of a managed Compose apply. Use checks for bounded tracking. Resume a pending read with the same ID. A failure with reason secret_failed needs a fresh operator submission.",
         ).returns(&[("apply", "object", "The apply ID, application ID, device ID, state, health and reason.")])
     } else {
         Definition::new::<Targets>(
@@ -173,8 +172,8 @@ async fn call_apply(
             ApplyRead::Recovery(page) => Ok(crate::mcp::arguments::json(&page)),
         }
     } else if tool == DeviceTool::ApplicationApplyStatus {
-        let requested: Status = parse(arguments)?;
-        Ok(json!({ "apply": apply::status(hub, requested.id).await? }))
+        let requested: apply::Status = parse(arguments)?;
+        Ok(json!({ "apply": requested.read(hub).await? }))
     } else {
         let _: Targets = parse(arguments)?;
         Ok(json!({ "devices": apply::list_targets(hub).await? }))

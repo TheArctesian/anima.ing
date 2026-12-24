@@ -2,11 +2,12 @@ import type { Conversations } from '../files/conversations';
 import type { HubResult } from '$lib/hub/hub';
 import type { NodeCodeApi } from '../api';
 import { workspaces, type Workspace } from '../receipts';
+import { phoneRefusal, phoneStart } from './host/memory';
 import { fitsCapacity, inventory, uuid, type Action, type PhoneLabel, type Row } from './records';
 
 export type Program = 'codex' | 'claude_code';
 export interface Destination { project?: string; source?: string; device: string; program: Program; name: string }
-export interface OpenNode extends Destination { conversations?: Conversations; workspace: string; generation: number }
+export interface OpenNode extends Destination { model?: string; conversations?: Conversations; workspace: string; generation: number }
 export interface Setup {
   project?: string;
   label?: PhoneLabel;
@@ -146,8 +147,8 @@ export async function prepare(setup: Setup): Promise<Workspace> {
     row = await provision(setup, id, action, root.expired);
   }
   if (canStart(row)) {
-    const start = { kind: 'start' as const, generation: row.generation + 1, memory_bytes: 2 ** 30, cpu_millis: 500, tasks: 256 };
-    if (!fitsCapacity(capacity, start)) throw new Error('This node needs more free capacity to start Code.');
+    const start = phoneStart(capacity, row.generation + 1);
+    if (!fitsCapacity(capacity, start)) throw new Error(phoneRefusal(capacity, start.memory_bytes));
     progress('Starting your workspace…');
     row = await provision(setup, id, start);
   }
@@ -164,7 +165,17 @@ export async function prepare(setup: Setup): Promise<Workspace> {
   if (storage.getItem(key + ':enabled') === id) throw new Error('Code is disabled. Enable it in Manage workspaces.');
   await check(setup);
   const enabled = await api.enable(device, id, true);
-  if (!enabled.ok) throw new Error(enabled.error.message);
+  if (!enabled.ok && enabled.error.code !== 'unreachable') throw new Error(enabled.error.message);
+  // If the acknowledgement was lost, check the same generation. Do not
+  // repeat an enable that could override a later explicit disable.
+  if (!enabled.ok) {
+    storage.setItem(key + ':enabled', id);
+    setup.progress('Checking whether Code was enabled…');
+    await check(setup);
+    const observed = await current(setup, id, generation);
+    if (!observed?.enabled) throw new Error('Code is disabled. Enable it in Manage workspaces.');
+    return observed;
+  }
   storage.setItem(key + ':enabled', id);
   return waitFor(setup, async () => {
     const next = await current(setup, id, generation);

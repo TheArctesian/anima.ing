@@ -71,7 +71,10 @@ async fn push(
     Json(body): Json<Batch>,
 ) -> Response {
     let rotated = k8::observe_renewed(hub.3.as_deref(), &headers);
-    assert!(body.daemon_version.is_some());
+    assert!(
+        body.daemon_build.is_some(),
+        "each production batch names its build (R-897)"
+    );
     let accepted = body
         .check(DEVICE, Utc::now())
         .expect("a valid production K8 batch");
@@ -101,8 +104,12 @@ async fn push(
     }
     k8::mark(&hub, k8::Phase::K8ReceiptReply);
     Json(PushAccepted {
+        storage_folders: None,
+        browse_folders: None,
         request_estimate: None,
         agent_threads: Some(receipt),
+        thread_programs: None,
+        thread_marks: None,
         session_references: None,
         sign_ins: None,
         keys: None,

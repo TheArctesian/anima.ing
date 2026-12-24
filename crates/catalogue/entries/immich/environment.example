@@ -1,0 +1,11 @@
+# Immich. The install makes each secret; this file holds none.
+# From example.env of the release v4.0.0 of immich-app/immich, read on 2026-12-19.
+# Each variable: https://docs.immich.app/install/environment-variables
+# The time zone, as a TZ identifier.
+TZ=Etc/UTC
+# The password of the PostgreSQL user of Immich.
+# generated at install
+DB_PASSWORD=
+# The PostgreSQL user and database of Immich.
+DB_USERNAME=postgres
+DB_DATABASE_NAME=immich

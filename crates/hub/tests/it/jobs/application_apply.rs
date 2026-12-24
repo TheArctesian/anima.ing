@@ -1,11 +1,15 @@
 //! The real K10 routes enforce the application binding and the one-use file lifetime.
+mod changes;
 mod configuration;
 mod device_key;
+mod gpu_form;
 mod graphql;
 mod history;
 mod history_scope;
+mod hub_switch;
 mod progress;
 mod removal_replay;
+mod shown_once;
 mod watch;
 
 use anima_hub::{
@@ -214,6 +218,18 @@ fn operator(actor: Actor) -> jobs::Asker {
         },
         ClientAddr(PERMITTED.parse().unwrap()),
     )
+}
+
+/// The operator sets the Hub switch **Takes work** of `PVE_01`, as the **Work** card does.
+async fn set_device_work(work: &Work, on: bool) {
+    let answer = work
+        .daemons
+        .operate(
+            "mutation($id: ID!, $on: Boolean!) { setDeviceWork(deviceId: $id, on: $on) }",
+            json!({ "id": PVE_01, "on": on }),
+        )
+        .await;
+    assert_eq!(answer["data"]["setDeviceWork"], true, "{answer}");
 }
 
 fn hosting(device: &str, holds: &Value) -> Value {

@@ -5,6 +5,7 @@ query BotList {
     name
     handle
     program
+    localModel
     state
     reason
     revision

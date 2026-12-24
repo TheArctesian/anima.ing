@@ -7,6 +7,12 @@ pub(in crate::fleet::agent_threads) async fn sweep(db: &PgPool) -> Result<(), Er
     sqlx::query("DELETE FROM agent_threads.native_prompt_parts WHERE expires <= clock_timestamp()")
         .execute(db)
         .await?;
+    sqlx::query(
+        "UPDATE agent_threads.start_offers SET local_models = '{}'
+        WHERE cardinality(local_models) > 0 AND expires_at <= clock_timestamp()",
+    )
+    .execute(db)
+    .await?;
     let devices: Vec<Uuid> = sqlx::query_scalar(
         "SELECT DISTINCT launch.device_id FROM agent_threads.launches launch
          JOIN devices.devices device ON device.id = launch.device_id

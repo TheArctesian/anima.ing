@@ -1,8 +1,10 @@
 //! Whole sessions from the hub's handshake to a VNC device (K4 Sections 3 to 5).
 
+mod continuous;
 mod device;
 mod flow;
 mod hub_side;
+mod passing;
 mod program;
 mod rdp;
 mod rdp_faults;

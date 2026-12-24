@@ -80,6 +80,7 @@ pub fn copies(
         .into_iter()
         .flat_map(|(_, path)| path.split(':').map(PathBuf::from))
         .chain(usual)
+        .chain(home.and_then(|user| crate::provider_install::folder(file_name(program), user)))
         .filter(|folder| folder.is_absolute())
         .map(|folder| folder.join(file_name(program)))
         .filter(|candidate| executable(candidate))

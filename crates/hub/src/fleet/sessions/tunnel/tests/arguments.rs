@@ -2,6 +2,7 @@
 //! RA-021, RA-033, SEC-007).
 
 mod drive;
+mod preset;
 mod switches;
 
 use std::{

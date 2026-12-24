@@ -13,7 +13,7 @@ use super::body::Body;
 use super::{Call, HubClient, cause, turns};
 use crate::device_key::SIGNER;
 pub(crate) use signature::observe_date;
-use signature::signature;
+pub(super) use signature::signature;
 
 impl HubClient {
     /// Sends `call` once, and once more with a new time and nonce when the hub refuses its
@@ -86,6 +86,11 @@ impl HubClient {
             // copy the request body into their own buffers, which are not wiped: a known
             // remainder, as for the answer in `body`.)
             .body(Bytes::from_owner(call.body));
+        if call.route == "daemon/v1/push" {
+            request = request
+                .header("x-anima-estimate", "1")
+                .header("x-anima-storage", "1");
+        }
         if call.route == "work/v1/commands" {
             request = request.header("x-anima-native-files", "1");
         }

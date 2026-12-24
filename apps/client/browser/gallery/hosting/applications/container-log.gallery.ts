@@ -27,7 +27,7 @@ for (const mode of MODES.filter((choice) => !choice.dyslexic)) {
 async function openLog(page: Page): Promise<void> {
   await expect(page.getByRole('navigation', { name: 'Hosting sections' })).toBeVisible();
   const name = 'Details for ollama on gpu-box';
-  const details = page.getByRole('button', { name, exact: true });
+  const details = page.getByRole('button', { name: 'ollama on gpu-box', exact: true });
   await details.click();
   await expect(details).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('table', { name, exact: true }).getByRole('button', { name: 'Log of ollama', exact: true }).click();

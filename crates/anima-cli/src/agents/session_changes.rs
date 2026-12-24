@@ -105,6 +105,7 @@ pub(crate) async fn start(hub: &Hub, ask: StartAsk) -> Result<Receipt, Failure> 
         folder: ask.folder,
         access: ask.access,
         prompt: ask.prompt,
+        local_model: ask.hub_options.local_model,
         continues: ask.continues,
         hub_load: ask.hub_options.hub_load,
         persist_workspace: ask.hub_options.persist_workspace.then_some(true),
@@ -201,12 +202,34 @@ pub struct StartArgs {
 /// Only a person at the CLI can opt in. The MCP tool uses the defaults.
 #[derive(Debug, Default, clap::Args)]
 pub(crate) struct HubOptions {
+    /// Resume with the same local model, e.g. @ollama/demo:7b, in Ask mode.
+    #[arg(long, requires_all = ["continues", "on"])]
+    local_model: Option<String>,
     /// Accept that a session on the hub uses its processor and memory.
     #[arg(long)]
     hub_load: bool,
     /// Keep this checkout across supervised hub sessions (person login, --access ask).
     #[arg(long, requires = "on_hub", conflicts_with_all = ["folder", "continues"])]
     persist_workspace: bool,
+}
+
+impl HubOptions {
+    fn access(&self, given: Option<String>) -> Result<Option<String>, Failure> {
+        let mode = if self.local_model.is_some() {
+            "local_ask"
+        } else if self.persist_workspace {
+            "ask"
+        } else {
+            return Ok(given);
+        };
+        if given.as_deref().is_some_and(|value| value != "ask") {
+            return Err(Failure::Input {
+                what: "access".to_owned(),
+                reason: "saved workspaces and local resumes require --access ask".to_owned(),
+            });
+        }
+        Ok(Some(mode.to_owned()))
+    }
 }
 
 impl StartArgs {
@@ -223,17 +246,7 @@ impl StartArgs {
                 hint: Some(Hint::run("anima auth login")),
             });
         }
-        let access = if self.hub_options.persist_workspace {
-            if self.access.as_deref().is_some_and(|value| value != "ask") {
-                return Err(Failure::Input {
-                    what: "access".to_owned(),
-                    reason: "saved workspaces require --access ask".to_owned(),
-                });
-            }
-            Some("ask".to_owned())
-        } else {
-            self.access
-        };
+        let access = self.hub_options.access(self.access)?;
         let prompt = match self.prompt {
             Some(prompt) => prompt,
             None => read_prompt()?,

@@ -1,17 +1,21 @@
+mod marks;
 mod transcript;
+mod wakes;
 
 #[cfg(test)]
 mod tests;
 
+pub(crate) use marks::adopt;
 pub(crate) use transcript::{enabled as transcripts_enabled, workspace};
+pub(crate) use wakes::publication_requested;
 
-use std::{collections::BTreeMap, path::Path, time::Duration};
+use std::{collections::BTreeMap, path::Path};
 
 use agent_threads::control::{Action, Outcome, RunState, ThreadRow};
 use agent_threads::drive::Program;
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use daemon_core::wire::{ThreadSummaries, ThreadSummary};
-use tokio::{sync::mpsc, time::MissedTickBehavior};
+use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use super::agent_usage::runner;
@@ -21,6 +25,9 @@ use crate::{
     readers::agent_sessions::{shared_repository, user_home},
     remote_code::Store,
 };
+
+/// The program whose threads go only to a hub that said that it keeps them (K8 Section 8.2).
+pub(crate) const GROK: &str = "grok";
 
 const REVISION: &str = "thread-summary-revision";
 
@@ -37,13 +44,12 @@ pub(in crate::runtime) async fn publish(
     target: Target,
     user: std::path::PathBuf,
 ) {
-    let mut ticks = tokio::time::interval(Duration::from_secs(5));
-    ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
+    let mut wakes = wakes::start(&home);
     let mut last = None;
     let mut previous_policy = None;
     let mut recovery = transcript::Recovery::default();
     loop {
-        ticks.tick().await;
+        wakes.next().await;
         let Ok(settings) = UsageSettings::read(&home) else {
             last = None;
             transcript::discard_unshared(&home, target.device, &[]);
@@ -64,13 +70,14 @@ pub(in crate::runtime) async fn publish(
             last = None;
             previous_policy = Some(settings.clone());
         }
-        let Some(Outcome::Threads { threads, .. }) = list(&home).await else {
+        let Some(Outcome::Threads { threads, .. }) = call(&home, Action::List).await else {
             continue;
         };
         let mut rows: Vec<_> = threads
             .iter()
             .filter_map(|row| summary(row, &user, &settings))
             .collect();
+        marks::attach(&home, &threads, &mut rows).await;
         rows.sort_unstable_by_key(|row| row.runner_id);
         let permitted: Vec<_> = rows.iter().map(|row| row.runner_id).collect();
         transcript::discard_unshared(&home, target.device, &permitted);
@@ -94,10 +101,10 @@ pub(in crate::runtime) async fn publish(
     }
 }
 
-async fn list(home: &Home) -> Option<Outcome> {
+async fn call(home: &Home, action: Action) -> Option<Outcome> {
     let home = home.dir().to_str()?;
     let env = |name: &str| (name == "ANIMA_DAEMON_HOME").then(|| home.to_owned());
-    runner::call(env, Action::List).await
+    runner::call(env, action).await
 }
 
 async fn offer(
@@ -121,7 +128,7 @@ fn summary(row: &ThreadRow, user: &Path, settings: &UsageSettings) -> Option<Thr
     let program = match row.program {
         Program::ClaudeCode => "claude_code",
         Program::Codex => "codex",
-        Program::Grok => return None,
+        Program::Grok => GROK,
     };
     let state = match row.state {
         RunState::Starting => "starting",
@@ -142,9 +149,14 @@ fn summary(row: &ThreadRow, user: &Path, settings: &UsageSettings) -> Option<Thr
             .take(80)
             .collect(),
         started_at: row.started,
-        activity_at: row.started,
+        activity_at: [row.prompted, row.turn_ended]
+            .into_iter()
+            .flatten()
+            .fold(row.started, chrono::DateTime::max),
         revision: 0,
         repository,
+        prompted_at: row.prompted,
+        marks: None,
     })
 }
 
@@ -173,22 +185,41 @@ fn revised(
     let summaries = rows
         .into_iter()
         .map(|row| {
-            old.binary_search_by_key(&row.runner_id, |old| old.runner_id)
+            let before = old
+                .binary_search_by_key(&row.runner_id, |old| old.runner_id)
                 .ok()
-                .map(|at| &old[at])
-                .filter(|old| already_current(&row, old, priority, last))
-                .cloned()
-                .unwrap_or_else(|| ThreadSummary {
+                .map(|at| &old[at]);
+            match before {
+                Some(old) if already_current(&row, old, priority, last) => old.clone(),
+                _ => ThreadSummary {
                     revision,
-                    activity_at: row.started_at.max(now),
+                    activity_at: active_at(&row, before, now),
                     ..row
-                })
+                },
+            }
         })
         .collect();
     Some(ThreadSummaries {
         count,
         count_revision: revision,
         summaries,
+    })
+}
+
+/// The newest work of a thread: what the runner says, or now for a state that changed since the
+/// last list. A mark, a title or a restart of the daemon is no work.
+fn active_at(
+    row: &ThreadSummary,
+    before: Option<&ThreadSummary>,
+    now: DateTime<Utc>,
+) -> DateTime<Utc> {
+    before.map_or(row.activity_at, |old| {
+        let seen = if old.state == row.state {
+            old.activity_at
+        } else {
+            now
+        };
+        row.activity_at.max(seen)
     })
 }
 
@@ -212,6 +243,9 @@ fn same(row: &ThreadSummary, old: &ThreadSummary) -> bool {
         && row.program == old.program
         && row.repository == old.repository
         && row.started_at == old.started_at
+        && row.prompted_at == old.prompted_at
+        && row.marks == old.marks
+        && row.activity_at <= old.activity_at
 }
 
 pub(crate) fn revision(home: &Home) -> Option<i64> {

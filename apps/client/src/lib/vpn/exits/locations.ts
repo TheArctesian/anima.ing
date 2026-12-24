@@ -2,15 +2,15 @@ import type { Region } from '$lib/desktop/link/exit';
 import type { LinkDevice } from '$lib/link/api';
 
 // Approximate city centres, never the physical address of a node.
-const centres: Record<string, [number, number]> = {
-  ams: [52.37, 4.9], atl: [33.75, -84.39], blr: [12.97, 77.59], bom: [19.08, 72.88],
-  cdg: [48.86, 2.35], del: [28.61, 77.21], dfw: [32.78, -96.8], ewr: [40.74, -74.17],
-  fra: [50.11, 8.68], hnl: [21.31, -157.86], icn: [37.57, 126.98], itm: [34.69, 135.5],
-  jnb: [-26.2, 28.05], lax: [34.05, -118.24], lhr: [51.51, -0.13], mad: [40.42, -3.7],
-  man: [53.48, -2.24], mel: [-37.81, 144.96], mex: [19.43, -99.13], mia: [25.76, -80.19],
-  mxp: [45.46, 9.19], nrt: [35.68, 139.69], ord: [41.88, -87.63], sao: [-23.55, -46.63],
-  scl: [-33.45, -70.67], sea: [47.61, -122.33], sgp: [1.35, 103.82], sjc: [37.34, -121.89],
-  sto: [59.33, 18.07], syd: [-33.87, 151.21], tlv: [32.08, 34.78], waw: [52.23, 21.01], yto: [43.65, -79.38],
+const centres: Record<string, [string, string, number, number]> = {
+  ams: ['NL', 'Amsterdam', 52.37, 4.9], atl: ['US', 'Atlanta', 33.75, -84.39], blr: ['IN', 'Bengaluru', 12.97, 77.59], bom: ['IN', 'Mumbai', 19.08, 72.88],
+  cdg: ['FR', 'Paris', 48.86, 2.35], del: ['IN', 'Delhi', 28.61, 77.21], dfw: ['US', 'Dallas', 32.78, -96.8], ewr: ['US', 'Newark', 40.74, -74.17],
+  fra: ['DE', 'Frankfurt', 50.11, 8.68], hnl: ['US', 'Honolulu', 21.31, -157.86], icn: ['KR', 'Seoul', 37.57, 126.98], itm: ['JP', 'Osaka', 34.69, 135.5],
+  jnb: ['ZA', 'Johannesburg', -26.2, 28.05], lax: ['US', 'Los Angeles', 34.05, -118.24], lhr: ['GB', 'London', 51.51, -0.13], mad: ['ES', 'Madrid', 40.42, -3.7],
+  man: ['GB', 'Manchester', 53.48, -2.24], mel: ['AU', 'Melbourne', -37.81, 144.96], mex: ['MX', 'Mexico City', 19.43, -99.13], mia: ['US', 'Miami', 25.76, -80.19],
+  mxp: ['IT', 'Milan', 45.46, 9.19], nrt: ['JP', 'Tokyo', 35.68, 139.69], ord: ['US', 'Chicago', 41.88, -87.63], sao: ['BR', 'São Paulo', -23.55, -46.63],
+  scl: ['CL', 'Santiago', -33.45, -70.67], sea: ['US', 'Seattle', 47.61, -122.33], sgp: ['SG', 'Singapore', 1.35, 103.82], sjc: ['US', 'San Jose', 37.34, -121.89],
+  sto: ['SE', 'Stockholm', 59.33, 18.07], syd: ['AU', 'Sydney', -33.87, 151.21], tlv: ['IL', 'Tel Aviv', 32.08, 34.78], waw: ['PL', 'Warsaw', 52.23, 21.01], yto: ['CA', 'Toronto', 43.65, -79.38],
 };
 
 const countries = new Intl.DisplayNames(['en'], { type: 'region' });
@@ -20,9 +20,15 @@ export function locationOf(region: Region) {
   const nation = /^[A-Z]{2}$/.test(country) ? countries.of(country) ?? country : country;
   const flag = /^[A-Z]{2}$/.test(country) ? Array.from(country, (c) => String.fromCodePoint(127397 + c.charCodeAt(0))).join('') : '';
   const point = Object.hasOwn(centres, id) ? centres[id] : undefined;
-  return { ...region, nation, flag, place: point && { name: city, latitude: point[0], longitude: point[1], approximate: true } };
+  return { ...region, nation, flag, place: point && { name: city, latitude: point[2], longitude: point[3], approximate: true } };
 }
 export type Location = ReturnType<typeof locationOf>;
+
+// Geography for the globe and node profiles. A map pin alone never indicates paid capacity.
+export function mapLocations(): Location[] {
+  return Object.entries(centres).map(([id, [country, city]]) => locationOf({ id, country, city }))
+    .sort((a, b) => a.nation.localeCompare(b.nation) || a.city.localeCompare(b.city));
+}
 
 export function nodeRegion(name: string): string | undefined {
   return /^exit-([a-z0-9]+)-[a-z0-9-]+-[a-f0-9]{8}$/.exec(name)?.[1];

@@ -1,0 +1,52 @@
+name: Anima isolated Mac test
+run-name: "Anima test ${{ inputs.ticket }}"
+on:
+  workflow_dispatch:
+    inputs:
+      ticket:
+        required: true
+        type: string
+      target:
+        required: true
+        type: string
+      scenario:
+        required: true
+        type: choice
+        options: [smoke, interrupt, failure]
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/main'
+    runs-on: ${{ inputs.target }}
+    timeout-minutes: 5
+    steps:
+      - name: Wait for ownership of this exact run and commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -eu
+          for _ in {1..40}; do
+            grant=$(curl --fail --silent --max-time 5 -H "Authorization: Bearer $GH_TOKEN" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/git/ref/tags/admit-$GITHUB_RUN_ID" || true)
+            if [ -n "$grant" ] && [ "$(printf '%s' "$grant" | /usr/bin/plutil -extract object.sha raw -o - -)" = "$GITHUB_SHA" ]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+      - name: Compile and run a macOS test
+        shell: bash
+        run: |
+          set -eu
+          test "$(uname -s)" = Darwin
+          printf '%s\n' 'int main(void){return 6*7==42?0:1;}' > "$RUNNER_TEMP/smoke.c"
+          /usr/bin/clang "$RUNNER_TEMP/smoke.c" -o "$RUNNER_TEMP/smoke"
+          "$RUNNER_TEMP/smoke"
+      - name: Hold an admitted test for the disconnect drill
+        if: inputs.scenario == 'interrupt'
+        run: sleep 180
+      - name: Deliberate assertion failure
+        if: inputs.scenario == 'failure'
+        run: exit 1

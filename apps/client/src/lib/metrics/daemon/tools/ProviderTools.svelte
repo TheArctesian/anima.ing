@@ -1,0 +1,70 @@
+<script lang="ts">
+  import { providerTools, type ProviderPackage } from '$lib/desktop/daemon/shell';
+  import FormButton from '$lib/forms/FormButton.svelte';
+
+  const { owns }: { owns: () => Promise<boolean> } = $props();
+  let rows = $state<ProviderPackage[] | null>(null);
+  let busy = $state('');
+  let error = $state('');
+  async function review(request = 'review') {
+    if (busy) return;
+    busy = request;
+    error = '';
+    try {
+      if (!await owns()) {
+        rows = null;
+        error = 'This computer has changed. Reopen its device settings to continue.';
+        return;
+      }
+      if (request !== 'review') await providerTools(request);
+      rows = await providerTools('review');
+    } catch {
+      rows = null;
+      error = 'Could not verify Code tools. Check the connection and Anima version, then review again.';
+    } finally {
+      busy = '';
+    }
+  }
+</script>
+
+<details ontoggle={(event) => { if (event.currentTarget.open && !rows) void review(); }}>
+  <summary>Code tools</summary>
+  {#if busy}
+    <p role="status">{busy === 'review' ? 'Checking tools…' : busy.startsWith('disable-') ? 'Turning off repair…' : 'Downloading and verifying the package…'}</p>
+  {/if}
+  {#if error}
+    <p role="alert">{error}</p>
+    <FormButton onclick={() => void review()}>Review again</FormButton>
+  {:else if rows?.length === 0}
+    <p>There are no verified packages for this system yet.</p>
+  {/if}
+  {#each rows ?? [] as row (row.name)}
+    {@const claude = row.name === 'claude'}
+    <section>
+      <strong>{claude ? 'Claude Code' : 'Codex'}</strong>
+      <span>{row.available ? 'Installed' : 'Missing'}{row.approved ? ' · Automatic repair on' : ''}</span>
+      {#if !row.available}
+        <p>Install {row.version} from npm for your account. Anima checks at startup and every 5 minutes to restore a missing copy.</p>
+        <a href={claude ? 'https://www.anthropic.com/legal/consumer-terms' : 'https://openai.com/policies/terms-of-use/'} target="_blank" rel="noreferrer">{claude ? 'Anthropic' : 'OpenAI'} terms</a>
+        <details>
+          <summary>Installation details</summary>
+          <p>Private user folder. No administrator access, open port or login service. Use your own account on your own computer. Terms reviewed November 29, 2026.</p>
+          <code>{row.source}</code>
+          <code>SHA-256 {row.sha256}</code>
+        </details>
+        <FormButton disabled={!!busy} onclick={() => void review(row.sha256)}>{row.approved ? 'Retry installation' : 'Install and repair'}</FormButton>
+      {/if}
+      {#if row.approved}
+        <FormButton disabled={!!busy} onclick={() => void review('disable-' + row.sha256)}>Turn off repair</FormButton>
+      {/if}
+    </section>
+  {/each}
+</details>
+
+<style>
+  details, section { min-inline-size: 0; overflow-wrap: anywhere; }
+  summary { display: list-item; cursor: pointer; padding-block: 0.75rem; min-block-size: 44px; }
+  section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.625rem; padding-block: 1rem; border-block-start: var(--border-thin) solid var(--border-subtle); }
+  p, code { margin: 0; line-height: 1.5; }
+  code { display: block; font-size: 0.875rem; user-select: text; margin-block: 0.5rem; }
+</style>

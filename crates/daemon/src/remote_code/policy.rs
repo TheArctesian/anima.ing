@@ -1,5 +1,8 @@
 //! TH33 local settings and the same sharing eligibility check used by the K8 publisher.
 
+#[cfg(unix)]
+mod browse;
+#[cfg(unix)]
 pub(crate) mod projects;
 use std::path::{Path, PathBuf};
 
@@ -7,7 +10,11 @@ use agent_threads::drive::{Mode, Program};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+#[cfg(unix)]
 use super::wire::LaunchParameters;
+#[cfg(windows)]
+use crate::config::private_file;
+#[cfg(unix)]
 use crate::{
     config::{agent_usage::UsageSettings, home::Home, private_file},
     readers::agent_sessions::shared_repository,
@@ -26,6 +33,15 @@ pub(crate) struct Settings {
     pub(super) allowed_folders: Vec<PathBuf>,
     pub(super) ceiling: Mode,
     pub(super) targets: Vec<Target>,
+}
+
+#[cfg(unix)]
+impl Settings {
+    pub(crate) fn offers(&self, program: Program) -> bool {
+        self.targets
+            .iter()
+            .any(|t| t.program == program && self.allowed_folders.contains(&t.folder))
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -64,6 +80,7 @@ pub struct Target {
 }
 
 /// Current owner configuration. Open a fresh snapshot at each authorization boundary.
+#[cfg(unix)]
 pub struct Policy {
     settings: Settings,
     sharing: Option<UsageSettings>,
@@ -75,6 +92,7 @@ pub struct Policy {
     takes_work: bool,
 }
 
+#[cfg(unix)]
 impl Policy {
     #[must_use]
     pub fn read(home: &Home, user: PathBuf) -> Self {
@@ -133,24 +151,26 @@ impl Policy {
     #[must_use]
     pub fn configured_targets(&self) -> Vec<Target> {
         let mut offered = self.targets(self.settings.targets.iter().cloned());
-        let Some(root) = &self.workspace else {
-            return offered;
-        };
-        let parents: Vec<_> = offered
+        let roots: std::collections::BTreeSet<_> = offered
             .iter()
-            .filter(|t| &t.folder == root)
-            .cloned()
+            .filter(|target| self.creation_root(target))
+            .map(|target| target.folder.clone())
             .collect();
-        if parents.is_empty() {
-            return offered;
-        }
-        for folder in projects::locations(&self.dir, root) {
-            for parent in &parents {
-                if self.eligible(&folder, parent.program).is_ok() {
-                    offered.push(Target {
-                        folder: folder.clone(),
-                        ..parent.clone()
-                    });
+        let locations = roots.iter().flat_map(|root| {
+            projects::locations(&self.dir, root)
+                .into_iter()
+                .chain(self.browse(root))
+                .map(move |path| (root, path))
+        });
+        let parents = offered.clone();
+        for (root, folder) in locations.take(24) {
+            for parent in parents.iter().filter(|t| &t.folder == root) {
+                let child = Target {
+                    folder: folder.clone(),
+                    ..parent.clone()
+                };
+                if self.eligible(&folder, parent.program).is_ok() && !offered.contains(&child) {
+                    offered.push(child);
                 }
             }
         }
@@ -184,12 +204,16 @@ impl Policy {
         launch: &LaunchParameters,
         targets: &[Target],
     ) -> Result<Mode, Refusal> {
+        if !launch.permitted_route() {
+            return Err(Refusal::ProgramNotPermitted);
+        }
         self.eligible(&launch.folder, launch.program)?;
         if !targets.iter().any(|target| {
             target.project == project
                 && (target.folder == launch.folder
-                    || (self.workspace.as_ref() == Some(&target.folder)
-                        && projects::registered(&self.dir, &target.folder, &launch.folder)))
+                    || (self.creation_root(target)
+                        && (projects::registered(&self.dir, &target.folder, &launch.folder)
+                            || self.existing(target, &launch.folder))))
                 && target.program == launch.program
         }) {
             return Err(Refusal::TargetUnavailable);
@@ -214,7 +238,13 @@ impl Policy {
         let (Some(session), Some(settings)) = (&launch.session, &self.sharing) else {
             return false;
         };
-        launch.session_start(Uuid::nil()).is_some()
+        crate::threads::runner::record::Routes::read(&self.dir).is_ok_and(|routes| {
+            routes.allows(
+                program_name(launch.program),
+                session.as_str(),
+                launch.local_model.as_deref(),
+            )
+        }) && launch.session_start(Uuid::nil()).is_some()
             && listed_folder(
                 &self.user,
                 settings,
@@ -249,6 +279,7 @@ impl Policy {
 }
 
 /// The name of `program` in the list of sessions (K8 Section 13).
+#[cfg(unix)]
 const fn program_name(program: Program) -> &'static str {
     match program {
         Program::ClaudeCode => "claude_code",
@@ -257,6 +288,7 @@ const fn program_name(program: Program) -> &'static str {
     }
 }
 
+#[cfg(unix)]
 fn read_settings(home: &Home) -> Option<Settings> {
     read_file(home.dir()).ok()
 }
@@ -288,6 +320,7 @@ pub(super) fn real(folder: &Path) -> Option<PathBuf> {
     real.is_dir().then_some(real)
 }
 
+#[cfg(unix)]
 pub(super) fn lower(left: Mode, right: Mode) -> Mode {
     let rank = |mode| match mode {
         Mode::Plan => 0,
@@ -302,5 +335,5 @@ pub(super) fn lower(left: Mode, right: Mode) -> Mode {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(unix, test))]
 mod tests;

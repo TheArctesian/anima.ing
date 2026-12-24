@@ -40,7 +40,7 @@ async fn mobile_capabilities_negotiate_only_the_exact_unknown_field_and_keep_fil
             &hub.origin,
         ])
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(run.json(), capabilities()["capabilities"]);
     let seen = hub.seen();
     assert_eq!(seen.len(), 2);
@@ -61,7 +61,7 @@ async fn mobile_capabilities_keep_new_results_and_do_not_hide_other_errors() {
         .with("ANIMA_TOKEN", TOKEN)
         .run(&["capability", "list", "--json", "--hub", &hub.origin])
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(run.json(), populated["capabilities"]);
     assert_eq!(hub.seen().len(), 1);
     for refused in [

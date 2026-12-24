@@ -49,13 +49,23 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
     `Authorization` header and its `Origin` equals `ANIMA_PUBLIC_ORIGIN`. That applies to `POST /graphql` and
     to the `GET /graphql` WebSocket upgrade. A socket that signed in by cookie may send an empty
     `connection_init` payload. A cookie with any other Origin, or with none, is ignored: the request is
-    signed out.
+    signed out. (Accepted by R-925 (H330 a), CON-001.) One exception:
+    `GET /routes/sign-in/go` reads the cookie with no `Origin`, only together with a ticket of the same browser
+    session (the row of that route below).
   - **Connect GitHub binding cookie** (operator, 2026-11-14; ruling number to be assigned): `__Host-anima-connect` (`Secure; HttpOnly; SameSite=Lax; Path=/`,
     `Max-Age` 3600), set by `GET /connect/github` (with a ticket) or `POST /connect/github/open`, cleared by the done and
     failure pages. It is not a token: it only binds one browser to one GitHub connection attempt (K-E1 Section 7a). `Lax`
     is required so that GitHub's top-level redirect carries it. It never appears in a URL, GraphQL answer or log.
   - **API keys:** the same `Authorization: Bearer` header. The secret is `anima_` plus 43 base64url characters.
     The kind rules of D-23 are enforced in the access guard, before any resolver, with FORBIDDEN.
+  - **Route cookies** (accepted by R-925 (H330 a), CON-001; HOST-075):
+    the proxy `anima-route-proxy` sets them, not the hub, each on the host of one route with the sign-in of Anima
+    only. `__Host-anima-route` (`Secure; HttpOnly; SameSite=Strict; Path=/`, no `Domain`, `Max-Age` the seconds to
+    the end of its route session, at most 12 hours): 43 base64url characters, 32 random bytes that the proxy made. It
+    is not a token of the hub and gives no authority of the hub API. `__Host-anima-route-return` (the same
+    attributes, `Max-Age` 300): one path and query of that host. The cookie `__Host-anima` stays host-only on the
+    public origin and never reaches the host of a route. The rules are in
+    [h330-route-proxy.md](proposed/h330-route-proxy.md) Section 7.
 
 (operator, 2026-11-13, LOG-012 to LOG-020; ruling number to be assigned) **Agent declaration** (LOG-016, LOG-017):
   - HTTP `POST /graphql`: the header `Anima-Actor: agent`. WebSocket: the field `"actor": "agent"` in the
@@ -78,12 +88,26 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
   | `GET /health` | None; body `ok` | wiring |
   | `GET /connect/github`, `POST /connect/github/open`, `GET /connect/github/start`, `/created`, `/installed` (operator, 2026-11-14; ruling number to be assigned) | The one-time ticket, or the `__Host-anima` browser session with a same Origin, then the `__Host-anima-connect` cookie and a state value (K-E1 Section 7a); fixed paths, no path parameters | `sources` (`registration/routes.rs`) |
   | `POST /atlas/vector/{z}/{x}/{y}` | Same-origin browser cookie for a person. Public OpenFreeMap tiles only, zoom 0–14, no upstream credentials or custom URLs. | `routing/atlas.rs` |
+  | `GET /routes/sign-in/go` (accepted by R-925 (H330 a)) | The ticket of `startRouteSignIn` in the query (one use, 30 seconds), spent before any other step, then the one `__Host-anima` cookie of the browser session that the ticket names, which must still be current. A navigation has no `Origin`, so this route reads the cookie with no `Origin` check; the ticket, which only a same-origin request gets, takes the place of that check | `routes`, with `access` |
   | Any other `GET` (the web client) | None; static files only, `index.html` for unknown paths | `web_client.rs` |
 
   The `/connect/github*` routes answer with `Cache-Control: no-store`, `Referrer-Policy: no-referrer`,
   `X-Content-Type-Options: nosniff`, HSTS, `Cross-Origin-Opener-Policy: same-origin` and a CSP of their own (the web
   client's `form-action 'none'` would stop the page that posts the manifest to GitHub). They are merged before the
   web client fallback.
+
+  (Accepted by R-925 (H330 a), CON-001.) `GET /routes/sign-in/go` answers `200`
+  with a page that holds one hidden form, `POST https://<route name>/.anima/sign-in` with the one field `grant`, and
+  one script that submits it. Its headers: `Content-Type: text/html; charset=utf-8`, `Cache-Control: no-store`,
+  `Referrer-Policy: strict-origin` (the post then
+  carries the public origin as `Origin` and `Referer`, with no path and no ticket), `X-Content-Type-Options: nosniff`,
+  HSTS, `Cross-Origin-Opener-Policy: same-origin` and the policy `default-src 'none'; script-src 'sha256-<hash of the
+  script>'; form-action https://<route name>; base-uri 'none'; frame-ancestors 'none'`. A spent, expired or unknown
+  ticket, or a cookie of a different or ended browser session, gets `410` with the same headers but
+  `Content-Type: text/plain; charset=utf-8` and the policy `default-src 'none'; base-uri 'none'; form-action 'none';
+  frame-ancestors 'none'`, and the text "This link expired. Open the application again." The ticket is spent before
+  the cookie is read (K3). The route is merged before the web client fallback. The page `/routes/sign-in` is a
+  page of the web client (the row "Any other `GET`").
 
   Static file headers: `Content-Security-Policy: default-src 'self'; script-src 'self' <SvelteKit hashes>;
   connect-src 'self' wss://<public host>; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline';
@@ -100,6 +124,9 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
 - (Phase 3) Never log API key secrets, browser tokens and cookie values, notification secrets (whole webhook URLs, webhook header values, ntfy topics and tokens, SMTP passwords, Apprise URLs and keys), email recipient addresses in the process log, a notification target's reply body, daemon tokens and daemon enrolment codes (K8).
 - (K12) Never log the runner token, a challenge, a nonce or a proof of the channel of the runner, a copied sign-in, the
   git token of a run, or the name of the home or the workspace of a run ([hub-runner.md](hub-runner.md)).
+- (Accepted by R-925 (H330 a), CON-001.) Never log a ticket or a grant of the
+  sign-in of a route, a value of a route cookie or its hash, or a return path. The proxy logs no path, query, header or
+  body (Section 12.3 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md)).
 
 ## Configuration
 
@@ -125,6 +152,7 @@ Environment variables, read once in `main.rs` into a typed `Config` that is pass
 | `ANIMA_TLS_CERT_FILE`, `ANIMA_TLS_KEY_FILE` | Hub TLS (SEC-001) | — (required outside tests) |
 | `ANIMA_RELEASES_ENDPOINT` (Phase 3, WP-36, R-108) | The R2 S3 API origin, `https://<account>.r2.cloudflarestorage.com` (`http` only for a loopback host). Empty: publishing is off, and `buildUploadUrls` is refused | empty |
 | `ANIMA_RELEASES_BUCKET` (R-108) | The release bucket's name | `anima-releases` |
+| `ANIMA_RELEASE_STORE` (R-900 item 3, ROL-008; task U6-hub) | The folder in which the hub keeps the checked daemon releases, the current and the previous release of each target, and from which it serves them to its machines (K8 Section 8.3). An absolute path, as `ANIMA_FILES_DIR`. Unset or empty: the hub fetches no daemon release and tells no machine a version | unset |
 | `ANIMA_RELEASES_PUBLIC_BASE` (R-108) | The origin published files are read from; the feed URLs must start with it (BLD-064, BLD-065) | `https://releases.anima.ing` |
 | `ANIMA_RELEASES_ACCESS_KEY_ID_FILE` (R-108) | File containing the R2 access key ID (SEC-004) | `/run/secrets/r2_access_key_id` |
 | `ANIMA_RELEASES_SECRET_ACCESS_KEY_FILE` (R-108) | File containing the R2 secret access key (SEC-004) | `/run/secrets/r2_secret_access_key` |
@@ -161,6 +189,9 @@ Content type `text/plain; version=0.0.4; charset=utf-8`. Labels
 | `anima_check_certificate_days_left` | gauge | Only for checks with a certificate |
 | `anima_check_domain_days_left` | gauge | Only for domain expiry checks |
 | `anima_device_status` | gauge | As `anima_check_status`; labels `device_id`, `device_name`, `site` |
+| `anima_link_device_path` | gauge | 0 none, 1 direct, 2 relayed, for each device of the hub whose host is a link address (LNK-019); labels `device_id`, `device_name`, `site` |
+| `anima_link_device_sent_bytes_total` | counter | Bytes from the hub to that device since the hub link started; it starts again at 0 when the hub link starts again; absent for an older link (LNK-019) |
+| `anima_link_device_received_bytes_total` | counter | Bytes from that device to the hub, as `anima_link_device_sent_bytes_total` (LNK-019) |
 
 ## Naming
 

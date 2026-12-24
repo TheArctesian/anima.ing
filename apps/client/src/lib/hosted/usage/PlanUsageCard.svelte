@@ -1,6 +1,7 @@
 <script lang="ts">
   import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { formatBytes } from '$lib/metrics/units';
+  import { amountText } from './money';
   import {
     ACCOUNT_PAGE,
     ESTIMATE_NOTE,
@@ -8,7 +9,6 @@
     NOT_CHARGED,
     OWES,
     SIGNED_OUT,
-    amountText,
     figuresTime,
     hoursText,
     planDiskText,

@@ -2,11 +2,11 @@
 
 use serde_json::{Value, json};
 
-use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, data};
 
 mod batteries;
 mod get;
+mod os_update;
 
 const TOKEN: &str = "login-token-for-device-tests";
 
@@ -52,8 +52,9 @@ pub fn page(nodes: &[Value], next: Option<&str>, total: usize) -> Value {
 pub fn detail(node: &Value) -> Value {
     let mut device = node.clone();
     let extra = json!({
-        "distribution": "debian", "macAddress": null,
-        "daemonVersion": null, "sessionLimit": null, "accessWarnings": [],
+        "distribution": "debian", "macAddress": null, "macAddressSource": null,
+        "daemonVersion": null, "sessionLimit": null, "qualityPreset": "BALANCED",
+        "accessWarnings": [],
         "ssh": { "enabled": true, "port": 22, "username": "operator", "credentialStored": true,
                  "hostKey": { "algorithm": "ssh-ed25519", "fingerprintSha256": "SHA256:abc" } },
         "rdp": { "enabled": false, "port": 3389, "username": "", "credentialStored": false },
@@ -69,19 +70,13 @@ pub fn detail(node: &Value) -> Value {
     data(json!({ "device": device }))
 }
 
-fn signed_in() -> Anima {
-    Anima::new().with("ANIMA_TOKEN", TOKEN)
-}
-
 #[tokio::test]
 async fn cmd_020_device_list_prints_a_table_for_a_person() {
     let hub = FakeHub::start().await;
     let devices = fixture_devices();
     hub.answer("DeviceList", page(&devices, None, devices.len()));
-    let run = signed_in()
-        .run(&["device", "list", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = hub.operator(TOKEN).run("device list").await;
+    run.succeeds();
     let first = run.stdout.lines().next().expect("a header");
     assert!(first.starts_with("NAME") && first.contains("STATUS") && first.contains("SITE"));
     for device in &devices {
@@ -110,10 +105,8 @@ async fn cmd_020_device_list_json_keeps_the_k1_field_names() {
         "DeviceList",
         page(&devices[..2], Some("next-1"), devices.len()),
     );
-    let run = signed_in()
-        .run(&["device", "list", "--json", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = hub.operator(TOKEN).run("device list --json").await;
+    run.succeeds();
     let json = run.json();
     assert_eq!(json["totalCount"], devices.len());
     assert_eq!(
@@ -144,10 +137,8 @@ async fn cmd_026_all_follows_every_page_and_limit_and_after_pass_through() {
         page(&devices[..2], Some("cursor-1"), devices.len()),
     )
     .answer("DeviceList", page(&devices[2..], None, devices.len()));
-    let run = signed_in()
-        .run(&["device", "list", "--all", "--json", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = hub.operator(TOKEN).run("device list --all --json").await;
+    run.succeeds();
     let edges = run.json()["edges"].as_array().expect("edges").len();
     assert_eq!(edges, devices.len());
     let seen = hub.seen();
@@ -164,20 +155,12 @@ async fn cmd_026_all_follows_every_page_and_limit_and_after_pass_through() {
         "DeviceList",
         page(&devices[..1], Some("cursor-2"), devices.len()),
     );
-    let run = signed_in()
-        .run(&[
-            "device",
-            "list",
-            "--limit",
-            "1",
-            "--after",
-            "cursor-1",
-            "--hub",
-            &page_hub.origin,
-        ])
+    let run = page_hub
+        .operator(TOKEN)
+        .run("device list --limit 1 --after cursor-1")
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stderr.contains("--after cursor-2"), "{}", run.stderr);
+    run.succeeds();
+    run.says("--after cursor-2");
     let seen = page_hub.seen();
     assert_eq!(
         (
@@ -194,26 +177,14 @@ async fn cmd_026_filters_and_order_reach_the_hub_and_a_site_name_becomes_its_id(
     let site = json!({ "id": "0190a000-0000-7000-8001-000000000001", "name": "home" });
     hub.answer("SiteNames", data(json!({ "sites": [site] })))
         .answer("DeviceList", page(&[], None, 0));
-    let args = [
-        "device",
-        "list",
-        "--status",
-        "down",
-        "--status",
-        "degraded",
-        "--tag",
-        "infra",
-        "--name",
-        "pve",
-        "--site",
-        "home",
-        "--sort",
-        "status",
-        "--hub",
-        &hub.origin,
-    ];
-    let run = signed_in().run(&args).await;
-    assert_eq!(run.code, 0, "{run:?}");
+    let run = hub
+        .operator(TOKEN)
+        .run(
+            "device list --status down --status degraded --tag infra --name pve --site home \
+             --sort status",
+        )
+        .await;
+    run.succeeds();
     let list = hub
         .seen()
         .into_iter()

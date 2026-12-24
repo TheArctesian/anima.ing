@@ -29,7 +29,7 @@ pub struct Facts<'a> {
     pub records: &'a Records,
     /// The file of the record of the first pair of a hub.
     pub pair: PairFile<'a>,
-    pub machine: Machine,
+    pub machine: &'a Machine,
     /// True while the program runs a different item that changes Docker. The item that is
     /// checked does not count, also between its own parts.
     pub busy: bool,

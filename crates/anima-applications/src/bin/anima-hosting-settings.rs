@@ -76,6 +76,15 @@ fn system(arguments: &[std::ffi::OsString]) -> ExitCode {
             public,
         ));
     }
+    if let [flag, value, root] = arguments
+        && flag == "--graphics-processors"
+        && (value == "on" || value == "off")
+    {
+        return finish(settings::set_graphics_processors(
+            Path::new(root),
+            value == "on",
+        ));
+    }
     let (arguments, accepted) = match arguments {
         [head @ .., flag, uid] if flag == "--user" => {
             match uid.to_str().and_then(|uid| uid.parse::<u32>().ok()) {
@@ -89,11 +98,13 @@ fn system(arguments: &[std::ffi::OsString]) -> ExitCode {
         && confirmation == "--enable"
         && let (Some(docker), Some(compose)) = (docker.to_str(), compose.to_str())
     {
-        return finish(settings::install_system_docker(
-            Path::new(root),
-            (docker, compose),
-            accepted,
-        ));
+        let graphics = settings::found(Path::new("/"));
+        let result =
+            settings::install_system_docker(Path::new(root), (docker, compose), accepted, graphics);
+        if let (Ok(()), Some(graphics)) = (&result, graphics) {
+            println!("{}", graphics.line());
+        }
+        return finish(result);
     }
     usage()
 }
@@ -101,7 +112,7 @@ fn system(arguments: &[std::ffi::OsString]) -> ExitCode {
 #[cfg(unix)]
 fn usage() -> ExitCode {
     eprintln!(
-        "Usage: anima-hosting-settings --enable <application-root> <docker-path> <compose-path> [--user <uid>]\n       anima-hosting-settings --enable-user <settings-file> <socket> <docker-path> <compose-path> --user <uid>\n       anima-hosting-settings --status <application-root>\n       anima-hosting-settings --public|--not-public <application-root> <application> <port>"
+        "Usage: anima-hosting-settings --enable <application-root> <docker-path> <compose-path> [--user <uid>]\n       anima-hosting-settings --enable-user <settings-file> <socket> <docker-path> <compose-path> --user <uid>\n       anima-hosting-settings --status <application-root>\n       anima-hosting-settings --public|--not-public <application-root> <application> <port>\n       anima-hosting-settings --graphics-processors on|off <application-root>"
     );
     ExitCode::from(2)
 }

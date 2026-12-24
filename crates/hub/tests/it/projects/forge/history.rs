@@ -228,3 +228,44 @@ async fn prj_031_releases_come_back_in_k1_shape(pool: PgPool) {
         false
     );
 }
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn workspace_daily_history_and_bounded_patch(pool: PgPool) {
+    use anima_hub::clock::Clock as _;
+    let forge = forge(&pool).await;
+    let date = forge.clock.now().to_rfc3339();
+    let rows: Vec<_> = (1..=2052)
+        .map(|n| {
+            let mut row = commit(n);
+            row["commit"]["author"]["date"] = json!(date);
+            row
+        })
+        .collect();
+    let path = format!("{}/commits", super::BASE);
+    for batch in std::iter::once(&rows[..100]).chain(rows.chunks(100)) {
+        forge
+            .kit
+            .stub
+            .reply_once("GET", &path, ok(&json!(batch).to_string()));
+    }
+    let file = json!({"filename":"a.txt","status":"modified","additions":2,"deletions":1,"patch":"€".repeat(3000)});
+    forge.ok(
+        &format!("/commits/{}", sha(1)),
+        &json!({"sha":sha(1),"files":[file]}),
+    );
+    let result = forge
+        .ask(
+            "query($repository: ID!) { commits(repository:$repository,first:1) {
+        activity { partial days { count } }
+        edges { node { diff { files { patch truncated } } } }
+    }}",
+            json!({}),
+        )
+        .await;
+    let commits = &result["data"]["commits"];
+    assert_eq!(commits["activity"]["partial"], false, "{result}");
+    assert_eq!(commits["activity"]["days"][27]["count"], 2052);
+    let file = &commits["edges"][0]["node"]["diff"]["files"][0];
+    assert_eq!(file["truncated"], true, "{result}");
+    assert_eq!(file["patch"].as_str().unwrap().len(), 8190);
+}

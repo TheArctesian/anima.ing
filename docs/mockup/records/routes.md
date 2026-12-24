@@ -41,3 +41,8 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `bf32e6ebb` (2026-12-15), H159 with H156. The removal dialog obscures underlying text. Synthetic WebKit checks verify keyboard focus and visibility above phone navigation on all three route approvals in both themes. Native verification remains open.
 
 - Compared: `d85188059` (2026-12-16, MA-8), by source. The existing detail panel shows request, traffic and refusal counts in the same order. The settings link still leads to Hosting.
+- Compared: `973585f63` (2026-12-16), H167. Frames 1, 1c, 3 and 5b show the existing proof, consent, certificate and destination evidence together. In synthetic WebKit the narrow sheet opens with serving guidance. Removal still focuses Cancel. The embedded machine section keeps the existing workflow without nesting a second inspector.
+- Compared: `0eb8737f4` (2026-12-17, CH24). The desktop Local models section uses the existing settings route. The route list is unchanged.
+- Compared: `f43a387b8ea80cca5525eea63752938c929061d6` (2026-12-18, U7), by source and component tests. Settings gets the section Machine updates in the existing settings route. The route list is unchanged.
+- Compared: `62aa99844` (2026-12-21, B8account), by source and component tests. The change is confined to Account. Hosting routes and the Domains tab are unchanged.
+- Compared: `5e73f1578` (2026-12-23, M2-17), by source. Only the phone Settings changed: Logs is its first entry and the Extensions section is gone. The Routes layout that this mockup draws is unchanged.

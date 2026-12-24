@@ -5,6 +5,10 @@ use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
 use super::CloudError;
+#[cfg(desktop)]
+pub mod apps;
+#[cfg(desktop)]
+pub mod vpn;
 
 /// The hub of the account: ready, or a job of the cloud that makes or wakes it (HMD-025).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -111,8 +115,28 @@ pub(super) async fn hub_usage(
     base: &str,
     access: &str,
 ) -> Result<serde_json::Value, CloudError> {
-    let response = http
-        .post(format!("{base}/v1/hub/usage"))
+    account_read(http.post(format!("{base}/v1/hub/usage")), access).await
+}
+
+#[cfg(not(mobile))]
+pub(super) async fn hub_vpn(
+    http: &Client,
+    base: &str,
+    access: &str,
+) -> Result<serde_json::Value, CloudError> {
+    // Fix the workload here so the VPN command cannot query unrelated inventory.
+    let request = http
+        .post(format!("{base}/v1/hub/resources"))
+        .header(reqwest::header::CONTENT_TYPE, "application/json")
+        .body(r#"{"workload":"vpn"}"#);
+    account_read(request, access).await
+}
+
+pub(super) async fn account_read(
+    request: reqwest::RequestBuilder,
+    access: &str,
+) -> Result<serde_json::Value, CloudError> {
+    let response = request
         .bearer_auth(access)
         .timeout(USAGE_WAIT)
         .send()

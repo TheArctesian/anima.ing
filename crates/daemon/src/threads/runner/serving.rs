@@ -117,10 +117,52 @@ impl Runner {
         Ok(())
     }
 
+    #[cfg(target_os = "linux")]
+    async fn stop_expired(&mut self, expired: &[Program]) {
+        if expired.is_empty() {
+            return;
+        }
+        let ids: Vec<_> = self
+            .threads
+            .values()
+            .filter(|t| {
+                t.shared_provider
+                    && t.row.state != RunState::Stopped
+                    && expired.contains(&t.program())
+            })
+            .map(|t| t.row.id)
+            .collect();
+        for id in ids {
+            let (back, _receiver) = socket::internal_caller();
+            let _ = self.stop(id, back).await;
+        }
+    }
+
+    /// Ends each thread that is still starting after [`super::silence::FIRST_ANSWER`]; its end
+    /// says which program at which path said nothing (TH97).
+    pub(super) async fn end_the_silent(&mut self) {
+        self.expire_side_chats().await;
+        let threads: Vec<_> = self
+            .threads
+            .values()
+            .map(|thread| (thread.row.id, thread.row.state, thread.row.started))
+            .collect();
+        for id in self.silence.overdue(&threads, chrono::Utc::now()) {
+            let stop = wire::Action::Stop {
+                thread: id.to_string(),
+            };
+            if self.command(stop).await.is_some() {
+                self.note(super::log::Kind::Stop, Some(id), "no first answer");
+            }
+        }
+    }
+
     /// What the runner looks at every ten seconds: the silent starts, the old files of prompts,
     /// an older holder, and the records of the Git engine.
     async fn look_around(&mut self) {
         self.end_the_silent().await;
+        #[cfg(target_os = "linux")]
+        self.stop_expired(&crate::workspace_auth::expire()).await;
         self.attached.expire(std::time::Instant::now());
         super::record::transcript::prune(&self.dir, &mut self.threads);
         self.replace_older_holder().await;
@@ -153,6 +195,9 @@ impl Runner {
     ) {
         let (sender, incoming) = mpsc::channel(256);
         let person = owner.is_none();
+        if person {
+            self.clean_abandoned_profiles();
+        }
         let mut accepting = accept_connections(&self.dir, listener, owner, sender);
         tokio::pin!(stop);
         let mut tick = tokio::time::interval(Duration::from_secs(10));

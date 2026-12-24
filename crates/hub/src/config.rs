@@ -43,6 +43,7 @@ const PUBLIC_ORIGIN_DEFAULT: &str = "https://hub.anima.ing";
 const WEB_ROOT: &str = "ANIMA_WEB_ROOT";
 const DATA_KEY_DIR: &str = "ANIMA_DATA_KEY_DIR";
 const FILES_DIR: &str = "ANIMA_FILES_DIR";
+const RELEASE_STORE: &str = "ANIMA_RELEASE_STORE";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Config {
@@ -99,6 +100,12 @@ pub struct Config {
     /// The folder of the sealed file pieces (K-E4 Section 9, FIL-001). `None`: the hub has no
     /// file store.
     pub files_dir: Option<PathBuf>,
+    /// The folder of the daemon releases that the hub keeps and serves to its machines (ROL-008,
+    /// R-900). `None`: the hub fetches no release and tells no machine a version.
+    pub release_store: Option<PathBuf>,
+    /// The origin of the release host that the hub reads its daemon releases from (K7
+    /// `ANIMA_RELEASES_PUBLIC_BASE`, ROL-006); read only with a `release_store`.
+    pub release_host: Option<String>,
     pub artifact_storage: Option<ArtifactStorage>,
     /// The public names of applications (task H21); off by default.
     pub routes: Routes,
@@ -266,6 +273,23 @@ pub fn releases_from_env(env: &BTreeMap<String, String>) -> Result<Option<Releas
     releases::from_env(env)
 }
 
+/// The origin of the release host (`ANIMA_RELEASES_PUBLIC_BASE`), for the `anima-hub update`
+/// commands, which need no other setting of the hub (ROL-006).
+///
+/// # Errors
+/// Returns the variable when it is not an origin.
+pub fn release_host_from_env(env: &BTreeMap<String, String>) -> Result<String, Error> {
+    releases::public_base(env)
+}
+
+/// The origin of the release host, read only for a hub that keeps daemon releases (ROL-006).
+fn release_host(env: &BTreeMap<String, String>) -> Result<Option<String>, Error> {
+    match optional_root(env, RELEASE_STORE)? {
+        Some(_) => releases::public_base(env).map(Some),
+        None => Ok(None),
+    }
+}
+
 /// Build the configuration from `env`, applying defaults for unset variables.
 ///
 /// # Errors
@@ -322,6 +346,8 @@ pub fn from_env(env: &BTreeMap<String, String>) -> Result<Config, Error> {
         releases: releases::from_env(env)?,
         data_key_dir: optional_root(env, DATA_KEY_DIR)?,
         files_dir: optional_root(env, FILES_DIR)?,
+        release_store: optional_root(env, RELEASE_STORE)?,
+        release_host: release_host(env)?,
         artifact_storage: artifacts::from_env(env)?,
         routes: routes::from_env(env)?,
         runner: runner::from_env(env)?,

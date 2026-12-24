@@ -8,7 +8,8 @@ use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader, Lines};
 use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 
 use crate::kit::Anima;
-use crate::kit::fake_hub::{FakeHub, data};
+use crate::kit::fake_hub::{FakeHub, Seen, data};
+use crate::kit::output_shape;
 
 pub const LOGIN_TOKEN: &str = "login-token-for-mcp-tests";
 pub const API_KEY: &str = "anima_mcpTestKeyAbcdefghijklmnopqrstuvwxyz0123456";
@@ -32,6 +33,8 @@ pub struct Session {
     pub approval: Option<Value>,
     /// The `params` of each `elicitation/create` request the server sent.
     pub asked: Vec<Value>,
+    /// The output schema of each tool, read at the first call that succeeds.
+    schemas: Option<Value>,
 }
 
 /// A hub that accepts the token at start (`me`).
@@ -54,6 +57,16 @@ pub async fn hub_holding(permissions: serde_json::Value) -> FakeHub {
         data(json!({ "keyPermissions": permissions })),
     );
     hub
+}
+
+/// What `hub` was asked besides the `Me` and `KeyPermissions` reads that an `anima mcp` session
+/// makes when it starts.
+pub fn after_sign_in(hub: &FakeHub) -> Vec<Seen> {
+    let signing_in = |seen: &Seen| matches!(seen.operation.as_str(), "Me" | "KeyPermissions");
+    hub.seen()
+        .into_iter()
+        .filter(|seen| !signing_in(seen))
+        .collect()
 }
 
 impl Desk {
@@ -126,6 +139,12 @@ impl Desk {
         self.start_at(&hub.origin, token, args).await
     }
 
+    /// Starts `anima mcp <args>` against `hub` and returns the session, with the `initialize`
+    /// answer dropped.
+    pub async fn open(&self, hub: &FakeHub, token: &str, args: &[&str]) -> Session {
+        self.start(hub, token, args).await.0
+    }
+
     pub async fn start_at(&self, origin: &str, token: &str, args: &[&str]) -> (Session, Value) {
         let mut all = vec!["mcp"];
         all.extend_from_slice(args);
@@ -141,6 +160,7 @@ impl Desk {
             next_id: 1,
             approval: None,
             asked: Vec::new(),
+            schemas: None,
         };
         let initialised = session
             .request(
@@ -206,12 +226,51 @@ impl Session {
             .collect()
     }
 
+    /// Calls `name`. When it succeeds, requires that its structured content matches the output
+    /// schema of the tool, as a client does.
     pub async fn call(&mut self, name: &str, arguments: Value) -> Value {
-        self.request(
-            "tools/call",
-            json!({ "name": name, "arguments": arguments }),
-        )
-        .await
+        let answer = self
+            .request(
+                "tools/call",
+                json!({ "name": name, "arguments": arguments }),
+            )
+            .await;
+        if answer["isError"] == false && answer["structuredContent"].is_object() {
+            if self.schemas.is_none() {
+                self.schemas = Some(self.request("tools/list", json!({})).await);
+            }
+            let listed = self.schemas.as_ref().map(|listed| &listed["tools"]);
+            let tools = listed.and_then(Value::as_array).into_iter().flatten();
+            let tool = tools.into_iter().find(|tool| tool["name"] == name);
+            if let Some(schema) = tool.map(|tool| &tool["outputSchema"]) {
+                let wrong = output_shape::mismatches(schema, &answer["structuredContent"]);
+                assert!(
+                    wrong.is_empty(),
+                    "{name} breaks its output schema: {wrong:?}"
+                );
+            }
+        }
+        answer
+    }
+
+    /// Calls `name`, requires that the tool succeeded and returns its `structuredContent`.
+    pub async fn tool(&mut self, name: &str, arguments: Value) -> Value {
+        let answer = self.call(name, arguments).await;
+        assert_eq!(answer["isError"], false, "{answer}");
+        answer["structuredContent"].clone()
+    }
+
+    /// Calls `name`, requires that the tool refused and returns the whole answer.
+    pub async fn refused(&mut self, name: &str, arguments: Value) -> Value {
+        let answer = self.call(name, arguments).await;
+        assert_eq!(answer["isError"], true, "{answer}");
+        answer
+    }
+
+    /// Closes the session and requires that only JSON-RPC came out and never `token`.
+    pub async fn end(self, token: &str) {
+        let (printed, stderr) = self.finish().await;
+        assert_protocol_only(&printed, &stderr, token);
     }
 
     /// Closes standard input and returns what the server printed on standard error.

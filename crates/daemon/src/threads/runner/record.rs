@@ -2,6 +2,8 @@
 //! the soft limits, in a file of mode 0600, so that a runner that starts again finds them and
 //! resumes only its own threads.
 
+mod routes;
+pub(crate) use routes::Routes;
 pub(super) mod transcript;
 
 use std::io::Write as _;
@@ -25,6 +27,8 @@ pub const FILE: &str = "threads.json";
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Record {
+    #[serde(default)]
+    pub(crate) routes: Routes,
     pub limits: Limits,
     pub threads: Vec<Saved>,
     /// How the person lists each thread (TH46); a record of before has none.
@@ -48,6 +52,7 @@ pub struct Record {
 impl Default for Record {
     fn default() -> Self {
         Self {
+            routes: Routes::default(),
             limits: Limits::FIRST,
             threads: Vec::new(),
             listings: Vec::new(),
@@ -71,6 +76,12 @@ pub fn read(dir: &Path) -> std::io::Result<Record> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Record::default()),
         Err(error) => Err(error),
     }
+}
+
+pub(super) fn listings(rows: Vec<Listing>) -> std::collections::BTreeMap<Uuid, Listing> {
+    rows.into_iter()
+        .map(|listing| (listing.thread, listing))
+        .collect()
 }
 
 pub(super) enum RecordSave {
@@ -195,6 +206,7 @@ impl Runner {
             self.threads.insert(id, thread);
             // A thread of a record from before the mark gets it now (TH61).
             self.mark_started(id);
+            self.note_marks(id);
             for step in steps {
                 if let Step::Change(change) = step {
                     self.publish(id, change);
@@ -250,6 +262,9 @@ impl Runner {
     }
 
     pub(super) fn save_record(&mut self) -> RecordSave {
+        for thread in self.threads.values() {
+            self.routes.remember(&thread.row);
+        }
         let mut stopped: Vec<(chrono::DateTime<chrono::Utc>, Uuid)> = self
             .threads
             .values()
@@ -267,6 +282,7 @@ impl Runner {
             self.attached.forget(id);
         }
         let record = Record {
+            routes: self.routes.clone(),
             limits: self.limits,
             threads: self.threads.values().map(Thread::saved).collect(),
             listings: self.listings.values().cloned().collect(),

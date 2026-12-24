@@ -27,6 +27,7 @@
 //! ["/srv/tracks/compose.yaml"] }`. In `limits`, `null` is the value of the machine: a
 //! quarter of its memory, each of its processors.
 
+mod graphics;
 mod guard;
 mod public;
 mod reading;
@@ -35,11 +36,15 @@ mod setup;
 #[cfg(unix)]
 mod user_engine;
 
+pub use graphics::{Found, found};
 pub use guard::{Guarded, NotGuarded, guard};
 pub use public::{NEVER_PUBLIC, NotPublic, PublicPort, may_be_public};
 pub use reading::{LARGEST_SETTINGS, SettingsFault, read};
 #[cfg(target_os = "linux")]
-pub use setup::{SetupError, SetupObservation, install_system_docker, observe_setup, set_public};
+pub use setup::{
+    SetupError, SetupObservation, install_system_docker, observe_setup, set_graphics_processors,
+    set_public,
+};
 #[cfg(unix)]
 pub use user_engine::{UserEngine, UserSetupError, install_user_engine};
 
@@ -68,10 +73,10 @@ pub struct Managed {
 }
 
 impl Managed {
-    /// The text of a settings file with this "Manage applications" and each other setting as
-    /// after the install.
+    /// The text of a settings file with this "Manage applications", "Graphics processors" as
+    /// given, and each other setting as after the install.
     #[must_use]
-    pub fn settings_text(&self) -> String {
+    pub fn settings_text(&self, graphics_processors: bool) -> String {
         let defaults = Settings::after_install();
         let engine = match self.engine {
             EngineKind::System => "system",
@@ -89,6 +94,7 @@ impl Managed {
             },
             "allContainers": defaults.all_containers,
             "openToNetwork": defaults.open_to_network,
+            "graphicsProcessors": graphics_processors,
             "hubMayDeleteVolumes": defaults.hub_may_delete_volumes,
             "adoptedProjects": [],
             "protected": defaults.protected,
@@ -129,12 +135,15 @@ pub struct Limits {
     pub free_disk_bytes: u64,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Machine {
     pub memory_bytes: u64,
     pub processors: u64,
     /// The free disk where the engine keeps its images.
     pub free_disk_bytes: u64,
+    /// Each graphics device of [`compose_rules::GRAPHICS_DEVICES`] with the group of one of its
+    /// files, other than the group root (K10 Section 6.4.4, version 0.11).
+    pub device_groups: Vec<(&'static str, u32)>,
 }
 
 /// The limits of one service, each with a value.
@@ -172,12 +181,19 @@ impl Limits {
     }
 }
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is one setting of the table of K10 Section 6.4.2, which the administrator sets on or off by itself"
+)]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Settings {
     /// "Manage applications": `None` is off.
     pub managed: Option<Managed>,
     pub all_containers: bool,
     pub open_to_network: bool,
+    /// "Graphics processors" (version 0.11): a file may give a service the graphics
+    /// processors of the machine.
+    pub graphics_processors: bool,
     pub hub_may_delete_volumes: bool,
     pub adopted: Vec<Adopted>,
     /// "Protected": names of containers and of Compose projects that no item can change.
@@ -197,6 +213,7 @@ impl Settings {
             managed: None,
             all_containers: false,
             open_to_network: false,
+            graphics_processors: false,
             hub_may_delete_volumes: false,
             adopted: Vec::new(),
             protected: Vec::new(),
@@ -213,6 +230,7 @@ impl Settings {
         compose_rules::Settings {
             open_to_network: self.open_to_network,
             label_prefixes: self.label_prefixes.clone(),
+            graphics_processors: self.graphics_processors,
         }
     }
 

@@ -14,6 +14,7 @@ export const SAMPLE_DEVICE: DeviceDetail = {
   tags: ['lab', 'gpu'],
   maintenance: false,
   status: 'UP',
+  expectedOfflineUntil: null,
   site: { id: 'specimen-home', name: 'Home' },
   ssh: {
     enabled: true,
@@ -24,12 +25,15 @@ export const SAMPLE_DEVICE: DeviceDetail = {
     hostKey: { algorithm: 'ecdsa-sha2-nistp256', fingerprintSha256: 'SHA256:dJSdNiHJtVlBobL+mSjapOl7CgO/JNfSu4qORr1jXqA', firstSeenAt: '2026-11-04T09:00:00Z' },
   },
   macAddress: null,
+  macAddressSource: null,
   webInterfaces: [],
   webInterfaceSuggestions: [],
   metricsSource: 'SSH',
   metricsStale: false,
   daemonVersion: null,
+  daemonBuild: null,
   daemonNeed: null,
+  update: null,
   sessionLimit: null,
   accessWarnings: ['UNENCRYPTED_VNC'],
   rdp: {

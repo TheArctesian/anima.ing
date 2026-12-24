@@ -1,0 +1,10 @@
+# Whisper ASR Webservice. The install makes each secret; this file holds none.
+# The key that each request to the API sends, as "Authorization: Bearer <key>" or "X-API-Key: <key>".
+# generated at install
+API_KEY=
+# The engine: faster_whisper, openai_whisper or whisperx. Empty: faster_whisper (openai_whisper on an ARM64 graphics card).
+ASR_ENGINE=
+# The model, downloaded at the first start: tiny, base, small, medium, large-v3, turbo, or a .en model.
+ASR_MODEL=base
+# A Hugging Face token, only for telling speakers apart with the whisperx engine. Empty: no speakers.
+HF_TOKEN=

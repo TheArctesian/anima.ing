@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { interrupted as marker } from '../../mobile/recovery/project';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { useHub } from '$lib/hub/context';
   import type { RecoveryScope } from '../../mobile/remote/recovery';
@@ -7,7 +8,7 @@
   import { NodeSession } from '../session.svelte';
   import ProviderLogin from '../ProviderLogin.svelte';
   import type { Workspace } from '../receipts';
-  import { preferredModel } from './preference/model';
+  import { preferredModel, validModel } from './preference/model';
   import { current, prepare, projectId, SetupDisconnected, type Destination, type OpenNode, type Setup } from './phone';
   import '../nodes.css';
   import { usePage } from '$lib/page/workspace/context';
@@ -25,6 +26,8 @@
   const api = nodeCodeApi(hub);
   const stop = new AbortController();
   const { device, program } = untrack(() => target);
+  const model = untrack(() => preferredModel(scope, target));
+  const local = model.startsWith('@');
   let workspace = $state.raw<Workspace>();
   let status = $state('Connecting to your computer…');
   let error = $state('');
@@ -32,9 +35,12 @@
   let setup: Setup;
   let interrupted = $state(false);
   let connecting = false;
+  let beforeSend: Workspace | undefined;
 
   function resume() {
-    if (panelPage.active && !document.hidden && interrupted && !connecting && !sending && !workspace && scope.active) void connect();
+    if (!panelPage.active || document.hidden || !interrupted || connecting || sending || !scope.active || stop.signal.aborted) return;
+    if (beforeSend) void launch(beforeSend);
+    else if (!workspace) void connect();
   }
 
   async function connect() {
@@ -43,6 +49,7 @@
     error = '';
     status = 'Connecting to your computer…';
     try {
+      if (!validModel(model)) throw new Error('Enter a valid model ID before starting a session.');
       const project = target.project;
       const key = 'anima.phone.workspace:' + JSON.stringify([hub.address.http, scope.account, device, program, ...(target.source ? [target.source] : []), ...(project ? ['project', project] : [])]);
       setup = {
@@ -59,8 +66,17 @@
       };
       const row = await prepare(setup);
       if (stop.signal.aborted) return;
+      verifySelection(row);
       if (!task.trim() && row.session) {
+        scope.saveDraft(marker, '');
         open({ ...target, workspace: row.workspace, generation: row.generation }, false);
+        return;
+      }
+      if (local && row.session) {
+        throw new Error('This workspace already has a session. Open it without a prompt or choose a new project for this local model.');
+      }
+      if (local || canReuse(row)) {
+        await launch(row);
         return;
       }
       workspace = row;
@@ -68,6 +84,31 @@
       interrupted = cause instanceof SetupDisconnected;
       error = cause instanceof Error ? cause.message : 'Unable to connect to this workspace.';
     } finally { connecting = false; }
+  }
+
+  function verifySelection(row: Workspace) {
+    const grant = row.sharing?.[program];
+    if ((row.session && row.session.program !== program) || (!local && grant && grant.source !== target.source)) {
+      throw new Error('The project uses a different sign-in or provider. Open it from Saved projects.');
+    }
+  }
+
+  function canReuse(row: Workspace) {
+    const grant = row.sharing?.[program];
+    return !!target.source && grant?.source === target.source && grant.available
+      && Date.parse(grant.expiresAt) > Date.now() + 60000;
+  }
+
+  function verifyDelivery(row: Workspace, fresh: Workspace) {
+    verifySelection(fresh);
+    if (local && fresh.session) throw new Error('Check the active session before sending your draft.');
+    const grant = fresh.sharing?.[program];
+    if (fresh.session?.request !== row.session?.request || fresh.session?.pending) {
+      throw new Error('The conversation changed. Open the saved project before sending your draft.');
+    }
+    if (!local && ((target.source && !grant) || (grant && (!grant.available || !(Date.parse(grant.expiresAt) > Date.now()))))) {
+      throw new Error('Sign-in access changed. Go back and reconnect before sending your draft.');
+    }
   }
 
   async function attach(row: Workspace) {
@@ -79,6 +120,7 @@
     if (!await setup.authorize() || !fresh?.enabled || fresh.session?.request !== row.session?.request) {
       throw new Error('Access changed during upload. Return to Code and try again.');
     }
+    verifyDelivery(row, fresh);
     return upload;
   }
 
@@ -91,21 +133,34 @@
     return session;
   }
 
+  async function checkWorkspace(row: Workspace): Promise<Workspace> {
+    const fresh = await current(setup, row.workspace, row.generation);
+    if (!fresh?.enabled || stop.signal.aborted) {
+      throw new Error('Workspace access changed. Check the node and try again.');
+    }
+    return fresh;
+  }
+
   async function launch(row: Workspace) {
     if (sending || stop.signal.aborted) return;
     sending = true;
+    interrupted = false;
+    error = '';
+    beforeSend = undefined;
+    let safe = true;
     status = 'Starting your project…';
     try {
-      const fresh = await current(setup, row.workspace, row.generation);
-      if (!fresh?.enabled || stop.signal.aborted) {
-        throw new Error('Workspace access changed. Check the node and try again.');
-      }
+      const fresh = await checkWorkspace(row);
+      verifyDelivery(row, fresh);
       if (!task.trim()) {
-        open({ ...target, workspace: fresh.workspace, generation: fresh.generation }, false);
+        scope.saveDraft(marker, '');
+        open({ ...target, model, workspace: fresh.workspace, generation: fresh.generation }, false);
         return;
       }
       const session = await authorizedSession();
-      if (fresh.session?.pending) throw new Error('A session is already starting. Check its progress in Code.');
+      // From the first file or command onwards delivery can be uncertain.
+      // Recover using the existing receipts. Never replay the submission.
+      safe = false;
       const upload = await attach(fresh);
       if (stop.signal.aborted) return;
       status = 'Sending your first prompt…';
@@ -114,10 +169,16 @@
       } : {
         ...upload,
         call: 'start', program, folder: '/home/agent/workspace', mode: 'ask',
-        model: preferredModel(scope, target) || null, effort: null, prompt: task, worktree: false,
+        model: model || null, effort: null, prompt: task, worktree: false,
       });
+      if (!accepted && session.rejected) throw new Error(session.error);
       if (!stop.signal.aborted) finish(session, fresh, accepted);
     } catch (cause) {
+      if (safe && cause instanceof SetupDisconnected && !stop.signal.aborted) {
+        beforeSend = row;
+        interrupted = true;
+        sending = false;
+      }
       error = cause instanceof Error ? cause.message : 'Check command delivery in Code.';
     }
   }
@@ -127,9 +188,11 @@
       const draft = scope.conversations.forThread(device, row.workspace, row.generation, row.session?.request ?? null);
       draft.queued(intent.request, task, scope.files.files);
     }
-    open({ ...target, workspace: row.workspace, generation: row.generation }, accepted);
+    if (accepted) scope.saveDraft(marker, '');
+    open({ ...target, model, workspace: row.workspace, generation: row.generation }, accepted);
   }
   onMount(() => {
+    if (target.project) scope.saveDraft(marker, JSON.stringify(target));
     void connect();
     window.addEventListener('online', resume);
     document.addEventListener('visibilitychange', resume);
@@ -144,7 +207,7 @@
 </script>
 
 <section aria-label="Start project">
-  <button class="node-secondary" type="button" onclick={cancel}>{sending && !error ? 'Close and check progress later' : 'Back to project'}</button>
+  <button class="node-secondary" type="button" onclick={() => { if (!sending) scope.saveDraft(marker, ''); cancel(); }}>{sending && !error ? 'Close and check progress later' : 'Back to project'}</button>
   <h2>{target.name}</h2>
   {#if error}<p role="alert">{error}</p>
   {:else if !workspace || sending}<p role="status">{status}</p>{/if}

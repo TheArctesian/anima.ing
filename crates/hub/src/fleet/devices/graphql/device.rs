@@ -13,22 +13,26 @@ use super::{
     screen_sharing::ScreenSharingSetupOf,
     ssh::DeviceSsh,
     standing::{
-        BatteriesOf, ChecksOf, DaemonNeedOf, DaemonVersionOf, GpusOf, ReadingsOf, ResolvedIpOf,
-        StaleOf, StatusOf, SuggestionsOf, UptimeOf, WebInterfacesOf, WorkOf,
+        BatteriesOf, ChecksOf, DaemonBuildOf, DaemonNeedOf, DaemonVersionOf, GpusOf, ReadingsOf,
+        ResolvedIpOf, StaleOf, StatusOf, SuggestionsOf, UptimeOf, WebInterfacesOf, WorkOf,
     },
 };
 use crate::{
     api_errors::{internal, schema_dependency},
     clock::Clock,
     fleet::{
-        checks::{Check, UptimeWindow},
+        checks::{
+            Check, UptimeWindow,
+            graphql::{RecentBeat, recent_beats},
+        },
         devices::{
-            DeviceWork, Distribution, Error, MetricsSource, Missing, OperatingSystem,
-            ScreenSharingSetup, SitesById, TransferPolicy,
+            DeviceWork, Distribution, Error, MacAddressSource, MetricsSource, Missing,
+            OperatingSystem, QualityPreset, ScreenSharingSetup, SitesById, TransferPolicy,
             model::{Device, Site},
             warnings::{AccessWarning, access_warnings},
         },
         metrics::{self, Battery, DaemonNeed, Gpu, MetricRange, MetricSeries, Readings, Storage},
+        os_updates, rollout,
         trust::graphql::{ServerCertificatesByDevice, VncCertificateKey},
         web_interfaces::{Suggestion, WebInterface},
     },
@@ -110,6 +114,15 @@ impl Device {
         Ok(checks.unwrap_or_default())
     }
 
+    /// The newest `first` beats over all the device's checks, newest first: its bar (DEV-030).
+    async fn recent_beats(
+        &self,
+        ctx: &Context<'_>,
+        #[graphql(default_with = "Some(50)")] first: Option<i32>,
+    ) -> Result<Vec<RecentBeat>> {
+        recent_beats(ctx, self.id, first.unwrap_or(50)).await
+    }
+
     /// The device's web interfaces in creation order (WEB-001).
     async fn web_interfaces(&self, ctx: &Context<'_>) -> Result<Vec<WebInterface>> {
         let interfaces = primed::load_one::<WebInterfacesOf, _>(ctx, self.id)
@@ -155,10 +168,23 @@ impl Device {
     /// of each drive (MET-026, MET-029). It reads one device by design: the detail view, so it
     /// needs no loader.
     async fn storage(&self, ctx: &Context<'_>) -> Result<Storage> {
-        let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
-        metrics::storage(schema_dependency::<PgPool>(ctx)?, self.id, now)
-            .await
-            .map_err(internal)
+        super::storage::storage(ctx, self).await
+    }
+
+    async fn storage_directory(
+        &self,
+        ctx: &Context<'_>,
+        parent_id: Option<String>,
+        #[graphql(default = 0)] offset: i32,
+    ) -> Result<Option<metrics::StorageDirectory>> {
+        crate::fleet::access::person_only(ctx)?;
+        if self.metrics_source != MetricsSource::Daemon {
+            return Ok(None);
+        }
+        Ok(schema_dependency::<metrics::Feed>(ctx)?
+            .browse
+            .list(self.id, parent_id, offset)
+            .await)
     }
 
     /// The device's GPUs by index (MET-006).
@@ -208,6 +234,11 @@ impl Device {
         self.mac_address.map(|mac| mac.to_string())
     }
 
+    /// Where `macAddress` came from; null when the device has none (RA-075).
+    async fn mac_address_source(&self) -> Option<MacAddressSource> {
+        MacAddressSource::of(self.mac_address, self.mac_address_reported)
+    }
+
     async fn metrics_source(&self) -> MetricsSource {
         self.metrics_source
     }
@@ -238,6 +269,19 @@ impl Device {
             .map_err(internal)
     }
 
+    /// The build of the device's daemon from its last batch, when the source is DAEMON: a known
+    /// version, the commit, the architecture and the updater; null for a daemon older than
+    /// R-897, one that has not pushed since its token was made, and any other source (ROL-051).
+    async fn daemon_build(&self, ctx: &Context<'_>) -> Result<Option<metrics::DaemonBuild>> {
+        if self.metrics_source != MetricsSource::Daemon {
+            return Ok(None);
+        }
+        schema_dependency::<DataLoader<DaemonBuildOf>>(ctx)?
+            .load_one(self.id)
+            .await
+            .map_err(internal)
+    }
+
     /// What the device's daemon waits for from a person at the device, when the source is
     /// DAEMON; null when it needs nothing known and for any other source (R-364).
     async fn daemon_need(&self, ctx: &Context<'_>) -> Result<Option<DaemonNeed>> {
@@ -248,6 +292,16 @@ impl Device {
             .load_one(self.id)
             .await
             .map_err(internal)
+    }
+
+    /// The update of the device's daemon (K8 Section 8.4), when the source is DAEMON (R-900).
+    async fn update(&self, ctx: &Context<'_>) -> Result<Option<rollout::graphql::DeviceUpdate>> {
+        if self.metrics_source != MetricsSource::Daemon {
+            return Ok(None);
+        }
+        schema_dependency::<DataLoader<rollout::graphql::DeviceUpdates>>(ctx)?
+            .load_one(self.id)
+            .await
     }
 
     /// The `confirmed` and the `waiting` key of the device's daemon, the `confirmed` key first;
@@ -282,6 +336,11 @@ impl Device {
         self.transfer
     }
 
+    /// The quality preset of its remote display sessions (RA-069).
+    async fn quality_preset(&self) -> QualityPreset {
+        self.quality_preset
+    }
+
     /// The weak settings the client marks with a badge, from the saved settings (RA-020).
     async fn access_warnings(&self, ctx: &Context<'_>) -> Result<Vec<AccessWarning>> {
         let pinned = self.vnc.enabled
@@ -290,6 +349,28 @@ impl Device {
                 .map_err(internal)?
                 .is_some();
         Ok(access_warnings(&self.rdp, &self.vnc, pinned))
+    }
+
+    /// The newest report of the device's Anima OS updater, when the source is DAEMON (R-905,
+    /// AOS-034, AOS-046).
+    async fn os_update(&self, ctx: &Context<'_>) -> Result<Option<os_updates::DeviceOsUpdate>> {
+        os_updates::graphql::device_report(ctx, self).await
+    }
+
+    /// The deadline of the device's restart notice while it is ahead and no batch came for the
+    /// stale time of MET-018: the device is Expected offline until then (AOS-046, MW-005, DEV-006,
+    /// NOT-010).
+    async fn expected_offline_until(&self, ctx: &Context<'_>) -> Result<Option<DateTime<Utc>>> {
+        os_updates::graphql::expected_offline_until(ctx, self).await
+    }
+
+    /// The update history of the device's Anima OS, newest first (AOS-034).
+    async fn os_update_history(
+        &self,
+        ctx: &Context<'_>,
+        #[graphql(default = 20)] first: i32,
+    ) -> Result<Vec<os_updates::OsUpdateHistoryEntry>> {
+        os_updates::graphql::history(ctx, self.id, first).await
     }
 
     async fn created_at(&self) -> DateTime<Utc> {

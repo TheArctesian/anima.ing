@@ -112,6 +112,29 @@ async function checkAttentionLayout(concerns: Locator, mode: Mode): Promise<void
   expect(Math.max(...lineCounts)).toBe(1);
 }
 
+async function closeInspector(page: Page) {
+  if (await page.locator('[data-hosting-sheet]').isVisible()) {
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-hosting-sheet]')).toHaveCount(0);
+  } else await page.getByRole('button', { name: 'Close inspector' }).click();
+}
+
+async function checkFocus(page: Page, opener: Locator) {
+  const sheet = page.locator('[data-hosting-sheet]');
+  if (await sheet.isVisible()) {
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"],dialog')))).toBe(true);
+  } else await expect(opener).toBeFocused();
+}
+
+async function checkHistory(page: Page, mode: Mode) {
+  const history = page.getByRole('listitem').filter({ hasText: 'Back to earlier images' });
+  await expect(history).toContainText('by Sam');
+  await history.screenshot({ path: `${FOLDER}${mode.folder}-rollback.png` });
+  await expect(page.getByRole('rowheader', { name: /mosaic-db/ })).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: /mosaic-web/ })).toBeVisible();
+}
+
 const cases: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
@@ -144,33 +167,31 @@ for (const mode of [
     if (standalone === undefined) throw new Error('The synthetic inventory needs a standalone mosaic container.');
     await show('mosaic on atlas · Container').click();
     const selected = row(`container:${standalone.id}`).getByRole('button', { name: 'mosaic on atlas', exact: true });
-    await expect(selected).toBeFocused();
+    await checkFocus(page, selected);
     await expect(selected).toHaveAttribute('aria-expanded', 'true');
     const controls = page.locator(`tr.container-row[data-selection-id="container:${standalone.id}"]`);
     await expect(controls.getByRole('button', { name: 'Details of mosaic', exact: true })).toBeVisible();
+    await closeInspector(page);
     for (const [label, selection] of [
       ['mosaic on atlas · Compose project', 'project:mosaic'],
       [`mosaic on atlas · Managed …${inventory.other.slice(-8)}`, inventory.other],
     ] as const) {
       const toggle = row(selection).getByRole('button', { name: 'mosaic on atlas', exact: true });
       await show(label).click();
-      await expect(toggle).toBeFocused();
+      await checkFocus(page, toggle);
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-      await toggle.press('Space');
+      if (await page.locator('[data-hosting-sheet]').isVisible()) await closeInspector(page);
+      else await toggle.press('Space');
       await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     }
     const open = managed.getByRole('button', { name: 'mosaic on atlas', exact: true });
     await show(`mosaic on atlas · Managed …${inventory.managed.slice(-8)}`).click();
-    await expect(open).toBeFocused();
+    await checkFocus(page, open);
     await expect(open).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator(`tr[data-selection-id="${inventory.managed}"]`).getByText('1 of 2 running', { exact: true })).toBeVisible();
     await checkManagedLayout(page);
     await expect(page.getByText(inventory.managed, { exact: true })).toBeVisible();
-    const history = page.getByRole('listitem').filter({ hasText: 'Back to earlier images' });
-    await expect(history).toContainText('by Sam');
-    await history.screenshot({ path: `${FOLDER}${mode.folder}-rollback.png` });
-    await expect(page.getByRole('rowheader', { name: /mosaic-db/ })).toBeVisible();
-    await expect(page.getByRole('rowheader', { name: /mosaic-web/ })).toBeVisible();
+    await checkHistory(page, mode);
     const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     expect(fits).toBe(true);
     await page.evaluate(() => document.fonts.ready);
@@ -236,20 +257,6 @@ for (const mode of [
     const { reads, queues } = await scriptAdoptedAction(page, adopted);
     await page.goto(`${HUB_ORIGIN}/hosting`);
 
-    const paper = page.locator('tr.summary[data-selection-id="project:paper"]');
-    await paper.getByRole('button', { name: 'paper on atlas', exact: true }).press('Enter');
-    const detail = page.locator('div.adopted').filter({ has: page.getByRole('group', { name: 'Actions for paper' }) });
-    await expect(detail.getByText('Adopted at the machine')).toBeVisible();
-    await detail.getByRole('button', { name: 'Stop', exact: true }).press('Enter');
-    await expect(detail.getByRole('status')).toHaveText('Confirming that the stack stopped.');
-    await detail.getByRole('button', { name: 'Read status', exact: true }).press('Enter');
-    await expect(detail.getByRole('alert')).toHaveText('The result of the action is unavailable. Read the same receipt again.');
-    await expect(detail.getByText(adoptedReceipt.id, { exact: true })).toBeVisible();
-    await expect(detail.getByRole('status')).toHaveCount(0);
-    await expect(detail.getByText('Last reported stage · finishing')).toBeVisible();
-    await expect(detail.getByText('Observed on atlas · Running')).toBeVisible();
-    expect(await detail.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
-    await page.evaluate(() => document.fonts.ready);
     const standalone = inventory.containers.find((member) => member.composeProject === null);
     if (standalone === undefined) throw new Error('The synthetic inventory needs a standalone container.');
     const summary = page.locator(`tr.summary[data-selection-id="container:${standalone.id}"]`);
@@ -267,10 +274,28 @@ for (const mode of [
       return [...text.getClientRects()].every((part) => part.right <= cell.right)
         && badgeText.getClientRects().length === 1;
     })).toBe(true);
+    await closeInspector(page);
+    const paper = page.locator('tr.summary[data-selection-id="project:paper"]');
+    await paper.getByRole('button', { name: 'paper on atlas', exact: true }).press('Enter');
+    const detail = page.locator('div.adopted').filter({ has: page.getByRole('group', { name: 'Actions for paper' }) });
+    await expect(detail.getByText('Adopted at the machine')).toBeVisible();
+    await detail.getByRole('button', { name: 'Stop', exact: true }).press('Enter');
+    await expect(detail.getByRole('status')).toHaveText('Confirming that the stack stopped.');
+    await detail.getByRole('button', { name: 'Read status', exact: true }).press('Enter');
+    await expect(detail.getByRole('alert')).toHaveText('The result of the action is unavailable. Read the same receipt again.');
+    await expect(detail.getByText(adoptedReceipt.id, { exact: true })).toBeVisible();
+    await expect(detail.getByRole('status')).toHaveCount(0);
+    await expect(detail.getByText('Last reported stage · finishing')).toBeVisible();
+    await expect(detail.getByText('Observed on atlas · Running')).toBeVisible();
+    expect(await detail.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    await page.evaluate(() => document.fonts.ready);
     mkdirSync(ADOPTED_FOLDER, { recursive: true });
     await detail.evaluate((panel) => { panel.scrollIntoView({ block: 'center' }); });
     await page.screenshot({ animations: 'disabled', path: `${ADOPTED_FOLDER}${mode.folder}-retry.png` });
 
+    await closeInspector(page);
+    await paper.getByRole('button', { name: 'paper on atlas', exact: true }).press('Enter');
+    await expect(detail.getByText(adoptedReceipt.id, { exact: true })).toBeVisible();
     await detail.getByRole('button', { name: 'Read status again', exact: true }).press('Enter');
     await expect(detail.getByRole('status')).toHaveText('Stopped. Anima did not wait for its health.');
     await expect(detail.getByRole('status')).toBeFocused();

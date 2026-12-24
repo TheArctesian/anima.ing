@@ -51,7 +51,7 @@ describe("the gates jobs of the release", () => {
   test("only `gates` runs whatever came before it; each job after it names the result of each job that it waits for", () => {
     const after = (name: string): boolean => needs(name).some((one) => one === "gates" || after(one));
     const waiting = Object.keys(jobs).filter(after);
-    expect(waiting.sort()).toEqual(["cli-publish", "crate", "daemon-publish", "hosted-hub", "hosted-hub-rollout", "hub-image", "ios-record", "ios-upload", "publish", "sign", "tap", "trial"]);
+    expect(waiting.sort()).toEqual(["cli-publish", "crate", "hub-image", "ios-record", "ios-upload", "publish", "sign", "tap", "trial"]);
     for (const name of waiting) expect(() => ownCondition(job(name).if, needs(name))).not.toThrow();
     for (const [name, found] of Object.entries(jobs)) {
       if (name !== "gates") expect(found.if ?? "").not.toContain("always()");
@@ -70,23 +70,14 @@ describe("the gates jobs of the release", () => {
   });
 });
 
-test("hub publication and deployment receive the stable version after the app release", () => {
+test("hub publication receives the stable version and leaves deployment to the pool", () => {
   const image = job("hub-image");
   expect(image.uses).toBe("./.github/workflows/hub-image.yml");
   expect(needs("hub-image")).toContain("publish");
   expect(image.with?.["release_version"]).toBe("${{ needs.commit.outputs.version }}");
 
-  expect(needs("hosted-hub")).toContain("hub-image");
-  expect(needs("hosted-hub-rollout")).toContain("hosted-hub");
-  for (const name of ["hosted-hub", "hosted-hub-rollout"]) {
-    const condition = ownCondition(job(name).if, needs(name));
-    expect(condition).toContain("github.event_name == 'push'");
-    expect(condition).toContain("github.ref == 'refs/heads/main'");
-    expect(job(name).steps?.find((step) => step.env?.["GH_TOKEN"])?.env).toMatchObject({
-      SHA: "${{ needs.commit.outputs.sha }}",
-      VERSION: "${{ needs.commit.outputs.version }}",
-    });
-  }
+  expect(jobs["hosted-hub"]).toBeUndefined();
+  expect(jobs["hosted-hub-rollout"]).toBeUndefined();
 });
 
 describe.skipIf(process.platform === "win32")("full staging evidence", () => {

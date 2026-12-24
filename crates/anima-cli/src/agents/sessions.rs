@@ -88,6 +88,7 @@ pub struct SessionsArgs {
 enum SourceArg {
     ClaudeCode,
     Codex,
+    Grok,
 }
 
 impl SessionsArgs {
@@ -108,6 +109,7 @@ impl SessionsArgs {
             source: self.source.map(|source| match source {
                 SourceArg::ClaudeCode => agent_sessions::AgentSource::CLAUDE_CODE,
                 SourceArg::Codex => agent_sessions::AgentSource::CODEX,
+                SourceArg::Grok => agent_sessions::AgentSource::GROK,
             }),
             repository: self.repository,
             first_day,
@@ -206,6 +208,7 @@ const fn source_name(source: &agent_sessions::AgentSource) -> &'static str {
     match source {
         agent_sessions::AgentSource::CLAUDE_CODE => "Claude Code",
         agent_sessions::AgentSource::CODEX => "Codex",
+        agent_sessions::AgentSource::GROK => "Grok",
         agent_sessions::AgentSource::Other(_) => "other",
     }
 }

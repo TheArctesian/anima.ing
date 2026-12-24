@@ -11,3 +11,28 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `aa33f60c0` (2026-12-15), A2w. Frame 5 groups source and target options, shows what a pin means, and gives each build a row with its revision, target and result. Full-shell WebKit checks ran with synthetic projects at 430, 1280 and 1600 px in both appearances. No build was submitted. HT-383 stays open.
 
 - Compared: `d85188059` (2026-12-16, MA-8), by source. The project groups retain their headings and counts. A confirmed edit updates the corresponding project in the desk.
+- Compared: `eee306a9d` (2026-12-16), A2p. Frame 5 places reported target support below the source target. Synthetic WebKit covered 360 to 1920 px with both themes, automatic placement, a pin and unavailable evidence. No build was submitted. HT-383 stays open.
+- Compared: `b8bceb320` (2026-12-16), A2d. Frame 5 expands the job row with the requested commit, build ID, last assigned node, reported times and job log. Tested keyboard opening, refresh focus and width in synthetic WebKit from 360 to 1920 pixels. HT-383 stays open.
+- Compared: `cde690f35` (2026-12-16). The combined Frame 5 retains A2p automatic and pinned target guidance and A2d build timeline and log. Synthetic WebKit at 360, 390, 960, 1280, 1440 and 1920 pixels covered both themes and keyboard expansion in the combined tree. HT-383 stays open.
+
+
+- Compared: `c456cdc20` (2026-12-16, WS-01 to WS-11). The grid opens History. It shows 28 UTC days with coverage labels. Commit detail reads checks only on selection.
+- Compared: `e83f84fd1` (2026-12-16). Reviewed the source against the same layouts after aligning chart gutters and restoring WebKit keyboard navigation under NAV-005.
+- Compared: `f6c67b3d8` (2026-12-16). Storage adds measured folders to the allocation table, Logs counts the full interval and Projects uses daily totals with bounded file excerpts. Checked the existing desktop and phone layouts.
+- Compared: `6bad57c62` (2026-12-16). Storage keeps the capacity breakdown and adds an inline folder selection above it. Chromium and WebKit exercised selection, reload, pause, automatic restore and the narrow layout.
+- Compared: `7a101b1c2` (2026-12-16). Storage adds directory navigation inside Edit folders. Chromium and WebKit exercised a nested folder selection and the existing narrow layout.
+- Compared: `382b1911d` (2026-12-16). Folder controls keep the saved selection during pause. The Logs export follows filters and History checks all job pages. Chromium and WebKit exercised the workspace layouts.
+
+- Compared: `0ef63b890` (2026-12-17). The combined Overview retains update and Storage controls. Project history keeps pagination alongside the build attempt timeline.
+
+- Compared: `18f253ccd` (2026-12-17). Frame 6 shows the local warning and actions after a missing source lookup. WebKit matched their order at 1280 px in light and dark. The controls fit at 360 and 390 px. Synthetic panel checks only. Native checks remain open.
+
+- Compared: `bfe32f03e` (2026-12-17). Frame 5 shows the inspection command for one confirmed source attempt. WebKit keyboard and copy checks passed at 360, 390 and 1280 px in both themes. On phones the action sits below the command. Synthetic data only. Native checks remain open.
+
+- Compared: `dd7f1a3ba` (2026-12-17). Projects v2 frame 5 keeps the source and target controls in order. The form clears the commit on a repository change. WebKit checked both themes at 1280 px, a conflicting pin at 390 px and unknown placement at 360 px. Synthetic data only. Native checks remain open.
+
+- Compared: `068aa9a5e` (2026-12-17). In frame 5 the selected node name and checkout details wrap together on narrow screens. WebKit showed one complete label at 390 px and a single line where it fit. The native control still receives input. Synthetic data only.
+
+- Compared: `be4594b37` (2026-12-17). In frame 5 the picker shows Automatic placement after the operator deselects an unavailable node. WebKit checked this change at 390 px and in both themes at 1280 px. No pin was saved.
+
+- Compared: `957c9859c` (2026-12-21, B8projects), by source and component tests. The new action appears inside a project’s Work tab. The Projects list and jump field stay the same.

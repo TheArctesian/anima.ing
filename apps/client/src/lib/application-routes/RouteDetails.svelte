@@ -1,5 +1,6 @@
 <script lang="ts">
   import Odometer from '$lib/motion/odometer/Odometer.svelte';
+  import { resolve } from '$app/paths';
   import FormButton from '$lib/forms/FormButton.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import Notice from '$lib/states/Notice.svelte';
@@ -11,7 +12,7 @@
   import type { RoutesStore } from './store.svelte';
 
   /** Frame 3: the page of one route, read from the list. Check now and Remove call the hub; Make public stays off. */
-  const { store, route, now = () => new Date() }: { store: RoutesStore; route: ApplicationRoute; now?: () => Date } = $props();
+  const { store, route, full, embedded = false, now = () => new Date() }: { full: boolean; embedded?: boolean; store: RoutesStore; route: ApplicationRoute; now?: () => Date } = $props();
   const id = $props.id();
   const device = $derived(deviceName(route, store.deviceNames));
   const servingNow = $derived(serving(route));
@@ -20,30 +21,50 @@
   let removing = $state(false);
 </script>
 
+<div class="review" class:full>
 <div class="toolbar">
+  {#if embedded}
   <nav class="crumb" aria-label="Breadcrumb">
     <button type="button" class="back" onclick={() => { store.select(null); }}>Routes</button>
     <span aria-hidden="true">/</span>
     <h3 class="mono">{route.name}</h3>
   </nav>
-  <span class="grow"></span>
+  {:else}
+    <div class="grow"><StatusWord tone={servingNow.tone} label={route.waitsFor === null ? servingNow.label : `Not serving · ${servingNow.label}`} /></div>
+  {/if}
   <FormButton tone="primary" busy={store.checking.has(route.id)} onclick={() => void store.check(route.id)}>Check now</FormButton>
 </div>
 {#if problem !== undefined}<Notice tone="error" title="The hub did not check the route" line={problem} />{/if}
 
 {#if store.sameSiteAsHub.has(route.id)}<Notice tone="warning" title="This name shares a domain with the hub" line="The cookie attribute SameSite does not stop a request from a page of this application to the hub. Prefer a domain of its own." />{/if}
-<section class="decision" aria-label="Serving status">
-  <StatusWord tone={servingNow.tone} label={route.waitsFor === null ? servingNow.label : `Not serving · ${servingNow.label}`} />
+<section class="decision" class:waiting={route.waitsFor !== null} aria-label="Serving status" tabindex="-1" data-autofocus>
+  {#if embedded}<StatusWord tone={servingNow.tone} label={route.waitsFor === null ? servingNow.label : `Not serving · ${servingNow.label}`} />{/if}
   <p>{nextStep(route)}</p>
+  <p>Checking DNS can start or stop serving if other requirements are met.</p>
 </section>
 
 <div class="evidence">
+  <section class="card readiness" aria-label="Route requirements">
+    <h4>Route readiness</h4>
+    <ul class="checks" aria-label="Checks">
+    {#each routeChecks(route, device, now()) as check (check.title)}
+      <li><div>{check.title}<p>{check.detail}</p></div><StatusWord tone={check.tone} label={check.label} /></li>
+    {/each}
+    <li><span>Last DNS check</span>
+      {#if route.checkedAt === null}<span>Not checked</span>
+      {:else}<time datetime={route.checkedAt} title={route.checkedAt}>{shownTime(route.checkedAt)}</time>{/if}
+    </li>
+    </ul>
+  </section>
   <div class="destination">
     <section class="card rows" aria-label="Route">
       <h4>Destination</h4>
       <div class="row"><span>Kind and access</span><span>{kindAndAccess(route)}</span></div>
       <div class="row"><span>Target</span><span>{to.head}, <span class="mono">{to.detail}</span></span></div>
       {#if route.protocol !== null}<div class="row"><span>Protocol</span><span class="mono">{route.protocol}</span></div>{/if}
+      {#if route.kind !== 'REDIRECT' && store.deviceNames.has(route.deviceId)}
+        <a href={resolve('/hosting/machines/[machine]', { machine: route.deviceId })}>Open {device}</a>
+      {/if}
       <details>
         <summary>Target identifiers</summary>
         <dl class="identity" aria-label="Target identifiers">
@@ -61,18 +82,7 @@
     </section>
   </div>
 
-  <section class="card readiness" aria-label="Route requirements">
-    <h4>Readiness</h4>
-    <ul class="checks" aria-label="Checks">
-    {#each routeChecks(route, device, now()) as check (check.title)}
-      <li><div>{check.title}<p>{check.detail}</p></div><StatusWord tone={check.tone} label={check.label} /></li>
-    {/each}
-    <li><span>Last DNS check</span>
-      {#if route.checkedAt === null}<span>Not checked</span>
-      {:else}<time datetime={route.checkedAt} title={route.checkedAt}>{shownTime(route.checkedAt)}</time>{/if}
-    </li>
-    </ul>
-  </section>
+
 </div>
 
 {#if route.proof !== 'PROVEN'}<DnsRecords {route} />{/if}
@@ -105,7 +115,22 @@
   onCancel={() => { removing = false; }}
 />
 
+</div>
+
 <style>
+  .review {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    container-type: inline-size;
+    overflow-wrap: anywhere;
+    font-size: var(--text-sm);
+  }
+  .decision.waiting p { color: var(--text); }
+  .decision.waiting { border-inline-start-color: var(--status-warning); background: var(--status-warning-tint); }
+  a { display: block; margin-block-end: var(--space-3); color: var(--accent); text-underline-offset: 0.15em; }
+  .full h4 { font-size: var(--text-lg); }
+
   .decision {
     padding: var(--space-3) var(--space-4);
     border-inline-start: var(--border-focus) solid var(--accent);
@@ -154,7 +179,7 @@
     margin: 0;
     overflow-wrap: anywhere;
     font-size: var(--text-lg);
-    font-weight: 400;
+    font-weight: var(--weight-regular);
   }
 
   .back {
@@ -173,16 +198,14 @@
 
   .card {
     margin: 0;
-    padding: var(--space-4);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-lg);
+    padding-block: var(--space-4);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
     overflow-wrap: anywhere;
-    background: var(--surface-raised);
   }
 
   .evidence {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     gap: var(--space-3);
     align-items: start;
   }
@@ -265,7 +288,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-    padding: var(--space-4);
+    padding: var(--space-3);
   }
 
   .stats div:nth-child(n+3) { border-block-start: var(--border-thin) solid var(--border-subtle); }
@@ -283,11 +306,15 @@
     font-size: var(--text-lg);
     overflow-wrap: anywhere;
     font-variant-numeric: tabular-nums;
-    font-weight: 400;
+    font-weight: var(--weight-regular);
   }
 
   @container (max-width: 32rem) {
-    .checks li,
-    .row { align-items: start; flex-direction: column; gap: var(--space-1); }
+    .checks li { align-items: start; padding-block: var(--space-2); }
+    .checks li > div { flex: 1 1 58%; }
+    .checks li :global(.word) { max-inline-size: 42%; }
+    .row { align-items: start; flex-wrap: wrap; gap: var(--space-2); }
+    .row span:last-child { margin-inline-start: auto; }
+
   }
 </style>

@@ -2,16 +2,12 @@
 
 use serde_json::{Value, json};
 
-use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, data};
 
+const TOKEN: &str = "login-token-for-bot-tests";
 const BOT: &str = "0190a000-0000-7000-b000-000000000001";
 const PROJECT: &str = "0190a000-0000-7000-b000-000000000002";
 const REPOSITORY: &str = "0190a000-0000-7000-b000-000000000003";
-
-fn signed_in() -> Anima {
-    Anima::new().with("ANIMA_TOKEN", "login-token-for-bot-tests")
-}
 
 fn bot(state: &str, revision: i64) -> Value {
     json!({
@@ -33,13 +29,6 @@ fn bot(state: &str, revision: i64) -> Value {
 
 fn listed(hub: &FakeHub) {
     hub.answer("BotList", data(json!({ "bots": [bot("WAITING", 3)] })));
-}
-
-fn sent(hub: &FakeHub, operation: &str) -> Value {
-    hub.seen()
-        .into_iter()
-        .find(|seen| seen.operation == operation)
-        .map_or(Value::Null, |seen| seen.variables)
 }
 
 fn trigger(outcome: &str, thread: &Value) -> Value {
@@ -65,32 +54,26 @@ async fn thr_281_bot_list_and_show_print_the_bot_and_its_instructions() {
     let hub = FakeHub::start().await;
     listed(&hub);
     hub.answer("BotGet", data(json!({ "bot": bot("WAITING", 3) })));
-    let list = signed_in()
-        .run(&["code", "bot", "list", "--hub", &hub.origin])
-        .await;
-    assert_eq!(list.code, 0, "{list:?}");
-    assert!(list.stdout.contains("nightly"), "{}", list.stdout);
-    let show = signed_in()
-        .run(&["code", "bot", "show", "nightly", "--hub", &hub.origin])
-        .await;
-    assert_eq!(show.code, 0, "{show:?}");
-    assert!(
-        show.stdout.contains("Fix the failing tests."),
-        "{}",
-        show.stdout
-    );
-    assert_eq!(sent(&hub, "BotGet")["id"], BOT);
+    let operator = hub.operator(TOKEN);
+    operator
+        .run("code bot list")
+        .await
+        .succeeds()
+        .prints(&["nightly"]);
+    operator
+        .run("code bot show nightly")
+        .await
+        .succeeds()
+        .prints(&["Fix the failing tests."]);
+    assert_eq!(hub.sent("BotGet")["id"], BOT);
 }
 
 #[tokio::test]
 async fn thr_281_bot_list_json_is_the_k1_value() {
     let hub = FakeHub::start().await;
     listed(&hub);
-    let run = signed_in()
-        .run(&["code", "bot", "list", "--json", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert_eq!(run.json()[0]["handle"], "@anima-nightly");
+    let run = hub.operator(TOKEN).run("code bot list --json").await;
+    assert_eq!(run.succeeds().json()[0]["handle"], "@anima-nightly");
 }
 
 #[tokio::test]
@@ -101,17 +84,17 @@ async fn thr_281_bot_runs_lists_only_the_triggers_that_started_a_run_with_their_
         "BotTriggers",
         page(&[trigger("STARTED", &json!("thread-9"))], true),
     );
-    let run = signed_in()
-        .run(&["code", "bot", "runs", "nightly", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains("thread-9"), "{}", run.stdout);
-    let asked = sent(&hub, "BotTriggers");
+    hub.operator(TOKEN)
+        .run("code bot runs nightly")
+        .await
+        .succeeds()
+        .prints(&["thread-9"])
+        .says("--after next-1");
+    let asked = hub.sent("BotTriggers");
     assert_eq!(
         (&asked["outcome"], &asked["bot"]),
         (&json!("STARTED"), &json!(BOT))
     );
-    assert!(run.stderr.contains("--after next-1"), "{}", run.stderr);
 }
 
 #[tokio::test]
@@ -122,21 +105,12 @@ async fn thr_281_bot_triggers_filters_by_outcome() {
         "BotTriggers",
         page(&[trigger("REFUSED", &Value::Null)], false),
     );
-    let run = signed_in()
-        .run(&[
-            "code",
-            "bot",
-            "triggers",
-            "nightly",
-            "--outcome",
-            "refused",
-            "--hub",
-            &hub.origin,
-        ])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert_eq!(sent(&hub, "BotTriggers")["outcome"], "REFUSED");
-    assert!(run.stdout.contains("octocat (42)"), "{}", run.stdout);
+    hub.operator(TOKEN)
+        .run("code bot triggers nightly --outcome refused")
+        .await
+        .succeeds()
+        .prints(&["octocat (42)"]);
+    assert_eq!(hub.sent("BotTriggers")["outcome"], "REFUSED");
 }
 
 #[tokio::test]
@@ -152,12 +126,8 @@ async fn thr_268_bot_triggers_shows_the_account_of_a_refused_failed_run_and_the_
     let mut waiting = trigger("WAITING", &Value::Null);
     waiting["reason"] = json!("RUNNER_NOT_READY");
     hub.answer("BotTriggers", page(&[refused, waiting], false));
-    let run = signed_in()
-        .run(&["code", "bot", "triggers", "nightly", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains("(9001)"), "{}", run.stdout);
-    assert!(run.stdout.contains("RUNNER_NOT_READY"), "{}", run.stdout);
+    let run = hub.operator(TOKEN).run("code bot triggers nightly").await;
+    run.succeeds().prints(&["(9001)", "RUNNER_NOT_READY"]);
     assert!(!run.stdout.contains('\u{1b}'), "{}", run.stdout);
 }
 
@@ -165,16 +135,8 @@ async fn thr_268_bot_triggers_shows_the_account_of_a_refused_failed_run_and_the_
 async fn thr_281_an_unknown_bot_is_not_found_with_exit_code_3() {
     let hub = FakeHub::start().await;
     listed(&hub);
-    let run = signed_in()
-        .run(&[
-            "code",
-            "bot",
-            "show",
-            "nobody",
-            "--json",
-            "--hub",
-            &hub.origin,
-        ])
-        .await;
-    assert_eq!(run.code, 3, "{run:?}");
+    hub.operator(TOKEN)
+        .run("code bot show nobody --json")
+        .await
+        .exits(3);
 }

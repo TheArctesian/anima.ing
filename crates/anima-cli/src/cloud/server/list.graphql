@@ -1,0 +1,20 @@
+query CloudServers {
+  cloudServers {
+    id
+    name
+    providerName
+    providerId
+    imported
+    type
+    location
+    state
+    fault
+    createdAt
+    monthly
+    deleteAt
+    idleMinutes
+    endFault
+    device { id name }
+    account { id label state provider { key name } }
+  }
+}

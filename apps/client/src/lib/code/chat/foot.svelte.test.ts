@@ -6,6 +6,7 @@ import type { Action, Outcome } from '$lib/agent-threads/live/run';
 import { madeShell, stateFrame, THREAD } from '$lib/agent-threads/live/tests/frames.fixture';
 import { pointAt } from '../composer/editor/view/points';
 import { FILE_SEARCH_DELAY_MS } from '../composer/mentions/menu';
+import { HandoffLinks } from '../composer/run/handoff';
 import ChatFoot from './ChatFoot.svelte';
 
 // The `@` list of the Code page asks the runner for the files of the chat's folder (TH108), through the calls the
@@ -150,4 +151,36 @@ describe('the files of a prompt on the Code page', () => {
     await settled();
     expect(calls.find((each) => each.call === 'unattach')).toEqual({ call: 'unattach', thread: THREAD, attachment: FILE_ID });
   });
+});
+
+it('opens either linked session without sending and restores each unsent request', async () => {
+  const shell = madeShell(() => ({ outcome: 'ok' }));
+  const live = new LiveThreads(shell, () => ({ front: true, chosen: THREAD }));
+  await live.begin();
+  shell.emit(stateFrame(1, 'idle'));
+  const original = live.threads.get(THREAD) ?? expect.fail();
+  const source = { ...original, row: { ...original.row, id: 'link-original', program: 'codex' as const } };
+  const child = { ...original, row: { ...original.row, id: 'link-child', program: 'claude_code' as const } };
+  live.threads = new Map<string, typeof original>([[source.row.id, source], [child.row.id, child]]);
+  const props = $state({ live, id: source.row.id, thread: source as typeof original });
+  const links = new HandoffLinks((id) => {
+    props.id = id;
+    props.thread = live.threads.get(id) ?? expect.fail();
+  });
+  links.record(source.row.id, child.row.id, 0);
+  app = mount(ChatFoot, { target: document.body, props: {
+    live, links, get id() { return props.id; }, get thread() { return props.thread; },
+  } });
+  flushSync();
+  type('Keep this');
+  const clickLink = (name: string) => {
+    const button = [...document.querySelectorAll('button')].find((node) => node.textContent.includes(name)) ?? expect.fail(name);
+    button.click();
+    flushSync();
+  };
+  clickLink('Open continuation in Claude Code');
+  expect(document.querySelector('[role="textbox"]')?.textContent).not.toContain('Keep this');
+  clickLink('Back to Codex');
+  expect(document.querySelector('[role="textbox"]')?.textContent).toContain('Keep this');
+  expect(shell.calls.some(({ call }) => call === 'start' || call === 'send')).toBe(false);
 });

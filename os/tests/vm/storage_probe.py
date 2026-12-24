@@ -22,7 +22,14 @@ class Hub(BaseHTTPRequestHandler):
         elif self.path=='/daemon/v1/push':
             with (ROOT/'fixture-pushes.jsonl').open('a') as output:
                 output.write(json.dumps(body)+'\n')
-            self.send_response(204);self.end_headers()
+            if self.headers.get("X-Anima-Estimate") == "1":
+                payload = json.dumps({"requestEstimate": "location" not in body}).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+            else:
+                self.send_response(204);self.end_headers()
         else:
             self.send_response(404);self.end_headers()
 

@@ -105,6 +105,7 @@ impl Person {
             .process_group(0)
             .stdin(Stdio::from(OwnedFd::from(endpoint)));
         if matches!(role, Role::Holder) {
+            crate::threads::link::holder_runtime(&mut command, self.uid);
             command.stdout(Stdio::null()).stderr(Stdio::null());
         } else {
             command

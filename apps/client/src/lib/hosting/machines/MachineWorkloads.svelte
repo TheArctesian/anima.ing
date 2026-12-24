@@ -37,7 +37,9 @@
 <style>
   nav {
     container-type: inline-size;
-    margin-block: var(--space-5);
+    margin-block-start: var(--space-5);
+    padding-block-start: var(--space-4);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
   header {
@@ -53,42 +55,17 @@
 
   a { color: var(--accent); }
 
-  ul {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-2);
-    padding: 0;
-    margin: 0;
-    list-style: none;
-  }
-
-  li { display: grid; min-inline-size: 0; }
-
+  ul { padding: 0; margin: 0; list-style: none; }
   .section {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: var(--space-2);
+    padding-block: var(--space-2);
     align-items: center;
-    gap: var(--space-1);
-    padding: var(--space-4);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    background: var(--surface-raised);
-    color: var(--text);
     text-decoration: none;
+    color: var(--text-secondary);
   }
-
-  .section:hover, .section:focus-visible { border-color: var(--accent); }
-  .section :global(svg) { grid-column: 2; grid-row: 1; color: var(--accent); }
-  .section strong.unread { font-size: var(--text-sm); color: var(--text-secondary); }
-  .section span { overflow-wrap: anywhere; color: var(--text-secondary); font-size: var(--text-sm); }
-  .section strong { grid-column: 1 / -1; font-size: var(--text-xl); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
-
-  @container (max-width: 40rem) {
-    ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-
-  @container (max-width: 24rem) {
-    .section { padding: var(--space-2) var(--space-3); }
-    .section :global(svg) { display: none; }
-  }
+  .section:hover, .section:focus-visible { color: var(--accent); text-decoration: underline; }
+  strong { color: var(--text); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
+  .unread { color: var(--text-secondary); font-weight: var(--weight-regular); }
 </style>

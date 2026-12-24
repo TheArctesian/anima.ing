@@ -1,6 +1,6 @@
 use crate::settings::{Guarded, Limits, Machine, NotGuarded, Settings, SettingsFault, guard, read};
 
-const AFTER_INSTALL: &str = r#"{
+pub(super) const AFTER_INSTALL: &str = r#"{
   "version": 1,
   "manageApplications": null,
   "allContainers": false,
@@ -43,6 +43,7 @@ fn k10_6_4_2_the_limits_after_the_install_are_those_of_the_table() {
         memory_bytes: 16 << 30,
         processors: 8,
         free_disk_bytes: 0,
+        device_groups: Vec::new(),
     };
     let limits = Limits::after_install();
     let own = limits.own(&machine);
@@ -214,7 +215,7 @@ fn k10_6_4_2_the_settings_of_an_engine_of_a_user_read_back_as_written() {
         accepted_user: 501,
         set_on_at: 1_795_000_000,
     };
-    let settings = read(&managed.settings_text()).expect("the written settings are read");
+    let settings = read(&managed.settings_text(false)).expect("the written settings are read");
     assert_eq!(settings.managed, Some(managed));
     assert_eq!(
         Settings {

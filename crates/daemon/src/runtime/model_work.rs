@@ -93,6 +93,7 @@ pub fn node(
     let (os, architecture) = machine().ok_or(NodeError::Machine)?;
     let installation = match os {
         WorkOs::Macos => Installation::MacUser,
+        WorkOs::Windows => return Err(NodeError::Machine),
         WorkOs::Linux if home.dir() == crate::units::plan::SYSTEM_HOME => Installation::LinuxSystem,
         WorkOs::Linux => Installation::LinuxUser,
     };

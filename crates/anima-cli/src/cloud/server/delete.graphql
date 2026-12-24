@@ -1,0 +1,3 @@
+mutation CloudServerDelete($id: ID!, $confirm: String!) {
+  deleteCloudServer(id: $id, confirm: $confirm)
+}

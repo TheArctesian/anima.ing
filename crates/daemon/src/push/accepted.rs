@@ -2,6 +2,8 @@
 //! salt, the receipts of the lists that the hub holds now, the screen-sharing setup and the keys.
 
 use chrono::{DateTime, Utc};
+#[cfg(target_os = "linux")]
+use daemon_core::wire::DaemonToken;
 use daemon_core::wire::{Batch, PushAccepted};
 
 use super::Pusher;
@@ -17,6 +19,24 @@ impl Pusher {
         accepted: PushAccepted,
         now: DateTime<Utc>,
     ) {
+        #[cfg(target_os = "linux")]
+        if let (Some(updates), Some(instruction)) = (&mut self.updates, &accepted.update)
+            && let Some(token) = DaemonToken::parse(self.credential.token.expose())
+        {
+            updates.follow(instruction, self.hub.clone(), token);
+        }
+        if let Some(request) = &accepted.browse_folders
+            && request.valid()
+        {
+            self.browse.send_replace(Some(request.clone()));
+        }
+        if let Some(policy) = &accepted.storage_folders
+            && policy.valid()
+            && self.folders.borrow().as_ref() != Some(policy)
+        {
+            self.announced.storage = None;
+            self.folders.send_replace(Some(policy.clone()));
+        }
         self.estimate.follow(accepted.request_estimate, now);
         if batch.location.is_some()
             && let Some(receiver) = &mut self.location
@@ -43,7 +63,7 @@ impl Pusher {
             self.revised.sign_ins.acknowledge(receipt.revision);
         }
         #[cfg(unix)]
-        self.accept_thread_summaries(batch, &accepted).await;
+        self.accept_thread_summaries(batch, &accepted, now).await;
         #[cfg(target_os = "linux")]
         self.follow_screen_sharing(&accepted, now).await;
         self.follow_keys(accepted, now).await;
