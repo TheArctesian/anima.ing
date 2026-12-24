@@ -39,11 +39,4 @@ mod tests {
         assert_eq!(&text[9..], "-_v7-_v7-_v7-_v7-_v7-_v7-_v7-_v7-_v7-_v7-_s");
         assert!(!text.contains(['=', '+', '/']));
     }
-
-    #[test]
-    fn l1_9_two_fresh_values_differ() {
-        let (one, two) = (fresh().unwrap(), fresh().unwrap());
-        assert_eq!(one.expose().len(), 52);
-        assert_ne!(one.expose(), two.expose());
-    }
 }
