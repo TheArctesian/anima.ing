@@ -82,7 +82,7 @@ Complete requests. The pass mark was 18 of 20 with no wrong action:
 - Our code and Cua Driver did no wrong action in these runs. They stopped when they were not sure.
 - Rules did 11 of the 20 new phrases. The model or a stop did the others.
 - Our code missed two new phrases. "Write call the dentist tomorrow" was heard as "Wright call". "Show me next month" found no action.
-- The two models use approximately 5 GB of disk. The test did not measure their memory.
+- The two models use approximately 5 GB of disk. Together they keep approximately 3.7 GB in memory.
 
 ### 3.1 What is not tested: the phone and Linux
 
@@ -128,7 +128,7 @@ The test code has these faults. The product must not have them.
 - **VOC-013.** If two windows of an application can be the target, Anima must do nothing and ask. It must not take the first one.
 - **VOC-014.** Anima must read the visible controls first and must stop the read after 500 ms. If the read is not complete, it must say so when it finds no action.
 - **VOC-015.** After each action, Anima must check that the window changed as expected. If it did not, Anima must stop and say so.
-- **VOC-016.** Changed (R-NEW-voicelimits). There is no fixed list of risky words or actions. The list of VOC-007 must always include "ask the person first", and the model decides when to pick it. The person answers with a key or a click, not with speech.
+- **VOC-016.** Changed (R-NEW-voicelimits). There is no fixed list of risky words or actions. The list of VOC-007 must always include "ask the person first, because this cannot be undone or could be a mistake", and the model decides when to pick it. The reason is part of the option: without it, the model did 5 of 7 risky requests with no question, and with it 1 of 7 ([vc1-models.md](../research/voice-control/vc1-models.md)). The person answers with a key or a click, not with speech.
 - **VOC-017.** Changed (R-NEW-voicelimits). Anima has no rule of its own against password fields. It cannot act while the screen is locked.
 - **VOC-018.** Withdrawn (R-NEW-voicelimits). It kept the switches of the system settings out of reach.
 - **VOC-019.** Anima must type only into a field that the person named or that has the cursor. A name in a list is not such a field, because typing there can rename the item.
@@ -207,7 +207,7 @@ R-NEW-voiceapproved names VC1 and the test of VC8. No other task can start (PLN-
 
 | Task | Content | Needs | State |
 | --- | --- | --- | --- |
-| VC1 | Choose the runtime of the models in a signed application, and measure memory, start time and time for each request, on a Mac, a phone and a Linux machine. The test used Python, which the application does not include | A ruling | Not started |
+| VC1 | Choose the runtime of the models in a signed application, and measure memory, start time and time for each request, on a Mac, a phone and a Linux machine. The test used Python, which the application does not include | A ruling | In progress. The Mac is measured with MLX ([vc1-models.md](../research/voice-control/vc1-models.md)). The models without Python, the phone and Linux are not |
 | VC2 | The reader and the actions on a Mac, with tests for the three faults of Section 4 (VOC-012 to VOC-020) | A ruling | Not started |
 | VC3 | The rules and the choice by the model (VOC-006 to VOC-011) | VC1 | Not started |
 | VC4 | The key on a Mac, the button on a phone, the indicator, the setup and the permissions, with a mockup first (VOC-001 to VOC-005, VOC-021 to VOC-023, VOC-035 to VOC-037, VOC-041, PLN-019) | VC1 | Not started |
