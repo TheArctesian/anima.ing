@@ -53,4 +53,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `4bfebce6b` (CVM-T1, 2026-12-23), by source. The change adds one choice to the dialog of "Add device" on the Devices page. This mockup does not draw that dialog.
 - Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and by a comparison of WebKit pictures with the branch before the odometer, in dark at 1280 and 390 px, with made-up data. The cards, the chart and the tabs are in the same places. The readings roll when they change.
-- Compared: `e0f1e78c0` (2026-12-24). Checked a missing device in WebKit. The recovery action still returns to Devices. The overview for a known device keeps its layout.
+- Compared: `e0f1e78c0` (2026-12-25). Checked a missing device in WebKit. The recovery action still returns to Devices. The overview for a known device keeps its layout.
