@@ -1,10 +1,10 @@
-//! Signed out, validation errors are not shown: they would map the schema (T3 security
-//! SHOULD 1). Signed in, they are. A guard without a clock writes its fault to the log.
+//! Signed in, validation errors are shown. Signed out they are not, which `tests/it/graphql.rs`
+//! checks. A guard without a clock writes its fault to the log.
 
 use async_graphql::{EmptySubscription, Object, Request, Schema};
 use chrono::TimeDelta;
 
-use super::{Mutation, Query, assert_unauthenticated, backstopped, clock, identity, now};
+use super::{Mutation, Query, backstopped, clock, identity, now};
 use crate::{
     fleet::{access::SignInRequired, events::process_log::tests::capture::capture_log},
     schema::harden,
@@ -48,15 +48,6 @@ const MAPPING: [&str; 4] = [
     "query @nosuch { __typename }",
 ];
 
-#[tokio::test]
-async fn api_003_signed_out_a_failed_validation_is_one_unauthenticated() {
-    for document in MAPPING {
-        assert_unauthenticated(&backstopped().execute(document).await);
-    }
-    let login_with_fragment = "mutation { login } fragment F on Query { nosuch }";
-    assert_unauthenticated(&backstopped().execute(login_with_fragment).await);
-}
-
 /// A request whose error has neither a path nor a code: a syntax error, or an
 /// `operationName` the document lacks, named like a secret.
 fn unexplained() -> [Request; 2] {
@@ -64,13 +55,6 @@ fn unexplained() -> [Request; 2] {
         Request::new("{ __typename "),
         Request::new("query A { __typename }").operation_name("hunter2-correct-horse"),
     ]
-}
-
-#[tokio::test]
-async fn log_007_signed_out_an_error_without_a_path_or_code_is_one_unauthenticated() {
-    for request in unexplained() {
-        assert_unauthenticated(&backstopped().execute(request).await);
-    }
 }
 
 #[tokio::test]
