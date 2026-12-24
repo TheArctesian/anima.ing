@@ -294,7 +294,6 @@ first comment line: `bun deploy/headscale/bin/reach.ts > /tmp/before.md`.
 | `VPN-012: no LAN reaches a client` | For each row from `lan` to `client`: not allowed. |
 | `VPN-012: a daemon reaches only the hub on tcp 443` | Each allowed row from `daemon` has `to.kind === 'hub'`, tcp, 443. |
 | `VPN-012: a device /32 is reached only from the hub on tcp` | Each allowed row to `device` has `from.kind === 'hub'` and tcp. |
-| `VPN-012: a client reaches the hub` | Row client → hub tcp 443 is allowed. |
 | `VPN-012: a widened grant fails the table` | `withGrants([...(raw.grants as unknown[]), {src: ['tag:site-home'], dst: ['site-office2'], ip: ['tcp:22']}])` (`withGrants` replaces the list, so spread the old one; the fixture has `router-office2`, not `router-office1`); `crossSiteRows(table)` is not empty. Write each property as an exported function (`crossSiteRows`, …) so the tests call the same code. |
 
 **Commit.** `VPN A3a: the policy reachability table and its VPN-004 properties (VPN-012, VP-5)`.
