@@ -42,6 +42,8 @@ export interface Page {
   selectOption(selector: string, value: string): Promise<unknown>;
   keyboard: { press(key: string): Promise<void> };
   mouse: { move(x: number, y: number): Promise<void>; down(): Promise<void>; up(): Promise<void>; wheel(deltaX: number, deltaY: number): Promise<void> };
+  /** Collects the garbage of the page. */
+  requestGC(): Promise<void>;
   close(): Promise<void>;
 }
 /** A request that the harness answers in place of the hub. */

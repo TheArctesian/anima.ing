@@ -40,6 +40,8 @@ import { s84IdleDevices } from "./idle/devices.ts";
 import { s76LibraryImport } from "./library/import.ts";
 import { s75LibraryOpen } from "./library/open.ts";
 import { s81LibraryScan } from "./library/scan.ts";
+import { s90MemoryCode } from "./memory/code.ts";
+import { s89MemoryDevices } from "./memory/devices.ts";
 import { s34LogsExport } from "./logs/export.ts";
 import { s32LogsFilter } from "./logs/filter.ts";
 import { s33LogsScroll } from "./logs/scroll.ts";
@@ -66,6 +68,8 @@ import { s77SettingsOpen } from "./settings/open.ts";
 import { s19RecentCopy } from "./launch/recent-copy.ts";
 import { s74AgentUsage } from "./usage/open.ts";
 import { s80VpnOpen } from "./vpn/open.ts";
+import { s87FirstLoad } from "./weight/first-load.ts";
+import { s88RouteScripts } from "./weight/routes.ts";
 
 export const commands: Record<string, Command> = {
   "s1-launch": s1Launch,
@@ -145,4 +149,8 @@ export const commands: Record<string, Command> = {
   "s84-idle-devices": s84IdleDevices,
   "s85-idle-code": s85IdleCode,
   "s86-builder-loop": s86BuilderLoop,
+  "s87-first-load": s87FirstLoad,
+  "s88-route-scripts": s88RouteScripts,
+  "s89-memory-devices": s89MemoryDevices,
+  "s90-memory-code": s90MemoryCode,
 };

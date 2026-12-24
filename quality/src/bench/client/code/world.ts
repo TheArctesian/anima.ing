@@ -34,6 +34,9 @@ export interface Talk {
 export const LONG: Talk = { id: idOf(1001), title: "Move the gateway to one session table", turns: 125 };
 export const TYPICAL: Talk = { id: idOf(1002), title: "Explain the merge train", turns: 6 };
 
+/** Threads as long as the page keeps them, each with the same entries. */
+export const longTalks = (count: number): Talk[] => Array.from({ length: count }, (_, at) => ({ id: idOf(3001 + at), title: `Move part ${at + 1} to one table`, turns: LONG.turns }));
+
 /** Ten threads whose programs work at the same time. */
 export const WORKERS: Talk[] = Array.from({ length: 10 }, (_, at) => ({ id: idOf(2001 + at), title: `Run the checks of part ${at + 1}`, turns: 1 }));
 

@@ -18,12 +18,13 @@ const SESSIONS = SHELLS.length + DESKTOPS.length;
 /** Output of a shell that is longer than its screen. */
 const LOG_BYTES = 64 * 1024;
 
-const SHELL = `(peer) => {
+/** A shell that prints its whole log once the page told it its size. */
+const shellOf = (bytes: number): string => `(peer) => {
   let open = false;
   peer.heard = (data) => {
     if (open || typeof data !== 'string' || JSON.parse(data).type !== 'resize') return;
     open = true;
-    peer.say(new TextEncoder().encode(${JSON.stringify(logOf(LOG_BYTES))}).buffer);
+    peer.say(new TextEncoder().encode(${JSON.stringify(logOf(bytes))}).buffer);
   };
 }`;
 
@@ -34,14 +35,18 @@ const paneShows = (at: number): string =>
   `() => { const panel = document.querySelectorAll('${PANELS}')[${at}]; return panel?.hidden === false && panel.querySelector('canvas')?.getBoundingClientRect().width > 0; }`;
 const LIST_SHOWS = "() => document.querySelector('.pages.covered') === null && document.querySelector('.panes').hidden";
 
-async function openAll(page: Page): Promise<void> {
-  // The canvas of the map lies over the strip of tabs, so no click would reach a tab from the list.
+/** The far ends of the sessions of a page whose list has the map: its canvas lies over the strip of tabs, so no click would reach a tab from the list. */
+export async function serveSessions(page: Page, logBytes: number): Promise<void> {
   await atList(page, SHELLS[0] ?? "");
   await page.click(TOGGLE);
   await until(page, "document.querySelector('.atlas') === null", STALL_MS);
-  await serveInPage(page, "/terminal", SHELL);
+  await serveInPage(page, "/terminal", shellOf(logBytes));
   await serveDesktop(page);
-  for (const [at, connect] of [...SHELLS, ...DESKTOPS].entries()) {
+}
+
+/** One session after the other, each with the button that connects to it. */
+export async function openSessions(page: Page, connects: string[]): Promise<void> {
+  for (const [at, connect] of connects.entries()) {
     await atList(page, connect);
     await page.click(connect);
     await until(page, `(${paneShows(at)})()`, STALL_MS);
@@ -54,7 +59,8 @@ async function switchOnce(desk: Desk): Promise<Waits> {
   const { context, page } = await withList(desk);
   const show = (at: number): Promise<number> => clicked(page, tabAt(at), paneShows(at), OPTIONS);
   try {
-    await openAll(page);
+    await serveSessions(page, LOG_BYTES);
+    await openSessions(page, [...SHELLS, ...DESKTOPS]);
     const waits = { toTab: [] as number[], toList: [] as number[], fromList: [] as number[] };
     for (let at = 0; at < SESSIONS; at++) {
       waits.toTab.push(await show(at));

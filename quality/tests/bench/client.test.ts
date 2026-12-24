@@ -21,6 +21,7 @@ import { logOf } from "../../src/bench/client/sessions/shell/shell.ts";
 import { countsOf, operationOf } from "../../src/bench/client/traffic.ts";
 import { split, usesOf } from "../../src/bench/client/usage/hub.ts";
 import { Stalled, sampled } from "../../src/bench/client/watch.ts";
+import { filesOf, routesOf } from "../../src/bench/client/weight/routes.ts";
 
 describe("operationOf", () => {
   test("takes the operation name that the client sends", () => {
@@ -77,6 +78,18 @@ describe("the processes of a page", () => {
   test("are the pages that launchd runs for the browser, not the name of the service and not its network", () => {
     const printed = "\t   26911      - \tcom.apple.WebKit.GPU.28105654\n\t       0      - \tcom.apple.WebKit.WebContent\n\t   37611      - \tcom.apple.WebKit.WebContent.4832FE6B\n";
     expect(servedPages(printed)).toEqual([37611]);
+  });
+});
+
+describe("the scripts of a route", () => {
+  test("are those of its page and its layouts", () => {
+    const app = 'export const dictionary = {\n\t\t"/": [6],\n\t\t"/hosting/[section=copies]": [21,[2]],\n\t\t"/a/b": [9,[2,3]]\n\t};';
+    expect([...routesOf(app)]).toEqual([["/", ["6"]], ["/hosting/[section=copies]", ["21", "2"]], ["/a/b", ["9", "2", "3"]]]);
+  });
+  test("hold what a module imports at any depth once, and stop at a module that the build does not have", () => {
+    const manifest = { page: { file: "p.js", imports: ["one", "two"] }, one: { file: "1.js", imports: ["two"] }, two: { file: "2.js", imports: ["one"] }, other: { file: "o.js" } };
+    expect([...filesOf(manifest, ["page"])].sort()).toEqual(["1.js", "2.js", "p.js"]);
+    expect(() => filesOf(manifest, ["gone"])).toThrow("no gone");
   });
 });
 
