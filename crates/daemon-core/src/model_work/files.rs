@@ -2,6 +2,7 @@
 
 pub mod classes;
 pub mod code;
+pub mod gguf;
 
 use super::names::{Format, is_source_name};
 
