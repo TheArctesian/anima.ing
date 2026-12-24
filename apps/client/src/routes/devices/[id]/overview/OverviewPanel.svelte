@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { readiness } from '$lib/code/mobile/setup/readiness';
   import CodeReadiness from './CodeReadiness.svelte';
   import OsUpdatePanel from '$lib/os-updates/OsUpdatePanel.svelte';
@@ -100,7 +101,7 @@
 
       {#if storage && disk !== null && disk > DEGRADED_ABOVE}
         <div class="storage-warning">
-          <p><strong>Storage almost full</strong> <span>{fullest?.path ?? metrics.readings?.diskMount ?? 'Disk'} · {formatPercent(disk)} used</span></p>
+          <p><strong>Storage almost full</strong> <span>{fullest?.path ?? metrics.readings?.diskMount ?? 'Disk'} · <Odometer value={formatPercent(disk)} /> used</span></p>
           <a tabindex="0" href="#overview-storage">View storage</a>
         </div>
       {/if}

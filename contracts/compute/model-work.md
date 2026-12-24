@@ -1007,7 +1007,11 @@ request in progress makes a copy `active`, and a change of its count of decoded 
 no longer has loaded frees its reservation, and a pinned one is marked `displaced`. One lock holds the loads of the whole
 node, so the node does one load at a time on all its memories, which is stricter than step 4. A found copy (Section 2.3)
 is not loaded in this version (`copy_not_ready`): its file reaches the router only by its path, which Section 2.3 does not
-permit in a preset (MW-P15). Until the inventory of L1-5, each load counts on main memory with a share of 1.0.
+permit in a preset (MW-P15). On macOS, the section of a text copy whose GGUF header names a draft head, in an
+architecture that the daemon knows, also has `spec-type = draft-mtp` (compute plan task C3-MTP). The daemon reads the
+header itself: the hub cannot set this, and it is not a member of `settings`. A load that crashes with it is tried once
+more with no draft; `load_crash` is then the result of the second try. Until the inventory of L1-5, each load counts on
+main memory with a share of 1.0.
 
 ## 12. Open points of this text
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   import Markdown from '$lib/agent-threads/view/Markdown.svelte';
+  import DraftCard from '../../bots/draft/DraftCard.svelte';
   import CodeIcon from '../../icons/CodeIcon.svelte';
   import { isProgram } from '$lib/agent-threads/thread';
   import { PROGRAM_ICONS } from '../../icons/program';
@@ -10,15 +11,20 @@
 
 <ol aria-label="Recent messages">
   {#each messages as message (message.sequence)}
-    <li class:prompt={message.role === 'you'} data-reply-key={message.sequence}>
-      <h2>
-        {#if message.role === 'agent' && isProgram(program)}
-          <CodeIcon name={PROGRAM_ICONS[program]} />
-        {/if}
-        {message.role === 'you' ? 'You' : message.role === 'notice' ? 'Transcript notice' : displayProgram}
-      </h2>
-      <Markdown text={message.text} />
-    </li>
+    {#if message.role === 'bot_draft'}
+      <!-- THR-295: the newest bot draft of the turn, after its reply; the card opens the form New bot. -->
+      <li><DraftCard seed={message.seed} /></li>
+    {:else}
+      <li class:prompt={message.role === 'you'} data-reply-key={message.sequence}>
+        <h2>
+          {#if message.role === 'agent' && isProgram(program)}
+            <CodeIcon name={PROGRAM_ICONS[program]} />
+          {/if}
+          {message.role === 'you' ? 'You' : message.role === 'notice' ? 'Transcript notice' : displayProgram}
+        </h2>
+        <Markdown text={message.text} />
+      </li>
+    {/if}
   {/each}
 </ol>
 

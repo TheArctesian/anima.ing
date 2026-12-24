@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { press } from '$lib/motion/roles/press';
   import { tallyQuery, type Tally } from '../list/look';
@@ -41,7 +42,7 @@
     <div class="tally" role="group" aria-label="Show devices by status">
       {#each tally.parts as part (part.status)}
         <button type="button" tabindex="0" aria-pressed={only === part.status} onclick={() => { onQueryChange(tallyQuery(query, part.status)); }}>
-          <span class="dot {part.status.toLowerCase()}" aria-hidden="true"></span><b>{part.count}</b>{part.words.replace(/^./, (first) => first.toUpperCase())}
+          <span class="dot {part.status.toLowerCase()}" aria-hidden="true"></span><b><Odometer value={part.count} /></b>{part.words.replace(/^./, (first) => first.toUpperCase())}
         </button>
       {/each}
     </div>

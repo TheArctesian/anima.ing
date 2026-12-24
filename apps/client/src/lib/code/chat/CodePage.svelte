@@ -5,11 +5,9 @@
   import '../kit/code.css';
   import './workspace/page-layout.css';
   import type { KeyAction } from '$lib/agent-threads/keys';
-  import type { CallResult, LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { ThreadsStore } from '$lib/agent-threads/store.svelte';
   import { shownTitle, UNTITLED } from '$lib/agent-threads/thread';
   import EmptyState from '$lib/states/EmptyState.svelte';
-  import LimitDialog from '$lib/agent-threads/view/LimitDialog.svelte';
   import { isMac } from '$lib/platform/mac';
   import { fillRoom } from '$lib/scroll/room';
   import { detailedRun } from '../aside/place';
@@ -46,6 +44,7 @@
   import { SideChatShown } from './side/shown.svelte';
   import { ThreadSearch } from './find/shown.svelte';
   import RunnerNotice from './notice/RunnerNotice.svelte';
+  import ThreadLimits from './notice/ThreadLimits.svelte';
   import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
   import { focusOpener, focusThreadRow, listKey, handlePageKey, pageActions, inboxShortcut } from './page-keys';
   import { paletteHost } from './palette-host';
@@ -59,12 +58,14 @@
     localProject?: boolean;
     onnodes?: () => void;
     active?: boolean;
+    /** The page is on the screen, in Code or in Chat: the command palette opens in both. */
+    onScreen?: boolean;
     onModeSwitch?: (() => void) | undefined;
     /** Open the project filter, a menu or a shelf from the start: the gallery's pictures. */
     view?: InboxView;
   }
 
-  const { store, localProject = false, onnodes, active = true, onModeSwitch, view = new InboxView(store, inboxEngine(() => store.live), globalThis.localStorage ?? null) }: Props = $props();
+  const { store, localProject = false, onnodes, active = true, onScreen = true, onModeSwitch, view = new InboxView(store, inboxEngine(() => store.live), globalThis.localStorage ?? null) }: Props = $props();
   const live = $derived(store.live);
   const links = $derived(live && new HandoffLinks((id) => void choose(id)));
   // The chat width, contrast and font size of Settings, Code (TC6), read each time the page opens.
@@ -227,12 +228,6 @@
     page?.querySelector<HTMLElement>('.corner button')?.focus();
   }
 
-  async function raise(threads: LiveThreads): Promise<CallResult> {
-    const result = await threads.raiseLimit();
-    if (result.ok && result.outcome.outcome === 'started') void choose(result.outcome.thread, true);
-    return result;
-  }
-
   const mac = isMac(navigator.userAgent);
 
 
@@ -330,12 +325,5 @@
   {/snippet}
 </div>
 <p class="said" data-code-page-status role="status">{said}</p>
-<CommandPalette host={palette} />
-{#if live !== null}
-  <LimitDialog open={live.overLimit !== null} onRaise={() => raise(live)} onKeep={() => live.keepLimit()} />
-  {#if live.treeAtLimit !== null}
-    {@const tree = live.treeAtLimit}
-    <!-- A tree that an agent took to its limit waits for this answer alone (THR-114). -->
-    <LimitDialog open words={tree.words} onRaise={() => live.answerTreeLimit(tree.thread, true)} onKeep={() => void live.answerTreeLimit(tree.thread, false)} />
-  {/if}
-{/if}
+{#if onScreen}<CommandPalette host={palette} />{/if}
+{#if live !== null}<ThreadLimits {live} onStarted={(id) => void choose(id, true)} />{/if}

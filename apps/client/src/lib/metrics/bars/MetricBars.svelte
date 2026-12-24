@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { MetricsSource } from '$lib/hub/generated/graphql';
   import { motionPreference } from '$lib/motion/preference';
-  import { crossFade } from '$lib/motion/roles/transitions';
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import './geometry.css';
   import type { BatteryBar } from '../battery/battery';
   import { containerRow } from '../container/container';
@@ -48,11 +48,8 @@
         <span class="label"
           >{bar.label}{#if bar.note !== null}<span class="note">{` ${bar.note}`}</span>{/if}{#if bar.degraded}<span class="warn" aria-hidden="true"> ▲</span>{/if}</span
         >
-        <!-- A new value cross-fades over the old one; it never counts (MET-008, MOT-008). -->
         <span class="slot">
-          {#key bar.text}
-            <span class="value" transition:crossFade>{bar.text}</span>
-          {/key}
+          <span class="value"><Odometer value={bar.text} /></span>
         </span>
         <span class="track" aria-hidden="true">
           <span class="fill" style:--fill={(bar.percent ?? 0) / 100}></span>

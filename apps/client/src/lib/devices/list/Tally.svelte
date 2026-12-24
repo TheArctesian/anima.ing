@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { Status } from '$lib/hub/generated/graphql';
   import type { ListQuery } from '../query';
   import { tallyQuery, type Tally } from './look';
@@ -28,11 +29,11 @@
 {:else}
 <div class="tally" role="group" aria-label="Show devices by status">
   <button type="button" tabindex="0" aria-pressed={query.statuses.length === 0} onclick={() => { onQueryChange(tallyQuery(query, null)); }}>
-    <b>{tally.total}</b>{tally.total === 1 ? 'device' : 'devices'}
+    <b><Odometer value={tally.total} /></b>{tally.total === 1 ? 'device' : 'devices'}
   </button>
   {#each tally.parts as part (part.status)}
     <button type="button" tabindex="0" aria-pressed={only === part.status} onclick={() => { onQueryChange(tallyQuery(query, part.status)); }}>
-      <span class="dot {DOTS[part.status]}" aria-hidden="true"></span><b>{part.count}</b>{part.words}
+      <span class="dot {DOTS[part.status]}" aria-hidden="true"></span><b><Odometer value={part.count} /></b>{part.words}
     </button>
   {/each}
 </div>

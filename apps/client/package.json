@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
+    "design": "bun browser/design/serve.ts",
     "build": "vite build",
     "graphql": "bun codegen.ts",
     "lint": "eslint . && stylelint \"src/**/*.{css,svelte}\" && bun codegen.ts --check",
