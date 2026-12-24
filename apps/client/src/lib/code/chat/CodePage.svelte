@@ -59,12 +59,14 @@
     localProject?: boolean;
     onnodes?: () => void;
     active?: boolean;
+    /** The page is on the screen, in Code or in Chat: the command palette opens in both. */
+    onScreen?: boolean;
     onModeSwitch?: (() => void) | undefined;
     /** Open the project filter, a menu or a shelf from the start: the gallery's pictures. */
     view?: InboxView;
   }
 
-  const { store, localProject = false, onnodes, active = true, onModeSwitch, view = new InboxView(store, inboxEngine(() => store.live), globalThis.localStorage ?? null) }: Props = $props();
+  const { store, localProject = false, onnodes, active = true, onScreen = true, onModeSwitch, view = new InboxView(store, inboxEngine(() => store.live), globalThis.localStorage ?? null) }: Props = $props();
   const live = $derived(store.live);
   const links = $derived(live && new HandoffLinks((id) => void choose(id)));
   // The chat width, contrast and font size of Settings, Code (TC6), read each time the page opens.
@@ -330,7 +332,7 @@
   {/snippet}
 </div>
 <p class="said" data-code-page-status role="status">{said}</p>
-{#if active}<CommandPalette host={palette} />{/if}
+{#if onScreen}<CommandPalette host={palette} />{/if}
 {#if live !== null}
   <LimitDialog open={live.overLimit !== null} onRaise={() => raise(live)} onKeep={() => live.keepLimit()} />
   {#if live.treeAtLimit !== null}
