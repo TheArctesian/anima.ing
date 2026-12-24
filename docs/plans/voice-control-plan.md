@@ -214,7 +214,7 @@ R-NEW-voiceapproved names VC1 and the test of VC8. No other task can start (PLN-
 | VC5 | The proof of VOC-024 on a signed build, with its entry in [need-human-testing.md](../need-human-testing.md) | VC2, VC3, VC4, VC7, and VC8 for the Linux cases | Not started |
 | VC6 | The contract for the messages between two devices: the pairing, the request, the question, the result and the refusals (VOC-025 to VOC-034, VOC-039, VOC-040). Then its security review, with no open High finding | The two-machine run [HT-211](../need-human-testing.md) | Not started |
 | VC7 | The request to another machine, on both sides | VC2, VC3, VC6, a ruling on the contract | Not started |
-| VC8 | Linux. First a throwaway test: 20 phrases on one Linux desktop, with no pass mark. The operator sees the counts and decides whether to continue. Then the reader and the actions (VOC-038) | A ruling. The test can run before VC1 | Not started |
+| VC8 | Linux. First a throwaway test: 20 phrases on one Linux desktop, with no pass mark. The operator sees the counts and decides whether to continue. Then the reader and the actions (VOC-038) | A ruling. The test can run before VC1 | In progress. The test ran: 10 of 20 with the limit of VOC-008 and 14 of 19 with no limit, and no wrong action seen ([vc8-linux.md](../research/voice-control/vc8-linux.md)). The operator decides whether the build continues |
 
 ## 9. Open decisions
 
@@ -232,7 +232,7 @@ R-NEW-voiceapproved names VC1 and the test of VC8. No other task can start (PLN-
 - That the accessibility reader works on other applications than those of the test.
 - That the read limit of VOC-014 is sufficient for long lists. VC2 measures it.
 - That the models run at the same speed on a Mac with less memory, or on an older Apple chip.
-- That Parakeet runs on a phone with sufficient speed, and that AT-SPI gives sufficient data on the Linux desktops in use.
+- That Parakeet runs on a phone with sufficient speed. That AT-SPI gives sufficient data on Linux desktops other than Hyprland, and in more applications than the test had.
 - A direct path between two real machines on different networks, and how often it falls back to a relay. HT-211 tests a Mac and a Linux machine; it is open. No test has a phone as the speaking device.
 - That two devices on one local network can connect when there is no internet. The link uses a relay to find the other device.
 - The time of a complete request to another machine, and that the machine can take it when the application window is closed.
