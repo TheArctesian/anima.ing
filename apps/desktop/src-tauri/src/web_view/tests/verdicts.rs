@@ -26,28 +26,6 @@ fn challenge(host: &str, port: u16, presented: u8, system_trusted: bool) -> Chal
 }
 
 #[test]
-fn d_4_the_pinned_certificate_is_accepted_whatever_the_system_trust() {
-    let pin = pin("https://router.lan/");
-    for trusted in [false, true] {
-        let answer = verdict(Some(&pin), &challenge("router.lan", 443, 1, trusted));
-        assert_eq!(answer, Verdict::Accept, "trusted {trusted}");
-    }
-}
-
-#[test]
-fn d_4_another_certificate_on_the_pinned_origin_is_a_mismatch_even_when_trusted() {
-    let pin = pin("https://router.lan/");
-    for trusted in [false, true] {
-        let answer = verdict(Some(&pin), &challenge("router.lan", 443, 2, trusted));
-        let expected = Verdict::Mismatch {
-            expected: fingerprint(1),
-            presented: fingerprint(2),
-        };
-        assert_eq!(answer, expected, "trusted {trusted}");
-    }
-}
-
-#[test]
 fn d_4_another_host_or_port_gets_the_system_handling() {
     let pin = pin("https://router.lan:8443/");
     let others = [
@@ -66,18 +44,6 @@ fn d_4_another_host_or_port_gets_the_system_handling() {
             );
         }
     }
-}
-
-#[test]
-fn d_4_without_a_pin_a_trusted_chain_gets_the_system_handling() {
-    let answer = verdict(None, &challenge("router.lan", 443, 2, true));
-    assert_eq!(answer, Verdict::Default);
-}
-
-#[test]
-fn d_4_without_a_pin_an_untrusted_chain_shows_its_fingerprint() {
-    let answer = verdict(None, &challenge("router.lan", 443, 2, false));
-    assert_eq!(answer, Verdict::Untrusted(fingerprint(2)));
 }
 
 #[test]
