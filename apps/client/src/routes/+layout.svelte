@@ -13,7 +13,7 @@
   import CommandLineSync from '$lib/desktop/command-line/Sync.svelte';
   import { provideCommandLineAdoption } from '$lib/desktop/command-line/adoption.svelte';
   import { watchEnrollment } from '$lib/desktop/daemon/here';
-  import InstalledLine from '$lib/desktop/daemon/installed/InstalledLine.svelte';
+  import ToastStack from '$lib/nav/notices/ToastStack.svelte';
   import { watchDaemonNeedHere } from '$lib/desktop/daemon/need';
   import { showDaemonHere } from '$lib/desktop/daemon/state.svelte';
   import { supportsExit } from '$lib/desktop/link/exit';
@@ -22,7 +22,7 @@
   import { createHub, desktopRecentCopy, type HubAddress } from '$lib/hub/hub';
   import WorkspaceHost from '$lib/page/workspace/WorkspaceHost.svelte';
   import { watchReports } from '$lib/devices/atlas/location/reporter.svelte';
-  import { shiftShell } from '$lib/nav/banner-shift';
+  import { shiftShell } from '$lib/nav/shell-shift';
   import { DATA_AGE_REFRESH_MS } from '$lib/nav/nav';
   import { BarFolding } from '$lib/nav/collapse/bar-fold.svelte';
   import { storedCollapsed, storeCollapsed } from '$lib/nav/collapse/collapse';
@@ -45,7 +45,6 @@
   import { applyTheme, storedTheme } from '$lib/theme/theme';
   import { applyTypefaces, storedTypefaces } from '$lib/typeface/typeface';
   import { provideDesktopUpdates } from '$lib/updates/desktop.svelte';
-  import UpdateNotices from '$lib/updates/UpdateNotices.svelte';
   import WindowStrip from '$lib/code/shell/WindowStrip.svelte';
   import AgentUsageModal from '$lib/agent-usage/modal/AgentUsageModal.svelte';
 
@@ -215,7 +214,7 @@
     <!-- On a Mac the strip above the page moves the window. -->
     <div class="drag" data-tauri-drag-region></div>
     <WindowStrip />
-    <main data-shifts-with-banner>
+    <main data-shell-shift>
       <SessionTabs />
       <div class="stage">
         <!-- The pages stay mounted under a selected session tab (WP-14 E-2, R-044). -->
@@ -232,8 +231,7 @@
         <SessionPanes {api} />
       </div>
     </main>
-    <UpdateNotices />
-    <InstalledLine />
+    <ToastStack now={clock.current} />
     <!-- Agent usage opens over any page, from the Limits panel, the palette and a thread (AU-14). -->
     <AgentUsageModal />
   </div>
@@ -329,11 +327,6 @@
 
   :global(:root[data-titlebar='overlay']) .bare .drag {
     inset-inline-start: 0;
-  }
-
-  /* Below the compact breakpoint the unreachable strip takes the top of the window; the page starts below it. */
-  :global(:root[data-nav='icons'][data-hub-banner]) main {
-    padding-block-start: calc(var(--space-6) + var(--nav-banner-block-size) + var(--titlebar-block-size));
   }
 
   /* One column that may shrink below its content, so neither the pages nor a session widen the document (UI-009). */

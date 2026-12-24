@@ -1,7 +1,7 @@
 /*
  * The phone layout (MOB-010): the navigation bar is at the bottom of the screen, over the home indicator's safe area.
  * It holds five destinations, each an icon over its word. The brand, the collapse toggle, what is running and the hub
- * status are not in it; the unreachable strip stays at the top of the window.
+ * status are not in it.
  *
  * The sizes are those of the mockup, frame 6 (docs/mockup/mobile/index.html): a bar of 64 px, 22 px icons, 13 px words,
  * and a mark of 3 px over the whole width of the current destination. The bar is dark in both appearances.
@@ -24,11 +24,6 @@
     background: var(--phone-bar);
   }
 
-  #main-nav .notice .banner {
-    inset-block-start: calc(var(--visual-block-start, 0px) + var(--safe-block-start));
-    padding-inline: calc(var(--space-3) + var(--safe-inline-start)) calc(var(--space-3) + var(--safe-inline-end));
-  }
-
   /* The keyboard is open (`data-keyboard`, M2-9): the bar steps aside, as in the apps of iOS, so the field keeps the room. */
   :root[data-keyboard] #main-nav {
     display: none;
@@ -36,14 +31,6 @@
 
   #main-nav > * {
     display: none;
-  }
-
-  /* The strip is fixed to the top of the window; it must not take its place from the blurred bar. */
-  #main-nav > .notice {
-    display: block;
-    position: fixed;
-    inset-block-start: 0;
-    inset-inline: 0;
   }
 
   #main-nav > .item {
