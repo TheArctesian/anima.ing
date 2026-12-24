@@ -38,7 +38,7 @@ fn vpn_009_roles_follow_the_first_matching_tag() {
 
     assert_eq!(node(&shown, "printer").role, Role::Daemon);
     let mut raw = json("status-idle.json");
-    peer_mut(&mut raw, "mac")["Tags"] = serde_json::json!(["tag:other", "tag:hub"]);
+    peer_mut(&mut raw, "mac")["Tags"] = serde_json::json!(["tag:other", "tag:router", "tag:hub"]);
     peer_mut(&mut raw, "router-home")["Tags"] = serde_json::json!(["tag:site-home"]);
     let changed = picture(&reparse(&raw));
     assert_eq!(node(&changed, "mac").role, Role::Hub);
@@ -112,18 +112,6 @@ fn vpn_009_offline_router_gives_offline() {
 }
 
 #[test]
-fn vpn_009_ping_check_on_the_router_device_is_reported() {
-    let devices = [device(9, "router-home", "100.64.0.3")];
-    let parsed = status("status-idle.json");
-
-    let shown = picture_with(&parsed, &devices, &[device_id(9)]);
-
-    assert!(shown.sites[0].has_ping_check);
-    assert!(!shown.sites[1].has_ping_check);
-    assert_eq!(router_devices(&parsed, &sites(), &devices), [device_id(9)]);
-}
-
-#[test]
 fn vpn_009_only_routers_that_serve_a_site_have_their_checks_read() {
     let devices = [
         device(9, "mac", "100.64.0.2"),
@@ -134,16 +122,6 @@ fn vpn_009_only_routers_that_serve_a_site_have_their_checks_read() {
     let found = router_devices(&status("status-mixed.json"), &sites(), &devices);
 
     assert_eq!(found, [device_id(11)]);
-}
-
-#[test]
-fn vpn_010_tagged_with_expiry_is_flagged() {
-    let shown = picture(&status("status-mixed.json"));
-
-    assert_eq!(
-        node(&shown, "printer").key_state,
-        KeyState::TaggedWithExpiry
-    );
 }
 
 #[test]
@@ -164,20 +142,6 @@ fn vpn_010_a_past_expiry_is_expired() {
     assert_eq!(
         node(&picture(&reparse(&raw)), "mac").key_state,
         KeyState::Expired
-    );
-}
-
-#[test]
-fn vpn_011_a_peer_matched_by_ip_is_in_anima() {
-    let devices = [device(9, "laptop-device", "100.64.0.6")];
-
-    let shown = picture_with(&status("status-mixed.json"), &devices, &[]);
-
-    let laptop = node(&shown, "laptop");
-    assert!(laptop.in_anima);
-    assert_eq!(
-        laptop.device,
-        Some((device_id(9), "laptop-device".to_owned()))
     );
 }
 
@@ -204,17 +168,6 @@ fn vpn_011_a_device_whose_host_is_the_first_label_is_matched() {
     let shown = picture_with(&reparse(&raw), &devices, &[]);
 
     assert!(node(&shown, "nas").in_anima);
-}
-
-#[test]
-fn vpn_011_a_device_with_the_same_label_in_another_domain_is_not_matched() {
-    let mut raw = json("status-mixed.json");
-    peer_mut(&mut raw, "nas")["DNSName"] = "nas.net.anima.ing.".into();
-    let devices = [device(9, "storage", "nas.home.arpa")];
-
-    let shown = picture_with(&reparse(&raw), &devices, &[]);
-
-    assert!(!node(&shown, "nas").in_anima);
 }
 
 #[test]
@@ -292,14 +245,6 @@ fn vpn_009_a_peer_that_is_not_a_router_serves_no_site() {
         assert_eq!(shown.sites[0].state, RouteState::NoRouter, "{tags:?}");
         assert_eq!(shown.sites[0].router, None, "{tags:?}");
     }
-}
-
-#[test]
-fn vpn_009_hub_outranks_router_when_a_node_has_both_tags() {
-    let mut raw = json("status-idle.json");
-    peer_mut(&mut raw, "mac")["Tags"] = serde_json::json!(["tag:router", "tag:hub"]);
-
-    assert_eq!(node(&picture(&reparse(&raw)), "mac").role, Role::Hub);
 }
 
 #[test]

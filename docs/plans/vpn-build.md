@@ -682,15 +682,16 @@ to it.
 | `vpn_009_peer_relay_wins` | VPN-009 |
 | `vpn_009_router_without_primary_routes_serves_no_site` | VPN-009, BD-5, BD-6 |
 | `vpn_009_offline_router_gives_offline` | VPN-009 |
-| `vpn_009_ping_check_on_the_router_device_is_reported` | VPN-009 |
+| `vpn_009_only_routers_that_serve_a_site_have_their_checks_read` | VPN-009 |
+| `vpn_009_roles_follow_the_first_matching_tag` (hub before router) | VPN-009 |
 | `vp_7_nodes_reply_is_merged_as_waiting_routes` (`tests/it/vpn/broker.rs`: a tagged key without expiry is never) | VPN-010 |
-| `vpn_010_tagged_with_expiry_is_flagged` | VPN-010 |
+| `vpn_010_a_tagged_key_with_an_expiry_is_warned_once_for_the_node` (`warnings.rs`) | VPN-010 |
 | `vpn_010_expiry_in_20_days_is_expiring` | VPN-010 |
 | `vpn_010_kind_is_the_smallest_threshold_not_below_the_days_left` (31→none, 30→30, 15→30, 14→14, 8→14, 7→7, 2→7, 1→1, 0→1, −3→1) | VPN-010 |
-| `vpn_011_a_peer_matched_by_ip_is_in_anima` | VPN-011 |
+| `vpn_011_a_peer_with_a_device_resolves_device` (`tests/it/vpn/graphql.rs`: matched by address) | VPN-011 |
 | `vpn_011_a_device_whose_host_is_the_magicdns_name_is_matched` (host `NAS.net.anima.ing`, DNSName `nas.net.anima.ing.`) | VPN-011, BD-14 |
 | `vpn_011_a_device_whose_host_is_the_first_label_is_matched` (host `nas`) | VPN-011, BD-14 |
-| `vpn_011_a_device_with_the_same_label_in_another_domain_is_not_matched` (host `nas.home.arpa` → `in_anima` false) | VPN-011, BD-14 |
+| `vpn_011_a_device_host_in_another_domain_is_not_the_label` (`matching.rs`: host `mac.other`) | VPN-011, BD-14 |
 | `vpn_011_a_peer_whose_host_name_copies_a_device_is_not_matched` (HostName `nas`, DNSName `evil.net.anima.ing.`) | VPN-008, VPN-011, BD-14 |
 | `vpn_011_an_unmatched_client_is_not_in_anima` | VPN-011 |
 | `vpn_011_an_daemon_node_matched_by_ip_is_in_anima` (R-105) | VPN-011 |
@@ -874,23 +875,15 @@ fires the reqwest and pool timeouts early. No test-only seam either.
 Crate tests, `crates/hub/src/fleet/vpn/tests/` (`#[sqlx::test(migrations = "./migrations")]`):
 
 - `proxy.rs`: a fake LocalAPI proxy, the same shape as `checks/tests/tailscale/proxy.rs`
-  (`start(answer) -> Proxy`, `Reply::json`, `Hang`, `seen()`), reduced to GET. About 50 lines.
+  (`start(answer) -> Proxy`, `Reply::json`, `Hang`, `seen`), reduced to GET. About 50 lines.
   The answer closure may count calls (for "ok, then 500").
 - `reader.rs` — each test calls `read_once(&proxy.address(), &reading, &mut failed)` directly;
   `reading.clock` is a `FixedClock`:
-  - `vpn_008_without_a_proxy_no_reader_starts` — `spawn_reader(None, …)` is `None`;
-    `feed.latest()` is `None`.
-  - `vpn_008_a_read_publishes_a_picture` — `status-active.json` → router `Direct`.
   - `vpn_008_a_failed_read_keeps_the_picture_and_marks_it_not_fresh` — ok, then 500.
-  - `vpn_008_the_reader_asks_only_for_status` — every `proxy.seen()` head starts with
-    `GET /localapi/v0/status?peers=true `.
   - `vpn_010_a_warning_is_written_once_across_a_restart` — two `Reading`s (two `Feed`s) on one
     pool → one event row with source `vpn` for the expiring client.
   - `vpn_010_a_29_day_key_then_a_6_day_key_gives_two_events` — two `Reading`s with two
     `FixedClock`s.
-  - `vpn_008_the_loop_publishes_without_a_tick_wait` — `spawn_reader(Some(addr), reading)`, then
-    `tokio::time::timeout(5 s, receiver.wait_for(Option::is_some))`. The first `interval` tick
-    is at once, so no time must pass.
 
 Integration tests: `crates/hub/tests/it/main.rs` gets `mod vpn;` before `mod web_client;`.
 `tests/it/vpn.rs` (face: `mod proxy; mod graphql;`) and `tests/it/vpn/`:
@@ -901,7 +894,9 @@ Integration tests: `crates/hub/tests/it/main.rs` gets `mod vpn;` before `mod web
   `struct Capture` in `tests/it/logs.rs:22` `pub`; use `process_log::subscriber("info", …)` with
   `tracing::subscriber::set_default` on the current-thread test runtime; drive `spawn_reader`
   with a proxy that answers once ok and then 500; wait as above; then no captured line contains
-  the fixture's names, `nodekey:` or `100.64.`.
+  the fixture's names, `nodekey:` or `100.64.`. Every request in `proxy.seen` starts with
+  `GET /localapi/v0/status?peers=true `. The first `interval` tick is at once, so the first picture
+  comes within the 5 s wait.
 
 **Commit.** `VPN A1-T4: the hub reads its VPN status each minute (VPN-008, VPN-010, VPN-011, BD-2, BD-3)`.
 
@@ -1005,7 +1000,7 @@ router (`path: UNKNOWN`).
 feed.clone(), ..dependencies(..) }`, starts `spawn_reader` with the fake proxy, waits with
 `timeout(5 s, receiver.wait_for(Option::is_some))`, then queries:
 
-- `vpn_005_vpn_is_null_without_a_proxy`.
+- `vpn_005_vpn_is_null_without_a_proxy` (`spawn_reader(None, …)` is `None`).
 - `vpn_009_vpn_returns_each_site_with_router_state_and_path` — create two sites (`home`
   10.10.0.0/24, `office1` 10.20.0.0/24) and a device for the router IP with a Tailscale ping
   check; fixture `status-active.json` → `home`: `SERVING`, `DIRECT`, `hasPingCheck: true`;
