@@ -36,3 +36,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `be4594b37` (2026-12-17). In frame 5 the picker shows Automatic placement after the operator deselects an unavailable node. WebKit checked this change at 390 px and in both themes at 1280 px. No pin was saved.
 
 - Compared: `957c9859c` (2026-12-21, B8projects), by source and component tests. The new action appears inside a project’s Work tab. The Projects list and jump field stay the same.
+- Compared: `29de49312` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and component tests. The numbers of the list roll when they change, and the page keeps its view when the reader comes back. The layout did not change.

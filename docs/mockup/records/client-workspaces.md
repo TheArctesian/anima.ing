@@ -38,3 +38,4 @@
 - Compared: `957c9859c` (2026-12-21, B8projects), by source and component tests. The Work tab offers local Mac test builders above the workflow runs. The account action keeps excluded machines excluded.
 
 - Compared: `4bfebce6b` (CVM-T1, 2026-12-23), by source. The change adds one choice to the dialog of "Add device" on the Devices page. This mockup does not draw that dialog.
+- Compared: `29de49312` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and by a comparison of WebKit pictures with the branch before the odometer, in dark at 1280 and 390 px, with made-up data. Devices, the overview of a device and Logs keep their layout; only the edges of digits differ. Projects was compared by source and component tests, because the made-up hub does not show it.
