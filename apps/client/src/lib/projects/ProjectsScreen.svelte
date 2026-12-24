@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { tick } from 'svelte';
   import { resolve } from '$app/paths';
   import EmptyState from '$lib/states/EmptyState.svelte';
@@ -180,7 +181,7 @@
         {#if byOwnGroup}
           <GroupHead groups={projectGroups} section={{ id: group.id, title: group.title ?? '', projects: group.projects }} open={open(group.key)} onToggle={() => toggleHead(group.key)} controls={`group-${group.key || 'none'}`} />
         {:else if group.title !== null}
-          <h2>{group.title}<span class="count">{group.projects.length}</span></h2>
+          <h2>{group.title}<span class="count"><Odometer value={group.projects.length} /></span></h2>
         {/if}
         {#if open(group.key)}
           <ul class="tiles" class:compact={layout === 'list'} id={`group-${group.key || 'none'}`}>

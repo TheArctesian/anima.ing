@@ -1,3 +1,4 @@
+import { reconcileRows } from '$lib/page/workspace/rows';
 import type { Hub, HubError } from '$lib/hub/hub';
 import { buildsApi, type Builder } from '../api';
 import { LOG_PAGE, releasesApi, type BuildTarget, type JobChange, type JobView, type LogLineView, type ReleaseView } from './api';
@@ -93,13 +94,13 @@ export class ReleaseBoard {
   async loadReleases(): Promise<void> {
     const result = await this.#api.list();
     this.loadFailed = !result.ok;
-    if (result.ok) this.releases = result.value;
+    if (result.ok) this.releases = reconcileRows(this.releases ?? [], result.value, (row) => row.id);
   }
 
   async loadBuilders(): Promise<void> {
     const result = await this.#builders.builders();
     this.buildersFailed = !result.ok;
-    if (result.ok) this.builders = result.value;
+    if (result.ok) this.builders = reconcileRows(this.builders ?? [], result.value, (row) => row.id);
   }
 
   async loadNextVersion(): Promise<void> {

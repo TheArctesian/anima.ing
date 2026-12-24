@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { resolve } from '$app/paths';
   import type { Severity } from '$lib/hub/generated/graphql';
   import Icon from '$lib/icons/Icon.svelte';
@@ -60,12 +61,12 @@
   <span class="tally">
     {#if errors > 0}
       <button type="button" class="count error" tabindex="0" onclick={() => { onOnly('ERROR'); }} {@attach press()}>
-        <span class="dot" aria-hidden="true"></span>{plural(errors, 'error')}
+        <span class="dot" aria-hidden="true"></span><Odometer value={plural(errors, 'error')} />
       </button>
     {/if}
     {#if warnings > 0}
       <button type="button" class="count warning" tabindex="0" onclick={() => { onOnly('WARNING'); }} {@attach press()}>
-        <span class="dot" aria-hidden="true"></span>{plural(warnings, 'warning')}
+        <span class="dot" aria-hidden="true"></span><Odometer value={plural(warnings, 'warning')} />
       </button>
     {/if}
   </span>

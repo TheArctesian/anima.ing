@@ -19,6 +19,9 @@
   import { draftOf, emptyDraft, formPlaces, inputOf, pinned, withImported, type BotDraft, type DraftField } from './form';
   import RemoteModel from '../../mobile/launch/RemoteModel.svelte';
   import RunsWhen from './RunsWhen.svelte';
+  import { usePage } from '$lib/page/workspace/context';
+
+  const panelPage = usePage();
 
   interface Props {
     bots: BotsState;
@@ -106,7 +109,7 @@
   }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window onkeydown={panelPage.active ? onkeydown : undefined} />
 
 {#snippet fromTemplate()}
       <input type="file" accept=".json,application/json" hidden tabindex="-1" bind:this={template} onchange={(event) => void loadTemplate(event.currentTarget.files)} />

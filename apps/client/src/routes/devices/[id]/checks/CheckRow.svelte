@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { DeviceCheck } from '$lib/checks/api';
   import { statusLabel } from '$lib/devices/card/card';
   import type { HubError, HubResult } from '$lib/hub/hub';
@@ -46,7 +47,7 @@
       {#key tone}<span class="state {tone}" transition:crossFade><span class="dot" aria-hidden="true"></span>{check.paused ? 'Paused' : statusLabel(check.status)}</span>{/key}
     </span>
     <span class="reading ms">
-      {#key text.responseTime}<span transition:crossFade>{text.responseTime}</span>{/key}
+      <Odometer value={text.responseTime} />
     </span>
     <span class="expiry" title={text.expiry ?? undefined}>{text.expiry ?? ''}</span>
   </span>

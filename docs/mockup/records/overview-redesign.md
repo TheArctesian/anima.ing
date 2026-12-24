@@ -24,6 +24,7 @@
 
 - Compared: `da35a26eb` (2026-12-16, TH232). The Code status shows how many open sessions need shared access renewed. The active update indicator comes from the same OS update panel.
 
+- Compared: `d85188059` (2026-12-16, MA-8), by source. The Overview tab keeps the checks summary, uptime and resource readings in their existing panels.
 - Compared: `8dd5ed77a` (2026-12-16, TH232). Reviewed the enrollment panel on the device detail page. Remote devices retain Revoke daemon and the local action identifies this computer.
 
 - Compared: `d3e3d9917` (2026-12-17, TH232). Manage enrollment still opens the device settings panel. Package review appears inside the local panel only. No new controls on the overview itself. Verified wrapping and the install action at enlarged text in WebKit.
@@ -47,3 +48,4 @@
 - Compared: `f142974df` (2026-12-20, the merge of `dev` into the branch of connectivity-lessons-plan.md), by source. The comparisons that `dev` added after `1b66c0503` and those of TRL-T3, TRL-T4 and TRL-T5 above hold together: the two sides change different files of the screen. The layout files that changed after `073ba0fc8` are of TRL: `SettingsPanel.svelte` and `DeviceSection.svelte` (the source of the MAC address, TRL-T3). The merge itself changes no layout file.
 
 - Compared: `4bfebce6b` (CVM-T1, 2026-12-23), by source. The change adds one choice to the dialog of "Add device" on the Devices page. This mockup does not draw that dialog.
+- Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and by a comparison of WebKit pictures with the branch before the odometer, in dark at 1280 and 390 px, with made-up data. The overview of a device keeps its order and its cards. The readings roll when they change.

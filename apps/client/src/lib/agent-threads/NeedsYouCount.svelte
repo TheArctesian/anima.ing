@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { keepFresh, threadsStore } from './watch.svelte';
 
   const store = threadsStore();
@@ -9,7 +10,7 @@
 
 <!-- How many threads need the person, on the item Code of the bar; nothing when none does. -->
 {#if store.needsYou > 0}
-  <span class="count" aria-label={store.needsYou === 1 ? '1 thread needs you' : `${String(store.needsYou)} threads need you`}>{store.needsYou}</span>
+  <span class="count" aria-label={store.needsYou === 1 ? '1 thread needs you' : `${String(store.needsYou)} threads need you`}><Odometer value={store.needsYou} /></span>
 {/if}
 
 <style>

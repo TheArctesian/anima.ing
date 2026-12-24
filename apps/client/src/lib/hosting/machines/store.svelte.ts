@@ -1,3 +1,4 @@
+import { reconcileRows } from '$lib/page/workspace/rows';
 import type { AndroidInventory } from '../remote/inventory.svelte';
 import type { CopyCalls } from '$lib/model-copies/api';
 import type { HubResult } from '$lib/hub/hub';
@@ -48,7 +49,7 @@ export class MachineStore {
       this.status = 'failed';
       return;
     }
-    this.machines = [...result.value].sort((a, b) => a.name.localeCompare(b.name));
+    this.machines = reconcileRows(this.machines, [...result.value].sort((a, b) => a.name.localeCompare(b.name)), (row) => row.id);
     this.problem = '';
     this.status = 'ready';
     this.readAt = this.clock();

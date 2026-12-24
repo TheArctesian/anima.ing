@@ -29,6 +29,7 @@
 </script>
 
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import OsIcon from '$lib/devices/os/OsIcon.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import BatteryMark from '$lib/metrics/battery/BatteryMark.svelte';
@@ -133,7 +134,7 @@
           {#if sums !== null}
             <td class="n">
               {#if sessionsOf === undefined}
-                {whole(sums.sessions)}
+                <Odometer value={whole(sums.sessions)} />
               {:else}
                 <button
                   type="button"
@@ -142,15 +143,15 @@
                   aria-expanded={shown?.key === row.key}
                   aria-label="{whole(sums.sessions)} sessions: show the sessions of {row.name}"
                   onclick={(event) => { tip.toggle({ key: row.key, anchor: event.currentTarget.closest('tr') ?? event.currentTarget }); }}
-                >{whole(sums.sessions)}</button>
+                ><Odometer value={whole(sums.sessions)} /></button>
               {/if}
             </td>
-            <td class="n">{whole(sums.prompts)}</td>
-            <td class="n">{tokens(totalTokens(sums))}</td>
+            <td class="n"><Odometer value={whole(sums.prompts)} /></td>
+            <td class="n"><Odometer value={tokens(totalTokens(sums))} /></td>
             <td class="n">
               <span class="cost">
                 <span class="track" aria-hidden="true"><i style:inline-size="{share(countOf(sums, count), sum) * 100}%"></i></span>
-                <span>{costText(sums)}</span>
+                <span><Odometer value={costText(sums)} /></span>
               </span>
             </td>
           {/if}

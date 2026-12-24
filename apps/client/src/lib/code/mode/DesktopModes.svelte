@@ -64,7 +64,7 @@
   </div>
   {/if}
   <div class:inactive={mode === 'chat'} inert={mode === 'chat'} aria-hidden={mode === 'chat'}>
-    <CodePage {localProject} {store} {onnodes} active={active && mode === 'code'} onModeSwitch={visible ? toggle : undefined} />
+    <CodePage {localProject} {store} {onnodes} active={active && mode === 'code'} onScreen={active} onModeSwitch={visible ? toggle : undefined} />
   </div>
   {#if chatOpened}
     <section class="chat" aria-label="Chat" hidden={mode !== 'chat'}>
