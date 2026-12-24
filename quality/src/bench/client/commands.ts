@@ -39,7 +39,12 @@ import { s33LogsScroll } from "./logs/scroll.ts";
 import { s1LaunchAgain } from "./launch/again.ts";
 import { s1Launch } from "./launch/first.ts";
 import { s2DevicesOpen, s22DevicesPhone, s31LogsOpen, s3DetailOpen, s4HeavyOpen, s4Survey } from "./open.ts";
+import { s64DesktopOpen } from "./sessions/desktop/open.ts";
+import { s65DesktopFrames } from "./sessions/desktop/video.ts";
+import { s66Files } from "./sessions/files.ts";
 import { s58CodeTerminal } from "./sessions/local.ts";
+import { s63TerminalOutput } from "./sessions/shell/output.ts";
+import { s62TerminalTyping } from "./sessions/shell/typing.ts";
 import { s57SshOpen } from "./sessions/ssh.ts";
 import { s19RecentCopy } from "./launch/recent-copy.ts";
 
@@ -96,4 +101,9 @@ export const commands: Record<string, Command> = {
   "s59-attach-pdf": s59AttachPdf,
   "s60-code-nodes": s60CodeNodes,
   "s61-code-bots": s61CodeBots,
+  "s62-terminal-typing": s62TerminalTyping,
+  "s63-terminal-output": s63TerminalOutput,
+  "s64-desktop-open": s64DesktopOpen,
+  "s65-desktop-frames": s65DesktopFrames,
+  "s66-files": s66Files,
 };

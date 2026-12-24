@@ -38,6 +38,7 @@ export interface Page {
   on(event: "response", listener: (response: Response) => void): void;
   on(event: "websocket", listener: (socket: WebSocketLike) => void): void;
   fill(selector: string, value: string): Promise<void>;
+  setInputFiles(selector: string, path: string): Promise<void>;
   selectOption(selector: string, value: string): Promise<unknown>;
   keyboard: { press(key: string): Promise<void> };
   mouse: { move(x: number, y: number): Promise<void>; down(): Promise<void>; up(): Promise<void>; wheel(deltaX: number, deltaY: number): Promise<void> };

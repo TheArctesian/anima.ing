@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { stripVTControlCharacters } from "node:util";
 import { inflateSync } from "node:zlib";
 import { pdfOf } from "../../src/bench/client/code/pdf.ts";
 import { chunksOf } from "../../src/bench/client/code/stream.ts";
@@ -10,6 +11,7 @@ import { pagesOf } from "../../src/bench/client/devices/more.ts";
 import { frameCounts, lateMs } from "../../src/bench/client/frames.ts";
 import { shortened } from "../../src/bench/client/launch/recent-copy.ts";
 import { subscriptionAfter } from "../../src/bench/client/logs/live.ts";
+import { logOf } from "../../src/bench/client/sessions/shell/shell.ts";
 import { countsOf, operationOf } from "../../src/bench/client/traffic.ts";
 import { Stalled, sampled } from "../../src/bench/client/watch.ts";
 
@@ -156,5 +158,13 @@ describe("the PDF of the chat", () => {
     const characters = streams.flatMap((stream) => [...inflateSync(stream).toString().matchAll(/\((.*)\) Tj/g)]).reduce((sum, line) => sum + (line[1]?.length ?? 0) + 1, 0);
     expect(characters).toBeGreaterThan(100_000);
     expect(characters).toBeLessThan(120_000);
+  });
+});
+
+describe("the log of the stand-in shell", () => {
+  test("each line has 100 cells without its colours, so that the last line of a run is the only longer one", () => {
+    const lines = logOf(200_000).split("\r\n").slice(0, -1).map((line) => stripVTControlCharacters(line));
+    expect(lines.length).toBeGreaterThan(1000);
+    expect(new Set(lines.map((line) => line.length))).toEqual(new Set([100]));
   });
 });
