@@ -79,11 +79,6 @@
     background: var(--surface-sunken);
   }
 
-  /* Below the compact breakpoint the unreachable strip takes the top of the window; the bar pins under it. */
-  :global(:root[data-nav='icons'][data-hub-banner]) header {
-    inset-block-start: calc(var(--nav-banner-block-size) + var(--titlebar-block-size));
-  }
-
   header:not(:has(.tabs)) {
     padding-block-end: var(--space-3);
   }
