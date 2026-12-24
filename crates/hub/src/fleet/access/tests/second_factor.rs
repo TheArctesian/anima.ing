@@ -125,15 +125,8 @@ async fn sec_002_a_malformed_code_is_refused_before_the_secret_is_opened(pool: P
     operator(&pool).await;
     enrol_totp(&pool, &test_vault(7), USERNAME).await.unwrap();
     let other = test_vault(8);
-    for code in [
-        None,
-        Some("x"),
-        Some("12345"),
-        Some("1234567"),
-        Some("12345a"),
-        Some(""),
-    ] {
-        let result = login::login(&pool, &Bus::new(4), &other, attempt(code)).await;
+    for code in ["x", "12345", "1234567", "12345a", ""] {
+        let result = login::login(&pool, &Bus::new(4), &other, attempt(Some(code))).await;
         assert!(matches!(result, Err(Error::WrongCredentials)), "{code:?}");
     }
     let unchecked: i64 =
@@ -167,6 +160,14 @@ async fn sec_002_r_010_a_secret_moved_to_another_operator_does_not_open(pool: Pg
 
     let result = login::login(&pool, &Bus::new(4), &vault, attempt(Some("123456"))).await;
     assert!(matches!(result, Err(Error::TotpSecret(_))));
+}
+
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
+async fn sec_002_a_missing_code_is_refused_before_the_secret_is_opened(pool: PgPool) {
+    operator(&pool).await;
+    enrol_totp(&pool, &test_vault(7), USERNAME).await.unwrap();
+    let result = login::login(&pool, &Bus::new(4), &test_vault(8), attempt(None)).await;
+    assert!(matches!(result, Err(Error::WrongCredentials)));
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
