@@ -14,6 +14,8 @@ export interface McpTool {
   readonly kind: McpKind;
   /** Only a sign-in token may call it; an API key never lists it (MCP-003). */
   readonly needsSignIn: boolean;
+  /** It deletes or stops something, so the switch "Ask before destructive actions" covers it (MCP-025). */
+  readonly destructive: boolean;
   readonly state: McpState;
   readonly description: string;
 }
@@ -22,6 +24,8 @@ export interface McpTool {
 export interface McpPermissions {
   readonly hub: string;
   readonly summary: string;
+  /** The switch "Ask before destructive actions" (MCP-025). */
+  readonly askDestructive: boolean;
   readonly tools: readonly McpTool[];
 }
 
@@ -29,6 +33,7 @@ export interface McpPermissions {
 export type McpChange =
   | { readonly type: 'choose'; readonly names: readonly string[]; readonly state: McpState }
   | { readonly type: 'bulk'; readonly toolset?: string; readonly kind?: McpKind; readonly state: McpState }
+  | { readonly type: 'askDestructive'; readonly on: boolean }
   | { readonly type: 'reset' };
 
 /** The tool sets in the order the command line lists them. */
@@ -108,8 +113,18 @@ export function applyChange(tools: readonly McpTool[], change: McpChange): reado
         return change.names.includes(tool.tool) ? { ...tool, state: change.state } : tool;
       case 'bulk':
         return inBulk(tool, change) ? { ...tool, state: change.state } : tool;
+      case 'askDestructive':
+        // Only the shell knows which tools have a choice of their own, so the rows wait for its answer.
+        return tool;
     }
   });
+}
+
+/** The switch after `change`: Reset, and allowing every change tool, turn it off as the shell does (MCP-025). */
+export function askDestructiveAfter(on: boolean, change: McpChange): boolean {
+  if (change.type === 'askDestructive') return change.on;
+  const allowsAll = change.type === 'bulk' && change.toolset === undefined && change.kind !== 'read' && change.state === 'allow';
+  return on && !allowsAll && change.type !== 'reset';
 }
 
 type Bulk = Extract<McpChange, { type: 'bulk' }>;
@@ -119,7 +134,7 @@ function inBulk(tool: McpTool, change: Bulk): boolean {
 }
 
 /** What can turn many change tools on without a question per call is confirmed first (MCP-020). */
-export type AllowingChange = Exclude<McpChange, { type: 'choose' }>;
+export type AllowingChange = Extract<McpChange, { type: 'bulk' | 'reset' }>;
 
 export function needsConfirmation(change: McpChange): change is AllowingChange {
   return change.type === 'reset' || (change.type === 'bulk' && change.state === 'allow' && change.kind !== 'read');
@@ -127,6 +142,7 @@ export function needsConfirmation(change: McpChange): change is AllowingChange {
 
 export function describeChange(change: McpChange, tools: readonly McpTool[]): string {
   if (change.type === 'reset') return 'Defaults restored: every tool allow.';
+  if (change.type === 'askDestructive') return `Ask before destructive actions: ${change.on ? 'on' : 'off'}.`;
   if (change.type === 'choose') {
     const [only] = change.names;
     const name = only === undefined || change.names.length > 1 ? `${String(change.names.length)} tools` : toolLabel(only);
@@ -172,6 +188,8 @@ export function controlOf(change: McpChange): string {
   switch (change.type) {
     case 'reset':
       return 'reset';
+    case 'askDestructive':
+      return 'askDestructive';
     case 'choose':
       return `choose:${change.names.join(',')}`;
     case 'bulk':
@@ -183,6 +201,8 @@ export function nameChange(change: McpChange): string {
   switch (change.type) {
     case 'reset':
       return 'Reset to default';
+    case 'askDestructive':
+      return `Ask before destructive actions to ${change.on ? 'on' : 'off'}`;
     case 'choose':
       return change.names.length === 1 && change.names[0] !== undefined
         ? `${toolLabel(change.names[0])} to ${change.state}`

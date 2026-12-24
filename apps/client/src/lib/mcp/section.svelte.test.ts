@@ -305,3 +305,33 @@ it('MCP-021: when the file cannot be read, the section says so without a path an
   expect(target.querySelectorAll('li')).toHaveLength(6);
   expect(HUB).toBe(mocks.hub.address.origin);
 });
+
+function askSwitch(): HTMLButtonElement {
+  const found = document.querySelector<HTMLButtonElement>('.listed [role="switch"]');
+  if (found === null) throw new Error('no switch');
+  return found;
+}
+
+it('MCP-025: "Ask before destructive actions" is off for a new user; on saves it at once and each destructive tool asks', async () => {
+  const target = await open();
+  const label = document.getElementById(askSwitch().getAttribute('aria-labelledby') ?? '');
+  expect(label?.textContent).toBe('Ask before destructive actions');
+  expect(askSwitch().getAttribute('aria-checked')).toBe('false');
+  await click(askSwitch());
+  expect(shell.writes).toEqual([{ type: 'askDestructive', on: true }]);
+  expect(askSwitch().getAttribute('aria-checked')).toBe('true');
+  expect(checked('Device delete', 'Ask')).toBe(true);
+  expect(checked('Device create', 'Off')).toBe(true);
+  expect(target.querySelector('[role="status"]')?.textContent).toBe('Saved. Ask before destructive actions: on.');
+});
+
+it('MCP-025: "Allow all" and "Reset" turn the switch off', async () => {
+  await open();
+  for (const [action, confirm] of [['Allow all, all tools', CONFIRM], ['Reset, all tools', 'Reset every tool']] as const) {
+    await click(askSwitch());
+    expect(askSwitch().getAttribute('aria-checked')).toBe('true');
+    await click(button(action));
+    await click(button(confirm));
+    expect(askSwitch().getAttribute('aria-checked')).toBe('false');
+  }
+});

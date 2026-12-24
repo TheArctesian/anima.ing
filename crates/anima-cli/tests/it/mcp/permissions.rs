@@ -52,6 +52,7 @@ async fn mcp_014_show_json_has_one_stable_row_per_tool_and_allows_every_tool_by_
         keys,
         [
             "description",
+            "destructive",
             "kind",
             "needsSignIn",
             "state",
@@ -62,6 +63,8 @@ async fn mcp_014_show_json_has_one_stable_row_per_tool_and_allows_every_tool_by_
     assert_eq!(row["toolset"], "retention");
     assert_eq!(row["kind"], "change");
     assert_eq!(row["needsSignIn"], true);
+    assert_eq!(row["destructive"], true);
+    assert_eq!(shown["askDestructive"], false);
     assert_eq!(row["state"], "allow");
     assert_eq!(state_of(&shown, "anima_device_get"), "allow");
     let summary = shown["summary"].as_str().unwrap_or_default();
@@ -106,6 +109,27 @@ async fn mcp_014_saved_states_show_then_narrow_anywhere_then_reset() {
     let (code, _, stderr) = permissions(&desk, &["reset"]).await;
     assert_eq!(code, 2, "a reset allows what asked before: {stderr}");
     assert_eq!(state_of(&states(&desk).await, "anima_check_delete"), "ask");
+}
+
+#[tokio::test]
+async fn mcp_025_the_switch_turns_on_anywhere_and_off_only_at_a_terminal() {
+    let desk = Desk::new();
+    let set = ["set", "--ask-destructive", "--allow", "anima_check_delete"];
+    let (code, _, stderr) = permissions(&desk, &set).await;
+    assert_eq!(code, 0, "{stderr}");
+    assert!(
+        stderr.contains("Ask before destructive actions: on."),
+        "{stderr}"
+    );
+    for off in [&["set", "--no-ask-destructive", "--yes"][..], &["reset"]] {
+        let (code, _, stderr) = permissions(&desk, off).await;
+        assert_eq!(code, 2, "{off:?}: {stderr}");
+    }
+    let shown = states(&desk).await;
+    assert_eq!(shown["askDestructive"], true);
+    assert_eq!(state_of(&shown, "anima_device_delete"), "ask");
+    assert_eq!(state_of(&shown, "anima_check_delete"), "allow");
+    assert_eq!(state_of(&shown, "anima_check_update"), "allow");
 }
 
 #[tokio::test]

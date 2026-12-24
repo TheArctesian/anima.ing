@@ -1,5 +1,6 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
+  import Switch from '$lib/forms/switch/Switch.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import { useHub } from '$lib/hub/context';
   import ErrorState from '$lib/states/ErrorState.svelte';
@@ -23,6 +24,7 @@
 
   const { shell = desktopMcpShell, agents = capabilities().commandLine }: Props = $props();
   const hub = useHub();
+  const id = $props.id();
   // The hub address is fixed for the life of the section: changing the hub signs out and reloads the client.
   // svelte-ignore state_referenced_locally
   const store = new McpPermissionsStore(shell, hub.address.origin);
@@ -49,6 +51,21 @@
   }
 </script>
 
+{#snippet asking(blocked: boolean)}
+  <div class="all">
+    <div>
+      <span class="name" id="{id}-ask{blocked ? '-loading' : ''}">Ask before destructive actions</span>
+      <p class="hint">The agent's app asks you before a tool deletes or stops something. A tool that you set yourself keeps its own state.</p>
+    </div>
+    <Switch
+      labelledby="{id}-ask{blocked ? '-loading' : ''}"
+      checked={store.askDestructive}
+      disabled={blocked}
+      onchange={(on) => { request({ type: 'askDestructive', on }); }}
+    />
+  </div>
+{/snippet}
+
 <div class="mcp">
   <div class="intro">
     <p>
@@ -71,6 +88,7 @@
   <div class="stack" aria-busy={store.status === 'loading'}>
     {#if store.status === 'ready'}
       <div class="listed">
+        {@render asking(false)}
         <div class="all">
           <span class="name">All tools</span>
           <BulkActions scope="all tools" onrequest={request} />
@@ -90,6 +108,7 @@
         aria-hidden={store.status === 'failed'}
         inert={store.status === 'failed'}
       >
+        {@render asking(true)}
         <div class="all">
           <span class="name">All tools</span>
           <BulkActions scope="all tools" onrequest={request} blocked />
@@ -193,6 +212,15 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
+  }
+
+  .all > div {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .hint {
+    color: var(--text-secondary);
   }
 
   .name {

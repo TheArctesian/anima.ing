@@ -71,7 +71,7 @@ fn state(entry: &Entry, token: Option<TokenKind>, saved: &Permissions, flags: &F
     if outside || unnamed || barred || (flags.read_only && kind == Kind::Change) {
         State::Off
     } else {
-        choice.unwrap_or(State::BUILT_IN)
+        saved.state(entry)
     }
 }
 

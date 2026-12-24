@@ -153,6 +153,19 @@ mod tests {
     }
 
     #[test]
+    fn mcp_025_the_switch_is_saved_and_each_destructive_tool_then_asks() {
+        let dir = tempfile::tempdir().expect("a folder");
+        let change: Change =
+            serde_json::from_str(r#"{"type":"askDestructive","on":true}"#).expect("a change");
+        write_in(Some(dir.path()), HUB, &change).expect("written");
+        let read = read_in(Some(dir.path()), HUB).expect("read");
+        assert_eq!(state_of(&read, "anima_check_delete"), "ask");
+        assert_eq!(state_of(&read, "anima_check_update"), "allow");
+        let json = serde_json::to_value(&read).expect("serialises");
+        assert_eq!(json["askDestructive"], true);
+    }
+
+    #[test]
     fn mcp_018_a_hub_address_that_is_not_an_origin_is_refused_before_any_file_is_touched() {
         let dir = tempfile::tempdir().expect("a folder");
         for text in [

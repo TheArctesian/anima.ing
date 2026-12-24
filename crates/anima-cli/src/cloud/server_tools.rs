@@ -254,7 +254,7 @@ fn delete_definition() -> Definition {
         Effect::Removes,
         "Deletes a server that Anima.ing made, with its disk, at the provider, and removes its \
          device. It cannot be undone. The hub refuses an imported server: only the operator deletes \
-         that. Ask the operator first; confirm must be its exact name.",
+         that. `confirm` must be its exact name.",
     )
     .returns(&[("deleted", "string", "The deleted server's id.")])
 }

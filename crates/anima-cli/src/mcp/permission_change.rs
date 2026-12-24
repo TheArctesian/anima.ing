@@ -29,7 +29,9 @@ pub enum Change {
         kind: Option<Kind>,
         state: State,
     },
-    /// Forget the saved states: every tool allow.
+    /// Turn "Ask before destructive actions" on or off (MCP-025).
+    AskDestructive { on: bool },
+    /// Forget the saved states: every tool allow, and the switch off.
     Reset,
 }
 
@@ -40,7 +42,7 @@ impl Change {
         match self {
             Self::Bulk { state, kind, .. } => *state == State::Allow && *kind != Some(Kind::Read),
             Self::Reset => true,
-            Self::Choose { .. } => false,
+            Self::Choose { .. } | Self::AskDestructive { .. } => false,
         }
     }
 
@@ -64,6 +66,7 @@ impl Change {
                 };
                 permissions.choose_all(*state, scope, catalogue);
             }
+            Self::AskDestructive { on } => permissions.ask_destructive = *on,
             Self::Reset => *permissions = Permissions::default(),
         }
         Ok(())
@@ -78,15 +81,20 @@ pub struct ShownTool {
     pub tool: &'static str,
     pub kind: Kind,
     pub needs_sign_in: bool,
+    /// What the switch "Ask before destructive actions" covers (MCP-025).
+    pub destructive: bool,
     pub state: State,
     pub description: &'static str,
 }
 
 /// `permissions show --json`.
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Shown {
     pub hub: String,
     pub summary: String,
+    /// The switch "Ask before destructive actions" (MCP-025).
+    pub ask_destructive: bool,
     pub tools: Vec<ShownTool>,
 }
 
@@ -96,6 +104,7 @@ pub fn shown(origin: &Origin, permissions: &Permissions) -> Shown {
     Shown {
         hub: origin.as_text(),
         summary: statement(&rows),
+        ask_destructive: permissions.ask_destructive,
         tools: rows.iter().map(shown_tool).collect(),
     }
 }
@@ -107,6 +116,7 @@ fn shown_tool(row: &Row) -> ShownTool {
         tool: row.entry.name,
         kind: row.entry.kind(),
         needs_sign_in: definition.access.needs_sign_in(),
+        destructive: definition.destructive(),
         state: row.state,
         description: definition.description,
     }
@@ -204,6 +214,10 @@ mod tests {
             }
         ));
         assert_eq!(change(r#"{"type":"reset"}"#), Change::Reset);
+        assert_eq!(
+            change(r#"{"type":"askDestructive","on":true}"#),
+            Change::AskDestructive { on: true }
+        );
     }
 
     #[test]

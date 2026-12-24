@@ -882,7 +882,7 @@ One pull request for each task. The size of each task is a few hours to three da
 
 **BI6. The MCP tools.**
 - Why: an AI agent can read the states and start an install, update or removal, by the MCP setting (BOT-075, R-153 OD-BOT17).
-- Current state: `anima_agents_usage` is an MCP tool. Permission states `allow`, `ask`, `off` exist; the default of change tools is `off` until R-120 is built (task T11 of [cli-mcp-plan.md](../plans/cli-mcp-plan.md)).
+- Current state: `anima_agents_usage` is an MCP tool. Permission states `allow`, `ask`, `off` exist; the default of change tools was `off` before R-120 was built (task T11 of [cli-mcp-plan.md](../plans/cli-mcp-plan.md)).
 - Change: read tools for the states and versions; change tools for install, update and remove, with `destructiveHint` on `remove`; each call that runs without a question is written to the audit log with the MCP client name (MCP-026). The tools open no session and return no secret.
 - Acceptance: pass when `off` hides each tool, `ask` asks the person, `allow` starts the request and the audit event names the MCP client, no tool opens the sign-in pane, and no tool returns a one-time value; fail otherwise.
 - Check: `cargo nextest run -p anima-cli mcp`.

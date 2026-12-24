@@ -1617,7 +1617,7 @@ Built state: the command line and the MCP server are built and are on `main`, in
 - **Coverage test.** A test compares the root fields of the API with the fields that the command line uses. A field that no command uses, and that is not a listed exception, fails the gates (CMD-031).
 - **Sign-in.** The operator signs in with a login token (CMD-010). A script or an AI agent uses an API key (CMD-011). The limits of INT-003 stay: the hub applies them to each API key (MCP-003).
 - **Three limits of the MCP server.** No tool takes or returns a secret (MCP-004). No tool makes a trust decision (MCP-005). No tool opens a session (MCP-006).
-- **Three permission states.** Each tool is `allow`, `ask` or `off` (MCP-002). `allow`: the AI agent can call the tool. `ask`: a person approves each call (MCP-013). `off`: the tool is not listed and a call is refused. By default each read tool is `allow` and each change tool is `off`.
+- **Three permission states.** Each tool is `allow`, `ask` or `off` (MCP-002). `allow`: the AI agent can call the tool. `ask`: a person approves each call (MCP-013). `off`: the tool is not listed and a call is refused. By default each tool is `allow` (R-120).
 - **Who did it.** The MCP server must declare itself to the hub, so that the audit log records Agent (LOG-016).
 
 ## 7. Settings page
