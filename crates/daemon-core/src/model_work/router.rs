@@ -27,6 +27,8 @@ pub struct Entry<'a> {
     pub projector: Option<&'a Path>,
     pub settings: &'a ServerSettings,
     pub fit: Option<&'a Fit>,
+    /// The model file has a draft head, and the router uses it.
+    pub draft_head: bool,
 }
 
 /// Per-device target free memory after loading this copy, in MiB. The
@@ -89,6 +91,9 @@ pub fn preset(entries: &[Entry<'_>]) -> Option<String> {
         }
         if let Some(fit) = entry.fit {
             fit.write(&mut text)?;
+        }
+        if entry.draft_head {
+            text.push_str("spec-type = draft-mtp\n");
         }
         for (name, value) in llama_settings(entry.settings) {
             let _ = writeln!(text, "{name} = {value}");

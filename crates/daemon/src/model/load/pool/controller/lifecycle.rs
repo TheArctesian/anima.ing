@@ -41,6 +41,7 @@ fn stopping_or_replacing_a_router_releases_its_placement_and_capability() {
                 settings: ServerSettings::default(),
                 decodes: 0,
                 fit: None,
+                draft_head: false,
             },
         );
         loads.pool.current = Some(Placement {
