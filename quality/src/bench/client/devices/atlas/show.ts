@@ -8,7 +8,7 @@ import { countsOf } from "../../traffic.ts";
 import { STALL_MS, arm, painted, sampled, until } from "../../watch.ts";
 import { MAP_RECORDER, PIN, complete, settledMap } from "./drawn.ts";
 
-const TOGGLE = ".toolbar button.map-toggle";
+export const TOGGLE = ".toolbar button.map-toggle";
 
 interface Shown {
   /** From the map in the document to the later one of the pins and the whole globe. */

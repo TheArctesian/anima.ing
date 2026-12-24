@@ -39,6 +39,10 @@ import { s33LogsScroll } from "./logs/scroll.ts";
 import { s1LaunchAgain } from "./launch/again.ts";
 import { s1Launch } from "./launch/first.ts";
 import { s2DevicesOpen, s22DevicesPhone, s31LogsOpen, s3DetailOpen, s4HeavyOpen, s4Survey } from "./open.ts";
+import { s69ProjectsArrange } from "./projects/arrange.ts";
+import { s70ProjectDetail } from "./projects/detail.ts";
+import { s71ProjectHistory } from "./projects/history.ts";
+import { s68ProjectsOpen } from "./projects/open.ts";
 import { s64DesktopOpen } from "./sessions/desktop/open.ts";
 import { s65DesktopFrames } from "./sessions/desktop/video.ts";
 import { s66Files } from "./sessions/files.ts";
@@ -46,6 +50,7 @@ import { s58CodeTerminal } from "./sessions/local.ts";
 import { s63TerminalOutput } from "./sessions/shell/output.ts";
 import { s62TerminalTyping } from "./sessions/shell/typing.ts";
 import { s57SshOpen } from "./sessions/ssh.ts";
+import { s67SessionTabs } from "./sessions/tabs.ts";
 import { s19RecentCopy } from "./launch/recent-copy.ts";
 
 export const commands: Record<string, Command> = {
@@ -106,4 +111,9 @@ export const commands: Record<string, Command> = {
   "s64-desktop-open": s64DesktopOpen,
   "s65-desktop-frames": s65DesktopFrames,
   "s66-files": s66Files,
+  "s67-session-tabs": s67SessionTabs,
+  "s68-projects-open": s68ProjectsOpen,
+  "s69-projects-arrange": s69ProjectsArrange,
+  "s70-project-detail": s70ProjectDetail,
+  "s71-project-history": s71ProjectHistory,
 };

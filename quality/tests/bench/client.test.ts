@@ -11,6 +11,7 @@ import { pagesOf } from "../../src/bench/client/devices/more.ts";
 import { frameCounts, lateMs } from "../../src/bench/client/frames.ts";
 import { shortened } from "../../src/bench/client/launch/recent-copy.ts";
 import { subscriptionAfter } from "../../src/bench/client/logs/live.ts";
+import { COMMITS, pageOf, parentsOf } from "../../src/bench/client/projects/hub.ts";
 import { logOf } from "../../src/bench/client/sessions/shell/shell.ts";
 import { countsOf, operationOf } from "../../src/bench/client/traffic.ts";
 import { Stalled, sampled } from "../../src/bench/client/watch.ts";
@@ -166,5 +167,18 @@ describe("the log of the stand-in shell", () => {
     const lines = logOf(200_000).split("\r\n").slice(0, -1).map((line) => stripVTControlCharacters(line));
     expect(lines.length).toBeGreaterThan(1000);
     expect(new Set(lines.map((line) => line.length))).toEqual(new Set([100]));
+  });
+});
+
+describe("the projects of the harness", () => {
+  test("each parent of a commit is older than it, and a third of the commits are merges", () => {
+    const all = Array.from({ length: COMMITS }, (_, at) => parentsOf(at));
+    expect(all.every((parents, at) => parents.every((parent) => parent > at && parent < COMMITS))).toBe(true);
+    expect(all.filter((parents) => parents.length === 2).length).toBeGreaterThan(COMMITS / 3 - 2);
+  });
+  test("the pages of a list hold each row once and then end", () => {
+    const pages = [undefined, "30", "60", "90"].map((after) => pageOf(100, 30, after, (at) => ({ at })));
+    expect(pages.flatMap((page) => page.edges.map(({ node }) => node["at"]))).toEqual(Array.from({ length: 100 }, (_, at) => at));
+    expect(pages.map((page) => page.pageInfo["hasNextPage"])).toEqual([true, true, true, false]);
   });
 });
