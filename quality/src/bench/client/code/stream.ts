@@ -56,7 +56,8 @@ const send = (talk: Talk): string => `(() => {
   ended();
 })()`;
 
-const begin = (talk: Talk): string => `(() => {
+/** Runs in the page: the person asks, and the program of the thread is at work. */
+export const begin = (talk: Talk): string => `(() => {
   const send = (detail) => window.dispatchEvent(new CustomEvent('gallery-runner-update', { detail }));
   send({ thread: '${talk.id}', seq: ${nextSeq(talk)}, change: 'state', state: 'working', row: ${JSON.stringify(runningRow(talk, "working"))} });
   send({ thread: '${talk.id}', seq: ${nextSeq(talk) + 1}, change: 'prompt', text: 'Write the whole answer.', source: 'person' });

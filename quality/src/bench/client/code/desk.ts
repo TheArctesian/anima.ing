@@ -28,16 +28,18 @@ interface HubOptions {
 /** The modules of the browser tests of the measured tree: the harness has no copy of them. */
 interface Stage {
   origin: string;
+  /** The account of the synthetic hub. */
+  operator: { username: string; password: string; code: string };
   installHub(context: BrowserContext, options: HubOptions): Promise<SyntheticHub>;
   installShell(context: BrowserContext, world: World): Promise<void>;
 }
 
 async function stageOf(tree: string): Promise<Stage> {
   const folder = join(tree, "apps", "client", "browser");
-  const { HUB_ORIGIN } = (await import(join(folder, "synthetic", "access.ts"))) as { HUB_ORIGIN: string };
+  const { HUB_ORIGIN, OPERATOR } = (await import(join(folder, "synthetic", "access.ts"))) as { HUB_ORIGIN: string; OPERATOR: Stage["operator"] };
   const { installSyntheticHub } = (await import(join(folder, "synthetic", "synthetic-hub.ts"))) as { installSyntheticHub: Stage["installHub"] };
   const { installDesktopShell } = (await import(join(folder, "gallery", "threads", "desktop-shell.ts"))) as { installDesktopShell: Stage["installShell"] };
-  return { origin: HUB_ORIGIN, installHub: installSyntheticHub, installShell: installDesktopShell };
+  return { origin: HUB_ORIGIN, operator: OPERATOR, installHub: installSyntheticHub, installShell: installDesktopShell };
 }
 
 /** The name of the synthetic hub is a real one: what its routes would miss meets a proxy that refuses each connection. */
@@ -100,6 +102,20 @@ export async function sit({ browser, stage }: Desk, world: World, { script, coun
     await until(page, `document.querySelector('${linkSelector("/code")}')`, STALL_MS);
     await page.waitForLoadState("networkidle");
     return { context, page, traffic };
+  } catch (error) {
+    await context.close();
+    throw error;
+  }
+}
+
+/** A new context of a browser that is not signed in, without the shell of the desktop application; `first` is armed in each document. */
+export async function signedOut({ browser, stage }: Desk, devices: number, first: string, script: string): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, proxy: NO_WAY_OUT });
+  try {
+    await context.addInitScript(script);
+    await install(context, first);
+    await stage.installHub(context, withMore(devices, []));
+    return { context, page: await context.newPage() };
   } catch (error) {
     await context.close();
     throw error;

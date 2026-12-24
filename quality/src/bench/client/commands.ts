@@ -1,6 +1,7 @@
 // The sub-commands of the harness for the client, in Chromium or WebKit headless (`--browser`).
 import type { Command } from "../command.ts";
 import { s73BuildsLog } from "./builds/log.ts";
+import { s86BuilderLoop } from "./builds/loop.ts";
 import { s8Screen } from "./delay.ts";
 import { s50ComposerType, s51Mentions } from "./code/composer.ts";
 import { s59AttachPdf } from "./code/attach.ts";
@@ -34,6 +35,8 @@ import { s45ModelSearch } from "./hosting/library/search.ts";
 import { s41HostingRoutes } from "./hosting/routes.ts";
 import { s40HostingStorage } from "./hosting/storage.ts";
 import { s35HostingOpen, s36HostingFilter } from "./hosting/fleet.ts";
+import { s85IdleCode } from "./idle/code.ts";
+import { s84IdleDevices } from "./idle/devices.ts";
 import { s76LibraryImport } from "./library/import.ts";
 import { s75LibraryOpen } from "./library/open.ts";
 import { s81LibraryScan } from "./library/scan.ts";
@@ -42,6 +45,8 @@ import { s32LogsFilter } from "./logs/filter.ts";
 import { s33LogsScroll } from "./logs/scroll.ts";
 import { s1LaunchAgain } from "./launch/again.ts";
 import { s1Launch } from "./launch/first.ts";
+import { s82SignIn } from "./launch/sign-in.ts";
+import { s83NavShell } from "./nav/toggle.ts";
 import { s2DevicesOpen, s22DevicesPhone, s31LogsOpen, s3DetailOpen, s4HeavyOpen, s4Survey, s79ExtensionsOpen } from "./open.ts";
 import { s69ProjectsArrange } from "./projects/arrange.ts";
 import { s70ProjectDetail } from "./projects/detail.ts";
@@ -135,4 +140,9 @@ export const commands: Record<string, Command> = {
   "s79-extensions-open": s79ExtensionsOpen,
   "s80-vpn-open": s80VpnOpen,
   "s81-library-scan": s81LibraryScan,
+  "s82-sign-in": s82SignIn,
+  "s83-nav-shell": s83NavShell,
+  "s84-idle-devices": s84IdleDevices,
+  "s85-idle-code": s85IdleCode,
+  "s86-builder-loop": s86BuilderLoop,
 };
