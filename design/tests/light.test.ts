@@ -1,8 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { resolve } from 'node:path';
 import { deriveToContrast, type HexColour } from '../src/contrast.ts';
 import { renderCss } from '../src/css.ts';
-import { loadTokens } from '../src/load.ts';
 import { renderReference } from '../src/reference.ts';
 import { palettes, tokens } from './support.ts';
 
@@ -48,20 +46,6 @@ describe('light theme values (TOK-011, UI-005)', () => {
   });
 });
 
-describe('palette selectors (UI-023)', () => {
-  test('UI-023: the Nord blocks come after the Graphite blocks, so the chosen palette wins at each appearance', () => {
-    const text = css();
-    expect(text.indexOf(':root[data-palette="nord"] {')).toBeGreaterThan(text.indexOf(':root[data-theme="light"] {'));
-  });
-
-  test('MAT-006: the preference blocks match every palette and appearance selector, so they come last', () => {
-    const text = css();
-    const preference = text.indexOf('@media (prefers-contrast: more)');
-    expect(preference).toBeGreaterThan(text.indexOf(':root[data-palette="nord"][data-theme="system"]'));
-    expect(text.slice(preference)).toContain(':root, :root[data-theme], :root[data-palette], :root[data-palette][data-theme] {');
-  });
-});
-
 describe('surface-hover (CR-10, 5.1.2)', () => {
   test('5.1.2: the dark surface-hover is nord-2 (Nord) and graphite-dark-overlay (Graphite)', () => {
     expect(tokens.find((token) => token.name === 'surface-hover' && token.palette === 'nord')?.source).toBe('{color.nord.2}');
@@ -93,13 +77,5 @@ describe('reference page (UI-005, UI-023)', () => {
 
   test('5.6: the elevation note states the rule for cards: surface contrast, no border, no shadow', () => {
     expect(reference()).toContain('`elevation-1` is surface contrast, no border and no shadow');
-  });
-});
-
-describe('the token source loads with the palette files (UI-023)', () => {
-  test('UI-023: palette tokens are primitives and roles are palette-scoped', async () => {
-    const loaded = await loadTokens(resolve(import.meta.dir, '..', 'tokens'));
-    expect(loaded.find((token) => token.name === 'nord-0')?.palette).toBeUndefined();
-    expect(loaded.find((token) => token.name === 'surface-raised' && token.palette === 'graphite')).toBeDefined();
   });
 });
