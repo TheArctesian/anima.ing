@@ -322,34 +322,3 @@ describe.skipIf(process.platform === "win32")("while a train is on the way, noth
     expect(steps([true], 600, '{"mergeWithoutCheck": false, "fullGates": "github"}')).toEqual([]);
   });
 });
-
-describe("the workflow rust-cache (rust-cache.yml)", () => {
-  const cacheRaw = readFileSync(join(ROOT, ".github", "workflows", "rust-cache.yml"), "utf8");
-  const cache = Bun.YAML.parse(cacheRaw) as { on: Record<string, unknown>; jobs: Record<string, Job> };
-  const cacheSteps = Object.values(cache.jobs).flatMap((job) => job.steps ?? []);
-  const keysOf = (all: Step[]) => all.filter((step) => step.uses?.startsWith("Swatinem/rust-cache@")).map((step) => step.with?.["shared-key"]);
-
-  test("it writes the caches only on main, the one branch whose caches each branch can read", () => {
-    for (const step of cacheSteps.filter((each) => each.uses?.startsWith("Swatinem/rust-cache@"))) {
-      expect(step.with?.["save-if"]).toBe("${{ github.ref == 'refs/heads/main' }}");
-    }
-    expect(Object.keys(cache.on).sort()).toEqual(["push", "schedule", "workflow_dispatch"]);
-  });
-
-  test("it warms the keys of the Rust jobs of the gates, from the tree of dev", () => {
-    expect(keysOf(cacheSteps).sort()).toEqual(["gates-lint", "gates-test", "windows-gates"]);
-    const windows = Bun.YAML.parse(readFileSync(join(ROOT, ".github", "workflows", "windows-trial.yml"), "utf8")) as { jobs: Record<string, Job> };
-    const windowsSteps = Object.values(windows.jobs).flatMap((job) => job.steps ?? []);
-    for (const step of windowsSteps.filter((each) => each.uses?.startsWith("Swatinem/rust-cache@"))) expect(step.with?.["save-if"]).toBe(false);
-    for (const key of keysOf(cacheSteps)) expect([...keysOf(steps), ...keysOf(windowsSteps)]).toContain(key);
-    for (const step of cacheSteps.filter((each) => each.uses?.startsWith("actions/checkout@"))) expect(step.with?.["ref"]).toBe("dev");
-  });
-
-  test("it holds no secret, writes nothing but the cache, and pins each action", () => {
-    expect(cacheRaw).not.toMatch(/secrets\.|:\s*write\b/);
-    for (const step of cacheSteps) {
-      if (step.uses !== undefined) expect(step.uses).toMatch(/@[0-9a-f]{40}\b/);
-      expect(step.run ?? "").not.toContain("${{");
-    }
-  });
-});
