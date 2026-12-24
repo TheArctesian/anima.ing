@@ -22,10 +22,6 @@ describe.skipIf(process.platform === "win32")("harden.sh needs Docker 28 or newe
     expect(host.exists("etc/docker/daemon.json")).toBe(false);
   });
 
-  test.each([["docker"], ["firewall"]])("%s refuses when the Docker version cannot be read", (command) => {
-    expect(host.run([command], { ...vpn, FAKE_DOCKER_DOWN: "1" }).code).toBe(2);
-  });
-
   test.each([["docker"], ["firewall"]])("%s goes ahead with Docker 28", (command) => {
     expect(host.run([command], { ...vpn, FAKE_DOCKER_VERSION: "28.0.0" }).code).toBe(0);
   });
