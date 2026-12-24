@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { dragCounts, dragDepth, dropZone, splitDropped } from './drop';
+import { dropZone, splitDropped } from './drop';
 
 const OWN = 'application/x-anima-mention';
 
@@ -20,26 +20,6 @@ function zone(): { card: HTMLElement; child: HTMLElement; onOver: ReturnType<typ
   return { card, child, onOver, onFiles, off: typeof off === 'function' ? off : () => undefined };
 }
 
-describe('which drags count', () => {
-  it('counts files and the composer own types, not text or a link', () => {
-    expect(dragCounts(['Files'])).toBe(true);
-    expect(dragCounts(['text/plain', OWN], [OWN])).toBe(true);
-    expect(dragCounts(['text/plain', 'text/uri-list'], [OWN])).toBe(false);
-  });
-
-  it('keeps the depth above zero while the drag moves between the children of the zone', () => {
-    let depth = dragDepth(0, 'enter');
-    depth = dragDepth(depth, 'enter');
-    depth = dragDepth(depth, 'leave');
-    expect(depth).toBe(1);
-    expect(dragDepth(depth, 'leave')).toBe(0);
-    expect(dragDepth(0, 'leave')).toBe(0);
-    expect(dragDepth(0, 'over')).toBe(1);
-    expect(dragDepth(3, 'over')).toBe(3);
-    expect(dragDepth(3, 'end')).toBe(0);
-  });
-});
-
 describe('the drop zone', () => {
   it('says "over" one time while a file drag crosses its children, and "not over" when it leaves', () => {
     const { card, child, onOver, off } = zone();
@@ -51,6 +31,19 @@ describe('the drop zone', () => {
     expect(onOver.mock.calls).toEqual([[true]]);
     child.dispatchEvent(drag('dragleave', ['Files']));
     expect(onOver.mock.calls).toEqual([[true], [false]]);
+    // A leave without an enter does not stop the next enter from showing.
+    card.dispatchEvent(drag('dragleave', ['Files']));
+    card.dispatchEvent(drag('dragenter', ['Files']));
+    expect(onOver.mock.calls).toEqual([[true], [false], [true]]);
+    // A move over a child keeps the count, so the leave of the parent does not clear the state.
+    child.dispatchEvent(drag('dragenter', ['Files']));
+    child.dispatchEvent(drag('dragover', ['Files']));
+    card.dispatchEvent(drag('dragleave', ['Files']));
+    expect(onOver.mock.calls).toEqual([[true], [false], [true]]);
+    // The end of the drag clears the state at any depth.
+    child.dispatchEvent(drag('dragenter', ['Files']));
+    window.dispatchEvent(new Event('dragend'));
+    expect(onOver.mock.calls).toEqual([[true], [false], [true], [false]]);
     off();
   });
 

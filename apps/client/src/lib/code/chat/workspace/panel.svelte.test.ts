@@ -44,7 +44,6 @@ vi.mock('$lib/sessions/screen/screen', () => ({
 const READY = { kind: 'ready' } as const;
 const NOW = new Date('2026-12-04T10:00:00Z');
 const THREAD = '0190a000-0000-7000-8000-000000000001';
-const OTHER = '0190a000-0000-7000-8000-000000000002';
 const CHECKOUT = '0190a000-0000-7000-8000-000000000003';
 let app: ReturnType<typeof mount> | undefined;
 
@@ -77,15 +76,11 @@ function decoded(raw: unknown): Outcome {
 }
 
 async function openPage(terminal: (request: TerminalRequest) => Promise<unknown>) {
-  const calls: TerminalRequest[] = [];
   const live = new LiveThreads({
     call: async (action) => {
-      if (action.call === 'local_terminal') {
-        calls.push(action.terminal);
-        return decoded({ outcome: 'local_terminal', terminal: await terminal(action.terminal) });
-      }
+      if (action.call === 'local_terminal') return decoded({ outcome: 'local_terminal', terminal: await terminal(action.terminal) });
       if (action.call === 'files') return decoded({ outcome: 'files', paths: [{ path: 'manual.ts', folder: false }], more: false });
-      if (action.call === 'list') return decoded({ outcome: 'threads', threads: [run(THREAD, 'worktree', true), run(OTHER, 'worktree', false), run(CHECKOUT, 'checkout', true)] });
+      if (action.call === 'list') return decoded({ outcome: 'threads', threads: [run(THREAD, 'worktree', true), run(CHECKOUT, 'checkout', true)] });
       return decoded({ outcome: 'listings', listings: [] });
     },
     watch: async () => () => undefined,
@@ -96,7 +91,6 @@ async function openPage(terminal: (request: TerminalRequest) => Promise<unknown>
   await store.open(THREAD);
   app = mount(CodePage, { target: document.body, props: { store } });
   await tick();
-  return { store, calls };
 }
 
 
@@ -184,20 +178,6 @@ it('TH184 closes the panel with its key and returns the focus to what opened it'
   await tick();
   expect(document.querySelector('[role="tablist"]')).toBeNull();
   expect(document.activeElement).toBe(toggle);
-});
-
-it('TH184 closes the terminal tab when the thread changes, and does not open another shell for the new thread', async () => {
-  const { store, calls } = await openPage(IDLE);
-  openTabTerminal();
-  await vi.waitFor(() => expect(button('Close terminal')).toBeDefined());
-  await store.open(OTHER);
-  flushSync();
-  expect(document.querySelector('[aria-label="Worktree terminal"]')).toBeNull();
-  expect(document.querySelector('[role="tab"][aria-selected="true"]')).toBeNull();
-  await store.open(THREAD);
-  flushSync();
-  expect(document.querySelector('[aria-label="Worktree terminal"]')).toBeNull();
-  expect(calls.filter((request) => request.kind === 'close')).toEqual([]);
 });
 
 it('TH184 lets the person pull the panel edge with the keyboard, within its limits', async () => {

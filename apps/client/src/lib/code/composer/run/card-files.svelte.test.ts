@@ -206,7 +206,9 @@ describe('the files that the runner holds for the composer card', () => {
     going[0]?.end({ state: 'failed', words: said });
     await settle();
     expect(card.problem).toBe(said);
+    expect(card.face).toMatchObject({ disabled: true, tip: 'Remove the attachment that failed, then send.' });
     card.remove(card.attachments[0]?.id ?? '');
+    expect(card.attachments).toEqual([]);
     expect(card.problem).toBeNull();
   });
 
