@@ -87,11 +87,15 @@ fn n_4_a_stateless_channel_needs_permitted_urls_and_no_key() {
         ["settings.apprise.urls"]
     );
     assert_eq!(new_errors(stateless(&[])), ["settings.apprise.urls"]);
-    let errors = refused(super::prepare_new(draft(stateless(&[
+    for url in [
         "json://evil.example.test/s3cr3t",
-    ]))));
-    assert_eq!(fields(&errors), ["settings.apprise.urls"]);
-    super::quotes_none(&errors, &["evil.example.test", "s3cr3t"]);
+        "discord://evil.example.test/s3cr3t?verify=no",
+        "discord://evil.example.test/s3cr3t,",
+    ] {
+        let errors = refused(super::prepare_new(draft(stateless(&[url]))));
+        assert_eq!(fields(&errors), ["settings.apprise.urls"], "{url}");
+        super::quotes_none(&errors, &["://", "evil.example.test", "s3cr3t"]);
+    }
     let both = apprise(AppriseMode::StatelessUrls, Some(&[DISCORD]), Some("key"));
     assert_eq!(new_errors(both), ["settings.apprise.key"]);
     let empty_key = apprise(AppriseMode::StatelessUrls, Some(&[DISCORD]), Some(""));
