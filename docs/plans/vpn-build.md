@@ -758,10 +758,9 @@ pub(super) async fn mark(conn: &mut PgConnection, warning: &Warning, at: DateTim
 `crates/hub/src/fleet/vpn/tests/store.rs`, calling `store::mark` directly; precedent:
 `crates/hub/src/fleet/metrics/ingest/tests/*.rs`):
 
-- `vpn_010_a_warning_is_marked_once` — `mark` twice → true, false.
 - `vpn_010_a_renewed_key_is_marked_again` — same key and kind, new expiry → true.
-- `vpn_011_not_in_anima_with_no_expiry_is_marked_once` — `key_expiry` none twice → true, false
-  (BD-4).
+- `vpn_010_a_warning_is_written_once_across_a_restart` (`reader.rs`, A1-T4) covers a second `mark`
+  → false, with an expiry and with `key_expiry` none (BD-4).
 - `events_source_vpn_is_stored_and_read_back` — `events::record` with `Source::Vpn`, then the
   events query returns `VPN` (in `crates/hub/src/fleet/events/tests`, beside the other source tests).
 

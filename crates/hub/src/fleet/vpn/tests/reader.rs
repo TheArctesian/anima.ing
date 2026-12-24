@@ -1,4 +1,4 @@
-//! The reader (VPN-008, VPN-010); real sockets and a real pool, so no paused clock.
+//! The reader (VPN-008, VPN-010, VPN-011, BD-4); real sockets and a real pool, so no paused clock.
 
 mod ping_checks;
 
