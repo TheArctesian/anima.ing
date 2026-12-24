@@ -30,7 +30,7 @@ async function opened(source: MobileCodeApi) {
   const reader = new ThreadReader(source, 'a');
   const stop = reader.watch();
   await vi.waitFor(() => { expect(reader.summary).not.toBeNull(); });
-  return { reader, stop, texts: () => reader.conversation.messages.map(({ text }) => text) };
+  return { reader, stop, texts: () => reader.conversation.messages.map((message) => (message.role === 'bot_draft' ? '' : message.text)) };
 }
 
 it('puts each earlier page before the messages until the start of the thread', async () => {

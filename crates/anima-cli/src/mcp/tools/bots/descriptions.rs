@@ -124,6 +124,7 @@ impl BotTool {
                 ("nextCursor", "string", "Give as `after` for the next page."),
             ]),
             Self::ImportPreview => import_definition(),
+            Self::Draft => super::draft::definition(),
             _ => self.change_definition(),
         }
     }
@@ -201,6 +202,7 @@ impl BotTool {
             | Self::Get
             | Self::Triggers
             | Self::ImportPreview
+            | Self::Draft
             | Self::Make
             | Self::Change
             | Self::Confirm => self.read_definition(),

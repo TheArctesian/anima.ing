@@ -47,9 +47,9 @@ pub enum EventInput {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PlaceInput {
     /// The node's device ID.
-    device_id: String,
+    pub(super) device_id: String,
     /// A folder that the node offered for this program and repository.
-    folder: String,
+    pub(super) folder: String,
 }
 
 /// Give `time` and `days`, or `everyHours`: not both.
@@ -57,13 +57,13 @@ pub struct PlaceInput {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ScheduleInput {
     /// A time of day, `HH:MM`, with `days`.
-    time: Option<String>,
+    pub(super) time: Option<String>,
     /// The days of `time`.
-    days: Option<Vec<DayInput>>,
+    pub(super) days: Option<Vec<DayInput>>,
     /// An interval of 1 to 168 hours, in place of `time`.
-    every_hours: Option<i64>,
+    pub(super) every_hours: Option<i64>,
     /// An IANA time zone, such as `Europe/Berlin`.
-    time_zone: String,
+    pub(super) time_zone: String,
 }
 
 #[derive(Debug, Deserialize, Serialize, JsonSchema)]

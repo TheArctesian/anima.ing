@@ -2,6 +2,8 @@
   import type { Snippet } from 'svelte';
   import type { OpenAsk } from '$lib/agent-threads/live/timeline';
   import ApprovalRow from '../approval/ApprovalRow.svelte';
+  import DraftCard from '../bots/draft/DraftCard.svelte';
+  import { lastDraft } from '../bots/draft/draft';
   import { approvalContext, type ApprovalKind, type ApprovalThread } from '../approval/approval';
   import CodeIcon from '../icons/CodeIcon.svelte';
   import CopyButton from './meta/CopyButton.svelte';
@@ -32,6 +34,15 @@
   const fold = $derived(folded(turn));
   const shown = $derived(turn.running ? turn.parts : open ? fold.hidden : []);
   const newestWork = $derived(turn.parts.findLast((part) => part.kind === 'work')?.key);
+  /**
+   * The reply at the end of a running turn: the stream, then the whole message that replaces it. One key for both keeps
+   * one reveal, so the words go on at the same pace when the message lands instead of all at once (MV-002).
+   */
+  const tail = $derived(turn.running ? turn.parts.at(-1) : undefined);
+  const liveReply = $derived(tail?.kind === 'reply' ? tail.key : undefined);
+  const keyOf = (each: TurnPart): string => (each.key === liveReply ? 'live-reply' : each.key);
+  /** The newest bot draft of the turn (THR-295): a card that stays after the fold, under the answer. */
+  const botDraft = $derived(lastDraft(turn.parts.flatMap((each) => (each.kind === 'work' ? each.entries.flatMap((entry) => (entry.tool === null ? [] : [entry.tool])) : []))));
 
   function visual(reply: string): VisualReply | undefined {
     return inspectReply === undefined ? undefined : { reply, inspect: inspectReply, selection: replySelection };
@@ -48,7 +59,7 @@
   {#if each.kind === 'reply'}
     <div class="reply" data-reply-key={each.key}>
       <h3 class="hidden">Agent</h3>
-      {#if each.streaming}<StreamingReply text={each.text} visual={visual(each.key)} />
+      {#if each.streaming || each.key === liveReply}<StreamingReply text={each.text} visual={visual(each.key)} />
       {:else}<Prose text={each.text === '' ? '(empty response)' : each.text} visual={visual(each.key)} />{/if}
     </div>
   {:else if each.kind === 'work'}
@@ -88,7 +99,8 @@
 <section class="turn">
   {#if turn.prompt !== null}<div class="prompt"><UserBubble prompt={turn.prompt} {now} /></div>{/if}
   {#if turn.running}
-    {#each shown as each (each.key)}{@render part(each)}{/each}
+    {#each shown as each (keyOf(each))}{@render part(each)}{/each}
+    {#if botDraft !== null}<div class="bot-draft"><DraftCard seed={botDraft} /></div>{/if}
     <div class="fold"><span class="fold-line">{turnLine(turn, now)}</span></div>
   {:else}
     {#if fold.hidden.length > 0}
@@ -102,6 +114,7 @@
       {#each shown as each (each.key)}{@render part(each)}{/each}
     {/if}
     {#if fold.answer !== null}{@render answer(fold.answer)}{/if}
+    {#if botDraft !== null}<div class="bot-draft"><DraftCard seed={botDraft} /></div>{/if}
     {@render turnActions?.(turn)}
   {/if}
 </section>
@@ -187,6 +200,10 @@
     flex: none;
     justify-content: center;
     inline-size: var(--code-timeline-icon-slot);
+  }
+
+  .bot-draft {
+    margin-block-end: var(--code-timeline-row-gap);
   }
 
   .fold {

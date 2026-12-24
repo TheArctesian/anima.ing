@@ -1,13 +1,23 @@
 import { isProgram, programName } from '$lib/agent-threads/thread';
 import { unnamed } from './order';
 import { SvelteDate, SvelteMap } from 'svelte/reactivity';
+import { draftOf, isDraftCall, type BotSeed } from '../bots/draft/draft';
 import type { ThreadEntry, ThreadSummary } from './api';
 
-export interface Message {
+export interface TextMessage {
   readonly sequence: string;
   readonly role: 'you' | 'agent' | 'notice';
   readonly text: string;
 }
+
+/** The draft of a bot that the agent gave in its turn (THR-295): a card after the reply. */
+export interface DraftMessage {
+  readonly sequence: string;
+  readonly role: 'bot_draft';
+  readonly seed: BotSeed;
+}
+
+export type Message = TextMessage | DraftMessage;
 
 export interface PendingRequest {
   readonly kind: string;
@@ -57,7 +67,7 @@ function pendingRequest(id: string, sequence: number, value: unknown): PendingRe
   };
 }
 
-function appendReply(event: Record<string, unknown>, sequence: string, messages: Message[], draft: Message | null): Message | null {
+function appendReply(event: Record<string, unknown>, sequence: string, messages: Message[], draft: TextMessage | null): TextMessage | null {
   const reply = text(event['text']);
   switch (event['kind']) {
     case 'text_delta':
@@ -78,7 +88,7 @@ function attentionCleared(state: string): boolean {
   return state === 'idle' || state === 'starting' || state === 'working' || state === 'stopped';
 }
 
-function operatorMessage(sequence: string, change: Record<string, unknown>): Message {
+function operatorMessage(sequence: string, change: Record<string, unknown>): TextMessage {
   if (change['change'] === 'prompt') {
     return { sequence, role: 'you', text: text(change['text']) || 'Prompt with attachments' };
   }
@@ -95,24 +105,71 @@ function reconcileOpenRequests(pending: SvelteMap<string, PendingRequest>, value
   }
 }
 
+/** The newest bot draft of a turn, and the `anima_bot_draft` calls that wait for their result (THR-295). */
+interface BotDrafts {
+  readonly calls: ReadonlyMap<string, { readonly name: string; readonly input: string }>;
+  readonly newest: DraftMessage | null;
+}
+
+const NO_DRAFTS: BotDrafts = { calls: new Map(), newest: null };
+
+/** The drafts after one more event of the agent. A turn shows only the draft of the last result that gave one. */
+function heard({ calls, newest }: BotDrafts, event: Record<string, unknown>, sequence: string): BotDrafts {
+  const id = text(event['id']);
+  const name = text(event['name']);
+  const input = text(event['input']);
+  if (event['kind'] === 'tool_call' && id !== '' && isDraftCall(name, input)) {
+    return { calls: new Map([...calls, [id, { name, input }]]), newest };
+  }
+  const call = event['kind'] === 'tool_output' ? calls.get(id) : undefined;
+  if (call === undefined) return { calls, newest };
+  const seed = draftOf({ ...call, output: text(event['output']), failed: event['failed'] === true });
+  return {
+    calls: new Map([...calls].filter(([waiting]) => waiting !== id)),
+    newest: seed === null ? newest : { sequence, role: 'bot_draft', seed },
+  };
+}
+
 interface Told {
   readonly messages: readonly Message[];
   /** The reply as it comes, before the program sends it whole. */
-  readonly draft: Message | null;
+  readonly draft: TextMessage | null;
+  /** The bot draft of the open turn; it stays after the reply until the turn ends. */
+  readonly bots: BotDrafts;
 }
 
-const UNTOLD: Told = { messages: [], draft: null };
+const UNTOLD: Told = { messages: [], draft: null, bots: NO_DRAFTS };
+
+function present<T>(...messages: readonly (T | null)[]): T[] {
+  return messages.filter((message) => message !== null);
+}
 
 /** The transcript after one more entry; an entry that says nothing changes nothing. */
-function told({ messages, draft }: Told, { sequence, content }: ThreadEntry): Told {
+function told({ messages, draft, bots }: Told, { sequence, content }: ThreadEntry): Told {
   const change = record(content);
   if (change['change'] === 'omitted' || change['change'] === 'prompt') {
-    return { messages: [...messages, ...(draft === null ? [] : [draft]), operatorMessage(sequence, change)], draft: null };
+    // A prompt starts a turn, so the bot draft of the turn before takes its place.
+    const ends = change['change'] === 'prompt';
+    return {
+      messages: [...messages, ...present<Message>(draft, ends ? bots.newest : null), operatorMessage(sequence, change)],
+      draft: null,
+      bots: ends ? NO_DRAFTS : bots,
+    };
   }
-  if (change['change'] !== 'said') return { messages, draft };
+  if (change['change'] !== 'said') return { messages, draft, bots };
+  const event = record(change['event']);
   const next = [...messages];
-  const rest = appendReply(record(change['event']), sequence, next, draft);
-  return { messages: next.length === messages.length ? messages : next, draft: rest };
+  const rest = appendReply(event, sequence, next, draft);
+  const drafts = heard(bots, event, sequence);
+  const ended = event['kind'] === 'turn_ended';
+  if (ended) next.push(...present(drafts.newest));
+  return { messages: next.length === messages.length ? messages : next, draft: rest, bots: ended ? NO_DRAFTS : drafts };
+}
+
+/** The messages with the open turn at their end: the reply as it comes, then its bot draft. */
+function shown({ messages, draft, bots }: Told): readonly Message[] {
+  const open = present<Message>(draft, bots.newest);
+  return open.length === 0 ? messages : [...messages, ...open];
 }
 
 export function createConversation() {
@@ -173,7 +230,7 @@ export function createConversation() {
   return {
     get summary() { return published?.summary ?? null; },
     get state() { return streamed?.state ?? published?.summary.state ?? ''; },
-    get messages(): readonly Message[] { return transcript.draft === null ? transcript.messages : [...transcript.messages, transcript.draft]; },
+    get messages(): readonly Message[] { return shown(transcript); },
     get pending(): readonly PendingRequest[] { return [...pending.values()]; },
     acceptSummary,
     append,
