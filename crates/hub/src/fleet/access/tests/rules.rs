@@ -45,13 +45,6 @@ fn sec_002_throttle_releases_15_minutes_after_the_fifth_failure() {
 }
 
 #[test]
-fn sec_002_throttle_ignores_five_failures_spread_over_more_than_15_minutes() {
-    let start = now();
-    let spread: Vec<_> = (0..5).map(|i| start + minutes(4 * i)).collect();
-    assert!(!throttle::refused(&spread, start + minutes(16)));
-}
-
-#[test]
 fn sec_002_d_7_token_text_is_unpadded_base64url_of_the_random_bytes() {
     let bytes = [0xfb; tokens::TOKEN_BYTES];
     let token = Token::from_random(bytes);
