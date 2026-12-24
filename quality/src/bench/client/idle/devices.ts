@@ -44,7 +44,7 @@ export const s84IdleDevices: Command = async (root, args) => {
           metric: `s84-${name.replaceAll("_", "-")}`, unit: "ms", samples: [cpuMs], counts,
           clock: { start: "5 s after the page was idle, or was told that it is hidden", stop: `${windowMs / 1000} s later, scaled to a minute`, where: `the processor time of the page's process, ${options.browser} headless` },
           notes: [
-            "no daemon pushes; the results of the checks of the listed devices still come, as in each ordinary minute (socket_frames_in); their probes have no way out, so each result is a failure",
+            "no daemon pushes; the results of the checks of the whole fleet still come, as in each ordinary minute (socket_frames_in); their probes have no way out, so each result is a failure",
             "hidden is what the page is told: a real web view also slows the timers of a hidden window; the processes for the network and the graphics are not inside",
           ],
         });

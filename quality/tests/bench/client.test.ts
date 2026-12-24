@@ -10,6 +10,7 @@ import { delaysOf } from "../../src/bench/client/delay.ts";
 import { complete } from "../../src/bench/client/devices/atlas/drawn.ts";
 import { pagesOf } from "../../src/bench/client/devices/more.ts";
 import { frameCounts, lateMs } from "../../src/bench/client/frames.ts";
+import { below, servedPages } from "../../src/bench/client/idle/minute.ts";
 import { shortened } from "../../src/bench/client/launch/recent-copy.ts";
 import { BOOKS, EXPORTED, exportOf, isbnOf } from "../../src/bench/client/library/books.ts";
 import { barsOf } from "../../src/bench/client/library/photo.ts";
@@ -65,6 +66,17 @@ describe("frameCounts", () => {
 describe("lateMs", () => {
   test("adds what each frame took over its budget, and a fast frame takes nothing off", () => {
     expect(lateMs([10, 1000 / 60, 1000 / 60 + 5, 1000 / 60 + 40])).toBe(45);
+  });
+});
+
+describe("the processes of a page", () => {
+  test("are below the harness, at any depth", () => {
+    const [shell, browser, other] = [{ pid: 2, parent: 1, command: "sh" }, { pid: 3, parent: 2, command: "browser" }, { pid: 5, parent: 4, command: "browser" }];
+    expect(below([other, browser, shell], 1)).toEqual([shell, browser]);
+  });
+  test("are the pages that launchd runs for the browser, not the name of the service and not its network", () => {
+    const printed = "\t   26911      - \tcom.apple.WebKit.GPU.28105654\n\t       0      - \tcom.apple.WebKit.WebContent\n\t   37611      - \tcom.apple.WebKit.WebContent.4832FE6B\n";
+    expect(servedPages(printed)).toEqual([37611]);
   });
 });
 

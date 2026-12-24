@@ -3,16 +3,35 @@ import { fineProcessorMs } from "../../cpu-clock.ts";
 import type { BrowserName, Page } from "../engine.ts";
 import type { Traffic } from "../traffic.ts";
 
-/** The process of a page in the list of `ps`. */
-const PAGE_PROCESS: Record<BrowserName, RegExp> = {
-  webkit: /ms-playwright\S*\/com\.apple\.WebKit\.WebContent|ms-playwright.*WebKitWebProcess/u,
-  chromium: /ms-playwright.*--type=renderer/u,
-};
+/** The process of a page in the list of `ps`, and in the services of a browser of `launchctl`. */
+const PAGE_PROCESS: Record<BrowserName, RegExp> = { webkit: /WebKitWebProcess/u, chromium: /--type=renderer/u };
+const PAGE_SERVICE = /^\s*(\d+)\s.*\scom\.apple\.WebKit\.WebContent\./gmu;
 
-/** The processes of the pages of all test browsers of this computer now. */
+interface Process {
+  pid: number;
+  parent: number;
+  command: string;
+}
+
+const output = (argv: string[]): string => Bun.spawnSync(argv, { stderr: "ignore" }).stdout.toString();
+
+/** What this process started, and what those started (pure). */
+export function below(all: Process[], root: number): Process[] {
+  return all.filter((one) => one.parent === root).flatMap((one) => [one, ...below(all, one.pid)]);
+}
+
+/** The processes of the pages of a `launchctl print` of a browser: on macOS launchd is their parent, not the browser (pure). */
+export const servedPages = (printed: string): number[] => [...printed.matchAll(PAGE_SERVICE)].map(([, pid]) => Number(pid)).filter((pid) => pid > 0);
+
+/** The processes of the pages of the browser of this harness, and of no other browser of the computer. */
 export function pageProcesses(browser: BrowserName): Set<number> {
-  const lines = Bun.spawnSync(["ps", "-axww", "-o", "pid=,command="]).stdout.toString().split("\n");
-  return new Set(lines.filter((line) => PAGE_PROCESS[browser].test(line)).map((line) => Number.parseInt(line, 10)));
+  const all = output(["ps", "-axww", "-o", "pid=,ppid=,command="]).trim().split("\n").map((line): Process => {
+    const [pid, parent, ...command] = line.trim().split(/\s+/u);
+    return { pid: Number(pid), parent: Number(parent), command: command.join(" ") };
+  });
+  const own = below(all, process.pid);
+  if (browser === "webkit" && process.platform === "darwin") return new Set(own.flatMap(({ pid }) => servedPages(output(["launchctl", "print", `pid/${pid}`]))));
+  return new Set(own.filter(({ command }) => PAGE_PROCESS[browser].test(command)).map(({ pid }) => pid));
 }
 
 /** Runs before the scripts of the page: counts its timers and frames, and lets the harness say that the window is hidden. */
