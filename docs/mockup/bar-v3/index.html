@@ -376,12 +376,13 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .tip { max-width: 260px; padding: var(--space-1) var(--space-2); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-overlay); color: var(--text); font-size: var(--t-xs); line-height: 1.4; }
 .v2 .rail { width: 56px; flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-4) 0; border-radius: var(--radius-lg); background: var(--surface-base); }
 /* Shell notices stay beside the rail and above the bottom edge. */
-.v2 .toast-stack { position: absolute; inset: auto auto var(--space-6) var(--space-6); display: grid; gap: var(--space-2); width: 384px; }
-.v2 .toast { display: grid; grid-template-columns: var(--space-6) 1fr var(--space-6); gap: var(--space-3); padding: var(--space-3); background: var(--surface-overlay); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: 0 4px 12px color-mix(in srgb, var(--shadow) 24%, transparent); }
-.v2 .toast svg { position: static; width: var(--icon-lg); height: var(--icon-lg); }
+.v2 .toast-stack { position: absolute; inset: auto auto var(--space-6) var(--space-6); width: 384px; padding-inline: var(--space-4); background: var(--surface-raised); border-radius: calc(var(--radius-lg) * 3); box-shadow: 0 4px 16px color-mix(in srgb, var(--shadow) 40%, transparent), inset 0 0 0 var(--border-thin) var(--border-subtle); }
+.v2 .toast { display: grid; grid-template-columns: var(--icon-md) 1fr var(--space-6); gap: var(--space-3); padding-block: var(--space-3); }
+.v2 .toast + .toast { border-top: var(--border-thin) solid var(--border-subtle); }
+.v2 .toast svg { position: static; width: var(--icon-md); height: var(--space-6); }
 .v2 .toast b { font-weight: 500; line-height: var(--space-6); }
-.v2 .toast .sec { display: block; margin-top: var(--space-1); font-size: var(--t-sm); }
-.v2 .toast button { background: none; border: 0; color: var(--text-secondary); height: var(--space-6); font-size: var(--t-lg); }
+.v2 .toast .sec { display: block; font-size: var(--t-sm); text-wrap: pretty; }
+.v2 .toast button { background: none; border: 0; color: var(--text-tertiary); height: var(--space-6); font-size: var(--t-lg); }
 </style>
 </head>
 <body>
@@ -560,8 +561,8 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <h1 class="display" style="margin: 0">Devices</h1>
     <div class="toast-stack">
       <div class="toast">
-        <svg viewBox="0 0 24 24" fill="none" stroke="var(--status-up-text)" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg>
-        <div><b>The daemon is installed on this computer</b><span class="sec">It reports its metrics, its tools and the use counts of its AI agents to this hub.</span></div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg>
+        <div><b>Daemon installed</b><span class="sec">This computer now reports metrics, tools and AI agent usage counts to this hub.</span></div>
         <button type="button" aria-label="Close">×</button>
       </div>
       <div class="toast">
@@ -572,7 +573,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     </div>
   </main>
 </div>
-<figcaption>Frame 5. Notifications stack above the bottom edge beside the navigation bar. The network warning stays lowest. Each close button dismisses one notice. Show more reveals any notices that do not fit.</figcaption>
+<figcaption>Frame 5. Notifications share one panel at the foot of the page beside the navigation bar. Only warnings and errors use a coloured icon. The network warning stays lowest. Each close button dismisses one notice. Show more reveals any notices that do not fit.</figcaption>
 </figure>
 </body>
 </html>

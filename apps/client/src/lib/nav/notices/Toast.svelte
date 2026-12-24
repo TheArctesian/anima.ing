@@ -47,7 +47,7 @@
 <div role="status" aria-atomic="true">
   {#if title !== null}
     <div class="toast" data-tone={problem ? 'error' : tone} transition:fade>
-      <span class="symbol"><Icon name={icons[problem ? 'error' : tone]} size="lg" /></span>
+      <span class="symbol"><Icon name={icons[problem ? 'error' : tone]} size="md" /></span>
       <div class="body">
         <p {id}>{title}</p>
         {@render children?.()}
@@ -55,6 +55,7 @@
         {#if action}
           <button type="button" class="action" aria-disabled={pending} onclick={activate} onkeydown={escape} {@attach press()}>
             {action.label}
+            <Icon name="carbon:arrow-right" size="sm" />
           </button>
         {/if}
       </div>
@@ -72,11 +73,8 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: start;
     gap: var(--space-3);
-    padding: var(--space-3);
-    border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-lg);
-    background: var(--surface-overlay);
-    box-shadow: var(--elevation-2);
+    position: relative;
+    padding: var(--space-2) var(--space-4);
     font-family: var(--font-ui);
     font-size: var(--text-md);
     line-height: var(--leading-normal);
@@ -87,18 +85,27 @@
     display: grid;
     place-items: center;
     block-size: var(--space-6);
-    color: var(--accent);
+    color: var(--text-secondary);
   }
 
-  [data-tone='success'] .symbol { color: var(--status-up-text); }
+  [role="status"]:has(~ :global([role="status"] .toast)) .toast::after {
+    content: '';
+    position: absolute;
+    inset-inline: var(--space-4);
+    inset-block-end: calc(-1 * var(--space-1));
+    block-size: var(--border-thin);
+    background: var(--notice-rule);
+  }
+
   [data-tone='warning'] .symbol { color: var(--status-warning-text); }
   [data-tone='error'] .symbol, .problem { color: var(--status-down-text); }
 
   .body {
     display: grid;
-    gap: var(--space-1);
+    gap: 0;
     justify-items: start;
     overflow-wrap: anywhere;
+    text-wrap: pretty;
     color: var(--text-secondary);
     font-size: var(--text-sm);
   }
@@ -129,18 +136,26 @@
     padding: 0;
     border: 0;
     background: none;
-    color: var(--text-secondary);
+    color: var(--text-tertiary);
   }
 
   .action {
-    margin-block-start: var(--space-2);
-    padding: var(--space-1) var(--space-3);
-    border: var(--border-thin) solid var(--border-strong);
-    background: var(--surface-raised);
+    display: inline-flex;
+    gap: var(--space-2);
+    margin-inline-start: calc(-1 * var(--space-2));
+    margin-block-end: calc(-1 * var(--space-1));
+    padding: 0 var(--space-2);
+    border: 0;
+    background: none;
     color: var(--text);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
   }
 
-  button:hover { background: var(--surface-hover); }
+  button:hover {
+    color: var(--text);
+    background: var(--notice-rule);
+  }
   button[aria-disabled='true'] { cursor: progress; }
 
   button:focus-visible {

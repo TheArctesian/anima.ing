@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/icons/Icon.svelte';
   import { press } from '$lib/motion/roles/press';
   import InstalledLine from '$lib/desktop/daemon/installed/InstalledLine.svelte';
   import UpdateNotices from '$lib/updates/UpdateNotices.svelte';
@@ -33,6 +34,7 @@
       {@attach press()}
     >
       {expanded ? 'Show fewer' : `Show ${String(hidden)} more`}
+      <span><Icon name="carbon:chevron-down" size="sm" /></span>
     </button>
   {/if}
   <div class="window" class:expanded {id}>
@@ -56,27 +58,41 @@
     --room: 45dvh;
   }
 
-  button {
-    position: relative;
-    z-index: var(--layer-sticky);
+  .toasts:has(:global(.toast)) {
+    --notice-rule: var(--border-subtle);
+    overflow: clip;
     pointer-events: auto;
+    border-radius: calc(var(--radius-lg) * 3);
+    background: var(--surface-raised);
+    box-shadow: var(--elevation-2), inset 0 0 0 var(--border-thin) var(--notice-rule);
+  }
+
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    inline-size: 100%;
     min-block-size: var(--space-8);
-    margin-block-end: var(--space-2);
-    padding-inline: var(--space-3);
-    border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-pill);
-    background: var(--surface-overlay);
-    box-shadow: var(--elevation-2);
-    color: var(--text);
+    pointer-events: auto;
+    padding: 0 var(--space-4);
+    border: 0;
+    border-block-end: var(--border-thin) solid var(--notice-rule);
+    background: none;
+    color: var(--text-secondary);
     font: inherit;
     font-size: var(--text-sm);
   }
 
-  button:hover { background: var(--surface-hover); }
+  button span { display: flex; }
+  button[aria-expanded='true'] span { rotate: 180deg; }
+  button:hover {
+    color: var(--text);
+    background: var(--notice-rule);
+  }
 
   button:focus-visible {
     outline: var(--border-focus) solid var(--accent);
-    outline-offset: var(--border-focus);
+    outline-offset: calc(-1 * var(--border-focus));
   }
 
   .window {
@@ -85,8 +101,7 @@
     max-block-size: var(--room);
     overflow: visible;
     overscroll-behavior: contain;
-    padding: var(--space-3);
-    margin: calc(-1 * var(--space-3));
+    padding-block: var(--space-1);
   }
 
   .window.expanded, .window:has(:global([data-scroll])) {
