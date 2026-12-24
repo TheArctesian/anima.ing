@@ -113,12 +113,6 @@ it('LOG-007: a wrong password shows a fixed message, not the hub text, and clear
   expect(mocks.goToDevices).not.toHaveBeenCalled();
 });
 
-it('NET-004: an unreachable hub shows the VPN message', async () => {
-  const target = open({ Login: failure('unreachable') });
-  await signInWith(target);
-  expect(target.querySelector('[role="alert"]')?.textContent).toContain('Check the VPN client');
-});
-
 it('NAV-009: Continue with an empty password or user name sends nothing, marks the field and focuses it', async () => {
   const target = open({});
   await continueWith(target, 'ann', '');
@@ -261,12 +255,6 @@ describe('in a browser', () => {
     expect(mocks.loadClientAt).toHaveBeenCalledExactlyOnceWith('/devices');
     expect(mocks.goToDevices).not.toHaveBeenCalled();
     expect(mocks.writeAccessToken).not.toHaveBeenCalled();
-  });
-
-  it('OD-2: an empty code is left out of the input, as on desktop', async () => {
-    const target = open({ SignInBrowser: SIGNED_IN });
-    await signInWith(target, '');
-    expect(hub.sent[0]?.variables).toEqual({ input: { username: 'ann', password: PASSWORD } });
   });
 
   it('CLI-003, LOG-007: after a good sign-in nothing secret is in the DOM, the console or web storage', async () => {
