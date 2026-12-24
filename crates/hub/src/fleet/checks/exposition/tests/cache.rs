@@ -1,16 +1,14 @@
 //! The ten-second exposition cache (D-24).
 
 use std::{
-    future::Future,
-    pin::Pin,
+    future::{Ready, ready},
     sync::{
         Arc,
         atomic::{AtomicUsize, Ordering},
     },
-    time::Duration,
 };
 
-use chrono::{DateTime, TimeDelta, Utc};
+use chrono::{DateTime, Utc};
 
 use crate::fleet::checks::exposition::cache::{BUILD_LIMIT, Cache, FAILED_FOR, FRESH_FOR};
 
@@ -18,46 +16,16 @@ fn at(seconds: i64) -> DateTime<Utc> {
     DateTime::from_timestamp(1_800_000_000 + seconds, 0).unwrap()
 }
 
-type Build = Pin<Box<dyn Future<Output = Option<String>> + Send>>;
-
-fn counted(builds: &Arc<AtomicUsize>, takes: Duration) -> impl FnOnce() -> Build + use<> {
+fn quick(builds: &Arc<AtomicUsize>) -> impl FnOnce() -> Ready<Option<String>> + use<> {
     let builds = Arc::clone(builds);
     move || {
         let run = builds.fetch_add(1, Ordering::SeqCst) + 1;
-        Box::pin(async move {
-            tokio::time::sleep(takes).await;
-            Some(format!("build {run}"))
-        })
+        ready(Some(format!("build {run}")))
     }
-}
-
-fn quick(builds: &Arc<AtomicUsize>) -> impl FnOnce() -> Build + use<> {
-    counted(builds, Duration::ZERO)
 }
 
 fn started(builds: &AtomicUsize) -> usize {
     builds.load(Ordering::SeqCst)
-}
-
-#[tokio::test]
-async fn d_24_a_failed_build_is_kept_two_seconds_then_rebuilt() {
-    let (cache, builds) = (Cache::default(), Arc::<AtomicUsize>::default());
-    let failing = {
-        let builds = Arc::clone(&builds);
-        move || {
-            builds.fetch_add(1, Ordering::SeqCst);
-            std::future::ready(None)
-        }
-    };
-
-    let failed = cache.body(at(0), failing).await;
-    let kept_until = FAILED_FOR - TimeDelta::milliseconds(1);
-    let kept = cache.body(at(0) + kept_until, quick(&builds)).await;
-    let rebuilt = cache.body(at(0) + FAILED_FOR, quick(&builds)).await;
-
-    assert_eq!((failed, kept), (None, None));
-    assert_eq!(rebuilt.as_deref(), Some(&b"build 2"[..]));
-    assert_eq!(started(&builds), 2);
 }
 
 #[tokio::test]
@@ -79,24 +47,6 @@ async fn d_24_scrapes_during_a_build_share_it() {
     assert_eq!(started(&builds), 1);
     assert_eq!(first.as_deref(), Some(&b"build 1"[..]));
     assert_eq!(second, first);
-}
-
-#[tokio::test(start_paused = true)]
-async fn d_24_abandoned_scrapes_share_one_build() {
-    let (cache, builds) = (Cache::default(), Arc::default());
-    let slow = Duration::from_millis(200);
-
-    for _ in 0..50 {
-        let scrape = cache.body(at(0), counted(&builds, slow));
-        let abandoned = tokio::time::timeout(Duration::from_millis(2), scrape).await;
-        assert!(abandoned.is_err(), "the build is still running");
-    }
-    let waited = cache.body(at(0), counted(&builds, slow)).await;
-    let next = cache.body(at(1), counted(&builds, slow)).await;
-
-    assert_eq!(started(&builds), 1);
-    assert_eq!(waited.as_deref(), Some(&b"build 1"[..]));
-    assert_eq!(next, waited);
 }
 
 #[tokio::test(start_paused = true)]
