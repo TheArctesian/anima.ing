@@ -62,6 +62,24 @@ fn r_069_a_mismatched_certificate_is_cancelled_and_shown_whatever_the_system_tru
 }
 
 #[test]
+fn d_4_another_host_or_port_gets_the_system_handling() {
+    let url = "https://router.lan:8443/";
+    let pin = pin(url);
+    let others = [
+        ("router.lan", 443),
+        ("nas.lan", 8443),
+        ("router.la", 8443),
+        ("router.lan.lan", 8443),
+    ];
+    for (host, port) in others {
+        for leaf in [1, 2] {
+            let answer = answered(Some(&pin), url, &presented(host, port, leaf), true);
+            assert_eq!(answer, (Answer::Default, None, 0), "{host}:{port} {leaf}");
+        }
+    }
+}
+
+#[test]
 fn web_008_accept_and_default_ask_the_system_only_without_a_pin() {
     let name = pin("https://router.lan/");
     let v6 = pin("https://[fd00::1]/");
