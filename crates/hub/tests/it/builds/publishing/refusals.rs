@@ -65,13 +65,15 @@ async fn r_117_a_proposed_feed_with_a_signature_fails_the_job(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let files = linux_files("0.1.12");
     let mut feed = linux_feed(&publishing, "0.1.12", &files[0]);
-    feed["platforms"]["linux-x86_64"]["signature"] = json!("dW50cnVzdGVkIGNvbW1lbnQ6IHg=");
+    let signature = "dW50cnVzdGVkIGNvbW1lbnQ6IHg=";
+    feed["platforms"]["linux-x86_64"]["signature"] = json!(signature);
     let held = with_feed(&publishing, &files, &feed).await;
     let reason = refused(&publishing, &held).await;
     assert!(
         reason.contains("the hub signs the updater file"),
         "{reason}"
     );
+    assert!(!reason.contains(signature));
     let sig = format!("linux-x86_64/0.1.12/{}.sig", files[0].name);
     assert!(publishing.fake.object(&sig).is_none());
 }

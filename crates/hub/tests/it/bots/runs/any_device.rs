@@ -59,6 +59,11 @@ async fn thr_291_a_bot_keeps_any_device_and_refuses_it_with_a_place(pool: PgPool
         refused["errors"][0]["extensions"]["code"], "VALIDATION",
         "{refused}"
     );
+    let fields = refused["errors"][0]["extensions"]["fields"]
+        .as_array()
+        .unwrap();
+    assert_eq!(fields.len(), 1, "{refused}");
+    assert_eq!(fields[0]["field"], "anyDevice");
     assert!(!refused.to_string().contains(INSTRUCTIONS));
 }
 

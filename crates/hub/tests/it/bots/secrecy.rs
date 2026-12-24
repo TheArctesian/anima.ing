@@ -101,7 +101,7 @@ async fn th189_no_audit_entry_event_log_line_or_error_holds_the_instructions(poo
     .unwrap();
     let actions: Vec<&String> = stored.iter().filter(|row| row.contains("bot.")).collect();
     assert!(
-        actions.len() >= 7,
+        actions.len() >= 8,
         "each change wrote its entry: {stored:?}"
     );
     for row in &stored {

@@ -1,4 +1,4 @@
-//! The pure rules of the schedule (THR-264 to THR-266, THR-279, THR-280; OD-THR133): the times
+//! The pure rules of the schedule (THR-264 to THR-266, THR-279; OD-THR133): the times
 //! of the wall clock across the changes of daylight saving time, the days of the week, the
 //! interval, and one time for many missed ones. The verdict on a time is [`gating`].
 
@@ -13,11 +13,9 @@ use super::{
 };
 use crate::fleet::bots::model::{Bot, Definition, Place, Program, Schedule, Terms, Weekday, When};
 
-pub(super) const INSTRUCTIONS: &str = "INSTRUCTIONS-MARKER-th190";
+const NONE: Vec<DateTime<Utc>> = Vec::new();
 
-pub(super) const NONE: Vec<DateTime<Utc>> = Vec::new();
-
-pub(super) fn utc(text: &str) -> DateTime<Utc> {
+fn utc(text: &str) -> DateTime<Utc> {
     text.parse().unwrap()
 }
 
@@ -59,7 +57,7 @@ pub(super) fn bot(place: Place, schedule: Schedule) -> Bot {
             project: Uuid::now_v7().into(),
             repository: Uuid::now_v7().into(),
             place: place.clone(),
-            instructions: INSTRUCTIONS.to_owned(),
+            instructions: "Tidy up.".to_owned(),
             schedule: Some(schedule),
             events: Vec::new(),
             workers: 1,

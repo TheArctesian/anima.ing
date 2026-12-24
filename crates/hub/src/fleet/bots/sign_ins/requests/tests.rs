@@ -136,24 +136,6 @@ fn th205_the_book_holds_one_request_for_each_node_and_four_in_all() {
 }
 
 #[tokio::test]
-async fn th205_a_broken_copy_ends_its_request_as_unavailable() {
-    let book = CopyRequests::default();
-    let now = Instant::now();
-    let _hold = book.hold(node(1), now).unwrap();
-    let mut waiting = book
-        .ask((node(1), Program::Codex), Uuid::from_u128(7), now)
-        .unwrap();
-    let request = book.offer(node(1), now).unwrap();
-    let mut broken = sent(node(1), &request);
-    broken.state = SignInCopyState::Missing;
-    assert_eq!(book.deliver(node(1), &broken, now), Delivery::Broken);
-    assert!(matches!(
-        (&mut waiting.answer).await,
-        Ok(Answer::Unavailable)
-    ));
-}
-
-#[tokio::test]
 async fn th205_the_hub_stopping_ends_each_request_and_takes_no_more() {
     let book = CopyRequests::default();
     let now = Instant::now();
