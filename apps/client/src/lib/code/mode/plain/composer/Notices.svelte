@@ -3,10 +3,11 @@
   import CodeIcon from '../../../icons/CodeIcon.svelte';
   import Review from '../context/Review.svelte';
   import { HISTORY_FULL, type PlainConversation } from '../chat.svelte';
+  import { cloudModel } from '../cloud';
   import Fold from '../view/Fold.svelte';
 
   const { chat, temporary }: { chat: PlainConversation; temporary: boolean } = $props();
-  const signedIn = $derived(chat.catalogue.models.some(({ provider }) => provider === 'cloud'));
+  const plans = $derived([...new Set(chat.models.flatMap((id) => cloudModel(id)?.plan ?? []))]);
   const unavailable = $derived(!chat.listing && (chat.models.length === 0 || chat.listProblem !== ''));
 </script>
 
@@ -22,7 +23,7 @@
       </div>
       <div class="setup">
         <Fold label="Connect a local model">
-          {#if signedIn}<p>You can also choose a Claude model in the model menu. It uses your Claude plan.</p>{/if}
+          {#if plans.length}<p>You can also choose a cloud model in the model menu. It uses your {plans.join(' or ')} plan.</p>{/if}
           <p>Chat registers this computer once for all validated models. Check that it is enrolled on this hub and has a validated copy in <a href={resolve('/hosting/models')}>Hosting → Models</a>, then refresh models. To intentionally replace previous access, find this computer with <code>anima devices list</code> and run <code>anima model address register --device &lt;device-id&gt;</code> on the same hub.</p>
         </Fold>
       </div>

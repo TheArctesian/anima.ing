@@ -4,8 +4,8 @@ import { EVERY_STATE } from '../../gallery/threads/scenario';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 
-test('sends to Claude on the plan of the person only after they agree', async ({ context, page }) => {
-  const fixture = { model: 'local-model', cloud: ['@claude/opus', '@claude/sonnet'], prompt: 'Hi', reply: 'Hello.' };
+test('sends to each provider on the plan of the person only after they agree', async ({ context, page }) => {
+  const fixture = { model: 'local-model', cloud: ['@claude/opus', '@claude/sonnet', '@chatgpt/gpt-6.1-terra'], prompt: 'Hi', reply: 'Hello.', followup: { prompt: 'And you?', reply: 'Fine.' } };
   await installDesktopShell(context, { ...EVERY_STATE, plainChat: fixture });
   await (await installSyntheticHub(context)).signIn();
   await page.goto(`${HUB_ORIGIN}/code`);
@@ -27,4 +27,13 @@ test('sends to Claude on the plan of the person only after they agree', async ({
   await expect(page.getByRole('article')).toHaveCount(0);
   await notice.getByRole('button', { name: 'Send to Anthropic' }).click();
   await expect(page.getByRole('article', { name: 'Reply from Claude Opus' })).toContainText('Claude Opus · Cloud · Anthropic');
+  await page.getByRole('button', { name: /^Model, Claude Opus/ }).click();
+  await picker.getByRole('option', { name: /GPT-6.1 Terra/ }).click();
+  await page.getByRole('textbox', { name: 'Message' }).fill('And you?');
+  await page.keyboard.press('Enter');
+  const second = page.getByRole('dialog', { name: 'Send to OpenAI?' });
+  await expect(second).toContainText('your ChatGPT plan');
+  await expect(second).toContainText('AGENTS.md');
+  await second.getByRole('button', { name: 'Send to OpenAI' }).click();
+  await expect(page.getByRole('article', { name: 'Reply from GPT-6.1 Terra' })).toContainText('Cloud · OpenAI');
 });

@@ -10240,6 +10240,22 @@ RA-083 stays as R-662 decided. The code comes from OpenScreens `v1.6.5` (MIT).
 On the same day, he was asked OD-M42 of the [mobile plan](plans/mobile-plan.md): does he approve the message format of
 the passed picture? His answer: "yes to both", for the format and for the push of the work. This approves "The passed
 picture of a Mac" of Section 4 of [the tunnel contract](../contracts/tunnel.md) (K4) under CON-001.
+## R-934 — Chat may also use the person's own ChatGPT sign-in, through Codex
+
+Operator, 2026-12-23, first-hand in the session that built R-932: "add my ChatGPT sign-in through Codex too". This is the
+new decision that R-932 asks for. Points 1 to 3 of R-932 hold for ChatGPT also, with the provider OpenAI (CH26).
+
+The first reason of R-932 is answered. With Codex 0.177.1, a list of models without tools, each optional feature off and
+each MCP server off, the request of each offered model held no tool (measured with a stand-in for the provider). Two
+limits stay:
+
+- Codex does not list its tools at the start, as Claude Code does. Chat stops an answer when Codex takes a step that is
+  no text, asks for an approval or starts an MCP server. After an update of Codex the measurement must be made again.
+- Codex adds the AGENTS.md of its own folder to each conversation. No setting was found that stops it. The notice says so.
+
+The second reason stays open: the pages of OpenAI that the session of R-932 read do not say whether a different
+application may run Codex on the plan of a person.
+
 ## R-932 — Chat may use the person's own Claude sign-in on their computer
 
 Operator, 2026-12-23, first-hand in the session that redrew the Chat screen. They asked "can other models also come in,

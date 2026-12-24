@@ -2,7 +2,6 @@
 //! computer answers one message with no tool, no settings and no saved session. Its sign-in stays
 //! with it: this module never reads, copies or logs a token, a message or an answer.
 
-use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 
@@ -11,19 +10,12 @@ use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt as _, AsyncRead, AsyncWrite, AsyncWriteExt as _, BufReader};
 use tokio::process::Command;
 
+use super::program::{self, Program, Refusal};
+
 const PREFIX: &str = "@claude/";
 /// The names that Claude Code keeps for the newest model of each family.
 const MODELS: [&str; 4] = ["opus", "sonnet", "haiku", "fable"];
 const CONTEXT: u32 = 200_000;
-/// Where Claude Code is often installed, for a login shell that gave no `PATH`.
-const USUAL: [&str; 6] = [
-    ".local/bin",
-    ".claude/local",
-    ".bun/bin",
-    ".npm-global/bin",
-    ".volta/bin",
-    ".nix-profile/bin",
-];
 const SIGN_IN_PATIENCE: Duration = Duration::from_secs(10);
 /// The longest silence between two lines of an answer.
 const SILENCE: Duration = Duration::from_secs(300);
@@ -35,8 +27,6 @@ earlier messages as context, and answer only what follows the line.";
 /// Claude Code takes a text that starts with a slash as a command of its own, so this line stands before each one.
 const HEAD: &str = "Message:\n";
 
-/// Why there is no answer: a fixed code for the page, never the words of the program.
-pub(super) type Refusal = &'static str;
 const FAILED: Refusal = "account_failed";
 const SIGNED_OUT: Refusal = "account_signed_out";
 const LIMIT: Refusal = "account_limit";
@@ -54,41 +44,20 @@ pub(super) fn reserved(id: &str) -> bool {
     id.starts_with(PREFIX)
 }
 
-async fn program() -> Option<(PathBuf, std::ffi::OsString)> {
-    let mut folders = crate::command_line::path_folders().await;
-    if let Some(home) = std::env::home_dir() {
-        folders.extend(USUAL.iter().map(|below| home.join(below)));
-    }
-    folders.extend(["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from));
-    folders.retain(|folder| folder.is_absolute());
-    let found = folders
-        .iter()
-        .map(|folder| folder.join("claude"))
-        .find(|file| executable(file))?;
-    // A copy from npm is a script that looks for `node` on the `PATH`.
-    Some((found, std::env::join_paths(&folders).ok()?))
-}
-
-fn executable(file: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt as _;
-    std::fs::metadata(file)
-        .is_ok_and(|found| found.is_file() && found.permissions().mode() & 0o111 != 0)
-}
-
 /// A variable that would replace the sign-in of the person, or change what Claude Code loads.
 fn withheld(name: &str) -> bool {
     name != "CLAUDE_CONFIG_DIR" && (name.starts_with("ANTHROPIC_") || name.starts_with("CLAUDE"))
 }
 
-fn command((program, path): &(PathBuf, std::ffi::OsString)) -> Command {
-    let mut command = Command::new(program);
+fn command(program: &Program) -> Command {
+    let mut command = Command::new(&program.file);
     for (name, _) in std::env::vars_os() {
         if name.to_str().is_some_and(withheld) {
             command.env_remove(name);
         }
     }
     command
-        .env("PATH", path)
+        .env("PATH", &program.path)
         .env("DISABLE_AUTOUPDATER", "1")
         // Else `@` and a path, also in the text of an attached file, sends that file of this computer.
         .env("CLAUDE_CODE_DISABLE_ATTACHMENTS", "1")
@@ -102,7 +71,7 @@ fn command((program, path): &(PathBuf, std::ffi::OsString)) -> Command {
 
 /// The models of the Claude sign-in of this computer; none when Claude Code is absent or signed out.
 pub(super) async fn models() -> Vec<Value> {
-    let Some(program) = program().await else {
+    let Some(program) = program::find("claude").await else {
         return Vec::new();
     };
     let asked = command(&program)
@@ -208,7 +177,7 @@ pub(super) async fn send(
     emit: impl Fn(String) -> bool,
 ) -> Result<(), Refusal> {
     let line = request(messages, images).ok_or(FAILED)?;
-    let program = program().await.ok_or(SIGNED_OUT)?;
+    let program = program::find("claude").await.ok_or(SIGNED_OUT)?;
     let mut child = command(&program)
         .args(["-p", "--model", model, "--tools", ""])
         .args(["--disallowedTools", "mcp__*", "--strict-mcp-config"])
