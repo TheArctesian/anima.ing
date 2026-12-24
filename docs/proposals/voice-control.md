@@ -1,41 +1,51 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 1.1 (2026-12-24). VOC-001 to VOC-024 are not approved. R-NEW-voicerow decides OD-VOC1 (row 4.27, tier 3). OD-VOC2 to OD-VOC5 are open. A throwaway test of 2026-12-24 gives the measurements of Section 3. Nothing is built.
+evidence: Version 1.2 (2026-12-24). VOC-001 to VOC-038 are not approved. R-NEW-voicerow decides OD-VOC1 (row 4.27, tier 3). R-NEW-voicemachines decides OD-VOC2 (the first version also takes speech on a phone, and controls other Macs and Linux machines). OD-VOC3 to OD-VOC6 are open. A throwaway test of 2026-12-24 gives the measurements of Section 3. Nothing is built.
 ---
 
-# Proposal: voice control of a Mac
+# Proposal: voice control of the computers of a person
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this proposal (PLN-005).
 
 | Item | Value |
 | --- | --- |
-| Document | Voice control: say one short request, and Anima does it on this Mac |
-| Version | 1.1 |
+| Document | Voice control: say one short request, and Anima does it on this computer, or on another Mac or Linux machine of the person |
+| Version | 1.2 |
 | Date | 2026-12-24 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | The header of this document holds the state (PLN-020). History: Draft |
-| From | The operator, 2026-12-24. A VNC session is too much for one or two actions. The operator wants to speak, and to have a small model on the Mac do the action |
+| From | The operator, 2026-12-24. A VNC session is too much for one or two actions. The operator wants to speak, and to have a small local model do the action. An example is to speak on a phone and press a button on a laptop |
 | Serves | Work plan Section 4, row 4.27 (R-NEW-voicerow) |
-| Identifiers | VOC-001 to VOC-024, OD-VOC1 to OD-VOC5, tasks VC1 to VC5 |
+| Identifiers | VOC-001 to VOC-038, OD-VOC1 to OD-VOC6, tasks VC1 to VC8 |
 
 This document obeys the writing rules in Section 0 of the design specification.
 
 ## 1. Goal
 
-The person holds a key, says "open the calculator" or "go to sound settings", and releases the key.
-Anima does the action in less than one second. The audio, the words and the content of the screen stay on the Mac.
+The person holds a key on a Mac, or a button in the Anima application on a phone, and says "open the calculator".
+Anima does the action on the target machine that the person selected or named.
+On the same Mac, the aim is less than one second. The time for another machine is not measured.
+
+| Term | Meaning |
+| --- | --- |
+| Speaking device | The device that hears the person: a Mac or a phone, with the Anima application |
+| Target machine | The machine that does the action: a Mac, or a Linux machine with a desktop. It can be the speaking device, if that is a Mac |
+
+The audio stays on the speaking device. The content of the screen stays on the target machine. Only the words, the question of
+VOC-016 and the result go between them.
 
 This function is for one or two actions. It is not an agent that works alone on a long task.
 
 ## 2. Recommendation
 
-Build a small function of our own. Do not include a finished product. It has three parts:
+Build a small function of our own. Do not include a finished product. It has three parts. The test supports the
+choices for a Mac only; Section 3.1 gives the choices for a phone and for Linux, which are not tested.
 
 | Part | Choice | Reason |
 | --- | --- | --- |
-| Hear | Parakeet TDT 0.6B v3, on the Mac | It was the most correct and the fastest of three in the test |
-| Decide | Fixed rules first. Then Qwen3.5 4B picks one item from a short list | A rule is immediate and predictable. The model cannot invent an action, because it can only pick from the list |
+| Hear | Parakeet TDT 0.6B v3, on the speaking device | It was the most correct and the fastest of three in the test |
+| Decide | On the target machine. Fixed rules first. Then Qwen3.5 4B picks one item from a short list | A rule is immediate and predictable. The model cannot invent an action, because it can only pick from the list |
 | Act | Our own code on the public accessibility and event functions of macOS | It did better than Cua Driver in the test, and it uses no private function of macOS |
 
 The other products that the test compared:
@@ -49,7 +59,7 @@ The other products that the test compared:
 ## 3. What the test showed
 
 The test ran on one Mac (Apple M5 Pro, 48 GB, macOS 27.3), with one voice and one run of each phrase.
-It is an indication, not proof for other voices, languages or Macs. The code of the test is not in this repository.
+It is an indication, not proof for other voices, languages or Macs. It did not test a phone, a Linux machine or a request to another machine. The code of the test is not in this repository.
 
 Speech, 20 recordings:
 
@@ -74,6 +84,17 @@ Complete requests. The pass mark was 18 of 20 with no wrong action:
 - Our code missed two new phrases. "Write call the dentist tomorrow" was heard as "Wright call". "Show me next month" found no action.
 - The two models use approximately 5 GB of disk. The test did not measure their memory.
 
+### 3.1 What is not tested: the phone and Linux
+
+| Part | First choice | If it fails |
+| --- | --- | --- |
+| Hear on a phone | Parakeet on the phone | The on-device speech recognition of the phone system. Never a cloud service |
+| Decide on Linux | The same rules, and Qwen3.5 4B in GGUF format with llama-server. MLX runs on Apple silicon only | Rules only, on a machine that is too slow for the model |
+| Read and press on Linux | AT-SPI, the accessibility interface of the Linux desktops. A press goes to the control itself, so it needs no pointer | The input of the RemoteDesktop portal, for the applications and actions that AT-SPI cannot do |
+
+Applications on Linux give different quality of accessibility data. Some can give none. Thus Linux needs its own test of
+the same type as Section 3 before its build (task VC8). A Linux machine with no desktop cannot be a target.
+
 ## 4. Three faults to correct
 
 The test code has these faults. The product must not have them.
@@ -86,11 +107,11 @@ The test code has these faults. The product must not have them.
 
 ### 5.1 Hear
 
-- **VOC-001.** Voice control must be off until the person turns it on, on that Mac.
-- **VOC-002.** The microphone must be open only while the person holds the key. There is no wake word.
+- **VOC-001.** Voice control must be off until the person turns it on, on that device.
+- **VOC-002.** The microphone must be open only while the person holds the key or the button. There is no wake word.
 - **VOC-003.** A visible indicator must show when the microphone is open. It must then show the words that Anima heard.
-- **VOC-004.** Speech recognition must run on the Mac. Anima must not send audio to the hub or to a service.
-- **VOC-005.** Anima must not keep the audio or the words after the request ends. It must not write them to a log.
+- **VOC-004.** Speech recognition must run on the speaking device. Anima must not send audio to the hub or to a service.
+- **VOC-005.** Anima must not keep the audio or the words after the request ends. It must not write them to a log. This applies to the speaking device, the target machine and the hub.
 
 ### 5.2 Decide
 
@@ -103,25 +124,45 @@ The test code has these faults. The product must not have them.
 
 ### 5.3 Act
 
-- **VOC-012.** Anima must use only public functions of macOS to read and to act (as MRDP-002). It must take no picture of the screen.
+- **VOC-012.** Anima must use only public functions of macOS to read and to act (as MRDP-002). On Linux it must use only documented interfaces of the desktop. It must take no picture of the screen.
 - **VOC-013.** If two windows of an application can be the target, Anima must do nothing and ask. It must not take the first one.
 - **VOC-014.** Anima must read the visible controls first and must stop the read after 500 ms. If the read is not complete, it must say so when it finds no action.
 - **VOC-015.** After each action, Anima must check that the window changed as expected. If it did not, Anima must stop and say so.
 - **VOC-016.** Anima must ask before an action that sends, deletes, pays, installs, shares or signs out, and before each Return key. The person answers with a key or a click, not with speech.
 - **VOC-017.** Anima must not type into a password field, and must not act while the screen is locked.
-- **VOC-018.** Anima must not change a switch in System Settings. It can open a settings page. It must not open the Privacy & Security page.
+- **VOC-018.** Anima must not change a switch in the settings of the system. It can open a settings page. It must not open a page for privacy or security.
 - **VOC-019.** Anima must type only into a field that the person named or that has the cursor. A name in a list is not such a field, because typing there can rename the item.
-- **VOC-020.** The Escape key must stop a request at any time.
+- **VOC-020.** The Escape key on a computer, and a Stop button on a phone, must stop a request at any time.
 
 ### 5.4 Permissions and models
 
-- **VOC-021.** Anima must ask for Microphone and Accessibility only when the person turns voice control on. It must not ask for Screen Recording.
+- **VOC-021.** Anima must ask for Microphone and Accessibility only when the person turns voice control on, and only the one that the device needs: Microphone where the person speaks, Accessibility where Anima acts. It must not ask for Screen Recording.
 - **VOC-022.** Anima must download the models only after the person agrees. It must show their size, source and licence first, and it must be able to remove them.
 - **VOC-023.** The application must show the attribution that the licence of Parakeet requires (CC-BY-4.0). Qwen3.5 4B is Apache-2.0.
 
-### 5.5 Proof before release
+### 5.5 Another machine
 
-- **VOC-024.** A release must pass a fixed set of at least 40 new phrases from at least two people, with 90% correct and no wrong action. The set must include risky phrases where a target exists, two windows of the same size, and a list of more than 500 items.
+- **VOC-025.** A machine must accept requests from another device only after a person turns this on, at that machine. It is off after the install. The hub cannot turn it on (as MRDP-003).
+- **VOC-026.** The person at the target machine must approve each speaking device one time. The person can remove it at any time.
+- **VOC-027.** The speaking device must sign each request with a key that does not leave it. The target machine must check the signature itself. Thus the hub cannot make or change a request.
+- **VOC-028.** A request must name one target machine. The target machine must accept it one time only, and not later than 10 seconds after the person spoke. Anima must not keep a request for a machine that does not answer.
+- **VOC-029.** The person selects the target machine, or names it in the request. Anima must show its name before it acts. If the name does not match exactly one permitted machine, Anima must do nothing.
+- **VOC-030.** The target machine must read its own screen, decide and act. It must not send the list of its controls or a picture.
+- **VOC-031.** The target machine must send back one result: done, not done with the reason, or the question of VOC-016. The question names the exact action. The person answers it on the speaking device.
+- **VOC-032.** The target machine must show which device controls it during a request, with a Stop action. It must refuse a request when nobody is logged in or when the screen is locked.
+- **VOC-033.** Only a person can send a request. An API key, an MCP tool and an AI agent must not send one (INT-003, MCP-006).
+- **VOC-034.** The hub must write one audit entry for each request: the person, the two devices, the kind of the action and the result. The entry must not hold the words or the name of a control.
+
+### 5.6 Phone and Linux
+
+- **VOC-035.** On a phone, the application must be open and unlocked to send a request. The phone is a speaking device only. Anima does not control the phone.
+- **VOC-036.** The phone must show the name of the target machine all the time, before the person speaks.
+- **VOC-037.** Speech recognition on a phone must run on the phone. If the phone cannot do that, voice control is not available on it.
+- **VOC-038.** A Linux machine must say which of its desktop and accessibility functions work. If Anima cannot read or press controls there, it must not offer the machine as a target.
+
+### 5.7 Proof before release
+
+- **VOC-024.** A release must pass a fixed set of at least 40 new phrases from at least two people, with 90% correct and no wrong action. The set must include risky phrases where a target exists, two windows of the same size, and a list of more than 500 items. These cases must each pass it: a request on the same Mac, a phone to a Mac, a phone to a Linux machine, and a Mac to a Linux machine. A case that does not pass is not released; the others can be.
 
 ## 6. Where it fits
 
@@ -131,17 +172,24 @@ The test code has these faults. The product must not have them.
 | Mac input | `crates/anima-rdp-host` sends keys, pointer moves and scrolls with public functions (MRDP-002) | Share the native input part. Add a reader of accessibility data, which does not exist now |
 | Mac permissions | `request_permissions` asks for Screen Recording and input together | A separate request for input only (VOC-021) |
 | Signing | `check-mach-o.sh` refuses each entitlement. MRDP-008 permits one exception, which is not built | A second exception for the microphone (`com.apple.security.device.audio-input`), and a usage text for it. OD-VOC3 |
-| Models | [compute-plan.md](../plans/compute-plan.md) owns the model service. CMP-007 does not support speech yet | The models run in the application on this Mac, not through the model service. OD-VOC4 |
+| The way to another machine | The hub already carries requests to a machine, and a device has a key of its own that signs its requests (K8 Section 12). That key proves a device to the hub, not to another machine. A phone has a key for its link (MOB-059), not for this | A new message in the contracts K1 and K8, a list of permitted speaking devices on the target machine, and a security review before the build. OD-VOC6 |
+| Part that acts | The daemon accepts only a fixed list of work types (USE-006), and its queue is for jobs | The desktop application acts, because it runs as the logged-in person. No new work type |
+| Linux input | Screen sharing uses krfb through the RemoteDesktop portal, or WayVNC (LVS-002) | A reader and presses through AT-SPI, which do not exist now |
+| Phone application | It asks for the camera and the location. It has no microphone use | A microphone usage text, the button, and the speech part for the phone |
+| Models | [compute-plan.md](../plans/compute-plan.md) owns the model service. CMP-007 does not support speech yet | The models run in the application: speech on the speaking device, the choice on the target machine. OD-VOC4 |
 
-R-296 (2026-11-20) said "not voice" for the functions of the Code page. This proposal is a different function: it controls the Mac.
+R-296 (2026-11-20) said "not voice" for the functions of the Code page. This proposal is a different function: it controls a computer.
 The operator asked for it on 2026-12-24, after that ruling. R-296 does not change.
 
-The first version stays on one Mac. It thus needs no change of the hub, the `anima` command, the MCP server or a contract.
+The first version includes a phone, other Macs and Linux machines (R-NEW-voicemachines). It thus changes the hub and two contracts, and each change of a
+contract needs its own ruling (CON-001). There is no MCP tool, because VOC-033 forbids it. A request on this Mac must
+also work when the hub does not answer.
 
 ## 7. Not in this proposal
 
-- Control of a different machine by voice. It needs the hub, a contract and a security review (OD-VOC2).
-- Windows, Linux, iOS and Android.
+- Control of a phone or of a Windows machine, and speech on a Linux or Windows machine.
+- Control of the machine of a different person.
+- A view of the target machine. For that, the person opens a VNC or RDP session.
 - A wake word, a spoken answer, and long tasks.
 - Dictation in Code (TH69).
 
@@ -151,25 +199,31 @@ No ruling names a task. Thus none of them can start (PLN-007).
 
 | Task | Content | Needs | State |
 | --- | --- | --- | --- |
-| VC1 | Choose the runtime of the models in a signed application, and measure memory, start time and time for each request. The test used Python, which the application does not include | A ruling | Not started |
-| VC2 | The reader and the actions, with tests for the three faults of Section 4 (VOC-012 to VOC-020) | A ruling | Not started |
+| VC1 | Choose the runtime of the models in a signed application, and measure memory, start time and time for each request, on a Mac, a phone and a Linux machine. The test used Python, which the application does not include | A ruling | Not started |
+| VC2 | The reader and the actions on a Mac, with tests for the three faults of Section 4 (VOC-012 to VOC-020) | A ruling | Not started |
 | VC3 | The rules and the choice by the model (VOC-006 to VOC-011) | VC1 | Not started |
-| VC4 | The key, the indicator, the setup and the permissions, with a mockup first (VOC-001 to VOC-005, VOC-021 to VOC-023, PLN-019) | VC1, OD-VOC3 | Not started |
-| VC5 | The proof of VOC-024 on a signed build, with its entry in [need-human-testing.md](../need-human-testing.md) | VC2, VC3, VC4 | Not started |
+| VC4 | The key on a Mac, the button on a phone, the indicator, the setup and the permissions, with a mockup first (VOC-001 to VOC-005, VOC-021 to VOC-023, VOC-035 to VOC-037, PLN-019) | VC1, OD-VOC3 | Not started |
+| VC5 | The proof of VOC-024 on a signed build, with its entry in [need-human-testing.md](../need-human-testing.md) | VC2, VC3, VC4, VC7, and VC8 for the Linux cases | Not started |
+| VC6 | The contract for a request to another machine: the messages, the keys, the approval of a speaking device and the refusals (VOC-025 to VOC-034). Then its security review, with no open High finding | OD-VOC6 | Not started |
+| VC7 | The request to another machine, on both sides and in the hub | VC2, VC3, VC6, a ruling on the contract | Not started |
+| VC8 | Linux. First a throwaway test: 20 phrases on one Linux desktop, with a pass mark of 18 and no wrong action. If it passes, the reader and the actions (VOC-038) | A ruling. The test can run before VC1 | Not started |
 
 ## 9. Open decisions
 
 | Number | Question | Recommendation | State |
 | --- | --- | --- | --- |
 | OD-VOC1 | Which row of work plan Section 4 does this work serve? (A) A new row in tier 3, category Use. (B) Row 4.15, deferred ideas: keep the proposal and build nothing. (C) A new row in tier 1. | A. The test is good enough to plan the work, and the launch work of tier 1 stays first | **Decided** (R-NEW-voicerow, operator, 2026-12-24: "New row in tier 3"): A, row 4.27 |
-| OD-VOC2 | Does the first version control only the Mac that hears the person? | Yes. Control of a different Mac is a later proposal, after VOC-024 passes | Open |
+| OD-VOC2 | Does the first version control only the Mac that hears the person? | Yes. Control of a different Mac is a later proposal, after VOC-024 passes | **Decided** (R-NEW-voicemachines, operator, 2026-12-24: "Other Macs too", then "Yeah other macs and linux machines too"): no. The first version controls the other Macs and the Linux machines of the person, and takes speech on a phone. Against the recommendation |
 | OD-VOC3 | Can the desktop application carry the microphone entitlement, as a second exception to the rule of no entitlements? | Yes, on one named program only, with the release check changed to permit exactly that key | Open |
-| OD-VOC4 | Where do the two models run? (A) In a helper of the application, on this Mac only. (B) Through the model service of the compute plan. | A. It works when the hub does not answer, and CMP-007 does not cover speech | Open |
-| OD-VOC5 | Do you approve VOC-001 to VOC-024, and task VC1 as the first task? | Yes, after OD-VOC2 to OD-VOC4. VC1 can still stop the work if memory or speed is not good enough | Open |
+| OD-VOC4 | Where do the two models run? (A) In a helper of the application: speech on the speaking device, the choice on the target machine. Each device then keeps the models that it uses. (B) Through the model service of the compute plan. | A. A request on this Mac then works when the hub does not answer, and CMP-007 does not cover speech | Open |
+| OD-VOC5 | Do you approve VOC-001 to VOC-038, with task VC1 and the Linux test of VC8 as the first tasks? | Yes, after OD-VOC3, OD-VOC4 and OD-VOC6. VC1 can still stop the work if memory or speed is not good enough | Open |
+| OD-VOC6 | How does a request get to another machine? (A) Through the hub, signed by the speaking device and checked by the target machine. (B) Through the hub, and the target machine trusts the hub. (C) Directly between the two devices, with no hub. | A. It works from any network that reaches the hub, and a hub that is broken into cannot control a machine. With B it can. C needs a new connection between two devices | Open |
 
 ## 10. Not verified
 
 - That the accessibility reader works on other applications than those of the test.
 - That the read limit of VOC-014 is sufficient for long lists. VC2 measures it.
 - That the models run at the same speed on a Mac with less memory, or on an older Apple chip.
+- That Parakeet runs on a phone with sufficient speed, and that AT-SPI gives sufficient data on the Linux desktops in use.
+- The time of a request to another machine, and that the machine can take it when the application window is closed.
 - That one Accessibility permission covers both the reader and the input of the RDP host in the signed application.

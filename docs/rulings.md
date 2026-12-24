@@ -10306,3 +10306,17 @@ deferred ideas, or (C) a new row in tier 1. The answer: "New row in tier 3".
 
 - Row 4.27 of [priorities.md](plan/priorities.md) is that row, in the category Use.
 - This decides the row only. It approves no requirement of VOC-001 to VOC-024 and names no task.
+
+## R-NEW-voicemachines — The first version of voice control includes a phone, other Macs and Linux machines
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control.md](proposals/voice-control.md) (OD-VOC2).
+The operator was asked which Macs the first version controls: (A) only the Mac that hears the person, recommended, or
+(B) the other Macs of the person too, from the start, with changes of the hub, a security review, new tests and a later
+release. The answer: "Other Macs too".
+
+The operator then added in the same session: "Yeah other macs and linux machines too", with the example of a person who
+speaks on a phone and presses a button on a laptop.
+
+- The first version controls the Macs and the Linux machines of the person.
+- The person can speak on a Mac or on a phone. The phone itself is not controlled.
+- This approves no requirement, no change of a contract and no task. How a request gets to another Mac is OD-VOC6.
