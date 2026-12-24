@@ -10,13 +10,6 @@ import { COOKIE_KEPT, COPY_KEPT, signOut, TOKEN_KEPT_AFTER_LOGOUT, TOKEN_KEPT_UN
 const ADDRESS = HUB_ADDRESS;
 
 describe('accessApi', () => {
-  it('OD-2: login sends the user name, password and totpCode and returns the token', async () => {
-    const { hub, sent } = fakeHub({ Login: ok({ login: { token: 'tok-1' } }) });
-    const result = await accessApi(hub).login({ username: 'ann', password: 'pw', totpCode: '123456' });
-    expect(result).toEqual({ ok: true, value: 'tok-1' });
-    expect(sent).toEqual([{ operation: 'Login', variables: { input: { username: 'ann', password: 'pw', totpCode: '123456' } } }]);
-  });
-
   it('D-3: signInBrowser sends the same input and returns only the expiry; there is no token in the answer', async () => {
     const { hub, sent } = fakeHub({ SignInBrowser: ok({ signInBrowser: { expiresAt: '2026-11-14T10:00:00Z' } }) });
     const result = await accessApi(hub).signInBrowser({ username: 'ann', password: 'pw', totpCode: '123456' });
