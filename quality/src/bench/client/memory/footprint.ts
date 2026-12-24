@@ -11,8 +11,8 @@ const GIVE_BACK_MS = 2000;
 const LOOKS = 10;
 const BETWEEN_MS = 200;
 
-/** Linux has no footprint: there it is the resident set. */
-const bytesOf = (pid: number): number => (process.platform === "darwin" ? Number(usageOf(pid).readBigUInt64LE(FOOTPRINT_AT)) : memoryOf(pid).vmRssKiB * 1024);
+/** The footprint of a process. Linux has no footprint: there it is the resident set. */
+export const footprintOf = (pid: number): number => (process.platform === "darwin" ? Number(usageOf(pid).readBigUInt64LE(FOOTPRINT_AT)) : memoryOf(pid).vmRssKiB * 1024);
 
 export interface Kept {
   mb: number;
@@ -27,7 +27,7 @@ export async function kept(page: Page, pid: number): Promise<Kept> {
   }
   let least = Number.POSITIVE_INFINITY;
   for (let look = 0; look < LOOKS; look++) {
-    least = Math.min(least, bytesOf(pid));
+    least = Math.min(least, footprintOf(pid));
     await Bun.sleep(BETWEEN_MS);
   }
   return { mb: least / 1e6, elements: await page.evaluate<number>("document.querySelectorAll('*').length") };
