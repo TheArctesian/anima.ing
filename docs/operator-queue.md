@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (225)
+## 2. Open decisions (209)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -198,7 +198,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HM-D12 | What must the phone app have before a phone can use "Sign in"? | Build M5-1 with M3-1. Not ruled. | [proposals/hosted-mode.md](proposals/hosted-mode.md) |
 | HM-D31 | Before the first move (HMD-079), does task HM-T44 test two relay nodes of one region on one host against the advice of upstream? | Yes. Test it in HM-T44, and keep HM-D23 unless the test fails. The test on the pool host itself is not done. | [proposals/hosted-mode.md](proposals/hosted-mode.md) |
 | HM-D33 | After a hub went back from a new relay (HMD-081), when does it try that relay again, if its link is still given it? | Open. Recommendation: keep one announce period. [NEEDS CLARIFICATION] | [proposals/hosted-mode.md](proposals/hosted-mode.md) |
-| OD-ROU10 | Does LOG-007 get a written, narrow exception for the redacted command text of a routed command line? (yes/no) | Open. Recommendation: yes. LOG-007 stays in force for a password, a private key, an access token, and the content of a session (output and prompt stay out of th… | [proposals/jobs.md](proposals/jobs.md) |
 | OD-LND1 | Does lending a machine while it is idle serve row 4.7, Jobs, builds and AI agent runs? (yes/no) | Open. Recommendation: yes. The owner of "when a machine takes work" is this document (USE-009), and row 4.7 holds jobs and routing. Row 4.5 (the device policy)… | [proposals/jobs.md](proposals/jobs.md) |
 | OD-LND2 | When the person returns and borrowed work goes on to finish, does it have a time cap? (one choice: (A) a cap of 30 minutes that the person can change, after whi… | Open. Recommendation: A. It keeps answer 1 ("finishes") for nearly all builds and requests, and it gives the person the machine back with no step. Weakness: a l… | [proposals/jobs.md](proposals/jobs.md) |
 | OD-LND3 | Until a virtual machine for each job passes W2 (PRO-070), is the work of other people on a lent machine container jobs only (builds and tests)? (yes/no) | Open. Recommendation: yes. It is the limit of THR-254 and of OD-THR123 option A. An agent thread runs as the user of the person who lends (the W4 same-user path… | [proposals/jobs.md](proposals/jobs.md) |
@@ -211,21 +210,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | Q3 | Power meters: which plug types first? | Decide after the research task in P4. | [proposals/power-health.md](proposals/power-health.md) |
 | Q4 | Is this a part of Phase 3 metrics work or a new phase? | A new package set after the one-click spikes report, so the two do not compete for the same builders. | [proposals/power-health.md](proposals/power-health.md) |
 | Q5 | Does the hub keep the power use of each program over time, or only the latest list? | The latest list only at the start. History is large and its value is not proved. | [proposals/power-health.md](proposals/power-health.md) |
-| OD-RCL1 | The setting "Command lines for agents" at a machine: on or off after the install, and in which form? The review (SF-094): one switch covers two mechanisms; it h… | Open | [proposals/routed-command-lines.md](proposals/routed-command-lines.md) |
-| OD-RCL2 | As which user does a command line run: the isolation of a job (RCL-008), or the user of the daemon (ROU-015 as written)? The review (SF-092): the user of the da… | Open | [proposals/routed-command-lines.md](proposals/routed-command-lines.md) |
-| OD-RCL4 | A session keeps no record of what was done (R-113). Is that accepted for a session that an agent opens? | Open | [proposals/routed-command-lines.md](proposals/routed-command-lines.md) |
-| OD-RCL5 | Does a command line or a session from the Chat page need the click (CHAT-041), or none (R-244, OD-ROU6)? | Open | [proposals/routed-command-lines.md](proposals/routed-command-lines.md) |
-| OD-RCL6 | Does Anima get a tool with which an agent drives a terminal (RCL-020)? | Open | [proposals/routed-command-lines.md](proposals/routed-command-lines.md) |
-| OD-RCL7 | Which form is built first? | Open | [proposals/routed-command-lines.md](proposals/routed-command-lines.md) |
-| OD-RCL8 | Is the interactive session built for an agent at all? The review (SF-090): a routed session is a full login of the stored user for each agent key; from it each… | Open | [proposals/routed-command-lines.md](proposals/routed-command-lines.md) |
-| OD-RCL9 | Does the command line wait for an isolation that is accepted and measured (SF-091)? The design of task W2 is a proposal that the security reviewer and the opera… | Open | [proposals/routed-command-lines.md](proposals/routed-command-lines.md) |
-| OD-RCL10 | Does an API key need a permission of its own at the hub for a command line (SF-093)? Today each write key would get the function, the MCP state is a file on the… | Open | [proposals/routed-command-lines.md](proposals/routed-command-lines.md) |
-| OD-RCL11 | Is the function open on a hub that the owner of the machine does not control (SF-095)? There the list of R-185 is no control for a command, and the key of the d… | Open | [proposals/routed-command-lines.md](proposals/routed-command-lines.md) |
-| OD-RCL12 | Which network does a command have (SF-097)? Proposed in RCL-013: the public internet and no local address. The limits are not measured | Open | [proposals/routed-command-lines.md](proposals/routed-command-lines.md) |
-| OD-RCL13 | The limits (SF-101): 30 starts in an hour at 3,600 seconds each can hold 30 machines with no end, and "caller" has no definition | Open | [proposals/routed-command-lines.md](proposals/routed-command-lines.md) |
-| OD-RCL14 | The output of a command comes back to an agent that can start the next command (SF-103) | Open | [proposals/routed-command-lines.md](proposals/routed-command-lines.md) |
-| OD-RCL15 | The click rules that R-196 made absolute (SF-106): an install of a tool on a machine "always needs the click", "in any MCP state". A command line can install wi… | Open | [proposals/routed-command-lines.md](proposals/routed-command-lines.md) |
-| OD-RCL16 | The gate (SF-112): "he has decided its findings", or "no finding of severity High is open" as ROU-014 says for routing? | Open | [proposals/routed-command-lines.md](proposals/routed-command-lines.md) |
 | OD-SHA8 | Part 2: may a relay on the computer change the requests of a subscription sign-in (the terms of the provider) | Open. | [proposals/shortened-answers.md](proposals/shortened-answers.md) |
 | OD-SHA5 | The number of rows kept: fixed (15, plus each row of SHA-001), or Headroom's adaptive number | Open. | [proposals/shortened-answers.md](proposals/shortened-answers.md) |
 | OD-AOS15 | The Apple Silicon and Snapdragon previews (AOS-052, AOS-053), four questions. (1) Kernels and firmware in a signed image. (2) Update selection and fallback with… | Open, in part answered (R-777, operator, 2026-12-09): the operator has an M3 Mac and an M5 Mac and does not test on them, and has no Snapdragon laptop. The oper… | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
@@ -269,7 +253,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-PAL3 | What does the palette show before a letter is typed? | The pages, then the devices that need a look, at most 8 rows. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 | OD-PAL4 | What is there on a phone, and in the bar that is collapsed to icons? | On a phone: no field and no shortcut; the Devices page keeps its own search. In the collapsed bar: one icon button with the same accessible name. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 
-## 3. Documents that wait for an approval (37)
+## 3. Documents that wait for an approval (36)
 
 | Document | Kind | State |
 | --- | --- | --- |
@@ -305,13 +289,12 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/other-operators.md](proposals/other-operators.md) | Proposal | Direction decided |
 | [proposals/power-health.md](proposals/power-health.md) | Proposal | Draft |
 | [proposals/release-four-platforms.md](proposals/release-four-platforms.md) | Proposal, with a task table | Direction decided |
-| [proposals/routed-command-lines.md](proposals/routed-command-lines.md) | Proposal | Draft |
 | [proposals/shared-pool-hosting.md](proposals/shared-pool-hosting.md) | Proposal | Draft |
 | [proposals/shell-prompt.md](proposals/shell-prompt.md) | Proposal | Draft |
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (494)
+## 4. Checks that only the operator can do (495)
 
 | Check | What |
 | --- | --- |
@@ -773,6 +756,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) |
 | HT-522 | The phone bar, Extensions and Logs on a real phone (M2-17) |
 | HT-520 | A thread of Code is the same on each device |
+| HT-NEW-agentssh | One command on a real device |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

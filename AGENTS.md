@@ -94,6 +94,9 @@ checks. The baseline gate still compares with `BASE_REF`, which defaults to `ori
   separate change.
 - Never read secret files (`.env*`, Docker secrets, key files). Never put credentials,
   tokens or session content in logs (`LOG-007`).
+- **Commands on the operator's machines.** You may run `anima ssh DEVICE -- COMMAND` on a device of the operator's
+  hub, and you need not ask first (R-NEW-agentcommands). Send a long script on standard input, for example to `sh -s`. Put no
+  secret in a command: the audit log keeps its text. Ask before a command that deletes data.
 - Do not change the Hostinger VPS, Headscale or any cloud account without the operator's
   confirmation in chat (`VPS-005`).
 
@@ -171,7 +174,8 @@ The plan is [docs/plans/cli-mcp-plan.md](docs/plans/cli-mcp-plan.md). Build each
 1. The hub API (and its contract).
 2. The `anima` command (`crates/anima-cli/`).
 3. The MCP tool (`anima mcp`, same crate), unless Section 7 of the plan excludes it: a tool must
-   not take or return a secret, make a trust decision or open a session.
+   not take or return a secret, make a trust decision or open a session. This limits the tools, not you:
+   see "Commands on the operator's machines".
 4. The graphical client.
 
 A function is not complete until steps 2 and 3 are done or the plan gives the reason that they do

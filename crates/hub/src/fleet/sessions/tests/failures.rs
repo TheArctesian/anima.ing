@@ -91,6 +91,7 @@ async fn start_on_pve_01(pool: &PgPool, live: &Live) -> Result<Ticket, Error> {
             timezone: None,
         },
         view_only: false,
+        command: None,
         wake: None,
     };
     start(pool, &clock, live, &operator(), client(), request).await

@@ -1,6 +1,7 @@
 # K4 — Remote access tunnel
 
 Status: **frozen for Phase 3** (change only through a programme ruling, CON-001). R-062 split SSH onto the terminal tunnel and added Section 8. Phase 2 additions are marked (Phase 2); Section 9 is new. Phase 3 additions are marked (Phase 3); Sections 10 to 12 are new. R-432 approves a change of behaviour in Section 8.6 for holder-backed SSH sessions on enrolled machines; the exact sentences come with tasks TH128 and TH126. R-822 (operator, 2026-12-10, CON-001; R-795) adds Section 14, the container terminal tunnel (HOST-024, task H12); the text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), with the corrections of the separate read of 2026-12-10 ("Read of the contract text (2026-12-10)" in [security-findings.md](../docs/security-findings.md); the addendum to R-822 and R-821) and of the re-read of those corrections ("Re-read of the corrections (2026-12-10)"; the second addendum to R-822: the approval is checked last, and on a hosted hub no automatic reconnect). Nothing of it is built yet. R-911 (operator, 2026-12-18, CON-001) changes the sentence of Section 1 about the wake: the packet goes through a device of the link first (TRL-004, task TRL-T3 of [connectivity-lessons-plan.md](../docs/plans/connectivity-lessons-plan.md)).
+ R-NEW-agentcommands (operator, 2026-12-24, CON-001) adds Section 8.8, a session that runs one command.
 
 The remote access stream does not use GraphQL (API-009). The client gets a ticket from the `startSession` mutation (K1), then opens one WebSocket to the hub. Owners: hub side WP-10 (`sessions`), protocol codec WP-08 (`guac-protocol`), client side WP-14; the terminal tunnel WP-18.
 
@@ -38,6 +39,10 @@ R-917).
 `startSession` accepts `viewOnly: true` for RDP and VNC. The hub binds it to the
 ticket and records it in the start audit. SSH refuses this mode. Changing modes
 requires a new authorized start and ticket.
+
+`startSession` accepts `command` for SSH (R-NEW-agentcommands): the hub binds it to the ticket and writes it, redacted, in the
+start audit (Section 8.8). It refuses with VALIDATION a command for another protocol, a blank command, one with a NUL
+character, and one of more than 4096 bytes.
 
 ## 2. Tunnel request (Guacamole, RDP and VNC)
 
@@ -305,7 +310,7 @@ One WebSocket per session. Frames are of two kinds:
 | Hub → client | `{"type":"end","reason":"<SessionEndReason>"}` | The session ends with this K1 `SessionEndReason`; the close follows |
 
 - The client's **first message must be `resize`**. Any other first message is a protocol error.
-- The client sets no other PTY value: the terminal type, the command (the login shell) and the environment are the hub's (GW-013). On the one session channel the hub sends `pty-req` (`xterm-256color`, the size, pixel sizes 0, no terminal modes) and then `shell`; it sends no `exec`, `env`, `subsystem`, agent, X11 or port-forwarding request, opens no other channel, and refuses every channel the device opens. `DisplayInput` carries no terminal value for SSH.
+- The client sets no other PTY value: the terminal type, the command (the login shell) and the environment are the hub's (GW-013). On the one session channel the hub sends `pty-req` (`xterm-256color`, the size, pixel sizes 0, no terminal modes) and then `shell`; it sends no `exec` (except in Section 8.8), `env`, `subsystem`, agent, X11 or port-forwarding request, opens no other channel, and refuses every channel the device opens. `DisplayInput` carries no terminal value for SSH.
 - The client sends `ping` when it has sent nothing for 5 seconds. The hub sends `ping` when it has sent nothing for 5 seconds.
 - "Message" means a whole WebSocket message after reassembly. Any message from the client, WebSocket ping and pong included, counts as the client being alive; only text and binary messages are Section 8.4 messages (a ping or pong is not a first `resize`).
 - The hub sends its `ping` and watches client silence independently of any write in flight to the device or the client; a stalled write never stops them. (Handing a PTY, shell or window-change request to the SSH connection is not such a write: it waits only if the connection has stopped, and the 15-second limit in Section 8.5 ends it. While a client write waits on the device, the client-silence clock pauses.)
@@ -356,6 +361,22 @@ The remote host controls the bytes the client draws, so the client sets each of 
 - No sixel or other image protocols.
 - (Phase 2) With `copy` off the client copies nothing from the terminal; with `paste` off it sends no paste. The hub cannot enforce these for bytes (D-6).
 - Copy and paste go through the operator's own actions only (RA-003): selection and the copy shortcut, the paste event or the Keys menu. Paste uses bracketed paste when the shell asks for it.
+
+### 8.8 One command (R-NEW-agentcommands, RA-091)
+
+A ticket whose `startSession` had a `command` runs that command in place of the login shell. Sections 8.1 to 8.3, 8.5 and 8.6 apply. Section 8.4 applies with these changes:
+
+- The hub waits for no `resize`. After the upgrade it sends `exec` with the text of the command, and no `pty-req` and no `shell`. A device that refuses it ends the session `GATEWAY_ERROR`.
+- Each binary message from the hub starts with one byte that names the stream: 1 is standard output, 2 is standard error. The bytes of the device follow, unchanged. A client ignores a stream that it does not know. A binary message from the client is standard input and has no such byte.
+- Two more text messages:
+
+  | Direction | Message | Meaning |
+  | --- | --- | --- |
+  | Client → hub | `{"type":"eof"}` | The end of standard input. The hub sends SSH `eof` |
+  | Hub → client | `{"type":"exit","status":N}` | The exit status of the command, an unsigned 32-bit integer. The hub sends it when the device gives it; `end` follows when the device closes the channel. A command that a signal ended has no `exit` |
+
+- `resize` in a session with a command, and `eof` in a session with a shell, are protocol errors.
+- The client that leaves closes the channel. As with `ssh` and no terminal, a command that does not read or write can go on at the device.
 
 ## 9. Files tunnel (Phase 2, SFTP, RA-032)
 

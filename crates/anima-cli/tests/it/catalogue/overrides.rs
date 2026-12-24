@@ -199,7 +199,7 @@ async fn h75_ordinary_keys_and_off_policy_have_no_override_prepare() {
 
     let holding = hub_holding(json!(["CATALOGUE_OVERRIDE_REQUEST"])).await;
     let desk = Desk::new();
-    let (mut off, _) = desk.start(&holding, API_KEY, &[]).await;
+    let (mut off, _) = desk.start(&holding, API_KEY, &["--read-only"]).await;
     let tools = off.tool_names().await;
     assert!(
         tools

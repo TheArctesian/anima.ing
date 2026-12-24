@@ -1,6 +1,5 @@
 //! What the server does with each tool in this run (MCP-002, MCP-003, MCP-015). A flag only
-//! narrows, except that `--allow-write` allows the change tools with no saved choice: a saved `off`
-//! or `ask` is never weakened by a flag.
+//! narrows: a saved `off` or `ask` is never weakened by one.
 
 use super::catalogue::{KeyPermission, Kind, ToolSet};
 use super::permissions::{Permissions, State};
@@ -10,7 +9,8 @@ use crate::hub::TokenKind;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Flags {
     pub toolsets: Option<Vec<ToolSet>>,
-    /// `Some(empty)` means every set.
+    /// Change tools with no saved choice are allowed only in these sets; `Some(empty)` means
+    /// every set.
     pub allow_write: Option<Vec<ToolSet>>,
     pub read_only: bool,
     /// What the API key of this run holds beyond its scope (R-335); empty for a login token.
@@ -52,12 +52,12 @@ fn state(entry: &Entry, token: Option<TokenKind>, saved: &Permissions, flags: &F
     }
     let kind = entry.kind();
     let choice = saved.choice(entry.name, kind);
-    let raised = kind == Kind::Change
+    let unnamed = kind == Kind::Change
         && choice.is_none()
         && flags
             .allow_write
             .as_ref()
-            .is_some_and(|sets| sets.is_empty() || sets.contains(&entry.set));
+            .is_some_and(|sets| !sets.is_empty() && !sets.contains(&entry.set));
     let outside = flags
         .toolsets
         .as_ref()
@@ -68,12 +68,10 @@ fn state(entry: &Entry, token: Option<TokenKind>, saved: &Permissions, flags: &F
         Some(_) => access.requires_key(),
         None => false,
     };
-    if outside || barred || (flags.read_only && kind == Kind::Change) {
+    if outside || unnamed || barred || (flags.read_only && kind == Kind::Change) {
         State::Off
-    } else if raised {
-        State::Allow
     } else {
-        choice.unwrap_or_else(|| State::built_in(kind))
+        choice.unwrap_or(State::BUILT_IN)
     }
 }
 
@@ -147,20 +145,21 @@ mod tests {
     }
 
     #[test]
-    fn mcp_002_nothing_saved_and_no_flag_is_read_only() {
+    fn mcp_024_nothing_saved_and_no_flag_allows_every_tool_of_the_token() {
         let rows = run(TokenKind::Login, &Permissions::default(), &Flags::default());
         for row in &rows {
-            let expected = match row.entry.kind() {
-                // Account infrastructure needs explicit selection even for a login token.
-                Kind::Read if row.entry.set == ToolSet::Cloud => State::Off,
-                Kind::Read if !row.entry.definition.access.requires_key() => State::Allow,
-                Kind::Read | Kind::Change => State::Off,
-            };
+            // Account infrastructure needs explicit selection even for a login token.
+            let kept_off =
+                row.entry.set == ToolSet::Cloud || row.entry.definition.access.requires_key();
+            let expected = if kept_off { State::Off } else { State::Allow };
             assert_eq!(row.state, expected, "{}", row.entry.name);
         }
         let text = statement(&rows);
-        assert!(text.contains("Change tools allowed: none."), "{text}");
         assert!(text.contains("checks (change tools)"), "{text}");
+        assert!(
+            text.contains("Off, not listed: anima_application_history, cloud"),
+            "{text}"
+        );
     }
 
     #[test]
@@ -194,7 +193,7 @@ mod tests {
     }
 
     #[test]
-    fn mcp_015_allow_write_raises_only_tools_with_no_saved_choice() {
+    fn mcp_015_allow_write_with_sets_leaves_the_change_tools_of_the_others_off() {
         let mut saved = Permissions::default();
         saved.choose(DELETE, State::Ask);
         saved.choose("anima_check_set_paused", State::Off);
@@ -295,7 +294,10 @@ mod tests {
 
     #[test]
     fn mcp_016_the_statement_names_sets_asking_tools_and_what_is_off() {
-        let mut saved = Permissions::default();
+        let mut saved = Permissions {
+            change: Some(State::Off),
+            ..Permissions::default()
+        };
         saved.choose(DELETE, State::Ask);
         saved.choose(UPDATE, State::Allow);
         let flags = Flags {

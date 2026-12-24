@@ -30,7 +30,7 @@ fn state_of<'a>(shown: &'a Value, tool: &str) -> &'a Value {
 }
 
 #[tokio::test]
-async fn mcp_014_show_json_has_one_stable_row_per_tool_and_reads_as_read_only_by_default() {
+async fn mcp_014_show_json_has_one_stable_row_per_tool_and_allows_every_tool_by_default() {
     let desk = Desk::new();
     let shown = states(&desk).await;
     assert_eq!(shown["hub"], ORIGIN);
@@ -62,10 +62,10 @@ async fn mcp_014_show_json_has_one_stable_row_per_tool_and_reads_as_read_only_by
     assert_eq!(row["toolset"], "retention");
     assert_eq!(row["kind"], "change");
     assert_eq!(row["needsSignIn"], true);
-    assert_eq!(row["state"], "off");
+    assert_eq!(row["state"], "allow");
     assert_eq!(state_of(&shown, "anima_device_get"), "allow");
     let summary = shown["summary"].as_str().unwrap_or_default();
-    assert!(summary.contains("Change tools allowed: none."), "{summary}");
+    assert!(summary.contains("checks (change tools)"), "{summary}");
     let (_, table, _) = permissions(&desk, &["show"]).await;
     assert!(
         table.contains("TOOL SET") && table.contains("NEEDS SIGN-IN"),
@@ -104,13 +104,14 @@ async fn mcp_014_saved_states_show_then_narrow_anywhere_then_reset() {
     let desk = Desk::new();
     desk.save_permissions(ORIGIN, &json!({ "change": "ask" }));
     let (code, _, stderr) = permissions(&desk, &["reset"]).await;
-    assert_eq!(code, 0, "a reset that only narrows: {stderr}");
-    assert_eq!(state_of(&states(&desk).await, "anima_check_delete"), "off");
+    assert_eq!(code, 2, "a reset allows what asked before: {stderr}");
+    assert_eq!(state_of(&states(&desk).await, "anima_check_delete"), "ask");
 }
 
 #[tokio::test]
 async fn mcp_014_f4_a_widening_without_a_terminal_exits_2_even_with_yes() {
     let desk = Desk::new();
+    desk.save_permissions(ORIGIN, &json!({ "change": "off" }));
     for args in [
         &["set", "--allow-all"][..],
         &["set", "--allow-all", "--yes"],
@@ -182,7 +183,7 @@ async fn mcp_012_a_tool_saved_off_is_not_listed_and_a_call_never_reaches_the_hub
 }
 
 #[tokio::test]
-async fn mcp_015_flags_narrow_saved_states_and_allow_write_raises_only_unsaved_tools() {
+async fn mcp_015_flags_narrow_saved_states_and_never_weaken_them() {
     let hub = hub().await;
     let desk = Desk::new();
     desk.save_permissions(
@@ -192,7 +193,7 @@ async fn mcp_015_flags_narrow_saved_states_and_allow_write_raises_only_unsaved_t
     );
     let (mut session, initialised) = desk.start(&hub, LOGIN_TOKEN, &["--allow-write"]).await;
     let names = session.tool_names().await;
-    assert!(names.contains(&"anima_check_update".to_owned()), "raised");
+    assert!(names.contains(&"anima_check_update".to_owned()), "allowed");
     assert!(
         names.contains(&"anima_check_delete".to_owned()),
         "ask stays"

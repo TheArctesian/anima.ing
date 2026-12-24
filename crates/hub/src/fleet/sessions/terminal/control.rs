@@ -1,5 +1,5 @@
 //! The terminal tunnel's text messages (K4 Section 8.4): the closed set the client may send,
-//! parsed strictly, and the two the hub sends. Pure.
+//! parsed strictly, and the three the hub sends. Pure.
 //!
 //! A client message with another `type`, a missing, repeated or extra field, a value out of
 //! range, a number that is not an integer, or more than [`MAX_TEXT_BYTES`] is refused. The
@@ -33,6 +33,8 @@ pub(super) enum Control {
     Resize(Size),
     /// The client is alive; the hub does not answer.
     Ping,
+    /// The end of a command's standard input (K4 Section 8.8).
+    Eof,
 }
 
 /// Why a client text message was refused. Holds nothing from the message.
@@ -54,6 +56,7 @@ pub(super) enum BadControl {
 enum Wire {
     Resize { cols: u16, rows: u16 },
     Ping {},
+    Eof {},
 }
 
 /// The message in `text`, or why it is refused.
@@ -80,7 +83,13 @@ pub(super) fn parse(text: &str) -> Result<Control, BadControl> {
             Ok(Control::Resize(Size { cols, rows }))
         }
         Wire::Ping {} => Ok(Control::Ping),
+        Wire::Eof {} => Ok(Control::Eof),
     }
+}
+
+/// The `exit` message: the exit status of the command (K4 Section 8.8).
+pub(super) fn exit(status: u32) -> String {
+    format!(r#"{{"type":"exit","status":{status}}}"#)
 }
 
 /// The `end` message for `reason`, with the K1 `SessionEndReason` name.

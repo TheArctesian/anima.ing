@@ -72,7 +72,7 @@ export function countStates(tools: readonly McpTool[]): StateCounts {
 }
 
 export function countChanged(tools: readonly McpTool[]): number {
-  return tools.filter((tool) => tool.state !== defaultState(tool.kind)).length;
+  return tools.filter((tool) => tool.state !== DEFAULT_STATE).length;
 }
 
 /** The tools by set, sets in the command line's order, then any set this client does not know, in the order met. */
@@ -95,17 +95,15 @@ export function toolLabel(tool: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** The state a tool has when nothing is saved: read tools allow, change tools off (MCP-002). */
-export function defaultState(kind: McpKind): McpState {
-  return kind === 'read' ? 'allow' : 'off';
-}
+/** The state of every tool when nothing is saved (MCP-024). */
+const DEFAULT_STATE: McpState = 'allow';
 
 /** The tools as the shell will answer after `change`, to show it before it is saved. */
 export function applyChange(tools: readonly McpTool[], change: McpChange): readonly McpTool[] {
   return tools.map((tool) => {
     switch (change.type) {
       case 'reset':
-        return { ...tool, state: defaultState(tool.kind) };
+        return { ...tool, state: DEFAULT_STATE };
       case 'choose':
         return change.names.includes(tool.tool) ? { ...tool, state: change.state } : tool;
       case 'bulk':
@@ -120,13 +118,15 @@ function inBulk(tool: McpTool, change: Bulk): boolean {
   return (change.toolset === undefined || change.toolset === tool.toolset) && (change.kind === undefined || change.kind === tool.kind);
 }
 
-/** A bulk change that turns change tools on without a question per call is confirmed first (MCP-020). */
-export function needsConfirmation(change: McpChange): boolean {
-  return change.type === 'bulk' && change.state === 'allow' && change.kind !== 'read';
+/** What can turn many change tools on without a question per call is confirmed first (MCP-020). */
+export type AllowingChange = Exclude<McpChange, { type: 'choose' }>;
+
+export function needsConfirmation(change: McpChange): change is AllowingChange {
+  return change.type === 'reset' || (change.type === 'bulk' && change.state === 'allow' && change.kind !== 'read');
 }
 
 export function describeChange(change: McpChange, tools: readonly McpTool[]): string {
-  if (change.type === 'reset') return 'Defaults restored: read tools allow, change tools off.';
+  if (change.type === 'reset') return 'Defaults restored: every tool allow.';
   if (change.type === 'choose') {
     const [only] = change.names;
     const name = only === undefined || change.names.length > 1 ? `${String(change.names.length)} tools` : toolLabel(only);

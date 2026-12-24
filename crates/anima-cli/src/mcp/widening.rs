@@ -46,7 +46,7 @@ fn default(permissions: &Permissions, kind: Kind) -> State {
         Kind::Read => permissions.read,
         Kind::Change => permissions.change,
     };
-    saved.unwrap_or_else(|| State::built_in(kind))
+    saved.unwrap_or(State::BUILT_IN)
 }
 
 #[cfg(test)]
@@ -59,8 +59,12 @@ mod tests {
     const DELETE: &str = "anima_check_delete";
     const READ: &str = "anima_vpn_status";
 
+    /// From change tools off, as `--read-only` saves them.
     fn after(change: impl Fn(&mut Permissions)) -> (Permissions, Permissions) {
-        let before = Permissions::default();
+        let before = Permissions {
+            change: Some(State::Off),
+            ..Permissions::default()
+        };
         let mut after = before.clone();
         change(&mut after);
         (before, after)
@@ -86,7 +90,10 @@ mod tests {
     #[test]
     fn mcp_014_f4_a_kind_default_toward_allow_widens_even_with_every_tool_chosen() {
         let catalogue = catalogue();
-        let mut before = Permissions::default();
+        let mut before = Permissions {
+            change: Some(State::Off),
+            ..Permissions::default()
+        };
         for entry in &catalogue {
             before.choose(entry.name, State::Off);
         }
@@ -123,5 +130,12 @@ mod tests {
         let (before, off) = after(|p| p.choose(READ, State::Off));
         assert!(!widens(&before, &off, &catalogue), "--off");
         assert!(widens(&off, &before, &catalogue), "reset after --off");
+    }
+
+    #[test]
+    fn mcp_014_a_reset_that_turns_change_tools_back_on_widens() {
+        let (limited, reset) = after(|p| *p = Permissions::default());
+        assert!(widens(&limited, &reset, &catalogue()));
+        assert!(!widens(&reset, &limited, &catalogue()));
     }
 }

@@ -73,7 +73,7 @@ it('MCP-018: explains the server in plain words, with the command and the token 
 it('MCP-019: one group for each tool set, with its counts in words, and one row for each tool', async () => {
   const target = await open();
   const labels = [...target.querySelectorAll('h3 button .label')].map((each) => each.textContent);
-  expect(labels).toEqual(['Devices: 1 allow, 0 ask, 2 off', 'Checks: 1 allow, 0 ask, 1 off', 'VPN: 1 allow, 0 ask, 0 off']);
+  expect(labels).toEqual(['Devices: 1 allow, 0 ask, 2 off; 2 changed from default', 'Checks: 1 allow, 0 ask, 1 off; 1 changed from default', 'VPN: 1 allow, 0 ask, 0 off']);
   expect(target.querySelectorAll('li')).toHaveLength(6);
   expect(target.textContent).toContain('anima_check_update');
   expect(target.textContent).toContain('Check update');
@@ -178,8 +178,7 @@ it('MCP-019: a group with a sign-in tool says once, in view, what Needs sign-in 
 it('MCP-019: a group header says how many tools differ from the default, when any do', async () => {
   const target = await open();
   const header = () => target.querySelector('h3 button .label')?.textContent;
-  expect(header()).not.toContain('changed');
-  await click(radio('Device create', 'Ask'));
+  expect(header()).toContain('; 2 changed from default');
   await click(button('Ask for all, Devices tools'));
   expect(header()).toContain('; 3 changed from default');
 });
@@ -231,13 +230,14 @@ it('MCP-020: "Read-only (turn off all changes)" makes the panel read-only at onc
   expect(checked('Device get', 'Ask')).toBe(true);
 });
 
-it('MCP-020: "Reset" returns every tool to its default', async () => {
+it('MCP-020: "Reset" asks first, because it allows every tool', async () => {
   await open();
-  await click(button('Allow all, Devices tools'));
-  await click(button('Allow every Devices tool'));
   await click(button('Reset, all tools'));
-  expect(shell.writes.at(-1)).toEqual({ type: 'reset' });
-  expect(checked('Device create', 'Off')).toBe(true);
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Reset to the default?');
+  expect(shell.writes).toHaveLength(0);
+  await click(button('Reset every tool'));
+  expect(shell.writes).toEqual([{ type: 'reset' }]);
+  expect(checked('Device create', 'Allow')).toBe(true);
   expect(checked('Device get', 'Allow')).toBe(true);
 });
 

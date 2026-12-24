@@ -141,14 +141,14 @@ mod tests {
     fn mcp_018_a_write_is_read_back_from_the_same_file_the_command_line_uses() {
         let dir = tempfile::tempdir().expect("a folder");
         let change: Change = serde_json::from_str(
-            r#"{"type":"choose","names":["anima_check_update"],"state":"allow"}"#,
+            r#"{"type":"choose","names":["anima_check_update"],"state":"off"}"#,
         )
         .expect("a change");
         let written = write_in(Some(dir.path()), HUB, &change).expect("written");
-        assert_eq!(state_of(&written, "anima_check_update"), "allow");
+        assert_eq!(state_of(&written, "anima_check_update"), "off");
         let read = read_in(Some(dir.path()), HUB).expect("read");
-        assert_eq!(state_of(&read, "anima_check_update"), "allow");
-        assert_eq!(state_of(&read, "anima_check_delete"), "off");
+        assert_eq!(state_of(&read, "anima_check_update"), "off");
+        assert_eq!(state_of(&read, "anima_check_delete"), "allow");
         assert!(dir.path().join("config.json").is_file());
     }
 
