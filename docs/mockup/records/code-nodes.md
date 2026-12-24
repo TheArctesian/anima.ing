@@ -33,4 +33,4 @@
 - Compared: `d583ee82c` (2026-12-17, TH232). The workspace keeps its existing provider selector. Opening Model reads installed identifiers for the running project. Recovery preserves the first prompt for review.
 
 - Compared: `93230d444` (2026-12-23, TH61), by source and component tests. The list Node has the Anima OS computers first and the other computers in a group of their own. A computer that cannot hold a workspace says why and what to do. The memory limits start at 256 MiB. The mockup shows the three.
-- Compared: `29de49312` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and component tests. The node view stops its timers when a different page is in view. The layout did not change.
+- Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and component tests. The node view stops its timers when a different page is in view. The layout did not change.
