@@ -15,7 +15,7 @@ const FAR_END = `((path, serve, rate) => {
       this.readyState = 0;
       this.binaryType = 'blob';
       this.free = 0;
-      const messages = new MessageChannel();
+      const messages = this.messages = new MessageChannel();
       messages.port1.onmessage = ({ data }) => { if (this.readyState === 1) this.tell(new MessageEvent('message', { data })); };
       this.peer = { say: (data) => messages.port2.postMessage(data), heard: () => undefined, taken: () => this.free };
       setTimeout(() => {
@@ -37,6 +37,8 @@ const FAR_END = `((path, serve, rate) => {
     close(code = 1000) {
       if (this.readyState === 3) return;
       this.readyState = 3;
+      // An open port would keep this socket, and what the page listens with, in the memory of the page.
+      this.messages.port1.close();
       setTimeout(() => this.tell(new CloseEvent('close', { code })));
     }
   }
