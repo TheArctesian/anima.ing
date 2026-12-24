@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 1.2 (2026-12-24). VOC-001 to VOC-038 are not approved. R-NEW-voicerow decides OD-VOC1 (row 4.27, tier 3). R-NEW-voicemachines decides OD-VOC2 (the first version also takes speech on a phone, and controls other Macs and Linux machines). OD-VOC3 to OD-VOC6 are open. A throwaway test of 2026-12-24 gives the measurements of Section 3. Nothing is built.
+evidence: Version 1.3 (2026-12-24). VOC-001 to VOC-040 are not approved. R-NEW-voicerow decides OD-VOC1 (row 4.27, tier 3). R-NEW-voicemachines decides OD-VOC2 (the first version also takes speech on a phone, and controls other Macs and Linux machines). R-NEW-voicedirect decides OD-VOC6 (directly between the devices, not through the hub). OD-VOC3 to OD-VOC5 are open. A throwaway test of 2026-12-24 gives the measurements of Section 3. Nothing is built.
 ---
 
 # Proposal: voice control of the computers of a person
@@ -11,13 +11,13 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Voice control: say one short request, and Anima does it on this computer, or on another Mac or Linux machine of the person |
-| Version | 1.2 |
+| Version | 1.3 |
 | Date | 2026-12-24 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | The header of this document holds the state (PLN-020). History: Draft |
 | From | The operator, 2026-12-24. A VNC session is too much for one or two actions. The operator wants to speak, and to have a small local model do the action. An example is to speak on a phone and press a button on a laptop |
 | Serves | Work plan Section 4, row 4.27 (R-NEW-voicerow) |
-| Identifiers | VOC-001 to VOC-038, OD-VOC1 to OD-VOC6, tasks VC1 to VC8 |
+| Identifiers | VOC-001 to VOC-040, OD-VOC1 to OD-VOC6, tasks VC1 to VC8 |
 
 This document obeys the writing rules in Section 0 of the design specification.
 
@@ -33,7 +33,7 @@ On the same Mac, the aim is less than one second. The time for another machine i
 | Target machine | The machine that does the action: a Mac, or a Linux machine with a desktop. It can be the speaking device, if that is a Mac |
 
 The audio stays on the speaking device. The content of the screen stays on the target machine. Only the words, the question of
-VOC-016 and the result go between them.
+VOC-016 and the result go between them. They go directly between the two devices. The hub is not in the path.
 
 This function is for one or two actions. It is not an agent that works alone on a long task.
 
@@ -111,7 +111,7 @@ The test code has these faults. The product must not have them.
 - **VOC-002.** The microphone must be open only while the person holds the key or the button. There is no wake word.
 - **VOC-003.** A visible indicator must show when the microphone is open. It must then show the words that Anima heard.
 - **VOC-004.** Speech recognition must run on the speaking device. Anima must not send audio to the hub or to a service.
-- **VOC-005.** Anima must not keep the audio or the words after the request ends. It must not write them to a log. This applies to the speaking device, the target machine and the hub.
+- **VOC-005.** Anima must not keep the audio or the words after the request ends. It must not write them to a log. This applies to the speaking device and the target machine.
 
 ### 5.2 Decide
 
@@ -142,16 +142,18 @@ The test code has these faults. The product must not have them.
 
 ### 5.5 Another machine
 
-- **VOC-025.** A machine must accept requests from another device only after a person turns this on, at that machine. It is off after the install. The hub cannot turn it on (as MRDP-003).
-- **VOC-026.** The person at the target machine must approve each speaking device one time. The person can remove it at any time.
-- **VOC-027.** The speaking device must sign each request with a key that does not leave it. The target machine must check the signature itself. Thus the hub cannot make or change a request.
+- **VOC-025.** A machine must accept requests from another device only after a person turns this on, at that machine. It is off after the install. Nothing but a person at the machine can turn it on.
+- **VOC-026.** The person must pair each speaking device with each target machine one time. The target machine shows a code, and the speaking device scans it or takes it as text. The code must be for one device and one use, must end after 5 minutes, and is a secret (LNK-003, LNK-008).
+- **VOC-027.** A request must go directly between the two devices, on an encrypted connection that each of them proves with its own key. If no direct path exists, it can go through a relay, which cannot read or change it. It must not go through the hub, and it must work when the hub does not answer.
 - **VOC-028.** A request must name one target machine. The target machine must accept it one time only, and not later than 10 seconds after the person spoke. Anima must not keep a request for a machine that does not answer.
 - **VOC-029.** The person selects the target machine, or names it in the request. Anima must show its name before it acts. If the name does not match exactly one permitted machine, Anima must do nothing.
 - **VOC-030.** The target machine must read its own screen, decide and act. It must not send the list of its controls or a picture.
 - **VOC-031.** The target machine must send back one result: done, not done with the reason, or the question of VOC-016. The question names the exact action. The person answers it on the speaking device.
 - **VOC-032.** The target machine must show which device controls it during a request, with a Stop action. It must refuse a request when nobody is logged in or when the screen is locked.
 - **VOC-033.** Only a person can send a request. An API key, an MCP tool and an AI agent must not send one (INT-003, MCP-006).
-- **VOC-034.** The hub must write one audit entry for each request: the person, the two devices, the kind of the action and the result. The entry must not hold the words or the name of a control.
+- **VOC-034.** The target machine must keep a list of its last 100 requests: the speaking device, the time, the kind of the action and the result. The list stays on that machine. It must not hold the words or the name of a control.
+- **VOC-039.** The target machine must keep its own list of paired devices. The person can remove a device there at any time, and the removal must end its open connection at once.
+- **VOC-040.** The speaking device must open the connection when the person opens voice control, not when the person speaks. It must show whether the target machine answers, and whether the path is direct or relayed.
 
 ### 5.6 Phone and Linux
 
@@ -172,7 +174,7 @@ The test code has these faults. The product must not have them.
 | Mac input | `crates/anima-rdp-host` sends keys, pointer moves and scrolls with public functions (MRDP-002) | Share the native input part. Add a reader of accessibility data, which does not exist now |
 | Mac permissions | `request_permissions` asks for Screen Recording and input together | A separate request for input only (VOC-021) |
 | Signing | `check-mach-o.sh` refuses each entitlement. MRDP-008 permits one exception, which is not built | A second exception for the microphone (`com.apple.security.device.audio-input`), and a usage text for it. OD-VOC3 |
-| The way to another machine | The hub already carries requests to a machine, and a device has a key of its own that signs its requests (K8 Section 12). That key proves a device to the hub, not to another machine. A phone has a key for its link (MOB-059), not for this | A new message in the contracts K1 and K8, a list of permitted speaking devices on the target machine, and a security review before the build. OD-VOC6 |
+| The way to another machine | The spike L1-12 connected two devices with no hub in the path ([peer-path-spike.md](../research/compute/peer-path-spike.md)). The VPN exit already pairs two devices with a code in this way (`link/exit/pair.go`) | The same type of connection for voice requests, with the list of VOC-039. A small contract for the messages between the two devices, and a security review before the build |
 | Part that acts | The daemon accepts only a fixed list of work types (USE-006), and its queue is for jobs | The desktop application acts, because it runs as the logged-in person. No new work type |
 | Linux input | Screen sharing uses krfb through the RemoteDesktop portal, or WayVNC (LVS-002) | A reader and presses through AT-SPI, which do not exist now |
 | Phone application | It asks for the camera and the location. It has no microphone use | A microphone usage text, the button, and the speech part for the phone |
@@ -181,9 +183,12 @@ The test code has these faults. The product must not have them.
 R-296 (2026-11-20) said "not voice" for the functions of the Code page. This proposal is a different function: it controls a computer.
 The operator asked for it on 2026-12-24, after that ruling. R-296 does not change.
 
-The first version includes a phone, other Macs and Linux machines (R-NEW-voicemachines). It thus changes the hub and two contracts, and each change of a
-contract needs its own ruling (CON-001). There is no MCP tool, because VOC-033 forbids it. A request on this Mac must
-also work when the hub does not answer.
+The first version includes a phone, other Macs and Linux machines (R-NEW-voicemachines). The hub does not
+carry a request, so K1 and K8 do not change. The messages between the devices need a new contract, with its own ruling (CON-001). There is no MCP tool, because VOC-033 forbids it.
+
+Measured in the spike L1-12, with both ends on one machine: a request on an open connection took 0.7 ms (median) directly
+and 10.4 ms through a relay. The start of the receiving side took 1.5 to 4.5 seconds. Thus the target machine must start
+it before the first request, and the speaking device must keep the connection open (VOC-040).
 
 ## 7. Not in this proposal
 
@@ -204,8 +209,8 @@ No ruling names a task. Thus none of them can start (PLN-007).
 | VC3 | The rules and the choice by the model (VOC-006 to VOC-011) | VC1 | Not started |
 | VC4 | The key on a Mac, the button on a phone, the indicator, the setup and the permissions, with a mockup first (VOC-001 to VOC-005, VOC-021 to VOC-023, VOC-035 to VOC-037, PLN-019) | VC1, OD-VOC3 | Not started |
 | VC5 | The proof of VOC-024 on a signed build, with its entry in [need-human-testing.md](../need-human-testing.md) | VC2, VC3, VC4, VC7, and VC8 for the Linux cases | Not started |
-| VC6 | The contract for a request to another machine: the messages, the keys, the approval of a speaking device and the refusals (VOC-025 to VOC-034). Then its security review, with no open High finding | OD-VOC6 | Not started |
-| VC7 | The request to another machine, on both sides and in the hub | VC2, VC3, VC6, a ruling on the contract | Not started |
+| VC6 | The contract for the messages between two devices: the pairing, the request, the question, the result and the refusals (VOC-025 to VOC-034, VOC-039, VOC-040). Then its security review, with no open High finding | The two-machine run [HT-211](../need-human-testing.md) | Not started |
+| VC7 | The request to another machine, on both sides | VC2, VC3, VC6, a ruling on the contract | Not started |
 | VC8 | Linux. First a throwaway test: 20 phrases on one Linux desktop, with a pass mark of 18 and no wrong action. If it passes, the reader and the actions (VOC-038) | A ruling. The test can run before VC1 | Not started |
 
 ## 9. Open decisions
@@ -216,8 +221,8 @@ No ruling names a task. Thus none of them can start (PLN-007).
 | OD-VOC2 | Does the first version control only the Mac that hears the person? | Yes. Control of a different Mac is a later proposal, after VOC-024 passes | **Decided** (R-NEW-voicemachines, operator, 2026-12-24: "Other Macs too", then "Yeah other macs and linux machines too"): no. The first version controls the other Macs and the Linux machines of the person, and takes speech on a phone. Against the recommendation |
 | OD-VOC3 | Can the desktop application carry the microphone entitlement, as a second exception to the rule of no entitlements? | Yes, on one named program only, with the release check changed to permit exactly that key | Open |
 | OD-VOC4 | Where do the two models run? (A) In a helper of the application: speech on the speaking device, the choice on the target machine. Each device then keeps the models that it uses. (B) Through the model service of the compute plan. | A. A request on this Mac then works when the hub does not answer, and CMP-007 does not cover speech | Open |
-| OD-VOC5 | Do you approve VOC-001 to VOC-038, with task VC1 and the Linux test of VC8 as the first tasks? | Yes, after OD-VOC3, OD-VOC4 and OD-VOC6. VC1 can still stop the work if memory or speed is not good enough | Open |
-| OD-VOC6 | How does a request get to another machine? (A) Through the hub, signed by the speaking device and checked by the target machine. (B) Through the hub, and the target machine trusts the hub. (C) Directly between the two devices, with no hub. | A. It works from any network that reaches the hub, and a hub that is broken into cannot control a machine. With B it can. C needs a new connection between two devices | Open |
+| OD-VOC5 | Do you approve VOC-001 to VOC-040, with task VC1 and the Linux test of VC8 as the first tasks? | Yes, after OD-VOC3 and OD-VOC4. VC1 can still stop the work if memory or speed is not good enough | Open |
+| OD-VOC6 | How does a request get to another machine? (A) Through the hub, signed by the speaking device and checked by the target machine. (B) Through the hub, and the target machine trusts the hub. (C) Directly between the two devices, with no hub. | A. It works from any network that reaches the hub, and a hub that is broken into cannot control a machine. With B it can. C needs a new connection between two devices | **Decided** (R-NEW-voicedirect, operator, 2026-12-24: "I think C, or whatever the fastarst route, we don't need it to be centralised"): C, directly. A relay carries it only when no direct path exists. Against the recommendation. The text of the recommendation was wrong in one point: a connection of this type already exists in the link (Section 6) |
 
 ## 10. Not verified
 
@@ -225,5 +230,7 @@ No ruling names a task. Thus none of them can start (PLN-007).
 - That the read limit of VOC-014 is sufficient for long lists. VC2 measures it.
 - That the models run at the same speed on a Mac with less memory, or on an older Apple chip.
 - That Parakeet runs on a phone with sufficient speed, and that AT-SPI gives sufficient data on the Linux desktops in use.
-- The time of a request to another machine, and that the machine can take it when the application window is closed.
+- A direct path between two real machines on different networks, and how often it falls back to a relay. HT-211 tests a Mac and a Linux machine; it is open. No test has a phone as the speaking device.
+- That two devices on one local network can connect when there is no internet. The link uses a relay to find the other device.
+- The time of a complete request to another machine, and that the machine can take it when the application window is closed.
 - That one Accessibility permission covers both the reader and the input of the RDP host in the signed application.

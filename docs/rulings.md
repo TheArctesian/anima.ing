@@ -10319,4 +10319,15 @@ speaks on a phone and presses a button on a laptop.
 
 - The first version controls the Macs and the Linux machines of the person.
 - The person can speak on a Mac or on a phone. The phone itself is not controlled.
-- This approves no requirement, no change of a contract and no task. How a request gets to another Mac is OD-VOC6.
+- This approves no requirement, no change of a contract and no task. How a request gets to another machine is OD-VOC6.
+
+## R-NEW-voicedirect — A voice request goes directly between the devices
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control.md](proposals/voice-control.md) (OD-VOC6).
+The operator was asked how a request gets from the speaking device to another machine: (A) through the hub and signed by
+the speaking device, recommended, (B) through the hub, which the machine trusts, or (C) directly between the two devices.
+The answer: "I think C, or whatever the fastarst route, we don't need it to be centralised".
+
+- A request goes directly between the two devices. The hub does not carry it and is not needed for it.
+- The session read "the fastest route" as: a relay carries the encrypted request only when no direct path exists.
+- This approves no requirement, no contract and no task.
