@@ -1,7 +1,7 @@
 # VC1: the models of voice control
 
-Version 0.2, 2026-12-24. Task VC1 of [voice-control-plan.md](../../plans/voice-control-plan.md). This record adds no
-requirement (PLN-010). It is not complete: only the Mac is measured, with MLX and with native programs.
+Version 0.3, 2026-12-24. Task VC1 of [voice-control-plan.md](../../plans/voice-control-plan.md). This record adds no
+requirement (PLN-010). It is not complete: a Mac and a Linux laptop are measured, and a phone is not.
 
 ## 1. Memory and time on a Mac
 
@@ -45,8 +45,22 @@ The models ran in native programs. A script only started them and measured them.
 - The recordings are short commands of one person. The text was correct, but in one recording it did not have the word "the" of the script.
 - The files are Q4_K_M and int8. The MLX files were different versions of the same models, so the two tables do not compare only the programs.
 
-## 4. Not measured
+## 4. The models without Python, on a Linux laptop
 
-- The models without Python on a phone and on Linux.
+The laptop of [vc8-linux.md](vc8-linux.md) (AMD Ryzen AI 9 HX 370, 62 GB), on mains power, with the same model files, recordings
+and requests. llama.cpp used the graphics part of the processor through Vulkan.
+
+| Model and program | Start | Memory | Time for each request, median and maximum | Correct |
+| --- | --- | --- | --- | --- |
+| Parakeet, 8 threads | Program start, load and one recording: 1.0 s | 1.1 GB at the peak | 68 ms and 100 ms. With 4 threads: 75 ms and 116 ms | The same text as on the Mac |
+| Qwen3.5 4B | 2.4 s | 3.7 GB, of which 3.4 GB is graphics memory taken from the memory of the laptop | 521 ms and 551 ms | 14 of 15, with the same wrong choice |
+
+- The choice takes 2.8 times as long as on the Mac. The laptop does only the choice in this plan, because the speaking device hears the speech (VOC-004).
+- A run with no model layers on the graphics part still took 2.7 GB of graphics memory. It is thus not a measurement of the processor alone.
+
+## 5. Not measured
+
+- The models without Python on a phone.
+- A Linux machine with no graphics part that Vulkan can use, or on battery power.
 - The native programs in a signed application.
 - The memory of the two models at the same time, and the time on a Mac with less memory.

@@ -50,5 +50,5 @@ After these results the operator removed the limit (R-NEW-voiceconfidence).
 
 ## 5. Not measured
 
-- The model on the laptop itself, and speech.
+- The phrases with the model on the laptop itself, and speech. The time of the model on the laptop is in [vc1-models.md](vc1-models.md) Section 4.
 - Typing: no text was typed successfully. Scroll, and other desktops such as GNOME, KDE and COSMIC.
