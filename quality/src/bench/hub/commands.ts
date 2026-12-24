@@ -6,12 +6,17 @@ import { scrapes } from "./checks/scrape.ts";
 import { axumRow } from "./control.ts";
 import { sourceArtifacts } from "./daemon-routes/artifact.ts";
 import { workClaims } from "./daemon-routes/claim.ts";
+import { modelRoutes } from "./daemon-routes/model-address.ts";
 import { ingest } from "./ingest.ts";
 import { hubMemory } from "./memory.ts";
 import { operations } from "./measure.ts";
 import { ingestToSocket } from "./socket.ts";
+import { routeConnect } from "./routes/connect.ts";
+import { routeTable } from "./routes/table.ts";
 import { migrateCurrent } from "./start/migrate.ts";
 import { hubStart } from "./start/first-read.ts";
+import { commandPolls } from "./threads/command-poll.ts";
+import { promptDelivery } from "./threads/prompt-delivery.ts";
 import { sessionContent } from "./threads/session-content.ts";
 import { threadLive } from "./threads/live.ts";
 import { auditWalk } from "./upkeep/audit-walk.ts";
@@ -41,9 +46,14 @@ export const commands: Record<string, Command> = {
   "g13-hub-idle": idle,
   "g14-retention": retention,
   "g15-audit-walk": auditWalk,
+  "g16-route-connect": routeConnect,
+  "g17-route-table": routeTable,
+  "g18-model-route": modelRoutes,
+  "g19-command-poll": commandPolls,
   "s8-ingest-to-socket": ingestToSocket,
   "s13-thread-live": threadLive,
   "s14-session-content": sessionContent,
+  "s106-agent-prompt": promptDelivery,
   "s17-web-client": webClient,
   "c-axum-row": axumRow,
 };

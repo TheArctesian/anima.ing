@@ -5,6 +5,7 @@ import { fits, MACHINE, pushBody, startCursor } from "../../src/bench/hub/ingest
 import { daySamples, LAST_SAMPLE } from "../../src/bench/hub/location-day.ts";
 import { parseMemory } from "../../src/bench/hub/memory.ts";
 import { OPERATIONS, VARIANTS } from "../../src/bench/hub/operations.ts";
+import { encrypt } from "../../src/bench/hub/routes/sealed-key.ts";
 import { firstPaintFonts, linkedFiles, routeFiles } from "../../src/bench/hub/web-client/first-visit.ts";
 import { cpuTimeMs } from "../../src/bench/processes.ts";
 import { classify, readingsOf } from "../../src/bench/hub/socket.ts";
@@ -123,5 +124,14 @@ describe("the deny list of all but one address", () => {
     for (const other of ["192.168.64.0", "192.168.64.2", "192.168.65.1", "127.0.0.1", "8.8.8.8", "0.0.0.0", "255.255.255.255"]) expect(denied(list, other), other).toBe(true);
     expect(list.endsWith(",::/0")).toBe(true);
     expect(() => allBut("localhost")).toThrow();
+  });
+});
+describe("the sealed keys", () => {
+  test("agree with the vector of draft-irtf-cfrg-xchacha, A.3.1", () => {
+    const from = (first: number, count: number): Buffer => Buffer.from(Array.from({ length: count }, (_, i) => first + i));
+    const text = Buffer.from("Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.");
+    const sealed = encrypt(from(0x80, 32), from(0x40, 24), { text, associated: Buffer.from("50515253c0c1c2c3c4c5c6c7", "hex") });
+    expect(sealed.subarray(0, 16).toString("hex")).toBe("bd6d179d3e83d43b9576579493c0e939");
+    expect(sealed.subarray(-16).toString("hex")).toBe("c0875924c1c7987947deafd8780acf49");
   });
 });
