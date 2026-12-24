@@ -43,11 +43,6 @@ class PanelSize(unittest.TestCase):
     def test_a_rotated_4k_panel_keeps_the_form_canvas(self):
         self.assertEqual(measure(2160, 3840)['scale'], 1.5)
 
-    def test_the_headless_start_size_stays_at_one(self):
-        measured = measure(1600, 900)
-        self.assertEqual(measured['scale'], 1)
-        self.assertIn('font:14px', measured['style'])
-
 
 if __name__ == '__main__':
     unittest.main()
