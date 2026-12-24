@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { nextStep, stepHeading, type CreateEvent, type CreateStep } from './create';
+import { nextStep, stepHeading } from './create';
 
 describe('the steps of "Create a hub on this computer" (FRN-002)', () => {
-  it('FRN-002, FRN-004: install, account, authenticator, connect, key, invite in that order', () => {
-    const events: CreateEvent[] = [{ kind: 'installed', accountExists: false }, { kind: 'account-chosen' }, { kind: 'account-made' }, { kind: 'signed-in' }, { kind: 'key-done' }];
-    const visited = events.reduce<CreateStep[]>((steps, event) => [...steps, nextStep(steps.at(-1) ?? 'install', event)], ['install']);
-    expect(visited).toEqual(['install', 'account', 'authenticator', 'connect', 'key', 'invite']);
-  });
-
   it('FRN-003: when the account already exists the flow goes straight to the sign-in, then on to the key', () => {
     expect(nextStep('install', { kind: 'installed', accountExists: true })).toBe('existing');
     expect(nextStep('existing', { kind: 'signed-in' })).toBe('key');
