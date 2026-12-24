@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { stripVTControlCharacters } from "node:util";
 import { inflateSync } from "node:zlib";
+import { LOG_LINES, logPage } from "../../src/bench/client/builds/hub.ts";
 import { pdfOf } from "../../src/bench/client/code/pdf.ts";
 import { chunksOf } from "../../src/bench/client/code/stream.ts";
 import { LONG, MENTION_STEPS, TYPICAL, worldOf } from "../../src/bench/client/code/world.ts";
@@ -10,10 +11,13 @@ import { complete } from "../../src/bench/client/devices/atlas/drawn.ts";
 import { pagesOf } from "../../src/bench/client/devices/more.ts";
 import { frameCounts, lateMs } from "../../src/bench/client/frames.ts";
 import { shortened } from "../../src/bench/client/launch/recent-copy.ts";
+import { BOOKS, EXPORTED, exportOf, isbnOf } from "../../src/bench/client/library/books.ts";
 import { subscriptionAfter } from "../../src/bench/client/logs/live.ts";
+import { LINES, TEXT_LIMIT, sourceText } from "../../src/bench/client/projects/file.ts";
 import { COMMITS, pageOf, parentsOf } from "../../src/bench/client/projects/hub.ts";
 import { logOf } from "../../src/bench/client/sessions/shell/shell.ts";
 import { countsOf, operationOf } from "../../src/bench/client/traffic.ts";
+import { split, usesOf } from "../../src/bench/client/usage/hub.ts";
 import { Stalled, sampled } from "../../src/bench/client/watch.ts";
 
 describe("operationOf", () => {
@@ -180,5 +184,40 @@ describe("the projects of the harness", () => {
     const pages = [undefined, "30", "60", "90"].map((after) => pageOf(100, 30, after, (at) => ({ at })));
     expect(pages.flatMap((page) => page.edges.map(({ node }) => node["at"]))).toEqual(Array.from({ length: 100 }, (_, at) => at));
     expect(pages.map((page) => page.pageInfo["hasNextPage"])).toEqual([true, true, true, false]);
+  });
+  test("the source file is as long as the metric says and short enough that the page shows it", () => {
+    expect(sourceText().split("\n")).toHaveLength(LINES);
+    expect(sourceText().length).toBeLessThan(TEXT_LIMIT);
+  });
+});
+
+describe("the log of a build", () => {
+  test("its pages hold each line once and end with an empty one", () => {
+    const pages = Array.from({ length: LOG_LINES / 500 + 1 }, (_, at) => logPage(at === 0 ? null : at * 500, 500));
+    expect(pages.flat().map((line) => line["sequence"])).toEqual(Array.from({ length: LOG_LINES }, (_, at) => at + 1));
+    expect(pages.at(-1)).toEqual([]);
+  });
+});
+
+describe("the use of the agent programs", () => {
+  test("each split keeps the sum of the sessions, and 90 days hold the 30 days before today", () => {
+    const uses = usesOf("2026-12-23", 90);
+    const sum = uses.reduce((all, use) => all + use.sessions, 0);
+    for (const by of [["model"], ["device"], ["repository"], ["day", "model"]] as const) expect(split(uses, by).reduce((all, group) => all + group.sessions, 0)).toBe(sum);
+    expect(uses.slice(0, usesOf("2026-12-23", 30).length)).toEqual(usesOf("2026-12-23", 30));
+    expect(uses.at(-1)?.day).toBe("2026-09-25");
+  });
+});
+
+describe("the books of the library", () => {
+  test("an ISBN has the check digit of its book", () => {
+    const sums = [0, 1, 1234, 1999].map((at) => [...isbnOf(at)].reduce((all, digit, place) => all + Number(digit) * (place % 2 === 0 ? 1 : 3), 0) % 10);
+    expect(sums).toEqual([0, 0, 0, 0]);
+  });
+  test("the last 1,000 rows of the export are books of the library, the others are not", () => {
+    const rows = exportOf().split("\n").slice(1);
+    expect(rows).toHaveLength(EXPORTED);
+    const known = new Set(Array.from({ length: BOOKS }, (_, at) => isbnOf(at)));
+    expect(rows.map((row) => known.has(/=""(\d{13})""/.exec(row)?.[1] ?? "")).lastIndexOf(false)).toBe(EXPORTED - 1001);
   });
 });

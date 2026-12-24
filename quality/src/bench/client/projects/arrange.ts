@@ -40,7 +40,7 @@ async function cross(page: Page, from: Point): Promise<void> {
 }
 
 async function dragOnce(desk: Desk): Promise<Waits> {
-  const { context, page } = await withProjects(desk, DRAG_WATCH);
+  const { context, page } = await withProjects(desk, { script: DRAG_WATCH });
   try {
     await openProjects(page);
     await allPages(page);

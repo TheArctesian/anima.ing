@@ -1,5 +1,6 @@
 // The sub-commands of the harness for the client, in Chromium or WebKit headless (`--browser`).
 import type { Command } from "../command.ts";
+import { s73BuildsLog } from "./builds/log.ts";
 import { s8Screen } from "./delay.ts";
 import { s50ComposerType, s51Mentions } from "./code/composer.ts";
 import { s59AttachPdf } from "./code/attach.ts";
@@ -33,6 +34,8 @@ import { s45ModelSearch } from "./hosting/library/search.ts";
 import { s41HostingRoutes } from "./hosting/routes.ts";
 import { s40HostingStorage } from "./hosting/storage.ts";
 import { s35HostingOpen, s36HostingFilter } from "./hosting/fleet.ts";
+import { s76LibraryImport } from "./library/import.ts";
+import { s75LibraryOpen } from "./library/open.ts";
 import { s34LogsExport } from "./logs/export.ts";
 import { s32LogsFilter } from "./logs/filter.ts";
 import { s33LogsScroll } from "./logs/scroll.ts";
@@ -41,6 +44,7 @@ import { s1Launch } from "./launch/first.ts";
 import { s2DevicesOpen, s22DevicesPhone, s31LogsOpen, s3DetailOpen, s4HeavyOpen, s4Survey } from "./open.ts";
 import { s69ProjectsArrange } from "./projects/arrange.ts";
 import { s70ProjectDetail } from "./projects/detail.ts";
+import { s72ProjectFile } from "./projects/file.ts";
 import { s71ProjectHistory } from "./projects/history.ts";
 import { s68ProjectsOpen } from "./projects/open.ts";
 import { s64DesktopOpen } from "./sessions/desktop/open.ts";
@@ -52,6 +56,7 @@ import { s62TerminalTyping } from "./sessions/shell/typing.ts";
 import { s57SshOpen } from "./sessions/ssh.ts";
 import { s67SessionTabs } from "./sessions/tabs.ts";
 import { s19RecentCopy } from "./launch/recent-copy.ts";
+import { s74AgentUsage } from "./usage/open.ts";
 
 export const commands: Record<string, Command> = {
   "s1-launch": s1Launch,
@@ -116,4 +121,9 @@ export const commands: Record<string, Command> = {
   "s69-projects-arrange": s69ProjectsArrange,
   "s70-project-detail": s70ProjectDetail,
   "s71-project-history": s71ProjectHistory,
+  "s72-project-file": s72ProjectFile,
+  "s73-builds-log": s73BuildsLog,
+  "s74-agent-usage": s74AgentUsage,
+  "s75-library-open": s75LibraryOpen,
+  "s76-library-import": s76LibraryImport,
 };

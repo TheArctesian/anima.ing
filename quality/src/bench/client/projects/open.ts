@@ -2,6 +2,7 @@
 import { clicked, onDesk, sit, type Desk, type Seat } from "../code/desk.ts";
 import { measured, type Waits } from "../code/steps.ts";
 import { worldOf } from "../code/world.ts";
+import type { Answers } from "../detail/answers.ts";
 import type { Page } from "../engine.ts";
 import { START_SCREEN, linkSelector } from "../screens.ts";
 import { STALL_MS, until } from "../watch.ts";
@@ -17,8 +18,8 @@ const tiles = (count: number): string => `document.querySelectorAll('.projects l
 const MORE = 'section.projects > button:has-text("Show more")';
 
 /** A page with the extension Projects on and its link in the bar. */
-export async function withProjects(desk: Desk, script?: string): Promise<Seat> {
-  const seat = await sit(desk, worldOf([]), { extensions: ["projects"], answers: { ...listAnswers(), ...forgeAnswers() }, ...(script === undefined ? {} : { script }) });
+export async function withProjects(desk: Desk, { script, answers = {} }: { script?: string; answers?: Answers } = {}): Promise<Seat> {
+  const seat = await sit(desk, worldOf([]), { extensions: ["projects"], answers: { ...listAnswers(), ...forgeAnswers(), ...answers }, ...(script === undefined ? {} : { script }) });
   await until(seat.page, `document.querySelector('${LINK}')`, STALL_MS);
   return seat;
 }
