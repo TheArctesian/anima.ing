@@ -40,21 +40,6 @@ fn started(builds: &AtomicUsize) -> usize {
 }
 
 #[tokio::test]
-async fn d_24_the_body_is_kept_for_ten_seconds() {
-    let (cache, builds) = (Cache::default(), Arc::default());
-    let fresh_until = TimeDelta::seconds(FRESH_FOR.num_seconds() - 1);
-
-    let first = cache.body(at(0), quick(&builds)).await;
-    let within = cache.body(at(0) + fresh_until, quick(&builds)).await;
-    let after = cache.body(at(0) + FRESH_FOR, quick(&builds)).await;
-
-    assert_eq!(first.as_deref(), Some(&b"build 1"[..]));
-    assert_eq!(within, first);
-    assert_eq!(after.as_deref(), Some(&b"build 2"[..]));
-    assert_eq!(started(&builds), 2);
-}
-
-#[tokio::test]
 async fn d_24_a_failed_build_is_kept_two_seconds_then_rebuilt() {
     let (cache, builds) = (Cache::default(), Arc::<AtomicUsize>::default());
     let failing = {

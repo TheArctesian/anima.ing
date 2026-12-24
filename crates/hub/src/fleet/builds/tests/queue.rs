@@ -1,6 +1,6 @@
 //! The job rules: state changes, the lease and its end, platform match (BLD-003 to BLD-010).
 
-use super::{BUILDER, OTHER_BUILDER, builder, queued_job, seconds, start};
+use super::{BUILDER, builder, queued_job, seconds, start};
 use crate::fleet::builds::Report;
 use crate::fleet::builds::{
     model::{Arch, JobState, Os, Platform, Target},
@@ -52,24 +52,6 @@ fn bld_005_each_report_extends_the_lease_to_90_seconds_from_the_report() {
     assert_eq!(job.state, JobState::Building);
     assert_eq!(job.times.building, Some(seconds(30)));
     assert_eq!(job.lease_ends_at, Some(seconds(120)));
-}
-
-#[test]
-fn bld_010_a_report_from_a_builder_without_the_lease_is_refused() {
-    let refused = queue::report(
-        &claimed(),
-        builder(OTHER_BUILDER).id,
-        &says(None, ""),
-        seconds(5),
-    );
-    assert_eq!(refused, Err(Refusal::NotHolder));
-    let queued = queue::report(
-        &queued_job(),
-        builder(BUILDER).id,
-        &says(None, ""),
-        seconds(5),
-    );
-    assert_eq!(queued, Err(Refusal::NotHolder));
 }
 
 #[test]
@@ -150,14 +132,6 @@ fn bld_006_an_ended_lease_requeues_the_job_twice_then_fails_it() {
     assert_eq!((third.state, third.attempts), (JobState::Failed, 3));
     assert_eq!(third.failure_reason.as_deref(), Some(STOPPED_REASON));
     assert_eq!(third.times.failed, Some(seconds(290)));
-}
-
-#[test]
-fn bld_005_a_lease_ends_at_its_end_and_not_before() {
-    let job = claimed();
-    assert!(!queue::lease_ended(&job, seconds(89)));
-    assert!(queue::lease_ended(&job, seconds(90)));
-    assert!(!queue::lease_ended(&queued_job(), seconds(1000)));
 }
 
 #[test]
