@@ -46,8 +46,9 @@
   nav { position: sticky; inset-block-start: var(--space-6); min-inline-size: 0; max-block-size: calc(100dvh - var(--space-12)); overflow-y: auto; }
   .group + .group { margin-block-start: var(--space-4); }
   .group-title { display: flex; align-items: center; justify-content: space-between; inline-size: 100%; min-block-size: var(--control-sm); padding: 0 var(--space-2); border: 0; background: transparent; color: var(--text-tertiary); font: inherit; font-size: var(--text-sm); cursor: pointer; }
-  a { display: flex; align-items: center; gap: var(--space-2); min-block-size: var(--control-md); padding-inline: var(--space-2); border-radius: var(--radius-md); color: var(--text-secondary); font-size: var(--text-sm); text-decoration: none; }
-  a:hover, a[aria-current='page'] { background: var(--surface-hover); color: var(--text); }
+  a { display: flex; align-items: center; gap: var(--space-2); min-block-size: var(--control-md); padding-inline: var(--space-2); border-radius: var(--radius-control); color: var(--text-secondary); font-size: var(--text-sm); text-decoration: none; transition: background-color var(--duration-fast) var(--ease-enter); }
+  a[aria-current='page'] { background: var(--accent-tint); color: var(--accent); font-weight: var(--weight-medium); }
+  a:hover:not([aria-current]) { background: var(--surface-hover); color: var(--text); }
   a:focus-visible, button:focus-visible { outline: var(--border-focus) solid var(--focus-ring); outline-offset: calc(-1 * var(--border-focus)); }
   p { font-size: var(--text-sm); color: var(--text-secondary); }
   /* A finger needs the touch size (UI-013); a pointer gets the denser list. */

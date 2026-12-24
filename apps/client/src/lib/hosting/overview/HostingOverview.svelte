@@ -40,7 +40,7 @@
   <HubNotice {hosting} {routes} />
   {#if lines.length > 0}
     <details>
-      <summary>{lines.length} {lines.length === 1 ? 'issue needs' : 'issues need'} your attention</summary>
+      <summary>{lines.length} {lines.length === 1 ? 'thing' : 'things'} to check</summary>
       <ul class="concerns" aria-label="What needs you">
         {#each lines as line (line.key)}
           <li>
@@ -62,7 +62,7 @@
       </ul>
     </details>
   {:else if !reading && hosting.status === 'ready' && routes.status === 'ready' && hosting.places.every((p) => p.status === 'ready')}
-    <ul class="concerns clear"><li>Nothing needs you.</li></ul>
+    <ul class="concerns clear"><li>Everything looks good.</li></ul>
   {/if}
 </section>
 
@@ -76,9 +76,20 @@
   }
 
   .figures, .concerns { margin: 0; padding: 0; list-style: none; }
-  .figures { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+  .figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-panel);
+    background: var(--surface-raised);
+  }
   .figures a {
     display: inline-flex;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-control);
+    transition: background-color var(--duration-fast) var(--ease-enter);
     flex-wrap: wrap;
     align-items: baseline;
     gap: var(--space-1);
@@ -86,10 +97,10 @@
     font-size: var(--text-sm);
     text-decoration: none;
   }
-  .figures a:hover .title { color: var(--accent); text-decoration: underline; }
+  .figures a:hover { background: var(--surface-hover); }
   .value { color: var(--text); font-size: var(--text-lg); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
   .word.needs::before { content: "· "; }
-  .word.needs, summary { color: var(--status-warning-text); }
+  summary { color: var(--status-degraded-text); }
   details[open] { flex: 1 0 100%; }
   details { min-inline-size: 0; }
   .concerns {
@@ -125,7 +136,7 @@
     font-size: var(--text-sm);
   }
 
-  summary::marker { color: var(--status-warning-text); }
+  summary::marker { color: var(--status-degraded-text); }
 
   .clear {
     position: absolute;
@@ -166,7 +177,7 @@
       border-block: var(--border-thin) solid var(--border-subtle);
     }
     .figures { display: contents; }
-    .figures a { min-block-size: var(--target-min-touch); align-content: center; padding-block: var(--space-1); }
+    .figures a { min-block-size: var(--target-min-touch); align-content: center; padding: var(--space-1) 0; }
     .value { order: -1; }
     .word { flex-basis: 100%; }
     .word.needs::before { content: none; }

@@ -44,7 +44,7 @@
 <style>
   .calls {
     border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-panel);
     overflow: hidden;
   }
 
