@@ -6,8 +6,8 @@ export interface Requirement {
   folder: string;
 }
 
-export type Group = "rust" | "go" | "bun" | "quality";
-export const GROUPS: readonly Group[] = ["rust", "go", "bun", "quality"];
+export type Group = "rust" | "go" | "bun" | "browsers" | "quality";
+export const GROUPS: readonly Group[] = ["rust", "go", "bun", "browsers", "quality"];
 
 export interface Gate {
   name: string;
@@ -81,6 +81,8 @@ export function gateList(baseRef: string): Gate[] {
     { name: "check", group: "bun", argv: ["bun", "run", "check"] },
     { name: "test", group: "bun", argv: ["bun", "run", "test"] },
     { name: "build", group: "bun", argv: ["bun", "run", "--cwd", "apps/client", "build"] },
+    // Reads the build of the gate before it (R-NEW-browsergate). The fast tier leaves it to GitHub.
+    { name: "browsers", group: "browsers", argv: ["bun", "run", "--cwd", "apps/client", "test:browsers", "--project=webkit"] },
     // Each bun patch file is in the hub image before `bun install` (the failure of the release 0.8.34).
     { name: "docker-patches", group: "quality", argv: ["bun", "deploy/bin/docker-patches-check.ts"] },
     { name: "limits", group: "quality", argv: ["bun", "run", "quality:limits"] },

@@ -3,11 +3,11 @@ import { devPushJobs, EACH_JOB, jobLines, jobsFor, trainMacos } from "../../src/
 
 describe("the jobs that a pushed branch needs (gates.ts --jobs)", () => {
   test("a branch of documents only runs the quality gates and no Rust or Go job", () => {
-    expect(jobsFor(["docs/plans/x-plan.md", "AGENTS.md"])).toEqual({ rust: false, go: false, documentsOnly: true });
+    expect(jobsFor(["docs/plans/x-plan.md", "AGENTS.md"])).toEqual({ rust: false, go: false, browsers: false, documentsOnly: true });
   });
 
   test("a branch of the client, a bun package or deploy runs no Rust and no Go job", () => {
-    expect(jobsFor(["apps/client/src/lib/x.svelte", "quality/src/documents/x.ts", "deploy/release/applications.txt"])).toEqual({ rust: false, go: false, documentsOnly: false });
+    expect(jobsFor(["apps/client/src/lib/x.svelte", "quality/src/documents/x.ts", "deploy/release/applications.txt"])).toEqual({ rust: false, go: false, browsers: true, documentsOnly: false });
   });
 
   test("the files outside the crates that a Rust test reads still run the Rust jobs", () => {
@@ -17,8 +17,17 @@ describe("the jobs that a pushed branch needs (gates.ts --jobs)", () => {
   });
 
   test("the link runs the Go job, and a path that no rule knows runs the Rust jobs", () => {
-    expect(jobsFor(["link/tunnel/tunnel.go"])).toEqual({ rust: false, go: true, documentsOnly: false });
+    expect(jobsFor(["link/tunnel/tunnel.go"])).toEqual({ rust: false, go: true, browsers: false, documentsOnly: false });
     expect(jobsFor(["scripts/new.sh"]).rust).toBe(true);
+  });
+
+  test("R-NEW-browsergate the browser tests run for each path that the client or its tests read, and for a path that no rule knows", () => {
+    for (const path of ["apps/client/src/app.css", "apps/client/browser/hub.spec.ts", "design/tokens/colour.json", "contracts/schema.graphql", "bun.lock", "crates/anima-cli/tests/it/hosting/readiness.json", "scripts/new.sh"]) {
+      expect(jobsFor([path]).browsers, path).toBe(true);
+    }
+    for (const path of ["crates/hub/src/lib.rs", "apps/desktop/src-tauri/src/main.rs", "link/tunnel/tunnel.go", "deploy/hub/Dockerfile", "quality/src/documents/x.ts", "docs/x.md"]) {
+      expect(jobsFor([path]).browsers, path).toBe(false);
+    }
   });
 
   test("a change of a workflow or of the programs that run the gates runs each job", () => {
@@ -28,14 +37,14 @@ describe("the jobs that a pushed branch needs (gates.ts --jobs)", () => {
   });
 
   test("the lines for the output of a step", () => {
-    expect(jobLines({ rust: false, go: true, documentsOnly: false })).toEqual(["rust=false", "go=true", "documents_only=false", "rust_crates="]);
-    expect(jobLines({ rust: true, go: false, documentsOnly: false, rustCrates: ["anima-app", "hub"] })).toContain("rust_crates=anima-app,hub");
+    expect(jobLines({ rust: false, go: true, browsers: false, documentsOnly: false })).toEqual(["rust=false", "go=true", "browsers=false", "documents_only=false", "rust_crates="]);
+    expect(jobLines({ rust: true, go: false, browsers: false, documentsOnly: false, rustCrates: ["anima-app", "hub"] })).toContain("rust_crates=anima-app,hub");
   });
 
   test("when each Rust change is a test of a crate, the Rust jobs take only those crates", () => {
     const owner = (path: string) => ({ "crates/hub/src/a/tests.rs": "hub", "crates/hub/tests/it/x.rs": "hub", "crates/cli/src/tests/b.rs": "cli" })[path];
-    expect(jobsFor(["crates/hub/src/a/tests.rs", "crates/cli/src/tests/b.rs", "crates/hub/tests/it/x.rs", "docs/x.md"], owner)).toEqual({ rust: true, go: false, documentsOnly: false, rustCrates: ["cli", "hub"] });
-    expect(jobsFor(["crates/hub/src/a/tests.rs", "apps/client/src/x.ts", "link/tunnel/t.go"], owner)).toEqual({ rust: true, go: true, documentsOnly: false, rustCrates: ["hub"] });
+    expect(jobsFor(["crates/hub/src/a/tests.rs", "crates/cli/src/tests/b.rs", "crates/hub/tests/it/x.rs", "docs/x.md"], owner)).toEqual({ rust: true, go: false, browsers: false, documentsOnly: false, rustCrates: ["cli", "hub"] });
+    expect(jobsFor(["crates/hub/src/a/tests.rs", "apps/client/src/x.ts", "link/tunnel/t.go"], owner)).toEqual({ rust: true, go: true, browsers: true, documentsOnly: false, rustCrates: ["hub"] });
   });
 
   test("one Rust change that is not a test, or a change of the runners, gives the Rust jobs each crate", () => {
@@ -48,7 +57,7 @@ describe("the jobs that a pushed branch needs (gates.ts --jobs)", () => {
 });
 
 describe("the jobs of a push to dev (gates.ts --dev-push)", () => {
-  const QUALITY_ONLY = { rust: false, go: false, documentsOnly: true };
+  const QUALITY_ONLY = { rust: false, go: false, browsers: false, documentsOnly: true };
   const proved = new Map([["tree-a", 101]]);
 
   test("a tree that a run on dev or a train passed needs only the quality gates, and names that run", () => {

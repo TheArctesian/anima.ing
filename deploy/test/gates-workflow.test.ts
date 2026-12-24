@@ -151,9 +151,9 @@ test("the job `passed` waits for each job and fails when one did not pass", () =
 
 test.skipIf(process.platform === "win32")("the train rejects failed native checks and accepts only the allowed skips", () => {
   const script = workflow.jobs["passed"]?.steps[0]?.run ?? "exit 9";
-  const gate = (rust: string, results: object, macos = "false"): number =>
+  const gate = (rust: string, results: object, macos = "false", browsers = "true"): number =>
     Bun.spawnSync(["sh", "-c", script], {
-      env: { ...process.env, RUST_NEEDED: rust, MACOS_NEEDED: macos, RESULTS: JSON.stringify(results) },
+      env: { ...process.env, RUST_NEEDED: rust, MACOS_NEEDED: macos, BROWSERS_NEEDED: browsers, RESULTS: JSON.stringify(results) },
       stdout: "pipe", stderr: "pipe",
     }).exitCode;
   expect(gate("true", { macos: { result: "success" }, "rust-test": { result: "success" } })).toBe(0);
@@ -166,6 +166,18 @@ test.skipIf(process.platform === "win32")("the train rejects failed native check
   expect(gate("true", { macos: { result: "skipped" }, "rust-test": { result: "success" } }, "true")).not.toBe(0);
   expect(gate("true", { "rust-test": { result: "success" } }, "true")).not.toBe(0);
   expect(gate("true", { macos: { result: "skipped" } }, "")).not.toBe(0);
+  expect(gate("true", { browsers: { result: "skipped" } }, "false", "false")).toBe(0);
+  for (const result of ["skipped", "failure"]) expect(gate("true", { browsers: { result } })).not.toBe(0);
+  expect(gate("true", { browsers: { result: "failure" } }, "false", "false")).not.toBe(0);
+});
+
+test("R-NEW-browsergate the browser job builds the client from the merged tree and installs WebKit before the gate", () => {
+  const job = workflow.jobs["browsers"];
+  expect(job?.if).toBe("needs.base.outputs.browsers == 'true'");
+  const runs = job?.steps.map((step) => step.run ?? "") ?? [];
+  const order = ["gates-merge.sh", "apps/client build", "playwright install --with-deps webkit", "--group browsers"].map((part) => runs.findIndex((run) => run.includes(part)));
+  expect(order).not.toContain(-1);
+  expect(order).toEqual([...order].sort((one, other) => one - other));
 });
 
 describe("the gates workflow: a branch that changed only tests", () => {
@@ -182,7 +194,7 @@ describe("the gates workflow: a branch that changed only tests", () => {
 
 describe("the gates workflow: a push to dev", () => {
   const script = workflow.jobs["base"]?.steps.find((step) => step.id === "jobs")?.run ?? "exit 9";
-  const FALLBACK = "rust=true\ngo=true\ndocuments_only=false\n";
+  const FALLBACK = "rust=true\ngo=true\nbrowsers=true\ndocuments_only=false\n";
 
   /** Runs the step under bash, as GitHub does, with a stub `bun` that logs its arguments and FAST_BASE. */
   function choose(env: { EVENT: string; REF_NAME: string; CALLED_REF: string; DEV_SHA: string }, bunExit = 0) {

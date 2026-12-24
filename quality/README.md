@@ -14,7 +14,7 @@ Repository checks that Clippy and ESLint do not cover. Run with bun from `qualit
 ## Local gates
 
 `bun run gates` (from the repository root) is the gate entry point. The gates run on the machine that makes the change; the workflow `gates` runs the same list on GitHub (see "The gates on GitHub").
-It runs twenty-three gates as separate processes, in this order, and stops at the first failure (exit code of that gate, 1 if killed by a signal):
+It runs twenty-four gates as separate processes, in this order, and stops at the first failure (exit code of that gate, 1 if killed by a signal):
 
 1. `cargo fmt --check`
 2. `cargo clippy --all-targets -- -D warnings`
@@ -33,12 +33,13 @@ It runs twenty-three gates as separate processes, in this order, and stops at th
 15. `bun run check`
 16. `bun run test`
 17. `bun run --cwd apps/client build`
-18. `bun deploy/bin/docker-patches-check.ts` (each bun patch file of `patchedDependencies` is copied into the hub image before the first `bun install` of its stage)
-19. `bun run quality:limits`
-20. `bun run quality:names`
-21. `bun run quality:imports`
-22. `bun run quality:documents`
-23. `bun run quality:baseline -- --base <BASE_REF>`
+18. `bun run --cwd apps/client test:browsers --project=webkit`: the browser tests of the client in WebKit, on the build of gate 17 (R-NEW-browsergate). WebKit must be installed one time: `bun run --cwd apps/client playwright install webkit`. The fast tier leaves them to the job `browsers` of the workflow
+19. `bun deploy/bin/docker-patches-check.ts` (each bun patch file of `patchedDependencies` is copied into the hub image before the first `bun install` of its stage)
+20. `bun run quality:limits`
+21. `bun run quality:names`
+22. `bun run quality:imports`
+23. `bun run quality:documents`
+24. `bun run quality:baseline -- --base <BASE_REF>`
 
 Gates 7 to 12 are for the Go module `link/`. Go must be on `PATH` (`brew install go`). `staticcheck` and
 `revive` are `tool` lines in `link/go.mod` and run with `go tool`, so they are not installed system-wide.
@@ -134,7 +135,7 @@ minutes on the same Mac when it is quiet: Rust tests 7, bun tests 3.5, Go tests 
 | One line in `link/` | 142 s (the Go tests with the race detector are 2 minutes of it) |
 
 What it does not do: it does not test a package that depends on a touched one, and it runs the doctests
-only with the whole Rust group. The full list does that. `--group rust,go,bun,quality` and
+only with the whole Rust group. The full list does that. `--group rust,go,bun,browsers,quality` and
 `--gate name,name` run a part of the list by name; the jobs of the workflow use them.
 `--keep-going` is for a proof run only, such as the Windows job started by hand: each gate runs after a
 failure, Clippy goes on past a crate that fails (`--keep-going`), the Rust tests go on past a failing test
@@ -145,11 +146,11 @@ gate of a merge.
 
 `.github/workflows/gates.yml` runs the full list on `ubuntu-24.04` machines of GitHub for each pushed branch
 with the exclusions in its push trigger (R-254, WIN3). For `dev`, a train and a run started by hand, it also runs
-the tests that only a Mac runs (below). No pull request starts it. The job `base` reads the commit of `dev`; then five
+the tests that only a Mac runs (below). No pull request starts it. The job `base` reads the commit of `dev`; then six
 jobs run at the same time, each on the branch as merged with that commit (`gates-merge.sh`): `rust-lint`
 (`fmt`, `clippy`), `rust-test` (`rust-test`, `doctest`, `pinning`), `versions` (the version gates of U9;
 the programs of the previous release come from the cache that the workflow `rust-cache` writes under `main`,
-or are built from the source of its tag), `go`, and `bun` (the bun gates and the quality gates). The job `passed` passes when each passed. A run for `dev`, and a run that a workflow calls
+or are built from the source of its tag), `go`, `bun` (the bun gates and the quality gates), and `browsers` (the browser tests of the client in WebKit; it builds the client itself). The job `passed` passes when each passed. A run for `dev`, and a run that a workflow calls
 with `ref`, tests the commit as it is. `deploy/test/gates-workflow.test.ts` checks that the jobs
 together run each gate one time, that the file holds no secret and no token that can write, that each
 action is pinned to a commit, and that no pull request starts it. A different workflow that needs the
@@ -307,7 +308,7 @@ merges of a train in a real repository; the calls to GitHub are not covered.
 
 The limit of GitHub (https://docs.github.com/en/actions/reference/limits, read 2026-11-20): an account
 runs at most 20 jobs of standard runners at the same time on the plan Free, 40 on Pro, 60 on Team. One run
-of `gates` has four jobs at the same time, so 5 runs fill the limit of Free and 10 that of Pro; each run
+of `gates` has six jobs at the same time, so 3 runs almost fill the limit of Free and 6 that of Pro; each run
 after them waits. A concurrency group keeps one run and one that waits.
 
 ### Settings of GitHub

@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { runProxyUrl } from './isolation/shared-proxy';
 import { BUILD_FOLDER, BUILD_MISSING } from './synthetic/static-files';
 
-// Not part of `bun run gates`: the tests run against the production build, which the synthetic hub serves (WP-44 E-7).
+// The WebKit project is the gate `browsers` (R-NEW-browsergate). The tests run against the production build, which the synthetic hub serves (WP-44 E-7).
 // There is no web server and no network: every request ends in the hub inside the browser context.
 if (!existsSync(`${BUILD_FOLDER}index.html`)) throw new Error(`apps/client/build/ is missing: ${BUILD_MISSING}`);
 
@@ -22,6 +22,8 @@ export default defineConfig({
   timeout: TEST_TIMEOUT_MS,
   expect: { timeout: EXPECT_TIMEOUT_MS },
   retries: 0,
+  // A test left as `only` would turn the gate off without a word.
+  forbidOnly: process.env.CI !== undefined,
   fullyParallel: true,
   workers,
   reporter: 'list',

@@ -175,7 +175,7 @@ A release signs only after the gates passed for its content. Three jobs do this,
 
 | Job | Machine | What it does |
 | --- | --- | --- |
-| `gates-linux` | Linux, four jobs at the same time | Calls the workflow `gates` (`.github/workflows/gates.yml`, the one that tests each branch before its merge into `dev`) for the release commit: each of the 21 gates |
+| `gates-linux` | Linux, six jobs at the same time | Calls the workflow `gates` (`.github/workflows/gates.yml`, the one that tests each branch before its merge into `dev`) for the release commit: each of the 24 gates |
 | `gates-macos` | `macos-15` | Runs `deploy/bin/macos-tests`: the tests that Linux skips or does not compile. They are the Mach-O check, the refusal of a release build with no signing identity, the access lists of `link/statedir`, the Rust tests of each package with code for macOS only (the desktop shell, the daemon, `anima`, the database tree, and the link tests of the hub), and the pinning test of the desktop shell |
 | `gates` | Linux | Passes when the Mac tests passed, and the Linux gates passed or were not needed. The jobs `sign` and `ios-upload` wait for it |
 

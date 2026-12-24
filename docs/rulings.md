@@ -10308,3 +10308,15 @@ Operator, 2026-12-23, first-hand in the session that built R-931. The operator w
   request waits. This is the rule that a snooze already has. The desktop then also shows its notice.
 - The session chose the details: a request from before the settle does not bring the thread back, because the person
   saw it. After the answer the thread is on the shelf Settled again, until the next request or a prompt of the person.
+
+## R-NEW-browsergate — The browser tests of the client in WebKit are a gate
+
+Operator, 2026-12-24, first-hand in the session that repaired these tests. The operator was asked: should the WebKit browser
+tests become a GitHub gate? The answer: "Add the gate". The reason given with the question: 25 of these tests failed on
+`dev` with no notice, and some of them showed faults of the application, such as a map that covered the tabs of the
+open sessions.
+
+- The gate `browsers` runs `test:browsers` in WebKit on the production build. The job `browsers` of the workflow
+  `gates` runs it, and `passed` needs it.
+- The session chose the details: a branch runs it only when the client or its browser tests read a changed path. A train
+  and a full qualification always run it. Chromium and Firefox stay out of the gate.
