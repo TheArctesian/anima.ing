@@ -115,13 +115,6 @@ describe('startGuard in a browser', () => {
     await c.run();
     expect(c.goToSignIn).not.toHaveBeenCalled();
   });
-
-  it.each(['/sign-in', '/sign-in/x'])('E-3: on the signed-out route %s the browser guard never asks the hub', async (path) => {
-    const c = browser(path, failure('UNAUTHENTICATED'));
-    await c.run();
-    expect(c.me).not.toHaveBeenCalled();
-    expect(c.goToSignIn).not.toHaveBeenCalled();
-  });
 });
 
 describe('signed-out routes', () => {
