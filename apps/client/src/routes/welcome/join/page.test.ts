@@ -82,7 +82,7 @@ it('FRN-005, S3, MOB-033: Join clears the old token, saves the link address, sho
   expect(mocks.loadClientAt).toHaveBeenCalledWith('/sign-in');
   expect(pendingEnrolment(sessionStorage, 'http://127.0.0.1:41000')).toBe('nodekey:tablet');
   expect(pendingEnrolment(sessionStorage, 'http://127.0.0.1:41001')).toBeUndefined();
-  expect(Object.values(sessionStorage)).not.toContain(INVITE);
+  expect(Object.values(sessionStorage).join('\n')).not.toContain(INVITE);
 });
 
 it('LNK-003, LOG-007: a used invite says why, saves nothing and never shows or logs the invite', async () => {
