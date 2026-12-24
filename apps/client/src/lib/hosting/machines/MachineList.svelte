@@ -248,4 +248,8 @@
     .readiness { display: inline; margin-inline-end: var(--space-2); }
     td.count { grid-column: auto; flex-direction: column; text-align: start; }
   }
+
+  @media (max-width: 767.98px) {
+    .totals a { min-block-size: var(--target-min-touch); }
+  }
 </style>

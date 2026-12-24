@@ -7,6 +7,7 @@ const TOOLS = graphql(`
     capabilities {
       device { id }
       foundAt
+      os
       tools { name usable version reason }
     }
   }
@@ -27,7 +28,7 @@ export function machineToolProbe(hub: Pick<Hub, 'request'>): (id: string) => Pro
 // R-122 is a separate read so older Hubs can still answer the ordinary inventory.
 const VERSION = graphql(`
   query HostingDaemonVersion($id: ID!) {
-    device(id: $id) { id metricsSource metricsStale daemonVersion }
+    device(id: $id) { id metricsSource metricsStale daemonVersion daemonNeed }
   }
 `);
 

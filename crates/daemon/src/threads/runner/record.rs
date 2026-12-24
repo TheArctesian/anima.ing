@@ -206,6 +206,7 @@ impl Runner {
             self.threads.insert(id, thread);
             // A thread of a record from before the mark gets it now (TH61).
             self.mark_started(id);
+            self.note_marks(id);
             for step in steps {
                 if let Step::Change(change) = step {
                     self.publish(id, change);

@@ -191,6 +191,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-phone-name",
  "tauri-plugin-process",
+ "tauri-plugin-remote-display",
  "tauri-plugin-runner",
  "tauri-plugin-updater",
  "tauri-plugin-workspace-preview",
@@ -301,6 +302,7 @@ dependencies = [
  "anima-daemon",
  "anima-jobs",
  "anima-location",
+ "anima-os-maintenance",
  "anima-windows",
  "axum",
  "base64 0.23.1",
@@ -319,14 +321,17 @@ dependencies = [
  "hyper-util",
  "hyperlocal-with-windows",
  "keyring",
+ "minisign",
  "model-launcher",
  "model-relay",
  "nix 0.29.0",
  "nix 0.31.3",
  "plist",
  "png",
+ "proptest",
  "rcgen",
  "redaction",
+ "release-record",
  "remote-login",
  "reqwest 0.12.28",
  "rpassword",
@@ -346,6 +351,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uds_windows",
+ "updater-signature",
  "uuid",
  "zeroize",
  "zip",
@@ -444,8 +450,10 @@ dependencies = [
  "chacha20poly1305",
  "chrono",
  "chrono-tz",
+ "cloud-servers",
  "compose-rules",
  "daemon-core",
+ "flate2",
  "futures-util",
  "getrandom 0.4.3",
  "guac-protocol",
@@ -607,6 +615,7 @@ name = "anima-os-maintenance"
 version = "0.1.0"
 dependencies = [
  "nix 0.31.3",
+ "proptest",
  "serde",
  "serde_json",
  "tempfile",
@@ -650,7 +659,9 @@ dependencies = [
  "anima-os-hardware",
  "anima-os-maintenance",
  "base64 0.23.1",
+ "chrono",
  "nix 0.31.3",
+ "proptest",
  "reqwest 0.12.28",
  "serde",
  "serde_json",
@@ -1828,6 +1839,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1c133bc6a41be0d194c306b5506d15e6feeea7b1d6604bd3f8310dfb2ca96486"
 
 [[package]]
+name = "cloud-servers"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "base64 0.23.1",
+ "chrono",
+ "hmac 0.13.0",
+ "quick-xml",
+ "serde",
+ "serde_json",
+ "sha1 0.11.0",
+ "sha2 0.11.1",
+ "thiserror 2.0.21",
+ "tokio",
+ "zeroize",
+]
+
+[[package]]
 name = "cmake"
 version = "0.1.58"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1862,6 +1891,8 @@ dependencies = [
 name = "compose-rules"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
  "thiserror 2.0.21",
  "yaml-rust2",
 ]
@@ -9490,6 +9521,16 @@ version = "2.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "74ae3d8549ae564c0397377373e262f340908eb23a5b9fbe03f2a00007dc0038"
 dependencies = [
+ "tauri",
+ "tauri-plugin",
+]
+
+[[package]]
+name = "tauri-plugin-remote-display"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
  "tauri",
  "tauri-plugin",
 ]

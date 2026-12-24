@@ -1,0 +1,4 @@
+# Qdrant. The install makes each secret; this file holds none.
+# The API key. Clients send it in the api-key header.
+# generated at install
+QDRANT_API_KEY=

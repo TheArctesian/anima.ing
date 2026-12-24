@@ -27,6 +27,7 @@ pub enum ToolSet {
     Agents,
     Bots,
     Billing,
+    Cloud,
 }
 
 /// What a tool needs from the token.
@@ -70,6 +71,8 @@ pub enum KeyPermission {
     /// Recorded declarations for exact managed installations (H89).
     ApplicationConfiguration,
     DeviceThresholdRequest,
+    /// Listing, creating and deleting servers in the connected cloud accounts (CVM-030).
+    CloudServers,
 }
 
 /// Whether a tool reads or changes things; each kind has its own default state (MCP-002).
@@ -128,7 +131,7 @@ impl Kind {
 }
 
 impl ToolSet {
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 22] = [
         Self::Devices,
         Self::Checks,
         Self::Maintenance,
@@ -150,6 +153,7 @@ impl ToolSet {
         Self::Agents,
         Self::Bots,
         Self::Billing,
+        Self::Cloud,
     ];
 
     /// The set's name as `--toolsets` takes it.
@@ -177,6 +181,7 @@ impl ToolSet {
             Self::Agents => "agents",
             Self::Bots => "bots",
             Self::Billing => "billing",
+            Self::Cloud => "cloud",
         }
     }
 

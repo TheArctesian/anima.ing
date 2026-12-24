@@ -10,18 +10,21 @@
   "documentation_url": "https://github.com/BaaRai/ARTEX",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "artex",
         "image": "ghcr.io/baarai/artex@sha256:4ff590c3234af26bfcfe0854456c5a99f19d66b81ba3c8853b3282a41f69c436",
         "tag": "0.7.1",
-        "resolved": "2026-12-04"
+        "resolved": "2026-12-04",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "postgres",
         "image": "postgres@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d",
         "tag": "16.16-alpine",
-        "resolved": "2026-12-04"
+        "resolved": "2026-12-04",
+        "platforms": ["linux/386", "linux/amd64", "linux/arm/v6", "linux/arm/v7", "linux/arm64/v8", "linux/ppc64le", "linux/riscv64", "linux/s390x"]
       }
     ],
     "marks": [],
@@ -35,6 +38,8 @@
       { "volume": "db", "copy": "postgresql" }
     ],
     "generated": ["POSTGRES_PASSWORD", "ARTEX_RUNNER_TOKEN"],
+    "paid_hosting": {"license": "AGPL-3.0", "allowed": true, "note": "A changed program offers its source to its users (section 13 of the licence).", "read": "2026-12-18"},
+    "sign_in": { "kind": "container-log", "service": "artex", "note": "The page /setup asks for the setup token in the artex log." },
     "test": {
       "service": "artex",
       "port": 8787,

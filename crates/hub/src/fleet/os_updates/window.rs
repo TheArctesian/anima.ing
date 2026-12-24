@@ -1,4 +1,5 @@
-//! A time-bound approval for exactly one staged release. Never sent over SSH.
+//! The fixed frames that only the private update socket takes, never SSH: a time-bound approval
+//! for exactly one staged release, and the owner's switch of unattended activation (R-905).
 use super::{Connection, Error, OsUpdateAction, send};
 use serde_json::Value;
 use std::time::Duration;
@@ -33,6 +34,12 @@ pub(super) fn frame(
                 .then(|| Some(format!("cancel {key}\n")))
                 .ok_or(Error::Invalid)
         }
+        (OsUpdateAction::AutomaticOn, None, None, None) if review.is_none() => {
+            Ok(Some("unattended on\n".to_owned()))
+        }
+        (OsUpdateAction::AutomaticOff, None, None, None) if review.is_none() => {
+            Ok(Some("unattended off\n".to_owned()))
+        }
         (
             OsUpdateAction::Check
             | OsUpdateAction::Download
@@ -58,7 +65,7 @@ pub(super) async fn request(link: &mut Connection, command: &str) -> Result<Valu
 #[cfg(test)]
 mod tests {
     use super::{
-        OsUpdateAction::{Activate, CancelWindow, Schedule},
+        OsUpdateAction::{Activate, AutomaticOff, AutomaticOn, CancelWindow, Schedule},
         frame,
     };
     #[test]
@@ -79,5 +86,23 @@ mod tests {
             frame(CancelWindow, None, (None, None), Some(&id)).unwrap(),
             Some(format!("cancel {id}\n"))
         );
+    }
+
+    /// R-905: the owner's switch is one fixed line, with no restart review, window or ID.
+    #[test]
+    fn r_905_the_automatic_switch_is_a_fixed_frame() {
+        assert_eq!(
+            frame(AutomaticOn, None, (None, None), None).unwrap(),
+            Some("unattended on\n".to_owned())
+        );
+        assert_eq!(
+            frame(AutomaticOff, None, (None, None), None).unwrap(),
+            Some("unattended off\n".to_owned())
+        );
+        let review = "a".repeat(64);
+        assert!(frame(AutomaticOn, Some(&review), (None, None), None).is_err());
+        assert!(frame(AutomaticOff, None, (Some("1"), Some("2")), None).is_err());
+        let id = uuid::Uuid::now_v7().to_string();
+        assert!(frame(AutomaticOn, None, (None, None), Some(&id)).is_err());
     }
 }

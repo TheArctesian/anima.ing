@@ -105,7 +105,17 @@ async fn local_agent_codex_overrides_remote_providers_on_every_open() {
         assert!(!line.contains("example.invalid"));
         assert!(!lease.redact(&line).contains(&lease.secret));
     }
-    assert!(lease.select("@ollama/another".into()));
+    for window in [Some(4096), None] {
+        assert!(lease.select("@ollama/another".into(), window));
+        let resume = json!({"method":"thread/resume","params":{"threadId":"same"}});
+        let result: Value =
+            serde_json::from_str(&lease.input(resume.to_string()).unwrap()).unwrap();
+        assert_eq!(result["params"]["threadId"], "same");
+        assert_eq!(
+            result["params"]["config"]["model_context_window"],
+            json!(window)
+        );
+    }
     assert!(lease.input("{}\n{}".into()).is_err());
 }
 

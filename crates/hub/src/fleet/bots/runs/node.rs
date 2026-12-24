@@ -99,6 +99,7 @@ fn request(bot: &Bot, launch: Uuid, folder: &str, prompt: String) -> remote::Sta
         }
         .to_owned(),
         prompt,
+        shared_source: None,
         local_model: bot.definition.local_model.clone(),
         resume: None,
         unattended: true,
@@ -198,9 +199,11 @@ fn local_bot_always_requests_a_fresh_unattended_launch_with_supervised_tools() {
     let mut bot = crate::fleet::bots::tests::bot();
     let make = |bot: &Bot| request(bot, Uuid::now_v7(), "/repo", "Test".to_owned());
     assert_eq!(make(&bot).access, "full_access");
-    bot.definition.local_model = Some("@lmstudio/demo".to_owned());
-    let start = make(&bot);
-    assert_eq!(start.access, "local_ask");
-    assert_eq!(start.local_model, bot.definition.local_model);
-    assert!(start.unattended && start.resume.is_none());
+    for model in ["@lmstudio/demo", "@local/8080/org/model"] {
+        bot.definition.local_model = Some(model.to_owned());
+        let start = make(&bot);
+        assert_eq!(start.access, "local_ask");
+        assert_eq!(start.local_model, bot.definition.local_model);
+        assert!(start.unattended && start.resume.is_none());
+    }
 }

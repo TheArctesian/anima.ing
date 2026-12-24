@@ -99,6 +99,8 @@ pub(super) async fn claimed(
     };
     sqlx::query("DELETE FROM jobs.application_repository_source WHERE application_id = $1 AND device_id = $2")
         .bind(app).bind(device).execute(&mut *conn).await?;
+    // H89 writers retire these stamps on replacement even if they predate
+    // source evidence. A surviving H87 input alone cannot cross enrollment.
     if job.asked.work_type == WorkType::ApplicationApply {
         sqlx::query(
             "INSERT INTO jobs.application_repository_source
@@ -106,6 +108,9 @@ pub(super) async fn claimed(
              SELECT $1, $2, $3, work.job_id, $5, work.repository_id, work.path, work.commit_sha
              FROM jobs.application_repository_work AS work
              JOIN jobs.application_history_work AS stamp USING (job_id)
+             JOIN jobs.application_configuration_work AS enrolled
+               ON enrolled.job_id = work.job_id AND enrolled.application_id = $1
+              AND enrolled.device_id = $2 AND enrolled.generation = $3
              WHERE work.job_id = $4 AND work.device_id = $2 AND stamp.application_id = $1
                AND stamp.device_id = $2 AND stamp.generation = $3",
         )
@@ -128,10 +133,16 @@ pub(crate) async fn settle(
     if now >= proof.expiry {
         return Ok(());
     }
+    // The configuration claim advances even if the worker did not negotiate
+    // a settings report. No configuration fields or permission are required.
     let saved = sqlx::query(
         "UPDATE jobs.application_repository_source AS source SET settled_at = $4
          FROM jobs.application_machines AS binding
-         WHERE source.job_id = $1 AND source.device_id = $2 AND source.attempt = $3
+         JOIN jobs.application_configuration AS claim USING (application_id, device_id)
+         JOIN jobs.application_configuration_work AS enrolled USING (application_id, device_id, generation)
+         WHERE claim.work_id = source.job_id AND claim.attempt = source.attempt
+           AND claim.generation = source.generation AND enrolled.job_id = source.job_id
+           AND source.job_id = $1 AND source.device_id = $2 AND source.attempt = $3
            AND source.settled_at IS NULL AND binding.application_id = source.application_id
            AND binding.device_id = source.device_id AND binding.history_installed
            AND binding.history_generation = source.generation",
@@ -182,6 +193,10 @@ pub(in crate::work) async fn read(
         "SELECT source.commit_sha, source.settled_at
          FROM jobs.application_repository_source AS source
          JOIN jobs.application_machines AS binding USING (application_id, device_id)
+         JOIN jobs.application_configuration AS claim
+           ON claim.application_id = source.application_id AND claim.device_id = source.device_id
+          AND claim.generation = source.generation AND claim.work_id = source.job_id
+          AND claim.attempt = source.attempt
          WHERE source.application_id = $1 AND source.device_id = $2 AND source.repository_id = $3
            AND source.path = $4 AND source.settled_at IS NOT NULL
            AND binding.history_installed AND binding.history_generation = source.generation",

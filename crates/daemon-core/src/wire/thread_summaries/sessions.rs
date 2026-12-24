@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::entries::ThreadEntry;
-use crate::agent_usage::{Source, is_repository, is_session_id};
+use crate::agent_usage::{is_repository, is_session_id};
 
 /// The most references one list holds: the newest by activity when the node has more.
 pub const MOST_SESSION_REFERENCES: usize = 256;
@@ -117,21 +117,42 @@ impl SessionReference {
     /// Direct runtime identifiers accepted for remote resumes.
     #[must_use]
     pub fn valid_local_model(id: &str) -> bool {
+        let Some((runtime, rest)) = id.split_once('/') else {
+            return false;
+        };
+        let name = match runtime {
+            "@ollama" | "@lmstudio" => rest,
+            "@local" => {
+                let Some((field, name)) = rest.split_once('/') else {
+                    return false;
+                };
+                let Ok(port) = field.parse::<u16>() else {
+                    return false;
+                };
+                // This checks syntax only. The executing node checks its own trusted ports.
+                if port < 1024
+                    || matches!(port, 1234 | 11434)
+                    || port.to_string() != field
+                    || name.contains("://")
+                {
+                    return false;
+                }
+                name
+            }
+            _ => return false,
+        };
         id.len() <= 255
-            && id.split_once('/').is_some_and(|(runtime, name)| {
-                matches!(runtime, "@ollama" | "@lmstudio")
-                    && name
-                        .as_bytes()
-                        .first()
-                        .is_some_and(u8::is_ascii_alphanumeric)
-                    && name
-                        .bytes()
-                        .all(|b| b.is_ascii_alphanumeric() || b"._:/-".contains(&b))
-            })
+            && name
+                .as_bytes()
+                .first()
+                .is_some_and(u8::is_ascii_alphanumeric)
+            && name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._:/-".contains(&b))
     }
 
     fn fits(&self) -> bool {
-        Source::parse(&self.program).is_some()
+        super::is_thread_program(&self.program)
             && is_session_id(&self.id)
             && self
                 .local_model

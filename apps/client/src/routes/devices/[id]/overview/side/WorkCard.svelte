@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import Switch from '$lib/forms/switch/Switch.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { MachineWorkCalls } from '$lib/devices/work/api';
   import { MachineWorkState } from '$lib/devices/work/work.svelte';
+  import { WORK_CARD } from '$lib/devices/work/place';
   import '../geometry.css';
   import { EXCLUDED_HINT, TAKES_WORK, canExclude, clockTime, workLine } from './work';
 
@@ -11,23 +13,30 @@
     calls: MachineWorkCalls;
     deviceId: string;
     now: () => Date;
+    /** True when the page was opened at the fragment `WORK_CARD`: the card's heading takes focus. */
+    reveal?: boolean;
   }
 
-  const { calls, deviceId, now }: Props = $props();
+  const { calls, deviceId, now, reveal = false }: Props = $props();
   // The page mounts a new card for each device, so the ID never changes under this one.
   // svelte-ignore state_referenced_locally
   const machine = new MachineWorkState(calls, deviceId);
   const line = $derived(workLine(machine.work, now(), clockTime));
   const ready = $derived(machine.phase === 'ready');
+  let heading: HTMLElement | undefined = $state();
 
   $effect(() => {
     void machine.load();
   });
+
+  onMount(() => {
+    if (reveal) heading?.focus();
+  });
 </script>
 
 <!-- The switch "takes work" of the machine in the hub, and the exclusion from unnamed work (USE-004, USE-008, ROU-006). -->
-<section class="overview-card work" aria-labelledby="overview-work" aria-busy={machine.phase === 'loading' || machine.busy}>
-  <h2 id="overview-work" class="overview-card-title"><Icon name="carbon:tool-kit" />Work</h2>
+<section class="overview-card work" aria-labelledby={WORK_CARD} aria-busy={machine.phase === 'loading' || machine.busy}>
+  <h2 id={WORK_CARD} class="overview-card-title" tabindex="-1" bind:this={heading}><Icon name="carbon:tool-kit" />Work</h2>
   <p class="lead">{TAKES_WORK}</p>
   <ul>
     <li>
@@ -68,6 +77,12 @@
 </section>
 
 <style>
+  h2:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-focus);
+    border-radius: var(--radius-sm);
+  }
+
   .lead,
   .message {
     margin: 0;

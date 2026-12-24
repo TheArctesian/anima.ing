@@ -16,6 +16,7 @@
   import InstalledLine from '$lib/desktop/daemon/installed/InstalledLine.svelte';
   import { watchDaemonNeedHere } from '$lib/desktop/daemon/need';
   import { showDaemonHere } from '$lib/desktop/daemon/state.svelte';
+  import { supportsExit } from '$lib/desktop/link/exit';
   import { watchExit } from '$lib/vpn/exits/reconnect';
   import { provideHub } from '$lib/hub/context';
   import { createHub, desktopRecentCopy, type HubAddress } from '$lib/hub/hub';
@@ -37,13 +38,13 @@
   import { createSessions, provideSessions, type SessionPort } from '$lib/sessions/sessions.svelte';
   import SessionPanes from '$lib/sessions/strip/SessionPanes.svelte';
   import SessionTabs from '$lib/sessions/strip/SessionTabs.svelte';
-  import { sessionStart } from '$lib/sessions/view/start';
+  import { deviceStarts } from '$lib/sessions/view/remote/native/device-starts';
   import { applyPalette, storedPalette } from '$lib/palette/palette';
   import { applyMotion, storedMotion } from '$lib/theme/motion-choice';
   import { applyTheme, storedTheme } from '$lib/theme/theme';
   import { applyTypefaces, storedTypefaces } from '$lib/typeface/typeface';
   import { provideDesktopUpdates } from '$lib/updates/desktop.svelte';
-  import UpdateBanner from '$lib/updates/UpdateBanner.svelte';
+  import UpdateNotices from '$lib/updates/UpdateNotices.svelte';
   import WindowStrip from '$lib/code/shell/WindowStrip.svelte';
   import AgentUsageModal from '$lib/agent-usage/modal/AgentUsageModal.svelte';
 
@@ -124,15 +125,14 @@
 
   function startShell(address: HubAddress) {
     const hub = startHub(address);
-    guardStart(page.url, hub);
+    const ready = guardStart(page.url, hub);
     // Which extensions are on decides the bar's entries and Settings (EXT-002).
-    const extensions = new ExtensionsStore(extensionsApi(hub));
+    const extensions = new ExtensionsStore(extensionsApi(hub), hub.address.origin);
     provideExtensions(extensions);
     $effect(() => {
       if (!showsSignedOutPage(page.url)) void extensions.ensureLoaded();
     });
     const clock = createClock(DATA_AGE_REFRESH_MS);
-    provideDesktopUpdates();
     provideCommandLineAdoption();
     // A computer enrolled as a builder builds while the app runs (BLD-026).
     provideDesktopBuilder(hub);
@@ -146,11 +146,13 @@
     // Each session view starts its own sessions, since only it knows its display (D-7); the store ends them (D-11).
     const api = sessionsApi(hub);
     const sessionsPort: SessionPort = {
-      start: (deviceId) => sessionStart(api, deviceId, hub.address.origin),
+      start: deviceStarts(api, hub.address.origin),
       end: (sessionId) => api.endSession(sessionId),
     };
     const sessions = createSessions(sessionsPort);
     provideSessions(sessions);
+    // The idle restart reads the live sessions of this window and of the hub (UPD-003).
+    provideDesktopUpdates(sessions, ready);
     // A route change (link, back, goto) shows the pages; the session tabs stay open (D-11).
     $effect(() => {
       void page.url.pathname;
@@ -182,8 +184,6 @@
       sessions.deselect();
     }
 
-
-
     return { hub, api, clock, sessions, navigate, extensions, publishing };
   }
 </script>
@@ -206,7 +206,7 @@
       now={clock.current}
       onnavigate={navigate}
       projectsOn={extensions.isOn('projects')} libraryOn={extensions.isOn('library')}
-      buildsOn={publishing.on}
+      buildsOn={publishing.on} vpnOn={extensions.vpnOn && supportsExit()}
       iconOnly={nav.iconOnly}
       {collapsed}
       canCollapse={!nav.compact}
@@ -234,7 +234,7 @@
         <SessionPanes {api} />
       </div>
     </main>
-    <UpdateBanner />
+    <UpdateNotices />
     <InstalledLine />
     <!-- Agent usage opens over any page, from the Limits panel, the palette and a thread (AU-14). -->
     <AgentUsageModal />

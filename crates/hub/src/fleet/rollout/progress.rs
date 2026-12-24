@@ -2,7 +2,10 @@
 
 use chrono::{DateTime, TimeDelta, Utc};
 
-use super::model::{Machine, Outcome, Reach};
+use super::{
+    model::{Cause, Machine, Outcome, Reach, Release},
+    path::next_hop,
+};
 use crate::{fleet::builds::Version, ids::DeviceId};
 
 /// The waits of a rollout (ROL-026, ROL-047; OD-ROL-6).
@@ -53,13 +56,14 @@ pub enum Standing {
     Left,
     /// It updates, it checks, or it is busy and did not start (ROL-028).
     Pending,
-    /// It rolled back or refused the release (ROL-027).
+    /// It rolled back or refused the release, or a release between (ROL-027, ROL-041).
     Failed,
 }
 
-/// The outcome of a try comes before the connection, as in the states of K8 Section 8.4.
+/// The outcome of a try comes before the connection, as in the states of K8 Section 8.4. `held` is
+/// each release that the hub holds, to find the release between that it tells now (ROL-041).
 #[must_use]
-pub fn standing(machine: &Machine, version: Version) -> Standing {
+pub fn standing(machine: &Machine, version: Version, held: &[Release]) -> Standing {
     let Some(said) = machine.said.filter(|said| said.switch_on) else {
         return Standing::Left;
     };
@@ -72,11 +76,31 @@ pub fn standing(machine: &Machine, version: Version) -> Standing {
     {
         return Standing::Passed;
     }
+    // The release between that the hub tells the machine now (ROL-041) fails the step as
+    // `version` does. The newest try stays until the next one ends, so a try of a different
+    // release is an old one and fails nothing.
+    let between = machine
+        .installed
+        .zip(said.target)
+        .and_then(|(installed, target)| next_hop(installed, target, version, held))
+        .filter(|hop| *hop < version);
+    let failed_between = said.last.is_some_and(|tried| {
+        Some(tried.version) == between
+            && !matches!(
+                tried.outcome,
+                Outcome::Installed | Outcome::RolledBack(Cause::Asked)
+            )
+    });
+    if failed_between {
+        return Standing::Failed;
+    }
     match said
         .last
         .filter(|tried| tried.version == version)
         .map(|tried| tried.outcome)
     {
+        // A rollback that the hub asked for names the version that it left, and failed nothing.
+        Some(Outcome::RolledBack(Cause::Asked)) => Standing::Left,
         Some(Outcome::Refused(_) | Outcome::RolledBack(_)) => Standing::Failed,
         Some(Outcome::Installed) if machine.installed == Some(version) => Standing::Passed,
         _ if machine.reach != Reach::Connected => Standing::Left,
@@ -96,14 +120,16 @@ pub enum Next {
     Wait,
 }
 
-/// A machine that is not in `machines` left its step.
+/// A machine that is not in `machines` left its step; `held` is each release that the hub holds.
 #[must_use]
-pub fn next(rollout: &Rollout, machines: &[Machine], now: DateTime<Utc>) -> Next {
+pub fn next(rollout: &Rollout, machines: &[Machine], held: &[Release], now: DateTime<Utc>) -> Next {
     let standing_of = |device: &DeviceId| {
         machines
             .iter()
             .find(|machine| machine.device == *device)
-            .map_or(Standing::Left, |machine| standing(machine, rollout.version))
+            .map_or(Standing::Left, |machine| {
+                standing(machine, rollout.version, held)
+            })
     };
     let started = rollout
         .steps
@@ -131,7 +157,18 @@ pub fn next(rollout: &Rollout, machines: &[Machine], now: DateTime<Utc>) -> Next
             .machines
             .iter()
             .any(|device| standing_of(device) == Standing::Pending);
-        return if waits { Next::Wait } else { Next::Good(index) };
+        // The first step proves the release: it is never good while none of its machines passed
+        // its check, also when each of them left it (ROL-026, U11 review F3).
+        let proved = index > 0
+            || step
+                .machines
+                .iter()
+                .any(|device| standing_of(device) == Standing::Passed);
+        return if waits || !proved {
+            Next::Wait
+        } else {
+            Next::Good(index)
+        };
     };
     if index + 1 == rollout.steps.len() {
         return Next::Finish;

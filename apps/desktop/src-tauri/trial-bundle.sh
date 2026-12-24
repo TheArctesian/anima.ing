@@ -47,7 +47,9 @@ if [ "$MARKS_ONLY" = true ]; then
 fi
 
 cargo_build() {
-    ( cd "$ROOT" && ANIMA_VERSION=$VERSION cargo build --release --locked \
+    # The daemon reports the commit it was built from (ROL-051, R-897); with no git, it is unknown.
+    ( cd "$ROOT" && ANIMA_VERSION=$VERSION ANIMA_COMMIT=$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true) \
+        cargo build --release --locked \
         --package anima-cli --bin anima \
         --package anima-local-hub --bin anima-local-hub \
         --package anima-hub --bin anima-hub \
@@ -69,7 +71,7 @@ mkdir -p "$STAGE"
 case "$(uname -s)" in
 Darwin)
     SIGN_IDENTITY="$IDENTITY" /bin/sh "$HERE/database-tree/build.sh" darwin-universal "$TARGET_FOLDER/database-tree" "$HERE/database"
-    /bin/sh "$ROOT/link/build.sh"
+    /bin/sh "$ROOT/link/build.sh" darwin-universal
     cargo_build --target aarch64-apple-darwin --target x86_64-apple-darwin
     for name in $RUST_PROGRAMS; do
         for triple in aarch64-apple-darwin x86_64-apple-darwin; do
@@ -98,12 +100,12 @@ Linux)
     runtime="$TARGET_FOLDER/appimage-runtime/runtime-$go_arch"
     /bin/sh "$HERE/appimage-runtime/build.sh" "$go_arch" "$runtime"
     /bin/sh "$HERE/database-tree/build.sh" linux "$TARGET_FOLDER/database-tree" "$HERE/database"
-    /bin/sh "$ROOT/link/build.sh"
+    /bin/sh "$ROOT/link/build.sh" "linux-$go_arch"
     cargo_build
     for name in $RUST_PROGRAMS; do cp "$TARGET_FOLDER/release/$name" "$STAGE/$name-$triple"; done
     cp "$ROOT/link/bin/anima-link-linux-$go_arch" "$STAGE/anima-link-$triple"
     tauri build --no-bundle --config "{\"version\":\"$VERSION\",\"bundle\":{$CARRIED}}"
-    LDAI_RUNTIME_FILE="$runtime" APPIMAGE_EXTRACT_AND_RUN=1 tauri bundle --bundles appimage --no-sign \
+    LDAI_RUNTIME_FILE="$runtime" APPIMAGE_EXTRACT_AND_RUN=1 tauri bundle --verbose --bundles appimage --no-sign \
         --config "{\"version\":\"$VERSION\",\"bundle\":{\"createUpdaterArtifacts\":false,$WAYVNC,$CARRIED}}"
     set -- "$TARGET_FOLDER/release/bundle/appimage/"*"_$VERSION"_*.AppImage
     [ "$#" -eq 1 ] && [ -f "$1" ]

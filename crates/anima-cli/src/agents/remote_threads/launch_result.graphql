@@ -1,0 +1,3 @@
+query RemoteLaunchResult($launch: ID!) {
+  agentThreadLaunch(launch: $launch) { launch state cause thread binding firstCommand }
+}

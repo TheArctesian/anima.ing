@@ -1,0 +1,52 @@
+# `anima device os-update list` and `history`, and their MCP tools (R-905, AOS-034).
+# Each value is a fixed code, a release or a time.
+query OsUpdateFleet {
+  osUpdateFleet {
+    releases
+    oldestRelease
+    devices {
+      id
+      name
+      expectedOfflineUntil
+      osUpdate {
+        release
+        staged
+        channel
+        checkedAt
+        boot
+        hubConfirmed
+        last {
+          version
+          result
+          at
+        }
+        unattended {
+          enabled
+          window {
+            start
+            minutes
+          }
+          waitingOn
+        }
+        restart {
+          reason
+          deadline
+        }
+        receivedAt
+      }
+    }
+  }
+}
+
+query DeviceOsUpdateHistory($id: ID!, $first: Int!) {
+  device(id: $id) {
+    name
+    osUpdateHistory(first: $first) {
+      at
+      version
+      result
+      previous
+      recordedAt
+    }
+  }
+}

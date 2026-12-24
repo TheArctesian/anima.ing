@@ -1,0 +1,102 @@
+<script lang="ts">
+  import '../../../composer/composer.css';
+  import { dropZone } from '../../../composer/attachments/drop';
+  import { CAN, cannot } from '../../../composer/draft';
+  import Editor from '../../../composer/editor/Editor.svelte';
+  import ModelPicker from '../../../composer/picker/ModelPicker.svelte';
+  import SendButton from '../../../composer/primary/SendButton.svelte';
+  import StopButton from '../../../composer/primary/StopButton.svelte';
+  import { enterSends } from '../../../composer/primary/send';
+  import type { PlainConversation } from '../chat.svelte';
+  import Attach from '../files/Attach.svelte';
+  import Files from '../files/Files.svelte';
+  import Settings from '../settings/Settings.svelte';
+
+  const { chat, onask }: { chat: PlainConversation; onask: () => void } = $props();
+  let editor: Editor | undefined = $state();
+  let over = $state(false);
+  const held = $derived(chat.pending !== null || chat.cancelling);
+  const tip = $derived(chat.canSend ? 'Send'
+    : chat.models.length === 0 ? 'No model is available'
+      : chat.model === '' ? 'Choose a model first'
+        : chat.draft.trim() === '' ? 'Write a message first' : 'This message cannot be sent yet');
+
+  export function focus(): void {
+    editor?.focus();
+  }
+
+  function onKey(event: KeyboardEvent): boolean {
+    if (!enterSends({ key: event.key, shift: event.shiftKey, alt: event.altKey, composing: event.isComposing })) return false;
+    onask();
+    return true;
+  }
+
+  function take(files: readonly File[]): boolean {
+    if (held || files.length === 0) return false;
+    void chat.files.attach(files);
+    return true;
+  }
+</script>
+
+<div class="card" class:over {@attach dropZone({ onOver: (now) => { over = now && !held; }, onFiles: take })}>
+  <Files files={chat.files} problem={chat.draftTooLong ? '' : chat.attachmentProblem} disabled={held} />
+  <div class="body">
+    <!-- A drop goes on to the card's own drop zone, which takes it one time. -->
+    <Editor bind:this={editor} bind:value={chat.draft} label="Message" placeholder="Message the model" disabled={chat.pending !== null}
+      {onKey} onFiles={(files, how) => how === 'drop' || take(files)} />
+  </div>
+  <div class="footer">
+    <Attach files={chat.files} disabled={held} />
+    <Settings {chat} />
+    <div class="actions">
+      <ModelPicker chatOnly align="end" catalogue={chat.catalogue}
+        value={{ provider: chat.cloud ? 'cloud' : 'local', model: chat.model, effort: null, speed: null, toggles: [], mode: '' }}
+        can={held ? cannot('Wait for the reply to finish.') : CAN}
+        onChange={(next) => { chat.selectModel(next.model); }}
+        onAsk={() => { void chat.loadModels(); }} />
+      {#if held}
+        <StopButton pending={chat.cancelling} onStop={() => { void chat.stop(); }} />
+      {:else}
+        <SendButton face={{ action: 'send', icon: 'arrow', label: 'Send', tip, disabled: !chat.canSend }} onPress={onask} />
+      {/if}
+    </div>
+  </div>
+</div>
+
+<style>
+  .card {
+    border: var(--border-thin) solid var(--code-composer-line);
+    border-radius: var(--space-4);
+    background: var(--code-composer-surface);
+    box-shadow: var(--elevation-1);
+  }
+
+  .card:has(:global([role='textbox']:focus)) {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: calc(var(--border-thin) * -1);
+  }
+
+  .over {
+    border-color: var(--accent);
+    background: var(--accent-tint);
+  }
+
+  .body { padding: var(--code-composer-pad-start) var(--code-composer-pad-inline) var(--code-composer-pad-end); }
+
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    align-items: center;
+    padding: 0 var(--code-composer-footer-pad) var(--code-composer-footer-pad);
+  }
+
+  .actions {
+    display: flex;
+    flex: 1;
+    gap: var(--code-composer-actions-gap);
+    align-items: center;
+    justify-content: flex-end;
+    min-inline-size: 0;
+  }
+</style>

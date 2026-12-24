@@ -27,7 +27,7 @@ fn at(tick: i32) -> DateTime<Utc> {
     DateTime::from_timestamp(i64::from(tick), 0).unwrap()
 }
 
-struct Lab {
+pub(crate) struct Lab {
     db: PoolConnection<Postgres>,
     vault: Vault,
     browser: Arc<Identity>,

@@ -18,6 +18,7 @@ pub mod files;
 pub mod git;
 pub mod managed;
 pub mod marks;
+pub mod offer;
 pub mod project;
 pub mod sessions;
 pub mod startup;

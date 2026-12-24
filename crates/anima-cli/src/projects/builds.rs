@@ -90,6 +90,10 @@ pub struct QueueArgs {
     /// Save a new private intent before submitting a source build. Requires Hub recovery support.
     #[arg(long, value_name = "FILE")]
     save_request: Option<std::path::PathBuf>,
+    /// Follow the acknowledged source job with up to 20 recovery reads, one second apart.
+    /// Returns ID, state and attempt. If interrupted, use project build recover FILE.
+    #[arg(long, requires = "save_request", value_parser = clap::value_parser!(u16).range(1..=20))]
+    checks: Option<u16>,
     /// The full 40-digit Git commit.
     commit: String,
     /// What to build. A desktop build of a public repository gives back its log and the lines of
@@ -234,6 +238,9 @@ impl QueueArgs {
             message: message.to_owned(),
             hint: None,
         };
+        if self.commit == "0000000000000000000000000000000000000000" {
+            return Err(usage("The all-zero Git ID does not identify a commit."));
+        }
         if self.version.is_some() || self.device.is_some() {
             return Err(usage(
                 "--version and --device are for a desktop build only.",
@@ -262,11 +269,16 @@ impl QueueArgs {
             strategy,
             memory_mib: self.memory_mib.map(i64::from),
         };
-        if let Some(path) = &self.save_request {
-            recovery::save(&hub, path, &mut input).await?;
+        let intent = match self.save_request {
+            Some(path) => Some(recovery::save(&hub, &path, &mut input).await?),
+            None => None,
+        };
+        let result = hub.run::<SourceBuildQueue>(Variables { input }).await;
+        if let (Some(intent), Some(checks)) = (intent, self.checks) {
+            let job = result.map_err(submission_error)?.queue_source_build;
+            return recovery::follow(invocation, intent, checks, Some(job.id)).await;
         }
-        let result = hub.run::<SourceBuildQueue>(Variables { input }).await?;
-        let build = result.queue_source_build;
+        let build = result?.queue_source_build;
         invocation.output.data(&build, |build| {
             record(
                 &build.id,
@@ -287,4 +299,17 @@ fn record(id: &str, state: &str, attempt: i64, reason: Option<&str>) -> Table {
         table.pair("Reason", reason);
     }
     table
+}
+
+fn submission_error(error: crate::hub::HubError) -> Failure {
+    use crate::hub::{Code, HubError};
+    match error {
+        HubError::Refused {
+            code: Code::Internal | Code::Unavailable,
+            ..
+        }
+        | HubError::Unreachable { .. }
+        | HubError::Malformed { .. } => recovery::uncertain(),
+        HubError::Refused { .. } | HubError::Setup => error.into(),
+    }
 }

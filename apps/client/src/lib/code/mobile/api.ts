@@ -3,23 +3,11 @@ import { graphql } from '$lib/hub/generated';
 import type {
   AgentSessionStartInput, AgentThreadPartInput, AgentThreadAnswerInput, AgentThreadPromptInput, AgentThreadStartInput, AgentThreadStopInput,
   MobileRemoteControlQuery, MobileRemoteTargetsQuery, MobileLaunchReceiptFragment, MobileCommandReceiptFragment,
-  MobileThreadInboxQuery, MobileThreadSnapshotQuery,
 } from '$lib/hub/generated/graphql';
-import type { Hub, HubResult, Sink } from '$lib/hub/hub';
+import type { Hub, HubResult } from '$lib/hub/hub';
 
-graphql(`
-  fragment MobileThreadSummary on AgentThreadSummary {
-    id
-    deviceId
-    onHub
-    program
-    state
-    title
-    activityAt
-    repository
-    question { request text choices }
-  }
-`);
+export { mobileCodeApi } from '$lib/agent-threads/hub/api';
+export type { MobileCodeApi, ThreadEntry, ThreadSnapshot, ThreadSummary } from '$lib/agent-threads/hub/api';
 
 const Connection = graphql(`
   query MobileCodeConnection($device: ID!) {
@@ -37,75 +25,6 @@ const Upload = graphql(`
     uploadAgentThreadPart(input: $input)
   }
 `);
-
-const Inbox = graphql(`
-  query MobileThreadInbox($after: String) {
-    agentThreads(after: $after) {
-      nodes { ...MobileThreadSummary }
-      pageInfo { hasNextPage endCursor }
-    }
-  }
-`);
-
-const Snapshot = graphql(`
-  query MobileThreadSnapshot($id: ID!) {
-    agentThread(id: $id) {
-      summary { ...MobileThreadSummary }
-      entries { sequence content }
-      lastSequence
-    }
-  }
-`);
-
-const Summary = graphql(`
-  query MobileThreadSummaryRefresh($id: ID!) {
-    agentThread(id: $id) {
-      summary { ...MobileThreadSummary }
-      lastSequence
-    }
-  }
-`);
-
-const Entries = graphql(`
-  subscription MobileThreadEntries($id: ID!, $afterSequence: String!) {
-    agentThreadEntries(id: $id, afterSequence: $afterSequence) {
-      sequence
-      content
-    }
-  }
-`);
-
-export type ThreadPage = MobileThreadInboxQuery['agentThreads'];
-export type ThreadSummary = ThreadPage['nodes'][number];
-export type ThreadSnapshot = NonNullable<MobileThreadSnapshotQuery['agentThread']>;
-export type ThreadEntry = ThreadSnapshot['entries'][number];
-
-export function mobileCodeApi(hub: Hub) {
-  return {
-    async inbox(after: string | null) {
-      const result = await hub.request(Inbox, { after });
-      return result.ok ? { ok: true as const, value: result.value.agentThreads } : result;
-    },
-    async snapshot(id: string) {
-      const result = await hub.request(Snapshot, { id });
-      return result.ok ? { ok: true as const, value: result.value.agentThread } : result;
-    },
-    async summary(id: string) {
-      const result = await hub.request(Summary, { id });
-      return result.ok ? { ok: true as const, value: result.value.agentThread } : result;
-    },
-    follow(id: string, cursor: () => string, sink: Sink<ThreadEntry>) {
-      // The socket serializes its subscription variables again when it retries.
-      return hub.subscribe(Entries, { id, get afterSequence() { return cursor(); } }, {
-        next: (value) => { sink.next(value.agentThreadEntries); },
-        error: sink.error,
-        complete: sink.complete,
-      });
-    },
-  };
-}
-
-export type MobileCodeApi = ReturnType<typeof mobileCodeApi>;
 
 graphql(`
   fragment MobileLaunchReceipt on AgentThreadLaunchReceipt {
@@ -145,6 +64,11 @@ const HubStart = graphql(`
 
 const Targets = graphql(`
   query MobileRemoteTargets {
+    agentThreadStartTargets { nativeProfile device project folder program expiresAt }
+  }
+`);
+const LegacyTargets = graphql(`
+  query MobileLegacyTargets {
     agentThreadStartTargets { device project folder program expiresAt }
   }
 `);
@@ -215,7 +139,7 @@ function select<T, K extends keyof T>(result: HubResult<T>, key: K): HubResult<T
   return result.ok ? { ok: true, value: result.value[key] } : result;
 }
 
-export type StartTarget = MobileRemoteTargetsQuery['agentThreadStartTargets'][number];
+export type StartTarget = Omit<MobileRemoteTargetsQuery['agentThreadStartTargets'][number], 'nativeProfile'> & { nativeProfile?: boolean };
 export type ControlOffer = NonNullable<MobileRemoteControlQuery['agentThreadControl']['offer']>;
 export type LaunchReceipt = MobileLaunchReceiptFragment;
 export type CommandReceipt = MobileCommandReceiptFragment;
@@ -227,7 +151,8 @@ export function remoteCodeApi(hub: Hub) {
       return select(await hub.request(Operator, {}), 'me');
     },
     async targets() {
-      return select(await hub.request(Targets, {}), 'agentThreadStartTargets');
+      const result = await hub.request(Targets, {});
+      return result.ok ? select(result, 'agentThreadStartTargets') : select(await hub.request(LegacyTargets, {}), 'agentThreadStartTargets');
     },
     async launch(launch: string) {
       return select(await hub.request(Launch, { launch }), 'agentThreadLaunch');
@@ -260,3 +185,14 @@ export function remoteCodeApi(hub: Hub) {
 }
 
 export type RemoteCodeApi = ReturnType<typeof remoteCodeApi>;
+
+export const toolList = graphql(`
+    query PhoneCodeTools($device: ID!) {
+      agentThreadTools(device: $device) { name version source sha256 }
+    }
+  `);
+export const installTool = graphql(`
+    mutation PhoneInstallTool($device: ID!, $sha256: String!) {
+      installAgentThreadTool(device: $device, sha256: $sha256)
+    }
+  `);

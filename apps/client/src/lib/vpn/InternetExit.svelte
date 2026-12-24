@@ -39,6 +39,10 @@
   let pending = $state('');
   let deadline = 0;
   let error = $state('');
+  let statusFailed = $state(false);
+  const unavailable = 'Could not read the node list from the hub. Check Devices on the link in Settings.';
+  let discoveryError = $state('');
+  let checkedNodes = $state(false);
   let busy = $state(false);
   const title = $derived.by(() => {
     if (busy) return working ? 'Connecting' : 'Disconnecting';
@@ -135,26 +139,40 @@
   async function refreshNodes(): Promise<void> {
     const [local, all] = await Promise.all([readLink(), api.devices()]);
     if (busy || disposed) return;
-    if (!local.ok || !all.ok) throw new Error('Unavailable');
+    checkedNodes = true;
+    if (!local.ok || !all.ok) {
+      nodes = [];
+      if (!local.ok) discoveryError = local.message;
+      else if (!all.ok && all.error.code === 'UNAUTHENTICATED') discoveryError = 'Sign in to this hub again to load running nodes.';
+      else discoveryError = unavailable;
+      return;
+    }
     nodes = online(all.value, local.value.publicKey ?? '');
+    discoveryError = all.value.length && all.value.every((node) => node.lastPresent === undefined)
+      ? 'This hub cannot report which nodes are online. Check for a hub update.'
+      : '';
     const added = pending && nodes.find((item) => item.name === pending);
     if (added) {
       await connect(added.key);
     } else if (pending && Date.now() > deadline) {
       pending = '';
-      error = 'Node has not joined yet. Check the order in Vultr. Charges continue until deleted.';
+      error = 'Node has not joined yet. Check the order with your provider. Charges continue until deleted.';
     }
   }
 
-  let loadingNodes = false;
+  let loadingNodes = $state(false);
   let nextNodes = 0;
   async function discover(): Promise<void> {
+    if (busy || disposed || loadingNodes) return;
+    nextNodes = Date.now() + 5000;
     loadingNodes = true;
     try {
       await refreshNodes();
     } catch {
+      if (busy || disposed) return;
+      checkedNodes = true;
       nodes = [];
-      error = 'Could not load running nodes. Check this hub’s Link connection.';
+      discoveryError = unavailable;
     } finally {
       loadingNodes = false;
     }
@@ -166,18 +184,16 @@
     try {
       const current = await changeExit('status');
       if (busy || disposed) return;
+      statusFailed = false;
       if (status.action === 'connect' && current.action === 'stop') error = 'Connection lost. Normal system routing has resumed.';
       status = current;
       const until = Number(read(origin, '.pause'));
       pause = until ? new Date(until).toLocaleTimeString() : '';
       if (active || !read(origin, '.pending')) pending = '';
 
-      if (!loadingNodes && Date.now() >= nextNodes) {
-        nextNodes = Date.now() + 5000;
-        void discover();
-      }
+      if (Date.now() >= nextNodes) void discover();
     } catch {
-      error = 'Could not confirm VPN status. Check your system routes.';
+      statusFailed = true;
     } finally {
       refreshing = false;
     }
@@ -203,7 +219,7 @@
 </script>
 
 {#if available}
-  <ExitBrowser {onback} {profiles} {save} {nodes} active={active ? status.options?.target ?? '' : ''} activeName={active ? status.value : ''} {held} {connect} bind:ordering locked={busy || ordering || !!pending}
+  <ExitBrowser {onback} nodesReady={checkedNodes && !discoveryError} {profiles} {save} {nodes} active={active ? status.options?.target ?? '' : ''} activeName={active ? status.value : ''} {held} {connect} bind:ordering locked={busy || ordering || !!pending}
     enroll={async (name) => {
       const source = await caller();
       const all = await api.devices();
@@ -244,7 +260,14 @@
         <small><Icon name="carbon:renew" size="sm" />Auto-reconnect {options.autoReconnect ? 'on' : 'off'}</small>
         {#if options.bypass.length}<small>{options.bypass.length} bypass rules</small>{/if}
       </div>
+      {#if statusFailed}<span role="alert">Could not confirm VPN status. Check your system routes.</span>{/if}
       {#if error}<span role="alert">{error}</span>{/if}
+      {#if discoveryError}
+        <span role="alert">{discoveryError}</span>
+        <FormButton size="sm" busy={loadingNodes} pendingLabel="Reading nodes" aria-disabled={busy} onclick={discover}>Retry nodes</FormButton>
+      {:else if !checkedNodes && !statusFailed && !error}
+        <span role="status">Reading nodes…</span>
+      {/if}
     {/snippet}
     {#snippet traffic()}
       {#if active && status.traffic}

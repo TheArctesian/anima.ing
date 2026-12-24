@@ -2,6 +2,7 @@
   import Markdown from '$lib/agent-threads/view/Markdown.svelte';
   import DraftCard from '../../bots/draft/DraftCard.svelte';
   import CodeIcon from '../../icons/CodeIcon.svelte';
+  import { isProgram } from '$lib/agent-threads/thread';
   import { PROGRAM_ICONS } from '../../icons/program';
   import type { Message } from '../transcript.svelte';
 
@@ -14,9 +15,9 @@
       <!-- THR-295: the newest bot draft of the turn, after its reply; the card opens the form New bot. -->
       <li><DraftCard seed={message.seed} /></li>
     {:else}
-      <li class:prompt={message.role === 'you'}>
+      <li class:prompt={message.role === 'you'} data-reply-key={message.sequence}>
         <h2>
-          {#if message.role === 'agent' && (program === 'codex' || program === 'claude_code')}
+          {#if message.role === 'agent' && isProgram(program)}
             <CodeIcon name={PROGRAM_ICONS[program]} />
           {/if}
           {message.role === 'you' ? 'You' : message.role === 'notice' ? 'Transcript notice' : displayProgram}

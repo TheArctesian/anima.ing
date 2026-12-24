@@ -3,6 +3,8 @@
 
 #[cfg(target_os = "linux")]
 pub mod applications;
+#[cfg(target_os = "linux")]
+pub mod bootstrap;
 pub mod cli;
 pub mod config;
 pub mod device_key;
@@ -28,6 +30,7 @@ pub mod threads;
 pub mod token_store;
 #[cfg_attr(windows, path = "units/windows.rs")]
 pub mod units;
+pub mod update;
 
 #[cfg(test)]
 mod test_links;

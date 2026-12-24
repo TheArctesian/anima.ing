@@ -205,6 +205,7 @@ async fn hub(
             device,
             origin: origin.clone(),
             tokens,
+            keeps_grok: Arc::default(),
         },
         events,
     )
@@ -276,6 +277,7 @@ async fn on_socket(mut stream: UnixStream, invocations: Arc<AtomicUsize>, execut
         | Command::ProbeConfigurationV1
         | Command::ItemWithConfigurationV1 { .. }
         | Command::Adopted
+        | Command::GraphicsProcessors
         | Command::ProbeFollow
         | Command::Follow { .. } => {
             return write_reply(

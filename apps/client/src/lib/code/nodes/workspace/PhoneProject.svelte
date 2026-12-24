@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { interrupted as marker } from '../../mobile/recovery/project';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { useHub } from '$lib/hub/context';
   import type { RecoveryScope } from '../../mobile/remote/recovery';
@@ -31,9 +32,12 @@
   let setup: Setup;
   let interrupted = $state(false);
   let connecting = false;
+  let beforeSend: Workspace | undefined;
 
   function resume() {
-    if (!document.hidden && interrupted && !connecting && !sending && !workspace && scope.active) void connect();
+    if (document.hidden || !interrupted || connecting || sending || !scope.active || stop.signal.aborted) return;
+    if (beforeSend) void launch(beforeSend);
+    else if (!workspace) void connect();
   }
 
   async function connect() {
@@ -61,6 +65,7 @@
       if (stop.signal.aborted) return;
       verifySelection(row);
       if (!task.trim() && row.session) {
+        scope.saveDraft(marker, '');
         open({ ...target, workspace: row.workspace, generation: row.generation }, false);
         return;
       }
@@ -98,7 +103,7 @@
     if (fresh.session?.request !== row.session?.request || fresh.session?.pending) {
       throw new Error('The conversation changed. Open the saved project before sending your draft.');
     }
-    if (!local && ((canReuse(row) && !grant) || (grant && (!grant.available || Date.parse(grant.expiresAt) <= Date.now())))) {
+    if (!local && ((target.source && !grant) || (grant && (!grant.available || !(Date.parse(grant.expiresAt) > Date.now()))))) {
       throw new Error('Sign-in access changed. Go back and reconnect before sending your draft.');
     }
   }
@@ -136,15 +141,23 @@
   async function launch(row: Workspace) {
     if (sending || stop.signal.aborted) return;
     sending = true;
+    interrupted = false;
+    error = '';
+    beforeSend = undefined;
+    let safe = true;
     status = 'Starting your project…';
     try {
       const fresh = await checkWorkspace(row);
       verifyDelivery(row, fresh);
       if (!task.trim()) {
+        scope.saveDraft(marker, '');
         open({ ...target, model, workspace: fresh.workspace, generation: fresh.generation }, false);
         return;
       }
       const session = await authorizedSession();
+      // From the first file or command onwards delivery can be uncertain.
+      // Recover using the existing receipts. Never replay the submission.
+      safe = false;
       const upload = await attach(fresh);
       if (stop.signal.aborted) return;
       status = 'Sending your first prompt…';
@@ -158,6 +171,11 @@
       if (!accepted && session.rejected) throw new Error(session.error);
       if (!stop.signal.aborted) finish(session, fresh, accepted);
     } catch (cause) {
+      if (safe && cause instanceof SetupDisconnected && !stop.signal.aborted) {
+        beforeSend = row;
+        interrupted = true;
+        sending = false;
+      }
       error = cause instanceof Error ? cause.message : 'Check command delivery in Code.';
     }
   }
@@ -167,9 +185,11 @@
       const draft = scope.conversations.forThread(device, row.workspace, row.generation, row.session?.request ?? null);
       draft.queued(intent.request, task, scope.files.files);
     }
+    if (accepted) scope.saveDraft(marker, '');
     open({ ...target, model, workspace: row.workspace, generation: row.generation }, accepted);
   }
   onMount(() => {
+    if (target.project) scope.saveDraft(marker, JSON.stringify(target));
     void connect();
     window.addEventListener('online', resume);
     document.addEventListener('visibilitychange', resume);
@@ -184,7 +204,7 @@
 </script>
 
 <section aria-label="Start project">
-  <button class="node-secondary" type="button" onclick={cancel}>{sending && !error ? 'Close and check progress later' : 'Back to project'}</button>
+  <button class="node-secondary" type="button" onclick={() => { if (!sending) scope.saveDraft(marker, ''); cancel(); }}>{sending && !error ? 'Close and check progress later' : 'Back to project'}</button>
   <h2>{target.name}</h2>
   {#if error}<p role="alert">{error}</p>
   {:else if !workspace || sending}<p role="status">{status}</p>{/if}

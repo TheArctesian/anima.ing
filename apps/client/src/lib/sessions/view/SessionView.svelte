@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { version } from '$app/environment';
+  import { capabilities } from '$lib/platform/platform';
+  import { isMobile } from '$lib/platform/mobile';
   import type { SessionsApi } from '../api';
   import type { SessionEnding } from '../ending';
   import { checkLink, linkRefusalText, openLink } from '../screen/remote/links';
@@ -15,6 +18,9 @@
   import FindBar from './pane/FindBar.svelte';
   import LinkConfirm from './pane/LinkConfirm.svelte';
   import Notice from './pane/Notice.svelte';
+  import { detailsText } from './details/details';
+  import { autoReconnect } from './reconnect/auto.svelte';
+  import { triesNote } from './reconnect/series';
   import { SessionConnection, progressOf, type Stage } from './session.svelte';
   import type { SessionStart } from './start';
   import ConnectionPanel from './steps/ConnectionPanel.svelte';
@@ -74,6 +80,8 @@
 
   const stage = $derived(connection.stage);
   const ready = $derived(connection.ready);
+  /** Each try opens a new shell, as Reconnect does (RA-054). */
+  const tries = autoReconnect(connection, { phone: capabilities().deviceLink && isMobile(navigator), visible: () => visible, reconnect });
   playStartFeedback(() => progressOf(connection.stage));
   /** What this attempt may do with the clipboard, from the policy read at its start (RA-033). */
   const rules = $derived(stage.kind === 'open' ? clipboardRules(stage.policy) : NO_CLIPBOARD);
@@ -231,10 +239,17 @@
     <!-- The terminal draws here; its own hidden text field takes the keyboard (D-8). -->
     <div class="pane" role="group" aria-label="Terminal of {device.name}" {@attach attachPane}></div>
     {#if !ready}
-      <ConnectionPanel progress={progressOf(stage)} deviceName={device.name}>
+      <ConnectionPanel progress={progressOf(stage)} deviceName={device.name} note={triesNote(tries.current)}>
         {#snippet end(underSteps)}
           {#if stage.kind === 'ending' || stage.kind === 'ended'}
-            <EndedPanel ending={stage.ending} settled={stage.kind === 'ended'} onreconnect={reconnect} {underSteps} />
+            <EndedPanel
+              ending={stage.ending}
+              settled={stage.kind === 'ended'}
+              reconnecting={tries.current.reconnecting}
+              onreconnect={reconnect}
+              {underSteps}
+              details={(at) => detailsText({ protocol: 'SSH', ending: stage.ending, at }, version)}
+            />
           {/if}
         {/snippet}
       </ConnectionPanel>

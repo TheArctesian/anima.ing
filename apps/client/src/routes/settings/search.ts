@@ -1,6 +1,7 @@
 import type { IndexEntry } from '$lib/page/contents/PageIndex.svelte';
 
 const TERMS: Readonly<Record<string, string>> = {
+  'settings-logs': 'events errors warnings audit history',
   'settings-account': 'sign in sign out login logout account command line approval sessions',
   'settings-billing': 'plan price pricing billing invoice usage hours amount month subscription',
   'settings-hub': 'address connection server sign out change hub link',
@@ -9,6 +10,7 @@ const TERMS: Readonly<Record<string, string>> = {
   'settings-local-hub': 'database server recovery backup hub key start stop',
   'settings-stay-awake': 'sleep power idle awake',
   'settings-appearance': 'theme light dark colours colors palette motion animation fonts typeface config configuration file settings json',
+  'settings-local-models': 'port localhost loopback endpoints ollama lm studio openai compatible chat code',
   'settings-updates': 'app version updates update install command line cli log folder builds release stable nightly channel',
   'settings-mcp': 'agents permissions tools mcp',
   'settings-code-appearance': 'chat font contrast width code',

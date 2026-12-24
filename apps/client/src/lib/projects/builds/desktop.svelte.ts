@@ -1,3 +1,4 @@
+import { versionForm } from './records';
 import type { DesktopInput, SourceBuildApi } from './api';
 
 const definiteRefusal = new Set(['VALIDATION', 'CONFLICT', 'FORBIDDEN', 'UNAUTHENTICATED', 'NOT_FOUND', 'unserved']);
@@ -12,6 +13,13 @@ export class DesktopBuilds {
   error = $state('');
 
   constructor(private api: SourceBuildApi) {}
+
+  selection(repository: string, commit: string | number | null, target: DesktopInput['target'], version: string | number | null) {
+    const sha = typeof commit === 'string' ? commit.trim().toLowerCase() : '';
+    const wanted = typeof version === 'string' ? version.trim() : '';
+    if (!/^[0-9a-f]{40}$/u.test(sha) || !versionForm(wanted)) return null;
+    return { repository, recipe: 'DESKTOP_RELEASE', commit: sha, target, version: wanted } as const;
+  }
 
   start(selection: Omit<DesktopInput, 'request'>): Promise<boolean> {
     if (this.sending || this.pending !== null) return Promise.resolve(false);

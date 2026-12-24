@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { visibleTimelines } from './visible';
   import { onDestroy, untrack, type Snippet } from 'svelte';
   import { LocalHistory } from '$lib/agent-threads/live/history/local.svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
@@ -8,6 +9,7 @@
   import Timeline from '../../timeline/Timeline.svelte';
   import type { ReplySelectionHost } from '../../timeline/visual/selection';
   import { offersSideChat, SideChatLaunch } from '../side/launch.svelte';
+  import EarlierTurns from '../../timeline/history/EarlierTurns.svelte';
   import RetainedSession from './RetainedSession.svelte';
   import { works, type Turn } from '../../timeline/turns';
 
@@ -35,8 +37,16 @@
     seq !== undefined && seq >= (thread.firstSeq ?? Number.POSITIVE_INFINITY) && seq < (thread.entries[0]?.seq ?? 0)
   ).length);
   const notShown = $derived(Math.max(0, thread.dropped - recoveredDrops));
+  const timelines = visibleTimelines();
+  const owner = untrack(() => thread.row.id);
+  timelines?.set(owner, () => ({ ...thread, entries, dropped: notShown }));
+  onDestroy(() => { timelines?.delete(owner); });
   const mayHaveEarlier = $derived(thread.dropped > 0 || (thread.firstSeq ?? 0) > 1);
-  const provider = $derived(thread.row.program);
+  /** The session file of the program, for what the runner no longer holds. */
+  const retained = $derived.by(() => {
+    const { program: provider, session } = thread.row;
+    return (provider === 'codex' || provider === 'claude_code') && session !== null ? { provider, session } : null;
+  });
   const canLoad = $derived(mayHaveEarlier && history.canLoad(thread));
 </script>
 
@@ -49,7 +59,7 @@
   working={works(thread.row.state) || (sent !== null && thread.entries.length === 0)}
   waiting={thread.row.state === 'needs_you'}
   dropped={thread.dropped}
-  {notShown}
+  notShown={canLoad ? 0 : notShown}
   {onDecide}
   {replySelection}
 >
@@ -69,25 +79,12 @@
     {@render afterTurn?.(turn)}
   {/snippet}
   {#snippet earlier(beforeAppend, pauseFollowing)}
-    {#if canLoad || history.exhausted || history.limited}
+    <EarlierTurns more={canLoad} loading={history.pending} problem={history.problem} load={() => void history.load(thread, beforeAppend)} />
+    {#if history.limited || (history.exhausted && retained !== null)}
       <div class="history">
-        {#if canLoad || history.pending}
-          <!-- As T3 Code: the words between two hairlines across the lane, quiet until hovered; no box. -->
-          <button type="button" class="load" aria-disabled={history.pending} onclick={() => { if (!history.pending) void history.load(thread, beforeAppend); }}>
-            <span class="rule" aria-hidden="true"></span>
-            <span>{history.pending ? 'Loading earlier turns…' : 'Load earlier turns'}</span>
-            <span class="rule" aria-hidden="true"></span>
-          </button>
-        {/if}
-        {#if history.problem !== null}
-          <p role="status">{history.problem}</p>
-        {:else if history.limited}
-          <p>The earlier turns shown reached this conversation’s display limit.</p>
-        {:else if history.exhausted}
-          <p>No more earlier turns are available from the local runner.</p>
-        {/if}
-        {#if (history.exhausted || history.limited) && (provider === 'codex' || provider === 'claude_code') && thread.row.session !== null}
-          {#key `${provider}:${thread.row.session}`}<RetainedSession {provider} session={thread.row.session} onOpen={pauseFollowing} />{/key}
+        {#if history.limited}<p>The earlier turns shown reached this conversation’s display limit.</p>{/if}
+        {#if retained !== null}
+          {#key `${retained.provider}:${retained.session}`}<RetainedSession {...retained} onOpen={pauseFollowing} />{/key}
         {/if}
       </div>
     {/if}
@@ -105,40 +102,6 @@
     color: var(--code-quiet-text);
     font-size: var(--code-text-meta);
     text-align: center;
-  }
-
-  .load {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    inline-size: 100%;
-    padding-block: var(--space-1);
-    border: none;
-    border-radius: var(--radius-md);
-    background: none;
-    color: var(--code-quiet-text);
-    font: inherit;
-    cursor: pointer;
-    transition: color var(--duration-fast) var(--ease-enter);
-  }
-
-  .load:hover {
-    color: var(--text);
-  }
-
-  .load:focus-visible {
-    outline: var(--border-focus) solid var(--focus-ring);
-  }
-
-  .load[aria-disabled='true'] {
-    color: var(--code-quiet-text);
-    cursor: default;
-  }
-
-  .rule {
-    flex: 1;
-    block-size: var(--border-thin);
-    background: var(--code-line);
   }
 
   p {

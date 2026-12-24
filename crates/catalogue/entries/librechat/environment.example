@@ -1,0 +1,32 @@
+# LibreChat. The install makes each secret; this file holds none.
+# The key that encrypts the keys and credentials that LibreChat stores (64 hex characters).
+# generated at install
+CREDS_KEY=
+# The start value of that encryption: 16 bytes, 32 hex characters.
+# generated at install
+CREDS_IV=
+# The keys that sign the sessions; the RAG API checks them with the first.
+# generated at install
+JWT_SECRET=
+# generated at install
+JWT_REFRESH_SECRET=
+# The key that LibreChat and Meilisearch share, for the search of conversations.
+# generated at install
+MEILI_MASTER_KEY=
+# The password of the database of the RAG API.
+# generated at install
+POSTGRES_PASSWORD=
+# The address that people open LibreChat at.
+DOMAIN_CLIENT=http://localhost:3080
+DOMAIN_SERVER=http://localhost:3080
+# Whether a person can make an account. Set false once your accounts exist.
+ALLOW_REGISTRATION=true
+# Chat models: the key and the address of an OpenAI-compatible API.
+# Empty key: no OpenAI endpoint. user_provided: each person gives a key in LibreChat.
+OPENAI_API_KEY=
+OPENAI_REVERSE_PROXY=https://api.openai.com/v1
+# File search: the key, address and model of an OpenAI-compatible embeddings API.
+# Give the key even when it is the same as OPENAI_API_KEY.
+RAG_OPENAI_API_KEY=
+RAG_OPENAI_BASEURL=https://api.openai.com/v1
+EMBEDDINGS_MODEL=text-embedding-3-small

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ImageInspection from './recovery/ImageInspection.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import Notice from '$lib/states/Notice.svelte';
@@ -64,13 +65,16 @@
                   <dt>Ended</dt><dd><time datetime={build.endedAt}>{new Date(build.endedAt).toLocaleString()}</time></dd>
                 {/if}
               </dl>
-              {#if build.state === 'DONE' && build.build?.recipe === 'source_image_v1'}
+              {#if build.state === 'DONE' && build.build?.recipe === 'source_image_v1' && !list.canInspect(build)}
                 <p>Image retention, source verification and deployment each need a separate check.</p>
               {:else if build.state === 'DONE' && build.build?.recipe === 'desktop_release'}
                 <p>Publishing a release is a separate step.</p>
               {/if}
             </div>
           </div>
+          {#if list.canInspect(build)}
+            <ImageInspection job={build.id} attempt={build.attempt} />
+          {/if}
           <div class="log-head">
             <h4>Job log</h4>
             {#if build.attempt > 1}<span>May include earlier attempts</span>{/if}

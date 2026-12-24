@@ -6,17 +6,19 @@
 
   interface Props {
     to?: Pathname | undefined;
+    /** The section of the page, with its `#`. */
+    hash?: string | undefined;
     columns?: string | undefined;
     edge?: 'down' | 'degraded' | 'warning' | 'maintenance' | 'unknown' | undefined;
     children: Snippet;
   }
 
-  const { to, columns, edge, children }: Props = $props();
+  const { to, hash = '', columns, edge, children }: Props = $props();
 </script>
 
 <li class:edge={edge !== undefined} data-edge={edge}>
   {#if to !== undefined}
-    <a class="row" href={resolve(to)} style:--row-columns={columns}>
+    <a class="row" href="{resolve(to)}{hash}" style:--row-columns={columns}>
       <span class="cells">{@render children()}</span>
       <span class="go"><Icon name="carbon:chevron-right" size="sm" /></span>
     </a>

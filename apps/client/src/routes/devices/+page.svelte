@@ -10,8 +10,10 @@
   import { parseListQuery, writeListQuery, type ListQuery } from '$lib/devices/query';
   import DeviceScreen from '$lib/devices/screen/DeviceScreen.svelte';
   import { readCloudDevice } from '$lib/desktop/cloud/device';
+  import { cloudApi } from '$lib/devices/own-cloud/api';
+  import OwnCloud from '$lib/devices/own-cloud/OwnCloud.svelte';
   import { hubIsHosted } from '$lib/hosted/mark';
-  import { automatic, setAutomatic, watchAutomatic } from '$lib/devices/enrollment/automatic';
+  import { automatic, enrollmentReady, setAutomatic, watchAutomatic } from '$lib/devices/enrollment/automatic';
   import { enrolAtAddress, type DeviceEnrolment } from '$lib/hosted/this-computer';
   import { enrolLinkedDevice } from '$lib/devices/enrollment/enrol-linked-device';
   import { enableMobileMetrics } from '$lib/metrics/mobile/report';
@@ -42,6 +44,7 @@
   const screenSharing = screenSharingCalls(hub);
 
   const link = linkApi(hub);
+  const cloud = cloudApi(hub);
   const clock = createClock(1000);
   const platform = capabilities();
   const deviceName = isIPad(navigator) ? 'iPad' : isAndroid(navigator) ? 'Android device' : 'iPhone';
@@ -51,9 +54,9 @@
   const inventory = { hosts: devices.hosts, sites: devices.sites, createSite: devices.createSite, createDevice: devices.create };
   let enabled = $state(automatic(hub.address.origin));
   $effect(() => watchAutomatic(hub.address.origin, (value) => { enabled = value; }));
-  function toggleEnrollment(): void {
+  async function toggleEnrollment(): Promise<void> {
     try {
-      setAutomatic(hub.address.origin, !enabled);
+      await setAutomatic(hub.address.origin, !enabled);
       enabled = automatic(hub.address.origin);
     } catch { result = 'failed'; }
   }
@@ -70,7 +73,7 @@
     kind: tablet ? 'tablet' : 'phone',
     os: android ? 'ANDROID' : deviceName === 'iPad' ? 'IPADOS' : 'OTHER',
   } as const;
-  let panel = $state<'choose' | 'invite' | null>(null);
+  let panel = $state<'choose' | 'invite' | 'cloud' | null>(null);
   let busy = $state(false);
   let result = $state<DeviceEnrolment | null>(null);
   let listVersion = $state(0);
@@ -113,7 +116,7 @@
     try {
       result = await enrollHere();
       if (platform.thisMachine && (result === 'added' || result === 'already-added')) {
-        setAutomatic(hub.address.origin, true);
+        await setAutomatic(hub.address.origin, true);
         enabled = true;
       }
       if (result === 'added' || result === 'metrics-failed') listVersion += 1;
@@ -149,7 +152,7 @@
   }
 
   async function enrollAfterSignIn(): Promise<void> {
-    if (!platform.deviceLink || (platform.thisMachine && !enabled)) return;
+    if (!platform.deviceLink || (platform.thisMachine && !await enrollmentReady(hub.address.origin))) return;
     const invitedKey = pendingEnrolment(sessionStorage, hub.address.origin);
     if (invitedKey !== undefined) {
       await enrollInvitedDevice(invitedKey);
@@ -188,12 +191,14 @@
   {/key}
 </section>
 
-<Modal open={panel !== null} title={panel === 'invite' ? 'Enroll another device' : 'Add device'} preset="md" dismissible onClose={close}>
+<Modal open={panel !== null} title={panel === 'invite' ? 'Enroll another device' : panel === 'cloud' ? 'Your cloud servers' : 'Add device'} preset="md" dismissible onClose={close}>
   {#if panel === 'invite'}
     <div class="choices">
       <InviteMaker api={link} now={clock.current} />
       <FormButton tone="ghost" onclick={() => (panel = 'choose')}>Back</FormButton>
     </div>
+  {:else if panel === 'cloud'}
+    <OwnCloud api={cloud} onchanged={() => { listVersion += 1; }} />
   {:else if panel === 'choose'}
     <div class="choices" class:mobile={canScan}>
       {#if canScan}<QrReader embedded disabled={busy} label="Scan enrollment QR" onread={scannedInvite} />{/if}
@@ -207,6 +212,7 @@
         <p>Open the Anima app on the device you want to enroll.</p>
       {/if}
       <FormButton fill={canScan} size={canScan ? 'lg' : 'md'} aria-disabled={busy} onclick={() => (panel = 'invite')}>{canScan ? 'Create an invite' : 'Enroll another device'}</FormButton>
+      <FormButton fill={canScan} size={canScan ? 'lg' : 'md'} aria-disabled={busy} onclick={() => { if (!busy) panel = 'cloud'; }}>Server in your own cloud</FormButton>
       {#if result === 'added'}<p role="status">Added to Devices.</p>
       {:else if result === 'already-added'}<p role="status">This device is already in Devices.</p>
       {:else if result === 'not-linked'}<p role="alert">Connect this device to this hub before enrolling it.</p>

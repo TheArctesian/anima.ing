@@ -33,7 +33,7 @@ pub struct DefinitionFlags {
     /// The agent program of each run.
     #[arg(long, value_enum)]
     program: Option<ProgramArg>,
-    /// Use @ollama/model or @lmstudio/model on the chosen node, with supervised tools.
+    /// Use @ollama/model, @lmstudio/model or @local/port/model on the chosen node, with supervised tools.
     #[arg(long)]
     local_model: Option<String>,
     /// Return to the program's default provider and full access.

@@ -80,6 +80,10 @@ enum Driver {
 #[derive(Debug)]
 pub struct Thread {
     pub row: ThreadRow,
+    pub(super) shared_provider: bool,
+    pub(super) delegated: Option<uuid::Uuid>,
+    /// The newest mark of the person on this thread (TH61). A prompt gets a later time.
+    pub(super) marked: Option<chrono::DateTime<chrono::Utc>>,
     pub(super) preview_root: Option<super::calls::PreviewRoot>,
     pub(super) viewed: Vec<super::git::Mark>,
     pub(super) review: Review,
@@ -128,6 +132,9 @@ impl Thread {
         let claude_queue_replay = matches!(driver, Driver::Claude(_));
         Self {
             row,
+            shared_provider: false,
+            delegated: None,
+            marked: None,
             preview_root: None,
             viewed: Vec::new(),
             review: Review::default(),
@@ -204,11 +211,7 @@ impl Thread {
                 said: "Grok is working. Queue this prompt or stop the current turn first.".into(),
             });
         }
-        // A prompt of the person starts the queue again after the turn of it; a prompt of an
-        // agent does not (TH109).
-        if person {
-            self.row.queue_paused = false;
-        }
+        self.prompted(person);
         // Each prompt is a turn that must end before the queue goes on, but a steer of a running
         // Codex turn. The state of the program is not read here: it says Idle until the program
         // says that the new turn runs, so a second prompt in that moment would not count.
@@ -355,10 +358,6 @@ impl Thread {
             state,
             row: Box::new(self.row.clone()),
         }))
-    }
-
-    pub(super) fn thread_mcp_ready(&self) -> bool {
-        matches!(&self.driver, Driver::Codex(codex) if codex.thread_mcp_ready())
     }
 
     /// The program of the thread.

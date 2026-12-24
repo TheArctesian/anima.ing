@@ -1,6 +1,7 @@
 //! The generator of the recipes of LinuxServer.io (task H39); it reaches no network.
-//! It writes nothing when a recipe that exists would change in more than its digest or its
-//! version, or was written by a person (SF-244).
+//! It writes nothing when a recipe that exists would change in more than its digest, its version
+//! or the description of Anima, or was written by a person (SF-244), and nothing when a pinned
+//! image has no description of Anima (OD-HOST-128).
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -14,8 +15,8 @@ use std::{
 use catalogue::{
     Recipe,
     linuxserver::{
-        self, Assessment, Existing, Image, Pin, Unfit, assess, list, recipe, reviewed, tested,
-        update,
+        self, Assessment, Existing, Image, Pin, Unfit, assess, description, list, recipe, reviewed,
+        revision, signed_in, tested, update,
     },
     published, read,
 };
@@ -23,6 +24,9 @@ use serde::Deserialize;
 
 /// A digest that no registry gives: the report uses it for an image with no pin.
 const NO_DIGEST: &str = "sha256:0000000000000000000000000000000000000000000000000000000000000000";
+/// The platform that a registry gives a manifest of no platform: the report uses it for an image
+/// with no pin. No recipe is written with it.
+const NO_PLATFORM: &str = "unknown/unknown";
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -30,6 +34,8 @@ struct Read {
     tag: String,
     digest: String,
     resolved: String,
+    /// The platforms of the digest, read from the registry with no pull (task H314).
+    platforms: Vec<String>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -96,6 +102,22 @@ fn taken_before(existing: &[Recipe], images: &[Image], pins: &BTreeMap<String, R
         .collect()
 }
 
+/// The recipe of `image` that keeps what the catalogue holds in its recipe `old` (SF-255,
+/// HOST-072, HOST-065).
+fn remade(image: &Image, pin: &Pin, old: Option<&Recipe>, taken: &[u16]) -> Result<Recipe, Unfit> {
+    let read = old.and_then(reviewed);
+    let test = old.and_then(tested);
+    let sign_in = old.and_then(signed_in);
+    let around = Existing {
+        reviewed: read.as_ref(),
+        tested: test.as_ref(),
+        taken,
+        sign_in: sign_in.as_ref(),
+        revision: old.and_then(revision),
+    };
+    recipe(image, pin, around)
+}
+
 fn run(arguments: &[String]) -> Result<String, GenerateError> {
     let [_, fleet, pins, root] = arguments else {
         return Err(GenerateError::Usage);
@@ -115,20 +137,22 @@ fn run(arguments: &[String]) -> Result<String, GenerateError> {
             digest: pinned.map_or(NO_DIGEST.to_owned(), |read| read.digest.clone()),
             resolved: pinned.map_or(fleet.read.clone(), |read| read.resolved.clone()),
             read: fleet.read.clone(),
+            platforms: pinned.map_or(vec![NO_PLATFORM.to_owned()], |read| read.platforms.clone()),
         };
         places.push((image.name.clone(), assess(image, &pin)));
         if pinned.is_none() {
             continue;
         }
+        if description(&image.name).is_none() {
+            eprintln!(
+                "{}: not written (no description in descriptions.json)",
+                image.name
+            );
+            refused += 1;
+            continue;
+        }
         let old = existing.iter().find(|recipe| recipe.folder == image.name);
-        let read = old.and_then(reviewed);
-        let test = old.and_then(tested);
-        let around = Existing {
-            reviewed: read.as_ref(),
-            tested: test.as_ref(),
-            taken: &taken,
-        };
-        let made = recipe(image, &pin, around);
+        let made = remade(image, &pin, old, &taken);
         if let Ok(made) = &made {
             taken.extend(published(made));
         }

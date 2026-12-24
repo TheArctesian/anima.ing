@@ -1,6 +1,9 @@
 import type { ThreadsStore } from '$lib/agent-threads/store.svelte';
+import type { Seen } from '$lib/agent-threads/state';
+import { promptedAt } from '$lib/agent-threads/live/timeline';
 import { narrowed } from '$lib/agent-threads/thread';
-import type { InboxEngine } from './engine';
+import type { Able } from './actions';
+import type { InboxEngine, MarkDoor } from './engine';
 import { arranged, inOrder, inProjects, projectsOf, shownRows, SHELF_ORDER, type Arranging, type InboxRow, type ShelfKey } from './inbox';
 import { grouped } from './lineage/grouped';
 import { forestOf } from './lineage/forest';
@@ -52,7 +55,7 @@ export class InboxView {
   readonly nodes = new NodesState();
   /** The list is grouped by node, this computer first; the default mixes the threads of all nodes. */
   groupedByNode = $state(false);
-  /** The thread of another node that is open, read only. */
+  /** The thread of another node that is open. */
   #remote = $state<string | null>(null);
 
   constructor(
@@ -69,6 +72,7 @@ export class InboxView {
   /** The time of the last read of the list: the states and ages are of this time. */
   readonly moment = $derived.by(() => {
     void this.store.allRows;
+    void this.nodes.summaries;
     return this.now();
   });
 
@@ -78,8 +82,8 @@ export class InboxView {
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a lookup built and read in this derivation only
     const prompts = new Map<string, Date>();
     for (const [id, thread] of this.store.live?.threads ?? []) {
-      const at = thread.entries.findLast((entry) => entry.kind === 'prompt')?.at;
-      if (at != null) prompts.set(id, at);
+      const at = promptedAt(thread);
+      if (at !== null) prompts.set(id, at);
     }
     return prompts;
   });
@@ -91,9 +95,27 @@ export class InboxView {
     if (!this.nodes.reading) return local;
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a lookup built and read in this derivation only
     const mine = new Set(this.rows.map((row) => row.id));
-    const others = remoteInProjects(remoteParts(this.nodes.summaries, this.nodes.nodes, this.nodes.hereId, mine), this.projects);
+    const others = remoteInProjects(remoteParts(
+      { summaries: this.nodes.summaries, nodes: this.nodes.nodes, here: this.nodes.hereId, localIds: mine },
+      { now: this.moment, seen: this.#seenNow },
+    ), this.projects);
     return mixedIn(local, others, this.nodes.hereTag);
   });
+
+  /** What the person has seen: the open thread of another node is in front of them. */
+  readonly #seenNow = $derived.by((): Seen => {
+    const open = this.remoteOpen;
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- made whole at each change, never changed in place
+    return open === null ? this.store.seen : new Map([...this.store.seen, [open, this.moment]]);
+  });
+
+  /** Settles, snoozes or wakes a thread: the hub does it for a thread of another node, the runner for one of this computer. */
+  readonly marking: MarkDoor = {
+    change: (id, change) => {
+      const item = this.itemOf(id);
+      return item !== undefined && isRemote(item) ? this.nodes.change(id, change) : this.engine.change(id, change);
+    },
+  };
 
   attentionCandidates(): readonly InboxRow[] {
     const { pinned, active } = arranged(this.codeRows, this.#arranging(this.now()));
@@ -128,7 +150,7 @@ export class InboxView {
 
   readonly branches = $derived(grouped(this.parts, this.forest, this.#collapsedThreads));
 
-  /** The thread of another node that is open, read only; `null` as soon as a thread of this computer is open. */
+  /** The thread of another node that is open; `null` as soon as a thread of this computer is open. */
   get remoteOpen(): string | null {
     return this.store.chosen === null ? this.#remote : null;
   }
@@ -143,12 +165,13 @@ export class InboxView {
   }
 
   /**
-   * Opens `id` when it is a thread of another node: the page shows it read only and no thread of this computer is open.
-   * For any other `id` it closes the read only thread. Returns whether `id` is a thread of another node.
+   * Opens `id` when it is a thread of another node: the page shows it as the hub holds it and no thread of this computer is open.
+   * For any other `id` it closes that thread. Returns whether `id` is a thread of another node.
    */
   reach(id: string): boolean {
     const item = this.itemOf(id);
     const remote = item !== undefined && isRemote(item);
+    if (this.#remote !== null) this.store.markSeen(this.#remote);
     this.#remote = remote ? id : null;
     if (remote) this.store.chosen = null;
     return remote;
@@ -195,6 +218,15 @@ export class InboxView {
     if (this.parts.snoozed.some((item) => item.row.id === id)) return 'snoozed';
     if (this.parts.settled.some((item) => item.row.id === id)) return 'settled';
     return 'list';
+  }
+
+  /** What the menu of `item` knows of the list: its shelf, the project filter and whether its program runs. */
+  menuFacts(item: InboxRow): Pick<Able, 'settled' | 'snoozed' | 'endable' | 'filtered'> {
+    const shelf = this.shelfOf(item.row.id);
+    const state = this.store.live?.threads.get(item.row.id)?.row.state;
+    const endable = state !== undefined && state !== 'stopped';
+    const filtered = item.row.folder !== null && this.projects.size === 1 && this.projects.has(item.row.folder);
+    return { settled: shelf === 'settled', snoozed: shelf === 'snoozed', endable, filtered };
   }
 
   toggleShelf(key: ShelfKey): void {

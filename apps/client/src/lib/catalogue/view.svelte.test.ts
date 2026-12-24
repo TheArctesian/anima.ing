@@ -120,6 +120,19 @@ it('H39: the description gives the stream with its protocols and the optional pa
   expect(about?.querySelector('[role="switch"]')?.getAttribute('aria-disabled')).toBe('true');
 });
 
+it('H324: the description says in one line how a person first signs in, and nothing when the entry does not say', async () => {
+  await openCatalogue();
+  const about = (name: string) => {
+    row(name)?.click();
+    flushSync();
+    return document.querySelector(`section[aria-label="About ${name}"]`)?.textContent ?? '';
+  };
+  expect(about('code-server')).toContain('Sign in with this password. It is shown once after the install.');
+  expect(about('jellyfin')).toContain('The first visit makes the administrator account.');
+  expect(about('jellyfin')).not.toContain('shown once');
+  expect(about('PostgreSQL')).not.toMatch(/sign in|first visit/i);
+});
+
 it('H39: the arrow keys move the selection from row to row', async () => {
   await openCatalogue();
   row('PostgreSQL')?.click();
@@ -191,6 +204,21 @@ it('H56: the description says on which machine the entry can run and why not, an
     ['mini', 'The machine is offline, so the hub cannot read it.', 'Offline'],
   ]);
   expect(button('Install on pop-os')).toBeDefined();
+});
+
+it('H224: a fit that a setup step corrects links to that step of the same machine', async () => {
+  await openCatalogue([
+    { id: 'm-atlas', name: 'atlas', state: 'UP', status: 'failed', problem: 'Docker was not read.', problemCode: 'CONFLICT', containers: [] },
+    { id: 'm-birch', name: 'birch', state: 'UP', status: 'failed', problem: 'The hub refused this read.', problemCode: 'FORBIDDEN', containers: [] },
+  ]);
+  row('PostgreSQL')?.click();
+  flushSync();
+  const lines = [...document.querySelectorAll('.fits li')];
+  expect(lines.map((line) => [line.querySelector('b')?.textContent, line.querySelector('.next')?.textContent ?? null])).toEqual([
+    ['atlas', 'Hub operator · Open device connection check, then ask the machine owner to verify Docker access.'],
+    ['birch', null],
+  ]);
+  expect(lines[0]?.querySelector('a')?.getAttribute('href')).toBe('/devices/m-atlas?tab=settings&section=test');
 });
 
 it('H146 returns focus to the featured recipe and keeps the complete evidence beside the decision', async () => {

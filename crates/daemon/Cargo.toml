@@ -28,9 +28,16 @@ mobile-inventory = []
 # of tests has it, also the debug `anima-daemon` that such a build leaves in `target/debug`; a
 # release build refuses it (`threads::runner::peer`), so a shipped daemon never has it.
 test-person = []
+# R-900: the public half of a key made for one acceptance run on a disposable machine,
+# from `ANIMA_DAEMON_TEST_RELEASE_KEY` at the build. Off by default; a release build refuses it
+# (`update::verify`), and `deploy/bin/daemon-build` refuses a program that holds its mark.
+test-release-key = []
 
 [dependencies]
 redaction = { path = "../redaction" }
+# The release record and its signature, checked by the second unit of the update (ROL-010).
+release-record = { path = "../release-record" }
+updater-signature = { path = "../updater-signature" }
 # The protocols of the agent programs and the frames of the local socket of the runner.
 agent-threads = { path = "../agent-threads" }
 daemon-core = { path = "../daemon-core" }
@@ -72,6 +79,8 @@ zeroize.workspace = true
 [target.'cfg(target_os = "linux")'.dependencies]
 des = { version = "0.9", features = ["zeroize"] }
 anima-applications-wire = { path = "../anima-applications-wire" }
+# The restart locks of Anima OS (AOS-046): the daemon holds one for each job that it owns.
+anima-os-maintenance = { path = "../anima-os-maintenance" }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 reqwest = { workspace = true, features = ["stream"] }
 
@@ -92,6 +101,9 @@ calcifer-macos-acl = "=0.1.0"
 
 [dev-dependencies]
 anima-daemon = { path = ".", features = ["test-person"] }
+# Throwaway release keys for the checks of the update (UPD-012), and the parser property tests.
+minisign = "0.10"
+proptest = "1.12"
 tokio = { workspace = true, features = ["test-util"] }
 daemon-core = { path = "../daemon-core", features = ["test-support"] }
 axum.workspace = true

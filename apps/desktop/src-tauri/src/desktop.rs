@@ -1,7 +1,10 @@
 //! The desktop application: the main window and the OS services of macOS and Linux (REPO-003).
 //! This file wires; it holds no rules.
 
+mod kept_update;
 mod model_chat;
+mod restart_facts;
+mod update;
 
 use std::sync::Arc;
 
@@ -73,6 +76,9 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         cloud::cloud_hub,
         cloud::cloud_hub_access,
         cloud::cloud_hub_usage,
+        cloud::cloud_hub_vpn,
+        cloud::vpn::cloud_vpn_operation,
+        cloud::apps::cloud_hub_apps,
         cloud::cloud_device,
         keystore::access_token_write,
         keystore::access_token_clear,
@@ -93,8 +99,10 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         agent_runner::agent_runner_watch,
         agent_runner::agent_thread_notify,
         model_chat::model_chat_models,
+        model_chat::model_chat_accounts,
         model_chat::model_chat_send,
         model_chat::model_chat_cancel,
+        model_chat::endpoints::model_chat_endpoints,
         model_chat::manage::model_chat_manage,
         mcp_agents::mcp_agents_read,
         mcp_agents::mcp_agents_check,
@@ -107,8 +115,10 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         process_log::process_log_folder_open,
         system_settings::sharing_settings_open,
         this_machine::this_machine_read,
+        this_machine::this_machine_addresses,
         daemon::daemon_bundled,
         daemon::tools::daemon_tools,
+        daemon::enrollment::daemon_enrollment,
         daemon::daemon_install,
         daemon::location::daemon_location,
         daemon::daemon_precedence,
@@ -159,6 +169,8 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         web_view::commands::web_view_pop_out,
         web_view::commands::web_view_close,
         web_view::commands::web_certificate_read,
+        update::update_download,
+        restart_facts::update_restart_facts,
     ]
 }
 
@@ -178,14 +190,11 @@ fn with_state(app: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         .manage(link::exit::Exit::default())
         .manage(link::Changing::default())
         .manage(Arc::new(link::DeviceLink::default()))
+        .manage(update::Downloaded::default())
         .setup(|app| {
             tauri::async_runtime::spawn(keystore::forget_retired_updater_key());
             stay_awake::start(app.handle());
-            link::start(&app.state::<Arc<link::DeviceLink>>());
-            #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-            link::rdp::restore(&app.state::<link::Changing>());
-            #[cfg(target_os = "linux")]
-            link::wayvnc::restore(app.handle());
+            link::start(app.handle());
             #[cfg(target_os = "linux")]
             command_line::refresh_at_start();
             local_hub::update::at_start(&app.state::<local_hub::Changing>());
@@ -195,7 +204,9 @@ fn with_state(app: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
 }
 
 /// No build step, agent run, device link or stay-awake hold outlives the app (BLD-026,
-/// MET-019, AWK-007, S6 2.6).
+/// MET-019, AWK-007, S6 2.6). A downloaded update is installed last, once the programs of the
+/// bundle that the app runs have stopped (UPD-003). The banner's list of what a restart stops
+/// reads these same states (`restart_facts::update_restart_facts`, UPD-013).
 fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
     if matches!(event, tauri::RunEvent::WindowEvent { label, event: tauri::WindowEvent::Destroyed, .. } if label == web_view::MAIN)
     {
@@ -209,10 +220,11 @@ fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
         link::wayvnc::close();
         app.state::<builder::Running>().cancel();
         app.state::<daemon::Installing>().stop();
-        app.state::<Arc<link::DeviceLink>>().stop();
+        link::shutdown(&app.state::<Arc<link::DeviceLink>>());
         if let Some(stay_awake) = app.try_state::<stay_awake::StayAwake>() {
             stay_awake.release();
         }
+        app.state::<update::Downloaded>().install();
     }
 }
 

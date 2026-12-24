@@ -1,23 +1,30 @@
 <script lang="ts">
+  import Versions from '$lib/updates/compatibility/Versions.svelte';
   import { resolve } from '$app/paths';
   import BrandMark from '$lib/brands/BrandMark.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import SetupStep from '$lib/hosting/readiness/SetupStep.svelte';
   import RecipeFacts from './details/RecipeFacts.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import type { CatalogueCalls, CatalogueEntry } from './api';
   import RecipeOverview from './details/RecipeOverview.svelte';
   import type { RecipeReview } from './plan/review.svelte';
   import CataloguePlan from './plan/CataloguePlan.svelte';
+  import CloudPlaces from './cloud/CloudPlaces.svelte';
+  import { readsCloudPlaces } from '$lib/desktop/cloud/apps';
   import type { CatalogueMachine, Fit } from './runs';
-  import { TIER_LABELS, UNREVIEWED_NOTE, entryMark, unreviewed } from './entry';
+  import { TIER_LABELS, UNREVIEWED_NOTE, entryMark, signInLine, unreviewed } from './entry';
   import type { Installs } from './install/installs.svelte';
+  import ShownOnce from './install/ShownOnce.svelte';
 
   /**
    * Tasks H38, H39 and H60: the description of one entry. Install queues the entry on the machine that the picker chose,
    * else the first where it can run, and the line under the head follows the apply; with a refusal, or with no machine,
    * Install is off and the line gives the reason. The tier, the class, the streams and the optional parts say what the
    * entry needs beyond an application that Anima tested. Task H56 (HSE-023): one row for each machine says whether the
-   * entry can run there and why not.
+   * entry can run there and why not. Task H196 (HOST-061): in the desktop app, an entry that no machine can run shows its
+   * cloud places. Task H288: the values that the hub shows one time after the install, beside the address of the application.
+   * Task H324 (HOST-072): one line says how a person first signs in.
    */
   const { entry, workspace = false, full = false, review, machineFits = [], machines = [], fixedPlanTarget = null, loadPlan, loadOverrides, installOn = null, installs = null, onclose }: {
     entry: CatalogueEntry;
@@ -33,7 +40,9 @@
     installs?: Installs | null;
     onclose: () => void;
   } = $props();
-  const TONES: Readonly<Record<Fit['word'], string>> = { 'Can run': 'up', 'Port in use': 'down', 'Not read': 'down', Offline: 'quiet', Reading: 'quiet' };
+  const TONES: Readonly<Record<Fit['word'], string>> = {
+    'Can run': 'up', 'Port in use': 'down', 'Too little memory': 'down', 'Too little disk': 'down', 'No GPU': 'down', 'Not read': 'down', Offline: 'quiet', Reading: 'quiet',
+  };
   let configurable = $state(false);
   $effect(() => {
     const id = entry.id;
@@ -42,8 +51,11 @@
     void loadOverrides?.(id)?.then((value) => { if (current) configurable = value; });
     return () => { current = false; };
   });
+  const inCloud = $derived(fixedPlanTarget === null && readsCloudPlaces() && !machineFits.some((fit) => fit.word === 'Can run' || fit.word === 'Reading'));
   const installTarget = $derived(fixedPlanTarget ?? (review.choice === '' ? installOn : machines.find((machine) => machine.id === review.choice) ?? null));
   const progress = $derived(installs?.of(entry.id) ?? null);
+  const signIn = $derived(signInLine(entry));
+  const shown = $derived(installs?.shownOf(entry.id) ?? null);
   const off = $derived(entry.install.refusal !== null || installTarget === null || installs === null
     || progress?.running === true || progress?.canRetryRead === true);
   const line = $derived(
@@ -72,6 +84,7 @@
     {#if !workspace}<FormButton size="sm" tone="ghost" icon="carbon:close" label="Close the description" onclick={onclose} />{/if}
   </header>
   <p class="description">{entry.description}</p>
+  {#if signIn !== null}<p class="reason"><Icon name="carbon:password" size="sm" />{signIn}</p>{/if}
   {#if unreviewed(entry)}
     <p class="reason" role="note"><Icon name="carbon:warning-alt" size="sm" />{UNREVIEWED_NOTE}</p>
   {/if}
@@ -88,6 +101,7 @@
       {/if}
       <div class="decision">
         <p class="reason" id="install-reason" role="status"><Icon name="carbon:information" size="sm" />{line}</p>
+        {#if progress?.incompatible}<Versions />{/if}
         {#if progress?.apply !== undefined}
           <dl class="facts" aria-label="Install operation">
             <dt>Operation ID</dt><dd class="mono">{progress.apply.id}</dd>
@@ -98,6 +112,7 @@
             <div><FormButton size="sm" tone="secondary" onclick={() => void installs?.retryRead(entry.id)}>Retry status read</FormButton></div>
           {/if}
         {/if}
+        {#if shown !== null}<ShownOnce {shown} onhide={() => installs?.hide(entry.id)} />{/if}
         <div class="actions">
           {#if configurable}
             <a href={resolve(`/hosting/catalogue/settings/${encodeURIComponent(entry.id)}?machine=${encodeURIComponent(installTarget?.id ?? '')}`)}>Configure</a>
@@ -106,14 +121,19 @@
         </div>
       </div>
     </div>
-    {#if machineFits.length > 0}
+    {#if machineFits.length > 0 || inCloud}
       <div class="fit">
-        <h4>Docker and published-port fit</h4>
-        <ul class="fits">
-          {#each machineFits as fit (fit.id)}
-            <li><b class="mono">{fit.machine}</b><span class="why">{fit.reason}</span><span class="word {TONES[fit.word]}">{fit.word}</span></li>
-          {/each}
-        </ul>
+        {#if machineFits.length > 0}
+          <h4>Fit on your machines</h4>
+          <ul class="fits">
+            {#each machineFits as fit (fit.id)}
+              <li><b class="mono">{fit.machine}</b><span class="why">{fit.reason}{#if fit.step !== null}<span class="next"><SetupStep step={fit.step} /></span>{/if}</span><span class="word {TONES[fit.word]}">{fit.word}</span></li>
+            {/each}
+          </ul>
+        {/if}
+        {#if inCloud}
+          {#key entry.id}<CloudPlaces {entry} />{/key}
+        {/if}
       </div>
     {/if}
   </div>
@@ -244,6 +264,11 @@
 
   .why {
     color: var(--text-secondary);
+  }
+
+  .next {
+    display: block;
+    margin-block-start: var(--space-1);
   }
 
   .word.up {

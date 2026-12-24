@@ -1575,13 +1575,14 @@ only the recipes that pass the static test.
 ### 13.1 One recipe folder
 
 A recipe is one folder. The name of the folder is the identifier of the entry. The folder has three
-files and no other file.
+files, and at most two GPU forms (task H280 of the plan, R-916). It has no other file.
 
 | File | Content |
 | --- | --- |
 | `entry.json` | The entry: the fields of Arcane and the fields of Anima |
 | `compose.yaml` | The Compose file. It follows Section 4.5 with no exception |
 | `environment.example` | The example environment file. It holds no secret value |
+| `compose.cuda.yaml`, `compose.rocm.yaml` | Optional: the GPU form of an NVIDIA (`cuda`) or AMD (`rocm`) graphics processor. It has the services and the published ports of `compose.yaml`, needs the setting "Graphics processors" of the machine (K10 Section 6.4.2, version 0.11) and passes each other rule of `compose.yaml`. An entry whose `needs` names `gpu` `none` has no GPU form. The images of all the files are in `images`, and each is used by one of them |
 
 The example file does not start with `.env`. Thus no tool and no agent takes it for a file of
 secrets, and no rule of `.gitignore` hides it.
@@ -1596,7 +1597,7 @@ in the tables makes the entry unreadable.
 | Field (Arcane) | Rule |
 | --- | --- |
 | `id` | A name of Section 4.5. It is the name of the folder |
-| `name`, `description`, `version`, `author` | Not empty. `version` is the version of the application |
+| `name`, `description`, `version`, `author` | Not empty. `version` is the version of the application. The tag of the main image names it: the same text, with or without a leading `v`, alone or with a variant joined by `-` (`v1.2.3`, `1.2.3-cpu`, `slim-v1.2.3`). The main image is the image of the service that `anima.main` names, else of the service of `test`, in `compose.yaml` and in each GPU form (HOST-073, task H325) |
 | `tags` | A list with at least one tag. No tag is empty |
 | `compose_url` | `compose.yaml` in the folder. The list that ships writes the full address |
 | `env_url` | `environment.example` in the folder |
@@ -1605,10 +1606,12 @@ in the tables makes the entry unreadable.
 
 | Field (`anima`) | Rule |
 | --- | --- |
+| `revision` | The revision of the entry: a whole number from 1, which grows with each change of the recipe (HOST-065, task H316) |
 | `kind` | `application` (the default) or `database`: a database server for the applications of the machine (Section 14, task H24) |
 | `server` | For an entry of kind `database` only: `engine` (`postgresql`), `major` (the major version of the image) and `extensions` (each extension that the image has and that an application may name) |
 | `database` | For an application that needs a database only: `engine` (`postgresql`), `lowest_major`, `extensions`, and `variables`: the name of the variable for each connection value that the application wants, of `url`, `host`, `port`, `name`, `user` and `password`, at least one. The install writes each of them, so each is also in `generated` (Section 14.2) |
-| `images` | For each service of the Compose file: `service`, `image`, `tag` and `resolved`. `image` is `repository@sha256:` and 64 hexadecimal digits, with no tag (R-233). `tag` is the tag that was read from the registry to get the digest. `resolved` is the day of that read |
+| `images` | For each service of the Compose file: `service`, `image`, `tag`, `resolved` and `platforms`. `image` is `repository@sha256:` and 64 hexadecimal digits, with no tag (R-233). `tag` is the tag that was read from the registry to get the digest. `resolved` is the day of that read. `platforms` is each processor type of the digest as the registry gives it, `os/architecture` or `os/architecture/variant` in lower-case letters and digits, read with no pull; not empty and with no type twice (HOST-064, task H314) |
+| `main` | Optional: the service of the main image, when it is not the service of `test` (HOST-073, task H325) |
 | `marks` | What the recipe needs beyond the default rules (Section 13.3). Empty for most recipes |
 | `exceptions` | The exceptions of a fixed list to the rights of a service (Section 13.3), each as `exception` and the `services` that it applies to. Empty for most recipes |
 | `class` | `application` (the default) or `shell`: an entry that is a shell (Section 15.7, OD-HOST-54). A `shell` has at least one variable in `generated`, its credential, and no `network-port` mark |
@@ -1617,6 +1620,12 @@ in the tables makes the entry unreadable.
 | `optional` | The parts that are off because no rule of a file permits them yet, each with a setting of the machine: `{"part": "device", "path": "/dev/dri"}`. The path starts with `/dev/`. The Compose file does not have the part |
 | `volumes` | Each top-level volume of the Compose file, with the kind of copy that it needs (Section 13.4) |
 | `generated` | The variables that the install makes, for example a password. The example file has no value for them |
+| `generated_bytes` | Optional: the random bytes of a variable of `generated` whose value is not 32 bytes, from 16 to 64 (task H283). The install writes twice as many hexadecimal digits |
+| `shown_once` | Optional: the variables of `generated` that a person types, for example a sign-in password or an API key that another application needs, each with a label of 1 to 60 characters of plain text (letters, digits, spaces and `. , : ; ' ( ) / - @`) that says what it is for. Hosting shows their values one time after the install, to a person signed in (OD-HOST-127, task H288) |
+| `addresses` | Optional: each variable that holds the address of the application itself, with its form: `origin` (`http://` or `https://`, a host and an optional port, with no path) or `origin-slash` (the same with a final `/`). Each is a variable of the example file whose value has that form, is not in `generated`, and fills a value of the Compose file. The hub fills them at the install (HOST-063, tasks H312 and H313) |
+| `sign_in` | How a person first signs in, as `kind` and a `note` of 1 to 120 characters of plain text that the entry page shows: `shown-once` with the `variable` of `shown_once` whose value Hosting shows, `fixed-password` (a first password that the documentation of the upstream project gives), `container-log` with the `service` whose log holds the value, `first-visit`, or `none`. Each entry that a person wrote has it; a generated entry has it when a person wrote it, or the credential of its shell (HOST-072, task H324) |
+| `version_notes` | Optional: the notes of each pinned version, as `version` and a `note` of 1 to 300 characters of plain text, one for each version (HOST-057, task H316) |
+| `deprecated` | Optional: the entry is deprecated, with a `note` of 1 to 120 characters of plain text and an optional `replacement`, the identifier of a different entry of the catalogue that is not deprecated. The hub does not list an entry whose replacement is not such an entry (HOST-065, task H316) |
 | `test` | The test of a machine (Section 13.5). Task H37 runs it |
 | `pinned` | The day of the last pin of the digests |
 | `last_test` | The last test on a machine: `not-tested`, or `passed` or `failed` with the day |
@@ -1653,7 +1662,7 @@ refuses with `privilege_not_permitted` and one reason:
 | `capabilities_kept` | A service whose `cap_drop` is not `[ALL]` and not the drop of an exception of the entry |
 | `exception_not_needed` | An exception names a service that does not use it, or no service |
 | `entrypoint` | A service has `entrypoint`, and no exception `reviewed-command` names it |
-| `shell_command` | The `command` or the test of the `healthcheck` of a service runs a shell (`sh`, `bash`, `ash`, `dash`, `zsh`, `busybox`, `env`, `-c`, the forms `CMD-SHELL` and one text), and no exception `reviewed-command` names it |
+| `shell_command` | The `command` or the test of the `healthcheck` of a service runs a shell (`sh`, `bash`, `ash`, `dash`, `zsh`, `busybox`, `env`, `-c`, the forms `CMD-SHELL` and one text), and no exception `reviewed-command` names it. One `-c` is not a shell: the option of the database server `postgres -c name=value`, when the service has no `entrypoint`, the first word of `command` is the program `postgres`, the name is of a fixed list of settings that take a number, a size, a time or a switch (none runs a program, loads a library or names a file), and the value has only letters, digits and `.` (HOST-073, task H325). A `-c` of a health check is still a shell |
 | `generated_exception` | An entry with an `origin` names `reviewed-command`, which only a person gives |
 
 The list of exceptions is fixed. Each exception names the services that it applies to, and no
@@ -1689,6 +1698,7 @@ Each top-level volume has one kind of copy. Task H25 (HOST-042) uses it.
 | `files` | Plain files. A copy of the files is good at any time |
 | `sqlite` | An SQLite database. A copy needs the backup function of SQLite or a stopped service |
 | `postgresql` | A PostgreSQL server. A copy needs `pg_dump` or a copy of the stopped server |
+| `stopped` | A database of its own kind: a search, vector, document or column store, or a message log. A copy is good only while its service is stopped (R-918) |
 | `cache` | Data that the application makes again. No copy is needed |
 
 ### 13.5 The test of a machine
@@ -1755,6 +1765,22 @@ file. One recipe can have more than one code.
 | `stream_not_published` | A stream of the entry is not a published port of the file with each of its protocols |
 | `optional_not_permitted` | An optional part is not a device below `/dev/` |
 | `shell_not_contained` | An entry of the class `shell` has no generated credential, or a `network-port` mark (OD-HOST-54) |
+| `generated_length_not_permitted` | A length of `generated_bytes` is for a variable that is not in `generated`, or is not 16 to 64 bytes |
+| `shown_not_permitted` | A variable of `shown_once` is not in `generated`, or its label is not plain text of 1 to 60 characters |
+| `gpu_form_not_permitted` | The folder has a GPU form, and `needs` names `gpu` `none` |
+| `gpu_form_not_needed` | The GPU form passes with "Graphics processors" off: it gives no graphics processor. The second part is the backend |
+| `gpu_form_not_matched` | The services or the published ports of the GPU form are not those of `compose.yaml`. The second part is the backend |
+| `addresses_not_permitted` | A variable of `addresses` is not in the example file with a value of its form, is in `generated`, or fills no value of the Compose file |
+| `platforms_not_described` | An image has no processor type, one twice, or one that is not `os/architecture` or `os/architecture/variant` |
+| `revision_not_permitted` | The entry has no revision, or its revision is 0 |
+| `deprecated_not_permitted` | The note of `deprecated` is not plain text of 1 to 120 characters, or its replacement is not a name or is the entry itself |
+| `replacement_not_permitted` | The replacement of a deprecated entry is not an entry of the catalogue, or is deprecated. The test of the whole catalogue finds it |
+| `version_notes_not_permitted` | A version has two notes, a version is not one word of 1 to 64 characters, or a note is not plain text of 1 to 300 characters |
+| `sign_in_not_described` | An entry that a person wrote has no `sign_in`; its note is not plain text of 1 to 120 characters; a `shown-once` variable is not in `shown_once`; or a `container-log` service is not a service of the file |
+| `version_not_matched` | The tag of the main image of `compose.yaml` or of a GPU form does not name the version, or `main` names no service with a listed image |
+
+A finding in a GPU form has the code of the rule, and the report names the file, for example
+`immich (compose.cuda.yaml): privilege_not_permitted`.
 
 A test of the crate reads the folder `entries/` and requires each recipe to pass, with one known
 refusal: Pi-hole (Section 13.3). Thus `bun run gates` runs the static test of each recipe.

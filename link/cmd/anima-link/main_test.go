@@ -173,11 +173,12 @@ func TestTheDeviceProgramGivesALocalPortThatReachesTheHub(t *testing.T) {
 	deadline := time.Now().Add(30 * time.Second)
 	for {
 		text, _ := runningHub{state: state}.ctl(t, "status")
-		if strings.Contains(text, `"path":"direct"`) {
+		// The request came from this user: the link refused no connection (TRL-037).
+		if strings.Contains(text, `"path":"direct"`) && strings.Contains(text, `"otherUserRefusals":0`) {
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("device status = %s, want a direct path on one machine", text)
+			t.Fatalf("device status = %s, want a direct path on one machine and no refusal", text)
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
@@ -290,11 +291,20 @@ func TestLNK006TheOperatorSeesThePathOfEachDevice(t *testing.T) {
 	deadline := time.Now().Add(30 * time.Second)
 	for {
 		listed, _ := hub.ctl(t, "devices.list")
-		if strings.Contains(listed, `"path":"direct"`) {
+		var devices []struct {
+			Path           string
+			Sent, Received int64
+			Handshake      *time.Time
+		}
+		if err := json.Unmarshal([]byte(listed), &devices); err != nil || len(devices) != 1 {
+			t.Fatalf("devices.list = %s (%v), want one device", listed, err)
+		}
+		// LNK-019: the list also gives the bytes of the device and its last handshake.
+		if device := devices[0]; device.Path == "direct" && device.Sent > 0 && device.Received > 0 && device.Handshake != nil {
 			return
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("devices.list = %s, want a direct path for the connected device", listed)
+			t.Fatalf("devices.list = %s, want a direct path, bytes and a handshake for the connected device", listed)
 		}
 		time.Sleep(200 * time.Millisecond)
 	}

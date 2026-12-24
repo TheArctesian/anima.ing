@@ -52,6 +52,7 @@ async fn a_complete_apply_reaches_the_owner_and_reports_the_health_phase() {
     assert_eq!(applications, 1);
     let claim = events.first().unwrap();
     assert_eq!(claim["switch"], "off");
+    assert_eq!(claim["graphicsProcessors"], "on", "as the owner answered");
     assert_eq!(claim["kinds"], json!(["host"]));
     assert_eq!(
         claim["types"],
@@ -207,6 +208,9 @@ async fn one(
         Command::Adopted => {
             let list = anima_applications_wire::AdoptedList::default();
             write_reply(&mut stream, &Reply::Adopted { list }).await;
+        }
+        Command::GraphicsProcessors => {
+            write_reply(&mut stream, &Reply::GraphicsProcessors { on: true }).await;
         }
         Command::ProbeFollow | Command::Follow { .. } => {
             write_reply(

@@ -14,7 +14,12 @@ use tokio::sync::oneshot;
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
+mod chatgpt;
+mod claude;
+pub mod endpoints;
 pub mod manage;
+mod memory;
+mod program;
 
 type Waiting = HashMap<Uuid, Option<oneshot::Sender<()>>>;
 static REQUESTS: LazyLock<Mutex<Waiting>> = LazyLock::new(|| Mutex::new(HashMap::new()));
@@ -25,6 +30,8 @@ pub struct ChatInput {
     origin: String,
     model: String,
     messages: Vec<ChatMessage>,
+    #[serde(flatten)]
+    options: chat::ChatOptions,
     request_id: Uuid,
 }
 
@@ -130,7 +137,7 @@ pub async fn model_chat_models<R: Runtime>(
         registered.await
     } else {
         let Ok(answer) = tokio::time::timeout(Duration::from_secs(2), registered).await else {
-            return Ok(serde_json::json!({"data":rows}));
+            return Ok(memory::inventory(rows).await);
         };
         answer
     };
@@ -147,7 +154,31 @@ pub async fn model_chat_models<R: Runtime>(
         Err(error) if rows.is_empty() => return Err(error),
         Err(_) => {}
     }
-    Ok(serde_json::json!({"data":rows}))
+    Ok(memory::inventory(rows).await)
+}
+
+/// The models that the person can use through a sign-in of their own on this computer.
+#[tauri::command]
+pub async fn model_chat_accounts<R: Runtime>(
+    webview: Webview<R>,
+) -> Result<serde_json::Value, String> {
+    main_view(&webview)?;
+    let (mut rows, chatgpt) = tokio::join!(claude::models(), chatgpt::models());
+    rows.extend(chatgpt);
+    Ok(serde_json::json!({"data": rows}))
+}
+
+/// Streams the answer of a model that the person reaches through a sign-in of their own.
+async fn from_account(
+    input: ChatInput,
+    emit: impl Fn(String) -> bool,
+) -> Result<(), program::Refusal> {
+    let images = input.options.into_images().map_err(|_| "account_input")?;
+    if let Some(model) = chatgpt::target(&input.model) {
+        return chatgpt::send(model, input.messages, &images, emit).await;
+    }
+    let model = claude::target(&input.model).ok_or("account_model")?;
+    claude::send(model, input.messages, &images, emit).await
 }
 
 #[tauri::command]
@@ -159,8 +190,19 @@ pub async fn model_chat_send<R: Runtime>(
     main_view(&webview)?;
     let origin = selected_origin(&input.origin)?;
     let (_request, stopped) = start(input.request_id)?;
+    if claude::reserved(&input.model) || chatgpt::target(&input.model).is_some() {
+        let answer = from_account(input, |text| on_event.send(ChatChunk::Text(text)).is_ok());
+        return tokio::select! {
+            result = answer => result.map_err(|code| {
+                let _sent = on_event.send(ChatChunk::Progress(code));
+                "The provider could not answer.".into()
+            }),
+            _ = stopped => Ok(()),
+        };
+    }
     let answer = chat::send_with_progress(
         (origin, input.model, input.messages),
+        input.options,
         |text| on_event.send(ChatChunk::Text(text)).is_ok(),
         |stage| {
             // A closed channel is also observed by the text callback.

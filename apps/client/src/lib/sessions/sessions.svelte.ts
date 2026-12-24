@@ -169,11 +169,11 @@ class OpenSessions implements Sessions {
   }
 
   remoteStartIn(id: TabId): RemoteStart {
-    return (display, events) =>
+    return (display, events, mac) =>
       this.#begin(id, (tab) => {
         if (tab.protocol === 'SSH' || tab.protocol === 'WEB') return undefined;
         const start = this.#port.start(tab.deviceId).remote(tab.protocol, tab.viewOnly);
-        return (ended) => start(display, { ...events, onend: afterEnded(ended, events.onend) });
+        return (ended) => start(display, { ...events, onend: afterEnded(ended, events.onend) }, mac);
       });
   }
 

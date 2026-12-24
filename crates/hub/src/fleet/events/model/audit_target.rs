@@ -1,10 +1,10 @@
 //! What an audit entry is about (LOG-005).
 
 use crate::ids::{
-    ApiKeyId, ArchiveId, AttachmentId, BotId, BuildJobId, BuilderId, ChannelId, CheckId, DeviceId,
-    IngestTokenId, JobId, KeyOfferId, OperationalKeyId, OperatorId, PlaceId, ProjectGroupId,
-    ProjectId, ProposalId, RecordLinkId, ReleaseId, ReminderRuleId, RepositoryId, SealedRecordId,
-    SessionId, SiteId, SourceAccountId, WindowId,
+    ApiKeyId, ArchiveId, AttachmentId, BotId, BuildJobId, BuilderId, ChannelId, CheckId,
+    CloudAccountId, CloudServerId, DeviceId, IngestTokenId, JobId, KeyOfferId, OperationalKeyId,
+    OperatorId, PlaceId, ProjectGroupId, ProjectId, ProposalId, RecordLinkId, ReleaseId,
+    ReminderRuleId, RepositoryId, SealedRecordId, SessionId, SiteId, SourceAccountId, WindowId,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -67,6 +67,10 @@ pub enum AuditTarget {
     Job(JobId),
     /// A bot of Code; the change never holds its instructions (THR-280).
     Bot(BotId),
+    /// A person's account at a cloud provider; never its credentials (CVM-030).
+    CloudAccount(CloudAccountId),
+    /// A server that Anima made in such an account (CVM-030).
+    CloudServer(CloudServerId),
 }
 
 impl AuditTarget {
@@ -108,6 +112,8 @@ impl AuditTarget {
             Self::VaultKeyOffer(_) => "vault_key_offer",
             Self::Job(_) => "job",
             Self::Bot(_) => "bot",
+            Self::CloudAccount(_) => "cloud_account",
+            Self::CloudServer(_) => "cloud_server",
         }
     }
 
@@ -148,6 +154,8 @@ impl AuditTarget {
             Self::VaultKeyOffer(id) => id.to_string(),
             Self::Job(id) => id.to_string(),
             Self::Bot(id) => id.to_string(),
+            Self::CloudAccount(id) => id.to_string(),
+            Self::CloudServer(id) => id.to_string(),
         }
     }
 }

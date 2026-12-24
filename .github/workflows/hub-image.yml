@@ -33,6 +33,7 @@ jobs:
     env:
       SHA: ${{ github.sha }}
       BRANCH: ${{ github.ref_name }}
+      RELEASE_VERSION: ${{ inputs.release_version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,6 +45,7 @@ jobs:
           echo "SHORT=$short" >> "$GITHUB_ENV"
           df -h / | tail -1
           docker buildx build --platform linux/amd64 -f deploy/hub/Dockerfile \
+            --build-arg "ANIMA_RELEASE_VERSION=$RELEASE_VERSION" \
             --label "org.opencontainers.image.revision=$SHA" \
             -t "anima-hub:$short" --load .
           df -h / | tail -1

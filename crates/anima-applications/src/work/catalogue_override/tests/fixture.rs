@@ -9,6 +9,7 @@ pub(super) const ATTEMPT: [u8; 16] = [2; 16];
 pub(super) enum Change {
     #[default]
     None,
+    ProjectCreated,
     Collision,
     LateCollision,
     ConflictingStart,
@@ -68,7 +69,7 @@ impl DisposableProvider for Engine {
         }
         Ok(Inventory {
             generation,
-            project_absent: true,
+            project_absent: !(changed && self.change == Change::ProjectCreated),
             conflicting_ports: if (changed && self.change == Change::Collision)
                 || (self.observed_count > 2 && self.change == Change::LateCollision)
             {

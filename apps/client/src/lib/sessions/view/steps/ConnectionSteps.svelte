@@ -9,13 +9,17 @@
     progress: Progress;
     /** Shown as text in the wake line and the line under the steps. */
     deviceName: string;
+    /** The stage that the opening waits for, after a time at it (TRL-006); it takes the place of the step's line. */
+    waiting?: string | undefined;
+    /** A line for the slot of the wake line when there is no wake, such as the tries of the reconnect (RA-054). */
+    note?: string | undefined;
   }
 
-  const { progress, deviceName }: Props = $props();
+  const { progress, deviceName, waiting, note }: Props = $props();
   const steps = $derived(connectionSteps(progress));
   const wake = $derived(wakeLine(progress, deviceName));
   const focus = $derived(reelFocus(steps));
-  const line = $derived(stepsLine(steps, deviceName));
+  const line = $derived(waiting ?? stepsLine(steps, deviceName));
 
   /** A waiting or running step shows a dot in its node; an ended one its mark. */
   const NODE_ICON: Readonly<Partial<Record<StepMark, IconName>>> = { done: 'carbon:checkmark', failed: 'carbon:close' };
@@ -87,6 +91,9 @@
       <Icon name={WAKE_ICON[wake.mark]} size="sm" />
       <span class="label">{wake.label}</span>
       <span class="sr">{MARK_TEXT[wake.mark]}</span>
+    {:else if note !== undefined}
+      <Icon name="carbon:renew" size="sm" />
+      <span class="label">{note}</span>
     {/if}
   </p>
 </div>

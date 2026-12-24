@@ -4,11 +4,12 @@ import { historyApi, type HistoryCalls } from './history/api';
 import { sourceApi, type SourceCalls } from './source/api';
 import { configurationApi, type ConfigurationCalls } from './configuration/api';
 import { removalApi, type RemovalCalls } from './removal/api';
+import { skipsApi, type SkipCalls } from './skips/api';
 import { containerActionApi, type ContainerActionCalls } from '$lib/containers/action/api';
 import type { SavedSetup } from './readiness/observations';
 import { graphql } from '$lib/hub/generated';
 import { containersApi, type Container, type ContainerCalls, type ContainerStorage, type ImageUpdate } from '$lib/containers/api';
-import type { HostingMachinesQuery, MetricsSource } from '$lib/hub/generated/graphql';
+import type { HostingMachinesQuery, MetricsSource, OperatingSystem } from '$lib/hub/generated/graphql';
 import type { BarReadings } from '$lib/metrics/bars/bars';
 import type { Hub, HubResult } from '$lib/hub/hub';
 
@@ -56,6 +57,8 @@ export interface Machine {
   readonly linkAddress?: string;
   readonly address?: string;
   readonly platform?: string;
+  /** The operating system of the Hub's device record, for setup diagnosis (H227). */
+  readonly os?: OperatingSystem;
   /** The status of the device in the hub: Up, Down, Degraded, Maintenance or Unknown. */
   readonly state: HostingMachinesQuery['devices']['edges'][number]['node']['status'];
   /** HSE-017: where its metrics come from and the last of them, as the Devices list shows them; absent for the machine of a device page. */
@@ -78,6 +81,8 @@ export interface HostingCalls {
   readonly configuration?: ConfigurationCalls;
   /** Task H16 (HOST-031): start, stop, restart or update of a Compose project adopted at the machine. */
   readonly adopted: AdoptedCalls;
+  /** Task H319 (HOST-056): ignore one newer image, and take that back. */
+  readonly skips?: SkipCalls;
   /** The SSH-enabled inventory, or the full device cohort for setup diagnosis. */
   machines(diagnose?: boolean, includeAndroid?: boolean): Promise<HubResult<readonly Machine[]>>;
   containers(machineId: string, includeUsage?: boolean): Promise<HubResult<readonly Container[]>>;
@@ -107,6 +112,7 @@ export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
     source: sourceApi(hub),
     configuration: configurationApi(hub),
     adopted: adoptedApi(hub),
+    skips: skipsApi(hub),
     machines: async (diagnose = false, includeAndroid = false) => {
       const machines: Machine[] = [];
       let after: string | null = null;
@@ -125,6 +131,7 @@ export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
           ...(diagnose ? {
             address: node.host,
             platform: { LINUX: 'Linux', WINDOWS: 'Windows', MACOS: 'macOS', IPADOS: 'iPadOS', ANDROID: 'Android', OTHER: 'Other' }[node.os],
+            os: node.os,
             setup: { enabled: node.ssh.enabled, credentialStored: node.ssh.credentialStored ?? null,
               acceptedHostKey: node.ssh.hostKey === undefined ? null : node.ssh.hostKey !== null },
             work: node.work,

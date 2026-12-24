@@ -42,7 +42,13 @@ def folder(profiles=None):
 
 
 def feed_url(profiles=None):
+    """The format 1 feed, which the updaters before format 2 read."""
     return folder(profiles) + 'latest.json'
+
+
+def listing_url(profiles=None):
+    """The format 2 feed (AOS-027), the only feed that a format 2 updater reads."""
+    return folder(profiles) + 'feed-2.json'
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -91,7 +97,8 @@ def validate(release, now, profiles=None):
     device installed before the profiles (None), exactly as the device updater does."""
     if (not isinstance(release, dict) or not REQUIRED <= release.keys() <= REQUIRED | LIFETIME | {'profiles'}
             or release.get('profiles') != profiles
-            or type(release['format']) is not int or release['format'] != 1
+            or type(release['format']) is not int or release['format'] not in (1, 2)
+            or (release['format'] == 2 and 'issuedAt' not in release)
             or release['arch'] != 'x86_64-linux' or release['channel'] != 'preview'
             or not isinstance(release['version'], str) or not re.fullmatch(r'[0-9]{14}', release['version'])
             or not isinstance(release['system'], str)
@@ -105,20 +112,84 @@ def validate(release, now, profiles=None):
     return release
 
 
+ENTRY = ('version', 'system', 'sha256', 'bytes', 'unpackedBytes', 'url')
+FLOORS = 32
+WITHDRAWN = 256
+
+
+def _incompatible():
+    return ValueError('The signed update feed is not compatible with this preview.')
+
+
+def release_of(listing, entry):
+    """The release that one entry of a format 2 feed offers, as the device updater builds it."""
+    if not isinstance(entry, dict) or not set(ENTRY) <= entry.keys():
+        raise _incompatible()
+    release = {'format': 2, 'arch': listing['arch'], 'channel': listing['channel'],
+               'issuedAt': listing['issuedAt'], 'expiresAt': listing['expiresAt'],
+               **{name: entry[name] for name in ENTRY}}
+    if listing.get('profiles') is not None:
+        release['profiles'] = listing['profiles']
+    return release
+
+
+def validate_listing(listing, now, profiles=None):
+    """Decide one format 2 payload (AOS-027) exactly as the device updater does: members that it
+    does not know are ignored, each offered release follows the release rules, the floors rise
+    below the target and no offered release is withdrawn."""
+    if not isinstance(listing, dict) or not {'format', 'arch', 'channel', 'issuedAt', 'expiresAt', 'target'} <= listing.keys():
+        raise _incompatible()
+    floors, withdrawn = listing.get('floors', []), listing.get('withdrawn', [])
+    if (type(listing['format']) is not int or listing['format'] != 2
+            or not isinstance(floors, list) or len(floors) > FLOORS
+            or not isinstance(withdrawn, list) or len(withdrawn) > WITHDRAWN
+            or not all(isinstance(v, str) and re.fullmatch(r'[0-9]{14}', v) for v in withdrawn)):
+        raise _incompatible()
+    versions = []
+    for entry in [*floors, listing['target']]:
+        release = release_of(listing, entry)
+        validate(release, now, profiles)
+        if release['version'] in withdrawn:
+            raise _incompatible()
+        versions.append(release['version'])
+    if any(low >= high for low, high in zip(versions, versions[1:])):
+        raise _incompatible()
+    return listing
+
+
+def choose(listing, installed):
+    """The lowest floor above `installed`, else the target; with no known version, the lowest floor."""
+    for floor in listing.get('floors', []):
+        if installed is None or floor['version'] > installed:
+            return release_of(listing, floor)
+    return release_of(listing, listing['target'])
+
+
+def _signed(envelope, key):
+    signed = json.loads(envelope, object_pairs_hook=_unique)
+    if not isinstance(signed, dict) or signed.keys() != {'payload', 'signature'}:
+        raise ValueError('The update signature envelope is invalid.')
+    payload = base64.b64decode(signed['payload'], validate=True)
+    signature = base64.b64decode(signed['signature'], validate=True)
+    with tempfile.TemporaryDirectory() as directory:
+        data, proof = Path(directory)/'payload', Path(directory)/'signature'
+        data.write_bytes(payload); proof.write_bytes(signature)
+        result = subprocess.run(['openssl', 'dgst', '-sha256', '-verify', str(key), '-signature', str(proof), str(data)], capture_output=True)
+        if result.returncode:
+            raise ValueError('Update signature verification failed.')
+    return json.loads(payload, object_pairs_hook=_unique)
+
+
+def verify_listing(envelope, key=KEY, now=None, profiles=None):
+    try:
+        return validate_listing(_signed(envelope, key), int(time.time()) if now is None else now, profiles)
+    except (KeyError, TypeError, json.JSONDecodeError) as error:
+        raise ValueError('The update feed is invalid.') from error
+
+
 def verify(envelope, key=KEY, now=None, profiles=None):
     try:
-        signed = json.loads(envelope, object_pairs_hook=_unique)
-        if not isinstance(signed, dict) or signed.keys() != {'payload', 'signature'}:
-            raise ValueError('The update signature envelope is invalid.')
-        payload = base64.b64decode(signed['payload'], validate=True)
-        signature = base64.b64decode(signed['signature'], validate=True)
-        with tempfile.TemporaryDirectory() as directory:
-            data, proof = Path(directory)/'payload', Path(directory)/'signature'
-            data.write_bytes(payload); proof.write_bytes(signature)
-            result = subprocess.run(['openssl', 'dgst', '-sha256', '-verify', str(key), '-signature', str(proof), str(data)], capture_output=True)
-            if result.returncode:
-                raise ValueError('Update signature verification failed.')
-        release = json.loads(payload, object_pairs_hook=_unique)
+        release = _signed(envelope, key)
         return validate(release, int(time.time()) if now is None else now, profiles)
     except (KeyError, TypeError, json.JSONDecodeError) as error:
         raise ValueError('The update feed is invalid.') from error

@@ -78,6 +78,8 @@ pub enum Action {
         folder: String,
     },
     SelectLocal {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        context: Option<u32>,
         thread: ThreadKey,
         model: String,
     },

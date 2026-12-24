@@ -52,6 +52,7 @@ pub use artifacts::{ArtifactAccess, ArtifactGuard, artifact_access};
 pub(crate) use checkout::{CheckoutSource, SourceSubmission};
 pub(super) use claiming::checkout;
 pub use claiming::claim;
+pub use claiming::graphics::GraphicsClaims;
 pub(crate) use claiming::{Dispatch, claim_in};
 pub use device_work::MachineWork;
 #[cfg(unix)]
@@ -318,6 +319,14 @@ pub async fn jobs_of(conn: &mut PgConnection, ids: &[JobId]) -> Result<Vec<Job>,
 /// `Database` when they cannot be read; `Unreadable` for a row this version does not read.
 pub async fn newest_done(conn: &mut PgConnection, work_type: WorkType) -> Result<Vec<Job>, Error> {
     store::newest_done(conn, work_type).await
+}
+
+/// Whether `device` holds a job that did not end.
+///
+/// # Errors
+/// `Database` when the jobs cannot be read.
+pub async fn at_work(db: &PgPool, device: DeviceId) -> Result<bool, Error> {
+    store::at_work(db, device).await
 }
 
 /// A queued job stops at once; a held job's holder gets it in its next report (K10 Section 7).

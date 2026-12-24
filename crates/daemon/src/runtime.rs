@@ -22,6 +22,8 @@ mod sign_ins;
 #[cfg(target_os = "linux")]
 mod source_work;
 mod storage;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod test_builders;
 pub(crate) mod thread_content;
 #[cfg(unix)]
 pub(crate) mod thread_sync;
@@ -29,21 +31,19 @@ mod token_wait;
 #[cfg(target_os = "linux")]
 mod workspaces;
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::{path::PathBuf, sync::Arc};
 
 use chrono::Utc;
 use tokio::sync::mpsc;
 use tokio::time::{Instant, sleep_until};
 use uuid::Uuid;
 
-use std::path::PathBuf;
-
 use crate::config::home::{Home, HomeError};
+pub(crate) use crate::hub::HubTarget;
 use crate::hub::{HubClient, HubError, TIMEOUT};
 use crate::keys::{keeper::Keeper, store::KeyStore};
-use crate::push::pacing::RHYTHM;
-use crate::push::{Event, Pusher};
+use crate::push::{Event, Pusher, pacing::RHYTHM};
 use crate::readers::Platform;
 use crate::report;
 #[cfg(target_os = "linux")]
@@ -51,27 +51,6 @@ use crate::screen_sharing::{Host, ScreenSharing};
 use crate::token_store::{Credential, TokenStore, TokenStoreError};
 use agent_usage::{count, counting};
 use link_wait::LinkWatch;
-
-/// One enrolled hub destination, shared by independent publishing and command tasks.
-#[derive(Clone)]
-pub(crate) struct HubTarget {
-    pub(crate) hub: Arc<HubClient>,
-    pub(crate) device: Uuid,
-    pub(crate) origin: crate::config::origin::Origin,
-    pub(crate) tokens: TokenStore,
-}
-
-impl HubTarget {
-    /// The token of this hub, while it is not expired; `None` when it cannot be read.
-    pub(crate) async fn credential(&self) -> Option<Credential> {
-        let tokens = self.tokens.clone();
-        let credential = tokio::task::spawn_blocking(move || tokens.load())
-            .await
-            .ok()?
-            .ok()??;
-        (credential.hub == self.origin && credential.expires_at > Utc::now()).then_some(credential)
-    }
-}
 
 /// Far more than a slow push can build up.
 const CHANNEL_ROOM: usize = 64;
@@ -135,8 +114,7 @@ pub async fn run(
     let (sender, receiver) = mpsc::channel(CHANNEL_ROOM);
     let refusal_ends = hosted_hub.is_some();
     #[cfg(target_os = "linux")]
-    let containers =
-        (!refusal_ends).then(|| tokio::spawn(sampling::containers::sample(sender.clone())));
+    let mut host_readers = sampling::host_readers(refusal_ends, &sender);
     #[cfg(unix)]
     let model = model_work::begin(home, refusal_ends, device, pusher.runtime_target());
     let probing = tokio::spawn(sampling::probe(Platform::current(), sender.clone()));
@@ -169,7 +147,7 @@ pub async fn run(
     };
     sampling.abort();
     #[cfg(target_os = "linux")]
-    containers.iter().for_each(tokio::task::JoinHandle::abort);
+    host_readers.abort_all();
     // Aborting drops a probe that is running, and its child with it (`kill_on_drop`).
     probing.abort();
     // A read on a blocking thread ignores an abort; the flag ends it between two lines.
@@ -239,6 +217,8 @@ fn managed_tasks(home: &Home, target: HubTarget) -> tokio::task::JoinSet<()> {
 #[cfg(target_os = "macos")]
 fn managed_tasks(home: &Home, target: HubTarget) -> tokio::task::JoinSet<()> {
     let mut tasks = tokio::task::JoinSet::new();
+    #[cfg(target_arch = "aarch64")]
+    tasks.spawn(test_builders::run(home.clone(), target.clone()));
     tasks.spawn(jobs::run(home.clone(), target));
     tasks
 }
@@ -273,6 +253,8 @@ async fn prepare(
         .with_keys(Keeper::open(KeyStore::open(home)))
         .with_device_key(crate::device_key::KeyStore::open(home))
         .with_marks(home.clone());
+    #[cfg(target_os = "linux")]
+    let pusher = pusher.with_updates(crate::update::fetch::Updates::open(home.dir()));
     #[cfg(target_os = "linux")]
     let pusher = pusher.with_screen_sharing(ScreenSharing::open(
         home,

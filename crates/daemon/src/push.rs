@@ -30,8 +30,8 @@ use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::hardware::Hardware;
 use daemon_core::points::{BATCH_POINTS, Backlog, Point};
 use daemon_core::wire::{
-    Announcements, BatchBattery, BatchDrive, BatchGpu, BatchInventory, ContainerUsageBatch,
-    RefusalCode,
+    Announcements, BatchBattery, BatchDrive, BatchGpu, BatchInterface, BatchInventory,
+    ContainerUsageBatch, RefusalCode,
 };
 use uuid::Uuid;
 
@@ -47,9 +47,6 @@ use pacing::{Action, Backoff, RHYTHM};
 use unstored::Unstored;
 use usage::UsageBacklog;
 
-/// The version of this daemon, sent with each batch (R-122); `build.rs` sets it for a release.
-const VERSION: &str = env!("CARGO_PKG_VERSION");
-
 /// What the sampling side hands the pusher.
 pub enum Event {
     Point(Point),
@@ -60,6 +57,8 @@ pub enum Event {
     Drives(Vec<BatchDrive>),
     /// The batteries read at start or after one came, went or changed its state (MET-032).
     Batteries(Vec<BatchBattery>),
+    /// The network interfaces read at start or after a change (RA-075, TRL-004).
+    NetworkInterfaces(Vec<BatchInterface>),
     /// The tool inventory probed at start or after a change; sent in the next batch (CAP-027).
     Inventory(BatchInventory),
     /// The hardware values read with the inventory; sent in the next batch (CAP-032).
@@ -83,6 +82,9 @@ pub enum Event {
     /// The sign-in state of each agent program, when it changed (K8 Section 14.2).
     #[cfg(unix)]
     SignIns(daemon_core::wire::SignIns),
+    /// The newest report of the updater of Anima OS, or none when its status cannot be read
+    /// (K8 Section 4 `osUpdate`, R-905).
+    OsUpdate(Option<daemon_core::wire::BatchOsUpdate>),
 }
 
 /// Everything the pusher keeps between pushes.
@@ -100,6 +102,8 @@ pub struct Pusher {
     inventory_deferred: bool,
     /// The agent usage waiting for the hub, a part of it in each batch.
     usage: UsageBacklog,
+    /// Whether the hub named `grok` in its `threadPrograms` (K8 Section 8.2).
+    keeps_grok: std::sync::Arc<std::sync::atomic::AtomicBool>,
     #[cfg(unix)]
     thread_summaries: thread_summaries::Pending,
     #[cfg(unix)]
@@ -128,6 +132,14 @@ pub struct Pusher {
     marked: bool,
     /// The key of the device; `None` for a pusher that signs nothing.
     device_keys: Option<device_key::DeviceKeys>,
+    /// The update of this daemon (K8 Section 8); `None` where only a person replaces it (ROL-044).
+    #[cfg(target_os = "linux")]
+    updates: Option<crate::update::fetch::Updates>,
+    /// How this machine replaces the program, from its distribution (R-897, AOS-030).
+    updater: daemon_core::wire::Updater,
+    /// The newest report of the updater of Anima OS, in each batch of an `anima_os` daemon until
+    /// a batch with it is `MALFORMED` (K8 Section 4, R-905).
+    os_update: Option<daemon_core::wire::BatchOsUpdate>,
 }
 
 impl Pusher {
@@ -145,6 +157,7 @@ impl Pusher {
             containers: None,
             inventory_deferred: false,
             usage: UsageBacklog::default(),
+            keeps_grok: std::sync::Arc::default(),
             #[cfg(unix)]
             thread_summaries: thread_summaries::Pending::default(),
             #[cfg(unix)]
@@ -153,7 +166,7 @@ impl Pusher {
             limit: BATCH_POINTS,
             stopped_until: None,
             renewal_tried: None,
-            spread: os_spread,
+            spread: pacing::os_spread,
             keys: None,
             #[cfg(target_os = "linux")]
             screen_sharing: None,
@@ -163,6 +176,10 @@ impl Pusher {
             estimate: anima_location::Estimate::default(),
             marked: false,
             device_keys: None,
+            #[cfg(target_os = "linux")]
+            updates: None,
+            updater: daemon_core::wire::Updater::None,
+            os_update: None,
         }
     }
 
@@ -190,10 +207,12 @@ impl Pusher {
             Event::Storage(report) => self.announced.storage = Some(report),
             Event::Drives(drives) => self.announced.drives = Some(drives),
             Event::Batteries(batteries) => self.announced.batteries = Some(batteries),
+            Event::NetworkInterfaces(found) => self.announced.network_interfaces = Some(found),
             Event::Inventory(inventory) => self.announced.inventory = Some(inventory),
             Event::Hardware(hardware) => self.announced.hardware = Some(hardware),
             Event::Containers(sample) => self.replace_containers(sample),
-            Event::Distribution(id) => self.announced.distribution = Some(id),
+            Event::OsUpdate(report) => self.os_update = report,
+            Event::Distribution(id) => self.announce_distribution(id),
             Event::AgentUsage(report) => self.usage.take(report),
             #[cfg(unix)]
             Event::ThreadSummaries(batch) => self.thread_summaries.replace(batch),
@@ -227,6 +246,8 @@ impl Pusher {
         {
             return RHYTHM;
         }
+        #[cfg(unix)]
+        self.ask_for_grok(now);
         loop {
             self.backlog.drop_stale(now);
             let waiting = self.backlog.batch().points().len();
@@ -267,6 +288,7 @@ impl Pusher {
                     self.usage.done();
                     self.limit = pacing::grown(count);
                     self.recovered();
+                    self.update_accepted();
                     if let Answer::Accepted(Some(accepted)) = answer {
                         self.follow_accepted(&batch, accepted, now).await;
                     }
@@ -283,10 +305,7 @@ impl Pusher {
                         self.containers = None;
                     }
                     if code == RefusalCode::Malformed {
-                        self.clear_announcements(deferred_inventory);
-                        self.usage.done();
-                        #[cfg(unix)]
-                        self.revised.drop_refused();
+                        self.forget_malformed(deferred_inventory);
                     }
                     return Round::Sent;
                 }
@@ -339,16 +358,6 @@ impl Pusher {
         let wait = TimeDelta::from_std(pacing::REFUSED_RETRY).unwrap_or(TimeDelta::minutes(10));
         self.stopped_until = Some(now + wait);
         RHYTHM
-    }
-}
-
-/// A number from 0 to 1 from the OS random source; the middle, which keeps the step, when the
-/// source fails, since a retry wait need not be secret.
-fn os_spread() -> f64 {
-    let mut bytes = [0_u8; 4];
-    match getrandom::fill(&mut bytes) {
-        Ok(()) => f64::from(u32::from_le_bytes(bytes)) / f64::from(u32::MAX),
-        Err(_) => 0.5,
     }
 }
 

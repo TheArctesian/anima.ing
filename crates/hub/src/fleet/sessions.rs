@@ -10,6 +10,7 @@ pub mod graphql;
 mod live;
 mod model;
 mod page;
+mod quality;
 mod quiet;
 mod serving;
 mod start;
@@ -41,16 +42,20 @@ use model::Desktop;
 pub use end::Actor;
 pub(crate) use end::DeviceSessions;
 pub use files::{FilesMutation, files_router};
-pub use live::{EndCause, Live, Redeemed, Refused, Tunnel};
+pub use graphql::quality::{Route, SessionNetwork, SessionPath, SessionPaths};
+pub use live::{EndCause, Live, LiveQuality, Redeemed, Refused, Tunnel};
 pub use model::{
     EndReason, FieldError, Protocol, Session, SessionChange, SessionEnd, UnknownValue,
 };
+pub use quality::QualityNumbers;
 pub use serving::Serving;
-pub use start::{DEFAULT_DPI, DisplayRequest, StartRequest, Waking, start};
+pub use start::{DEFAULT_DPI, DisplayRequest, StartRequest, Waking, Woken, start};
 pub use terminal::terminal_router;
 pub use tickets::{PendingTicket, Presented, Ticket};
 pub use tunnel::tunnel_router;
-pub use wake::{Error as WakeError, WakeSent, graphql::Mutation as WakeMutation, wake};
+pub use wake::{
+    Error as WakeError, WakeRoute, WakeSent, WakeStores, graphql::Mutation as WakeMutation, wake,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Missing {
@@ -158,6 +163,23 @@ fn device_error(id: DeviceId, error: devices::Error) -> Error {
 /// `Database` or `Events` when the rows or audit entries cannot be written; then none is.
 pub async fn close_stale(db: &PgPool, now: DateTime<Utc>) -> Result<u64, Error> {
     end::close_stale(db, now).await
+}
+
+/// The number of live sessions of the hub, of each operator: a restart of the hub ends them (UPD-003, ROL-020).
+///
+/// # Errors
+/// A failed query.
+pub async fn live_total(db: &PgPool) -> Result<i64, Error> {
+    store::live_total(db).await
+}
+
+/// Whether a session to `device` is open.
+///
+/// # Errors
+/// A failed query.
+pub async fn is_open(db: &PgPool, device: DeviceId) -> Result<bool, Error> {
+    let mut conn = db.acquire().await?;
+    Ok(!store::live_ids(&mut conn, device).await?.is_empty())
 }
 
 /// Ends what a previous process left open before it returns the `Live` that issues tickets (R-040, D-13).

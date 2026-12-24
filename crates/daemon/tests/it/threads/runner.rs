@@ -49,11 +49,7 @@ impl Kit {
     /// A kit with no runner yet.
     pub(super) fn unstarted(claude: &str) -> Self {
         use std::os::unix::fs::PermissionsExt as _;
-        // Keep Git records outside shared `/tmp` and socket paths short in deep checkouts.
-        #[cfg(target_os = "linux")]
-        let home = tempfile::tempdir_in("/var/tmp").expect("a folder");
-        #[cfg(not(target_os = "linux"))]
-        let home = tempfile::tempdir().expect("a folder");
+        let home = runner_home();
         let bin = home.path().join("bin");
         std::fs::create_dir(&bin).expect("bin");
         for (name, text) in [("claude", claude), ("codex", CODEX), ("login-shell", SHELL)] {
@@ -112,28 +108,78 @@ impl Kit {
 
     pub(super) async fn client(&self) -> Client {
         let socket = self.threads().join(SOCKET);
-        let mut last_error = None;
-        for _ in 0..200 {
-            match UnixStream::connect(&socket).await {
-                Ok(stream) => {
-                    let (read, write) = stream.into_split();
-                    return Client {
-                        lines: BufReader::new(read).lines(),
-                        write,
-                        next: 0,
-                    };
-                }
+        let stream = wait_for_runner(&socket).await.unwrap_or_else(|error| {
+            panic!(
+                "the runner did not listen within {STARTUP:?} (socket exists={}, path length={} bytes): {error}",
+                socket.exists(),
+                socket.as_os_str().len(),
+            );
+        });
+        let (read, write) = stream.into_split();
+        Client {
+            lines: BufReader::new(read).lines(),
+            write,
+            next: 0,
+        }
+    }
+}
+
+// Keep Git records outside shared `/tmp` and socket paths short in deep checkouts.
+fn runner_home() -> tempfile::TempDir {
+    #[cfg(target_os = "linux")]
+    let home = tempfile::tempdir_in("/var/tmp");
+    #[cfg(not(target_os = "linux"))]
+    let home = tempfile::tempdir();
+    home.expect("a folder")
+}
+
+// The runner authenticates its holder before listening. On macOS a daemon that cannot tell in its
+// own process that it has no Developer ID makes two codesign calls of up to five seconds each.
+// Leave room for the runner's first retry after a timeout.
+const STARTUP: Duration = if cfg!(target_os = "macos") {
+    Duration::from_secs(30)
+} else {
+    Duration::from_secs(10)
+};
+
+async fn wait_for_runner(socket: &Path) -> std::io::Result<UnixStream> {
+    let mut last_error = None;
+    let connect = async {
+        loop {
+            match UnixStream::connect(socket).await {
+                Ok(stream) => return stream,
                 Err(error) => last_error = Some(error),
             }
             tokio::time::sleep(Duration::from_millis(50)).await;
         }
-        panic!(
-            "the runner did not listen (socket exists={}, path length={} bytes): {}",
-            socket.exists(),
-            socket.as_os_str().len(),
-            last_error.expect("attempted connection"),
-        );
-    }
+    };
+    tokio::time::timeout(STARTUP, connect)
+        .await
+        .map_err(|_| last_error.unwrap_or_else(|| std::io::ErrorKind::TimedOut.into()))
+}
+
+#[cfg(target_os = "macos")]
+#[tokio::test(start_paused = true)]
+async fn b8qa_runner_can_listen_after_a_signature_retry() {
+    let home = runner_home();
+    let socket = home.path().join(SOCKET);
+    let (stream, _listener) = tokio::join!(wait_for_runner(&socket), async {
+        tokio::time::sleep(Duration::from_secs(11)).await;
+        tokio::net::UnixListener::bind(&socket).expect("late listener")
+    });
+    let _connection = stream.expect("connected after the first retry");
+}
+
+#[tokio::test(start_paused = true)]
+async fn b8qa_missing_runner_still_times_out() {
+    let home = runner_home();
+    let start = tokio::time::Instant::now();
+    let error = wait_for_runner(&home.path().join(SOCKET))
+        .await
+        .expect_err("no listener");
+    assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
+    let limit = if cfg!(target_os = "macos") { 30 } else { 10 };
+    assert_eq!(start.elapsed().as_secs(), limit);
 }
 
 /// How long the holder may take to end its programs after `SIGTERM`: a grace of a few seconds

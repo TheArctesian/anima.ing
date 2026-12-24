@@ -5,7 +5,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::DeviceTool;
-use crate::devices::documents::{DeviceGet, device_get, device_list};
+use crate::devices::documents::{device_get, device_list};
 use crate::devices::get::{battery, resolve};
 use crate::devices::list::{Query, fetch, site_id};
 use crate::hub::Hub;
@@ -102,9 +102,15 @@ pub fn definition(tool: DeviceTool) -> Definition {
              reading time (null when no recent reading), site, host, tags, maintenance, its \
              checks (id, name, type, status) with uptime of the last 24 hours, its \
              batteries (name, chargePercent, state; empty for a device with none), its web \
-             interfaces, access warnings, daemonNeed (KEYCHAIN or null) and work (onAtMachine, \
-             onInHub, heldOffUntil, excluded; null when the machine never asked for work). detail adds SSH, RDP and VNC settings (never \
-             a credential). Next: anima_check_get for a check, anima_device_metrics.",
+             interfaces, access warnings, daemonNeed (KEYCHAIN or null), daemonBuild (versionKnown: \
+             false when the daemon was built with no release version; commit; architecture; \
+             updater: UNIT can update itself, NONE needs a manual installation, ANIMA_OS is \
+             updated with Anima OS; null for a daemon older than R-897), work (onAtMachine, \
+             onInHub, heldOffUntil, excluded; null when the machine never asked for work), \
+             osUpdate of an Anima OS device (release, staged, boot: CURRENT, FALLBACK or UNKNOWN, \
+             UNKNOWN never healthy; unattended.enabled: the automatic switch; null otherwise) and \
+             expectedOfflineUntil (the time until which it restarts; null otherwise). detail adds \
+             daemonVersion and SSH, RDP and VNC settings (never a credential). Next: anima_check_get for a check, anima_device_metrics.",
         )
         .returns(&[
             ("device", "object", "The device."),
@@ -151,12 +157,13 @@ const SEARCH_KEYS: [&str; 9] = [
     "tags",
     "daemonNeed",
 ];
-const GET_KEYS: [&str; 17] = [
+const GET_KEYS: [&str; 20] = [
     "id",
     "name",
     "status",
     "metricsSource",
     "metricsStale",
+    "daemonBuild",
     "readings",
     "site",
     "host",
@@ -169,6 +176,8 @@ const GET_KEYS: [&str; 17] = [
     "accessWarnings",
     "batteries",
     "daemonNeed",
+    "osUpdate",
+    "expectedOfflineUntil",
 ];
 
 pub async fn overview(hub: &Hub) -> Result<Value, ToolError> {
@@ -230,7 +239,7 @@ pub async fn get(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, Tool
     let input: GetInput = parse(arguments)?;
     let id = resolve(hub, &input.device).await?;
     let device = hub
-        .run::<DeviceGet>(device_get::Variables { id: id.clone() })
+        .read_device(device_get::Variables { id: id.clone() })
         .await?
         .device
         .ok_or_else(|| ToolError::Refused(gone(&id)))?;

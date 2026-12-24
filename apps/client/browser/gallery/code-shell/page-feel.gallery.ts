@@ -6,7 +6,7 @@ import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { HEIGHT, MODES, storedSettings } from '../shots';
 import { installDesktopShell, type Scenario } from '../threads/desktop-shell';
 import { OLDER_HOLDER } from '../threads/scenario';
-import { card } from './draft';
+import { card, ON_TITLE } from './draft';
 
 // Runs with `GALLERY_CODE_SHELL=1`.
 
@@ -41,7 +41,7 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && mode.width === 128
     test('25-holder-line.png', async ({ page }) => {
       await opened(page, HOLDER, storedSettings(chosen));
       const inbox = page.getByRole('complementary', { name: 'Threads of this computer' });
-      await card(inbox, 'Why does the gates run stop at limits').click();
+      await card(inbox, 'Why does the gates run stop at limits').click(ON_TITLE);
       await expect(page.getByRole('button', { name: 'Stop the 2 running threads and replace' })).toBeVisible();
       await page.mouse.move(chosen.width / 2, HEIGHT / 2);
       await shot(page, `${FOLDER}${chosen.folder}/25-holder-line.png`);

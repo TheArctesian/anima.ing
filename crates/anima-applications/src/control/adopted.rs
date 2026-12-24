@@ -125,7 +125,7 @@ fn planned(ready: &Ready, work: &Adopted<'_>, deadline: Instant) -> Result<Plan,
         inventory: &inventory,
         records: &records,
         pair: PairFile::Missing,
-        machine,
+        machine: &machine,
         busy: false,
     };
     adopted::applied(work.project, (work.action, work.pull), &facts).map_err(refused)

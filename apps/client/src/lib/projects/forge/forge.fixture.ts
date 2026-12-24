@@ -91,6 +91,7 @@ export function commit(sha: string, minutes: number, more: Partial<SampleCommit>
 const entry = (path: string, kind: CodeEntry['kind'], size = 0): CodeEntry => ({ name: path.split('/').at(-1) ?? path, path, kind, size });
 
 export interface FakeRepository {
+  buildersEnabled?: boolean;
   access: RepositoryAccess;
   pulls: PullRequest[];
   issues: Issue[];
@@ -156,6 +157,14 @@ function answer(data: FakeRepository, name: string, variables: Record<string, un
   const v = variables as Record<string, never>;
   const state = v['state'] as string | undefined;
   switch (name) {
+    case 'AccountMacTestBuilders':
+      return {
+        macTestBuilders: { enabled: data.buildersEnabled === true, excluded: ['excluded'] },
+        capabilities: ['desk', 'excluded'].map((id) => ({ os: 'macos', architecture: 'aarch64', device: { id, name: id, status: 'UP' } })),
+      };
+    case 'ChangeMacTestBuilders':
+      data.buildersEnabled = variables['enabled'] === true;
+      return { setMacTestBuilders: true };
     case 'ProjectAccess':
       return { project: { repositories: [{ id: 'r1', access: data.access }] } };
     case 'ForgePullRequests':

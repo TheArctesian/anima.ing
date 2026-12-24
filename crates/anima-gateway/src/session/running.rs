@@ -4,7 +4,7 @@ use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 use tokio::time::{Instant, sleep_until};
 
-use super::hub::{Hub, write_unless_stalled};
+use super::hub::{Heard, Hub, write_unless_stalled};
 use super::input::{Clipboard, Input, copy_to_client};
 use super::opening::{Allowed, Connection, Opened, refuse};
 use super::picture::Picture;
@@ -14,6 +14,20 @@ use crate::vnc::{self, Event, Monitor, requests};
 const READ_BYTES: usize = 64 * 1024;
 /// Small, so a device that sends faster than the session draws is held back by TCP.
 const WAITING_READS: usize = 4;
+
+/// How the device sends its screen.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Updates {
+    /// After each request: the gateway asks again when an update has come, so at most one update
+    /// comes in each round trip.
+    OnRequest,
+    /// Each change, without a request (rfbproto, `ContinuousUpdates`). The device sends no faster
+    /// than the gateway answers its fences.
+    Continuous,
+    /// The device stopped them: the gateway asks after each update again, and does not turn them on
+    /// a second time, so a device that answers each start with a stop cannot hold it in a loop.
+    Stopped,
+}
 
 struct Running<'a, S> {
     hub: &'a mut Hub<S>,
@@ -25,6 +39,7 @@ struct Running<'a, S> {
     picture: Picture,
     clipboard: Clipboard,
     resized: bool,
+    updates: Updates,
     monitors: Vec<Monitor>,
     display: Option<u32>,
 }
@@ -61,6 +76,7 @@ where
         picture,
         clipboard: Clipboard::default(),
         resized: false,
+        updates: Updates::OnRequest,
         monitors: Vec::new(),
         display: None,
     };
@@ -85,19 +101,20 @@ where
     S: AsyncRead + AsyncWrite + Send + 'static,
 {
     async fn turn(&mut self, reads: &mut mpsc::Receiver<Vec<u8>>) -> Result<(), Ended> {
-        let due = self.picture.due();
+        let due = self.picture.due().filter(|_| !self.hub.sends_frame());
         tokio::select! {
-            instruction = self.hub.next() => {
-                let instruction = instruction.ok_or(Ended::ByHub)?;
-                self.on_client(&instruction).await?;
-            }
+            heard = self.hub.turn() => match heard {
+                Heard::Instruction(instruction) => self.on_client(&instruction).await?,
+                Heard::FrameSent => {}
+                Heard::Gone => return Err(Ended::ByHub),
+            },
             bytes = reads.recv() => match bytes {
                 Some(bytes) => self.on_device(&bytes).await?,
                 None => return Err(self.device_left().await),
             },
             () = sleep_until(due.unwrap_or_else(Instant::now)), if due.is_some() => {}
         }
-        self.picture.send_frame(self.hub).await
+        self.picture.start_frame(self.hub).await
     }
 
     /// The device closed: the client is told, as guacd tells it.
@@ -114,12 +131,52 @@ where
             .map_err(|_| Ended::ByDevice)
     }
 
-    async fn ask_for_update(&mut self, incremental: bool) -> Result<(), Ended> {
+    fn screen_size(&self) -> (u16, u16) {
         let side = |side: usize| u16::try_from(side).unwrap_or(u16::MAX);
         let screen = &self.picture.screen;
-        let (width, height) = (side(screen.width()), side(screen.height()));
+        (side(screen.width()), side(screen.height()))
+    }
+
+    async fn ask_for_update(&mut self, incremental: bool) -> Result<(), Ended> {
+        let (width, height) = self.screen_size();
         self.write(&requests::update(incremental, width, height))
             .await
+    }
+
+    /// Asks for each change of the whole screen; again after a new size, which the area must follow.
+    async fn ask_for_each_change(&mut self) -> Result<(), Ended> {
+        let (width, height) = self.screen_size();
+        self.write(&requests::continuous_updates(width, height))
+            .await
+    }
+
+    /// A device that can send without requests says so with its first stop; a later stop returns
+    /// to requests.
+    async fn on_updates_stopped(&mut self) -> Result<(), Ended> {
+        match self.updates {
+            Updates::OnRequest => {
+                self.updates = Updates::Continuous;
+                self.ask_for_each_change().await
+            }
+            Updates::Continuous => {
+                self.updates = Updates::Stopped;
+                self.ask_for_update(true).await
+            }
+            Updates::Stopped => Ok(()),
+        }
+    }
+
+    /// After each update: the next request, or with continuous updates the whole of a new screen.
+    async fn on_updated(&mut self) -> Result<(), Ended> {
+        let all = std::mem::take(&mut self.resized);
+        if self.updates != Updates::Continuous {
+            return self.ask_for_update(!all).await;
+        }
+        if all {
+            self.ask_for_update(false).await?;
+            self.ask_for_each_change().await?;
+        }
+        Ok(())
     }
 
     async fn on_device(&mut self, bytes: &[u8]) -> Result<(), Ended> {
@@ -136,10 +193,9 @@ where
                     self.resized |= resized;
                     self.replace_monitors(monitors);
                 }
-                Event::Updated => {
-                    let all = std::mem::take(&mut self.resized);
-                    self.ask_for_update(!all).await?;
-                }
+                Event::Updated => self.on_updated().await?,
+                Event::UpdatesStopped => self.on_updates_stopped().await?,
+                Event::FenceAnswer(answer) => self.write(&answer).await?,
                 Event::Clipboard(text) if self.allowed.copy => {
                     self.hub
                         .send(&copy_to_client(&text))
@@ -201,6 +257,10 @@ where
             }
             Input::Drawn(timestamp) => {
                 self.picture.drawn(&timestamp);
+                Ok(())
+            }
+            Input::Preset(preset) => {
+                self.picture.set_preset(preset);
                 Ok(())
             }
             Input::Disconnect => Err(Ended::ByHub),

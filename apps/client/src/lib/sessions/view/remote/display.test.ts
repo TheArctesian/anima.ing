@@ -6,8 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installBlankCanvas } from '../../tunnel/fake/canvas.fixture';
 import { FakeTunnelSocket } from '../../tunnel/fake/socket.fixture';
 import { RESIZE_SETTLE_MS } from '../display';
+import { SETTLE_MS } from '../reconnect/retry';
 import { FakeResizeObserver, installBrowserFakes, settle } from '../view.fixture.svelte';
-import { displayScale } from './fit';
+import { centredAt, displayScale } from './fit';
 import { connectRemote, remoteFlags, sentOf, showRemote } from './remote.fixture.svelte';
 
 let cleanups: (() => unknown)[] = [];
@@ -47,7 +48,7 @@ describe('D-5: RDP follows the pane (RA-004)', () => {
     expect(calls.startSession).toEqual([['device-1', 'RDP', { widthPx: 1281, heightPx: 800, dpi: 192, timezone: zone }]]);
   });
 
-  it('RA-004: a pane resize sends one size once the pane has settled for 150 ms, clamped to 1..8192', async () => {
+  it('RA-004: a pane resize sends one size once the pane has settled for 150 ms, at least 640 × 600 and at most 8192', async () => {
     show('RDP');
     const socket = await connectRemote(800, 600);
     FakeResizeObserver.resize(900, 600);
@@ -56,7 +57,7 @@ describe('D-5: RDP follows the pane (RA-004)', () => {
     vi.advanceTimersByTime(RESIZE_SETTLE_MS - 1);
     expect(sentOf(socket, 'size')).toEqual([]);
     vi.advanceTimersByTime(1);
-    expect(sentOf(socket, 'size')).toEqual([['8192', '1']]);
+    expect(sentOf(socket, 'size')).toEqual([['8192', '600']]);
     vi.advanceTimersByTime(RESIZE_SETTLE_MS * 4);
     expect(sentOf(socket, 'size')).toHaveLength(1);
   });
@@ -68,6 +69,19 @@ describe('D-5: RDP follows the pane (RA-004)', () => {
     FakeResizeObserver.resize(0, 0);
     vi.advanceTimersByTime(RESIZE_SETTLE_MS * 2);
     expect(sentOf(socket, 'size')).toEqual([]);
+  });
+
+  it('RA-004: a pane smaller than 640 × 600 starts and resizes the session at a larger size of its shape, shrunk to fit', async () => {
+    const { calls, heard } = show('RDP');
+    const socket = await connectRemote(320, 200);
+    expect(calls.startSession[0]?.[2]).toMatchObject({ widthPx: 960, heightPx: 600 });
+    FakeResizeObserver.resize(300, 400);
+    vi.advanceTimersByTime(RESIZE_SETTLE_MS);
+    expect(sentOf(socket, 'size')).toEqual([['640', '853']]);
+    socket.instruction('size', '0', '640', '853');
+    socket.sync();
+    flushSync();
+    expect(heard.clients[0]?.getDisplay().getScale()).toBeCloseTo(300 / 640);
   });
 
   it('D-5: the RDP display is drawn one remote pixel per device pixel', async () => {
@@ -125,7 +139,7 @@ describe('VNC reconnect', () => {
     first.closeWith(4002);
     await settle();
     expect(target.textContent).toContain('Reconnecting');
-    await vi.advanceTimersByTimeAsync(1250);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS + 300);
     const second = FakeTunnelSocket.latest();
     expect(second).not.toBe(first);
     second.open();
@@ -201,12 +215,18 @@ describe('D-5: VNC fits the display in the pane', () => {
 
 describe('displayScale (D-5)', () => {
   it.each([
-    ['RDP at ratio 1', 'RDP', 1, 1],
-    ['RDP at ratio 2', 'RDP', 2, 0.5],
-    ['RDP at a broken ratio', 'RDP', Number.NaN, 1],
-    ['RDP at ratio 0', 'RDP', 0, 1],
-  ] as const)('%s ignores both sizes', (_name, protocol, ratio, expected) => {
-    expect(displayScale(protocol, { width: 4000, height: 3000 }, { width: 100, height: 100 }, ratio)).toBe(expected);
+    ['RDP at ratio 1', 1, { width: 800, height: 600 }, 1],
+    ['RDP at ratio 2', 2, { width: 1600, height: 1200 }, 0.5],
+    ['RDP at a broken ratio', Number.NaN, { width: 800, height: 600 }, 1],
+    ['RDP at ratio 0', 0, { width: 800, height: 600 }, 1],
+    ['RDP smaller than the pane (the gateway did not resize yet)', 1, { width: 400, height: 300 }, 1],
+  ] as const)('%s is one remote pixel per device pixel', (_name, ratio, remote, expected) => {
+    expect(displayScale('RDP', remote, { width: 800, height: 600 }, ratio)).toBe(expected);
+  });
+
+  it('RA-004: an RDP remote larger than the pane (the smallest RDP size) shrinks to fit', () => {
+    expect(displayScale('RDP', { width: 960, height: 600 }, { width: 320, height: 200 }, 1)).toBeCloseTo(1 / 3);
+    expect(displayScale('RDP', { width: 4000, height: 3000 }, { width: 100, height: 100 }, 2)).toBe(0.025);
   });
 
   it.each([
@@ -218,6 +238,43 @@ describe('displayScale (D-5)', () => {
     ['a broken pane', { width: 1600, height: 1200 }, { width: Number.NaN, height: 600 }, 1],
   ])('VNC: %s', (_name, remote, pane, expected) => {
     expect(displayScale('VNC', remote, pane, 2)).toBe(expected);
+  });
+
+  it.each([
+    [1, 1, 1],
+    [1.25, 0.8, 1],
+    [1.5, 4 / 3, 2],
+    [2, 1, 2],
+  ])('TRL-032: VNC that fits at ratio %s is drawn at %s, %s device pixels for each remote pixel', (ratio, scale, pixels) => {
+    const shown = displayScale('VNC', { width: 1280, height: 800 }, { width: 2560, height: 1600 }, ratio);
+    expect(shown).toBeCloseTo(scale);
+    expect(shown * ratio).toBeCloseTo(pixels);
+  });
+
+  it('TRL-032: VNC in a pane too small for the sharp scale fits as before, and never enlarges', () => {
+    const remote = { width: 1280, height: 800 };
+    expect(displayScale('VNC', remote, { width: 1000, height: 1000 }, 1.25)).toBe(0.78125);
+    expect(displayScale('VNC', remote, { width: 1600, height: 1000 }, 1.5)).toBe(1);
+    expect(displayScale('VNC', remote, { width: 640, height: 400 }, 2)).toBe(0.5);
+  });
+
+  it.each([
+    [1, 100, 50],
+    [1.25, 100, 49.6],
+    [1.5, 100, 50],
+    [2, 100, 50],
+    [Number.NaN, 100, 50],
+  ])('TRL-032: at ratio %s the picture in the middle starts at %s × %s CSS px, a whole device pixel', (ratio, x, y) => {
+    const offset = centredAt({ width: 1200, height: 700 }, { width: 1000, height: 600 }, ratio);
+    expect(offset.x).toBeCloseTo(x);
+    expect(offset.y).toBeCloseTo(y);
+    const device = Number.isNaN(ratio) ? 1 : ratio;
+    for (const side of [offset.x, offset.y]) expect(side * device).toBeCloseTo(Math.round(side * device));
+  });
+
+  it('TRL-032: a picture as large as the space or larger starts at its start', () => {
+    expect(centredAt({ width: 1000, height: 600 }, { width: 1000, height: 700 }, 1.25)).toEqual({ x: 0, y: 0 });
+    expect(centredAt({ width: 800, height: 0 }, { width: 1000, height: 600 }, 2)).toEqual({ x: 0, y: 0 });
   });
 });
 

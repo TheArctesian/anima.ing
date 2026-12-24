@@ -80,4 +80,22 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
+
+  @media (max-width: 767.98px) {
+    .install {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0 var(--space-2);
+      padding-block: var(--space-2);
+      border-block-end: var(--border-thin) solid var(--border-subtle);
+    }
+    .install > * { padding: 0; border: 0; text-align: start; }
+    .install > th { font-weight: var(--weight-medium); }
+    .install > th .sub { font-weight: var(--weight-regular); }
+    .install > .sub { grid-column: 1; }
+    .install > .sub:empty { display: none; }
+    .install > .action { grid-area: 1 / 2 / 4 / 3; }
+    .install-log, .install-log td { display: block; padding: 0; }
+  }
 </style>

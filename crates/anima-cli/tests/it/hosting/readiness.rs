@@ -1,5 +1,7 @@
 //! H68. Readiness uses independent observations from existing Hub reads.
 
+#[path = "readiness/setup.rs"]
+mod setup;
 #[path = "readiness/version.rs"]
 mod version;
 
@@ -75,14 +77,20 @@ fn seed(hub: &FakeHub, fixture: &Value, machine: &Value, reject_secondary: bool)
         .filter(|machine| machine["composeAdvertisement"] == true)
         .map(|machine| json!({"id": device_id(machine), "name": machine["device"]["name"]}))
         .collect();
-    let tools: Vec<Value> = candidates.iter().filter(|machine| !machine["tools"].is_null()).map(|machine| {
-        json!({"device":{"id":device_id(machine)},"foundAt":fixture["receivedAt"],"tools":machine["tools"]})
+    let tools: Vec<Value> = candidates.iter().filter(|machine| machine["tools"].is_array()).map(|machine| {
+        json!({"device":{"id":device_id(machine)},"foundAt":fixture["receivedAt"],"os":machine["inventoryOs"],"tools":machine["tools"]})
     }).collect();
     hub.answer(
         "ApplicationApplyTargets",
         data(json!({"applicationApplyTargets":targets})),
     );
-    hub.answer("HostingReadinessTools", data(json!({"capabilities":tools})));
+    // A machine whose `tools` is "refused" stands for a tool inventory that the Hub refuses.
+    let inventory = if machine["tools"] == "refused" {
+        refusal("UNAVAILABLE", "Synthetic tool inventory unavailable.")
+    } else {
+        data(json!({"capabilities":tools}))
+    };
+    hub.answer("HostingReadinessTools", inventory);
 }
 
 fn assert_root(query: &str, field_name: &str, variable: Option<&str>) {
@@ -162,12 +170,13 @@ fn assert_reads(hub: &FakeHub, machine: &Value, mcp: bool) {
     }
 }
 
-async fn cli(hub: &FakeHub, machine: &Value) -> Value {
+/// The JSON of `anima hosting COMMAND` for `machine`, which must succeed.
+async fn cli(hub: &FakeHub, command: &str, machine: &Value) -> Value {
     let result = Anima::new()
         .with("ANIMA_TOKEN", API_KEY)
         .run(&[
             "hosting",
-            "readiness",
+            command,
             device_id(machine),
             "--json",
             "--hub",
@@ -185,7 +194,7 @@ async fn h68_cli_treats_empty_docker_inventory_as_readable_despite_unknown_targe
     atlas["device"]["status"] = json!("DOWN");
     let hub = FakeHub::start().await;
     seed(&hub, &fixture, &atlas, true);
-    let answer = cli(&hub, &atlas).await;
+    let answer = cli(&hub, "readiness", &atlas).await;
     assert_eq!(answer["deviceStatus"], "DOWN");
     assert_eq!(answer["daemonVersion"]["code"], "FORBIDDEN");
     assert_eq!(answer["deviceId"], atlas["device"]["id"]);
@@ -232,7 +241,7 @@ async fn h68_cli_reports_missing_ssh_setup_without_a_docker_probe() {
     let cedar = &fixture["machines"][2];
     let hub = FakeHub::start().await;
     seed(&hub, &fixture, cedar, false);
-    let answer = cli(&hub, cedar).await;
+    let answer = cli(&hub, "readiness", cedar).await;
     assert_eq!(answer["docker"], cedar["docker"]);
     assert_eq!(answer["daemonVersion"]["code"], "NON_DAEMON_SOURCE");
     assert_eq!(
@@ -243,43 +252,28 @@ async fn h68_cli_reports_missing_ssh_setup_without_a_docker_probe() {
     assert_reads(&hub, cedar, false);
 }
 
+/// H226, T8 of H176: SSH is on and a credential is stored, but the Hub has accepted no host key.
+/// That flag alone blocks the Docker read, and the daemon's Compose advertisement stays separate.
 #[tokio::test]
-async fn h69_cli_and_mcp_point_to_the_same_owner_and_machine_without_writes() {
+async fn h226_an_unaccepted_host_key_alone_blocks_the_docker_read() {
     let fixture = fixture();
-    let cedar = &fixture["machines"][2];
-    let id = device_id(cedar);
-    let terminal = FakeHub::start().await;
-    seed(&terminal, &fixture, cedar, false);
-    let result = Anima::new()
-        .with("ANIMA_TOKEN", API_KEY)
-        .run(&["hosting", "setup", id, "--json", "--hub", &terminal.origin])
-        .await;
-    assert_eq!(result.code, 0, "{result:?}");
-    let guide = result.json();
-    assert_eq!(guide["machine"]["deviceId"], id);
-    let ssh = &guide["steps"][0];
-    assert_eq!(ssh["issue"], "ssh_credential_missing");
-    assert_eq!(ssh["owner"], "hub_operator");
+    let gum = &fixture["machines"][6];
+    let hub = FakeHub::start().await;
+    seed(&hub, &fixture, gum, false);
+    let answer = cli(&hub, "readiness", gum).await;
     assert_eq!(
-        ssh["path"],
-        format!("/devices/{id}?tab=settings&section=ssh")
+        answer["ssh"],
+        json!({"enabled": true, "credentialStored": true, "acceptedHostKey": false})
     );
-    let compose = &guide["steps"][1];
-    assert_eq!(compose["issue"], "compose_not_advertised");
-    assert_eq!(compose["owner"], "machine_owner");
-    assert!(compose["path"].is_null());
-    assert_reads(&terminal, cedar, false);
-
-    let desk = Desk::new();
-    let agents = hub().await;
-    seed(&agents, &fixture, cedar, false);
-    let (mut session, _) = desk.start(&agents, API_KEY, &[]).await;
-    let answer = session
-        .call("anima_hosting_setup_request", json!({ "device": id }))
-        .await;
-    assert_eq!(answer["structuredContent"], guide, "{answer}");
-    session.finish().await;
-    assert_reads(&agents, cedar, true);
+    assert_eq!(
+        answer["docker"],
+        json!({"state": "not_checked", "reason": "Anima has no accepted SSH host key for this device."})
+    );
+    assert_eq!(
+        answer["composeAdvertisement"],
+        json!({"state":"observed","value":true})
+    );
+    assert_reads(&hub, gum, false);
 }
 
 #[tokio::test]
@@ -291,7 +285,7 @@ async fn m6_android_runtime_is_visible_without_docker_admission() {
     let phone = &fixture["machines"][3];
     let terminal = FakeHub::start().await;
     seed(&terminal, &fixture, phone, false);
-    let answer = cli(&terminal, phone).await;
+    let answer = cli(&terminal, "readiness", phone).await;
     assert_eq!(answer["daemonTools"]["value"]["tools"], phone["tools"]);
     assert_eq!(answer["docker"], phone["docker"]);
     assert_reads(&terminal, phone, false);

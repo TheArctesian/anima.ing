@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pageTitle } from '$lib/page/title';
   import type { Snippet } from 'svelte';
   import { useExtensions } from '$lib/extensions/store.svelte';
   import { page } from '$app/state';
@@ -31,6 +32,8 @@
     return () => { active = false; };
   });
 </script>
+
+<svelte:head><title>{pageTitle(`Hosting · ${current.title}`)}</title></svelte:head>
 
 <div class="hosting">
   <HostingSections {current} {online} {projectsOn} />
@@ -110,6 +113,31 @@
   }
 
   @media (max-width: 767.98px) {
-    .hosting { grid-template-columns: minmax(0, 1fr); margin-inline: 0; }
+    .hosting {
+      /* HSE-012: every control of Hosting is large enough for a finger. */
+      --control-sm: var(--target-min-touch);
+      --control-md: var(--target-min-touch);
+
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-3);
+      margin-inline: 0;
+    }
+
+    /* The frame of a choice is as high as a finger; its options take the whole of it. */
+    .hosting :global(.segmented button) { position: relative; }
+    .hosting :global(.segmented button::after) { content: ''; position: absolute; inset: calc(-1 * var(--space-1)) 0; }
+
+    header { gap: var(--space-2); margin-block-end: var(--space-3); }
+    header > :global(*) { flex: 1 1 auto; }
+    header > :global(:is(a, button)) { justify-content: center; min-block-size: var(--target-min-touch); }
+
+    /* The section choice above already names the page. */
+    header > div:first-child {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
   }
 </style>

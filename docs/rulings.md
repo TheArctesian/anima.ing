@@ -9471,6 +9471,22 @@ contracts in force until the exact changes have independent review and approval.
 No real enrollment, automatic job, provider write, staging grant, secret delivery,
 deployment or new agent permission follows from this review.
 
+## R-906 — Self-hosted build and staging safeguards
+
+Operator, 2026-12-17. Extend R-890 only for the following development work after
+independent contract and security review. Keep all live operations disabled.
+
+- OD-W62. Allow opt-in pairing of a machine owner with a self-hosted Hub. The same
+  person may use separate machine administrator and Hub operator sessions. Compare
+  fingerprints and require a fresh single-use code. Replacement invalidates prior
+  evidence. No actual enrollment, signed build trust or deployment.
+- OD-W63. Allow private automatic job storage and restricted reads. Exclude those
+  records from ordinary job readers and controls. Fence older readers before
+  upgrading. No triggers, dispatch, agent grants or provider writes.
+- OD-W64. Allow registration of an exact project service and self-hosted staging
+  review. The operator opts in with a fresh code and separately confirms the exact
+  installation. A linked CLI may inspect only. Withhold access on uncertain restore.
+  No actual grants, secret access or deployment.
 ## R-895 — Updates occur by themselves when the device is idle, and the hub updates with no downtime
 
 Operator, 2026-12-17, first-hand in a session on update cycles. The session gave four questions: (1) does UPD-003
@@ -9499,3 +9515,796 @@ proposed:
 
 Tasks U18 to U21 of the plan are new; U10 is no longer deferred. Nothing is built by this ruling. The 15 minutes and the
 24 hours are values of the session that the operator can change.
+
+## R-904 — Grok in Agent usage, as T3 Code reads it
+
+The operator, 2026-12-17, first-hand in chat, relayed by the session that built AU-19 and AU-20: "go t3 code does it,
+but yet add grok". The session takes this as two decisions. AU-19: read the limits of Claude Code as T3 Code does.
+AU-20: add Grok as a third program of Agent usage, read as T3 Code reads it.
+
+- AIS-018 of [extensions-plan.md](plans/extensions-plan.md) changes: the daemon reads the session files of Claude Code,
+  Codex and Grok. For Grok it reads only `updates.jsonl` of each session folder of `~/.grok/sessions`, or of the folder
+  that `GROK_HOME` names.
+- K8 Section 4 (`contracts/daemon-push.md`) changes by this ruling (CON-001): the hub knows the source `grok`, and the
+  daemon reads the files above. A hub older than this ruling drops a session day of `grok`, so the contract keeps its
+  version.
+- K1 (`contracts/schema.graphql`) changes by this ruling: the enum `AgentSource` gets `GROK`.
+- K2 (`contracts/database.md`) changes by this ruling: migration 1025 lets the checks of the source of
+  `agent_usage.sessions` and `agent_usage.accounts` take `grok`.
+- The limits of a Grok plan are not part of this ruling. They wait for OD-E38 of the plan.
+
+## R-907 — Keep the applied commit unavailable when continuity is uncertain
+
+On 2026-12-17 the operator approved the R-857 read on `dev` after independent review and
+tested upgrade safeguards. Show only the Git SHA and settlement time of a verified successful
+repository Apply for the exact saved repository, path, commit, installation and machine.
+An incompatible writer or uncertain restore must leave the read unavailable.
+
+The disposable test uses the H89 claim to reject an older source record. Restoring both
+records can still reproduce a stale match. Until a protected check outside that restore
+can exclude incompatible writers and establish continuity, ordinary Hubs return no proof.
+The rehearsal assumes that old Hubs, supervisors, database sessions and workers are fenced,
+that outstanding work and leases are accounted for and that a compatible recovery build
+is ready. It retires both source records and queued source associations before reopening.
+No live upgrade, deployment, restore or change of access is approved here.
+## R-896 — Answers on the update work of R-895 (U18 to U21)
+
+Operator, 2026-12-17, first-hand in the same session as R-895. The session asked eight questions one by one from the
+reports of tasks U18 to U21 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md). His answers:
+
+1. ROL-065 to ROL-070 and the change of ROL-064 of the U21 record are approved, as recommended. Tasks U22 to U27 can
+   start.
+2. OD-W66: option A, as recommended. The hub container runs `anima-local-hub` with only the hub and the
+   link, which holds the listening socket; PostgreSQL and `guacd` stay in their own containers.
+3. UPD-013: the list of what a restart stops also has the VPN exit of this computer, when other devices use it, and an
+   install of the daemon that runs, as recommended.
+4. UPD-003: when this computer runs the hub and the window is signed in to a different hub, the desktop shell asks the
+   hub on this computer directly for its live sessions and builds, as recommended.
+5. UPD-003: the verified download is kept in a file in the folder of the app, not only in memory, and its signature is
+   verified again before the install, as recommended.
+6. UPD-016: a hidden page also checks the build that the hub serves every 15 minutes, as recommended.
+7. UPD-017: until the application has a listing in the App Store, the release workflow writes a version feed for iOS
+   (`ios/latest.json` on the release host, a version and no file). This was not the recommendation (the
+   recommendation was to wait for the listing). RLS-006 changes: such a feed is in the bucket.
+8. UPD-017: Android uses the same kind of feed now (`android/latest.json`), and "Update" opens the stable APK until a
+   Google Play listing exists. This was not the recommendation (the recommendation was to wait for task M5-6).
+
+Nothing is built by this ruling. U18, U19 and U20 change on their branches.
+
+## R-897 — Automatic updates for every program, the daemon version report, and the production machines
+
+Operator, 2026-12-17, first-hand in a forked session (thread "Daemon Auto-Updates & Legacy Migration"). He asked for
+automatic daemon updates end to end, with the four production Linux machines that report `0.1.0` as the real case, and
+said: "daemon needs to be included and it should be the default for everything", "Treet this as my comnfirmatino", and,
+of the brief that the session wrote from it, "cool send it". The brief holds these decisions:
+
+1. Automatic updates are the default for each program: the desktop application, the web client, the phone
+   applications, the daemon and the hub. ROL-046 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md)
+   changes: the default is "Machines and hub" (R-895 set "Machines"). The operator can set "Off".
+2. A session may bootstrap and then update the four production Linux machines that report `0.1.0`, one at a time by
+   the canary policy, only after each acceptance check of the brief passes on disposable machines. Each other
+   production machine, the VPS, Headscale and each cloud account need a new question (VPS-005).
+3. ROL-051 changes: the daemon reports its release version, its build commit, its architecture and whether it can
+   update; a daemon with no release version says "unknown", not `0.1.0`. This approves the change of the frozen K8
+   contract (CON-001); the change is written in the branch that builds it (task U29).
+
+Tasks U28 (the bootstrap of a legacy daemon) and U29 (the version report) are new. U2 (the signed daemon release), U6,
+U7, U8, U9 and U11 are built in the order of the brief. Nothing is built by this ruling.
+## R-898 — One device link for Stable and Nightly
+
+The operator, 2026-12-17, in a coding session, approved one device identity on the computer, with
+Nightly first and automatic fallback to Stable. This replaces the separate desktop enrollments of
+R-764. It does not combine the apps' settings, sign-ins or update channels.
+
+B8sharedlink of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) keeps one link per
+OS user. Both apps use the existing device key, saved port and local access choices in place.
+Where both enrollments exist, use Nightly's. Stop the old Stable unit only after checking its
+folder. Keep the inactive files for recovery and never reactivate them on leave. The hub keeps
+its existing records. No key is copied and no hub record is automatically revoked.
+
+Only one app supervises the link. Nightly takes control when both run. Stable resumes when Nightly
+exits. On macOS, Stable also prefers the installed sibling Nightly link program after checking its
+path, Developer ID team and program identifier. A build without that trust uses its own program.
+
+## R-899 — Answers on the reports of U2, U3, U18, U20 and U29
+
+Operator, 2026-12-17, first-hand in the same session as R-895 to R-897, one question at a time, each with the
+recommendation of the session first:
+
+1. OD-ROL-25 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md): (A), as recommended. When a
+   person stops the daemon during the check of a new version, the second unit puts the previous version back and leaves
+   the daemon stopped; the stop does not count as a try.
+2. The two changes of the U3 system-unit record are confirmed, as recommended: ROL-015 (the second unit runs the last
+   version that passed its check, never the file that it replaces) and ROL-030 (`Restart=always`,
+   `StartLimitIntervalSec=0`, `reset-failed` before each start that it asks for, the count on disk, and the 3 minutes
+   counted only while the machine runs, across a restart).
+3. U2: the signature of the Linux daemon release waits only for the Linux gates, as recommended. The macOS daemon still
+   waits for the macOS gates.
+4. U2: the Linux daemon of a release is built on its own, not taken out of the AppImage, as recommended.
+5. U18: the device link reports whether other devices use this computer as a VPN exit, and the desktop application
+   waits for it before a restart by itself, as recommended. Task U31 is new.
+6. U20: until the App Store listing exists, "Update" on iOS opens the TestFlight application (`itms-beta://`). This was
+   not a recommendation of the session.
+7. R-897 also covers the neighbouring contract changes of U29, as recommended: the hub function
+   `metrics::daemon_builds` (K3), migration 0729 (K2, which only adds) and the row "Updated with Anima OS" of K8
+   Section 8.4. The contract change of the Anima OS work builds on that row and does not repeat it.
+8. U9 (the open decision on the ROL-070 check of the version gates): (A), as recommended. The ROL-070 check reports as a
+   warning and does not stop a merge until task U30 is built and released; then it is required. The other six checks of
+   the version gates are required now.
+9. OD-AOS22 of [spare-computer-os.md](proposals/spare-computer-os.md): none of the three options. His words: "it should
+   automaticly configure the time zone for that machine and use the time zone locally there are easy ways to do this".
+   An Anima OS device finds its own time zone and uses it for its update window; the hub has no time zone setting, and no
+   contract changes for it.
+
+## R-906 — One monthly usage for each hosted plan
+
+The operator, 2026-12-18, in a side chat of the private site plan (its HUB-D48) and later in the main chat of the launch (answers 11 to 15), quoted as typed:
+
+1. "compute use is bundled in with the plan it is part of the monthly usage"
+2. "the compute, the hub any inference that we provide should all be under one usage plan that we price. Each product
+   is priced in a number of tokens ... each plan get x# of tokens a month but include it just as a precentage ... this
+   will use 20% of your usage to run this service. JIT stuff would use however much time it costs."
+3. At 100% of the usage: "A, pause JIT use".
+4. Later the same day (the private site's HUB-D51), asked how much of the usage the hub takes, the operator asked
+   instead "should the hub not automaticly come and the extra coins are ontop of that things we can run", and then
+   answered "yes go with hub included and extras jar".
+5. Later the same day (the private site's HUB-D55): "also the subscription price should be a really good deal, the
+   money should be made on the overchange", and, asked whether extra use should be offered at the pause and priced
+   well above the plan's own use, "Yes, do both".
+6. Asked how the plan's own use and extra use are each marked up on what the suppliers charge (the private site's
+   HUB-D56), the operator asked to "Look up what competitors due including what claude code does", and then answered
+   "D": the plan's own use near cost and extra use at the list price, as Claude does it.
+7. Asked what the cap starts at when extra use is turned on (the private site's HUB-D53): "A: $20", the starting cap
+   of OD-OFR39.
+8. Asked whether a hub after the first draws on the usage (the private site's HUB-D57): "A: first included".
+9. Asked in the private site's HUB-D54 whether the higher paid tier is a bigger hub or the same hub with more monthly
+   usage: "Probs more usage as it is also possible that some users might want multiple hubs around the globe or to
+   horizontally scale their hubs".
+10. Asked how much monthly usage Solo Plus has now that it is the same hub as Solo (the private site's HUB-D58): "A",
+    what is left of its price once its hub is run, as on Solo.
+11. Asked whether to keep Pay now at the cap (OFR-085; the private site's HUB-D59): "A, drop Pay now".
+12. Asked whether to keep the allowance reset (OFR-086; the private site's HUB-D60): "A, drop the reset".
+13. Asked whether to keep relay units and AI packs (OFR-087, OD-OFR20; the private site's HUB-D61): "A, drop both".
+14. Asked whether the app's Plan and billing should also show the monthly usage, extra use and the cap: "Yes, update
+    the app".
+15. Asked what a further hub does once the monthly usage and the cap are both used up (the private site's HUB-D63):
+    "a", that it sleeps until the month starts again, or until extra use is turned on or the cap is raised, while the
+    first hub keeps running.
+
+So each hosted plan includes its hub and has one monthly usage for what the person turns on, shown only as a
+percentage. The hub takes none of it (answer 4). A service that is always on and added to a hub takes a fixed share of
+it; a just-in-time use (compute, VPN exits, AI) takes what it costs. At 100%, just-in-time use
+pauses until the next month, unless the person turned on extra use up to a cap that they set; the hub and the services
+that are always on keep running. Extra use goes on the one monthly invoice. The plan is the deal and the margin is
+made on extra use (answer 5): extra use costs more than the plan's own use (answers 5 and 6), and the pause itself
+offers to turn extra use on, with the cap, right there (answer 5). The plan includes one hub (answers 4 and 8); each
+further hub draws on the monthly usage as a just-in-time use does. Once the monthly usage and the cap are both used up,
+each further hub sleeps until the month starts again, or until extra use is turned on or the cap is raised; the first
+hub keeps running, and nothing is deleted (answer 15).
+
+There is one hub size (answer 9): Solo Plus is the same hub as Solo with more monthly usage (answers 9 and 10), and an
+account may run several hubs, in several regions. OFR-010 and OFR-011 change to match, and the Solo Plus column of the
+table of OFR-002 with them. The places that assumed a bigger Solo Plus hub, the offer of Solo Plus to a busy hub
+(OFR-014, OD-OFR17, OD-OFR23, OF6), the size of the team hub (OD-OFR14) and the release order, are not changed by these
+answers and wait for a decision.
+
+This replaces the allowance for each resource and the use on top of OFR-042 to OFR-044 of
+[hosted-offering-plan.md](plans/hosted-offering-plan.md), and OFR-070 changes to match. OFR-042 no longer has the grace
+period of OD-OFR15 or the automatic billing of OD-OFR16: the pause of answer 3 and extra use up to the person's cap take
+their place. The starting cap (OD-OFR39) and what it counts (OD-OFR48) stay. The relay (OFR-015) and the storage above the
+included size (OFR-022) are outside the monthly usage for now. Pay now, the allowance reset, relay units and AI packs
+are dropped (answers 11 to 13; OFR-085 to OFR-087): at the cap the person raises the cap to go on, extra use up to the
+cap is the one way to get more, AI runs on the monthly usage and extra use, and a relay above its allowance stays slowed
+and is never billed (OFR-015). OD-OFR18, OD-OFR20 and OD-OFR24 are superseded with them. The automatic upgrade
+(OD-OFR17) and the card of OF3 are not changed by these answers and wait for a decision. Settings, `anima billing` and
+the MCP tool show the monthly usage, extra use and its cap (answer 14; HM-T69 of
+[hosted-mode.md](proposals/hosted-mode.md) and version 0.7 of
+[account-usage.md](../contracts/account-usage.md)); they change nothing, and the page of the account stays the place
+to change them.
+The budget of each plan, the share of each service and the cost of each product are decided in the private repositories
+and kept outside this one (R-434).
+## R-900 — Answers on the reports of U6-daemon and U6-hub
+
+Operator, 2026-12-18, first-hand in the same session as R-899, each question with the recommendation of the session
+first. The three questions came from the branches `updates/u6-daemon` and `updates/u6-hub` of
+[daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); those branches write them as decided when they
+merge.
+
+1. The signing keys of a daemon (the first decision of U6-daemon, on the nightly channel): each daemon build holds the
+   public key of the stable updater and the public key of the nightly updater, and accepts a release record that either
+   key signed. This was not the recommendation of the session, which was one key for the channel of the build. The
+   choice of channel stays with the hub: the hub sends a machine only a release of the channel of that machine, and the
+   daemon refuses a lower version (ROL-012).
+2. A test key for disposable machines (the second decision of U6-daemon): approved, as recommended. A build option that
+   is off by default puts the public half of a test key into the daemon, for the acceptance checks on disposable virtual
+   machines. A release build never holds it, and a gate proves that. The test key is made for the test run and is never a
+   production key; an agent may make and use it.
+3. The contracts of U6-hub (the open decision of U6-hub on contracts): (A), as recommended. The four changes are
+   permitted together (CON-001): K2, a new schema `rollout` in the free range 0940 to 0959 with the tables of ROL-022 to
+   ROL-032, ROL-046 and ROL-048; K3, the push routes of `metrics` import `rollout`, and `rollout` is a domain of `fleet`;
+   K7, one setting for the folder of the kept releases; K1, `Device.update`, one read of the updates for
+   `anima update status` and its MCP read, and the mutations start, pause, stop, roll back, hold, try again and the
+   setting, which refuse an API key (OD-ROL-9).
+
+## R-909 — Answers on the report of U28
+
+Operator, 2026-12-18, first-hand, each question with the recommendation of the session first. The two questions came
+from the branch `updates/u28-bootstrap` of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); that
+branch writes them as decided.
+
+1. The source of the release of the bootstrap (OD-W70): (C), both, as recommended. By default the
+   bootstrap fetches the release from the hub of the machine over the update routes of K8 Section 8
+   ([daemon-push.md](../contracts/daemon-push.md)). It reads the hub address and the token from the configuration of the
+   daemon, keeps them in memory only, and never logs or prints them (LOG-007). With `--from-release-host` it fetches the
+   release from `releases.anima.ing` and prints the SHA-256 of the program, for the operator to compare with a second
+   source. In each case the check of the signature comes before any change.
+2. A legacy daemon in a user unit (OD-W71): (A), as built. The operator thinks that the four production
+   machines use a system unit, but this is not confirmed. The bootstrap finds a user unit, refuses it and prints a clear
+   message. Before the rollout, the operator confirms the form on one machine with `systemctl list-unit-files 'anima*'`
+   and `systemctl --user list-unit-files 'anima*'`. The conversion of a user unit to a system unit is deferred
+   ([deferred.md](deferred.md)).
+## R-901 — The status page is a Cloudflare Worker with a cron (OD-OFR49)
+
+Operator, 2026-12-17, first-hand in the side session "Build the status page at status.anima.ing", which the session
+that builds the Terms of the account site started. Asked for the address of the status page that Section 3 of the new
+Terms names, the operator had answered there "don't have one yet bit irnoic make it". The side session found what runs:
+the door of the hubs and the hub service on `pool-hil-1`, and the account site (`www.anima.ing`, `cloud.anima.ing`);
+the relay of the hosted hubs is not deployed (pool task T41) and the inference gateway waits for OD-OFR4. It put one
+question alone, as a table with the competitors in its rows and a recommendation, for
+[hosted-offering-plan.md](plans/hosted-offering-plan.md).
+
+OD-OFR49 (8:33 PM PT): asked how the status page of OFR-081 runs, when it must not run on `pool-hil-1` or on anything
+that it watches, and not on AWS, GCP or Azure, with (A) a Cloudflare Worker with a cron in the private site repository,
+beside its Worker of the release counts, recommended because Cloudflare holds the DNS of `anima.ing` and sends its
+email already, its free plan allows the cron and the writes, and the page has the look of the site, against it that the
+code is ours to keep, that no alert is built, that every check comes from Cloudflare's network and that an outage of
+Cloudflare takes the page down with the DNS; (B) Better Stack, a hosted service whose free plan has 10 monitors, checks
+every 3 minutes and a page on our own subdomain, where it runs not found; (C) Upptime on GitHub Actions and GitHub
+Pages, whose runners GitHub documents on Azure, and some Linux jobs on AWS; or (D) Gatus or Uptime Kuma on a new small
+server, the operator answered "A" (8:33 PM PT). While the session built it, the operator said: "you can use claud in
+crhome to ue my brave browser to set up the cf working", which the session took as the yes for the deploy and for the
+DNS record of `status.anima.ing`.
+
+Thus OFR-081 is met by `https://status.anima.ing`, live since 2026-12-18 at 04:45 UTC: Worker `anima-status` in
+`deploy/status/` of the private site repository. Every 3 minutes it asks the door of the hubs, the hub service of the
+pool, the website and the account pages, each with no token, and it keeps 90 days. It shows only what runs; the relay
+and the gateway each get a part of the page when they run. Incidents are written by hand in the repository and deployed.
+Task OF15 is Done for the parts that run. The pricing page and the Terms link the page once their sessions set its
+address.
+## R-902 — The task state Testing for work on Nightly
+
+The operator, 2026-12-17, in a coding session, first-hand: "the human checks will be in nightly and i'll update if it's
+not ture change that to testing and also any other feature that says it's in progress but is on nightly being tested
+chnages itsn't status to testing".
+
+A task has a fifth state, Testing (PLN-007 of [rules.md](plan/rules.md)). A task is Testing when its work is in the tree
+of Nightly (`staging`, B8l) and it waits only for its human check (PLN-014). The operator does the checks on Nightly and
+says the result; a Failed check sets the task back to In progress, and each Passed check of the task makes it Done. On
+2026-12-17 the tasks that were In progress, whose commits are in `staging` at 5003f617f and that wait only for a human
+check, are set to Testing. A task that still names a part that is not built stays In progress.
+## R-903 — The daemon reads the Grok token for the plan limit (OD-E38)
+
+The operator, 2026-12-17, in a coding session, first-hand, decided OD-E38 of
+[extensions-plan.md](plans/extensions-plan.md) with "b": the daemon reads the token of the Grok sign-in and asks the
+billing address of Grok itself, as T3 Code asks it through its proxy. Task AU-21 builds it.
+
+This is an exception to the rule that no token is read for Agent usage (AIS-022) for this one token and this one
+address only. The token goes only to `https://cli-chat-proxy.grok.com/v1/billing` over HTTPS. It never goes to the hub,
+a log, an error, a report or a file of Anima.ing. A security review (CAP-025) comes before the merge of AU-21.
+
+- AIS-022 of [extensions-plan.md](plans/extensions-plan.md) changes: it names this exception, and the identifier of a
+  Grok account is the `user_id` of the grok.com sign-in, else its email address in lower case.
+- K8 Section 4 (`contracts/daemon-push.md`) changes by this ruling (CON-001): an entry of `accounts` can have the source
+  `grok`, with one limit of its plan, and the section says which file and fields the daemon reads and how it sends the
+  request. It uses a source and members that exist, so the contract keeps its version.
+
+## R-905 — Unattended Anima OS updates on installed devices
+
+Operator, 2026-12-17, decisions given to a coding session through the brief of the main session (thread of R-897).
+
+1. Automatic updates are the default for every program, Anima OS included. An installed Anima OS device checks,
+   stages and activates a stable update with no person, when its work permits a restart and inside its window
+   (AOS-016, Decision 27). The operator can turn it off for each device.
+2. This ruling names the new task OS5-A2 (unattended activation) of
+   [spare-computer-os.md](proposals/spare-computer-os.md), so it may be built although the proposal is a Draft
+   (PLN-007). The same brief orders, as the parts that OS5-A2 needs, the local part of AOS-046 (task OS5-A3: restart
+   locks, deferral at the deadline, the drain record in `/persist` and the strategy of each workload) and the local
+   retries of the gate of AOS-026 (task OS5-A4). Contract changes (K8, K1) are not approved by this ruling: they wait
+   for one ruling of CON-001.
+3. Production Anima OS devices: a session may update them only after each acceptance check of the brief passes on
+   disposable VMs. Then one device at a time, the machine of the hub last. Each other production machine needs a new
+   question (VPS-005).
+4. Operator, 2026-12-17, first-hand answers to the open decisions of the proposal, each with its recommendation:
+   - OD-AOS19: the contract change of Section 18.2 of the proposal is approved. This ruling is the ruling of CON-001
+     for it (K8 `osUpdate` and `Accepted.osUpdate`, K1 `Device.osUpdate`, `expectedOfflineUntil`, `AUTOMATIC_ON` and
+     `AUTOMATIC_OFF`, the K2 history, and the changes to NOT-010, MW-005 and DEV-006). It is built after U29 (R-897)
+     is on `dev`; the part for AOS-030 also waits for U6.
+   - OD-AOS20: the feed with withdrawn versions (AOS-027) is built before production Anima OS devices take unattended
+     updates (task OS5-A5).
+   - OD-AOS21: the window stays 03:00 for 120 minutes in device time. The device time zone comes from the location
+     of the hub, with UTC when there is none (task OS5-A6).
+   - OD-AOS22 (operator, 2026-12-17): "it should automatically configure the time zone for that machine and use the
+     time zone locally, there are easy ways to do this". The device finds its own time zone after it has a network,
+     with no hub setting and no contract change. It writes the zone to `/persist/anima-time-zone`, looks again each
+     day and at each network change, and keeps UTC until it knows. A zone that the owner sets always wins over the
+     detected zone. This replaces "from the location of the hub" in OD-AOS21 (task OS5-A6).
+
+## R-908 — Answers on the second reports of U6-hub and U28
+
+Operator, 2026-12-18, first-hand in the same session as R-900, each question with the recommendation of the session
+first. The questions came from the branches `updates/u6-hub` and `updates/u28-bootstrap` of
+[daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); those branches write them as decided when they
+merge.
+
+1. The notification of a rollback and of a stopped automatic rollout (ROL-031, ROL-050; OD-ROL-28 of U6-hub): (B). This
+   was not the recommendation of the session, which was a new kind of notification. Each machine with a daemon that can
+   update itself gets one check of a new kind, the update check. It goes down when the machine rolls back or when a
+   rollout stops at that machine, and up again at the next passed update or when the operator continues. The
+   notifications then come from the observations of that check, as for each other check. The hub makes and removes that
+   check by itself; the operator does not make it. The changes of K1 and K2 for the new kind of check are permitted
+   (CON-001).
+2. The computer of the hub under "Machines and hub" (ROL-046, R-897; OD-ROL-29 of U6-hub): the session of the
+   orchestrator proposed it and the operator approved it. The hub takes the device of kind `hub` as its own computer, and
+   the daemon of that device always goes in the last step of a rollout. No field of K8 is added. The update of the hub
+   program itself stays with stage C (ROL-064).
+3. A release that a machine runs or keeps as its previous version and that the release host does not have (OD-ROL-30 of
+   U6-hub): (B) now. This was not the recommendation of the session, which was later. The read of the updates (K1) lists
+   each such release, and `anima update status` and its MCP read show it. The change of K1 is permitted.
+4. The release for a daemon with no update function (the open decision of U28 on the route): the change of K8 Section
+   8.3 is approved, as recommended. The hub also gives a device whose newest batch has no `update` member the release that
+   it would tell that device, never lower than its `daemonVersion` (ROL-012). The release is signed and checked as each
+   other release. The hub side of the change lands with U6-hub.
+## R-910 — No AWS, Azure or Google Cloud: "fuck big tech"
+
+Operator, 2026-12-18, first-hand in a coding session about the providers of the model gateway. The session had shown
+that the gateway already takes an OpenAI-compatible upstream with a key (MGW-007), that hosted AI through DeepInfra waits
+for OD-OFR4, and that Amazon Bedrock and Azure AI Foundry each need a sign-in of their own. The operator wrote: "can also
+start to implement bedrock or azure foundry tho i would rather stay with maybe digital ocean cuz fuck big tech". Then:
+"would like the decision for not using aws azure or gcp ducktailed with the words "fuck big tech"".
+
+The rule, in the words of the operator: **fuck big tech.**
+
+- Anima.ing uses no service of Amazon Web Services, Microsoft Azure or Google Cloud as a supplier. This includes their
+  model services: Amazon Bedrock, Azure AI Foundry and Google Vertex AI. The inference gateway of the pool (OFR-031 to
+  OFR-041) sends no request to one of them.
+- Before this ruling, the rule was only in the text of [cloud-machines.md](proposals/cloud-machines.md) ("not to be
+  suppliers", operator, 2026-11-20) and in single decisions (R-613 for the release hosts, R-901 for the status page).
+  R-614 found that no list of providers excluded them. This ruling is that list. Each later decision about a supplier
+  applies it.
+
+Not decided here:
+
+- OD-OFR4, the subprocessors of a supplier, stays open. On 2026-12-18 the session found that the subprocessor list of
+  DigitalOcean (updated 2025-11-21) also names Amazon Web Services for data hosting, as the page of DeepInfra
+  (2024-09-06) does. On both, a request for a Claude or GPT model goes on to Anthropic or OpenAI.
+- Whether the hub offers Bedrock or Azure AI Foundry as an upstream for a key that a person brings.
+## R-911 — Build the connection lessons from TailRemote
+
+Operator, 2026-12-18, first-hand in a coding session. The session had compared TailRemote
+(`github.com/LewisOrton/tailremote`, AGPL-3.0) with the link and the remote display of Anima, and had
+listed the lessons: automatic reconnect, the relayed path shown with what to check, a notice of a weak
+network with a lower preset, the display woken at each connection, Wake-on-LAN through a device on the same
+network, a probe after sleep, a test bench of slow networks, and smaller items; it had also found two MCP
+tools that fail when a field is null. The operator wrote: "yes and also build out all of the improvements
+and fix the bugs. When done ask yourself what you are missing and build out that is missing before pushing
+to dev but mine the fuck out of that repo add it to the credits as well".
+
+Thus:
+
+1. [connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) is a plan, In progress. TRL-001 to
+   TRL-011 and the tasks TRL-T1 to TRL-T8 are approved (PLN-013: the instruction of the operator to build is
+   the ruling).
+2. The tasks build these approved requirements, which other documents own: RA-054, RA-060, RA-067, RA-069,
+   the notice "connection unstable" of RA-070, RA-075 and RA-076 of the design specification; LNK-017 and
+   LNK-019 of the one-click plan; CMD-043 and MCP-057 of the CLI and MCP plan. RA-076 is built before RA-075.
+3. This ruling permits the changes of K1, K2, K4 and K8, and the new requests of the link, that these
+   requirements name (CON-001). Each detail of a contract that a task chooses itself goes to the operator as
+   a question before the merge into `dev` (OD-TRL1).
+4. The review of TRL-T8 runs before the merge into `dev`: what TailRemote does that the plan still misses.
+   Each item that it finds is built or gets a row.
+5. TailRemote is in [CREDITS.md](../CREDITS.md): ideas only, no code, because its licence is AGPL-3.0.
+
+## R-917 — The details of the connection lessons, and the reason of the session limit
+
+Operator, 2026-12-19, first-hand in a coding session. The session put OD-TRL1 of
+[connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) to the operator: the details of the contracts and
+of the behaviour that the tasks TRL-T2 to TRL-T6 chose themselves under R-911. It also gave a fault that the review of
+TRL-T8 found: the automatic reconnect of RA-054 tried each CONFLICT of `startSession` again, and a CONFLICT also says
+that no certificate or host key is accepted, so the question of trust came about 34 seconds late. Option A was: approve
+the details, and let the hub give the session limit a reason of its own. The operator answered "a".
+
+Thus:
+
+1. The details are approved as built: the bytes and the last handshake of each link device in K1 and on `/metrics`,
+   and the name of the relay region (LNK-019, TRL-002); the source of the MAC address, the wake route and the reason
+   that no wake packet was sent, with at most 3 senders, a wait of 45 seconds and 8 relays (RA-075, TRL-004); the
+   four quality presets and the quality numbers of a session (RA-067, RA-069); the 10 tries and the back-off of the
+   reconnect (RA-054); and the lab workflow on each push that changes the gateway and once each week (RA-076).
+2. `startSession` at the session limit of RA-036 gives `extensions.reason` `SESSION_LIMIT` (K4 Section 1). The
+   automatic reconnect tries a refused start again only for this reason; each other CONFLICT stops the tries (RA-054).
+   This changes K4 and the text of RA-054 (CON-001).
+## R-912 — Catalogue applications that no machine can run: your hardware, then a connected cloud, then Anima Cloud
+
+Operator, 2026-12-18, first-hand in a coding session about applications that use language models in the catalogue.
+The session had compared the stores of Umbrel, CasaOS, Runtipi, TrueNAS, Coolify, Dokploy and YunoHost, and found
+that many of these applications need more memory or a GPU than a small machine has. The operator wrote: "if the users
+machines can't support it then we use anima cloud to do it or the bring your own cloud thing". The session showed that
+account discovery version 1 (`anima cloud resources`, on `dev` at `e4d12fde8`) already has the models `owned`, `byoc`
+and `managed`, each offer with workloads and capabilities, that only the workload `vpn` can be ordered, and that task
+H174 asks for the order of the models and the name of a workload for builds. It asked if it should write the case of the
+applications as requirements beside those open decisions. The operator wrote: "yes and build it".
+
+The rules:
+
+- HOST-058 to HOST-062 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) are approved, HOST-062 only
+  as a direction. Tasks H193 to H197 are named (PLN-007). H197 waits for OD-HOST-103.
+- A catalogue application that no machine of the hub can run is offered on the hardware of the person first, then in a
+  connected cloud account of the person, then on Anima Cloud. This applies R-294 ("own clouds first then anima pol") to
+  the catalogue.
+- Anima Cloud is paid hosting. An application whose licence does not allow paid hosting is never offered on Anima
+  Cloud. Examples read on 2026-12-18: the Sustainable Use License of n8n, the licence of Dify, the LobeHub Community
+  License, the Elastic License 2.0 of Kortix and the Commons Clause of Agent Switch. Such an application can still run on
+  the hardware of the person and in the cloud account of the person.
+- The session reads "build it" as the approval of the change of the frozen K1 contract that HOST-058 and HOST-059 need
+  (`CatalogueEntry.needs`, `CatalogueEntry.paidHosting`; CON-001).
+- Nothing in this ruling orders or makes a machine, or spends money.
+
+Not decided here:
+
+- The order of the models and the name of the workload for a build (the open decisions of task H174).
+- The supplier of the GPU machines of Anima Cloud (OD-HOST-103). R-910 applies.
+## R-913 — How an older migrate knows a ledger row of a newer release (U30)
+
+Operator, 2026-12-18, first-hand in a coding session. The session of U8 and U11 had added OD-W89 with
+three options and asked whether to decide it with option (A), so that it could build U30 after the hold of the
+release. The operator wrote: "yes and start the rest the human review requires it being on the nightly realise".
+
+Thus:
+
+1. OD-W89: (A), as recommended. Each release from U30 on keeps, in the transaction of its migrations, one
+   row for each of its migrations that obeys ROL-034 in a new table. An older `anima-hub migrate` accepts a ledger
+   row that it does not hold only when that table names the row with the same checksum. It refuses each other row
+   (ROL-070).
+2. This ruling permits the change of K2 that (A) needs: the new table, the migration that makes it and the rows that
+   each release writes in it (CON-001). The name and the columns of the table are as the decision row gives them, or
+   as K2 records them in the same commit.
+3. The session also starts OS5-A7 (approved by R-905). The human checks of U30, U31 and OS5-A7 run on a nightly
+   release, so each of these tasks is merged into `dev` when its gates pass.
+
+## R-914 — The planned steps, the row actions and "Off" during an automatic rollout (OD-W72 to OD-W74)
+
+Operator, 2026-12-19, first-hand in a coding session. The session of U8 and U11 had listed what was left, with
+OD-W72, OD-W73 and OD-W74 open and its recommendations in the plan. The operator wrote: "your recommendations are
+good build it and get it on dev".
+
+Thus:
+
+1. OD-W72: (A), as recommended. The hub gives a read of the steps that `startRollout` would keep for a version and an
+   optional first machine (for example `rolloutPlan(version, firstDeviceId)`), with its `anima` command and an MCP
+   read (CMD-030). The confirmation of "Update machines" shows the first machine by name, then the remaining steps.
+   This ruling permits that change of K1 (CON-001).
+2. OD-W73: (C), as recommended. The list of machines keeps "Hold", "Release hold" and "Try again"; the rollout keeps
+   "Roll back" for all machines (ROL-027). No mutation updates or rolls back one machine outside a rollout.
+3. OD-W74: (A), as recommended. An open automatic rollout starts no new step while "Update automatically" is "Off".
+   It goes on when the setting is on again, and the operator can stop it or roll it back.
+4. The session builds items 1 and 3 (tasks U7 and U8) and merges them into `dev` when their gates pass.
+
+## R-919 — Held keys now, the relay queue of the VPN, and no small questions
+
+Operator, 2026-12-19, first-hand in a coding session. The session asked OD-TRL3 of
+[connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) as a table: build RA-061 now (A), later (B), or in
+the client only (C). The operator wrote: "A, i don't want to be making this granular of decisions just build it all
+out".
+
+Thus:
+
+1. OD-TRL3 is decided: A. Task TRL-T9 builds RA-061 now. The relay of the hub records each key and each button that
+   is down and releases them before it closes its connection to the gateway, for any reason. This changes K4
+   Sections 4 and 5 (CON-001). The client also sends the state of the modifiers again after a reconnect and after
+   the tab goes to the back, because the keyboard of Guacamole 1.5.5 keeps its record of the modifiers after a
+   reset.
+2. OD-TRL2 is decided as it proposes: task TRL-T10 adds the one variable
+   `TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024` to `deploy/headscale/compose.yaml`, with a test that permits only
+   it. The change of the VPS still needs a yes of the operator in chat (VPS-005).
+3. For the rest of this plan, the session chooses each small detail of a contract or of the behaviour itself, as the
+   plan or its review recommends, and records it. It lists each such choice in its report, so that the operator can
+   refuse one. It still asks before a deploy, a change of a server, the VPS or Headscale, a push to `main`, and new
+   scope.
+## R-915 — The first wave of applications that use language models in the catalogue
+
+Operator, 2026-12-18 and 2026-12-19, first-hand in a coding session about the catalogue. On 2026-12-18 the operator
+wrote: "expanding it to these types of llm first apps would be a good idea look at the competitors value to see what
+else we can add to the hosting catalogue". The session read the stores of competing products and proposed a first
+wave: Ollama, Open WebUI, OpenClaw, Hermes Agent, Immich, Karakeep and SearXNG. On 2026-12-19 the session asked
+whether to write the plan rows for the offers of the workload `app` and for that first wave. The operator answered
+"yes".
+
+The items below are the reading of the session that records it. Thus:
+
+1. Immich, Karakeep and SearXNG become tested entries of the catalogue (tasks H275, H276 and H277 of
+   [hosted-applications-plan.md](plans/hosted-applications-plan.md)). Each entry gives `needs` and `paid_hosting`
+   (HOST-058, HOST-059) from the documentation and the licence file of its upstream project.
+2. The account service lists the workload `app` on its offers (task H278), so that the cloud places of HOST-061 can
+   show a place. This is work of the account and private Cloud owners. A change of the account service needs the
+   confirmation of the operator in chat (VPS-005). Offers with the capability `gpu` wait for OD-HOST-103.
+3. Ollama, Open WebUI, OpenClaw and Hermes Agent are not in this wave, because each overlaps a feature of Anima:
+   R-196 makes Open WebUI a rival of the Chat page, R-766 makes Hermes Agent a later extension, the model service of
+   [compute-plan.md](plans/compute-plan.md) does the work of Ollama, and OpenClaw overlaps the bots of Code.
+   OD-HOST-124 asks whether the catalogue lists any of the four as a plain application.
+4. This ruling approves no order and no spending. It does not change a contract (CON-001).
+
+## R-920 — The setup that finds a graphics processor, the larger entries, and the applications that Anima overlaps
+
+Operator, 2026-12-19 and 2026-12-20, first-hand in a coding session about the catalogue. The session had built tasks
+H279, H280 and H282 to H284, and asked whether to build task H281, recommended (A) for OD-HOST-124 and OD-HOST-125, asked
+the operator to confirm the paid hosting of the LiteLLM entry, and said which larger applications it had left out. The
+operator wrote: "yes build H281 / Build ther rest out i approve get it on dev". On 2026-12-20, when the session reported
+that it had recorded (A) for OD-HOST-124, the operator wrote: "wait we can set all of these up, for people to self
+host", and "I would actualy like that a lot, nvm that we also offer it".
+
+The items below are the reading of the session that records it. Thus:
+
+1. Task H281 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) is approved by R-916; a different
+   session built it, and its build is the one in `dev`.
+2. OD-HOST-124: (B), against the recommendation. Ollama, Open WebUI, OpenClaw and Hermes Agent become entries of the
+   catalogue that a person runs (task H287), each where its project publishes an image and the rules of the catalogue
+   permit it. The features of Anima that overlap them do not change.
+3. OD-HOST-125: (A), as recommended. The Hosting setup sets "Graphics processors" on when it finds a graphics
+   processor that a container can use, and says so (task H285). This ruling permits that change of K10 Section 6.4.2
+   (CON-001).
+4. The paid hosting of the LiteLLM entry is allowed, with its note on the enterprise folder.
+5. "The rest": the larger applications that the session had left out become entries where an image of the upstream
+   project exists and the rules of the catalogue permit it (task H286).
+6. The session merges this work into `dev` when its gates pass. This ruling approves no order and no spending.
+
+## R-921 — A generated value that a person types is shown one time after the install (OD-HOST-127)
+
+Operator, 2026-12-20, first-hand in a coding session about the catalogue. The session had found that nine entries sign
+in with a generated value and six give a generated API key, which only a root shell on the machine reads, and asked:
+"Do you want A, showing the values once after the install, or B, asking for them during the install?" The operator
+wrote: "a".
+
+The items below are the reading of the session that records it. Thus:
+
+1. OD-HOST-127: (A), as recommended. An entry names the generated variables that a person types, and Hosting shows
+   their values one time after the install, to the person with a login who installed it; never to an API key or an
+   MCP tool (task H288 of [hosted-applications-plan.md](plans/hosted-applications-plan.md)).
+2. A value that the entry does not name, such as the password of a database, is never shown (OD-HOST-42 does not
+   change).
+3. This ruling decides the behaviour; a change of a contract that task H288 needs still asks the operator (CON-001).
+4. Later on 2026-12-20 the operator wrote: "H288 is good to go as well do it with a sub agent". This permits the
+   changes of K1 (`contracts/schema.graphql`) that task H288 needs (CON-001): the type `CatalogueShownValue`, the field
+   `CatalogueInstall.shownOnce`, the sentence of `Mutation.installCatalogueEntry` about them, and the line of the head
+   of the file that names this ruling. No other contract changes.
+## R-918 — The ideas of the review of Runtipi, built as ideas only
+
+Operator, 2026-12-20, first-hand in a coding session about the catalogue. The session had read the store and the
+platform of Runtipi (runtipi/runtipi@939168f, runtipi/runtipi-appstore@4124f25, both GPL-3.0) with five agents, had
+found that Anima should not copy its catalogue, and listed the ideas worth taking. It asked: "Do you want me to add the
+Runtipi ideas to the plan as proposed tasks, starting with the address-variable fix for the eight entries that
+hard-code `localhost`?" The operator wrote: "yes go ahead and build it out as well".
+
+The items below are the reading of the session that records it. Thus:
+
+1. HOST-063 to HOST-075 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) are approved, and tasks
+   H312 to H331 are named (PLN-007). HOST-074 and HOST-075 are approved for a design first: their build waits for the
+   design and its review (tasks H326 and H329).
+2. Anima takes ideas only from Runtipi: no file, no description and no logo. GPL-3.0 parts could never be in a build
+   under a commercial licence of [CLA.md](../CLA.md), and its recipes pin no image by a digest. Each entry is still
+   written from its upstream project.
+3. OD-HOST-68: (A) for the processor types of an image (HOST-064); the "B, for now" of R-678 stays for the rest.
+4. OD-HOST-49: the design of its (B) is task H329. OD-HOST-1 is not decided; task H331 is a design that asks it.
+5. This ruling permits the changes of contracts that tasks H312 to H325 need (CON-001), each named in its commit. A
+   change of K10 is read by a reviewer separate from its writer before it is accepted, as for task H61.
+6. Nothing merges an update of an image by itself, and an installed application changes only by an update that a
+   person starts (HOST-021, ETH-004).
+
+
+## R-925 — The contract text of the sign-in in front of a route is accepted (H330 a, K1, K2, K3, K7 and the proxy)
+
+Operator, 2026-12-22, first-hand in a coding session about the catalogue. The session had the text of step H330 a of
+[hosting-route-sign-in.md](proposals/hosting-route-sign-in.md) written, read by a separate reviewer three times
+([h330a-contract-review.md](research/hosting/h330a-contract-review.md), final verdict: ready for the ruling) and
+changed after each read. It listed what the text does and asked: "Do you accept the sign-in contract text (H330 a) as
+written?", with the same question for H327 a and H334. The operator wrote: "yes, accept all three as written".
+
+The items below are the reading of the session that records it. Thus:
+
+1. The text of step H330 a is accepted as written on the branch `hosted/runtipi-signin-contract` (CON-001): K1
+   [h330-k1.graphql](../contracts/proposed/h330-k1.graphql), the proxy
+   [h330-route-proxy.md](../contracts/proposed/h330-route-proxy.md), and the parts of K2
+   ([database.md](../contracts/database.md), rows 1065 and 1066), K3 ([hub-domains.md](../contracts/hub-domains.md))
+   and K7 ([conventions.md](../contracts/conventions.md)) with the mark "accepted by R-925 (H330 a)". K1 goes into
+   `schema.graphql` with its code in task H330 b, and the proxy text gets a contract file of its own in task H330 c.
+2. The differences from the design that [h330a-contract-text.md](research/hosting/h330a-contract-text.md) lists are
+   accepted with the text. Among them: a browser that sends no Fetch Metadata (Chrome before 76, Firefox before 90,
+   Safari before 16.4) cannot open a gated route; the hub gives the grant with no extra click, with the residual that
+   the record states; and a client that shares an IPv4 address can stop new sign-ins there for a minute.
+3. This ruling approves no order of the build and no spending.
+## R-926 — The contract text of the storage places is accepted (H327 a, K10, the catalogue overrides and K1)
+
+Operator, 2026-12-22, first-hand in a coding session about the catalogue. The session had the text of step H327 a of
+[hosting-storage-places.md](proposals/hosting-storage-places.md) written, read by a separate reviewer three times
+([h327a-contract-review.md](research/hosting/h327a-contract-review.md), final verdict: ready for the ruling) and
+changed after each read. It listed what the text does and asked: "Do you accept the storage places contract text
+(H327 a) as written?", with the same question for H330 a and H334. The operator wrote: "yes, accept all three as
+written".
+
+The items below are the reading of the session that records it. Thus:
+
+1. The storage places amendment of K10 ([work-route.md](../contracts/work-route.md)), version 2 of
+   [catalogue-overrides.md](../contracts/catalogue-overrides.md) and the K1 text
+   [h327-k1.graphql](../contracts/proposed/h327-k1.graphql) are accepted as written on the branch
+   `hosted/runtipi-storage-contract` (CON-001). Each part has the mark "accepted by R-926 (H327 a)". The K1 text goes
+   into `schema.graphql` with its code, in tasks H327 d and H327 e.
+2. The differences from the design that
+   [h327a-contract-text.md](research/hosting/h327a-contract-text.md) lists are accepted with the text. Among them:
+   differences 26 and 30 narrow (B) of OD-HOST-132: a media place on NFS needs `no_root_squash`, one on SMB needs the
+   POSIX extensions, and no FUSE pool is a media place; differences 31 and 32 add `--not-storage-place <name>
+   --data-gone` for a place whose disk is gone.
+3. Nothing of the text is enabled before the tests of the Docker facts of task H327 c pass on a real engine.
+4. Where this text and other K10 text of the same sections (tasks H321 to H323 and H334) merge, the merge keeps both.
+   A merge that changes the meaning of either needs a read by a reviewer separate from its writer.
+5. This ruling approves no order of the build and no spending.
+## R-924 — The open decisions of the designs of the storage places, the sign-in in front of a route and the copies at another site, and OD-HOST-128
+
+Operator, 2026-12-20, first-hand in a coding session about the catalogue. A separate reviewer had read the three
+designs of tasks H326, H329 and H331 ([hosting-storage-places.md](proposals/hosting-storage-places.md),
+[hosting-route-sign-in.md](proposals/hosting-route-sign-in.md) and
+[hosting-scheduled-copies.md](proposals/hosting-scheduled-copies.md)), and the writer had revised them. The session
+showed a table of OD-HOST-128, OD-HOST-1 and OD-HOST-129 to OD-HOST-145 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md), each with its recommendation, and wrote that "all
+recommended" covers them all. The operator wrote: "A, and i accept the deisgn decisions". The "A" answers OD-HOST-146,
+which a different record holds.
+
+The items below are the reading of the session that records it. Thus:
+
+1. Each of OD-HOST-1 and OD-HOST-129 to OD-HOST-145 takes the recommendation that its row states, with the changes
+   that the review made. Where a row recommends one option now and a different option later (OD-HOST-131, OD-HOST-135,
+   OD-HOST-139, OD-HOST-143), only the option for now is decided; the later option needs its own decision.
+2. OD-HOST-128: (A). The generator of task H39 takes facts only from the data of LinuxServer.io, as R-918 does for
+   Runtipi. Task H332 builds it.
+3. OD-HOST-1: (C), with (A) first. Anima copies the volumes of an application on a schedule (tasks H334 to H344);
+   replication that an application supplies comes later, for databases of level 2. It does not decide HOST-004 to
+   HOST-007 (OD-HOST-2).
+4. OD-HOST-136: (A). A public route with the sign-in of Anima, to an entry that trusts local addresses, does not need
+   the test of R-802 while no path passes the gate (OD-HOST-135 A), and only with the rules for sibling sites and
+   service workers of Sections 10.2 and 10.5 of the design. A route with no gate keeps R-802.
+5. OD-HOST-140: (A). A new actor of K10 Section 6.4.12, "A schedule that a person set", may ask only for a copy and
+   for the monthly test of the way back. It is "the hub by itself" of R-249, item 4, for these two items only. No
+   later work type uses it without its own ruling.
+6. OD-HOST-142: (A). The applications program seals the pieces of a scheduled copy, and the hub pins the first key of
+   each device. This changes STO-002 when the text of task H334 is accepted.
+7. These decisions accept no contract text. The texts of steps H327 a and H330 a and of task H334 are each read by a
+   reviewer separate from their writer, and the operator rules on each (CON-001). The build of each design starts
+   after that ruling.
+
+
+## R-922 — The revision covers all GPU forms of the recipe
+
+The operator asked for GPU installs and said "if you need to update the schema, update the schema".
+For H305 this permits a change to the revision rule in [Catalogue overrides](../contracts/catalogue-overrides.md)
+(K1 and K10, CON-001). The revision binds the name and text of each GPU file that H281 can select.
+This applies both to the hub listing and to the check of an earlier review. With no GPU files, keep
+the existing revision. This changes no permission to apply an override.
+## R-923 — The phone and relay contract for mobile push
+
+Operator, 2026-12-21, OD-M41 of the [mobile plan](plans/mobile-plan.md). The operator chose
+“Publish the contract and ruling to dev” for sealed enrollment, revocation, generic alerts and withdrawals.
+This approves [the shared contract](../contracts/mobile-push.md) under CON-001 for M7-2 and M7-3.
+R-524, R-525 and R-527 continue to apply. Live providers and infrastructure stay off.
+This decision does not authorize a deployment, new privileges or a merge of the application branch.
+
+## R-928 — Servers in the person's own cloud accounts: the hub keeps the credentials, six providers, agents too
+
+Operator, 2026-12-22, in chat: "I want to finish off the bring your own server thing look at their implementation for
+inspiration or to directly copy it". "Their" is ServerOS Panel, whose version 2026.12.21 added cloud servers in connected accounts.
+The session built the route of R-614 first (Hetzner only, `hcloud` on the person's computer, no key kept, no agent) and
+named these limits. The operator then wrote: "serveros has it right for all decisions credentials should be stored in
+hub, match all their providers and agents can create and delete servers".
+
+- This approves CVM-030 of [cloud-machines.md](proposals/cloud-machines.md) and names task CVM-T1 for the build (PLN-007).
+- It replaces the limits of R-614 for a machine of the person's own account: the hub keeps the credentials sealed, the
+  providers are Hetzner Cloud, DigitalOcean, Vultr, Amazon Web Services, OVHcloud and Proxmox VE, and an agent with the
+  permission `CLOUD_SERVERS` can make and delete servers. For such a machine it amends THR-078, THR-079
+  and THR-081: Anima sets no limit on the number, the hub does not ask the person at each request, and nothing removes a
+  machine by itself. ETH-007 (the hub only reads) does not apply to these accounts.
+- R-910 does not change. It says who supplies Anima.ing. Here the person brings their own account at Amazon Web Services,
+  and Anima.ing buys nothing from it. The session gave this reading to the operator and asked. The operator answered on
+  2026-12-23: "yes all providers should be covered for those who brind their own cloud not for us tho".
+- R-115 continues to apply: ServerOS gives ideas and facts, and no code is copied from it (AGPL-3.0).
+- The K1 members, the permission and the K2 range 1200 to 1219 come in under this ruling (CON-001, CON-004).
+
+## R-930 — A person can import the servers that their cloud account has already
+
+Operator, 2026-12-23, in chat. The list of what to add to CVM-030 had as its second entry: connect an account, see what is
+there already, and add Anima to the servers that you choose. The operator said: "build the import of existing servers next".
+
+- This approves CVM-033 of [cloud-machines.md](proposals/cloud-machines.md) and names task CVM-T3 (PLN-007).
+- It widens R-928: Anima can also hold, and at the request of a person delete, a server that it did not make.
+- The session chose the details: an agent reads the list but does not import, delete or forget an imported server; a
+  person runs the install line on the server; and an imported server does not count against the limits of the
+  account. The operator can change each one.
+- The K1 members and migration 1202 come in under this ruling (CON-001, CON-004).
+
+## R-929 — An own cloud account has limits, and the hub can delete its servers by itself
+
+Operator, 2026-12-23, in chat. The session compared other applications that make servers at more than one cloud and gave a list of what to add
+to CVM-030. The first entry was a spending limit for each account, a most number of servers, and a delete after a time or
+when idle, with the prices of Amazon Web Services. It asked: "Should I add the spending limit and delete date to the plan and build
+them next?" The operator answered: "Build them".
+
+- This approves CVM-031 and CVM-032 of [cloud-machines.md](proposals/cloud-machines.md) and names task CVM-T2 (PLN-007).
+- It changes two sentences of R-928. Anima now sets a limit on the number of servers (10 for a new account), and the
+  hub removes a server by itself when a person or an agent chose that for the server.
+- The session chose the details: the limits also apply to a person, only a person changes a limit or a later end, a
+  deleted server counts until the end of its hour, and the rule for idle. The operator can change each one.
+- The K1 members and migration 1201 come in under this ruling (CON-001, CON-004).
+## R-927 — The iPhone app may use the protocol of Apple's Screen Sharing
+
+Operator, 2026-12-22, first-hand in the session that compared Anima with
+[OpenScreens](https://github.com/burakgon/OpenScreens). He asked to copy its implementation where it is better, because
+VNC from an iPhone to a Mac is slow, and was told that Apple's protocol is not documented and that R-662 had refused it.
+His answer: "yes, I approve using Apple's protocol". This changes R-662 and OD-80 for RA-084 only, as RA-084 now says.
+RA-083 stays as R-662 decided. The code comes from OpenScreens `v1.6.5` (MIT).
+
+On the same day, he was asked OD-M42 of the [mobile plan](plans/mobile-plan.md): does he approve the message format of
+the passed picture? His answer: "yes to both", for the format and for the push of the work. This approves "The passed
+picture of a Mac" of Section 4 of [the tunnel contract](../contracts/tunnel.md) (K4) under CON-001.
+## R-934 — Chat may also use the person's own ChatGPT sign-in, through Codex
+
+Operator, 2026-12-23, first-hand in the session that built R-932: "add my ChatGPT sign-in through Codex too". This is the
+new decision that R-932 asks for. Points 1 to 3 of R-932 hold for ChatGPT also, with the provider OpenAI (CH26).
+
+The first reason of R-932 is answered. With Codex 0.177.1, a list of models without tools, each optional feature off and
+each MCP server off, the request of each offered model held no tool (measured with a stand-in for the provider). Two
+limits stay:
+
+- Codex does not list its tools at the start, as Claude Code does. Chat stops an answer when Codex takes a step that is
+  no text, asks for an approval or starts an MCP server. After an update of Codex the measurement must be made again.
+- Codex adds the AGENTS.md of its own folder to each conversation. No setting was found that stops it. The notice says so.
+
+The second reason stays open: the pages of OpenAI that the session of R-932 read do not say whether a different
+application may run Codex on the plan of a person.
+
+## R-932 — Chat may use the person's own Claude sign-in on their computer
+
+Operator, 2026-12-23, first-hand in the session that redrew the Chat screen. They asked "can other models also come in,
+like using my accounts?". The session gave two ways: A, the sign-ins that Claude Code and Codex already have on the
+computer; B, provider keys on the hub through the model gateway (CH14). It said that A needs a decision, because CHAT-039
+allowed cloud models only from the gateway. Their answer: "Use my sign-ins".
+
+It decides:
+
+1. CHAT-039 has a second source of cloud models: a sign-in of the person on the computer that runs the desktop
+   application. The label, the notice before the first message and local as the default stay as CHAT-039 says.
+2. The desktop runs the unchanged program of the provider. It never reads, copies or sends the sign-in, and the
+   messages go from the computer to the provider, not through the hub.
+3. The program answers with no tool. When it starts with one, or without the sign-in of the person, Chat stops it.
+
+The gateway stays as planned (B, CH14). The session built Claude only (CH25). It left Codex out for two reasons that it
+found on the same day: Codex 0.177.1 offered tools with each optional feature off, and the pages of OpenAI that it read
+do not say that a different application may run Codex on the plan of a person. Codex needs a new decision.
+
+## R-931 — A thread of Code is the same on each device
+
+Operator, 2026-12-23, first-hand in the session that found why the threads of Grok on a different computer do not
+show. He asked that a session of Code on another machine shows on this computer and on the phone ("so I can edit it
+on the go"), that the settled threads agree on each device and can be settled on the phone, and that the earlier turns
+load with the scroll ("it should be just scrolling") and not with a button.
+
+- The threads of Grok sync as those of Claude Code and Codex do. This changes only K8 Section 4.1; the hub still
+  starts no thread of Grok.
+- A settle or a snooze made on any client holds on each of them. The device of the thread keeps it.
+- The members of K1, K2 (migration 1093) and K8 for this were chosen in that session to do what he asked. He did
+  not see their form; they wait for his confirmation at the merge (CON-001).
+
+## R-933 — A settled thread that asks comes back to Needs you
+
+Operator, 2026-12-23, first-hand in the session that built R-931. The operator was asked: should a settled thread come back to
+"Needs you" on the desktop and the phone when its agent asks for approval? The answer: "yes".
+
+- A request (an approval or a question) that is newer than the settle takes the thread off the shelf Settled while the
+  request waits. This is the rule that a snooze already has. The desktop then also shows its notice.
+- The session chose the details: a request from before the settle does not bring the thread back, because the person
+  saw it. After the answer the thread is on the shelf Settled again, until the next request or a prompt of the person.

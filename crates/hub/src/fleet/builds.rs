@@ -214,6 +214,15 @@ pub async fn next_version(db: &PgPool) -> Result<Option<Version>, Error> {
     Ok(release::next_version(&store::built(db).await?))
 }
 
+/// The number of builds that run now; a restart of the hub stops them (UPD-003, ROL-020).
+///
+/// # Errors
+///
+/// `Database` when the query fails.
+pub async fn running_jobs(db: &PgPool) -> Result<i64, Error> {
+    store::running_jobs(db).await
+}
+
 pub const MAX_LOG_PAGE: i32 = 1000;
 
 /// Oldest first (BLD-048, BLD-081).

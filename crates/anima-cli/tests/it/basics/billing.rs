@@ -28,3 +28,33 @@ async fn hm_t68_with_no_sign_in_of_the_account_billing_says_how_to_sign_in_with_
         run.stderr
     );
 }
+
+#[tokio::test]
+async fn cloud_reads_use_account_login_and_validate_before_access() {
+    let anima = Anima::new();
+    let query = anima
+        .run(&[
+            "cloud",
+            "resources",
+            "--workload",
+            "vpn",
+            "--min-cpu",
+            "1",
+            "--json",
+        ])
+        .await;
+    assert_eq!(query.code, 4, "{query:?}");
+    let order = anima
+        .run(&["cloud", "status", &"a".repeat(32), "--json"])
+        .await;
+    assert_eq!(order.code, 4, "{order:?}");
+    for args in [
+        &["cloud", "resources", "--offer", "west"][..],
+        &["cloud", "resources", "--model", "wrong"],
+        &["cloud", "status", "../other"],
+        &["cloud", "provision"],
+    ] {
+        let run = anima.run(args).await;
+        assert_eq!(run.code, 2, "{run:?}");
+    }
+}

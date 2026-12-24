@@ -1,10 +1,11 @@
 <script lang="ts">
+  import PhoneTools from './PhoneTools.svelte';
   import { useHub } from '$lib/hub/context';
   import { programName } from '$lib/agent-threads/thread';
   import { readInboxNodes, type InboxNode } from '../../nodes/api';
   import type { StartTarget } from '../api';
 
-  const { targets, expanded }: { expanded: boolean; targets: readonly StartTarget[] } = $props();
+  const { targets, expanded, refresh }: { refresh: () => Promise<void>; expanded: boolean; targets: readonly StartTarget[] } = $props();
   const hub = useHub();
   let nodes = $state.raw<readonly InboxNode[]>([]);
   let problem = $state('');
@@ -39,6 +40,9 @@
       <div>
         <strong>{node.name}</strong>
         <p>{node.status === 'DOWN' ? 'Device checks down · ' : ''}{projects === 0 ? 'No projects offered' : `${String(projects)} shared ${projects === 1 ? 'folder' : 'folders'}`}</p>
+        {#if node.status === 'UP' && !['codex', 'claude_code'].every((program) => offers.some((offer) => offer.program === program))}
+          <PhoneTools device={node.id} name={node.name} {refresh} />
+        {/if}
         {#if offers.length}
           <p>{[...new Set(offers.map((target) => programName(target.program)))].join(' · ')}</p>
         {/if}

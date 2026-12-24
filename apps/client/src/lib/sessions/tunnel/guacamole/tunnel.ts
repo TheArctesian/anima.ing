@@ -1,6 +1,9 @@
 // RDP and VNC use guacd through this tunnel; SSH uses the terminal tunnel and imports none of it (K4 Section 8).
 import Guacamole from '../vendor/guacamole.js';
+import { paceMoves } from '../pacing/moves';
 import { withObservedSocket } from './socket';
+import type { NativeScreen } from '../native/screen';
+import { watchQuality, type QualityFeed } from '../quality/watch';
 import { refusal, type SocketConstructor, type TunnelPhase, type TunnelRefusal, type TunnelState, type TunnelTicket } from '../state';
 import { tunnelUrl } from '../url';
 
@@ -40,6 +43,10 @@ export interface SessionTunnel {
   readonly client: Guacamole.Client;
   state(): GuacamoleState;
   selectDisplay?(id: string): void;
+  /** The numbers of RA-067 of this tunnel, from this client and from Anima's gateway. */
+  readonly quality?: QualityFeed;
+  /** The app draws the picture itself, over the page (RA-084). */
+  readonly screen?: NativeScreen;
   /** Safe to call more than once. */
   close(): void;
 }
@@ -89,9 +96,27 @@ function watchDisplays(
   };
 }
 
+/** The mouse moves wait for the socket to empty (TRL-007); `buffered` is set once the socket is made. */
+function pacedSend(tunnel: Guacamole.Tunnel) {
+  const send = tunnel.sendMessage.bind(tunnel);
+  let buffered = () => 0;
+  const pace = paceMoves(
+    { send: (elements) => send(...elements.map(String)), buffered: () => buffered() },
+    { set: (callback, ms) => window.setTimeout(callback, ms), clear: (handle) => window.clearTimeout(handle as number) },
+  );
+  tunnel.sendMessage = (...elements) => pace.send(elements);
+  return {
+    read: (reader: () => number) => {
+      buffered = reader;
+    },
+    stop: () => pace.stop(),
+  };
+}
+
 /** Nothing in this scope sees the token. */
 function trackedTunnel(url: string, events: Events, waking: boolean) {
   const tunnel = new Guacamole.WebSocketTunnel(url);
+  const paced = pacedSend(tunnel);
   // A waking device may take the hub longer than `receiveTimeout` to open the socket; the wider limit lasts until it is open.
   tunnel.receiveTimeout = waking ? WAKE_OPENING_LIMIT_MS : RECEIVE_LIMIT_MS;
   const client = new Guacamole.Client(tunnel);
@@ -109,6 +134,7 @@ function trackedTunnel(url: string, events: Events, waking: boolean) {
     if (state !== initial) events.onchange?.(state);
   };
   const selectDisplay = watchDisplays(tunnel, client.getDisplay(), () => state, update);
+  const quality = watchQuality(tunnel, client);
   client.onstatechange = (clientState) => {
     update({ phase: PHASES[clientState] ?? 'disconnected' });
   };
@@ -124,7 +150,11 @@ function trackedTunnel(url: string, events: Events, waking: boolean) {
       update({ opened: true });
     }
     // The 1.5.5 client does not watch its tunnel; stop it so that its keep-alive timer ends too.
-    if (tunnelState === Guacamole.Tunnel.State.CLOSED) client.disconnect();
+    if (tunnelState === Guacamole.Tunnel.State.CLOSED) {
+      paced.stop();
+      quality.stop();
+      client.disconnect();
+    }
   };
   const socketClosed = (code: number) => {
     // A socket closed after a failed `connect` belongs to a tunnel that was refused, not ended.
@@ -139,6 +169,7 @@ function trackedTunnel(url: string, events: Events, waking: boolean) {
     client,
     state: () => state,
     selectDisplay,
+    quality: quality.feed,
     close: () => {
       client.disconnect();
     },
@@ -147,22 +178,27 @@ function trackedTunnel(url: string, events: Events, waking: boolean) {
   const abandon = () => {
     tunnel.setState(Guacamole.Tunnel.State.CLOSED);
   };
-  return { handle, socketClosed, abandon, release };
+  return { handle, socketClosed, abandon, release, watch: { onBuffered: paced.read, onMessage: quality.heard } };
 }
 
 /** The connect data is `token=<token>` and nothing else (K4 §2, GW-013). */
 export function openTunnel(options: TunnelOptions): TunnelOpening {
   const url = tunnelUrl(options.origin, options.ticket.tunnelPath);
   if (url === undefined) return refusal('bad-address');
-  const { handle, socketClosed, abandon, release } = trackedTunnel(
+  const { handle, socketClosed, abandon, release, watch } = trackedTunnel(
     url,
     { onchange: options.onchange, onend: options.onend },
     options.waking,
   );
   try {
-    withObservedSocket(options.WebSocket ?? globalThis.WebSocket, socketClosed, () => {
-      handle.client.connect(`token=${encodeURIComponent(options.ticket.token)}`);
-    });
+    withObservedSocket(
+      options.WebSocket ?? globalThis.WebSocket,
+      socketClosed,
+      () => {
+        handle.client.connect(`token=${encodeURIComponent(options.ticket.token)}`);
+      },
+      watch,
+    );
   } catch {
     // The WebSocket constructor's error names the URL, which holds the token; only the fact is kept (LOG-007).
     abandon();

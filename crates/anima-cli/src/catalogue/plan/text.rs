@@ -1,6 +1,9 @@
 //! Text output for Catalogue plans. JSON retains the individual observation states.
 
-use super::{Observation, Plan, PortOverlap, catalogue_plan_recipe::CatalogueInstallRefusal};
+use super::{
+    InstallForm, Observation, Plan, PortOverlap, catalogue_plan_recipe::CatalogueInstallRefusal,
+    setup_has_a_step,
+};
 use crate::output::Table;
 
 impl<T> Observation<T> {
@@ -40,6 +43,18 @@ pub(super) fn port_summary(observed: &PortOverlap) -> String {
     summary
 }
 
+/// H224: the H69 setup command of the same machine, when it gives guidance for these observations.
+pub(super) fn setup_pointer(
+    table: &mut Table,
+    machine_id: &str,
+    ports: &Observation<PortOverlap>,
+    advertised: &Observation<bool>,
+) {
+    if setup_has_a_step(ports, advertised) {
+        table.pair("Setup", format!("anima hosting setup {machine_id}"));
+    }
+}
+
 pub(super) fn table(report: &Plan) -> Table {
     let mut table = Table::record();
     table.pair(
@@ -68,10 +83,17 @@ pub(super) fn table(report: &Plan) -> Table {
             }
         }),
     );
+    table.pair("Compose file", report.install_form.show(form_summary));
     declared_requirements(&mut table, report);
     table.pair(
         "Docker published-port overlap",
         report.published_port_overlap.show(port_summary),
+    );
+    setup_pointer(
+        &mut table,
+        &report.machine_id,
+        &report.published_port_overlap,
+        &report.compose_advertisement,
     );
     table.pair(
         "Open to the network",
@@ -81,22 +103,32 @@ pub(super) fn table(report: &Plan) -> Table {
             "No requirement listed by the recipe"
         },
     );
-    table.pair(
-        "Default request",
-        match &report.default_install.refusal {
-            Some(CatalogueInstallRefusal::GENERATED_NEEDS_DIGEST) => {
-                "Requires an exact listed image digest"
-            }
-            Some(_) => report
-                .default_install
-                .reason
-                .as_deref()
-                .unwrap_or("Refused"),
-            None => "No recipe-level refusal reported",
-        },
-    );
+    table.pair("Default request", default_request(report));
     table.pair("Scope", report.scope);
     table
+}
+
+/// The reason of `compose.yaml` starts with its name; a GPU form gets its file in front.
+fn form_summary(form: &InstallForm) -> String {
+    if form.backend.is_some() {
+        format!("{} · {}", form.file, form.reason)
+    } else {
+        form.reason.clone()
+    }
+}
+
+fn default_request(report: &Plan) -> &str {
+    match &report.default_install.refusal {
+        Some(CatalogueInstallRefusal::GENERATED_NEEDS_DIGEST) => {
+            "Requires an exact listed image digest"
+        }
+        Some(_) => report
+            .default_install
+            .reason
+            .as_deref()
+            .unwrap_or("Refused"),
+        None => "No recipe-level refusal reported",
+    }
 }
 
 fn declared_requirements(table: &mut Table, report: &Plan) {

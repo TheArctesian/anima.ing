@@ -1,8 +1,16 @@
 # K10 — Work route: claim, report, log, stop and a secret for one job
 
+Storage places amendment: **accepted**, R-926 (operator, 2026-12-22, CON-001). It is the text of step H327 a of [hosting-storage-places.md](../docs/proposals/hosting-storage-places.md) (HOST-074, its Section 10), with OD-HOST-129 to OD-HOST-133 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md) as R-924 decides them. It adds storage places and the media place for the volumes of applications, in Sections 4, 5, 6.4.2, 6.4.4, 6.4.5, 6.4.6, 6.4.8, 6.4.9, 6.4.15 and 7; each part has the mark "accepted by R-926 (H327 a)". A reviewer separate from its writer read it before the ruling ([h327a-contract-review.md](../docs/research/hosting/h327a-contract-review.md)). Nothing of it is built. It changes no actor of Section 6.4.12, no rule of Section 6.4.3 and no rule of Section 8. A file from the hub still names no path, no `driver`, no `driver_opts` and no `subpath`. [h327a-contract-text.md](../docs/research/hosting/h327a-contract-text.md) lists each change and each difference from the design. It is an amendment, as the Sessions amendment, and takes no number of a version.
+
 TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
 Sessions amendment: **accepted**, R-770 (2026-12-08, CON-001), Section 6.5 (the members `session` and `unattended`, the cause `session_unknown`, and the account of the Write tier). The draft text was Section 6.16.1 of [agent-threads.md](../docs/proposals/agent-threads.md) and [agent-sessions.graphql](agent-sessions.graphql); task TH208 moved it here.
+
+Version 0.12 as amended by R-920 (operator, 2026-12-19, CON-001): the setup sets "Graphics processors" on when it finds a graphics processor that a container can use, and says so (OD-HOST-125, task H285), in Section 6.4.2.
+
+Version 0.12: **accepted**, R-916 (operator, 2026-12-19, CON-001), which approves task H281 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md), whose row names this claim member; the text of R-916 names version 0.11 only, and its words "if you need to update the schema, update the schema" cover this addition: the claim member `graphicsProcessors`, in Section 4. A reviewer separate from the writer read this text on 2026-12-19 (the H281 review), and it has the corrections of that read.
+
+Version 0.11: **accepted**, R-916 (operator, 2026-12-19, CON-001): the setting "Graphics processors" at the machine and the keys `gpus`, `devices` and `shm_size` of a service (task H279 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md); `shm_size` as OD-HOST-51 decided, R-803), in Sections 6.4.2 and 6.4.4.
 
 Version 0.10: **accepted**, R-822 (operator, 2026-12-10, CON-001; R-795): the terminal in a running container (HOST-024, task H12), in a new Section 6.4.14 and in Sections 2, 3, 6.4.2, 6.4.13, 11, 12 and 15.9. The text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md). It reverses the answer of 2026-12-05 that Section 15.9 recorded: each opening of a container terminal needs the signature of the key of the hub. The number 0.10 follows 0.8 and 0.9, which other branches take (the setting "Public ports" and the adopted list); it may change at the merge. Nothing of it is built yet. A reviewer separate from the writer read it in this file on 2026-12-10 ("Read of the contract text (2026-12-10)" in [security-findings.md](../docs/security-findings.md)); this text has the corrections of that read, which the addendum to R-822 records as within the approved intent, and the change of K-E5 Section 3a of R-821. A re-read of the corrections (2026-12-10, "Re-read of the corrections (2026-12-10)") found that the list of the rights did not read the masked and read-only paths (SF-489) and was wider than Section 6.4.4 (SF-477); this text has those corrections too, which the second addendum to R-822 records. A second re-read (2026-12-10, "Second re-read (2026-12-10)") found no High finding; this text has its corrections (the inspect of a volume, the limits, the networks, the forms of root), which the third addendum records. The build comes next.
 
@@ -236,6 +244,65 @@ The daemon asks for work each 10 seconds while its switch is on and it has a fre
 **The adopted list (version 0.9).** A claim whose `applications` is `on` can have the member
 `adopted`. Section 7, "The adopted list", gives its form and its rules.
 
+**Graphics processors (version 0.12, R-916).** *Claim.*
+
+- `Claim` gains the member `graphicsProcessors`: `on` or `off`, the setting "Graphics processors" of
+  Section 6.4.2, as the applications program answers on its socket in the same poll whose answer makes
+  `applications` `on`. The program answers only a request with the recorded pair while "Manage
+  applications" is on and its settings file is the one that it read at its start. The daemon sends
+  the member only in a claim whose `applications` is `on`. When the program gives no such answer, as
+  an older program does, the claim has no member, and the hub reads the setting as `off`.
+- A claim whose `applications` is `off` changes nothing, as a claim with no `publicPorts` changes no
+  consent (R-827): the model claim and the runner claim of the same daemon do not change what the
+  hub reads. The hub reads the member of the newest claim of the device whose `applications` is
+  `on`, for 30 seconds, the age after which the hub no longer counts a claim as an advertisement of
+  `application_apply`. Only a claim that the hub committed counts. A device with no such claim of
+  the last 30 seconds is read as `off`, as is a device that has sent none since the hub started.
+- The hub uses the member only to choose which form of a recipe of the catalogue it queues: the GPU
+  form of the backend that `capabilities.hardware` (K8) names usable, `cuda` before `rocm`, when the
+  member is `on` and the recipe has that form, and `compose.yaml` in each other case. An install of
+  an approved hosting request (K1 `approveHostingRequest`) queues the `compose.yaml` that the person
+  reviewed, whatever the member says. The member never gives the machine a right: the machine still
+  refuses a file that uses `gpus` or `devices` while its own setting is off (`not_at_machine`,
+  Section 6.4.4). Fail closed: `off` gives `compose.yaml`, which is always permitted.
+
+**Storage places (the storage places amendment, accepted by R-926 (H327 a)).** *Claim.*
+
+- `Claim` gains the member `storagePlaces`: a list of at most 17 objects, one for each storage place
+  and one for the media place of Section 6.4.2:
+
+  ```json
+  "storagePlaces": [
+    { "name": "hdd", "state": "ok", "freeBytes": 1990000000000, "totalBytes": 4000000000000, "network": false },
+    { "name": "media", "state": "ok", "freeBytes": 1990000000000, "totalBytes": 4000000000000, "network": false,
+      "owner": { "user": 1000, "group": 1000 } },
+    { "name": "usb", "state": "missing" }
+  ]
+  ```
+
+- Each object has `name`, and `state` `ok` or `missing`. An object with `ok` also has `freeBytes`,
+  `totalBytes` and `network`. An object with `missing` has no other member.
+- `freeBytes` is the space that the file system gives to a user that is not the identifier 0
+  (`f_bavail` of `statvfs`). `totalBytes` is the size of the file system. Each is a whole number from
+  0 to 2^53. `network` is true for a file system of the type `nfs`, `nfs4`, `cifs` or `smb3`, the
+  network types that the media place can have (Section 6.4.2).
+- The media place has the name `media` and, with `ok`, the member `owner`:
+  `{ "user": <whole number>, "group": <whole number> }`, the media owner of Section 6.4.2. No other
+  object has `owner`.
+- The daemon sends what the applications program answered on its socket in the same poll whose answer
+  makes `applications` `on`, as for `graphicsProcessors`. The program answers only a request with the
+  recorded pair while "Manage applications" is on. The daemon sends the member only in a claim whose
+  `applications` is `on`. An older program refuses the message, and the daemon then sends no member.
+- The hub reads the member of the newest committed claim of the device whose `applications` is `on`,
+  for 30 seconds, as for `graphicsProcessors`. A device with no such claim has no storage place for
+  the hub. A claim whose `applications` is `off` changes nothing.
+- The hub checks the member: at most 16 objects that are not `media` and at most one `media`; each
+  `name` of a storage place has the form of Section 6.4.2; no name is there two times; the members and
+  the numbers have the forms above, and `owner.user` and `owner.group` are from 1 to 2^31 − 1. When the
+  member breaks a rule, the hub reads the claim as a claim with no member `storagePlaces`.
+- The member holds no path, no device name and no mount point. It never gives the machine a right:
+  the machine checks each place again for each item (Section 6.4.6).
+
 ## 5. What the daemon does with an item
 
 For the agent thread work type, apply the [Section 6.5 amendments](#65-agent-threads-th30).
@@ -273,6 +340,19 @@ in the queue: the item is final, with the state `failed` and the cause as its re
 application has one machine, and a container identifier has meaning on one machine. `container_action` with `stop` is never refused for `policy`. No container item is refused for `unclean`.
 
 More causes of a refusal of a container item, each a fixed code: `busy` (the machine runs an item that changes Docker); `nothing_kept` (`application_back` with no kept version, or a second one); `no_digest` (`pull` false for a service with no digest of an earlier apply); `name_taken` (a project of that name exists with a different folder); `protected` (the item names something of the list "Protected"); `start_not_permitted` (a `start` that Section 6.4.6 does not permit); `no_container` (an identifier that the engine does not have); `copy_not_possible` (version 0.6: the engine gives no size for a volume of the copy of Section 6.4.6). The cause `busy` is final as each refusal of a container item is: when the count of the hub and the state of the machine differ for a moment, the item fails, and neither the hub nor the machine tries it again by itself. The person or the caller asks again, which makes a new item.
+
+(Storage places, the storage places amendment, accepted by R-926 (H327 a).) Three more causes of a
+refusal of a container item, each a fixed code:
+
+- `place_missing`: a storage place or the media place that the item or the records of the application
+  name is not set, fails a rule of Section 6.4.2, or has a recorded folder that is gone or changed.
+- `place_changed`: the item gives a recorded volume a different place, or gives a first place to a
+  volume outside `catalogue_override_apply` (Section 6.4.6).
+- `limit_count`: the count of the bytes of the volumes in storage places of the item took more than
+  300 seconds in all (Section 6.4.6).
+
+A cause of these three, or `name_taken`, that the program finds after `preparing` is reported with
+the state `failed`, as `limit_disk` is.
 
 On AnimaOS, `migration_held` means a start or apply for an imported Podman application requires local cutover authorization and a fresh match to the stopped source containers. The machine can also use this cause if the source check fails after the application or container action was prepared. The operator resolves the local hold before requesting a new item.
 
@@ -433,6 +513,7 @@ authority and requires the settings file and pairing record to be absent.
 | Manage applications | Off | The machine takes container work (R-210). With it go: the user of the daemon that is accepted, the socket of the engine, and the paths of the Docker programs |
 | All containers | Off | The types also reach containers that Anima did not install and that are not of an adopted project (R-227) |
 | Open to the network | Off | A file may publish a port on each address of the machine, not only on the machine itself (R-229) |
+| Graphics processors (version 0.11) | Off; on when the setup finds a graphics processor that a container can use (an NVIDIA driver with the NVIDIA container toolkit, or `/dev/kfd` of AMD), and it says so (OD-HOST-125, R-920) | A file may give a service the graphics processors of the machine: `gpus` and `devices` of Section 6.4.4. The administrator sets it with `anima-hosting-settings --graphics-processors on` or `off`. A settings file with no member `graphicsProcessors` is read as Off (OD-HOST-125) |
 | The hub may delete volumes | Off | A request of the hub can remove the volumes of an application (R-230) |
 | Adopted projects | None | The Compose projects that Anima did not install and may manage (R-211), each with its recorded paths |
 | Protected | None | Names of containers and of Compose projects that no item can change |
@@ -442,6 +523,8 @@ authority and requires the settings file and pairing record to be absent.
 | Public ports | None | The ports of applications that may be on the internet through a public route of the hub (OD-HOST-43, R-390). Each entry names one application and one port that its record publishes. An entry says "the internet may reach this port through the hub"; it is not needed for a private route | (version 0.8, R-828)
 | Container terminal (version 0.10) | Off | A person who signed in to the hub can open a shell in a container (HOST-024, Section 6.4.14). The value is Off, "All reached containers", or a list of names of containers and of Compose projects. A container is in the list when its name or its project is named. Only a container that Section 6.4.3 reaches can be in it |
 | Terminal with more rights (version 0.10) | None | Names of containers in which a terminal may open although the check of Section 6.4.14 finds that the container has more rights than a file from the hub may give. The screen of the setting shows, for each name, why the check refuses it |
+| Storage places (the storage places amendment, accepted by R-926 (H327 a)) | None | Folders of the machine, each with a name, in which a named volume of an application can be (Section 6.4.5). The administrator sets one with `anima-hosting-settings --storage-place <name> <folder>` and removes one with `--not-storage-place <name>` (with `--data-gone` for a disk that does not come back). The hub gets the names and the bytes only (Section 4) |
+| Media place (the storage places amendment, accepted by R-926 (H327 a)) | None | One folder whose folder `data`, with the fixed layout of Section 6.4.5, applications share at `/data`. The administrator sets it with `anima-hosting-settings --media-place <folder> [--media-owner <user>:<group>]` and removes it with `--not-media-place`. No item deletes a folder or a file in it |
 
 - There is one profile for a file from the hub, `contained` (Section 6.4.4). There is no profile
   `full` (R-228). A file that needs more is started by the owner at the machine and adopted.
@@ -513,6 +596,150 @@ authority and requires the settings file and pairing record to be absent.
 - With a consent for each port, a login token can later add a new public name for a port that has
   the consent and the machine is not asked again; that is the threat of R-384 for each later name.
 
+**Storage places and the media place (the storage places amendment, accepted by R-926 (H327 a)).**
+
+- The name of a storage place has 1 to 32 characters of `a-z`, `0-9` and `-`, and starts with a
+  letter. `default` and `media` are not names of a storage place. A machine has at most 16 storage
+  places and at most one media place. The name of the media place in the claim is `media`.
+- The settings writer refuses a folder that does not exist, and makes none. It records the real path
+  of the folder and the mount that holds it. It opens the real path with no link and finds the mount
+  by the mount identifier of the opened folder (`statx` with `STATX_MNT_ID`), which is the first
+  field of one line of `/proc/self/mountinfo`. From that line it records the mount point, the type
+  of the file system and the field `root`. It also records the identity of the file system:
+  - for `xfs`, the UUID that `XFS_IOC_FSGEOMETRY` gives on the opened folder;
+  - for `btrfs`, the UUID that `BTRFS_IOC_FS_INFO` gives on the opened folder;
+  - for `ext4`, the UUID in the superblock of the device that the field `major:minor` of the line of
+    `mountinfo` names (not the source field, which can be `/dev/root`);
+  - for `zfs`, the name of the dataset (the source of the mount) and its property `guid`, because a
+    different pool can have a dataset of the same name;
+  - for a network file system of the media place, the source of the mount (the server and the
+    export, or the share).
+
+  It records no device number and no `f_fsid` of `statfs`: XFS gives `f_fsid` from the device
+  number, which can change at a boot. The program reads the identity again at each item that names
+  the place, and when the mount identifier or the field `major:minor` of the mount of the place
+  changes. For the answer about the places between two items (Section 4), it can use its last read
+  for the same mount identifier and the same `major:minor`. Task H327 c verifies each of these reads
+  on a real machine.
+- The writer refuses a place that breaks a rule below. The applications program applies each rule
+  each time it reads the settings file, and again for each answer about the places to the daemon
+  (Section 4), so that a disk that goes away is `missing` at the next claim.
+  1. The real path is a folder.
+  2. The real path is not `/`. It is not at or below `/proc`, `/sys`, `/dev`, `/run`, `/boot`,
+     `/etc`, `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/root`, `/var/lib/docker` or
+     `/var/lib/containerd`. The program also refuses a place at or below the data folder of the
+     engine, as the engine gives it. The writer starts no program of Docker, so it cannot.
+  3. The real path is not at or below the folder of the applications (Section 6.4.5), the folder of
+     the settings, the folder of the socket of the program or the home folder of the accepted user of
+     the daemon. It is not at, below or above a different place.
+  4. The owner of the real path is the user that the applications program runs as.
+  5. Neither the real path nor a folder above it can be written by a user who is not the identifier
+     0, an administrator account or the user that the program runs as. "Can be written" is decided as
+     in Section 6.4.1 (SF-035).
+  6. The real path gives no right to its group or to others, by its mode bits or by its access list.
+     The media place has one exception (below).
+  7. The real path is not a mount point.
+  8. The mount of the opened real path, found by its mount identifier, has the recorded mount point,
+     type, field `root` and identity. Thus a place that was recorded on a file system that is not the
+     root file system breaks this rule when the root file system holds its path.
+  9. The engine is a system engine on Linux (Section 6.4.1), and `statx` of the opened place sets
+     `STATX_MNT_ID` in `stx_mask` (Linux 5.8 and later have it). A place on an engine of a user is
+     refused.
+  10. SELinux is not enforcing on the host: the file `/sys/fs/selinux/enforce` is absent or holds
+      `0`. The writer says: "Storage places do not work with SELinux enforcing in this version."
+  11. The type of the file system is `ext4`, `xfs`, `btrfs` or `zfs`. Each of these keeps a Unix
+      owner and mode for each file, and an inode number that does not change at a mount. The writer
+      refuses each other type and says: "A storage place must be on ext4, XFS, Btrfs or ZFS." For
+      example, FAT and exFAT keep no owner on the disk and give new inode numbers at each mount. The
+      media place can also be on NFS or SMB (OD-HOST-132 B), in the cases below. A pool of FUSE, for
+      example `fuse.mergerfs`, is not a storage place and not a media place in this version.
+- The program applies rules 1 to 8 again after `up --no-start`, and before each item that names the
+  place (Section 6.4.6). A place that breaks one gives `place_missing`.
+- The writer refuses `--not-storage-place` and `--not-media-place` while a record of the applications
+  program (`storage.json`, Section 6.4.5) names the place, and it names those applications. A change
+  of the folder of a name is a removal and an add, and the writer refuses it for the same reason. It
+  also refuses a change of `--media-owner` while a record names the media place. `--not-media-place`
+  removes the setting only. It never deletes a folder or a file.
+- A storage place whose disk does not come back. `--not-storage-place <name> --data-gone` tells Anima
+  that the data of that place is gone, for example after a disk broke or its file system was made
+  again. The writer accepts it only for a place that is `missing`: the place breaks rule 1 or rule 8.
+  It says: "Anima forgets the data of <applications> in <name>. It deletes nothing there." It then
+  removes the place from each `storage.json` that names it: each volume in that place and each
+  recorded folder in it. It deletes no folder and no file, and it removes the setting of the name.
+  It changes `storage.json` as the program does, with a new file and a rename, while it holds the lock
+  that each item of the program holds; while an item runs, it refuses and says so. After this, an
+  apply of such an application is refused with `place_changed` (the hub still gives the volume its
+  place, and no record has it), and a removal with `volumes` true checks and deletes only the places
+  that stay. A copy whose folders are in that place is not of the kept version (Section 6.4.5).
+
+*The media place.*
+
+- The folder that the administrator names obeys rules 1 to 10. It holds one folder, `data`, with the
+  layout of Section 6.4.5.
+- The exception to rule 6 (OD-HOST-133 B): that folder may give its group the rights to read and to
+  enter (the mode `0750`, and no other entry in its access list). This is permitted only when the
+  mount that holds it has the options `nosuid` and `nodev`. The program reads the options of that
+  mount each time it applies the rules. A folder with `0750` on a mount without both options breaks
+  rule 6.
+- `--media-owner` names the user and the group that own `data` and its layout (OD-HOST-130 B).
+  Without it, the writer takes the owner and the group of `data` when `data` exists. Else it refuses
+  and asks for `--media-owner`. The writer refuses the identifier 0 as the user or the group. When
+  the user is an account that can sign in (its shell is not `nologin` or `false`), the writer says:
+  "The files of the library will belong to <name>."
+- The writer makes `data` and each folder of the layout that is absent, with the media owner and the
+  mode `2775`. It keeps each folder that exists, with its files, and sets no owner on a file. It then
+  reads the owner and the mode of each such folder again. When they are not the ones that it set, it
+  refuses the place.
+- Rule 11 for the media place: the type is one of the four types of rule 11, or one of these network
+  types, each only in this case:
+  - NFS (`nfs`, `nfs4`): the export maps the identifier 0 of the machine to the identifier 0 on the
+    server (`no_root_squash`). With `root_squash`, the default of an NFS export, rule 4 fails and the
+    writer cannot set the owner. The writer then says: "A media place on NFS needs an export with
+    no_root_squash."
+  - SMB (`cifs`, `smb3`): the mount has the Unix or POSIX extensions, so that each file has its own
+    owner and mode. Without them, each file gets the owner and the mode of the mount options, and the
+    owner and the mode of `data` cannot be set. The writer then says: "A media place on SMB needs a
+    mount with the POSIX extensions."
+
+  The writer also gives the sentence of its type when an open or a set in a network media place is
+  refused with `EACCES` or `EPERM`, also when `data` and its layout exist and it sets nothing. The
+  writer refuses each other network type. Task H327 c tries NFS with and without `root_squash`,
+  and SMB with and without the POSIX extensions (test D6 of the design). Until D6 passes, the writer
+  refuses a media place on a network file system.
+- The program checks `data` as a folder with no link that it opens from the checked named folder. It
+  checks no owner and no mode below the named folder.
+
+*What this does not protect.*
+
+- An application that mounts the media place can read, change and delete each file in it, and can
+  make links in it. No program of Anima follows a link below `data`.
+- A media place on NFS needs `no_root_squash`. The identifier 0 of each client of that export then
+  has the rights of root on each file of the export.
+- A person who controls the hub can put the volume of an application of their choice in a storage
+  place, through a reviewed override, and fill that file system. Each program of the user of the
+  daemon can ask for the same with no hub (R-236).
+- During `up --no-start`, before the check of the places (Section 6.4.6), the engine copies the
+  content of the image into an empty volume. When a volume of the same name was there before with a
+  different `device` that is an empty folder, the engine writes the content of the image into that
+  folder before the program refuses the item with `name_taken`. Only a holder of the Docker right
+  can make such a volume; an adopted project that holds the socket of the engine is one (R-232). No
+  container of the item starts.
+- Linux can give a freed mount identifier to a new mount. When a different file system is mounted at
+  the same point with the same `major:minor` (for example a disk made again on a different computer
+  and plugged in again), the claim can show the place `ok` from the last read until the next item
+  that names the place. That item, the probe and the worker read the identity again, so none of them
+  uses the wrong disk.
+- At a boot with the disk of a place not mounted, a container that mounts the place does not start
+  (fact D5 of the design). Anima does not start it when the disk comes later: the person starts the
+  application. Test D5 records what the engine does then.
+- The hub never names a path, and the claim gives it names and bytes only. The hub can still learn a
+  path in other ways. The drives of a machine give their mount points (MET-029). The detail of a
+  container (HOST-017), which the hub reads itself with `docker container inspect` over its SSH login
+  to the machine, gives as the source of each mount: for a volume in a storage place, the folder
+  `_data` of the volume in the engine; for the media place, the real path of `data`. An SSH login of
+  the hub that can use Docker can also read each `device` with `docker volume inspect`; on a system
+  engine that login has the rights of root. This text does not change those reads.
+
 #### 6.4.3 Which containers and projects a type reaches
 
 - A container is reached only when the applications program finds, from its own records and the
@@ -559,6 +786,34 @@ its own code, not with the reader of Compose.
    as arguments. It never gives the environment file to Compose, and the file has a name that
    Compose does not read. Thus the check and the start read one input (SF-017).
 
+(Storage places, the storage places amendment, accepted by R-926 (H327 a).) Step 5 also writes
+the places that the member `storage` of the item gives (Section 6.4.6):
+
+- For a volume in a storage place, the top-level volume of the final form has `driver: local` and
+  `driver_opts` with exactly `type: none`, `o: bind` and `device:` the real path of its folder
+  `volumes/<volume>` (Section 6.4.5).
+- For the volume in the media place, the final form has no top-level volume. Each mount of that
+  volume becomes `type: bind`, with `source` the real path of `<media place>/data`, the target
+  `/data`, the same `read_only`, and `bind.create_host_path: false`, so that an absent source stops
+  the start.
+- The final form never has `x-disposable`, and the program never gives `--yes` to Compose. The
+  program gives each command of Compose `/dev/null` as stdin. With no terminal, Compose reads the
+  answer to a question from stdin, so it reads no answer and keeps an existing volume whose
+  definition differs, with no change.
+- Only the final form has these members. The Compose file of the hub still has none of them: a
+  top-level volume has no member, and a mount of a service has no other type and no other member
+  than the table below permits.
+- For these members the program also reads its settings file and `storage.json` (Section 6.4.5).
+- This text rests on the Docker facts D1, D3, D4 and D5 of the design (its Section 13): the local
+  driver mounts `device` and nothing else, and makes no folder for it; the engine keeps the folder
+  when it removes the volume; Compose with no answer keeps an existing volume; and a container that
+  mounts a place does not start, also after a restart of the engine, when the disk is not mounted.
+  `type: none` with `o: bind` is not in the documentation of Docker. Task H327 c tries each fact on
+  a real engine, and again for each new major version of the engine. Until each passes on the
+  supported machine profile, the applications program refuses each item that names a place with
+  `not_at_machine`. It also refuses with `not_at_machine` an item that names a place on an engine
+  whose major version is not in the list of the versions that passed D1, D3, D4 and D5.
+
 No file of the machine other than the two files of the item is opened for this.
 
 **The keys that are permitted.** A key, at any level, that is not here is refused
@@ -576,7 +831,7 @@ decimal number; `mode` is a text of 3 or 4 octal digits; a truth value is `true`
 | A top-level volume | No member |
 | A top-level network | `driver` with the value `bridge`; `internal` |
 | A top-level config | `content` only |
-| A service | `image`; `command`; `entrypoint`; `environment`; `restart`; `depends_on`; `healthcheck`; `user`; `working_dir`; `hostname`; `stop_signal`; `stop_grace_period`; `read_only`; `tmpfs`; `init`; `cap_drop`; `expose`; `mem_limit`; `cpus`; `pids_limit`; `labels`; `logging`; `security_opt`; `ports`; `volumes`; `networks`; `configs` |
+| A service | `image`; `command`; `entrypoint`; `environment`; `restart`; `depends_on`; `healthcheck`; `user`; `working_dir`; `hostname`; `stop_signal`; `stop_grace_period`; `read_only`; `tmpfs`; `init`; `cap_drop`; `expose`; `mem_limit`; `cpus`; `pids_limit`; `labels`; `logging`; `security_opt`; `ports`; `volumes`; `networks`; `configs`; (version 0.11) `shm_size`; `gpus`; `devices` |
 | `image` | A reference that starts with `a-z` or `0-9`: a name with the characters that a registry permits, and a tag or a digest. The program gives it to a command after `--`. The applications program starts only an image that it pulled for this application, by the digest of that pull. It never starts an image that was on the machine for a different reason (SF-041) |
 | `healthcheck` | `test`, `interval`, `timeout`, `retries`, `start_period`, `start_interval`, `disable`. `interval` is at least 5 seconds, `timeout` and `start_interval` at least 1 second; `retries` is a whole number; `disable` is a truth value |
 | `depends_on` | Names of services of this file; or, for each, `condition`, `restart`, `required` |
@@ -590,6 +845,9 @@ decimal number; `mode` is a text of 3 or 4 octal digits; a truth value is `true`
 | `volumes` of a service | Only the long form: `type`, `source`, `target`, `read_only`. `source` is always present. The type `volume` with a volume of this file; or the type `bind` whose source is exactly `binds/<name>` of the application (Section 6.4.5). No other type and no other member. A `target` is an absolute path with no `..`; it is not `/`; two mounts of one service have different targets |
 | `networks` of a service | Names of networks of this file; or, for each, `aliases` |
 | `configs` of a service | Only the long form: `source`, `target`, `mode`, with a source of this file and the rule of a `target` above |
+| `gpus` (version 0.11) | Only the text `all`: each NVIDIA graphics processor that the engine can give. With "Graphics processors" off, the file is refused (`not_at_machine`). The program writes it as the device request `deploy.resources.reservations.devices` with the driver `nvidia`, the count `all` and the capability `gpu`, which each version of Compose reads |
+| `devices` (version 0.11) | `/dev/dri` (the render nodes of a graphics processor) and `/dev/kfd` (the compute interface of AMD), each one time, as one text or a list. No other path and no `:`. With "Graphics processors" off, the file is refused (`not_at_machine`). The program writes each at the same path in the container. It also writes `group_add` with the group of each file of the device on the machine, other than the group root, so that a user of the container that is not root can open it. A file never gives `group_add` |
+| `shm_size` (version 0.11) | A size above zero. The program writes the lower of it and the memory limit of the service (OD-HOST-51, R-803) |
 
 **What the program adds, and the limits (SF-029, SF-044).** It adds to each service
 `cap_drop: [NET_RAW]`. For `mem_limit`, `pids_limit`, `cpus` and `stop_grace_period` it uses the
@@ -598,6 +856,11 @@ value of one of them that is zero or below is refused. `healthcheck.interval` is
 seconds. Before a pull
 it refuses the item when the free disk is below its own limit (`limit_disk`). Each "own limit" is the setting "Limits of a service" of
 Section 6.4.2. It starts an application with `up -d --remove-orphans --pull never --no-build`.
+
+*What "Graphics processors" does not protect (version 0.11).* A container with a graphics processor reaches the
+kernel driver of that device, and shares the device with each other container that has it. "Limits of a service"
+does not limit the memory of the graphics processor. The setting gives no other right: the container keeps each rule
+of this section.
 
 **The check of the hub.** The hub applies the same list to the text of the file before it makes an
 item, so that the operator sees a refusal early. It opens no file and no address, and shows no
@@ -627,6 +890,67 @@ the user that it runs as can reach. Each application has one folder, named by it
   apply with `keep` 0, and an apply whose project has no volume and no bind mount) deletes `copies/`
   unless it makes a new copy in the same apply. `copies/` never holds the data of a version that
   `keep` does not hold.
+
+(Storage places, the storage places amendment, accepted by R-926 (H327 a).)
+
+- Each copy is in a folder of its generation (OD-HOST-129 C). `<generation>` is a whole number, 1
+  more than the generation that `copies.json` names, or 1. `copies/<generation>/` of the folder of
+  the application holds the copy of each named volume that is not in a storage place and of each
+  `binds/<name>`. `<place>/<application>/copies/<generation>/<volume>` holds the copy of each volume
+  in a storage place, on the file system of its data. `copies.json` stays in `copies/` and names the
+  generation, the folder of each copy, and the SHA-256 of each of the three kept files below.
+- The kept version stays in `files/`, as in version 0.5: `kept-compose-as-it-came.yaml`,
+  `kept-environment-of-the-application` and `kept-digests.json`. A copy belongs to the kept version
+  only when the three kept files have the SHA-256 that `copies.json` names, and each place of its
+  folders is in `storage.json`. Else
+  `application_back` with `data` true is refused with `nothing_kept`, and the next copy deletes it.
+  An application with no `copies.json`, which each application has before this version, keeps its
+  kept version in `files/` with no copy, as before. A `copies.json` of version 0.6 names no
+  generation and no SHA-256, so its copy is not of the kept version: `application_back` with `data`
+  true is refused with `nothing_kept`, and the next copy deletes it and each folder that it names, as
+  the next copy of version 0.6 does.
+- The deletion of the copy that the point above asks for deletes the folders of each generation: in
+  `copies/`, with `copies.json`, and in `<place>/<application>/copies/` of each storage place of the
+  application. It never deletes `<place>/<application>/copies/` itself, which only
+  `application_remove` with `volumes` true deletes (Section 6.4.8).
+- `storage.json` in the folder of the application is the record of its places: for each volume in a
+  place, the place and the kind of the volume; the inode of each recorded folder; and the state
+  `first` or `done` of the first apply (Section 6.4.6). Only the program writes it, apart from
+  `--data-gone` of the settings writer (Section 6.4.2), each time as a
+  new file that it renames over the old one. It is not in `files/`, so `application_remove` with
+  `volumes` false keeps it (Section 6.4.8). No mount can name it.
+- A storage place holds, for each application that `storage.json` names it for, the folder
+  `<place>/<application>`, with `volumes/<volume>` for each volume of that application in that place,
+  and `copies/`, which holds the folders of the generations of its copies. `<application>` is the
+  UUID of the application, and `<volume>` is the name of the volume in the file.
+- The recorded folders are `<place>/<application>`, `volumes/`, `copies/` and each
+  `volumes/<volume>`. The first apply makes them (Section 6.4.6), and the program never makes a
+  recorded folder again. A folder of a generation is not recorded: the program makes it for a copy
+  and deletes it.
+- The program makes each folder in a place with `mkdirat` from its opened parent, with the owner that
+  it runs as. It sets the mode `0700` itself with `fchmod`, not through the umask. It then opens the
+  folder with `O_NOFOLLOW | O_DIRECTORY` and, for a recorded folder, records the inode of the opened
+  folder. Only an item of that application uses these folders.
+- The walk of a place. Each deletion in a place (the removal of Section 6.4.8, the deletion of a
+  folder of a generation, and the clean of a first apply that failed) and the count of the bytes of
+  Section 6.4.6 use this walk:
+  - It goes from opened folders with `openat` and `unlinkat`. It follows no link, and removes a link as
+    a link.
+  - It does not enter a folder whose mount identifier (`statx` with `STATX_MNT_ID`) is not the one of
+    `<place>/<application>`, or, for `copies/` of the folder of the application, the one of the
+    folder of the application. Thus it does not enter a bind mount below that folder, also a bind
+    mount of a folder of the same file system, and it does enter a subvolume of Btrfs, which is in the
+    same mount.
+  - It deletes a recorded folder only when its inode is the recorded one. A recorded folder that has
+    no recorded inode, because a stop of the machine came between its creation and its record, is
+    checked by rule 8 of its place only.
+  - It keeps each folder that it does not enter or does not delete, and the log of the machine names
+    each.
+- The media place holds the folder `data` with this layout: `downloads/complete`,
+  `downloads/incomplete`, `downloads/watch`, `library/movies`, `library/tv`, `library/music`,
+  `library/books`, `library/audiobooks`, `library/podcasts`, `library/photos`. The layout is fixed in
+  this text; a new folder of it is a change of K10. An application mounts `data` at `/data`, and
+  nothing else of the media place. No program of Anima follows a link below `data`.
 
 #### 6.4.6 `container_action` and `application_apply`
 
@@ -661,6 +985,114 @@ the user that it runs as can reach. Each application has one folder, named by it
 - The start removes the containers of the project that the new file no longer names.
 - `keep` is 0 or 1: with 1, the machine keeps the Compose file as it came, the environment file and
   the image digests of the version before this apply.
+- (Storage places, the storage places amendment, accepted by R-926 (H327 a).) The item can have
+  the member `storage`, the place of each volume:
+
+  ```json
+  { "application": "0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e", "fileSha256": "…", "environmentSha256": "…", "pull": true, "keep": 1,
+    "storage": { "library": { "place": "hdd", "kind": "files" }, "media": { "media": "all" } } }
+  ```
+
+  - `storage` is an object of at most 64 members. Each key is the name of a top-level volume of the
+    file. Each value is `{ "place": "<name>", "kind": "<kind>" }` or `{ "media": "all" }`. `<name>`
+    is the name of a storage place. `<kind>` is the kind of copy of the volume in the recipe:
+    `files`, `sqlite`, `postgresql`, `stopped`, `cache` or `media`. `{ "media": "all" }` puts the volume in the
+    media place. A missing member is `{}`. The member names no path, no device and no mount point.
+  - The word "media" has two meanings. The kind `media` is a kind of copy of a volume (OD-HOST-129
+    C). The media place is a folder of the machine (Section 6.4.2), and the volume in it,
+    `{ "media": "all" }`, has no kind.
+  - The hub sets the member; no actor of Section 6.4.12 gives it. The first places of an application
+    come only from `catalogue_override_apply` (Section 6.4.15), and the hub records them with its
+    receipt. Each later `application_apply` of that application carries the recorded place of each
+    top-level volume of its file, and no other key. The kind is the kind of the recipe of that
+    version. The hub keeps the recorded places until an `application_remove` with `volumes` true
+    that keeps no folder (Section 6.4.8).
+  - The places are fixed at the first apply, and the program records them in `storage.json`
+    (Section 6.4.5). An `application_apply` must give each recorded volume that its file has the
+    recorded place, and no place to a volume that has no record. Else the program refuses it with
+    `place_changed`. The program uses the kind of the item for the copy, and records it again in
+    `storage.json`. A recorded volume that the file no longer has keeps its folders and its record
+    until `application_remove` with `volumes` true. A volume that a later version adds has no record,
+    and stays on the disk of the engine (OD-HOST-131 A).
+  - The program refuses the item with `file_not_permitted` and the rule `storage_volume` when a key is
+    not a top-level volume of the file. It refuses with `place_missing` when a place is not set at the
+    machine or breaks a rule of Section 6.4.2, and when a value is `{ "media": "all" }` and the media
+    place is not set or breaks a rule. It refuses with `file_not_permitted` and the rule
+    `media_target` when a mount of the volume in the media place has a target that is not `/data`.
+  - The first apply. A first apply is an item with places for an application whose folder has no
+    `storage.json`; only `catalogue_override_apply` gives one (above).
+    - Each `<place>/<application>` must be absent (`name_taken`).
+    - Before it makes the first folder in a place, the program writes `storage.json` with the places,
+      the kinds and the state `first`. It then makes the recorded folders of Section 6.4.5, and
+      records the inode of each directly after it makes it.
+    - Directly before the start, the program sets the state `done`.
+    - When a first apply fails or is stopped before the state `done`, the program cleans it: it
+      removes the containers of the project and each volume of the project in a storage place whose
+      definition is the one that it wrote; it deletes each folder that `storage.json` names, with the
+      walk of a place (Section 6.4.5); then it deletes `storage.json`. It removes no volume that it did
+      not make. For a place that breaks one of rules 1 to 8 (for example a boot with the disk not
+      mounted), and for a folder that the walk keeps, the clean deletes nothing: `storage.json`
+      stays with the state `first` and names only those places, and a later clean tries again. A
+      record that stays with the state `first` is a first apply that a stop of the machine or of the
+      program cut, or a clean that kept a place. The program cleans each such record when it starts,
+      before it answers the daemon, when no item runs; and an item that finds one cleans it before it
+      does the item. Thus a first apply that failed leaves no folder in a place, unless the clean kept
+      one.
+    - After the state `done`, a failure keeps the folders and `storage.json`, as it keeps each volume:
+      the application is installed.
+    - An apply after `application_remove` with `volumes` false is not a first apply. `storage.json`
+      stays, and the apply uses the recorded folders, as it uses a named volume that such a removal
+      keeps.
+  - When the member or `storage.json` names a place, the order of the apply is: get the two files and
+    check them; pull; check the disk; stop the project; at the first apply, write `storage.json` and
+    make the folders; copy; create the new version with no start
+    (`up --no-start --remove-orphans --pull never --no-build`); check the places; start the
+    containers that this made with the Compose command `start`, which makes no container and no
+    volume; wait for health. A step that does not apply is left out: for example, at the first apply
+    there is no project to stop and no copy.
+  - The check of the places, directly after `up --no-start` and before the start:
+    - For each volume in a storage place, the engine gives the driver `local` and exactly the options
+      `type` `none`, `o` `bind` and `device` equal to the path that the program wrote, with no other
+      option. Else `name_taken`: a volume of that name was there before.
+    - Each place passes rules 1 to 8 of Section 6.4.2.
+    - `<place>`, `<place>/<application>`, `volumes/` and `copies/` have the owner that the program
+      runs as and the mode `0700`, and each recorded folder has its recorded inode. The folder of the
+      media place has the rights of Section 6.4.2.
+    - Each `volumes/<volume>`, and `data` of the media place, is a folder that the program opens from
+      its checked parent with `O_NOFOLLOW | O_DIRECTORY`. `volumes/<volume>` has the recorded inode
+      and the mount identifier of its place. The program does not check the owner or the mode of
+      `volumes/<volume>`: the engine copies those of the folder of the image into an empty volume,
+      and many images change them at each start.
+    - A check that fails gives `place_missing` (or `name_taken`, above). The program never makes a
+      recorded folder again: a folder that is gone is data that is gone, and the person must see it.
+    - When a check fails at an apply that is not the first, the program starts no version. The
+      containers stay stopped, and the item ends `failed`. Thus no container writes to a place that
+      failed its check. At the first apply, the program cleans the apply (above).
+  - The check of the disk, for a volume in a storage place: the program uses the free bytes of the
+    file system of that place and the bytes of the regular files of `volumes/<volume>`. It counts them
+    itself, with the walk of a place (Section 6.4.5), from `volumes/<volume>`. It counts no volume of
+    the kinds `cache` and `media`. When the count of all the volumes of the item takes more than 300
+    seconds in all, the item ends with `limit_count`. The engine gives no size for such a volume, so
+    the rule `copy_not_possible` does not apply to it. The program refuses the item with `limit_disk`
+    when, on one file system, the free bytes minus the bytes to copy there are below its own limit.
+  - The copy of a volume in a storage place goes into its place, in the folder of a new generation
+    (Section 6.4.5). The copy before an update never copies a folder of the media place.
+  - With the cancel of an `application_apply` (HOST-070, version 0.13, which the branch
+    `hosted/runtipi-apply` proposes), an item that names a place keeps these rules:
+    - The point of the cancel is the first step that changes the project: the stop of the project,
+      or `up --no-start` when no project runs. The program sends `starting` directly before that
+      step, after the check of the disk and the count and, on Anima OS, after the admission of the
+      maintenance lock, as version 0.13 says. The check of the places after
+      `up --no-start` is a check after that point: when it fails, the item ends `failed`, as each
+      failure after `starting` does.
+    - A cancel before that point also ends the count of the bytes, as it ends the pull: the program
+      ends the count, starts no later step and answers `cancelled`.
+    - "No change" also holds for `storage.json` and the folders in each place: a cancel leaves them
+      as they were.
+    - The step `pull_and_start` holds the pull, the check of the disk and the count. The step
+      `start` holds each step from `starting`: the stop, the copy, `up --no-start`, the check of the
+      places and the start.
+    - `catalogue_override_apply`, the one first apply with places, has no cancel.
 - With `keep` 1, when the application has a version before this apply and its project has a named
   volume or a bind mount, the applications program makes one copy of the data. An apply with `keep`
   0, the first install of an application and an `adopted_apply` make no copy.
@@ -680,10 +1112,34 @@ the user that it runs as can reach. Each application has one folder, named by it
   that is already at the destination (the check of SF-016).
 - A volume whose kind is `cache` in the recipe (Section 13.4 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md)) is not copied. A file
   of the operator has no kinds, so each of its volumes is copied.
+- (Storage places, the storage places amendment, accepted by R-926 (H327 a).) A volume whose kind
+  is `media` (OD-HOST-129 C) is not copied either: it holds large files that an update does not
+  change. The scheduled copies of HOST-042 still copy it.
 - The program writes the new copy beside the old one and checks, for each folder, that the count of
   the entries and the bytes of the regular files agree with the source. Only then it replaces, in one
   rename, the old copy, `copies.json` and the kept Compose file, environment file and digests. Until
   then the old copy and the old kept version stay as they were.
+- (Storage places, the storage places amendment, accepted by R-926 (H327 a).) This point replaces
+  the one rename of the point above, for each application.
+  - The program writes the new copy in the folders of a new generation (Section 6.4.5) and checks
+    each folder as above.
+  - It writes the three new kept files in `files/` beside the old ones, with names that end in
+    `.next`, and a new `copies.json`, which names the new generation and the SHA-256 of the three
+    `.next` files, beside the old one in `copies/`.
+  - It renames the new `copies.json` over the old one. That one rename commits the copy and the kept
+    version. A rename cannot cross file systems, so the commit is never a rename of a folder of a
+    place.
+  - It then renames each `.next` file over its kept file, and deletes the folders of each older
+    generation, in `copies/` and in each place, with the walk of a place.
+  - When the copy or its check fails, the program deletes the folders of the new generation and the
+    `.next` files.
+  - Before each item of the application, the program ends a commit that a stop of the machine cut: it
+    renames each `.next` file whose SHA-256 is the one that `copies.json` names, and deletes each
+    other `.next` file. Before it makes a copy, it deletes each folder of a generation that
+    `copies.json` does not name.
+  - When the application has a place, the program starts the version that ran before (the point
+    below) with `up --no-start`, the check of the places and the Compose command `start`, as it starts
+    a new version.
 - When the copy fails, or its check fails, the program deletes the new copy, starts the version that
   ran before (with its digests and no pull), and ends the item `failed` with the cause `step_failed`.
   The update did not happen, and the kept version does not change.
@@ -752,6 +1208,38 @@ Brings to its files a Compose project that Anima did not install and that the ow
   Section 15.11, the applications program also checks the signature of the key of the operator on
   such an item (R-230, Section 15.9). `volumes` true also deletes `copies/`. With `volumes` false, `copies/`
   stays with the volumes until a later `application_remove` with `volumes` true (version 0.6).
+- (Storage places, the storage places amendment, accepted by R-926 (H327 a).) `volumes` true also
+  deletes, after the removal of the volumes, the folder `<place>/<application>` of each storage place
+  that `storage.json` names, with each file in it, and then `storage.json`.
+  - Before its first change, before it stops a container, the program checks each storage place that
+    `storage.json` names (rules 1 to 8 of Section 6.4.2) and the inode of each recorded folder. It
+    does not check the media place, because it deletes nothing there; it removes the media place
+    from `storage.json` with the record. A storage place that is `missing`, or a recorded folder with
+    a different inode, gives `place_missing`: the item changes nothing, and `storage.json` keeps the
+    place. A recorded folder that is gone is not a fault of the removal. The person mounts the disk
+    again; or, when the disk does not come back, the administrator gives `--not-storage-place <name>
+    --data-gone` (Section 6.4.2) and the person asks again. For a folder with a different inode, the
+    administrator can also delete `<place>/<application>` and ask again.
+  - The delete uses the walk of a place (Section 6.4.5). When the walk keeps a folder (a folder on a
+    different mount, or a recorded folder with a different inode), `storage.json` stays and names
+    only the places of the kept folders, and the result counts the kept folders in `removed`
+    (Section 7). A later `application_remove` with `volumes` true tries again.
+  - The hub keeps an application with places bound to the machine, with its places, after each end
+    that can leave `storage.json` at the machine: a removal with `volumes` false; a removal with `volumes`
+    true whose `removed.keptFolders` is above 0; and a `catalogue_override_apply` with places that
+    fails. For such an application, K1 `queueApplicationRemove` with `volumes` true stays permitted.
+    This changes the built hub, which deletes the binding after a removal with `volumes` false and
+    refuses a later removal with `CONFLICT`; for an application with no places that rule stays.
+    Thus the administrator removes a place that such an application still names in this way: mount
+    the disk again, remove the mount below `<place>/<application>`, or give `--data-gone` for a disk
+    that does not come back, then ask a removal with `volumes` true. When it ends `done` with
+    `removed.keptFolders` 0 or absent, the program has no `storage.json` for the application, the hub
+    drops its places and its binding, and the writer accepts `--not-storage-place` for the place.
+  - `volumes` false keeps the folders in the places and `storage.json`, as it keeps each volume. It
+    deletes `files/`, and with it the kept version: no environment file of the application stays on
+    the machine. `copies/` and the places then hold copies of the data only.
+  - No item deletes a folder or a file of the media place. The media place is not a volume of the
+    project and not a `binds/<name>`.
 - `images` true also removes the images that the applications program pulled for this application
   and that no container uses.
 
@@ -780,6 +1268,17 @@ The item:
   `binds/<name>` again without following a link (SF-016); start the kept version; wait for health. A
   volume that is not in `copies.json` (a `cache` volume, or a volume that the new version added) is
   not changed.
+- (Storage places, the storage places amendment, accepted by R-926 (H327 a).) With `data` true,
+  each folder of the copy is the one of the generation that `copies.json` names; for a volume in a
+  storage place it is in that place (Section 6.4.5). The program refuses the item with `nothing_kept`
+  when the kept files do not have the SHA-256 that `copies.json` names. It does the check of the
+  places of Section 6.4.6 directly after `up --no-start`, before the copy back: when it fails, the
+  program copies nothing back, starts no version and ends the item `failed` with `place_missing` (or
+  `name_taken`). It starts the kept version with the Compose command `start`. The way back gives
+  each volume the place that `storage.json` records; it changes no place. A volume of the kind
+  `media` and the media place are not in the copy, so the way back does not change them. The
+  deletion of the copy after a way back that succeeded deletes the folders of its generation only
+  (Section 6.4.5).
 - When the copy back fails, and after a stop or the end of `limits.seconds` during the copy back, the
   program leaves the containers stopped and ends the item `failed` with `step_failed` (or `stopped`,
   or `failed` with `limit_seconds`), with `dataRestored` false and `dataNotRestored` true. It does not
@@ -1081,6 +1580,13 @@ types for the disposable implementation approved in
 This amendment supplies the placement, authenticated claim/report, supported
 machine profile, one-use file custody, audit and refusal rules for those types.
 
+(Storage places, the storage places amendment, accepted by R-926 (H327 a).) Version 2 of the
+[Catalogue overrides amendment](catalogue-overrides.md#version-2-volume-places) adds the
+member `storage` of Section 6.4.6 to the admission payload of `application_admission` and to
+`catalogue_override_apply`. `catalogue_override_apply` is the one item that gives an application its
+first places. The rules of `storage` in Sections 6.4.5, 6.4.6 and 6.4.8 apply to it as to
+`application_apply`.
+
 ### 6.5 Agent threads (TH30)
 
 **Accepted by R-460, 2026-11-25.** This section specifies the exceptions and additions to Sections 2 to 7 and 11 for `agent_thread`. It applies before W7 only to devices the operator owns alone (R-186). K8 Sections 2, 4.1 and 4.2 govern device authentication and publication observations. The accepted K1 additions are [the TH30 schema amendment](agent-threads.graphql). The [TH30 owner](../docs/proposals/agent-threads.md#642-th30-accepted-contract-and-acceptance-cases) keeps the acceptance cases.
@@ -1091,7 +1597,7 @@ machine profile, one-use file custody, audit and refusal rules for those types.
 - **K10 Sections 2 to 5, narrow claim exception.** When `threads:on` and a slot is free, claim every ten seconds even with `switch:off` and `applications:off`. In that combination only `agent_thread` and the advertised model exceptions of K11 Section 3 are eligible (OD-C29, R-474). With no free slot advertise the current targets on the same cadence and dispatch nothing for threads. All three switches off keeps the startup/hourly cadence and 204. For a mixed claim, use this priority (OD-C29, R-474): container stops, other container work in its existing order, `model_drain`, `server_stop`, `model_unload`, other eligible model work oldest first, then the oldest eligible build, runner job or thread launch. Apply the distinct K11 model lease limits even when there are no free job slots. A hub WORK_OFF block (manual or cooldown) prevents new model hand-out and thread dispatch authorization. For thread-capable claims return 204 or an otherwise eligible container operation under its existing rules. Do not count thread refusals against the five-job threshold. Order the block against the durable authorization below; a block after authorization can precede physical process start. If dispatch may already have occurred, reconcile; a job block cannot terminate the local thread. Currently authenticated evidence, command-result retries and receipt reconciliation remain available under WORK_OFF. Credential refusal still ends authenticated delivery. No new prompt is released under the work block; exact stops and answers to existing live approvals retain the checks in part C.
 - **Offers on the authenticated claim.** `threadTargets` replaces the whole previous offer for the authenticated device on its single-operator hub (OD-2, D-9). Each row is `{project, folder, program}` for one canonical permitted folder and one locally supported K8 program (`claude_code` or `codex`). Use the publisher's actual `shared_repository` check and enabled, readable usage-sharing settings. Require transcript sharing for an offer for this write flow so the operator can review its live requests; this adds no condition to existing TH21 summary-only reads. Exclude Grok, disabled sharing, unresolved folders and AIS-008 exclusions. Send only complete pairs that fit the 8 KiB claim. Omission, an empty list, switch-off or credential revocation clears the offer. A snapshot expires 30 seconds after hub receipt unless refreshed. Expose only fresh pairs for an eligible device; do not combine separate lists of folders and programs. Recheck the selected pair at enqueue, claim and locally immediately before dispatch, including current sharing settings. Return `target_unavailable` on failure. The initial requested mode follows THR-033; the separate owner ceiling limits it.
 - The hub returns the following `parameters` in the claimed `agent_thread` item: `{ "launch": "<UUID>", "account": "d9dd5386-7be1-484f-bf03-5b253ae3bdd9", "program": "claude_code", "folder": "/home/p/src/app", "access": "ask" }`. `program` is from a fixed list in the daemon. `folder` is an absolute path. `access` is from the fixed list of THR-033; the runner uses the lower of `access` and the ceiling that the person set at the machine. When the owner has set no ceiling, the ceiling is Full access (OD-THR89, R-459). An explicit owner-set ceiling still applies, and a lower requested access level stays lower. The item has no `repository`, no `secrets` and no text of a prompt. The first prompt is a command (part C).
-- **Local models on a node (CH23).** A person can set `localModel` on a new node start with `access` set to `local_ask`. Both fields belong to the retry fingerprint. The ID starts with `@ollama/` or `@lmstudio/` and has at most 255 ASCII bytes including the prefix. The model name starts with an alphanumeric character and uses only letters, digits and `._:/-`. The hub stores the pair and sends `local_model` with `access` set to `ask` on the claim. Older claim producers retain the unknown `local_ask` access value. Older daemons reject the unknown `local_model` field. A supervised resume must match the saved route. A bot must start a fresh session on a specific node that accepts unattended work. Neither path grants tool approval. The holder binds the selected computer’s loopback runtime and checks tool support before project data reaches the model. A failed route never uses vendor inference.
+- **Local models on a node (CH23).** A person can set `localModel` on a new node start with `access` set to `local_ask`. Both fields belong to the retry fingerprint. The ID starts with `@ollama/`, `@lmstudio/` or `@local/<port>/` and has at most 255 ASCII bytes including the prefix. The model name starts with an alphanumeric character and uses only letters, digits and `._:/-`. The hub stores the pair and sends `local_model` with `access` set to `ask` on the claim. Older claim producers retain the unknown `local_ask` access value. Older daemons reject the unknown `local_model` field. A supervised resume must match the saved route. A bot must start a fresh session on a specific node that accepts unattended work. Neither path grants tool approval. Only the selected computer can authorize a custom port and retrieve its optional credential. The holder binds the selected computer’s loopback runtime and checks tool support before project data reaches the model. A failed route never uses vendor inference.
 - **Sharing installed model IDs (CH23).** The device owner can turn sharing on or off with `anima-daemon threads share-models on|off`. The hub returns names in `agentThreadLocalModels` while the target offer is fresh. Sharing is off by default. The optional `threadModels` list uses the remaining bytes of the 8 KiB claim and holds at most 128 IDs. Omitting it from the next thread offer clears the list. A signed-in person can use `anima agents remote local-models <device>` or enter an ID manually. API keys cannot list these models.
 - **Sessions (R-770).** The `parameters` of an `agent_thread` item gain two optional members. The hub sends each only when it is set; a daemon that does not know them refuses the item with `member_unknown`.
   - `session`: the identifier of a session in its program, 1 to 64 bytes of `[0-9A-Za-z_-]` (as K8 Section 13.1). Present only for a start that continues an imported session (`continues` of K1 `startAgentSession`). The daemon checks, at the claim and again before the start: the program has a session with this identifier in the list that the daemon reports (K8 Section 13.1); the working folder of that session, made real, is `folder`, below a folder of the list of "Threads may start here" and not excluded by AIS-008. Else it refuses with `session_unknown` (Section 5). The runner continues that session in the program (Claude Code: resume by identifier; Codex: resume of the thread). Task TH209 measures each program.
@@ -1341,6 +1847,15 @@ holds two forms of line and no other; the hub refuses each other line with `MALF
   cuts a line at 400 bytes. The daemon removes each control character and each character that changes the
   direction of text, applies the redaction crate, cuts the line at 400 bytes, and adds the prefix. The hub
   cleans and redacts each line again when it stores it and when it gives it (LOG-007).
+- (Storage places, the storage places amendment, accepted by R-926 (H327 a).) Before the text
+  leaves the applications program, each recorded real path of a storage place becomes
+  `place:<name>`, and the real path of the folder of the media place becomes `place:media`, as the
+  values of the environment file become `[hidden]`. Thus a line names `place:hdd/<application>/volumes/<volume>`,
+  never the path above the place. The program replaces a path only where it is a whole part of the
+  text: the character before it is not a letter, a digit, `-`, `_`, `.` or `/`, or the text starts
+  there; and the character after it is `/`, or is not a letter, a digit, `-`, `_` or `.`, or the text
+  ends. It replaces the longest recorded path first. Thus `/mnt/hdd` does not change `/mnt/hdd2` or
+  `/srv/mnt/hdd`.
 
 The removal is a best effort, as for each log of this section: a value in a different form (encoded, split, or
 shorter than 4 characters) is not found. Only a person token reads the log of an `application_apply`: the field
@@ -1404,6 +1919,9 @@ ends the item `failed` with the cause `orphan`, which an apply that failed shows
   The codes of `rule` are: `key_not_permitted`, `value_not_permitted`, `variable_not_permitted`,
   `name_not_permitted`, `too_large`, `yaml_not_permitted`, `image_not_permitted`,
   `port_not_permitted`, `mount_not_permitted`, `label_not_permitted`, `limit_not_permitted`.
+  (Storage places, the storage places amendment, accepted by R-926 (H327 a).) Also
+  `storage_volume` and `media_target` (Section 6.4.6), each with `service` null for `storage_volume`
+  and the position of the service for `media_target`.
 
   `application_back` adds `health` and `dataNotRestored`, a truth value:
 
@@ -1423,6 +1941,13 @@ ends the item `failed` with the cause `orphan`, which an apply that failed shows
   ```json
   { "outcome": "succeeded", "cause": null, "seconds": 3, "cleanup": { "isolation": "none", "checkout": "none", "secrets": "none", "keychain": "none" }, "removed": { "containers": { "count": 2, "bytes": 0 }, "images": { "count": 1, "bytes": 470400000 } } }
   ```
+
+  (Storage places, the storage places amendment, accepted by R-926 (H327 a).) A program of this
+  version adds to `removed` of each `application_remove` with `volumes` true the member `keptFolders`:
+  `{ "count": <the folders in a place that the walk kept>, "bytes": 0 }` (Section 6.4.8). A count of 0
+  means that the removal deleted each folder of the application in its places, or that the
+  application has no `storage.json` (for example after a first apply that the program cleaned). An
+  older program sends no member, and has no places.
 
   Under R-849, a measurement-capable applications program
   reports a volume count only after an authorized removal with `volumes` true,

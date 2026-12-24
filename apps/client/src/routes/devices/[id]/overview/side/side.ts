@@ -2,10 +2,13 @@ import type { DeviceDetail } from '$lib/devices/api';
 import { osLabel } from '$lib/devices/os/os';
 import type { SessionProtocol } from '$lib/sessions/tabs';
 import { connectActions, headerLine, type HeaderDevice, type ProtocolAction } from '../../header/header';
+import { daemonFacts, daemonVersionText } from './daemon';
 
 /** What the cards beside the Overview read from a device (R-224). */
 export type SideDevice = HeaderDevice &
-  Pick<DeviceDetail, 'kind' | 'tags' | 'metricsSource' | 'metricsStale' | 'daemonVersion' | 'sessionLimit'> & {
+  Pick<DeviceDetail, 'kind' | 'tags' | 'metricsSource' | 'metricsStale' | 'daemonVersion' | 'daemonBuild' | 'sessionLimit'> & {
+    /** The update of the daemon; only its state is read, for the link on the Daemon line (U7 of daemon-and-hub-update-plan.md). */
+    readonly update?: Pick<NonNullable<DeviceDetail['update']>, 'state'> | null;
     readonly ssh: Pick<DeviceDetail['ssh'], 'enabled' | 'hostKey' | 'port' | 'username'>;
     readonly rdp: Pick<DeviceDetail['rdp'], 'enabled' | 'port'>;
     readonly vnc: Pick<DeviceDetail['vnc'], 'enabled' | 'username' | 'port'>;
@@ -91,10 +94,13 @@ export interface Fact {
   readonly text: string;
 }
 
-export function daemonText(device: Pick<SideDevice, 'metricsSource' | 'metricsStale' | 'daemonVersion'>): string {
+/** True when the hub holds a checked release for this machine that is higher than its version; the Daemon line then links to Settings. */
+export const updateAvailable = (device: Pick<SideDevice, 'update'>): boolean => device.update?.state === 'AVAILABLE';
+
+export function daemonText(device: Pick<SideDevice, 'metricsSource' | 'metricsStale' | 'daemonVersion' | 'daemonBuild'>): string {
   if (device.metricsSource === 'SSH') return 'Not installed. Metrics are read over SSH';
   if (device.metricsSource !== 'DAEMON') return 'Not installed';
-  const version = device.daemonVersion ?? 'Version not known';
+  const version = daemonVersionText(device);
   return device.metricsStale ? `${version}, not sending now` : `${version}, sending metrics`;
 }
 
@@ -104,6 +110,7 @@ export function aboutFacts(device: SideDevice): readonly Fact[] {
     { label: 'System', text: osLabel(device.os, device.distribution) },
     { label: 'Kind', text: device.kind },
     { label: 'Daemon', text: daemonText(device) },
+    ...daemonFacts(device),
     { label: 'Sessions', text: device.sessionLimit == null ? 'No limit' : `At most ${String(device.sessionLimit)} at once` },
   ];
 }

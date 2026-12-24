@@ -8,7 +8,6 @@ use ironrdp_core::WriteBuf;
 use ironrdp_pdu::Action;
 use ironrdp_pdu::nego::SecurityProtocol;
 use ironrdp_pdu::rdp::client_info::Credentials;
-use ironrdp_svc::StaticChannelSet;
 use ironrdp_tokio::{FramedWrite as _, NetworkClient, TokioFramed, single_sequence_step_read};
 use tokio::net::TcpStream;
 use tokio::sync::mpsc;
@@ -16,7 +15,7 @@ use tokio_rustls::TlsAcceptor;
 use tokio_rustls::server::TlsStream;
 
 use super::input::heard;
-use super::screen::{capabilities, clipboard_reply, deactivate_all, fill};
+use super::screen::{ClipboardChannel, capabilities, clipboard_reply, deactivate_all, fill};
 use super::{Offered, Seen, Served, Tell};
 
 type Framed = TokioFramed<TlsStream<TcpStream>>;
@@ -60,6 +59,7 @@ async fn session(client: TcpStream, served: &Served) -> Result<(), Ended> {
     };
     let size = DesktopSize { width, height };
     let mut acceptor = Acceptor::new(security, size, capabilities(size), account);
+    acceptor.attach_static_channel(ClipboardChannel);
     let plain = negotiated(client, &mut acceptor).await?;
     let stream = TlsAcceptor::from(Arc::clone(&served.tls))
         .accept(plain)
@@ -129,9 +129,10 @@ async fn active(
                     framed.write_all(&clipboard_reply(&result)).await?;
                 }
                 let size = DesktopSize { width, height };
+                // The channels keep their IDs across the new exchange.
                 acceptor = Acceptor::new_deactivation_reactivation(
                     acceptor,
-                    StaticChannelSet::new(),
+                    std::mem::take(&mut result.static_channels),
                     size,
                 )?;
                 (framed, result) = accept_finalize(framed, &mut acceptor).await?;

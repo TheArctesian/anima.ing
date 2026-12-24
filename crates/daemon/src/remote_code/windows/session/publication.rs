@@ -1,5 +1,5 @@
 //! Upload the redacted sequence and its matching controls with stable revisions.
-use super::{Answer, Change, DispatchRequest, Duration, Runner, Session, Target, Utc, command};
+use super::{Answer, Change, DispatchRequest, Duration, Runner, Session, Target, Utc};
 use crate::remote_code::{
     command::{Action, Offer},
     wire::ControlUpload,
@@ -12,11 +12,9 @@ impl Session {
         if !self.busy && self.open.is_empty() {
             actions.push(Action::Prompt);
         }
-        let requests: Vec<_> = self
-            .open
-            .iter()
-            .filter_map(|(id, r)| command::provider::request(*id, r))
-            .collect();
+        // The IDs are UUIDs of version 7, so the oldest request comes first.
+        let requests =
+            agent_threads::offer::requests(self.open.iter().map(|(id, r)| (id.to_string(), r)));
         if !requests.is_empty() {
             actions.push(Action::Answer);
         }

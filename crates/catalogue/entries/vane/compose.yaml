@@ -1,0 +1,61 @@
+services:
+  vane:
+    image: itzcrazykns1337/vane@sha256:d2878cf9c91962aa3fc053b59bc9b89adcbdcaeb7ee36b54906e853464b2c190
+    environment:
+      SEARXNG_API_URL: http://searxng:8080
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      - searxng
+    ports:
+      - target: 3000
+        published: 3030
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: data
+        target: /home/vane/data
+  searxng:
+    image: searxng/searxng@sha256:bade17a7edf206091d44fa6230705e3710a99c72c8a050bfa6d9e9c3abbb14a5
+    user: "977:977"
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - type: volume
+        source: searxng-config
+        target: /etc/searxng
+      - type: volume
+        source: searxng-cache
+        target: /var/cache/searxng
+    configs:
+      - source: searxng-settings
+        target: /etc/searxng/settings.yml
+configs:
+  searxng-settings:
+    content: |
+      use_default_settings: true
+      general:
+        instance_name: searxng
+      search:
+        autocomplete: google
+        formats:
+          - html
+          - json
+      engines:
+        - name: wolframalpha
+          disabled: false
+volumes:
+  data:
+  searxng-config:
+  searxng-cache:

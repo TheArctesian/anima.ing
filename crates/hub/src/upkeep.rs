@@ -3,6 +3,7 @@
 pub mod bot_schedule;
 mod hub_device;
 mod link_presence;
+mod rollouts;
 mod routes;
 #[cfg(unix)]
 mod runner;
@@ -15,7 +16,7 @@ use anima_hub::{
     config::Config,
     engine::{locations, reminders},
     fleet::{
-        access, agent_threads, bots, builds, checks,
+        access, agent_threads, bots, builds, checks, cloud_servers,
         credentials::{Vault, operational},
         events::{self, Bus},
         metrics, notifications,
@@ -23,7 +24,7 @@ use anima_hub::{
         targets::AddressPolicy,
         vpn,
     },
-    schema::Dependencies,
+    schema::{CloudServerEnds, Dependencies},
     work::jobs,
 };
 use chrono::{DateTime, Utc};
@@ -154,8 +155,11 @@ fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
         metrics::spawn_stale_watch(pool.clone(), bus.clone(), clock.clone()),
     ];
     loops.extend(source_accounts::spawn(dependencies));
+    loops.push(cloud_servers::spawn(dependencies.cloud_servers()));
+    loops.push(CloudServerEnds::new(dependencies).spawn());
     loops.push(bot_schedule::spawn(dependencies));
     loops.extend(routes::spawn(dependencies));
+    loops.extend(rollouts::spawn(dependencies));
     #[cfg(unix)]
     loops.extend(runner::spawn(dependencies));
     let reading = vpn::Reading {

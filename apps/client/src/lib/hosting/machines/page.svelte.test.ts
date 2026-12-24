@@ -4,13 +4,15 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fakeAdd } from '$lib/application-routes/adding/tests/adding.fixture';
 import { fakeCalls as fakeRoutes, route } from '$lib/application-routes/tests/routes.fixture';
 import { fakeCalls as fakeCatalogue } from '$lib/containers/containers.fixture';
+import { WORK_CARD } from '$lib/devices/work/place';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import type { HubResult } from '$lib/hub/hub';
 import type { DeviceMetricsView, MetricRange } from '$lib/metrics/api';
 import { NVIDIA, point, series } from '$lib/metrics/metrics.fixture';
 import { fakeCopies, type FakeCopies } from '$lib/model-copies/tests/copies.fixture';
-import { fakeHosting, type FakeHosting } from '../hosting.fixture';
+import { fakeHosting, popWithWork, type FakeHosting } from '../hosting.fixture';
 import type { ComputePolicyCalls } from '../policy/api';
+import { nextSteps } from '../readiness/readiness.fixture';
 import MachinePage from './MachinePage.svelte';
 import { MachinePageStore, NOT_A_MACHINE, type MachinePageCalls } from './page.svelte';
 
@@ -55,6 +57,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   if (app !== undefined) await unmount(app);
   app = undefined;
   document.body.replaceChildren();
@@ -210,18 +213,53 @@ it('HSE-018: a device that cannot host says why, and nothing else is read', asyn
 });
 
 
-it('H68 describes disabled SSH on the exact machine without probing Docker', async () => {
+it('H68, H224 describe disabled SSH on the exact machine without probing Docker, and give Install here the code of the block', async () => {
   hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'm-pop', name: 'pop-os', state: 'UP',
     setup: { enabled: false, credentialStored: false, acceptedHostKey: false } }] });
-  await open();
+  expect((await open()).pickerMachines.map((place) => [place.status, place.problemCode])).toEqual([['failed', 'SSH_DISABLED']]);
   const readiness = document.querySelector('section[aria-labelledby="readiness"]');
   expect(readiness?.textContent).toContain('SSH is turned off for this device.');
   expect(readiness?.querySelector('a[href$="/devices/m-pop?tab=settings&section=ssh"]')?.textContent).toBe('Open SSH settings');
+  expect(nextSteps()).toEqual(['Hub operator · Open SSH settings']);
   expect(readiness?.textContent).toContain('Not checked');
   expect(readiness?.textContent).toContain('Recently advertised');
   expect(hosting.containersAsked).toEqual([]);
   expect(hosting.storageAsked).toEqual([]);
   expect(document.querySelector('a[href$="/devices/m-pop"]')).not.toBeNull();
+});
+
+// H176: the fake Hub assumes that an off Hub work switch lists no Compose advertisement, which the Hub test
+// h176_the_advertisement_follows_the_hub_switch_and_not_the_build_switch proves.
+it('H176 asks the Hub operator first when the Hub work switch withholds the Compose advertisement', async () => {
+  hosting.machines = () => Promise.resolve({ ok: true, value: [popWithWork({ onAtMachine: true, onInHub: false, heldOffUntil: null })] });
+  vi.spyOn(hosting.apply, 'targets').mockResolvedValue({ ok: true, value: [] });
+  await open();
+  const readiness = document.querySelector('section[aria-labelledby="readiness"]');
+  expect(readiness?.textContent).toContain('No recent advertisement');
+  expect(readiness?.textContent).toContain('The Hub lists no advertisement while its work setting for this device is off.');
+  // H225: the Hub test h225_a_container_stop_still_goes_while_the_hub_switch_is_off proves the second sentence.
+  expect(nextSteps()).toEqual(["Hub operator · Review device work settings. The Hub's work setting does not hold back a stop of one container."]);
+  // H229: the device page test "opened at #overview-work ..." proves that this target holds the switch Takes work.
+  expect(readiness?.querySelector(`a[href$="/devices/m-pop#${WORK_CARD}"]`)?.textContent).toBe('Review device work settings');
+});
+
+it('H176 gives the machine owner no Hosting step for a build switch that is off on the machine', async () => {
+  hosting.machines = () => Promise.resolve({ ok: true, value: [popWithWork({ onAtMachine: false, onInHub: true, heldOffUntil: null })] });
+  await open();
+  const readiness = document.querySelector('section[aria-labelledby="readiness"]');
+  expect(readiness?.textContent).toContain('Device off · Hub on');
+  expect(readiness?.textContent).toContain('Recently advertised');
+  expect(nextSteps()).toEqual([]);
+});
+
+it('H176 names the owner of each step for a failed Docker read and a missing advertisement', async () => {
+  hosting.failing = { 'm-pop': 'docker did not succeed on the device.' };
+  vi.spyOn(hosting.apply, 'targets').mockResolvedValue({ ok: true, value: [] });
+  await open();
+  expect(nextSteps()).toEqual([
+    'Hub operator · Open device connection check, then ask the machine owner to verify Docker access.',
+    'Machine owner · Check Hosting and the applications program on this machine.',
+  ]);
 });
 
 it('H68 reads Docker once for an explicitly selected down machine with saved SSH setup', async () => {
@@ -283,7 +321,7 @@ it.each([true, false])('M6-4: Android reports PRoot from inventory only (%s) and
   hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'phone', name: 'Galaxy', state: 'UP',
     androidNode: true, metricsSource: 'DAEMON', setup: { enabled: false, credentialStored: false, acceptedHostKey: false } }] });
   const store = await open('phone', (id) => Promise.resolve({ ok: true, value: {
-    device: { id }, foundAt: at(2),
+    device: { id }, foundAt: at(2), os: 'android',
     tools: available ? [{ name: 'proot', usable: true, version: '5.1.107.95', reason: null }] : [],
   } }));
   await store.readDocker();

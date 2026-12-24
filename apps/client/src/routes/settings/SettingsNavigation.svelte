@@ -12,8 +12,9 @@
     query: string;
   } = $props();
   let collapsed = $state<readonly string[]>([]);
-  // An entry that only points to another page (Routes, now in Hosting: H47) shows when a search finds it, not in the list.
-  const matches = $derived(matchingSections(entries, query).filter((entry) => query.trim() !== '' || entry.href === undefined));
+  // An entry that only points to another page (Routes, now in Hosting: H47) shows when a search finds it, not in the list,
+  // unless it is `listed` (Logs on a phone, MOB-013).
+  const matches = $derived(matchingSections(entries, query).filter((entry) => query.trim() !== '' || entry.href === undefined || entry.listed === true));
   const groups = $derived([...new Set(matches.map((entry) => entry.group ?? 'Settings'))]);
   function toggle(group: string): void {
     collapsed = collapsed.includes(group) ? collapsed.filter((value) => value !== group) : [...collapsed, group];

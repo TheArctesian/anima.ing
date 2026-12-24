@@ -13,12 +13,14 @@
   "documentation_url": "https://docs.gitea.com/installation/install-with-docker",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "gitea",
         "image": "gitea/gitea@sha256:aa90e8f00b755b0d665214ab9c14447ea44d3190dbe6b6d0cb46cd9c4f55d309",
         "tag": "28.4.0",
-        "resolved": "2026-11-20"
+        "resolved": "2026-11-20",
+        "platforms": ["linux/amd64", "linux/arm64", "linux/riscv64"]
       }
     ],
     "marks": [],
@@ -32,6 +34,8 @@
       }
     ],
     "generated": [],
+    "paid_hosting": {"license": "MIT", "allowed": true, "read": "2026-12-18"},
+    "sign_in": { "kind": "first-visit", "note": "The first visit runs the installer, which makes the administrator." },
     "test": {
       "service": "gitea",
       "port": 3000,

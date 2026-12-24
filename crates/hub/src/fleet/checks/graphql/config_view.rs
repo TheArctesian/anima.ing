@@ -121,6 +121,14 @@ pub(super) struct DomainExpiryView {
     timeout_ms: i32,
 }
 
+/// The update check of a daemon (R-908 item 1): no field to set, because the hub makes it.
+#[derive(SimpleObject)]
+#[graphql(name = "UpdateConfig")]
+pub(super) struct UpdateView {
+    /// Always true: the hub makes, reports and removes this check by itself.
+    made_by_hub: bool,
+}
+
 /// A PUSH check without a token: the database forbids it, so it is a fault, never an empty path.
 #[derive(Debug, thiserror::Error)]
 #[error("push check {0} has no token")]
@@ -180,6 +188,7 @@ pub(super) enum ConfigView {
     Systemd(SystemdView),
     TailscalePing(TailscalePingView),
     DomainExpiry(DomainExpiryView),
+    Update(UpdateView),
 }
 
 fn wide(value: impl Into<u32>) -> i32 {
@@ -324,6 +333,7 @@ impl ConfigView {
                 warn_days,
                 timeout_ms,
             } => Self::DomainExpiry(domain_expiry(domain, *warn_days, *timeout_ms)),
+            CheckConfig::Update => Self::Update(UpdateView { made_by_hub: true }),
         }
     }
 }

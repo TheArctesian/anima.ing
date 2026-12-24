@@ -30,7 +30,7 @@ use crate::{
 };
 
 pub(super) use moved::refuse_moved;
-pub use waking::Waking;
+pub use waking::{Waking, Woken};
 
 #[derive(Clone, Debug)]
 pub struct StartRequest {
@@ -176,7 +176,8 @@ fn random_token() -> Result<TicketToken, Error> {
     Ok(TicketToken::from_random(bytes))
 }
 
-/// Starts a session (K3, K4 §1); a failed wake leaves `wake_sent` false and the start goes on.
+/// Starts a session (K3, K4 §1); a failed wake leaves `wake_sent` false, says why in `woken`,
+/// and the start goes on.
 ///
 /// The live sessions are counted again under the device's start lock, so two starts cannot both
 /// pass the limit. The tunnel redeems the ticket once within 30 s from `client`. A start is
@@ -207,12 +208,12 @@ pub async fn start(
     }
     // Nor for a start the limit refuses; the count that holds is the locked one below.
     limit::check(&mut *db.acquire().await?, device.id).await?;
-    let wake_sent = match &req.wake {
+    let woken = match &req.wake {
         Some(wake) => {
             let asked = (&device, op.actor.kind());
-            waking::sent(db, asked, wake, clock.now()).await?
+            waking::woken(db, asked, wake, clock.now()).await
         }
-        None => false,
+        None => Woken::NotAsked,
     };
     // Read after the wake, so the ticket still has its whole lifetime.
     let now = clock.now();
@@ -226,8 +227,9 @@ pub async fn start(
         display,
         timezone: held_timezone(req.display.timezone),
         expires_at: now + LIFETIME,
-        wake_sent,
+        wake_sent: matches!(woken, Woken::Sent(_)),
         view_only: req.view_only,
+        pass_through: false,
     };
     let mut tx = db.begin().await?;
     limit::check_locked(&mut tx, device.id).await?;
@@ -248,6 +250,7 @@ pub async fn start(
     }
     let mut ticket = Ticket::new(pending.session, pending.protocol, token, pending.expires_at);
     ticket.wake_sent = pending.wake_sent;
+    ticket.woken = woken;
     Ok(ticket)
 }
 

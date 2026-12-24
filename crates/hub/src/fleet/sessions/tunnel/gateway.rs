@@ -6,8 +6,8 @@ use guac_protocol::Instruction;
 
 use super::decimal::decimal;
 use super::ending::Cause;
-use super::relay::{GatewayStep, MAX_STREAMS, Relay};
-use crate::fleet::sessions::Desktop;
+use super::relay::{GatewayStep, MAX_STREAMS, Relay, VNC};
+use crate::fleet::sessions::{Desktop, quality::GatewayLag};
 
 /// `GUAC_PROTOCOL_STATUS_CLIENT_UNAUTHORIZED` (1.5.5 `src/libguac/guacamole/protocol-types.h:135`).
 const CLIENT_UNAUTHORIZED: u32 = 0x0301;
@@ -17,6 +17,8 @@ const CLIENT_FORBIDDEN: u32 = 0x0303;
 const SERVER_ERROR: u32 = 0x0200;
 const STATUS_DIGITS: usize = 5;
 const STREAM_DIGITS: usize = 5;
+/// The most digits of one number of `lag` (K4 Section 4).
+const LAG_DIGITS: usize = 9;
 /// libguac `GUAC_USER_STREAM_INDEX_MIMETYPE`: a shared-drive folder listing.
 const LISTING: &str = "application/vnd.glyptodon.guacamole.stream-index+json";
 /// guacd's instructions that open a stream to the client, with the argument that holds the
@@ -51,6 +53,26 @@ pub(super) fn certificate_changed() -> Instruction {
     )
 }
 
+/// What the client hears when the hub cannot read the gateway.
+pub(super) fn gateway_fault() -> Instruction {
+    Instruction::new("error", [ERROR_TEXT.to_owned(), SERVER_ERROR.to_string()])
+}
+
+/// The numbers of Anima's gateway's `lag`, which the relay still forwards (RA-067); `None` for any
+/// other instruction and for a `lag` of another form.
+pub(super) fn gateway_lag(i: &Instruction) -> Option<GatewayLag> {
+    let [round_trip, processing] = i.args.as_slice() else {
+        return None;
+    };
+    if i.opcode != "lag" {
+        return None;
+    }
+    Some(GatewayLag {
+        round_trip_ms: decimal(round_trip, LAG_DIGITS)?,
+        processing_ms: decimal(processing, LAG_DIGITS)?,
+    })
+}
+
 impl Relay {
     pub(super) fn on_gateway(&mut self, i: Instruction) -> GatewayStep {
         self.forget_reopened(&i);
@@ -72,6 +94,7 @@ impl Relay {
             }
             // Internal instructions belong to the hub-client tunnel; guacd's could pass for the hub's (K4 Section 4).
             "" => GatewayStep::Drop,
+            VNC => self.on_picture(&i),
             "clipboard" if !self.policy.transfer.copy => self.withhold(&i, 0, false),
             "file" if !self.policy.downloads() => self.withhold(&i, 0, true),
             "body" if !self.may_send_body(&i) => self.withhold(&i, 1, true),

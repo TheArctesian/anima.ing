@@ -133,7 +133,15 @@ impl<S: AsyncRead + AsyncWrite + Unpin> HubSide<S> {
 }
 
 pub(crate) fn session(settings: Settings) -> (HubSide<DuplexStream>, JoinHandle<Ended>) {
-    let (hub, gateway) = duplex(1 << 20);
+    session_over(1 << 20, settings)
+}
+
+/// A session whose hub holds at most `pipe` bytes that it has not read.
+pub(crate) fn session_over(
+    pipe: usize,
+    settings: Settings,
+) -> (HubSide<DuplexStream>, JoinHandle<Ended>) {
+    let (hub, gateway) = duplex(pipe);
     let served = tokio::spawn(async move { serve(gateway, "$test", &settings).await });
     (HubSide::on(hub), served)
 }

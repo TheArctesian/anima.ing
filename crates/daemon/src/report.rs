@@ -91,6 +91,19 @@ pub fn agent_usage_settings_refused(error: &SettingsError) {
     tracing::error!(%error, "agent usage counts are off until the settings file is corrected");
 }
 
+/// The plan limit of Grok was not read in this read of the accounts (AU-21): the kind of the
+/// failure only, never the token, a byte of the sign-in file or of the answer (LOG-007).
+pub fn grok_limit_unread(error: &dyn std::error::Error) {
+    tracing::debug!(%error, "no plan limit of Grok in this read");
+}
+
+/// The status of Anima OS could not be read: the batches go without the report (R-905). The
+/// error has a fixed text, never the device's words (LOG-007).
+#[cfg(target_os = "linux")]
+pub fn os_update_unreadable(error: &crate::readers::os_update::Unreadable) {
+    tracing::warn!(%error, "the batches go without the report of Anima OS until a read works");
+}
+
 pub fn agent_usage_read_failed() {
     tracing::error!("reading the agent session files stopped: its task panicked");
 }
@@ -241,4 +254,15 @@ pub fn device_key_refused(code: RefusalCode) {
 
 pub fn device_key_not_given(cause: Cause) {
     tracing::warn!(%cause, "the device key could not be given to the hub; trying again");
+}
+
+/// The daemon refused the update to `version` before it asked the second unit (K8 Section 8.1):
+/// a fixed cause, never text of the record.
+pub fn update_refused(version: impl std::fmt::Display, cause: &'static str) {
+    tracing::warn!(%version, cause, "the update of this daemon was refused");
+}
+
+/// A file of the update could not be written; `what` names it, never its content.
+pub fn update_not_written(what: &'static str, kind: std::io::ErrorKind) {
+    tracing::warn!(%kind, "{what} of the update could not be written");
 }

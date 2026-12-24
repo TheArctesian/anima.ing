@@ -8,6 +8,7 @@ mod loaders;
 mod mac;
 pub(crate) mod map;
 mod model;
+pub mod network;
 mod page;
 mod records;
 mod remote;
@@ -35,10 +36,11 @@ use crate::ids::{DeviceId, SiteId};
 
 pub use hub_device::{LinkComputer, ensure_hub_device, ensure_link_computer};
 pub use loaders::{DevicesById, DevicesBySite, SitesById};
-pub use mac::{MacAddress, MacAddressError};
+pub use mac::{MacAddress, MacAddressError, MacAddressSource};
 pub use model::{Device, Distribution, OperatingSystem, Site, SshAuth, SshSettings};
 pub use remote::{
-    MetricsSource, RdpSecurity, RdpSettings, ResizeMethod, TransferPolicy, VncSettings,
+    MetricsSource, QualityPreset, RdpSecurity, RdpSettings, ResizeMethod, TransferPolicy,
+    VncSettings,
 };
 pub use rules::FieldError;
 pub use screen_sharing::{SCREEN_SHARING_PORT, ScreenSharingSetup, SetupState};
@@ -103,6 +105,19 @@ pub async fn list(db: &PgPool) -> Result<Vec<Device>, Error> {
     store::all(db).await
 }
 
+/// The devices of kind `hub`: the computer that runs the hub (R-908 item 2).
+///
+/// # Errors
+/// `Database` when the query fails.
+pub async fn hub_computers(db: &PgPool) -> Result<Vec<DeviceId>, Error> {
+    let all = store::all(db).await?;
+    Ok(all
+        .into_iter()
+        .filter(|device| hub_device::is_hub_kind(&device.kind))
+        .map(|device| device.id)
+        .collect())
+}
+
 /// Every site, in name order (VPN-009).
 ///
 /// # Errors
@@ -139,6 +154,52 @@ pub async fn record_detected_os(
     store::set_detected_os(db, id, os).await
 }
 
+/// Replaces the network interfaces that the daemon of `id` reported (RA-075, TRL-004), and
+/// fills the device's MAC address from them when it has none, with one event that holds no
+/// address (LOG-007). A MAC address that the operator typed, or that the hub filled before, is
+/// never changed.
+///
+/// # Errors
+/// `Database` when a write fails; `Trail` when the event cannot be written.
+pub async fn record_network(
+    conn: &mut PgConnection,
+    (bus, now): (&events::Bus, chrono::DateTime<chrono::Utc>),
+    (id, name): (DeviceId, &str),
+    found: &[network::NetworkInterface],
+) -> Result<(), Error> {
+    store::replace_interfaces(conn, id, found, now).await?;
+    let Some(mac) = network::reported_mac(found) else {
+        return Ok(());
+    };
+    if store::fill_reported_mac(&mut *conn, id, mac).await? {
+        let filled = events::NewEvent {
+            severity: events::Severity::Info,
+            source: events::Source::Metrics,
+            device: Some((id, name.to_owned())),
+            message: format!(
+                "The MAC address of {name} was taken from the network interfaces that its \
+                 daemon reported."
+            ),
+            actor: events::ActorKind::Hub,
+        };
+        events::record(conn, bus, now, filled)
+            .await
+            .map_err(Error::Trail)?;
+    }
+    Ok(())
+}
+
+/// The network interfaces last reported by each of `ids` that has a report (TRL-004).
+///
+/// # Errors
+/// `Database` when the read fails.
+pub async fn network_interfaces(
+    db: &PgPool,
+    ids: &[DeviceId],
+) -> Result<std::collections::HashMap<DeviceId, Vec<network::NetworkInterface>>, Error> {
+    store::interfaces_of(db, ids).await
+}
+
 /// # Errors
 /// `NotFound` when there is no such device.
 pub async fn in_maintenance(db: &PgPool, id: DeviceId) -> Result<bool, Error> {
@@ -151,6 +212,37 @@ pub async fn in_maintenance(db: &PgPool, id: DeviceId) -> Result<bool, Error> {
 /// `NotFound` when there is no such site.
 pub async fn wake_relay(db: &PgPool, site: SiteId) -> Result<Option<Device>, Error> {
     store::wake_relay(db, site).await
+}
+
+/// The device whose host is `host`, if there is one (CVM-030).
+///
+/// # Errors
+/// `Database` when the read fails.
+pub async fn at_host(db: &PgPool, host: &str) -> Result<Option<DeviceId>, Error> {
+    let mut conn = db.acquire().await?;
+    let device = store::device_at_host(&mut conn, host).await?;
+    Ok(device.map(|device| device.id))
+}
+
+/// The device whose newest install claim is one of `claims`, each a SHA-256 (CVM-033). Of two, the
+/// one that was added last.
+///
+/// # Errors
+/// `Database` when the read fails.
+pub async fn of_install_claims(db: &PgPool, claims: &[Vec<u8>]) -> Result<Option<DeviceId>, Error> {
+    store::device_of_claims(db, claims).await
+}
+
+/// The device at each of `addresses` that exactly one device has, as its host or on an interface
+/// that its daemon reported (CVM-033).
+///
+/// # Errors
+/// `Database` when the read fails.
+pub async fn at_addresses(
+    db: &PgPool,
+    addresses: &[String],
+) -> Result<std::collections::HashMap<String, DeviceId>, Error> {
+    store::at_addresses(db, addresses).await
 }
 
 /// Locks the device row (`FOR UPDATE`) until the caller's transaction ends, so no other

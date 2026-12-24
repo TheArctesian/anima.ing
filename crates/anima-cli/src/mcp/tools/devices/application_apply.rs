@@ -65,10 +65,9 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
             Access::Read,
             Effect::Reads,
             "Read the saved source and last queued commit. Supply the exact device UUID to read just the applied Git commit and settlement time for the matching saved source. The applied evidence can be unavailable. Changing the source belongs to the signed-in operator.",
-        ).returns(&[
-            ("source", "object", "Without device_id, the stored source metadata or null. commit is the last queued SHA."),
-            ("appliedSource", "object", "With device_id, only the applied commit and settlement time, or null."),
-        ])
+        )
+        .returns_nullable("appliedSource", "object", "With device_id, only the applied commit and settlement time, or null.")
+        .returns_nullable("source", "object", "Without device_id, the stored source metadata or null. commit is the last queued SHA.")
     } else if tool == DeviceTool::ApplicationBack {
         Definition::new::<Application>(
             "anima_application_back",

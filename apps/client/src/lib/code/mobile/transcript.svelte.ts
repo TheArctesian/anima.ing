@@ -1,3 +1,4 @@
+import { isProgram, programName } from '$lib/agent-threads/thread';
 import { unnamed } from './order';
 import { SvelteDate, SvelteMap } from 'svelte/reactivity';
 import { draftOf, isDraftCall, type BotSeed } from '../bots/draft/draft';
@@ -104,62 +105,70 @@ function reconcileOpenRequests(pending: SvelteMap<string, PendingRequest>, value
   }
 }
 
-/**
- * The newest bot draft of a turn: the `anima_bot_draft` calls that wait for their result, and the draft of the last
- * result that gave one. A turn shows only the last (THR-295).
- */
-function botDrafts() {
-  const calls = new SvelteMap<string, { name: string; input: string }>();
-  let newest = $state.raw<DraftMessage | null>(null);
+/** The newest bot draft of a turn, and the `anima_bot_draft` calls that wait for their result (THR-295). */
+interface BotDrafts {
+  readonly calls: ReadonlyMap<string, { readonly name: string; readonly input: string }>;
+  readonly newest: DraftMessage | null;
+}
+
+const NO_DRAFTS: BotDrafts = { calls: new Map(), newest: null };
+
+/** The drafts after one more event of the agent. A turn shows only the draft of the last result that gave one. */
+function heard({ calls, newest }: BotDrafts, event: Record<string, unknown>, sequence: string): BotDrafts {
+  const id = text(event['id']);
+  const name = text(event['name']);
+  const input = text(event['input']);
+  if (event['kind'] === 'tool_call' && id !== '' && isDraftCall(name, input)) {
+    return { calls: new Map([...calls, [id, { name, input }]]), newest };
+  }
+  const call = event['kind'] === 'tool_output' ? calls.get(id) : undefined;
+  if (call === undefined) return { calls, newest };
+  const seed = draftOf({ ...call, output: text(event['output']), failed: event['failed'] === true });
   return {
-    get newest() { return newest; },
-    heard(event: Record<string, unknown>, sequence: string): void {
-      const id = text(event['id']);
-      if (event['kind'] === 'tool_call' && id !== '' && isDraftCall(text(event['name']), text(event['input']))) {
-        calls.set(id, { name: text(event['name']), input: text(event['input']) });
-      } else if (event['kind'] === 'tool_output' && calls.has(id)) {
-        const call = calls.get(id);
-        calls.delete(id);
-        const seed = call === undefined ? null : draftOf({ ...call, output: text(event['output']), failed: event['failed'] === true });
-        if (seed !== null) newest = { sequence, role: 'bot_draft', seed };
-      }
-    },
-    /** Ends the turn: its draft, if it gave one, goes to `messages` after its reply. */
-    ended(messages: Message[]): void {
-      if (newest !== null) messages.push(newest);
-      newest = null;
-      calls.clear();
-    },
+    calls: new Map([...calls].filter(([waiting]) => waiting !== id)),
+    newest: seed === null ? newest : { sequence, role: 'bot_draft', seed },
   };
 }
 
-/** The words of a thread in order: the prompts and notices, the replies, and the newest bot draft of each turn. */
-function transcriptWords() {
-  const messages = $state<Message[]>([]);
-  const drafts = botDrafts();
-  let reply = $state.raw<TextMessage | null>(null);
-  return {
-    get messages(): readonly Message[] {
-      const open = [reply, drafts.newest].filter((each) => each !== null);
-      return open.length === 0 ? messages : [...messages, ...open];
-    },
-    /** A prompt of the person, or the notice of an entry that was left out. */
-    operator(sequence: string, change: Record<string, unknown>): void {
-      if (reply !== null) messages.push(reply);
-      reply = null;
-      if (change['change'] === 'prompt') drafts.ended(messages);
-      messages.push(operatorMessage(sequence, change));
-    },
-    said(event: Record<string, unknown>, sequence: string): void {
-      drafts.heard(event, sequence);
-      reply = appendReply(event, sequence, messages, reply);
-      if (event['kind'] === 'turn_ended') drafts.ended(messages);
-    },
-  };
+interface Told {
+  readonly messages: readonly Message[];
+  /** The reply as it comes, before the program sends it whole. */
+  readonly draft: TextMessage | null;
+  /** The bot draft of the open turn; it stays after the reply until the turn ends. */
+  readonly bots: BotDrafts;
+}
+
+const UNTOLD: Told = { messages: [], draft: null, bots: NO_DRAFTS };
+
+function present<T>(...messages: readonly (T | null)[]): T[] {
+  return messages.filter((message) => message !== null);
+}
+
+/** The transcript after one more entry; an entry that says nothing changes nothing. */
+function told({ messages, draft, bots }: Told, { sequence, content }: ThreadEntry): Told {
+  const change = record(content);
+  if (change['change'] === 'omitted' || change['change'] === 'prompt') {
+    // A prompt starts a turn, so the bot draft of the turn before takes its place.
+    const ends = change['change'] === 'prompt';
+    return {
+      messages: [...messages, ...present<Message>(draft, ends ? bots.newest : null), operatorMessage(sequence, change)],
+      draft: null,
+      bots: ends ? NO_DRAFTS : bots,
+    };
+  }
+  if (change['change'] !== 'said') return { messages, draft, bots };
+  const event = record(change['event']);
+  const next = [...messages];
+  const rest = appendReply(event, sequence, next, draft);
+  const drafts = heard(bots, event, sequence);
+  const ended = event['kind'] === 'turn_ended';
+  if (ended) next.push(...present(drafts.newest));
+  return { messages: next.length === messages.length ? messages : next, draft: rest, bots: ended ? NO_DRAFTS : drafts };
 }
 
 export function createConversation() {
-  const words = transcriptWords();
+  const entries: ThreadEntry[] = [];
+  let transcript = $state.raw(UNTOLD);
   const pending = new SvelteMap<string, PendingRequest>();
   let published = $state.raw<{ summary: ThreadSummary; through: number } | null>(null);
   let streamed = $state.raw<{ state: string; sequence: number } | null>(null);
@@ -178,16 +187,19 @@ export function createConversation() {
     }
   }
 
-  function append({ sequence, content }: ThreadEntry): void {
+  /** Puts earlier entries before the transcript. What the thread asks and does now stays as it is. */
+  function prepend(earlier: readonly ThreadEntry[]): void {
+    // A reply can start in the earlier entries and end in the later ones, so the whole transcript is told again.
+    entries.unshift(...earlier);
+    transcript = entries.reduce(told, UNTOLD);
+  }
+
+  function append(entry: ThreadEntry): void {
+    const { sequence, content } = entry;
     const change = record(content);
+    entries.push(entry);
+    transcript = told(transcript, entry);
     switch (change['change']) {
-      case 'omitted':
-      case 'prompt':
-        words.operator(sequence, change);
-        break;
-      case 'said':
-        words.said(record(change['event']), sequence);
-        break;
       case 'state': {
         const state = text(change['state']);
         const position = Number(sequence);
@@ -212,10 +224,14 @@ export function createConversation() {
   return {
     get summary() { return published?.summary ?? null; },
     get state() { return streamed?.state ?? published?.summary.state ?? ''; },
-    get messages(): readonly Message[] { return words.messages; },
+    get messages(): readonly Message[] {
+      const open = present<Message>(transcript.draft, transcript.bots.newest);
+      return open.length === 0 ? transcript.messages : [...transcript.messages, ...open];
+    },
     get pending(): readonly PendingRequest[] { return [...pending.values()]; },
     acceptSummary,
     append,
+    prepend,
   };
 }
 
@@ -224,7 +240,8 @@ export function stateLabel(state: string): string {
     case 'needs_you': return 'Needs you';
     case 'starting': return 'Starting';
     case 'working': return 'Working';
-    case 'idle': return 'Idle';
+    // The program ended its turn, as on the desktop.
+    case 'idle': return 'Done';
     case 'stopped': return 'Stopped';
     default: return 'Unknown';
   }
@@ -233,7 +250,7 @@ export function stateLabel(state: string): string {
 export function threadTitle({ title, repository, program, activityAt }: ThreadSummary): string {
   const name = title.trim();
   if (!unnamed(name)) return name;
-  const source = repository?.trim() || (program === 'claude_code' ? 'Claude Code' : program === 'codex' ? 'Codex' : 'Conversation');
+  const source = repository?.trim() || (isProgram(program) ? programName(program) : 'Conversation');
   const at = new SvelteDate(activityAt);
   if (!Number.isFinite(at.getTime())) return source;
   return `${source} · ${at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;

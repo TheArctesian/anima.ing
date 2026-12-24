@@ -1,0 +1,13 @@
+# Crawl4AI. The install makes each secret; this file holds none.
+# The token that each request sends as "Authorization: Bearer <token>".
+# Without it the server answers only inside its container.
+# generated at install
+CRAWL4AI_API_TOKEN=
+# Crawls that follow links over the API: true or false.
+CRAWL4AI_ALLOW_DEEP_CRAWL=false
+# Extraction and filters with a language model. Empty key: no model.
+# For a model of your own, give the address of its OpenAI-compatible API
+# and the model as openai/<model name>.
+LLM_PROVIDER=openai/gpt-6-luna
+OPENAI_API_KEY=
+OPENAI_BASE_URL=https://api.openai.com/v1

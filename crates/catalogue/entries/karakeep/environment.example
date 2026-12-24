@@ -1,0 +1,26 @@
+# Karakeep. The install makes each secret; this file holds none.
+# The secret that signs the sign-in cookies and tokens of Karakeep.
+# generated at install
+NEXTAUTH_SECRET=
+# The key between Karakeep and its search service, Meilisearch.
+# generated at install
+MEILI_MASTER_KEY=
+# The address that people use to open Karakeep.
+NEXTAUTH_URL=http://localhost:3003
+# Set to true after the first person makes an account, the administrator. Each person with an
+# account can make the crawler of Karakeep fetch addresses of your own network.
+DISABLE_SIGNUPS=false
+# Optional: a language model for automatic tags and summaries. With no key, Karakeep tags nothing.
+# The address of the model: for example Ollama on this machine, http://<machine>:11434/v1, or any
+# OpenAI-compatible service. Karakeep reaches it from inside its container, so the address is
+# never localhost. The value below is the upstream default, the address of OpenAI, because
+# Karakeep does not start with an empty address.
+OPENAI_BASE_URL=https://api.openai.com/v1
+# The key of that API. Ollama takes any text.
+OPENAI_API_KEY=
+# The models for text and for images, as that API names them. Karakeep sends max_tokens with
+# this file, and the default models work with max_tokens: the text model is gpt-4o-mini in place
+# of the upstream gpt-6-luna, which needs max_completion_tokens. A newer model that needs
+# max_completion_tokens does not work with this entry (OD-HOST-126, option B).
+INFERENCE_TEXT_MODEL=gpt-4o-mini
+INFERENCE_IMAGE_MODEL=gpt-4o-mini

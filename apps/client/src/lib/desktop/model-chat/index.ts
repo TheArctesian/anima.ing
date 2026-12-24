@@ -4,11 +4,18 @@ interface ChatInput {
   readonly origin: string;
   readonly model: string;
   readonly requestId: string;
-  readonly messages: readonly { readonly role: 'user' | 'assistant'; readonly content: string }[];
+  readonly temperature?: number;
+  readonly images?: readonly string[];
+  readonly messages: readonly { readonly role: 'system' | 'user' | 'assistant'; readonly content: string }[];
 }
 
 export function listChatModels(origin: string): Promise<unknown> {
   return invoke('model_chat_models', { origin });
+}
+
+/** The models that the person can use through a sign-in of their own on this computer. */
+export function listChatAccounts(): Promise<unknown> {
+  return invoke('model_chat_accounts');
 }
 
 export async function checkChatTools(origin: string, checkModel: string, codex = false): Promise<boolean> {
@@ -30,9 +37,12 @@ export function cancelChat(requestId: string): Promise<void> {
   return invoke('model_chat_cancel', { requestId });
 }
 
-export type ModelAction = 'download' | 'load' | 'unload';
+export type ModelAction = 'download' | 'load' | 'unload' | 'delete';
+
+export type ModelRuntime = 'ollama' | 'lmstudio';
 
 interface ModelChange {
+  readonly runtime: ModelRuntime;
   readonly origin: string;
   readonly requestId: string;
   readonly action: ModelAction;

@@ -73,7 +73,7 @@ pub struct MakeInput {
     name: String,
     /// The agent program of each run.
     program: ProgramInput,
-    /// A local runtime and model on a specific node, e.g. @ollama/demo:7b. Tools stay supervised.
+    /// A local runtime and model on a specific node, e.g. @ollama/demo:7b or @local/8080/demo. Tools stay supervised.
     local_model: Option<String>,
     /// The ID of the hub project.
     project_id: String,

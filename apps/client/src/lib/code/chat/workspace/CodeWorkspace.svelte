@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { shareTimelines } from '../history/visible';
   import { tick, type Snippet } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
@@ -50,6 +51,7 @@
   }
 
   let { live, thread, detailed, details, related = [], onRelated, mac, panel = $bindable(), fileRow, onDetails, sidePane, sideThread, reviewingTurn, previewPane, onPreview, onSwitchWorkspace, onContext, onSideContext, find, header: band, notice, composer: compose, children }: Props = $props();
+  shareTimelines();
   const finding = $derived(find.shown(thread));
   const available = $derived(live !== null && thread !== null);
   const canReadFiles = $derived(available && fileRow?.id === thread && fileRow.previewFiles === true && fileRow.lineage == null);

@@ -18,8 +18,8 @@ describe('overlapping work', () => {
     s.fire();
     expect(s.port.checks).toBe(1);
     finish?.();
-    await vi.waitFor(() => { expect(s.last().state.kind).toBe('installed'); });
-    expect(s.port.installs).toEqual(['1.1.0']);
+    await vi.waitFor(() => { expect(s.last().state.kind).toBe('ready'); });
+    expect(s.port.downloads).toEqual(['1.1.0']);
   });
 
   it('UPD-001: stop then start runs a fresh schedule with an immediate check', async () => {
@@ -50,13 +50,13 @@ describe('Updates store', () => {
   });
 });
 
-const shell = vi.hoisted(() => ({ answers: undefined as Capabilities | undefined, checks: 0, loads: 0, broken: false, warn: vi.fn() }));
+const shell = vi.hoisted(() => ({ answers: undefined as Capabilities | undefined, checks: 0, loads: 0, broken: false, warn: vi.fn(), goto: vi.fn() }));
 const updater = vi.hoisted(() => ({
   check: () => {
     shell.checks += 1;
     return Promise.resolve(null);
   },
-  restart: () => Promise.resolve(),
+  restart: vi.fn(() => Promise.resolve()),
   currentVersion: () => Promise.resolve('1.0.0'),
 }));
 vi.mock('$lib/platform/platform', () => ({ capabilities: () => shell.answers }));
@@ -68,12 +68,22 @@ vi.mock('$lib/desktop/updater', () => {
       if (shell.broken) throw new Error('the updater did not load');
       return updater;
     },
+    readShellFacts: () => Promise.resolve(null),
   };
 });
 vi.mock('$lib/desktop/process-log', () => ({ warnToProcessLog: shell.warn }));
+vi.mock('$app/navigation', () => ({ goto: shell.goto }));
+
+let app: ReturnType<typeof mount> | undefined;
+
+function run(answers: Capabilities, dev: boolean, ready = Promise.resolve(true)): void {
+  shell.answers = answers;
+  vi.stubEnv('DEV', dev);
+  app = mount(DesktopProbe, { target: document.body, props: { ready } });
+  flushSync();
+}
 
 describe('provideDesktopUpdates', () => {
-  let app: ReturnType<typeof mount> | undefined;
   afterEach(async () => {
     if (app) await unmount(app);
     app = undefined;
@@ -84,13 +94,6 @@ describe('provideDesktopUpdates', () => {
     shell.broken = false;
     shell.warn.mockClear();
   });
-
-  function run(answers: Capabilities, dev: boolean): void {
-    shell.answers = answers;
-    vi.stubEnv('DEV', dev);
-    app = mount(DesktopProbe, { target: document.body });
-    flushSync();
-  }
 
   it('UPD-001: the desktop production app checks at start, loading the updater to do it', async () => {
     run(DESKTOP_MAC, false);
@@ -129,6 +132,65 @@ describe('provideDesktopUpdates', () => {
     run(BROWSER, false);
     await settle();
     expect(shell.checks).toBe(0);
+  });
+});
+
+describe('provideDesktopUpdates and the open screen', () => {
+  afterEach(async () => {
+    if (app) await unmount(app);
+    app = undefined;
+    document.body.innerHTML = '';
+    vi.unstubAllEnvs();
+    shell.goto.mockClear();
+    updater.restart.mockReset();
+    updater.restart.mockImplementation(() => Promise.resolve());
+    localStorage.clear();
+  });
+
+  it('UPD-003: the start after a restart for an update opens the screen that was open', async () => {
+    localStorage.setItem('anima.update.screen', JSON.stringify({ path: '/devices/abc', at: Date.now() }));
+    run(DESKTOP_MAC, false);
+    await vi.waitFor(() => {
+      expect(shell.goto).toHaveBeenCalledExactlyOnceWith('/devices/abc', { replaceState: true });
+    });
+    expect(localStorage.getItem('anima.update.screen')).toBeNull();
+  });
+
+  it.each([true, false])('UPD-003: wait for the startup guard before restoring Hosting (ready %s)', async (allowed) => {
+    const guard = Promise.withResolvers<boolean>();
+    localStorage.setItem('anima.update.screen', JSON.stringify({ path: '/hosting/catalogue', at: Date.now() }));
+    run(DESKTOP_MAC, false, guard.promise);
+    await settle();
+    expect(shell.goto).not.toHaveBeenCalled();
+    guard.resolve(allowed);
+    await settle();
+    expect(shell.goto).toHaveBeenCalledTimes(allowed ? 1 : 0);
+    expect(localStorage.getItem('anima.update.screen')).toBeNull();
+  });
+
+  it('UPD-003: a deliberate navigation while Link starts takes priority', async () => {
+    const guard = Promise.withResolvers<boolean>();
+    localStorage.setItem('anima.update.screen', JSON.stringify({ path: '/hosting/catalogue', at: Date.now() }));
+    run(DESKTOP_MAC, false, guard.promise);
+    window.history.replaceState(null, '', '/projects');
+    guard.resolve(true);
+    await settle();
+    expect(shell.goto).not.toHaveBeenCalled();
+  });
+
+  it('UPD-003: a restart keeps the open screen for the next start, and forgets it when the restart fails', async () => {
+    window.history.replaceState(null, '', '/logs?level=warn');
+    run(DESKTOP_MAC, false);
+    document.querySelector<HTMLButtonElement>('[data-restart]')?.click();
+    await vi.waitFor(() => {
+      expect(updater.restart).toHaveBeenCalledOnce();
+    });
+    expect(JSON.parse(localStorage.getItem('anima.update.screen') ?? '{}')).toMatchObject({ path: '/logs?level=warn' });
+    updater.restart.mockImplementation(() => Promise.reject(new Error('refused')));
+    document.querySelector<HTMLButtonElement>('[data-restart]')?.click();
+    await vi.waitFor(() => {
+      expect(localStorage.getItem('anima.update.screen')).toBeNull();
+    });
   });
 });
 

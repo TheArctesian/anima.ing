@@ -1,4 +1,4 @@
-use super::{Keys, Pairing, PgPool, Uuid, signed::key};
+use super::{Keys, Pairing, PgPool, Uuid, commit_when_blocking, signed::key};
 use std::time::Duration;
 
 const FIRST: Option<&str> = Some("081804");
@@ -6,11 +6,11 @@ const NEXT: Option<&str> = Some("050471");
 const LAST: Option<&str> = Some("272560");
 
 impl Pairing {
-    async fn change(&self, sql: &str) {
+    pub(super) async fn change(&self, sql: &str) {
         sqlx::query(sql).execute(&self.pool).await.unwrap();
     }
 
-    async fn ready(&self) -> Vec<i32> {
+    pub(super) async fn ready(&self) -> Vec<i32> {
         sqlx::query_scalar("SELECT generation FROM pairing_lab.ready")
             .fetch_all(&self.pool)
             .await
@@ -68,14 +68,22 @@ async fn a2g_exact_signed_approval_and_current_enrollment_required(pool: PgPool)
     let mut keys = Keys::ephemeral();
     let proposal = lab.prepare(&keys).await;
     let mut invalid = proposal.clone();
-    invalid.proof[0] ^= 1;
+    invalid.proof.possession[0] ^= 1;
     assert_eq!(lab.decide(actor, &invalid, FIRST).await, None);
     let mut changed = proposal.proposal.clone();
     changed.nonce[0] ^= 1;
-    assert_eq!(lab.decide(actor, &keys.accept(changed), FIRST).await, None);
+    assert_eq!(
+        lab.decide(actor, &lab.trust.sign(changed, &keys), FIRST)
+            .await,
+        None
+    );
     let mut wrong = proposal.proposal.clone();
-    wrong.operator = Uuid::now_v7().to_string();
-    assert_eq!(lab.decide(actor, &keys.accept(wrong), FIRST).await, None);
+    wrong.sessions.operator = Uuid::now_v7();
+    assert_eq!(
+        lab.decide(actor, &lab.trust.sign(wrong, &keys), FIRST)
+            .await,
+        None
+    );
     assert_eq!(lab.decide(&lab.lab.second, &proposal, FIRST).await, None);
     assert_eq!(lab.decide(&lab.lab.linked, &proposal, FIRST).await, None);
     assert_eq!(lab.decide(actor, &proposal, None).await, None);
@@ -111,22 +119,9 @@ async fn a2g_expiry_is_checked_after_waiting_for_the_device_lock(pool: PgPool) {
         .execute(&mut *tx)
         .await
         .unwrap();
-    let release = async {
-        while !sqlx::query_scalar::<_, bool>(
-            "SELECT EXISTS(
-            SELECT FROM pg_locks WHERE NOT granted AND pg_backend_pid()=ANY(pg_blocking_pids(pid)))",
-        )
-        .fetch_one(&mut *tx)
-        .await
-        .unwrap()
-        {
-            tokio::task::yield_now().await;
-        }
-        tx.commit().await.unwrap();
-    };
     let (result, wait) = tokio::join!(
         lab.decide(actor, &stale, LAST),
-        tokio::time::timeout(Duration::from_secs(8), release)
+        tokio::time::timeout(Duration::from_secs(8), commit_when_blocking(tx, 1))
     );
     wait.unwrap();
     assert_eq!(result, None);

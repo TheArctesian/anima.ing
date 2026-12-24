@@ -20,6 +20,10 @@
   import DeviceGrid from '../card/DeviceGrid.svelte';
   import DeviceTable from '../card/DeviceTable.svelte';
   import PhoneHead from '../phone/PhoneHead.svelte';
+  import { phoneAttention } from '../phone/watch.svelte';
+  import { inbox } from '../phone/attention';
+  import { statusNow } from '../status/clock.svelte';
+  import NeedsYou from '../phone/NeedsYou.svelte';
   import PhoneRows from '../phone/PhoneRows.svelte';
   import type { ListQuery } from '../query';
   import Toolbar from '../toolbar/Toolbar.svelte';
@@ -77,6 +81,9 @@
       ? { ...device, readings: { ...device.readings, diskPercent: localDisk.percent, diskMount: null, otherDrives: 0 } }
       : device,
   ) ?? []);
+  const readAttention = phoneAttention(hub);
+  const pending = $derived(readAttention());
+  const items = $derived(pending && inbox(pending, new Map(shownDevices.map(({ id, name }) => [id, name])), statusNow()));
   const mapShown = $derived(map && !phoneLayout());
   const inventory = $derived(mapShown && scope !== null ? shownDevices.filter((device) => scope?.includes(device.id)) : shownDevices);
   onMount(() => {
@@ -127,6 +134,7 @@
 </script>
 
 <div class="devices-workspace" class:map={mapShown}>
+<div class="inventory">
 <!-- The phone layout has its own head and rows (mockup 4): one add button, the counts, the search, and no menus. -->
 {#if phoneLayout()}
   <PhoneHead tally={tally ?? NO_COUNTS} {query} {onQueryChange} {onAddDevice} />
@@ -135,10 +143,11 @@
   <PageHeader title="Devices">
     <!-- The counts sit in the title row, so the list starts one row higher. -->
     {#snippet actions()}
-      <Tally {tally} waiting={listing.error === null} {query} {onQueryChange} />
+      {#if !mapShown}<Tally {tally} waiting={listing.error === null} {query} {onQueryChange} />{/if}
       <FormButton tone="primary" icon="carbon:add" onclick={onAddDevice}>Add device</FormButton>
     {/snippet}
   </PageHeader>
+  {#if mapShown}<Tally {tally} waiting={listing.error === null} {query} {onQueryChange} />{/if}
   <Toolbar {query} tags={tags.names} tagsNote={tags.note} sites={sites.options} sitesNote={sites.note} {onQueryChange} mapOpen={map}
     onMapToggle={() => { map = !map; scope = null; }} />
 </div>
@@ -168,12 +177,15 @@
 
 <!-- One layer for each face: the skeleton, the list, the grid or the phone rows. A new face cross-fades over the old one
      in the same place (5.7.3, Loading); data that changes in a face stays in its layer and moves by its rows. -->
-{#if mapShown}
-  <DeviceAtlas devices={shownDevices} {currentId} hubOrigin={hub.address.origin} scoped={scope !== null} onScope={(ids) => { scope = ids; }} />
-{/if}
 <div class="results" class:table={query.view === 'table'} aria-busy={listing.skeleton}>
   {#key face}
     <div class="layer" transition:crossFade>
+      {#if phoneLayout() && items}
+        <NeedsYou {items} now={statusNow()} />
+        {#if pending?.fleet === null || pending?.devices === null || pending?.threads === null}
+          <p role="status">Some requests could not be checked.</p>
+        {/if}
+      {/if}
       {#if listing.skeleton}
         <Skeleton view={query.view} grouped={grouped(query)} />
       {:else if list === null}
@@ -202,7 +214,7 @@
           {/if}
         </div>
       {:else if phoneLayout()}
-        <PhoneRows devices={shownDevices} beats={listing.beats} {query} {onConnect} charges={listing.charges} memory={listing.memory} />
+        <PhoneRows counts={items?.counts} devices={shownDevices} beats={listing.beats} {query} {onConnect} charges={listing.charges} memory={listing.memory} />
       {:else if query.view === 'table'}
         <DeviceTable devices={inventory} {currentId} beats={listing.beats} {query} {onConnect} {onOpenWeb} {wake} screenSharing={sharing} charges={listing.charges} memory={listing.memory} />
       {:else}
@@ -225,14 +237,20 @@
     </div>
   {/key}
 </div>
+</div>
 
+{#if mapShown}
+  <DeviceAtlas devices={shownDevices} {currentId} hubOrigin={hub.address.origin} scoped={scope !== null} onScope={(ids) => { scope = ids; }} />
+{/if}
 </div>
 
 <!-- In the phone layout the logs are a page of the bar, not a panel over the list (MOB-013). -->
 {#if !phoneLayout()}
-  <div class="clearance" aria-hidden="true"></div>
+  {#if !mapShown}<div class="clearance" aria-hidden="true"></div>{/if}
   <!-- The panel starts as its one line, with the newest event on it, so the list has the page (R-224). -->
-  <LogsPanel devices={list?.devices ?? []} start={COLLAPSED} />
+  <div class:logs-beside={mapShown}>
+    <LogsPanel devices={list?.devices ?? []} start={COLLAPSED} />
+  </div>
 {/if}
 
 <style>

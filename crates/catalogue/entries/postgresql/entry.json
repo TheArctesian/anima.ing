@@ -10,6 +10,7 @@
   "documentation_url": "https://www.postgresql.org/docs/18/",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "kind": "database",
     "server": {
       "engine": "postgresql",
@@ -33,7 +34,8 @@
         "service": "postgres",
         "image": "postgres@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a",
         "tag": "18.7",
-        "resolved": "2026-11-20"
+        "resolved": "2026-11-20",
+        "platforms": ["linux/386", "linux/amd64", "linux/arm/v5", "linux/arm/v7", "linux/arm64/v8", "linux/ppc64le", "linux/riscv64", "linux/s390x"]
       }
     ],
     "marks": [],
@@ -42,6 +44,8 @@
     ],
     "volumes": [{ "volume": "data", "copy": "postgresql" }],
     "generated": ["POSTGRES_PASSWORD"],
+    "paid_hosting": {"license": "PostgreSQL", "allowed": true, "read": "2026-12-18"},
+    "sign_in": { "kind": "none", "note": "No page to sign in to: each app connects with its own database user." },
     "test": {
       "service": "postgres",
       "port": 5432,

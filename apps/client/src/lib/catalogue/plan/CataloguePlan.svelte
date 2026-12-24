@@ -1,8 +1,12 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
   import Select from '$lib/forms/input/Select.svelte';
+  import SetupStep from '$lib/hosting/readiness/SetupStep.svelte';
   import type { RecipeReview } from './review.svelte';
+  import { formSummary } from './api';
   import { portName } from './requirements';
+  import { readStep } from '$lib/hosting/readiness/steps';
+  import { composeGuide } from './setup';
   import type { CatalogueCalls } from '../api';
   import type { CatalogueMachine } from '../runs';
 
@@ -67,6 +71,7 @@
     {@const plan = result.value}
     {@const ports = plan.publishedPortOverlap}
     {@const advertised = plan.composeAdvertisement}
+    {@const form = plan.installForm}
     <div class="report">
       <div class="observations">
         <h5>{plan.machineName}</h5>
@@ -88,7 +93,9 @@
               {/if}
               {#if !ports.value.complete}<p>One or more Docker bindings could not be read.</p>{/if}
             {:else}
+              {@const step = readStep(ports.code, plan.machineId)}
               <p>{ports.state === 'refused' ? 'Read refused' : 'Unknown'} · {explain(ports.code)} <code>{ports.code}</code></p>
+              {#if step !== null}<p class="next"><SetupStep {step} /></p>{/if}
             {/if}
             {#if ports.readAt !== null}<p class="time">Hub inventory read at <time datetime={ports.readAt}>{timestamp(ports.readAt)}</time></p>{/if}
           </dd>
@@ -96,7 +103,18 @@
           <dd>
             {composeLabel}
             {#if advertised.state !== 'observed'} <code>{advertised.code}</code>{/if}
+            {#each composeGuide(plan.machineId, plan.guidance, advertised) as line, index (index)}
+              <p class="next">{#if 'step' in line}<SetupStep step={line.step} />{:else}{line.text}{/if}</p>
+            {/each}
             {#if advertised.readAt !== null}<p class="time">Hub targets read at <time datetime={advertised.readAt}>{timestamp(advertised.readAt)}</time></p>{/if}
+          </dd>
+          <dt>Compose file</dt>
+          <dd>
+            {#if form.state === 'observed'}
+              {formSummary(form.value)}
+            {:else}
+              {form.state === 'refused' ? 'Read refused' : 'Unknown'} · {explain(form.code)} <code>{form.code}</code>
+            {/if}
           </dd>
           <dt>Open to the network</dt>
           <dd>{plan.defaultInstall.needsOpenToNetwork ? 'Required · machine setting unchecked' : 'No requirement listed by the recipe'}</dd>
@@ -232,6 +250,10 @@
   .time {
     margin-block-start: var(--space-1);
     font-size: var(--text-xs);
+  }
+
+  .next {
+    margin-block-start: var(--space-1);
   }
   @container (max-width: 24rem) {
     dl {

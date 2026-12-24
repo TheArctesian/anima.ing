@@ -32,6 +32,8 @@ use crate::mcp::outcome::ToolError;
 pub enum DeviceTool {
     Group,
     OsUpdate,
+    OsUpdateList,
+    OsUpdateHistory,
     FleetOverview,
     Search,
     Get,
@@ -50,6 +52,9 @@ pub enum DeviceTool {
     ContainerUpdates,
     ContainerAction,
     ContainerActionStatus,
+    ContainerUpdateSkip,
+    ContainerUpdateUnskip,
+    ContainerUpdateSkips,
     ApplicationList,
     ApplicationGet,
     ApplicationHistory,
@@ -85,12 +90,14 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 52] = [
+    pub const ALL: [Self; 57] = [
         Self::Group,
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
         Self::Get,
+        Self::OsUpdateList,
+        Self::OsUpdateHistory,
         Self::Metrics,
         Self::CapabilityList,
         Self::ComputePolicyList,
@@ -105,6 +112,9 @@ impl DeviceTool {
         Self::ContainerUpdates,
         Self::ContainerAction,
         Self::ContainerActionStatus,
+        Self::ContainerUpdateSkip,
+        Self::ContainerUpdateUnskip,
+        Self::ContainerUpdateSkips,
         Self::ApplicationList,
         Self::ApplicationGet,
         Self::ApplicationHistory,
@@ -144,7 +154,9 @@ impl DeviceTool {
     pub fn definition(self) -> Definition {
         match self {
             Self::Group => group::definition(),
-            Self::OsUpdate => os_update::definition(),
+            Self::OsUpdate | Self::OsUpdateList | Self::OsUpdateHistory => {
+                os_update::definition_of(self)
+            }
             Self::ContainerInspect => container_summary::definition(),
             Self::Metrics => metrics::definition(),
             Self::CapabilityList => capabilities::definition(),
@@ -162,7 +174,10 @@ impl DeviceTool {
             | Self::ContainerNetworks
             | Self::ContainerUpdates
             | Self::ContainerAction
-            | Self::ContainerActionStatus => containers::definition_of(self),
+            | Self::ContainerActionStatus
+            | Self::ContainerUpdateSkip
+            | Self::ContainerUpdateUnskip
+            | Self::ContainerUpdateSkips => containers::definition_of(self),
             Self::ApplicationList => inventory::list_definition(),
             Self::ApplicationGet => inventory::get_definition(),
             Self::ApplicationHistory => history::definition(),
@@ -197,7 +212,9 @@ impl DeviceTool {
         match self {
             Self::ContainerInspect => container_summary::read(hub, arguments).await,
             Self::Group => group::call(hub, arguments).await,
-            Self::OsUpdate => os_update::call(hub, arguments).await,
+            Self::OsUpdate | Self::OsUpdateList | Self::OsUpdateHistory => {
+                os_update::call_of(self, hub, arguments).await
+            }
             Self::FleetOverview => read::overview(hub).await,
             Self::Search => read::search(hub, arguments).await,
             Self::Get => read::get(hub, arguments).await,
@@ -228,7 +245,10 @@ impl DeviceTool {
             | Self::ContainerNetworks
             | Self::ContainerUpdates
             | Self::ContainerAction
-            | Self::ContainerActionStatus => containers::call(self, hub, arguments).await,
+            | Self::ContainerActionStatus
+            | Self::ContainerUpdateSkip
+            | Self::ContainerUpdateUnskip
+            | Self::ContainerUpdateSkips => containers::call(self, hub, arguments).await,
             Self::ApplicationList => inventory::list(hub, arguments).await,
             Self::ApplicationGet => inventory::get(hub, arguments).await,
             Self::ApplicationHistory => history::call(hub, arguments).await,

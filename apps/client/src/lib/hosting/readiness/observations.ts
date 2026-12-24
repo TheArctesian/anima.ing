@@ -1,3 +1,4 @@
+import { keychainNeedLine } from '$lib/desktop/daemon/state.svelte';
 import type { HubCode, HubError, HubResult } from '$lib/hub/hub';
 import type { Machine } from '../api';
 import type { ApplyTarget } from '../compose/api';
@@ -14,6 +15,14 @@ export function setupProblem(setup: SavedSetup | undefined): string | null {
   if (setup?.enabled === false) return 'SSH is turned off for this device.';
   if (setup?.credentialStored === false) return 'Anima holds no SSH credential for this device.';
   if (setup?.acceptedHostKey === false) return 'Anima has no accepted SSH host key for this device.';
+  return null;
+}
+
+/** H224: the code of the SSH block of a saved setup, as the Catalogue plan gives it; null when nothing blocks the read. */
+export function setupBlockCode(setup: SavedSetup | undefined): string | null {
+  if (setup?.enabled === false) return 'SSH_DISABLED';
+  if (setup?.credentialStored === false) return 'SSH_CREDENTIAL_MISSING';
+  if (setup?.acceptedHostKey === false) return 'SSH_HOST_KEY_NOT_ACCEPTED';
   return null;
 }
 
@@ -60,4 +69,14 @@ export function versionDetail(report: HubResult<VersionReport> | null): { text: 
     return { text: 'Invalid daemon version.', code: 'INVALID_VERSION' };
   }
   return { text: device.daemonVersion };
+}
+
+/**
+ * H223, R-364: beside a stale version, the words for the person at the machine whose daemon waits in the Keychain.
+ * Only beside `DAEMON_STALE`, the state whose correction it names (T5 of H176); beside a fresh report it shows once that report goes stale, within 25 s.
+ * `here` is the device of the computer that shows the panel, when the app knows it.
+ */
+export function staleNeedLine(report: HubResult<VersionReport> | null, name: string, here: string | null): string | null {
+  if (versionDetail(report).code !== 'DAEMON_STALE' || report?.ok !== true || report.value?.daemonNeed !== 'KEYCHAIN') return null;
+  return keychainNeedLine(report.value.id === here ? null : name);
 }

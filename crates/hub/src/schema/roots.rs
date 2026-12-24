@@ -8,15 +8,15 @@
 
 use async_graphql::MergedObject;
 
-use super::{DeviceRemoval, TokenRevocation};
+use super::{CloudServerRemoval, DeviceRemoval, TokenRevocation};
 use crate::{
     engine::{
         extensions, files, links, locations, places, reminders, sealed_records, sources, timeline,
     },
     fleet::{
-        access, agent_threads, agent_usage, bots, builds, checks, compute, credentials, devices,
-        events, link, maintenance, metrics, notifications, os_updates, retention, sessions, trust,
-        vpn, web_interfaces,
+        access, agent_threads, agent_usage, bots, builds, checks, cloud_servers, compute,
+        credentials, devices, events, link, maintenance, metrics, notifications, os_updates,
+        retention, rollout, sessions, trust, vpn, web_interfaces,
     },
     work::{catalogue, containers, domains, hosting, jobs, projects, routes},
 };
@@ -35,6 +35,7 @@ struct OsUpdatesToBuildsQuery(
     os_updates::graphql::Query,
     access::graphql::Query,
     agent_threads::graphql::Query,
+    agent_threads::graphql::HistoryQuery,
     agent_threads::managed::graphql::Query,
     agent_threads::provisioning::graphql::Query,
     agent_threads::graphql::RemoteQuery,
@@ -53,10 +54,13 @@ struct CatalogueToDomainsQuery(
     compute::copies::graphql::Query,
     compute::copies::graphql::ValidationQuery,
     checks::graphql::Query,
+    cloud_servers::graphql::Query,
+    cloud_servers::graphql::ImportQuery,
     compute::graphql::Query,
     compute::model_key::graphql::Query,
     compute::model_address::operator::Query,
     containers::graphql::Query,
+    containers::graphql::SkipsQuery,
     credentials::graphql::Query,
     domains::graphql::Query,
     domains::graphql::ingress::Query,
@@ -102,6 +106,7 @@ struct FilesToSealedRecordsQuery(
     files::graphql::ProposalQuery,
     locations::graphql::Query,
     reminders::graphql::Query,
+    rollout::graphql::Query,
     sealed_records::graphql::Query,
 );
 
@@ -122,6 +127,7 @@ struct AgentThreadsToBotsMutation(
     os_updates::graphql::Mutation,
     access::graphql::Mutation,
     agent_threads::graphql::RemoteMutation,
+    agent_threads::graphql::MarkMutation,
     agent_threads::graphql::SessionStartMutation,
     agent_threads::sessions::graphql::Mutation,
     bots::graphql::Mutation,
@@ -136,6 +142,9 @@ struct BuildsToComputeMutation(
     builds::graphql::BuilderMutation,
     catalogue::graphql::Mutation,
     checks::graphql::Mutation,
+    cloud_servers::graphql::Mutation,
+    cloud_servers::graphql::ImportMutation,
+    CloudServerRemoval,
     compute::graphql::Mutation,
     compute::model_key::graphql::Mutation,
     compute::model_address::operator::Mutation,
@@ -148,6 +157,7 @@ struct BuildsToComputeMutation(
 #[derive(MergedObject, Default)]
 struct ContainersToLinksMutation(
     containers::graphql::Mutation,
+    containers::graphql::SkipsMutation,
     credentials::graphql::Mutation,
     domains::graphql::Mutation,
     domains::graphql::ingress::Mutation,
@@ -196,5 +206,6 @@ struct SourcesToSealedRecordsMutation(
     files::graphql::ProposalMutation,
     locations::graphql::Mutation,
     reminders::graphql::Mutation,
+    rollout::graphql::Mutation,
     sealed_records::graphql::Mutation,
 );

@@ -19,6 +19,7 @@ async fn draining_holds_new_jobs_and_power_while_the_accepted_pipeline_changes_s
     let admission = Admission::cleanup().unwrap();
     crate::recovery::complete(&admission).unwrap();
     record_pressure_observation(&admission);
+    no_containers();
     let execution = Uuid::now_v7();
     let workspace = Uuid::now_v7();
     let build = Uuid::now_v7();
@@ -32,7 +33,7 @@ async fn draining_holds_new_jobs_and_power_while_the_accepted_pipeline_changes_s
     assert_eq!(impact["sourceInProgress"], true);
     assert_eq!(impact["ready"], false);
     assert!(matches!(Lease::prepare(Operation::Restart).await,
-        Err(Error::Refused(message)) if message.contains("accepted source build")));
+        Err(Error::Waiting(jobs)) if jobs.contains("source build")));
 
     let admission = Admission::acquire().unwrap();
     assert!(
@@ -74,6 +75,20 @@ async fn draining_holds_new_jobs_and_power_while_the_accepted_pipeline_changes_s
     drop(admission);
     assert!(Admission::for_pipeline(Some(pipeline)).is_err());
     assert!(active().unwrap().is_none());
+}
+
+/// A restart asks the Docker engine which containers run (AOS-046), and an engine that does not
+/// answer is unknown, never empty. The container has no engine: this one runs no container.
+fn no_containers() {
+    let docker = std::path::Path::new(crate::workloads::DOCKER);
+    fs::create_dir_all(docker.parent().unwrap()).unwrap();
+    let mut script = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o755)
+        .open(docker)
+        .unwrap();
+    script.write_all(b"#!/bin/sh\nexit 0\n").unwrap();
 }
 
 fn check_activation_window(execution: Uuid) {

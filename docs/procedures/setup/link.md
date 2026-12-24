@@ -100,8 +100,14 @@ anima-link device -state <DEVICE_STATE_DIR> -listen 127.0.0.1:<LOCAL_PORT>
 anima-link ctl -state <DEVICE_STATE_DIR> status
 ```
 
-`devices.list` on the hub shows the path of each device, and the relay's name when it is relayed.
-It also shows `seen`: the time of the last sign of the device (HMD-047). The device link keeps one stream
+`status` also gives `localFailures`: for each local port, the last connection that failed since the device link
+started, with a fixed reason (`refused`, `timeout`, `not_permitted`, `unreachable` or `other`) and its time. It holds
+no address.
+
+`devices.list` on the hub shows the path of each device, and the name of the relay region when it is relayed (from
+the relay map of the hub; the region code when the map gives no name, TRL-002). It shows `sent` and `received`, the
+bytes to and from the device since the hub link started, and `handshake`, the last handshake of the tunnel
+(LNK-019). It also shows `seen`: the time of the last sign of the device (HMD-047). The device link keeps one stream
 open to port 446 of the hub link (the reverse port) and writes the line `here` on it each 15 seconds. A device
 that gave no sign since the hub link started has no `seen`. A device link that is older than the reverse port
 gives no sign, and a hub link that is older refuses the stream: the device link then tries again each minute
@@ -127,7 +133,12 @@ device.
 What the device link does by itself:
 
 - It pings the hub each 15 seconds. This keeps the link ready, and it connects again after a hub
-  restart (about 15 to 30 seconds).
+  restart (about 15 to 30 seconds). After the computer sleeps, it pings the hub at once (LNK-017).
+- When a remote display session starts (port 5900, port 3389 or the bundled RDP host), it wakes the display and keeps
+  the computer and the display awake until the last display session ends (TRL-003). `-no-display-wake` turns this
+  off.
+- When the hub asks, it sends a Wake-on-LAN packet to the local network for a different computer (TRL-004).
+  `-no-wake-on-lan` refuses each such request.
 - It renews its key in the last 30 days of the key's 180 days (LNK-005). The sessions that are
   open at that moment end once. A device that was off for the whole 30 days needs a new invite.
 
@@ -283,17 +294,31 @@ no token, no code and no metric value (LOG-007; R-312):
 What the operator accepts with this version, the most important first:
 
 1. With a domain name, the list of permitted devices is the only protection of the hub.
-2. Each local user of a device can use that device's local port, and so reach the service.
+2. On macOS, each local user of a device can use that device's local port, and so reach the service. On
+   Linux and Windows the link closes a connection to its local port that comes from a different user of
+   the computer, also from `sudo` (TRL-037), and `anima-link ctl -state <DIR> status` counts them in
+   `otherUserRefusals`.
 3. A relay can always stop the link. It cannot read it.
 4. A stolen device renews its key like any other, until you revoke it.
 
 Other limits:
 
 
+- On each system the link runs only while the person is signed in (HMD-058: a LaunchAgent on macOS,
+  a user unit of systemd on Linux, a task at sign-in on Windows). After a restart or an update of
+  Windows, nobody can reach the computer through the link until somebody signs in. A computer that
+  must be reachable then needs automatic sign-in, or the VPN in unattended mode
+  ([setup/vpn.md](vpn.md), TRL-011).
+- During a session to a device of the link, the hub opens a port on loopback for its gateway. On Linux
+  that port carries only a connection of the user of the hub (TRL-038). On Windows and macOS each local
+  user of the hub computer can reach the sign-in of the device through it while the session is open.
 - The clock of the hub computer decides when keys and invites expire. A clock that is set forward
   expires every device.
 - The first connection of a device is sometimes 5 to 10 seconds late (found in the spike; the
   cause is in the library and is not known).
+- On a relayed path the remote screen is slower than on a direct path: the queue of the library to
+  the relay is 32 packets and cannot be changed. A relay of your own (9) with a larger queue for
+  each client helps.
 - No more than 128 open connections for each device and 1024 for all devices.
 - `anima-link` uses an unreleased version of the Tailcat library. See `link/UPSTREAM.md`.
 
@@ -349,9 +374,17 @@ then a version line.
 ```sh
 # On the relay server. derper gets a certificate from Let's Encrypt for <RELAY_NAME> and renews it.
 # It accepts the terms of Let's Encrypt for you: read them first.
-sudo derper -hostname <RELAY_NAME> -a :443 -http-port 80 -stun-port 3478 \
+sudo env TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024 \
+  derper -hostname <RELAY_NAME> -a :443 -http-port 80 -stun-port 3478 \
   -c /var/lib/derper/derper.key -certdir /var/lib/derper/certs
 ```
+
+`TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024` gives each client a queue of 1024 packets in
+place of 32 (TRL-010). With the queue of 32 the relay dropped packets, and a relayed remote screen
+was slow. The spike measured 1.6 to 2 times the speed with 1024 and no drops
+([spike-link.md](../../plans/one-click/spike-link.md)). Keep the same variable in the service
+manager of the server, for example `Environment=TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024` in a
+systemd unit.
 
 Expected output, with the date and time at the start of each line (the first of the three can come
 later than the others):
@@ -447,7 +480,8 @@ Expected output: none. Then start `derper` on each node with the two options of 
 
 ```sh
 # On each relay server, with its own name in -hostname.
-sudo derper -hostname <RELAY_A> -a :443 -http-port 80 -stun-port 3478 \
+sudo env TS_DEBUG_DERP_PER_CLIENT_SEND_QUEUE_DEPTH=1024 \
+  derper -hostname <RELAY_A> -a :443 -http-port 80 -stun-port 3478 \
   -c /var/lib/derper/derper.key -certdir /var/lib/derper/certs \
   -mesh-psk-file /var/lib/derper/mesh.key -mesh-with <RELAY_A>,<RELAY_B>
 ```

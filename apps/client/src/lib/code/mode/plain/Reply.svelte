@@ -1,8 +1,12 @@
 <script lang="ts">
+  import { streamText } from '$lib/motion/stream/text.svelte';
   import Prose from '../../timeline/Prose.svelte';
   import { panel } from './openui';
 
   const { text, streaming }: { text: string; streaming: boolean } = $props();
+  const revealed = streamText(() => text);
+  // A finished reply never waits for the reveal. The same Prose stays, so its DOM is kept.
+  const shown = $derived(streaming ? revealed.value : text);
   const view = $derived(streaming ? null : panel(text));
 </script>
 
@@ -28,7 +32,7 @@
     {/if}
   </div>
 {:else}
-  <Prose {text} {streaming} />
+  <Prose text={shown} {streaming} />
 {/if}
 
 <style>

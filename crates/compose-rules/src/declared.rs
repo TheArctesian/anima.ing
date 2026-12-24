@@ -85,9 +85,9 @@ fn labels(service: &Declared<'_>, settings: Option<&Settings>) -> Result<(), Ref
 /// A value of zero means "no limit" to the engine, so each limit is above zero.
 fn limits(service: &Declared<'_>) -> Result<(), Refusal> {
     let kind = Rule::LimitNotPermitted;
-    service.each("mem_limit", kind, |text| {
-        bytes(text).is_some_and(|size| size > 0)
-    })?;
+    for key in ["mem_limit", "shm_size"] {
+        service.each(key, kind, |text| bytes(text).is_some_and(|size| size > 0))?;
+    }
     service.each("pids_limit", kind, |text| {
         whole(text).is_some_and(|count| count > 0)
     })?;
@@ -215,5 +215,6 @@ pub(crate) fn checked(
     healthcheck(&service)?;
     depends_on(&service, all)?;
     mounts::ports(&service, settings)?;
+    mounts::graphics(&service, settings)?;
     mounts::checked(&service, all)
 }

@@ -26,7 +26,9 @@ var (
 
 // Record is what the hub keeps of one invite. It holds no secret: Key is the public half of the temporary key.
 type Record struct {
-	Key tunnel.DeviceKey `json:"key"`
+	// ExitOrder is set only by the private VPN control path. A name never conveys this authority.
+	ExitOrder string           `json:"exitOrder,omitempty"`
+	Key       tunnel.DeviceKey `json:"key"`
 	// An empty Name lets the joining device supply its own name.
 	Name    string    `json:"name"`
 	Expires time.Time `json:"expires"`

@@ -1,5 +1,5 @@
-//! Reads the session files of Claude Code and Codex of the user the daemon runs as, in their usual
-//! folders and in the folder of each account profile of the runner (AU-18), and gives the session
+//! Reads the session files of Claude Code, Codex and Grok (AU-20) of the user the daemon runs as, in
+//! their usual folders and in the folder of each account profile of the runner (AU-18), and gives the session
 //! days whose files changed (AIS-018, AIS-022 to AIS-024, K8 Section 4). This is the I/O edge; the
 //! lines are read by `daemon_core::agent_usage`.
 //!
@@ -9,7 +9,11 @@
 //! of its counts is kept (AIS-008, AIS-023). Nothing read is logged.
 
 mod files;
+#[cfg(unix)]
+pub(crate) use files::open_no_link;
 mod git;
+#[cfg(all(test, unix))]
+mod grok_tests;
 mod lines;
 #[cfg(all(test, unix))]
 mod profile_tests;
@@ -79,6 +83,8 @@ pub struct AgentSessions {
     settings: UsageSettings,
     /// The folder of the threads of the runner, whose record names the account profiles.
     runner: Option<PathBuf>,
+    /// The configuration folder of Grok: `GROK_HOME`, else `~/.grok` (AU-20).
+    grok: PathBuf,
     followed: HashMap<PathBuf, Followed>,
     repositories: HashMap<String, Repository>,
 }
@@ -105,6 +111,7 @@ impl AgentSessions {
     pub fn new(home: PathBuf, macos: bool, settings: UsageSettings) -> Self {
         let real_home = std::fs::canonicalize(&home).unwrap_or_else(|_| home.clone());
         Self {
+            grok: home.join(".grok"),
             home,
             real_home,
             macos,
@@ -121,6 +128,20 @@ impl AgentSessions {
     pub fn with_profiles_of(mut self, threads: PathBuf) -> Self {
         self.runner = Some(threads);
         self
+    }
+
+    /// Reads the sessions of Grok in `folder`, the folder that `GROK_HOME` names (AU-20).
+    #[must_use]
+    pub fn with_grok_home(mut self, folder: PathBuf) -> Self {
+        self.grok = folder;
+        self
+    }
+
+    /// The configuration folder of Grok: `GROK_HOME` when it is absolute, else `~/.grok` (AU-20,
+    /// AU-21).
+    #[must_use]
+    pub fn grok_home(&self) -> &Path {
+        &self.grok
     }
 
     /// Whether the operator's settings send the accounts of the programs (THR-149, on by default).
@@ -141,7 +162,8 @@ impl AgentSessions {
             real_home: &self.real_home,
             macos: self.macos,
         };
-        let found = files::find(&session_folders::session_folders(&bounds, &profiles));
+        let folders = session_folders::session_folders(&bounds, &self.grok, &profiles);
+        let found = files::find(&folders);
         let present: HashSet<&Path> = found.iter().map(|file| file.path.as_path()).collect();
         self.followed
             .retain(|path, _| present.contains(path.as_path()));
@@ -284,10 +306,14 @@ struct Group<'a> {
 
 impl Followed {
     fn new(found: &Found) -> Self {
+        let mut tally = Tally::new(found.source);
+        if let Some(cwd) = &found.cwd {
+            tally.name_folder(cwd);
+        }
         Self {
             found: found.clone(),
             offset: 0,
-            tally: Tally::new(found.source),
+            tally,
             verdict: Verdict::Unknown,
         }
     }

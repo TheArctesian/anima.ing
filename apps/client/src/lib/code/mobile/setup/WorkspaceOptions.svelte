@@ -69,7 +69,7 @@
 {#if onnodes}
   <button type="button" class="managed" {disabled} onclick={onnodes}>
     <CodeIcon name="server" size="lg" />
-    <span>Managed workspace<small>Create or reopen a persistent checkout on an AnimaOS node.</small></span>
+    <span>Managed workspace<small>Create or reopen a persistent checkout on an Anima OS computer.</small></span>
     <CodeIcon name="chevron-right" />
   </button>
 {/if}

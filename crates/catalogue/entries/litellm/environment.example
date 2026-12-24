@@ -1,0 +1,10 @@
+# LiteLLM. The install makes each secret; this file holds none.
+# The administrator key: the password of the admin page, and the key for the admin API.
+# generated at install
+LITELLM_MASTER_KEY=
+# The key that encrypts the provider keys you add. Keep it: a new one makes them unreadable.
+# generated at install
+LITELLM_SALT_KEY=
+# The password of the PostgreSQL user of LiteLLM.
+# generated at install
+POSTGRES_PASSWORD=

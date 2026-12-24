@@ -10,6 +10,7 @@ use crate::screen::whole;
 const PACE: Pace = Pace {
     least_interval: Duration::from_millis(20),
     most_unanswered: 2,
+    most_on_long_path: 2,
 };
 
 const fn at(millis: u64) -> Duration {
@@ -42,7 +43,7 @@ fn an_answer_lets_the_next_frame_go() {
     let mut pacing = Pacing::new(PACE);
     let first = pacing.send(at(0)).expect("a frame may go");
     pacing.send(at(20)).expect("a frame may go");
-    pacing.answered(&first.to_string());
+    pacing.answered(&first.to_string(), at(30));
     assert_eq!(pacing.next(at(40)), Next::Now);
 }
 
@@ -55,7 +56,7 @@ fn an_answer_for_a_frame_answers_the_frames_before_it() {
     pacing.send(at(0)).expect("a frame may go");
     pacing.send(at(20)).expect("a frame may go");
     let third = pacing.send(at(40)).expect("a frame may go");
-    pacing.answered(&third.to_string());
+    pacing.answered(&third.to_string(), at(50));
     pacing.send(at(60)).expect("a frame may go");
     pacing.send(at(80)).expect("a frame may go");
     assert_eq!(pacing.next(at(100)), Next::Now);
@@ -67,7 +68,7 @@ fn text_that_is_not_a_timestamp_answers_nothing() {
     pacing.send(at(0)).expect("a frame may go");
     pacing.send(at(20)).expect("a frame may go");
     for answer in ["", "soon", "-1", "1.5", "99999999999999999999999"] {
-        pacing.answered(answer);
+        pacing.answered(answer, at(30));
     }
     assert_eq!(pacing.next(at(40)), Next::AfterAnswer);
 }
@@ -107,9 +108,55 @@ fn frames_sent_in_the_same_millisecond_get_rising_timestamps() {
     let mut pacing = Pacing::new(Pace {
         least_interval: Duration::ZERO,
         most_unanswered: 8,
+        ..PACE
     });
     let stamps: Vec<u64> = (0..4).filter_map(|_| pacing.send(at(7))).collect();
     assert_eq!(stamps, [7, 8, 9, 10]);
+}
+
+/// The frames of 4 s to a client whose answers take `path`, and which takes `each` ms for one frame at a
+/// time; with the longest time from a frame to its answer in the last second.
+fn frames_over(path: u64, each: u64) -> (usize, u64) {
+    let mut pacing = Pacing::new(Pace::default());
+    let mut answers: Vec<(u64, u64)> = Vec::new();
+    let (mut free, mut frames, mut longest) = (0, 0, 0);
+    for now in 0..4000u64 {
+        answers.retain(|(due, timestamp)| {
+            if *due > now {
+                return true;
+            }
+            pacing.answered(&timestamp.to_string(), at(now));
+            if now >= 3000 {
+                longest = longest.max(now - timestamp);
+            }
+            false
+        });
+        if let Some(timestamp) = pacing.send(at(now)) {
+            free = free.max(now) + each;
+            answers.push((free + path, timestamp));
+            frames += 1;
+        }
+    }
+    (frames, longest)
+}
+
+#[test]
+fn a_long_path_gets_the_whole_frame_rate() {
+    let (frames, longest) = frames_over(150, 5);
+    assert!(
+        frames > 100,
+        "{frames} frames in 4 s; two on their way give 52"
+    );
+    assert!(
+        longest < 170,
+        "a frame waits {longest} ms on a path of 155 ms"
+    );
+}
+
+#[test]
+fn a_client_that_draws_slowly_gets_no_queue_of_old_frames() {
+    let (_, longest) = frames_over(10, 100);
+    assert!(longest <= 230, "a frame of 110 ms waits {longest} ms");
 }
 
 fn session(draw: u64) -> (usize, bool) {
@@ -128,7 +175,7 @@ fn session(draw: u64) -> (usize, bool) {
         answers.retain(|(due, timestamp)| {
             let due_now = *due <= now;
             if due_now {
-                pacing.answered(&timestamp.to_string());
+                pacing.answered(&timestamp.to_string(), at(now));
             }
             !due_now
         });
@@ -200,13 +247,13 @@ proptest! {
                 }
                 Event::Answer(ago) => {
                     if let Some((_, timestamp)) = sent.iter().rev().nth(ago) {
-                        pacing.answered(&timestamp.to_string());
+                        pacing.answered(&timestamp.to_string(), at(now));
                         answered_up_to = answered_up_to.max(*timestamp);
                     }
                 }
                 Event::Noise(text) => {
                     if text.parse::<u64>().is_err() {
-                        pacing.answered(&text);
+                        pacing.answered(&text, at(now));
                     }
                 }
             }

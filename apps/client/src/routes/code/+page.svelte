@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pageTitle } from '$lib/page/title';
   import { page } from '$app/state';
   import EmptyState from '$lib/states/EmptyState.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
@@ -61,6 +62,8 @@
   provideNodeChoice({ read: () => readNodes(hub, navigator.platform), choose: (device) => { startOn = device; showNodes(); } });
   $effect(() => (here ? keepFresh(store) : undefined));
 </script>
+
+<svelte:head><title>{pageTitle('Code')}</title></svelte:head>
 
 {#if remote && !(phone && page.url.searchParams.has('thread'))}
   <NodeCode {phone} {projectNode} {startOn} oncreatehere={here && store.live !== null && store.live.linked !== false ? createHere : undefined} onlocal={here || mobile ? () => (remote = false) : undefined} returnLabel={phone ? 'Close and return to Code' : 'Code on this computer'} />

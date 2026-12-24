@@ -189,7 +189,7 @@ async fn net_002_the_bearer_check_covers_metrics_and_nothing_else(pool: PgPool) 
 
     // axum keeps the last merged default fallback, so the bearer check must not wrap it.
     let clock: Arc<dyn Clock> = Arc::new(FixedClock(now));
-    let last = Router::new().merge(exposition(pool.clone(), clock));
+    let last = Router::new().merge(exposition(pool.clone(), clock, None));
     let unknown = send(&last, PERMITTED, get("/nothing-here")).await;
     assert_eq!(unknown.status, StatusCode::NOT_FOUND, "{unknown:?}");
     assert_refused(&scrape(&last, &[]).await, "merged last");

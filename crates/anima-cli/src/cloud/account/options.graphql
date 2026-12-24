@@ -1,0 +1,9 @@
+query CloudAccountOptions($account: ID!) {
+  cloudAccountOptions(account: $account) {
+    currency
+    locations { id name }
+    types { id name cores memoryMb diskGb prices { location hourly monthly } }
+    images { id name location }
+    sshKeys { id name }
+  }
+}

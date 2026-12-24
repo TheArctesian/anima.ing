@@ -17,12 +17,20 @@ export const ENTRIES: readonly CatalogueEntry[] = [
     install: { refusal: null, reason: null, needsOpenToNetwork: false },
   }),
   entry('postgresql', 'PostgreSQL', { kind: 'DATABASE', tags: ['database'] }),
-  entry('code-server', 'code-server', { ...GENERATED, class: 'SHELL', reviewedBy: null, reviewedOn: null, tags: ['linuxserver', 'programming'] }),
+  entry('code-server', 'code-server', {
+    ...GENERATED,
+    class: 'SHELL',
+    reviewedBy: null,
+    reviewedOn: null,
+    tags: ['linuxserver', 'programming'],
+    signIn: { kind: 'SHOWN_ONCE', variable: 'PASSWORD', service: null, note: 'Sign in with this password.' },
+  }),
   entry('jellyfin', 'jellyfin', {
     ...GENERATED,
     tags: ['linuxserver', 'media servers'],
     streams: [{ port: 7359, protocols: ['tcp', 'udp'] }],
     optionalParts: [{ kind: 'DEVICE', path: '/dev/dri', on: false, needsMachineSetting: true }],
+    signIn: { kind: 'FIRST_VISIT', variable: null, service: null, note: 'The first visit makes the administrator account.' },
   }),
 ];
 
@@ -51,6 +59,9 @@ function entry(id: string, name: string, changes: Partial<CatalogueEntry>): Cata
     environmentVariables: ['SECRET_KEY', 'PORT'],
     composeFile: 'services:\n  app:\n    image: example/app@sha256:0\n',
     digests: ['sha256:0'],
+    needs: null,
+    paidHosting: null,
+    signIn: null,
     ...changes,
   };
 }

@@ -85,4 +85,9 @@
 <style>
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
+  @media (max-width: 767.98px) {
+    .actions { gap: var(--space-2); }
+    .actions > :global(*) { flex: 1 1 auto; }
+    .actions :global(.segmented button) { flex: 1; justify-content: center; }
+  }
 </style>

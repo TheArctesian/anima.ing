@@ -55,6 +55,8 @@ pub(in crate::fleet) struct Start {
     pub access: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub local_model: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shared_source: Option<Uuid>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub files: Option<Uuid>,
@@ -102,6 +104,13 @@ impl Start {
     pub(super) fn valid(&self) -> bool {
         !self.launch.is_nil()
             && self.pair.valid()
+            && self.shared_source.is_none_or(|source| {
+                !source.is_nil()
+                    && !self.unattended
+                    && self.access == "ask"
+                    && self.local_model.is_none()
+                    && self.resume.is_none()
+            })
             && self.valid_route()
             && !(self.access == "plan" && self.pair.program == Program::Codex)
             && super::commands::valid_prompt(&self.prompt)
@@ -112,6 +121,7 @@ impl Start {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(in crate::fleet) struct Target {
+    pub native_profile: bool,
     pub device: Uuid,
     #[serde(flatten)]
     pub pair: Pair,
@@ -289,15 +299,17 @@ pub(in crate::fleet) enum DispatchDecision {
 }
 
 pub(in crate::fleet) fn valid_local_model(id: &str) -> bool {
-    id.len() <= 255
-        && id.split_once('/').is_some_and(|(runtime, model)| {
-            matches!(runtime, "@ollama" | "@lmstudio")
-                && model
-                    .as_bytes()
-                    .first()
-                    .is_some_and(u8::is_ascii_alphanumeric)
-                && model
-                    .bytes()
-                    .all(|v| v.is_ascii_alphanumeric() || b"._:/-".contains(&v))
-        })
+    daemon_core::wire::SessionReference::valid_local_model(id)
+}
+
+pub(super) fn launched(request: &Start, receipt: &LaunchReceipt) -> serde_json::Value {
+    let mut change =
+        serde_json::json!({ "launch": receipt.launch, "action": "launch", "outcome": "queued" });
+    if let Some(resume) = &request.resume {
+        change["continues"] = serde_json::json!(resume.reference);
+    }
+    if request.unattended {
+        change["unattended"] = serde_json::json!(true);
+    }
+    change
 }

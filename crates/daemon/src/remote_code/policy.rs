@@ -1,6 +1,8 @@
 //! TH33 local settings and the same sharing eligibility check used by the K8 publisher.
 
 #[cfg(unix)]
+mod browse;
+#[cfg(unix)]
 pub(crate) mod projects;
 use std::path::{Path, PathBuf};
 
@@ -31,6 +33,15 @@ pub(crate) struct Settings {
     pub(super) allowed_folders: Vec<PathBuf>,
     pub(super) ceiling: Mode,
     pub(super) targets: Vec<Target>,
+}
+
+#[cfg(unix)]
+impl Settings {
+    pub(crate) fn offers(&self, program: Program) -> bool {
+        self.targets
+            .iter()
+            .any(|t| t.program == program && self.allowed_folders.contains(&t.folder))
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -140,24 +151,26 @@ impl Policy {
     #[must_use]
     pub fn configured_targets(&self) -> Vec<Target> {
         let mut offered = self.targets(self.settings.targets.iter().cloned());
-        let Some(root) = &self.workspace else {
-            return offered;
-        };
-        let parents: Vec<_> = offered
+        let roots: std::collections::BTreeSet<_> = offered
             .iter()
-            .filter(|t| &t.folder == root)
-            .cloned()
+            .filter(|target| self.creation_root(target))
+            .map(|target| target.folder.clone())
             .collect();
-        if parents.is_empty() {
-            return offered;
-        }
-        for folder in projects::locations(&self.dir, root) {
-            for parent in &parents {
-                if self.eligible(&folder, parent.program).is_ok() {
-                    offered.push(Target {
-                        folder: folder.clone(),
-                        ..parent.clone()
-                    });
+        let locations = roots.iter().flat_map(|root| {
+            projects::locations(&self.dir, root)
+                .into_iter()
+                .chain(self.browse(root))
+                .map(move |path| (root, path))
+        });
+        let parents = offered.clone();
+        for (root, folder) in locations.take(24) {
+            for parent in parents.iter().filter(|t| &t.folder == root) {
+                let child = Target {
+                    folder: folder.clone(),
+                    ..parent.clone()
+                };
+                if self.eligible(&folder, parent.program).is_ok() && !offered.contains(&child) {
+                    offered.push(child);
                 }
             }
         }
@@ -191,15 +204,16 @@ impl Policy {
         launch: &LaunchParameters,
         targets: &[Target],
     ) -> Result<Mode, Refusal> {
-        if !launch.valid_route() {
+        if !launch.permitted_route() {
             return Err(Refusal::ProgramNotPermitted);
         }
         self.eligible(&launch.folder, launch.program)?;
         if !targets.iter().any(|target| {
             target.project == project
                 && (target.folder == launch.folder
-                    || (self.workspace.as_ref() == Some(&target.folder)
-                        && projects::registered(&self.dir, &target.folder, &launch.folder)))
+                    || (self.creation_root(target)
+                        && (projects::registered(&self.dir, &target.folder, &launch.folder)
+                            || self.existing(target, &launch.folder))))
                 && target.program == launch.program
         }) {
             return Err(Refusal::TargetUnavailable);

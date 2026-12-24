@@ -156,7 +156,7 @@ impl Runner {
     async fn answer_remote(
         &mut self,
         (thread, request): (Uuid, &str),
-        answer: &crate::remote_code::command::Answer,
+        answer: &agent_threads::offer::Answer,
         back: socket::Caller,
     ) -> Result<(), Refusal> {
         let request = Uuid::parse_str(request).map_err(|_| Refusal::RequestGone)?;

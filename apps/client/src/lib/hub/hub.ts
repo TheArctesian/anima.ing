@@ -17,7 +17,10 @@ export type { TokenProvider } from './request';
 export type { LiveStatus } from './status/connection';
 export type { Connection, HubStatus } from './status/status';
 export { dataAge } from './status/age';
+export { fetchServedBuild } from './notice/served';
 export type { Sink } from './socket/socket';
+export type { Backoff } from './socket/backoff';
+export { backoffDelay } from './socket/backoff';
 export { draftStorage } from './recent/drafts';
 export { desktopRecentCopy, forgetRecentCopy } from './recent/desktop';
 export type { GatewayAnswer } from './gateway';
@@ -70,6 +73,8 @@ export interface HubOptions {
   readonly timeoutMs?: number;
   /** The page whose return to the screen retries the socket at once (MOB-036); `document` when absent. */
   readonly visibility?: Visibility;
+  /** The jitter of the socket's back-off (RA-054); `Math.random` when absent. */
+  readonly random?: () => number;
   /** When given, a copied query that the hub does not answer gives its last answer (FND-007). */
   readonly recent?: CopyPlace;
 }
@@ -96,6 +101,7 @@ export function createHub(options: HubOptions): Hub {
     signal: connection.signal,
     timeoutMs,
     visibility: options.visibility ?? (typeof document === 'undefined' ? undefined : document),
+    random: options.random ?? Math.random,
   });
   const recent = options.recent === undefined ? undefined : createRecentCopy({ ...options.recent, address, now, served: connection.copyShown });
   return {

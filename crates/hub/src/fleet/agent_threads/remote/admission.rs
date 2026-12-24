@@ -56,11 +56,17 @@ async fn admit_start(
         return Err(Error::Refused("target_unavailable"));
     }
     let receipt = insert_start(conn, owner, request, at).await?;
+    if let Some(source) = request.shared_source {
+        super::profiles::bind(conn, owner, request, source).await?;
+    }
     audit::write(
         conn,
         (owner, at),
         actor.clone(),
-        (AuditAction::Start, launched(request, &receipt)),
+        (
+            AuditAction::Start,
+            super::model::launched(request, &receipt),
+        ),
     )
     .await?;
     audit::write(
@@ -81,17 +87,6 @@ async fn admit_start(
 
 /// The audit change of a launch: never the prompt or a title (K10 Section 6.5 D), with the
 /// members of Section 6.16.1 when the start has them.
-fn launched(request: &Start, receipt: &LaunchReceipt) -> serde_json::Value {
-    let mut change = json!({ "launch": receipt.launch, "action": "launch", "outcome": "queued" });
-    if let Some(resume) = &request.resume {
-        change["continues"] = json!(resume.reference);
-    }
-    if request.unattended {
-        change["unattended"] = json!(true);
-    }
-    change
-}
-
 async fn retry(
     conn: &mut PgConnection,
     owner: Owner,
@@ -200,8 +195,8 @@ async fn retained_receipt(
 }
 
 pub(in crate::fleet) async fn targets(db: &PgPool, account: Uuid) -> Result<Vec<Target>, Error> {
-    let rows: Vec<(Uuid, Value, DateTime<Utc>)> = sqlx::query_as(
-        "SELECT offers.device_id, offers.pairs, offers.expires_at
+    let rows: Vec<(Uuid, Value, DateTime<Utc>, i16)> = sqlx::query_as(
+        "SELECT offers.device_id, offers.pairs, offers.expires_at, offers.native_profile
          FROM agent_threads.start_offers offers
          JOIN devices.devices device ON device.id = offers.device_id AND device.metrics_source = 'daemon'
          JOIN metrics.daemons enrolled ON enrolled.device_id = device.id
@@ -215,11 +210,12 @@ pub(in crate::fleet) async fn targets(db: &PgPool, account: Uuid) -> Result<Vec<
     .fetch_all(db)
     .await?;
     let mut targets = Vec::new();
-    for (device, pairs, expires_at) in rows {
+    for (device, pairs, expires_at, profile) in rows {
         targets.extend(
             serde_json::from_value::<Vec<Pair>>(pairs)?
                 .into_iter()
                 .map(|pair| Target {
+                    native_profile: profile >= if pair.program.word() == "codex" { 1 } else { 2 },
                     device,
                     pair,
                     expires_at,
@@ -272,7 +268,7 @@ pub(super) async fn eligible(
     pair: &Pair,
     at: DateTime<Utc>,
 ) -> Result<bool, Error> {
-    let parent = agent_threads::project::phone::parent(&pair.folder).map(|folder| Pair {
+    let parent = offered_parent(&pair.folder).map(|folder| Pair {
         folder: folder.to_owned(),
         ..pair.clone()
     });
@@ -290,4 +286,37 @@ pub(super) async fn eligible(
     .fetch_one(&mut *conn)
     .await?;
     Ok(offered && store::credential_is_live(conn, owner.device, at).await?)
+}
+
+// The parent must be an exact, live offer for the same project and program.
+// A manual target also requires an explicit local folder grant at execution.
+fn offered_parent(path: &str) -> Option<&str> {
+    use agent_threads::project::phone::{component, parent, workspace_name};
+    let (folder, child) = path.rsplit_once('/')?;
+    if folder.split('/').any(workspace_name) {
+        return parent(path);
+    }
+    (folder.starts_with('/')
+        && component(child)
+        && folder[1..]
+            .split('/')
+            .all(|part| !matches!(part, "" | "." | "..")))
+    .then_some(folder)
+}
+
+#[test]
+fn custom_parent_is_exact_and_does_not_bypass_workspace_limits() {
+    assert_eq!(
+        offered_parent("/Users/test/My Projects/Clock"),
+        Some("/Users/test/My Projects")
+    );
+    for path in [
+        "/Clock",
+        "/other/../Clock",
+        "/other/.git",
+        "/other//child",
+        "/Anima-Workspaces/1/2/3/4/5/6/7/8/9",
+    ] {
+        assert!(offered_parent(path).is_none());
+    }
 }

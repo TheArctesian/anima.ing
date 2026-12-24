@@ -29,8 +29,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.26 | Faster and smaller (speed bars, half the code, better shape) | Agent: the tasks W1 to W5 in faster-and-smaller.md Section 4, W1 first (its harness lands before each other task). Operator: the approval of the requirements FAS-001 to FAS-018 |
 | 4.4 | The engine (E0) | Agent: E0-6 T8 (one sign-in and the thread tokens) of extensions-plan.md Section 5.1 ("Tasks of E0-5, E0-6 and E0-7"); T1 to T4 of E0-7, E0-6 T3 and E0-5 T7 are built. Operator: HT-034, HT-035, HT-040, HT-043, HT-063 and HT-200. OD-E16 is decided (R-704): task T10 of E0-4 in extensions-plan.md builds TML-013 and MET-036 when OD-E34 is decided. Operator: OD-E34 (MET-036 and TML-013 give a different limit and text for the clock warning). OD-E17 is decided (R-731). OD-E4 is decided (R-743: the extraction uses no model of a different provider). OD-E7 is decided (R-716: Health reads Garmin through the Garmin bridge). OD-E33 is decided (R-705: the hub keeps a route for cloud models only). The launch briefs of XP-01 to XP-14 wait for E0-7 (R-156) |
 | 4.6 | Projects | Operator: HT-368 of PL3. Agent: nothing free now: PL4 has a claim, and PL5 of projects-and-builds-plan.md waits for PL4 and the address of a site. The parts that are not built wait for later plans: a hosting provider as a source (PRO-005, Q1), the Operations area of the project page (PRO-006, Q2) and a second forge (PRO-007, Q4); task W1 (PRO-006, Q3) is Done (R-209); see projects-and-builds-plan.md, "Results of task P0" |
-| 4.7 | Jobs, builds and AI agent runs | Operator: an administrator step on a Mac, the check HT-037 of task W0, and the steps of task B1 on his GitHub account. Agent: RT0 and RT2 in jobs.md, "Tasks of routing"; RT3 follows RT2, because W3 is in `dev`. HT-065 is Passed (2026-11-23), so W4 does not wait for it. The work item C7 (fine-tuning) is Not started. |
-| 4.9 | Hosted applications | Operator: the checks HT-032, HT-038, HT-039 and HT-042 on a machine that runs Docker; OD-HOST-66 (the design of task H30). OD-HOST-13 is decided (R-445). The choices of the two reads and the design for a Mac are decided (R-226 to R-238, R-246). Agent: hosted-applications-plan.md, tasks H10 and H37 (Not started); H57 follows H10, and H61 follows H19. H16, H19 and H58 are built and wait for HT-390, HT-391 and HT-392. Agent: Hosted applications, H63 (contract tests) and H64 (access design), both Not started. After H63 take H66, H72, H78, H84, H93, H104 or H108, then follow the Needs column through H121 and H127. H122 to H126 stay deferred. |
+| 4.7 | Jobs, builds and AI agent runs | Operator: an administrator step on a Mac, the check HT-037 of task W0, and the steps of task B1 on his GitHub account. Agent: A2ae, A5f and A2ah cover the R-906 reviews. RT0 and RT2 in jobs.md, "Tasks of routing"; RT3 follows RT2, because W3 is in `dev`. HT-065 is Passed (2026-11-23), so W4 does not wait for it. The work item C7 (fine-tuning) is Not started. |
+| 4.9 | Hosted applications | Operator: retain HT-032, HT-038, HT-039, HT-042, HT-390–HT-392, HT-411 and HT-429 under human checks. Agent: start H171–H176 independently. H37 retains its machine requirements. H61 needs H175 first. For Projects take A2ae, A5f or A2ah under R-906. H122–H126 remain deferred beyond approved reviews and fixtures. |
 | 4.10 | Standby copies of the coordinator database | Operator: the check HT-030 in need-human-testing.md. The standbys: the hosted launch. Nothing for an agent |
 | 4.11 | Bulk data on the operator's machines | Agent: BDP1 in bulk-data-placement-plan.md. Operator: nothing. E0-5 does not wait for it (R-145) |
 | 4.20 | The terminal screen (`anima tui`) | Operator: R8d, the first formula and the first crate version (HT-041), after R8a to R8c. OD-24 and OD-26 are decided (R-217, R-218), so no open decision blocks R8b and R8c. Agent: nothing until R8d is Done; then TU2 to TU10 of cli-mcp-plan.md Section 11.8 |
@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (143)
+## 2. Open decisions (225)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -47,12 +47,27 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-W35 | What does "C: my hosted hub" (R-174) mean now? R-174 said: his hosted hub holds the Anima project and its runners, and the release server only checks, signs and… | Open. Recommendation: (A), with (A) of OD-W33 and OD-W34. It is the smallest set of parts: one hub, his runners, and the secrets of one environment. | [plan/decisions.md](plan/decisions.md) |
 | OD-W37 | The Builds path of today (the Builds view, the builder of the desktop application) still signs through a hub that holds the key (R-117, BLD-045), and the only s… | Not removed now (R-194, operator, 2026-11-18: "B: leave it for now"; the letter is that of the question card, and its meaning is "leave", not choice (B) of this… | [plan/decisions.md](plan/decisions.md) |
 | OD-W51 | Can a branch that changes only documents land in `dev` with the document gates alone, with no run of the full list on GitHub? R-254 says that the full list of 2… | Open. Recommendation: yes, for a branch whose changed paths are all documents by the rule of the fast tier (`quality/src/gates/tier.ts`); the job `base` of `gat… | [plan/decisions.md](plan/decisions.md) |
+| OD-W75 | May task A2af take the contract changes of Section 7 of the A2ae record (OD-W62, R-906, CON-001)? K1: `prepareMachineOwnerPairing`, `confirmMachineOwnerPairing`… | Open. Recommendation: accept, with the exact K1 names fixed in the code commit (CON-002). | [plan/decisions.md](plan/decisions.md) |
+| OD-W76 | Which algorithm and which place does the owner key of a machine use (OD-W62, R-890)? The A2g and A2m checks use Ed25519 file keys. K10 Section 15.2 uses ES256 b… | Open. Recommendation: (A). The daemon user and each build user cannot open the key in each case. | [plan/decisions.md](plan/decisions.md) |
+| OD-W79 | How do the offer, the challenge and the receipt move between the administrator program and the Hub (OD-W62)? (A) Three daemon routes of K8, each signed by the c… | Open. Recommendation: (A). A relay that changes a value fails the comparison of the fingerprints or the owner signature. | [plan/decisions.md](plan/decisions.md) |
+| OD-W77 | What does the read after a lost reply return (OD-W62)? The A2g lab returns the generation only while the pairing is current, and nothing for a withdrawal. (A) T… | Open. Recommendation: (A). | [plan/decisions.md](plan/decisions.md) |
+| OD-W78 | How does a machine owner pair again after a withdrawal, a fence or a known restore, and what does the removal of the approving operator do (OD-W62)? Proposed: t… | Open. Recommendation: accept the proposal; bind the full tuple and do not take the generation from the machine. | [plan/decisions.md](plan/decisions.md) |
+| OD-W82 | May task A5g add the private store as the K2 change and the inert migration of the A5f record propose (Sections 4 and 5, OD-W63, R-906, CON-001)? The schema `pr… | Open. Recommendation: yes, as proposed. The migration gets the next free number in 2200–2299 at implementation. The fence is then necessary before a restore and… | [plan/decisions.md](plan/decisions.md) |
+| OD-W81 | How is a database with the private store restored and opened again (OD-W63)? Three questions. a: each restore follows the guard G1 to G9 of the A5f record (Sect… | Open. Recommendation: A for a, b and c. Until a decision, the proposed follow-up tasks T1 to T4 of the record and each later reader of the store wait. | [plan/decisions.md](plan/decisions.md) |
+| OD-W80 | May a database login and the backup manifest show the row counts of the private tables (OD-W63)? PostgreSQL shows approximate counts (`pg_class.reltuples`, `pg_… | Open. Recommendation: yes for these two. No hub code, API, log or client reads or shows them, and task A5g tests the hub side. | [plan/decisions.md](plan/decisions.md) |
+| OD-W83 | Where does the staging continuity record of task A2ah live at run time, so that a restore of the hub database does not restore it too (R-907)? The choices: (A)… | Open. Recommendation: (A) for development, with the access-class generation and the binding generations. Each choice still cannot detect a restore of both store… | [plan/decisions.md](plan/decisions.md) |
+| OD-W84 | When the continuity record names the exact registration that disagrees, may the hub hold only that project service and keep its siblings available? An epoch dis… | Open. Recommendation: yes. The Hosting plan has the same rule for one uncertain hostname. | [plan/decisions.md](plan/decisions.md) |
+| OD-W88 | May any current same-origin browser session of the reviewing operator withdraw a staging review with no fresh code? The withdrawal is a compare and set on the e… | Open. Recommendation: yes. A withdrawal only removes authority, so it must not wait for a code. | [plan/decisions.md](plan/decisions.md) |
+| OD-W85 | Do all staging writes take their locks in this order: (1) `access.operators`, the operator row, `FOR NO KEY UPDATE`; (2) `access.api_tokens`, the browser sessio… | Open. Recommendation: yes to both. Add a deadlock test with source synchronization and with daemon enrollment. | [plan/decisions.md](plan/decisions.md) |
+| OD-W86 | Is the key of a staging authority the triple of project, service UUID and registration UUID, with the repository association in the review target only? Does a r… | Open. Recommendation: yes to both. A new registration never gets an earlier receipt. | [plan/decisions.md](plan/decisions.md) |
+| OD-W87 | Which K1 names, K2 tables and K7 error codes does task A2ai use for staging? Section 9 of a2ah-staging-authority.md proposes the mutations, the six `projects` t… | Open. Recommendation: accept Section 9 as the draft for a ruling (CON-001). | [plan/decisions.md](plan/decisions.md) |
 | OD-MI1 | Does "Set up all" also replace an entry `anima` that a person wrote and that starts a different program (state `different`)? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-MI2 | Which agents are in the first build: the eight of 12.2? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-MI3 | May the command run the own program of an agent (`claude`, `codex`, `gemini`) to set it up, or must it only write files? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-MI4 | Does the application set up the agents by itself at the first sign-in? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-C3 | Level 2, parked: which tolerances does the conformance test use? | Set them from the C4 measurements (RNG-032). | [plans/compute-plan.md](plans/compute-plan.md) |
 | OD-C4 | Level 2, parked: are the block adapters offered to the Shard project first? | Yes: offer them to the Shard project first. Keep them in `blocks/` only if Shard does not accept them. | [plans/compute-plan.md](plans/compute-plan.md) |
+| OD-TRL4 | `SECURITY.md` (TRL-042) tells a reporter to use the private vulnerability reporting of GitHub. It is off for `TheArctesian/anima.ing` (read 2026-12-20), so the… | Open | [plans/connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md) |
 | OD-E3 | Later sync only. Aggregator for the US accounts (BofA, Chase, Robinhood, Acorns) | SimpleFIN Bridge. It is for private persons and it is paid, each year. Check each institution on bridge.simplefin.org before payment. HSBC HK and Revolut use st… | [plans/extensions-plan.md](plans/extensions-plan.md) |
 | OD-E8 | Obsidian two-way sync | Read-only in this version (WRT-005). Decide after XP-03. | [plans/extensions-plan.md](plans/extensions-plan.md) |
 | OD-E10 | Later holdings only. Price source for holdings that the source does not price | IBKR, Coinbase and Gemini give their own prices. For MetaMask tokens and the SimpleFIN holdings, select one free price API. | [plans/extensions-plan.md](plans/extensions-plan.md) |
@@ -63,7 +78,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-HOST-56 | Who may install an entry of the class shell, now that the header that names an agent is the claim of the client (SF-253)? | Only a person signed in to the Anima app in a web browser (a browser token whose request does not name an agent). A login token gets `SHELL_NEEDS_PERSON`: the `… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-57 | What does the install of a generated entry need from a request that is not the Anima app in a web browser (SF-253)? | A passed test on a machine with the image of the entry: `last_test` gives the digests that it ran with, and a pass with other digests does not count. Else `GENE… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-58 | The ports of Anima and the interpreters of the shell check (SF-254)? | ` are a shell. A pin update resets a passed test on a machine to `not-tested`; a pass stays only for the digest that it ran with. Made overnight on this recomme… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-1 | How is the data copy of HOST-005 made: a backup of the volume, or replication that the application supplies? | A backup of the volume, kept by bulk-data-placement.md. It is asked when HOST-004 to HOST-008 come to approval; it blocks no task of this plan. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-2 | Do you approve HOST-004 to HOST-007 (the home machine, the data copy, the move, and the start on a different machine)? HOST-008 is approved (R-212) and HOST-009… | Yes, after stage 2 is in use. It blocks no task of this plan. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-35 | Each folder of `binds/` can be reached only by the user of the applications program (Section 6.4.5 of the contract), so a service that does not run as root cann… | B. The folders above it stay closed, so no other user of the machine reaches the leaf. It blocks no part of part 1 of task H31; part 2 makes the folders. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-36 | Docker writes the key `https://index.docker.io/v1/` for a login at Docker Hub. "Registries with a login" (Section 6.4.2) permits no `/` in a name, so the applic… | A. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
@@ -81,6 +95,56 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-HOST-52 | How often does Anima pin a new digest of an image of LinuxServer.io (Section 15.5)? A: on a new version of the application, on an advisory, else each month. B:… | A. B is about 200 changes and many machine tests each week. Made overnight on this recommendation (R-324). Confirmed (R-803, operator, 2026-12-10). | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-53 | Where do the machine tests of the catalogue run (Section 15.5, task H37)? A: a test machine of yours, each night, a fixed number of entries. B: a machine of the… | A first. It needs a machine that you name; it is your step. Made overnight on this recommendation (R-324). Confirmed (R-803, operator, 2026-12-10). | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-54 | Entries that are a shell (desktops in a browser, code editors, SSH, pages with no sign-in; Section 15.7, SF-247): a credential that the machine makes is require… | A first: "private" is each node of the network of Anima, the containers of each machine included. Made overnight on this recommendation (R-324). Confirmed (R-80… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-75 | K10 version 0.6 Section 6.4.9 (R-689) empties each live volume and `binds/<name>` before the copy back of a way back with `data` true. R-689 accepted that a way… | Open. Recommendation: A. A restore that writes no live place cannot leave the application stopped with mixed data, and the operator keeps the choice between the… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-76 | Three corrections of the accepted copy step of `application_apply` (K10 Section 6.4.6), Q2 to Q4 of Section 9 of h175-isolated-recovery.md. Q2: add a digest of… | Open. Recommendation: A, A, A. The record also proposes, with no decision needed, the corrections F4, F5 and F8 of the same text. H61 waits for this decision be… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-77 | The rules of the proposed `application_restore`, when OD-HOST-75 is A or B: Q5 to Q8 of Section 9 of h175-isolated-recovery.md. Q5: a login or a browser session… | Open. Recommendation: A, A, A, A. Task H189 writes the text after this decision. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-78 | Is the protected check of R-907 for the applied commit of H87 the job ledger of the Hub (layer L) and a receipt that the machine keeps and sends in its signed c… | Open. Recommendation: A. Only the receipt is outside each restore of the Hub database. The H87 activation waits for this decision. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-79 | After a restore of the Hub that nobody detected, can the H87 read show the restored commit when the machine receipt names the same job (H171 record, Section 4.5… | Open. Recommendation: A. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-80 | Approve the K1 status root `applicationAppliedSourceStatus` of Section 7.1 of the H171 record (CON-001), and does a read key get the reason when the commit is u… | Open. Recommendation: A. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-81 | Add a trigger of the database owner that removes the H87 record of an application at each claim of a host job of that application (H171 record, Section 7.2; mig… | Open. Recommendation: A. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-82 | For the update owner (daemon-and-hub-update-plan.md): does the release that turns the H87 read on (T8 of the H171 record) need a ROL-036 exception? Today the on… | Open. Recommendation: A, only after T6 (task H203) passes. The update owner answers. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-83 | A refusal of `containers(deviceId)` gives only `extensions.code` and a fixed sentence. The code alone does not tell who can correct it: `CONFLICT` is the machin… | A. The Hub already holds each cause as a typed error, and an unknown reason stays readable as today. Recorded by H176 (2026-12-18). | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-84 | A Hub older than `DeviceWork` (K1, 2026-12-05) refuses the whole lookup of `anima hosting readiness`, `hosting setup`, `catalogue plan` and their MCP tools, and… | A. It adds to the output and removes nothing. Recorded by H176 (2026-12-18). | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-85 | The JSON of `anima hosting readiness`, `hosting setup` and their MCP tools gives no read time for the Docker, Compose and version observations (H176 record, Sec… | A. It adds to the output and removes nothing. Recorded by H176 (2026-12-18). | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-86 | The one-machine `anima catalogue plan` gives no `OFFLINE` for a machine that is down and no `metricsStale`; the comparison with `--also` (H134) gives both. H134… | A. The same machine then gives the same fit in both forms. Recorded by H176 (2026-12-18). | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-87 | R-801 has the link dial `127.0.0.1:<port>` after a check of the listener, and says that this path needs no change of K10. R-835 asks for a connection bound to t… | a: A. b: (i), because it works with an unchanged image of the catalogue and keeps the key out of the container. The costs of (i): the R-802 sign-in test must al… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-88 | Two contract details of the H172 review (record, Section 7). a: a new value `LISTENER_IDENTITY` of the K1 enum `ApplicationRouteWait`, after `APPLICATION_RECORD… | A for a, so that a person sees why a recorded application does not serve; it applies to each answer of OD-HOST-87. A for b; the cause stays in the log of the ma… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-89 | Where is the rollback-resistant evidence for the hostname holds and receipts of H118 and H119 (H173 review)? A restore of the Hub database can erase a hold or d… | Open. Recommendation: D now. A later for automation, after a design and security review of the witness. H118 and H119 wait for this decision. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-90 | A Hub has exactly one operator account (OD-2 in the design spec, and the unique index `operators_single` of migration 0002). Who confirms a recovery revision of… | Open. Recommendation: B, the only option that a Hub can have today. The review page says that the same person confirms. A only after a multi-operator contract c… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-91 | Does the first hostname draft of H119 refuse a name two or more labels below the wildcard, such as `a.b.apps.example.test` under `*.apps.example.test` (H173 rev… | Open. Recommendation: A. H119 waits for this decision. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-92 | How long does a hostname hold of H119 stay without a receipt (H173 review)? A: 30 minutes, the same as an H109 request. B: a different time that the operator gi… | Open. Recommendation: A. H119 waits for this decision. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-93 | Two keys can select overlapping zones, such as `example.test` and `apps.example.test`, and each gets its own wildcard preview (H115, H117, H173 review). A: perm… | Open. Recommendation: A. H119 waits for this decision. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-94 | Approve the proposed hostname draft contract in the H173 review as K1 text for H119 (CON-001)? A: approve it with the answers to OD-HOST-89 to OD-HOST-93. B: ch… | Open. Recommendation: decide it after OD-HOST-89. With answer D there, keep the contract proposed. H119 waits for this decision. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-95 | Task H174 compares owned machines before enrolled customer capacity. What does that order mean for the models of account discovery? A: `owned` offers first, the… | A. The H174 model tests use this order. T3 of the H174 record, task H214, waits for this answer. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-96 | V1 account discovery names no Hub and no machine, so task H174 cannot bind an observation to this Hub or to an enrolled machine (the H174 record, G1 to G3 and G… | a = A, b = B, c = A, d = A. With b = B the Hub, the CLI and MCP read one value; A is correct only for a page that a browser opens. With d = A the page says whic… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-97 | Three rules of the H174 model need a decision before a contract has them. a: one discovery revision names one observation of the whole page. The same revision a… | a = A, b = A, c = B for version 2 and A until then. b keeps unknown capacity unknown (Phase 1 acceptance). T1 of the H174 record, task H212, waits for this answ… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-98 | Account discovery uses only the workload `vpn` now. The handoff asks for a workload-specific permission for builds. a: the workload name for public source build… | a = A, b = A, c = B. The placement read refuses an API key now (D-23), so C needs a new grant. T1 and T3 of the H174 record, tasks H212 and H214, wait for this… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-99 | Approve part 1 of Section 7 of the H178 record (CON-001): the delivery check of Section 4 for a job that a Compose handoff receipt queued? The job carries the m… | Open. Recommendation: A. Only the release check stops a file after a change between the queue and the release (Section 5). H186 and the follow-up tasks H230 to… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-100 | When the branch moves after the queue of a confirmed repository handoff, does the file release give the confirmed commit (H178 record, Section 4.5)? A: yes; H87… | Open. Recommendation: A. The release then reads no provider while it holds the job lock. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-101 | Part 2 of Section 7 of the H178 record: what may an API key or an MCP tool give for a Compose handoff for H85 and H86? Today the K10 Section 6.4.12 row of `appl… | Open. Recommendation: A first. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-102 | A replaced enrollment of the same device can get the Compose file and the environment file of an apply that the old enrollment claimed and that is `preparing` o… | Open. Recommendation: B. The cost: an apply whose daemon enrolls again during the attempt fails with `secret_failed`, and the operator applies again. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-103 | Which supplier gives the GPU machines of Anima Cloud for HOST-061 and HOST-062? R-910 excludes Amazon Web Services, Microsoft Azure and Google Cloud. Hetzner se… | Open. Recommendation: read the cloud GPUs of Vultr, the supplier of the VPN pilot, first: the hourly price, the regions and the terms for resale. Until a decisi… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-104 | How does the applications program prove which volume a container of an installation attaches (H182 record, F1, F2 and Section 6.1)? Docker gives a volume no ide… | Open. Recommendation: A. A label of a local volume does not change after its creation; this is a Docker fact that T5 of the record tries. H192 and T1 to T3 of t… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-105 | When the volumes of a purge (`application_remove` with `volumes` true) changed after the preview, what does the program do (H182 record, F3, F4 and Section 6.2)… | Open. Recommendation: A. Today the path by the project label removes a replacement. In the model, which takes the untried Docker fact D3 (a `volume rm` of many… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-106 | Does a cleanup (`docker_prune`) carry the exact IDs of its preview (H182 record, F6, F7 and Section 6.3)? Today the item holds classes only, and the application… | Open. Recommendation: A, as the handoff says ("Reject a changed set"). T6 of the record waits for this decision. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-107 | Is there a numeric history of one installation, and who may read it? The H180 record proposes it in Section 6.2: one-minute CPU and memory points of the contain… | Open. Recommendation: A, if the operator wants the history. It keeps one purpose for each grant and the H82 rules. R-864 keeps a history-only credential for a s… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-108 | What form does the H114 replacement of a route take (H183 review)? Today a replacement is a removal and a new route, so a refused new route leaves the name with… | Open. Recommendation: A. It keeps the receipts, the audit trail and the proxy key on one route ID. A and B change SF-233 and the text "fixed when the name is ad… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-109 | How does a review show the redirects of this Hub that name a route, at removal and at a hostname change (H183 review)? Today only the direct browser dialog show… | Open. Recommendation: A. Links, bookmarks and DNS records outside the Hub stay unknown, and the review says so. H114 waits for this decision. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-110 | A public redirect has no port, so no claim gives it the consent at the machine, and it never serves (H183 review). Which rule applies to a public redirect? A: i… | Open. Recommendation: A. It keeps a public redirect behind the consent of the machine for its application (the scope of R-828). A new redirect name needs no new… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-111 | Does the Hub issue a one-use preview receipt for the removal (H88) and the rollback (H91), and later for an H89 settings change, as Section 5.1 of h179-change-r… | Open. Recommendation: A, the receipt as Section 5.1 gives it. B (an expected device and version in the mutation, no stored preview) binds the version but gives… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-112 | When a claimed host item that changes Docker ends `failed` with `orphan`, does the Hub show "Outcome unknown" and hold the installation or adopted project (Sect… | Open. Recommendation: A, the mark and the fence: a fresh preview before the next change, and a settled Apply before a rollback or a settings change. B, show "Ou… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-113 | Does the applications program record an opaque adoption revision that the adopted list reports and that each `adopted_apply` carries, so that the machine refuse… | Open. Recommendation: A, the revision at the machine. B (the Hub compares the stored folder and files) is advisory only, because the stored list can be old. Unt… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-114 | What does the daemon hold in memory after it cannot write the keep file of a copy? Today the `model_keep` fails with `limit_disk`, but the daemon holds the new… | Open. Recommendation: A. It holds T2 of the H181 record. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-115 | What happens to the copies of a variant that an add under an existing model name replaces? The accepted K1 text of `addLibraryModel` (L1-4, R-343; the trust of… | Open. Recommendation: B. It holds T5 of the H181 record. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-116 | What may the Hub call "served", and may the route take a copy whose server is not `ready`? Today a listening port makes a server `ready`, a router that does not… | Open. Recommendation: A. It holds T4 of the H181 record. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-117 | Where does the independent verifier of a Cloudflare credential run (H184 record)? A successful zone read cannot show that a credential is limited to the zone. O… | Open. Recommendation: D now and A when enrollment opens. The Cloudflare parts of H115 and the provider writes of H118 wait for this decision. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-118 | Five rules of the proposed review of provider evidence (H184 record). a: only the signed-in browser operator submits an attestation (A), or the requester key ma… | Open. Recommendation: A for each item. Widen OD-HOST-89 only by a decision of the operator. T2 of the H184 record waits for this decision. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-119 | Approve the proposed contract diff of Section 9.2 of the H184 record as K1 and K2 text for H115 (CON-001)? A: approve it with the answers to OD-HOST-117 and OD-… | Open. Decide it after OD-HOST-117. With answer D there, the contract stays proposed. With answer A there, the recommendation is B: add the pin operation and its… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-120 | A device threshold episode can open in the first round after a mute expiry, on a window whose final minute begins before the expiry (H188 record, F5). Today tha… | Open. Recommendation: B, so that each notice after a mute rests on at least one complete minute of evidence after the expiry. The cost of B is a later notice: l… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-121 | Does R-868's disposable approval cover a round driver in the test-support Hub? Today only tests start a threshold round (H188 record, F1 and T6). The status lin… | Open. Recommendation: A. HT-410 checks the H125 screens with the evidence, incident and mute that a disposable Hub decides, and only a round makes that evidence… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-122 | Does the direct default install bind the recipe revision that its H73 plan read (H177 record, F5 and Section 7.3)? Today `installCatalogueEntry(entryId, deviceI… | Open. Recommendation: A. It is optional, so older clients keep working, and the person installs only the recipe that the plan showed. The ports and sockets stay… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-123 | Two questions on the text of Section 7.2 of the H177 record for catalogue-overrides.md (R-856, CON-001). a: do you approve the two built rules of part a as an a… | Open. Recommendation: a A and b b2. Part a writes what the tests of the record prove. b2 compares the file with what the machine checked, and its cause names th… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-126 | How does a recipe give an optional variable that its application refuses when the variable is empty (R-915, HOST-047, task H276)? An optional variable whose lin… | Open. Recommendation: B now, as built in task H276: a local or OpenAI-compatible service, such as Ollama at `/v1`, wants `max_tokens`, and B gives it. The cost… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-OFR4 | DeepInfra's subprocessor page (2024-09-06) names Amazon Web Services and Google Cloud Platform. Does the supplier rule of the business plan cover the subprocess… | Open. Recommendation: A. The page is two years old, and DeepInfra's blog says that it runs its own GPUs. Build nothing that depends on the answer until DeepInfr… | [plans/hosted-offering-plan.md](plans/hosted-offering-plan.md) |
 | OD-MOT-1 | Under reduced motion the opacity fades of 150 to 200 ms (`duration-fast`, `duration-base`) stay; only movement and scale stop. Does "reduce" also make the fades… | Keep the fades: a short fade moves nothing, and it shows that the content changed (MOT-041) | [plans/ui-site-language-plan.md](plans/ui-site-language-plan.md) |
 | OD-AGL1 | Where is the list? | A. One place for agents; the mockup of v2 already asks this question. It changes AXT-046 | [proposals/agent-layer.md](proposals/agent-layer.md) |
@@ -165,6 +229,24 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-SHA8 | Part 2: may a relay on the computer change the requests of a subscription sign-in (the terms of the provider) | Open. | [proposals/shortened-answers.md](proposals/shortened-answers.md) |
 | OD-SHA5 | The number of rows kept: fixed (15, plus each row of SHA-001), or Headroom's adaptive number | Open. | [proposals/shortened-answers.md](proposals/shortened-answers.md) |
 | OD-AOS15 | The Apple Silicon and Snapdragon previews (AOS-052, AOS-053), four questions. (1) Kernels and firmware in a signed image. (2) Update selection and fallback with… | Open, in part answered (R-777, operator, 2026-12-09): the operator has an M3 Mac and an M5 Mac and does not test on them, and has no Snapdragon laptop. The oper… | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
+| OD-HOST-129 | C: the copy in the place, and a kind `media` that the copy before an update leaves out | Agree, with F11. The row must also name HOST-054 (R-658) as changed, because HOST-054 names `copies/` of the folder of the application and lists the kinds that… | [research/hosting/h326-design-review.md](research/hosting/h326-design-review.md) |
+| OD-HOST-130 | B: the administrator names the owner, the hub fills `PUID` and `PGID` | Agree, with F15 and the layout of F8. | [research/hosting/h326-design-review.md](research/hosting/h326-design-review.md) |
+| OD-HOST-131 | A: no move in this version | Agree. A move is a switch of live data, which H192 owns. | [research/hosting/h326-design-review.md](research/hosting/h326-design-review.md) |
+| OD-HOST-132 | B: network file systems for `files`, `cache` and the media place | Agree only for the media place. Refuse storage places on a network file system in the first version: NFS with `root_squash` refuses a change of owner by root, s… | [research/hosting/h326-design-review.md](research/hosting/h326-design-review.md) |
+| OD-HOST-133 | B: `0750` for the group, only with `nosuid` and `nodev` | Agree, on the layout of F8: the group right is on the named folder, which no container can change. | [research/hosting/h326-design-review.md](research/hosting/h326-design-review.md) |
+| OD-HOST-134 | A: the sign-in only on the hub origin | Agree: it keeps SEC-008. Add F7. Say in the plan that on a hub that a person hosts a public route with `signIn` serves only a browser that reaches the hub, so t… | [research/hosting/h329-design-review.md](research/hosting/h329-design-review.md) |
+| OD-HOST-135 | A: no way past the gate; such a client uses a private route of the same application with no `signIn` | Agree for this version. The plan must say the cost: on a hub that a person hosts, the "second lock on a private route" (Section 11.3) is then gone for each appl… | [research/hosting/h329-design-review.md](research/hosting/h329-design-review.md) |
+| OD-HOST-136 | A: a marked entry may serve on a public route behind the gate, without the R-802 test | Agree only after F1, F2 and F3 are in the design, because the claim "each request comes from the browser of the operator" is false without them. With OD-HOST-13… | [research/hosting/h329-design-review.md](research/hosting/h329-design-review.md) |
+| OD-HOST-137 | A: 12 hours, the end of the hub session, 30 minutes idle on a hosted hub | Agree. With F4, the 30 minutes are counted on the route session and on the hub session apart. | [research/hosting/h329-design-review.md](research/hosting/h329-design-review.md) |
+| OD-HOST-138 | A: refuse `Service-Worker: script` | Agree, and it is not enough for a worker that exists (F3). | [research/hosting/h329-design-review.md](research/hosting/h329-design-review.md) |
+| OD-HOST-1 | C, with A first | Agree. A replica copies a delete at once, so it is not a copy of an earlier day. | [research/hosting/h331-design-review.md](research/hosting/h331-design-review.md) |
+| OD-HOST-139 | B: by the kind of each volume | Agree, with F9: a stop is the default for each volume that the recipe does not mark as safe to read live. | [research/hosting/h331-design-review.md](research/hosting/h331-design-review.md) |
+| OD-HOST-140 | A: a new actor "A schedule that a person set" | Agree for `application_copy` and the test restore only, with the ruling that K10 Section 6.4.12 and R-249 item 4 ask for. | [research/hosting/h331-design-review.md](research/hosting/h331-design-review.md) |
+| OD-HOST-141 | B: a ladder of 7, 4 and 6 | Agree, with calendar buckets and the hold of F5. | [research/hosting/h331-design-review.md](research/hosting/h331-design-review.md) |
+| OD-HOST-142 | A: the program seals | Agree, with the pin of F2 and the ruling on STO-002 that the design names. | [research/hosting/h331-design-review.md](research/hosting/h331-design-review.md) |
+| OD-HOST-143 | A: only to the same installation | Disagree as written. Take A with the change of F7: a new installation of the same entry on the same device or on a device that replaces a lost one. Without it,… | [research/hosting/h331-design-review.md](research/hosting/h331-design-review.md) |
+| OD-HOST-144 | B: a copy set of its own for the media place, off by default | Agree. A daily copy of a library of 10 TB needs the index of F4 first. The read follows no link in the media place (H326 review, F1). | [research/hosting/h331-design-review.md](research/hosting/h331-design-review.md) |
+| OD-HOST-145 | B: the whole copy up to 50 GiB, else a sample | Agree, with a disk check before the test and the check of the keys of F1. | [research/hosting/h331-design-review.md](research/hosting/h331-design-review.md) |
 | OD-1 | User interface framework | SvelteKit in static mode. It makes small bundles and works well with Tauri. React is also acceptable. | [spec/design-spec.md](spec/design-spec.md) |
 | OD-2 | Hub authentication method | One operator account with a password and a TOTP second factor. Add OIDC in a later version. | [spec/design-spec.md](spec/design-spec.md) |
 | OD-3 | Desktop client without a hub | Not supported. A later version can add direct SSH from the Rust layer for offline use. | [spec/design-spec.md](spec/design-spec.md) |
@@ -187,7 +269,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-PAL3 | What does the palette show before a letter is typed? | The pages, then the devices that need a look, at most 8 rows. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 | OD-PAL4 | What is there on a phone, and in the bar that is collapsed to icons? | On a phone: no field and no shortcut; the Devices page keeps its own search. In the collapsed bar: one icon button with the same accessible name. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 
-## 3. Documents that wait for an approval (34)
+## 3. Documents that wait for an approval (37)
 
 | Document | Kind | State |
 | --- | --- | --- |
@@ -212,7 +294,10 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/first-run-setup.md](proposals/first-run-setup.md) | Proposal | Draft. Deferred; not built |
 | [proposals/hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md) | Proposal, with a task table | Direction decided |
 | [proposals/hosted-web-hub.md](proposals/hosted-web-hub.md) | Proposal | Direction decided |
+| [proposals/hosting-route-sign-in.md](proposals/hosting-route-sign-in.md) | Proposal | Draft |
+| [proposals/hosting-scheduled-copies.md](proposals/hosting-scheduled-copies.md) | Proposal | Draft |
 | [proposals/hosting-section.md](proposals/hosting-section.md) | Proposal | Direction decided |
+| [proposals/hosting-storage-places.md](proposals/hosting-storage-places.md) | Proposal | Draft |
 | [proposals/in-app-enrolment.md](proposals/in-app-enrolment.md) | Proposal | Draft. Deferred; partly built |
 | [proposals/jobs.md](proposals/jobs.md) | Proposal, with a task table | Direction decided |
 | [proposals/machine-profiles.md](proposals/machine-profiles.md) | Proposal | Draft |
@@ -226,7 +311,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (418)
+## 4. Checks that only the operator can do (494)
 
 | Check | What |
 | --- | --- |
@@ -239,6 +324,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-186 | one VNC monitor at a time on iPad and desktop |
 | HT-171-touch | VNC and RDP with touch on iPadOS and Android |
 | HT-193 | the iPhone app is back on the network a few seconds after it comes back from the background |
+| HT-451 | the notice of a newer version on an iPhone and an Android phone with an older build (UPD-017, RLS-006, R-896; task U20) |
 | HT-194 | the scroll wheel of the trackpad and the motion of the connection steps on an iPhone |
 | HT-195 | the haptics of the trackpad wheel and of a session start on an iPhone |
 | HT-192 | a remote desktop on an iPhone fills the screen and shows the pointer |
@@ -543,6 +629,9 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-360 | The Agent usage dialog in the desktop application (AU-14) |
 | HT-361 | The accounts of Codex on several real computers, with no thread (DEF-019) |
 | HT-362 | The Claude Code accounts of real computers in By account (AU-15) |
+| HT-453 | The plan limit of a Grok account (AU-21) |
+| HT-454 | The use of tokens of Grok in Agent usage (AU-20) |
+| HT-452 | The limits of a Claude Code account with no thread (AU-19) |
 | HT-367 | The handle of a profile on each computer, and the use of tokens of a profile folder (AU-17, AU-18) |
 | HT-365 | Account profiles of Claude Code and Codex on one computer (AU-16) |
 | HT-364 | The recipes of Claude Code and Codex on real computers (BI2a, BI2b) |
@@ -605,13 +694,85 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-443 | The guard of the runner on a Mac after the process lines (THR-049, R-315, FAS-008) |
 | HT-439 | The daemon at rest on a laptop with batteries (MET-014, MET-032, FAS-008) |
 | HT-440 | Start Code from a phone on an enrolled computer (TH232) |
-| HT-446 | Local Chat and Code in the desktop model picker (CH23) |
+| HT-446 | Local Chat and Code in the desktop model picker (CH23, CH24) |
 | HT-445 | First Chat registration on desktop (CH22) |
 | HT-441 | Additional local runners (C3-RUNNERS) |
 | HT-NEW-botdraftcard | A bot draft from the chat in a real thread (THR-295, TH233) |
 | HT-447 | Four client screens and Storage |
 | HT-444 | Desktop Chat discovery and OpenUI (CH21) |
 | HT-442 | Library on a phone and live accounts (XP-13) |
+| HT-450 | The build that a real daemon reports (U29, ROL-051, R-897, AOS-030) |
+| HT-469 | The bootstrap of a real legacy daemon (U28, R-897, ROL-044, ROL-018) |
+| HT-449 | The restart into an update when idle (U18) |
+| HT-448 | The web page offers the new build and reloads by itself (U19, UPD-016) |
+| HT-468 | A rollout of a real daemon release updates two machines and rolls one back (U6-hub) |
+| HT-465 | The daemon replaces itself through the second unit (U6-daemon) |
+| HT-466 | The monthly usage and extra use of a real account in Settings, the command line and MCP (HM-T69) |
+| HT-455 | Anima OS updates itself with no person (OS5-A2, check 1) |
+| HT-459 | A job and a live session hold the restart (OS5-A3, check 2) |
+| HT-461 | A release that fails its gate falls back and is not tried again (OS5-A4, check 3) |
+| HT-460 | A power loss in the activation and in the gate recovers (OS5-A4, check 4) |
+| HT-457 | A corrupted feed, an unsigned release and a withdrawn version are refused (check 5) |
+| HT-462 | Identity, enrolment, networks and workloads stay; the hub shows Expected offline (check 6) |
+| HT-458 | A fleet of three stops at the first failure (AOS-030, check 7) |
+| HT-463 | The device finds its time zone on a real network (OS5-A6, OD-AOS22) |
+| HT-456 | A daemon-only release is never offered to Anima OS (check 8) |
+| HT-464 | The hub reads, checks and keeps a published daemon release (U6-hub) |
+| HT-470 | The updates of machines in the client on a real hub (U7) |
+| HT-471 | The VM trials of U6-daemon and U28 again, on the code of the final pass of U11 |
+| HT-488 | The keys of their own and the screen edges on the bundled RDP host of a Mac |
+| HT-500 | After a real sleep the device link probes the hub at once (LNK-017) |
+| HT-483 | A remote display session wakes the display and keeps it on (TRL-003) |
+| HT-502 | A device on the link wakes a sleeping computer of its local network (TRL-004, link side) |
+| HT-486 | The bytes of each device and the name of the relay region (LNK-019, TRL-002) |
+| HT-489 | Mouse moves on a slow link do not fall behind (TRL-007) |
+| HT-498 | A session connects again by itself after a real drop (RA-054, RA-060) |
+| HT-491 | The stages of a slow opening and Reconnect with no picture (TRL-006) |
+| HT-492 | The desktop app asks before it shows its own screen (TRL-008) |
+| HT-481 | "Copy details" in the end panel (TRL-009) |
+| HT-499 | The Back and Forward buttons of a mouse do not end a session |
+| HT-485 | Keys reach the device while an input method is on |
+| HT-482 | A paste in the session keeps the device's own clipboard |
+| HT-494 | An RDP session in a small pane has room for its windows |
+| HT-490 | A display session is open in one tab or window of the web client |
+| HT-484 | The gateway lab runs on a machine of GitHub (TRL-T6, RA-076) |
+| HT-487 | A Wake-on-LAN packet through a device of the link on the same LAN (TRL-004) |
+| HT-496 | The MAC address filled from the daemon on a real Mac and on real Linux (RA-075) |
+| HT-495 | The wake relay sends to the broadcast address of each of its networks (RA-075) |
+| HT-497 | The quality numbers of a session on a direct and on a relayed path (RA-067, TRL-005) |
+| HT-501 | The notice "connection unstable" on a real slow network (RA-070) |
+| HT-493 | The quality presets of a device, and Low during a session (RA-069, RA-070) |
+| HT-503 | No key stays down on the device after a session drops (RA-061) |
+| HT-504 | The relay of the VPN keeps a burst of a remote screen (TRL-T10, OD-TRL2) |
+| HT-473 | The cloud places of a catalogue application with a real Anima.ing account (H195, H196) |
+| HT-472 | An automatic rollout of a real daemon release on disposable machines (U8) |
+| HT-477 | The report of the Anima OS updater on a test hub, and the automatic switch (OS5-A7) |
+| HT-474 | The restart by itself waits while another device uses this computer as a VPN exit (U31) |
+| HT-476 | The planned steps in the confirmation, and "Off" holds an automatic rollout (U7, U8) |
+| HT-475 | The way back to a release that holds U30 keeps the database (U30) |
+| HT-478 | A refused page of account discovery names the capacity, not the plan (H218) |
+| HT-479 | A graphics processor in an application from the hub (H279, H281, H282, H284, H285) |
+| HT-480 | A nightly client lists, shows, adds and changes the devices of an older hub (OS5-A7) |
+| HT-515 | Ignore one update, and take that back (H319) |
+| HT-505 | The `anima` command shows a device of an older hub (U29, OS5-A7) |
+| HT-510 | Dead keys, mouse buttons and the clipboard of a remote session (TRL-029 to TRL-031, TRL-039) |
+| HT-508 | A sharp VNC picture, the own screen by its LAN address, Tailscale.localized and file names (TRL-027, TRL-032, TRL-033, TRL-041) |
+| HT-511 | The link closes a local connection of a different user, and a failed unit step gives its status (TRL-026, TRL-037) |
+| HT-512 | Wake-on-LAN interfaces and a display that stays awake on Windows (TRL-036, TRL-040) |
+| HT-509 | The loopback port of a link session carries only the user of the hub (TRL-038) |
+| HT-513 | An upload to Windows refuses a name that Windows changes (TRL-028) |
+| HT-506 | The generated value that a person types is shown one time after an install (H288) |
+| HT-507 | The sign-in line of an entry and the first sign-in that it names (H312, H314, H316, H324, H325) |
+| HT-505 | The `anima` command shows a device of an older hub (U29, OS5-A7) |
+| HT-514 | Automatic hosted hub releases (U15-nightly) |
+| HT-519 | Import a server of your own cloud account (CVM-T3) |
+| HT-518 | Limits and automatic delete in your own cloud accounts (CVM-T2) |
+| HT-517 | A server in your own cloud accounts (CVM-T1) |
+| HT-516 | A Mac on the native screen of the iPhone app (M4-6) |
+| HT-523 | ChatGPT in Chat through the person's own Codex sign-in (CH26) |
+| HT-521 | Claude in Chat through the person's own sign-in (CH25) |
+| HT-522 | The phone bar, Extensions and Logs on a real phone (M2-17) |
+| HT-520 | A thread of Code is the same on each device |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

@@ -38,11 +38,12 @@ const MAX_ROWS: usize = 1000;
 /// The most days one query may span.
 const MAX_DAYS: i64 = 366;
 
-/// `AgentSource`: the AI agent program a session comes from (AIS-018).
+/// `AgentSource`: the AI agent program a session comes from (AIS-018, AU-20).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Enum)]
 pub enum AgentSource {
     ClaudeCode,
     Codex,
+    Grok,
 }
 
 impl From<Source> for AgentSource {
@@ -50,6 +51,7 @@ impl From<Source> for AgentSource {
         match source {
             Source::ClaudeCode => Self::ClaudeCode,
             Source::Codex => Self::Codex,
+            Source::Grok => Self::Grok,
         }
     }
 }
@@ -59,6 +61,7 @@ impl From<AgentSource> for Source {
         match source {
             AgentSource::ClaudeCode => Self::ClaudeCode,
             AgentSource::Codex => Self::Codex,
+            AgentSource::Grok => Self::Grok,
         }
     }
 }

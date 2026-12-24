@@ -154,4 +154,26 @@
     font: inherit;
     cursor: pointer;
   }
+
+  @media (max-width: 767.98px) {
+    .overview {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 var(--space-3);
+      margin-block-end: var(--space-3);
+      padding-block: var(--space-1);
+      border-block: var(--border-thin) solid var(--border-subtle);
+    }
+    .figures { display: contents; }
+    .figures a { min-block-size: var(--target-min-touch); align-content: center; padding-block: var(--space-1); }
+    .value { order: -1; }
+    .word { flex-basis: 100%; }
+    .word.needs::before { content: none; }
+    .overview > :global(details:has([role='status'])), .overview > details[open] { grid-column: 1 / -1; }
+    summary { display: flex; align-items: center; min-block-size: var(--target-min-touch); }
+    summary::before { content: '▸'; font-size: var(--text-lg); margin-inline-end: var(--space-2); }
+    [open] > summary::before { content: '▾'; }
+    .concerns { margin-block-end: var(--space-2); }
+    .concerns a, .concerns button { display: grid; place-items: center end; min-block-size: var(--target-min-touch); min-inline-size: var(--target-min-touch); }
+  }
 </style>

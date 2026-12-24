@@ -117,6 +117,59 @@ describe('RA-005, RA-033: system to device (paste)', () => {
 
 });
 
+describe('RA-005: a paste keeps the device\'s own clipboard', () => {
+  async function copiedOnDevice(text: string) {
+    const view = await connected({ copy: true, paste: true });
+    view.pane.focus();
+    view.socket.clipboard(text);
+    await settle();
+    expect(systemClipboard.written).toEqual([text]);
+    return view;
+  }
+
+  it('when the system clipboard still holds the device\'s last copy, the shortcut sends only Ctrl+V, so formatting stays', async () => {
+    const { socket, pane } = await copiedOnDevice('styled text');
+    const event = pasteOn(pane, 'styled text');
+    expect(event.defaultPrevented).toBe(true);
+    expect(sentOf(socket, 'clipboard')).toEqual([]);
+    expect(keysOf(socket)).toEqual(CTRL_V);
+  });
+
+  it('the line ends of the system clipboard of Windows do not count as a different text', async () => {
+    const { socket, pane } = await copiedOnDevice('line one\nline two');
+    pasteOn(pane, 'line one\r\nline two');
+    expect(sentOf(socket, 'clipboard')).toEqual([]);
+  });
+
+  it('a different text on the system clipboard goes to the device first, as before', async () => {
+    const { socket, pane } = await copiedOnDevice('styled text');
+    pasteOn(pane, 'copied on this computer');
+    expect(pasted(socket)).toEqual(['copied on this computer']);
+    expect(keysOf(socket)).toEqual(CTRL_V);
+  });
+
+  it('"Paste" in the Keys menu sends only Ctrl+V for the device\'s copy, and the text for any other', async () => {
+    const { socket } = await copiedOnDevice('styled text');
+    systemClipboard.text = 'styled text';
+    chooseKey(document.body, 'Paste');
+    await settle();
+    expect(sentOf(socket, 'clipboard')).toEqual([]);
+    systemClipboard.text = 'other';
+    chooseKey(document.body, 'Paste');
+    await settle();
+    expect(pasted(socket)).toEqual(['other']);
+  });
+
+  it('a copy that the system clipboard refused keeps nothing, so the text goes first', async () => {
+    const { socket, pane } = await connected({ copy: true, paste: true });
+    systemClipboard.refuse = true;
+    socket.clipboard('styled text');
+    await settle();
+    pasteOn(pane, 'styled text');
+    expect(pasted(socket)).toEqual(['styled text']);
+  });
+});
+
 describe('RA-033: paste off (system to device)', () => {
   it('RA-033: with paste off, "Paste" is off with its reason, and neither it nor the shortcut sends anything', async () => {
     const read = vi.spyOn(systemClipboard, 'readText');

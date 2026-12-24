@@ -15,12 +15,14 @@
   import { batteryBar } from '$lib/metrics/battery/battery';
   import type { LiveCharges } from '$lib/metrics/battery/charges.svelte';
   import type { LiveMemory } from '$lib/metrics/container/memory.svelte';
-  import { statusLabel } from '../card/card';
   import { listItems, reasonOf, UNGROUPED, type ListEntry } from '../list/look';
+  import { statusNow } from '../status/clock.svelte';
+  import { edgeOf, shownLabel, shownStatus } from '../status/precedence';
   import type { ListQuery } from '../query';
   import './list.css';
 
   interface Props {
+    counts?: ReadonlyMap<string, number> | undefined;
     devices: readonly CardDevice[];
     beats: ReadonlyMap<string, readonly Beat[]>;
     charges?: Pick<LiveCharges, 'of'>;
@@ -31,7 +33,7 @@
     onConnect: (device: CardDevice, protocol: SessionProtocol, button: HTMLElement) => void;
   }
 
-  const { devices, beats, query = UNGROUPED, onConnect, charges, memory }: Props = $props();
+  const { devices, counts, beats, query = UNGROUPED, onConnect, charges, memory }: Props = $props();
   const items: readonly ListEntry<CardDevice>[] = $derived(listItems(devices, query));
   const track = reorderMotion(() => items.map((item) => item.key).join('\n'));
   const ICONS: Record<SessionProtocol, IconName> = { SSH: 'carbon:terminal', RDP: 'carbon:remote-connection', VNC: 'carbon:screen' };
@@ -47,21 +49,24 @@
         <h2 class="group">{item.title}<span class="count">{item.count}</span></h2>
       {:else}
         {@const device = item.device}
+        {@const count = counts?.get(device.id)}
         {@const protocol = hasWaysIn(device) ? connectProtocols(device)[0] : undefined}
-        {@const reason = device.status === 'UP' ? null : reasonOf(device, beats.get(device.id), Date.now())}
-        <div class="dev" role="listitem" data-edge={device.status === 'UP' ? undefined : device.status.toLowerCase()}>
+        {@const shown = shownStatus(device, statusNow())}
+        {@const reason = shown === 'UP' ? null : reasonOf(device, beats.get(device.id), statusNow())}
+        <div class="dev" role="listitem" data-edge={edgeOf(shown)}>
           <a class="what" href="{resolve('/devices')}/{encodeURIComponent(device.id)}" tabindex="0" data-device-id={device.id} {@attach press()}>
             <OsIcon {device} os={device.os} distribution={device.distribution} />
             <div class="identity">
               <span class="name" {@attach sharedItem(`device-name:${device.id}`)}>{device.name}</span>
               <span class="line">
-                {#if device.status === 'UP'}
-                  <span class="dot up" role="img" aria-label={statusLabel(device.status)}></span>
+                {#if shown === 'UP'}
+                  <span class="dot up" role="img" aria-label={shownLabel(shown)}></span>
                 {:else}
-                  <span class="badge {device.status.toLowerCase()}">{statusLabel(device.status)}</span>
+                  <span class="badge {shown.toLowerCase()}">{shownLabel(shown)}</span>
                 {/if}
                 {#if device.uptime !== null}<span class="uptime"><span class="period">24 h uptime</span> {uptimeText(device.uptime)}</span>{/if}
               </span>
+              {#if count}<span class="why">Needs you · {count}</span>{/if}
               {#if reason !== null}<span class="why">{reason.text}</span>{/if}
               {#if (device.metricsSource !== 'NONE' && device.metricsSource != null) || device.batteries?.length}
                 <Meters appCpu={device.os === 'ANDROID' && device.metricsSource === 'DAEMON'} phone readings={device.readings ?? null} source={device.metricsSource} battery={batteryBar(device.batteries, charges?.of(device.id))} container={isHubDevice(device)} memoryBytes={memory?.of(device.id) ?? null} />

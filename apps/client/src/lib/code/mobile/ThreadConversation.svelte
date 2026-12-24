@@ -1,20 +1,25 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import ThreadContext from './inbox/ThreadContext.svelte';
+  import { untrack, type Snippet } from 'svelte';
+  import type { MarkChange } from '$lib/agent-threads/listing/shelf';
   import type { PendingRequest } from './transcript.svelte';
   import PendingChange from './requests/PendingChange.svelte';
   import { resolve } from '$app/paths';
   import Messages from './inbox/Messages.svelte';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
-  import { programName } from '$lib/agent-threads/thread';
+  import { isProgram, programName } from '$lib/agent-threads/thread';
   import type { Connection } from '$lib/hub/hub';
   import EmptyState from '$lib/states/EmptyState.svelte';
   import type { MobileCodeApi, RemoteCodeApi } from './api';
-  import { followThread, watchSummary } from './live.svelte';
-  import ThreadState from './ThreadState.svelte';
+  import EarlierTurns from '../timeline/history/EarlierTurns.svelte';
+  import { listsOf, scrollingList } from '../timeline/history/near-top';
+  import MarkButtons from './inbox/MarkButtons.svelte';
+  import { threadShelf } from './order';
+  import { keepsMarks } from '$lib/agent-threads/hub/marks.svelte';
+  import { ThreadReader } from './threads/reader.svelte';
   import ThreadControls from './remote/ThreadControls.svelte';
   import type { RecoveryScope } from './remote/recovery';
-  import { createConversation, threadTitle } from './transcript.svelte';
-  import { threadPlace } from '../inbox/nodes/place';
+  import { threadTitle } from './transcript.svelte';
 
   let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine);
 
@@ -31,93 +36,55 @@
   }
 
   const { api, remote, scope, id, machines, connection, embedded = false, respond, onhistory }: Props = $props();
-  let read = $state(() => api.snapshot(id));
-  let failure = $state('');
-  let staleSummary = $state(false);
-  let earlier = $state(0);
-  let conversation = $state.raw(createConversation());
-  const summary = $derived(conversation.summary);
+  const reader = untrack(() => new ThreadReader(api, id));
+  const conversation = $derived(reader.conversation);
+  const summary = $derived(reader.summary);
+  const live = $derived(reader.live);
   const displayedState = $derived(conversation.state);
-  let refreshSummary: (() => void) | undefined;
-  let live = $state.raw<ReturnType<typeof followThread> | null>(null);
+  const shelf = $derived(summary === null ? 'active' : threadShelf(summary, new Date(), scope?.pins.has(id) === true).shelf);
+  const marked = $derived(!embedded && scope != null && summary !== null && keepsMarks(summary));
+  /** Why the last settle, snooze or wake did not work. */
+  let refusal = $state('');
   let latest: HTMLDivElement | undefined = $state();
+  /** The sequence of the newest message when the reader left the end; `null` at the end. Earlier turns that load are not unread. */
   let seen = $state<number | null>(null);
-  const unread = $derived(seen === null ? 0 : Math.max(0, conversation.messages.length - seen));
+  const unread = $derived.by(() => {
+    const last = seen;
+    return last === null ? 0 : conversation.messages.filter((message) => Number(message.sequence) > last).length;
+  });
 
   $effect(() => {
     if (!latest || typeof IntersectionObserver === 'undefined') return;
     const end = latest;
     const observer = new IntersectionObserver(([entry]) => {
-      seen = entry?.isIntersecting ? null : seen ?? conversation.messages.length;
+      seen = entry?.isIntersecting ? null : seen ?? Number(conversation.messages.at(-1)?.sequence ?? '0');
     });
     observer.observe(end);
     return () => observer.disconnect();
   });
 
-  const displayProgram = $derived(summary?.program === 'codex' || summary?.program === 'claude_code'
-    ? programName(summary.program)
-    : 'Agent');
-
+  /** A reader at the end stays there as the conversation grows; it opens at the end. */
   $effect(() => {
-    if (connection === 'connected') refreshSummary?.();
+    void conversation.messages.at(-1)?.text;
+    // The end leaves the page before the thread that left the hub does: then it is null.
+    if (latest == null || untrack(() => seen) !== null) return;
+    const list = scrollingList(listsOf(latest));
+    if (list !== undefined) list.scrollTop = list.scrollHeight;
   });
 
+  const displayProgram = $derived(summary !== null && isProgram(summary.program) ? programName(summary.program) : 'Agent');
+
   $effect(() => {
-    const request = read();
-    let active = true;
-    let stop: (() => void) | undefined;
-    let refreshing = false;
-
-    function stopFollowing(): void {
-      active = false;
-      refreshSummary = undefined;
-      stop?.();
-      stop = undefined;
-    }
-
-    function refresh(): void {
-      if (refreshing) return;
-      refreshing = true;
-      void api.summary(id).then((result) => {
-        refreshing = false;
-        if (!active) return;
-        staleSummary = !result.ok;
-        if (!result.ok && !['UNAUTHENTICATED', 'FORBIDDEN', 'NOT_FOUND'].includes(result.error.code)) return;
-        if (!result.ok || result.value === null) {
-          stopFollowing();
-          live = null;
-          conversation = createConversation();
-          earlier = 0;
-          failure = 'This thread is no longer on the hub.';
-          return;
-        }
-        conversation.acceptSummary(result.value.summary, result.value.lastSequence);
-      });
-    }
-
-    void request.then((result) => {
-      if (!active) return;
-      if (!result.ok || result.value === null) {
-        failure = result.ok ? 'This thread is no longer on the hub.' : result.error.message;
-        return;
-      }
-      const { summary: thread, entries: recent, lastSequence } = result.value;
-      // The hub returns the newest published entries in order, with sequence starting at one.
-      const first = Number(recent[0]?.sequence ?? '1');
-      earlier = Number.isSafeInteger(first) && first > 1 ? first - 1 : 0;
-      for (const entry of recent) conversation.append(entry);
-      conversation.acceptSummary(thread, lastSequence);
-      const stream = followThread(api, id, lastSequence, conversation.append);
-      live = stream;
-      refreshSummary = refresh;
-      const stopWatching = watchSummary(refresh);
-      stop = () => {
-        stream.stop();
-        stopWatching();
-      };
-    });
-    return stopFollowing;
+    if (connection === 'connected') reader.refresh();
   });
+
+  $effect(() => reader.watch());
+
+  async function mark(change: MarkChange): Promise<void> {
+    refusal = '';
+    const words = await reader.mark(change);
+    if (words !== null) refusal = `This thread did not change. ${words}`;
+  }
 </script>
 
 <svelte:window ononline={() => { offline = false; }} onoffline={() => { offline = true; }} />
@@ -127,6 +94,7 @@
   {#if !embedded}<nav class:with-heading={summary !== null} aria-label="Code thread">
     {#if onhistory}<button type="button" class="icon-button" aria-label="History" onclick={onhistory}><CodeIcon name="panel-left" size="lg" /></button>
     {:else}<a href={resolve('/code')} aria-label="History"><CodeIcon name="chevron-left" size="lg" /></a>{/if}
+    {#if marked && summary !== null}<MarkButtons title={threadTitle(summary)} {shelf} asks={displayedState === 'needs_you'} single onmark={mark} />{/if}
     <a href={resolve('/code?new')} aria-label="New thread"><CodeIcon name="square-pen" size="lg" /></a>
     {#if seen !== null && conversation.messages.length > 0}
       <button class="jump" type="button" onclick={() => latest?.scrollIntoView({ block: 'end' })} aria-label={unread ? `Jump to latest message, ${String(unread)} unread` : 'Jump to latest message'}>
@@ -138,25 +106,24 @@
 
   {#if summary === null}
     <h1 id="mobile-thread-title">Thread</h1>
-    {#if failure === ''}
+    {#if reader.failure === ''}
       <p class="notice" role="status">Loading thread…</p>
     {:else}
-      <p class="notice" role="status">{failure}</p>
-      <button type="button" onclick={() => { failure = ''; read = () => api.snapshot(id); }}>Try again</button>
+      <p class="notice" role="status">{reader.failure}</p>
+      <button type="button" onclick={() => { reader.retry(); }}>Try again</button>
     {/if}
   {:else}
     <header class="conversation-heading">
       <h1 id="mobile-thread-title">{threadTitle(summary)}</h1>
-      <details class="context"><summary>
-        <span>{displayProgram}</span>
-        <ThreadState state={conversation.pending.length > 0 ? 'needs_you' : displayedState} />
-        <CodeIcon name="chevron-down" />
-      </summary>
-        <span>{threadPlace(summary, machines)}{summary.repository ? ` · ${summary.repository}` : ''}</span>
-      </details>
+      <ThreadContext {summary} {machines} {displayProgram}
+        state={conversation.pending.length > 0 ? 'needs_you' : displayedState}
+        available={!embedded && !reader.stale && connection === 'connected'}>
+        {#if marked}<MarkButtons title={threadTitle(summary)} {shelf} asks={displayedState === 'needs_you'} words onmark={mark} />{/if}
+      </ThreadContext>
     </header>
+    {#if refusal !== ''}<p class="notice" role="alert">{refusal}</p>{/if}
 
-    {#if staleSummary}
+    {#if reader.stale}
       <p class="notice" role="status">Couldn’t refresh this thread. Showing the last known state.</p>
     {/if}
 
@@ -184,7 +151,8 @@
 
     {#snippet transcript()}
       <div class="transcript">
-      {#if earlier > 0}<p class="notice">{earlier} earlier entries are not shown.</p>{/if}
+      <EarlierTurns more={reader.hasEarlier} loading={reader.loadingEarlier} problem={reader.earlierProblem} retry={!reader.earlierUnserved}
+        load={(beforeAppend) => void reader.loadEarlier(beforeAppend)} />
       {#if conversation.messages.length === 0}
         <div class:quiet-thread={!embedded && !conversation.pending.length && displayedState !== 'needs_you'}>
           <span class="empty-mark"><CodeIcon name="message-square-dashed" size="lg" /></span>
@@ -227,10 +195,10 @@
 
   nav { flex-wrap: nowrap; margin-block-end: var(--space-3); }
   nav.with-heading { pointer-events: none; position: absolute; inset-inline: 0; inset-block-start: 0; margin-block-end: 0; }
-  nav a, nav .icon-button { pointer-events: auto; inline-size: var(--target-min-touch); border-radius: var(--radius-pill); background: var(--surface-raised); }
-  nav a[aria-label="New thread"] { margin-inline-start: auto; }
+  nav a, nav :global(.icon-button) { pointer-events: auto; inline-size: var(--target-min-touch); border-radius: var(--radius-pill); background: var(--surface-raised); }
+  nav > :global(:nth-child(2)) { margin-inline-start: auto; }
 
-  nav a, button {
+  nav a, nav :global(.icon-button), button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -247,7 +215,7 @@
     background: var(--surface-base);
   }
 
-  .icon-button { padding: 0; min-inline-size: var(--target-min-touch); }
+  nav :global(.icon-button) { padding: 0; border: 0; min-inline-size: var(--target-min-touch); }
 
   .jump {
     position: relative;
@@ -266,7 +234,9 @@
     color: var(--on-accent);
     font-size: var(--text-xs);
   }
-  nav:has(.jump) + .conversation-heading { padding-inline-end: calc(var(--target-min-touch) * 2 + var(--space-5)); }
+  /* The title keeps clear of the buttons at the end: two of them, or three. */
+  nav:has(> :global(:nth-child(3))) + .conversation-heading { --heading-end: calc(var(--target-min-touch) * 2 + var(--space-5)); }
+  nav:has(> :global(:nth-child(4))) + .conversation-heading { --heading-end: calc(var(--target-min-touch) * 3 + var(--space-6)); }
 
   h1 {
     margin: 0 0 var(--space-2);
@@ -275,7 +245,7 @@
     overflow-wrap: anywhere;
   }
 
-  .context, .notice, .pending p {
+  .notice, .pending p {
     color: var(--text-secondary);
     font-size: var(--text-sm);
     overflow-wrap: anywhere;
@@ -311,15 +281,14 @@
   .latest { block-size: var(--border-thin); scroll-margin-block-end: var(--space-3); }
   .conversation-heading {
     text-align: center;
-    padding-inline: calc(var(--target-min-touch) + var(--space-2));
+    --heading-side: calc(var(--target-min-touch) + var(--space-2));
     padding-block-end: var(--space-3);
     border-block-end: var(--border-thin) solid var(--border-subtle);
   }
+  .conversation-heading h1 {
+    padding-inline: var(--heading-side) var(--heading-end, var(--heading-side));
+  }
   .conversation-heading h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; font-weight: var(--weight-medium); }
-  .conversation-heading:has(details[open]) h1 { white-space: normal; }
-  .context summary { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: var(--space-2); min-block-size: var(--target-min-touch); margin-block-start: calc(-1 * var(--space-5)); padding-block-start: var(--space-5); box-sizing: border-box; cursor: pointer; }
-  .context summary::-webkit-details-marker { display: none; }
-  .context[open] summary :global(svg) { transform: rotate(180deg); }
-  .context > span { display: block; padding-block-start: var(--space-2); }
-  .embedded .conversation-heading { padding-inline: 0; }
+  .conversation-heading:has(:global(details[open])) h1 { white-space: normal; }
+  .embedded .conversation-heading { --heading-side: 0px; }
 </style>

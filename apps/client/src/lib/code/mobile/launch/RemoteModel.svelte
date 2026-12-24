@@ -1,16 +1,17 @@
 <script lang="ts">
-  import { validModel } from '../../nodes/workspace/preference/model';
+  import { validRemoteModel } from '../../nodes/workspace/preference/model';
   import { useHub } from '$lib/hub/context';
   import { remoteModels } from '../api';
   const hub = useHub();
   const { device, model, choose, disabled, supervised }: {
     device: string; model: string; choose: (model: string) => void; disabled: boolean; supervised: boolean;
   } = $props();
-  const runtime = $derived(model.startsWith('@ollama/') ? '@ollama/' : model.startsWith('@lmstudio/') ? '@lmstudio/' : '');
+  const runtimes = [['Provider', ''], ['Ollama', '@ollama/'], ['LM Studio', '@lmstudio/'], ['Custom', '@local/']] as const;
+  const runtime = $derived(runtimes.find(([, prefix]) => prefix && model.startsWith(prefix))?.[1] ?? '');
   let open = $state(false);
   let revision = $state(0);
   let result = $state.raw<Awaited<ReturnType<typeof remoteModels>> | null>(null);
-  const choices = $derived(result?.ok ? [...new Set(result.value.filter((id) => id.startsWith(runtime) && validModel(id)))] : []);
+  const choices = $derived(result?.ok ? [...new Set(result.value.filter((id) => id.startsWith(runtime) && validRemoteModel(id)))] : []);
 
   $effect(() => {
     result = null;
@@ -28,9 +29,9 @@
 <details bind:open>
   <summary>Model · {model || 'Provider default'}</summary>
   <div role="group" aria-label="Runtime on selected computer">
-    {#each [['Provider', ''], ['Ollama', '@ollama/'], ['LM Studio', '@lmstudio/']] as [label, prefix] (label)}
+    {#each runtimes as [label, prefix] (label)}
       <button type="button" {disabled} aria-pressed={runtime === prefix}
-        onclick={() => { if (prefix !== undefined && prefix !== runtime) choose(prefix); }}>{label}</button>
+        onclick={() => { if (prefix !== runtime) choose(prefix); }}>{label}</button>
     {/each}
   </div>
   {#if open}
@@ -51,15 +52,15 @@
     <button type="button" disabled={disabled || !result} onclick={() => { revision++; }}>Refresh models</button>
   {/if}
   {#if runtime}
-    <label>Installed model ID
+    <label>{runtime === '@local/' ? 'Trusted port and model ID (e.g. 8080/org/model)' : 'Installed model ID'}
       <input {disabled} autocapitalize="off" spellcheck={false} maxlength={255 - runtime.length}
-        value={model.slice(runtime.length)} aria-invalid={!validModel(model)}
+        value={model.slice(runtime.length)} aria-invalid={!validRemoteModel(model)}
         oninput={(event) => choose(runtime + event.currentTarget.value.trim())} />
     </label>
     <small>Runs on the selected computer with supervised tools. The hub receives the model ID.</small>
   {/if}
 </details>
-{#if runtime && (!validModel(model) || !supervised)}
+{#if runtime && (!validRemoteModel(model) || !supervised)}
   <small role="alert">{!supervised ? 'Select Supervised access to use a local model.' : 'Choose an installed model or enter its ID.'}</small>
 {/if}
 

@@ -31,6 +31,8 @@ mod sign_ins;
 mod turns;
 #[cfg(unix)]
 mod unix;
+#[cfg(target_os = "linux")]
+pub mod update;
 #[cfg(windows)]
 mod windows;
 pub mod work;
@@ -323,4 +325,29 @@ fn json(value: &impl serde::Serialize) -> Zeroizing<Vec<u8>> {
 
 fn read_json<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Option<T> {
     serde_json::from_slice(bytes).ok()
+}
+
+/// One enrolled hub destination, shared by independent publishing and command tasks.
+#[derive(Clone)]
+pub(crate) struct HubTarget {
+    pub(crate) hub: std::sync::Arc<HubClient>,
+    pub(crate) device: uuid::Uuid,
+    pub(crate) origin: crate::config::origin::Origin,
+    pub(crate) tokens: crate::token_store::TokenStore,
+    /// Whether the hub said that it keeps the threads of Grok (K8 Section 8.2).
+    #[cfg(unix)]
+    pub(crate) keeps_grok: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl HubTarget {
+    /// The token of this hub, while it is not expired; `None` when it cannot be read.
+    pub(crate) async fn credential(&self) -> Option<crate::token_store::Credential> {
+        let tokens = self.tokens.clone();
+        let credential = tokio::task::spawn_blocking(move || tokens.load())
+            .await
+            .ok()?
+            .ok()??;
+        (credential.hub == self.origin && credential.expires_at > chrono::Utc::now())
+            .then_some(credential)
+    }
 }

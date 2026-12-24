@@ -1,10 +1,12 @@
-import { memoryEstimate, memoryUsage } from './memory';
+import { modelFacts, type ModelFacts } from '../facts';
+import { fitLabel, memoryEstimate, memoryUsage } from '../hardware/memory';
 import { FORMAT } from './openui';
 import { MAX_MODEL } from './record';
-import { cancelChat, listChatModels, sendChat } from '$lib/desktop/model-chat';
+import { cloudModel } from './cloud';
+import { cancelChat, listChatAccounts, listChatModels, sendChat } from '$lib/desktop/model-chat';
 
 export interface Message {
-  readonly role: 'user' | 'assistant';
+  readonly role: 'system' | 'user' | 'assistant';
   readonly content: string;
 }
 
@@ -56,7 +58,7 @@ function hubDetails(anima: object): string {
   return ['Anima', status, context, memoryEstimate(sizes, meta.contextLength), ...capabilities(meta.capabilities)].filter(Boolean).join(' · ');
 }
 
-function details(answer: unknown): Map<string, string> {
+function details(answer: unknown, facts: Map<string, ModelFacts>): Map<string, string> {
   const result = new Map<string, string>();
   if (!answer || typeof answer !== 'object' || !('data' in answer) || !Array.isArray(answer.data)) return result;
   for (const item of answer.data as Record<string, unknown>[]) {
@@ -68,6 +70,8 @@ function details(answer: unknown): Map<string, string> {
     if (typeof item.runtime !== 'string') continue;
     const info = [item.runtime];
     if (typeof item.loaded === 'boolean') info.push(item.loaded ? 'Loaded' : 'Not loaded');
+    const model = facts.get(item.id);
+    if (model?.fit) info.push(fitLabel(model.fit, model.availableRamBytes));
     if (typeof item.context === 'number') info.push(item.context.toLocaleString() + ' tokens');
     info.push(...memoryUsage(item), memoryEstimate([item.bytes], item.context));
     info.push(...capabilities(item.capabilities));
@@ -76,10 +80,12 @@ function details(answer: unknown): Map<string, string> {
   return result;
 }
 
-export async function models(origin: string, discover?: Discover): Promise<{ ids: string[]; problem: string; info?: Map<string, string> }> {
+export async function models(origin: string, discover?: Discover): Promise<{ ids: string[]; problem: string; info?: Map<string, string>; facts?: Map<string, ModelFacts> }> {
   try {
     const answer = await listChatModels(origin);
-    return { ids: modelIds(answer), problem: '', info: details(answer) };
+    const ids = modelIds(answer);
+    const facts = modelFacts(answer);
+    return { ids, problem: '', info: details(answer, facts), facts };
   } catch (error) {
     const problem = explain(error);
     if (!discover) return { ids: [], problem };
@@ -92,12 +98,47 @@ export async function models(origin: string, discover?: Discover): Promise<{ ids
   }
 }
 
+/** The cloud models of the sign-ins of this computer; none when they cannot be read, for Chat works without them. */
+export async function accounts(): Promise<{ ids: string[]; facts: Map<string, ModelFacts> }> {
+  try {
+    const answer = await listChatAccounts();
+    return { ids: modelIds(answer).filter((id) => cloudModel(id) !== undefined), facts: modelFacts(answer) };
+  } catch {
+    return { ids: [], facts: new Map() };
+  }
+}
+
+export type LocalList = Awaited<ReturnType<typeof models>>;
+export type SignIns = Awaited<ReturnType<typeof accounts>>;
+
+/** How long the local models wait for the check of the sign-ins, which starts at the same time. */
+const PATIENCE_MS = 500;
+
+/**
+ * Both lists. When local models are there and `needed` is not a cloud model, a slow check of the sign-ins does not
+ * hold them back: `signIns` is then undefined, and `late` gets the answer when it comes.
+ */
+export async function lists(
+  origin: string, discover: Discover | undefined, needed: () => string | undefined, late: (signIns: SignIns) => void,
+): Promise<{ local: LocalList; signIns: SignIns | undefined }> {
+  const checked = accounts();
+  const local = await models(origin, discover);
+  if (local.ids.length === 0 || cloudModel(needed() ?? '')) return { local, signIns: await checked };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const patience = new Promise<undefined>((resolve) => { timer = setTimeout(() => { resolve(undefined); }, PATIENCE_MS); });
+  const signIns = await Promise.race([checked, patience]);
+  clearTimeout(timer);
+  if (signIns === undefined) void checked.then(late);
+  return { local, signIns };
+}
+
 export function send(
-  input: { readonly origin: string; readonly requestId: string; readonly model: string; readonly messages: readonly Message[] },
+  input: { readonly origin: string; readonly requestId: string; readonly model: string; readonly temperature?: number; readonly images?: readonly string[]; readonly messages: readonly Message[] },
   receive: (text: string) => void,
   progress: (stage: string) => void,
 ): Promise<void> {
-  const messages = input.messages.map((message, index) => index === 0 && message.role === 'user'
+  const firstUser = input.messages.findIndex(({ role }) => role === 'user');
+  const messages = input.messages.map((message, index) => index === firstUser
     ? { ...message, content: FORMAT + message.content } : message);
   return sendChat({ ...input, messages }, receive, progress);
 }
