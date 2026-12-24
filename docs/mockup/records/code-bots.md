@@ -23,3 +23,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `9e804fe04` (2026-12-18, CH24, THR-011). The merged inbox now preserves the menu target through dismissal. Checked that row actions and local model controls remain separate in the existing layouts.
 
 - Compared: `93230d444` (2026-12-23, TH61), by source. The rows of threads of other computers have Settle, Snooze and Wake, as the rows of this computer do. The groups, the order and the bots did not change.
+- Compared: `b8d81e856` (2026-12-24, TH233), the merge of `dev` into `bots/th233-draft-card`. The card of a bot draft follows the reply, with an outline, no fill and one button, Review in New bot; WebKit showed it in the phone conversation at 390 and 320 px, dark and light, and the form that it opens. The desktop card and the sheet of a session were compared by source and component tests.
