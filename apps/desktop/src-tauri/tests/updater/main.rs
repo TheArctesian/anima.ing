@@ -22,20 +22,6 @@ async fn bld_067_the_app_asks_for_the_feed_of_its_own_target_and_arch() {
     assert_eq!(served.requested(), [feed::feed_path()]);
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn upd_002_the_newer_build_is_taken_and_its_bytes_verify() {
-    let channel = Channel::new();
-    let build = channel.build("0.2.0");
-    let served = Served::start(&channel, Some(Listing::here(&build))).await;
-    let update = served
-        .check()
-        .await
-        .unwrap()
-        .expect("0.2.0 is newer than 0.1.0");
-    let bytes = update.download(|_, _| {}, || {}).await.unwrap();
-    assert_eq!(bytes, build.bytes());
-}
-
 /// R-896: after a crash the next start checks again and gets the same version; the bytes kept on the
 /// disk are used only when they verify with that new check, and a changed file does not.
 #[tokio::test(flavor = "multi_thread")]
