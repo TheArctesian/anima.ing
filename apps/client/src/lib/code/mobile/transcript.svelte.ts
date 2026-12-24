@@ -166,6 +166,12 @@ function told({ messages, draft, bots }: Told, { sequence, content }: ThreadEntr
   return { messages: next.length === messages.length ? messages : next, draft: rest, bots: ended ? NO_DRAFTS : drafts };
 }
 
+/** The messages with the open turn at their end: the reply as it comes, then its bot draft. */
+function shown({ messages, draft, bots }: Told): readonly Message[] {
+  const open = present<Message>(draft, bots.newest);
+  return open.length === 0 ? messages : [...messages, ...open];
+}
+
 export function createConversation() {
   const entries: ThreadEntry[] = [];
   let transcript = $state.raw(UNTOLD);
@@ -224,10 +230,7 @@ export function createConversation() {
   return {
     get summary() { return published?.summary ?? null; },
     get state() { return streamed?.state ?? published?.summary.state ?? ''; },
-    get messages(): readonly Message[] {
-      const open = present<Message>(transcript.draft, transcript.bots.newest);
-      return open.length === 0 ? transcript.messages : [...transcript.messages, ...open];
-    },
+    get messages(): readonly Message[] { return shown(transcript); },
     get pending(): readonly PendingRequest[] { return [...pending.values()]; },
     acceptSummary,
     append,
