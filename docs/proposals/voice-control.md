@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 1.3 (2026-12-24). VOC-001 to VOC-040 are not approved. R-NEW-voicerow decides OD-VOC1 (row 4.27, tier 3). R-NEW-voicemachines decides OD-VOC2 (the first version also takes speech on a phone, and controls other Macs and Linux machines). R-NEW-voicedirect decides OD-VOC6 (directly between the devices, not through the hub). OD-VOC3 to OD-VOC5 are open. A throwaway test of 2026-12-24 gives the measurements of Section 3. Nothing is built.
+evidence: Version 1.4 (2026-12-24). VOC-001 to VOC-041 are not approved. R-NEW-voicerow decides OD-VOC1 (row 4.27, tier 3). R-NEW-voicemachines decides OD-VOC2 (the first version also takes speech on a phone, and controls other Macs and Linux machines). R-NEW-voicedirect decides OD-VOC6 (directly between the devices, not through the hub). R-NEW-voicemicrophone decides OD-VOC3 (one helper program can use the microphone). OD-VOC4 and OD-VOC5 are open. A throwaway test of 2026-12-24 gives the measurements of Section 3. Nothing is built.
 ---
 
 # Proposal: voice control of the computers of a person
@@ -11,13 +11,13 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Voice control: say one short request, and Anima does it on this computer, or on another Mac or Linux machine of the person |
-| Version | 1.3 |
+| Version | 1.4 |
 | Date | 2026-12-24 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | The header of this document holds the state (PLN-020). History: Draft |
 | From | The operator, 2026-12-24. A VNC session is too much for one or two actions. The operator wants to speak, and to have a small local model do the action. An example is to speak on a phone and press a button on a laptop |
 | Serves | Work plan Section 4, row 4.27 (R-NEW-voicerow) |
-| Identifiers | VOC-001 to VOC-040, OD-VOC1 to OD-VOC6, tasks VC1 to VC8 |
+| Identifiers | VOC-001 to VOC-041, OD-VOC1 to OD-VOC6, tasks VC1 to VC8 |
 
 This document obeys the writing rules in Section 0 of the design specification.
 
@@ -139,6 +139,7 @@ The test code has these faults. The product must not have them.
 - **VOC-021.** Anima must ask for Microphone and Accessibility only when the person turns voice control on, and only the one that the device needs: Microphone where the person speaks, Accessibility where Anima acts. It must not ask for Screen Recording.
 - **VOC-022.** Anima must download the models only after the person agrees. It must show their size, source and licence first, and it must be able to remove them.
 - **VOC-023.** The application must show the attribution that the licence of Parakeet requires (CC-BY-4.0). Qwen3.5 4B is Apache-2.0.
+- **VOC-041.** On a Mac, exactly one helper program can have the microphone entitlement (`com.apple.security.device.audio-input`), and it must have no other entitlement. It must only record while the person holds the key, and turn the speech into words. It must open no network connection. The release check must permit exactly that key on that program, and must still fail for each other program.
 
 ### 5.5 Another machine
 
@@ -173,7 +174,7 @@ The test code has these faults. The product must not have them.
 | Microphone button of Code | The button and the recording pill are in `apps/client/src/lib/code/composer/voice/`. No speech engine is behind them ("Voice input is not built yet.") | The same speech part can serve dictation. Dictation stays with task TH69 of [agent-threads.md](agent-threads.md); this proposal does not take it |
 | Mac input | `crates/anima-rdp-host` sends keys, pointer moves and scrolls with public functions (MRDP-002) | Share the native input part. Add a reader of accessibility data, which does not exist now |
 | Mac permissions | `request_permissions` asks for Screen Recording and input together | A separate request for input only (VOC-021) |
-| Signing | `check-mach-o.sh` refuses each entitlement. MRDP-008 permits one exception, which is not built | A second exception for the microphone (`com.apple.security.device.audio-input`), and a usage text for it. OD-VOC3 |
+| Signing | `check-mach-o.sh` refuses each entitlement. MRDP-008 permits one exception, which is not built | A second exception for the microphone (`com.apple.security.device.audio-input`), and a usage text for it. VOC-041 permits it for one helper program (R-NEW-voicemicrophone) |
 | The way to another machine | The spike L1-12 connected two devices with no hub in the path ([peer-path-spike.md](../research/compute/peer-path-spike.md)). The VPN exit already pairs two devices with a code in this way (`link/exit/pair.go`) | The same type of connection for voice requests, with the list of VOC-039. A small contract for the messages between the two devices, and a security review before the build |
 | Part that acts | The daemon accepts only a fixed list of work types (USE-006), and its queue is for jobs | The desktop application acts, because it runs as the logged-in person. No new work type |
 | Linux input | Screen sharing uses krfb through the RemoteDesktop portal, or WayVNC (LVS-002) | A reader and presses through AT-SPI, which do not exist now |
@@ -207,7 +208,7 @@ No ruling names a task. Thus none of them can start (PLN-007).
 | VC1 | Choose the runtime of the models in a signed application, and measure memory, start time and time for each request, on a Mac, a phone and a Linux machine. The test used Python, which the application does not include | A ruling | Not started |
 | VC2 | The reader and the actions on a Mac, with tests for the three faults of Section 4 (VOC-012 to VOC-020) | A ruling | Not started |
 | VC3 | The rules and the choice by the model (VOC-006 to VOC-011) | VC1 | Not started |
-| VC4 | The key on a Mac, the button on a phone, the indicator, the setup and the permissions, with a mockup first (VOC-001 to VOC-005, VOC-021 to VOC-023, VOC-035 to VOC-037, PLN-019) | VC1, OD-VOC3 | Not started |
+| VC4 | The key on a Mac, the button on a phone, the indicator, the setup and the permissions, with a mockup first (VOC-001 to VOC-005, VOC-021 to VOC-023, VOC-035 to VOC-037, VOC-041, PLN-019) | VC1 | Not started |
 | VC5 | The proof of VOC-024 on a signed build, with its entry in [need-human-testing.md](../need-human-testing.md) | VC2, VC3, VC4, VC7, and VC8 for the Linux cases | Not started |
 | VC6 | The contract for the messages between two devices: the pairing, the request, the question, the result and the refusals (VOC-025 to VOC-034, VOC-039, VOC-040). Then its security review, with no open High finding | The two-machine run [HT-211](../need-human-testing.md) | Not started |
 | VC7 | The request to another machine, on both sides | VC2, VC3, VC6, a ruling on the contract | Not started |
@@ -219,9 +220,9 @@ No ruling names a task. Thus none of them can start (PLN-007).
 | --- | --- | --- | --- |
 | OD-VOC1 | Which row of work plan Section 4 does this work serve? (A) A new row in tier 3, category Use. (B) Row 4.15, deferred ideas: keep the proposal and build nothing. (C) A new row in tier 1. | A. The test is good enough to plan the work, and the launch work of tier 1 stays first | **Decided** (R-NEW-voicerow, operator, 2026-12-24: "New row in tier 3"): A, row 4.27 |
 | OD-VOC2 | Does the first version control only the Mac that hears the person? | Yes. Control of a different Mac is a later proposal, after VOC-024 passes | **Decided** (R-NEW-voicemachines, operator, 2026-12-24: "Other Macs too", then "Yeah other macs and linux machines too"): no. The first version controls the other Macs and the Linux machines of the person, and takes speech on a phone. Against the recommendation |
-| OD-VOC3 | Can the desktop application carry the microphone entitlement, as a second exception to the rule of no entitlements? | Yes, on one named program only, with the release check changed to permit exactly that key | Open |
+| OD-VOC3 | Can the desktop application carry the microphone entitlement, as a second exception to the rule of no entitlements? | Yes, on one named program only, with the release check changed to permit exactly that key | **Decided** (R-NEW-voicemicrophone, operator, 2026-12-24: "Allow one helper"): yes, on one helper program only (VOC-041) |
 | OD-VOC4 | Where do the two models run? (A) In a helper of the application: speech on the speaking device, the choice on the target machine. Each device then keeps the models that it uses. (B) Through the model service of the compute plan. | A. A request on this Mac then works when the hub does not answer, and CMP-007 does not cover speech | Open |
-| OD-VOC5 | Do you approve VOC-001 to VOC-040, with task VC1 and the Linux test of VC8 as the first tasks? | Yes, after OD-VOC3 and OD-VOC4. VC1 can still stop the work if memory or speed is not good enough | Open |
+| OD-VOC5 | Do you approve VOC-001 to VOC-041, with task VC1 and the Linux test of VC8 as the first tasks? | Yes, after OD-VOC4. VC1 can still stop the work if memory or speed is not good enough | Open |
 | OD-VOC6 | How does a request get to another machine? (A) Through the hub, signed by the speaking device and checked by the target machine. (B) Through the hub, and the target machine trusts the hub. (C) Directly between the two devices, with no hub. | A. It works from any network that reaches the hub, and a hub that is broken into cannot control a machine. With B it can. C needs a new connection between two devices | **Decided** (R-NEW-voicedirect, operator, 2026-12-24: "I think C, or whatever the fastarst route, we don't need it to be centralised"): C, directly. A relay carries it only when no direct path exists. Against the recommendation. The text of the recommendation was wrong in one point: a connection of this type already exists in the link (Section 6) |
 
 ## 10. Not verified
@@ -233,4 +234,5 @@ No ruling names a task. Thus none of them can start (PLN-007).
 - A direct path between two real machines on different networks, and how often it falls back to a relay. HT-211 tests a Mac and a Linux machine; it is open. No test has a phone as the speaking device.
 - That two devices on one local network can connect when there is no internet. The link uses a relay to find the other device.
 - The time of a complete request to another machine, and that the machine can take it when the application window is closed.
+- That macOS accepts the microphone entitlement on the helper alone, and which name its permission question shows. VC4 checks this on a signed build before the rest of its work.
 - That one Accessibility permission covers both the reader and the input of the RDP host in the signed application.

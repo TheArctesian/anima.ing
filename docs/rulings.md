@@ -10331,3 +10331,14 @@ The answer: "I think C, or whatever the fastarst route, we don't need it to be c
 - A request goes directly between the two devices. The hub does not carry it and is not needed for it.
 - The session read "the fastest route" as: a relay carries the encrypted request only when no direct path exists.
 - This approves no requirement, no contract and no task.
+
+## R-NEW-voicemicrophone — One helper program of the Mac application can use the microphone
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control.md](proposals/voice-control.md) (OD-VOC3).
+The operator was asked whether the Mac application can have the microphone permission, when no program of it has an
+entitlement now: (A) yes, for one small helper only, recommended, or (B) no, and the person speaks only on a phone. The
+answer: "Allow one helper".
+
+- One helper program can have the entitlement `com.apple.security.device.audio-input`, and no other entitlement.
+- Each other program keeps the rule of no entitlement, except the one of MRDP-008 (R-596). The release check enforces both.
+- This changes no release check now. The task that builds the helper changes it (VC4, not approved).
