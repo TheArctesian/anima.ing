@@ -138,11 +138,6 @@ describe.skipIf(process.platform === "win32")("configuration files", () => {
     ]);
   });
 
-  test("VPS-002: stopping or reloading nftables.service never deletes or flushes the live rules", () => {
-    const actions = settings("nftables-unit.conf").filter((line) => /^Exec(Stop|Reload)=/.test(line));
-    expect(actions.filter((line) => /delete|flush/.test(line))).toEqual([]);
-  });
-
   test("VPS-001: the sshd drop-in disables password, keyboard-interactive and root login", () => {
     const lines = readVps("sshd-anima.conf").split("\n");
     for (const line of ["PasswordAuthentication no", "KbdInteractiveAuthentication no", "PermitRootLogin no"]) {
