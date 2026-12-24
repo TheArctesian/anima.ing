@@ -10308,3 +10308,32 @@ Operator, 2026-12-23, first-hand in the session that built R-931. The operator w
   request waits. This is the rule that a snooze already has. The desktop then also shows its notice.
 - The session chose the details: a request from before the settle does not bring the thread back, because the person
   saw it. After the answer the thread is on the shelf Settled again, until the next request or a prompt of the person.
+
+## R-NEW-agentcommands — Agents may run commands on the machines of the operator
+
+Operator, 2026-12-24, first-hand in the session that records it. They wrote about the limits on agents: "this is stupid
+what are the restrictions were placing here on agents we are definitely doing too much". The session listed the limits and
+proposed four changes: (1) the change tools of MCP on by default, as R-120 says; (2) agents are told that they may use
+`anima ssh` on the operator's own machines without asking; (3) `anima ssh DEVICE -- COMMAND` for one command; (4) one rule
+in place of the 15 open questions of routed-command-lines.md: on the operator's own hub and machines, agents can run
+commands, and each one is logged. It named the main risk: a misled agent could then damage any of the machines, not only
+the one it runs on. It asked if it should build the four on a branch, with a ruling that replaces the questions. The answer:
+"done that build the rest" ("done that" is the command that turned the change tools on at that Mac).
+
+It decides:
+
+1. **One rule.** An agent that has the login token of the operator (the sign-in of the command line) may run commands on
+   the devices of that hub, with no question. Each command is in the audit log with its text, after known secrets are
+   redacted, at most 4 KiB (R-440).
+2. This rule closes the open decisions OD-RCL1, OD-RCL2 and OD-RCL4 to OD-RCL16, and
+   [routed-command-lines.md](proposals/routed-command-lines.md) is withdrawn. For a command that `anima ssh` runs, the
+   condition of R-258 (no merge before the operator decided the findings of the review) no longer holds.
+3. LOG-007 gets the written exception of OD-ROU10, for the command text only. The input, the output and the exit status
+   of a command are not kept (RA-008).
+4. K1 gets `StartSessionInput.command` and K4 gets Section 8.8 (CON-001).
+5. MCP-024 is built. A saved choice stays as it is.
+
+It does not change these: an API key starts no session (INT-003); no MCP tool takes a command line (MCP-006); no agent
+accepts a host key or reads a secret (MCP-004, MCP-005); the automatic choice of a machine still waits for RT7 (ROU-014).
+The session chose the details, for example the limit of 4 KiB as a refusal and not as a cut, so that the log never holds
+only a part of a command.

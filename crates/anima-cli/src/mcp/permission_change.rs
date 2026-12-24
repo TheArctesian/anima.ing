@@ -29,7 +29,7 @@ pub enum Change {
         kind: Option<Kind>,
         state: State,
     },
-    /// Forget the saved states: read tools allow, change tools off.
+    /// Forget the saved states: every tool allow.
     Reset,
 }
 
@@ -37,10 +37,11 @@ impl Change {
     /// Whether this turns change tools on without a question per call, which the operator confirms (MCP-020).
     #[must_use]
     pub fn allows_changes(&self) -> bool {
-        matches!(
-            self,
-            Self::Bulk { state: State::Allow, kind, .. } if *kind != Some(Kind::Read)
-        )
+        match self {
+            Self::Bulk { state, kind, .. } => *state == State::Allow && *kind != Some(Kind::Read),
+            Self::Reset => true,
+            Self::Choose { .. } => false,
+        }
     }
 
     /// # Errors
@@ -206,19 +207,19 @@ mod tests {
     }
 
     #[test]
-    fn mcp_020_only_a_bulk_allow_that_covers_change_tools_needs_confirmation() {
+    fn mcp_020_a_reset_or_a_bulk_allow_that_covers_change_tools_needs_confirmation() {
         assert!(change(r#"{"type":"bulk","state":"allow"}"#).allows_changes());
         assert!(change(r#"{"type":"bulk","toolset":"web","state":"allow"}"#).allows_changes());
         assert!(!change(r#"{"type":"bulk","kind":"read","state":"allow"}"#).allows_changes());
         assert!(!change(r#"{"type":"bulk","state":"ask"}"#).allows_changes());
-        assert!(!change(r#"{"type":"reset"}"#).allows_changes());
+        assert!(change(r#"{"type":"reset"}"#).allows_changes());
     }
 
     #[test]
     fn mcp_018_an_edit_is_saved_to_the_file_and_read_back() {
         let dir = tempfile::tempdir().expect("a folder");
         let before = read(dir.path(), &hub()).expect("read");
-        assert_eq!(state_of(&before, "anima_check_update"), State::Off);
+        assert_eq!(state_of(&before, "anima_check_update"), State::Allow);
         let shown = edit(
             dir.path(),
             &hub(),
@@ -228,18 +229,18 @@ mod tests {
         assert_eq!(state_of(&shown, "anima_check_update"), State::Ask);
         let again = read(dir.path(), &hub()).expect("read");
         assert_eq!(state_of(&again, "anima_check_update"), State::Ask);
-        assert_eq!(state_of(&again, "anima_device_create"), State::Off);
+        assert_eq!(state_of(&again, "anima_device_create"), State::Allow);
     }
 
     #[test]
     fn mcp_018_reset_removes_the_hubs_entry_and_leaves_other_hubs_alone() {
         let dir = tempfile::tempdir().expect("a folder");
         let other = Origin::parse("https://other.example.com").expect("an origin");
-        let allow = change(r#"{"type":"bulk","kind":"change","state":"allow"}"#);
-        edit(dir.path(), &hub(), &allow).expect("edit");
-        edit(dir.path(), &other, &allow).expect("edit");
+        let off = change(r#"{"type":"bulk","kind":"change","state":"off"}"#);
+        edit(dir.path(), &hub(), &off).expect("edit");
+        edit(dir.path(), &other, &off).expect("edit");
         let shown = edit(dir.path(), &hub(), &Change::Reset).expect("reset");
-        assert_eq!(state_of(&shown, "anima_check_update"), State::Off);
+        assert_eq!(state_of(&shown, "anima_check_update"), State::Allow);
         let config = Config::load(dir.path()).expect("config");
         assert_eq!(config.mcp.len(), 1);
         assert!(config.mcp.contains_key(&other.as_text()));

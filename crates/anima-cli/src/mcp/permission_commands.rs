@@ -4,10 +4,12 @@ use super::catalogue::{Kind, ToolSet};
 use super::permission_change::{Change, Shown, save, saved_in, shown};
 use super::permissions::{Permissions, State};
 use super::tools::catalogue;
-use super::widening::by_a_person;
+use super::widening::{by_a_person, widens};
 use crate::failure::Failure;
 use crate::invocation::Invocation;
 use crate::output::Table;
+
+const ALLOW_CHANGES: &str = "Allow change tools: the agent may then change the hub without asking?";
 
 #[derive(Debug, clap::Subcommand)]
 pub enum PermissionsCommand {
@@ -15,7 +17,8 @@ pub enum PermissionsCommand {
     Show,
     /// Save tool states for this hub; `anima mcp` uses them at every start.
     Set(SetArgs),
-    /// Forget this hub's saved states: read tools allow, change tools off.
+    /// Forget this hub's saved states: every tool allow. It asks for confirmation (or --yes) when
+    /// that turns tools on.
     Reset,
 }
 
@@ -103,6 +106,9 @@ impl PermissionsCommand {
                     &permissions,
                     &catalogue(),
                 )?;
+                if widens(&before, &permissions, &catalogue()) {
+                    invocation.prompter.confirm(ALLOW_CHANGES)?;
+                }
                 save(
                     invocation.config()?,
                     invocation.config_dir()?,
@@ -161,8 +167,7 @@ impl SetArgs {
             &catalogue(),
         )?;
         if changes.iter().any(Change::allows_changes) {
-            let question = "Allow change tools: the agent may then change the hub without asking?";
-            invocation.prompter.confirm(question)?;
+            invocation.prompter.confirm(ALLOW_CHANGES)?;
         }
         save(
             invocation.config()?,

@@ -39,6 +39,7 @@ impl Device {
             attempts: Arc::clone(&attempts),
             pending: Vec::new(),
             typed: Vec::new(),
+            runs_upper: false,
         };
         tokio::spawn(async move {
             while let Ok((stream, _)) = listener.accept().await {
@@ -68,6 +69,7 @@ struct Connection {
     attempts: Arc<AtomicUsize>,
     pending: Vec<Channel<Msg>>,
     typed: Vec<u8>,
+    runs_upper: bool,
 }
 
 impl Connection {
@@ -77,7 +79,15 @@ impl Connection {
             attempts: Arc::clone(&self.attempts),
             pending: Vec::new(),
             typed: Vec::new(),
+            runs_upper: false,
         }
+    }
+
+    fn finish_upper(&self, channel: ChannelId, session: &mut Session) -> Result<(), russh::Error> {
+        session.data(channel, self.typed.to_ascii_uppercase())?;
+        session.extended_data(channel, 1, b"a complaint\n".to_vec())?;
+        session.exit_status_request(channel, 3)?;
+        session.close(channel)
     }
 
     fn run_line(line: &str, channel: ChannelId, session: &mut Session) -> Result<(), russh::Error> {
@@ -152,6 +162,9 @@ impl server::Handler for Connection {
         session: &mut Session,
     ) -> impl Future<Output = Result<(), Self::Error>> + Send {
         self.typed.extend_from_slice(data);
+        if self.runs_upper {
+            return ready(Ok(()));
+        }
         let mut result = Ok(());
         while let Some(end) = self.typed.iter().position(|&b| b == b'\r' || b == b'\n') {
             let line: Vec<u8> = self.typed.drain(..=end).collect();
@@ -159,6 +172,33 @@ impl server::Handler for Connection {
             result = result.and_then(|()| Self::run_line(&line, channel, session));
         }
         ready(result)
+    }
+
+    /// The one command it runs gives its input in capitals, a complaint, and exit status 3.
+    fn exec_request(
+        &mut self,
+        channel: ChannelId,
+        data: &[u8],
+        session: &mut Session,
+    ) -> impl Future<Output = Result<(), Self::Error>> + Send {
+        self.runs_upper = data == b"tr a-z A-Z";
+        ready(if self.runs_upper {
+            session.channel_success(channel)
+        } else {
+            session.channel_failure(channel)
+        })
+    }
+
+    fn channel_eof(
+        &mut self,
+        channel: ChannelId,
+        session: &mut Session,
+    ) -> impl Future<Output = Result<(), Self::Error>> + Send {
+        ready(if self.runs_upper {
+            self.finish_upper(channel, session)
+        } else {
+            Ok(())
+        })
     }
 
     async fn subsystem_request(

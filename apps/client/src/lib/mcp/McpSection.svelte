@@ -7,7 +7,7 @@
   import { capabilities } from '$lib/platform/platform';
   import BulkActions from './BulkActions.svelte';
   import { allowQuestion } from './allowance';
-  import { groupTools, needsConfirmation, TOOLSET_COUNT, type McpChange } from './permissions';
+  import { groupTools, needsConfirmation, TOOLSET_COUNT, type AllowingChange, type McpChange } from './permissions';
   import { desktopMcpShell, type McpShell } from '$lib/desktop/mcp/shell';
   import { McpPermissionsStore } from './store.svelte';
   import ToolSetGroup from './ToolSetGroup.svelte';
@@ -27,17 +27,17 @@
   // svelte-ignore state_referenced_locally
   const store = new McpPermissionsStore(shell, hub.address.origin);
   const groups = $derived(groupTools(store.tools));
-  /** The "Allow all" waiting for the operator's yes. */
-  let confirming = $state<Extract<McpChange, { type: 'bulk' }> | null>(null);
+  /** The "Allow all" or "Reset" waiting for the operator's yes. */
+  let confirming = $state<AllowingChange | null>(null);
   const question = $derived(confirming === null ? null : allowQuestion(confirming, groups.map((group) => group.toolset)));
 
   $effect(() => {
     void store.load();
   });
 
-  /** Allow-all turns change tools on, so it waits for a yes; every other change is saved at once (MCP-020). */
+  /** Allow-all and Reset turn change tools on, so each waits for a yes; every other change is saved at once (MCP-020). */
   function request(change: McpChange): void {
-    if (needsConfirmation(change) && change.type === 'bulk') confirming = change;
+    if (needsConfirmation(change)) confirming = change;
     else void store.change(change);
   }
 

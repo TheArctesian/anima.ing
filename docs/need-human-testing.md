@@ -14900,3 +14900,16 @@ the hub first, then the daemon of the other computer.
 8. While an agent works on the other computer, settle its thread on the phone, and let the agent ask for an approval
    (R-933). Expect the thread under Needs you on the phone and first in the list on this computer in about
    one minute. Give the approval. Expect the thread on the shelf Settled again.
+
+## HT-NEW-agentssh — One command on a real device
+
+Status: Open. Task T11 of [cli-mcp-plan.md](plans/cli-mcp-plan.md), RA-091.
+
+Built: `anima ssh DEVICE -- COMMAND`. The tests use an SSH server that they make themselves, not the SSH server of a real
+computer. Update the hub first, then `anima`. Use a device whose SSH works in Anima; its name is `DEVICE` below.
+
+1. Run `anima ssh DEVICE -- uname -a`. Expect one line about that device, and no prompt.
+2. Run `anima ssh DEVICE -- "ls /nothing; exit 3"`, then `echo $?`. Expect the error of `ls`, and 3.
+3. Run `echo hello | anima ssh DEVICE -- cat`. Expect `hello`, and the command ends.
+4. Open Logs, then the audit log. Expect one start of a session for each command, with its text.
+5. Ask a coding agent for the free disk space of that device. Expect that it runs `anima ssh` and does not ask you to.

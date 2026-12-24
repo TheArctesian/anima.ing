@@ -36,6 +36,9 @@ pub(super) struct StartSessionInput {
     display: DisplayInput,
     /// Open an RDP or VNC session without control or data transfer.
     view_only: Option<bool>,
+    /// Run this one command and end, in place of a login shell; SSH only, at most 4096 bytes.
+    /// The audit log keeps the text, with known secrets redacted (RA-091).
+    command: Option<String>,
 }
 
 impl StartSessionInput {
@@ -56,6 +59,7 @@ impl StartSessionInput {
                 timezone: display.timezone,
             },
             view_only: self.view_only.unwrap_or_default(),
+            command: self.command,
             wake: None,
         })
     }

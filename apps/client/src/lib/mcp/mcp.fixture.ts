@@ -5,6 +5,7 @@ function tool(toolset: string, name: string, kind: McpTool['kind'], needsSignIn 
   return { toolset, tool: name, kind, needsSignIn, state: kind === 'read' ? 'allow' : 'off', description: `About ${name}.` };
 }
 
+/** A hub that the operator made read-only: each change tool is off. */
 export const FIXTURE_TOOLS: readonly McpTool[] = [
   tool('devices', 'anima_device_get', 'read'),
   tool('devices', 'anima_device_create', 'change'),

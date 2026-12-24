@@ -35,13 +35,8 @@ impl State {
             .find(|state| state.name() == name)
     }
 
-    #[must_use]
-    pub const fn built_in(kind: Kind) -> Self {
-        match kind {
-            Kind::Read => Self::Allow,
-            Kind::Change => Self::Off,
-        }
-    }
+    /// The state of every tool with nothing saved (MCP-024, R-120).
+    pub const BUILT_IN: Self = Self::Allow;
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -62,11 +57,15 @@ impl Permissions {
         };
         let offered = parse_sets(&saved.toolsets)?;
         let write = parse_sets(&saved.write)?;
+        // That form named each set whose change tools were on, so the others stay off.
+        let limited = !(offered.is_empty() && write.is_empty());
         for entry in catalogue {
             if !offered.is_empty() && !offered.contains(&entry.set) {
                 permissions.choose(entry.name, State::Off);
             } else if entry.kind() == Kind::Change && write.contains(&entry.set) {
                 permissions.choose(entry.name, State::Allow);
+            } else if entry.kind() == Kind::Change && limited {
+                permissions.choose(entry.name, State::Off);
             }
         }
         for (name, state) in &saved.tools {
@@ -100,8 +99,7 @@ impl Permissions {
 
     #[must_use]
     pub fn state(&self, name: &str, kind: Kind) -> State {
-        self.choice(name, kind)
-            .unwrap_or_else(|| State::built_in(kind))
+        self.choice(name, kind).unwrap_or(State::BUILT_IN)
     }
 
     pub fn choose(&mut self, name: &str, state: State) {
@@ -198,10 +196,10 @@ mod tests {
     const UPDATE: &str = "anima_check_update";
 
     #[test]
-    fn mcp_002_nothing_saved_is_read_tools_allowed_and_change_tools_off() {
+    fn mcp_024_nothing_saved_allows_read_and_change_tools() {
         let none = Permissions::default();
         assert_eq!(none.state("anima_device_get", Kind::Read), State::Allow);
-        assert_eq!(none.state(UPDATE, Kind::Change), State::Off);
+        assert_eq!(none.state(UPDATE, Kind::Change), State::Allow);
         assert_eq!(none.choice(UPDATE, Kind::Change), None);
     }
 
@@ -286,12 +284,12 @@ mod tests {
             set: Some(ToolSet::Checks),
             kind: None,
         };
-        permissions.choose_all(State::Allow, checks, &catalogue);
+        permissions.choose_all(State::Ask, checks, &catalogue);
         assert_eq!(permissions.change, None);
-        assert_eq!(permissions.state(UPDATE, Kind::Change), State::Allow);
+        assert_eq!(permissions.state(UPDATE, Kind::Change), State::Ask);
         assert_eq!(
             permissions.state("anima_device_create", Kind::Change),
-            State::Off
+            State::Allow
         );
     }
 
